@@ -6,6 +6,15 @@ Players who only want to play should use the release builds: https://github.com/
 
 Game-extracted art and game internals are left out. See [EXCLUDED.md](EXCLUDED.md).
 
+## What works today (11-30)
+Tested in game on BO7 + Kronos v1.42: the in-match **Our Maps** pick (F7 > PLAY > Our Maps; the lobby pick does not carry into the match yet), **The Giant** from real BO3 files via GrayWolf on Survival, **Survival room streaming**, the **perk grant queue** (all perks with 24 players, no crash), **Starting Room mode**, our modes on the **ADDITIONAL MODES** tab, and **24 computer teammates**. The full list is in the group status notes.
+
+## Map tool: what it does
+The Map Maker brings a map's layout and gameplay (walls, doors, perks, Mystery Box, Pack-a-Punch, spawns) from BO3, Battlefront and other games into BO7 Zombies, on top of a BO7 host map. Players pick the map in the match with **F7**.
+
+## Not possible yet
+BO3 visuals (models and textures): Kronos cannot load models, materials or zones, so imports are layout and gameplay only. The tool's handoff bundle is ready for a future model loader. Real player bots crash BO7 Zombies; only zombie-kind computers work.
+
 ## Folder map
 
 | Folder | What it holds |
@@ -47,4 +56,4 @@ py -3.12 map_maker.pyw
 
 ## Credits
 
-The Kronos team (launcher, Workshop, script loader). The Forge Tools / World Builder authors. Atian COD Tools by ate47 (MIT). The Kyber team (Battlefront III Alpha mod). The BO3 community packs credited in the Blackwing Station BO3 Workshop mods. See `tools_exe/THIRD_PARTY/` and `tools_src/tools/re/THIRD_PARTY.md`.
+The Kronos team (launcher, Workshop, script loader). GrayWolf (offline game file reader, used for the BO3 imports). The BO7 modding community (the tip about BO7's eternal perk limit behind the perk grant queue). The Forge Tools / World Builder authors. Atian COD Tools by ate47 (MIT). The Kyber team (Battlefront III Alpha mod). The BO3 community packs credited in the Blackwing Station BO3 Workshop mods. See `tools_exe/THIRD_PARTY/` and `tools_src/tools/re/THIRD_PARTY.md`.
