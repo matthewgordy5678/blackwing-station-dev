@@ -14,7 +14,7 @@ work another agent did meanwhile is kept (the game files win for rows nobody tou
 
 Steps: 1 merge  2 stage (perks Lua + GSC blocks, research JSON + Lua, icons, perk-test tables)  3 checks: lupa (Lua 5.1)
 runs both Lua files and counts the perks, acts gscc -g bo7_19 -p pc compiles both GSC files, gscd -a must show 0 GetZero,
-every perk's own checks  4 (--apply) backup to D:\\zm_bo7_backups\\<MMDD_HHMM>_perkmaker\\, copy, verify.
+every perk's own checks  4 (--apply) backup to <backups>\\<MMDD_HHMM>_perkmaker\\, copy, verify.
 The last line printed is "RESULT <json>".
 """
 import datetime
@@ -36,7 +36,7 @@ try:  # bw_paths (TOOLS EXE 11-29): acts.exe next to the exe / in Kronos / confi
     BACKUP_ROOT = os.environ.get("BW_PERKMAKER_BACKUP") or bw_paths.backups()
 except ImportError:
     ACTS = os.path.join(G.REAL_KRONOS, "tools", "acts.exe")
-    BACKUP_ROOT = os.environ.get("BW_PERKMAKER_BACKUP") or r"D:\zm_bo7_backups"
+    BACKUP_ROOT = os.environ.get("BW_PERKMAKER_BACKUP") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
 
 RESULT = {"ok": False, "steps": [], "errors": [], "warnings": [], "changed": [], "backup": None, "new_perks": []}
 

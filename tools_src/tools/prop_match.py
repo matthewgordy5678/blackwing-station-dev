@@ -5,9 +5,9 @@ props: only models that Forge lists as loadable on the host map can be spawned t
 
   1. builds a BO7 PROP CATALOG per host map (name, bounds in game units, dominant colour, material kind,
      category, theme), from Forge's per-map list (mods\\forge_tool\\lua\\zm_builder_models_post.lua) and model
-     exports made with GrayWolf (C:\\Tools\\GrayWolf, read-only use: its MCP server exports into
-     E:\\zm_bo7_propmatch\\gw; the game install is only read). E:\\zm_bo7\\mapzones exports are reused too.
-  2. builds a BO3 CATALOG of the map's props and brush materials from D:\\zm_bo7_map_export\\<map>
+     exports made with GrayWolf (Settings > Paths, read-only use: its MCP server exports into
+     <graywolf_out>; the game install is only read). <bo7_dump>\\mapzones exports are reused too.
+  2. builds a BO3 CATALOG of the map's props and brush materials from <map_export>\\<map>
      (models\\*.obj + .mtl + textures, rooms\\*\\room.json; read only).
   3. scores every BO7 candidate for every BO3 prop / material (shape, size, category, colour, theme) and writes a
      mapping JSON that bo3_map_to_bo7.py reads with --prop-map (bo7 model + scale + yaw fix per BO3 model).
@@ -27,13 +27,16 @@ Then:  py -3.12 tools\\bo3_map_to_bo7.py --map harvest_feast --prop-map data\\pr
 """
 import argparse, collections, colorsys, glob, json, math, os, re, struct, subprocess, sys, time
 
-PROTO = r"C:\BO7 Kronos\blackwing_bo7_prototype"
-FORGE_LUA = r"C:\BO7 Kronos\cod25\kronos\mods\forge_tool\lua\zm_builder_models_post.lua"   # read only
-EXPORT_ROOT = r"D:\zm_bo7_map_export"                                                       # read only
-GW_EXE = r"C:\Tools\GrayWolf\app\GrayWolf.exe"                                               # read-only use
-GW_OUT = r"E:\zm_bo7_propmatch\gw"                                                           # our exports
-OLD_EXPORTS = [r"E:\zm_bo7\mapzones\zm_sat_firefly\bo7\models", r"E:\zm_bo7\zm_common\bo7\models"]  # read only
-BO7_INSTALL = r"C:\Program Files (x86)\Steam\steamapps\common\Call of Duty HQ"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+PROTO = bw_paths.workbench()
+FORGE_LUA = os.path.join(bw_paths.kronos_mods(), "forge_tool", "lua", "zm_builder_models_post.lua")  # read only
+EXPORT_ROOT = bw_paths.map_export()                                                         # read only
+GW_EXE = bw_paths.graywolf()                                                                 # read-only use
+GW_OUT = bw_paths.graywolf_out()                                                             # our exports
+OLD_EXPORTS = [os.path.join(bw_paths.bo7_dump(), "mapzones", "zm_sat_firefly", "bo7", "models"),
+               os.path.join(bw_paths.bo7_dump(), "zm_common", "bo7", "models")]              # read only
+BO7_INSTALL = bw_paths.bo7_install()
 OUT = os.path.join(PROTO, "data", "prop_match")
 CM = 2.54            # GrayWolf writes Cast in centimetres (graywolf.json unit); game units are inches
 
@@ -136,6 +139,8 @@ class GrayWolf:
     """GrayWolf's own MCP server over stdio (GrayWolf.exe mcp). It only reads the install; exports go to GW_OUT."""
 
     def __init__(self):
+        if not GW_EXE or not os.path.isfile(GW_EXE):
+            raise bw_paths.PathMissing(bw_paths.missing_message("graywolf", "GrayWolf.exe", GW_EXE or None))
         env = dict(os.environ, GRAYWOLF_MCP_OUT=GW_OUT)
         os.makedirs(GW_OUT, exist_ok=True)
         self.p = subprocess.Popen([GW_EXE, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -1257,7 +1262,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["names", "export", "bo3stock", "bo7cat", "bo3cat", "match", "render", "all"])
     ap.add_argument("--bo7map", default="zm_sat_firefly")
-    ap.add_argument("--map", default="harvest", help=r"BO3 export folder name under D:\zm_bo7_map_export")
+    ap.add_argument("--map", default="harvest", help="BO3 export folder name under the map export folder (Settings > Paths)")
     ap.add_argument("--theme", help="harvest | blackwing | mustafar (default: --map)")
     ap.add_argument("--batch", type=int, default=150, help="export: models per GrayWolf call")
     ap.add_argument("--zones", help="export: only these zones (comma list)")

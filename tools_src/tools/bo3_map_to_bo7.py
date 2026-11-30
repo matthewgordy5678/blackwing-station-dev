@@ -1,6 +1,6 @@
 """bo3_map_to_bo7.py - bring a BO3 zombies map into Black Ops 7 (Kronos) as runtime-spawned BO7 props, in layers.
 
-Input : a map export made by tools/export_map_rooms.py (D:\\zm_bo7_map_export\\<map>\\rooms\\<room>\\room.json).
+Input : a map export made by tools/export_map_rooms.py (<map_export>\\<map>\\rooms\\<room>\\room.json).
 Output: ONE self-contained GSC  mods\\blackwing_rooms\\scripts\\zm_blackwing_<map>.gsc  with dvars
           bw_<map>          layer 1 floor plan (floor tiles at the real room sizes + edge posts)
           bw_<map>_marks    gameplay markers (start, perks, wall-buys, box, PaP, power, doors) - look only
@@ -13,14 +13,16 @@ Output: ONE self-contained GSC  mods\\blackwing_rooms\\scripts\\zm_blackwing_<ma
 Usage (see BO3_TO_BO7.md):
   python -I bo3_map_to_bo7.py --map mustafar
   python -I bo3_map_to_bo7.py --map blackwing --bo7map zm_sat_ruby --rooms auto --budget 350
-  python -I bo3_map_to_bo7.py --map D:\\exports\\someones_map --name their_map --bo7map zm_sat_firefly
+  python -I bo3_map_to_bo7.py --map X:\\exports\\someones_map --name their_map --bo7map zm_sat_firefly
 """
 import argparse, json, math, os, re, subprocess, sys, zlib
 
-EXPORT_ROOT = r"D:\zm_bo7_map_export"
-KRONOS = r"C:\BO7 Kronos\cod25\kronos\mods"
-PROTO = r"C:\BO7 Kronos\blackwing_bo7_prototype"
-ACTS = r"C:\BO7 Kronos\cod25\kronos\tools\acts.exe"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+EXPORT_ROOT = bw_paths.map_export()
+KRONOS = bw_paths.kronos_mods()
+PROTO = bw_paths.workbench()
+ACTS = bw_paths.acts() or ""
 POOL_LUA = os.path.join(KRONOS, r"forge_tool\lua\zm_builder_models_post.lua")
 PERKS_GSC = os.path.join(KRONOS, r"blackwing_menu\gsc_src\zm_blackwing_perks.gsc")   # read only (perk names; GSC 64 LIMIT: source)
 
@@ -403,7 +405,9 @@ def main():
         render(os.path.join(PROTO, "%s_layout.png" % key), rooms, boxes, "%s on %s" % (title, bo7map))
     except ImportError as e:   # python -I hides the user-site Pillow; the GSC + plan are already written
         print("layout PNG skipped (%s); run without -I to draw it" % e)
-    if not a.no_compile:
+    if not a.no_compile and not ACTS:
+        print("compile skipped:", bw_paths.ACTS_MISSING_NOTE)
+    elif not a.no_compile:
         cdir = os.path.join(os.environ.get("BO3BO7_COMPILE_DIR", os.path.join(os.environ.get("TEMP", "."), "bo3_map_to_bo7")))
         os.makedirs(cdir, exist_ok=True)
         r = subprocess.run([ACTS, "gscc", "-g", "bo7_19", "-p", "pc", "-o", os.path.join(cdir, key), out], capture_output=True, text=True)

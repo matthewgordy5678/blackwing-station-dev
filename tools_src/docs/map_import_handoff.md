@@ -1,6 +1,37 @@
-# Map Maker / map import: handoff (11-30 ~08:05)
+# Map Maker / map import: handoff (11-30 ~09:20)
 
 The owner's main goal: **any game's map, playable in BO7**, edited in the Map Maker window. This note gives the state, the test results, the open issues and the next steps, so a fresh agent can carry on. Read `docs\own_map_port_tool.md` sections 3b-3g first, and `docs\map_import_howto.md` for the owner's view.
+
+## 11-30 ~09:20 update (chunked level fit, map selector bundle)
+
+- **Chunked level fit** (`build --level-fit --chunk [CELLS]`, `hostfit --chunk`; default 800, Blackwing uses 500):
+  - A big level is cut into chunks of rooms. Rooms are neighbours only where a player can really step across: touching boxes with free 32-unit cells on both sides of the border, judged from the current wall tiles, or a door between them.
+  - Importer zones stay together where they fit.
+  - Each chunk becomes its own level, joined to a neighbour by a pad. At a door the pad only works once that door is bought: pad rows have a 7th field.
+  - Cut-off groups get a pad to the nearest connected room. Cut borders without a wall or a doorway get fences.
+  - The start chunk also looks for its own best patch.
+  - Pad ends are moved off wall tiles at build time (`pads_off_tiles`).
+- **Fit score fix:** each room is now judged against its OWN floor height in BO7. Before, levels the level fit had moved up or down counted as off.
+- **Blackwing (full-map probe on Ashes only):**
+
+  | host | whole-map fit | level fit (no chunks) | chunked (500) |
+  |---|---|---|---|
+  | Ashes | 19.0 | 24.6 | **77.9** (288/361 rooms) |
+  | Kowakujo | 15.5 | 18.1 | 25.7 |
+  | Totenreich | 24.0 | 26.1 | 33.0 |
+  | Paradox | 9.6 | 16.1 | 25.1 |
+  | Astra | 15.9 | 19.6 | 21.6 |
+
+  - The other hosts still have only the 5-spot probe.
+  - Built pack: `imp_blackwing_lf` on Ashes, 61 chunks, 60 cut pads (18 at doors) + 1, 2 fences, 16785 tiles in 380 rooms (largest 150). 11 rooms unreachable (the unchunked build had 30). Compile OK, GetZero 0.
+  - `build --host X` drops prop stand-ins that are not loadable on X.
+- `build --host <map> --anchor "x y z"` are new options.
+- Self-test walls: a MISS is now judged against half the tile's widest side + 16 (not a fixed 45), and a solid push under 0.4 of the open one counts as BLOCKS.
+- **Map selector:**
+  - `map_import.py bundle <_lf projects...>` puts the packs in ONE script: `D:\zm_bo7_staging\mods\blackwing_import_maps`, holding Harvest, Mustafar `_m_lf`, Blackwing `_lf` and Giant `fb_lf`; 2.2 MB GSC, compile OK, GetZero 0.
+  - `map_import.py bundle-switch on` installs it, takes the single packs of those keys out of mods, and writes run 0 to every store, so only the dvar `geo_<key>` switches a map on.
+  - `blackwing_menu_post.lua` Our Maps now lists Blackwing (Ashes, playlist 58), Mustafar (Paradox, 1000000000), Harvest (Kowakujo, 1000000004) and The Giant (Ashes, 58). Launching one sets `geo_<key>` 1 for it and 0 for the rest.
+  - The Select Match rows 1000000300 / 304 / 308 are not changed.
 
 ## 11-30 ~08:05 update (Harvest v2 on Kowakujo: no room ever loaded)
 

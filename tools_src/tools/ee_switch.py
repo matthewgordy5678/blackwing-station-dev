@@ -20,7 +20,7 @@ try:
     import bw_paths
     KRONOS = bw_paths.kronos()
 except ImportError:
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
 STORE_DIR = os.path.join(KRONOS, "blackwing_ee_cfg")
 STORE = os.path.join(STORE_DIR, "settings.json")
 

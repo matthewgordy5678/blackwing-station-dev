@@ -1,4 +1,4 @@
-﻿import importlib.util, json, os, sys
+import importlib.util, json, os, sys
 from pathlib import Path
 
 TOOL_DIR = Path(__file__).resolve().parent
@@ -6,12 +6,15 @@ spec = importlib.util.spec_from_file_location("map_to_radiant", TOOL_DIR / "map_
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
+sys.path.insert(0, str(TOOL_DIR))
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30
+BO3 = Path(bw_paths.bo3_project())
 JOBS = [
-    ("blackwing_station", Path(r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\map_source\zm\zm_battlefront_outbreak.map"), Path(r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\sheets")),
-    ("mustafar", Path(r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\map_source\zm\zm_battlefront_mustafar.map"), Path(r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\map2\sheets")),
-    ("harvest_feast", Path(r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\map_source\zm\zm_harvest_feast.map"), Path(r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\map3\sheets")),
+    ("blackwing_station", BO3 / "map_source" / "zm" / "zm_battlefront_outbreak.map", BO3 / "sheets"),
+    ("mustafar", BO3 / "map_source" / "zm" / "zm_battlefront_mustafar.map", BO3 / "map2" / "sheets"),
+    ("harvest_feast", BO3 / "map_source" / "zm" / "zm_harvest_feast.map", BO3 / "map3" / "sheets"),
 ]
-OUT = Path(r"C:\BO7 Kronos\blackwing_bo7_prototype\data\room_sources")
+OUT = Path(bw_paths.workbench()) / "data" / "room_sources"
 summary = []
 for name, map_path, sheets in JOBS:
     if not map_path.is_file() or not sheets.is_dir():

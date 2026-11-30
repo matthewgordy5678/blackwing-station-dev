@@ -809,7 +809,7 @@ class App:
         if any(p == self.m.p.characters for p, _ in todo) and V.character_maker_running():
             warn = "\n\nThe Character Maker is open. Close it without saving after this, or its next SAVE puts the old " \
                    "voice links back."
-        if not messagebox.askyesno(APP, "These files will be written (a backup goes to D:\\zm_bo7_backups first):\n\n%s%s\n\nGo ahead?"
+        if not messagebox.askyesno(APP, "These files will be written (a backup goes to <backups> first):\n\n%s%s\n\nGo ahead?"
                                         % (names, warn)):
             return False
         r = self.m.save(log=self.log)
@@ -1076,13 +1076,13 @@ class App:
             "WHO VOICES WHICH OPERATOR: 'Move / swap the hero' moves this hero to another operator (the two swap).\n\n"
             "Every change can be undone (Undo last change, or Ctrl+Z).\n\n"
             "SAVE: writes data\\voice_maker\\vo_plan.json (+ hero_vo_assign_real.json and the Character Maker's voice link "
-            "if those changed), after a backup in D:\\zm_bo7_backups.\n"
-            "BUILD & INSTALL: builds the pack (bo3_vo_pack.py; file names = full 64-bit FNV) into E:\\zm_bo7_voices\\packs_v2 "
+            "if those changed), after a backup in <backups>.\n"
+            "BUILD & INSTALL: builds the pack (bo3_vo_pack.py; file names = full 64-bit FNV) into <voices> "
             "and copies it into Kronos (install_pack.ps1). Refused while BO7 runs. Uninstall removes it again.\n"
             "Export coverage: a CSV + table for the sheet (also put on the clipboard).\n\n"
             "BO3 VOICE CHECK tab (read only): every character's BO3 lines on every map. Red = nobody hears it there: no alias "
             "row, WAV missing, silent WAV, or the map's zone_strip drops it (like the Thanksgiving Starkiller lines before "
-            "11-29). The port doctor buttons run E:\\zm_wt\\tools_port_1129\\tools\\bo3_port_doctor.py (read only).\n\n" + LIMITS))
+            "11-29). The port doctor buttons run bo3_port_doctor.py from Settings > Paths (optional, read only).\n\n" + LIMITS))
 
     def on_close(self):
         if self.busy:

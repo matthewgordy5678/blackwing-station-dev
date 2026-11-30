@@ -12,7 +12,7 @@ What it shows for one game session (one "---- pid N" block of the log):
   Copy report  text to paste to Claude / ChatGPT
 
 The patterns live in data\\log_doctor\\rules.json (re-read on every Analyze, so new lessons need no code change).
-Logs: cod25\\poi_reg.log (live, overwritten each launch) and the copies in D:\\zm_bo7_logs\\.
+Logs: cod25\\poi_reg.log (live, overwritten each launch) and the copies in the logs folder (Settings > Paths).
 Crash info: cod25\\kronos\\crash\\crash.txt (Kronos writes "CRASH code ..." there per pid).
 
 Command line (for the Auto Tester and other tools; never opens a window):
@@ -42,7 +42,7 @@ try:
     WORKBENCH = bw_paths.workbench()
 except ImportError:  # pragma: no cover
     bw_paths = None
-    COD25 = r"C:\BO7 Kronos\cod25"
+    COD25 = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25")
     WORKBENCH = os.path.dirname(HERE)
 try:
     import selftest_report as ST
@@ -61,7 +61,7 @@ LIVE_LOG = os.path.join(COD25, "poi_reg.log")
 CRASH_TXT = os.environ.get("BW_CRASH_TXT") or os.path.join(KRONOS, "crash", "crash.txt")
 LAUNCHER_LOG = os.path.join(KRONOS, "launcher.log")
 MODS_JSON = os.path.join(KRONOS, "mods.json")
-LOG_DIRS = [os.environ.get("BW_LOG_DIR") or r"D:\zm_bo7_logs"]
+LOG_DIRS = [os.environ.get("BW_LOG_DIR") or (bw_paths.logs() if bw_paths else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs"))]
 RULES_FILE = os.path.join(WORKBENCH, "data", "log_doctor", "rules.json")
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 

@@ -22,7 +22,7 @@ try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
     import bw_paths
     ROOT = bw_paths.cod25()
 except ImportError:
-    ROOT = r"C:\BO7 Kronos\cod25"
+    ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25")
 DEF_LOG = os.path.join(ROOT, "poi_reg.log")
 DEF_JSON = os.path.join(ROOT, "kronos", "blackwing_perktest_out", "results.json")
 PREFIX = "k1 mod: perktest: "

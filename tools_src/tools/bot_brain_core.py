@@ -36,7 +36,7 @@ except ImportError:  # pragma: no cover
 import bw_backup  # noqa: E402
 
 WORKBENCH = bw_paths.workbench() if bw_paths else os.path.dirname(HERE)
-KRONOS = bw_paths.kronos() if bw_paths else r"C:\BO7 Kronos\cod25\kronos"
+KRONOS = bw_paths.kronos() if bw_paths else os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
 DATA = os.path.join(WORKBENCH, "data", "bots", "brain.json")
 EXP_DIR = os.path.join(WORKBENCH, "data", "bots", "experimental")
 CHAR_JSON = os.path.join(WORKBENCH, "data", "characters", "characters.json")
@@ -226,7 +226,7 @@ def defaults():
 def _bo3_chat():
     """the BO3 computer voice lines (sheets/computer_voice.json, read only) -> {kind: [lines]}"""
     root = bw_paths.bo3_project() if bw_paths and hasattr(bw_paths, "bo3_project") else None
-    root = root or r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak"
+    root = root or os.path.join(os.path.expanduser("~"), "Desktop", "zm_battlefront_outbreak", "zm_battlefront_outbreak")
     p = os.path.join(root, "sheets", "computer_voice.json")
     try:
         rows = json.load(open(p, encoding="utf-8-sig"))

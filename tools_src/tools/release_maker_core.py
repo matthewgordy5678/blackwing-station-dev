@@ -3,7 +3,7 @@
     py -3.12 -I release_maker_core.py run             DRY RUN (default): checks everything, builds a TEMP zip, changes nothing
     py -3.12 -I release_maker_core.py run --do-it     the real release (the window asks twice before it passes this)
              [--allow-growth]                         go on even when the zip grew more than 10% since the last release
-    py -3.12 -I release_maker_core.py baseline        record the current D:\\zm_bo7_publish zip as the last release
+    py -3.12 -I release_maker_core.py baseline        record the current <publish> zip as the last release
 
 It wraps the tools that already exist and calls them, it does not copy them:
   1 BO7 closed?            tasklist, process cod25-cod.exe (Do it stops when BO7 runs; a dry run notes it and goes on)
@@ -12,11 +12,11 @@ It wraps the tools that already exist and calls them, it does not copy them:
   3 release check          tools\\release_check.py (its CHECKS rows green/red + its own verdict)
   4 compile checks         acts gscc -g bo7_19 + gscd -a (0 GetZero) for every .gsc of the shipped mods; lupa (Lua 5.1)
                            loadstring syntax check for every .lua
-  5 backup                 the shipped mod folders (+ the previous zip) to D:\\zm_bo7_backups\\<MMDD_HHMM>_release\\
-  6 Drive zip              D:\\zm_bo7_publish\\make_drive_zip.py (dry run: the same script, its zip redirected to TEMP and
+  5 backup                 the shipped mod folders (+ the previous zip) to <backups>\\<MMDD_HHMM>_release\\
+  6 Drive zip              <publish>\\make_drive_zip.py (dry run: the same script, its zip redirected to TEMP and
                            its Drive copy skipped); size + file count, WARN when +10% since the last release;
                            release_check's zip rules run on the new zip
-  7 Drive copy             the zip to G:\\My Drive\\Blackwing\\outbreak_code_share\\bo7_kronos\\
+  7 Drive copy             the zip to the Drive folder set in Settings > Paths (blank = skipped)
   8 change notes           file diff against the last release + group_chat.md headings since then -> plain-English draft
 History: data\\release\\history.json (+ data\\release\\manifests\\<stamp>.json = name -> [size, crc] of each zip).
 NEVER: Steam / Workshop uploads, visibility, launching or closing BO7.
@@ -46,17 +46,18 @@ try:
     ACTS = bw_paths.acts()
     DRIVE_ZIP_SCRIPT = bw_paths.drive_zip_script()
 except ImportError:
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
     WORKBENCH = os.path.dirname(HERE)
-    BACKUPS = r"D:\zm_bo7_backups"
+    BACKUPS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
     ACTS = os.path.join(KRONOS, "tools", "acts.exe")
-    DRIVE_ZIP_SCRIPT = r"D:\zm_bo7_publish\make_drive_zip.py"
+    DRIVE_ZIP_SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "publish", "make_drive_zip.py")
 
 MODS = os.path.join(KRONOS, "mods")
 PROCESS = "cod25-cod.exe"
-PUBLISH_ZIP = r"D:\zm_bo7_publish\blackwing_menu_mod.zip"
-DRIVE_DIR = r"G:\My Drive\Blackwing\outbreak_code_share\bo7_kronos"
-GROUP_CHAT = r"G:\My Drive\Blackwing\outbreak_code_share\group_chat.md"
+_BWP = globals().get("bw_paths")  # PORTABLE TOOLS 11-30: publish / Drive / group chat from the shared config
+PUBLISH_ZIP = _BWP.publish_zip() if _BWP else os.path.join(os.path.dirname(DRIVE_ZIP_SCRIPT), "blackwing_menu_mod.zip")
+DRIVE_DIR = _BWP.drive_dir() if _BWP else ""      # blank = Drive copy off
+GROUP_CHAT = _BWP.group_chat() if _BWP else ""    # blank = no group chat notes
 REL_DIR = os.path.join(WORKBENCH, "data", "release")
 HISTORY = os.path.join(REL_DIR, "history.json")
 MANIFESTS = os.path.join(REL_DIR, "manifests")
@@ -301,7 +302,7 @@ def draft_notes(diff, entries, files, zbytes, stamp, prev):
             for kind, ns in sorted(group_by_kind(names).items()):
                 sample = ", ".join(os.path.splitext(os.path.basename(n))[0] for n in ns[:4])
                 L.append("- %s %s: %d (%s%s)" % (label, kind, len(ns), sample, ", ..." if len(ns) > 4 else ""))
-    L += ["", "INSTALL", "- Same as before: unzip, copy the kronos folder into C:\\BO7 Kronos\\cod25 (merge), turn the mods on",
+    L += ["", "INSTALL", "- Same as before: unzip, copy the kronos folder into <your BO7 Kronos folder>\\cod25 (merge), turn the mods on",
           "  in the Kronos launcher, fully restart BO7. F7 = Blackwing menu, F9 = Blackwing Pass.", ""]
     return "\n".join(L)
 
@@ -701,6 +702,9 @@ def step6(do_it, allow_growth, stamp):
 
 
 def step7(do_it, zpath):
+    if not DRIVE_DIR:
+        emit(7, "Copy to Drive", "info", "Drive copy off: no Google Drive folder set (Settings > Paths)")
+        return None
     dst = os.path.join(DRIVE_DIR, os.path.basename(PUBLISH_ZIP))
     if not os.path.isdir(DRIVE_DIR):
         emit(7, "Copy to Drive", "fail", "Drive folder missing: %s (is Google Drive running?)" % DRIVE_DIR)

@@ -39,16 +39,16 @@ def _bw(name, default):
 
 class Paths:
     def __init__(self, **over):
-        self.proto = _bw("workbench", r"C:\BO7 Kronos\blackwing_bo7_prototype")
-        self.kronos = _bw("kronos", r"C:\BO7 Kronos\cod25\kronos")
+        self.proto = _bw("workbench", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        self.kronos = _bw("kronos", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos"))
         self.lua = os.path.join(self.kronos, "mods", "blackwing_menu", "lua")
         self.images = os.path.join(self.kronos, "mods", "blackwing_menu", "images")
         self.data_dir = os.path.join(self.proto, "data", "characters")
-        self.bo3 = _bw("bo3_project", r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak")
-        self.voices = _bw("voices", r"E:\zm_bo7_voices\packs_v2")
-        self.portraits = _bw("portraits", r"E:\zm_bo7_portraits")
-        self.backups = _bw("backups", r"D:\zm_bo7_backups")
-        self.drive_zip = _bw("drive_zip_script", r"D:\zm_bo7_publish\make_drive_zip.py")
+        self.bo3 = _bw("bo3_project", os.path.join(os.path.expanduser("~"), "Desktop", "zm_battlefront_outbreak", "zm_battlefront_outbreak"))
+        self.voices = _bw("voices", "")
+        self.portraits = _bw("portraits", "")
+        self.backups = _bw("backups", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups"))
+        self.drive_zip = _bw("drive_zip_script", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "publish", "make_drive_zip.py"))
         self.models_lua = os.path.join(self.kronos, "mods", "forge_tool", "lua", "zm_builder_models_post.lua")
         for k, v in over.items():
             setattr(self, k, v)
@@ -971,7 +971,7 @@ class Model:
         faces_for_ops = self._operator_faces()
         if any(dst for _i, dst, _s in img_jobs if os.path.splitext(os.path.basename(dst))[0][8:] in faces_for_ops):
             notes.append("A BO7 OPERATOR portrait hero got a new picture: press 'Rebuild operator portraits', then (game "
-                         "closed) run E:\\zm_bo7_portraits\\install.ps1")
+                         "closed) run <portraits>\\install.ps1")
         self.bo3_pending.clear()
         self.portrait_pending.clear()
         for h in self.heroes:

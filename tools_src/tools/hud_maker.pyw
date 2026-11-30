@@ -12,7 +12,7 @@ What it writes: ONLY the numbers / colours / dvar defaults that data\\hud\\hud.j
 Write to mod: re-reads the files, refuses on a pattern that no longer matches exactly or a value someone else changed
 meanwhile, stages the new text, runs the checks (lupa: the Lua loads with the same globals as before + a mock-LUI run
 of the counter / tag that must draw where the tool says; acts gscc + 0 GetZero for the GSC; the existing
-hud_themes_smoke.py mock), backs up to D:\\zm_bo7_backups\\<MMDD_HHMM>_hudmaker\\ (RESTORE.txt) and only then copies.
+hud_themes_smoke.py mock), backs up to <backups>\\<MMDD_HHMM>_hudmaker\\ (RESTORE.txt) and only then copies.
 It never starts or touches the game.
 
 Command line (no window):  python hud_maker.pyw --cli status | check | set id.field=value ... [--write] | restore <dir>
@@ -42,8 +42,8 @@ try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
 except ImportError:
     bw_paths = None
     WORKBENCH = os.path.dirname(HERE)
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
-    BACKUP_ROOT = os.environ.get("BW_HUDMAKER_BACKUP") or r"D:\zm_bo7_backups"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
+    BACKUP_ROOT = os.environ.get("BW_HUDMAKER_BACKUP") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
     ACTS = os.path.join(KRONOS, "tools", "acts.exe")
 KRONOS = os.environ.get("BW_HUDMAKER_KRONOS") or KRONOS   # tests: a copy of the mod folder
 DATA_DIR = os.path.join(WORKBENCH, "data", "hud")
@@ -637,7 +637,7 @@ def run_checks(spec, old_texts, new_texts, changed_fids, smoke=True, say=print):
         have_lupa = True
     except ImportError:
         have_lupa = False
-        step("lupa (Lua 5.1) available", False, "run with the Python that has lupa (py -3.12 or E:\\bw_tools_build\\venv)")
+        step("lupa (Lua 5.1) available", False, "run with the Python that has lupa (py -3.12, or set Python 3.12 in Settings > Paths)")
     vals, _r, probs = read_values(spec, new_texts)
     for fid in sorted(changed_fids):
         name = os.path.basename(spec["files"][fid])
@@ -828,8 +828,8 @@ def cli(argv):
 # ===================================================================================================== window
 def find_py():
     """a Python with lupa for the checks (the window itself may run without it)"""
-    cands = [[sys.executable.replace("pythonw.exe", "python.exe")], [r"E:\bw_tools_build\venv\Scripts\python.exe"],
-             [r"C:\Users\Matth\AppData\Local\Programs\Python\Python312\python.exe"], ["py", "-3.12"]]
+    cands = [[sys.executable.replace("pythonw.exe", "python.exe")]] + (
+        bw_paths.python312_candidates() if bw_paths else [["py", "-3.12"]])
     for c in cands:
         if len(c) == 1 and not os.path.isfile(c[0]):
             continue

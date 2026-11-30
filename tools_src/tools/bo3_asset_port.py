@@ -55,15 +55,15 @@ def _bw(name, default):
         return default
 
 
-WB = _bw("workbench", r"C:\BO7 Kronos\blackwing_bo7_prototype")
-KRONOS = _bw("kronos", r"C:\BO7 Kronos\cod25\kronos")
-COD25 = _bw("cod25", r"C:\BO7 Kronos\cod25")
-BO3 = _bw("bo3_project", r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak")
+WB = _bw("workbench", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+KRONOS = _bw("kronos", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos"))
+COD25 = _bw("cod25", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25"))
+BO3 = _bw("bo3_project", os.path.join(os.path.expanduser("~"), "Desktop", "zm_battlefront_outbreak", "zm_battlefront_outbreak"))
 DATA = os.path.join(WB, "data", "bo3_asset_port")
 PM_OUT = os.path.join(WB, "data", "prop_match")
-EXPORT = r"D:\zm_bo7_map_export"                 # read only (BO3 rooms / models as OBJ + PNG)
-GW_OUT = r"E:\zm_bo7_propmatch\gw"               # GrayWolf exports (BO7 + BO3 stock), read only here
-PACK = r"D:\zm_bo7_bo3_pack"                     # Path C output (big files stay off the workbench)
+EXPORT = _bw("map_export", "")                   # read only (BO3 rooms / models as OBJ + PNG)
+GW_OUT = _bw("graywolf_out", "")                 # GrayWolf exports (BO7 + BO3 stock), read only here
+PACK = _bw("bo3_pack", "")                       # Path C output (big files stay off the workbench)
 KR_IMAGES = os.path.join(KRONOS, "Assets", "Images")
 KR_AUDIO = os.path.join(KRONOS, "Assets", "Audio")
 LOG = os.path.join(COD25, "poi_reg.log")
@@ -696,13 +696,13 @@ def write_glb(meshes, path, embed_textures=True):
 
 
 def path_c(name, mapkey=None, convert=False):
-    """Where the real BO3 model lives + its open-format copy. convert=True writes the .glb into D:\\zm_bo7_bo3_pack."""
+    """Where the real BO3 model lives + its open-format copy. convert=True writes the .glb into bw_paths.bo3_pack()."""
     import prop_match as PMX
     src, reader, kind = None, None, None
     for mk in ([mapkey] if mapkey else list(MAPS)):
         p = os.path.join(EXPORT, mk, "models", name + ".obj")
         if os.path.isfile(p):
-            src, reader, kind, mapkey = p, PMX.read_obj, "obj (D:\\zm_bo7_map_export)", mk
+            src, reader, kind, mapkey = p, PMX.read_obj, "obj (map export)", mk
             break
     if not src and _xmodel_export_path(name):
         src, reader, kind = _xmodel_export_path(name), read_xmodel_export, "xmodel_export (BO3 project model_export)"
@@ -732,7 +732,7 @@ def path_c(name, mapkey=None, convert=False):
 
 
 def build_pack(mapkey, log=print):
-    """Path C for a whole map: .glb per model + manifest.json in D:\\zm_bo7_bo3_pack\\<map>."""
+    """Path C for a whole map: .glb per model + manifest.json in <bo3_pack>\\<map>."""
     inv = bo3_inventory(mapkey)
     man = dict(map=mapkey, made=time.strftime("%Y-%m-%d %H:%M"), units="glb: metres, Y up (converted from BO3 inches, Z up)",
                models={})
@@ -772,7 +772,7 @@ def _aliases():
 def _sound_file(spec):
     if not spec:
         return None
-    for root in (os.path.join(BO3, "sound_assets"), os.path.join(_bw("bo3_root", r"E:\SteamLibrary\steamapps\common\Call of Duty Black Ops III"), "sound_assets")):
+    for root in [os.path.join(BO3, "sound_assets")] + ([os.path.join(_bw("bo3_root", ""), "sound_assets")] if _bw("bo3_root", "") else []):
         p = os.path.join(root, spec)
         if os.path.isfile(p):
             return p

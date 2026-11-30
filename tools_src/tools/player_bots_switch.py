@@ -23,7 +23,7 @@ try:
     import bw_paths
     KRONOS = bw_paths.kronos()
 except Exception:  # pragma: no cover
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
 import bw_backup  # noqa: E402
 
 CFG = os.path.join(KRONOS, "blackwing_botbrain_cfg", "settings.json")

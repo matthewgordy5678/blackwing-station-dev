@@ -1,6 +1,6 @@
 """Blackwing CHARACTER MAKER - double-click (desktop shortcut "Blackwing Character Maker"). No commands needed.
 Browse, edit and add our heroes. Nothing in the game files changes until SAVE & BUILD, which backs up first
-(D:\\zm_bo7_backups\\<MMDD_HHMM>_charmaker\\), writes data\\characters\\characters.json (the one source of truth),
+(<backups>\\<MMDD_HHMM>_charmaker\\), writes data\\characters\\characters.json (the one source of truth),
 regenerates the marked blocks of the BO7 hero Lua files, checks them with lupa and rebuilds the Drive zip.
 BO3: data only (era picks, signature perks); the Mod Tools build is done separately.
 The data side is character_maker_core.py (tested by tests\\test_character_maker.py).
@@ -553,7 +553,7 @@ class App:
         self.c_voice.current(self.voice_ops.index(h["voice"]) + 1 if h.get("voice") in self.voice_ops else 0)
         self.voice_note.configure(text="A voice pack swaps the lines of one BO7 operator. Picking it here records which hero it "
                                        "voices (export + sheet). Changing what a pack says needs tools\\bo3_vo_pack.py "
-                                       "build --slots real and E:\\zm_bo7_voices\\packs_v2\\install_pack.ps1 (game closed).")
+                                       "build --slots real and <voices>\\install_pack.ps1 (game closed).")
         # body
         self.c_body.configure(values=m.bodies_known)
         self.c_body.set(h.get("body") or "")
@@ -897,7 +897,7 @@ class App:
     def rebuild_portraits(self):
         if self.busy:
             return
-        if not messagebox.askyesno("Operator portraits", "Rebuild the BO7 operator portrait pack (E:\\zm_bo7_portraits) "
+        if not messagebox.askyesno("Operator portraits", "Rebuild the BO7 operator portrait pack (<portraits>) "
                                                          "from the hero pictures now? This does not touch the game; "
                                                          "installing it is install.ps1 with the game closed."):
             return
@@ -1075,7 +1075,7 @@ class App:
             "RIGHT: change a field, then press Enter (or pick from a list). Every change can be undone with "
             "'Undo last change'.\n\n"
             "NEW CHARACTER: gets the next number; era, side, perk, kit and a BO7 body are guessed from the name.\n\n"
-            "SAVE & BUILD: backs up to D:\\zm_bo7_backups, writes the files, checks them and rebuilds the Drive zip. "
+            "SAVE & BUILD: backs up to <backups>, writes the files, checks them and rebuilds the Drive zip. "
             "'Restore last backup' puts the files back.\n\n"
             "BO7 limits: a hero can only wear the closest BO7 body (look-alike), outfits are names only, and a voice pack "
             "belongs to a BO7 operator.\n\n"

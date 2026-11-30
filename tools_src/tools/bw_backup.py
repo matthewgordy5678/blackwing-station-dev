@@ -15,7 +15,7 @@ Layout of a new backup:  <backups>\\<MMDD_HHMM>_<label>\\
     workbench\\tools\\y.py          mod = cod25\\kronos\\mods\\blackwing_menu, assets = cod25\\kronos\\Assets,
     other\\E\\...                   kronos = cod25\\kronos, workbench = blackwing_bo7_prototype,
                                   voices / portraits (E:), other = anything else (drive letter + full path)
-<backups> = bw_paths.backups() (D:\\zm_bo7_backups) unless backup_root= is given.
+<backups> = bw_paths.backups() (<backups>) unless backup_root= is given.
 
 Old hand-made backups (no bw_backup manifest) are "legacy": legacy_files(id) guesses where each file came from
 (their own manifest > README/notes that name the path > relative path match > file name match against the live mod,

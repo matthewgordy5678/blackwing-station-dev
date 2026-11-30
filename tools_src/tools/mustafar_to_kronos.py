@@ -1,6 +1,6 @@
 """mustafar_to_kronos.py - build the Mustafar layout for BO7 Kowakujo (zm_sat_hornet) through Kronos.
 
-Reads D:\\zm_bo7_map_export\\mustafar\\rooms\\<room>\\room.json and writes:
+Reads <map_export>\\mustafar\\rooms\\<room>\\room.json and writes:
   cod25\\kronos\\mods\\blackwing_rooms\\scripts\\zm_blackwing_mustafar.gsc   (layers, see header there)
   blackwing_bo7_prototype\\mustafar_layout.png                              (top-down plan)
   blackwing_bo7_prototype\\data\\mustafar_layer2_plan.json                   (bo3_models -> closest BO7 model)
@@ -9,11 +9,13 @@ Every BO7 model used is checked against the models Forge Tools says load on zm_s
 ("Every mode" + "Zombies: all maps" + "Zombies: zm_sat_hornet" sections of zm_builder_models_post.lua).
 Run:  python -I tools\\mustafar_to_kronos.py
 """
-import json, math, os, re
+import json, math, os, re, sys
 
-EXPORT = r"D:\zm_bo7_map_export\mustafar\rooms"
-KRONOS = r"C:\BO7 Kronos\cod25\kronos\mods"
-PROTO = r"C:\BO7 Kronos\blackwing_bo7_prototype"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+EXPORT = os.path.join(bw_paths.map_export(), "mustafar", "rooms")
+KRONOS = bw_paths.kronos_mods()
+PROTO = bw_paths.workbench()
 OUT_GSC = os.path.join(KRONOS, r"blackwing_rooms\scripts\zm_blackwing_mustafar.gsc")
 OUT_PNG = os.path.join(PROTO, "mustafar_layout.png")
 OUT_L2 = os.path.join(PROTO, r"data\mustafar_layer2_plan.json")

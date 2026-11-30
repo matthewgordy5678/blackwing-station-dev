@@ -15,7 +15,7 @@ How BO7 picks an operator VO line (found 11-29 from the game's own data, nothing
 Kronos: Assets\\Audio\\hash_<16hex>.ogg is taken as-is. We write the bank's own value (63-bit, top bit clear = what
 the sound bank stores and what GrayWolf/acts print). That matches whether Kronos masks bit 63 or not.
 
-Inputs (made 11-29 on the main PC, kept in E:\\zm_bo7_voices):
+Inputs (made 11-29 on the main PC, kept in <voices_root>):
   gw_sndlinks_all\\bo7\\sndlinks\\*.tsv   GrayWolf disk-export --type sndlinks of eng_*.ff + zm zones (alias -> files)
   real_work\\soundevents.csv             'soundevent,' rows of GrayWolf --type refs (all those zones), zone prefixed
   real_work\\<bundle>.json               GrayWolf --type bundles: the battlechatterlist bundles (type 769e8a5bb4c97a04)
@@ -28,9 +28,11 @@ import json
 import os
 import sys
 
-PROTO = r"C:\BO7 Kronos\blackwing_bo7_prototype"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+PROTO = bw_paths.workbench()
 DATA = os.path.join(PROTO, "data")
-VO = r"E:\zm_bo7_voices"
+VO = bw_paths.voices_root()
 SNDLINKS = os.path.join(VO, r"gw_sndlinks_all\bo7\sndlinks")
 WORK = os.path.join(VO, "real_work")
 OUT_JSON = os.path.join(DATA, "bo7_vo_slots_real.json")

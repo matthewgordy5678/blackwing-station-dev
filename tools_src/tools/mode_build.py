@@ -1,6 +1,6 @@
 """Blackwing Mode Maker: data, checks and WRITE TO MOD (main pc helper MODE MAKER, 11-29). No window here.
 The window is tools\\mode_maker.pyw. Run the checks with a Python that has lupa (py -3.12, or
-E:\\bw_tools_build\\venv\\Scripts\\python.exe).
+the Python 3.12 set in Settings > Paths).
 
     py -3.12 mode_build.py extract [--force]          data\\modes\\modes.json from the installed Lua (first run only)
     py -3.12 mode_build.py check  [--data <file>]     checks of the mode data only (no files written)
@@ -46,10 +46,10 @@ try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
 except ImportError:
     bw_paths = None
     WORKBENCH = os.path.dirname(HERE)
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
-    BACKUP_ROOT = r"D:\zm_bo7_backups"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
+    BACKUP_ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
     ACTS = os.path.join(KRONOS, "tools", "acts.exe")
-    DRIVE_ZIP = r"D:\zm_bo7_publish\make_drive_zip.py"
+    DRIVE_ZIP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "publish", "make_drive_zip.py")
 # tests: a sandbox copy of the workbench + Kronos folder
 WORKBENCH = os.environ.get("BW_MODEMAKER_WORKBENCH") or WORKBENCH
 KRONOS = os.environ.get("BW_MODEMAKER_KRONOS") or KRONOS

@@ -22,7 +22,9 @@ import glob
 
 import lupa.lua51 as lupa51
 
-MOD = r"C:\BO7 Kronos\cod25\kronos\mods\blackwing_hud_styles"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+MOD = os.path.join(bw_paths.kronos_mods(), "blackwing_hud_styles")
 if len(sys.argv) > 1:
     MOD = sys.argv[1]
 IMAGES = sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(MOD, "images", "*.png")))

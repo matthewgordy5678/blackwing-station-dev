@@ -32,7 +32,7 @@ try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
     WORKBENCH = bw_paths.workbench()
 except Exception:  # noqa: BLE001
     bw_paths = None
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
     WORKBENCH = os.path.dirname(TOOLS)
 FROZEN = bool(getattr(sys, "frozen", False))
 LIVE_TOOLS = os.path.join(WORKBENCH, "tools")
@@ -432,7 +432,7 @@ def backups_dir():
             return bw_paths.backups()
         except Exception:  # noqa: BLE001
             pass
-    return r"D:\zm_bo7_backups"
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
 
 
 # ------------------------------------------------------------------ window
@@ -467,6 +467,16 @@ def main(page=None):
     bk_btn.pack(side="right", padx=4, ipady=3)
     rel_btn = tk.Button(top, text="Release check", font=F(11, True), bd=0, bg=BTN, fg="white", padx=10)
     rel_btn.pack(side="right", padx=4, ipady=3)
+
+    def open_paths():  # PORTABLE TOOLS 11-30: Settings > Paths (every folder the tools use, one config file)
+        if bw_paths is None:
+            return
+        if bw_paths.paths_dialog(root, APP):
+            show("Paths saved in %s.\nRestart the Studio (and open tools) to use them." % bw_paths.settings_file())
+    tk.Button(top, text="Settings > Paths", font=F(11, True), bd=0, bg=BTN, fg="white", padx=10,
+              command=open_paths).pack(side="right", padx=4, ipady=3)
+    if bw_paths is not None and not FROZEN and bw_paths.setup_needed():
+        root.after(400, lambda: bw_paths.ask_folders(APP, parent=root))  # from source: first-run setup here
     warn = tk.Label(top, text="", bg=BG, fg=DIM, font=F(11, True))
     warn.pack(side="right", padx=10)
     chips_box = tk.Frame(root, bg=BG)

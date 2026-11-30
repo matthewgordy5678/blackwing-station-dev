@@ -5,7 +5,7 @@ Why: BO7 zombies only walk the HOST map's baked navmesh (docs\own_map_port_tool.
 anchor, the trusses 476 under it, and zombies cannot follow players between them.
 
 What it does (own tool, nothing downloaded; it IMPORTS bo3_room_to_bo7_geo.py and never edits it):
-  build     Reads the BO3 Mustafar room export (D:\zm_bo7_map_export\mustafar, read only) + the Radiant .map
+  build     Reads the BO3 Mustafar room export (<map_export>\mustafar, read only) + the Radiant .map
             (map_source\zm\zm_battlefront_mustafar.map, read only) + our BO3 navmesh (data\re\bo3_navmesh, read only)
             and writes a TRANSFORMED ROOM SET that both generators read unchanged:
               data\geo_port\mustafar_flat\export\rooms\<room>\room.json     (bo3_map_to_bo7.py --map <export dir>)
@@ -30,7 +30,7 @@ What it does (own tool, nothing downloaded; it IMPORTS bo3_room_to_bo7_geo.py an
 Usage:
   py -3.12 -I tools\mustafar_flatten.py build [--no-tiles] [--gsc-out <dir>] [--islands <fit json>]
         [--player-only antenna,truss_n,truss_s] [--catalog assumed|ideal|<probe json>]
-  py -3.12 -I tools\mustafar_flatten.py fit "C:\BO7 Kronos\cod25\kronos\geo_port_probe\zm_sat_hornet.json"
+  py -3.12 -I tools\mustafar_flatten.py fit "<BO7 Kronos>\cod25\kronos\geo_port_probe\zm_sat_hornet.json"
   py -3.12 -I tools\mustafar_flatten.py selftest
 
 Kronos GSC rules (generated islands script): no literal 0 (int("0") / float("0")), arrays built by append, all
@@ -1032,7 +1032,7 @@ def build(a):
     mp = os.path.join(EXPORT_DIR, "map_source", MAP_NAME)
     write_map(mp, moved, ents_keys)
     with open(os.path.join(EXPORT_DIR, "map_summary.json"), "w", encoding="utf-8") as f:
-        json.dump({"map": "Mustafar (flattened)", "source": "tools/mustafar_flatten.py from D:\\zm_bo7_map_export\\mustafar + "
+        json.dump({"map": "Mustafar (flattened)", "source": "tools/mustafar_flatten.py from <map_export>\\mustafar + "
                    + src, "ground_z": GROUND_Z, "rooms": {r: {"zone": rj[r].get("zone"), "dz": T[r]["dz"]} for r in rooms}}, f, indent=1)
     # anchor: the visible layer's rule (first start of the start room, at its floor) = BO3 (-960,-3520,128) moved
     st = next(r for r in rooms if rj[r].get("player_start_points"))

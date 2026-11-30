@@ -40,7 +40,7 @@ def _wb():
 
 
 def _kr():
-    return bw_paths.kronos() if bw_paths else r"C:\BO7 Kronos\cod25\kronos"
+    return bw_paths.kronos() if bw_paths else os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
 
 
 WORKBENCH = _wb()
@@ -627,7 +627,7 @@ def run_checks(ees, log=print):
 
 
 def backup_dir():
-    base = bw_paths.backups() if bw_paths else r"D:\zm_bo7_backups"
+    base = bw_paths.backups() if bw_paths else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
     return os.path.join(base, datetime.datetime.now().strftime("%m%d_%H%M") + "_eemaker")
 
 

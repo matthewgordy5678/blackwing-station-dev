@@ -48,13 +48,13 @@ try:
     BO3 = bw_paths.bo3_project() if hasattr(bw_paths, "bo3_project") else None
 except ImportError:  # pragma: no cover
     bw_paths = None
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
     WORKBENCH = os.path.dirname(HERE)
-    BACKUP_ROOT = os.environ.get("BW_RELICMAKER_BACKUP") or r"D:\zm_bo7_backups"
+    BACKUP_ROOT = os.environ.get("BW_RELICMAKER_BACKUP") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
     ACTS = os.path.join(KRONOS, "tools", "acts.exe")
     BO3 = None
 if not BO3:
-    BO3 = r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak"
+    BO3 = os.path.join(os.path.expanduser("~"), "Desktop", "zm_battlefront_outbreak", "zm_battlefront_outbreak")
 
 MOD = os.path.join(KRONOS, "mods", "blackwing_menu")
 GSC = os.path.join(MOD, "gsc_src", "zm_blackwing_relics.gsc")  # GSC 64 LIMIT: sources, gsc_bundle.py bundles them

@@ -3,7 +3,7 @@ Double-click (or: py -3 ee_maker.pyw). main pc helper EE MAKER, 11-29. Tkinter o
 
   data\\ee\\<map>.json   one Easter egg per BO7 map (steps + boss fight), see tools\\ee_core.py
   1. Check            every step reachable from step 1, numbers, AI types, positions on the BO7 navmesh (geo probe grid)
-  2. Write to mod     checks + acts compile + 0 GetZero, backup to D:\\zm_bo7_backups\\<MMDD_HHMM>_eemaker\\, then writes
+  2. Write to mod     checks + acts compile + 0 GetZero, backup to <backups>\\<MMDD_HHMM>_eemaker\\, then writes
                       mods\\blackwing_menu\\scripts\\zm_blackwing_ee_data.gsc and kronos\\blackwing_ee\\<map>.json
   Test in BO7         Write to mod + the test switch ON (kronos\\blackwing_ee_cfg\\settings.json): the next match on that
                       map starts the Easter egg at the chosen step with debug markers. It never starts the game.

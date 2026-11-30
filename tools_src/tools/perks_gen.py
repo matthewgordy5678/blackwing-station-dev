@@ -29,7 +29,7 @@ try:  # bw_paths (TOOLS EXE 11-29): folders from the shared settings (same defau
     KRONOS = bw_paths.kronos()
 except ImportError:
     PROTO = os.path.dirname(HERE)
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
 REAL_KRONOS = KRONOS
 # tests only: BW_PERKMAKER_ROOT=<dir> works on a copy (<dir>\kronos + <dir>\proto) instead of the real folders
 if os.environ.get("BW_PERKMAKER_ROOT"):

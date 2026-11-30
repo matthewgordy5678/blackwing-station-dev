@@ -8,7 +8,7 @@ BO7 (Kronos) side
   data/voice_maker/vo_plan.json NEW, written by this tool: per operator, the line chosen for every slot
                                 (line id; null = left empty on purpose so BO7's own line plays)
   data/characters/characters.json  the Character Maker's hero rows; "voice" = the operator code of the hero's pack
-  Build = bo3_vo_pack.py build --slots real --plan vo_plan.json --hash full  (-> E:\\zm_bo7_voices\\packs_v2\\<op>\\)
+  Build = bo3_vo_pack.py build --slots real --plan vo_plan.json --hash full  (-> <voices>\\<op>\\)
   Install / Uninstall = packs_v2\\install_pack.ps1 (copies bw_vo_<hero>\\ into kronos\\Assets\\Audio)
 
   File names: Kronos takes hash_<16hex>.ogg as-is and hashes named files with FNV-1a 64 over ALL 64 bits
@@ -84,16 +84,16 @@ def kronos_name(full_hex):
 # ------------------------------------------------------------------ paths
 class Paths:
     def __init__(self, **over):
-        self.proto = _bw("workbench", r"C:\BO7 Kronos\blackwing_bo7_prototype")
+        self.proto = _bw("workbench", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         self.data = os.path.join(self.proto, "data")
         self.tools = os.path.join(self.proto, "tools")
         if not os.path.isdir(self.tools):  # TOOLS EXE 11-29: a workbench without tools\ uses the scripts packed in the exe
             self.tools = TOOLS
-        self.packs = _bw("voices", r"E:\zm_bo7_voices\packs_v2")
-        self.kronos_audio = os.path.join(_bw("kronos", r"C:\BO7 Kronos\cod25\kronos"), "Assets", "Audio")
-        self.bo3 = _bw("bo3_project", r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak")
-        self.backups = _bw("backups", r"D:\zm_bo7_backups")
-        self.doctor = r"E:\zm_wt\tools_port_1129\tools\bo3_port_doctor.py"
+        self.packs = _bw("voices", "")
+        self.kronos_audio = os.path.join(_bw("kronos", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")), "Assets", "Audio")
+        self.bo3 = _bw("bo3_project", os.path.join(os.path.expanduser("~"), "Desktop", "zm_battlefront_outbreak", "zm_battlefront_outbreak"))
+        self.backups = _bw("backups", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups"))
+        self.doctor = _bw("port_doctor", "")
         self.cache = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or TOOLS, "BlackwingVoiceMaker")
         for k, v in over.items():
             setattr(self, k, v)
@@ -1160,9 +1160,10 @@ class BO3Voices:
 
 
 def run_doctor(paths, map_key, only="alias_caps,szc_once", log=print):
-    """the BO3 port doctor (E:\\zm_wt\\tools_port_1129), read-only, on the live project"""
+    """the BO3 port doctor (Settings > Paths), read-only, on the live project"""
     if not os.path.isfile(paths.doctor):
-        return 2, "the port doctor is not at %s" % paths.doctor
+        return 2, ("the port doctor is not at %s" % paths.doctor if paths.doctor else
+                   "BO3 port doctor not set: set it in Settings > Paths (optional)")
     cmd = [python_exe(), "-I", paths.doctor, "--root", paths.bo3, "--map", map_key, "--only", only, "--no-mod-tools", "--quiet"]
     r = subprocess.run(cmd, capture_output=True, text=True, creationflags=NOWIN, cwd=paths.bo3)
     return r.returncode, (r.stdout + r.stderr).strip()

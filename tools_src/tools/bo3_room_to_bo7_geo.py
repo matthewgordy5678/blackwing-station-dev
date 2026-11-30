@@ -41,10 +41,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROTO = os.path.dirname(HERE)
 OUT_DATA = os.path.join(PROTO, "data", "geo_port")
 OUT_GSC = os.path.join(PROTO, "scripts", "geo_port")
-EXPORT = r"D:\zm_bo7_map_export"
-MAP_DIRS = [r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\map_source\zm",
-            r"D:\SteamLibrary\steamapps\common\Call of Duty Black Ops III 455130\map_source\zm"]
-KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+sys.path.insert(0, HERE) if HERE not in sys.path else None  # PORTABLE TOOLS 11-30: folders from tools\bw_paths.py
+import bw_paths  # noqa: E402
+EXPORT = bw_paths.map_export()
+MAP_DIRS = [d for d in (os.path.join(bw_paths.bo3_project(), "map_source", "zm"),
+                        os.path.join(bw_paths.bo3_tools_root(), "map_source", "zm") if bw_paths.bo3_tools_root() else "") if d]
+KRONOS = bw_paths.kronos()
 ACTS = os.path.join(KRONOS, "tools", "acts.exe")
 try:  # bw_paths (tools exe): workbench / Kronos folders from the shared settings; unchanged when run as .py
     sys.path.insert(0, HERE) if HERE not in sys.path else None

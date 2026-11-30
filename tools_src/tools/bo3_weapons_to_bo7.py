@@ -1,7 +1,7 @@
 """BO3 -> BO7 weapons, v2 (11-29, owner: "Bring all the weapons over from bo3 to bo7").
 
 Every weapon of the BO3 work becomes an EXISTING BO7 gun with OUR name (Kronos cannot load new 3D models,
-D:\\zm_bo7_char_research\\report.md). v1 (11-29 03:38) mapped the 111 guns of the weapons CSV; v2 adds the rest of the
+the char research report.md). v1 (11-29 03:38) mapped the 111 guns of the weapons CSV; v2 adds the rest of the
 BO3 work and the GSC effects:
   - the weapons CSV (Star Wars blasters BF2 2005, stock BO3 guns, gun-pack guns, food guns, Map 1 / Mustafar wonder weapons)
   - Star Wars box names (sheets/box_weapons.json: E-11, DL-44, Bowcaster, Twin Bowcasters) as their own guns
@@ -28,15 +28,17 @@ Writes: data/weapons_map.json, data/weapons_review.md, staged/weapons/scripts/zm
   exists) and a plain run refuses (it would re-import from BO3 and lose them); --from-bo3 forces the re-import. The Weapon Maker itself
   stages through write_gsc / write_lua / write_review and checks before it copies (tools/weapon_build.py).
 
-BO7 stems: forge_tool lua/zm_builder_post.lua "Give Weapons" (display names) + E:\\zm_bo7\\inventory.md.
+BO7 stems: forge_tool lua/zm_builder_post.lua "Give Weapons" (display names) + <bo7_dump>\\inventory.md.
 "proven" = also given by a Blackwing script that loads (F7 WW/AR/GUN lists, the modes.gsc ladder).
 """
 import csv, json, os, re, shutil, sys
 
-BO3 = r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+BO3 = bw_paths.bo3_project()
 MENU = os.path.join(BO3, "companion_mod", "zm_outbreak_menu")
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MOD = r"C:\BO7 Kronos\cod25\kronos\mods\blackwing_menu"
+MOD = os.path.join(bw_paths.kronos_mods(), "blackwing_menu")
 
 # ---- BO7 pool: stem -> (BO7 name, class, feel tags, proven). Stems ending in _mp / _zm are given by that full name.
 BO7 = {

@@ -25,12 +25,14 @@ from contextlib import redirect_stdout
 from tkinter import filedialog, messagebox, ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE) if HERE not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
 sys.path.insert(0, HERE)
 import map_maker_core as M  # noqa: E402
 
 APP = "Blackwing Map Maker"
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-VENV_PY = r"E:\bw_tools_build\venv\Scripts\python.exe"
+VENV_PY = bw_paths.python312()  # blank = use this Python
 
 BG = "#1b1f27"
 PANEL = "#242a35"

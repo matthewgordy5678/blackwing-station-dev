@@ -7,7 +7,7 @@ What it edits (see tools\\perks_gen.py for the details):
   data\\research\\perks_*.json       the 9 research slots of each perk
 Save & Build (tools\\perk_build.py, run with py -3.12) writes the game files from those, makes the icons, rebuilds the
 research Lua and the perk-test tables, runs every check (Lua, GSC compile, no literal zero) and copies only when all pass,
-after a backup to D:\\zm_bo7_backups\\<MMDD_HHMM>_perkmaker\\. It never starts or touches the game.
+after a backup to <backups>\\<MMDD_HHMM>_perkmaker\\. It never starts or touches the game.
 Tkinter only (Python standard library).
 """
 import copy
@@ -25,6 +25,8 @@ import tkinter as tk
 from tkinter import colorchooser, messagebox, ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE) if HERE not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
 sys.path.insert(0, HERE)
 import perks_gen as G  # noqa: E402
 import items_gen as IG  # noqa: E402
@@ -36,7 +38,7 @@ STAGE = os.path.join(CACHE, "stage")
 THUMBS = os.path.join(CACHE, "thumbs")
 PREVIEW = os.path.join(CACHE, "preview")
 EXPORT_DIR = os.path.join(G.PERKS_DIR, "export")
-PY312_CANDIDATES = [[r"C:\Users\Matth\AppData\Local\Programs\Python\Python312\python.exe"], ["py", "-3.12"]]
+PY312_CANDIDATES = bw_paths.python312_candidates(include_configured=False)
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 BG = "#1b1f27"

@@ -14,10 +14,13 @@ Nothing is edited. Output is printed to stdout only.
 import json
 import os
 import re
+import sys
 
 
-MAP_PATH = r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\map_source\zm\zm_battlefront_outbreak.map"
-SHEETS_DIR = r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\sheets"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+MAP_PATH = os.path.join(bw_paths.bo3_project(), "map_source", "zm", "zm_battlefront_outbreak.map")
+SHEETS_DIR = os.path.join(bw_paths.bo3_project(), "sheets")
 
 
 def load_json(path):

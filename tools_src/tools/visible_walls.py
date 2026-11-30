@@ -44,7 +44,9 @@ import bo3_room_to_bo7_geo as geo  # noqa: E402  (read-only use: KRONOS, compile
 
 PROTO = os.path.dirname(HERE)
 PROP_DIR = os.path.join(PROTO, "data", "prop_match")
-STAGING = r"D:\zm_bo7_staging\mods" if os.path.isdir("D:\\") else os.path.join(PROTO, "staging", "mods")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+STAGING = os.path.join(bw_paths.staging(), "mods")
 G = 32.0                 # occupancy grid (the importer's wall boxes sit on a 32 grid)
 THIN_MAX = 64.0          # walls up to this thick, free on both sides: one panel on the middle plane
 FACE_OUT = 3.0           # face panels stand this far out of the collision face

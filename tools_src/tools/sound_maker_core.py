@@ -94,7 +94,7 @@ def sha1_file(path):
 
 
 def new_backup_dir(paths, tag=TOOL_ID):
-    """D:\\zm_bo7_backups\\<MMDD_HHMM>_sound_maker[_n] (TOOL_AGENT_RULES)"""
+    """<backups>\\<MMDD_HHMM>_sound_maker[_n] (TOOL_AGENT_RULES)"""
     stamp = datetime.datetime.now().strftime("%m%d_%H%M")
     b = os.path.join(paths.backups, "%s_%s" % (stamp, tag))
     n = 2

@@ -6,7 +6,7 @@ no head. Many of those models are also only loaded on ONE map (e.g. c_sat_zmb_ho
 Route A uses the game's own operator call: body + head + first-person arms from a real BO7 skin, any map, first person.
 
 Skin list: the 105 loot refs ending in _skin from BO7's own stringtables (read offline with GrayWolf):
-  E:\\zm_bo7\\data\\bo7\\data\\stringtables\\stringtable_c603012af2037eb.csv (+ stringtable_906204ff0989596.csv).
+  <bo7_dump>\\data\\bo7\\data\\stringtables\\stringtable_c603012af2037eb.csv (+ stringtable_906204ff0989596.csv).
 Tags below come from the skin NAMES only (nobody has looked at each skin in game yet): check a pick in game with the
 Phantom menu look page or by picking the hero; fix a row in the Character Maker ("BO7 operator skin" picker).
 

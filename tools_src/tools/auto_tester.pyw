@@ -5,7 +5,7 @@ the scripts are data\\autotest\\*.json, the click points data\\autotest\\points.
 Pick a script, (optionally) change its vars, press RUN. Hands off mouse and keyboard while it runs.
 STOP: the big red button, or hold Esc for 2 seconds (works while BO7 is in front).
 It stops by itself when any window other than BO7 is in front, or a Windows Security / firewall prompt shows (it never
-touches those). Results: D:\\zm_bo7_logs\\autotest\\<time>_<script>\\. Dry run only lists the steps and draws the click
+touches those). Results: <logs>\\autotest\\<time>_<script>\\. Dry run only lists the steps and draws the click
 points on the newest screenshot; nothing is clicked. Tkinter only (Python standard library).
 """
 import json

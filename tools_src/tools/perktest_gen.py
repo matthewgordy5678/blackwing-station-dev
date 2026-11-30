@@ -28,7 +28,7 @@ try:  # bw_paths (TOOLS EXE 11-29): folders from the shared settings (same defau
     MOD = os.path.join(bw_paths.kronos(), "mods", "blackwing_menu")
     JSON_DIR = os.path.join(bw_paths.workbench(), "data", "research")
 except ImportError:
-    MOD = r"C:\BO7 Kronos\cod25\kronos\mods\blackwing_menu"
+    MOD = os.path.join(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos"), "mods", "blackwing_menu")
     JSON_DIR = os.path.join(HERE, "..", "data", "research")
 GSC = os.path.join(MOD, "gsc_src", "zm_blackwing_perktest.gsc")  # GSC 64 LIMIT: sources, gsc_bundle.py bundles them
 LUA_RESEARCH = os.path.join(MOD, "lua", "blackwing_research_data_post.lua")

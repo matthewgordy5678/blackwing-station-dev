@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-room_to_kronos.py - turn a room from D:\\zm_bo7_map_export (room.json + <room>.obj) into the
+room_to_kronos.py - turn a room from the BO3 map export folder (room.json + <room>.obj) into the
 prop-placement JSON that Kilo's prototype uses (data/spawn_bay_proto.json format), plus a
 gameplay block for a later pass.
 
@@ -9,7 +9,7 @@ Kilo's files are not touched. Outputs:
   --all                                                    every room of every map ->
                                                            data/rooms/<map>/<room>.json + data/rooms/index.json
   --gsc scripts/zm_blackwing_proto_v2.gsc                  also write the opt-in GSC loader with the room baked in
-  --png D:/.../fit.png                                     top-down fit picture (Pillow)
+  --png X:/.../fit.png                                     top-down fit picture (Pillow)
 
 How geometry becomes props
   * The OBJ "world" and "script_brushmodel_*" objects are split back into brushes: each brush is a closed
@@ -27,7 +27,9 @@ How geometry becomes props
 """
 import argparse, json, math, os, sys
 
-EXPORT = r"D:\zm_bo7_map_export"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+EXPORT = bw_paths.map_export()
 MAPS = {"blackwing": "blackwing_station", "mustafar": "mustafar", "harvest": "harvest_feast"}
 PANEL = {"model": "construction_hatch_metal_80x80", "size": [80.0, 80.0, 4.0], "pivot": "center"}
 BLOCK = {"model": "pillar_concrete_64x256", "size": [64.0, 64.0, 256.0], "pivot": "base_center"}

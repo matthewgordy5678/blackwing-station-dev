@@ -3,7 +3,7 @@ Double-click (or: py -3 gum_maker.pyw). main pc helper GUM MAKER, 11-29.
 
 What it edits:   data\\gums\\gums.json  (name, description, rarity, colour, activation, duration, effect, value)
 Write to mod:    tools\\gum_core.py - every check, the GSC compile proof (acts gscc, 0 GetZero), a backup to
-                 D:\\zm_bo7_backups\\<MMDD_HHMM>_gummaker\\, then zm_blackwing_gums.gsc (generated block) + the gum icons
+                 <backups>\\<MMDD_HHMM>_gummaker\\, then zm_blackwing_gums.gsc (generated block) + the gum icons
                  mods\\blackwing_menu\\images\\bw_gum_<id>.png. It never starts or touches the game.
 Test in BO7:     writes kronos\\blackwing_gums\\settings.json (gums on, chew key, a gum for the host at spawn).
 Tkinter only (Python standard library); the icons need Pillow (found in py -3.12 by itself).

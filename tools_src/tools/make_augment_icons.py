@@ -23,7 +23,7 @@ try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
     KRONOS = bw_paths.kronos()
     WORKBENCH = bw_paths.workbench()
 except ImportError:
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
     WORKBENCH = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOD = os.path.join(KRONOS, "mods", "blackwing_menu")
 PERK_LUA = os.path.join(MOD, "lua", "blackwing_perks_data_post.lua")
@@ -324,7 +324,7 @@ def main():
                      "in kronos\\Assets\\Images\\blackwing_augments\\ (256 x 256 RGBA). Made by tools\\make_augment_icons.py. "
                      "All art is ours: source 'original_vector' = a symbol drawn in code by tools\\augment_symbols.py "
                      "(no font, no emoji); art 'reused' = our own existing perk badge.",
-           "folder": r"C:\BO7 Kronos\cod25\kronos\Assets\Images\blackwing_augments", "size": OUT,
+           "folder": os.path.join(KRONOS, "Assets", "Images", "blackwing_augments"), "size": OUT,
            "perk": {}, "perk_by_idx": {}, "ammo": {}, "ammo_by_n": {}, "field": {}, "field_by_n": {},
            "slot": {}, "slot_alias": {}, "detail": {},
            "_slot_lookup": "for a research slot: slot[gsc_effect] or slot_alias[gsc_effect], else slot[icon_hint] or "

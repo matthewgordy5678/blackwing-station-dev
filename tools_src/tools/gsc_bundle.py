@@ -50,7 +50,7 @@ try:
     ACTS = bw_paths.acts()
 except ImportError:  # pragma: no cover
     bw_paths = None
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
     WORKBENCH = os.path.dirname(HERE)
     ACTS = os.path.join(KRONOS, "tools", "acts.exe")
 

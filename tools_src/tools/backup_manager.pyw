@@ -2,7 +2,7 @@
 
 Double-click (or: py -3 backup_manager.pyw). Uses tools\\bw_backup.py for everything.
 
-  Left:   every folder in D:\\zm_bo7_backups (time, label, file count, size); total size at the top.
+  Left:   every folder in <backups> (time, label, file count, size); total size at the top.
   Right:  the files inside, where each one goes back to, and how it compares with the file there now.
           Click a file to see the text diff (lua / gsc / json / py / md / txt ...).
   Restore selected files...   asks first, and backs up the current versions before writing (so it can be undone:

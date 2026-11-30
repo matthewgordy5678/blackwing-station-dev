@@ -53,8 +53,8 @@ try:
     ACTS = bw_paths.acts()
     DRIVE_ZIP = bw_paths.drive_zip_script()
 except ImportError:  # pragma: no cover
-    WORKBENCH, KRONOS, BACKUPS = os.path.dirname(HERE), r"C:\BO7 Kronos\cod25\kronos", r"D:\zm_bo7_backups"
-    ACTS, DRIVE_ZIP = None, r"D:\zm_bo7_publish\make_drive_zip.py"
+    WORKBENCH, KRONOS, BACKUPS = os.path.dirname(HERE), os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos"), os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
+    ACTS, DRIVE_ZIP = None, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "publish", "make_drive_zip.py")
 # tests: work on a copy (BW_TEXTMAKER_ROOT=<dir> with <dir>\kronos + <dir>\proto)
 if os.environ.get("BW_TEXTMAKER_ROOT"):
     KRONOS = os.path.join(os.environ["BW_TEXTMAKER_ROOT"], "kronos")
@@ -65,7 +65,7 @@ TEXT_DIR = os.path.join(DATA, "text")
 STRINGS_JSON = os.path.join(TEXT_DIR, "strings.json")
 WORDS_CACHE = os.path.join(TEXT_DIR, "words_builtin.txt")
 NOWIN = 0x08000000 if os.name == "nt" else 0
-VENV_PY = r"E:\bw_tools_build\venv\Scripts\python.exe"
+VENV_PY = (globals()["bw_paths"].python312() if globals().get("bw_paths") else "") or "py -3.12"
 
 # ============================================================================ the makers' JSON sources
 # (file under data\, owner, area, walker) ; walker(doc) yields (path list, id, role)

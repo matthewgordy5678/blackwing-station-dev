@@ -5,7 +5,7 @@ What it edits: data\\weapons_map.json (the source of truth): our name, PaP name,
 box weights (Star Wars / Harvest theme), wall cost, wonder effect + numbers, saber element + Awakened kills, the Gun
 Gauntlet ladder. Save & Build (tools\\weapon_build.py, run with py -3.12) writes zm_blackwing_weapons.gsc +
 blackwing_weapons_post.lua with the generator's own writers into a stage folder, runs every check (lupa on the Lua,
-acts gscc + 0 GetZero on the GSC), copies only when all pass after a backup to D:\\zm_bo7_backups\\<MMDD_HHMM>_weaponmaker\\,
+acts gscc + 0 GetZero on the GSC), copies only when all pass after a backup to <backups>\\<MMDD_HHMM>_weaponmaker\\,
 then rebuilds the Drive zip. It never starts or touches the game.
 Kronos cannot load new 3D models: every gun here is an existing BO7 gun with OUR name and our effects.
 Tkinter only (Python standard library).
@@ -23,6 +23,8 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE) if HERE not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
 sys.path.insert(0, HERE)
 import weapon_build as WB  # noqa: E402
 
@@ -31,7 +33,7 @@ APP = "Blackwing Weapon Maker"
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingWeaponMaker")
 STAGE = os.path.join(CACHE, "stage")
 PY312_CANDIDATES = [[sys.executable.replace("pythonw.exe", "python.exe")],
-                    [r"C:\Users\Matth\AppData\Local\Programs\Python\Python312\python.exe"], ["py", "-3.12"]]
+                    ] + bw_paths.python312_candidates(include_configured=False)
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 BG = "#1b1f27"

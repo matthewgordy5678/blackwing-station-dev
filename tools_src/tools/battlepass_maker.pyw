@@ -1,7 +1,7 @@
 """Blackwing BATTLE PASS MAKER - double-click. No commands needed (main pc helper PASS MAKER, 11-29).
 Edit the BLACKWING PASS: tiers, rewards (Essence, title, hero calling card, free perk), rarity, XP, seasons.
 Nothing in the mod changes until WRITE TO MOD, which checks everything (lupa runs the Lua, a mock of the real page
-draws every tier, acts compiles the GSC), backs up to D:\\zm_bo7_backups\\<MMDD_HHMM>_passmaker\\ and then writes
+draws every tier, acts compiles the GSC), backs up to <backups>\\<MMDD_HHMM>_passmaker\\ and then writes
 mods\\blackwing_menu\\lua\\blackwing_battlepass_data_post.lua + the BW PASS MAKER block of zm_blackwing_battlepass.gsc.
 Source of truth: data\\battlepass\\season.json. The data side is battlepass_core.py.
 Owner rule: NOTHING is locked behind the pass or the calendar - every reward stays free to use; the pass is

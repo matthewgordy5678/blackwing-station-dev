@@ -45,10 +45,10 @@ try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
 except ImportError:
     bw_paths = None
     WORKBENCH = os.path.dirname(HERE)
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
-    BACKUP_ROOT = os.environ.get("BW_WEAPONMAKER_BACKUP") or r"D:\zm_bo7_backups"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
+    BACKUP_ROOT = os.environ.get("BW_WEAPONMAKER_BACKUP") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
     ACTS = os.path.join(KRONOS, "tools", "acts.exe")
-    DRIVE_ZIP = r"D:\zm_bo7_publish\make_drive_zip.py"
+    DRIVE_ZIP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "publish", "make_drive_zip.py")
 if os.environ.get("BW_WEAPONMAKER_WORKBENCH"):      # tests: a sandbox copy of the workbench + mod folder
     WORKBENCH = os.environ["BW_WEAPONMAKER_WORKBENCH"]
 if os.environ.get("BW_WEAPONMAKER_KRONOS"):
@@ -127,7 +127,7 @@ FX_ORDER = ["slow", "freeze", "stun", "chain", "burn", "blast", "cloud", "pop", 
             "flash", "fling", "saber"]
 NOT_POSSIBLE = "Knock-back (push) and pull are not possible: BO7 has no proven call to move a zombie."
 
-# where a BO7 stem loads (E:\zm_bo7\inventory.md + the generator's BO7 notes). "all" = every Zombies map.
+# where a BO7 stem loads (<bo7_dump>\inventory.md + the generator's BO7 notes). "all" = every Zombies map.
 HOST_MAPS = ["zm_sat_firefly", "zm_sat_hornet", "zm_sat_locust", "zm_sat_mantis", "zm_sat_ruby", "zm_sat_scarab", "zm_sat_ztron4"]
 MAP_ONLY = {"sat_ww_firefly": "zm_sat_firefly", "sat_ww_hornet": "zm_sat_hornet", "sat_ww_locust": "zm_sat_locust",
             "sat_ww_mantis": "zm_sat_mantis", "sat_ww_ruby": "zm_sat_ruby", "sat_ww_scarab": "zm_sat_scarab",

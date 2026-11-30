@@ -62,11 +62,11 @@ def _wb():
 
 
 def _kronos():
-    return P.kronos() if P else r"C:\BO7 Kronos\cod25\kronos"
+    return P.kronos() if P else os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
 
 
 def _cod25():
-    return P.cod25() if P else r"C:\BO7 Kronos\cod25"
+    return P.cod25() if P else os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25")
 
 
 def index_path():
@@ -472,7 +472,7 @@ def _mod_text_files(include_foreign=False):
 
 def _log_files():
     out = [os.path.join(_cod25(), "poi_reg.log")]
-    out += sorted(glob.glob(r"D:\zm_bo7_logs\*.log"))
+    out += sorted(glob.glob(os.path.join(P.logs(), "*.log"))) if P else []
     return [p for p in out if os.path.isfile(p)]
 
 

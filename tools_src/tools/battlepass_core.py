@@ -35,9 +35,9 @@ try:
     ACTS = bw_paths.acts()
 except ImportError:  # pragma: no cover
     bw_paths = None
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
     WORKBENCH = os.path.dirname(HERE)
-    BACKUP_ROOT = os.environ.get("BW_PASSMAKER_BACKUP") or r"D:\zm_bo7_backups"
+    BACKUP_ROOT = os.environ.get("BW_PASSMAKER_BACKUP") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
     ACTS = os.path.join(KRONOS, "tools", "acts.exe")
 
 MOD = os.path.join(KRONOS, "mods", "blackwing_menu")
@@ -50,7 +50,7 @@ IMAGES = os.path.join(MOD, "images")
 SEASON_DIR = os.path.join(WORKBENCH, "data", "battlepass")
 SEASON_JSON = os.path.join(SEASON_DIR, "season.json")
 CHARS_JSON = os.path.join(WORKBENCH, "data", "characters", "characters.json")
-STOCK_IMAGES = r"E:\zm_bo7\ui\bo7\images"  # optional: BO7's own pictures for the preview (xp token, lock, check)
+STOCK_IMAGES = os.path.join(bw_paths.bo7_dump(), "ui", "bo7", "images") if bw_paths else ""  # optional: BO7's own pictures for the preview (xp token, lock, check)
 
 KINDS = ("essence", "card", "title", "perk")
 KIND_LABEL = {"essence": "Essence", "card": "Hero calling card", "title": "Title", "perk": "Free perk"}

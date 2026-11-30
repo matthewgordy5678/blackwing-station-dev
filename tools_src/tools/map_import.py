@@ -1718,7 +1718,7 @@ def fit_rooms(proj, log=print):
 
 
 # ===================================================================================================== pack (generic)
-STAGING = r"D:\zm_bo7_staging\mods" if os.path.isdir("D:\\") else os.path.join(M.PROTO, "staging", "mods")
+STAGING = os.path.join(__import__("bw_paths").staging(), "mods")  # PORTABLE TOOLS 11-30: Settings > Paths
 
 
 def mod_name(proj):
@@ -3234,8 +3234,50 @@ def play_usings():
         return []
 
 
+def pads_off_tiles(proj, plan, catfull, clear=40.0, log=print):
+    """move every pad end that stands in or next to a wall tile to the nearest open spot of its room (11-30 chunked
+    Blackwing: pads by the cut border stood in tiles and whole chunks were unreachable)"""
+    rects = M._tile_rects(plan, catfull)
+    moved = 0
+    for pd in proj.get("pads", []):
+        for end in ("a", "b"):
+            pt = pd[end]
+            rid = M.room_at(proj["rooms"], pt[0], pt[1]) or M.nearest_room(proj["rooms"], pt[0], pt[1])
+            r = M.room_by_id(proj, rid) if rid else None
+            if r is None:
+                continue
+            bb = r["bounds"]
+            fz = bb["floor_z"]
+            near = [q for q in rects if q[4] <= fz + 56 and q[5] >= fz + 30
+                    and abs(q[0] - pt[0]) < q[2] + 1200 and abs(q[1] - pt[1]) < q[3] + 1200]
+
+            def ok(x, y):
+                return all(abs(x - q[0]) > q[2] + clear or abs(y - q[1]) > q[3] + clear for q in near)
+            if ok(pt[0], pt[1]):
+                continue
+            best = None
+            x = bb["x0"] + 16.0
+            while x < bb["x1"]:
+                y = bb["y0"] + 16.0
+                while y < bb["y1"]:
+                    d = (x - pt[0]) ** 2 + (y - pt[1]) ** 2
+                    if (best is None or d < best[0]) and ok(x, y):
+                        best = (d, x, y)
+                    y += 32.0
+                x += 32.0
+            if best:
+                pd[end] = [best[1], best[2], pt[2]]
+                moved += 1
+    if moved:
+        log("pads: %d pad ends moved off wall tiles" % moved)
+    return moved
+
+
 def build_pack(proj, no_compile=False, mod=None):
     plan = fit_rooms(proj)
+    _pl, _cf = M.derive_plan(proj)
+    if pads_off_tiles(proj, plan, _cf):
+        M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json"))
     free = proj["budget"]["cap"] - proj["budget"]["base"]
     biggest = max([len(r["tiles"]) for r in plan["rooms"]] or [0])
     nmach = machine_models(proj)
@@ -3579,6 +3621,99 @@ def level_fit(proj, flat_tol=IMPORT_FLAT_TOL, gap_cells=2, log=print, place_star
 
 
 
+# ===================================================================================================== multi-map bundle
+# 11-30: several import packs in ONE script (Kronos links only 64 per match), for the in-game map selector. Every pack
+# keeps its own gp_<key>_ names and its own host-map check; the switch is the dvar geo_<key> (1 = on), which the
+# Blackwing menu sets before it launches the host map. The bundle switch writes run = 0 to every pack's stores, so only
+# the dvar decides.
+BUNDLE_NAME = "maps"
+
+
+def bundle_dir(name=BUNDLE_NAME):
+    return os.path.join(STAGING, "blackwing_import_" + name)
+
+
+def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print):
+    import tempfile
+    import shutil
+    usings, bodies, keys = [], [], []
+    for pp in project_paths:
+        proj = M.load_project(pp)
+        tmp = tempfile.mkdtemp(prefix="bwimp_")
+        try:
+            if not build_pack(proj, True, tmp):
+                raise SystemExit("build failed: %s" % pp)
+            gp = os.path.join(tmp, "scripts", "zm_blackwing_import_%s.gsc" % proj["map"])
+            text = open(gp, encoding="utf-8").read()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        for line in text.splitlines():
+            if line.startswith("#using") and line not in usings:
+                usings.append(line)
+        bodies.append("\n".join(l for l in text.splitlines() if not l.startswith("#using")))
+        keys.append({"key": proj["map"], "title": proj.get("title", proj["map"]), "bo7map": proj["bo7map"],
+                     "bo7_title": proj.get("bo7_title") or HOST_TITLES.get(proj["bo7map"], proj["bo7map"]),
+                     "project": os.path.abspath(pp)})
+    d = bundle_dir(name)
+    os.makedirs(os.path.join(d, "scripts"), exist_ok=True)
+    for old in os.listdir(os.path.join(d, "scripts")):
+        if old.endswith(".gsc"):
+            os.remove(os.path.join(d, "scripts", old))
+    gp = os.path.join(d, "scripts", "zm_blackwing_import_%s.gsc" % name)
+    with open(gp, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(usings) + "\n// import bundle (tools/map_import.py bundle): " +
+                ", ".join("%s on %s" % (k["key"], k["bo7map"]) for k in keys) + "\n" + "\n\n".join(bodies) + "\n")
+    with open(os.path.join(d, "mod.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"name": "Blackwing Imported Maps", "author": "Blackwing Station", "version": "0.1", "type": "script",
+                   "description": "Our imported maps in one script: " + ", ".join(k["title"] for k in keys) +
+                   ". Each one is OFF unless dvar geo_<key> is 1 (the Blackwing menu's Our Maps sets it)."}, f, indent=4)
+    with open(os.path.join(d, "bundle.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"made": M.now(), "packs": keys}, f, indent=1)
+    log("bundle %s: %d packs, %d bytes" % (gp, len(keys), os.path.getsize(gp)))
+    ok = True
+    if not no_compile:
+        ok = geo.compile_check(gp) is not False
+    log("BUNDLE %s" % ("OK" if ok else "FAILED"))
+    return ok
+
+
+def bundle_switch(cmd, name=BUNDLE_NAME, log=print):
+    """on: copy the bundle into mods, take the single packs of the same keys out of mods, set every key's stores to
+    run 0 (only the dvar switches a pack on). off: take the bundle out of mods."""
+    import shutil
+    d = bundle_dir(name)
+    live = os.path.join(M.KRONOS, "mods", os.path.basename(d))
+    info = json.load(open(os.path.join(d, "bundle.json"), encoding="utf-8"))
+    if cmd == "on":
+        if os.path.isdir(live):
+            shutil.rmtree(live)
+        shutil.copytree(d, live)
+        log("installed %s (1 GSC script for %d maps)" % (live, len(info["packs"])))
+        sp = os.path.join(M.KRONOS, "geo_imp_cfg", "settings.json")
+        try:
+            shared = json.load(open(sp, encoding="utf-8"))
+        except (OSError, ValueError):
+            shared = {"dvars": {}, "values": {}, "version": 1}
+        shared.setdefault("values", {})
+        for k in info["packs"]:
+            single = os.path.join(M.KRONOS, "mods", "blackwing_import_" + k["key"].replace("imp_", "", 1))
+            if os.path.isdir(single):
+                shutil.rmtree(single)
+                log("  single pack %s taken out of mods (the bundle has it)" % os.path.basename(single))
+            shared["values"][k["key"] + "_run"] = 0
+            shared["values"][k["key"] + "_selftest"] = 0
+            own = os.path.join(M.KRONOS, "geo_%s_cfg" % k["key"], "settings.json")
+            os.makedirs(os.path.dirname(own), exist_ok=True)
+            with open(own, "w", encoding="utf-8", newline="\n") as f:
+                json.dump({"dvars": {}, "values": {"run": 0, "selftest": 0}, "version": 1}, f, indent=4)
+        with open(sp, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(shared, f, indent=4)
+    elif os.path.isdir(live):
+        shutil.rmtree(live)
+        log("parked: removed %s" % live)
+    return 0
+
+
 # ===================================================================================================== chunked level fit
 # 11-30: a host's navmesh can be several patches far apart (Ashes: 3), while our maps are one big level. Chunking cuts a
 # big level into connected groups of rooms (whole importer zones, merged up to a size), each its own "level" that the
@@ -3598,6 +3733,28 @@ def _touch(a, b, gap=96.0):
                 if hi - lo >= 32.0:
                     return ax, (c_a + c_b) / 2.0, lo, hi
     return None
+
+
+def _free_spot(bb, walls, pt, clear=48.0, step=32.0):
+    """the point of room box bb nearest pt that is `clear` away from every wall box (pad ends need open floor)"""
+    def ok(x, y):
+        for w in walls:
+            if abs(x - w["center"][0]) < w["half"][0] + clear and abs(y - w["center"][1]) < w["half"][1] + clear:
+                return False
+        return True
+    best = None
+    nx = int((bb["x1"] - bb["x0"]) / step)
+    ny = int((bb["y1"] - bb["y0"]) / step)
+    for i in range(nx + 1):
+        x = bb["x0"] + min(bb["x1"] - bb["x0"], i * step + step / 2.0)
+        for j in range(ny + 1):
+            y = bb["y0"] + min(bb["y1"] - bb["y0"], j * step + step / 2.0)
+            d = (x - pt[0]) ** 2 + (y - pt[1]) ** 2
+            if (best is None or d < best[0]) and ok(x, y):
+                best = (d, x, y)
+    if best is None:
+        return pt
+    return [best[1], best[2], pt[2]]
 
 
 def _box_gap(a, b):
@@ -3624,6 +3781,37 @@ def chunk_levels(proj, max_cells=CHUNK_CELLS, log=print, step=128.0):
             door_of[frozenset(o[:2])] = d
     next_level = max(lv_rooms) + 1
     rep = {"levels_split": [], "chunks": 0, "pads": 0, "fences": 0}
+    # free 32-unit cells at player height with the doors open (the wall tiles of the current plan), so two touching
+    # rooms only count as neighbours where a player can really step across their border
+    plan0, cf0 = M.derive_plan(proj)
+    blocked = set()
+    cstep = 32.0
+    for cx, cy, ex, ey, zlo, zhi, is_door, _r in M._tile_rects(plan0, cf0):
+        if is_door:
+            continue
+        for ix in range(int(math.floor((cx - ex - 12) / cstep)), int(math.floor((cx + ex + 12) / cstep)) + 1):
+            for iy in range(int(math.floor((cy - ey - 12) / cstep)), int(math.floor((cy + ey + 12) / cstep)) + 1):
+                blocked.add((ix, iy, int(zlo // 64), int(zhi // 64)))
+    bl2 = {}
+    for ix, iy, zl, zh in blocked:
+        bl2.setdefault((ix, iy), []).append((zl * 64, zh * 64 + 64))
+
+    def free(x, y, fz):
+        return not any(zl <= fz + 56 and zh >= fz + 30 for zl, zh in bl2.get((int(math.floor(x / cstep)), int(math.floor(y / cstep))), []))
+
+    def walkable(a, b, t):
+        ax, coord, lo, hi = t
+        fa, fb = a["bounds"]["floor_z"], b["bounds"]["floor_z"]
+        v = lo + cstep / 2.0
+        while v < hi:
+            if ax == 0:
+                p1, p2 = (coord - 16.0, v), (coord + 16.0, v)
+            else:
+                p1, p2 = (v, coord - 16.0), (v, coord + 16.0)
+            if free(p1[0], p1[1], fa) and free(p2[0], p2[1], fb) or free(p1[0], p1[1], fb) and free(p2[0], p2[1], fa):
+                return True
+            v += cstep
+        return False
     new_pads = []
     for li, rl in sorted(lv_rooms.items()):
         total = sum(cells[r["id"]] for r in rl)
@@ -3636,7 +3824,13 @@ def chunk_levels(proj, max_cells=CHUNK_CELLS, log=print, step=128.0):
             for b in rl[i + 1:]:
                 if abs(a["bounds"]["floor_z"] - b["bounds"]["floor_z"]) > 96:
                     continue
-                t = _touch(a["bounds"], b["bounds"])
+                # walkable neighbours only: boxes that touch (rooms across a wall gap are NOT joined: 11-30 chunks
+                # built over walls were cut off inside), or a door between them
+                t = _touch(a["bounds"], b["bounds"], gap=1.0)
+                if t and not walkable(a, b, t):
+                    t = None
+                if not t and frozenset((a["id"], b["id"])) in door_of:
+                    t = _touch(a["bounds"], b["bounds"], gap=160.0)
                 if t:
                     adj[a["id"]].append(b["id"])
                     adj[b["id"]].append(a["id"])
@@ -3793,13 +3987,8 @@ def chunk_levels(proj, max_cells=CHUNK_CELLS, log=print, step=128.0):
             else:
                 pa = inside([mid, ea - sgn * 96.0, ra["floor_z"] + 8], ra)
                 pb = inside([mid, eb + sgn * 96.0, rb["floor_z"] + 8], rb)
-            # a pad needs open floor: 96 in from the border only at a door in a deep room (the door is the pad's
-            # entrance); otherwise the room's middle (11-30 Blackwing: pads by the border stood in wall / fence tiles)
-            for pt, bb in ((pa, ra), (pb, rb)):
-                depth = (bb["x1"] - bb["x0"]) if ax == 0 else (bb["y1"] - bb["y0"])
-                if d is None or depth < 288 or (hi - lo) < 96:
-                    pt[0], pt[1] = (bb["x0"] + bb["x1"]) / 2.0, (bb["y0"] + bb["y1"]) / 2.0
-            new_pads.append({"id": "cpad%d" % (len(new_pads) + 1), "a": pa, "b": pb,
+            # pad ends are moved onto open floor after the fences exist (_free_spot)
+            new_pads.append({"id": "cpad%d" % (len(new_pads) + 1), "a": pa, "b": pb, "room_a": a, "room_b": b,
                              "level_a": by_id[a]["level"], "level_b": by_id[b]["level"],
                              "why": "chunk cut" + (" at " + d["id"] if d else ""), "door": d["id"] if d else ""})
             rep["pads"] += 1
@@ -3808,6 +3997,11 @@ def chunk_levels(proj, max_cells=CHUNK_CELLS, log=print, step=128.0):
                 ax, coord, lo, hi = t
                 if frozenset((a, b)) in door_of or hi - lo < 32.0 or frozenset((a, b)) not in edge:
                     continue            # the door's own slab closes it / a far link (pad only)
+                # no fence over a doorway (a door trigger within 160 of the border segment)
+                if any(abs((d["trigger"]["center"][0] if ax == 0 else d["trigger"]["center"][1]) - coord) < 160
+                       and lo - 160 < (d["trigger"]["center"][1] if ax == 0 else d["trigger"]["center"][0]) < hi + 160
+                       for d in proj["doors"]):
+                    continue
                 for rid in (a, b):
                     rb_ = by_id[rid]["bounds"]
                     inner = 1.0 if ((rb_["x0"] + rb_["x1"]) / 2.0 if ax == 0 else (rb_["y0"] + rb_["y1"]) / 2.0) > coord else -1.0
@@ -3821,6 +4015,21 @@ def chunk_levels(proj, max_cells=CHUNK_CELLS, log=print, step=128.0):
                                           "targetname": "", "center": cen, "half": half, "yaw": 0.0, "band": [z0, z1],
                                           "src": "chunk fence", "kind": "imported", "floor_side": fs, "back_free": 96.0})
                     rep["fences"] += 1
+        # every pad end on open floor of its room: the nearest spot 48+ clear of every wall box of that room
+        wall_by_room = {}
+        for w in proj["walls"]:
+            wall_by_room.setdefault(w["room"], []).append(w)
+        for pd in new_pads:
+            for end, rk in (("a", "room_a"), ("b", "room_b")):
+                if pd.get(end + "_ok"):
+                    continue
+                bb = by_id[pd[rk]]["bounds"]
+                near = [w for w in proj["walls"]
+                        if abs(w["center"][0] - (bb["x0"] + bb["x1"]) / 2.0) < w["half"][0] + (bb["x1"] - bb["x0"]) / 2.0 + 64
+                        and abs(w["center"][1] - (bb["y0"] + bb["y1"]) / 2.0) < w["half"][1] + (bb["y1"] - bb["y0"]) / 2.0 + 64
+                        and w["band"][0] <= bb["floor_z"] + 56 and w["band"][1] >= bb["floor_z"] + 30]
+                pd[end] = _free_spot(bb, near, pd[end])
+                pd[end + "_ok"] = True
         log("chunks: level %d (%d cells) -> %d chunks of at most %d cells, %d pads, fences so far %d" % (
             li, total, len(chunks), max_cells, rep["pads"], rep["fences"]))
     # pads that existed before: their ends follow the chunk of the room they stand in
@@ -3884,6 +4093,13 @@ def main():
     me.add_argument("export_dir")
     me.add_argument("--markers", help="markers file to start from")
     me.add_argument("--out", required=True)
+    bu = sp.add_parser("bundle", help="several built import projects (their _lf json) in ONE script for the map selector")
+    bu.add_argument("projects", nargs="+")
+    bu.add_argument("--name", default=BUNDLE_NAME)
+    bu.add_argument("--no-compile", action="store_true")
+    bs = sp.add_parser("bundle-switch", help="install / park the bundle (stores run 0: the menu's dvar switches a map on)")
+    bs.add_argument("what", choices=["on", "off"])
+    bs.add_argument("--name", default=BUNDLE_NAME)
     hf = sp.add_parser("hostfit", help="per-host table: whole-map fit and per-level fit (dead zones avoided)")
     hf.add_argument("project")
     hf.add_argument("--apply", action="store_true", help="switch the project to the best host (level fit) and save")
@@ -3904,6 +4120,10 @@ def main():
         fit_rooms(proj)
         print(M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json")))
         return 0
+    if a.cmd == "bundle":
+        return 0 if build_bundle(a.projects, a.name, a.no_compile) else 1
+    if a.cmd == "bundle-switch":
+        return bundle_switch(a.what, a.name)
     if a.cmd == "markers-from-export":
         markers_from_export(a.export_dir, a.markers, a.out)
         print(a.out)

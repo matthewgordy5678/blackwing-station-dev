@@ -1,7 +1,7 @@
 r"""harvest_pack.py - HARVEST FEAST on zm_sat_firefly (Ashes of the Damned) as ONE ready-to-test Kronos mod.
 
 Part of our own BO3 -> BO7 map port tool (docs\own_map_port_tool.md, section 3c). It builds
-C:\BO7 Kronos\cod25\kronos\mods\blackwing_harvest_test\ :
+<BO7 Kronos>\cod25\kronos\mods\blackwing_harvest_test\ :
   mod.json
   scripts\zm_blackwing_harvest_test.gsc   the COLLISION layer: the streaming brush-clone loader that
                                           bo3_room_to_bo7_geo.py generates from the plan, plus a pack gate
@@ -16,7 +16,7 @@ bw_harvest_feast_play, see --layers) and both layers share its anchor.
 
 Commands (Python 3.12 has Pillow + lupa on this PC):
   py -3.12 -I tools\harvest_pack.py build                         provisional (assumed) brush sizes
-  py -3.12 -I tools\harvest_pack.py build --catalog "C:\BO7 Kronos\cod25\kronos\geo_port_probe\zm_sat_firefly.json"
+  py -3.12 -I tools\harvest_pack.py build --catalog "<BO7 Kronos>\cod25\kronos\geo_port_probe\zm_sat_firefly.json"
         [--props] [--scale-ok]                                    real brush sizes from the geo probe (one command)
   py -3 tools\harvest_pack.py on [--debug] | off | status        no-click switch (run before the game starts)
 Build options: --plan <geo json> (reuse a plan, no re-tiling), --layers "props play", --radius 1500, --ent-cap 820,
@@ -892,7 +892,7 @@ def write_checklist(bud, nav, plan, layers):
         % (plan["catalog"], plan["total_tiles"]),
         "",
         "## Before you start",
-        "1. Close the game, then run `py -3 \"C:\\BO7 Kronos\\blackwing_bo7_prototype\\tools\\harvest_pack.py\" on` "
+        "1. Close the game, then run `py -3 \"<workbench>\\tools\\harvest_pack.py\" on` "
         "(add `--debug` for on-screen progress lines). Or, in game: Settings > BLACKWING STATION: HARVEST FEAST TEST > "
         "Harvest Feast Port Test = ON (that row appears once the menu has its `sharedRows` line).",
         "2. Start a **solo Standard** match on **Ashes of the Damned** (Select Match row 58). Don't use the "
@@ -914,7 +914,7 @@ def write_checklist(bud, nav, plan, layers):
         "4. **Watch zombies get to you.** Stand in one place in the square for one round, then in the longhouse. The "
         "zombies should walk around the walls (not through them) and still reach you. Note any that get stuck behind "
         "a wall.",
-        "5. Quit. Then run `py -3 \"C:\\BO7 Kronos\\blackwing_bo7_prototype\\tools\\harvest_pack.py\" status` (or just "
+        "5. Quit. Then run `py -3 \"<workbench>\\tools\\harvest_pack.py\" status` (or just "
         "send `kronos\\harvest_test\\zm_sat_firefly.json`) and `harvest_pack.py off`.",
         "",
         "## What the progress file should show",
@@ -959,7 +959,7 @@ def write_checklist(bud, nav, plan, layers):
                 nav["player_starts"], len(nav["player_starts_in_tile"]), len(nav["player_starts_unreachable"])),
         ]
     lines += ["", "Regenerate after the geo probe: `py -3.12 -I tools\\harvest_pack.py build --catalog "
-              "\"C:\\BO7 Kronos\\cod25\\kronos\\geo_port_probe\\zm_sat_firefly.json\"` (add `--props` / `--scale-ok` only "
+              "\"<BO7 Kronos>\\cod25\\kronos\\geo_port_probe\\zm_sat_firefly.json\"` (add `--props` / `--scale-ok` only "
               "if the probe allows them).", ""]
     with open(CHECKLIST, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines))

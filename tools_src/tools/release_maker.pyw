@@ -1,10 +1,10 @@
 """Blackwing One-Click Release - one guided window for a BO7 (Kronos) release (main pc helper ONE-CLICK RELEASE, 11-29).
 Double-click (or: py -3 release_maker.pyw).
 
-DRY RUN is the default: every check runs, the zip is built in TEMP, nothing in the mod, D:\\zm_bo7_publish or Drive changes.
+DRY RUN is the default: every check runs, the zip is built in TEMP, nothing in the mod, <publish> or Drive changes.
 "Do it" (the real release) needs two extra clicks: tick "Arm the real release", then confirm.
 The 8 steps live in tools\\release_maker_core.py, which calls the tools that already exist (the *_switch.py scripts,
-harvest_pack.py, release_check.py, acts, lupa, D:\\zm_bo7_publish\\make_drive_zip.py).
+harvest_pack.py, release_check.py, acts, lupa, <publish>\\make_drive_zip.py).
 It never uploads to Steam or the Workshop, never changes visibility, never starts or closes BO7.
 Tkinter only (Python standard library); the core runs with a Python that has lupa (py -3.12 / the tools venv).
 """
@@ -20,13 +20,14 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE) if HERE not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
 sys.path.insert(0, HERE)
 import release_maker_core as C  # noqa: E402
 
 APP = "Blackwing One-Click Release"
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-PY_CANDIDATES = [[r"E:\bw_tools_build\venv\Scripts\python.exe"],
-                 [r"C:\Users\Matth\AppData\Local\Programs\Python\Python312\python.exe"], ["py", "-3.12"]]
+PY_CANDIDATES = bw_paths.python312_candidates()
 
 BG = "#1b1f27"
 PANEL = "#242a35"
@@ -162,7 +163,7 @@ class App:
         self.t_log = self.text_tab(nb, "Log")
         hist = os.path.relpath(C.HISTORY, C.WORKBENCH)
         self.detail_text([["info", "How it works"],
-                          ["", "Dry run: runs all 8 checks, builds the zip in TEMP, writes nothing to the mod, D:\\zm_bo7_publish or Drive."],
+                          ["", "Dry run: runs all 8 checks, builds the zip in TEMP, writes nothing to the mod, <publish> or Drive."],
                           ["", "Do it: tick 'Arm the real release', press Do it, confirm. It switches the tests off, backs up, "
                                "builds the real zip, copies it to Drive and records the release in %s." % hist],
                           ["", "It stops at the first cross. Click a step on the left to see its rows."],

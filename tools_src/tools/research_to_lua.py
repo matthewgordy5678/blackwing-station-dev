@@ -18,7 +18,7 @@ try:  # bw_paths (TOOLS EXE 11-29): folders from the shared settings (same defau
     import bw_paths
     _WB, _KR = bw_paths.workbench(), bw_paths.kronos()
 except ImportError:
-    _WB, _KR = os.path.join(HERE, ".."), r"C:\BO7 Kronos\cod25\kronos"
+    _WB, _KR = os.path.join(HERE, ".."), os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
 DATA = os.path.join(_WB, "data", "research")
 OUT = os.path.join(_KR, "mods", "blackwing_menu", "lua", "blackwing_research_data_post.lua")
 # 11-29 13:40 (owner's 13:35 test: icons WHITE with the "blackwing_augments/<stem>" path names): the icons are copied

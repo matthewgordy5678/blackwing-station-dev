@@ -7,7 +7,7 @@ Scripts:  data\\autotest\\<name>.json      {"name","description","vars":{},"step
 Points:   data\\autotest\\points.json      named screen points (2560x1440 screen pixels). A point with
                                           "calibrate": true is a guess: the runner REFUSES to click it until someone
                                           sets the real spot (window: Calibrate point) and removes the flag.
-Results:  D:\\zm_bo7_logs\\autotest\\<YYYYMMDD_HHMMSS>_<script>\\   run.txt, steps.json, *.png, poi_reg.log copy,
+Results:  <logs>\\autotest\\<YYYYMMDD_HHMMSS>_<script>\\   run.txt, steps.json, *.png, poi_reg.log copy,
           log_doctor.txt (when tools\\log_doctor.pyw exists).
 
 Step types (every step may have "label", "optional": true = a failure does not stop the script, and
@@ -61,13 +61,13 @@ try:
     COD25 = bw_paths.cod25()
 except ImportError:  # pragma: no cover
     WORKBENCH = os.path.dirname(HERE)
-    COD25 = r"C:\BO7 Kronos\cod25"
+    COD25 = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25")
 
 SCRIPTS_DIR = os.path.join(WORKBENCH, "data", "autotest")
 POINTS_FILE = os.path.join(SCRIPTS_DIR, "points.json")
 LOG_FILE = os.path.join(COD25, "poi_reg.log")
 RESULTS_ROOT = os.environ.get("BW_AUTOTEST_RESULTS") or (
-    r"D:\zm_bo7_logs\autotest" if os.path.isdir("D:\\") else os.path.join(WORKBENCH, "autotest_results"))
+    os.path.join(globals()["bw_paths"].logs(), "autotest") if globals().get("bw_paths") else os.path.join(WORKBENCH, "autotest_results"))
 LOG_DOCTOR = os.path.join(HERE, "log_doctor.pyw")
 GAME_EXE = "cod25-cod.exe"
 LAUNCHER_RE = re.compile(r"kronos.*launcher", re.I)
@@ -455,7 +455,7 @@ def backup_dir():
     try:
         root = bw_paths.backups()
     except Exception:  # noqa: BLE001
-        root = r"D:\zm_bo7_backups"
+        root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
     return os.path.join(root, datetime.datetime.now().strftime("%m%d_%H%M") + "_autotester")
 
 

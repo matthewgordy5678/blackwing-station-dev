@@ -39,8 +39,8 @@ try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
 except ImportError:
     bw_paths = None
     WORKBENCH = os.path.dirname(HERE)
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
-    BACKUP_ROOT = r"D:\zm_bo7_backups"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
+    BACKUP_ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
     ACTS = os.path.join(KRONOS, "tools", "acts.exe")
 WORKBENCH = os.environ.get("BW_ENEMYMAKER_WORKBENCH") or WORKBENCH   # tests: a sandbox copy
 KRONOS = os.environ.get("BW_ENEMYMAKER_KRONOS") or KRONOS
@@ -115,7 +115,7 @@ BO7_SUBCLASSES = ["zombie_base", "zombie_base_armored_light", "zombie_base_armor
                   "zombie_parasite", "zombie_shade", "zombie_mimic", "zombie_abom", "zombie_amalgam", "zombie_mangler",
                   "zombie_disciple", "zombie_ghoul", "zombie_callisto", "zombie_galileo", "zombie_karkinos", "zombie_loom",
                   "zombie_loom_minion", "zombie_methone", "zombie_orion", "zombie_viper", "zombie_viper_mini"]
-DUMP_AITYPES = r"E:\zm_bo7_voices\gsc_dec\scripts\common\ai\aitypes"
+DUMP_AITYPES = os.path.join(bw_paths.voices_root(), "gsc_dec", "scripts", "common", "ai", "aitypes") if bw_paths else ""
 
 RESULT = {"ok": False, "steps": [], "warnings": [], "changed": [], "backup": None}
 

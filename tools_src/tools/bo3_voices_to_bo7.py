@@ -6,7 +6,7 @@ It can't add new aliases, so every voice line has to take over a "slot": an exis
 that we can do without. SLOTS below come from the forge_tool sound table
 (mods\\forge_tool\\lua\\zm_builder_post.lua, ZM list: {sound, script that plays it, map}).
 
-The output goes to a STAGING folder only (default D:\\zm_bo7_voices\\Audio):
+The output goes to a STAGING folder only (default <voices_work>\\..\\Audio):
   by_alias\\<alias>.ogg      naming variant 1 (plain alias name)
   by_hash\\hash_<hex>.ogg    naming variant 2 (FNV-1a 64 masked to 63 bits = acts.exe h64)
   voice_slots.json           slot -> alias, hash, character, event, line text, source wav
@@ -26,10 +26,12 @@ import shutil
 import subprocess
 import sys
 
-REPO = r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+REPO = bw_paths.bo3_project()
 VOICES_JSON = os.path.join(REPO, "sheets", "voices.json")
 WAV_DIR = os.path.join(REPO, "sound_assets", "zm_outbreak")
-OUT_DIR = r"D:\zm_bo7_voices\Audio"
+OUT_DIR = os.path.join(os.path.dirname(bw_paths.voices_work()), "Audio")
 
 DEFAULT_CHARS = ["luke", "han", "yoda", "obiwan", "anakin", "vader", "mace", "leia", "maul", "dooku", "radio"]
 DEFAULT_EVENTS = ["kill", "player_down", "player_revived", "round_start", "perk_bought"]

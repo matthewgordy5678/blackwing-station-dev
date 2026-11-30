@@ -14,11 +14,13 @@ heroes spread across the good candidates instead of all wearing one body.
 import json, os, re, sys
 from collections import Counter, defaultdict
 
-ROOT = r"C:\BO7 Kronos\blackwing_bo7_prototype"
-MODS = r"C:\BO7 Kronos\cod25\kronos\mods"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+ROOT = bw_paths.workbench()
+MODS = bw_paths.kronos_mods()
 HEROES_LUA = os.path.join(MODS, "blackwing_menu", "lua", "blackwing_heroes_data_post.lua")
 MODELS_LUA = os.path.join(MODS, "forge_tool", "lua", "zm_builder_models_post.lua")
-BO3_JSON = r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\sheets\player_characters.json"
+BO3_JSON = os.path.join(bw_paths.bo3_project(), "sheets", "player_characters.json")
 
 # ---------------------------------------------------------------- BO7 bodies
 PART_TOKENS = set("""head head1 arm arms forearm upperarm shoulder shoulderpad forearmpad thighpad thigh upperleg lowerleg leg

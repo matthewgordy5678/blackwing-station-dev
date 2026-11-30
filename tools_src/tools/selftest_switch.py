@@ -23,7 +23,7 @@ try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
     import bw_paths
     KRONOS = bw_paths.kronos()
 except ImportError:
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
 TRIGGER = os.path.join(KRONOS, "mods", "blackwing_menu", "lua", "blackwing_selftest_on_post.lua")
 STORE_DIR = os.path.join(KRONOS, "blackwing_selftest")
 STORE = os.path.join(STORE_DIR, "settings.json")

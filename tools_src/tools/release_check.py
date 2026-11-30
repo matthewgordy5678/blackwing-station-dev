@@ -18,7 +18,7 @@ Warns about test-only switches that must not be on (or shipped) in a release:
   - SOUND HOOKS            kronos\\blackwing_sounds\\hooks.json  values.on = 1  (sound_maker_core.py hooks off)
   - geo probe switch files kronos\\geo_port_probe_cfg\\settings.json and
                            kronos\\mods\\blackwing_geo_probe\\lua\\blackwing_geoprobe_on_post.lua (geoprobe_switch.py off)
-  - any of the above (or a .gscc in a scripts\\compiled folder) inside D:\\zm_bo7_publish\\blackwing_menu_mod.zip
+  - any of the above (or a .gscc in a scripts\\compiled folder) inside <publish>\\blackwing_menu_mod.zip
 Exit code: 0 = clean, 1 = at least one warning.
 """
 import json
@@ -31,8 +31,8 @@ try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
     import bw_paths
     KRONOS = bw_paths.kronos()
 except ImportError:
-    KRONOS = r"C:\BO7 Kronos\cod25\kronos"
-ZIP = r"D:\zm_bo7_publish\blackwing_menu_mod.zip"
+    KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
+ZIP = globals()["bw_paths"].publish_zip() if globals().get("bw_paths") else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "publish", "blackwing_menu_mod.zip")
 MOD_LUA = os.path.join(KRONOS, "mods", "blackwing_menu", "lua")
 
 

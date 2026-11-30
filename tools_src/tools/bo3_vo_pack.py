@@ -13,17 +13,17 @@ Steps (python -I, stdlib + ffmpeg on PATH):
                                        # -> <staging>\\<op>\\Audio\\*.ogg + pack.json, install_pack.ps1, coverage.md
   python -I bo3_vo_pack.py all         # the four steps in order
 REAL BO7 names (11-29): python -I bo7_vo_real_slots.py, then
-  python -I bo3_vo_pack.py assign --slots real && python -I bo3_vo_pack.py build --slots real   # -> E:\\zm_bo7_voices\\packs_v2
+  python -I bo3_vo_pack.py assign --slots real && python -I bo3_vo_pack.py build --slots real   # -> <voices>
   build --slots real also takes --plan <vo_plan.json> (the Voice Maker's slot choices: line id per slot, null = leave
   the slot empty so BO7's own line plays, slot not listed = automatic pick) and --hash full|bank:
     full (default since 11-29, Voice Maker) = hash_<FNV-1a64 of the alias, all 64 bits>.ogg, the way Kronos hashes names
     bank = hash_<the same value with bit 63 cleared>.ogg (what GrayWolf/acts print; the packs built before 11-29 13:30)
   The two names are the same for about half of the slots (bit 63 already clear).
-Staging default E:\\zm_bo7_voices\\packs (never C:). Nothing is installed: install_pack.ps1 does that, run by the owner.
+Staging default <voices_root>\\packs (Settings > Paths). Nothing is installed: install_pack.ps1 does that, run by the owner.
 
 Where the slot names come from (no downloads; everything is already on this PC):
   * acts hash index kronos\\tools\\package_index\\hashes-xassets-xsounds.cdb, dumped with
-    `acts -t dzporter_cdb_read <copy>.cdb` to D:\\zm_bo7_voices\\work\\hashes-xassets-xsounds.csv: the file paths
+    `acts -t dzporter_cdb_read <copy>.cdb` to <voices_work>\\hashes-xassets-xsounds.csv: the file paths
     vox/scripted/zm_operators/<op>/vox_<op>_zm_<event>_<NN>.<fmt>.pc.<lang>.snd = the Zombies operator VO template
     (45 events, ~313 lines per operator, 37 operator codes). These are BO6-era names (t10); BO7 (sat) did not resolve
     any of its own operator VO names in the index, so they are a best guess for BO7 (see confidence in the json).
@@ -41,16 +41,18 @@ import shutil
 import subprocess
 import sys
 
-REPO = r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak"
-PROTO = r"C:\BO7 Kronos\blackwing_bo7_prototype"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+REPO = bw_paths.bo3_project()
+PROTO = bw_paths.workbench()
 DATA = os.path.join(PROTO, "data")
-WORK = r"D:\zm_bo7_voices\work"
+WORK = bw_paths.voices_work()
 XSOUNDS_CSV = os.path.join(WORK, "hashes-xassets-xsounds.csv")
 GLOBAL_CSV = os.path.join(WORK, "hashes-global-bo7.csv")
-FORGE_LUA = r"C:\BO7 Kronos\cod25\kronos\mods\forge_tool\lua\zm_builder_post.lua"
-STAGING = r"E:\zm_bo7_voices\packs"
-CACHE = r"E:\zm_bo7_voices\cache"
-KRONOS_AUDIO = r"C:\BO7 Kronos\cod25\kronos\Assets\Audio"
+FORGE_LUA = os.path.join(bw_paths.kronos_mods(), "forge_tool", "lua", "zm_builder_post.lua")
+STAGING = os.path.join(bw_paths.voices_root(), "packs")
+CACHE = os.path.join(bw_paths.voices_root(), "cache")
+KRONOS_AUDIO = os.path.join(bw_paths.kronos(), "Assets", "Audio")
 WAV_DIR = os.path.join(REPO, "sound_assets", "zm_outbreak")
 
 SLOTS_JSON = os.path.join(DATA, "bo7_vo_slots.json")
@@ -59,7 +61,7 @@ ASSIGN_JSON = os.path.join(DATA, "hero_vo_assign.json")
 # --slots real: BO7's REAL operator VO aliases (tools/bo7_vo_real_slots.py, read from the game files 11-29)
 REAL_SLOTS_JSON = os.path.join(DATA, "bo7_vo_slots_real.json")
 REAL_ASSIGN_JSON = os.path.join(DATA, "hero_vo_assign_real.json")
-REAL_STAGING = r"E:\zm_bo7_voices\packs_v2"
+REAL_STAGING = bw_paths.voices()
 # owner 11-29: main heroes on operators this BO7 install can select (portrait exists); owner priority order
 REAL_MAIN = [("luke", "carv"), ("vader", "weav"), ("obiwan", "voss"), ("han", "prpl"), ("leia", "grey"),
              ("yoda", "mgnt"), ("chewbacca", "ambr"), ("anakin", "scar"), ("maul", "rave"), ("mace", "maya"),
@@ -471,7 +473,7 @@ $p = Get-Content $j -Raw | ConvertFrom-Json
 if ($p.folder -notlike 'bw_vo_*') { Write-Host "bad folder name in pack.json"; exit 1 }
 $src = Join-Path $here "$Op\$($p.folder)"
 $dst = Join-Path $Target $p.folder
-# BO7 under Kronos runs as C:\BO7 Kronos\cod25\cod25-cod.exe (11-29: the old '*Call of Duty HQ*' test alone missed it)
+# BO7 under Kronos runs as <BO7 Kronos>\cod25\cod25-cod.exe (11-29: the old '*Call of Duty HQ*' test alone missed it)
 if (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'cod25*' -or $_.Path -like '*Call of Duty HQ*' -or $_.Path -like '*\cod25\cod25*' }) { Write-Host 'BO7 seems to be running - close it first'; exit 1 }
 if ($Uninstall) {
   if (Test-Path $dst) { Remove-Item $dst -Recurse -Force; Write-Host "removed $dst" } else { Write-Host "$dst is not installed" }

@@ -6,7 +6,7 @@ name, description, picture, the BO7 mode it is cloned from, and its RULES (round
 timers ... = the dvars the mode sets when it starts). Write to mod (tools\\mode_build.py, run with a Python that has
 lupa) writes the MODE MAKER block of lua\\blackwing_native_modes_post.lua + scripts\\zm_blackwing_modemaker.gsc into a
 stage folder, runs every check (lupa on the Lua, no new globals, acts gscc + 0 GetZero on the GSC), copies only when
-all pass, after a backup to D:\\zm_bo7_backups\\<MMDD_HHMM>_modemaker\\, then rebuilds the Drive zip.
+all pass, after a backup to <backups>\\<MMDD_HHMM>_modemaker\\, then rebuilds the Drive zip.
 Test in BO7 (tools\\modetest_switch.py): the next match (any Zombies match) plays with the selected mode's rules.
 It never starts or touches the game. Tkinter only (Python standard library).
 """
@@ -21,6 +21,8 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE) if HERE not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
 sys.path.insert(0, HERE)
 import mode_build as MB  # noqa: E402
 
@@ -28,8 +30,7 @@ APP = "Blackwing Mode Maker"
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingModeMaker")
 STAGE = os.path.join(CACHE, "stage")
 WORK_JSON = os.path.join(CACHE, "modes_edit.json")
-PY_CANDIDATES = [[sys.executable.replace("pythonw.exe", "python.exe")], [r"E:\bw_tools_build\venv\Scripts\python.exe"],
-                 [r"C:\Users\Matth\AppData\Local\Programs\Python\Python312\python.exe"], ["py", "-3.12"]]
+PY_CANDIDATES = [[sys.executable.replace("pythonw.exe", "python.exe")]] + bw_paths.python312_candidates()
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 BG = "#1b1f27"

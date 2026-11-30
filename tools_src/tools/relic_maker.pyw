@@ -3,7 +3,7 @@ difficulty modifiers) for BO7 (Kronos) without commands or code. Double-click (o
 main pc helper RELIC MAKER, 11-29.
 
 Edits data\\relics\\relics.json. "Write to mod" (tools\\relic_maker_core.py, run with a Python that has lupa) checks
-everything (Lua in lupa, GSC compile with acts, no literal zero), backs up to D:\\zm_bo7_backups\\<MMDD_HHMM>_relicmaker\\
+everything (Lua in lupa, GSC compile with acts, no literal zero), backs up to <backups>\\<MMDD_HHMM>_relicmaker\\
 and writes scripts\\zm_blackwing_relics.gsc (OFF until switched) + the picker Lua (data\\relics\\build).
 "Test in BO7: ON" puts the picker rows into the mod and the switch file; "OFF" takes both out. It never starts the game.
 Tkinter only (Python standard library).
@@ -19,13 +19,14 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE) if HERE not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
 sys.path.insert(0, HERE)
 import relic_maker_core as C  # noqa: E402
 
 APP = "Blackwing Relic Maker"
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-PY_CANDIDATES = [[r"E:\bw_tools_build\venv\Scripts\python.exe", "-I"],
-                 [r"C:\Users\Matth\AppData\Local\Programs\Python\Python312\python.exe"], ["py", "-3.12"]]
+PY_CANDIDATES = bw_paths.python312_candidates(isolated=True)
 
 BG = "#1b1f27"
 PANEL = "#242a35"
@@ -480,7 +481,7 @@ class App:
         if cmd in ("--check", "--write") and not self.save(quiet=False):
             return
         if cmd in ("--check", "--write") and not self.py:
-            messagebox.showerror(APP, "The checks need a Python with lupa (E:\\bw_tools_build\\venv). It was not found.")
+            messagebox.showerror(APP, "The checks need a Python 3.12 with lupa. None was found: set it in Settings > Paths.")
             return
         if cmd == "on" and not messagebox.askyesno(APP, "Switch the Relic Maker ON for the next BO7 match load?\n\n"
                                                          "The picker rows go into BO7 Settings and equipped relics work."):

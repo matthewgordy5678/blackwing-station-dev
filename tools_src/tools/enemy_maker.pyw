@@ -6,7 +6,7 @@ body: Kronos loads no new models) with OUR name, health formula, speed mix by ro
 points / drop and a glow FX.
 Write to mod (tools\\enemy_build.py): generates mods\\blackwing_menu\\scripts\\zm_blackwing_enemies.gsc into a stage
 folder, runs every check (data, builtin audit, acts gscc -g bo7_19, gscd 0 GetZero), copies only when all pass, after
-a backup to D:\\zm_bo7_backups\\<MMDD_HHMM>_enemymaker\\.
+a backup to <backups>\\<MMDD_HHMM>_enemymaker\\.
 Test in BO7: the switch file kronos\\blackwing_enemies\\settings.json turns the enemies ON for the next match (the GSC
 is OFF without it). It never starts or touches the game. Tkinter only (Python standard library).
 """

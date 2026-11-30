@@ -11,7 +11,9 @@ import json, os, re, struct, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JSON = os.path.join(HERE, "..", "data", "bo7_menu_names.json")
-PKG = r"C:\BO7 Kronos\cod25\kronos\tools\package_index"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+PKG = os.path.join(bw_paths.kronos(), "tools", "package_index")
 M = 0xffffffffffffffff
 
 

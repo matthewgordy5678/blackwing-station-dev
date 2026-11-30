@@ -17,9 +17,12 @@ from pathlib import Path
 from pathlib import PurePosixPath
 from zipfile import BadZipFile, ZipFile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30
+
 
 ROOT = Path(__file__).resolve().parents[1]
-KRONOS = Path(r"C:\BO7 Kronos\cod25\kronos")
+KRONOS = Path(bw_paths.kronos())
 MAPS = ("blackwing", "mustafar", "harvest_feast")
 OP_LABELS = {
     "ambr": "Chewbacca", "brie": "Emperor", "carv": "Luke Skywalker",
@@ -193,10 +196,10 @@ def main() -> int:
                   "review only", "weapon mapping review", out)
 
         for op in ops:
-            portrait_src = Path(r"E:\zm_bo7_portraits\packs") / op
+            portrait_src = Path(bw_paths.portraits()) / "packs" / op
             copy_tree(portrait_src, out / "operators" / op / "portraits", files,
                       "operator portrait assets", "cod25/kronos/Assets/Images", out)
-            voice_src = Path(r"E:\zm_bo7_voices\packs_v2") / op
+            voice_src = Path(bw_paths.voices()) / op
             copy_tree(voice_src, out / "operators" / op / "voice", files,
                       "operator voice pack (unverified in game)", f"Kronos voice pack for {op}", out)
 
@@ -247,7 +250,7 @@ def main() -> int:
             "",
             "## Map overlays",
             "",
-            "Copy `maps/<key>/scripts/zm_blackwing_<key>.gsc` to `C:/BO7 Kronos/cod25/kronos/mods/blackwing_rooms/scripts/`.",
+            "Copy `maps/<key>/scripts/zm_blackwing_<key>.gsc` to `<your BO7 Kronos folder>/cod25/kronos/mods/blackwing_rooms/scripts/`.",
             "Keep the matching `data/*_layer2_plan.json` and `preview.png` for reference; they are not game assets.",
             "Load its documented host map, then enable only the floor preview with `bw_<key> 1` (key is blackwing, mustafar, or harvest_feast).",
             "Each overlay is a BO7 prop approximation on an existing map, not a standalone map. The playable layer has additional dependencies; see the prototype's `tools/BO3_TO_BO7.md` before enabling it.",
@@ -260,20 +263,20 @@ def main() -> int:
             "",
             "## Operator portraits",
             "",
-            "Copy the PNG files directly inside `operators/<code>/portraits/` to `C:/BO7 Kronos/cod25/kronos/Assets/Images/`.",
+            "Copy the PNG files directly inside `operators/<code>/portraits/` to `<your BO7 Kronos folder>/cod25/kronos/Assets/Images/`.",
             "Do not copy the optional `skins/` subfolder unless you intend to replace those skin icons too. Back up originals first.",
             "Portrait replacement changes the UI image only; it does not replace the operator's 3D body.",
             "",
             "## Operator voice packs",
             "",
-            "For each selected operator, read `operators/<code>/voice/pack.json` and copy the folder named by its `folder` field (for example `bw_vo_luke/`) into `C:/BO7 Kronos/cod25/kronos/Assets/Audio/`.",
+            "For each selected operator, read `operators/<code>/voice/pack.json` and copy the folder named by its `folder` field (for example `bw_vo_luke/`) into `<your BO7 Kronos folder>/cod25/kronos/Assets/Audio/`.",
             "Do not copy `pack.json` itself into the Audio folder. Voice replacements are not verified in-game; test one operator and a few events before adding more.",
             "",
             "## Rollback and verification",
             "",
             "Restore backed-up files/folders if the game fails to load or assets are missing. Check `poi_reg.log` for script link errors and image/audio load errors.",
             "The manifest contains SHA-256 hashes for every bundled payload file. No BO3 character bodies or materials are converted by this bundle.",
-            "Run `py -3.12 \"C:\\BO7 Kronos\\blackwing_bo7_prototype\\tools\\bo3_to_bo7_bundle.py\" --verify <bundle.zip-or-folder>` to verify every payload against its manifest without extracting or changing it.",
+            "Run `py -3.12 \"tools\\bo3_to_bo7_bundle.py\" --verify <bundle.zip-or-folder>` to verify every payload against its manifest without extracting or changing it.",
         ]
         (out / "INSTALL.md").write_text("\n".join(install) + "\n", encoding="utf-8")
     except Exception:

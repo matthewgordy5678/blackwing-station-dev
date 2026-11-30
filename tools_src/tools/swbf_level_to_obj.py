@@ -1,7 +1,7 @@
 r"""swbf_level_to_obj.py - a Star Wars Battlefront (2004 / 2005, Zero engine) LEVEL with its own placements -> one .obj
 for the Map Maker import (tools\map_import.py). main pc helper MAP MAKER, 11-30.
 
-Input: an unmunged level folder (swbf_tools unmunge output), e.g. D:\zm_outbreak_downloads\swbf_tools\out_tan\tan1:
+Input: an unmunged level folder (swbf_tools unmunge output), e.g. <downloads>\swbf_tools\out_tan\tan1:
   world\<lvl>.wld + world\*.lyr   Object("name", "class", 1) { ChildRotation(w, x, y, z); ChildPosition(x, y, z); }
   odf\<class>.odf                 GeometryName = "<mesh>.msh"
   msh\<mesh>.msh                  Zero-engine mesh: HEDR > MSH2 > MODL (NAME, PRNT, FLGS, TRAN, GEOM > SEGM > POSL +

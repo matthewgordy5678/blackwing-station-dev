@@ -19,7 +19,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
-BO3 = r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak"
+import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30
+BO3 = bw_paths.bo3_project()
 MAPS = ["zm_sat_firefly", "zm_sat_hornet", "zm_sat_locust", "zm_sat_mantis", "zm_sat_ruby", "zm_sat_scarab", "zm_sat_ztron4"]
 HUMAN_SUBS = ["zombie_base"]
 ARMOR_SUBS = ["zombie_base", "zombie_base_armored_light", "zombie_base_armored_heavy"]
