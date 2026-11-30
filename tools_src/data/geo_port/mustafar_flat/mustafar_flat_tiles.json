@@ -1,0 +1,241 @@
+{
+ "tool": "tools/mustafar_flatten.py",
+ "summary": {
+  "assumed": {
+   "tiles": 7247,
+   "baseline": 7770,
+   "max_room": 1101,
+   "max_room_name": "collector_deck",
+   "median_room": 167,
+   "by_purpose": {
+    "wall": 6376,
+    "block": 591,
+    "platform": 0,
+    "door": 280
+   },
+   "collision_boxes": 1112,
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "by_island": {
+    "core": 5056,
+    "truss_n": 726,
+    "truss_s": 772,
+    "antenna": 693
+   }
+  },
+  "ideal": {
+   "tiles": 4501,
+   "baseline": 4896,
+   "max_room": 581,
+   "max_room_name": "collector_deck",
+   "median_room": 116,
+   "by_purpose": {
+    "wall": 3798,
+    "block": 597,
+    "platform": 0,
+    "door": 106
+   },
+   "collision_boxes": 1112,
+   "global_coverage": 0.9999,
+   "boxes_under_95": 1,
+   "doorways_blocked": 0,
+   "by_island": {
+    "core": 3111,
+    "truss_n": 440,
+    "truss_s": 497,
+    "antenna": 453
+   }
+  },
+  "ideal_scale": {
+   "tiles": 3887,
+   "baseline": 4149,
+   "max_room": 481,
+   "max_room_name": "hangar_halls",
+   "median_room": 99,
+   "by_purpose": {
+    "wall": 3512,
+    "block": 340,
+    "platform": 0,
+    "door": 35
+   },
+   "collision_boxes": 1112,
+   "global_coverage": 0.9996,
+   "boxes_under_95": 3,
+   "doorways_blocked": 0,
+   "by_island": {
+    "core": 2753,
+    "truss_n": 346,
+    "truss_s": 371,
+    "antenna": 417
+   }
+  }
+ },
+ "per_room": {
+  "antenna_base": {
+   "assumed": 579,
+   "ideal": 403,
+   "ideal_scale": 395
+  },
+  "antenna_step": {
+   "assumed": 12,
+   "ideal": 12,
+   "ideal_scale": 8
+  },
+  "antenna_walk_e": {
+   "assumed": 48,
+   "ideal": 16,
+   "ideal_scale": 6
+  },
+  "antenna_walk_w": {
+   "assumed": 54,
+   "ideal": 22,
+   "ideal_scale": 8
+  },
+  "collector_deck": {
+   "assumed": 1101,
+   "ideal": 581,
+   "ideal_scale": 369
+  },
+  "conference": {
+   "assumed": 201,
+   "ideal": 125,
+   "ideal_scale": 99
+  },
+  "control02": {
+   "assumed": 218,
+   "ideal": 112,
+   "ideal_scale": 104
+  },
+  "control2_stairs": {
+   "assumed": 70,
+   "ideal": 30,
+   "ideal_scale": 11
+  },
+  "control": {
+   "assumed": 293,
+   "ideal": 199,
+   "ideal_scale": 227
+  },
+  "control_middle": {
+   "assumed": 197,
+   "ideal": 139,
+   "ideal_scale": 127
+  },
+  "falls_neck": {
+   "assumed": 32,
+   "ideal": 12,
+   "ideal_scale": 4
+  },
+  "hall_conference": {
+   "assumed": 169,
+   "ideal": 130,
+   "ideal_scale": 118
+  },
+  "hall_ribbed_1": {
+   "assumed": 156,
+   "ideal": 128,
+   "ideal_scale": 98
+  },
+  "hall_ribbed_2": {
+   "assumed": 174,
+   "ideal": 116,
+   "ideal_scale": 104
+  },
+  "hall_window": {
+   "assumed": 54,
+   "ideal": 38,
+   "ideal_scale": 45
+  },
+  "hangar": {
+   "assumed": 120,
+   "ideal": 120,
+   "ideal_scale": 15
+  },
+  "hangar_halls": {
+   "assumed": 719,
+   "ideal": 473,
+   "ideal_scale": 481
+  },
+  "hangar_ramp": {
+   "assumed": 167,
+   "ideal": 109,
+   "ideal_scale": 145
+  },
+  "lava_control": {
+   "assumed": 231,
+   "ideal": 143,
+   "ideal_scale": 180
+  },
+  "lava_falls_ledge": {
+   "assumed": 110,
+   "ideal": 44,
+   "ideal_scale": 13
+  },
+  "lava_hall": {
+   "assumed": 214,
+   "ideal": 150,
+   "ideal_scale": 182
+  },
+  "lava_platform": {
+   "assumed": 302,
+   "ideal": 196,
+   "ideal_scale": 206
+  },
+  "lava_stairs": {
+   "assumed": 56,
+   "ideal": 22,
+   "ideal_scale": 16
+  },
+  "pad_overlook": {
+   "assumed": 120,
+   "ideal": 42,
+   "ideal_scale": 12
+  },
+  "truss_n_e": {
+   "assumed": 208,
+   "ideal": 133,
+   "ideal_scale": 101
+  },
+  "truss_n_neck": {
+   "assumed": 9,
+   "ideal": 9,
+   "ideal_scale": 8
+  },
+  "truss_n_stair": {
+   "assumed": 40,
+   "ideal": 16,
+   "ideal_scale": 10
+  },
+  "truss_n_w": {
+   "assumed": 469,
+   "ideal": 282,
+   "ideal_scale": 227
+  },
+  "truss_s_e": {
+   "assumed": 140,
+   "ideal": 86,
+   "ideal_scale": 82
+  },
+  "truss_s_neck": {
+   "assumed": 9,
+   "ideal": 9,
+   "ideal_scale": 8
+  },
+  "truss_s_stair": {
+   "assumed": 42,
+   "ideal": 18,
+   "ideal_scale": 10
+  },
+  "truss_s_w": {
+   "assumed": 581,
+   "ideal": 384,
+   "ideal_scale": 271
+  },
+  "walkway": {
+   "assumed": 352,
+   "ideal": 202,
+   "ideal_scale": 197
+  }
+ }
+}

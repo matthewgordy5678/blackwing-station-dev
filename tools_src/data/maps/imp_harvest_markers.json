@@ -1,0 +1,6 @@
+{
+ "_about": "Map Maker import markers for the Harvest Feast (Thanksgiving) whole-map OBJ (our BO3 export): play area = union of the BO3 room bounds + 256, start = the BO3 start point (square). Game units.",
+ "units": "game",
+ "area": [-2432, -2560, 4480, 2816],
+ "player_start": [-320, -256, 0]
+}

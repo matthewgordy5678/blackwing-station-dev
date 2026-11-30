@@ -1,0 +1,12 @@
+﻿{
+  "id": "perk_maker",
+  "name": "Blackwing Augments Maker",
+  "script": "tools\\perk_maker.pyw",
+  "description": "Perks, ammo mods and field upgrades (the old Perk Maker): edit, validate, Write to mod (backup + lupa + acts checks) and the Perk test switch. augments_maker.pyw opens the same window.",
+  "category": "content",
+  "exe_name": "Blackwing Augments Maker",
+  "icon": "tools\\perk_maker.ico",
+  "helpers": ["perk_build.py", "perks_gen.py", "perk_icons.py", "perktest_switch.py", "bw_paths.py"],
+  "tests": "tools\\tests\\test_perk_maker.py",
+  "needs": "Python 3.12 + Pillow + lupa (the exe carries them); acts.exe for the GSC compile check"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "text_maker",
+  "name": "Blackwing Text Maker",
+  "script": "tools\\text_maker.pyw",
+  "description": "Every player-facing name, description, menu / HUD label and hint (perks, heroes, guns, modes, pass, gums, relics, augments) in one searchable table with a stable id and every place it is used. Change a text once: maker-owned texts are edited in that maker's JSON and the maker regenerates its Lua/GSC (Perk Maker, Character Maker, Weapon Maker build paths); hand-written Lua/GSC text is edited in place; generated text with an unclear source is never edited, only reported. Backup first, then lupa + acts gscc checks (0 GetZero), auto-restore on failure, Undo last write. Spell check (word list from our own text + Python's own files), consistency checks (one name spelled two ways, descriptions that claim what the effect kind cannot do), CSV export/import for translation.",
+  "category": "content",
+  "exe_name": "Blackwing Text Maker",
+  "core": "tools\\text_maker_core.py",
+  "data": "data\\text\\strings.json",
+  "helpers": ["text_maker_core.py", "perk_build.py", "perks_gen.py", "items_gen.py", "character_maker_core.py", "weapon_build.py", "bo3_weapons_to_bo7.py", "research_to_lua.py", "perktest_gen.py", "bw_paths.py"],
+  "extra_data": ["data\\text\\words_builtin.txt"],
+  "cli": "py -3.12 tools\\text_maker_core.py scan | checks | find <text> | rename <old> <new> [--dry] [--no-mentions] | undo | export <csv> | import <csv>",
+  "tests": "py -3 -m unittest tools/tests/test_text_maker.py",
+  "needs": "any Python 3 for the window; Python 3.12 + lupa (venv or py -3.12, found automatically) for Write to mod; acts.exe for the GSC compile check"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "backup_manager",
+  "name": "Blackwing Backup Manager",
+  "script": "tools\\backup_manager.pyw",
+  "description": "See every backup in D:\\zm_bo7_backups, what changed since (text diff), and undo: restore selected files (the current versions are backed up first, so a restore can be undone too). Old hand-made backups show GUESSED places that you pick or accept before restoring. Clean-up of old backups only after you confirm twice; never automatic.",
+  "category": "release",
+  "exe_name": "Blackwing Backup Manager",
+  "helpers": ["bw_backup.py", "bw_paths.py"],
+  "tests": "tools\\tests\\test_backup_manager.py",
+  "needs": "Python 3.12, standard library only"
+}

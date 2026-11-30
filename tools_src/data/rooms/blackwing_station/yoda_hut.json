@@ -1,0 +1,1227 @@
+{
+ "format": "blackwing_proto v2 (Kilo's spawn_bay_proto.json keys + extras)",
+ "room_id": "yoda_hut",
+ "room_name": "Yoda's Hut",
+ "map": "Blackwing Station",
+ "zone": "yoda_hut_zone",
+ "box": [
+  -6016,
+  8192,
+  -5504,
+  8704
+ ],
+ "floor_z": 0,
+ "ceiling": 160,
+ "open_sky": null,
+ "floor_material": "t7_metal_floor_square_pattern_01",
+ "wall_material": "t7_metal_panels_4x1",
+ "source_map": "D:\\zm_bo7_map_export\\blackwing\\rooms\\yoda_hut",
+ "units": "inches (BO3 unit == BO7 unit, 1:1, Z up, BO3 Radiant world coordinates)",
+ "anchor": [
+  -5760.0,
+  8448.0,
+  0
+ ],
+ "prop_library": {
+  "panel": {
+   "model": "construction_hatch_metal_80x80",
+   "size": [
+    80.0,
+    80.0,
+    4.0
+   ],
+   "pivot": "center"
+  },
+  "block": {
+   "model": "pillar_concrete_64x256",
+   "size": [
+    64.0,
+    64.0,
+    256.0
+   ],
+   "pivot": "base_center"
+  },
+  "note": "uniform scale only (World Builder setscale); sizes from asset names, unverified"
+ },
+ "brush_count": 13,
+ "fit_box_count": 13,
+ "prop_count": 29,
+ "fit_boxes": [
+  {
+   "id": 0,
+   "min": [
+    -6032.0,
+    8320.0,
+    0.0
+   ],
+   "max": [
+    -6016.0,
+    8576.0,
+    160.0
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_60",
+   "approx": false,
+   "door": "door_rancor_pit"
+  },
+  {
+   "id": 1,
+   "min": [
+    -6016.0,
+    8192.0,
+    160.0
+   ],
+   "max": [
+    -5504.0,
+    8704.0,
+    176.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 2,
+   "min": [
+    -5856.0,
+    8699.0,
+    52.0
+   ],
+   "max": [
+    -5664.0,
+    8703.0,
+    148.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_art_banner_g",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 3,
+   "min": [
+    -5928.0,
+    8192.2,
+    43.0
+   ],
+   "max": [
+    -5872.0,
+    8192.8,
+    71.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_chalk_smg",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 4,
+   "min": [
+    -6016.0,
+    8192.0,
+    -16.0
+   ],
+   "max": [
+    -5504.0,
+    8704.0,
+    0.0
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_floor_116",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 5,
+   "min": [
+    -6032.0,
+    8704.0,
+    -16.0
+   ],
+   "max": [
+    -5488.0,
+    8720.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 6,
+   "min": [
+    -6032.0,
+    8176.0,
+    -16.0
+   ],
+   "max": [
+    -5488.0,
+    8192.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 7,
+   "min": [
+    -5504.0,
+    8192.0,
+    -16.0
+   ],
+   "max": [
+    -5488.0,
+    8320.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 8,
+   "min": [
+    -5504.0,
+    8576.0,
+    -16.0
+   ],
+   "max": [
+    -5488.0,
+    8704.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 9,
+   "min": [
+    -6032.0,
+    8192.0,
+    -16.0
+   ],
+   "max": [
+    -6016.0,
+    8320.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 10,
+   "min": [
+    -6032.0,
+    8576.0,
+    -16.0
+   ],
+   "max": [
+    -6016.0,
+    8704.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 11,
+   "min": [
+    -5792.0,
+    8416.0,
+    0.0
+   ],
+   "max": [
+    -5728.0,
+    8480.0,
+    24.0
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_wall_116",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 12,
+   "min": [
+    -5856.0,
+    8432.0,
+    0.0
+   ],
+   "max": [
+    -5824.0,
+    8464.0,
+    20.0
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_wall_116",
+   "approx": false,
+   "door": null
+  }
+ ],
+ "props": [
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6024.0,
+    8400.0,
+    80.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_60",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6024.0,
+    8496.0,
+    80.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_60",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5856.0,
+    8352.0,
+    168.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5856.0,
+    8544.0,
+    168.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5664.0,
+    8352.0,
+    168.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5664.0,
+    8544.0,
+    168.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5808.0,
+    8701.0,
+    100.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_art_banner_g",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5712.0,
+    8701.0,
+    100.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_art_banner_g",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    -5928.0,
+    8192.5,
+    57.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.438,
+    0.438,
+    0.438
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_chalk_smg",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5856.0,
+    8352.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_floor_116",
+   "fit_box": 4,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5856.0,
+    8544.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_floor_116",
+   "fit_box": 4,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5664.0,
+    8352.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_floor_116",
+   "fit_box": 4,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5664.0,
+    8544.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_floor_116",
+   "fit_box": 4,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5928.0,
+    8712.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 5,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5760.0,
+    8712.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 5,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5592.0,
+    8712.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 5,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5928.0,
+    8184.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 6,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5760.0,
+    8184.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 6,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5592.0,
+    8184.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 6,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5496.0,
+    8256.0,
+    48.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 7,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5496.0,
+    8256.0,
+    128.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 7,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5496.0,
+    8640.0,
+    48.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 8,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5496.0,
+    8640.0,
+    128.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 8,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6024.0,
+    8256.0,
+    48.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 9,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6024.0,
+    8256.0,
+    128.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 9,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6024.0,
+    8640.0,
+    48.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6024.0,
+    8640.0,
+    128.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -5760.0,
+    8448.0,
+    12.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 11,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    -5840.0,
+    8432.0,
+    10.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_wall_116",
+   "fit_box": 12,
+   "solid": true
+  }
+ ],
+ "gameplay": {
+  "connections": [
+   "rancor_pit_zone"
+  ],
+  "doors": [
+   {
+    "classname": "trigger_use",
+    "origin": [
+     -6024.0,
+     8448.0,
+     48.0
+    ],
+    "bbox": [
+     [
+      -6088.0,
+      8320.0,
+      0.0
+     ],
+     [
+      -5960.0,
+      8576.0,
+      96.0
+     ]
+    ],
+    "targetname": "zombie_door",
+    "target": "door_rancor_pit",
+    "script_flag": "enter_rancor_pit",
+    "zombie_cost": "1250",
+    "zone_a": "yoda_hut_zone",
+    "zone_b": "rancor_pit_zone",
+    "sheet_door_id": "door_rancor_pit"
+   }
+  ],
+  "door_brushes": [
+   {
+    "classname": "script_brushmodel",
+    "origin": [
+     -6024.0,
+     8448.0,
+     80.0
+    ],
+    "bbox": [
+     [
+      -6032.0,
+      8320.0,
+      0.0
+     ],
+     [
+      -6016.0,
+      8576.0,
+      160.0
+     ]
+    ],
+    "targetname": "door_rancor_pit",
+    "script_string": "move"
+   }
+  ],
+  "player_start_points": [],
+  "player_respawn_points": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     -5760.0,
+     8448.0,
+     28.0
+    ],
+    "targetname": "player_respawn_point",
+    "target": "yoda_hut_zone_respawn_spots",
+    "script_noteworthy": "yoda_hut_zone",
+    "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+    "angles": "0 90 0",
+    "_color": "1 0 0",
+    "radius": "1000",
+    "script_int": "1000"
+   }
+  ],
+  "zombie_spawns": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     -5920.0,
+     8288.0,
+     0.0
+    ],
+    "targetname": "yoda_hut_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   },
+   {
+    "classname": "script_struct",
+    "origin": [
+     -5600.0,
+     8608.0,
+     0.0
+    ],
+    "targetname": "yoda_hut_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   }
+  ],
+  "perk_machines": [],
+  "wall_buys": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     -5900.0,
+     8193.5,
+     56.0
+    ],
+    "targetname": "weapon_upgrade",
+    "target": "outbreak_wallbuy_69",
+    "zombie_weapon_upgrade": "smg_fastfire",
+    "angles": "0 0 0"
+   }
+  ],
+  "mystery_box": [],
+  "barricades": [],
+  "ammo_crates": [],
+  "prefabs": [],
+  "volumes": [
+   {
+    "classname": "info_volume",
+    "origin": [
+     -5632.0,
+     8448.0,
+     224.0
+    ],
+    "bbox": [
+     [
+      -6016.0,
+      8192.0,
+      -64.0
+     ],
+     [
+      -5248.0,
+      8704.0,
+      512.0
+     ]
+    ],
+    "targetname": "yoda_hut_zone",
+    "target": "yoda_hut_spawners",
+    "script_noteworthy": "player_volume"
+   }
+  ],
+  "lights": [
+   {
+    "origin": [
+     -5760.0,
+     8448.0,
+     136.0
+    ],
+    "color": "0.74 0.678 0.343",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     -5760.0,
+     8448.0,
+     128.0
+    ],
+    "color": "0.6 1 0.5",
+    "radius": "520"
+   }
+  ]
+ },
+ "bo3_models": [
+  {
+   "model": "swbf2_tat_wok",
+   "origin": [
+    -5656.8,
+    8211.6,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "swbf2_tat_vase_01",
+   "origin": [
+    -5756.4,
+    8686.4,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "swbf2_tat_tableside_02",
+   "origin": [
+    -5527.4,
+    8457.5,
+    0.1
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "swbf2_tat_carpetrolled_02",
+   "origin": [
+    -5526.0,
+    8362.3,
+    0.6
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "swbf2_tat_torch",
+   "origin": [
+    -5596.5,
+    8208.7,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "swbf2_tat_vase_05",
+   "origin": [
+    -5817.4,
+    8685.3,
+    0.1
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "swbf2_tat_pottable",
+   "origin": [
+    -5516.4,
+    8542.4,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "swbf2_tat_bbq_03",
+   "origin": [
+    -5530.8,
+    8268.8,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "p7_crate_plastic_tech_02",
+   "origin": [
+    -5760.0,
+    8240.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "p7_zm_der_handheld_radio",
+   "origin": [
+    -5760.0,
+    8240.0,
+    25.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  }
+ ],
+ "bo3_models_without_source": [
+  "p7_crate_plastic_tech_02",
+  "p7_zm_der_handheld_radio"
+ ]
+}

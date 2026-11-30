@@ -1,0 +1,10221 @@
+{
+ "format": "blackwing_map_maker",
+ "version": 1,
+ "map": "harvest",
+ "title": "Harvest Feast",
+ "bo7map": "zm_sat_firefly",
+ "bo7_title": "Ashes of the Damned",
+ "builder": "harvest_pack",
+ "base_plan": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\geo_port\\harvest_pack_firefly_geo.json",
+ "made": "2026-11-29 15:35",
+ "saved": "2026-11-29 15:35",
+ "anchor_bo3": [
+  -320.0,
+  -256.0,
+  0.0
+ ],
+ "anchor_bo7": [
+  13519.0,
+  -5359.0,
+  554.0
+ ],
+ "yaw": 0,
+ "anchor_note": "BO7 point where the BO3 anchor lands. In game the pack anchors on the host's position once alive (= probe spot 1, the spawn); this value only lines up the background.",
+ "budget": {
+  "cap": 820,
+  "base": 503,
+  "visible": 53,
+  "radius": 600,
+  "layers": "play"
+ },
+ "rooms": [
+  {
+   "id": "barn",
+   "name": "Harvest Barn",
+   "zone": "barn_zone",
+   "bounds": {
+    "x0": 3200,
+    "y0": -768,
+    "x1": 4224,
+    "y1": 768,
+    "floor_z": 0,
+    "ceiling_z": 384
+   }
+  },
+  {
+   "id": "chapel",
+   "name": "Meeting House",
+   "zone": "chapel_zone",
+   "bounds": {
+    "x0": -2176,
+    "y0": -512,
+    "x1": -1152,
+    "y1": 512,
+    "floor_z": 0,
+    "ceiling_z": 320
+   }
+  },
+  {
+   "id": "docks",
+   "name": "The Docks",
+   "zone": "docks_zone",
+   "bounds": {
+    "x0": -1024,
+    "y0": -2304,
+    "x1": 1024,
+    "y1": -1152,
+    "floor_z": 0,
+    "ceiling_z": 256
+   }
+  },
+  {
+   "id": "fields",
+   "name": "Corn Fields & Pumpkin Patch",
+   "zone": "fields_zone",
+   "bounds": {
+    "x0": 1152,
+    "y0": -1024,
+    "x1": 3072,
+    "y1": 1024,
+    "floor_z": 0,
+    "ceiling_z": 256
+   }
+  },
+  {
+   "id": "kitchen",
+   "name": "Feast Hall Kitchen",
+   "zone": "kitchen_zone",
+   "bounds": {
+    "x0": -2048,
+    "y0": 1152,
+    "x1": -896,
+    "y1": 2048,
+    "floor_z": 0,
+    "ceiling_z": 320
+   }
+  },
+  {
+   "id": "longhouse",
+   "name": "The Longhouse",
+   "zone": "longhouse_zone",
+   "bounds": {
+    "x0": -768,
+    "y0": 1152,
+    "x1": 768,
+    "y1": 2048,
+    "floor_z": 0,
+    "ceiling_z": 320
+   }
+  },
+  {
+   "id": "mill",
+   "name": "Grist Mill",
+   "zone": "mill_zone",
+   "bounds": {
+    "x0": 1152,
+    "y0": 1152,
+    "x1": 2304,
+    "y1": 2048,
+    "floor_z": 0,
+    "ceiling_z": 320
+   }
+  },
+  {
+   "id": "palisade",
+   "name": "Palisade Walk",
+   "zone": "palisade_zone",
+   "bounds": {
+    "x0": -2048,
+    "y0": 2176,
+    "x1": 2304,
+    "y1": 2560,
+    "floor_z": 0,
+    "ceiling_z": 256
+   }
+  },
+  {
+   "id": "smokehouse",
+   "name": "Smokehouse & Root Cellar",
+   "zone": "smokehouse_zone",
+   "bounds": {
+    "x0": -2176,
+    "y0": -1664,
+    "x1": -1152,
+    "y1": -640,
+    "floor_z": 0,
+    "ceiling_z": 256
+   }
+  },
+  {
+   "id": "square",
+   "name": "Village Square",
+   "zone": "start_zone",
+   "bounds": {
+    "x0": -1024,
+    "y0": -1024,
+    "x1": 1024,
+    "y1": 1024,
+    "floor_z": 0,
+    "ceiling_z": 256
+   }
+  },
+  {
+   "id": "way_barn",
+   "name": "Harvest Barn",
+   "zone": "barn_zone",
+   "bounds": {
+    "x0": 3072,
+    "y0": -128,
+    "x1": 3200,
+    "y1": 128,
+    "floor_z": 0,
+    "ceiling_z": 192
+   }
+  },
+  {
+   "id": "way_chapel",
+   "name": "Meeting House",
+   "zone": "chapel_zone",
+   "bounds": {
+    "x0": -1152,
+    "y0": -128,
+    "x1": -1024,
+    "y1": 128,
+    "floor_z": 0,
+    "ceiling_z": 192
+   }
+  },
+  {
+   "id": "way_docks",
+   "name": "The Docks",
+   "zone": "docks_zone",
+   "bounds": {
+    "x0": -128,
+    "y0": -1152,
+    "x1": 128,
+    "y1": -1024,
+    "floor_z": 0,
+    "ceiling_z": 256
+   }
+  },
+  {
+   "id": "way_fields",
+   "name": "Corn Fields & Pumpkin Patch",
+   "zone": "fields_zone",
+   "bounds": {
+    "x0": 1024,
+    "y0": -128,
+    "x1": 1152,
+    "y1": 128,
+    "floor_z": 0,
+    "ceiling_z": 256
+   }
+  },
+  {
+   "id": "way_kitchen",
+   "name": "Feast Hall Kitchen",
+   "zone": "kitchen_zone",
+   "bounds": {
+    "x0": -896,
+    "y0": 1472,
+    "x1": -768,
+    "y1": 1728,
+    "floor_z": 0,
+    "ceiling_z": 192
+   }
+  },
+  {
+   "id": "way_longhouse",
+   "name": "The Longhouse",
+   "zone": "longhouse_zone",
+   "bounds": {
+    "x0": -128,
+    "y0": 1024,
+    "x1": 128,
+    "y1": 1152,
+    "floor_z": 0,
+    "ceiling_z": 192
+   }
+  },
+  {
+   "id": "way_mill",
+   "name": "Grist Mill",
+   "zone": "mill_zone",
+   "bounds": {
+    "x0": 1536,
+    "y0": 1024,
+    "x1": 1792,
+    "y1": 1152,
+    "floor_z": 0,
+    "ceiling_z": 192
+   }
+  },
+  {
+   "id": "way_palisade",
+   "name": "Palisade Walk",
+   "zone": "palisade_zone",
+   "bounds": {
+    "x0": -128,
+    "y0": 2048,
+    "x1": 128,
+    "y1": 2176,
+    "floor_z": 0,
+    "ceiling_z": 192
+   }
+  },
+  {
+   "id": "way_smokehouse",
+   "name": "Smokehouse & Root Cellar",
+   "zone": "smokehouse_zone",
+   "bounds": {
+    "x0": -1792,
+    "y0": -640,
+    "x1": -1536,
+    "y1": -512,
+    "floor_z": 0,
+    "ceiling_z": 192
+   }
+  }
+ ],
+ "walls": [
+  {
+   "id": "e0_b37",
+   "room": "barn",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    3712.0,
+    776.0,
+    192.0
+   ],
+   "half": [
+    528.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b60",
+   "room": "barn",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    3712.0,
+    -776.0,
+    192.0
+   ],
+   "half": [
+    528.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b72",
+   "room": "barn",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    4232.0,
+    0.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    768.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b92",
+   "room": "barn",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    3192.0,
+    -448.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    320.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b93",
+   "room": "barn",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    3192.0,
+    448.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    320.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b377",
+   "room": "barn",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    3962.0,
+    500.0,
+    30.0
+   ],
+   "half": [
+    30.0,
+    30.0,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b378",
+   "room": "barn",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    3542.0,
+    -519.5,
+    30.0
+   ],
+   "half": [
+    30.0,
+    30.5,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b383",
+   "room": "barn",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    3912.0,
+    -249.5,
+    13.5
+   ],
+   "half": [
+    18.0,
+    38.5,
+    13.5
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    27.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b392",
+   "room": "barn",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    3552.0,
+    450.0,
+    13.5
+   ],
+   "half": [
+    18.0,
+    38.0,
+    13.5
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    27.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b393",
+   "room": "barn",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    3712.0,
+    510.0,
+    30.0
+   ],
+   "half": [
+    30.0,
+    30.0,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b36",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1664.0,
+    520.0,
+    192.0
+   ],
+   "half": [
+    528.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b58",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1992.0,
+    -520.0,
+    192.0
+   ],
+   "half": [
+    200.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b59",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1336.0,
+    -520.0,
+    192.0
+   ],
+   "half": [
+    200.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b78",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1144.0,
+    -320.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    192.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b79",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1144.0,
+    320.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    192.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b89",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -2184.0,
+    0.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    512.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b349",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1903.5,
+    -109.5,
+    17.0
+   ],
+   "half": [
+    8.5,
+    36.5,
+    17.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    34.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b350",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1773.5,
+    70.0,
+    17.0
+   ],
+   "half": [
+    8.5,
+    36.0,
+    17.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    34.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b351",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1693.5,
+    -199.5,
+    17.0
+   ],
+   "half": [
+    8.5,
+    36.5,
+    17.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    34.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b352",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1653.5,
+    70.0,
+    17.0
+   ],
+   "half": [
+    8.5,
+    36.0,
+    17.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    34.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b353",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1663.5,
+    -199.5,
+    17.0
+   ],
+   "half": [
+    8.5,
+    36.5,
+    17.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    34.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b354",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1573.5,
+    200.0,
+    17.0
+   ],
+   "half": [
+    8.5,
+    36.0,
+    17.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    34.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b355",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1543.5,
+    -199.5,
+    17.0
+   ],
+   "half": [
+    8.5,
+    36.5,
+    17.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    34.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b356",
+   "room": "chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1543.5,
+    200.0,
+    17.0
+   ],
+   "half": [
+    8.5,
+    36.0,
+    17.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    34.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b485",
+   "room": "chapel",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    -2048.0,
+    -80.0,
+    22.0
+   ],
+   "half": [
+    26.0,
+    26.0,
+    22.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    44.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e79_b0",
+   "room": "chapel",
+   "purpose": "door",
+   "targetname": "door_smokehouse",
+   "center": [
+    -1664.0,
+    -512.0,
+    96.0
+   ],
+   "half": [
+    128.0,
+    8.0,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    192.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e0_b42",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    0.0,
+    -2312.0,
+    192.0
+   ],
+   "half": [
+    1040.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b47",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -584.0,
+    -1144.0,
+    192.0
+   ],
+   "half": [
+    456.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b48",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    584.0,
+    -1144.0,
+    192.0
+   ],
+   "half": [
+    456.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b85",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1032.0,
+    -1728.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    576.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b86",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1032.0,
+    -1728.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    576.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b278",
+   "room": "docks",
+   "purpose": "platform",
+   "targetname": "",
+   "center": [
+    -511.5,
+    -2213.5,
+    6.0
+   ],
+   "half": [
+    70.5,
+    12.5,
+    6.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    12.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b279",
+   "room": "docks",
+   "purpose": "platform",
+   "targetname": "",
+   "center": [
+    512.0,
+    -2213.5,
+    6.0
+   ],
+   "half": [
+    70.0,
+    12.5,
+    6.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    12.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b280",
+   "room": "docks",
+   "purpose": "platform",
+   "targetname": "",
+   "center": [
+    -429.5,
+    -1847.5,
+    6.0
+   ],
+   "half": [
+    12.5,
+    70.5,
+    6.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    12.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b281+282",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -593.0,
+    -1211.5,
+    29.0
+   ],
+   "half": [
+    51.0,
+    6.5,
+    29.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    58.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b283",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    614.0,
+    -1211.5,
+    29.0
+   ],
+   "half": [
+    30.0,
+    6.5,
+    29.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    58.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b284",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    420.0,
+    -1667.5,
+    29.0
+   ],
+   "half": [
+    6.0,
+    30.5,
+    29.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    58.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b293",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -299.5,
+    -1477.5,
+    13.5
+   ],
+   "half": [
+    38.5,
+    18.5,
+    13.5
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    27.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b304",
+   "room": "docks",
+   "purpose": "platform",
+   "targetname": "",
+   "center": [
+    -249.5,
+    -2057.5,
+    6.0
+   ],
+   "half": [
+    12.5,
+    70.5,
+    6.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    12.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b305",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -204.5,
+    -1211.5,
+    29.0
+   ],
+   "half": [
+    30.5,
+    6.5,
+    29.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    58.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b306",
+   "room": "docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    246.0,
+    -1211.5,
+    29.0
+   ],
+   "half": [
+    30.0,
+    6.5,
+    29.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    58.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b45",
+   "room": "fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1336.0,
+    1032.0,
+    192.0
+   ],
+   "half": [
+    200.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b46",
+   "room": "fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    2440.0,
+    1032.0,
+    192.0
+   ],
+   "half": [
+    648.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b57",
+   "room": "fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    2112.0,
+    -1032.0,
+    192.0
+   ],
+   "half": [
+    976.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b76",
+   "room": "fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1144.0,
+    -576.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b77",
+   "room": "fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1144.0,
+    576.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b87",
+   "room": "fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    3080.0,
+    -576.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b88",
+   "room": "fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    3080.0,
+    576.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b309",
+   "room": "fields",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    2612.0,
+    500.0,
+    30.0
+   ],
+   "half": [
+    30.0,
+    30.0,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b310",
+   "room": "fields",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    1562.0,
+    -549.5,
+    30.0
+   ],
+   "half": [
+    30.0,
+    30.5,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b311",
+   "room": "fields",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    2208.0,
+    944.0,
+    30.0
+   ],
+   "half": [
+    30.0,
+    30.0,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b312",
+   "room": "fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1602.0,
+    -119.5,
+    13.5
+   ],
+   "half": [
+    38.0,
+    18.5,
+    13.5
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    27.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b343",
+   "room": "fields",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    1352.0,
+    40.0,
+    30.0
+   ],
+   "half": [
+    30.0,
+    30.0,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b344",
+   "room": "fields",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    2872.0,
+    -59.5,
+    30.0
+   ],
+   "half": [
+    30.0,
+    30.5,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b345",
+   "room": "fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    2412.0,
+    80.0,
+    13.5
+   ],
+   "half": [
+    18.0,
+    38.0,
+    13.5
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    27.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e72_b0",
+   "room": "fields",
+   "purpose": "door",
+   "targetname": "door_mill",
+   "center": [
+    1664.0,
+    1024.0,
+    48.0
+   ],
+   "half": [
+    128.0,
+    8.0,
+    48.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    96.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e73_b0",
+   "room": "fields",
+   "purpose": "door",
+   "targetname": "door_mill",
+   "center": [
+    1664.0,
+    1024.0,
+    144.0
+   ],
+   "half": [
+    128.0,
+    8.0,
+    48.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    96.0,
+    192.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e75_b0",
+   "room": "fields",
+   "purpose": "door",
+   "targetname": "door_barn",
+   "center": [
+    3072.0,
+    0.0,
+    96.0
+   ],
+   "half": [
+    8.0,
+    128.0,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    192.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e0_b49",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1472.0,
+    1144.0,
+    192.0
+   ],
+   "half": [
+    592.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b53",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1472.0,
+    2056.0,
+    192.0
+   ],
+   "half": [
+    592.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b82",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -2056.0,
+    1600.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b90",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -888.0,
+    1312.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    160.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b91",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -888.0,
+    1888.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    160.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b399",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1621.5,
+    1600.0,
+    15.0
+   ],
+   "half": [
+    42.5,
+    15.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b400",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1321.5,
+    1600.0,
+    15.0
+   ],
+   "half": [
+    42.5,
+    15.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b401",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1701.5,
+    1988.0,
+    15.0
+   ],
+   "half": [
+    40.5,
+    18.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b402",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1241.5,
+    1988.0,
+    15.0
+   ],
+   "half": [
+    40.5,
+    18.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b405",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1817.5,
+    1202.0,
+    30.0
+   ],
+   "half": [
+    33.5,
+    6.0,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b406",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1997.5,
+    1743.0,
+    30.0
+   ],
+   "half": [
+    6.5,
+    33.0,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b415",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1218.5,
+    1212.0,
+    15.0
+   ],
+   "half": [
+    40.5,
+    18.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b472",
+   "room": "kitchen",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    -1100.0,
+    1638.0,
+    24.0
+   ],
+   "half": [
+    26.0,
+    26.0,
+    24.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    48.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b501",
+   "room": "kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -2024.0,
+    1320.0,
+    22.0
+   ],
+   "half": [
+    22.0,
+    44.0,
+    22.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    44.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b32",
+   "room": "longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -456.0,
+    2056.0,
+    192.0
+   ],
+   "half": [
+    328.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b33",
+   "room": "longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    456.0,
+    2056.0,
+    192.0
+   ],
+   "half": [
+    328.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b43",
+   "room": "longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -456.0,
+    1144.0,
+    192.0
+   ],
+   "half": [
+    328.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b44",
+   "room": "longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    456.0,
+    1144.0,
+    192.0
+   ],
+   "half": [
+    328.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b70",
+   "room": "longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -776.0,
+    1312.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    160.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b71",
+   "room": "longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -776.0,
+    1888.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    160.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b95",
+   "room": "longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    776.0,
+    1600.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b259",
+   "room": "longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -299.5,
+    1600.0,
+    15.0
+   ],
+   "half": [
+    42.5,
+    15.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b260",
+   "room": "longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    300.0,
+    1600.0,
+    15.0
+   ],
+   "half": [
+    42.0,
+    15.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b273",
+   "room": "longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    0.0,
+    1400.0,
+    15.0
+   ],
+   "half": [
+    40.0,
+    18.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e77_b0",
+   "room": "longhouse",
+   "purpose": "door",
+   "targetname": "door_kitchen",
+   "center": [
+    -768.0,
+    1600.0,
+    96.0
+   ],
+   "half": [
+    8.0,
+    128.0,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    192.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e81_b0",
+   "room": "longhouse",
+   "purpose": "door",
+   "targetname": "door_palisade",
+   "center": [
+    0.0,
+    2048.0,
+    96.0
+   ],
+   "half": [
+    128.0,
+    8.0,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    192.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e0_b38",
+   "room": "mill",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1336.0,
+    1144.0,
+    192.0
+   ],
+   "half": [
+    200.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b39",
+   "room": "mill",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    2056.0,
+    1144.0,
+    192.0
+   ],
+   "half": [
+    264.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b51",
+   "room": "mill",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1728.0,
+    2056.0,
+    192.0
+   ],
+   "half": [
+    592.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b83",
+   "room": "mill",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    2312.0,
+    1600.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b94",
+   "room": "mill",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1144.0,
+    1600.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b371",
+   "room": "mill",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1428.0,
+    1400.0,
+    13.5
+   ],
+   "half": [
+    38.0,
+    18.0,
+    13.5
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    27.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b372",
+   "room": "mill",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1382.0,
+    1202.0,
+    15.0
+   ],
+   "half": [
+    42.0,
+    15.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b375",
+   "room": "mill",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1978.0,
+    1820.0,
+    13.5
+   ],
+   "half": [
+    38.0,
+    18.0,
+    13.5
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    27.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b34",
+   "room": "palisade",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1096.0,
+    2168.0,
+    192.0
+   ],
+   "half": [
+    968.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b35",
+   "room": "palisade",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1224.0,
+    2168.0,
+    192.0
+   ],
+   "half": [
+    1096.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b52",
+   "room": "palisade",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    128.0,
+    2568.0,
+    192.0
+   ],
+   "half": [
+    2192.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b84",
+   "room": "palisade",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -2056.0,
+    2368.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    192.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b103",
+   "room": "palisade",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    2312.0,
+    2368.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    192.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b500",
+   "room": "palisade",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    448.0,
+    2368.0,
+    20.0
+   ],
+   "half": [
+    22.0,
+    38.0,
+    20.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    40.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b50",
+   "room": "smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1664.0,
+    -1672.0,
+    192.0
+   ],
+   "half": [
+    528.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b61",
+   "room": "smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1992.0,
+    -632.0,
+    192.0
+   ],
+   "half": [
+    200.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b62",
+   "room": "smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1336.0,
+    -632.0,
+    192.0
+   ],
+   "half": [
+    200.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b75",
+   "room": "smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -2184.0,
+    -1152.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    512.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b96",
+   "room": "smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1144.0,
+    -1152.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    512.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b418",
+   "room": "smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1863.5,
+    -1001.5,
+    30.0
+   ],
+   "half": [
+    33.5,
+    6.5,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b419",
+   "room": "smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1463.5,
+    -1001.5,
+    30.0
+   ],
+   "half": [
+    33.5,
+    6.5,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b420",
+   "room": "smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1863.5,
+    -1301.5,
+    30.0
+   ],
+   "half": [
+    33.5,
+    6.5,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b421",
+   "room": "smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1463.5,
+    -1301.5,
+    30.0
+   ],
+   "half": [
+    33.5,
+    6.5,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b422",
+   "room": "smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -2125.5,
+    -946.5,
+    29.0
+   ],
+   "half": [
+    6.5,
+    30.5,
+    29.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    58.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b40",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -584.0,
+    1032.0,
+    192.0
+   ],
+   "half": [
+    456.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b41",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    584.0,
+    1032.0,
+    192.0
+   ],
+   "half": [
+    456.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b54",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -584.0,
+    -1032.0,
+    192.0
+   ],
+   "half": [
+    456.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b55",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    584.0,
+    -1032.0,
+    192.0
+   ],
+   "half": [
+    456.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b73",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1032.0,
+    -576.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b74",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1032.0,
+    576.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b80",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1032.0,
+    -576.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b81",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1032.0,
+    576.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    448.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b204",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -299.5,
+    330.0,
+    15.0
+   ],
+   "half": [
+    40.5,
+    18.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b205",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -419.5,
+    330.0,
+    15.0
+   ],
+   "half": [
+    40.5,
+    18.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b207",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    420.0,
+    -379.5,
+    13.5
+   ],
+   "half": [
+    38.0,
+    18.5,
+    13.5
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    27.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b208",
+   "room": "square",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    -572.5,
+    954.0,
+    30.0
+   ],
+   "half": [
+    30.5,
+    30.0,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b209",
+   "room": "square",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    410.0,
+    -953.5,
+    30.0
+   ],
+   "half": [
+    30.0,
+    30.5,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b242",
+   "room": "square",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    -619.5,
+    560.0,
+    30.0
+   ],
+   "half": [
+    30.5,
+    30.0,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b243",
+   "room": "square",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    640.0,
+    -559.5,
+    30.0
+   ],
+   "half": [
+    30.0,
+    30.5,
+    30.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    60.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b244",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -599.5,
+    -559.5,
+    13.5
+   ],
+   "half": [
+    38.5,
+    18.5,
+    13.5
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    27.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b248",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -299.5,
+    450.0,
+    15.0
+   ],
+   "half": [
+    40.5,
+    18.0,
+    15.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    30.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b467",
+   "room": "square",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -760.0,
+    -996.0,
+    17.0
+   ],
+   "half": [
+    50.0,
+    18.0,
+    17.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    34.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b468",
+   "room": "square",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    210.0,
+    984.0,
+    16.0
+   ],
+   "half": [
+    26.0,
+    20.0,
+    16.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    32.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b469",
+   "room": "square",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    430.0,
+    984.0,
+    16.0
+   ],
+   "half": [
+    26.0,
+    20.0,
+    16.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    32.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b470",
+   "room": "square",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    -486.0,
+    -81.0,
+    24.0
+   ],
+   "half": [
+    26.0,
+    26.0,
+    24.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    48.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b480",
+   "room": "square",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    994.0,
+    307.0,
+    20.0
+   ],
+   "half": [
+    22.0,
+    38.0,
+    20.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    40.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e0_b481",
+   "room": "square",
+   "purpose": "block",
+   "targetname": "",
+   "center": [
+    972.0,
+    471.0,
+    36.0
+   ],
+   "half": [
+    26.0,
+    26.0,
+    36.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    72.0
+   ],
+   "src": "bo3",
+   "kind": "clip"
+  },
+  {
+   "id": "e63_b0",
+   "room": "square",
+   "purpose": "door",
+   "targetname": "door_longhouse",
+   "center": [
+    -64.0,
+    1024.0,
+    96.0
+   ],
+   "half": [
+    64.0,
+    8.0,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    192.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e64_b0",
+   "room": "square",
+   "purpose": "door",
+   "targetname": "door_longhouse",
+   "center": [
+    64.0,
+    1024.0,
+    96.0
+   ],
+   "half": [
+    64.0,
+    8.0,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    192.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e66_b0",
+   "room": "square",
+   "purpose": "door",
+   "targetname": "door_docks",
+   "center": [
+    0.0,
+    -1024.0,
+    128.0
+   ],
+   "half": [
+    128.0,
+    8.0,
+    128.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e68_b0",
+   "room": "square",
+   "purpose": "door",
+   "targetname": "door_fields",
+   "center": [
+    1024.0,
+    0.0,
+    128.0
+   ],
+   "half": [
+    8.0,
+    128.0,
+    128.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e70_b0",
+   "room": "square",
+   "purpose": "door",
+   "targetname": "door_chapel",
+   "center": [
+    -1024.0,
+    0.0,
+    96.0
+   ],
+   "half": [
+    8.0,
+    128.0,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    0.0,
+    192.0
+   ],
+   "src": "bo3",
+   "kind": "door"
+  },
+  {
+   "id": "e0_b66",
+   "room": "way_barn",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    3136.0,
+    136.0,
+    192.0
+   ],
+   "half": [
+    64.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b67",
+   "room": "way_barn",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    3136.0,
+    -136.0,
+    192.0
+   ],
+   "half": [
+    64.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b56",
+   "room": "way_chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1088.0,
+    136.0,
+    192.0
+   ],
+   "half": [
+    64.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b65",
+   "room": "way_chapel",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1088.0,
+    -136.0,
+    192.0
+   ],
+   "half": [
+    64.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b98",
+   "room": "way_docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    136.0,
+    -1088.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    64.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b99",
+   "room": "way_docks",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -136.0,
+    -1088.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    64.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b63",
+   "room": "way_fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1088.0,
+    -136.0,
+    192.0
+   ],
+   "half": [
+    64.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b68",
+   "room": "way_fields",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1088.0,
+    136.0,
+    192.0
+   ],
+   "half": [
+    64.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b64",
+   "room": "way_kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -832.0,
+    1464.0,
+    192.0
+   ],
+   "half": [
+    64.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b69",
+   "room": "way_kitchen",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -832.0,
+    1736.0,
+    192.0
+   ],
+   "half": [
+    64.0,
+    8.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b97",
+   "room": "way_longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    136.0,
+    1088.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    64.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b100",
+   "room": "way_longhouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -136.0,
+    1088.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    64.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b104",
+   "room": "way_mill",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1800.0,
+    1088.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    64.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b105",
+   "room": "way_mill",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    1528.0,
+    1088.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    64.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b106",
+   "room": "way_palisade",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    136.0,
+    2112.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    64.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b107",
+   "room": "way_palisade",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -136.0,
+    2112.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    64.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b101",
+   "room": "way_smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1800.0,
+    -576.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    64.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  },
+  {
+   "id": "e0_b102",
+   "room": "way_smokehouse",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1528.0,
+    -576.0,
+    192.0
+   ],
+   "half": [
+    8.0,
+    64.0,
+    208.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "bo3",
+   "kind": "vis"
+  }
+ ],
+ "doors": [
+  {
+   "id": "door_smokehouse",
+   "price": 1000,
+   "zone_a": "chapel_zone",
+   "zone_b": "smokehouse_zone",
+   "opens": [
+    "chapel",
+    "smokehouse"
+   ],
+   "flag": "enter_smokehouse",
+   "trigger": {
+    "center": [
+     -1664.0,
+     -512.0,
+     48.0
+    ],
+    "half": [
+     128.0,
+     64.0,
+     48.0
+    ]
+   }
+  },
+  {
+   "id": "door_mill",
+   "price": 1000,
+   "zone_a": "fields_zone",
+   "zone_b": "mill_zone",
+   "opens": [
+    "fields",
+    "mill"
+   ],
+   "flag": "enter_mill",
+   "trigger": {
+    "center": [
+     1664.0,
+     1024.0,
+     48.0
+    ],
+    "half": [
+     128.0,
+     64.0,
+     48.0
+    ]
+   }
+  },
+  {
+   "id": "door_barn",
+   "price": 1500,
+   "zone_a": "fields_zone",
+   "zone_b": "barn_zone",
+   "opens": [
+    "fields",
+    "barn"
+   ],
+   "flag": "enter_barn",
+   "trigger": {
+    "center": [
+     3072.0,
+     0.0,
+     48.0
+    ],
+    "half": [
+     64.0,
+     128.0,
+     48.0
+    ]
+   }
+  },
+  {
+   "id": "door_kitchen",
+   "price": 1250,
+   "zone_a": "longhouse_zone",
+   "zone_b": "kitchen_zone",
+   "opens": [
+    "longhouse",
+    "kitchen"
+   ],
+   "flag": "enter_kitchen",
+   "trigger": {
+    "center": [
+     -768.0,
+     1600.0,
+     48.0
+    ],
+    "half": [
+     64.0,
+     128.0,
+     48.0
+    ]
+   }
+  },
+  {
+   "id": "door_palisade",
+   "price": 1250,
+   "zone_a": "longhouse_zone",
+   "zone_b": "palisade_zone",
+   "opens": [
+    "longhouse",
+    "palisade"
+   ],
+   "flag": "enter_palisade",
+   "trigger": {
+    "center": [
+     0.0,
+     2048.0,
+     48.0
+    ],
+    "half": [
+     128.0,
+     64.0,
+     48.0
+    ]
+   }
+  },
+  {
+   "id": "door_longhouse",
+   "price": 750,
+   "zone_a": "start_zone",
+   "zone_b": "longhouse_zone",
+   "opens": [
+    "square",
+    "longhouse"
+   ],
+   "flag": "enter_longhouse",
+   "trigger": {
+    "center": [
+     0.0,
+     1024.0,
+     48.0
+    ],
+    "half": [
+     128.0,
+     64.0,
+     48.0
+    ]
+   }
+  },
+  {
+   "id": "door_docks",
+   "price": 750,
+   "zone_a": "start_zone",
+   "zone_b": "docks_zone",
+   "opens": [
+    "square",
+    "docks"
+   ],
+   "flag": "enter_docks",
+   "trigger": {
+    "center": [
+     0.0,
+     -1024.0,
+     48.0
+    ],
+    "half": [
+     128.0,
+     64.0,
+     48.0
+    ]
+   }
+  },
+  {
+   "id": "door_fields",
+   "price": 1000,
+   "zone_a": "start_zone",
+   "zone_b": "fields_zone",
+   "opens": [
+    "square",
+    "fields"
+   ],
+   "flag": "enter_fields",
+   "trigger": {
+    "center": [
+     1024.0,
+     0.0,
+     48.0
+    ],
+    "half": [
+     64.0,
+     128.0,
+     48.0
+    ]
+   }
+  },
+  {
+   "id": "door_chapel",
+   "price": 1000,
+   "zone_a": "start_zone",
+   "zone_b": "chapel_zone",
+   "opens": [
+    "square",
+    "chapel"
+   ],
+   "flag": "enter_chapel",
+   "trigger": {
+    "center": [
+     -1024.0,
+     0.0,
+     48.0
+    ],
+    "half": [
+     64.0,
+     128.0,
+     48.0
+    ]
+   }
+  }
+ ],
+ "buys": [
+  {
+   "id": "buy1",
+   "kind": "wall-buy",
+   "what": "ar_longburst",
+   "price": 1500,
+   "pos": [
+    4222.5,
+    0.0,
+    56.0
+   ],
+   "yaw": 90.0,
+   "room": "barn"
+  },
+  {
+   "id": "buy2",
+   "kind": "wall-buy",
+   "what": "shotgun_pump",
+   "price": 750,
+   "pos": [
+    3712.0,
+    -766.5,
+    56.0
+   ],
+   "yaw": 0.0,
+   "room": "barn"
+  },
+  {
+   "id": "buy3",
+   "kind": "wall-buy",
+   "what": "smg_thompson",
+   "price": 1750,
+   "pos": [
+    -2174.5,
+    0.0,
+    56.0
+   ],
+   "yaw": 270.0,
+   "room": "chapel"
+  },
+  {
+   "id": "buy4",
+   "kind": "wall-buy",
+   "what": "ar_cqb",
+   "price": 1600,
+   "pos": [
+    -1153.5,
+    -358.0,
+    56.0
+   ],
+   "yaw": 90.0,
+   "room": "chapel"
+  },
+  {
+   "id": "buy5",
+   "kind": "wall-buy",
+   "what": "smg_versatile",
+   "price": 1300,
+   "pos": [
+    -1022.5,
+    -1728.0,
+    56.0
+   ],
+   "yaw": 270.0,
+   "room": "docks"
+  },
+  {
+   "id": "buy6",
+   "kind": "wall-buy",
+   "what": "pistol_fullauto",
+   "price": 750,
+   "pos": [
+    1022.5,
+    -1728.0,
+    56.0
+   ],
+   "yaw": 90.0,
+   "room": "docks"
+  },
+  {
+   "id": "buy7",
+   "kind": "wall-buy",
+   "what": "ar_standard",
+   "price": 1400,
+   "pos": [
+    2112.0,
+    -1022.5,
+    56.0
+   ],
+   "yaw": 0.0,
+   "room": "fields"
+  },
+  {
+   "id": "buy8",
+   "kind": "wall-buy",
+   "what": "smg_fastfire",
+   "price": 1250,
+   "pos": [
+    1153.5,
+    -307.0,
+    56.0
+   ],
+   "yaw": 270.0,
+   "room": "fields"
+  },
+  {
+   "id": "buy9",
+   "kind": "wall-buy",
+   "what": "smg_standard",
+   "price": 1250,
+   "pos": [
+    -2046.5,
+    1600.0,
+    56.0
+   ],
+   "yaw": 270.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "buy10",
+   "kind": "wall-buy",
+   "what": "ar_garand",
+   "price": 5000,
+   "pos": [
+    -1472.0,
+    1153.5,
+    56.0
+   ],
+   "yaw": 0.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "buy11",
+   "kind": "wall-buy",
+   "what": "shotgun_pump",
+   "price": 750,
+   "pos": [
+    766.5,
+    1600.0,
+    56.0
+   ],
+   "yaw": 90.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "buy12",
+   "kind": "wall-buy",
+   "what": "ar_marksman",
+   "price": 500,
+   "pos": [
+    -384.0,
+    1153.5,
+    56.0
+   ],
+   "yaw": 0.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "buy13",
+   "kind": "wall-buy",
+   "what": "pistol_energy",
+   "price": 500,
+   "pos": [
+    1153.5,
+    1600.0,
+    56.0
+   ],
+   "yaw": 270.0,
+   "room": "mill"
+  },
+  {
+   "id": "buy14",
+   "kind": "wall-buy",
+   "what": "smg_sten",
+   "price": 2000,
+   "pos": [
+    2302.5,
+    1600.0,
+    56.0
+   ],
+   "yaw": 90.0,
+   "room": "mill"
+  },
+  {
+   "id": "buy15",
+   "kind": "wall-buy",
+   "what": "smg_mp40",
+   "price": 5000,
+   "pos": [
+    -2046.5,
+    2368.0,
+    56.0
+   ],
+   "yaw": 270.0,
+   "room": "palisade"
+  },
+  {
+   "id": "buy16",
+   "kind": "wall-buy",
+   "what": "ar_standard",
+   "price": 1400,
+   "pos": [
+    2302.5,
+    2368.0,
+    56.0
+   ],
+   "yaw": 90.0,
+   "room": "palisade"
+  },
+  {
+   "id": "buy17",
+   "kind": "wall-buy",
+   "what": "pistol_burst",
+   "price": 500,
+   "pos": [
+    -2174.5,
+    -1152.0,
+    56.0
+   ],
+   "yaw": 270.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "buy18",
+   "kind": "wall-buy",
+   "what": "smg_versatile",
+   "price": 1300,
+   "pos": [
+    -1153.5,
+    -1152.0,
+    56.0
+   ],
+   "yaw": 90.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "buy19",
+   "kind": "wall-buy",
+   "what": "t4_ppsh",
+   "price": 1500,
+   "pos": [
+    -1022.5,
+    -307.0,
+    56.0
+   ],
+   "yaw": 270.0,
+   "room": "square"
+  },
+  {
+   "id": "buy20",
+   "kind": "wall-buy",
+   "what": "pistol_burst",
+   "price": 500,
+   "pos": [
+    1022.5,
+    -307.0,
+    56.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "buy21",
+   "kind": "wall-buy",
+   "what": "smg_standard",
+   "price": 1250,
+   "pos": [
+    -307.0,
+    -1022.5,
+    56.0
+   ],
+   "yaw": 0.0,
+   "room": "square"
+  },
+  {
+   "id": "buy22",
+   "kind": "mystery box",
+   "what": "",
+   "price": 950,
+   "pos": [
+    -760.0,
+    -996.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "room": "square"
+  }
+ ],
+ "perks": [
+  {
+   "id": "perk1",
+   "perk": "last_gasp",
+   "name": "Last Gasp",
+   "pos": [
+    3456.0,
+    750.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "barn"
+  },
+  {
+   "id": "perk2",
+   "perk": "vibro_edge",
+   "name": "Whetstone Edge",
+   "pos": [
+    3712.0,
+    750.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "barn"
+  },
+  {
+   "id": "perk3",
+   "perk": "time_dilation",
+   "name": "Sundial Draught",
+   "pos": [
+    3968.0,
+    750.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "barn"
+  },
+  {
+   "id": "perk4",
+   "perk": "imperial_readiness",
+   "name": "Muster Call",
+   "pos": [
+    -1920.0,
+    494.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "chapel"
+  },
+  {
+   "id": "perk5",
+   "perk": "power_synergy",
+   "name": "Horn of Plenty",
+   "pos": [
+    -1664.0,
+    494.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "chapel"
+  },
+  {
+   "id": "perk6",
+   "perk": "bounty_hunter",
+   "name": "Tracker",
+   "pos": [
+    -1408.0,
+    494.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "chapel"
+  },
+  {
+   "id": "perk7",
+   "perk": "kyber_precision",
+   "name": "Hawk Eye",
+   "pos": [
+    -768.0,
+    -1170.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "docks"
+  },
+  {
+   "id": "perk8",
+   "perk": "bacta_surge",
+   "name": "Healer's Brew",
+   "pos": [
+    -448.0,
+    -1170.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "docks"
+  },
+  {
+   "id": "perk9",
+   "perk": "cold_blood",
+   "name": "Cold Blood",
+   "pos": [
+    448.0,
+    -1170.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "docks"
+  },
+  {
+   "id": "perk10",
+   "perk": "last_stand_protocol",
+   "name": "Hold Fast",
+   "pos": [
+    768.0,
+    -1170.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "docks"
+  },
+  {
+   "id": "perk11",
+   "perk": "squad_link",
+   "name": "Kinfolk Bond",
+   "pos": [
+    2048.0,
+    1006.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "fields"
+  },
+  {
+   "id": "perk12",
+   "perk": "sensor_sweep",
+   "name": "Lantern Watch",
+   "pos": [
+    2368.0,
+    1006.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "fields"
+  },
+  {
+   "id": "perk13",
+   "perk": "salvage_instinct",
+   "name": "Gleaner's Knack",
+   "pos": [
+    2688.0,
+    1006.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "fields"
+  },
+  {
+   "id": "perk14",
+   "perk": "shock_strike",
+   "name": "Flail Strike",
+   "pos": [
+    2944.0,
+    1006.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "fields"
+  },
+  {
+   "id": "perk15",
+   "perk": "rear_guard",
+   "name": "Rear Guard",
+   "pos": [
+    -1856.0,
+    2030.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "kitchen"
+  },
+  {
+   "id": "perk16",
+   "perk": "cryo_shock",
+   "name": "Hoarfrost Grip",
+   "pos": [
+    -1088.0,
+    2030.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "kitchen"
+  },
+  {
+   "id": "perk17",
+   "perk": "blast_dampener",
+   "name": "Powder Guard",
+   "pos": [
+    -576.0,
+    2030.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "longhouse"
+  },
+  {
+   "id": "perk18",
+   "perk": "black_box",
+   "name": "Black Box",
+   "pos": [
+    -320.0,
+    2030.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "longhouse"
+  },
+  {
+   "id": "perk19",
+   "perk": "second_self",
+   "name": "Second Self",
+   "pos": [
+    320.0,
+    2030.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "longhouse"
+  },
+  {
+   "id": "perk20",
+   "perk": "carrion_sense",
+   "name": "Carrion Sense",
+   "pos": [
+    576.0,
+    2030.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "longhouse"
+  },
+  {
+   "id": "perk21",
+   "perk": "overcharge",
+   "name": "Common Pot",
+   "pos": [
+    1408.0,
+    2030.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "mill"
+  },
+  {
+   "id": "perk22",
+   "perk": "scavenger_protocol",
+   "name": "Forager's Way",
+   "pos": [
+    1728.0,
+    2030.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "mill"
+  },
+  {
+   "id": "perk23",
+   "perk": "deep_pockets",
+   "name": "Deep Pockets",
+   "pos": [
+    2048.0,
+    2030.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "mill"
+  },
+  {
+   "id": "perk24",
+   "perk": "bulwark",
+   "name": "Bulwark",
+   "pos": [
+    -2016.0,
+    -658.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "perk25",
+   "perk": "element_roulette",
+   "name": "Four Seasons",
+   "pos": [
+    -1344.0,
+    -658.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "perk26",
+   "perk": "arc_discharge",
+   "name": "Thunder Cider",
+   "pos": [
+    -832.0,
+    1006.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "square"
+  },
+  {
+   "id": "perk27",
+   "perk": "stasis_web",
+   "name": "Bramble Snare",
+   "pos": [
+    512.0,
+    1006.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "square"
+  },
+  {
+   "id": "perk28",
+   "perk": "requisition_lottery",
+   "name": "Drawing Lots",
+   "pos": [
+    832.0,
+    1006.0,
+    0.0
+   ],
+   "yaw": 0,
+   "room": "square"
+  }
+ ],
+ "zombie_spawns": [
+  {
+   "id": "zs1",
+   "pos": [
+    3296.0,
+    -672.0,
+    0.0
+   ],
+   "room": "barn",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs2",
+   "pos": [
+    4128.0,
+    -672.0,
+    0.0
+   ],
+   "room": "barn",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs3",
+   "pos": [
+    3296.0,
+    672.0,
+    0.0
+   ],
+   "room": "barn",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs4",
+   "pos": [
+    4128.0,
+    672.0,
+    0.0
+   ],
+   "room": "barn",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs5",
+   "pos": [
+    3712.0,
+    0.0,
+    0.0
+   ],
+   "room": "barn",
+   "kind": "dog_location"
+  },
+  {
+   "id": "zs6",
+   "pos": [
+    -2080.0,
+    -416.0,
+    0.0
+   ],
+   "room": "chapel",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs7",
+   "pos": [
+    -1248.0,
+    -416.0,
+    0.0
+   ],
+   "room": "chapel",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs8",
+   "pos": [
+    -2080.0,
+    416.0,
+    0.0
+   ],
+   "room": "chapel",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs9",
+   "pos": [
+    -1248.0,
+    416.0,
+    0.0
+   ],
+   "room": "chapel",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs10",
+   "pos": [
+    -1664.0,
+    0.0,
+    0.0
+   ],
+   "room": "chapel",
+   "kind": "dog_location"
+  },
+  {
+   "id": "zs11",
+   "pos": [
+    -928.0,
+    -2208.0,
+    0.0
+   ],
+   "room": "docks",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs12",
+   "pos": [
+    928.0,
+    -2208.0,
+    0.0
+   ],
+   "room": "docks",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs13",
+   "pos": [
+    -928.0,
+    -1248.0,
+    0.0
+   ],
+   "room": "docks",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs14",
+   "pos": [
+    928.0,
+    -1248.0,
+    0.0
+   ],
+   "room": "docks",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs15",
+   "pos": [
+    0.0,
+    -1728.0,
+    0.0
+   ],
+   "room": "docks",
+   "kind": "dog_location"
+  },
+  {
+   "id": "zs16",
+   "pos": [
+    1248.0,
+    -928.0,
+    0.0
+   ],
+   "room": "fields",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs17",
+   "pos": [
+    2976.0,
+    -928.0,
+    0.0
+   ],
+   "room": "fields",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs18",
+   "pos": [
+    1248.0,
+    928.0,
+    0.0
+   ],
+   "room": "fields",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs19",
+   "pos": [
+    2976.0,
+    928.0,
+    0.0
+   ],
+   "room": "fields",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs20",
+   "pos": [
+    2112.0,
+    0.0,
+    0.0
+   ],
+   "room": "fields",
+   "kind": "dog_location"
+  },
+  {
+   "id": "zs21",
+   "pos": [
+    -1952.0,
+    1248.0,
+    0.0
+   ],
+   "room": "kitchen",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs22",
+   "pos": [
+    -992.0,
+    1248.0,
+    0.0
+   ],
+   "room": "kitchen",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs23",
+   "pos": [
+    -1952.0,
+    1952.0,
+    0.0
+   ],
+   "room": "kitchen",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs24",
+   "pos": [
+    -992.0,
+    1952.0,
+    0.0
+   ],
+   "room": "kitchen",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs25",
+   "pos": [
+    -1472.0,
+    1600.0,
+    0.0
+   ],
+   "room": "kitchen",
+   "kind": "dog_location"
+  },
+  {
+   "id": "zs26",
+   "pos": [
+    -672.0,
+    1248.0,
+    0.0
+   ],
+   "room": "longhouse",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs27",
+   "pos": [
+    672.0,
+    1248.0,
+    0.0
+   ],
+   "room": "longhouse",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs28",
+   "pos": [
+    -672.0,
+    1952.0,
+    0.0
+   ],
+   "room": "longhouse",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs29",
+   "pos": [
+    672.0,
+    1952.0,
+    0.0
+   ],
+   "room": "longhouse",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs30",
+   "pos": [
+    0.0,
+    1600.0,
+    0.0
+   ],
+   "room": "longhouse",
+   "kind": "dog_location"
+  },
+  {
+   "id": "zs31",
+   "pos": [
+    1248.0,
+    1248.0,
+    0.0
+   ],
+   "room": "mill",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs32",
+   "pos": [
+    2208.0,
+    1248.0,
+    0.0
+   ],
+   "room": "mill",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs33",
+   "pos": [
+    1248.0,
+    1952.0,
+    0.0
+   ],
+   "room": "mill",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs34",
+   "pos": [
+    2208.0,
+    1952.0,
+    0.0
+   ],
+   "room": "mill",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs35",
+   "pos": [
+    1728.0,
+    1600.0,
+    0.0
+   ],
+   "room": "mill",
+   "kind": "dog_location"
+  },
+  {
+   "id": "zs36",
+   "pos": [
+    -1952.0,
+    2272.0,
+    0.0
+   ],
+   "room": "palisade",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs37",
+   "pos": [
+    2208.0,
+    2272.0,
+    0.0
+   ],
+   "room": "palisade",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs38",
+   "pos": [
+    -1952.0,
+    2464.0,
+    0.0
+   ],
+   "room": "palisade",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs39",
+   "pos": [
+    2208.0,
+    2464.0,
+    0.0
+   ],
+   "room": "palisade",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs40",
+   "pos": [
+    128.0,
+    2368.0,
+    0.0
+   ],
+   "room": "palisade",
+   "kind": "dog_location"
+  },
+  {
+   "id": "zs41",
+   "pos": [
+    -2080.0,
+    -1568.0,
+    0.0
+   ],
+   "room": "smokehouse",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs42",
+   "pos": [
+    -1248.0,
+    -1568.0,
+    0.0
+   ],
+   "room": "smokehouse",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs43",
+   "pos": [
+    -2080.0,
+    -736.0,
+    0.0
+   ],
+   "room": "smokehouse",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs44",
+   "pos": [
+    -1248.0,
+    -736.0,
+    0.0
+   ],
+   "room": "smokehouse",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs45",
+   "pos": [
+    -1664.0,
+    -1152.0,
+    0.0
+   ],
+   "room": "smokehouse",
+   "kind": "dog_location"
+  },
+  {
+   "id": "zs46",
+   "pos": [
+    -928.0,
+    -928.0,
+    0.0
+   ],
+   "room": "square",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs47",
+   "pos": [
+    928.0,
+    -928.0,
+    0.0
+   ],
+   "room": "square",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs48",
+   "pos": [
+    -928.0,
+    928.0,
+    0.0
+   ],
+   "room": "square",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs49",
+   "pos": [
+    928.0,
+    928.0,
+    0.0
+   ],
+   "room": "square",
+   "kind": "riser_location"
+  },
+  {
+   "id": "zs50",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "room": "square",
+   "kind": "dog_location"
+  }
+ ],
+ "player_spawns": [
+  {
+   "id": "ps1",
+   "pos": [
+    -320.0,
+    -256.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps2",
+   "pos": [
+    -320.0,
+    -160.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps3",
+   "pos": [
+    -192.0,
+    -256.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps4",
+   "pos": [
+    -192.0,
+    -160.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps5",
+   "pos": [
+    -64.0,
+    -256.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps6",
+   "pos": [
+    -64.0,
+    -160.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps7",
+   "pos": [
+    64.0,
+    -256.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps8",
+   "pos": [
+    64.0,
+    -160.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps9",
+   "pos": [
+    192.0,
+    -256.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps10",
+   "pos": [
+    192.0,
+    -160.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps11",
+   "pos": [
+    320.0,
+    -256.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps12",
+   "pos": [
+    320.0,
+    -160.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps13",
+   "pos": [
+    -320.0,
+    -64.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps14",
+   "pos": [
+    -320.0,
+    32.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps15",
+   "pos": [
+    -192.0,
+    -64.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps16",
+   "pos": [
+    -192.0,
+    32.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps17",
+   "pos": [
+    -64.0,
+    -64.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps18",
+   "pos": [
+    -64.0,
+    32.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps19",
+   "pos": [
+    64.0,
+    -64.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps20",
+   "pos": [
+    64.0,
+    32.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps21",
+   "pos": [
+    192.0,
+    -64.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps22",
+   "pos": [
+    192.0,
+    32.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps23",
+   "pos": [
+    320.0,
+    -64.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps24",
+   "pos": [
+    320.0,
+    32.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps25",
+   "pos": [
+    -320.0,
+    128.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps26",
+   "pos": [
+    -320.0,
+    224.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps27",
+   "pos": [
+    -192.0,
+    128.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps28",
+   "pos": [
+    -192.0,
+    224.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps29",
+   "pos": [
+    -64.0,
+    128.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps30",
+   "pos": [
+    -64.0,
+    224.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps31",
+   "pos": [
+    64.0,
+    128.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps32",
+   "pos": [
+    64.0,
+    224.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps33",
+   "pos": [
+    192.0,
+    128.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps34",
+   "pos": [
+    192.0,
+    224.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps35",
+   "pos": [
+    320.0,
+    128.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  },
+  {
+   "id": "ps36",
+   "pos": [
+    320.0,
+    224.0,
+    28.0
+   ],
+   "yaw": 90.0,
+   "room": "square"
+  }
+ ],
+ "props": [
+  {
+   "id": "prop1",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    3962.0,
+    500.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop2",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    3542.0,
+    -520.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop3",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    3917.0,
+    -728.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop4",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    4180.0,
+    -461.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop5",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    4180.0,
+    -399.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop6",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    4180.0,
+    461.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop7",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "pos": [
+    3912.0,
+    -250.0,
+    0.0
+   ],
+   "yaw": 100.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop8",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    3240.0,
+    -461.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop9",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    3240.0,
+    461.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop10",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    3240.0,
+    507.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop11",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    4178.0,
+    154.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop12",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    4178.0,
+    230.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop13",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    3512.0,
+    250.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop14",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    3512.0,
+    150.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop15",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    4012.0,
+    190.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop16",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    4042.0,
+    150.0,
+    0.0
+   ],
+   "yaw": 40.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop17",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    3992.0,
+    130.0,
+    0.0
+   ],
+   "yaw": 80.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop18",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    3855.0,
+    718.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop19",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    3814.0,
+    -718.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop20",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    3562.0,
+    200.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop21",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    3612.0,
+    -100.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop22",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "pos": [
+    4062.0,
+    -600.0,
+    0.0
+   ],
+   "yaw": 250.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop23",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "pos": [
+    3552.0,
+    450.0,
+    0.0
+   ],
+   "yaw": 70.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop24",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    3712.0,
+    510.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop25",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    3244.0,
+    -230.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop26",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    3244.0,
+    230.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop27",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    4184.0,
+    261.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop28",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    3832.0,
+    -400.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop29",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    3412.0,
+    -300.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop30",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    3382.0,
+    -340.0,
+    0.0
+   ],
+   "yaw": 60.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop31",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    3912.0,
+    300.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "barn"
+  },
+  {
+   "id": "prop32",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "pos": [
+    -1904.0,
+    -110.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop33",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "pos": [
+    -1774.0,
+    70.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop34",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "pos": [
+    -1694.0,
+    -200.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop35",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "pos": [
+    -1654.0,
+    70.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop36",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "pos": [
+    -1664.0,
+    -200.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop37",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "pos": [
+    -1574.0,
+    200.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop38",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "pos": [
+    -1544.0,
+    -200.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop39",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "pos": [
+    -1544.0,
+    200.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop40",
+   "bo3_model": "zm_outbreak_autumn_lectern",
+   "pos": [
+    -2024.0,
+    90.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop41",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -1459.0,
+    -482.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop42",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -2136.0,
+    -256.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop43",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    -2064.0,
+    60.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop44",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    -2132.0,
+    307.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop45",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    -2116.0,
+    -307.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop46",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -1198.0,
+    256.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop47",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -2130.0,
+    -225.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop48",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1192.0,
+    225.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop49",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    -1364.0,
+    200.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop50",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -1192.0,
+    -205.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop51",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    -1196.0,
+    -256.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop52",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    -1196.0,
+    317.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "chapel"
+  },
+  {
+   "id": "prop53",
+   "bo3_model": "zm_outbreak_autumn_canoe",
+   "pos": [
+    -512.0,
+    -2214.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop54",
+   "bo3_model": "zm_outbreak_autumn_canoe",
+   "pos": [
+    512.0,
+    -2214.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop55",
+   "bo3_model": "zm_outbreak_autumn_canoe",
+   "pos": [
+    -430.0,
+    -1848.0,
+    0.0
+   ],
+   "yaw": 70.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop56",
+   "bo3_model": "zm_outbreak_autumn_rack",
+   "pos": [
+    -614.0,
+    -1212.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop57",
+   "bo3_model": "zm_outbreak_autumn_rack",
+   "pos": [
+    -573.0,
+    -1212.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop58",
+   "bo3_model": "zm_outbreak_autumn_rack",
+   "pos": [
+    614.0,
+    -1212.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop59",
+   "bo3_model": "zm_outbreak_autumn_rack",
+   "pos": [
+    420.0,
+    -1668.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop60",
+   "bo3_model": "zm_outbreak_autumn_post",
+   "pos": [
+    -778.0,
+    -2264.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop61",
+   "bo3_model": "zm_outbreak_autumn_post",
+   "pos": [
+    -205.0,
+    -2264.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop62",
+   "bo3_model": "zm_outbreak_autumn_post",
+   "pos": [
+    205.0,
+    -2264.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop63",
+   "bo3_model": "zm_outbreak_autumn_post",
+   "pos": [
+    778.0,
+    -2264.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop64",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    984.0,
+    -1958.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop65",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    984.0,
+    -1924.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop66",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -984.0,
+    -1498.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop67",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -984.0,
+    -2074.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop68",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -980.0,
+    -1544.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop69",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    978.0,
+    -1498.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop70",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    -480.0,
+    -1928.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop71",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    380.0,
+    -1608.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop72",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    994.0,
+    -1544.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop73",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "pos": [
+    0.0,
+    -1928.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop74",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    -40.0,
+    -1978.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop75",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    44.0,
+    -1878.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop76",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "pos": [
+    -300.0,
+    -1478.0,
+    0.0
+   ],
+   "yaw": 200.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop77",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    980.0,
+    -2074.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop78",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    980.0,
+    -2045.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop79",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    980.0,
+    -1584.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop80",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    980.0,
+    -1382.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop81",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    980.0,
+    -1411.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop82",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -980.0,
+    -2045.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop83",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -980.0,
+    -1584.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop84",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -980.0,
+    -1382.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop85",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -980.0,
+    -1411.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop86",
+   "bo3_model": "zm_outbreak_autumn_canoe",
+   "pos": [
+    450.0,
+    -2028.0,
+    0.0
+   ],
+   "yaw": 110.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop87",
+   "bo3_model": "zm_outbreak_autumn_canoe",
+   "pos": [
+    -250.0,
+    -2058.0,
+    0.0
+   ],
+   "yaw": 80.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop88",
+   "bo3_model": "zm_outbreak_autumn_rack",
+   "pos": [
+    -205.0,
+    -1212.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop89",
+   "bo3_model": "zm_outbreak_autumn_rack",
+   "pos": [
+    246.0,
+    -1212.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop90",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    100.0,
+    -1988.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop91",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    -150.0,
+    -1578.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop92",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "pos": [
+    -400.0,
+    -1528.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop93",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    -440.0,
+    -1488.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop94",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    -360.0,
+    -1568.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop95",
+   "bo3_model": "zm_outbreak_autumn_post",
+   "pos": [
+    -512.0,
+    -2264.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop96",
+   "bo3_model": "zm_outbreak_autumn_post",
+   "pos": [
+    512.0,
+    -2264.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop97",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    980.0,
+    -1452.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "docks"
+  },
+  {
+   "id": "prop98",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "pos": [
+    1812.0,
+    400.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop99",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "pos": [
+    2462.0,
+    -450.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop100",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    2612.0,
+    500.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop101",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    1562.0,
+    -550.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop102",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    2208.0,
+    944.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop103",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "pos": [
+    1602.0,
+    -120.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop104",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    1536.0,
+    -964.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop105",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    1728.0,
+    -964.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop106",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    2496.0,
+    -964.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop107",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    2688.0,
+    -964.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop108",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    1440.0,
+    964.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop109",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    2784.0,
+    964.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop110",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    1196.0,
+    -512.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop111",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    1196.0,
+    -451.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop112",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    3028.0,
+    512.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop113",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    1192.0,
+    512.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop114",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    3026.0,
+    -512.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop115",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    3028.0,
+    -614.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop116",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1512.0,
+    240.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop117",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1512.0,
+    620.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop118",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1752.0,
+    240.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop119",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1752.0,
+    620.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop120",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1992.0,
+    240.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop121",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1992.0,
+    620.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop122",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2232.0,
+    240.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop123",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2232.0,
+    620.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop124",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2472.0,
+    240.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop125",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2472.0,
+    620.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop126",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2712.0,
+    240.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop127",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2712.0,
+    620.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop128",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    1472.0,
+    -300.0,
+    0.0
+   ],
+   "yaw": 140.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop129",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    1592.0,
+    -420.0,
+    0.0
+   ],
+   "yaw": 140.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop130",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    1732.0,
+    -330.0,
+    0.0
+   ],
+   "yaw": 10.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop131",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    1872.0,
+    -470.0,
+    0.0
+   ],
+   "yaw": 10.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop132",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2002.0,
+    -360.0,
+    0.0
+   ],
+   "yaw": 250.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop133",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2152.0,
+    -480.0,
+    0.0
+   ],
+   "yaw": 280.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop134",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2292.0,
+    -330.0,
+    0.0
+   ],
+   "yaw": 210.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop135",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2432.0,
+    -260.0,
+    0.0
+   ],
+   "yaw": 60.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop136",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2582.0,
+    -380.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop137",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2712.0,
+    -300.0,
+    0.0
+   ],
+   "yaw": 300.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop138",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    1652.0,
+    -700.0,
+    0.0
+   ],
+   "yaw": 280.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop139",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2262.0,
+    -700.0,
+    0.0
+   ],
+   "yaw": 170.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop140",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2742.0,
+    -640.0,
+    0.0
+   ],
+   "yaw": 260.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop141",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1392.0,
+    360.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop142",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1392.0,
+    500.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop143",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1392.0,
+    760.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop144",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1632.0,
+    360.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop145",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1632.0,
+    500.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop146",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1632.0,
+    760.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop147",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1872.0,
+    360.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop148",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1872.0,
+    500.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop149",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    1872.0,
+    760.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop150",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2112.0,
+    360.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop151",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2112.0,
+    500.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop152",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2112.0,
+    760.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop153",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2352.0,
+    360.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop154",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2352.0,
+    500.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop155",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2352.0,
+    760.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop156",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2592.0,
+    360.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop157",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2682.0,
+    500.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop158",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2592.0,
+    760.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop159",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2832.0,
+    360.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop160",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2832.0,
+    500.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop161",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2832.0,
+    760.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop162",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    1412.0,
+    -560.0,
+    0.0
+   ],
+   "yaw": 140.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop163",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    1552.0,
+    -600.0,
+    0.0
+   ],
+   "yaw": 160.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop164",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    1812.0,
+    -600.0,
+    0.0
+   ],
+   "yaw": 60.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop165",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2032.0,
+    -560.0,
+    0.0
+   ],
+   "yaw": 40.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop166",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2372.0,
+    -580.0,
+    0.0
+   ],
+   "yaw": 320.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop167",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2442.0,
+    -540.0,
+    0.0
+   ],
+   "yaw": 240.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop168",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2792.0,
+    -560.0,
+    0.0
+   ],
+   "yaw": 80.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop169",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    1472.0,
+    -820.0,
+    0.0
+   ],
+   "yaw": 140.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop170",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    1912.0,
+    -820.0,
+    0.0
+   ],
+   "yaw": 220.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop171",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2412.0,
+    -820.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop172",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    2752.0,
+    -820.0,
+    0.0
+   ],
+   "yaw": 340.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop173",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    1352.0,
+    40.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop174",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    2872.0,
+    -60.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop175",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "pos": [
+    2412.0,
+    80.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop176",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    1196.0,
+    205.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop177",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    3028.0,
+    246.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop178",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    1198.0,
+    348.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop179",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    1732.0,
+    -100.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop180",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "pos": [
+    2112.0,
+    650.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "fields"
+  },
+  {
+   "id": "prop181",
+   "bo3_model": "zm_outbreak_autumn_board",
+   "pos": [
+    -1622.0,
+    1600.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop182",
+   "bo3_model": "zm_outbreak_autumn_board",
+   "pos": [
+    -1322.0,
+    1600.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop183",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "pos": [
+    -1702.0,
+    1988.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop184",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "pos": [
+    -1242.0,
+    1988.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop185",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "pos": [
+    -1472.0,
+    1290.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop186",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "pos": [
+    -1852.0,
+    1400.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop187",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "pos": [
+    -1818.0,
+    1202.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop188",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "pos": [
+    -1998.0,
+    1743.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop189",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1126.0,
+    1192.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop190",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -1472.0,
+    2002.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop191",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -2002.0,
+    1824.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop192",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    -1422.0,
+    1430.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop193",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    -1282.0,
+    1640.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop194",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    -1622.0,
+    1650.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop195",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    -1322.0,
+    1550.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop196",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -1322.0,
+    1638.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop197",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -1622.0,
+    1562.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop198",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -1288.0,
+    1196.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop199",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -1532.0,
+    1600.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop200",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -1656.0,
+    2008.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop201",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    -1196.0,
+    2004.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop202",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "pos": [
+    -1219.0,
+    1212.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop203",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -942.0,
+    1824.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop204",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -1772.0,
+    1192.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop205",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    -940.0,
+    1869.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop206",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    -1172.0,
+    1450.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "kitchen"
+  },
+  {
+   "id": "prop207",
+   "bo3_model": "zm_outbreak_autumn_board",
+   "pos": [
+    -300.0,
+    1600.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop208",
+   "bo3_model": "zm_outbreak_autumn_board",
+   "pos": [
+    300.0,
+    1600.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop209",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -300.0,
+    1566.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop210",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -300.0,
+    1634.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop211",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    300.0,
+    1566.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop212",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    300.0,
+    1634.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop213",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "pos": [
+    0.0,
+    1720.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop214",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -200.0,
+    2002.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop215",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    538.0,
+    1198.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop216",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    200.0,
+    2008.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop217",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -538.0,
+    1192.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop218",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -724.0,
+    1824.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop219",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -738.0,
+    1376.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop220",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    -60.0,
+    1680.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop221",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    60.0,
+    1690.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop222",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    40.0,
+    1770.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop223",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    230.0,
+    1192.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop224",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    230.0,
+    2004.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop225",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    -307.0,
+    1196.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop226",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "pos": [
+    0.0,
+    1400.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop227",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    0.0,
+    1350.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop228",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    0.0,
+    1450.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop229",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -246.0,
+    1192.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop230",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    -120.0,
+    1770.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop231",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    40.0,
+    1400.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "longhouse"
+  },
+  {
+   "id": "prop232",
+   "bo3_model": "zm_outbreak_autumn_millstone",
+   "pos": [
+    1538.0,
+    1660.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop233",
+   "bo3_model": "zm_outbreak_autumn_millstone",
+   "pos": [
+    1908.0,
+    1480.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop234",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    1567.0,
+    2002.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop235",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    1889.0,
+    2002.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop236",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    2258.0,
+    1779.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop237",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    1198.0,
+    1743.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop238",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    2264.0,
+    1743.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop239",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "pos": [
+    1428.0,
+    1400.0,
+    0.0
+   ],
+   "yaw": 20.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop240",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    1668.0,
+    1710.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop241",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    1958.0,
+    1510.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop242",
+   "bo3_model": "zm_outbreak_autumn_board",
+   "pos": [
+    1382.0,
+    1202.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop243",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    1196.0,
+    1824.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop244",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    1848.0,
+    1800.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop245",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    1428.0,
+    1198.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop246",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "pos": [
+    1978.0,
+    1820.0,
+    0.0
+   ],
+   "yaw": 160.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop247",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    1728.0,
+    1400.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop248",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    2260.0,
+    1815.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "mill"
+  },
+  {
+   "id": "prop249",
+   "bo3_model": "p7_crate_wood_01",
+   "pos": [
+    -1600.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop250",
+   "bo3_model": "p7_cai_basket_reed_a",
+   "pos": [
+    -1440.0,
+    2524.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop251",
+   "bo3_model": "p7_box_wood_01_long",
+   "pos": [
+    -1000.0,
+    2520.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop252",
+   "bo3_model": "p7_tools_shovel",
+   "pos": [
+    -860.0,
+    2536.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop253",
+   "bo3_model": "p7_crate_wood_01_short_open",
+   "pos": [
+    -500.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop254",
+   "bo3_model": "p7_cai_basket_reed_b",
+   "pos": [
+    500.0,
+    2524.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop255",
+   "bo3_model": "p7_crate_wood_01",
+   "pos": [
+    1000.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop256",
+   "bo3_model": "p7_box_wood_wine_storage",
+   "pos": [
+    1500.0,
+    2520.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop257",
+   "bo3_model": "p7_cai_basket_reed_d",
+   "pos": [
+    1660.0,
+    2524.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop258",
+   "bo3_model": "p7_crate_wood_01_short",
+   "pos": [
+    -1500.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop259",
+   "bo3_model": "p7_crate_wood_01_short",
+   "pos": [
+    -900.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop260",
+   "bo3_model": "p7_crate_wood_01_short_open_lid",
+   "pos": [
+    900.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop261",
+   "bo3_model": "p7_cai_basket_reed_f",
+   "pos": [
+    1500.0,
+    2224.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop262",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1178.0,
+    2520.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop263",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1134.0,
+    2498.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop264",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -525.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop265",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    781.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop266",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    1434.0,
+    2216.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop267",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -960.0,
+    2222.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop268",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    -220.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop269",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    476.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop270",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1700.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop271",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -1591.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop272",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1352.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop273",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -1243.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop274",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    346.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop275",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    672.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop276",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    1085.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop277",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    1194.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop278",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    1869.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop279",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    1978.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop280",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1700.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop281",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -1591.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop282",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1352.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop283",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -1243.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop284",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    346.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop285",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    237.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop286",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    1085.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop287",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    1194.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop288",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    1869.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop289",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    1978.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop290",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -829.0,
+    2514.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop291",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -220.0,
+    2222.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop292",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    1434.0,
+    2514.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop293",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    650.0,
+    2216.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop294",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    -1874.0,
+    2520.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop295",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    2086.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop296",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -90.0,
+    2520.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop297",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -394.0,
+    2216.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop298",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    2086.0,
+    2516.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop299",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    -1830.0,
+    2220.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "palisade"
+  },
+  {
+   "id": "prop300",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "pos": [
+    -1864.0,
+    -1002.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop301",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "pos": [
+    -1464.0,
+    -1002.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop302",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "pos": [
+    -1864.0,
+    -1302.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop303",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "pos": [
+    -1464.0,
+    -1302.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop304",
+   "bo3_model": "zm_outbreak_autumn_rack",
+   "pos": [
+    -2126.0,
+    -947.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop305",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "pos": [
+    -1534.0,
+    -1022.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop306",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -1869.0,
+    -1620.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop307",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -1500.0,
+    -1620.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop308",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -1459.0,
+    -1620.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop309",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1192.0,
+    -1357.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop310",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1192.0,
+    -1316.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop311",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -1192.0,
+    -947.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop312",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -1869.0,
+    -686.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop313",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -1198.0,
+    -988.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop314",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    -1534.0,
+    -1092.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop315",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    -1814.0,
+    -1202.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop316",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -2136.0,
+    -906.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop317",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -1418.0,
+    -1618.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop318",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    -1814.0,
+    -1152.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "smokehouse"
+  },
+  {
+   "id": "prop319",
+   "bo3_model": "p7_cai_hallway_vent_ceiling",
+   "pos": [
+    0.0,
+    0.0,
+    250.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop320",
+   "bo3_model": "p7_crate_wood_01",
+   "pos": [
+    210.0,
+    984.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop321",
+   "bo3_model": "p7_crate_wood_01_short",
+   "pos": [
+    430.0,
+    984.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop322",
+   "bo3_model": "zm_outbreak_autumn_well",
+   "pos": [
+    330.0,
+    300.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop323",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "pos": [
+    -330.0,
+    -300.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop324",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -330.0,
+    -372.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop325",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -330.0,
+    -228.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop326",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -402.0,
+    -300.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop327",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "pos": [
+    -300.0,
+    330.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop328",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "pos": [
+    -420.0,
+    330.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop329",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -360.0,
+    380.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop330",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "pos": [
+    420.0,
+    -380.0,
+    0.0
+   ],
+   "yaw": 30.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop331",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    -573.0,
+    954.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop332",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    410.0,
+    -954.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop333",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    -410.0,
+    974.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop334",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    410.0,
+    974.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop335",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "pos": [
+    -512.0,
+    -974.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop336",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -328.0,
+    964.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop337",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    328.0,
+    960.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop338",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -614.0,
+    -964.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop339",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    380.0,
+    250.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop340",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -250.0,
+    -330.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop341",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    984.0,
+    -512.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop342",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    984.0,
+    -451.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop343",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -984.0,
+    512.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop344",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -980.0,
+    -512.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop345",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    980.0,
+    778.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop346",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    614.0,
+    914.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop347",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "pos": [
+    -614.0,
+    -914.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop348",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -978.0,
+    -573.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop349",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "pos": [
+    980.0,
+    717.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop350",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "pos": [
+    620.0,
+    620.0,
+    0.0
+   ],
+   "yaw": 200.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop351",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "pos": [
+    462.0,
+    262.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop352",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "pos": [
+    -270.0,
+    -372.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop353",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -205.0,
+    980.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop354",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -256.0,
+    980.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop355",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    225.0,
+    980.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop356",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    655.0,
+    980.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop357",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    256.0,
+    980.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop358",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    246.0,
+    -980.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop359",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -481.0,
+    -980.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop360",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -430.0,
+    -980.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop361",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    205.0,
+    -980.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop362",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    358.0,
+    -980.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop363",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    307.0,
+    -980.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop364",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    980.0,
+    -655.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop365",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    980.0,
+    -481.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop366",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    980.0,
+    -553.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop367",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -980.0,
+    -655.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop368",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -980.0,
+    -481.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop369",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -980.0,
+    -430.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop370",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "pos": [
+    -980.0,
+    655.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop371",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "pos": [
+    -980.0,
+    461.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop372",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "pos": [
+    -980.0,
+    758.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop373",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    -620.0,
+    560.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop374",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "pos": [
+    640.0,
+    -560.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop375",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "pos": [
+    -600.0,
+    -560.0,
+    0.0
+   ],
+   "yaw": 140.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop376",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "pos": [
+    -640.0,
+    -640.0,
+    0.0
+   ],
+   "yaw": 40.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop377",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "pos": [
+    330.0,
+    -300.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop378",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    330.0,
+    -372.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop379",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    402.0,
+    -300.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop380",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "pos": [
+    -300.0,
+    450.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop381",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "pos": [
+    -300.0,
+    500.0,
+    0.0
+   ],
+   "yaw": 180.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop382",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -560.0,
+    360.0,
+    0.0
+   ],
+   "yaw": 40.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop383",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -520.0,
+    400.0,
+    0.0
+   ],
+   "yaw": 320.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop384",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -600.0,
+    420.0,
+    0.0
+   ],
+   "yaw": 120.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop385",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    650.0,
+    380.0,
+    0.0
+   ],
+   "yaw": 320.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop386",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    600.0,
+    330.0,
+    0.0
+   ],
+   "yaw": 240.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop387",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    610.0,
+    420.0,
+    0.0
+   ],
+   "yaw": 40.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop388",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -560.0,
+    -380.0,
+    0.0
+   ],
+   "yaw": 40.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop389",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    -610.0,
+    -330.0,
+    0.0
+   ],
+   "yaw": 50.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop390",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "pos": [
+    560.0,
+    -360.0,
+    0.0
+   ],
+   "yaw": 320.0,
+   "scale": 1.0,
+   "room": "square"
+  },
+  {
+   "id": "prop391",
+   "bo3_model": "zm_harvest_gum_stand",
+   "pos": [
+    860.0,
+    -988.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "scale": 1.0,
+   "room": "square"
+  }
+ ],
+ "asset_overrides": {},
+ "log": [
+  "2026-11-29 15:35 made from harvest_pack_firefly_geo.json"
+ ]
+}

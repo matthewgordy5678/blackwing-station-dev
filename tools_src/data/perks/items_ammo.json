@@ -1,0 +1,124 @@
+{
+ "_about": "Blackwing AMMO MODS for BO7 Kronos: the SOURCE OF TRUTH for the rows. tools\\items_gen.py writes the GENERATED blocks of lua\\blackwing_augments_post.lua (AMMO table) and scripts\\zm_blackwing_fieldup.gsc (bw_fu_tables). Edit with Blackwing Augments Maker (tools\\perk_maker.pyw). Research slots stay in data\\research\\ammo_mods.json. n never changes (dvar bw_am_pick uses it).",
+ "version": 1,
+ "fields": {
+  "n": "number 1.. (never change)",
+  "id": "research / icon id",
+  "name": "display name",
+  "desc": "one line",
+  "img": "fallback picture name",
+  "rgb": "icon colour",
+  "cd": "cooldown seconds (field upgrades)",
+  "behavior": "the original ammo mod whose game code it runs (= n for the originals)",
+  "strength": "percent of that original's chance / damage / cooldown / radius / heal (100 = same); only when not all 100",
+  "icon_symbol": "augment_symbols.py symbol picked in the Augments Maker",
+  "bo7_duplicate": "BO7 has it itself: hidden on the Augments page (read-only here)",
+  "made_by": "perk_maker for items added with the tool"
+ },
+ "items": [
+  {
+   "n": 1,
+   "id": "final_nail",
+   "name": "Final Nail",
+   "desc": "A hit that leaves a zombie under 15% health kills it (not bosses)",
+   "img": "bw_holo_seal",
+   "rgb": "c0392b",
+   "behavior": 1,
+   "icon_symbol_was": "coffin"
+  },
+  {
+   "n": 2,
+   "id": "rockfall_rounds",
+   "name": "Rockfall Rounds",
+   "desc": "+6% damage for every other zombie within 200 of the one hit, up to +60%",
+   "img": "bw_holo_exogorth",
+   "rgb": "a0785a",
+   "behavior": 2,
+   "icon_symbol_was": "rocks"
+  },
+  {
+   "n": 3,
+   "id": "rune_brand",
+   "name": "Rune Brand",
+   "desc": "20% chance a hit brands the zombie for 5 s: it takes +20% damage from everyone",
+   "img": "bw_holo_idol",
+   "rgb": "8e44ad",
+   "behavior": 3,
+   "icon_symbol_was": "rune"
+  },
+  {
+   "n": 4,
+   "id": "rot_rounds",
+   "name": "Rot Rounds",
+   "desc": "A hit zombie rots for 4 s: knife hits on it do triple damage",
+   "img": "bw_holo_spoiled_cider",
+   "rgb": "7cb342",
+   "behavior": 4,
+   "icon_symbol_was": "rot"
+  },
+  {
+   "n": 5,
+   "id": "riot_rounds",
+   "name": "Riot Rounds",
+   "desc": "+50% damage up close, falling to nothing at long range",
+   "img": "bw_holo_blockade",
+   "rgb": "f39c12",
+   "behavior": 5,
+   "icon_symbol_was": "megaphone"
+  },
+  {
+   "n": 6,
+   "id": "opening_hand",
+   "name": "Opening Hand",
+   "desc": "Your first hit on each zombie does double damage",
+   "img": "bw_holo_charm",
+   "rgb": "e74c3c",
+   "behavior": 6,
+   "icon_symbol_was": "cards"
+  },
+  {
+   "n": 7,
+   "id": "light_mend",
+   "name": "Light Mend",
+   "desc": "Hits can heal you and nearby squadmates (short cooldown)",
+   "img": "bw_holo_candle",
+   "rgb": "f7dc6f",
+   "behavior": 7,
+   "icon_symbol_was": "lightstar",
+   "bo7_duplicate": "Light Mend"
+  },
+  {
+   "n": 8,
+   "id": "shadow_rift",
+   "name": "Shadow Rift",
+   "desc": "Hits can open a rift that pulls in and hurts nearby zombies",
+   "img": "bw_holo_malachor",
+   "rgb": "6c3fc4",
+   "behavior": 8,
+   "icon_symbol_was": "rift",
+   "bo7_duplicate": "Shadow Rift"
+  },
+  {
+   "n": 9,
+   "id": "shatter_charge",
+   "name": "Shatter Charge",
+   "desc": "15% a hit: a blast that hurts every zombie around the target; bosses and elites take double",
+   "img": "bw_holo_fracture",
+   "rgb": "ff7043",
+   "behavior": 9,
+   "icon_symbol_was": "shatter",
+   "bo7_duplicate": "Shatter Blast"
+  },
+  {
+   "n": 10,
+   "id": "bacta_rounds",
+   "name": "Bacta Rounds",
+   "desc": "20% a hit: 20 health back for you, 10 for squadmates near you",
+   "img": "bw_holo_dagobah",
+   "rgb": "1abc9c",
+   "behavior": 10,
+   "icon_symbol_was": "pill",
+   "bo7_duplicate": "Light Mend"
+  }
+ ]
+}

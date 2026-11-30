@@ -1,0 +1,998 @@
+{
+  "version": 1,
+  "note": "Blackwing Mode Maker data (tools\\mode_maker.pyw). Source of truth for the Select Match modes in lua\\blackwing_native_modes_post.lua (MODE MAKER block) and scripts\\zm_blackwing_modemaker.gsc. Rule values are strings (dvar values).",
+  "extracted_from": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\lua\\blackwing_native_modes_post.lua",
+  "extracted": "2026-11-29 15:20",
+  "default_template": "sat_zm_category_classic",
+  "plain_rules": {
+    "bw_xp_mult": "2",
+    "bw_speed": "1.0",
+    "bw_force_jump": "0",
+    "bw_godmode": "0",
+    "bw_inf_ammo": "0",
+    "bw_gungame": "0",
+    "bw_sw_gauntlet": "0",
+    "bw_start_points": "0",
+    "bw_fast_regen": "0",
+    "bw_bf_lockdown": "0",
+    "bw_bf_teams": "0",
+    "bw_bf_holocron": "0",
+    "bw_bf_hunt": "0"
+  },
+  "modes": [
+    {
+      "id": "outbreak",
+      "name": "Blackwing Outbreak",
+      "description": "Blackwing Station rules: 2x XP, faster movement, +2,500 start points, fast health regen.",
+      "image": "",
+      "template": "sat_zm_category_classic",
+      "plain": false,
+      "index": 1000001100,
+      "row_base": 1000000400,
+      "rules": {
+        "bw_xp_mult": "2",
+        "bw_speed": "1.15",
+        "bw_force_jump": "0",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "0",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "2500",
+        "bw_fast_regen": "1"
+      },
+      "made_by": "extracted",
+      "sets_dvars": {
+        "bw_enabled": "1",
+        "bw_xp_mult": "2",
+        "bw_speed": "1.15",
+        "bw_force_jump": "0",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "0",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "2500",
+        "bw_fast_regen": "1"
+      }
+    },
+    {
+      "id": "gungame",
+      "name": "Gun Gauntlet",
+      "description": "Gun Game: every 10 kills moves you up a 19-gun Star Wars ladder (SE-14 to Kyber Disruptor). 3x XP.",
+      "image": "",
+      "template": "sat_zm_category_classic",
+      "plain": false,
+      "index": 1000001101,
+      "row_base": 1000000420,
+      "rules": {
+        "bw_xp_mult": "3",
+        "bw_speed": "1.15",
+        "bw_force_jump": "0",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "0",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "1",
+        "bw_start_points": "0",
+        "bw_fast_regen": "1"
+      },
+      "made_by": "extracted",
+      "sets_dvars": {
+        "bw_enabled": "1",
+        "bw_xp_mult": "3",
+        "bw_speed": "1.15",
+        "bw_force_jump": "0",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "0",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "1",
+        "bw_start_points": "0",
+        "bw_fast_regen": "1"
+      }
+    },
+    {
+      "id": "sith",
+      "name": "Sith Overdrive",
+      "description": "Overpowered Sith: infinite ammo, Force jump, 1.4x speed, +10,000 start points, 4x XP.",
+      "image": "",
+      "template": "sat_zm_category_classic",
+      "plain": false,
+      "index": 1000001102,
+      "row_base": 1000000440,
+      "rules": {
+        "bw_xp_mult": "4",
+        "bw_speed": "1.4",
+        "bw_force_jump": "1",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "1",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "10000",
+        "bw_fast_regen": "1"
+      },
+      "made_by": "extracted",
+      "sets_dvars": {
+        "bw_enabled": "1",
+        "bw_xp_mult": "4",
+        "bw_speed": "1.4",
+        "bw_force_jump": "1",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "1",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "10000",
+        "bw_fast_regen": "1"
+      }
+    },
+    {
+      "id": "sandbox",
+      "name": "Force Sandbox",
+      "description": "Sandbox: god mode, infinite ammo, Force jump, 1.5x speed, +50,000 start points, 5x XP.",
+      "image": "",
+      "template": "sat_zm_category_classic",
+      "plain": false,
+      "index": 1000001103,
+      "row_base": 1000000460,
+      "rules": {
+        "bw_xp_mult": "5",
+        "bw_speed": "1.5",
+        "bw_force_jump": "1",
+        "bw_godmode": "1",
+        "bw_inf_ammo": "1",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "50000",
+        "bw_fast_regen": "1"
+      },
+      "made_by": "extracted",
+      "sets_dvars": {
+        "bw_enabled": "1",
+        "bw_xp_mult": "5",
+        "bw_speed": "1.5",
+        "bw_force_jump": "1",
+        "bw_godmode": "1",
+        "bw_inf_ammo": "1",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "50000",
+        "bw_fast_regen": "1"
+      }
+    },
+    {
+      "id": "classic",
+      "name": "Classic",
+      "description": "BO3 Classic: the map as it is, normal speed and points, no presets. 2x XP.",
+      "image": "",
+      "template": "sat_zm_category_classic",
+      "plain": true,
+      "index": 1000001104,
+      "row_base": 1000000600,
+      "rules": {
+        "bw_game_mode": "classic"
+      },
+      "made_by": "extracted",
+      "sets_dvars": {
+        "bw_enabled": "1",
+        "bw_xp_mult": "2",
+        "bw_speed": "1.0",
+        "bw_force_jump": "0",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "0",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "0",
+        "bw_fast_regen": "0",
+        "bw_bf_lockdown": "0",
+        "bw_bf_teams": "0",
+        "bw_bf_holocron": "0",
+        "bw_bf_hunt": "0",
+        "bw_game_mode": "classic"
+      }
+    },
+    {
+      "id": "directed",
+      "name": "Directed (Blackwing)",
+      "description": "BO3 Directed on BO7's own Directed mode: the quest guides you, with our three maps added. 2x XP.",
+      "image": "",
+      "template": "sat_zm_category_guided",
+      "plain": true,
+      "index": 1000001105,
+      "row_base": 1000000620,
+      "rules": {
+        "bw_game_mode": "directed"
+      },
+      "made_by": "extracted",
+      "sets_dvars": {
+        "bw_enabled": "1",
+        "bw_xp_mult": "2",
+        "bw_speed": "1.0",
+        "bw_force_jump": "0",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "0",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "0",
+        "bw_fast_regen": "0",
+        "bw_bf_lockdown": "0",
+        "bw_bf_teams": "0",
+        "bw_bf_holocron": "0",
+        "bw_bf_hunt": "0",
+        "bw_game_mode": "directed"
+      }
+    },
+    {
+      "id": "lockdown",
+      "name": "Lockdown",
+      "description": "BO3 Lockdown: no door can be bought all match. The squad splits into teams of 2, each team placed past a different door. Use what is in your room.",
+      "image": "",
+      "template": "sat_zm_category_classic",
+      "plain": true,
+      "index": 1000001106,
+      "row_base": 1000000640,
+      "rules": {
+        "bw_game_mode": "lockdown",
+        "bw_bf_lockdown": "1",
+        "bw_bf_teams": "2"
+      },
+      "made_by": "extracted",
+      "sets_dvars": {
+        "bw_enabled": "1",
+        "bw_xp_mult": "2",
+        "bw_speed": "1.0",
+        "bw_force_jump": "0",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "0",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "0",
+        "bw_fast_regen": "0",
+        "bw_bf_lockdown": "1",
+        "bw_bf_teams": "2",
+        "bw_bf_holocron": "0",
+        "bw_bf_hunt": "0",
+        "bw_game_mode": "lockdown"
+      }
+    },
+    {
+      "id": "holocron",
+      "name": "Capture the Holocron",
+      "description": "Battlefront one-flag CTF: grab the holocron out on the map and carry it back to base. A capture pays the squad (carrier x2) and drops a power-up.",
+      "image": "",
+      "template": "sat_zm_category_classic",
+      "plain": true,
+      "index": 1000001107,
+      "row_base": 1000000660,
+      "rules": {
+        "bw_game_mode": "holocron",
+        "bw_bf_holocron": "1"
+      },
+      "made_by": "extracted",
+      "sets_dvars": {
+        "bw_enabled": "1",
+        "bw_xp_mult": "2",
+        "bw_speed": "1.0",
+        "bw_force_jump": "0",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "0",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "0",
+        "bw_fast_regen": "0",
+        "bw_bf_lockdown": "0",
+        "bw_bf_teams": "0",
+        "bw_bf_holocron": "1",
+        "bw_bf_hunt": "0",
+        "bw_game_mode": "holocron"
+      }
+    },
+    {
+      "id": "hunt",
+      "name": "Hunt",
+      "description": "Battlefront Hunt: from round 5, every 5th round a huge Hunter chases one player for 90 s. Survive it for points, kill it for double and a Max Ammo.",
+      "image": "",
+      "template": "sat_zm_category_classic",
+      "plain": true,
+      "index": 1000001108,
+      "row_base": 1000000680,
+      "rules": {
+        "bw_game_mode": "hunt",
+        "bw_bf_hunt": "1"
+      },
+      "made_by": "extracted",
+      "sets_dvars": {
+        "bw_enabled": "1",
+        "bw_xp_mult": "2",
+        "bw_speed": "1.0",
+        "bw_force_jump": "0",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "0",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "0",
+        "bw_fast_regen": "0",
+        "bw_bf_lockdown": "0",
+        "bw_bf_teams": "0",
+        "bw_bf_holocron": "0",
+        "bw_bf_hunt": "1",
+        "bw_game_mode": "hunt"
+      }
+    }
+  ],
+  "rules_catalogue": [
+    {
+      "dvar": "bw_game_mode",
+      "label": "Mode name for logs / HUD",
+      "group": "Label",
+      "kind": "text",
+      "default": "0",
+      "label_only": true,
+      "note": "only a label: no script reads it"
+    },
+    {
+      "dvar": "bw_bf_lockdown",
+      "label": "LOCKDOWN: no door can be bought",
+      "group": "Mode switch",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_bf_teams",
+      "label": "Lockdown teams: players a team (0 all together)",
+      "group": "Mode switch",
+      "kind": "int",
+      "min": 0,
+      "max": 18,
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_bf_holocron",
+      "label": "CAPTURE THE HOLOCRON (one-flag CTF)",
+      "group": "Mode switch",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_bf_hunt",
+      "label": "HUNT: a Hunter every 5th round from round 5",
+      "group": "Enemies",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_bf_hunt_scale",
+      "label": "Hunter size % (160 = 1.6x, untested)",
+      "group": "Enemies",
+      "kind": "int",
+      "min": 0,
+      "max": 300,
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_bf_purge",
+      "label": "PURGE round: droid waves (planned)",
+      "group": "Mode switch",
+      "kind": "bool",
+      "default": "0",
+      "note": "planned (owner 11-16): droids shoot, tactical droid must be found and killed"
+    },
+    {
+      "dvar": "bw_bf_purge_every",
+      "label": "Purge round every N rounds (planned)",
+      "group": "Rounds",
+      "kind": "int",
+      "min": 0,
+      "max": 50,
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_bf_purge_droid",
+      "label": "Tactical droid must die to end the round (planned)",
+      "group": "Win / lose",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_hero_assault",
+      "label": "HERO ASSAULT: every player is a hero with a kit",
+      "group": "Mode switch",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_ha_villain_from",
+      "label": "Villains from round",
+      "group": "Hero Assault",
+      "kind": "int",
+      "min": 1,
+      "max": 100,
+      "default": "2",
+      "note": ""
+    },
+    {
+      "dvar": "bw_ha_villain_hp",
+      "label": "Villain health (x players x rounds)",
+      "group": "Hero Assault",
+      "kind": "int",
+      "min": 100,
+      "max": 100000,
+      "default": "4000",
+      "note": ""
+    },
+    {
+      "dvar": "bw_ha_villain_pts",
+      "label": "Villain kill pays",
+      "group": "Hero Assault",
+      "kind": "int",
+      "min": 0,
+      "max": 100000,
+      "default": "1000",
+      "note": ""
+    },
+    {
+      "dvar": "bw_ha_ult_kill",
+      "label": "Ultimate charge a kill (100 = full)",
+      "group": "Hero Assault",
+      "kind": "int",
+      "min": 1,
+      "max": 100,
+      "default": "3",
+      "note": ""
+    },
+    {
+      "dvar": "bw_rule_start_round",
+      "label": "Start at round (0 = 1)",
+      "group": "Rounds",
+      "kind": "int",
+      "min": 0,
+      "max": 100,
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_checkpoints",
+      "label": "CHECKPOINTS: a wipe restarts the round",
+      "group": "Rounds",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_sw_gauntlet",
+      "label": "Star Wars Gun Gauntlet ladder (19 guns)",
+      "group": "Weapons",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_gungame",
+      "label": "BO7 Gun Gauntlet",
+      "group": "Weapons",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "off"
+        ],
+        [
+          "1",
+          "standard (10 kills)"
+        ],
+        [
+          "2",
+          "reverse (5 kills)"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_inf_ammo",
+      "label": "Infinite ammo",
+      "group": "Weapons",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_round_ammo",
+      "label": "Ammo refill every round",
+      "group": "Weapons",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_knife_only",
+      "label": "Knife only",
+      "group": "Weapons",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_prices",
+      "label": "Box + Pack-a-Punch prices",
+      "group": "Weapons",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "stock"
+        ],
+        [
+          "1",
+          "half"
+        ],
+        [
+          "2",
+          "double"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_start_points",
+      "label": "Start points",
+      "group": "Points",
+      "kind": "int",
+      "min": 0,
+      "max": 1000000,
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_xp_mult",
+      "label": "XP multiplier",
+      "group": "Points",
+      "kind": "int",
+      "min": 1,
+      "max": 10,
+      "default": "2",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_nuke",
+      "label": "Nuke pays more",
+      "group": "Points",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_goal",
+      "label": "TEAM GOAL",
+      "group": "Win / lose",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "none"
+        ],
+        [
+          "1",
+          "50,000 Essence"
+        ],
+        [
+          "2",
+          "100,000 Essence"
+        ],
+        [
+          "3",
+          "250,000 Essence"
+        ],
+        [
+          "4",
+          "round 20"
+        ],
+        [
+          "5",
+          "round 30"
+        ],
+        [
+          "6",
+          "round 50"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_ending",
+      "label": "TEAM ENDING: match ends 15 s after the goal",
+      "group": "Win / lose",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_rule_hardcore",
+      "label": "Hardcore: 100 health, no regen",
+      "group": "Win / lose",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_rule_zspeed",
+      "label": "Zombie speed",
+      "group": "Enemies",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "stock"
+        ],
+        [
+          "1",
+          "walkers"
+        ],
+        [
+          "2",
+          "runners"
+        ],
+        [
+          "3",
+          "sprinters"
+        ],
+        [
+          "4",
+          "super sprinters"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_rule_difficulty",
+      "label": "Difficulty",
+      "group": "Enemies",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "normal"
+        ],
+        [
+          "1",
+          "easy"
+        ],
+        [
+          "2",
+          "hard"
+        ],
+        [
+          "3",
+          "extreme"
+        ],
+        [
+          "4",
+          "expert"
+        ],
+        [
+          "5",
+          "random"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_rule_headshots",
+      "label": "Headshots only",
+      "group": "Enemies",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_maxz",
+      "label": "Zombies at once (0 stock, 8..24)",
+      "group": "Enemies",
+      "kind": "int",
+      "min": 0,
+      "max": 24,
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_spawn",
+      "label": "Spawn delay",
+      "group": "Enemies",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "stock"
+        ],
+        [
+          "1",
+          "fast"
+        ],
+        [
+          "2",
+          "none"
+        ],
+        [
+          "3",
+          "slow"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_par_mutators",
+      "label": "Mutators",
+      "group": "Enemies",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "none"
+        ],
+        [
+          "1",
+          "CHAOS"
+        ],
+        [
+          "2",
+          "faster every kill"
+        ],
+        [
+          "3",
+          "both"
+        ],
+        [
+          "9",
+          "random"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_par_roundmods",
+      "label": "Round modifiers",
+      "group": "Enemies",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "off"
+        ],
+        [
+          "1",
+          "good only"
+        ],
+        [
+          "2",
+          "mixed"
+        ],
+        [
+          "3",
+          "bad only"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_par_chaos_s",
+      "label": "Seconds between CHAOS events",
+      "group": "Timers",
+      "kind": "int",
+      "min": 10,
+      "max": 300,
+      "default": "30",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_timebomb",
+      "label": "TIME BOMB",
+      "group": "Timers",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_speed",
+      "label": "Move speed (1.0 normal)",
+      "group": "Player",
+      "kind": "float",
+      "min": 0.5,
+      "max": 3.0,
+      "default": "1.0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_fast_regen",
+      "label": "Fast health regen",
+      "group": "Player",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_force_jump",
+      "label": "Force jump",
+      "group": "Player",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_godmode",
+      "label": "God mode",
+      "group": "Player",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_rule_vampire",
+      "label": "Vampire: health drains, kills heal",
+      "group": "Player",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_turned",
+      "label": "TURNED infection",
+      "group": "Player",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "off"
+        ],
+        [
+          "1",
+          "on"
+        ],
+        [
+          "2",
+          "fast"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_relic_broke",
+      "label": "Relic: start broke",
+      "group": "Player",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_relic_lowhp",
+      "label": "Relic: glass cannon (75 HP)",
+      "group": "Player",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_relic_slow",
+      "label": "Relic: heavy boots",
+      "group": "Player",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_rule_drops",
+      "label": "Extra power-up drops",
+      "group": "Extras",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "stock"
+        ],
+        [
+          "1",
+          "more"
+        ],
+        [
+          "2",
+          "lots"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_par_gumgame",
+      "label": "GUM GAME: free gum every round",
+      "group": "Extras",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_par_pu_round",
+      "label": "Power-up at every round start (0..10)",
+      "group": "Extras",
+      "kind": "int",
+      "min": 0,
+      "max": 10,
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_lucky",
+      "label": "LUCKY DOORS",
+      "group": "Extras",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_gamble",
+      "label": "GAMBLE power-ups",
+      "group": "Extras",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_maxclip",
+      "label": "Max Ammo fills clips",
+      "group": "Extras",
+      "kind": "bool",
+      "default": "0",
+      "note": ""
+    },
+    {
+      "dvar": "bw_p2_puset",
+      "label": "Power-up set",
+      "group": "Extras",
+      "kind": "choice",
+      "choices": [
+        [
+          "0",
+          "stock"
+        ],
+        [
+          "1",
+          "World at War"
+        ],
+        [
+          "2",
+          "Black Ops"
+        ],
+        [
+          "3",
+          "Black Ops II"
+        ],
+        [
+          "4",
+          "Black Ops III"
+        ],
+        [
+          "9",
+          "random"
+        ]
+      ],
+      "default": "0",
+      "note": ""
+    }
+  ],
+  "store": {
+    "test_switch_file": "kronos\\blackwing_modetest\\settings.json",
+    "keys": "mode = mode id, n = how many dvars, k1..kn = dvar names, v1..vn = values",
+    "written_by": "tools\\modetest_switch.py on --mode <id> (Mode Maker: Test in BO7)",
+    "read_by": "scripts\\zm_blackwing_modemaker.gsc at every match load"
+  }
+}

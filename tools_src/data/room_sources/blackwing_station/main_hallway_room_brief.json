@@ -1,0 +1,50 @@
+{
+  "map": "blackwing_station",
+  "room_id": "main_hallway",
+  "display_name": "Transit Corridor A",
+  "zone": "hallway_zone",
+  "connection": "spawn_bay",
+  "door_cost": 750,
+  "bounds": {
+    "x0": -128,
+    "y0": 512,
+    "x1": 128,
+    "y1": 2048,
+    "ceiling": 160
+  },
+  "source_brush_count": 17,
+  "source_file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\main_hallway_room_source.map",
+  "features_from_design_sheet": "ceiling vent (first scare), Bacta station 1, sealed lab door",
+  "easter_egg_role_proposal": "the sealed lab door: opened with the code from the hub console (step 4, built)",
+  "door_connections": [
+    {
+      "id": "door_hallway",
+      "zone_a": "start_zone",
+      "zone_b": "hallway_zone",
+      "open_flag": "enter_hallway",
+      "cost": 750
+    },
+    {
+      "id": "door_hub",
+      "zone_a": "hallway_zone",
+      "zone_b": "hub_zone",
+      "open_flag": "enter_hub",
+      "cost": 1000
+    },
+    {
+      "id": "door_lab",
+      "zone_a": "hallway_zone",
+      "zone_b": "detention_zone",
+      "open_flag": "quest_lab_open",
+      "cost": 999999,
+      "quest_locked": true,
+      "box_x0": -144,
+      "box_y0": 1152,
+      "box_x1": -128,
+      "box_y1": 1408,
+      "note": "the Detention Block is the lab. This door cannot be bought: the Blackwing quest opens it at step 4. The cost is only a guard in case the stock buy trigger is ever reachable"
+    }
+  ],
+  "materials": "Deferred as requested; the source .map retains its BO3 material references.",
+  "status": "Source slice and room brief prepared; not yet rebuilt or playable in BO7."
+}

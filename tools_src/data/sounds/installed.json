@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "slots": {
+  "menu_music": {
+   "folder": "bw_menu_music",
+   "file": "hash_6526fc73ec97ec7a.ogg",
+   "hash": "6526fc73ec97ec7a",
+   "sha1": "75fbf4e04a04ab14f87d585989a51046ddba472b",
+   "source": "E:\\zm_bo7_music\\bw_menu_music\\hash_6526fc73ec97ec7a.ogg",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   },
+   "mode": "replace",
+   "alias": "",
+   "bytes": 1131512,
+   "channels": 2,
+   "seconds": 93.339833,
+   "at": "2026-11-29 15:54:27",
+   "backup": "D:\\zm_bo7_backups\\1129_1554_sound_maker_4",
+   "original_backup": "D:\\zm_bo7_backups\\1129_1554_sound_maker_2",
+   "original_files": [
+    "hash_6526fc73ec97ec7a.ogg"
+   ]
+  }
+ }
+}

@@ -1,0 +1,4930 @@
+{
+ "tool": "tools/mustafar_flatten.py",
+ "version": 1,
+ "map": "mustafar_flat",
+ "source_map": "mustafar",
+ "bo7map": "zm_sat_hornet",
+ "ground_z_bo3": 32.0,
+ "anchor_bo3": [
+  -960.0,
+  -3520.0,
+  32.0
+ ],
+ "anchor_bo3_original": [
+  -960.0,
+  -3520.0,
+  128.0
+ ],
+ "anchor_note": "BO3 point that lands on the in-game anchor: the hangar start moved onto the ground level. Visible layer: bo3_map_to_bo7.py --map <export> --name mustafar_flat uses the same point.",
+ "inputs": {
+  "rooms": "D:\\zm_bo7_map_export\\mustafar",
+  "map": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_battlefront_mustafar.map",
+  "bo3_navmesh": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\re\\bo3_navmesh\\zm_battlefront_mustafar.json"
+ },
+ "outputs": {
+  "export_rooms": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\geo_port\\mustafar_flat\\export\\rooms",
+  "map": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\geo_port\\mustafar_flat\\export\\map_source\\zm_battlefront_mustafar_flat.map"
+ },
+ "brush_stats": {
+  "in": 1559,
+  "moved": 1489,
+  "split": 0,
+  "split_pieces": 0,
+  "steps_removed": 70,
+  "degenerate": 0
+ },
+ "transform": {
+  "antenna_base": {
+   "dz": 131.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "antenna",
+   "z_hi": -99,
+   "floor_z": -99
+  },
+  "antenna_step": {
+   "dz": 131.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "antenna",
+   "z_hi": -68,
+   "floor_z": -99
+  },
+  "antenna_walk_e": {
+   "dz": 100.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "antenna",
+   "z_hi": -63,
+   "floor_z": -68
+  },
+  "antenna_walk_w": {
+   "dz": 95.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "antenna",
+   "z_hi": 32,
+   "floor_z": -63
+  },
+  "collector_deck": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "conference": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "control02": {
+   "dz": -64.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 96,
+   "floor_z": 96
+  },
+  "control2_stairs": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 96,
+   "floor_z": 32
+  },
+  "control": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "control_middle": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "falls_neck": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "hall_conference": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "hall_ribbed_1": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "hall_ribbed_2": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "hall_window": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "hangar": {
+   "dz": -96.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 128,
+   "floor_z": 128
+  },
+  "hangar_halls": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "hangar_ramp": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 128,
+   "floor_z": 32
+  },
+  "lava_control": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "lava_falls_ledge": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "lava_hall": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "lava_platform": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "lava_stairs": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 96,
+   "floor_z": 32
+  },
+  "pad_overlook": {
+   "dz": -96.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 128,
+   "floor_z": 128
+  },
+  "truss_n_e": {
+   "dz": 380.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "truss_n",
+   "z_hi": -346,
+   "floor_z": -348
+  },
+  "truss_n_neck": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "truss_n",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "truss_n_stair": {
+   "dz": 378.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "truss_n",
+   "z_hi": 32,
+   "floor_z": -346
+  },
+  "truss_n_w": {
+   "dz": 378.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "truss_n",
+   "z_hi": -346,
+   "floor_z": -346
+  },
+  "truss_s_e": {
+   "dz": 380.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "truss_s",
+   "z_hi": -347,
+   "floor_z": -348
+  },
+  "truss_s_neck": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "truss_s",
+   "z_hi": 32,
+   "floor_z": 32
+  },
+  "truss_s_stair": {
+   "dz": 379.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "truss_s",
+   "z_hi": 32,
+   "floor_z": -347
+  },
+  "truss_s_w": {
+   "dz": 379.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "truss_s",
+   "z_hi": -347,
+   "floor_z": -347
+  },
+  "walkway": {
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "island": "core",
+   "z_hi": 32,
+   "floor_z": 32
+  }
+ },
+ "island_roles": {
+  "core": "ground",
+  "truss_n": "ground",
+  "truss_s": "ground",
+  "antenna": "ground"
+ },
+ "island_moves": {},
+ "analysis": {
+  "levels_bo3": [
+   -348,
+   -347,
+   -346,
+   -99,
+   -68,
+   -63,
+   32,
+   96,
+   128
+  ],
+  "xy_overlaps_between_rooms": [],
+  "bo3_navmesh_rooms": [
+   "collector_deck",
+   "conference",
+   "control02",
+   "control2_stairs",
+   "control",
+   "control_middle",
+   "falls_neck",
+   "hall_conference",
+   "hall_ribbed_1",
+   "hall_ribbed_2",
+   "hall_window",
+   "hangar",
+   "hangar_halls",
+   "hangar_ramp",
+   "lava_control",
+   "lava_falls_ledge",
+   "lava_hall",
+   "lava_platform",
+   "lava_stairs",
+   "walkway"
+  ],
+  "bo3_no_navmesh_rooms": [
+   "antenna_base",
+   "antenna_step",
+   "antenna_walk_e",
+   "antenna_walk_w",
+   "pad_overlook",
+   "truss_n_e",
+   "truss_n_neck",
+   "truss_n_stair",
+   "truss_n_w",
+   "truss_s_e",
+   "truss_s_neck",
+   "truss_s_stair",
+   "truss_s_w"
+  ],
+  "footprint_all": [
+   -3008,
+   -4928,
+   5760,
+   4032
+  ],
+  "footprint_core": [
+   -3008,
+   -4928,
+   3712,
+   4032
+  ],
+  "options": [
+   {
+    "name": "A. flatten in place (all rooms onto one ground level, steps removed)",
+    "verdict": "CHOSEN",
+    "why": "no two Mustafar rooms overlap in x/y (0 overlaps), so every room can drop or rise to one level without moving sideways; perks, doors, PaP keep their x/y; 70 stair/ramp step brushes removed; zombies walk one connected host navmesh (no teleports needed when the host ground fits)"
+   },
+   {
+    "name": "B. stack rooms side by side",
+    "verdict": "not needed as a layout; kept as the ISLAND fallback",
+    "why": "side-by-side repacking only matters where floors overlap; Mustafar has none. It is used only if the host has no flat navmesh under an outer part: that island moves to the nearest flat host patch and its door becomes a pad pair (fit + build --islands)"
+   },
+   {
+    "name": "C. upper walkways as decoration + teleport pads",
+    "verdict": "already how it ends up for interior catwalks",
+    "why": "the collector / hangar catwalks and roofs start >= 112 above their floor: the tiler marks them 'overhead' (no collision) = decoration. In BO3 no zombie walked them either (BO3 navmesh z 30-126 only). Pads are generated only for moved islands"
+   },
+   {
+    "name": "D. a few raised areas player-only (no zombies) with buyables",
+    "verdict": "optional per island (--player-only), off by default",
+    "why": "a raised player-only floor needs platform tiles (entity cost) and invites camping; there are no perks / PaP in the outer parts (only respawn + zombie spots). Offered for an island the host cannot fit at all, with a 45 s 'heat' timer that sends players back (Mustafar lava heat)"
+   }
+  ]
+ },
+ "rooms": [
+  {
+   "room": "antenna_base",
+   "name": "Antenna Dish",
+   "zone": "antenna_zone",
+   "island": "antenna",
+   "role": "ground",
+   "bo3_floor_z": -99,
+   "dz": 131.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 5120,
+    "y0": 1920,
+    "x1": 5760,
+    "y1": 3008,
+    "floor_z": -99,
+    "ceiling_z": 285
+   },
+   "bounds_flat": {
+    "x0": 5120.0,
+    "y0": 1920.0,
+    "x1": 5760.0,
+    "y1": 3008.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "zspawn",
+     "what": "antenna_spawners",
+     "pos": [
+      5536.0,
+      2464.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "antenna_spawners",
+     "pos": [
+      5440.0,
+      2464.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      5440.0,
+      2464.0,
+      60.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "antenna_step",
+   "name": "Antenna Dish Steps",
+   "zone": "antenna_zone",
+   "island": "antenna",
+   "role": "ground",
+   "bo3_floor_z": -99,
+   "dz": 131.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 5056,
+    "y0": 2432,
+    "x1": 5120,
+    "y1": 2560,
+    "floor_z": -99,
+    "ceiling_z": 285
+   },
+   "bounds_flat": {
+    "x0": 5056.0,
+    "y0": 2432.0,
+    "x1": 5120.0,
+    "y1": 2560.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 2,
+   "items_flat": []
+  },
+  {
+   "room": "antenna_walk_e",
+   "name": "Collector Arm (far end)",
+   "zone": "antenna_zone",
+   "island": "antenna",
+   "role": "ground",
+   "bo3_floor_z": -68,
+   "dz": 100.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 4416,
+    "y0": 2432,
+    "x1": 5056,
+    "y1": 2560,
+    "floor_z": -68,
+    "ceiling_z": 316
+   },
+   "bounds_flat": {
+    "x0": 4416.0,
+    "y0": 2432.0,
+    "x1": 5056.0,
+    "y1": 2560.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "zspawn",
+     "what": "antenna_spawners",
+     "pos": [
+      4704.0,
+      2464.0,
+      32.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "antenna_walk_w",
+   "name": "Collector Arm",
+   "zone": "antenna_zone",
+   "island": "antenna",
+   "role": "ground",
+   "bo3_floor_z": -63,
+   "dz": 95.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 3712,
+    "y0": 2432,
+    "x1": 4416,
+    "y1": 2560,
+    "floor_z": -63,
+    "ceiling_z": 321
+   },
+   "bounds_flat": {
+    "x0": 3712.0,
+    "y0": 2432.0,
+    "x1": 4416.0,
+    "y1": 2560.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 6,
+   "items_flat": [
+    {
+     "kind": "door",
+     "what": "door_antenna (1500, collector_zone/antenna_zone)",
+     "pos": [
+      3712.0,
+      2496.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "antenna_spawners",
+     "pos": [
+      4128.0,
+      2464.0,
+      32.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "collector_deck",
+   "name": "Collector Deck",
+   "zone": "collector_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 704,
+    "y0": 1280,
+    "x1": 3712,
+    "y1": 4032,
+    "floor_z": 32,
+    "ceiling_z": 672
+   },
+   "bounds_flat": {
+    "x0": 704.0,
+    "y0": 1280.0,
+    "x1": 3712.0,
+    "y1": 4032.0,
+    "floor_z": 32.0,
+    "ceiling_z": 672.0
+   },
+   "bo3_nav_frac": 0.829,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "perk",
+     "what": "Cold Blood",
+     "pos": [
+      1760.0,
+      2720.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "perk",
+     "what": "Last Stand Protocol",
+     "pos": [
+      2112.0,
+      2752.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "perk",
+     "what": "Squad Link",
+     "pos": [
+      2400.0,
+      2784.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "perk",
+     "what": "Sensor Sweep",
+     "pos": [
+      2656.0,
+      2784.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "ar_marksman",
+     "pos": [
+      3710.5,
+      2656.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_collector (1250, walkway_zone/collector_zone)",
+     "pos": [
+      896.0,
+      1280.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_collector_lava (1500, collector_zone/lava_east_zone)",
+     "pos": [
+      704.0,
+      3360.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_antenna (1500, collector_zone/antenna_zone)",
+     "pos": [
+      3712.0,
+      2496.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_truss_n (1500, collector_zone/truss_n_zone)",
+     "pos": [
+      3712.0,
+      2752.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_truss_s (1500, collector_zone/truss_s_zone)",
+     "pos": [
+      3712.0,
+      2240.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "collector_spawners",
+     "pos": [
+      800.0,
+      1376.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "collector_spawners",
+     "pos": [
+      3616.0,
+      3936.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "collector_spawners",
+     "pos": [
+      2208.0,
+      2784.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      2208.0,
+      2400.0,
+      58.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "conference",
+   "name": "High Council Chamber",
+   "zone": "conference_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -1664,
+    "y0": -256,
+    "x1": -576,
+    "y1": 448,
+    "floor_z": 32,
+    "ceiling_z": 288
+   },
+   "bounds_flat": {
+    "x0": -1664.0,
+    "y0": -256.0,
+    "x1": -576.0,
+    "y1": 448.0,
+    "floor_z": 32.0,
+    "ceiling_z": 288.0
+   },
+   "bo3_nav_frac": 0.849,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "door",
+     "what": "door_council (1000, conference_zone/control_zone)",
+     "pos": [
+      -576.0,
+      96.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "conference_spawners",
+     "pos": [
+      -1440.0,
+      -160.0,
+      39.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "conference_spawners",
+     "pos": [
+      -672.0,
+      352.0,
+      39.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "conference_spawners",
+     "pos": [
+      -1184.0,
+      -32.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      -1056.0,
+      -32.0,
+      67.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "control02",
+   "name": "Upper Control Room",
+   "zone": "control2_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 96,
+   "dz": -64.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -576,
+    "y0": 1664,
+    "x1": 576,
+    "y1": 2816,
+    "floor_z": 96,
+    "ceiling_z": 352
+   },
+   "bounds_flat": {
+    "x0": -576.0,
+    "y0": 1664.0,
+    "x1": 576.0,
+    "y1": 2816.0,
+    "floor_z": 32.0,
+    "ceiling_z": 288.0
+   },
+   "bo3_nav_frac": 0.851,
+   "bo3_nav_z": [
+    93.8,
+    93.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "perk",
+     "what": "Kyber Precision",
+     "pos": [
+      -192.0,
+      2240.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "perk",
+     "what": "Bacta Surge",
+     "pos": [
+      192.0,
+      2240.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "smg_mp40",
+     "pos": [
+      -574.5,
+      2240.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "power",
+     "what": "Power switch",
+     "pos": [
+      300.0,
+      2649.0,
+      31.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_lava_hall (1500, control2_zone/lava_east_zone)",
+     "pos": [
+      32.0,
+      2816.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "control2_spawners",
+     "pos": [
+      -352.0,
+      1760.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "control2_spawners",
+     "pos": [
+      416.0,
+      2656.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "control2_spawners",
+     "pos": [
+      32.0,
+      2144.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      32.0,
+      2400.0,
+      58.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "control2_stairs",
+   "name": "Upper Control Stairs",
+   "zone": "control2_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -576,
+    "y0": 1472,
+    "x1": 576,
+    "y1": 1664,
+    "floor_z": 32,
+    "ceiling_z": 288
+   },
+   "bounds_flat": {
+    "x0": -576.0,
+    "y0": 1472.0,
+    "x1": 576.0,
+    "y1": 1664.0,
+    "floor_z": 32.0,
+    "ceiling_z": 288.0
+   },
+   "bo3_nav_frac": 0.351,
+   "bo3_nav_z": [
+    57.0,
+    57.0
+   ],
+   "steps_removed": 4,
+   "items_flat": [
+    {
+     "kind": "door",
+     "what": "door_control2 (1250, control_zone/control2_zone)",
+     "pos": [
+      0.0,
+      1472.0,
+      80.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "control",
+   "name": "Refinery Control Room",
+   "zone": "control_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -576,
+    "y0": -704,
+    "x1": 576,
+    "y1": 576,
+    "floor_z": 32,
+    "ceiling_z": 288
+   },
+   "bounds_flat": {
+    "x0": -576.0,
+    "y0": -704.0,
+    "x1": 576.0,
+    "y1": 576.0,
+    "floor_z": 32.0,
+    "ceiling_z": 288.0
+   },
+   "bo3_nav_frac": 0.938,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "perk",
+     "what": "Black Box",
+     "pos": [
+      -352.0,
+      -64.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "perk",
+     "what": "Second Self",
+     "pos": [
+      352.0,
+      -64.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "pap",
+     "what": "Pack-a-Punch",
+     "pos": [
+      0.0,
+      532.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_control (1000, halls_zone/control_zone)",
+     "pos": [
+      0.0,
+      -704.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_council (1000, conference_zone/control_zone)",
+     "pos": [
+      -576.0,
+      96.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "control_spawners",
+     "pos": [
+      -480.0,
+      -608.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "control_spawners",
+     "pos": [
+      416.0,
+      288.0,
+      39.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "control_spawners",
+     "pos": [
+      -96.0,
+      -96.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      -96.0,
+      -224.0,
+      58.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "control_middle",
+   "name": "Control Sump",
+   "zone": "control_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -576,
+    "y0": 576,
+    "x1": 640,
+    "y1": 1472,
+    "floor_z": 32,
+    "ceiling_z": 352
+   },
+   "bounds_flat": {
+    "x0": -576.0,
+    "y0": 576.0,
+    "x1": 640.0,
+    "y1": 1472.0,
+    "floor_z": 32.0,
+    "ceiling_z": 352.0
+   },
+   "bo3_nav_frac": 1.0,
+   "bo3_nav_z": [
+    29.8,
+    56.0
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "perk",
+     "what": "Carrion Sense",
+     "pos": [
+      -224.0,
+      1024.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "pistol_burst",
+     "pos": [
+      -574.5,
+      1024.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_walkway (1000, control_zone/walkway_zone)",
+     "pos": [
+      640.0,
+      928.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_control2 (1250, control_zone/control2_zone)",
+     "pos": [
+      0.0,
+      1472.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "control_spawners",
+     "pos": [
+      -480.0,
+      672.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "control_spawners",
+     "pos": [
+      544.0,
+      1312.0,
+      30.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "falls_neck",
+   "name": "Lava Falls Bridge",
+   "zone": "falls_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -2304,
+    "y0": -704,
+    "x1": -2048,
+    "y1": -512,
+    "floor_z": 32,
+    "ceiling_z": 416
+   },
+   "bounds_flat": {
+    "x0": -2304.0,
+    "y0": -704.0,
+    "x1": -2048.0,
+    "y1": -512.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 1.0,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "door",
+     "what": "door_falls (1250, conference_zone/falls_zone)",
+     "pos": [
+      -2048.0,
+      -608.0,
+      80.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "hall_conference",
+   "name": "Council Approach",
+   "zone": "conference_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -2048,
+    "y0": -448,
+    "x1": -1664,
+    "y1": 512,
+    "floor_z": 32,
+    "ceiling_z": 288
+   },
+   "bounds_flat": {
+    "x0": -2048.0,
+    "y0": -448.0,
+    "x1": -1664.0,
+    "y1": 512.0,
+    "floor_z": 32.0,
+    "ceiling_z": 288.0
+   },
+   "bo3_nav_frac": 0.843,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "wallbuy",
+     "what": "pistol_energy",
+     "pos": [
+      -2046.5,
+      32.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_lava (1500, conference_zone/lava_west_zone)",
+     "pos": [
+      -1856.0,
+      512.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "conference_spawners",
+     "pos": [
+      -1952.0,
+      -352.0,
+      39.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "conference_spawners",
+     "pos": [
+      -1824.0,
+      416.0,
+      30.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "hall_ribbed_1",
+   "name": "Ribbed Hallway East",
+   "zone": "halls_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -128,
+    "y0": -1216,
+    "x1": 128,
+    "y1": -704,
+    "floor_z": 32,
+    "ceiling_z": 288
+   },
+   "bounds_flat": {
+    "x0": -128.0,
+    "y0": -1216.0,
+    "x1": 128.0,
+    "y1": -704.0,
+    "floor_z": 32.0,
+    "ceiling_z": 288.0
+   },
+   "bo3_nav_frac": 0.369,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "door",
+     "what": "door_control (1000, halls_zone/control_zone)",
+     "pos": [
+      0.0,
+      -704.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "halls_spawners",
+     "pos": [
+      -32.0,
+      -992.0,
+      39.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "hall_ribbed_2",
+   "name": "Ribbed Hallway West",
+   "zone": "halls_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -1472,
+    "y0": -1216,
+    "x1": -1088,
+    "y1": -448,
+    "floor_z": 32,
+    "ceiling_z": 288
+   },
+   "bounds_flat": {
+    "x0": -1472.0,
+    "y0": -1216.0,
+    "x1": -1088.0,
+    "y1": -448.0,
+    "floor_z": 32.0,
+    "ceiling_z": 288.0
+   },
+   "bo3_nav_frac": 0.705,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "wallbuy",
+     "what": "ar_standard",
+     "pos": [
+      -1089.5,
+      -832.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "smg_fastfire",
+     "pos": [
+      -1470.5,
+      -947.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_conference (1000, halls_zone/conference_zone)",
+     "pos": [
+      -1472.0,
+      -608.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "halls_spawners",
+     "pos": [
+      -1376.0,
+      -1120.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "halls_spawners",
+     "pos": [
+      -1248.0,
+      -608.0,
+      39.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "hall_window",
+   "name": "Window Hall",
+   "zone": "conference_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -2048,
+    "y0": -768,
+    "x1": -1472,
+    "y1": -448,
+    "floor_z": 32,
+    "ceiling_z": 288
+   },
+   "bounds_flat": {
+    "x0": -2048.0,
+    "y0": -768.0,
+    "x1": -1472.0,
+    "y1": -448.0,
+    "floor_z": 32.0,
+    "ceiling_z": 288.0
+   },
+   "bo3_nav_frac": 0.942,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "wallbuy",
+     "what": "smg_thompson",
+     "pos": [
+      -2046.5,
+      -608.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "ar_cqb",
+     "pos": [
+      -1760.0,
+      -766.5,
+      88.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_conference (1000, halls_zone/conference_zone)",
+     "pos": [
+      -1472.0,
+      -608.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_falls (1250, conference_zone/falls_zone)",
+     "pos": [
+      -2048.0,
+      -608.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "conference_spawners",
+     "pos": [
+      -1952.0,
+      -672.0,
+      39.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "conference_spawners",
+     "pos": [
+      -1568.0,
+      -544.0,
+      39.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "hangar",
+   "name": "Landing Pad & Extraction Bay",
+   "zone": "start_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 128,
+   "dz": -96.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -1792,
+    "y0": -4288,
+    "x1": 512,
+    "y1": -2240,
+    "floor_z": 128,
+    "ceiling_z": 768
+   },
+   "bounds_flat": {
+    "x0": -1792.0,
+    "y0": -4288.0,
+    "x1": 512.0,
+    "y1": -2240.0,
+    "floor_z": 32.0,
+    "ceiling_z": 672.0
+   },
+   "bo3_nav_frac": 0.997,
+   "bo3_nav_z": [
+    108.4,
+    125.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "perk",
+     "what": "Arc Discharge",
+     "pos": [
+      -1088.0,
+      -3264.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "perk",
+     "what": "Stasis Web",
+     "pos": [
+      -832.0,
+      -3264.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "perk",
+     "what": "Requisition Lottery",
+     "pos": [
+      -448.0,
+      -3264.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "perk",
+     "what": "Blast Dampener",
+     "pos": [
+      -192.0,
+      -3264.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "box",
+     "what": "Mystery Box",
+     "pos": [
+      -640.0,
+      -3748.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "gum",
+     "what": "GobbleGum machine",
+     "pos": [
+      -448.0,
+      -2264.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "start",
+     "what": "36 player starts",
+     "pos": [
+      -960.0,
+      -3520.0,
+      60.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "start_spawners",
+     "pos": [
+      -1440.0,
+      -4192.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "start_spawners",
+     "pos": [
+      352.0,
+      -2400.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "start_spawners",
+     "pos": [
+      -672.0,
+      -3168.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "",
+     "pos": [
+      -640.0,
+      -3456.0,
+      72.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      -640.0,
+      -3392.0,
+      60.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      -544.0,
+      -3168.0,
+      58.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "hangar_halls",
+   "name": "Hangar Halls",
+   "zone": "halls_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -1536,
+    "y0": -1792,
+    "x1": 576,
+    "y1": -1216,
+    "floor_z": 32,
+    "ceiling_z": 288
+   },
+   "bounds_flat": {
+    "x0": -1536.0,
+    "y0": -1792.0,
+    "x1": 576.0,
+    "y1": -1216.0,
+    "floor_z": 32.0,
+    "ceiling_z": 288.0
+   },
+   "bo3_nav_frac": 0.678,
+   "bo3_nav_z": [
+    29.8,
+    37.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "wallbuy",
+     "what": "smg_versatile",
+     "pos": [
+      -1534.5,
+      -1504.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "pistol_fullauto",
+     "pos": [
+      312.0,
+      -1790.5,
+      88.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_halls (750, start_zone/halls_zone)",
+     "pos": [
+      -640.0,
+      -1792.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "halls_spawners",
+     "pos": [
+      -1440.0,
+      -1696.0,
+      39.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "halls_spawners",
+     "pos": [
+      480.0,
+      -1312.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "halls_spawners",
+     "pos": [
+      -544.0,
+      -1696.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      -416.0,
+      -1696.0,
+      58.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "hangar_ramp",
+   "name": "Hangar Ramp",
+   "zone": "start_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -1472,
+    "y0": -2240,
+    "x1": 192,
+    "y1": -1792,
+    "floor_z": 32,
+    "ceiling_z": 512
+   },
+   "bounds_flat": {
+    "x0": -1472.0,
+    "y0": -2240.0,
+    "x1": 192.0,
+    "y1": -1792.0,
+    "floor_z": 32.0,
+    "ceiling_z": 512.0
+   },
+   "bo3_nav_frac": 0.592,
+   "bo3_nav_z": [
+    45.8,
+    98.4
+   ],
+   "steps_removed": 6,
+   "items_flat": [
+    {
+     "kind": "door",
+     "what": "door_halls (750, start_zone/halls_zone)",
+     "pos": [
+      -640.0,
+      -1792.0,
+      80.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "lava_control",
+   "name": "Lava Arm Control",
+   "zone": "lava_west_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -2560,
+    "y0": 512,
+    "x1": -1152,
+    "y1": 1472,
+    "floor_z": 32,
+    "ceiling_z": 480
+   },
+   "bounds_flat": {
+    "x0": -2560.0,
+    "y0": 512.0,
+    "x1": -1152.0,
+    "y1": 1472.0,
+    "floor_z": 32.0,
+    "ceiling_z": 480.0
+   },
+   "bo3_nav_frac": 0.811,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "wallbuy",
+     "what": "ar_peacekeeper",
+     "pos": [
+      -2558.5,
+      992.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "smg_ppsh",
+     "pos": [
+      -1153.5,
+      1136.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_lava (1500, conference_zone/lava_west_zone)",
+     "pos": [
+      -1856.0,
+      512.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "lava_west_spawners",
+     "pos": [
+      -2336.0,
+      608.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "lava_west_spawners",
+     "pos": [
+      -1312.0,
+      1248.0,
+      30.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "lava_falls_ledge",
+   "name": "Lava Falls Ledge",
+   "zone": "falls_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -3008,
+    "y0": -1088,
+    "x1": -2304,
+    "y1": -128,
+    "floor_z": 32,
+    "ceiling_z": 416
+   },
+   "bounds_flat": {
+    "x0": -3008.0,
+    "y0": -1088.0,
+    "x1": -2304.0,
+    "y1": -128.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 1.0,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "zspawn",
+     "what": "falls_spawners",
+     "pos": [
+      -2656.0,
+      -608.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "falls_spawners",
+     "pos": [
+      -2656.0,
+      -608.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      -2656.0,
+      -608.0,
+      60.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "lava_hall",
+   "name": "Lava Hall",
+   "zone": "lava_east_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -512,
+    "y0": 3072,
+    "x1": 704,
+    "y1": 3648,
+    "floor_z": 32,
+    "ceiling_z": 480
+   },
+   "bounds_flat": {
+    "x0": -512.0,
+    "y0": 3072.0,
+    "x1": 704.0,
+    "y1": 3648.0,
+    "floor_z": 32.0,
+    "ceiling_z": 480.0
+   },
+   "bo3_nav_frac": 0.861,
+   "bo3_nav_z": [
+    29.8,
+    44.5
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "perk",
+     "what": "Imperial Readiness",
+     "pos": [
+      -96.0,
+      3360.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "perk",
+     "what": "Power Synergy",
+     "pos": [
+      288.0,
+      3360.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "shotgun_pump",
+     "pos": [
+      -510.5,
+      3360.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "ar_marksman",
+     "pos": [
+      -510.5,
+      3504.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_collector_lava (1500, collector_zone/lava_east_zone)",
+     "pos": [
+      704.0,
+      3360.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "lava_east_spawners",
+     "pos": [
+      -416.0,
+      3168.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "lava_east_spawners",
+     "pos": [
+      608.0,
+      3552.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "lava_east_spawners",
+     "pos": [
+      96.0,
+      3296.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      96.0,
+      3168.0,
+      58.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "lava_platform",
+   "name": "Magma Siphon Platform",
+   "zone": "lava_west_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -2432,
+    "y0": 1472,
+    "x1": -1280,
+    "y1": 3264,
+    "floor_z": 32,
+    "ceiling_z": 480
+   },
+   "bounds_flat": {
+    "x0": -2432.0,
+    "y0": 1472.0,
+    "x1": -1280.0,
+    "y1": 3264.0,
+    "floor_z": 32.0,
+    "ceiling_z": 480.0
+   },
+   "bo3_nav_frac": 0.973,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "perk",
+     "what": "Salvage Instinct",
+     "pos": [
+      -2048.0,
+      2368.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "perk",
+     "what": "Shock Strike",
+     "pos": [
+      -1664.0,
+      2368.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "pistol_burst",
+     "pos": [
+      -2430.5,
+      2368.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "smg_standard",
+     "pos": [
+      -1281.5,
+      2368.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "lava_west_spawners",
+     "pos": [
+      -2336.0,
+      1568.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "lava_west_spawners",
+     "pos": [
+      -1440.0,
+      3104.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "lava_west_spawners",
+     "pos": [
+      -1952.0,
+      2336.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      -1952.0,
+      2208.0,
+      58.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "lava_stairs",
+   "name": "Lava Hall Stairs",
+   "zone": "lava_east_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -512,
+    "y0": 2816,
+    "x1": 576,
+    "y1": 3072,
+    "floor_z": 32,
+    "ceiling_z": 288
+   },
+   "bounds_flat": {
+    "x0": -512.0,
+    "y0": 2816.0,
+    "x1": 576.0,
+    "y1": 3072.0,
+    "floor_z": 32.0,
+    "ceiling_z": 288.0
+   },
+   "bo3_nav_frac": 1.0,
+   "bo3_nav_z": [
+    55.5,
+    72.1
+   ],
+   "steps_removed": 4,
+   "items_flat": [
+    {
+     "kind": "door",
+     "what": "door_lava_hall (1500, control2_zone/lava_east_zone)",
+     "pos": [
+      32.0,
+      2816.0,
+      80.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "pad_overlook",
+   "name": "Landing Pad Overlook",
+   "zone": "start_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 128,
+   "dz": -96.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": -1152,
+    "y0": -4928,
+    "x1": -128,
+    "y1": -4288,
+    "floor_z": 128,
+    "ceiling_z": 512
+   },
+   "bounds_flat": {
+    "x0": -1152.0,
+    "y0": -4928.0,
+    "x1": -128.0,
+    "y1": -4288.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 0,
+   "items_flat": []
+  },
+  {
+   "room": "truss_n_e",
+   "name": "North Catwalk (far end)",
+   "zone": "truss_n_zone",
+   "island": "truss_n",
+   "role": "ground",
+   "bo3_floor_z": -348,
+   "dz": 380.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 5056,
+    "y0": 3072,
+    "x1": 5632,
+    "y1": 3712,
+    "floor_z": -348,
+    "ceiling_z": 36
+   },
+   "bounds_flat": {
+    "x0": 5056.0,
+    "y0": 3072.0,
+    "x1": 5632.0,
+    "y1": 3712.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "zspawn",
+     "what": "truss_n_spawners",
+     "pos": [
+      5344.0,
+      3488.0,
+      32.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "truss_n_neck",
+   "name": "North Vault Landing",
+   "zone": "truss_n_zone",
+   "island": "truss_n",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 3712,
+    "y0": 2688,
+    "x1": 3776,
+    "y1": 2816,
+    "floor_z": 32,
+    "ceiling_z": 416
+   },
+   "bounds_flat": {
+    "x0": 3712.0,
+    "y0": 2688.0,
+    "x1": 3776.0,
+    "y1": 2816.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "door",
+     "what": "door_truss_n (1500, collector_zone/truss_n_zone)",
+     "pos": [
+      3712.0,
+      2752.0,
+      80.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "name": "North Vault Stairs",
+   "zone": "truss_n_zone",
+   "island": "truss_n",
+   "role": "ground",
+   "bo3_floor_z": -346,
+   "dz": 378.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 3776,
+    "y0": 2688,
+    "x1": 3904,
+    "y1": 3392,
+    "floor_z": -346,
+    "ceiling_z": 294
+   },
+   "bounds_flat": {
+    "x0": 3776.0,
+    "y0": 2688.0,
+    "x1": 3904.0,
+    "y1": 3392.0,
+    "floor_z": 32.0,
+    "ceiling_z": 672.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 24,
+   "items_flat": []
+  },
+  {
+   "room": "truss_n_w",
+   "name": "North Catwalk",
+   "zone": "truss_n_zone",
+   "island": "truss_n",
+   "role": "ground",
+   "bo3_floor_z": -346,
+   "dz": 378.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 3904,
+    "y0": 2816,
+    "x1": 5056,
+    "y1": 3584,
+    "floor_z": -346,
+    "ceiling_z": 38
+   },
+   "bounds_flat": {
+    "x0": 3904.0,
+    "y0": 2816.0,
+    "x1": 5056.0,
+    "y1": 3584.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "zspawn",
+     "what": "truss_n_spawners",
+     "pos": [
+      4448.0,
+      3168.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "truss_n_spawners",
+     "pos": [
+      4480.0,
+      3200.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      4480.0,
+      3200.0,
+      60.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "truss_s_e",
+   "name": "South Catwalk (far end)",
+   "zone": "truss_s_zone",
+   "island": "truss_s",
+   "role": "ground",
+   "bo3_floor_z": -348,
+   "dz": 380.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 5056,
+    "y0": 1088,
+    "x1": 5632,
+    "y1": 1536,
+    "floor_z": -348,
+    "ceiling_z": 36
+   },
+   "bounds_flat": {
+    "x0": 5056.0,
+    "y0": 1088.0,
+    "x1": 5632.0,
+    "y1": 1536.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "zspawn",
+     "what": "truss_s_spawners",
+     "pos": [
+      5344.0,
+      1312.0,
+      32.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "truss_s_neck",
+   "name": "South Vault Landing",
+   "zone": "truss_s_zone",
+   "island": "truss_s",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 3712,
+    "y0": 2176,
+    "x1": 3776,
+    "y1": 2304,
+    "floor_z": 32,
+    "ceiling_z": 416
+   },
+   "bounds_flat": {
+    "x0": 3712.0,
+    "y0": 2176.0,
+    "x1": 3776.0,
+    "y1": 2304.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "door",
+     "what": "door_truss_s (1500, collector_zone/truss_s_zone)",
+     "pos": [
+      3712.0,
+      2240.0,
+      80.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "name": "South Vault Stairs",
+   "zone": "truss_s_zone",
+   "island": "truss_s",
+   "role": "ground",
+   "bo3_floor_z": -347,
+   "dz": 379.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 3776,
+    "y0": 1600,
+    "x1": 3904,
+    "y1": 2304,
+    "floor_z": -347,
+    "ceiling_z": 293
+   },
+   "bounds_flat": {
+    "x0": 3776.0,
+    "y0": 1600.0,
+    "x1": 3904.0,
+    "y1": 2304.0,
+    "floor_z": 32.0,
+    "ceiling_z": 672.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 24,
+   "items_flat": []
+  },
+  {
+   "room": "truss_s_w",
+   "name": "South Catwalk",
+   "zone": "truss_s_zone",
+   "island": "truss_s",
+   "role": "ground",
+   "bo3_floor_z": -347,
+   "dz": 379.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 3904,
+    "y0": 1216,
+    "x1": 5056,
+    "y1": 2112,
+    "floor_z": -347,
+    "ceiling_z": 37
+   },
+   "bounds_flat": {
+    "x0": 3904.0,
+    "y0": 1216.0,
+    "x1": 5056.0,
+    "y1": 2112.0,
+    "floor_z": 32.0,
+    "ceiling_z": 416.0
+   },
+   "bo3_nav_frac": 0.0,
+   "bo3_nav_z": [
+    null,
+    null
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "zspawn",
+     "what": "truss_s_spawners",
+     "pos": [
+      4448.0,
+      1760.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "truss_s_spawners",
+     "pos": [
+      4480.0,
+      1664.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      4480.0,
+      1664.0,
+      60.0
+     ]
+    }
+   ]
+  },
+  {
+   "room": "walkway",
+   "name": "Obsidian Catwalk",
+   "zone": "walkway_zone",
+   "island": "core",
+   "role": "ground",
+   "bo3_floor_z": 32,
+   "dz": 0.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "bounds_bo3": {
+    "x0": 640,
+    "y0": -1728,
+    "x1": 1088,
+    "y1": 1280,
+    "floor_z": 32,
+    "ceiling_z": 544
+   },
+   "bounds_flat": {
+    "x0": 640.0,
+    "y0": -1728.0,
+    "x1": 1088.0,
+    "y1": 1280.0,
+    "floor_z": 32.0,
+    "ceiling_z": 544.0
+   },
+   "bo3_nav_frac": 0.857,
+   "bo3_nav_z": [
+    29.8,
+    29.8
+   ],
+   "steps_removed": 0,
+   "items_flat": [
+    {
+     "kind": "perk",
+     "what": "Bounty Hunter",
+     "pos": [
+      864.0,
+      32.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "ar_famas",
+     "pos": [
+      1086.5,
+      -224.0,
+      88.0
+     ]
+    },
+    {
+     "kind": "wallbuy",
+     "what": "smg_fastfire",
+     "pos": [
+      864.0,
+      -1726.5,
+      88.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_walkway (1000, control_zone/walkway_zone)",
+     "pos": [
+      640.0,
+      928.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "door",
+     "what": "door_collector (1250, walkway_zone/collector_zone)",
+     "pos": [
+      896.0,
+      1280.0,
+      80.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "walkway_spawners",
+     "pos": [
+      736.0,
+      -1632.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "walkway_spawners",
+     "pos": [
+      992.0,
+      1184.0,
+      30.0
+     ]
+    },
+    {
+     "kind": "zspawn",
+     "what": "walkway_spawners",
+     "pos": [
+      864.0,
+      -224.0,
+      32.0
+     ]
+    },
+    {
+     "kind": "respawn",
+     "what": "player_respawn_point",
+     "pos": [
+      992.0,
+      -352.0,
+      58.0
+     ]
+    }
+   ]
+  }
+ ],
+ "removed_steps": [
+  {
+   "room": "hangar_ramp",
+   "brush": "e0_b33",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -1472.0,
+    -1864.0,
+    30.0
+   ],
+   "hi": [
+    192.0,
+    -1792.0,
+    46.0
+   ]
+  },
+  {
+   "room": "hangar_ramp",
+   "brush": "e0_b34",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -1472.0,
+    -1936.0,
+    30.0
+   ],
+   "hi": [
+    192.0,
+    -1864.0,
+    62.0
+   ]
+  },
+  {
+   "room": "hangar_ramp",
+   "brush": "e0_b35",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -1472.0,
+    -2008.0,
+    30.0
+   ],
+   "hi": [
+    192.0,
+    -1936.0,
+    78.0
+   ]
+  },
+  {
+   "room": "hangar_ramp",
+   "brush": "e0_b36",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -1472.0,
+    -2080.0,
+    30.0
+   ],
+   "hi": [
+    192.0,
+    -2008.0,
+    94.0
+   ]
+  },
+  {
+   "room": "hangar_ramp",
+   "brush": "e0_b37",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -1472.0,
+    -2152.0,
+    30.0
+   ],
+   "hi": [
+    192.0,
+    -2080.0,
+    110.0
+   ]
+  },
+  {
+   "room": "hangar_ramp",
+   "brush": "e0_b38",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -1472.0,
+    -2240.0,
+    30.0
+   ],
+   "hi": [
+    192.0,
+    -2152.0,
+    126.0
+   ]
+  },
+  {
+   "room": "control2_stairs",
+   "brush": "e0_b39",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -576.0,
+    1472.0,
+    30.0
+   ],
+   "hi": [
+    576.0,
+    1520.0,
+    46.0
+   ]
+  },
+  {
+   "room": "control2_stairs",
+   "brush": "e0_b40",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -576.0,
+    1520.0,
+    30.0
+   ],
+   "hi": [
+    576.0,
+    1568.0,
+    62.0
+   ]
+  },
+  {
+   "room": "control2_stairs",
+   "brush": "e0_b41",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -576.0,
+    1568.0,
+    30.0
+   ],
+   "hi": [
+    576.0,
+    1616.0,
+    78.0
+   ]
+  },
+  {
+   "room": "control2_stairs",
+   "brush": "e0_b42",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -576.0,
+    1616.0,
+    30.0
+   ],
+   "hi": [
+    576.0,
+    1664.0,
+    94.0
+   ]
+  },
+  {
+   "room": "lava_stairs",
+   "brush": "e0_b43",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -512.0,
+    3008.0,
+    30.0
+   ],
+   "hi": [
+    576.0,
+    3072.0,
+    46.0
+   ]
+  },
+  {
+   "room": "lava_stairs",
+   "brush": "e0_b44",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -512.0,
+    2944.0,
+    30.0
+   ],
+   "hi": [
+    576.0,
+    3008.0,
+    62.0
+   ]
+  },
+  {
+   "room": "lava_stairs",
+   "brush": "e0_b45",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -512.0,
+    2880.0,
+    30.0
+   ],
+   "hi": [
+    576.0,
+    2944.0,
+    78.0
+   ]
+  },
+  {
+   "room": "lava_stairs",
+   "brush": "e0_b46",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    -512.0,
+    2816.0,
+    30.0
+   ],
+   "hi": [
+    576.0,
+    2880.0,
+    94.0
+   ]
+  },
+  {
+   "room": "antenna_walk_w",
+   "brush": "e0_b47",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3872.0,
+    2432.0,
+    -65.0
+   ],
+   "hi": [
+    3904.0,
+    2560.0,
+    -49.2
+   ]
+  },
+  {
+   "room": "antenna_walk_w",
+   "brush": "e0_b48",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3840.0,
+    2432.0,
+    -65.0
+   ],
+   "hi": [
+    3872.0,
+    2560.0,
+    -33.3
+   ]
+  },
+  {
+   "room": "antenna_walk_w",
+   "brush": "e0_b49",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3808.0,
+    2432.0,
+    -65.0
+   ],
+   "hi": [
+    3840.0,
+    2560.0,
+    -17.5
+   ]
+  },
+  {
+   "room": "antenna_walk_w",
+   "brush": "e0_b50",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2432.0,
+    -65.0
+   ],
+   "hi": [
+    3808.0,
+    2560.0,
+    -1.7
+   ]
+  },
+  {
+   "room": "antenna_walk_w",
+   "brush": "e0_b51",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3744.0,
+    2432.0,
+    -65.0
+   ],
+   "hi": [
+    3776.0,
+    2560.0,
+    14.2
+   ]
+  },
+  {
+   "room": "antenna_walk_w",
+   "brush": "e0_b52",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3712.0,
+    2432.0,
+    -65.0
+   ],
+   "hi": [
+    3744.0,
+    2560.0,
+    30.0
+   ]
+  },
+  {
+   "room": "antenna_step",
+   "brush": "e0_b53",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    5088.0,
+    2432.0,
+    -101.0
+   ],
+   "hi": [
+    5120.0,
+    2560.0,
+    -85.5
+   ]
+  },
+  {
+   "room": "antenna_step",
+   "brush": "e0_b54",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    5056.0,
+    2432.0,
+    -101.0
+   ],
+   "hi": [
+    5088.0,
+    2560.0,
+    -70.0
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b55",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3344.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3368.0,
+    -332.2
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b56",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3320.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3344.0,
+    -316.5
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b57",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3296.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3320.0,
+    -300.8
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b58",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3272.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3296.0,
+    -285.0
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b59",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3248.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3272.0,
+    -269.2
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b60",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3224.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3248.0,
+    -253.5
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b61",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3200.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3224.0,
+    -237.8
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b62",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3176.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3200.0,
+    -222.0
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b63",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3152.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3176.0,
+    -206.2
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b64",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3128.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3152.0,
+    -190.5
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b65",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3104.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3128.0,
+    -174.8
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b66",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3080.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3104.0,
+    -159.0
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b67",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3056.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3080.0,
+    -143.2
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b68",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3032.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3056.0,
+    -127.5
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b69",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    3008.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3032.0,
+    -111.8
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b70",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2984.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    3008.0,
+    -96.0
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b71",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2960.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    2984.0,
+    -80.2
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b72",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2936.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    2960.0,
+    -64.5
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b73",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2912.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    2936.0,
+    -48.8
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b74",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2888.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    2912.0,
+    -33.0
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b75",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2864.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    2888.0,
+    -17.2
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b76",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2840.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    2864.0,
+    -1.5
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b77",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2816.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    2840.0,
+    14.2
+   ]
+  },
+  {
+   "room": "truss_n_stair",
+   "brush": "e0_b78",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2688.0,
+    -348.0
+   ],
+   "hi": [
+    3904.0,
+    2816.0,
+    30.0
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b79",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1624.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1648.0,
+    -333.2
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b80",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1648.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1672.0,
+    -317.4
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b81",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1672.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1696.0,
+    -301.6
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b82",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1696.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1720.0,
+    -285.8
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b83",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1720.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1744.0,
+    -270.0
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b84",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1744.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1768.0,
+    -254.2
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b85",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1768.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1792.0,
+    -238.5
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b86",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1792.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1816.0,
+    -222.7
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b87",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1816.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1840.0,
+    -206.9
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b88",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1840.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1864.0,
+    -191.1
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b89",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1864.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1888.0,
+    -175.3
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b90",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1888.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1912.0,
+    -159.5
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b91",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1912.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1936.0,
+    -143.7
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b92",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1936.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1960.0,
+    -127.9
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b93",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1960.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    1984.0,
+    -112.1
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b94",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    1984.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    2008.0,
+    -96.3
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b95",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2008.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    2032.0,
+    -80.5
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b96",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2032.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    2056.0,
+    -64.7
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b97",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2056.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    2080.0,
+    -49.0
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b98",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2080.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    2104.0,
+    -33.2
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b99",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2104.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    2128.0,
+    -17.4
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b100",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2128.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    2152.0,
+    -1.6
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b101",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2152.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    2176.0,
+    14.2
+   ]
+  },
+  {
+   "room": "truss_s_stair",
+   "brush": "e0_b102",
+   "materials": [
+    "t7_metal_floor_square_pattern_01"
+   ],
+   "lo": [
+    3776.0,
+    2176.0,
+    -349.0
+   ],
+   "hi": [
+    3904.0,
+    2304.0,
+    30.0
+   ]
+  }
+ ],
+ "pads": [],
+ "island_rects": {
+  "antenna": [
+   [
+    5120.0,
+    1920.0,
+    5760.0,
+    3008.0,
+    32.0
+   ],
+   [
+    5056.0,
+    2432.0,
+    5120.0,
+    2560.0,
+    32.0
+   ],
+   [
+    4416.0,
+    2432.0,
+    5056.0,
+    2560.0,
+    32.0
+   ],
+   [
+    3712.0,
+    2432.0,
+    4416.0,
+    2560.0,
+    32.0
+   ]
+  ],
+  "core": [
+   [
+    704.0,
+    1280.0,
+    3712.0,
+    4032.0,
+    32.0
+   ],
+   [
+    -1664.0,
+    -256.0,
+    -576.0,
+    448.0,
+    32.0
+   ],
+   [
+    -576.0,
+    1664.0,
+    576.0,
+    2816.0,
+    32.0
+   ],
+   [
+    -576.0,
+    1472.0,
+    576.0,
+    1664.0,
+    32.0
+   ],
+   [
+    -576.0,
+    -704.0,
+    576.0,
+    576.0,
+    32.0
+   ],
+   [
+    -576.0,
+    576.0,
+    640.0,
+    1472.0,
+    32.0
+   ],
+   [
+    -2304.0,
+    -704.0,
+    -2048.0,
+    -512.0,
+    32.0
+   ],
+   [
+    -2048.0,
+    -448.0,
+    -1664.0,
+    512.0,
+    32.0
+   ],
+   [
+    -128.0,
+    -1216.0,
+    128.0,
+    -704.0,
+    32.0
+   ],
+   [
+    -1472.0,
+    -1216.0,
+    -1088.0,
+    -448.0,
+    32.0
+   ],
+   [
+    -2048.0,
+    -768.0,
+    -1472.0,
+    -448.0,
+    32.0
+   ],
+   [
+    -1792.0,
+    -4288.0,
+    512.0,
+    -2240.0,
+    32.0
+   ],
+   [
+    -1536.0,
+    -1792.0,
+    576.0,
+    -1216.0,
+    32.0
+   ],
+   [
+    -1472.0,
+    -2240.0,
+    192.0,
+    -1792.0,
+    32.0
+   ],
+   [
+    -2560.0,
+    512.0,
+    -1152.0,
+    1472.0,
+    32.0
+   ],
+   [
+    -3008.0,
+    -1088.0,
+    -2304.0,
+    -128.0,
+    32.0
+   ],
+   [
+    -512.0,
+    3072.0,
+    704.0,
+    3648.0,
+    32.0
+   ],
+   [
+    -2432.0,
+    1472.0,
+    -1280.0,
+    3264.0,
+    32.0
+   ],
+   [
+    -512.0,
+    2816.0,
+    576.0,
+    3072.0,
+    32.0
+   ],
+   [
+    -1152.0,
+    -4928.0,
+    -128.0,
+    -4288.0,
+    32.0
+   ],
+   [
+    640.0,
+    -1728.0,
+    1088.0,
+    1280.0,
+    32.0
+   ]
+  ],
+  "truss_n": [
+   [
+    5056.0,
+    3072.0,
+    5632.0,
+    3712.0,
+    32.0
+   ],
+   [
+    3712.0,
+    2688.0,
+    3776.0,
+    2816.0,
+    32.0
+   ],
+   [
+    3776.0,
+    2688.0,
+    3904.0,
+    3392.0,
+    32.0
+   ],
+   [
+    3904.0,
+    2816.0,
+    5056.0,
+    3584.0,
+    32.0
+   ]
+  ],
+  "truss_s": [
+   [
+    5056.0,
+    1088.0,
+    5632.0,
+    1536.0,
+    32.0
+   ],
+   [
+    3712.0,
+    2176.0,
+    3776.0,
+    2304.0,
+    32.0
+   ],
+   [
+    3776.0,
+    1600.0,
+    3904.0,
+    2304.0,
+    32.0
+   ],
+   [
+    3904.0,
+    1216.0,
+    5056.0,
+    2112.0,
+    32.0
+   ]
+  ]
+ },
+ "zombie_spots": [
+  {
+   "island": "antenna",
+   "room": "antenna_base",
+   "pos": [
+    5536.0,
+    2464.0,
+    32.0
+   ]
+  },
+  {
+   "island": "antenna",
+   "room": "antenna_base",
+   "pos": [
+    5440.0,
+    2464.0,
+    32.0
+   ]
+  },
+  {
+   "island": "antenna",
+   "room": "antenna_walk_e",
+   "pos": [
+    4704.0,
+    2464.0,
+    32.0
+   ]
+  },
+  {
+   "island": "antenna",
+   "room": "antenna_walk_w",
+   "pos": [
+    4128.0,
+    2464.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "collector_deck",
+   "pos": [
+    800.0,
+    1376.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "collector_deck",
+   "pos": [
+    3616.0,
+    3936.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "collector_deck",
+   "pos": [
+    2208.0,
+    2784.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "conference",
+   "pos": [
+    -1440.0,
+    -160.0,
+    39.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "conference",
+   "pos": [
+    -672.0,
+    352.0,
+    39.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "conference",
+   "pos": [
+    -1184.0,
+    -32.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "control02",
+   "pos": [
+    -352.0,
+    1760.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "control02",
+   "pos": [
+    416.0,
+    2656.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "control02",
+   "pos": [
+    32.0,
+    2144.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "control",
+   "pos": [
+    -480.0,
+    -608.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "control",
+   "pos": [
+    416.0,
+    288.0,
+    39.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "control",
+   "pos": [
+    -96.0,
+    -96.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "control_middle",
+   "pos": [
+    -480.0,
+    672.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "control_middle",
+   "pos": [
+    544.0,
+    1312.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hall_conference",
+   "pos": [
+    -1952.0,
+    -352.0,
+    39.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hall_conference",
+   "pos": [
+    -1824.0,
+    416.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hall_ribbed_1",
+   "pos": [
+    -32.0,
+    -992.0,
+    39.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hall_ribbed_2",
+   "pos": [
+    -1376.0,
+    -1120.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hall_ribbed_2",
+   "pos": [
+    -1248.0,
+    -608.0,
+    39.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hall_window",
+   "pos": [
+    -1952.0,
+    -672.0,
+    39.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hall_window",
+   "pos": [
+    -1568.0,
+    -544.0,
+    39.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hangar",
+   "pos": [
+    -1440.0,
+    -4192.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hangar",
+   "pos": [
+    352.0,
+    -2400.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hangar",
+   "pos": [
+    -672.0,
+    -3168.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hangar_halls",
+   "pos": [
+    -1440.0,
+    -1696.0,
+    39.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hangar_halls",
+   "pos": [
+    480.0,
+    -1312.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "hangar_halls",
+   "pos": [
+    -544.0,
+    -1696.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "lava_control",
+   "pos": [
+    -2336.0,
+    608.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "lava_control",
+   "pos": [
+    -1312.0,
+    1248.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "lava_falls_ledge",
+   "pos": [
+    -2656.0,
+    -608.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "lava_falls_ledge",
+   "pos": [
+    -2656.0,
+    -608.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "lava_hall",
+   "pos": [
+    -416.0,
+    3168.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "lava_hall",
+   "pos": [
+    608.0,
+    3552.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "lava_hall",
+   "pos": [
+    96.0,
+    3296.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "lava_platform",
+   "pos": [
+    -2336.0,
+    1568.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "lava_platform",
+   "pos": [
+    -1440.0,
+    3104.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "lava_platform",
+   "pos": [
+    -1952.0,
+    2336.0,
+    32.0
+   ]
+  },
+  {
+   "island": "truss_n",
+   "room": "truss_n_e",
+   "pos": [
+    5344.0,
+    3488.0,
+    32.0
+   ]
+  },
+  {
+   "island": "truss_n",
+   "room": "truss_n_w",
+   "pos": [
+    4448.0,
+    3168.0,
+    32.0
+   ]
+  },
+  {
+   "island": "truss_n",
+   "room": "truss_n_w",
+   "pos": [
+    4480.0,
+    3200.0,
+    32.0
+   ]
+  },
+  {
+   "island": "truss_s",
+   "room": "truss_s_e",
+   "pos": [
+    5344.0,
+    1312.0,
+    32.0
+   ]
+  },
+  {
+   "island": "truss_s",
+   "room": "truss_s_w",
+   "pos": [
+    4448.0,
+    1760.0,
+    32.0
+   ]
+  },
+  {
+   "island": "truss_s",
+   "room": "truss_s_w",
+   "pos": [
+    4480.0,
+    1664.0,
+    32.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "walkway",
+   "pos": [
+    736.0,
+    -1632.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "walkway",
+   "pos": [
+    992.0,
+    1184.0,
+    30.0
+   ]
+  },
+  {
+   "island": "core",
+   "room": "walkway",
+   "pos": [
+    864.0,
+    -224.0,
+    32.0
+   ]
+  }
+ ],
+ "gameplay_changes": [
+  {
+   "kind": "perk",
+   "what": "Kyber Precision",
+   "room": "control02",
+   "bo3": [
+    -192,
+    2240,
+    96
+   ],
+   "flat": [
+    -192,
+    2240,
+    32
+   ],
+   "note": "same x/y, down 64"
+  },
+  {
+   "kind": "perk",
+   "what": "Bacta Surge",
+   "room": "control02",
+   "bo3": [
+    192,
+    2240,
+    96
+   ],
+   "flat": [
+    192,
+    2240,
+    32
+   ],
+   "note": "same x/y, down 64"
+  },
+  {
+   "kind": "wallbuy",
+   "what": "smg_mp40",
+   "room": "control02",
+   "bo3": [
+    -574,
+    2240,
+    152
+   ],
+   "flat": [
+    -574,
+    2240,
+    88
+   ],
+   "note": "same x/y, down 64"
+  },
+  {
+   "kind": "power",
+   "what": "Power switch",
+   "room": "control02",
+   "bo3": [
+    300,
+    2649,
+    95
+   ],
+   "flat": [
+    300,
+    2649,
+    31
+   ],
+   "note": "same x/y, down 64"
+  },
+  {
+   "kind": "perk",
+   "what": "Arc Discharge",
+   "room": "hangar",
+   "bo3": [
+    -1088,
+    -3264,
+    128
+   ],
+   "flat": [
+    -1088,
+    -3264,
+    32
+   ],
+   "note": "same x/y, down 96"
+  },
+  {
+   "kind": "perk",
+   "what": "Stasis Web",
+   "room": "hangar",
+   "bo3": [
+    -832,
+    -3264,
+    128
+   ],
+   "flat": [
+    -832,
+    -3264,
+    32
+   ],
+   "note": "same x/y, down 96"
+  },
+  {
+   "kind": "perk",
+   "what": "Requisition Lottery",
+   "room": "hangar",
+   "bo3": [
+    -448,
+    -3264,
+    128
+   ],
+   "flat": [
+    -448,
+    -3264,
+    32
+   ],
+   "note": "same x/y, down 96"
+  },
+  {
+   "kind": "perk",
+   "what": "Blast Dampener",
+   "room": "hangar",
+   "bo3": [
+    -192,
+    -3264,
+    128
+   ],
+   "flat": [
+    -192,
+    -3264,
+    32
+   ],
+   "note": "same x/y, down 96"
+  },
+  {
+   "kind": "box",
+   "what": "Mystery Box",
+   "room": "hangar",
+   "bo3": [
+    -640,
+    -3748,
+    128
+   ],
+   "flat": [
+    -640,
+    -3748,
+    32
+   ],
+   "note": "same x/y, down 96"
+  },
+  {
+   "kind": "gum",
+   "what": "GobbleGum machine",
+   "room": "hangar",
+   "bo3": [
+    -448,
+    -2264,
+    128
+   ],
+   "flat": [
+    -448,
+    -2264,
+    32
+   ],
+   "note": "same x/y, down 96"
+  },
+  {
+   "kind": "start",
+   "what": "36 player starts",
+   "room": "hangar",
+   "bo3": [
+    -960,
+    -3520,
+    156
+   ],
+   "flat": [
+    -960,
+    -3520,
+    60
+   ],
+   "note": "same x/y, down 96"
+  },
+  {
+   "kind": "stairs",
+   "what": "2 step / ramp brushes removed (BO3 z -101..-70)",
+   "room": "antenna_step",
+   "note": "now a flat floor on the host ground; walls of the stairwell kept"
+  },
+  {
+   "kind": "stairs",
+   "what": "6 step / ramp brushes removed (BO3 z -65..30)",
+   "room": "antenna_walk_w",
+   "note": "now a flat floor on the host ground; walls of the stairwell kept"
+  },
+  {
+   "kind": "stairs",
+   "what": "4 step / ramp brushes removed (BO3 z 30..94)",
+   "room": "control2_stairs",
+   "note": "now a flat floor on the host ground; walls of the stairwell kept"
+  },
+  {
+   "kind": "stairs",
+   "what": "6 step / ramp brushes removed (BO3 z 30..126)",
+   "room": "hangar_ramp",
+   "note": "now a flat floor on the host ground; walls of the stairwell kept"
+  },
+  {
+   "kind": "stairs",
+   "what": "4 step / ramp brushes removed (BO3 z 30..94)",
+   "room": "lava_stairs",
+   "note": "now a flat floor on the host ground; walls of the stairwell kept"
+  },
+  {
+   "kind": "stairs",
+   "what": "24 step / ramp brushes removed (BO3 z -348..30)",
+   "room": "truss_n_stair",
+   "note": "now a flat floor on the host ground; walls of the stairwell kept"
+  },
+  {
+   "kind": "stairs",
+   "what": "24 step / ramp brushes removed (BO3 z -349..30)",
+   "room": "truss_s_stair",
+   "note": "now a flat floor on the host ground; walls of the stairwell kept"
+  }
+ ],
+ "tiles": {
+  "assumed": {
+   "tiles": 7247,
+   "baseline": 7770,
+   "max_room": 1101,
+   "max_room_name": "collector_deck",
+   "median_room": 167,
+   "by_purpose": {
+    "wall": 6376,
+    "block": 591,
+    "platform": 0,
+    "door": 280
+   },
+   "collision_boxes": 1112,
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "by_island": {
+    "core": 5056,
+    "truss_n": 726,
+    "truss_s": 772,
+    "antenna": 693
+   }
+  },
+  "ideal": {
+   "tiles": 4501,
+   "baseline": 4896,
+   "max_room": 581,
+   "max_room_name": "collector_deck",
+   "median_room": 116,
+   "by_purpose": {
+    "wall": 3798,
+    "block": 597,
+    "platform": 0,
+    "door": 106
+   },
+   "collision_boxes": 1112,
+   "global_coverage": 0.9999,
+   "boxes_under_95": 1,
+   "doorways_blocked": 0,
+   "by_island": {
+    "core": 3111,
+    "truss_n": 440,
+    "truss_s": 497,
+    "antenna": 453
+   }
+  },
+  "ideal_scale": {
+   "tiles": 3887,
+   "baseline": 4149,
+   "max_room": 481,
+   "max_room_name": "hangar_halls",
+   "median_room": 99,
+   "by_purpose": {
+    "wall": 3512,
+    "block": 340,
+    "platform": 0,
+    "door": 35
+   },
+   "collision_boxes": 1112,
+   "global_coverage": 0.9996,
+   "boxes_under_95": 3,
+   "doorways_blocked": 0,
+   "by_island": {
+    "core": 2753,
+    "truss_n": 346,
+    "truss_s": 371,
+    "antenna": 417
+   }
+  }
+ }
+}

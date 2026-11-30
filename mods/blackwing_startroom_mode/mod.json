@@ -1,0 +1,7 @@
+{
+    "name": "Blackwing Starting Room hook",
+    "author": "Blackwing Station",
+    "version": "0.1",
+    "type": "script",
+    "description": "Starting Room mode: switches on our map's start room (blackwing_startroom) for this host. Dvar bw_startroom_pick blackwing|mustafar|harvest|giant|random|off; bw_startroom_force 1 tests it in Standard."
+}

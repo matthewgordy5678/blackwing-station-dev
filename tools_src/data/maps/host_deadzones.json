@@ -1,0 +1,101 @@
+{
+ "version": 1,
+ "pad": 300.0,
+ "cluster": 2000.0,
+ "note": "Host areas where imported wall tiles do not block the player. boxes = set by hand, auto = clustered from the self-test bad spots (points). Every box gets pad on each side. Written by map_maker_core.seed_deadzones (also run by the host search and --level-fit).",
+ "hosts": {
+  "zm_sat_mantis": {
+   "boxes": [
+    {
+     "box": [
+      54990,
+      -32500,
+      56830,
+      -30750
+     ],
+     "pad": 300,
+     "why": "Paradox Junction Cul-de-sac start area: imported wall tiles let the player through here only (Tantive runs 1-6 and the Mustafar _m_lf regress 11-30); host-side cause, not found"
+    }
+   ],
+   "points": [
+    {
+     "xy": [
+      55728,
+      -31300
+     ],
+     "from": "imp_tantive_lf",
+     "seen": "2026-11-30 (earlier runs, by hand)"
+    },
+    {
+     "xy": [
+      55651,
+      -31220
+     ],
+     "from": "imp_tantive_lf",
+     "seen": "2026-11-30 (earlier runs, by hand)"
+    },
+    {
+     "xy": [
+      54992,
+      -30756
+     ],
+     "from": "imp_mustafar_m_lf",
+     "seen": "2026-11-30 04:09"
+    },
+    {
+     "xy": [
+      55520,
+      -31140
+     ],
+     "from": "imp_tantive_lf",
+     "seen": "2026-11-30 04:09"
+    },
+    {
+     "xy": [
+      56829,
+      -32500
+     ],
+     "from": "imp_tantive_lf",
+     "seen": "2026-11-30 04:09"
+    }
+   ],
+   "auto": [
+    {
+     "box": [
+      54992,
+      -32500,
+      56829,
+      -30756
+     ],
+     "pad": 300.0,
+     "points": 5
+    }
+   ]
+  },
+  "zm_sat_hornet": {
+   "boxes": [],
+   "points": [
+    {
+     "xy": [
+      1020,
+      -21165
+     ],
+     "from": "imp_harvest_lf",
+     "seen": "2026-11-30 05:42"
+    }
+   ],
+   "auto": [
+    {
+     "box": [
+      1020,
+      -21165,
+      1020,
+      -21165
+     ],
+     "pad": 300.0,
+     "points": 1
+    }
+   ]
+  }
+ }
+}

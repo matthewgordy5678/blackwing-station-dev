@@ -1,0 +1,15 @@
+{
+ "_about": "Map Maker import markers for the Mustafar whole-map OBJ (our BO3 export, a real placed level): play area = union of the BO3 room bounds + 256, start = the BO3 start point. Game units.",
+ "units": "game",
+ "area": [
+  -3264,
+  -5184,
+  6016,
+  4288
+ ],
+ "player_start": [
+  -960,
+  -3520,
+  128
+ ]
+}

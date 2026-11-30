@@ -1,0 +1,7 @@
+{
+    "name": "Blackwing Imported Map: Naboo Jedi Temple (Kyber BF3)",
+    "author": "Blackwing Station",
+    "version": "0.1",
+    "type": "script",
+    "description": "Imported with the Map Maker (tools/map_import.py) onto zm_sat_mantis. OFF unless Test in BO7 (kronos/geo_imp_naboo_temple_cfg/settings.json run = 1) or dvar geo_imp_naboo_temple 1."
+}

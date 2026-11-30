@@ -1,0 +1,14 @@
+{
+  "id": "bot_brain_maker",
+  "name": "Blackwing Bot Brain Maker",
+  "script": "tools\bot_brain_maker.pyw",
+  "description": "Make the computer teammates smarter (BO3-style brain): Rookie/Veteran/Elite/Custom profiles with humanness, per-computer profile + hero for all 71, perk buy order, chat lines, CPU budget, Write to mod, Test in BO7 switch, Results from the last match.",
+  "category": "content",
+  "exe_name": "Blackwing Bot Brain Maker",
+  "core": "tools\bot_brain_core.py",
+  "helpers": ["bot_brain_core.py", "bw_backup.py", "bw_paths.py"],
+  "data": "data\bots\brain.json",
+  "gsc": "cod25\kronos\mods\blackwing_menu\scripts\zm_blackwing_botbrain.gsc",
+  "switch": "py -3 tools\bot_brain_core.py switch on|off|status [--looks]",
+  "needs": "Python 3.12 (the exe carries it); acts.exe for the compile check"
+}

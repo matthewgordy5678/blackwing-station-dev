@@ -1,0 +1,81 @@
+iwmap 4
+"script_startingnumber" 0
+"000_Global" flags expanded  active
+"000_Global/Lights" flags 
+"000_Global/VolumesFog" flags 
+"000_Global/VolumesFog/WorldFog" flags 
+"The Map" flags expanded 
+// entity 0
+{
+guid "{DE41B317-9543-4B11-AA0F-CBA5CDEBC44B}"
+"classname" "worldspawn"
+"lightingquality" "1024"
+"samplescale" "1"
+"skyboxmodel" "skybox_default_sunset"
+"ssi" "default_night"
+"wsi" "default_day"
+"fsi" "default"
+"gravity" "800"
+"lutmaterial" "luts_t7_default"
+"numOmniShadowSlices" "24"
+"numSpotShadowSlices" "64"
+"sky_intensity_factor0" "1"
+"sky_intensity_factor1" "1"
+"state_alias_1" "State 1"
+"state_alias_2" "State 2"
+"state_alias_3" "State 3"
+"state_alias_4" "State 4"
+// brush 2
+{
+ guid "{30F53F7F-2A7C-446E-9F4D-63A817A9631B}"
+ ( 3776 2304 16 ) ( 3712 2304 16 ) ( 3712 2176 16 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2176 480 ) ( 3712 2304 480 ) ( 3776 2304 480 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2176 480 ) ( 3776 2176 480 ) ( 3776 2176 16 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3776 2176 480 ) ( 3776 2304 480 ) ( 3776 2304 16 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3776 2304 480 ) ( 3712 2304 480 ) ( 3712 2304 16 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2304 480 ) ( 3712 2176 480 ) ( 3712 2176 16 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 12
+{
+ guid "{E77B4906-8665-489B-AB44-E38058BC8C0F}"
+ ( 3776 2304 -288 ) ( 3712 2304 -288 ) ( 3712 2176 -288 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2176 -224 ) ( 3712 2304 -224 ) ( 3776 2304 -224 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2176 -224 ) ( 3776 2176 -224 ) ( 3776 2176 -288 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3776 2176 -224 ) ( 3776 2304 -224 ) ( 3776 2304 -288 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3776 2304 -224 ) ( 3712 2304 -224 ) ( 3712 2304 -288 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2304 -224 ) ( 3712 2176 -224 ) ( 3712 2176 -288 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 31
+{
+ guid "{2F004576-5F84-49C6-A5F9-90D9D0E3017C}"
+ ( 3776 2304 14 ) ( 3712 2304 14 ) ( 3712 2176 14 ) t7_metal_floor_square_pattern_01 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2176 30 ) ( 3712 2304 30 ) ( 3776 2304 30 ) t7_metal_floor_square_pattern_01 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2176 30 ) ( 3776 2176 30 ) ( 3776 2176 14 ) t7_metal_floor_square_pattern_01 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3776 2176 30 ) ( 3776 2304 30 ) ( 3776 2304 14 ) t7_metal_floor_square_pattern_01 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3776 2304 30 ) ( 3712 2304 30 ) ( 3712 2304 14 ) t7_metal_floor_square_pattern_01 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2304 30 ) ( 3712 2176 30 ) ( 3712 2176 14 ) t7_metal_floor_square_pattern_01 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 446
+{
+ guid "{BA62360D-2B57-4BDF-BB25-8FAFF24DCD86}"
+ ( 3728 2240 416 ) ( 3712 2240 416 ) ( 3712 2176 416 ) zm_outbreak_wall_15 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2176 688 ) ( 3712 2240 688 ) ( 3728 2240 688 ) zm_outbreak_wall_15 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2176 688 ) ( 3728 2176 688 ) ( 3728 2176 416 ) zm_outbreak_wall_15 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3728 2176 688 ) ( 3728 2240 688 ) ( 3728 2240 416 ) zm_outbreak_wall_15 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3728 2240 688 ) ( 3712 2240 688 ) ( 3712 2240 416 ) zm_outbreak_wall_15 -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2240 688 ) ( 3712 2176 688 ) ( 3712 2176 416 ) zm_outbreak_wall_15 -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 447
+{
+ guid "{76563A3C-FD97-4FD9-9164-24E90AC2F42B}"
+ ( 3728 2304 416 ) ( 3712 2304 416 ) ( 3712 2240 416 ) zm_outbreak_wall_15 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2240 688 ) ( 3712 2304 688 ) ( 3728 2304 688 ) zm_outbreak_wall_15 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2240 688 ) ( 3728 2240 688 ) ( 3728 2240 416 ) zm_outbreak_wall_15 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3728 2240 688 ) ( 3728 2304 688 ) ( 3728 2304 416 ) zm_outbreak_wall_15 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3728 2304 688 ) ( 3712 2304 688 ) ( 3712 2304 416 ) zm_outbreak_wall_15 -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 3712 2304 688 ) ( 3712 2240 688 ) ( 3712 2240 416 ) zm_outbreak_wall_15 -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+}
+
+// Room slice: truss_s_neck - South Vault Landing
+// Source geometry only; gameplay entities, assets, navmesh, lighting and BO7 compilation are not included.

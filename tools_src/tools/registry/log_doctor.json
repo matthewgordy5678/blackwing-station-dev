@@ -1,0 +1,10 @@
+{
+  "id": "log_doctor",
+  "name": "Log Doctor",
+  "script": "tools\\log_doctor.pyw",
+  "description": "Reads BO7's poi_reg.log (or an old log in D:\\zm_bo7_logs) and explains it in plain English: session summary (mods, menus, matches, how it ended), ranked problems with cause + responsible file + fix, self-test / perk-test tables, diff against the previous session, and a COPY REPORT button for Claude/ChatGPT. Rules: data\\log_doctor\\rules.json. CLI: log_doctor.pyw --report <log|live> [--json] [--out file] (exit 0 ok, 1 errors/crash, 2 unreadable).",
+  "category": "test",
+  "exe_name": "Blackwing Log Doctor",
+  "cli": "--report <log|live> [--json] [--prev <log>|--no-diff] [--out <file>]",
+  "data": "data\\log_doctor\\rules.json"
+}

@@ -1,0 +1,585 @@
+{
+ "room": "control_middle",
+ "map": "Mustafar",
+ "display_name": "Control Sump",
+ "zone": "control_zone",
+ "sector": "mining_ops",
+ "bounds": {
+  "x0": -576.0,
+  "y0": 576.0,
+  "x1": 640.0,
+  "y1": 1472.0,
+  "floor_z": 32.0,
+  "ceiling_z": 352.0
+ },
+ "open_sky": false,
+ "sheet_row": {
+  "id": "control_middle",
+  "x0": -576,
+  "y0": 576,
+  "x1": 640,
+  "y1": 1472,
+  "ceiling": 320,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "t7_metal_panels_painted_2x4",
+  "material_scale": 256,
+  "zone": "control_zone",
+  "display_name": "Control Sump",
+  "sector": "mining_ops",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "note": "Map 2 v2 cut 1 (tools/map2_refinery_rooms.py): the deck of the Battlefront II refinery mesh of the same name",
+  "z0": 32,
+  "z1": 352
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [
+  "control2_zone",
+  "walkway_zone"
+ ],
+ "brush_count": 46,
+ "triangles": 680,
+ "models": [
+  {
+   "model": "zm_mus_bldg_control02",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_control02.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_control02.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_walkway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_walkway.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_walkway.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_collection_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_roof.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_roof.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_lava_lava",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_lava_lava.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_lava_lava.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_world_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_world_2.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_world_2.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "p7_crate_plastic_tech_01",
+   "origin": [
+    -224.0,
+    672.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_computer_mobile_military_open",
+   "origin": [
+    -224.0,
+    672.0,
+    62.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  }
+ ],
+ "models_without_source": [
+  "p7_computer_mobile_military_open",
+  "p7_crate_plastic_tech_01"
+ ],
+ "doors": [
+  {
+   "classname": "trigger_use",
+   "origin": [
+    640.0,
+    928.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     576.0,
+     576.0,
+     32.0
+    ],
+    [
+     704.0,
+     1280.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_walkway",
+   "script_flag": "enter_walkway",
+   "zombie_cost": "1000",
+   "zone_a": "control_zone",
+   "zone_b": "walkway_zone",
+   "sheet_door_id": "door_walkway"
+  },
+  {
+   "classname": "trigger_use",
+   "origin": [
+    0.0,
+    1472.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     -576.0,
+     1408.0,
+     32.0
+    ],
+    [
+     576.0,
+     1536.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_control2",
+   "script_flag": "enter_control2",
+   "zombie_cost": "1250",
+   "zone_a": "control_zone",
+   "zone_b": "control2_zone",
+   "sheet_door_id": "door_control2"
+  }
+ ],
+ "door_brushes": [
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    640.0,
+    928.0,
+    208.0
+   ],
+   "bbox": [
+    [
+     632.0,
+     576.0,
+     32.0
+    ],
+    [
+     648.0,
+     1280.0,
+     384.0
+    ]
+   ],
+   "targetname": "door_walkway",
+   "script_string": "move"
+  },
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    0.0,
+    1472.0,
+    176.0
+   ],
+   "bbox": [
+    [
+     -576.0,
+     1464.0,
+     32.0
+    ],
+    [
+     576.0,
+     1480.0,
+     320.0
+    ]
+   ],
+   "targetname": "door_control2",
+   "script_string": "move"
+  }
+ ],
+ "player_start_points": [],
+ "player_respawn_points": [],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -480.0,
+    672.0,
+    30.0
+   ],
+   "targetname": "control_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    544.0,
+    1312.0,
+    30.0
+   ],
+   "targetname": "control_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [
+  {
+   "perk": "carrion_sense",
+   "name": "Carrion Sense",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_carrion_sense",
+   "origin": [
+    -224.0,
+    1024.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  }
+ ],
+ "wall_buys": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -574.5,
+    1024.0,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_7",
+   "zombie_weapon_upgrade": "pistol_burst",
+   "angles": "0 270 0"
+  }
+ ],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    -272.0,
+    1024.0,
+    136.0
+   ],
+   "name": "control_middle_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -272.0,
+    1024.0,
+    128.0
+   ],
+   "name": "control_middle_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -272.0,
+    1024.0,
+    112.0
+   ],
+   "name": "control_middle_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -176.0,
+    1120.0,
+    128.0
+   ],
+   "name": "control_middle_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -336.0,
+    960.0,
+    256.0
+   ],
+   "name": "control_middle_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -272.0,
+    1024.0,
+    112.0
+   ],
+   "name": "control_middle_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -176.0,
+    1120.0,
+    128.0
+   ],
+   "name": "control_middle_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -336.0,
+    960.0,
+    256.0
+   ],
+   "name": "control_middle_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    336.0,
+    1024.0,
+    136.0
+   ],
+   "name": "control_middle_red_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    336.0,
+    1024.0,
+    128.0
+   ],
+   "name": "control_middle_power_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    336.0,
+    1024.0,
+    112.0
+   ],
+   "name": "control_middle_deckoff_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    432.0,
+    1120.0,
+    128.0
+   ],
+   "name": "control_middle_workoff_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    272.0,
+    960.0,
+    256.0
+   ],
+   "name": "control_middle_filloff_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    336.0,
+    1024.0,
+    112.0
+   ],
+   "name": "control_middle_deckon_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    432.0,
+    1120.0,
+    128.0
+   ],
+   "name": "control_middle_workon_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    272.0,
+    960.0,
+    256.0
+   ],
+   "name": "control_middle_fillon_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -160.0,
+    1116.0,
+    104.0
+   ],
+   "name": "perk_spot_light_carrion_sense",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [],
+ "other": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -574.5,
+    1026.0,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_7",
+   "angles": "0 270 0",
+   "model": "wpn_t7_pistol_triton_world"
+  }
+ ],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

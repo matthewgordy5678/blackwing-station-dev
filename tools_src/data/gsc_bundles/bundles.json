@@ -1,0 +1,69 @@
+{
+  "about": "Which zm_blackwing_* source goes into which bundle (gsc_bundle.py). A source not listed goes into 'default'. Order inside a bundle = the order here (autoexecs run in that order). Keep bundles under ~300 KB of source: acts compile time grows faster than the size (1.3 MB in one = 80 s).",
+  "default": "zm_bwb_extra",
+  "bundles": {
+    "zm_bwb_core": [
+      "zm_blackwing_aug_nosprint",
+      "zm_blackwing_aug_store",
+      "zm_blackwing_battlepass",
+      "zm_blackwing_bf_modes",
+      "zm_blackwing_computers",
+      "zm_blackwing_ee_data",
+      "zm_blackwing_ee_runner",
+      "zm_blackwing_gums",
+      "zm_blackwing_hero_store",
+      "zm_blackwing_heroes",
+      "zm_blackwing_heroes_arms",
+      "zm_blackwing_menu",
+      "zm_blackwing_modemaker",
+      "zm_blackwing_modes",
+      "zm_blackwing_qol",
+      "zm_blackwing_relics",
+      "zm_blackwing_rules",
+      "zm_blackwing_sounds",
+      "zm_blackwing_testmode"
+    ],
+    "zm_bwb_parity": [
+      "zm_blackwing_parity2_checkpoint",
+      "zm_blackwing_parity2_comp",
+      "zm_blackwing_parity2_dmgnum",
+      "zm_blackwing_parity2_events",
+      "zm_blackwing_parity2_luck",
+      "zm_blackwing_parity2_marker",
+      "zm_blackwing_parity2_perma",
+      "zm_blackwing_parity2_qol",
+      "zm_blackwing_parity2_rules",
+      "zm_blackwing_parity2_save",
+      "zm_blackwing_parity2_tasks",
+      "zm_blackwing_parity2_turned",
+      "zm_blackwing_parity_holocrons",
+      "zm_blackwing_parity_modes"
+    ],
+    "zm_bwb_makers": [
+      "zm_blackwing_perks",
+      "zm_blackwing_fieldup"
+    ],
+    "zm_bwb_makers2": [
+      "zm_blackwing_enemies",
+      "zm_blackwing_weapons",
+      "zm_blackwing_botbrain",
+      "zm_blackwing_botlooks",
+      "zm_blackwing_heroassault"
+    ],
+    "zm_bwb_test": [
+      "zm_blackwing_perktest",
+      "zm_blackwing_selftest"
+    ],
+    "zm_bwb_botmove": [
+      "zm_blackwing_botbrain_move"
+    ],
+    "zm_bwb_realbots": [
+      "zm_blackwing_realbots"
+    ],
+    "zm_bwb_botprobe": [
+      "zm_blackwing_botprobe"
+    ]
+  },
+  "notes": {},
+  "bundles_note_botmove": "11-29 bot brain: the setgoalpos move probe is its own bundle on purpose - no working mod uses setgoalpos yet; if Kronos refuses to link it, only this one-file bundle is lost, not makers2 (brain, enemies, weapons, hero assault)."
+}

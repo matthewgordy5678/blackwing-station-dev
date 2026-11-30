@@ -1,0 +1,65 @@
+{
+ "_about": "Map Maker import markers for the Kyber BF3 Naboo temple test (game units, Z up). The prop spots are a TEST layout chosen by hand: the Kyber export has no level placement data.",
+ "units": "game",
+ "player_start": [
+  688,
+  144,
+  132
+ ],
+ "props": [
+  {
+   "mesh": "D:/zm_outbreak_downloads/kyber_bf3_jedi_temple/meshes/objects/props/objectsets/_rebelalliance/box_m_03/box_m_03_mesh.obj",
+   "pos": [
+    560,
+    260,
+    132
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "D:/zm_outbreak_downloads/kyber_bf3_jedi_temple/meshes/objects/props/objectsets/_galacticrepublic/container_03/container_03_s_combined_2x2x1_mesh.obj",
+   "pos": [
+    560,
+    40,
+    132
+   ],
+   "yaw": 90
+  },
+  {
+   "mesh": "D:/zm_outbreak_downloads/kyber_bf3_jedi_temple/meshes/objects/props/objectsets/naboo/cratehangar_04/cratehangar_04_mesh.obj",
+   "pos": [
+    820,
+    330,
+    132
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "D:/zm_outbreak_downloads/kyber_bf3_jedi_temple/meshes/objects/props/objectsets/naboo/statuedecorative_01/statuedecorative_01_mesh.obj",
+   "pos": [
+    820,
+    -60,
+    132
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "D:/zm_outbreak_downloads/kyber_bf3_jedi_temple/meshes/objects/props/objectsets/naboo/o_nab_pillar_03/o_nab_pillar_03_mesh.obj",
+   "pos": [
+    430,
+    -120,
+    132
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "D:/zm_outbreak_downloads/kyber_bf3_jedi_temple/meshes/objects/props/objectsets/naboo/deskthrone_01/deskthrone_01_mesh.obj",
+   "pos": [
+    700,
+    420,
+    132
+   ],
+   "yaw": 180
+  }
+ ]
+}

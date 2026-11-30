@@ -1,0 +1,3964 @@
+r"""map_import.py - "copy-paste a map from any game into BO7": the engine-agnostic IMPORT path of the Map Maker.
+main pc helper MAP MAKER, 11-29.
+
+  map mesh (.obj / .glb / .gltf; .fbx -> convert to .glb first) from any extractor (Greyhound = CoD, FModel = Unreal,
+  Frosty / Kyber = Frostbite, our own exporters) + optional markers JSON
+    -> Map Maker project data\maps\<key>.json:
+       rooms      = walkable floor islands (flood fill over a 32-unit height grid, steps <= 18, head room 72),
+                    cut into streaming cells so each room fits the entity budget alone
+       walls      = the island's edge cells that geometry blocks (+ a fence where the floor just ends), merged into
+                    axis-aligned boxes; Map Maker tiles them with the proven UNTURNED player-solid BO7 brushes
+       spawns     = markers, else a start near the middle and 2 zombie spots per room
+       props      = small mesh groups / marker props, matched to a BO7 stand-in by shape + size (prop_match scoring)
+       host       = every geo-probed BO7 map is tried; auto anchor picks the best navmesh fit
+    -> Build pack: mods\blackwing_import_<key>\ (geo loader GSC + gate + teleport + stand-in props), OFF unless
+       kronos\geo_<key>_cfg\settings.json run = 1 (Test in BO7) or dvar geo_<key> 1.
+
+What it can NOT do (BO7 / Kronos today): new models, materials, collision or navmesh. So in BO7 an imported map is
+invisible collision walls on a host map's own ground + BO7 look-alike props; zombies walk the host's navmesh.
+
+Commands (E:\bw_tools_build\venv\Scripts\python.exe -I or py -3.12):
+  map_import.py import <mesh> [--name key] [--title T] [--units auto|m|cm|in] [--up auto|y|z] [--markers json]
+                       [--floor-facing auto|up|down] [--host auto|zm_sat_firefly] [--margin 384] [--no-fence] [--room 1024]
+  map_import.py build <project.json> [--no-compile] [--mod-dir DIR]
+  map_import.py switch <project.json> on|off|status
+"""
+import argparse
+import json
+import math
+import os
+import re
+import shlex
+import struct
+import sys
+import time
+import zlib
+from urllib.parse import unquote
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import bo3_room_to_bo7_geo as geo  # noqa: E402
+import map_maker_core as M  # noqa: E402
+
+C = 32.0          # grid cell (units)
+STEP = 18.0       # walkable step
+HEAD = 72.0       # head room a player needs
+INCH = {"m": 39.3701, "cm": 0.393701, "in": 1.0}
+
+
+# ===================================================================================================== mesh loading
+def load_obj(path):
+    """groups of triangles. When the file has vertex normals (vn), every face votes whether its winding agrees with
+    them (area weighted): the importer then knows which way floors face without guessing."""
+    verts, norms, groups, cur = [], [], {}, "mesh"
+    votes = {}
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if line.startswith("v "):
+                p = line.split()
+                verts.append((float(p[1]), float(p[2]), float(p[3])))
+            elif line.startswith("vn "):
+                p = line.split()
+                norms.append((float(p[1]), float(p[2]), float(p[3])))
+            elif line.startswith(("o ", "g ")):
+                cur = line[2:].strip() or "mesh"
+            elif line.startswith("f "):
+                idx, nidx = [], []
+                for t in line.split()[1:]:
+                    parts = t.split("/")
+                    i = int(parts[0])
+                    idx.append(i - 1 if i > 0 else len(verts) + i)
+                    if len(parts) > 2 and parts[2]:
+                        j = int(parts[2])
+                        nidx.append(j - 1 if j > 0 else len(norms) + j)
+                g = groups.setdefault(cur, [])
+                for k in range(1, len(idx) - 1):
+                    t = (verts[idx[0]], verts[idx[k]], verts[idx[k + 1]])
+                    g.append(t)
+                    if len(nidx) == len(idx):
+                        nn = _norm(t)
+                        if nn is not None:
+                            vn = norms[nidx[0]]
+                            d = nn[0] * vn[0] + nn[1] * vn[1] + nn[2] * vn[2]
+                            v = votes.setdefault(cur, [0.0, 0.0])
+                            v[0 if d >= 0 else 1] += nn[3]
+    return [{"name": n, "tris": t, "vn_vote": votes.get(n)} for n, t in groups.items() if t]
+
+
+def _qmat(q):
+    x, y, z, w = q
+    return [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+
+
+def _node_mat(n):
+    if "matrix" in n:
+        m = n["matrix"]       # column major
+        return [[m[0], m[4], m[8], m[12]], [m[1], m[5], m[9], m[13]], [m[2], m[6], m[10], m[14]], [0, 0, 0, 1]]
+    r = _qmat(n.get("rotation", [0, 0, 0, 1]))
+    s = n.get("scale", [1, 1, 1])
+    t = n.get("translation", [0, 0, 0])
+    return [[r[i][0] * s[0], r[i][1] * s[1], r[i][2] * s[2], t[i]] for i in range(3)] + [[0, 0, 0, 1]]
+
+
+def _mm(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
+def load_gltf(path):
+    """.glb / .gltf: every mesh primitive (triangles) of every node, with the node transforms. Skins ignored."""
+    raw = open(path, "rb").read()
+    if raw[:4] == b"glTF":
+        off, js, binc = 12, None, b""
+        while off < len(raw):
+            ln, typ = struct.unpack_from("<I4s", raw, off)
+            chunk = raw[off + 8: off + 8 + ln]
+            if typ == b"JSON":
+                js = json.loads(chunk.decode("utf-8"))
+            elif typ == b"BIN\x00":
+                binc = chunk
+            off += 8 + ln
+        buffers = [binc]
+    else:
+        js = json.loads(raw.decode("utf-8"))
+        buffers = []
+        for b in js.get("buffers", []):
+            buffers.append(open(os.path.join(os.path.dirname(path), b["uri"]), "rb").read())
+    CT = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+    NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+
+    def acc(i):
+        a = js["accessors"][i]
+        bv = js["bufferViews"][a["bufferView"]]
+        fmt, sz = CT[a["componentType"]]
+        nc = NC[a["type"]]
+        stride = bv.get("byteStride") or sz * nc
+        base = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+        buf = buffers[bv.get("buffer", 0)]
+        return [struct.unpack_from("<" + fmt * nc, buf, base + k * stride) for k in range(a["count"])]
+
+    out = []
+
+    def walk(ni, parent):
+        n = js["nodes"][ni]
+        m = _mm(parent, _node_mat(n))
+        if "mesh" in n:
+            mesh = js["meshes"][n["mesh"]]
+            tris = []
+            for pr in mesh.get("primitives", []):
+                if pr.get("mode", 4) != 4 or "POSITION" not in pr.get("attributes", {}):
+                    continue
+                pos = [tuple(m[i][0] * p[0] + m[i][1] * p[1] + m[i][2] * p[2] + m[i][3] for i in range(3))
+                       for p in acc(pr["attributes"]["POSITION"])]
+                idx = [t[0] for t in acc(pr["indices"])] if "indices" in pr else list(range(len(pos)))
+                for k in range(0, len(idx) - 2, 3):
+                    tris.append((pos[idx[k]], pos[idx[k + 1]], pos[idx[k + 2]]))
+            if tris:
+                out.append({"name": n.get("name") or mesh.get("name") or "mesh%d" % ni, "tris": tris})
+        for c in n.get("children", []):
+            walk(c, m)
+
+    ident = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+    scene = js.get("scenes", [{}])[js.get("scene", 0)] if js.get("scenes") else {"nodes": list(range(len(js.get("nodes", []))))}
+    for ni in scene.get("nodes", []):
+        walk(ni, ident)
+    return out
+
+
+def load_mesh(path):
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".obj":
+        up = "y"
+        with open(path, encoding="utf-8", errors="replace") as f:
+            head = "".join(f.readline() for _ in range(12)).lower()
+        if re.search(r"z[ -]?up|up[_ ]axis[: ]+z|husky", head):      # Husky (CoD map exporter) writes Z-up OBJs
+            up = "z"
+        return load_obj(path), up
+    if ext in (".glb", ".gltf"):
+        return load_gltf(path), "y"           # glTF is Y-up metres by definition
+    if ext == ".fbx":
+        raise SystemExit("FBX is a closed binary format: convert it to .glb first (Blender: File > Import FBX, "
+                         "Export glTF; or FBX2glTF), then import the .glb.")
+    raise SystemExit("unknown mesh type %s (use .obj, .glb or .gltf)" % ext)
+
+
+def to_game(groups, up, units, header=""):
+    """-> groups in game units (inches), Z up; units 'auto' = metres for a small model, else inches"""
+    for g in groups:      # extractors sometimes write nan / inf vertices: drop those triangles
+        g["tris"] = [t for t in g["tris"] if all(math.isfinite(v) for p in t for v in p)]
+    groups[:] = [g for g in groups if g["tris"]]
+    pts = [p for g in groups for t in g["tris"] for p in t]
+    lo = [min(p[i] for p in pts) for i in range(3)]
+    hi = [max(p[i] for p in pts) for i in range(3)]
+    diag = math.sqrt(sum((hi[i] - lo[i]) ** 2 for i in range(3)))
+    if units == "auto":
+        units = "m" if diag < 600 else "in"
+    s = INCH[units]
+    if up == "y":
+        conv = lambda p: (p[0] * s, -p[2] * s, p[1] * s)
+    else:
+        conv = lambda p: (p[0] * s, p[1] * s, p[2] * s)
+    for g in groups:
+        g["tris"] = [tuple(conv(p) for p in t) for t in g["tris"]]
+    return groups, units, round(diag, 2)
+
+
+# ===================================================================================================== analysis
+def _norm(t):
+    a, b, c = t
+    u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+    n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    ln = math.sqrt(n[0] ** 2 + n[1] ** 2 + n[2] ** 2)
+    return (n[0] / ln, n[1] / ln, n[2] / ln, ln / 2.0) if ln > 1e-9 else None
+
+
+def rasterize(groups, floor_sign=1.0):
+    """samples every triangle every ~16 units -> floors[cell] = [z], occ[cell] = [z] (any surface)"""
+    floors, occ = {}, {}
+    sp = C / 2.0
+    for g in groups:
+        for t in g["tris"]:
+            nn = _norm(t)
+            if nn is None:
+                continue
+            a, b, c = t
+            e = max(math.dist(a, b), math.dist(b, c), math.dist(c, a))
+            n = max(1, int(math.ceil(e / sp)))
+            fl = nn[2] * floor_sign > 0.7
+            for i in range(n + 1):
+                for j in range(n + 1 - i):
+                    u, v = i / n, j / n
+                    w = 1 - u - v
+                    x = a[0] * w + b[0] * u + c[0] * v
+                    y = a[1] * w + b[1] * u + c[1] * v
+                    z = a[2] * w + b[2] * u + c[2] * v
+                    k = (int(math.floor(x / C)), int(math.floor(y / C)))
+                    occ.setdefault(k, []).append(z)
+                    if fl:
+                        floors.setdefault(k, []).append(z)
+    return floors, occ
+
+
+def infer_floor_sign(groups, facing="auto"):
+    """Choose the dominant winding for floor triangles; exporters differ on face orientation."""
+    if facing == "up":
+        return 1.0
+    if facing == "down":
+        return -1.0
+    # 11-29 map maker: the file's own vertex normals decide when it has them (our Radiant / Greyhound OBJ exports do);
+    # without them OBJ / glTF are counter-clockwise by convention (+1). The old area vote ("area") is still available:
+    # it picked "down" for the Kyber temple and the Mustafar export, which put the ground on ceilings.
+    agree = sum((g.get("vn_vote") or [0.0, 0.0])[0] for g in groups)
+    disagree = sum((g.get("vn_vote") or [0.0, 0.0])[1] for g in groups)
+    if agree + disagree > 0:
+        return 1.0 if agree >= disagree else -1.0
+    if facing != "area":
+        return 1.0
+    up_area = down_area = 0.0
+    for g in groups:
+        for tri in g["tris"]:
+            nn = _norm(tri)
+            if nn is None or abs(nn[2]) <= 0.7:
+                continue
+            if nn[2] > 0:
+                up_area += nn[3]
+            else:
+                down_area += nn[3]
+    return -1.0 if down_area > up_area else 1.0
+
+
+def walk_levels(floors, occ, ground, box):
+    """walkable heights per cell: a floor surface (or the ground plane inside box) with HEAD clear above it"""
+    lv = {}
+    x0, y0, x1, y1 = box
+    for i in range(x0, x1 + 1):
+        for j in range(y0, y1 + 1):
+            cand = sorted(set(round(z) for z in floors.get((i, j), [])))
+            if ground is not None:
+                cand.append(round(ground))
+            o = occ.get((i, j), [])
+            ok = []
+            for z in sorted(set(cand)):
+                if any(z + 10 < q < z + HEAD for q in o):
+                    continue
+                if ok and z - ok[-1] < 24:
+                    continue
+                ok.append(z)
+            if ok:
+                lv[(i, j)] = ok
+    return lv
+
+
+def islands(lv, start):
+    """flood fill over (cell, level) with steps <= STEP -> list of islands {cells: {cell: z}}, the start's first"""
+    seen = set()
+    out = []
+    keys = sorted(((k, z) for k, zs in lv.items() for z in zs),
+                  key=lambda kz: (math.hypot(kz[0][0] - start[0], kz[0][1] - start[1]),
+                                  abs(kz[1] - start[2]) if len(start) > 2 else 0))
+    for k0, z0 in keys:
+        if (k0, z0) in seen:
+            continue
+        isl, todo = {}, [(k0, z0)]
+        seen.add((k0, z0))
+        while todo:
+            k, z = todo.pop()
+            isl[k] = z
+            for n in ((k[0] + 1, k[1]), (k[0] - 1, k[1]), (k[0], k[1] + 1), (k[0], k[1] - 1)):
+                for zn in lv.get(n, ()):
+                    if abs(zn - z) <= STEP and (n, zn) not in seen and n not in isl:
+                        seen.add((n, zn))
+                        todo.append((n, zn))
+                        break
+        out.append(isl)
+    return out
+
+
+def rects(cells):
+    """greedy merge of a set of grid cells into axis-aligned rectangles (runs along x, then stacked along y)"""
+    runs = {}
+    for j in sorted(set(c[1] for c in cells)):
+        xs = sorted(c[0] for c in cells if c[1] == j)
+        s = p = xs[0]
+        for x in xs[1:] + [None]:
+            if x is not None and x == p + 1:
+                p = x
+                continue
+            runs.setdefault((s, p), []).append(j)
+            if x is not None:
+                s = p = x
+    out = []
+    for (s, p), js in runs.items():
+        js.sort()
+        a = b = js[0]
+        for j in js[1:] + [None]:
+            if j is not None and j == b + 1:
+                b = j
+                continue
+            out.append((s, a, p, b))
+            if j is not None:
+                a = b = j
+    return out
+
+
+# ===================================================================================================== levels, zones, doors, pads
+TIER_H = 1.0e9       # levels split where floors STACK (a cell holds one height per level), not by height bands
+ASSUME_MIN = 256      # a level with no stairs found needs this many cells + a ceiling over 60% to get an assumed pad
+MIN_LEVEL = 48        # cells (~48 x 32 x 32 = 49 000 sq units) for a level to count
+ERODE = 3             # cells: passages up to ~2 x 3 x 32 = 192 wide close up when eroded -> zone borders
+DOOR_MAX = 8          # a zone border of at most this many cells (256 units) is a doorway
+ZONE_MIN = 160        # cells: smaller zones join their neighbour (no chain of doors along a corridor)
+PRICES = [750, 1000, 1250, 1500, 2000]
+NEI4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def level_graph(lv, start_node):
+    """nodes (cell, z) joined by steps <= STEP. Same-tier joins make a LEVEL (connected component); joins across tiers
+    (a ramp or stairs climbing more than TIER_H from the start floor) become LINKS between levels.
+    -> comps [ {cell: z} ], comp index per node, links {(a, b): [(ka, za, kb, zb)]}"""
+    base = start_node[1]
+    tier = lambda z: int(math.floor((z - base + TIER_H / 2) / TIER_H))
+    comp = {}
+    comps = []
+    nodes = [(k, z) for k, zs in lv.items() for z in zs]
+    nodes.sort(key=lambda n: (n != start_node, ))
+    links = {}
+    for n0 in nodes:
+        if n0 in comp:
+            continue
+        ci = len(comps)
+        cells = {}
+        comp[n0] = ci
+        todo = [n0]
+        t0 = tier(n0[1])
+        while todo:
+            k, z = todo.pop()
+            if k in cells:
+                continue
+            cells[k] = z
+            for dx, dy in NEI4:
+                nk = (k[0] + dx, k[1] + dy)
+                for zn in lv.get(nk, ()):
+                    if abs(zn - z) <= STEP and (nk, zn) not in comp and tier(zn) == t0 and nk not in cells:
+                        comp[(nk, zn)] = ci
+                        todo.append((nk, zn))
+                        break
+        comps.append(cells)
+    for (k, z), ci in comp.items():
+        for dx, dy in NEI4:
+            nk = (k[0] + dx, k[1] + dy)
+            for zn in lv.get(nk, ()):
+                cj = comp.get((nk, zn))
+                if cj is not None and cj != ci and abs(zn - z) <= STEP:
+                    key = (min(ci, cj), max(ci, cj))
+                    links.setdefault(key, []).append((k, z, nk, zn) if ci < cj else (nk, zn, k, z))
+    return comps, comp, links
+
+
+def indoor_share(cells, occ):
+    """share of a level's cells with geometry overhead (72..600 above): a floor indoors, not a roof"""
+    n = 0
+    for k, z in cells.items():
+        if any(z + HEAD <= q <= z + 600 for q in occ.get(k, ())):
+            n += 1
+    return n / float(max(1, len(cells)))
+
+
+def dist_inside(cells):
+    """4-neighbour distance (in cells) from each cell to the nearest cell outside the set"""
+    d = {}
+    todo = []
+    for k in cells:
+        if any((k[0] + dx, k[1] + dy) not in cells for dx, dy in NEI4):
+            d[k] = 1
+            todo.append(k)
+    i = 0
+    while i < len(todo):
+        k = todo[i]
+        i += 1
+        for dx, dy in NEI4:
+            n = (k[0] + dx, k[1] + dy)
+            if n in cells and n not in d:
+                d[n] = d[k] + 1
+                todo.append(n)
+    return d
+
+
+def zones_of(cells):
+    """erode the level by ERODE cells: what is left falls apart at narrow passages -> one zone per core, every cell
+    to its nearest core. -> {cell: zone index}, number of zones"""
+    d = dist_inside(cells)
+    core = {k for k, v in d.items() if v > ERODE}
+    zid, nz = {}, 0
+    for k0 in core:
+        if k0 in zid:
+            continue
+        comp, todo = [], [k0]
+        zid[k0] = -2
+        while todo:
+            k = todo.pop()
+            comp.append(k)
+            for dx, dy in NEI4:
+                n = (k[0] + dx, k[1] + dy)
+                if n in core and n not in zid:
+                    zid[n] = -2
+                    todo.append(n)
+        if len(comp) >= 12:
+            for k in comp:
+                zid[k] = nz
+            nz += 1
+        else:
+            for k in comp:
+                del zid[k]
+    if nz == 0:
+        return {k: 0 for k in cells}, 1
+    todo = [k for k, z in zid.items() if z >= 0]
+    i = 0
+    while i < len(todo):
+        k = todo[i]
+        i += 1
+        for dx, dy in NEI4:
+            n = (k[0] + dx, k[1] + dy)
+            if n in cells and n not in zid:
+                zid[n] = zid[k]
+                todo.append(n)
+    for k in cells:
+        zid.setdefault(k, 0)
+    # small zones (corridor segments, alcoves) join the neighbour they share the longest border with, so a corridor
+    # does not turn into a chain of doors; then renumber 0..n-1
+    while True:
+        size = {}
+        for z in zid.values():
+            size[z] = size.get(z, 0) + 1
+        if len(size) < 2:
+            break
+        small = min(size, key=lambda z: size[z])
+        if size[small] >= ZONE_MIN:
+            break
+        border = {}
+        for k, z in zid.items():
+            if z != small:
+                continue
+            for dx, dy in NEI4:
+                n = (k[0] + dx, k[1] + dy)
+                if n in zid and zid[n] != small:
+                    border[zid[n]] = border.get(zid[n], 0) + 1
+        if not border:          # cannot happen in one connected level; stop rather than loop
+            break
+        into = max(border, key=lambda z: border[z])
+        for k in [k for k, z in zid.items() if z == small]:
+            zid[k] = into
+    ren = {z: i for i, z in enumerate(sorted(set(zid.values())))}
+    return {k: ren[z] for k, z in zid.items()}, len(ren)
+
+
+def zone_borders(cells, zid):
+    """{(za, zb): [(cell a, cell b)]} for adjacent cells in different zones"""
+    out = {}
+    for k in cells:
+        for dx, dy in ((1, 0), (0, 1)):
+            n = (k[0] + dx, k[1] + dy)
+            if n in cells and zid[n] != zid[k]:
+                a, b = zid[k], zid[n]
+                out.setdefault((min(a, b), max(a, b)), []).append((k, n) if a < b else (n, k))
+    return out
+
+
+def door_from_border(pairs):
+    """a doorway across a narrow zone border -> centre (x, y), runs along 'x' or 'y', width"""
+    xs = [(a[0] + b[0] + 1) * C / 2.0 for a, b in pairs]
+    ys = [(a[1] + b[1] + 1) * C / 2.0 for a, b in pairs]
+    horiz = sum(1 for a, b in pairs if a[1] == b[1])    # neighbours side by side in x -> the border runs along y
+    along = "y" if horiz >= len(pairs) / 2.0 else "x"
+    span = (max(ys) - min(ys)) if along == "y" else (max(xs) - min(xs))
+    return (sum(xs) / len(xs), sum(ys) / len(ys)), along, span + C + 32
+
+
+def zone_prices(nz, borders, doors_between, start_zone):
+    """0-1 BFS over the zone graph from the start zone: crossing a door costs one step -> BO3-style price per door"""
+    adj = {z: [] for z in range(nz)}
+    for (a, b), _p in borders.items():
+        w = 1 if (a, b) in doors_between else 0
+        adj[a].append((b, w))
+        adj[b].append((a, w))
+    dist = {start_zone: 0}
+    dq = [start_zone]
+    while dq:
+        z = dq.pop(0)
+        for n, w in adj[z]:
+            nd = dist[z] + w
+            if nd < dist.get(n, 1 << 30):
+                dist[n] = nd
+                if w:
+                    dq.append(n)
+                else:
+                    dq.insert(0, n)
+    return dist
+
+
+def build_levels(lv, occ, start_node, room, log, named_doors=(), min_level=MIN_LEVEL):
+    """-> list of levels to keep: {cells, zid, nz, offset (dx, dy, dz), why}, pads, doors (world positions after the
+    offsets), rooms seeds. The start level stays in place; every other level is moved onto the host ground beside it
+    (BO7 has only the host's ground and navmesh) and joined by teleport pads at its ramps / stairs."""
+    comps, comp, links = level_graph(lv, start_node)
+    s0 = comp.get(start_node, 0)
+    keep = {s0: "start"}
+    # levels reached through ramps / stairs (links), breadth first from the start
+    todo = [s0]
+    while todo:
+        a = todo.pop(0)
+        for (x, y), ls in links.items():
+            b = y if x == a else x if y == a else None
+            if b is None or b in keep or len(comps[b]) < min_level:
+                continue
+            keep[b] = "ramp / stairs"
+            todo.append(b)
+    # levels with no stairs found: indoor floors get an assumed pad (lifts, ladders, jump-downs); roofs are skipped
+    skipped = []
+    for ci, cells in enumerate(comps):
+        if ci in keep or len(cells) < min_level:
+            continue
+        if len(cells) >= ASSUME_MIN and indoor_share(cells, occ) >= 0.6:
+            keep[ci] = "assumed (no stairs found)"
+        else:
+            skipped.append(len(cells))
+    log("levels: %d kept (%s), %d skipped as roofs / outside, %d tiny" % (
+        len(keep), ", ".join("%d cells %s" % (len(comps[c]), w) for c, w in sorted(keep.items(), key=lambda kv: -len(comps[kv[0]])))[:300],
+        len(skipped), sum(1 for c in comps if len(c) < min_level)))
+    base_z = start_node[1]
+    order = sorted(keep, key=lambda c: (c != s0, -len(comps[c])))
+    placed = []          # (x0, y0, x1, y1) of in-place / placed levels, in cells
+    offs = {}
+    bb = lambda cells: (min(k[0] for k in cells), min(k[1] for k in cells), max(k[0] for k in cells), max(k[1] for k in cells))
+    occupied, moved = set(), []
+    zmed_of = {}
+    for c in order:
+        cells = comps[c]
+        zs = sorted(cells.values())
+        zmed_of[c] = zs[len(zs) // 2]
+        if c == s0 or not any(k in occupied for k in cells):
+            # the host has ONE ground: a level whose cells are free keeps its x / y and is brought to the start
+            # floor's height
+            offs[c] = (0, 0, float(base_z - zmed_of[c]) if c != s0 else 0.0)
+            occupied |= set(cells)
+        else:
+            moved.append(c)
+    # stacked levels: shelf-packed in rows south of the in-place layout (512 apart), so the whole map stays compact
+    ib = bb(occupied)
+    row_w = max(ib[2] - ib[0], 128)
+    cx, top, row_h = ib[0], ib[1] - 16, 0
+    for c in sorted(moved, key=lambda c: -len(comps[c])):
+        b = bb(comps[c])
+        w, h = b[2] - b[0] + 1, b[3] - b[1] + 1
+        if cx > ib[0] and cx + w > ib[0] + row_w:
+            top, cx, row_h = top - row_h - 16, ib[0], 0
+        offs[c] = (cx - b[0], top - b[3], float(base_z - zmed_of[c]))
+        cx += w + 16
+        row_h = max(row_h, h)
+    levels = []
+    for c in order:
+        cells = comps[c]
+        zid, nz = zones_of(cells)
+        levels.append({"comp": c, "cells": cells, "zid": zid, "nz": nz, "off": offs[c], "why": keep[c],
+                       "moved": offs[c][:2] != (0, 0)})
+    # pads: one per linked pair (the link nearest the middle of all its links), plus assumed ones
+    pads = []
+    idx = {lv_["comp"]: i for i, lv_ in enumerate(levels)}
+    dists = {lv_["comp"]: dist_inside(lv_["cells"]) for lv_ in levels}
+    for (a, b), ls in links.items():
+        if a not in idx or b not in idx:
+            continue
+        mx = sum(l[0][0] for l in ls) / float(len(ls))
+        my = sum(l[0][1] for l in ls) / float(len(ls))
+        ka, za, kb, zb = min(ls, key=lambda l: (l[0][0] - mx) ** 2 + (l[0][1] - my) ** 2)
+        ca, cb = comps[a], comps[b]
+        ka = inward(ca, dists[a], ka)
+        kb = inward(cb, dists[b], kb)
+        pads.append({"a": (idx[a], ka, ca[ka]), "b": (idx[b], kb, cb[kb]), "dir": (kb[0] - ka[0], kb[1] - ka[1]),
+                     "why": "ramp / stairs"})
+    linked = {0}
+    for p in pads:
+        linked |= {p["a"][0], p["b"][0]}
+    for i, L in enumerate(levels):
+        if i in linked:
+            continue
+        # nearest kept level in 2D (by sampled cells), original positions
+        best = None
+        dl = dists[L["comp"]]
+        mine = [kz for kz in L["cells"].items() if dl.get(kz[0], 0) >= 4][::4] or list(L["cells"].items())
+        for j, M2 in enumerate(levels):
+            if j == i or j not in linked:
+                continue
+            d2 = dists[M2["comp"]]
+            theirs = [kz for kz in M2["cells"].items() if d2.get(kz[0], 0) >= 4][::4] or list(M2["cells"].items())
+            for k, z in mine[:400]:
+                for k2, z2 in theirs[:400]:
+                    d = (k[0] - k2[0]) ** 2 + (k[1] - k2[1]) ** 2
+                    if best is None or d < best[0]:
+                        best = (d, j, k2, z2, k, z)
+        if best:
+            _d, j, k2, z2, k, z = best
+            pads.append({"a": (j, k2, z2), "b": (i, k, z), "dir": (0, 0), "why": "assumed (no stairs found)"})
+            linked.add(i)
+    used = {}
+    for pd in pads:
+        for end in ("a", "b"):
+            li, k, _z = pd[end]
+            L = levels[li]
+            near = used.setdefault(li, [])
+            if any((k[0] - u[0]) ** 2 + (k[1] - u[1]) ** 2 < 36 for u in near):
+                k = spread(L["cells"], dists[L["comp"]], k, near)
+                pd[end] = (li, k, L["cells"][k])
+            near.append(k)
+    return levels, pads, len(skipped)
+
+
+def thicken(r, cells, want=3, info=None):
+    """a thin wall rectangle (1-2 cells) grows away from the walkable side to `want` cells, over cells that are not
+    floor: BO7's player-solid tiles are 69-129 thick, centred on the box, so a 32-thick box would push half a tile
+    into the corridor (and close passages under ~130 wide).
+    info (dict, optional) gets: floor_side = (axis, +1 if the floor is on the + side else -1) when the floor is on ONE
+    side only (the tiler then puts the tile flush with that face), back_free = free (non-floor) room behind the grown
+    box in units, grown = cells added."""
+    i0, j0, i1, j1 = r
+    side = None
+    grown = 0
+    back = 0
+    if j1 - j0 + 1 >= i1 - i0 + 1 and i1 - i0 + 1 < max(want, 3):     # runs along y: grow in x
+        west = sum(1 for j in range(j0, j1 + 1) if (i0 - 1, j) in cells)
+        east = sum(1 for j in range(j0, j1 + 1) if (i1 + 1, j) in cells)
+        if east > 0 and west == 0:
+            side = (0, 1)
+        elif west > 0 and east == 0:
+            side = (0, -1)
+        while i1 - i0 + 1 < want:
+            if east >= west and not any((i0 - 1, j) in cells for j in range(j0, j1 + 1)):
+                i0 -= 1
+                grown += 1
+            elif west > east and not any((i1 + 1, j) in cells for j in range(j0, j1 + 1)):
+                i1 += 1
+                grown += 1
+            else:
+                break
+        if side:
+            for k in range(1, 9):       # free cells behind the grown box (the tile may stick out there)
+                col = (i0 - k) if side[1] > 0 else (i1 + k)
+                if any((col, j) in cells for j in range(j0, j1 + 1)):
+                    break
+                back = k
+    elif i1 - i0 + 1 > j1 - j0 + 1 and j1 - j0 + 1 < max(want, 3):   # runs along x: grow in y
+        south = sum(1 for i in range(i0, i1 + 1) if (i, j0 - 1) in cells)
+        north = sum(1 for i in range(i0, i1 + 1) if (i, j1 + 1) in cells)
+        if north > 0 and south == 0:
+            side = (1, 1)
+        elif south > 0 and north == 0:
+            side = (1, -1)
+        while j1 - j0 + 1 < want:
+            if north >= south and not any((i, j0 - 1) in cells for i in range(i0, i1 + 1)):
+                j0 -= 1
+                grown += 1
+            elif south > north and not any((i, j1 + 1) in cells for i in range(i0, i1 + 1)):
+                j1 += 1
+                grown += 1
+            else:
+                break
+        if side:
+            for k in range(1, 9):
+                row = (j0 - k) if side[1] > 0 else (j1 + k)
+                if any((i, row) in cells for i in range(i0, i1 + 1)):
+                    break
+                back = k
+    if info is not None:
+        info.update({"floor_side": list(side) if side else None, "back_free": back * C, "grown": grown})
+    return (i0, j0, i1, j1)
+
+
+def inward(cells, dist, k, need=4):
+    """the nearest cell to k (within the level) at least `need` cells from its edge: pads must not sit under the
+    wall tiles that stick out of the walls"""
+    if dist.get(k, 0) >= need:
+        return k
+    seen, todo = {k}, [k]
+    best = k
+    i = 0
+    while i < len(todo) and i < 20000:
+        c = todo[i]
+        i += 1
+        if dist.get(c, 0) >= need:
+            return c
+        if dist.get(c, 0) > dist.get(best, 0):
+            best = c
+        for dx, dy in NEI4:
+            n = (c[0] + dx, c[1] + dy)
+            if n in cells and n not in seen:
+                seen.add(n)
+                todo.append(n)
+    return best
+
+
+def spread(cells, dist, k, used, need=4, gap=6):
+    """nearest cell to k that is `need` cells inside the level and `gap` cells from every pad end already there"""
+    seen, todo, i = {k}, [k], 0
+    while i < len(todo) and i < 40000:
+        c = todo[i]
+        i += 1
+        if dist.get(c, 0) >= need and all((c[0] - u[0]) ** 2 + (c[1] - u[1]) ** 2 >= gap * gap for u in used):
+            return c
+        for dx, dy in NEI4:
+            n = (c[0] + dx, c[1] + dy)
+            if n in cells and n not in seen:
+                seen.add(n)
+                todo.append(n)
+    return k
+
+
+def shift_cell(L, k):
+    return (k[0] + L["off"][0], k[1] + L["off"][1])
+
+
+def cell_xyz(L, k, z):
+    s = shift_cell(L, k)
+    return [(s[0] + 0.5) * C, (s[1] + 0.5) * C, z + L["off"][2]]
+
+
+# ===================================================================================================== props
+def match_prop(tris, name, bo7map, cache={}):
+    """BO7 stand-in by shape + size: prop_match's own describe() + score_pair() on the host's loadable props"""
+    try:
+        import prop_match as PM
+    except Exception as e:  # noqa: BLE001
+        return {"bo7_model": "", "score": 0, "why": "prop_match unavailable: %s" % e}
+    if bo7map not in cache:
+        try:
+            props = PM.load_bo7(bo7map)
+            cache[bo7map] = [p for p in props if not PM.MATCH_JUNK.search(p["name"])]
+        except Exception as e:  # noqa: BLE001
+            cache[bo7map] = []
+            print("  prop catalog for %s unavailable: %s" % (bo7map, e))
+    pos, tri = [], []
+    for t in tris:
+        tri.append((len(pos), len(pos) + 1, len(pos) + 2))
+        pos += list(t)
+    d3 = PM.describe([dict(pos=pos, uv=[], tris=tri, tuv=[], mat=name, tex=None, alpha="opaque", vflip=True)], name)
+    if not d3:
+        return {"bo7_model": "", "score": 0, "why": "empty"}
+    d3["category"] = PM.category(name)
+    tok = PM.tokens(name)
+    best = None
+    for p in cache[bo7map]:
+        if not 0.25 <= max(d3["size"]) / max(max(p["size"]), 0.5) <= 4.0:
+            continue
+        try:
+            r = PM.score_pair(d3, tok, p, "")
+        except Exception:  # noqa: BLE001
+            r = None
+        if r and (best is None or r["score"] > best["score"]):
+            best = r
+    if not best:
+        return {"bo7_model": "", "score": 0, "why": "no BO7 prop of that size", "size": d3["size"]}
+    best["size"] = d3["size"]
+    return best
+
+
+# ===================================================================================================== import
+def key_of(s):
+    k = re.sub(r"[^a-z0-9_]", "_", os.path.splitext(os.path.basename(s))[0].lower())
+    return ("imp_" + re.sub(r"_+", "_", k).strip("_"))[:40].rstrip("_")
+
+
+# hosts never picked by the host search (11-30: the depth-relative push rule let a Rex Infernus class through; the
+# map crashes in Directed mode and its pushes had a weak control)
+EXCLUDED_HOSTS = {"zm_sat_scarab": "Rex Infernus: no firm wall class (weak push control) and Directed mode crashes"}
+
+
+def probed_hosts(log=print):
+    """every BO7 map with a VALID geo probe (shared folder + the per-map folders of probe v0.9)"""
+    names = set()
+    for d in [M.PROBE_DIR] + [os.path.join(M.KRONOS, x) for x in (os.listdir(M.KRONOS) if os.path.isdir(M.KRONOS) else [])
+                              if x.startswith("geo_port_probe_") and x != "geo_port_probe_cfg"]:
+        if os.path.isdir(d):
+            names |= {fn[:-5] for fn in os.listdir(d) if fn.endswith(".json") and fn.startswith("zm_")}
+    out = []
+    for n in sorted(names):
+        if n in EXCLUDED_HOSTS:
+            log("host %s skipped: %s" % (n, EXCLUDED_HOSTS[n]))
+            continue
+        ok, why = M.probe_valid(n)
+        if ok:
+            try:      # a host needs at least one brush class that stopped the player (11-30: Rex Infernus has none)
+                geo.load_catalog(M.probe_path(n), False)
+            except SystemExit as e:
+                ok, why = False, "no wall class: %s" % str(e)[-70:]
+        if ok:
+            out.append(n)
+        else:
+            log("host %s skipped: %s" % (n, why))
+    return out
+
+
+def source_asset_manifest(mesh_path, marker_path=None, markers=None):
+    """Keep source dependencies discoverable. These files are references only; BO7 does not load them."""
+    mesh_dir = os.path.dirname(os.path.abspath(mesh_path))
+    assets = {}
+
+    def add(path, kind, ref_dir=None, embedded=False):
+        if embedded:
+            key = "embedded:" + path
+            rec = assets.setdefault(key, {"path": path, "kinds": [], "embedded": True,
+                                          "exists": True, "bytes": None,
+                                          "runtime": "reference_only_not_loaded_by_bo7"})
+        else:
+            ref_dir = ref_dir or mesh_dir
+            full = os.path.abspath(path if os.path.isabs(path) else os.path.join(ref_dir, path))
+            try:
+                rel = os.path.relpath(full, mesh_dir).replace("\\", "/")
+            except ValueError:
+                rel = os.path.basename(full)
+            exists = os.path.isfile(full)
+            size = os.path.getsize(full) if exists else None
+            key = os.path.normcase(full)
+            rec = assets.setdefault(key, {"path": rel, "kinds": [], "embedded": False,
+                                          "exists": exists, "bytes": size,
+                                          "runtime": "reference_only_not_loaded_by_bo7" if exists else "missing_source_file"})
+        if kind not in rec["kinds"]:
+            rec["kinds"].append(kind)
+
+    def add_uri(uri, kind, ref_dir):
+        if uri.startswith("data:"):
+            add(kind + ":embedded", kind, embedded=True)
+        elif "://" in uri:
+            key = "uri:" + uri
+            rec = assets.setdefault(key, {"path": uri, "kinds": [], "embedded": False,
+                                          "exists": None, "bytes": None,
+                                          "runtime": "external_reference_not_downloaded"})
+            if kind not in rec["kinds"]:
+                rec["kinds"].append(kind)
+        else:
+            add(unquote(uri), kind, ref_dir)
+
+    def texture_name(args):
+        fixed = {"-blendu": 1, "-blendv": 1, "-cc": 1, "-clamp": 1, "-texres": 1,
+                 "-bm": 1, "-imfchan": 1, "-type": 1, "-mm": 2}
+        variable = {"-o", "-s", "-t"}
+        i = 0
+        while i < len(args):
+            opt = args[i].lower()
+            if opt in fixed:
+                i += 1 + fixed[opt]
+            elif opt in variable:
+                i += 1
+                used = 0
+                while i < len(args) and used < 3:
+                    try:
+                        float(args[i])
+                    except ValueError:
+                        break
+                    i += 1
+                    used += 1
+            elif opt.startswith("-"):
+                i += 1
+            else:
+                break
+        return " ".join(args[i:]).strip() if i < len(args) else ""
+
+    def gltf_doc(path):
+        with open(path, "rb") as f:
+            raw = f.read()
+        if raw[:4] != b"glTF":
+            return json.loads(raw.decode("utf-8"))
+        off = 12
+        while off + 8 <= len(raw):
+            length, kind = struct.unpack_from("<I4s", raw, off)
+            chunk = raw[off + 8:off + 8 + length]
+            if kind == b"JSON":
+                return json.loads(chunk.decode("utf-8"))
+            off += 8 + length
+        return {}
+
+    def scan(path, source_dir=None):
+        source_dir = source_dir or mesh_dir
+        full = path if os.path.isabs(path) else os.path.join(source_dir, path)
+        ext = os.path.splitext(path)[1].lower()
+        if ext == ".obj":
+            try:
+                with open(full, encoding="utf-8", errors="replace") as f:
+                    mtls = [m for line in f if line.lower().startswith("mtllib ")
+                            for m in shlex.split(line[7:].strip(), posix=True)]
+            except (OSError, ValueError):
+                return
+            for mtl in mtls:
+                add(mtl, "material_library", os.path.dirname(full))
+                mtl_full = os.path.join(os.path.dirname(full), mtl)
+                if not os.path.isfile(mtl_full):
+                    continue
+                try:
+                    with open(mtl_full, encoding="utf-8", errors="replace") as f:
+                        for line in f:
+                            parts = line.strip().split(None, 1)
+                            if len(parts) != 2:
+                                continue
+                            command = parts[0].lower()
+                            if not (command.startswith("map_") or command in ("bump", "norm", "disp", "decal")):
+                                continue
+                            try:
+                                args = shlex.split(parts[1], posix=True)
+                            except ValueError:
+                                args = parts[1].split()
+                            tex = texture_name(args)
+                            if tex:
+                                add(tex, "texture", os.path.dirname(mtl_full))
+                except OSError:
+                    pass
+        elif ext in (".gltf", ".glb"):
+            try:
+                doc = gltf_doc(full)
+            except (OSError, ValueError, struct.error):
+                return
+            for i, image in enumerate(doc.get("images", [])):
+                uri = image.get("uri")
+                if uri:
+                    add_uri(uri, "texture", os.path.dirname(full))
+                elif "bufferView" in image:
+                    add("image:%d:bufferView:%s" % (i, image["bufferView"]), "embedded_texture", embedded=True)
+            for i, buf in enumerate(doc.get("buffers", [])):
+                uri = buf.get("uri")
+                if uri:
+                    add_uri(uri, "mesh_buffer", os.path.dirname(full))
+                else:
+                    add("buffer:%d" % i, "embedded_mesh_buffer", embedded=True)
+
+    mesh_abs = os.path.abspath(mesh_path)
+    add(mesh_abs, "source_mesh")
+    scan(mesh_abs)
+    if marker_path:
+        add(os.path.abspath(marker_path), "marker_metadata")
+    marker_dir = os.path.dirname(os.path.abspath(marker_path)) if marker_path else mesh_dir
+    for prop in (markers or {}).get("props", []):
+        prop_mesh = prop.get("mesh") if isinstance(prop, dict) else None
+        if prop_mesh:
+            add(prop_mesh, "marker_prop_mesh", marker_dir)
+            scan(prop_mesh, marker_dir)
+    rows = sorted(assets.values(), key=lambda a: (a["path"].lower(), a["kinds"]))
+    return {"format": "blackwing_source_asset_manifest", "version": 1,
+            "paths_relative_to": "directory_of_import.source",
+            "runtime": "reference_only_not_loaded_by_bo7",
+            "note": "Source files are recorded for conversion and review. The current BO7 import pack does not load source meshes, materials, or textures.",
+            "assets": rows,
+            "summary": {"files_found": sum(1 for a in rows if a["exists"] and not a["embedded"]),
+                        "files_missing": sum(1 for a in rows if a["exists"] is False),
+                        "external_references": sum(1 for a in rows if a["exists"] is None),
+                        "embedded_assets": sum(1 for a in rows if a["embedded"])}}
+
+
+# working machines (perks / box / Pack-a-Punch / wall-buys) of an imported map: BO3-style names of mesh groups or marker
+# props with a "kind". They become use points in the import pack (gp_<key>_ip_mach*), not shape-matched props.
+MACHINE_KINDS = [("pap", r"pack_?a_?punch|packapunch|weapon_upgrade"), ("box", r"magic_?box|mystery_?box|treasure_chest"),
+                 ("perk", r"vending|perk_?machine|perkacola")]
+MACHINE_COST = {"box": 950, "pap": 5000, "perk": 0}
+MACHINE_MARK = {"perk": "sat_zm_large_ammo_crate", "wallbuy": "military_dom_flag_neutral",
+                "box": "military_loot_crate_01_br", "pap": "sat_storage_steel_drum_rusted_01"}   # Every mode / all maps
+PERK_FROM_NAME = [(r"revive", "Quick Revive"), (r"jugg", "Juggernog"), (r"doubletap|double_tap", "Double Tap"),
+                  (r"sleight|speed_?cola", "Speed Cola"), (r"marathon|stamin", "Stamin-Up"), (r"deadshot", "Deadshot"),
+                  (r"mule", "Mule Kick"), (r"phd|flopper", "PhD Flopper"), (r"widow", "Widow's Wine"),
+                  (r"cherry", "Electric Cherry"), (r"three_?gun", "Mule Kick"), (r"vending_ads|_ads_|_ads$", "Deadshot")]
+
+
+def machine_kind(name):
+    n = (name or "").lower()
+    for k, rx in MACHINE_KINDS:
+        if re.search(rx, n):
+            return k
+    return None
+
+
+def perk_from_name(name):
+    for rx, nm in PERK_FROM_NAME:
+        if re.search(rx, (name or "").lower()):
+            return nm
+    return re.sub(r"^(p7_)?zm_?(vending_)?|__\d+$", "", name or "perk") or "perk"
+
+
+def add_machine(proj, kind, pos, yaw=0.0, what="", price=None, bo7_model="", name=""):
+    """perk -> proj perks, box / pap / wall-buy -> proj buys (the Harvest project lists use the same records)"""
+    rid = M.nearest_room(proj["rooms"], pos[0], pos[1]) if proj.get("rooms") else ""
+    pos = [round(float(v), 1) for v in pos]
+    if kind == "perk":
+        nm = what or perk_from_name(name)
+        proj["perks"].append({"id": "perk%d" % (len(proj["perks"]) + 1), "perk": re.sub(r"[^a-z]", "_", nm.lower()),
+                              "name": nm, "pos": pos, "yaw": float(yaw), "room": rid, "bo7_model": bo7_model,
+                              "from": name})
+        return
+    kk = {"box": "mystery box", "pap": "pap", "wallbuy": "wall-buy", "wall-buy": "wall-buy"}.get(kind, kind)
+    proj["buys"].append({"id": "buy%d" % (len(proj["buys"]) + 1), "kind": kk, "what": what,
+                         "price": int(price if price is not None else MACHINE_COST.get(kind, 1000)), "pos": pos,
+                         "yaw": float(yaw), "room": rid, "bo7_model": bo7_model, "from": name})
+
+
+def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=None, host="auto", margin=384.0,
+                fence=True, room=1024.0, prop_max=118.0, floor_facing="auto", area=None, ground_plane="auto",
+                log=print, wall_cells=3):
+    t0 = time.time()
+    groups, up0 = load_mesh(path)
+    if not groups or not any(g.get("tris") for g in groups):
+        raise SystemExit("No triangle geometry found in the selected mesh. Export a level mesh as OBJ, GLB, or glTF.")
+    up = up0 if up == "auto" else up
+    groups, units, diag = to_game(groups, up, units)
+    ntris = sum(len(g["tris"]) for g in groups)
+    log("mesh %s: %d groups, %d triangles, units %s, up %s (source diagonal %s)" % (path, len(groups), ntris, units, up, diag))
+    mk = {}
+    if markers:
+        try:
+            with open(markers, encoding="utf-8") as f:
+                mk = json.load(f)
+        except (OSError, ValueError) as e:
+            raise SystemExit("Could not read markers JSON %s: %s" % (markers, e))
+        if not isinstance(mk, dict):
+            raise SystemExit("Markers JSON must be an object with optional player_start, zombie_spawns, doors, and props fields.")
+    asset_manifest = source_asset_manifest(path, markers, mk)
+    log("source assets: %d found, %d missing, %d embedded; references only (not loaded in BO7)" % (
+        asset_manifest["summary"]["files_found"], asset_manifest["summary"]["files_missing"],
+        asset_manifest["summary"]["embedded_assets"]))
+    mconv = (lambda p: [float(v) for v in p]) if mk.get("units", "game") == "game" else \
+        (lambda p: list(to_game([{"name": "m", "tris": [(tuple(p), tuple(p), tuple(p))]}], up, mk["units"])[0][0]["tris"][0][0]))
+    # play area (game units x0 y0 x1 y1): only triangles whose middle is inside (big backdrops / terrain cut away)
+    area = mk.get("area") or area
+    if area:
+        x0a, y0a, x1a, y1a = [float(v) for v in area]
+        for g in groups:
+            g["tris"] = [t for t in g["tris"] if x0a <= (t[0][0] + t[1][0] + t[2][0]) / 3.0 <= x1a
+                         and y0a <= (t[0][1] + t[1][1] + t[2][1]) / 3.0 <= y1a]
+        groups[:] = [g for g in groups if g["tris"]]
+        log("area %s: %d triangles left" % (area, sum(len(g["tris"]) for g in groups)))
+    # door meshes by name (Radiant script_brushmodel door_*, Unreal BP_Door*, Frostbite *door*): thin upright slabs
+    named_doors = []
+    for g in list(groups):
+        if not re.search(r"door", g["name"], re.I):
+            continue
+        pts = [q for t in g["tris"] for q in t]
+        lo_, hi_ = [min(q[i] for q in pts) for i in range(3)], [max(q[i] for q in pts) for i in range(3)]
+        ex, ey, ez = hi_[0] - lo_[0], hi_[1] - lo_[1], hi_[2] - lo_[2]
+        if min(ex, ey) <= 48 and max(ex, ey) >= 48 and ez >= 64:
+            named_doors.append({"name": g["name"], "center": [(lo_[0] + hi_[0]) / 2, (lo_[1] + hi_[1]) / 2],
+                                "lo_z": lo_[2], "along": "x" if ex >= ey else "y", "width": max(ex, ey)})
+            groups.remove(g)
+    if named_doors:
+        log("door meshes: %d (%s)" % (len(named_doors), ", ".join(d["name"] for d in named_doors)[:200]))
+
+    # structure vs props: small separate groups are props (BO7 props never block, so they get no walls)
+    def bbox(tris):
+        pts = [p for t in tris for p in t]
+        return [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
+    struct_g, prop_g = [], []
+    for g in groups:
+        lo, hi = bbox(g["tris"])
+        g["lo"], g["hi"] = lo, hi
+        (prop_g if len(groups) > 1 and max(hi[i] - lo[i] for i in range(3)) < prop_max else struct_g).append(g)
+    mk_points = []        # marker props with no mesh: {"pos", "yaw", "bo7_model" and / or "kind" (perk|box|pap|wallbuy), ...}
+    for mp in mk.get("props", []):
+        if not mp.get("mesh"):
+            mk_points.append(mp)
+            continue
+        gs, _u = load_mesh(mp["mesh"])
+        gs, _units, _d = to_game(gs, mp.get("up", up0), mp.get("units", units))
+        tris = [t for g in gs for t in g["tris"]]
+        lo, hi = bbox(tris)
+        c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]
+        at = mconv(mp["pos"])
+        yaw = float(mp.get("yaw", 0))
+        moved = []
+        for t in tris:
+            moved.append(tuple(tuple(at[i] + v for i, v in enumerate(geo.rot_z((p[0] - c[0], p[1] - c[1], p[2] - c[2]), yaw)))
+                               for p in t))
+        nm = os.path.splitext(os.path.basename(mp["mesh"]))[0]
+        g = {"name": nm, "tris": moved, "marker": True}
+        g["lo"], g["hi"] = bbox(moved)
+        prop_g.append(g)
+    st = [p for g in struct_g for t in g["tris"] for p in t]
+    if not st:
+        raise SystemExit("All mesh groups were classified as small props; include a structural level mesh or raise the prop-size threshold.")
+    lo = [min(p[i] for p in st) for i in range(3)]
+    hi = [max(p[i] for p in st) for i in range(3)]
+    floor_sign = infer_floor_sign(struct_g, floor_facing)
+    log("floor winding: %s (override: %s)" % ("up" if floor_sign > 0 else "down", floor_facing))
+    floors, occ = rasterize(struct_g, floor_sign)
+    # ground = the lowest floor height that holds a real share of the floor area (foundations and backdrops often reach
+    # far below the walkable ground, so the mesh's lowest point is not it); cells with no floor around the structure
+    # stand on the host's own ground at this height
+    hist = {}
+    for zs in floors.values():
+        for z in set(int(z // 16) for z in zs):
+            hist[z] = hist.get(z, 0) + 1
+    if hist:
+        top = max(hist.values())
+        ground = min(b for b, n in hist.items() if n >= 0.25 * top) * 16.0
+        near = [z for zs in floors.values() for z in zs if ground - 8 <= z <= ground + 24]
+        ground = sorted(near)[len(near) // 2] if near else ground
+    else:
+        ground = lo[2]
+    log("ground height %.0f (mesh z %.0f .. %.0f)" % (ground, lo[2], hi[2]))
+    box = (int(math.floor((lo[0] - margin) / C)), int(math.floor((lo[1] - margin) / C)),
+           int(math.floor((hi[0] + margin) / C)), int(math.floor((hi[1] + margin) / C)))
+    cover = len(floors) / float(max(1, (box[2] - box[0] + 1) * (box[3] - box[1] + 1)))
+    use_ground = ground_plane == "on" or (ground_plane == "auto" and cover < 0.5)
+    log("floor cover %.0f%% of the area -> %s" % (100 * cover, "host ground plane added around the structure" if use_ground
+                                                   else "no ground plane (the level has its own floors)"))
+    lv = walk_levels(floors, occ, ground if use_ground else None, box)
+    # start: marker snapped to nearby walkable ground, else the ground cell nearest the structure centre.
+    if not lv:
+        raise SystemExit("No walkable floor cells found. Check the export, units/up axis, and floor-facing setting; use a separate marker file if needed.")
+    marker_start = mk.get("player_start")
+    if marker_start is not None:
+        try:
+            marker = mconv(marker_start)
+            if len(marker) < 3 or not all(math.isfinite(float(v)) for v in marker[:3]):
+                raise ValueError("expected three finite coordinates")
+        except (KeyError, TypeError, ValueError, IndexError) as e:
+            raise SystemExit("Invalid markers player_start: %s" % e)
+        target = (int(math.floor(marker[0] / C)), int(math.floor(marker[1] / C)))
+        sk = target if target in lv else min(lv, key=lambda k: (k[0] - target[0]) ** 2 + (k[1] - target[1]) ** 2)
+        sz = min(lv[sk], key=lambda z: abs(z - marker[2]))
+        snap = math.hypot((sk[0] + 0.5) * C - marker[0], (sk[1] + 0.5) * C - marker[1])
+        if snap > 4 * C or abs(sz - marker[2]) > 4 * C:
+            raise SystemExit("Markers player_start is too far from walkable geometry (%.0f units horizontal, %.0f vertical). Move it onto a floor surface or remove it to use automatic placement." % (snap, abs(sz - marker[2])))
+        sp = [(sk[0] + 0.5) * C, (sk[1] + 0.5) * C, sz]
+        log("player start marker snapped %.0f units to walkable floor" % snap)
+    else:
+        mid = ((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0)
+        cand = [k for k, zs in lv.items() if abs(zs[0] - ground) < 1 and all(
+            (k[0] + dx, k[1] + dy) in lv for dx in (-2, -1, 0, 1, 2) for dy in (-2, -1, 0, 1, 2))]
+        if not cand:
+            cand = [k for k, zs in lv.items() if abs(zs[0] - ground) < 1]
+        if not cand:
+            raise SystemExit("No safe start cell found on the detected ground. Add a player_start marker on a walkable floor.")
+        sk = min(cand, key=lambda k: (k[0] * C - mid[0]) ** 2 + (k[1] * C - mid[1]) ** 2)
+        sp = [(sk[0] + 0.5) * C, (sk[1] + 0.5) * C, lv[sk][0]]
+    sz0 = min(lv[sk], key=lambda z: abs(z - sp[2]))
+    levels, pads, nskip = build_levels(lv, occ, (sk, sz0), room, log)
+    big = max(levels, key=lambda L: len(L["cells"]))
+    if marker_start is None and len(levels[0]["cells"]) < 0.2 * len(big["cells"]):
+        # the automatic start landed on a small floor (a lower deck / a pit): start in the middle of the BIGGEST level
+        # instead (11-30 Tantive IV: start on a 579-cell lower floor, the ship's main deck (12 253 cells) behind a pad)
+        cells = big["cells"]
+        d = dist_inside(cells)
+        mx = sum(k[0] for k in cells) / float(len(cells))
+        my = sum(k[1] for k in cells) / float(len(cells))
+        cand = [k for k in cells if d.get(k, 0) >= 3] or list(cells)
+        sk = min(cand, key=lambda k: (k[0] - mx) ** 2 + (k[1] - my) ** 2)
+        sz0 = cells[sk]
+        sp = [(sk[0] + 0.5) * C, (sk[1] + 0.5) * C, sz0]
+        log("start moved to the biggest level (%d cells) at %d %d" % (len(cells), sp[0], sp[1]))
+        levels, pads, nskip = build_levels(lv, occ, (sk, sz0), room, log)
+    main = levels[0]["cells"]
+    key = name or key_of(path)
+    proj = {"format": "blackwing_map_maker", "version": 1, "map": key, "title": title or key, "bo7map": "",
+            "bo7_title": "", "builder": "import_pack", "base_plan": None, "made": M.now(), "saved": "",
+            "import": {"source": path, "units": units, "up": up, "triangles": ntris, "groups": len(groups),
+                       "structure_groups": len(struct_g), "prop_groups": len(prop_g), "markers": markers,
+                       "floor_facing": floor_facing, "floor_winding": "up" if floor_sign > 0 else "down",
+                       "margin": margin, "fence": fence, "room_cell": room, "grid": C,
+                       "walkable_cells": sum(len(L["cells"]) for L in levels), "start_level_cells": len(main),
+                       "levels": [{"cells": len(L["cells"]), "zones": L["nz"], "why": L["why"], "moved": L["moved"],
+                                   "offset": [L["off"][0] * C, L["off"][1] * C, L["off"][2]]} for L in levels],
+                       "skipped_levels": nskip, "named_doors": len(named_doors), "area": area,
+                       "source_asset_manifest": asset_manifest},
+            "anchor_bo3": [round(sp[0], 1), round(sp[1], 1), round(sp[2], 1)], "anchor_bo7": [0, 0, 0], "yaw": 0,
+            "anchor_note": "", "budget": {"cap": 820, "base": 503, "visible": 0, "radius": 600, "layers": "props"},
+            "rooms": [], "walls": [], "doors": [], "pads": [], "buys": [], "perks": [], "zombie_spawns": [],
+            "player_spawns": [], "props": [], "asset_overrides": {}, "log": ["%s imported from %s" % (M.now(), path)]}
+    # rooms: each level's zones (cut at narrow passages), cut again into streaming cells of `room`
+    room_of = {}
+    for li, L in enumerate(levels):
+        chunks = {}
+        for k, z in L["cells"].items():
+            s = shift_cell(L, k)
+            chunks.setdefault((L["zid"][k], int(math.floor(s[0] * C / room)), int(math.floor(s[1] * C / room))), {})[k] = z
+        for (zi, _cx, _cy), cells in sorted(chunks.items()):
+            sh = [shift_cell(L, k) for k in cells]
+            zs = sorted(cells.values())
+            rid = "r%02d" % len(proj["rooms"])
+            proj["rooms"].append({"id": rid, "name": "Level %d zone %d" % (li, zi + 1), "zone": "zone_l%d_z%d" % (li, zi),
+                                  "level": li, "bounds": {"x0": min(s[0] for s in sh) * C, "y0": min(s[1] for s in sh) * C,
+                                                          "x1": (max(s[0] for s in sh) + 1) * C,
+                                                          "y1": (max(s[1] for s in sh) + 1) * C,
+                                                          "floor_z": zs[len(zs) // 2] + L["off"][2],
+                                                          "ceiling_z": zs[-1] + L["off"][2] + 256}})
+            for k in cells:
+                room_of[(li, k)] = rid
+    # walls: blocked neighbours of each level (geometry in the way), plus a fence where its floor just ends
+    nwall, nblocked, nedge = 0, 0, 0
+    for li, L in enumerate(levels):
+        cells = L["cells"]
+        blocked, edge = {}, {}
+        for k, z in cells.items():
+            for dx, dy in NEI4:
+                n = (k[0] + dx, k[1] + dy)
+                if n in cells:
+                    continue
+                if any(z + 10 < q < z + HEAD for q in occ.get(n, [])) or any(z + STEP < q for q in lv.get(n, []) if q < z + HEAD):
+                    blocked.setdefault(n, []).append((z, room_of[(li, k)]))
+                elif fence:
+                    edge.setdefault(n, []).append((z, room_of[(li, k)]))
+        nblocked += len(blocked)
+        nedge += len(edge)
+        by_room = {}
+        for src, dct in (("imported", blocked), ("fence", edge)):
+            for n, zr in dct.items():
+                z, rid = max(zr)
+                by_room.setdefault((rid, src), {})[n] = z
+        for (rid, src), wc in by_room.items():
+            for r_ in rects(set(wc)):
+                tinfo = {}
+                i0, j0, i1, j1 = thicken(r_, cells, wall_cells, tinfo)
+                fz = max(wc[(i, j)] for i in range(i0, i1 + 1) for j in range(j0, j1 + 1) if (i, j) in wc)
+                top = max([q for i in range(i0, i1 + 1) for j in range(j0, j1 + 1) for q in occ.get((i, j), []) if q > fz]
+                          or [fz + 256])
+                h = min(256.0, max(HEAD + 24, top - fz))
+                ox, oy, oz = L["off"]
+                cx, cy = (i0 + i1 + 1 + 2 * ox) * C / 2.0, (j0 + j1 + 1 + 2 * oy) * C / 2.0
+                hx, hy = (i1 - i0 + 1) * C / 2.0, (j1 - j0 + 1) * C / 2.0
+                fz += oz
+                rfz = M.room_by_id(proj, rid)["bounds"]["floor_z"]
+                z0 = min(fz, rfz) - 8.0
+                z1 = fz + h
+                nwall += 1
+                # a box grown by thicken() stays a WALL (11-30: grown to 96 it became a "block" with tight
+                # allowances); its floor side + free room behind go to the tiler (flush placement)
+                thick_wall = min(hx, hy) <= C or (tinfo.get("grown") or tinfo.get("floor_side")) and min(hx, hy) <= C * max(3, wall_cells) / 2.0
+                wrec = {"id": "iw%d" % nwall, "room": rid, "purpose": "wall" if thick_wall else "block",
+                        "targetname": "", "center": [cx, cy, (z0 + z1) / 2], "half": [hx, hy, (z1 - z0) / 2],
+                        "yaw": 0.0, "band": [z0, z1], "src": src, "kind": "imported"}
+                if tinfo.get("floor_side"):
+                    wrec["floor_side"] = tinfo["floor_side"]
+                    wrec["back_free"] = tinfo["back_free"]
+                proj["walls"].append(wrec)
+    log("walls: %d boxes from %d blocked + %d edge cells" % (nwall, nblocked, nedge))
+
+    def where(p, ztol=64.0):
+        """level + cell of a source-space point (on a kept level), else None"""
+        k = (int(math.floor(p[0] / C)), int(math.floor(p[1] / C)))
+        best = None
+        for li, L in enumerate(levels):
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    kk = (k[0] + dx, k[1] + dy)
+                    z = L["cells"].get(kk)
+                    if z is not None and abs(z - p[2]) <= ztol and (best is None or abs(z - p[2]) < best[0]):
+                        best = (abs(z - p[2]), li, kk, z)
+        return None if best is None else best[1:]
+
+    # doors: named door meshes, markers, then narrow passages between zones (BO3-style prices by depth from the start)
+    ndoor = 0
+    door_spots = []
+    for li, L in enumerate(levels):
+        borders = zone_borders(L["cells"], L["zid"])
+        narrow = {zz: pr for zz, pr in borders.items() if len(pr) <= DOOR_MAX}
+        start_zone = L["zid"].get(sk, 0) if li == 0 else max(range(L["nz"]), key=lambda z: sum(1 for v in L["zid"].values() if v == z))
+        depth = zone_prices(max(L["nz"], 1), borders, set(narrow), start_zone)
+        cand = []
+
+        def sides(cx, cy, along, z0, w):
+            """the walkable spot on each side of a doorway (prefer two different zones, then two different rooms)
+            -> (zone a, zone b, cell a, cell b)"""
+            ux, uy = (0.0, 1.0) if along == "x" else (1.0, 0.0)
+            sa = sb = None
+            for dist in (64.0, 128.0, 192.0, 320.0):
+                pa = where([cx - ux * dist, cy - uy * dist, z0], 160.0)
+                pb = where([cx + ux * dist, cy + uy * dist, z0], 160.0)
+                pa = pa if pa and pa[0] == li else None
+                pb = pb if pb and pb[0] == li else None
+                sa = sa or pa
+                sb = sb or pb
+                if pa and pb and L["zid"].get(pa[1]) != L["zid"].get(pb[1]):
+                    sa, sb = pa, pb
+                    break
+            if sa and sb and L["zid"].get(sa[1]) == L["zid"].get(sb[1]) and room_of.get((li, sa[1])) == room_of.get((li, sb[1])):
+                for dist in (192.0, 320.0, 448.0):      # same zone: at least two different rooms
+                    pa = where([cx - ux * dist, cy - uy * dist, z0], 160.0)
+                    pb = where([cx + ux * dist, cy + uy * dist, z0], 160.0)
+                    if pa and pb and pa[0] == li and pb[0] == li and room_of.get((li, pa[1])) != room_of.get((li, pb[1])):
+                        sa, sb = pa, pb
+                        break
+            ka = sa[1] if sa else w[1]
+            kb = sb[1] if sb else w[1]
+            return L["zid"].get(ka), L["zid"].get(kb), ka, kb
+
+        for d in named_doors:
+            w = where([d["center"][0], d["center"][1], d["lo_z"]], 160.0)
+            if not w or w[0] != li:
+                continue
+            za, zb, ka, kb = sides(d["center"][0], d["center"][1], d["along"], d["lo_z"], w)
+            cand.append(((d["center"][0], d["center"][1]), d["along"], d["width"], za, zb, "named " + d["name"], ka, kb,
+                         None, {}))
+        for md in mk.get("doors", []):
+            p = mconv(md["pos"])
+            w = where(p, 96.0)
+            if not w or w[0] != li:
+                continue
+            za, zb, ka, kb = sides(p[0], p[1], md.get("along", "x"), p[2], w)
+            cost = md.get("cost", md.get("price"))
+            extra = {k: md[k] for k in ("name", "flag", "kind", "electric") if k in md}
+            cand.append(((p[0], p[1]), md.get("along", "x"), float(md.get("width", 128)), za, zb,
+                         "marker " + str(md.get("name", "")), ka, kb, int(cost) if cost is not None else None, extra))
+        for (za, zb), pr in sorted(narrow.items()):
+            (x, y), along, width = door_from_border(pr)
+            if any(math.hypot(x - c[0][0], y - c[0][1]) < 192 for c in cand):
+                continue
+            cand.append(((x, y), along, width, za, zb, "auto: %d-cell passage" % len(pr), pr[0][0], pr[0][1], None, {}))
+        for (x, y), along, width, za, zb, why, ka, kb, fixed, extra in cand:
+            dep = max(depth.get(za, 1), depth.get(zb, 1), 1) + (1 if li > 0 else 0)
+            price = fixed if fixed is not None else PRICES[min(dep - 1, len(PRICES) - 1)]
+            ox, oy, _oz = L["off"]
+            dd, _w = M.add_door(proj, x + ox * C, y + oy * C, along, max(64.0, float(width)), price)
+            ra, rb = room_of.get((li, ka)), room_of.get((li, kb))
+            dd["opens"] = [r for r in dict.fromkeys((ra, rb)) if r]
+            dd["zone_a"] = "zone_l%d_z%s" % (li, za)
+            dd["zone_b"] = "zone_l%d_z%s" % (li, zb)
+            if za == zb and ra and rb and ra != rb:     # one open zone: the rooms on each side tell the sides apart
+                dd["zone_a"], dd["zone_b"] = "zone_%s" % ra, "zone_%s" % rb
+            dd["why"] = why
+            if fixed is not None:
+                dd["price_from"] = "marker cost"
+            for k, v in extra.items():
+                dd["marker_" + k] = v
+            ndoor += 1
+    log("doors: %d (named meshes %d, markers %d, the rest narrow passages)" % (ndoor, len(named_doors), len(mk.get("doors", []))))
+    # teleport pads between levels (ramps / stairs that climb a floor, or assumed lifts)
+    for i, p in enumerate(pads):
+        La, Lb = levels[p["a"][0]], levels[p["b"][0]]
+        proj["pads"].append({"id": "pad%d" % (i + 1), "a": cell_xyz(La, p["a"][1], p["a"][2]),
+                             "b": cell_xyz(Lb, p["b"][1], p["b"][2]), "level_a": p["a"][0], "level_b": p["b"][0],
+                             "why": p["why"]})
+    log("teleport pads: %d (%d ramps / stairs, %d assumed)" % (len(pads), sum(1 for p in pads if p["why"].startswith("ramp")),
+                                                               sum(1 for p in pads if p["why"].startswith("assumed"))))
+    # spawns
+    proj["player_spawns"].append({"id": "ps1", "pos": [round(v, 1) for v in sp[:2]] + [round(sp[2] + 8, 1)], "yaw": 0.0,
+                                  "room": room_of.get((0, sk)) or M.nearest_room(proj["rooms"], sp[0], sp[1])})
+    for i, z in enumerate(mk.get("zombie_spawns", [])):
+        p = mconv(z)
+        w = where(p, 96.0)
+        if not w:
+            continue
+        q = cell_xyz(levels[w[0]], w[1], w[2])
+        proj["zombie_spawns"].append({"id": "zs%d" % (i + 1), "pos": q, "room": room_of[(w[0], w[1])], "kind": "marker"})
+    if not mk.get("zombie_spawns"):
+        n = 0
+        cells_of = {}
+        for (li, k), rid in room_of.items():
+            cells_of.setdefault(rid, []).append((li, k))
+        for r in proj["rooms"]:
+            inner = [(li, k) for li, k in cells_of.get(r["id"], []) if all(
+                (k[0] + dx, k[1] + dy) in levels[li]["cells"] for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
+            if len(inner) < 6:
+                continue
+            inner.sort(key=lambda lk: -((lk[1][0] + 0.5) * C - sp[0]) ** 2 - ((lk[1][1] + 0.5) * C - sp[1]) ** 2)
+            for li, k in inner[:1] + inner[len(inner) // 2: len(inner) // 2 + 1]:
+                n += 1
+                proj["zombie_spawns"].append({"id": "zs%d" % n, "pos": cell_xyz(levels[li], k, levels[li]["cells"][k]),
+                                              "room": r["id"], "kind": "auto"})
+    pick_host(proj, host, log)
+    # props -> BO7 stand-ins (after the host is known: only props loadable there)
+    dropped = 0
+    nmach = 0
+    for i, g in enumerate(prop_g):
+        c = [(g["lo"][0] + g["hi"][0]) / 2, (g["lo"][1] + g["hi"][1]) / 2, g["lo"][2]]
+        w = where(c, 96.0)
+        if not w:
+            dropped += 1
+            continue
+        off = levels[w[0]]["off"]
+        c = [c[0] + off[0] * C, c[1] + off[1] * C, c[2] + off[2]]
+        mkind = machine_kind(g["name"])
+        if mkind:       # a perk machine / box / Pack-a-Punch: a working use point, not a look-alike prop
+            add_machine(proj, mkind, c, 0.0, name=g["name"])
+            nmach += 1
+            continue
+        r = match_prop(g["tris"], g["name"], proj["bo7map"])
+        proj["props"].append({"id": "prop%d" % (i + 1), "bo3_model": g["name"], "bo7_model": r.get("bo7_model") or "",
+                              "match_score": r.get("score", 0), "pos": [round(v, 1) for v in c],
+                              "yaw": float(r.get("yaw", 0)), "scale": float(r.get("scale", 1.0)),
+                              "room": M.nearest_room(proj["rooms"], c[0], c[1]),
+                              "src_size": [round(v, 1) for v in (r.get("size") or [])]})
+    for j, mp in enumerate(mk_points):
+        c = mconv(mp["pos"])
+        w = where(c, 96.0)
+        if not w:
+            dropped += 1
+            continue
+        off = levels[w[0]]["off"]
+        c = [c[0] + off[0] * C, c[1] + off[1] * C, (w[2] if len(w) > 2 else c[2]) + off[2]]
+        kind = (mp.get("kind") or "").lower().replace("-", "")
+        nm = mp.get("name") or mp.get("model") or kind or "marker"
+        if kind in ("perk", "box", "pap", "wallbuy"):
+            add_machine(proj, kind, c, mp.get("yaw", 0.0), what=mp.get("what") or mp.get("perk") or "",
+                        price=mp.get("cost", mp.get("price")), bo7_model=mp.get("bo7_model", ""), name=nm)
+            nmach += 1
+        elif mp.get("bo7_model"):
+            proj["props"].append({"id": "mprop%d" % (j + 1), "bo3_model": nm, "bo7_model": mp["bo7_model"],
+                                  "match_score": 9.0, "pos": [round(v, 1) for v in c], "yaw": float(mp.get("yaw", 0)),
+                                  "scale": float(mp.get("scale", 1.0)), "room": M.nearest_room(proj["rooms"], c[0], c[1]),
+                                  "from": "marker bo7_model"})
+    if nmach:
+        log("machines: %d perks, %d buys (box / Pack-a-Punch / wall-buys) as working use points" % (
+            len(proj["perks"]), len(proj["buys"])))
+    proj["budget"]["visible"] = cap_props(proj, MAX_PROPS, log)
+    proj["import"]["props_dropped_off_levels"] = dropped
+    proj["import"]["ground_plane"] = ground_plane
+    proj["import"]["wall_cells"] = wall_cells
+    proj["import"]["seconds"] = round(time.time() - t0, 1)
+    log("project: %d rooms, %d walls, %d props (%d with a stand-in), host %s, %.1fs" % (
+        len(proj["rooms"]), len(proj["walls"]), len(proj["props"]), proj["budget"]["visible"], proj["bo7map"],
+        time.time() - t0))
+    return proj
+
+
+HOST_TITLES = {"zm_sat_firefly": "Ashes of the Damned", "zm_sat_ruby": "Astra Malorum", "zm_sat_hornet": "Kowakujo",
+               "zm_sat_mantis": "Paradox Junction", "zm_sat_locust": "Totenreich"}
+
+
+def set_host(proj, h, res, log=print):
+    """use host h with its auto anchor result res (best yaw 0) + the probe's entity count as the budget base"""
+    proj["bo7map"] = h
+    proj["bo7_title"] = HOST_TITLES.get(h, h)
+    M.apply_auto_anchor(proj, res)
+    vals = M.probe_values(h)
+    try:
+        ents = int(vals.get("entities"))
+        # the probe counts every entity at its start; a probe run with other packs live (11-29 23:18 on Ashes: 743)
+        # measures those packs too. The bare maps are ~450-530 (Ashes 503, Astra Malorum 449).
+        if ents > 650:
+            log("probe entity count %d looks inflated by other packs live during the probe: using 520" % ents)
+            ents = 520
+        proj["budget"]["base"] = ents
+    except (TypeError, ValueError):
+        pass
+
+
+THICK_WALL = 90.0       # a host whose thinnest player-solid class is thicker than this seals narrow corridors (Totenreich 98 / 129; the rest 56-78)
+THICK_PENALTY = 0.6     # (Totenreich: rr_3_clip 129): its fit counts this much in the host search
+
+
+def host_wall_thickness(h):
+    """the thinnest horizontal side of the host's player-solid tile classes (None without a catalog)"""
+    try:
+        cat, _n = geo.load_catalog(M.probe_path(h), False)
+    except SystemExit:
+        return None
+    return min(min(c["full"][0], c["full"][1]) for c in cat) if cat else None
+
+
+def host_rank(h, score):
+    """host search score: navmesh fit, times THICK_PENALTY when the host's walls are all thicker than THICK_WALL"""
+    t = host_wall_thickness(h)
+    return score * (THICK_PENALTY if (t is not None and t > THICK_WALL) else 1.0), t
+
+
+def pick_host(proj, host="auto", log=print):
+    """host: every probed BO7 map, best navmesh fit of the whole layout (auto anchor; host dead zones avoided)"""
+    hosts = probed_hosts() if host == "auto" else [host]
+    best = None
+    for h in hosts:
+        proj["bo7map"] = h
+        res = M.auto_anchor(proj, flat_tol=IMPORT_FLAT_TOL)
+        if res is None:
+            continue
+        sc = res["best_yaw0"]["score"]
+        rank, thick = host_rank(h, sc["total"])
+        log("host %s: best navmesh fit %.1f%% (start area %.1f%%) at %s%s" % (
+            h, 100 * sc["total"], 100 * sc["start"], res["best_yaw0"]["anchor_bo7"],
+            "  [thinnest wall %d > %d: ranked as %.1f%%]" % (thick, THICK_WALL, 100 * rank) if rank < sc["total"] else ""))
+        if best is None or rank > best[2]:
+            best = (h, res, rank)
+    if best is None:
+        raise SystemExit("no geo-probed BO7 host map (kronos\\geo_port_probe\\*.json): run the geo probe first")
+    set_host(proj, best[0], best[1], log)
+    return best
+
+
+def host_fit_table(proj, log=print, chunk=0):
+    """every probed host: auto anchor, then the per-level fit (what build --level-fit would get there).
+    -> [(after, host, auto_anchor result, level_fit report)] best first. proj is not changed."""
+    import copy as _copy
+    out = []
+    for h in probed_hosts(log):
+        q = _copy.deepcopy(proj)
+        q["bo7map"] = h
+        res = M.auto_anchor(q, flat_tol=IMPORT_FLAT_TOL)
+        if res is None:
+            continue
+        set_host(q, h, res, lambda *a: None)
+        if chunk:
+            chunk_levels(q, chunk, log=lambda *a: None)
+        rep = level_fit(q, log=lambda *a: None)
+        lf = q["import"]["level_fit"]
+        rank, thick = host_rank(h, rep["after"]["total"])
+        out.append((rank, h, res, rep, q["anchor_bo7"]))
+        log("host %-15s whole-map fit %5.1f%%  level fit %5.1f%%  rooms over half on %3d/%d  in dead zones %.1f%%  "
+            "anchor %s%s%s" % (h, 100 * res["best_yaw0"]["score"]["total"], 100 * rep["after"]["total"],
+                             rep["after"]["rooms_on"], rep["after"]["rooms"], 100 * (lf.get("dead_after") or 0),
+                             " ".join("%d" % v for v in q["anchor_bo7"]),
+                             " (re-anchored)" if lf.get("reanchor") else "",
+                             "  thinnest wall %s%s" % (int(thick) if thick else "?",
+                                                       " -> ranked %.1f%%" % (100 * rank) if rank < rep["after"]["total"] else "")))
+    out.sort(key=lambda r: -r[0])
+    return out
+
+
+def markers_from_export(export_dir, markers_in=None, markers_out=None, log=print):
+    """our BO3 map export (D:/zm_bo7_map_export/<map>: rooms/*/room.json) -> marker props with a "kind" for every
+    perk machine, wall-buy, Mystery Box spot and Pack-a-Punch, added to a copy of a markers file (the whole-map OBJ has
+    no machines: our scripts spawn them). z = the room floor, so the importer finds the level under it."""
+    import glob as _glob
+    mk = {}
+    if markers_in:
+        with open(markers_in, encoding="utf-8") as f:
+            mk = json.load(f)
+    mk.setdefault("units", "game")
+    props = [p for p in mk.get("props", []) if p.get("mesh") or not p.get("from_export")]
+    n = {}
+    for rj in sorted(_glob.glob(os.path.join(export_dir, "rooms", "*", "room.json"))):
+        if os.path.basename(os.path.dirname(rj)) == "_outside":
+            continue
+        with open(rj, encoding="utf-8") as f:
+            r = json.load(f)
+        fz = float((r.get("bounds") or {}).get("floor_z", 0) or 0)
+        items = []
+        for pm in r.get("perk_machines", []) or []:
+            items.append(("perk", pm.get("name") or pm.get("perk", "perk"), pm["origin"], None))
+        for w in r.get("wall_buys", []) or []:
+            items.append(("wallbuy", w.get("zombie_weapon_upgrade") or w.get("weapon") or "", w["origin"], None))
+        for m in r.get("mystery_box", []) or []:
+            if str(m.get("classname", "")).startswith("zbarrier"):
+                items.append(("box", "", m["origin"], None))
+        for pf in r.get("prefabs", []) or []:
+            if "weapon_upgrade" in str(pf.get("model", "")):
+                items.append(("pap", "", pf["origin"], None))
+        for kind, what, o, _x in items:
+            n[kind] = n.get(kind, 0) + 1
+            props.append({"pos": [float(o[0]), float(o[1]), fz], "kind": kind, "what": what,
+                          "name": "%s_%s" % (kind, os.path.basename(os.path.dirname(rj))), "from_export": True})
+    mk["props"] = props
+    mk["_machines"] = "perks / wall-buys / box / Pack-a-Punch from %s (map_import.py markers-from-export): %s" % (
+        export_dir, n)
+    if markers_out:
+        with open(markers_out, "w", encoding="utf-8", newline=chr(10)) as f:
+            json.dump(mk, f, indent=1)
+    log("markers: %s" % n)
+    return mk
+
+
+def from_project(src_path, name, title=None, log=print):
+    """a Map Maker project built from our BO3 room data (data\\maps\\harvest.json: real .map brushes per room, sheet
+    doors, spawns, props) -> a generic import project (no builder, no base plan: every wall is tiled with the host's
+    own classes). Props get a BO7 stand-in by shape + size from the export's model OBJs. The source project and its
+    own pack are not touched."""
+    import copy as _copy
+    src = M.load_project(src_path)
+    proj = _copy.deepcopy(src)
+    proj["map"] = key_of(name)
+    proj["title"] = title or (src.get("title", name) + " (import)")
+    proj["builder"] = None
+    proj["base_plan"] = None
+    proj.setdefault("pads", [])
+    proj["asset_overrides"] = {}
+    proj["log"] = []
+    proj["import"] = {"source": src_path, "from_project": src.get("map"), "made": M.now(),
+                      "note": "BO3-room path: walls / doors / spawns / props of %s, re-tiled for the import host" %
+                              src.get("map")}
+    for r in proj["rooms"]:
+        r.setdefault("level", 0)
+    pick_host(proj, "auto", log)
+    return proj
+
+
+MAX_PROPS = 80     # props spawn once for the whole match and share the ~820 entity cap with the streamed wall rooms
+
+
+def cap_props(proj, max_props=MAX_PROPS, log=print):
+    """keep the best-matching max_props stand-ins; the rest keep their match only as a note (bo7_model_spare)
+    -> props with a stand-in now"""
+    have = [pr for pr in proj.get("props", []) if pr.get("bo7_model")]
+    if len(have) > max_props:
+        have.sort(key=lambda q: -float(q.get("match_score") or 0))
+        for pr in have[max_props:]:
+            pr["bo7_model_spare"], pr["bo7_model"] = pr["bo7_model"], ""
+        log("props: %d stand-ins, keeping the best %d (entity budget)" % (len(have), max_props))
+        return max_props
+    return len(have)
+
+
+def match_project_props(proj, models_dir, log=print, max_props=MAX_PROPS):
+    """BO7 stand-in for every BO3 prop of a project made from our room data: prop_match on the model's own OBJ
+    (D:\\zm_bo7_map_export\\<map>\\models\\<xmodel>.obj, model space, Z up), scaled by the placement"""
+    cache = {}
+    got = 0
+    for pr in proj.get("props", []):
+        name = pr.get("bo3_model") or ""
+        sc = float(pr.get("scale", 1.0) or 1.0)
+        k = (name, round(sc, 3))
+        if k not in cache:
+            mp = os.path.join(models_dir, name + ".obj")
+            if not name or not os.path.isfile(mp):
+                cache[k] = {"bo7_model": "", "score": 0}
+            else:
+                tris = [tuple(tuple(v * sc for v in pt) for pt in t) for g in load_obj(mp) for t in g["tris"]]
+                cache[k] = match_prop(tris, name, proj["bo7map"]) if tris else {"bo7_model": "", "score": 0}
+        r = cache[k]
+        pr["bo7_model"] = r.get("bo7_model") or ""
+        pr["match_score"] = r.get("score", 0)
+        pr["yaw"] = float(pr.get("yaw", 0)) + float(r.get("yaw", 0) or 0)
+        pr["scale"] = float(r.get("scale", 1.0) or 1.0)
+        pr["src_size"] = [round(v, 1) for v in (r.get("size") or [])]
+        got += 1 if pr["bo7_model"] else 0
+    # props are spawned once for the whole match and share the ~820 entity cap with the streamed wall rooms: keep the
+    # best-matching max_props, the rest keep their match only as a note (bo7_model_spare)
+    got = cap_props(proj, max_props, log)
+    proj["budget"]["visible"] = got
+    log("props: %d of %d have a BO7 stand-in on %s (%d different BO3 models)" % (got, len(proj.get("props", [])),
+                                                                               proj["bo7map"], len(cache)))
+    return got
+
+
+WORK_MARGIN = 80 + 40   # the loader builds a room only under cap - 80 (work cap); 40 more for zombies / drops live
+ROOM_MIN = 150          # the props give way until a room of this many tiles fits next to them
+MACHINE_MODELS = 30     # machine models (perks, box, PaP) spawned for the whole match; wall-buys get no model
+
+
+def machine_models(proj):
+    return sum(1 for m in machine_rows(proj) if m.split(",")[7] != "-")
+
+
+def plan_props(proj):
+    """props that fit beside the machines and a ROOM_MIN room under the loader's work cap (11-30 Harvest on Kowakujo:
+    455 host + 56 props + 50 machine models left 178 free, so the 235-tile start room never loaded)"""
+    have = sum(1 for p in proj["props"] if p.get("bo7_model"))
+    room = proj["budget"]["cap"] - WORK_MARGIN - proj["budget"]["base"] - machine_models(proj)
+    return max(0, min(have, room - ROOM_MIN))
+
+
+def room_free(proj):
+    """tiles one streamed room may have: work cap - host - props - machine models - zombie margin"""
+    return proj["budget"]["cap"] - WORK_MARGIN - proj["budget"]["base"] - plan_props(proj) - machine_models(proj)
+
+
+def fit_rooms(proj, log=print):
+    """split rooms whose tiles exceed the free entities (rooms stream one at a time) - halves the room cell size"""
+    for _round in range(3):
+        plan, cf = M.derive_plan(proj)
+        free = room_free(proj)
+        over = [r for r in plan["rooms"] if len(r["tiles"]) > free]
+        if not over:
+            return plan
+        if free < 100:      # splitting cannot help: the props (or the host) take the budget
+            log("only %d entities free per room (cap %d - host %d - props %d): NOT splitting rooms; cut the props" % (
+                free, proj["budget"]["cap"], proj["budget"]["base"], proj["budget"]["visible"]))
+            return plan
+        log("rooms over the %d free entities: %s -> splitting" % (free, ", ".join("%s %d" % (r["room"], len(r["tiles"])) for r in over)))
+        for r in over:
+            pr = M.room_by_id(proj, r["room"])
+            b = pr["bounds"]
+            alongx = (b["x1"] - b["x0"]) >= (b["y1"] - b["y0"])
+            mid = round(((b["x0"] + b["x1"]) if alongx else (b["y0"] + b["y1"])) / 2.0 / C) * C
+            nb = dict(b)
+            if alongx:
+                b["x1"], nb["x0"] = mid, mid
+            else:
+                b["y1"], nb["y0"] = mid, mid
+            nid = M.new_id(proj, r["room"] + "_")
+            proj["rooms"].append({"id": nid, "name": pr["name"] + "b", "zone": "zone_" + nid, "bounds": nb,
+                                  "level": pr.get("level", 0)})
+            for w in proj["walls"]:
+                if w["room"] == r["room"]:
+                    w["room"] = M.nearest_room(proj["rooms"], w["center"][0], w["center"][1])
+            for lay in ("zombie_spawns", "player_spawns", "props"):
+                for o in proj[lay]:
+                    o["room"] = M.nearest_room(proj["rooms"], o["pos"][0], o["pos"][1])
+    return M.derive_plan(proj)[0]
+
+
+# ===================================================================================================== pack (generic)
+STAGING = r"D:\zm_bo7_staging\mods" if os.path.isdir("D:\\") else os.path.join(M.PROTO, "staging", "mods")
+
+
+def mod_name(proj):
+    return "blackwing_import_" + proj["map"].replace("imp_", "", 1)
+
+
+def mod_dir(proj):
+    """packs are built into STAGING; Test in BO7 installs one into kronos/mods (Kronos links only 64 GSC scripts
+    per match, so an idle pack must not sit in mods) and Test off parks it again"""
+    return os.path.join(STAGING, mod_name(proj))
+
+
+def live_dir(proj):
+    return os.path.join(M.KRONOS, "mods", mod_name(proj))
+
+
+def cfg_path(proj):
+    return os.path.join(M.KRONOS, "geo_%s_cfg" % proj["map"], "settings.json")
+
+
+GATE = r'''
+// ---------------------------------------------------------------- IMPORT PACK gate (tools/map_import.py)
+// On = dvar geo_@KEY@ 1, or kronos\geo_@KEY@_cfg\settings.json values.run = 1 (Map Maker "Test in BO7"; re-read every
+// 10 s). Then: the layout anchors at @ANCHOR@ (best navmesh fit; dvar geo_@KEY@_anchor overrides), every player more
+// than @TELER@ units from it is moved to the start, and the BO7 stand-in props spawn once.
+gp_@KEY@_ip_gate()
+{
+    if (!isdefined(level.gp_@KEY@_ip_t))
+    {
+        level.gp_@KEY@_ip_t = int("0");
+        level.gp_@KEY@_ip_file = int("0");
+        level.gp_@KEY@_ip_pd = int("0");
+        level.gp_@KEY@_ip_props = [];
+        level.gp_@KEY@_ip_tt = int("0");
+    }
+    if (level.gp_@KEY@_ip_t % 10 == int("0"))
+    {
+        // switch files: the pack's own store (kronos\geo_@KEY@_cfg\settings.json) and the shared one
+        // (kronos\geo_imp_cfg\settings.json, keys @KEY@_run / @KEY@_selftest; 11-30: the Naboo pack never saw its
+        // own store's run = 1 in a long game session). Either one switches the pack on.
+        level.gp_@KEY@_ip_file = int("0");
+        level.gp_@KEY@_ip_stf = int("0");
+        level.gp_@KEY@_ip_ld = nengine_store_load("geo_@KEY@_cfg", "settings");
+        level.gp_@KEY@_ip_v = nengine_store_get("geo_@KEY@_cfg", "run");
+        level.gp_@KEY@_ip_why = "own store load " + isdefined(level.gp_@KEY@_ip_ld) + "/";
+        if (isdefined(level.gp_@KEY@_ip_ld) && level.gp_@KEY@_ip_ld)
+        {
+            level.gp_@KEY@_ip_why = level.gp_@KEY@_ip_why + "1";
+        }
+        else
+        {
+            level.gp_@KEY@_ip_why = level.gp_@KEY@_ip_why + "0";
+        }
+        if (isdefined(level.gp_@KEY@_ip_v))
+        {
+            level.gp_@KEY@_ip_why = level.gp_@KEY@_ip_why + " run '" + level.gp_@KEY@_ip_v + "'";
+            if (("" + level.gp_@KEY@_ip_v) == "1")
+            {
+                level.gp_@KEY@_ip_file = int("1");
+            }
+        }
+        level.gp_@KEY@_ip_v = nengine_store_get("geo_@KEY@_cfg", "selftest");
+        if (isdefined(level.gp_@KEY@_ip_v) && ("" + level.gp_@KEY@_ip_v) == "1")
+        {
+            level.gp_@KEY@_ip_stf = int("1");
+        }
+        nengine_store_load("geo_imp_cfg", "settings");
+        level.gp_@KEY@_ip_v = nengine_store_get("geo_imp_cfg", "@KEY@_run");
+        if (isdefined(level.gp_@KEY@_ip_v))
+        {
+            level.gp_@KEY@_ip_why = level.gp_@KEY@_ip_why + "; shared run '" + level.gp_@KEY@_ip_v + "'";
+            if (("" + level.gp_@KEY@_ip_v) == "1")
+            {
+                level.gp_@KEY@_ip_file = int("1");
+            }
+        }
+        level.gp_@KEY@_ip_v = nengine_store_get("geo_imp_cfg", "@KEY@_selftest");
+        if (isdefined(level.gp_@KEY@_ip_v) && ("" + level.gp_@KEY@_ip_v) == "1")
+        {
+            level.gp_@KEY@_ip_stf = int("1");
+        }
+        gp_@KEY@_log("switch", level.gp_@KEY@_ip_why + " -> on " + level.gp_@KEY@_ip_file + ", selftest " + level.gp_@KEY@_ip_stf);
+    }
+    level.gp_@KEY@_ip_t = level.gp_@KEY@_ip_t + 1;
+    level.gp_@KEY@_want = getdvarint(@"geo_@KEY@", int("0"));
+    if (level.gp_@KEY@_want != 1 && level.gp_@KEY@_ip_file == 1)
+    {
+        level.gp_@KEY@_want = int("1");
+    }
+    if (level.gp_@KEY@_want != 1)
+    {
+        if (level.gp_@KEY@_ip_pd == 1)
+        {
+            for (level.gp_@KEY@_ip_i = int("0"); level.gp_@KEY@_ip_i < level.gp_@KEY@_ip_props.size; level.gp_@KEY@_ip_i++)
+            {
+                if (isdefined(level.gp_@KEY@_ip_props[level.gp_@KEY@_ip_i]))
+                {
+                    level.gp_@KEY@_ip_props[level.gp_@KEY@_ip_i] delete();
+                }
+            }
+            level.gp_@KEY@_ip_props = [];
+            level.gp_@KEY@_ip_pd = int("0");
+        }
+        return;
+    }
+    if (!isdefined(level.gp_@KEY@_anchored) || level.gp_@KEY@_anchored != 1 || !isdefined(level.gp_@KEY@_base))
+    {
+        return;
+    }
+    if (!isdefined(level.gp_@KEY@_ip_th))
+    {
+        level.gp_@KEY@_ip_th = int("1");
+        level thread gp_@KEY@_ip_use();
+    }
+    if (!isdefined(level.gp_@KEY@_st_th) && (getdvarint(@"geo_@KEY@_selftest", int("0")) == 1 || (isdefined(level.gp_@KEY@_ip_stf) && level.gp_@KEY@_ip_stf == 1)))
+    {
+        level.gp_@KEY@_st_th = int("1");
+        level thread gp_@KEY@_ip_selftest();
+    }
+    // players far from the imported map (spawned at the host's own start, or respawned there) go to its start
+    level.gp_@KEY@_ip_tt = level.gp_@KEY@_ip_tt + 1;
+    if (isdefined(level.players) && level.gp_@KEY@_ip_tt % 2 == 1)
+    {
+        if (!isdefined(level.gp_@KEY@_ip_life))
+        {
+            level.gp_@KEY@_ip_life = [];
+        }
+        for (level.gp_@KEY@_ip_i = int("0"); level.gp_@KEY@_ip_i < level.players.size; level.gp_@KEY@_ip_i++)
+        {
+            level.gp_@KEY@_ip_p = level.players[level.gp_@KEY@_ip_i];
+            if (!isdefined(level.gp_@KEY@_ip_p) || !isalive(level.gp_@KEY@_ip_p))
+            {
+                level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i] = int("0");
+                continue;
+            }
+            // 11-30 Harvest on Kowakujo: the host spawned within @TELER@ of the anchor, was never moved, and no room
+            // was ever in the stream radius. Now every player goes to the start once per life (spawn / respawn) too.
+            if (!isdefined(level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i]) || level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i] != 1 || distance2d(level.gp_@KEY@_ip_p.origin, level.gp_@KEY@_base) > @TELER@)
+            {
+                level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i] = int("1");
+                level.gp_@KEY@_ip_p setorigin(level.gp_@KEY@_base + (level.gp_@KEY@_ip_i * 40, int("0"), 16));
+                gp_@KEY@_log("start", "player " + level.gp_@KEY@_ip_i + " moved to the imported map's start " + int(level.gp_@KEY@_base[int("0")]) + " " + int(level.gp_@KEY@_base[1]) + " " + int(level.gp_@KEY@_base[2]));
+            }
+        }
+    }
+    if (level.gp_@KEY@_ip_pd != 1)
+    {
+        level.gp_@KEY@_ip_pd = int("1");
+        level.gp_@KEY@_ip_rows = gp_@KEY@_ip_proprows();
+        level.gp_@KEY@_ip_nf = int("0");
+        for (level.gp_@KEY@_ip_i = int("0"); level.gp_@KEY@_ip_i < level.gp_@KEY@_ip_rows.size; level.gp_@KEY@_ip_i++)
+        {
+            level.gp_@KEY@_ip_f = strtok(level.gp_@KEY@_ip_rows[level.gp_@KEY@_ip_i], ",");
+            level.gp_@KEY@_dx = float(level.gp_@KEY@_ip_f[1]);
+            level.gp_@KEY@_dy = float(level.gp_@KEY@_ip_f[2]);
+            level.gp_@KEY@_dz = float(level.gp_@KEY@_ip_f[3]);
+            gp_@KEY@_world();
+            level.gp_@KEY@_ip_m = spawn("script_model", level.gp_@KEY@_w);
+            if (!isdefined(level.gp_@KEY@_ip_m))
+            {
+                level.gp_@KEY@_ip_nf++;
+                continue;
+            }
+            level.gp_@KEY@_ip_m setmodel(level.gp_@KEY@_ip_f[int("0")]);
+            level.gp_@KEY@_ip_m.angles = (int("0"), float(level.gp_@KEY@_ip_f[4]), int("0"));
+            if (float(level.gp_@KEY@_ip_f[5]) != 1)
+            {
+                level.gp_@KEY@_ip_m setscale(float(level.gp_@KEY@_ip_f[5]));
+            }
+            level.gp_@KEY@_ip_props[level.gp_@KEY@_ip_props.size] = level.gp_@KEY@_ip_m;
+        }
+        gp_@KEY@_log("props", "" + level.gp_@KEY@_ip_props.size + " stand-in props spawned, " + level.gp_@KEY@_ip_nf + " failed");
+        // working machines: rows "kind,what,cost,dx,dy,dz,yaw,model,label" (perk / box / pap / wallbuy)
+        level.gp_@KEY@_ip_rows = gp_@KEY@_ip_machrows();
+        level.gp_@KEY@_ip_nm = int("0");
+        for (level.gp_@KEY@_ip_i = int("0"); level.gp_@KEY@_ip_i < level.gp_@KEY@_ip_rows.size; level.gp_@KEY@_ip_i++)
+        {
+            level.gp_@KEY@_ip_f = strtok(level.gp_@KEY@_ip_rows[level.gp_@KEY@_ip_i], ",");
+            if (level.gp_@KEY@_ip_f.size < 9 || level.gp_@KEY@_ip_f[7] == "-")
+            {
+                continue;
+            }
+            level.gp_@KEY@_dx = float(level.gp_@KEY@_ip_f[3]);
+            level.gp_@KEY@_dy = float(level.gp_@KEY@_ip_f[4]);
+            level.gp_@KEY@_dz = float(level.gp_@KEY@_ip_f[5]);
+            gp_@KEY@_world();
+            level.gp_@KEY@_ip_m = spawn("script_model", level.gp_@KEY@_w);
+            if (!isdefined(level.gp_@KEY@_ip_m))
+            {
+                continue;
+            }
+            level.gp_@KEY@_ip_m setmodel(level.gp_@KEY@_ip_f[7]);
+            level.gp_@KEY@_ip_m.angles = (int("0"), float(level.gp_@KEY@_ip_f[6]), int("0"));
+            level.gp_@KEY@_ip_props[level.gp_@KEY@_ip_props.size] = level.gp_@KEY@_ip_m;
+            level.gp_@KEY@_ip_nm++;
+        }
+        gp_@KEY@_log("machines", "" + level.gp_@KEY@_ip_rows.size + " machines (perks / box / Pack-a-Punch / wall-buys), " + level.gp_@KEY@_ip_nm + " models");
+    }
+}
+
+gp_@KEY@_ip_proprows()
+{
+    r = [];
+@PROPROWS@
+    return r;
+}
+
+// teleport pads (levels moved onto the host ground, joined where their stairs / ramps were) + buyable doors.
+// 4 checks a second. A pad fires when a player steps ONTO it (not while standing on the one he arrived on).
+gp_@KEY@_ip_use()
+{
+    level.gp_@KEY@_ip_pads = gp_@KEY@_ip_padrows();
+    level.gp_@KEY@_ip_doors = gp_@KEY@_ip_doorrows();
+    level.gp_@KEY@_ip_mach = gp_@KEY@_ip_machrows();
+    level.gp_@KEY@_ip_onpad = [];
+    level.gp_@KEY@_ip_hint = [];
+    level.gp_@KEY@_ip_bought = "";
+    for (;;)
+    {
+        wait 0.25;
+        if (!isdefined(level.gp_@KEY@_want) || level.gp_@KEY@_want != 1 || !isdefined(level.gp_@KEY@_anchored) || level.gp_@KEY@_anchored != 1 || !isdefined(level.players))
+        {
+            continue;
+        }
+        for (level.gp_@KEY@_ui = int("0"); level.gp_@KEY@_ui < level.players.size; level.gp_@KEY@_ui++)
+        {
+            level.gp_@KEY@_up = level.players[level.gp_@KEY@_ui];
+            if (!isdefined(level.gp_@KEY@_up) || !isalive(level.gp_@KEY@_up))
+            {
+                continue;
+            }
+            if (!isdefined(level.gp_@KEY@_ip_onpad[level.gp_@KEY@_ui]))
+            {
+                level.gp_@KEY@_ip_onpad[level.gp_@KEY@_ui] = int("-1");
+                level.gp_@KEY@_ip_hint[level.gp_@KEY@_ui] = int("-1");
+            }
+            // pads: rows "ax,ay,az,bx,by,bz,door" (offsets from the anchor; door "-" or the door that must be bought first)
+            level.gp_@KEY@_uon = int("-1");
+            for (level.gp_@KEY@_uj = int("0"); level.gp_@KEY@_uj < level.gp_@KEY@_ip_pads.size; level.gp_@KEY@_uj++)
+            {
+                level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_pads[level.gp_@KEY@_uj], ",");
+                if (level.gp_@KEY@_uf.size > 6 && level.gp_@KEY@_uf[6] != "-" && !issubstr(level.gp_@KEY@_ip_bought + " ", " " + level.gp_@KEY@_uf[6] + " "))
+                {
+                    continue;
+                }
+                for (level.gp_@KEY@_us = int("0"); level.gp_@KEY@_us < 2; level.gp_@KEY@_us++)
+                {
+                    level.gp_@KEY@_dx = float(level.gp_@KEY@_uf[level.gp_@KEY@_us * 3]);
+                    level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[level.gp_@KEY@_us * 3 + 1]);
+                    level.gp_@KEY@_dz = float(level.gp_@KEY@_uf[level.gp_@KEY@_us * 3 + 2]);
+                    gp_@KEY@_world();
+                    if (distance2d(level.gp_@KEY@_up.origin, level.gp_@KEY@_w) < 40 && (level.gp_@KEY@_up.origin[2] - level.gp_@KEY@_w[2]) * (level.gp_@KEY@_up.origin[2] - level.gp_@KEY@_w[2]) < 9216)
+                    {
+                        level.gp_@KEY@_uon = level.gp_@KEY@_uj * 2 + level.gp_@KEY@_us;
+                    }
+                }
+            }
+            if (level.gp_@KEY@_uon >= int("0") && level.gp_@KEY@_uon != level.gp_@KEY@_ip_onpad[level.gp_@KEY@_ui])
+            {
+                // stepped onto a pad end: go to the other end of the same pad
+                level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_pads[int(level.gp_@KEY@_uon / 2)], ",");
+                level.gp_@KEY@_us = 1 - (level.gp_@KEY@_uon % 2);
+                level.gp_@KEY@_dx = float(level.gp_@KEY@_uf[level.gp_@KEY@_us * 3]);
+                level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[level.gp_@KEY@_us * 3 + 1]);
+                level.gp_@KEY@_dz = float(level.gp_@KEY@_uf[level.gp_@KEY@_us * 3 + 2]);
+                gp_@KEY@_world();
+                level.gp_@KEY@_up setorigin(level.gp_@KEY@_w + (int("0"), int("0"), 8));
+                level.gp_@KEY@_ip_onpad[level.gp_@KEY@_ui] = int(level.gp_@KEY@_uon / 2) * 2 + level.gp_@KEY@_us;
+                gp_@KEY@_log("pad", "player " + level.gp_@KEY@_ui + " pad " + int(level.gp_@KEY@_uon / 2));
+                continue;
+            }
+            level.gp_@KEY@_ip_onpad[level.gp_@KEY@_ui] = level.gp_@KEY@_uon;
+            // doors: rows "name,dx,dy,dz,price"; hold USE within 96 to buy (Essence, like BO3 doors)
+            level.gp_@KEY@_unear = int("-1");
+            for (level.gp_@KEY@_uj = int("0"); level.gp_@KEY@_uj < level.gp_@KEY@_ip_doors.size; level.gp_@KEY@_uj++)
+            {
+                level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_doors[level.gp_@KEY@_uj], ",");
+                if (issubstr(level.gp_@KEY@_ip_bought + " ", " " + level.gp_@KEY@_uf[int("0")] + " "))
+                {
+                    continue;
+                }
+                level.gp_@KEY@_dx = float(level.gp_@KEY@_uf[1]);
+                level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[2]);
+                level.gp_@KEY@_dz = float(level.gp_@KEY@_uf[3]);
+                gp_@KEY@_world();
+                if (distance2d(level.gp_@KEY@_up.origin, level.gp_@KEY@_w) < 96 && (level.gp_@KEY@_up.origin[2] - level.gp_@KEY@_w[2]) * (level.gp_@KEY@_up.origin[2] - level.gp_@KEY@_w[2]) < 14400)
+                {
+                    level.gp_@KEY@_unear = level.gp_@KEY@_uj;
+                    break;
+                }
+            }
+            if (level.gp_@KEY@_unear < int("0"))
+            {
+                // no door here: a machine (perk / box / Pack-a-Punch / wall-buy)?
+                gp_@KEY@_ip_machnear();
+                continue;
+            }
+            level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_doors[level.gp_@KEY@_unear], ",");
+            level.gp_@KEY@_uc = int(level.gp_@KEY@_uf[4]);
+            if (level.gp_@KEY@_ip_hint[level.gp_@KEY@_ui] != level.gp_@KEY@_unear)
+            {
+                level.gp_@KEY@_ip_hint[level.gp_@KEY@_ui] = level.gp_@KEY@_unear;
+                level.gp_@KEY@_up iprintlnbold("Hold USE to open the door [" + level.gp_@KEY@_uc + " Essence]");
+            }
+            if (!level.gp_@KEY@_up usebuttonpressed())
+            {
+                continue;
+            }
+            level.gp_@KEY@_bp = level.gp_@KEY@_up;
+            level.gp_@KEY@_bi = level.gp_@KEY@_unear;
+            gp_@KEY@_ip_buy();
+        }
+    }
+}
+
+gp_@KEY@_ip_machrows()
+{
+    r = [];
+@MACHROWS@
+    return r;
+}
+
+// machine use points for player level.gp_@KEY@_up (index level.gp_@KEY@_ui): hint, then hold USE
+gp_@KEY@_ip_machnear()
+{
+    level.gp_@KEY@_mnear = int("-1");
+    for (level.gp_@KEY@_uj = int("0"); level.gp_@KEY@_uj < level.gp_@KEY@_ip_mach.size; level.gp_@KEY@_uj++)
+    {
+        level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_mach[level.gp_@KEY@_uj], ",");
+        level.gp_@KEY@_dx = float(level.gp_@KEY@_uf[3]);
+        level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[4]);
+        level.gp_@KEY@_dz = float(level.gp_@KEY@_uf[5]);
+        gp_@KEY@_world();
+        if (distance2d(level.gp_@KEY@_up.origin, level.gp_@KEY@_w) < 80 && (level.gp_@KEY@_up.origin[2] - level.gp_@KEY@_w[2]) * (level.gp_@KEY@_up.origin[2] - level.gp_@KEY@_w[2]) < 14400)
+        {
+            level.gp_@KEY@_mnear = level.gp_@KEY@_uj;
+            break;
+        }
+    }
+    if (level.gp_@KEY@_mnear < int("0"))
+    {
+        level.gp_@KEY@_ip_hint[level.gp_@KEY@_ui] = int("-1");
+        level.gp_@KEY@_up.gp_@KEY@_mheld = undefined;
+        return;
+    }
+    level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_mach[level.gp_@KEY@_mnear], ",");
+    if (level.gp_@KEY@_ip_hint[level.gp_@KEY@_ui] != 1000 + level.gp_@KEY@_mnear)
+    {
+        level.gp_@KEY@_ip_hint[level.gp_@KEY@_ui] = 1000 + level.gp_@KEY@_mnear;
+        if (level.gp_@KEY@_uf[int("0")] == "perk")
+        {
+            level.gp_@KEY@_up iprintlnbold("Hold USE: perk " + level.gp_@KEY@_uf[8] + " (Blackwing perk shop price)");
+        }
+        else
+        {
+            level.gp_@KEY@_up iprintlnbold("Hold USE: " + level.gp_@KEY@_uf[8] + " [" + level.gp_@KEY@_uf[2] + " Essence]");
+        }
+    }
+    if (!level.gp_@KEY@_up usebuttonpressed())
+    {
+        level.gp_@KEY@_up.gp_@KEY@_mheld = undefined;
+        return;
+    }
+    if (isdefined(level.gp_@KEY@_up.gp_@KEY@_mheld) || isdefined(level.gp_@KEY@_up.gp_@KEY@_mbusy))
+    {
+        return;
+    }
+    level.gp_@KEY@_up.gp_@KEY@_mheld = int("1");
+    level.gp_@KEY@_up.gp_@KEY@_mrow = level.gp_@KEY@_ip_mach[level.gp_@KEY@_mnear];
+    level.gp_@KEY@_up thread gp_@KEY@_ip_muse();
+}
+
+// self = player. Every value lives on self / level: Kronos GSC loses locals across a wait.
+gp_@KEY@_ip_muse()
+{
+    self.gp_@KEY@_mbusy = int("1");
+    self.gp_@KEY@_mf = strtok(self.gp_@KEY@_mrow, ",");
+    self.gp_@KEY@_mk = self.gp_@KEY@_mf[int("0")];
+    self.gp_@KEY@_mc = int(self.gp_@KEY@_mf[2]);
+    if (self.gp_@KEY@_mk == "perk")
+    {
+        // the Blackwing perk shop (blackwing_menu) buys perk number <what> at its own price
+        setdvar("bw_perk_cmd", "buy|" + self.gp_@KEY@_mf[1] + "|" + gettime());
+        gp_@KEY@_log("machine", "perk " + self.gp_@KEY@_mf[8] + " (shop " + self.gp_@KEY@_mf[1] + ")");
+        wait 1;
+        self.gp_@KEY@_mbusy = undefined;
+        return;
+    }
+    self.gp_@KEY@_pts = self namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+    if (!isdefined(self.gp_@KEY@_pts) || self.gp_@KEY@_pts < self.gp_@KEY@_mc)
+    {
+        self iprintlnbold("^1Need " + self.gp_@KEY@_mc + " Essence");
+        self.gp_@KEY@_mbusy = undefined;
+        return;
+    }
+    self namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(self.gp_@KEY@_pts - self.gp_@KEY@_mc);
+    if (self.gp_@KEY@_mk == "wallbuy")
+    {
+        self.gp_@KEY@_wn = self.gp_@KEY@_mf[1];
+        self gp_@KEY@_ip_give();
+    }
+    else if (self.gp_@KEY@_mk == "box")
+    {
+        self.gp_@KEY@_boxl = strtok("@BOXW@", " ");
+        self.gp_@KEY@_wn = self.gp_@KEY@_boxl[randomint(self.gp_@KEY@_boxl.size)];
+        self iprintlnbold("Mystery Box: " + self.gp_@KEY@_wn);
+        self gp_@KEY@_ip_give();
+    }
+    else if (self.gp_@KEY@_mk == "pap")
+    {
+        self gp_@KEY@_ip_pap();
+    }
+    gp_@KEY@_log("machine", self.gp_@KEY@_mk + " used for " + self.gp_@KEY@_mc);
+    wait 0.5;
+    self.gp_@KEY@_mbusy = undefined;
+}
+
+gp_@KEY@_ip_refund()
+{
+    self.gp_@KEY@_pts = self namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+    if (isdefined(self.gp_@KEY@_pts))
+    {
+        self namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(self.gp_@KEY@_pts + self.gp_@KEY@_mc);
+    }
+}
+
+gp_@KEY@_ip_build()
+{
+    self.gp_@KEY@_wb = weapon::buildweapon(self.gp_@KEY@_wn, getweapondefaultattachments(self.gp_@KEY@_wn));
+}
+
+gp_@KEY@_ip_give()
+{
+    self.gp_@KEY@_wb = undefined;
+    self thread gp_@KEY@_ip_build();
+    waitframe();
+    waitframe();
+    if (!isdefined(self.gp_@KEY@_wb) || isnullweapon(self.gp_@KEY@_wb))
+    {
+        self iprintlnbold("^1could not build " + self.gp_@KEY@_wn + " (refunded)");
+        self gp_@KEY@_ip_refund();
+        return;
+    }
+    // built by append: an array literal [w] compiles its key as a literal 0
+    self.gp_@KEY@_wl = [];
+    self.gp_@KEY@_wl[self.gp_@KEY@_wl.size] = self.gp_@KEY@_wb;
+    self loadweaponsforplayer(self.gp_@KEY@_wl, 1);
+    for (self.gp_@KEY@_wt = int("0"); self.gp_@KEY@_wt < 30; self.gp_@KEY@_wt++)
+    {
+        if (self hasloadedviewweapons(self.gp_@KEY@_wl))
+        {
+            break;
+        }
+        wait 0.1;
+    }
+    self.gp_@KEY@_pr = self getweaponslistprimaries();
+    if (isdefined(self.gp_@KEY@_pr) && self.gp_@KEY@_pr.size >= 3)
+    {
+        self.gp_@KEY@_wold = self getcurrentweapon();
+        if (isdefined(self.gp_@KEY@_wold) && !isnullweapon(self.gp_@KEY@_wold))
+        {
+            self takeweapon(self.gp_@KEY@_wold);
+            wait 0.1;
+        }
+    }
+    self giveweapon(self.gp_@KEY@_wb, undefined, int("0"), -1, int("0"));
+    self assignweaponprimaryslot(self.gp_@KEY@_wb);
+    self switchtoweapon(self.gp_@KEY@_wb);
+    self givemaxammo(self.gp_@KEY@_wb);
+}
+
+gp_@KEY@_ip_pap_call()
+{
+    self.gp_@KEY@_pnew = self utility::callsharedfunc(#"pack_a_punch", #"pap_weapon", self.gp_@KEY@_pg, self.gp_@KEY@_pl, int("0"), undefined, undefined, int("0"), int("0"), self.gp_@KEY@_pt);
+}
+
+gp_@KEY@_ip_pap()
+{
+    self.gp_@KEY@_pg = self getcurrentweapon();
+    if (!isdefined(self.gp_@KEY@_pg) || isnullweapon(self.gp_@KEY@_pg))
+    {
+        self iprintlnbold("^1no gun to Pack-a-Punch (refunded)");
+        self gp_@KEY@_ip_refund();
+        return;
+    }
+    self.gp_@KEY@_pl = self utility::callsharedfunc(#"pack_a_punch", #"get_pap_level", self.gp_@KEY@_pg);
+    if (!isdefined(self.gp_@KEY@_pl) || self.gp_@KEY@_pl < int("0"))
+    {
+        self.gp_@KEY@_pl = int("0");
+    }
+    if (self.gp_@KEY@_pl >= 3)
+    {
+        self iprintlnbold("already max Pack-a-Punch (refunded)");
+        self gp_@KEY@_ip_refund();
+        return;
+    }
+    self.gp_@KEY@_pt = self.gp_@KEY@_pl;
+    self.gp_@KEY@_pt++;
+    self.gp_@KEY@_pnew = undefined;
+    self thread gp_@KEY@_ip_pap_call();
+    waitframe();
+    waitframe();
+    if (!isdefined(self.gp_@KEY@_pnew) || isnullweapon(self.gp_@KEY@_pnew))
+    {
+        self iprintlnbold("^1Pack-a-Punch failed (refunded)");
+        self gp_@KEY@_ip_refund();
+        return;
+    }
+    self assignweaponprimaryslot(self.gp_@KEY@_pnew);
+    self switchtoweapon(self.gp_@KEY@_pnew);
+    self givemaxammo(self.gp_@KEY@_pnew);
+    self iprintlnbold("Pack-a-Punch " + self.gp_@KEY@_pt);
+}
+
+gp_@KEY@_ip_padrows()
+{
+    r = [];
+@PADROWS@
+    return r;
+}
+
+gp_@KEY@_ip_doorrows()
+{
+    r = [];
+@DOORROWS@
+    return r;
+}
+
+// one door purchase for player level.gp_@KEY@_bp, door row level.gp_@KEY@_bi (the USE path and the self-test share it).
+// -> level.gp_@KEY@_bok 1 when bought
+gp_@KEY@_ip_buy()
+{
+    level.gp_@KEY@_bok = int("0");
+    level.gp_@KEY@_bf = strtok(level.gp_@KEY@_ip_doors[level.gp_@KEY@_bi], ",");
+    level.gp_@KEY@_bc = int(level.gp_@KEY@_bf[4]);
+    level.gp_@KEY@_bpts = level.gp_@KEY@_bp namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+    if (!isdefined(level.gp_@KEY@_bpts) || level.gp_@KEY@_bpts < level.gp_@KEY@_bc)
+    {
+        level.gp_@KEY@_bp iprintlnbold("^1Need " + level.gp_@KEY@_bc + " Essence");
+        return;
+    }
+    level.gp_@KEY@_bp namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(level.gp_@KEY@_bpts - level.gp_@KEY@_bc);
+    level.gp_@KEY@_ip_bought = level.gp_@KEY@_ip_bought + " " + level.gp_@KEY@_bf[int("0")];
+    setdvar(@"geo_@KEY@_doors", level.gp_@KEY@_ip_bought);
+    iprintlnbold("Door opened");
+    gp_@KEY@_log("door", "bought " + level.gp_@KEY@_bf[int("0")] + " for " + level.gp_@KEY@_bc);
+    level.gp_@KEY@_bok = int("1");
+}
+
+// tile entity level.gp_@KEY@_te -> its planned centre level.gp_@KEY@_tc (the loader moved its bounds middle there)
+gp_@KEY@_st_centre()
+{
+    level.gp_@KEY@_tm = level.gp_@KEY@_te getboundsmidpoint();
+    level.gp_@KEY@_tc = level.gp_@KEY@_te.origin;
+    if (isdefined(level.gp_@KEY@_tm))
+    {
+        if (distance(level.gp_@KEY@_tm, level.gp_@KEY@_te.origin) <= distance(level.gp_@KEY@_tm, (float("0"), float("0"), float("0"))))
+        {
+            level.gp_@KEY@_tc = level.gp_@KEY@_tm;
+        }
+        else
+        {
+            level.gp_@KEY@_tc = level.gp_@KEY@_te.origin + level.gp_@KEY@_tm;
+        }
+    }
+}
+
+// push the host along level.gp_@KEY@_sfw for 1.5 s (setvelocity 260, the geo probe's proven push) from
+// level.gp_@KEY@_sg -> level.gp_@KEY@_spm = how far he got along it
+gp_@KEY@_st_push()
+{
+    level.gp_@KEY@_sh setorigin(level.gp_@KEY@_sg);
+    wait 0.3;
+    level.gp_@KEY@_sp0 = level.gp_@KEY@_sh.origin;
+    for (level.gp_@KEY@_swk = int("0"); level.gp_@KEY@_swk < 30; level.gp_@KEY@_swk++)
+    {
+        if (isdefined(level.gp_@KEY@_sh) && isalive(level.gp_@KEY@_sh))
+        {
+            level.gp_@KEY@_sh setvelocity(level.gp_@KEY@_sfw * 260);
+        }
+        wait 0.05;
+    }
+    level.gp_@KEY@_sp1 = level.gp_@KEY@_sh.origin;
+    level.gp_@KEY@_sdv = level.gp_@KEY@_sh.origin - level.gp_@KEY@_sp0;
+    level.gp_@KEY@_spm = level.gp_@KEY@_sdv[int("0")] * level.gp_@KEY@_sfw[int("0")] + level.gp_@KEY@_sdv[1] * level.gp_@KEY@_sfw[1];
+}
+
+// SELF-TEST (dvar geo_@KEY@_selftest 1, or values.selftest = 1 in kronos\geo_@KEY@_cfg\settings.json). Runs once,
+// after the first rooms stream in, with the host (about a minute). Summary in its own dvar geo_@KEY@_st:
+// "selftest: walls B/N blocked, door OK/FAIL, pad OK/FAIL, nav rooms R/T" (+ geo_@KEY@_dbg and the store file
+// kronos\geo_port_dbg\@KEY@.json, keys @KEY@.selftest*).
+gp_@KEY@_ip_selftest()
+{
+    gp_@KEY@_log("selftest", "armed: waiting for rooms to stream in and settle (max 60 s)");
+    setdvar(@"geo_@KEY@_st", "selftest: armed, waiting for rooms");
+    // rooms in (20+ live tiles) and calm (no build / removal for 4 s); give up after 60 s
+    level.gp_@KEY@_sw = int("0");
+    level.gp_@KEY@_scalm = int("0");
+    while (level.gp_@KEY@_sw < 60 && level.gp_@KEY@_scalm == int("0"))
+    {
+        wait 1;
+        level.gp_@KEY@_sw++;
+        if (isdefined(level.gp_@KEY@_live) && level.gp_@KEY@_live >= 20 && isdefined(level.gp_@KEY@_lastact) && gettime() - level.gp_@KEY@_lastact > 4000)
+        {
+            level.gp_@KEY@_scalm = int("1");
+        }
+    }
+    if (level.gp_@KEY@_scalm != 1)
+    {
+        gp_@KEY@_log("selftest", "FAIL timeout (rooms never settled): live tiles " + level.gp_@KEY@_live + ", map entities " + getentarray().size);
+        setdvar(@"geo_@KEY@_st", "selftest: FAIL timeout (rooms never settled)");
+        return;
+    }
+    setdvar(@"geo_@KEY@_st", "selftest: running (walls)");
+    level.gp_@KEY@_sh = level.players[int("0")];
+    if (!isdefined(level.gp_@KEY@_sh) || !isalive(level.gp_@KEY@_sh))
+    {
+        gp_@KEY@_log("selftest", "FAIL: no live host");
+        setdvar(@"geo_@KEY@_st", "selftest: FAIL no live host");
+        return;
+    }
+    level.gp_@KEY@_shome = level.gp_@KEY@_sh.origin;
+    gp_@KEY@_st_reference();
+    // (a) walls: the geo probe's PLAYER push (traces do not see player collision in BO7). SAFE sampling (11-30: a
+    // force-load sweep over every room crashed BO7): at most 5 stops (home + 4 rooms spread over the map), the host
+    // waits there for calm rooms (no force), then up to 4 wall tiles of the rooms ALREADY loaded are tested. Stops after
+    // 3 minutes, and not at all while the map has more than 760 entities. Per tile: =BLOCKS / =FAILS / =MISS.
+    level.gp_@KEY@_sn = int("0");
+    level.gp_@KEY@_sb = int("0");
+    level.gp_@KEY@_ssk = int("0");
+    level.gp_@KEY@_supper = int("0");
+    level.gp_@KEY@_sfixed = "";
+    level.gp_@KEY@_stx = "";
+    level.gp_@KEY@_sbad = "";
+    level.gp_@KEY@_sbadn = int("0");
+    level.gp_@KEY@_sbadp = [];
+    level.gp_@KEY@_snoload = int("0");
+    level.gp_@KEY@_swt0 = gettime();
+    // stops: home, then rooms at 1/4, 2/4, 3/4 and the end of the list ordered by distance from home
+    level.gp_@KEY@_sord = [];
+    level.gp_@KEY@_sodd = [];
+    for (level.gp_@KEY@_sri = int("0"); level.gp_@KEY@_sri < level.gp_@KEY@_rooms.size; level.gp_@KEY@_sri++)
+    {
+        level.gp_@KEY@_rf = strtok(level.gp_@KEY@_rooms[level.gp_@KEY@_sri], "|");
+        if (int(level.gp_@KEY@_rf[5]) < 8)
+        {
+            continue;
+        }
+        level.gp_@KEY@_dx = float(level.gp_@KEY@_rf[1]);
+        level.gp_@KEY@_dy = float(level.gp_@KEY@_rf[2]);
+        level.gp_@KEY@_dz = float(level.gp_@KEY@_rf[3]);
+        gp_@KEY@_world();
+        level.gp_@KEY@_sod = distance2d(level.gp_@KEY@_w, level.gp_@KEY@_shome);
+        // insertion by distance (nearest first)
+        level.gp_@KEY@_sins = level.gp_@KEY@_sord.size;
+        for (level.gp_@KEY@_sq = int("0"); level.gp_@KEY@_sq < level.gp_@KEY@_sord.size; level.gp_@KEY@_sq++)
+        {
+            if (level.gp_@KEY@_sodd[level.gp_@KEY@_sq] > level.gp_@KEY@_sod)
+            {
+                level.gp_@KEY@_sins = level.gp_@KEY@_sq;
+                break;
+            }
+        }
+        for (level.gp_@KEY@_sq = level.gp_@KEY@_sord.size; level.gp_@KEY@_sq > level.gp_@KEY@_sins; level.gp_@KEY@_sq--)
+        {
+            level.gp_@KEY@_sord[level.gp_@KEY@_sq] = level.gp_@KEY@_sord[level.gp_@KEY@_sq - 1];
+            level.gp_@KEY@_sodd[level.gp_@KEY@_sq] = level.gp_@KEY@_sodd[level.gp_@KEY@_sq - 1];
+        }
+        level.gp_@KEY@_sord[level.gp_@KEY@_sins] = level.gp_@KEY@_sri;
+        level.gp_@KEY@_sodd[level.gp_@KEY@_sins] = level.gp_@KEY@_sod;
+    }
+    for (level.gp_@KEY@_sstop = int("0"); level.gp_@KEY@_sstop < 5; level.gp_@KEY@_sstop++)
+    {
+        if (gettime() - level.gp_@KEY@_swt0 > 180000)
+        {
+            level.gp_@KEY@_stx = level.gp_@KEY@_stx + " (3-minute cap reached)";
+            break;
+        }
+        if (level.gp_@KEY@_sstop > int("0"))
+        {
+            if (level.gp_@KEY@_sord.size < 1)
+            {
+                break;
+            }
+            level.gp_@KEY@_sidx = int(level.gp_@KEY@_sstop * level.gp_@KEY@_sord.size / 4);
+            if (level.gp_@KEY@_sidx >= level.gp_@KEY@_sord.size)
+            {
+                level.gp_@KEY@_sidx = level.gp_@KEY@_sord.size - 1;
+            }
+            level.gp_@KEY@_rf = strtok(level.gp_@KEY@_rooms[level.gp_@KEY@_sord[level.gp_@KEY@_sidx]], "|");
+            level.gp_@KEY@_dx = float(level.gp_@KEY@_rf[1]);
+            level.gp_@KEY@_dy = float(level.gp_@KEY@_rf[2]);
+            level.gp_@KEY@_dz = float(level.gp_@KEY@_rf[3]);
+            gp_@KEY@_world();
+            level.gp_@KEY@_snp = getclosestpointonnavmesh(level.gp_@KEY@_w);
+            if (!isdefined(level.gp_@KEY@_snp))
+            {
+                continue;
+            }
+            level.gp_@KEY@_sh setorigin(level.gp_@KEY@_snp + (float("0"), float("0"), float("8")));
+            wait 3;
+        }
+        // calm rooms (no build / removal for 4 s), up to 3 tries of 15 s, like the door test
+        level.gp_@KEY@_scalm = int("0");
+        for (level.gp_@KEY@_spt = int("0"); level.gp_@KEY@_spt < 3 && level.gp_@KEY@_scalm != 1; level.gp_@KEY@_spt++)
+        {
+            gp_@KEY@_st_calm();
+        }
+        if (level.gp_@KEY@_scalm != 1 || getentarray().size > 760)
+        {
+            level.gp_@KEY@_stx = level.gp_@KEY@_stx + " (stop " + (level.gp_@KEY@_sstop + 1) + " skipped: rooms busy or " + getentarray().size + " entities)";
+            continue;
+        }
+        setdvar(@"geo_@KEY@_st", "selftest: walls, stop " + (level.gp_@KEY@_sstop + 1) + " of 5, tested " + level.gp_@KEY@_sn);
+        level.gp_@KEY@_shere = level.gp_@KEY@_sh.origin;
+        level.gp_@KEY@_sat = int("0");
+        for (level.gp_@KEY@_sri = int("0"); level.gp_@KEY@_sri < level.gp_@KEY@_rooms.size && level.gp_@KEY@_sat < 4; level.gp_@KEY@_sri++)
+        {
+            if (level.gp_@KEY@_spawned[level.gp_@KEY@_sri] == int("0"))
+            {
+                continue;
+            }
+            level.gp_@KEY@_sl = level.gp_@KEY@_ents[level.gp_@KEY@_sri];
+            level.gp_@KEY@_stried = int("0");
+            for (level.gp_@KEY@_sj = int("0"); level.gp_@KEY@_sj < level.gp_@KEY@_sl.size && level.gp_@KEY@_stried < 6 && level.gp_@KEY@_sat < 4; level.gp_@KEY@_sj = level.gp_@KEY@_sj + 5)
+            {
+                if (gettime() - level.gp_@KEY@_swt0 > 180000 || getentarray().size > 760)
+                {
+                    break;
+                }
+                level.gp_@KEY@_te = level.gp_@KEY@_sl[level.gp_@KEY@_sj];
+                if (!isdefined(level.gp_@KEY@_te) || !isdefined(level.gp_@KEY@_te.gp_flag) || level.gp_@KEY@_te.gp_flag != "w" || distance2d(level.gp_@KEY@_te.origin, level.gp_@KEY@_shere) > 1500)
+                {
+                    continue;
+                }
+                level.gp_@KEY@_stried++;
+                gp_@KEY@_st_tile();
+                if (level.gp_@KEY@_sres == 1)
+                {
+                    level.gp_@KEY@_sat++;
+                    break;
+                }
+            }
+        }
+    }
+    level.gp_@KEY@_sh setorigin(level.gp_@KEY@_shome);
+    gp_@KEY@_log("selftest_walls", "" + level.gp_@KEY@_sb + " of " + level.gp_@KEY@_sn + " wall tiles stop a player push, one per room (" + level.gp_@KEY@_snoload + " rooms did not load; " + level.gp_@KEY@_ssk + " tiles without a usable push spot; " + level.gp_@KEY@_supper + " upper-row tiles not judged):" + level.gp_@KEY@_stx);
+    gp_@KEY@_log("selftest_badspots", "tiles that let the player through at:" + level.gp_@KEY@_sbad);
+    // the host entities within 400 of the first 3 failing tiles (not our own tiles / players)
+    level.gp_@KEY@_snear = "";
+    if (level.gp_@KEY@_sbadn > int("0"))
+    {
+        level.gp_@KEY@_sall = getentarray();
+        for (level.gp_@KEY@_sbq = int("0"); level.gp_@KEY@_sbq < level.gp_@KEY@_sbadn; level.gp_@KEY@_sbq++)
+        {
+            level.gp_@KEY@_snear = level.gp_@KEY@_snear + " @" + int(level.gp_@KEY@_sbadp[level.gp_@KEY@_sbq][int("0")]) + " " + int(level.gp_@KEY@_sbadp[level.gp_@KEY@_sbq][1]) + ":";
+            level.gp_@KEY@_snc = int("0");
+            for (level.gp_@KEY@_sq = int("0"); level.gp_@KEY@_sq < level.gp_@KEY@_sall.size && level.gp_@KEY@_snc < 20; level.gp_@KEY@_sq++)
+            {
+                level.gp_@KEY@_se = level.gp_@KEY@_sall[level.gp_@KEY@_sq];
+                if (!isdefined(level.gp_@KEY@_se) || !isdefined(level.gp_@KEY@_se.origin) || isdefined(level.gp_@KEY@_se.gp_flag) || isplayer(level.gp_@KEY@_se))
+                {
+                    continue;
+                }
+                if (distance2d(level.gp_@KEY@_se.origin, level.gp_@KEY@_sbadp[level.gp_@KEY@_sbq]) > 400)
+                {
+                    continue;
+                }
+                level.gp_@KEY@_snc++;
+                level.gp_@KEY@_snear = level.gp_@KEY@_snear + " [" + level.gp_@KEY@_se.classname;
+                if (isdefined(level.gp_@KEY@_se.targetname))
+                {
+                    level.gp_@KEY@_snear = level.gp_@KEY@_snear + " " + level.gp_@KEY@_se.targetname;
+                }
+                if (isdefined(level.gp_@KEY@_se.spawnflags))
+                {
+                    level.gp_@KEY@_snear = level.gp_@KEY@_snear + " sf" + level.gp_@KEY@_se.spawnflags;
+                }
+                level.gp_@KEY@_snear = level.gp_@KEY@_snear + " " + int(distance2d(level.gp_@KEY@_se.origin, level.gp_@KEY@_sbadp[level.gp_@KEY@_sbq])) + " away, z " + int(level.gp_@KEY@_se.origin[2]) + "]";
+            }
+        }
+        gp_@KEY@_log("selftest_near", level.gp_@KEY@_snear);
+    }
+    // heat map for the importer (level fit can avoid these spots later): shared store key <key>_badspots
+    nengine_store_load("geo_imp_cfg", "settings");
+    nengine_store_set("geo_imp_cfg", "@KEY@_badspots", level.gp_@KEY@_sbad);
+    nengine_store_save("geo_imp_cfg", "settings");
+    // (b) door: the door nearest the host; go there, wait (up to 20 s) until its slab tiles have streamed in, give the
+    // price, buy it like the USE path, check the slab tiles are gone
+    level.gp_@KEY@_sdoor = "none";
+    setdvar(@"geo_@KEY@_st", "selftest: running (door)");
+    level.gp_@KEY@_scalm = int("0");
+    for (level.gp_@KEY@_spt = int("0"); level.gp_@KEY@_spt < 3 && level.gp_@KEY@_scalm != 1; level.gp_@KEY@_spt++)
+    {
+        gp_@KEY@_st_calm();
+        if (level.gp_@KEY@_scalm != 1)
+        {
+            setdvar(@"geo_@KEY@_st", "selftest: door waits for calm rooms, try " + (level.gp_@KEY@_spt + 1) + " of 3");
+            wait 2;
+        }
+    }
+    if (level.gp_@KEY@_scalm != 1)
+    {
+        level.gp_@KEY@_sdoor = "skipped (rooms busy)";
+    }
+    else if (level.gp_@KEY@_ip_doors.size > int("0"))
+    {
+        level.gp_@KEY@_sbd = int("-1");
+        level.gp_@KEY@_sbdd = float("1000000");
+        for (level.gp_@KEY@_sq = int("0"); level.gp_@KEY@_sq < level.gp_@KEY@_ip_doors.size; level.gp_@KEY@_sq++)
+        {
+            level.gp_@KEY@_bf = strtok(level.gp_@KEY@_ip_doors[level.gp_@KEY@_sq], ",");
+            level.gp_@KEY@_dx = float(level.gp_@KEY@_bf[1]);
+            level.gp_@KEY@_dy = float(level.gp_@KEY@_bf[2]);
+            level.gp_@KEY@_dz = float(level.gp_@KEY@_bf[3]);
+            gp_@KEY@_world();
+            if (distance2d(level.gp_@KEY@_w, level.gp_@KEY@_shome) < level.gp_@KEY@_sbdd)
+            {
+                level.gp_@KEY@_sbdd = distance2d(level.gp_@KEY@_w, level.gp_@KEY@_shome);
+                level.gp_@KEY@_sbd = level.gp_@KEY@_sq;
+            }
+        }
+        level.gp_@KEY@_bi = level.gp_@KEY@_sbd;
+        for (level.gp_@KEY@_sdq = int("0"); level.gp_@KEY@_sdq < level.gp_@KEY@_ip_doors.size; level.gp_@KEY@_sdq++)
+        {
+            level.gp_@KEY@_bf = strtok(level.gp_@KEY@_ip_doors[level.gp_@KEY@_sdq], ",");
+            level.gp_@KEY@_sflag = "d:" + level.gp_@KEY@_bf[int("0")];
+            gp_@KEY@_st_count();
+            if (level.gp_@KEY@_scount > int("0"))
+            {
+                level.gp_@KEY@_bi = level.gp_@KEY@_sdq;
+                break;
+            }
+        }
+        level.gp_@KEY@_bf = strtok(level.gp_@KEY@_ip_doors[level.gp_@KEY@_bi], ",");
+        level.gp_@KEY@_dx = float(level.gp_@KEY@_bf[1]);
+        level.gp_@KEY@_dy = float(level.gp_@KEY@_bf[2]);
+        level.gp_@KEY@_dz = float(level.gp_@KEY@_bf[3]);
+        gp_@KEY@_world();
+        level.gp_@KEY@_sflag = "d:" + level.gp_@KEY@_bf[int("0")];
+        gp_@KEY@_st_count();
+        if (level.gp_@KEY@_scount == int("0"))
+        {
+            // the slab's room: stand in its middle, so it is the nearest room and streams in first
+            if (level.gp_@KEY@_bf.size > 5 && int(level.gp_@KEY@_bf[5]) >= int("0"))
+            {
+                level.gp_@KEY@_rf = strtok(level.gp_@KEY@_rooms[int(level.gp_@KEY@_bf[5])], "|");
+                level.gp_@KEY@_dx = float(level.gp_@KEY@_rf[1]);
+                level.gp_@KEY@_dy = float(level.gp_@KEY@_rf[2]);
+                level.gp_@KEY@_dz = float(level.gp_@KEY@_rf[3]);
+                gp_@KEY@_world();
+            }
+            level.gp_@KEY@_snp = getclosestpointonnavmesh(level.gp_@KEY@_w);
+            if (isdefined(level.gp_@KEY@_snp))
+            {
+                level.gp_@KEY@_sh setorigin(level.gp_@KEY@_snp + (float("0"), float("0"), float("8")));
+            }
+            else
+            {
+                level.gp_@KEY@_sh setorigin(level.gp_@KEY@_w + (float("0"), float("0"), float("8")));
+            }
+        }
+        // force-load the slab's room (the loader evicts any other room for it) and log every second why it waits
+        if (level.gp_@KEY@_bf.size > 5)
+        {
+            level.gp_@KEY@_force = int(level.gp_@KEY@_bf[5]);
+        }
+        for (level.gp_@KEY@_swt = int("0"); level.gp_@KEY@_swt < 40 && level.gp_@KEY@_scount == int("0"); level.gp_@KEY@_swt++)
+        {
+            wait 1;
+            gp_@KEY@_st_count();
+            if (level.gp_@KEY@_force >= int("0"))
+            {
+                level.gp_@KEY@_sfr = strtok(level.gp_@KEY@_rooms[level.gp_@KEY@_force], "|");
+                setdvar(@"geo_@KEY@_st", "selftest: door wait " + level.gp_@KEY@_swt + " s: room " + level.gp_@KEY@_sfr[int("0")] + " state " + level.gp_@KEY@_spawned[level.gp_@KEY@_force] + ", needs " + level.gp_@KEY@_sfr[5] + ", map entities " + getentarray().size + ", live tiles " + level.gp_@KEY@_live + ", slab tiles " + level.gp_@KEY@_scount);
+                nengine_store_set("geo_port_dbg", "@KEY@.selftest_doorwait_" + level.gp_@KEY@_swt, getdvar(@"geo_@KEY@_st", ""));
+            }
+        }
+        level.gp_@KEY@_force = int("-1");
+        level.gp_@KEY@_sbefore = level.gp_@KEY@_scount;
+        level.gp_@KEY@_bp = level.gp_@KEY@_sh;
+        level.gp_@KEY@_spts = level.gp_@KEY@_sh namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+        if (!isdefined(level.gp_@KEY@_spts))
+        {
+            level.gp_@KEY@_spts = int("0");
+        }
+        level.gp_@KEY@_sh namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(level.gp_@KEY@_spts + int(level.gp_@KEY@_bf[4]));
+        gp_@KEY@_ip_buy();
+        wait 3;
+        gp_@KEY@_st_count();
+        if (level.gp_@KEY@_bok == 1 && level.gp_@KEY@_sbefore > int("0") && level.gp_@KEY@_scount == int("0"))
+        {
+            level.gp_@KEY@_sdoor = "OK";
+        }
+        else
+        {
+            level.gp_@KEY@_sdoor = "FAIL";
+        }
+        gp_@KEY@_log("selftest_door", level.gp_@KEY@_bf[int("0")] + " (" + int(level.gp_@KEY@_sbdd) + " from the start, streamed after " + level.gp_@KEY@_swt + " s): bought " + level.gp_@KEY@_bok + ", slab tiles before " + level.gp_@KEY@_sbefore + " after " + level.gp_@KEY@_scount);
+    }
+    // (c) pad: the first pad whose A end is 120+ from every other pad end; host on its A end; the pad thread (4 checks
+    // a second) must move him to ITS B end
+    level.gp_@KEY@_spad = "none";
+    setdvar(@"geo_@KEY@_st", "selftest: running (pad)");
+    level.gp_@KEY@_scalm = int("0");
+    for (level.gp_@KEY@_spt = int("0"); level.gp_@KEY@_spt < 3 && level.gp_@KEY@_scalm != 1; level.gp_@KEY@_spt++)
+    {
+        gp_@KEY@_st_calm();
+        if (level.gp_@KEY@_scalm != 1)
+        {
+            setdvar(@"geo_@KEY@_st", "selftest: pad waits for calm rooms, try " + (level.gp_@KEY@_spt + 1) + " of 3");
+            wait 2;
+        }
+    }
+    if (level.gp_@KEY@_scalm != 1)
+    {
+        level.gp_@KEY@_spad = "skipped (rooms busy)";
+    }
+    else if (level.gp_@KEY@_ip_pads.size > int("0"))
+    {
+        level.gp_@KEY@_spk = int("-1");
+        for (level.gp_@KEY@_sq = int("0"); level.gp_@KEY@_sq < level.gp_@KEY@_ip_pads.size && level.gp_@KEY@_spk < int("0"); level.gp_@KEY@_sq++)
+        {
+            level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_pads[level.gp_@KEY@_sq], ",");
+            level.gp_@KEY@_sok = int("1");
+            for (level.gp_@KEY@_sqj = int("0"); level.gp_@KEY@_sqj < level.gp_@KEY@_ip_pads.size; level.gp_@KEY@_sqj++)
+            {
+                if (level.gp_@KEY@_sqj == level.gp_@KEY@_sq)
+                {
+                    continue;
+                }
+                level.gp_@KEY@_sof = strtok(level.gp_@KEY@_ip_pads[level.gp_@KEY@_sqj], ",");
+                for (level.gp_@KEY@_ss2 = int("0"); level.gp_@KEY@_ss2 < 2; level.gp_@KEY@_ss2++)
+                {
+                    level.gp_@KEY@_sddx = float(level.gp_@KEY@_sof[level.gp_@KEY@_ss2 * 3]) - float(level.gp_@KEY@_uf[int("0")]);
+                    level.gp_@KEY@_sddy = float(level.gp_@KEY@_sof[level.gp_@KEY@_ss2 * 3 + 1]) - float(level.gp_@KEY@_uf[1]);
+                    if (level.gp_@KEY@_sddx * level.gp_@KEY@_sddx + level.gp_@KEY@_sddy * level.gp_@KEY@_sddy < 14400)
+                    {
+                        level.gp_@KEY@_sok = int("0");
+                    }
+                }
+            }
+            if (level.gp_@KEY@_sok == 1)
+            {
+                level.gp_@KEY@_spk = level.gp_@KEY@_sq;
+            }
+        }
+        if (level.gp_@KEY@_spk < int("0"))
+        {
+            level.gp_@KEY@_spk = int("0");
+        }
+        level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_pads[level.gp_@KEY@_spk], ",");
+        level.gp_@KEY@_dx = float(level.gp_@KEY@_uf[3]);
+        level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[4]);
+        level.gp_@KEY@_dz = float(level.gp_@KEY@_uf[5]);
+        gp_@KEY@_world();
+        level.gp_@KEY@_spb = level.gp_@KEY@_w;
+        level.gp_@KEY@_dx = float(level.gp_@KEY@_uf[int("0")]);
+        level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[1]);
+        level.gp_@KEY@_dz = float(level.gp_@KEY@_uf[2]);
+        gp_@KEY@_world();
+        level.gp_@KEY@_ip_onpad[int("0")] = int("-1");
+        level.gp_@KEY@_sh setorigin(level.gp_@KEY@_w + (float("0"), float("0"), float("8")));
+        wait 1.5;
+        level.gp_@KEY@_spd = distance2d(level.gp_@KEY@_sh.origin, level.gp_@KEY@_spb);
+        if (level.gp_@KEY@_spd < 80)
+        {
+            level.gp_@KEY@_spad = "OK";
+        }
+        else
+        {
+            level.gp_@KEY@_spad = "FAIL";
+        }
+        gp_@KEY@_log("selftest_pad", "pad " + (level.gp_@KEY@_spk + 1) + ": host ended " + int(level.gp_@KEY@_spd) + " from its B end (" + int(distance2d(level.gp_@KEY@_sh.origin, level.gp_@KEY@_w)) + " from A)");
+    }
+    // (d) navmesh: 5 floor points per room (centre + 4 half-way to the corners) -> getclosestpointonnavmesh within
+    // 64 sideways and 300 up / down (tiles follow the host ground); a room counts when one point is on the host navmesh
+    level.gp_@KEY@_snr = int("0");
+    for (level.gp_@KEY@_sri = int("0"); level.gp_@KEY@_sri < level.gp_@KEY@_rooms.size; level.gp_@KEY@_sri++)
+    {
+        level.gp_@KEY@_rf = strtok(level.gp_@KEY@_rooms[level.gp_@KEY@_sri], "|");
+        level.gp_@KEY@_son = int("0");
+        for (level.gp_@KEY@_sk = int("0"); level.gp_@KEY@_sk < 5 && level.gp_@KEY@_son == int("0"); level.gp_@KEY@_sk++)
+        {
+            level.gp_@KEY@_sfx = float("0");
+            level.gp_@KEY@_sfy = float("0");
+            if (level.gp_@KEY@_sk == 1 || level.gp_@KEY@_sk == 2)
+            {
+                level.gp_@KEY@_sfx = float("0.5");
+            }
+            if (level.gp_@KEY@_sk == 3 || level.gp_@KEY@_sk == 4)
+            {
+                level.gp_@KEY@_sfx = float("-0.5");
+            }
+            if (level.gp_@KEY@_sk == 1 || level.gp_@KEY@_sk == 3)
+            {
+                level.gp_@KEY@_sfy = float("0.5");
+            }
+            if (level.gp_@KEY@_sk == 2 || level.gp_@KEY@_sk == 4)
+            {
+                level.gp_@KEY@_sfy = float("-0.5");
+            }
+            level.gp_@KEY@_dx = float(level.gp_@KEY@_rf[1]) + level.gp_@KEY@_sfx * float(level.gp_@KEY@_rf[6]);
+            level.gp_@KEY@_dy = float(level.gp_@KEY@_rf[2]) + level.gp_@KEY@_sfy * float(level.gp_@KEY@_rf[7]);
+            level.gp_@KEY@_dz = float(level.gp_@KEY@_rf[3]);
+            gp_@KEY@_world();
+            level.gp_@KEY@_snp = getclosestpointonnavmesh(level.gp_@KEY@_w);
+            if (isdefined(level.gp_@KEY@_snp) && distance2d(level.gp_@KEY@_snp, level.gp_@KEY@_w) < 64 && (level.gp_@KEY@_snp[2] - level.gp_@KEY@_w[2]) * (level.gp_@KEY@_snp[2] - level.gp_@KEY@_w[2]) < 90000)
+            {
+                level.gp_@KEY@_son = int("1");
+            }
+        }
+        level.gp_@KEY@_snr = level.gp_@KEY@_snr + level.gp_@KEY@_son;
+    }
+    level.gp_@KEY@_sh setorigin(level.gp_@KEY@_shome);
+    level.gp_@KEY@_ssum = "walls " + level.gp_@KEY@_sb + "/" + level.gp_@KEY@_sn + " blocked";
+    if (level.gp_@KEY@_sfixed != "")
+    {
+        level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + " (source brush switched: rerun the self-test)";
+    }
+    level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + ", door " + level.gp_@KEY@_sdoor + ", pad " + level.gp_@KEY@_spad + ", nav rooms " + level.gp_@KEY@_snr + "/" + level.gp_@KEY@_rooms.size;
+    gp_@KEY@_log("selftest", level.gp_@KEY@_ssum);
+    setdvar(@"geo_@KEY@_st", "selftest: " + level.gp_@KEY@_ssum);
+    iprintlnbold("IMPORT SELFTEST: " + level.gp_@KEY@_ssum);
+}
+
+// one wall tile test (level.gp_@KEY@_te) -> level.gp_@KEY@_sres 1 when it was tested (blocked or not), 0 = no
+// usable push spot / upper row / not a loader wall tile
+gp_@KEY@_st_tile()
+{
+    level.gp_@KEY@_sres = int("0");
+    if (!isdefined(level.gp_@KEY@_te) || !isdefined(level.gp_@KEY@_te.gp_flag) || level.gp_@KEY@_te.gp_flag != "w" || !isdefined(level.gp_@KEY@_te.gp_cls) || level.gp_@KEY@_sfixed != "")
+    {
+        return;
+    }
+    gp_@KEY@_st_centre();
+    // 12 spots: 4 sides x 100 / 160 / 220 out; a spot needs the host navmesh within 32 and a free control push
+    // (tile notsolid, 150+); at most 3 pushes per tile
+    level.gp_@KEY@_sok = int("0");
+    level.gp_@KEY@_spu = int("0");
+    for (level.gp_@KEY@_sax = int("0"); level.gp_@KEY@_sax < 12 && level.gp_@KEY@_sok == int("0") && level.gp_@KEY@_spu < 3; level.gp_@KEY@_sax++)
+    {
+        level.gp_@KEY@_sdir = level.gp_@KEY@_sax % 4;
+        if (level.gp_@KEY@_sdir == int("0"))
+        {
+            level.gp_@KEY@_sd = (float("1"), float("0"), float("0"));
+        }
+        else if (level.gp_@KEY@_sdir == 1)
+        {
+            level.gp_@KEY@_sd = (float("-1"), float("0"), float("0"));
+        }
+        else if (level.gp_@KEY@_sdir == 2)
+        {
+            level.gp_@KEY@_sd = (float("0"), float("1"), float("0"));
+        }
+        else
+        {
+            level.gp_@KEY@_sd = (float("0"), float("-1"), float("0"));
+        }
+        level.gp_@KEY@_sdist = 100 + 60 * int(level.gp_@KEY@_sax / 4);
+        level.gp_@KEY@_ss = level.gp_@KEY@_tc + level.gp_@KEY@_sd * level.gp_@KEY@_sdist;
+        level.gp_@KEY@_snp = getclosestpointonnavmesh(level.gp_@KEY@_ss);
+        if (!isdefined(level.gp_@KEY@_snp) || distance2d(level.gp_@KEY@_snp, level.gp_@KEY@_ss) >= 32)
+        {
+            continue;
+        }
+        level.gp_@KEY@_sg = level.gp_@KEY@_snp + (float("0"), float("0"), float("8"));
+        // aim from the spot actually found at the tile's middle (the navmesh spot may sit up to 32 to the side)
+        level.gp_@KEY@_sfw = level.gp_@KEY@_sd * -1;
+        level.gp_@KEY@_sdd = distance2d(level.gp_@KEY@_sg, level.gp_@KEY@_tc);
+        if (level.gp_@KEY@_sdd > 1)
+        {
+            level.gp_@KEY@_sfw = ((level.gp_@KEY@_tc[int("0")] - level.gp_@KEY@_sg[int("0")]) / level.gp_@KEY@_sdd, (level.gp_@KEY@_tc[1] - level.gp_@KEY@_sg[1]) / level.gp_@KEY@_sdd, float("0"));
+            level.gp_@KEY@_sdist = level.gp_@KEY@_sdd;
+        }
+        level.gp_@KEY@_ssz = strtok(level.gp_@KEY@_te.gp_cls, "x");
+        if (level.gp_@KEY@_ssz.size >= 3 && level.gp_@KEY@_tc[2] - float(level.gp_@KEY@_ssz[2]) / 2 > level.gp_@KEY@_sg[2] - 8 + 16)
+        {
+            // an upper-row tile (a ground-row tile stands under it): not a wall test
+            level.gp_@KEY@_supper++;
+            break;
+        }
+        level.gp_@KEY@_spu++;
+        gp_@KEY@_st_push();
+        level.gp_@KEY@_sm1 = level.gp_@KEY@_spm;
+        level.gp_@KEY@_sa0 = level.gp_@KEY@_sp0;
+        level.gp_@KEY@_sa1 = level.gp_@KEY@_sp1;
+        level.gp_@KEY@_te notsolid();
+        wait 0.1;
+        gp_@KEY@_st_push();
+        level.gp_@KEY@_sm2 = level.gp_@KEY@_spm;
+        level.gp_@KEY@_te solid();
+        // the CONTROL push (tile off) must travel well past the tile (150+ beyond its middle), else something
+        // else is in the way and this spot says nothing (11-30 Paradox: 'unblocked' tiles at ~200/200)
+        if (level.gp_@KEY@_sm2 >= level.gp_@KEY@_sdist + 150)
+        {
+            level.gp_@KEY@_sok = int("1");
+        }
+    }
+    if (level.gp_@KEY@_sok != 1)
+    {
+        level.gp_@KEY@_ssk++;
+        return;
+    }
+    level.gp_@KEY@_sn++;
+    level.gp_@KEY@_sres = int("1");
+    level.gp_@KEY@_stx = level.gp_@KEY@_stx + " [" + level.gp_@KEY@_te.gp_cls + " yaw " + int(level.gp_@KEY@_te.angles[1]) + " mid-ground " + int(level.gp_@KEY@_tc[2] - level.gp_@KEY@_sg[2]) + " push " + int(level.gp_@KEY@_sm1) + "/" + int(level.gp_@KEY@_sm2) + "]";
+    level.gp_@KEY@_sbx = level.gp_@KEY@_sa1[int("0")] - level.gp_@KEY@_sa0[int("0")];
+    level.gp_@KEY@_sby = level.gp_@KEY@_sa1[1] - level.gp_@KEY@_sa0[1];
+    level.gp_@KEY@_sl2 = level.gp_@KEY@_sbx * level.gp_@KEY@_sbx + level.gp_@KEY@_sby * level.gp_@KEY@_sby;
+    level.gp_@KEY@_stt = float("0");
+    if (level.gp_@KEY@_sl2 > 1)
+    {
+        level.gp_@KEY@_stt = ((level.gp_@KEY@_tc[int("0")] - level.gp_@KEY@_sa0[int("0")]) * level.gp_@KEY@_sbx + (level.gp_@KEY@_tc[1] - level.gp_@KEY@_sa0[1]) * level.gp_@KEY@_sby) / level.gp_@KEY@_sl2;
+    }
+    if (level.gp_@KEY@_stt < float("0"))
+    {
+        level.gp_@KEY@_stt = float("0");
+    }
+    if (level.gp_@KEY@_stt > 1)
+    {
+        level.gp_@KEY@_stt = float("1");
+    }
+    level.gp_@KEY@_scl = distance2d(level.gp_@KEY@_tc, (level.gp_@KEY@_sa0[int("0")] + level.gp_@KEY@_stt * level.gp_@KEY@_sbx, level.gp_@KEY@_sa0[1] + level.gp_@KEY@_stt * level.gp_@KEY@_sby, level.gp_@KEY@_tc[2]));
+    if (isdefined(level.gp_@KEY@_te.gp_ents))
+    {
+        level.gp_@KEY@_stx = level.gp_@KEY@_stx + "<built at " + level.gp_@KEY@_te.gp_ents + " map entities>";
+    }
+    level.gp_@KEY@_stx = level.gp_@KEY@_stx + "<start off " + int(distance2d(level.gp_@KEY@_sa0, level.gp_@KEY@_sg)) + ", path passes " + int(level.gp_@KEY@_scl) + " from the tile middle, tile at " + int(level.gp_@KEY@_tc[int("0")]) + " " + int(level.gp_@KEY@_tc[1]) + " " + int(level.gp_@KEY@_tc[2]) + ", feet z " + int(level.gp_@KEY@_sa0[2]) + ">";
+    if (isdefined(level.gp_@KEY@_te.gp_src) && isdefined(level.gp_@KEY@_te.gp_src.origin))
+    {
+        level.gp_@KEY@_stx = level.gp_@KEY@_stx + "{src " + int(level.gp_@KEY@_te.gp_src.origin[int("0")]) + " " + int(level.gp_@KEY@_te.gp_src.origin[1]);
+        if (isdefined(level.gp_@KEY@_te.gp_sidx))
+        {
+            level.gp_@KEY@_stx = level.gp_@KEY@_stx + " clone #" + level.gp_@KEY@_te.gp_sidx + ", " + level.gp_@KEY@_te.gp_slive + " live then, " + level.gp_@KEY@_slive[level.gp_@KEY@_te.gp_skey] + " live now";
+        }
+        level.gp_@KEY@_stx = level.gp_@KEY@_stx + "}";
+    }
+    // a miss = the path passed outside the tile: half its widest side + the player radius (16); 56x67 -> 49
+    level.gp_@KEY@_smiss = float("45");
+    level.gp_@KEY@_sgz = strtok("" + level.gp_@KEY@_te.gp_cls, "x");
+    if (level.gp_@KEY@_sgz.size >= 2 && getsubstr("" + level.gp_@KEY@_te.gp_cls, int("0"), 2) != "m:")
+    {
+        level.gp_@KEY@_smiss = float(level.gp_@KEY@_sgz[int("0")]) / 2 + 16;
+        if (float(level.gp_@KEY@_sgz[1]) / 2 + 16 > level.gp_@KEY@_smiss)
+        {
+            level.gp_@KEY@_smiss = float(level.gp_@KEY@_sgz[1]) / 2 + 16;
+        }
+    }
+    if (level.gp_@KEY@_scl > level.gp_@KEY@_smiss)
+    {
+        // the push did not cross the tile (it started off its planned spot): not a result
+        level.gp_@KEY@_sn = level.gp_@KEY@_sn - 1;
+        level.gp_@KEY@_sres = int("0");
+        level.gp_@KEY@_ssk++;
+        level.gp_@KEY@_stx = level.gp_@KEY@_stx + "=MISS";
+        return;
+    }
+    // blocked: the solid push stopped 40+ short of the open one, or went under 0.4 of it
+    if (level.gp_@KEY@_sm1 + 40 < level.gp_@KEY@_sm2 || level.gp_@KEY@_sm1 < level.gp_@KEY@_sm2 * 0.4)
+    {
+        level.gp_@KEY@_sb++;
+        level.gp_@KEY@_stx = level.gp_@KEY@_stx + "=BLOCKS";
+    }
+    else
+    {
+        level.gp_@KEY@_stx = level.gp_@KEY@_stx + "=FAILS";
+        level.gp_@KEY@_sbad = level.gp_@KEY@_sbad + " " + int(level.gp_@KEY@_tc[int("0")]) + " " + int(level.gp_@KEY@_tc[1]) + ";";
+        if (level.gp_@KEY@_sbadn < 3)
+        {
+            level.gp_@KEY@_sbadp[level.gp_@KEY@_sbadn] = level.gp_@KEY@_tc;
+            level.gp_@KEY@_sbadn++;
+        }
+        if (getdvar(@"geo_@KEY@_rr", "1") == "1")
+        {
+            return;
+        }
+        level.gp_@KEY@_te solid();
+        wait 0.1;
+        gp_@KEY@_st_push();
+        level.gp_@KEY@_stx = level.gp_@KEY@_stx + "(solid() again: " + int(level.gp_@KEY@_spm) + ")";
+        if (level.gp_@KEY@_spm + 40 < level.gp_@KEY@_sm2)
+        {
+            gp_@KEY@_log("selftest_resolid", "a loader tile that let the player through blocks after solid() again");
+        }
+        gp_@KEY@_st_altsrc();
+    }
+}
+
+// REFERENCE: every census brush of each tile class is cloned on open host ground near the host's home spot and the
+// host is pushed into it (clone solid, then notsolid) - like the geo probe. If these block while tiles elsewhere do not,
+// the tile spots are the problem (a host volume / area); if these fail too, the clones themselves have no collision
+// in this game session. -> geo_<key>_dbg "selftest_ref" (+ the entity count at the time)
+gp_@KEY@_st_reference()
+{
+    level.gp_@KEY@_srt = "";
+    level.gp_@KEY@_sref = (float("0"), float("0"), float("0"));
+    level.gp_@KEY@_sfw = (float("1"), float("0"), float("0"));
+    level.gp_@KEY@_sg = undefined;
+    for (level.gp_@KEY@_sax = int("0"); level.gp_@KEY@_sax < 8 && !isdefined(level.gp_@KEY@_sg); level.gp_@KEY@_sax++)
+    {
+        level.gp_@KEY@_sang = level.gp_@KEY@_sax * 45;
+        level.gp_@KEY@_sfw = (cos(level.gp_@KEY@_sang), sin(level.gp_@KEY@_sang), float("0"));
+        level.gp_@KEY@_sref = level.gp_@KEY@_shome + level.gp_@KEY@_sfw * 140;
+        level.gp_@KEY@_snp = getclosestpointonnavmesh(level.gp_@KEY@_sref);
+        level.gp_@KEY@_snp2 = getclosestpointonnavmesh(level.gp_@KEY@_shome + level.gp_@KEY@_sfw * 300);
+        if (isdefined(level.gp_@KEY@_snp) && isdefined(level.gp_@KEY@_snp2) && distance2d(level.gp_@KEY@_snp, level.gp_@KEY@_sref) < 24 && distance2d(level.gp_@KEY@_snp2, level.gp_@KEY@_shome + level.gp_@KEY@_sfw * 300) < 24)
+        {
+            level.gp_@KEY@_sg = level.gp_@KEY@_shome + (float("0"), float("0"), float("8"));
+            level.gp_@KEY@_sref = level.gp_@KEY@_snp;
+        }
+    }
+    if (!isdefined(level.gp_@KEY@_sg))
+    {
+        gp_@KEY@_log("selftest_ref", "no open navmesh line next to the host: reference skipped");
+        return;
+    }
+    if (!isdefined(level.gp_@KEY@_clsall))
+    {
+        return;
+    }
+    level.gp_@KEY@_srefk = getarraykeys(level.gp_@KEY@_clsall);
+    for (level.gp_@KEY@_srk = int("0"); level.gp_@KEY@_srk < level.gp_@KEY@_srefk.size && level.gp_@KEY@_srk < 3; level.gp_@KEY@_srk++)
+    {
+        level.gp_@KEY@_salts = level.gp_@KEY@_clsall[level.gp_@KEY@_srefk[level.gp_@KEY@_srk]];
+        for (level.gp_@KEY@_sai = int("0"); level.gp_@KEY@_sai < level.gp_@KEY@_salts.size && level.gp_@KEY@_sai < 4; level.gp_@KEY@_sai++)
+        {
+            level.gp_@KEY@_salt = level.gp_@KEY@_salts[level.gp_@KEY@_sai];
+            level.gp_@KEY@_st2 = spawn("script_model", level.gp_@KEY@_sref);
+            if (!isdefined(level.gp_@KEY@_st2))
+            {
+                continue;
+            }
+            level.gp_@KEY@_st2 clonebrushmodeltoscriptmodel(level.gp_@KEY@_salt);
+            level.gp_@KEY@_sm = level.gp_@KEY@_st2 getboundsmidpoint();
+            level.gp_@KEY@_srh = level.gp_@KEY@_st2 getboundshalfsize();
+            level.gp_@KEY@_sreft = level.gp_@KEY@_sref + (float("0"), float("0"), float("99"));
+            if (isdefined(level.gp_@KEY@_srh))
+            {
+                level.gp_@KEY@_sreft = level.gp_@KEY@_sref + (float("0"), float("0"), level.gp_@KEY@_srh[2] - 8);
+            }
+            if (isdefined(level.gp_@KEY@_sm))
+            {
+                if (distance(level.gp_@KEY@_sm, level.gp_@KEY@_st2.origin) <= distance(level.gp_@KEY@_sm, (float("0"), float("0"), float("0"))))
+                {
+                    level.gp_@KEY@_st2.origin = level.gp_@KEY@_st2.origin + (level.gp_@KEY@_sreft - level.gp_@KEY@_sm);
+                }
+                else
+                {
+                    level.gp_@KEY@_st2.origin = level.gp_@KEY@_sreft - level.gp_@KEY@_sm;
+                }
+            }
+            level.gp_@KEY@_st2 solid();
+            wait 0.1;
+            gp_@KEY@_st_push();
+            level.gp_@KEY@_sm1 = level.gp_@KEY@_spm;
+            level.gp_@KEY@_st2 notsolid();
+            wait 0.1;
+            gp_@KEY@_st_push();
+            level.gp_@KEY@_sm2 = level.gp_@KEY@_spm;
+            level.gp_@KEY@_st2 delete();
+            level.gp_@KEY@_srt = level.gp_@KEY@_srt + " [" + level.gp_@KEY@_srefk[level.gp_@KEY@_srk] + " src " + int(level.gp_@KEY@_salt.origin[int("0")]) + " " + int(level.gp_@KEY@_salt.origin[1]) + " " + level.gp_@KEY@_salt.targetname + ": " + int(level.gp_@KEY@_sm1) + "/" + int(level.gp_@KEY@_sm2) + "]";
+        }
+    }
+    level.gp_@KEY@_sh setorigin(level.gp_@KEY@_shome);
+    gp_@KEY@_log("selftest_ref", "clones on open ground 140 ahead of home (solid/open push), map entities " + getentarray().size + ":" + level.gp_@KEY@_srt);
+}
+
+// the tested tile (level.gp_@KEY@_te at level.gp_@KEY@_tc, pushed from level.gp_@KEY@_sg along _sfw) did not block:
+// clone every OTHER census brush of its size class at the same spot, push again (tile off). The first one that stops the
+// push becomes the class's source brush; the loaded rooms are then rebuilt with it (11-30 Tantive: 0/5 blocked while
+// the same class blocked on Mustafar - the census may have picked a brush whose clones have no player collision).
+gp_@KEY@_st_altsrc()
+{
+    if (!isdefined(level.gp_@KEY@_clsall) || !isdefined(level.gp_@KEY@_clsall[level.gp_@KEY@_te.gp_cls]))
+    {
+        return;
+    }
+    level.gp_@KEY@_salts = level.gp_@KEY@_clsall[level.gp_@KEY@_te.gp_cls];
+    for (level.gp_@KEY@_sai = int("0"); level.gp_@KEY@_sai < level.gp_@KEY@_salts.size; level.gp_@KEY@_sai++)
+    {
+        level.gp_@KEY@_salt = level.gp_@KEY@_salts[level.gp_@KEY@_sai];
+        if (!isdefined(level.gp_@KEY@_salt) || (isdefined(level.gp_@KEY@_te.gp_src) && level.gp_@KEY@_salt == level.gp_@KEY@_te.gp_src))
+        {
+            continue;
+        }
+        level.gp_@KEY@_st2 = spawn("script_model", level.gp_@KEY@_tc);
+        if (!isdefined(level.gp_@KEY@_st2))
+        {
+            return;
+        }
+        level.gp_@KEY@_st2 clonebrushmodeltoscriptmodel(level.gp_@KEY@_salt);
+        level.gp_@KEY@_sm = level.gp_@KEY@_st2 getboundsmidpoint();
+        if (isdefined(level.gp_@KEY@_sm))
+        {
+            if (distance(level.gp_@KEY@_sm, level.gp_@KEY@_st2.origin) <= distance(level.gp_@KEY@_sm, (float("0"), float("0"), float("0"))))
+            {
+                level.gp_@KEY@_st2.origin = level.gp_@KEY@_st2.origin + (level.gp_@KEY@_tc - level.gp_@KEY@_sm);
+            }
+            else
+            {
+                level.gp_@KEY@_st2.origin = level.gp_@KEY@_tc - level.gp_@KEY@_sm;
+            }
+        }
+        level.gp_@KEY@_st2 solid();
+        level.gp_@KEY@_te notsolid();
+        wait 0.1;
+        gp_@KEY@_st_push();
+        level.gp_@KEY@_sm3 = level.gp_@KEY@_spm;
+        level.gp_@KEY@_te solid();
+        level.gp_@KEY@_st2 delete();
+        level.gp_@KEY@_stx = level.gp_@KEY@_stx + "(alt " + level.gp_@KEY@_sai + " at " + int(level.gp_@KEY@_salt.origin[int("0")]) + " " + int(level.gp_@KEY@_salt.origin[1]) + ": " + int(level.gp_@KEY@_sm3) + ")";
+        if (level.gp_@KEY@_sm3 + 40 < level.gp_@KEY@_sm2)
+        {
+            level.gp_@KEY@_cls[level.gp_@KEY@_te.gp_cls] = level.gp_@KEY@_salt;
+            nengine_store_load("geo_imp_cfg", "settings");
+            nengine_store_set("geo_imp_cfg", "@KEY@_src_" + level.gp_@KEY@_te.gp_cls, "" + int(level.gp_@KEY@_salt.origin[int("0")]) + " " + int(level.gp_@KEY@_salt.origin[1]) + " " + int(level.gp_@KEY@_salt.origin[2]));
+            nengine_store_save("geo_imp_cfg", "settings");
+            level.gp_@KEY@_sfixed = "class " + level.gp_@KEY@_te.gp_cls + " now cloned from the brush at " + int(level.gp_@KEY@_salt.origin[int("0")]) + " " + int(level.gp_@KEY@_salt.origin[1]) + " (" + level.gp_@KEY@_salt.targetname + ")";
+            gp_@KEY@_log("selftest_source", level.gp_@KEY@_sfixed + "; loaded rooms are rebuilt with it");
+            // rebuild: the loader removes the loaded rooms one by one (its own thread, rate-limited) and streams
+            // them in again with the new source brush
+            level.gp_@KEY@_rebuild = int("1");
+            return;
+        }
+    }
+}
+
+// wait up to 15 s for 4 s without a room build / removal -> level.gp_@KEY@_scalm 1 (0 = still busy)
+gp_@KEY@_st_calm()
+{
+    level.gp_@KEY@_scalm = int("0");
+    for (level.gp_@KEY@_scw = int("0"); level.gp_@KEY@_scw < 15 && level.gp_@KEY@_scalm == int("0"); level.gp_@KEY@_scw++)
+    {
+        if (!isdefined(level.gp_@KEY@_lastact) || gettime() - level.gp_@KEY@_lastact > 4000)
+        {
+            level.gp_@KEY@_scalm = int("1");
+            return;
+        }
+        wait 1;
+    }
+}
+
+// live tiles of all rooms whose gp_flag == level.gp_@KEY@_sflag -> level.gp_@KEY@_scount
+gp_@KEY@_st_count()
+{
+    level.gp_@KEY@_scount = int("0");
+    for (level.gp_@KEY@_sq = int("0"); level.gp_@KEY@_sq < level.gp_@KEY@_rooms.size; level.gp_@KEY@_sq++)
+    {
+        level.gp_@KEY@_sql = level.gp_@KEY@_ents[level.gp_@KEY@_sq];
+        for (level.gp_@KEY@_sqj = int("0"); level.gp_@KEY@_sqj < level.gp_@KEY@_sql.size; level.gp_@KEY@_sqj++)
+        {
+            if (isdefined(level.gp_@KEY@_sql[level.gp_@KEY@_sqj]) && isdefined(level.gp_@KEY@_sql[level.gp_@KEY@_sqj].gp_flag) && level.gp_@KEY@_sql[level.gp_@KEY@_sqj].gp_flag == level.gp_@KEY@_sflag)
+            {
+                level.gp_@KEY@_scount++;
+            }
+        }
+    }
+}
+'''
+
+
+def gen_import_gsc(proj, plan, max_props):
+    key = proj["map"]
+    s = geo.gen_loader_gsc(key, plan, proj["bo7map"], snap=True)
+    # stream radius: the project's (600 like the Harvest pack; the loader's 1500 kept every room near the start loaded
+    # and left nothing to evict - 11-30 self-test v4: the door room waited forever)
+    rad = int(proj.get("budget", {}).get("radius", 600) or 600)
+    if rad != 1500:
+        for old, new in (('getdvarint(@"geo_%s_radius", 1500);' % key, 'getdvarint(@"geo_%s_radius", %d);' % (key, rad)),
+                         ('        level.gp_%s_rad = 1500;\n' % key, '        level.gp_%s_rad = %d;\n' % (key, rad))):
+            if s.count(old) != 1:
+                raise SystemExit("loader template changed (radius) - update map_import.py")
+            s = s.replace(old, new)
+    L = "level.gp_%s" % key
+    old = '        %s_want = getdvarint(@"geo_%s", int("0"));\n' % (L, key)
+    if s.count(old) != 1:
+        raise SystemExit("loader template changed (want line) - update map_import.py")
+    s = s.replace(old, "        gp_%s_ip_gate();\n" % key)
+    a7 = " ".join("%d" % round(v) for v in proj["anchor_bo7"])
+    olda = '    %s_a = getdvar(@"geo_%s_anchor", "");\n' % (L, key)
+    if s.count(olda) != 1:
+        raise SystemExit("loader template changed (anchor line) - update map_import.py")
+    s = s.replace(olda, olda + '    if (!isdefined(%s_a) || %s_a == "")\n    {\n        %s_a = "%s";\n    }\n' % (L, L, L, a7))
+    # census: a source brush an earlier self-test switched to (shared store key <key>_src_<class>) wins
+    cd = '    level.gp_%s_census_done = int("1");\n' % key
+    if s.count(cd) != 1:
+        raise SystemExit("loader template changed (census_done) - update map_import.py")
+    pick = ['    nengine_store_load("geo_imp_cfg", "settings");\n']
+    for cls in sorted(set(t["cls"] for r in plan["rooms"] for t in r["tiles"] if not t["cls"].startswith("m:"))):
+        pick.append(
+            '    %(L)s_spv = nengine_store_get("geo_imp_cfg", "%(k)s_src_%(c)s");\n'
+            '    if (isdefined(%(L)s_spv) && isdefined(%(L)s_clsall["%(c)s"]))\n    {\n'
+            '        %(L)s_spf = strtok("" + %(L)s_spv, " ");\n'
+            '        for (%(L)s_spi = int("0"); %(L)s_spi < %(L)s_clsall["%(c)s"].size; %(L)s_spi++)\n        {\n'
+            '            %(L)s_spe = %(L)s_clsall["%(c)s"][%(L)s_spi];\n'
+            '            if (%(L)s_spf.size >= 2 && isdefined(%(L)s_spe) && distance2d(%(L)s_spe.origin, (float(%(L)s_spf[int("0")]), float(%(L)s_spf[1]), float("0"))) < 4)\n'
+            '            {\n                %(L)s_cls["%(c)s"] = %(L)s_spe;\n'
+            '                gp_%(k)s_log("census_src", "class %(c)s cloned from the saved brush at " + %(L)s_spv);\n            }\n'
+            '        }\n    }\n' % {"L": L, "k": key, "c": cls})
+    s = s.replace(cd, cd + "".join(pick))
+    a3 = proj["anchor_bo3"]
+    rows = []
+    for p in proj["props"]:
+        if not p.get("bo7_model") or len(rows) >= max_props:
+            continue
+        rows.append('    r[r.size] = "%s,%.1f,%.1f,%.1f,%g,%g";' % (M.prop_stand_in(proj, p), p["pos"][0] - a3[0],
+                                                                 p["pos"][1] - a3[1], p["pos"][2] - a3[2],
+                                                                 p.get("yaw", 0), p.get("scale", 1.0)))
+    ext = 0.0
+    for r in proj["rooms"]:
+        b = r["bounds"]
+        for x in (b["x0"], b["x1"]):
+            for y in (b["y0"], b["y1"]):
+                ext = max(ext, math.hypot(x - a3[0], y - a3[1]))
+    pads = ['    r[r.size] = "%s,%s";' % (",".join("%.1f" % v for v in (
+        pd["a"][0] - a3[0], pd["a"][1] - a3[1], pd["a"][2] - a3[2], pd["b"][0] - a3[0], pd["b"][1] - a3[1], pd["b"][2] - a3[2])),
+        pd.get("door") or "-") for pd in proj.get("pads", [])]
+    slab_room = {}
+    for ri, r in enumerate(plan["rooms"]):
+        for t in r["tiles"]:
+            if t["flag"].startswith("d:"):
+                slab_room.setdefault(t["flag"][2:], {}).setdefault(ri, 0)
+                slab_room[t["flag"][2:]][ri] += 1
+    doors = ['    r[r.size] = "%s,%.1f,%.1f,%.1f,%d,%d";' % (
+        d["id"], d["trigger"]["center"][0] - a3[0], d["trigger"]["center"][1] - a3[1], d["trigger"]["center"][2] - a3[2],
+        int(d["price"]), max(slab_room[d["id"]], key=slab_room[d["id"]].get) if d["id"] in slab_room else -1)
+        for d in proj.get("doors", [])]
+    nos = [d["id"] for d in proj.get("doors", []) if d["id"] not in slab_room]
+    if nos:
+        print("  WARNING doors without slab tiles (nothing blocks them before they are bought): " + ", ".join(nos))
+    mach = ['    r[r.size] = "%s";' % m for m in machine_rows(proj)]
+    gate = GATE.replace("@PADROWS@", "\n".join(pads)).replace("@DOORROWS@", "\n".join(doors))
+    gate = gate.replace("@MACHROWS@", "\n".join(mach)).replace("@BOXW@", " ".join(box_weapons()))
+    gate = gate.replace("@PROPROWS@", "\n".join(rows)).replace("@KEY@", key).replace("@ANCHOR@", a7) \
+        .replace("@TELER@", "%d" % int(ext + 1500))
+    head = ("// zm_blackwing_import_%s.gsc (GENERATED by blackwing_bo7_prototype/tools/map_import.py - do not hand edit)\n"
+            "// IMPORTED MAP %s from %s on %s: invisible collision walls (BO7 brush clones) + %d BO7 stand-in props.\n"
+            "// OFF unless dvar geo_%s 1 or kronos\\geo_%s_cfg\\settings.json values.run = 1.\n"
+            % (key, proj["title"], os.path.basename(proj.get("import", {}).get("source", "?")), proj["bo7map"],
+               len(rows), key, key))
+    cut = s.index("\ngp_%s_rows_1()\n{" % key) + 1
+    have = set(l.strip() for l in s.splitlines() if l.startswith("#using"))
+    extra = [u for u in play_usings() if u not in have]
+    if extra:
+        first = s.index("#using")
+        s = s[:first] + "\n".join(extra) + "\n" + s[first:]
+        cut = s.index("\ngp_%s_rows_1()\n{" % key) + 1
+    return head + s[:cut] + gate.lstrip("\n") + "\n" + s[cut:], len(rows)
+
+
+def _play_mod():
+    try:
+        import bo3_map_to_bo7 as B
+        return B
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def box_weapons():
+    B = _play_mod()
+    return list(B.BOX_WEAPONS) if B else ["sat_ar_eagle", "sat_sm_otter", "sat_sh_husky", "sat_pi_timir"]
+
+
+def machine_rows(proj):
+    """project perks + buys -> "kind,what,cost,dx,dy,dz,yaw,model,label" rows (offsets from the BO3 anchor), the
+    same use points the Harvest play layer makes (bo3_map_to_bo7.py): perk = Blackwing perk shop number, wall-buy =
+    BO7 gun for the BO3 name, box = random BO7 gun, pap = BO7 Pack-a-Punch"""
+    B = _play_mod()
+    pn = B.perk_names() if B else {}
+    a3 = proj["anchor_bo3"]
+    out = []
+
+    def clean(t):
+        return re.sub(r"[,|\"]", " ", str(t or "")).strip() or "-"
+
+    def off(p):
+        return "%.1f,%.1f,%.1f" % (p[0] - a3[0], p[1] - a3[1], p[2] - a3[2])
+    for pk in proj.get("perks", []):
+        nm = pk.get("name") or pk.get("perk") or "perk"
+        n = re.sub(r"[^a-z]", "", nm.lower())
+        idx = pn.get(n, zlib.crc32(n.encode()) % 215)
+        model = pk.get("bo7_model") or MACHINE_MARK["perk"]
+        if len([o for o in out if o.split(",")[7] != "-"]) >= MACHINE_MODELS:
+            model = "-"
+        out.append("perk,%d,0,%s,%g,%s,%s" % (idx, off(pk["pos"]), float(pk.get("yaw", 0)), clean(model), clean(nm)))
+    for b in proj.get("buys", []):
+        k = {"mystery box": "box", "wall-buy": "wallbuy", "pap": "pap", "box": "box", "wallbuy": "wallbuy"}.get(b.get("kind"))
+        if not k:
+            continue
+        if k == "wallbuy":
+            w, c = (B.weapon_for(str(b.get("what", ""))) if B else ("sat_ar_eagle", 1200))
+            what, cost, label = w, int(b.get("price") or c), "%s (%s)" % (w, b.get("what", ""))
+        elif k == "box":
+            what, cost, label = "random", int(b.get("price") or MACHINE_COST["box"]), "Mystery Box"
+        else:
+            what, cost, label = "pap", int(b.get("price") or MACHINE_COST["pap"]), "Pack-a-Punch"
+        model = b.get("bo7_model") or MACHINE_MARK[k]
+        if k == "wallbuy" or len([o for o in out if o.split(",")[7] != "-"]) >= MACHINE_MODELS:
+            model = "-"     # a use point needs no entity; wall-buys show their hint when you walk up
+        out.append("%s,%s,%d,%s,%g,%s,%s" % (k, clean(what), cost, off(b["pos"]), float(b.get("yaw", 0)), clean(model),
+                                             clean(label)))
+    return out
+
+
+def play_usings():
+    """#using lines of the visible play layer (it buys doors with BO7's points functions; read only)"""
+    p = os.path.join(M.KRONOS, "mods", "blackwing_rooms", "scripts", "zm_blackwing_harvest_feast.gsc")
+    try:
+        with open(p, encoding="utf-8", errors="replace") as f:
+            return [l.strip() for l in f.read(20000).splitlines() if l.startswith("#using")]
+    except OSError:
+        return []
+
+
+def build_pack(proj, no_compile=False, mod=None):
+    plan = fit_rooms(proj)
+    free = proj["budget"]["cap"] - proj["budget"]["base"]
+    biggest = max([len(r["tiles"]) for r in plan["rooms"]] or [0])
+    nmach = machine_models(proj)
+    max_props = plan_props(proj)
+    if biggest > room_free(proj):
+        print("  WARNING room of %d tiles > %d free under the work cap: it will never stream in" % (biggest, room_free(proj)))
+    mod = mod or mod_dir(proj)
+    os.makedirs(os.path.join(mod, "scripts"), exist_ok=True)
+    gsc, nprops = gen_import_gsc(proj, plan, max_props)
+    gp = os.path.join(mod, "scripts", "zm_blackwing_import_%s.gsc" % proj["map"])
+    with open(gp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(gsc)
+    with open(os.path.join(mod, "mod.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"name": "Blackwing Imported Map: %s" % proj["title"], "author": "Blackwing Station", "version": "0.1",
+                   "type": "script", "description": "Imported with the Map Maker (tools/map_import.py) onto %s. OFF unless "
+                   "Test in BO7 (kronos/geo_%s_cfg/settings.json run = 1) or dvar geo_%s 1." % (proj["bo7map"], proj["map"],
+                                                                                              proj["map"])}, f, indent=4)
+    pp = os.path.join(M.MAPS_DIR, proj["map"] + "_plan.json")
+    with open(pp, "w", encoding="utf-8") as f:
+        json.dump(plan, f, indent=1)
+    print("plan  %s: %d tiles in %d rooms (largest %d), free per room %d (cap %d - %d work/zombie margin - host %d - "
+          "props %d - machine models %d)" % (pp, plan["total_tiles"], len(plan["rooms"]), biggest, room_free(proj),
+                                             proj["budget"]["cap"], WORK_MARGIN, proj["budget"]["base"], nprops, nmach))
+    print("mod   %s\n  gsc %s (%d bytes, %d props)" % (mod, gp, os.path.getsize(gp), nprops))
+    ok = True
+    if not no_compile:
+        ok = geo.compile_check(gp) is not False
+    print("switch: %s (build never changes it)" % switch_state(proj))
+    print("BUILD %s" % ("OK" if ok else "FAILED"))
+    return ok
+
+
+def switch_state(proj):
+    p = cfg_path(proj)
+    try:
+        on = json.load(open(p, encoding="utf-8")).get("values", {}).get("run") == 1
+    except (OSError, ValueError):
+        on = False
+    inst = os.path.isdir(live_dir(proj))
+    if on and inst:
+        return "ON"
+    return "OFF (%s)" % ("installed in mods" if inst else "parked in staging" if os.path.isdir(mod_dir(proj)) else "not built")
+
+
+def switch(proj, cmd, selftest=False):
+    p = cfg_path(proj)
+    import shutil
+    if cmd in ("on", "off"):
+        if cmd == "on":
+            if not os.path.isdir(mod_dir(proj)):
+                print("build the pack first")
+                return 1
+            if os.path.isdir(live_dir(proj)):
+                shutil.rmtree(live_dir(proj))
+            shutil.copytree(mod_dir(proj), live_dir(proj))
+            print("installed %s (+1 GSC script: Kronos links 64 per match - check the gsc: link count after launch)"
+                  % live_dir(proj))
+        elif os.path.isdir(live_dir(proj)):
+            shutil.rmtree(live_dir(proj))          # the built copy stays in staging
+            print("parked: removed %s (staging copy kept)" % live_dir(proj))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        sp = os.path.join(M.KRONOS, "geo_imp_cfg", "settings.json")
+        try:
+            shared = json.load(open(sp, encoding="utf-8"))
+        except (OSError, ValueError):
+            shared = {"dvars": {}, "values": {}, "version": 1}
+        shared.setdefault("values", {})
+        shared["values"][proj["map"] + "_run"] = 1 if cmd == "on" else 0
+        shared["values"][proj["map"] + "_selftest"] = 1 if (cmd == "on" and selftest) else 0
+        os.makedirs(os.path.dirname(sp), exist_ok=True)
+        with open(sp, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(shared, f, indent=4)
+        with open(p, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"dvars": {}, "values": {"run": 1 if cmd == "on" else 0,
+                                              "selftest": 1 if (cmd == "on" and selftest) else 0}, "version": 1}, f, indent=4)
+    print("%s test: %s (start a solo match on %s)" % (proj["map"], switch_state(proj), proj.get("bo7_title") or proj["bo7map"]))
+    return 0
+
+
+# ===================================================================================================== per-level host fit
+# imports: tiles follow the host ground (loader ground snap), so a room only needs host navmesh under it within this
+# height of the anchor patch, not a flat match (11-30: Ashes fit 15% at 40 -> 36% at 300 with level fit)
+IMPORT_FLAT_TOL = 300.0
+LF_MAX_CANDS = 15000    # level fit: spots tried per level (full-map probes have far more navmesh cells)
+
+
+def level_fit(proj, flat_tol=IMPORT_FLAT_TOL, gap_cells=2, log=print, place_start=None):
+    """Every level of an imported map is joined to the others only by teleport pads, so each one may sit on its OWN
+    patch of the host navmesh. Level 0 keeps the project's anchor; every other level (largest first) is moved to the
+    navmesh spot that covers most of its floor at one height, away from the levels already placed.
+    Changes proj in place (rooms, walls, doors, pads, spawns, props of each moved level) -> report dict."""
+    bg = M.host_background(proj["bo7map"])
+    if bg is None or not bg["zmap"]:
+        raise SystemExit("no probe navmesh for %s" % proj["bo7map"])
+    step = bg["step"]
+    zmap = bg["zmap"]
+    a3, a7 = proj["anchor_bo3"], proj["anchor_bo7"]
+    before = M.fit_score(proj, a7, 0, flat_tol)
+
+    def to_cell(x, y):          # project (BO3 frame) -> host grid cell, yaw 0
+        return M.nav_cell(bg, a7[0] + x - a3[0], a7[1] + y - a3[1])
+
+    levels = {}
+    for r in proj["rooms"]:
+        levels.setdefault(r.get("level", 0), []).append(r)
+    samples = {}
+    for li, rooms in levels.items():
+        pts = []
+        for r in rooms:
+            b = r["bounds"]
+            x = b["x0"] + step / 2
+            while x < b["x1"]:
+                y = b["y0"] + step / 2
+                while y < b["y1"]:
+                    pts.append((x, y, b["floor_z"]))
+                    y += step
+                x += step
+        samples[li] = pts
+    occupied = set()
+
+    def mark(li, dxy):
+        for x, y, _z in samples[li]:
+            c = to_cell(x + dxy[0], y + dxy[1])
+            for gx in range(-gap_cells, gap_cells + 1):
+                for gy in range(-gap_cells, gap_cells + 1):
+                    occupied.add((c[0] + gx, c[1] + gy))
+
+    # forbidden host cells, for EVERY level (the start level too):
+    # - host dead zones (data\maps\host_deadzones.json, seeded from every pack's self-test bad spots), where the
+    #   host lets the player through imported wall tiles whatever we do (11-30: Paradox Cul-de-sac);
+    # - spots where this pack's own earlier self-test saw tiles fail (shared store <key>[_lf]_badspots), 400 round.
+    M.seed_deadzones(log=log)
+    dz = M.host_deadzones(proj["bo7map"])
+    forbidden = set()
+    for ci, cj in M.dead_cells(bg, proj["bo7map"], dz):    # +1 cell: room edges reach half a cell past the samples
+        for gx in (-1, 0, 1):
+            for gy in (-1, 0, 1):
+                forbidden.add((ci + gx, cj + gy))
+    if dz:
+        log("level fit: %d host dead zone box(es) on %s (%d grid cells) kept free of every level" % (
+            len(dz), proj["bo7map"], len(forbidden)))
+    nbad = 0
+    try:
+        sv = json.load(open(os.path.join(M.KRONOS, "geo_imp_cfg", "settings.json"), encoding="utf-8")).get("values", {})
+    except (OSError, ValueError):
+        sv = {}
+    for k in (proj["map"] + "_badspots", proj["map"] + "_lf_badspots"):
+        for part in str(sv.get(k, "")).split(";"):
+            xy = part.split()
+            if len(xy) != 2:
+                continue
+            c = M.nav_cell(bg, float(xy[0]), float(xy[1]))
+            r = int(400 / step) + 1
+            for gx in range(-r, r + 1):
+                for gy in range(-r, r + 1):
+                    forbidden.add((c[0] + gx, c[1] + gy))
+            nbad += 1
+    if nbad:
+        log("level fit: avoiding %d spots where the self-test saw tiles fail" % nbad)
+    # the start level (level 0) carries the anchor: if any of its floor lands on a forbidden cell, move the ANCHOR
+    # (whole map) to the navmesh spot where level 0 is clear, its start room best covered (10% steps, 90%+ = full),
+    # then most level-0 floor
+    reanchor = None
+    # v1.0 full-map probes give ~10-100k navmesh cells: try at most LF_MAX_CANDS spots per level (every k-th cell)
+    lf_cands = list(zmap.items())
+    if len(lf_cands) > LF_MAX_CANDS:
+        lf_cands = lf_cands[::int(math.ceil(len(lf_cands) / float(LF_MAX_CANDS)))]
+        log("level fit: %d host navmesh cells, trying every %d-th as a spot" % (len(zmap), int(math.ceil(len(zmap) / float(LF_MAX_CANDS)))))
+    s0 = samples.get(0, [])
+    if place_start is None:      # chunked maps: the start chunk also looks for its own best patch
+        place_start = bool(proj.get("import", {}).get("chunks", {}).get("chunks"))
+    if s0 and (place_start or (forbidden and any(to_cell(x, y) in forbidden for x, y, _z in s0))):
+        start_id = M.room_at(proj["rooms"], a3[0], a3[1])
+        rel0, relst = {}, {}
+        for r in levels.get(0, []):
+            b = r["bounds"]
+            x = b["x0"] + step / 2
+            while x < b["x1"]:
+                y = b["y0"] + step / 2
+                while y < b["y1"]:
+                    k = (int(round((x - a3[0]) / step)), int(round((y - a3[1]) / step)))
+                    rel0[k] = rel0.get(k, 0) + 1
+                    if r["id"] == start_id:
+                        relst[k] = relst.get(k, 0) + 1
+                    y += step
+                x += step
+        n0 = float(max(1, sum(rel0.values())))
+        nst = float(max(1, sum(relst.values())))
+        fb = (min(c[0] for c in forbidden), min(c[1] for c in forbidden),
+              max(c[0] for c in forbidden), max(c[1] for c in forbidden)) if forbidden else (1, 1, -1, -1)
+        ob = (min(k[0] for k in rel0), min(k[1] for k in rel0), max(k[0] for k in rel0), max(k[1] for k in rel0))
+        best0 = None
+        for (ci, cj), cz in lf_cands:
+            if not (ci + ob[2] < fb[0] or ci + ob[0] > fb[2] or cj + ob[3] < fb[1] or cj + ob[1] > fb[3]):
+                if any((ci + dx, cj + dy) in forbidden for dx, dy in rel0):
+                    continue
+            hs = 0
+            for (dx, dy), w in relst.items():
+                z = zmap.get((ci + dx, cj + dy))
+                if z is not None and abs(z - cz) <= flat_tol:
+                    hs += w
+            h0 = 0
+            for (dx, dy), w in rel0.items():
+                z = zmap.get((ci + dx, cj + dy))
+                if z is not None and abs(z - cz) <= flat_tol:
+                    h0 += w
+            key = (min(int(hs / nst * 10 + 1e-9), 9), h0)     # start room in 10% steps, 90%+ counts as full
+            if best0 is None or key > best0[0]:
+                best0 = (key, ci, cj, cz)
+        if best0 is None:
+            log("level fit: WARNING no clear spot for the start level; anchor kept")
+        else:
+            (bs, h0), ci, cj, cz = best0
+            new7 = [bg["corner"][0] + ci * step, bg["corner"][1] + cj * step, round(cz, 1)]
+            reanchor = {"before": list(a7), "after": new7, "level0": round(h0 / n0, 3), "start_room_bucket": bs / 10.0}
+            log("level fit: start level placed on its own patch: anchor %s -> %s "
+                "(level 0 floor on navmesh %.0f%%, start room %d%%+)" % (
+                    " ".join("%d" % v for v in a7), " ".join("%d" % v for v in new7), 100 * h0 / n0, 10 * bs))
+            a7 = proj["anchor_bo7"] = new7
+            proj["yaw"] = 0
+            proj["anchor_note"] = "level fit %s: re-anchored out of the host dead zones (was %s)" % (
+                M.now(), reanchor["before"])
+    occupied |= forbidden
+    mark(0, (0.0, 0.0))
+    moves = {0: (0.0, 0.0, 0.0)}
+    rep = []
+    cands = lf_cands
+    for li in sorted((l for l in levels if l != 0), key=lambda l: -len(samples[l])):
+        pts = samples[li]
+        if not pts:
+            continue
+        rx, ry, rz = pts[0]
+        c0 = to_cell(rx, ry)
+        rel = {}
+        for x, y, _z in pts:
+            c = to_cell(x, y)
+            k = (c[0] - c0[0], c[1] - c0[1])
+            rel[k] = rel.get(k, 0) + 1
+        n = float(sum(rel.values()))
+        # where it is now (its current spot after the importer packed it)
+        cur = sum(w for (dx, dy), w in rel.items()
+                  if (c0[0] + dx, c0[1] + dy) in zmap) / n
+        # its current spot does not count when it touches a dead zone / bad spot / a placed level
+        if any((c0[0] + dx, c0[1] + dy) in occupied for dx, dy in rel):
+            cur = -1.0
+        best = None
+        for (ci, cj), cz in cands:
+            if (ci, cj) in occupied:
+                continue
+            hit = 0
+            clash = False
+            for (dx, dy), w in rel.items():
+                k = (ci + dx, cj + dy)
+                if k in occupied:
+                    clash = True
+                    break
+                z = zmap.get(k)
+                if z is not None and abs(z - cz) <= flat_tol:
+                    hit += w
+            if clash:
+                continue
+            if best is None or hit > best[0]:
+                best = (hit, ci, cj, cz)
+        if best is None and cur < 0:
+            # no clear spot on the host navmesh and the current one touches a dead zone / bad spot / placed level:
+            # move it off the navmesh to the nearest clear spot (it is reached by its pad anyway; no zombies there)
+            off = None
+            for rad in range(1, 400):
+                for di in range(-rad, rad + 1):
+                    for dj in ((-rad, rad) if abs(di) != rad else range(-rad, rad + 1)):
+                        if not any((c0[0] + di + dx, c0[1] + dj + dy) in occupied for dx, dy in rel):
+                            off = (di, dj)
+                            break
+                    if off:
+                        break
+                if off:
+                    break
+            if off:
+                dxy = (off[0] * step, off[1] * step)
+                moves[li] = (dxy[0], dxy[1], 0.0)
+                mark(li, dxy)
+                rep.append((li, len(pts), 0.0, 0.0, "moved %d %d 0 (off navmesh: no clear navmesh spot left)" % dxy))
+                continue
+        if best is None or best[0] / n <= cur:
+            moves[li] = (0.0, 0.0, 0.0)
+            mark(li, (0.0, 0.0))
+            rep.append((li, len(pts), round(max(cur, 0.0), 3), round(max(cur, 0.0), 3),
+                        "kept" if cur >= 0 else "kept (NO clear spot: touches a dead zone / bad spot / other level)"))
+            continue
+        hit, ci, cj, cz = best
+        dxy = ((ci - c0[0]) * step, (cj - c0[1]) * step)
+        # height: the level floor lands on that navmesh height
+        dz = (cz - a7[2]) - (rz - a3[2])
+        moves[li] = (dxy[0], dxy[1], dz)
+        mark(li, dxy)
+        rep.append((li, len(pts), round(max(cur, 0.0), 3), round(hit / n, 3), "moved %d %d %d" % (dxy[0], dxy[1], dz)))
+    # apply
+    lv_of_room = {r["id"]: r.get("level", 0) for r in proj["rooms"]}
+
+    def mv(p, li):
+        m = moves.get(li, (0.0, 0.0, 0.0))
+        p[0] += m[0]
+        p[1] += m[1]
+        if len(p) > 2:
+            p[2] += m[2]
+
+    for r in proj["rooms"]:
+        m = moves.get(r.get("level", 0), (0.0, 0.0, 0.0))
+        b = r["bounds"]
+        b["x0"] += m[0]
+        b["x1"] += m[0]
+        b["y0"] += m[1]
+        b["y1"] += m[1]
+        b["floor_z"] += m[2]
+        b["ceiling_z"] += m[2]
+    for w in proj["walls"]:
+        li = lv_of_room.get(w["room"], 0)
+        mv(w["center"], li)
+        m = moves.get(li, (0.0, 0.0, 0.0))
+        w["band"] = [w["band"][0] + m[2], w["band"][1] + m[2]]
+    for d in proj["doors"]:
+        li = lv_of_room.get((d.get("opens") or [None])[0], 0)
+        mv(d["trigger"]["center"], li)
+    for pd in proj.get("pads", []):
+        mv(pd["a"], pd.get("level_a", 0))
+        mv(pd["b"], pd.get("level_b", 0))
+    for lay in ("zombie_spawns", "player_spawns", "props", "buys", "perks"):
+        for o in proj.get(lay, []):
+            mv(o["pos"], lv_of_room.get(o.get("room"), 0))
+    after = M.fit_score(proj, a7, 0, flat_tol)
+    proj.setdefault("import", {})["level_fit"] = {"before": before["total"], "after": after["total"],
+                                                  "dead_before": before.get("dead"), "dead_after": after.get("dead"),
+                                                  "reanchor": reanchor, "levels": [list(x) for x in rep]}
+    log("level fit: room floor inside host dead zones %.1f%% -> %.1f%%" % (
+        100 * (before.get("dead") or 0), 100 * (after.get("dead") or 0)))
+    log("level fit on %s: room floor on host navmesh %.1f%% -> %.1f%% (rooms over half on: %d -> %d)" % (
+        proj["bo7map"], 100 * before["total"], 100 * after["total"], before["rooms_on"], after["rooms_on"]))
+    for li, n, cur, new, what in rep:
+        log("  level %d (%d samples): %.0f%% -> %.0f%%  %s" % (li, n, 100 * cur, 100 * new, what))
+    return {"before": before, "after": after, "levels": rep}
+
+
+
+# ===================================================================================================== chunked level fit
+# 11-30: a host's navmesh can be several patches far apart (Ashes: 3), while our maps are one big level. Chunking cuts a
+# big level into connected groups of rooms (whole importer zones, merged up to a size), each its own "level" that the
+# level fit places on its own patch. Neighbouring chunks are joined by a teleport pad at the cut (at a door when one
+# crosses it: the pad then works only once that door is bought), and the cut border gets a fence on both sides.
+CHUNK_CELLS = 800       # default chunk size in 128-unit cells (about 13M square units; Blackwing on Ashes: 1200 70%, 800 73%, 500 78%)
+
+
+def _touch(a, b, gap=96.0):
+    """shared border of two room boxes, also across a wall gap up to `gap` -> (axis of the border normal, coordinate of
+    the middle of the gap, lo, hi) or None"""
+    for ax, (lo_k, hi_k, olo, ohi) in enumerate((("x0", "x1", "y0", "y1"), ("y0", "y1", "x0", "x1"))):
+        for c_a, c_b in ((a[hi_k], b[lo_k]), (b[hi_k], a[lo_k])):
+            if -1.0 <= c_b - c_a <= gap:
+                lo = max(a[olo], b[olo])
+                hi = min(a[ohi], b[ohi])
+                if hi - lo >= 32.0:
+                    return ax, (c_a + c_b) / 2.0, lo, hi
+    return None
+
+
+def _box_gap(a, b):
+    dx = max(a["x0"] - b["x1"], b["x0"] - a["x1"], 0.0)
+    dy = max(a["y0"] - b["y1"], b["y0"] - a["y1"], 0.0)
+    return math.hypot(dx, dy)
+
+
+def chunk_levels(proj, max_cells=CHUNK_CELLS, log=print, step=128.0):
+    """split every level bigger than max_cells into chunks (new level numbers; the start chunk keeps level 0), add pads +
+    fences at the cuts. Changes proj in place -> report dict"""
+    rooms = proj["rooms"]
+    by_id = {r["id"]: r for r in rooms}
+    cells = {r["id"]: max(1, int(round((r["bounds"]["x1"] - r["bounds"]["x0"]) * (r["bounds"]["y1"] - r["bounds"]["y0"]) / step / step)))
+             for r in rooms}
+    lv_rooms = {}
+    for r in rooms:
+        lv_rooms.setdefault(r.get("level", 0), []).append(r)
+    start = M.room_at(rooms, proj["anchor_bo3"][0], proj["anchor_bo3"][1])
+    door_of = {}
+    for d in proj["doors"]:
+        o = [x for x in d.get("opens", []) if x in by_id]
+        if len(o) >= 2:
+            door_of[frozenset(o[:2])] = d
+    next_level = max(lv_rooms) + 1
+    rep = {"levels_split": [], "chunks": 0, "pads": 0, "fences": 0}
+    new_pads = []
+    for li, rl in sorted(lv_rooms.items()):
+        total = sum(cells[r["id"]] for r in rl)
+        if total <= max_cells:
+            continue
+        # room graph (touching boxes, floors within 96)
+        adj = {r["id"]: [] for r in rl}
+        edge = {}
+        for i, a in enumerate(rl):
+            for b in rl[i + 1:]:
+                if abs(a["bounds"]["floor_z"] - b["bounds"]["floor_z"]) > 96:
+                    continue
+                t = _touch(a["bounds"], b["bounds"])
+                if t:
+                    adj[a["id"]].append(b["id"])
+                    adj[b["id"]].append(a["id"])
+                    edge[frozenset((a["id"], b["id"]))] = t
+        # zones first: rooms of one importer zone stay together when they fit
+        zone_rooms = {}
+        for r in rl:
+            zone_rooms.setdefault(r.get("zone", r["id"]), []).append(r["id"])
+        assigned = {}
+        chunks = []
+        order = sorted(rl, key=lambda r: (r["id"] != start, -cells[r["id"]]))
+        for seed in order:
+            if seed["id"] in assigned:
+                continue
+            cid = len(chunks)
+            members, size = [], 0
+            frontier = [seed["id"]]
+            while frontier:
+                # prefer a neighbour of the same zone, then one NOT across a door, then the biggest
+                frontier.sort(key=lambda x: (by_id[x].get("zone") != seed.get("zone"),
+                                             any(frozenset((x, m)) in door_of for m in members), -cells[x]))
+                rid = frontier.pop(0)
+                if rid in assigned:
+                    continue
+                if members and size + cells[rid] > max_cells:
+                    continue
+                assigned[rid] = cid
+                members.append(rid)
+                size += cells[rid]
+                for n in adj[rid]:
+                    if n not in assigned and n not in frontier:
+                        frontier.append(n)
+            chunks.append(members)
+        # tiny chunks (under a tenth) join a touching neighbour chunk when the sum fits
+        for cid, mem in enumerate(chunks):
+            sz = sum(cells[x] for x in mem)
+            if not mem or sz >= max_cells / 10.0:
+                continue
+            nb = {}
+            for x in mem:
+                for n in adj[x]:
+                    if assigned.get(n, cid) != cid:
+                        nb[assigned[n]] = nb.get(assigned[n], 0) + 1
+            for oc in sorted(nb, key=lambda c: -nb[c]):
+                if sum(cells[x] for x in chunks[oc]) + sz <= max_cells * 1.2:
+                    for x in mem:
+                        assigned[x] = oc
+                    chunks[oc].extend(mem)
+                    chunks[cid] = []
+                    break
+        chunks = [c for c in chunks if c]
+        if len(chunks) < 2:
+            continue
+        # level numbers: the chunk holding the start room keeps li
+        lvl_of_chunk = {}
+        for cid, mem in enumerate(chunks):
+            if li == 0 and start in mem or (li != 0 and cid == 0):
+                lvl_of_chunk[cid] = li
+        for cid in range(len(chunks)):
+            if cid not in lvl_of_chunk:
+                lvl_of_chunk[cid] = next_level
+                next_level += 1
+        for cid, mem in enumerate(chunks):
+            for x in mem:
+                by_id[x]["level"] = lvl_of_chunk[cid]
+                assigned[x] = cid
+        rep["levels_split"].append([li, total, len(chunks)])
+        rep["chunks"] += len(chunks)
+        # cuts: one pad per chunk pair (at a door when one crosses, else the longest shared border); fences on every
+        # cut border
+        pair_edges = {}
+        for key, t in edge.items():
+            a, b = sorted(key)
+            ca, cb = assigned[a], assigned[b]
+            if ca == cb:
+                continue
+            pair_edges.setdefault(tuple(sorted((ca, cb))), []).append((a, b, t))
+        # every chunk must reach the start chunk: join a cut-off group to the nearest room of the connected part
+        links = {c: set() for c in range(len(chunks))}
+        for (ca, cb) in pair_edges:
+            links[ca].add(cb)
+            links[cb].add(ca)
+        root = assigned.get(start, 0) if li == 0 else 0
+        while True:
+            seen, todo = {root}, [root]
+            while todo:
+                c = todo.pop()
+                for n in links[c]:
+                    if n not in seen:
+                        seen.add(n)
+                        todo.append(n)
+            rest = [c for c in range(len(chunks)) if c not in seen]
+            if not rest:
+                break
+            best = None
+            for c in rest:
+                for x in chunks[c]:
+                    for c2 in seen:
+                        for y in chunks[c2]:
+                            g = _box_gap(by_id[x]["bounds"], by_id[y]["bounds"])
+                            if best is None or g < best[0]:
+                                best = (g, x, y, c, c2)
+            g, x, y, c, c2 = best
+            bx, by_ = by_id[x]["bounds"], by_id[y]["bounds"]
+            # a synthetic border between the two nearest rooms (pad only: no fence, they do not touch)
+            if max(bx["x0"] - by_["x1"], by_["x0"] - bx["x1"]) >= max(bx["y0"] - by_["y1"], by_["y0"] - bx["y1"]):
+                coord = (bx["x1"] + by_["x0"]) / 2.0 if bx["x1"] <= by_["x0"] else (by_["x1"] + bx["x0"]) / 2.0
+                lo, hi = max(bx["y0"], by_["y0"]), min(bx["y1"], by_["y1"])
+                if hi < lo:
+                    lo = hi = (bx["y0"] + bx["y1"]) / 2.0
+                t = (0, coord, lo, hi)
+            else:
+                coord = (bx["y1"] + by_["y0"]) / 2.0 if bx["y1"] <= by_["y0"] else (by_["y1"] + bx["y0"]) / 2.0
+                lo, hi = max(bx["x0"], by_["x0"]), min(bx["x1"], by_["x1"])
+                if hi < lo:
+                    lo = hi = (bx["x0"] + bx["x1"]) / 2.0
+                t = (1, coord, lo, hi)
+            key = tuple(sorted((c, c2)))
+            pair_edges.setdefault(key, []).append((x, y, t) if c < c2 else (y, x, t))
+            links[c].add(c2)
+            links[c2].add(c)
+            rep["joined_far"] = rep.get("joined_far", 0) + 1
+        for (ca, cb), lst in sorted(pair_edges.items()):
+            pick = None
+            for a, b, t in lst:
+                d = door_of.get(frozenset((a, b)))
+                if d is not None:
+                    pick = (a, b, t, d)
+                    break
+            if pick is None:
+                a, b, t = max(lst, key=lambda e: e[2][3] - e[2][2])
+                pick = (a, b, t, None)
+            a, b, t, d = pick
+            ax, coord, lo, hi = t
+            if assigned[a] != ca:
+                a, b = b, a
+            ra, rb = by_id[a]["bounds"], by_id[b]["bounds"]
+            mid = (lo + hi) / 2.0
+            if d is not None and hi - lo >= 96.0:
+                c = d["trigger"]["center"]
+                mid = c[1] if ax == 0 else c[0]
+                mid = min(max(mid, lo + 48), hi - 48)
+            # which way from a to b along the normal axis; each pad 96 inside its own room (clamped into the room)
+            ca_c = (ra["x0"] + ra["x1"]) / 2.0 if ax == 0 else (ra["y0"] + ra["y1"]) / 2.0
+            sgn = 1.0 if coord >= ca_c else -1.0
+
+            def inside(pt, bb):
+                return [min(max(pt[0], bb["x0"] + 24), bb["x1"] - 24), min(max(pt[1], bb["y0"] + 24), bb["y1"] - 24), pt[2]]
+            ea = (ra["x1"] if sgn > 0 else ra["x0"]) if ax == 0 else (ra["y1"] if sgn > 0 else ra["y0"])
+            eb = (rb["x0"] if sgn > 0 else rb["x1"]) if ax == 0 else (rb["y0"] if sgn > 0 else rb["y1"])
+            if ax == 0:
+                pa = inside([ea - sgn * 96.0, mid, ra["floor_z"] + 8], ra)
+                pb = inside([eb + sgn * 96.0, mid, rb["floor_z"] + 8], rb)
+            else:
+                pa = inside([mid, ea - sgn * 96.0, ra["floor_z"] + 8], ra)
+                pb = inside([mid, eb + sgn * 96.0, rb["floor_z"] + 8], rb)
+            # a pad needs open floor: 96 in from the border only at a door in a deep room (the door is the pad's
+            # entrance); otherwise the room's middle (11-30 Blackwing: pads by the border stood in wall / fence tiles)
+            for pt, bb in ((pa, ra), (pb, rb)):
+                depth = (bb["x1"] - bb["x0"]) if ax == 0 else (bb["y1"] - bb["y0"])
+                if d is None or depth < 288 or (hi - lo) < 96:
+                    pt[0], pt[1] = (bb["x0"] + bb["x1"]) / 2.0, (bb["y0"] + bb["y1"]) / 2.0
+            new_pads.append({"id": "cpad%d" % (len(new_pads) + 1), "a": pa, "b": pb,
+                             "level_a": by_id[a]["level"], "level_b": by_id[b]["level"],
+                             "why": "chunk cut" + (" at " + d["id"] if d else ""), "door": d["id"] if d else ""})
+            rep["pads"] += 1
+        for (ca, cb), lst in pair_edges.items():
+            for a, b, t in lst:
+                ax, coord, lo, hi = t
+                if frozenset((a, b)) in door_of or hi - lo < 32.0 or frozenset((a, b)) not in edge:
+                    continue            # the door's own slab closes it / a far link (pad only)
+                for rid in (a, b):
+                    rb_ = by_id[rid]["bounds"]
+                    inner = 1.0 if ((rb_["x0"] + rb_["x1"]) / 2.0 if ax == 0 else (rb_["y0"] + rb_["y1"]) / 2.0) > coord else -1.0
+                    c0 = coord + inner * 16.0
+                    z0, z1 = rb_["floor_z"] - 8.0, rb_["floor_z"] + 256.0
+                    if ax == 0:
+                        cen, half, fs = [c0, (lo + hi) / 2.0, (z0 + z1) / 2.0], [16.0, (hi - lo) / 2.0, (z1 - z0) / 2.0], [0, int(inner)]
+                    else:
+                        cen, half, fs = [(lo + hi) / 2.0, c0, (z0 + z1) / 2.0], [(hi - lo) / 2.0, 16.0, (z1 - z0) / 2.0], [1, int(inner)]
+                    proj["walls"].append({"id": "cf%d" % (rep["fences"] + 1), "room": rid, "purpose": "wall",
+                                          "targetname": "", "center": cen, "half": half, "yaw": 0.0, "band": [z0, z1],
+                                          "src": "chunk fence", "kind": "imported", "floor_side": fs, "back_free": 96.0})
+                    rep["fences"] += 1
+        log("chunks: level %d (%d cells) -> %d chunks of at most %d cells, %d pads, fences so far %d" % (
+            li, total, len(chunks), max_cells, rep["pads"], rep["fences"]))
+    # pads that existed before: their ends follow the chunk of the room they stand in
+    for pd in proj.get("pads", []):
+        for end, lk in (("a", "level_a"), ("b", "level_b")):
+            rid = M.room_at(rooms, pd[end][0], pd[end][1]) or M.nearest_room(rooms, pd[end][0], pd[end][1])
+            if rid in by_id:
+                pd[lk] = by_id[rid].get("level", pd[lk])
+    proj.setdefault("pads", []).extend(new_pads)
+    proj.setdefault("import", {})["chunks"] = rep
+    return rep
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    i = sp.add_parser("import")
+    i.add_argument("mesh")
+    i.add_argument("--name")
+    i.add_argument("--title")
+    i.add_argument("--units", default="auto", choices=["auto", "m", "cm", "in"])
+    i.add_argument("--up", default="auto", choices=["auto", "y", "z"])
+    i.add_argument("--floor-facing", default="auto", choices=["auto", "up", "down", "area"],
+                   help="floor triangle winding; auto picks the dominant horizontal-face direction")
+    i.add_argument("--markers")
+    i.add_argument("--host", default="auto")
+    i.add_argument("--margin", type=float, default=384.0)
+    i.add_argument("--room", type=float, default=1024.0)
+    i.add_argument("--no-fence", action="store_true")
+    i.add_argument("--ground-plane", default="auto", choices=["auto", "on", "off"],
+                   help="walkable host ground around the structure (auto: only when the mesh covers under half the area)")
+    i.add_argument("--area", nargs=4, type=float, default=None, metavar=("X0", "Y0", "X1", "Y1"),
+                   help="play area in game units (cuts big backdrops / terrain away)")
+    i.add_argument("--out")
+    i.add_argument("--wall-cells", type=int, default=3, help="thin walls grow to this many 32-unit cells away from the "
+                   "floor (the host's thinnest tile / 32: Paradox / Ashes 3, Totenreich 5)")
+    b = sp.add_parser("build")
+    b.add_argument("project")
+    b.add_argument("--no-compile", action="store_true")
+    b.add_argument("--mod-dir")
+    b.add_argument("--level-fit", action="store_true", help="place every level on its own best host navmesh patch "
+                   "(separate pack <name>_lf, project data/maps/<map>_lf.json; staging only)")
+    b.add_argument("--chunk", type=int, nargs="?", const=CHUNK_CELLS, default=0, metavar="CELLS",
+                   help="with --level-fit: cut levels bigger than CELLS 128-unit cells (default %d) into chunks joined "
+                   "by pads, each fitted on its own host patch" % CHUNK_CELLS)
+    b.add_argument("--host", help="build on this host map (auto anchor there first)")
+    b.add_argument("--anchor", help='BO7 "x y z" where the BO3 start lands (after --host)')
+    s = sp.add_parser("switch")
+    s.add_argument("project")
+    s.add_argument("what", choices=["on", "off", "status"])
+    s.add_argument("--selftest", action="store_true", help="with on: the pack tests itself once (walls, door, pad, "
+                   "navmesh) and writes one summary line to dvar geo_<name>_dbg")
+    fp = sp.add_parser("from-project", help="generic import project from a Map Maker project of our BO3 room data")
+    fp.add_argument("project")
+    fp.add_argument("--name", required=True)
+    fp.add_argument("--title")
+    fp.add_argument("--models", help="folder of the export's model OBJs (props get BO7 stand-ins by shape + size)")
+    fp.add_argument("--host", default="levelfit", help="levelfit (best host after the per-level fit) | auto (whole-map "
+                    "fit) | <bo7 map>")
+    me = sp.add_parser("markers-from-export", help="add our BO3 export's perks / wall-buys / box / PaP to a markers file")
+    me.add_argument("export_dir")
+    me.add_argument("--markers", help="markers file to start from")
+    me.add_argument("--out", required=True)
+    hf = sp.add_parser("hostfit", help="per-host table: whole-map fit and per-level fit (dead zones avoided)")
+    hf.add_argument("project")
+    hf.add_argument("--apply", action="store_true", help="switch the project to the best host (level fit) and save")
+    hf.add_argument("--chunk", type=int, nargs="?", const=CHUNK_CELLS, default=0, metavar="CELLS",
+                    help="chunk big levels first (as build --chunk)")
+    a = ap.parse_args()
+    if a.cmd == "from-project":
+        proj = from_project(a.project, a.name, a.title)
+        if a.host == "levelfit":
+            t = host_fit_table(proj)
+            if t:
+                set_host(proj, t[0][1], t[0][2])
+                print("best host after the per-level fit: %s" % t[0][1])
+        elif a.host != "auto":
+            pick_host(proj, a.host)
+        if a.models:
+            match_project_props(proj, a.models)
+        fit_rooms(proj)
+        print(M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json")))
+        return 0
+    if a.cmd == "markers-from-export":
+        markers_from_export(a.export_dir, a.markers, a.out)
+        print(a.out)
+        return 0
+    if a.cmd == "hostfit":
+        proj = M.load_project(a.project)
+        t = host_fit_table(proj, chunk=a.chunk)
+        if a.apply and t and t[0][1] != proj["bo7map"]:
+            set_host(proj, t[0][1], t[0][2])
+            print("host switched to %s; props keep their old stand-ins (re-import for new ones)" % t[0][1])
+            print(M.save_project(proj, a.project))
+        return 0
+    if a.cmd == "import":
+        proj = import_mesh(a.mesh, a.name, a.title, a.units, a.up, a.markers, a.host, a.margin, not a.no_fence,
+                           a.room, floor_facing=a.floor_facing, area=a.area, ground_plane=a.ground_plane,
+                           wall_cells=a.wall_cells)
+        fit_rooms(proj)
+        print(M.save_project(proj, a.out))
+        return 0
+    proj = M.load_project(a.project)
+    if a.cmd == "build":
+        if a.host and a.host != proj.get("bo7map"):
+            proj["bo7map"] = a.host
+            res = M.auto_anchor(proj, flat_tol=IMPORT_FLAT_TOL)
+            if res is None:
+                raise SystemExit("no probe navmesh for %s" % a.host)
+            set_host(proj, a.host, res)
+            print("host %s, auto anchor %s" % (a.host, proj["anchor_bo7"]))
+            # stand-ins were matched for the old host: keep only props loadable on this one (re-import to re-match)
+            try:
+                ok_models = geo.forge_loadable(a.host)
+            except Exception:  # noqa: BLE001
+                ok_models = None
+            if ok_models:
+                gone = 0
+                for pr in proj.get("props", []):
+                    if pr.get("bo7_model") and pr["bo7_model"] not in ok_models:
+                        pr["bo7_model_spare"], pr["bo7_model"] = pr["bo7_model"], ""
+                        gone += 1
+                print("props: %d stand-ins not loadable on %s dropped (re-import to match new ones)" % (gone, a.host))
+        if a.anchor:
+            proj["anchor_bo7"] = [float(v) for v in a.anchor.replace(",", " ").split()][:3]
+            print("anchor set to %s" % proj["anchor_bo7"])
+        if getattr(a, "level_fit", False):
+            import copy as _copy
+            proj = _copy.deepcopy(proj)
+            if a.chunk:
+                chunk_levels(proj, a.chunk)
+            level_fit(proj)
+            proj["map"] = proj["map"] + "_lf"
+            proj["title"] = proj["title"] + " (per-level host fit)"
+            print(M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json")))
+        return 0 if build_pack(proj, a.no_compile, a.mod_dir) else 1
+    return switch(proj, a.what, getattr(a, "selftest", False))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

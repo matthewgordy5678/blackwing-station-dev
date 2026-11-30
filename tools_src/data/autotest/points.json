@@ -1,0 +1,22 @@
+{
+  "_about": "Auto Tester click points in SCREEN pixels (primary screen 2560x1440; a 1400-wide shot.ps1 picture x 1.829 = screen). A point with \"calibrate\": true is a guess and is never clicked: use Calibrate point in tools\\auto_tester.pyw (hover the real spot, it records the cursor) or edit xy here and remove the flag.",
+  "screen": [2560, 1440],
+  "launcher_play_offset": [357, 643],
+  "allowed_overlay_processes": [],
+  "points": {
+    "zombies_tile": {"xy": [384, 1189], "note": "Zombies tile on the BO7 title / mode screen"},
+    "play_tab": {"xy": [962, 66], "note": "Zombies menu: Play tab (press Esc first if an operator BIO panel is open)"},
+    "operators_tab": {"xy": [1229, 66], "note": "Zombies menu: Operators tab"},
+    "pass_tab": {"xy": [1536, 66], "note": "Zombies menu: Blackwing Pass tab (about)"},
+    "select_match": {"xy": [342, 1222], "note": "Play tab: Select Match"},
+    "standard": {"xy": [188, 302], "note": "Select Match: Standard"},
+    "play_solo": {"xy": [225, 400], "note": "Standard: Play Solo (click twice)"},
+    "ready_up": {"xy": [324, 572], "note": "lobby: Ready Up"},
+    "era_clone_wars": {"xy": [1119, 854], "note": "Operators: Clone Wars era"},
+    "era_bo7": {"xy": [589, 852], "note": "Operators: BO7 era tab"},
+    "pass_close": {"xy": [2443, 252], "note": "Blackwing Pass page: X (about)"},
+    "back_arrow": {"xy": [68, 66], "note": "back arrow, top left"},
+    "hero_tile": {"xy": [420, 470], "calibrate": true, "note": "GUESS: first hero tile in the Operators grid (Clone Wars era). Calibrate before hero_pick_match."},
+    "augments_tab": {"xy": [1800, 66], "calibrate": true, "note": "GUESS: where the Augments page opens. Calibrate before menu_tour's Augments steps."}
+  }
+}

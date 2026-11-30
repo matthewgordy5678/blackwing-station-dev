@@ -1,0 +1,171 @@
+iwmap 4
+"script_startingnumber" 0
+"000_Global" flags expanded  active
+"000_Global/Lights" flags 
+"000_Global/VolumesFog" flags 
+"000_Global/VolumesFog/WorldFog" flags 
+"The Map" flags expanded 
+// entity 0
+{
+guid "{230F5733-C188-4C4B-A781-CC918493FF0F}"
+"classname" "worldspawn"
+"lightingquality" "1024"
+"samplescale" "1"
+"skyboxmodel" "skybox_default_day"
+"ssi" "default_night"
+"wsi" "default_day"
+"fsi" "default"
+"gravity" "800"
+"lutmaterial" "luts_t7_default"
+"numOmniShadowSlices" "24"
+"numSpotShadowSlices" "64"
+"sky_intensity_factor0" "1"
+"sky_intensity_factor1" "1"
+"state_alias_1" "State 1"
+"state_alias_2" "State 2"
+"state_alias_3" "State 3"
+"state_alias_4" "State 4"
+// brush 0
+{
+ guid "{84B1A534-1C6E-40B6-AB2F-ED585AB52566}"
+ ( 128 1088 0 ) ( -128 1088 0 ) ( -128 960 0 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 960 96 ) ( -128 1088 96 ) ( 128 1088 96 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 960 96 ) ( 128 960 96 ) ( 128 960 0 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 960 96 ) ( 128 1088 96 ) ( 128 1088 0 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1088 96 ) ( -128 1088 96 ) ( -128 1088 0 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1088 96 ) ( -128 960 96 ) ( -128 960 0 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 0
+{
+ guid "{7BE5C0C3-FBA5-4FF1-8556-E495295C4F1E}"
+ ( 0 1032 0 ) ( -128 1032 0 ) ( -128 1016 0 ) t7_wood_beam_worn_oak 128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1016 192 ) ( -128 1032 192 ) ( 0 1032 192 ) t7_wood_beam_worn_oak 128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1016 192 ) ( 0 1016 192 ) ( 0 1016 0 ) t7_wood_beam_worn_oak 128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1016 192 ) ( 0 1032 192 ) ( 0 1032 0 ) t7_wood_beam_worn_oak 128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1032 192 ) ( -128 1032 192 ) ( -128 1032 0 ) t7_wood_beam_worn_oak -128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1032 192 ) ( -128 1016 192 ) ( -128 1016 0 ) t7_wood_beam_worn_oak -128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 0
+{
+ guid "{53366A41-10B0-4E52-AA8F-0862BB2D19B6}"
+ ( 128 1032 0 ) ( 0 1032 0 ) ( 0 1016 0 ) t7_wood_beam_worn_oak 128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1016 192 ) ( 0 1032 192 ) ( 128 1032 192 ) t7_wood_beam_worn_oak 128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1016 192 ) ( 128 1016 192 ) ( 128 1016 0 ) t7_wood_beam_worn_oak 128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1016 192 ) ( 128 1032 192 ) ( 128 1032 0 ) t7_wood_beam_worn_oak 128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1032 192 ) ( 0 1032 192 ) ( 0 1032 0 ) t7_wood_beam_worn_oak -128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1032 192 ) ( 0 1016 192 ) ( 0 1016 0 ) t7_wood_beam_worn_oak -128 192 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 1
+{
+ guid "{3C622DA1-5B89-403F-B98D-72E5A09645C1}"
+ ( 128 1152 -64 ) ( -128 1152 -64 ) ( -128 1024 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1024 512 ) ( -128 1152 512 ) ( 128 1152 512 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1024 512 ) ( 128 1024 512 ) ( 128 1024 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1024 512 ) ( 128 1152 512 ) ( 128 1152 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1152 512 ) ( -128 1152 512 ) ( -128 1152 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1152 512 ) ( -128 1024 512 ) ( -128 1024 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 16
+{
+ guid "{EAC58236-17FC-44A4-B900-9D20320EF104}"
+ ( 128 1152 -16 ) ( -128 1152 -16 ) ( -128 1024 -16 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1024 0 ) ( -128 1152 0 ) ( 128 1152 0 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1024 0 ) ( 128 1024 0 ) ( 128 1024 -16 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1024 0 ) ( 128 1152 0 ) ( 128 1152 -16 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1152 0 ) ( -128 1152 0 ) ( -128 1152 -16 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1152 0 ) ( -128 1024 0 ) ( -128 1024 -16 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 17
+{
+ guid "{4402649F-3D61-4697-9186-B27713A9DF15}"
+ ( 128 1152 192 ) ( -128 1152 192 ) ( -128 1024 192 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1024 208 ) ( -128 1152 208 ) ( 128 1152 208 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1024 208 ) ( 128 1024 208 ) ( 128 1024 192 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1024 208 ) ( 128 1152 208 ) ( 128 1152 192 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1152 208 ) ( -128 1152 208 ) ( -128 1152 192 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1152 208 ) ( -128 1024 208 ) ( -128 1024 192 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 108
+{
+ guid "{A709924A-5EDB-4DE8-8A5C-2F21C771FBE9}"
+ ( -64 1040 192 ) ( -128 1040 192 ) ( -128 1024 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1024 272 ) ( -128 1040 272 ) ( -64 1040 272 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1024 272 ) ( -64 1024 272 ) ( -64 1024 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -64 1024 272 ) ( -64 1040 272 ) ( -64 1040 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -64 1040 272 ) ( -128 1040 272 ) ( -128 1040 192 ) t7_wood_beam_worn_oak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1040 272 ) ( -128 1024 272 ) ( -128 1024 192 ) t7_wood_beam_worn_oak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 109
+{
+ guid "{DDB7F71D-B51E-4B6E-98FD-0557A1AF2DAA}"
+ ( -64 1152 192 ) ( -128 1152 192 ) ( -128 1136 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1136 336 ) ( -128 1152 336 ) ( -64 1152 336 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1136 336 ) ( -64 1136 336 ) ( -64 1136 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -64 1136 336 ) ( -64 1152 336 ) ( -64 1152 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -64 1152 336 ) ( -128 1152 336 ) ( -128 1152 192 ) t7_wood_planks_damaged_teak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 1152 336 ) ( -128 1136 336 ) ( -128 1136 192 ) t7_wood_planks_damaged_teak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 110
+{
+ guid "{F49EF56B-6871-4703-8432-5AF5DA2D376A}"
+ ( 0 1040 192 ) ( -64 1040 192 ) ( -64 1024 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -64 1024 272 ) ( -64 1040 272 ) ( 0 1040 272 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -64 1024 272 ) ( 0 1024 272 ) ( 0 1024 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1024 272 ) ( 0 1040 272 ) ( 0 1040 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1040 272 ) ( -64 1040 272 ) ( -64 1040 192 ) t7_wood_beam_worn_oak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -64 1040 272 ) ( -64 1024 272 ) ( -64 1024 192 ) t7_wood_beam_worn_oak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 111
+{
+ guid "{C668A64D-FF79-4963-95F3-E11334244CC2}"
+ ( 0 1152 192 ) ( -64 1152 192 ) ( -64 1136 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -64 1136 336 ) ( -64 1152 336 ) ( 0 1152 336 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -64 1136 336 ) ( 0 1136 336 ) ( 0 1136 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1136 336 ) ( 0 1152 336 ) ( 0 1152 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1152 336 ) ( -64 1152 336 ) ( -64 1152 192 ) t7_wood_planks_damaged_teak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -64 1152 336 ) ( -64 1136 336 ) ( -64 1136 192 ) t7_wood_planks_damaged_teak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 112
+{
+ guid "{1791D295-C710-49AE-A6E7-27A7DD2D58BD}"
+ ( 64 1040 192 ) ( 0 1040 192 ) ( 0 1024 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1024 272 ) ( 0 1040 272 ) ( 64 1040 272 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1024 272 ) ( 64 1024 272 ) ( 64 1024 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 64 1024 272 ) ( 64 1040 272 ) ( 64 1040 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 64 1040 272 ) ( 0 1040 272 ) ( 0 1040 192 ) t7_wood_beam_worn_oak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1040 272 ) ( 0 1024 272 ) ( 0 1024 192 ) t7_wood_beam_worn_oak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 113
+{
+ guid "{E6604BE9-D882-4632-ABB3-65E137BF0783}"
+ ( 64 1152 192 ) ( 0 1152 192 ) ( 0 1136 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1136 336 ) ( 0 1152 336 ) ( 64 1152 336 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1136 336 ) ( 64 1136 336 ) ( 64 1136 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 64 1136 336 ) ( 64 1152 336 ) ( 64 1152 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 64 1152 336 ) ( 0 1152 336 ) ( 0 1152 192 ) t7_wood_planks_damaged_teak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 0 1152 336 ) ( 0 1136 336 ) ( 0 1136 192 ) t7_wood_planks_damaged_teak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 114
+{
+ guid "{1BFA074D-AC0E-45B5-B0FD-3AC6C69D64BE}"
+ ( 128 1040 192 ) ( 64 1040 192 ) ( 64 1024 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 64 1024 272 ) ( 64 1040 272 ) ( 128 1040 272 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 64 1024 272 ) ( 128 1024 272 ) ( 128 1024 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1024 272 ) ( 128 1040 272 ) ( 128 1040 192 ) t7_wood_beam_worn_oak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1040 272 ) ( 64 1040 272 ) ( 64 1040 192 ) t7_wood_beam_worn_oak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 64 1040 272 ) ( 64 1024 272 ) ( 64 1024 192 ) t7_wood_beam_worn_oak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 115
+{
+ guid "{04FCDEE4-209B-445B-9386-D5E40275A07F}"
+ ( 128 1152 192 ) ( 64 1152 192 ) ( 64 1136 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 64 1136 336 ) ( 64 1152 336 ) ( 128 1152 336 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 64 1136 336 ) ( 128 1136 336 ) ( 128 1136 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1136 336 ) ( 128 1152 336 ) ( 128 1152 192 ) t7_wood_planks_damaged_teak 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 1152 336 ) ( 64 1152 336 ) ( 64 1152 192 ) t7_wood_planks_damaged_teak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 64 1152 336 ) ( 64 1136 336 ) ( 64 1136 192 ) t7_wood_planks_damaged_teak -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+}
+
+// Room slice: way_longhouse - The Longhouse
+// Source geometry only; gameplay entities, assets, navmesh, lighting and BO7 compilation are not included.

@@ -1,0 +1,907 @@
+"""Blackwing EE Maker core (main pc helper EE MAKER, 11-29): Easter egg + boss fight data, checks and the game files.
+
+Data: data\\ee\\<map>.json (one Easter egg per BO7 map; <map> = level.script, e.g. zm_sat_firefly). Format: see SCHEMA
+below and docs in the runner header (cod25\\kronos\\mods\\blackwing_menu\\scripts\\zm_blackwing_ee_runner.gsc).
+"Write to mod" makes
+  mods\\blackwing_menu\\scripts\\zm_blackwing_ee_data.gsc   (generated table, every map; inert without the runner switch)
+  kronos\\blackwing_ee\\<map>.json                           (Kronos store copy: the runner reads it first, no recompile)
+after the checks (acts gscc -g bo7_19 -p pc compile, gscd 0 GetZero, every bare builtin seen in a working mod) and a
+backup to <backups>\\<MMDD_HHMM>_eemaker\\. It never starts or touches the game.
+The runner is OFF unless the switch is on: tools\\ee_switch.py on|off|status (kronos\\blackwing_ee_cfg\\settings.json).
+
+CLI (no window):
+  py -3 ee_core.py check [map]        validate (+ navmesh check where a geo probe grid exists)
+  py -3 ee_core.py write              checks + write the game files
+  py -3 ee_core.py compile            only the compile checks (staged), nothing copied
+  py -3 ee_core.py port-harvest       (re)make data\\ee\\zm_sat_firefly.json from the BO3 Harvest quest (read only)
+  py -3 ee_core.py port-director      (re)make data\\ee\\zm_sat_ruby.json: the Blackwing Director boss fight
+"""
+import copy
+import datetime
+import glob
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+try:
+    import bw_paths
+except ImportError:  # pragma: no cover
+    bw_paths = None
+
+
+def _wb():
+    return bw_paths.workbench() if bw_paths else os.path.dirname(HERE)
+
+
+def _kr():
+    return bw_paths.kronos() if bw_paths else r"C:\BO7 Kronos\cod25\kronos"
+
+
+WORKBENCH = _wb()
+KRONOS = _kr()
+EE_DIR = os.path.join(WORKBENCH, "data", "ee")
+MOD_SCRIPTS = os.path.join(KRONOS, "mods", "blackwing_menu", "gsc_src")  # GSC 64 LIMIT: sources, gsc_bundle.py bundles them
+RUNNER = os.path.join(MOD_SCRIPTS, "zm_blackwing_ee_runner.gsc")
+DATA_GSC_NAME = "zm_blackwing_ee_data.gsc"
+DATA_GSC = os.path.join(MOD_SCRIPTS, DATA_GSC_NAME)
+STORE_DIR = os.path.join(KRONOS, "blackwing_ee")
+PROBE_DIR = os.path.join(KRONOS, "geo_port_probe")
+CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingEEMaker")
+STAGE = os.path.join(CACHE, "stage")
+NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+TRIGGERS = {
+    "interact": "Hold USE near the spot (seconds = how long, 0 = a press)",
+    "shoot": "Shoot at the spot (count = hits needed, radius = how close the aim must be)",
+    "kill": "Kill N zombies inside the radius (radius 0 = anywhere)",
+    "collect": "Walk over the spot to pick up the item",
+    "survive": "Stay alive for seconds (radius > 0: someone must be inside)",
+    "round": "Reach round N (count -N = N more rounds from now)",
+    "auto": "Finishes by itself after seconds (story text, a pause)",
+    "boss": "The boss fight (Boss tab)",
+}
+COLOURS = ["yellow", "red", "green", "blue", "cyan", "purple", "orange", "white"]
+COLOUR_HEX = {"yellow": "#ffc83c", "red": "#ff2828", "green": "#3ce65a", "blue": "#4682ff", "cyan": "#3cdcf0",
+              "purple": "#b450ff", "orange": "#ff8c1e", "white": "#ffffff"}
+REWARDS = {"none": "nothing", "points": "Essence to every player (value = amount)",
+           "powerup": "a power-up at the spot (value = full_ammo, insta_kill, double_points, free_perk, full_armor)",
+           "perk": "a random free perk for every player", "text": "a message only (value = the text)"}
+POWERUPS = ["full_ammo", "insta_kill", "double_points", "free_perk", "full_armor"]
+ABILITIES = {"none": "only adds", "summon": "adds only (adds type + count)",
+             "shockwave": "damage to players within 350 (value = damage)",
+             "heal": "boss heals (value = % of max health)", "teleport": "jumps to a random spot in the arena"}
+FRAMES = {"world": "positions are BO7 world coordinates",
+          "anchor": "positions are offsets (BO3 layout units) from an anchor, turned by the yaw"}
+FOLLOWS = {"-": "use the anchor below", "harvest": "the Harvest layout's anchor when it is placed, else the anchor below",
+           "host": "where the host stands when the Easter egg starts"}
+DEFAULT_BOSS_FALLBACKS = ["sat_spawner_zombie_abom_zm", "sat_spawner_zombie_mangler_zm",
+                          "sat_spawner_zombie_amalgam_zm", "sat_spawner_zombie_base_armored_heavy_zm"]
+
+
+# ===================================================================================================== data
+def new_step(n=1):
+    return {"id": "s%02d" % n, "name": "New step", "hint": "", "trigger": "interact", "pos": [0.0, 0.0, 0.0],
+            "radius": 80, "count": 1, "seconds": 0, "item": "", "needs": "", "colour": "yellow",
+            "reward": {"kind": "none", "value": ""}, "next": "", "marker": True}
+
+
+def new_boss():
+    return {"name": "THE BOSS", "ai_type": DEFAULT_BOSS_FALLBACKS[0], "fallbacks": DEFAULT_BOSS_FALLBACKS[1:],
+            "health_base": 20000, "health_per_player": 10000, "arena": {"pos": [0.0, 0.0, 0.0], "radius": 900},
+            "lockdown": True, "scale": 1.0, "reward": {"kind": "points", "value": "5000"},
+            "start_text": "The boss is here!", "end_text": "",
+            "phases": [{"health_pct": 100, "name": "Phase 1", "ability": "summon", "value": 0, "every_s": 20,
+                        "adds_type": "sat_spawner_zombie_base_zm", "adds_count": 3, "text": "It calls for help!"}]}
+
+
+def new_ee(map_key):
+    return {"version": 1, "id": map_key + "_ee", "name": "NEW EASTER EGG", "map": map_key, "map_title": "",
+            "frame": {"mode": "world", "anchor": [0.0, 0.0, 0.0], "yaw": 0, "follow": "-"},
+            "start_text": "An Easter egg is active on this map.", "end_text": "",
+            "reward": {"kind": "none", "value": ""}, "steps": [new_step(1)], "boss": None}
+
+
+def path_of(map_key):
+    return os.path.join(EE_DIR, map_key + ".json")
+
+
+def list_maps():
+    if not os.path.isdir(EE_DIR):
+        return []
+    return sorted(os.path.splitext(f)[0] for f in os.listdir(EE_DIR) if f.endswith(".json"))
+
+
+def load(map_key):
+    with open(path_of(map_key), encoding="utf-8-sig") as fh:
+        d = json.load(fh)
+    return normalize(d)
+
+
+def save(d):
+    os.makedirs(EE_DIR, exist_ok=True)
+    p = path_of(d["map"])
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(d, fh, indent=1, ensure_ascii=False)
+        fh.write("\n")
+    os.replace(tmp, p)
+    return p
+
+
+def normalize(d):
+    """fill missing keys with defaults (older / hand-made files)"""
+    base = new_ee(d.get("map") or "unknown_map")
+    for k, v in base.items():
+        if k not in d:
+            d[k] = copy.deepcopy(v) if k != "steps" else []
+    for k, v in base["frame"].items():
+        d["frame"].setdefault(k, v)
+    for i, s in enumerate(d["steps"]):
+        for k, v in new_step(i + 1).items():
+            s.setdefault(k, copy.deepcopy(v))
+        if not isinstance(s.get("reward"), dict):
+            s["reward"] = {"kind": "none", "value": ""}
+    if d.get("boss"):
+        nb = new_boss()
+        for k, v in nb.items():
+            d["boss"].setdefault(k, copy.deepcopy(v) if k != "phases" else [])
+    return d
+
+
+# ===================================================================================================== AI types
+_ai_cache = None
+
+
+def ai_types():
+    """BO7 AI type names seen in working mod scripts (swap for tools\\asset_index.py search("ai", ..) when it exists)"""
+    global _ai_cache
+    if _ai_cache is not None:
+        return _ai_cache
+    names = set(DEFAULT_BOSS_FALLBACKS) | {"sat_spawner_zombie_base_zm"}
+    try:
+        import asset_index  # shared Asset Browser API: only the spawner names (the runner spawns by them)
+        for a in asset_index.search(kind="ai", text=""):
+            n = a.get("name") if isinstance(a, dict) else str(a)
+            if n and re.fullmatch(r"(?:sat|t10)_spawner_zombie_[a-z0-9_]+", n):
+                names.add(n)
+    except Exception:  # noqa: BLE001
+        pass
+    for p in ([p for p in glob.glob(os.path.join(KRONOS, "mods", "*", "scripts", "*.gsc")) if not os.path.basename(p).lower().startswith("zm_bwb_")] + glob.glob(os.path.join(KRONOS, "mods", "*", "gsc_src", "*.gsc"))):
+        try:
+            t = open(p, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        names.update(re.findall(r'"((?:sat|t10)_spawner_zombie_[a-z0-9_]+)"', t))
+    _ai_cache = sorted(names)
+    return _ai_cache
+
+
+def is_boss_type(t):
+    return any(k in t for k in ("boss", "abom", "mangler", "amalgam", "hvt", "mimic", "deathworm", "wither",
+                                 "armored_heavy", "virgil", "pops", "karkinos", "loom"))
+
+
+# ===================================================================================================== positions
+def world_xy(d, pos, anchor=None, yaw=None):
+    """preview world point of a step / arena position (the anchor in the data, unless given)"""
+    fr = d.get("frame") or {}
+    if fr.get("mode") != "anchor":
+        return (float(pos[0]), float(pos[1]), float(pos[2]))
+    a = anchor if anchor is not None else fr.get("anchor", [0, 0, 0])
+    y = math.radians(float(yaw if yaw is not None else fr.get("yaw", 0)))
+    c, s = math.cos(y), math.sin(y)
+    return (a[0] + pos[0] * c - pos[1] * s, a[1] + pos[0] * s + pos[1] * c, a[2] + pos[2])
+
+
+def local_from_world(d, wx, wy, z=None):
+    """inverse of world_xy (for clicks on the map view)"""
+    fr = d.get("frame") or {}
+    if fr.get("mode") != "anchor":
+        return [round(wx, 1), round(wy, 1), z if z is not None else 0.0]
+    a = fr.get("anchor", [0, 0, 0])
+    y = math.radians(float(fr.get("yaw", 0)))
+    c, s = math.cos(y), math.sin(y)
+    vx, vy = wx - a[0], wy - a[1]
+    return [round(vx * c + vy * s, 1), round(vy * c - vx * s, 1), z if z is not None else 0.0]
+
+
+# ===================================================================================================== navmesh
+_DIG = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_"
+
+
+def nav_grids(map_key):
+    """navmesh height grids from the geo probe (kronos\\geo_port_probe\\<map>.json, rows n0.. per spot).
+    Returns [{"origin":(x,y,z),"step":s,"n":n,"rows":[...]}], empty when no probe ran on that map."""
+    out = []
+    cands = [os.path.join(PROBE_DIR, map_key + ".json")] + glob.glob(os.path.join(WORKBENCH, "data", "geo_port",
+                                                                                     "probe_" + map_key + ".json"))
+    for p in cands:
+        if not os.path.isfile(p):
+            continue
+        try:
+            vals = json.load(open(p, encoding="utf-8-sig")).get("values", {})
+        except (OSError, ValueError):
+            continue
+        pres = [""] + ["s%d_" % i for i in range(1, 12)]
+        for pre in pres:
+            if pre + "nav_step" not in vals:
+                continue
+            try:
+                step = float(vals[pre + "nav_step"])
+                n = int(vals[pre + "nav_half_cells"])
+                org = [float(t) for t in str(vals[pre + "nav_origin"]).split()]
+            except (ValueError, KeyError):
+                continue
+            rows = [str(vals.get("%sn%d" % (pre, j), "." * (2 * n + 1))) for j in range(2 * n + 1)]
+            out.append({"pre": pre, "origin": org, "step": step, "n": n, "rows": rows})
+        if out:
+            break
+    return out
+
+
+def nav_cells(grids):
+    """flat list of (x, y, z) navmesh cell centres for drawing"""
+    cells = []
+    for g in grids:
+        ox, oy, oz = g["origin"]
+        st, n = g["step"], g["n"]
+        for j, row in enumerate(g["rows"]):
+            for i, ch in enumerate(row):
+                if ch != "." and ch in _DIG:
+                    cells.append((ox + (i - n) * st, oy + (j - n) * st, oz + (_DIG.index(ch) - 32) * 16, st))
+    return cells
+
+
+def nav_test(grids, x, y):
+    """'on' (cell on the navmesh), 'near' (a neighbour cell is), 'off', or 'nodata' (no grid covers the point)"""
+    covered = False
+    near = False
+    for g in grids:
+        ox, oy, _oz = g["origin"]
+        st, n = g["step"], g["n"]
+        i, j = int(round((x - ox) / st)) + n, int(round((y - oy) / st)) + n
+        if not (0 <= i <= 2 * n and 0 <= j <= 2 * n):
+            continue
+        covered = True
+        if g["rows"][j][i] != ".":
+            return "on"
+        for dj in (-1, 0, 1):
+            for di in (-1, 0, 1):
+                jj, ii = j + dj, i + di
+                if 0 <= ii <= 2 * n and 0 <= jj <= 2 * n and g["rows"][jj][ii] != ".":
+                    near = True
+    if near:
+        return "near"
+    return "off" if covered else "nodata"
+
+
+# ===================================================================================================== checks
+def problems(d, grids=None):
+    """[(level, text)] level = 'error' (blocks Write to mod) or 'warn'"""
+    out = []
+    add = lambda lv, t: out.append((lv, t))  # noqa: E731
+    if not re.fullmatch(r"[a-z0-9_]+", d.get("map") or ""):
+        add("error", "map key must be the BO7 map name (level.script), letters / digits / _ only")
+    steps = d.get("steps") or []
+    if not steps:
+        add("error", "no steps")
+    ids = [s.get("id") for s in steps]
+    for i, s in enumerate(steps):
+        tag = "step %d (%s)" % (i + 1, s.get("id"))
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", s.get("id") or ""):
+            add("error", tag + ": id must be letters / digits / _ . -")
+        if ids.count(s.get("id")) > 1:
+            add("error", tag + ": id used twice")
+        if s.get("trigger") not in TRIGGERS:
+            add("error", tag + ": unknown trigger '%s'" % s.get("trigger"))
+        if s.get("colour") not in COLOURS:
+            add("warn", tag + ": unknown marker colour (yellow used)")
+        rk = (s.get("reward") or {}).get("kind", "none")
+        if rk not in REWARDS:
+            add("error", tag + ": unknown reward kind '%s'" % rk)
+        if rk == "points" and not str((s.get("reward") or {}).get("value", "")).strip().isdigit():
+            add("error", tag + ": points reward needs a whole number")
+        if rk == "powerup" and (s.get("reward") or {}).get("value") not in POWERUPS:
+            add("warn", tag + ": power-up name not in the known list")
+        nx = s.get("next") or ""
+        if nx and nx != "end" and nx not in ids:
+            add("error", tag + ": next step '%s' does not exist" % nx)
+        tr = s.get("trigger")
+        try:
+            cnt, secs, rad = int(s.get("count", 1)), float(s.get("seconds", 0)), float(s.get("radius", 0))
+        except (TypeError, ValueError):
+            add("error", tag + ": count / seconds / radius must be numbers")
+            continue
+        if tr in ("kill", "shoot") and cnt < 1:
+            add("error", tag + ": count must be 1 or more")
+        if tr == "round" and cnt == 0:
+            add("error", tag + ": round needs a round number (or -N for N more rounds)")
+        if tr in ("survive", "auto") and secs <= 0:
+            add("error", tag + ": seconds must be more than 0")
+        if tr == "interact" and secs > 30:
+            add("warn", tag + ": holding USE more than 30 s is long")
+        if tr == "boss" and not d.get("boss"):
+            add("error", tag + ": boss step but the Boss tab is empty")
+        if tr in ("collect", "interact", "shoot") and rad > 600:
+            add("warn", tag + ": radius %d is very large for this trigger" % rad)
+        if s.get("needs"):
+            if s["needs"] not in [p.get("item") for p in steps[:i]]:
+                add("warn", tag + ": needs item '%s' that no earlier step gives" % s["needs"])
+        for k in ("name", "hint"):
+            if len(str(s.get(k, ""))) > 200:
+                add("warn", tag + ": %s is long (over 200 letters)" % k)
+    # reachability: follow the chain from step 1
+    if steps:
+        seen, i, guard = [], 0, 0
+        while 0 <= i < len(steps) and guard < 1000:
+            guard += 1
+            if i in seen:
+                add("error", "loop: step %d (%s) is reached twice; the Easter egg would never end" % (i + 1, steps[i]["id"]))
+                break
+            seen.append(i)
+            nx = steps[i].get("next") or ""
+            if nx == "end":
+                break
+            i = ids.index(nx) if nx in ids else i + 1
+        for k, s in enumerate(steps):
+            if k not in seen:
+                add("error", "step %d (%s) can never be reached from step 1 (check the 'next' fields)" % (k + 1, s["id"]))
+    b = d.get("boss")
+    if b:
+        if not b.get("ai_type"):
+            add("error", "boss: no AI type")
+        elif b["ai_type"] not in ai_types():
+            add("warn", "boss: AI type '%s' not seen in any working script (it may not exist)" % b["ai_type"])
+        if not any(s.get("trigger") == "boss" for s in steps):
+            add("warn", "boss: no step has the 'boss' trigger, so the fight never starts")
+        try:
+            if int(b.get("health_base", 0)) < 100:
+                add("error", "boss: base health must be 100 or more")
+            int(b.get("health_per_player", 0))
+            if float(b["arena"].get("radius", 0)) < 64 and b.get("lockdown"):
+                add("error", "boss: lockdown needs an arena radius of 64 or more")
+        except (TypeError, ValueError, KeyError):
+            add("error", "boss: health / radius must be numbers")
+        last = 101
+        for k, ph in enumerate(b.get("phases") or []):
+            tag = "boss phase %d" % (k + 1)
+            try:
+                pct = float(ph.get("health_pct", 0))
+            except (TypeError, ValueError):
+                add("error", tag + ": health % must be a number")
+                continue
+            if not 0 < pct <= 100:
+                add("error", tag + ": health % must be 1..100")
+            if pct >= last:
+                add("error", tag + ": phases must go down in health % (100, 66, 33 ...)")
+            last = pct
+            if ph.get("ability") not in ABILITIES:
+                add("error", tag + ": unknown ability '%s'" % ph.get("ability"))
+            if int(ph.get("adds_count", 0) or 0) > 12:
+                add("warn", tag + ": more than 12 adds at once is heavy at 30 Hz")
+            if ph.get("adds_type") and ph["adds_type"] not in ai_types():
+                add("warn", tag + ": adds type '%s' not seen in any working script" % ph["adds_type"])
+        if not b.get("phases"):
+            add("warn", "boss: no phases (it only stands there)")
+    fr = d.get("frame") or {}
+    if fr.get("mode") not in FRAMES:
+        add("error", "frame mode must be world or anchor")
+    if fr.get("follow", "-") not in FOLLOWS:
+        add("error", "frame follow must be -, harvest or host")
+    # navmesh (preview anchor)
+    if grids is None:
+        grids = nav_grids(d.get("map", ""))
+    if grids and not (fr.get("mode") == "anchor" and fr.get("follow") == "host"):
+        bad = []
+        for i, s in enumerate(steps):
+            if s.get("trigger") in ("round", "auto", "boss") or (s.get("trigger") in ("kill", "survive") and float(s.get("radius", 0)) < 8):
+                continue
+            x, y, _z = world_xy(d, s["pos"])
+            r = nav_test(grids, x, y)
+            if r in ("off", "nodata"):
+                bad.append("%d %s (%s)" % (i + 1, s["id"], "off the navmesh" if r == "off" else "outside the probed area"))
+        if b:
+            x, y, _z = world_xy(d, b["arena"]["pos"])
+            if nav_test(grids, x, y) in ("off", "nodata"):
+                bad.append("boss arena centre")
+        for t in bad:
+            add("warn", "navmesh: step " + t + " (at the preview anchor; the in-game anchor may differ)")
+    elif not grids:
+        add("warn", "navmesh: no geo probe grid for %s (positions not checked; run the Wall test there)" % d.get("map"))
+    return out
+
+
+# ===================================================================================================== rows
+def clean(s, dash=True):
+    s = str(s if s is not None else "")
+    s = s.replace("|", "/").replace('"', "'").replace("\\", "/").replace("\n", " ").replace("\r", " ")
+    s = s.encode("ascii", "replace").decode("ascii").replace("?", "?").strip()
+    return s if s or not dash else "-"
+
+
+def num(v):
+    v = float(v or 0)
+    return ("%d" % v) if v == int(v) else ("%.2f" % v).rstrip("0")
+
+
+def vec(p):
+    return " ".join(num(c) for c in (list(p) + [0, 0, 0])[:3])
+
+
+def rows_of(d):
+    fr = d["frame"]
+    rw = d.get("reward") or {}
+    r = {"head": "|".join(["1", clean(d["id"]), clean(d["name"]), clean(d["map"]), clean(fr.get("mode", "world")),
+                           vec(fr.get("anchor", [0, 0, 0])), num(fr.get("yaw", 0)), clean(fr.get("follow", "-")),
+                           clean(d.get("start_text")), clean(d.get("end_text")), clean(rw.get("kind", "none")),
+                           clean(rw.get("value"))])}
+    r["ns"] = str(len(d["steps"]))
+    for i, s in enumerate(d["steps"]):
+        rw = s.get("reward") or {}
+        r["s%d" % (i + 1)] = "|".join([clean(s["id"]), clean(s["name"]), clean(s.get("hint")), clean(s["trigger"]),
+                                       vec(s["pos"]), num(s.get("radius", 0)), str(int(s.get("count", 1) or 0)),
+                                       num(s.get("seconds", 0)), clean(s.get("item")), clean(s.get("colour", "yellow")),
+                                       clean(rw.get("kind", "none")), clean(rw.get("value")), clean(s.get("next")),
+                                       "1" if s.get("marker", True) else "0"])
+    b = d.get("boss")
+    if b:
+        rw = b.get("reward") or {}
+        r["boss"] = "|".join([clean(b["name"]), clean(b["ai_type"]), clean(",".join(b.get("fallbacks") or [])),
+                              str(int(b["health_base"])), str(int(b.get("health_per_player", 0))),
+                              vec(b["arena"]["pos"]), num(b["arena"].get("radius", 0)),
+                              "1" if b.get("lockdown") else "0", clean(rw.get("kind", "none")), clean(rw.get("value")),
+                              clean(b.get("start_text")), clean(b.get("end_text")), num(b.get("scale", 1))])
+        r["np"] = str(len(b.get("phases") or []))
+        for i, ph in enumerate(b.get("phases") or []):
+            r["p%d" % (i + 1)] = "|".join([num(ph["health_pct"]), clean(ph.get("name")), clean(ph.get("ability", "none")),
+                                           num(ph.get("value", 0)), num(ph.get("every_s", 10)), clean(ph.get("adds_type")),
+                                           str(int(ph.get("adds_count", 0) or 0)), clean(ph.get("text"))])
+    return r
+
+
+def gsc_str(s):
+    """a GSC string literal; acts refuses one constant over ~255 letters, so long text becomes "a" + "b" + ..."""
+    s = s.replace("\\", "/").replace('"', "'")
+    parts = [s[i:i + 180] for i in range(0, len(s), 180)] or [""]
+    return " + ".join('"' + p + '"' for p in parts)
+
+
+def data_gsc(all_ee):
+    """the generated table for every map (no literal 0, built by assignment, 60 rows a function)"""
+    lines = ["// GENERATED by tools\\ee_maker.pyw / ee_core.py (EE MAKER) - do not edit by hand, edit data\\ee\\<map>.json.",
+             "// The Easter egg table for zm_blackwing_ee_runner.gsc (level.bw_eed[\"<map>|<row>\"]). Inert on its own:",
+             "// nothing runs unless the runner's switch is on (tools\\ee_switch.py). Maps: " +
+             ", ".join(d["map"] for d in all_ee),
+             "", "autoexec bw_eed_init()", "{", "    level thread bw_eed_fill();", "}", ""]
+    funcs, body = [], []
+    rows = []
+    for d in all_ee:
+        for k, v in rows_of(d).items():
+            rows.append((d["map"] + "|" + k, v))
+    for i in range(0, len(rows), 60):
+        name = "bw_eed_part%d" % (i // 60 + 1)
+        funcs.append(name)
+        body += [name + "()", "{"]
+        for k, v in rows[i:i + 60]:
+            body.append("    level.bw_eed[%s] = %s;" % (gsc_str(k), gsc_str(v)))
+        body += ["}", ""]
+    lines += ["bw_eed_fill()", "{", "    waitframe();", "    level.bw_eed = [];",
+              "    level.bw_eed_maps = %s;" % gsc_str(" ".join(d["map"] for d in all_ee))]
+    lines += ["    %s();" % f for f in funcs]
+    lines += ["    level.bw_eed_ready = 1;", "}", ""] + body
+    return "\n".join(lines)
+
+
+def store_json(d):
+    return {"dvars": {}, "values": rows_of(d), "version": 1}
+
+
+# ===================================================================================================== compile checks
+def acts_exe():
+    if bw_paths:
+        return bw_paths.acts()
+    p = os.path.join(KRONOS, "tools", "acts.exe")
+    return p if os.path.isfile(p) else None
+
+
+GSC_KEYWORDS = {"if", "for", "while", "return", "switch", "foreach", "waittill", "thread", "wait", "case", "isdefined",
+                "else", "notify", "endon"}
+
+
+def _bare_calls(text):
+    code = re.sub(r"//[^\n]*", "", text)
+    code = re.sub(r'"(?:[^"\\]|\\.)*"', '""', code)
+    defs = set(re.findall(r"^\s*(?:autoexec\s+)?([A-Za-z_]\w*)\s*\([^;{]*\)\s*$", code, re.M))
+    calls = set()
+    for m in re.finditer(r"(?<![\w:.&])([A-Za-z_]\w*)\s*\(", code):
+        calls.add(m.group(1).lower())
+    return sorted(c for c in calls if c not in GSC_KEYWORDS and c not in {x.lower() for x in defs})
+
+
+_corpus = None
+
+
+def builtin_audit(text, own=()):
+    """bare calls that no working mod script uses (they may not exist in BO7)"""
+    global _corpus
+    if _corpus is None:
+        parts = []
+        own_l = {os.path.basename(o).lower() for o in own} | {"zm_blackwing_ee_runner.gsc", DATA_GSC_NAME}
+        for p in ([p for p in glob.glob(os.path.join(KRONOS, "mods", "*", "scripts", "*.gsc")) if not os.path.basename(p).lower().startswith("zm_bwb_")] + glob.glob(os.path.join(KRONOS, "mods", "*", "gsc_src", "*.gsc"))):
+            if os.path.basename(p).lower() in own_l:
+                continue
+            try:
+                parts.append(open(p, encoding="utf-8", errors="replace").read().lower())
+            except OSError:
+                pass
+        _corpus = "\n".join(parts)
+    return [c for c in _bare_calls(text) if not re.search(r"(?<![\w:.])" + re.escape(c) + r"\s*\(", _corpus)]
+
+
+def compile_check(path, log=print):
+    """[(ok, text)] for one GSC file: compile, GetZero, builtin audit"""
+    res = []
+    acts = acts_exe()
+    name = os.path.basename(path)
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError as e:
+        return [(False, "%s: cannot read (%s)" % (name, e))]
+    if text.startswith("\ufeff"):
+        res.append((False, name + ": starts with a UTF-8 BOM (write it without one)"))
+    unknown = builtin_audit(text)
+    res.append((not unknown, name + ": every bare builtin is used by a working mod" if not unknown else
+                name + ": builtins not seen in any working mod: " + ", ".join(unknown)))
+    if not acts:
+        msg = getattr(bw_paths, "ACTS_MISSING_NOTE", "acts.exe not found") if bw_paths else "acts.exe not found"
+        res.append((True, name + ": SKIP compile - " + msg))
+        return res
+    out = os.path.join(STAGE, "compiled", os.path.splitext(name)[0])
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    for f in glob.glob(out + ".gscc"):
+        os.remove(f)
+    r = subprocess.run([acts, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", out, path], capture_output=True,
+                       text=True, cwd=os.path.dirname(acts), creationflags=NOWIN, errors="replace")
+    gscc = out + ".gscc"
+    if r.returncode != 0 or not os.path.isfile(gscc):
+        res.append((False, name + ": COMPILE FAILED: " + ((r.stdout or "") + (r.stderr or "")).strip()[-900:]))
+        return res
+    res.append((True, name + ": compiles (acts gscc -g bo7_19 -p pc, %d bytes)" % os.path.getsize(gscc)))
+    asm = out + "_asm"
+    shutil.rmtree(asm, ignore_errors=True)
+    subprocess.run([acts, "-t", "gscd", "-a", "-o", asm, gscc], capture_output=True, text=True,
+                   cwd=os.path.dirname(acts), creationflags=NOWIN, errors="replace")
+    zero, files = 0, 0
+    for root, _d, fs in os.walk(asm):
+        for fn in fs:
+            files += 1
+            zero += len(re.findall(r"\bGetZero\b", open(os.path.join(root, fn), encoding="utf-8", errors="replace").read()))
+    res.append((zero == 0 and files > 0, name + ": GetZero = %d (no literal zero)" % zero if files else
+                name + ": gscd wrote nothing to read"))
+    return res
+
+
+# ===================================================================================================== write to mod
+def all_ee():
+    return [load(m) for m in list_maps()]
+
+
+def stage_files(ees):
+    os.makedirs(STAGE, exist_ok=True)
+    p = os.path.join(STAGE, DATA_GSC_NAME)
+    with open(p, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(data_gsc(ees))
+    stores = {}
+    for d in ees:
+        sp = os.path.join(STAGE, "store", d["map"] + ".json")
+        os.makedirs(os.path.dirname(sp), exist_ok=True)
+        with open(sp, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(store_json(d), fh, indent=4)
+            fh.write("\n")
+        stores[d["map"]] = sp
+    return p, stores
+
+
+def run_checks(ees, log=print):
+    """returns (ok, staged gsc, staged stores, lines)"""
+    lines, ok = [], True
+    for d in ees:
+        for lv, t in problems(d):
+            if lv == "error":
+                ok = False
+            lines.append("%s %s: %s" % ("ERROR" if lv == "error" else "warn ", d["map"], t))
+    gsc, stores = stage_files(ees)
+    for path in (gsc, RUNNER):
+        for good, t in compile_check(path):
+            ok = ok and good
+            lines.append(("OK    " if good else "FAIL  ") + t)
+    for ln in lines:
+        log(ln)
+    return ok, gsc, stores, lines
+
+
+def backup_dir():
+    base = bw_paths.backups() if bw_paths else r"D:\zm_bo7_backups"
+    return os.path.join(base, datetime.datetime.now().strftime("%m%d_%H%M") + "_eemaker")
+
+
+def write_to_mod(log=print):
+    ees = all_ee()
+    if not ees:
+        log("nothing to write: data\\ee has no Easter eggs")
+        return False
+    ok, gsc, stores, _lines = run_checks(ees, log)
+    if not ok:
+        log("NOT WRITTEN: fix the errors above first")
+        return False
+    bk = backup_dir()
+    os.makedirs(bk, exist_ok=True)
+    targets = [(gsc, DATA_GSC)] + [(sp, os.path.join(STORE_DIR, m + ".json")) for m, sp in stores.items()]
+    for _src, dst in targets:
+        if os.path.isfile(dst):
+            rel = os.path.relpath(dst, KRONOS).replace(os.sep, "__")
+            shutil.copy2(dst, os.path.join(bk, rel))
+    for src, dst in targets:
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copy2(src, dst)
+        log("written  " + dst)
+    log("backup   " + bk)
+    log("DONE: the Easter egg data reaches the game at the next match load (the runner stays OFF until "
+        "Test in BO7 / ee_switch.py on)")
+    return True
+
+
+# ===================================================================================================== BO3 ports
+def bo3_root():
+    return bw_paths.bo3_project() if bw_paths else os.path.join(os.path.expanduser("~"), "Desktop",
+                                                                 "zm_battlefront_outbreak", "zm_battlefront_outbreak")
+
+
+def _rooms_harvest():
+    p = os.path.join(WORKBENCH, "data", "geo_port", "harvest_pack_firefly_geo.json")
+    rooms = {}
+    try:
+        for r in json.load(open(p, encoding="utf-8"))["rooms"]:
+            b = r["bounds"]
+            rooms[r["room"]] = ((b["x0"] + b["x1"]) / 2.0, (b["y0"] + b["y1"]) / 2.0, b["x0"], b["y0"], b["x1"], b["y1"])
+    except (OSError, ValueError, KeyError):
+        pass
+    return rooms
+
+
+def _director_boss(bo3_json, name, arena_pos, radius, start_line):
+    rows = {r["id"]: r for r in json.load(open(bo3_json, encoding="utf-8"))}
+    st = rows["settings"]
+    base = int(st["base_health"])
+    ph1, ph2, ph3 = rows["phase_1"], rows["phase_2"], rows["phase_3"]
+    return {
+        "name": name, "ai_type": "sat_spawner_zombie_abom_zm",
+        "fallbacks": ["sat_spawner_zombie_mangler_zm", "sat_spawner_zombie_amalgam_zm",
+                      "sat_spawner_zombie_base_armored_heavy_zm"],
+        "health_base": base, "health_per_player": int(round(base * float(st["extra_health_per_player"]))),
+        "arena": {"pos": arena_pos, "radius": radius}, "lockdown": True, "scale": 1.0,
+        "reward": {"kind": "points", "value": "5000"},
+        "start_text": start_line, "end_text": "The fight is won.",
+        "phases": [
+            {"health_pct": 100, "name": ph1["name"], "ability": "summon", "value": 0,
+             "every_s": int(ph1["summon_every_s"]), "adds_type": "sat_spawner_zombie_base_zm",
+             "adds_count": int(ph1["summon_count"]), "text": "It calls the horde (%d every %d s)." %
+             (int(ph1["summon_count"]), int(ph1["summon_every_s"]))},
+            {"health_pct": int(ph2["health_from_percent"]), "name": ph2["name"], "ability": "shockwave",
+             "value": int(ph2["pool_damage_per_s"]) * 2, "every_s": int(ph2["attack_every_s"]),
+             "adds_type": "sat_spawner_zombie_base_armored_light_zm", "adds_count": 2,
+             "text": "Bio-volley! Keep moving. (BO3: %s)" % ph2.get("attack", "")},
+            {"health_pct": int(ph3["health_from_percent"]), "name": ph3["name"], "ability": "shockwave",
+             "value": int(ph3["shockwave_damage"]), "every_s": int(ph3["attack_every_s"]),
+             "adds_type": "sat_spawner_zombie_base_zm", "adds_count": 6,
+             "text": "Ground shockwaves every %d s - stay out of %d units!" % (int(ph3["attack_every_s"]),
+                                                                              int(ph3["shockwave_range_units"]))},
+        ],
+        "source": {"bo3": os.path.relpath(bo3_json, bo3_root()), "note":
+                   "BO3 numbers kept (health, per-player growth, phase %, timings). BO7 has no Director model: a BO7 "
+                   "boss AI wears the health pool. Phase 2's shield/escort and the hazard sectors are not ported "
+                   "(no new collision / models); bio-volley pools became a shockwave of 2 s of pool damage."},
+    }
+
+
+def port_harvest():
+    """BO3 map3 Harvest quest (map3/sheets/quest_steps.json, read only) -> data/ee/zm_sat_firefly.json.
+    Positions are offsets from the Harvest layout anchor (BO3 point -320 -256 0 = the start room), the same frame the
+    Harvest test pack uses on Ashes of the Damned; preview anchor + yaw = the survey's best navmesh fit."""
+    root = bo3_root()
+    q = json.load(open(os.path.join(root, "map3", "sheets", "quest_steps.json"), encoding="utf-8"))
+    rooms = _rooms_harvest()
+    ax, ay = -320.0, -256.0
+    anchor, yaw = [23495.0, 639.0, 318.0], 270
+    try:
+        sv = json.load(open(os.path.join(WORKBENCH, "data", "geo_port", "survey_zm_sat_firefly_harvest.json"), encoding="utf-8"))
+        anchor, yaw = [float(v) for v in sv["fit"]["anchor"]], int(sv["fit"]["yaw"])
+    except (OSError, ValueError, KeyError):
+        pass
+
+    def off(x, y, z=16.0):
+        return [round(x - ax, 1), round(y - ay, 1), float(z)]
+
+    def room_c(name, z=16.0):
+        r = rooms.get(name)
+        return off(r[0], r[1], z) if r else off(0, 0, z)
+
+    steps = []
+
+    def add(**kw):
+        s = new_step(len(steps) + 1)
+        s.update(kw)
+        steps.append(s)
+        return s
+
+    for row in q:
+        k = row["kind"]
+        sid = row["id"]
+        name = row.get("box_title") or row.get("objective")
+        hint = row.get("hud") or row.get("objective", "")
+        src = "BO3 step %s %s (%s)" % (row["step"], sid, k)
+        pts = int(row.get("reward_points") or 0)
+        rw = {"kind": "points", "value": str(pts)} if pts else {"kind": "none", "value": ""}
+        has_xy = row.get("x") is not None and row.get("y") is not None
+        pos = off(row["x"], row["y"], row.get("z") or 16) if has_xy else room_c(row.get("room", "square"))
+        if k == "power":
+            r = rooms.get("longhouse")
+            p = off(r[0], r[5] - 40, 40) if r else pos
+            add(id=sid, name=name, hint=hint, trigger="interact", pos=p, radius=90, seconds=1, reward=rw,
+                colour="yellow", source=src + "; the switch stands on the Longhouse north wall")
+        elif k == "pickup":
+            add(id=sid, name=name, hint=hint, trigger="collect", pos=pos, radius=56, item=row.get("item_name") or
+                row.get("item_given", ""), reward=rw, colour="cyan", source=src)
+        elif k in ("hold_use", "open_door"):
+            add(id=sid, name=name, hint=hint, trigger="interact", pos=pos, radius=90,
+                seconds=float(row.get("hold_s") or 0) or 1, item=row.get("item_name") or "", needs="", reward=rw,
+                colour="yellow", source=src)
+        elif k == "kill_sample":
+            rad = 600 if row.get("room") not in (None, "any") else 0
+            add(id=sid, name=name, hint=hint + " (BO7: any zombie%s counts)" % (" in the room" if rad else ""),
+                trigger="kill", pos=pos, radius=rad, count=1, item=row.get("reward", ""), reward=rw, colour="red",
+                marker=bool(rad), source=src + "; BO7 has no glowing sample zombie: one kill counts")
+        elif k == "defib_parts":
+            for n, rn in enumerate(["mill", "fields", "docks"]):
+                add(id="%s_%d" % (sid, n + 1), name="%s (%d of 3)" % (name, n + 1),
+                    hint="Pick up roasting spit part %d of 3 in the %s (follow the marker)" % (n + 1, rn),
+                    trigger="collect", pos=room_c(rn), radius=64, item="Roasting spit part %d" % (n + 1),
+                    colour="cyan", source=src + "; BO3 had one step with 3 parts: one step each here")
+        elif k == "defib_built":
+            add(id=sid, name=name, hint=hint, trigger="interact", pos=off(0, 200, 40), radius=90, seconds=3,
+                item="Roasting spit", reward=rw, colour="green", source=src + "; build table in the square (spot chosen by the porter)")
+        elif k == "bacta_restart":
+            for n, rn in enumerate(["square", "longhouse", "kitchen"]):
+                add(id="%s_%d" % (sid, n + 1), name="%s (%d of 3)" % (name, n + 1),
+                    hint="Press F at bread oven %d of 3 (%s)" % (n + 1, rn), trigger="interact",
+                    pos=room_c(rn, 40), radius=90, seconds=0, colour="orange",
+                    source=src + "; BO3 90 s timer not ported: the ovens just need pressing in order")
+        elif k == "defend":
+            add(id=sid, name=name, hint=hint, trigger="survive", pos=pos, radius=500, seconds=90, reward=rw,
+                colour="red", source=src)
+        elif k == "door_flag":
+            r = rooms.get("way_barn")
+            add(id=sid, name=name, hint="Go to the barn door and press F (BO7: no buyable door here)",
+                trigger="interact", pos=off(r[0], r[1], 40) if r else pos, radius=110, seconds=1, reward=rw,
+                colour="yellow", source=src + "; BO7 has no door of ours: an interact at the doorway instead")
+        elif k == "all_in_room":
+            add(id=sid, name=name, hint=hint + " (BO7: one player inside is enough)", trigger="survive",
+                pos=room_c("barn"), radius=480, seconds=3, reward=rw, colour="green",
+                source=src + "; BO7 checks one player, not all")
+        elif k == "multi_hold":
+            for n, dy in enumerate((-400, 0, 400)):
+                add(id="%s_%d" % (sid, n + 1), name="%s (%d of 3)" % (name, n + 1),
+                    hint="Press F at vent %d of 3 in the barn" % (n + 1), trigger="interact",
+                    pos=off(row["x"], dy, 40), radius=90, seconds=1, colour="orange",
+                    item="Reactor coolant" if n == 2 else "", source=src + "; 3 vents along the barn's west wall")
+        elif k == "survive_round":
+            add(id=sid, name=name, hint=hint, trigger="round", pos=room_c("square"), count=-1, reward=rw,
+                marker=False, colour="red", source=src + "; count -1 = survive to the next round")
+        elif k == "carry":
+            add(id=sid, name=name, hint=hint, trigger="collect", pos=room_c("barn"), radius=220, reward=rw,
+                colour="green", source=src + "; BO7: no carried item model, reaching the barn counts")
+        elif k == "boss_waves":
+            add(id=sid, name=name, hint="Hold the barn: kill 30 zombies inside it", trigger="kill",
+                pos=room_c("barn"), radius=600, count=30, reward=rw, colour="red",
+                source=src + "; BO3's 6 boss waves (sheets/boss_waves.json) became a 30-kill hold")
+        elif k == "boss":
+            add(id=sid, name=name, hint=hint, trigger="boss", pos=room_c("barn"), radius=0, colour="red",
+                reward={"kind": "powerup", "value": "free_perk"}, source=src)
+        else:
+            add(id=sid, name=name, hint=hint, trigger="interact", pos=pos, reward=rw, source=src + " (unknown kind)")
+    for i, s in enumerate(steps):
+        s["id"] = re.sub(r"[^A-Za-z0-9_.-]", "_", s["id"])
+    d = new_ee("zm_sat_firefly")
+    d.update({
+        "id": "harvest_remedy", "name": "THE HARVEST REMEDY", "map_title": "Ashes of the Damned (Harvest Feast layout)",
+        "frame": {"mode": "anchor", "anchor": anchor, "yaw": yaw, "follow": "harvest", "bo3_anchor": [ax, ay, 0.0],
+                  "note": "positions = BO3 Harvest Feast point minus the BO3 start (-320 -256 0). In game the anchor is the "
+                          "Harvest layout's (Harvest Feast test on), else this preview anchor = the survey's best "
+                          "navmesh fit (survey_zm_sat_firefly_harvest.json), else dvar bw_ee_anchor."},
+        "start_text": "The harvest has spoiled. Follow the yellow markers to brew the remedy.",
+        "end_text": "The village is cured. Infection gain halved for the rest of the game (BO3 reward; BO7: points).",
+        "reward": {"kind": "points", "value": "2500"},
+        "steps": steps,
+        "boss": _director_boss(os.path.join(root, "map3", "sheets", "director_boss.json"), "THE GREAT TURKEY",
+                               room_c("barn", 0), 480, "THE GREAT TURKEY: This feast is mine."),
+        "source": {"bo3": "map3/sheets/quest_steps.json (25 steps) + map3/sheets/director_boss.json",
+                   "ported": datetime.date.today().isoformat(), "by": "ee_core.py port-harvest"},
+    })
+    save(d)
+    return d
+
+
+def port_director():
+    """the Blackwing Director (sheets/director_boss.json) as a boss-fight entry on Astra Malorum (zm_sat_ruby):
+    a console to call him, a short build-up, then the fight, all placed around where the host starts"""
+    root = bo3_root()
+    d = new_ee("zm_sat_ruby")
+    boss = _director_boss(os.path.join(root, "sheets", "director_boss.json"), "THE DIRECTOR", [0.0, 600.0, 0.0], 900,
+                          "THE DIRECTOR: You think you can sanitize this station?")
+    d.update({
+        "id": "blackwing_director", "name": "THE DIRECTOR", "map_title": "Astra Malorum",
+        "frame": {"mode": "anchor", "anchor": [0.0, 0.0, 0.0], "yaw": 0, "follow": "host",
+                  "note": "no navmesh grid for zm_sat_ruby yet: every spot is placed around where the host starts"},
+        "start_text": "A distress call... the Director is coming.",
+        "end_text": "The Director falls. Blackwing is safe - for now.",
+        "reward": {"kind": "perk", "value": ""},
+        "steps": [
+            dict(new_step(1), id="call", name="CALL THE DIRECTOR", hint="Hold F at the marker for 2 seconds",
+                 trigger="interact", pos=[200.0, 0.0, 0.0], radius=90, seconds=2, colour="red",
+                 source="BO3 quest step 19 (call the Director, call_hold_s 2)"),
+            dict(new_step(2), id="vote", name="GET READY", hint="The Director arrives in 10 seconds", trigger="auto",
+                 pos=[0.0, 600.0, 0.0], seconds=10, marker=False, source="BO3 vote (25 s) shortened"),
+            dict(new_step(3), id="fight", name="DEFEAT THE DIRECTOR", hint="Kill the Director inside the arena",
+                 trigger="boss", pos=[0.0, 600.0, 0.0], colour="red", source="BO3 quest step 20"),
+        ],
+        "boss": boss,
+        "source": {"bo3": "sheets/director_boss.json + sheets/quest_steps.json steps 19-20 (Blackwing Station)",
+                   "ported": datetime.date.today().isoformat(), "by": "ee_core.py port-director"},
+    })
+    save(d)
+    return d
+
+
+# ===================================================================================================== CLI
+def main(argv):
+    cmd = argv[0] if argv else "check"
+    if cmd == "port-harvest":
+        d = port_harvest()
+        print("wrote %s (%d steps, boss %s)" % (path_of(d["map"]), len(d["steps"]), d["boss"]["name"]))
+        return 0
+    if cmd == "port-director":
+        d = port_director()
+        print("wrote %s (%d steps, boss %s)" % (path_of(d["map"]), len(d["steps"]), d["boss"]["name"]))
+        return 0
+    if cmd == "check":
+        maps = argv[1:] or list_maps()
+        bad = 0
+        for m in maps:
+            d = load(m)
+            g = nav_grids(m)
+            pr = problems(d, g)
+            onmesh = sum(1 for s in d["steps"] if g and nav_test(g, *world_xy(d, s["pos"])[:2]) in ("on", "near"))
+            print("== %s: %d steps, boss %s, navmesh grids %d, steps on/near navmesh %d" %
+                  (m, len(d["steps"]), (d.get("boss") or {}).get("name", "-"), len(g), onmesh))
+            for lv, t in pr:
+                print("  %s %s" % ("ERROR" if lv == "error" else "warn ", t))
+                bad += lv == "error"
+        return 1 if bad else 0
+    if cmd == "compile":
+        ok, _g, _s, _l = run_checks(all_ee())
+        print("ALL CHECKS PASS" if ok else "CHECKS FAILED")
+        return 0 if ok else 1
+    if cmd == "write":
+        return 0 if write_to_mod() else 1
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

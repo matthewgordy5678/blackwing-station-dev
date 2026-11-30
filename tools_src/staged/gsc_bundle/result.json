@@ -1,0 +1,362 @@
+{
+ "ok": true,
+ "bundles": {
+  "zm_bwb_core": {
+   "sources": [
+    "zm_blackwing_aug_nosprint",
+    "zm_blackwing_aug_store",
+    "zm_blackwing_battlepass",
+    "zm_blackwing_bf_modes",
+    "zm_blackwing_computers",
+    "zm_blackwing_ee_data",
+    "zm_blackwing_ee_runner",
+    "zm_blackwing_gums",
+    "zm_blackwing_heroes",
+    "zm_blackwing_heroes_arms",
+    "zm_blackwing_menu",
+    "zm_blackwing_modemaker",
+    "zm_blackwing_modes",
+    "zm_blackwing_qol",
+    "zm_blackwing_relics",
+    "zm_blackwing_rules",
+    "zm_blackwing_sounds",
+    "zm_blackwing_testmode"
+   ],
+   "check": {
+    "ok": true,
+    "detail": "compiles, GetZero 0, 207725 bytes, 54 s",
+    "gscc": "C:\\Users\\Matth\\AppData\\Local\\Temp\\gsc_bundle_8liclgd3\\zm_bwb_core\\k_zm_bwb_core.gscc",
+    "bytes": 207725
+   },
+   "sha1": "98fe42d344e9691367bc629514040057e1da4210"
+  },
+  "zm_bwb_parity": {
+   "sources": [
+    "zm_blackwing_parity2_checkpoint",
+    "zm_blackwing_parity2_comp",
+    "zm_blackwing_parity2_dmgnum",
+    "zm_blackwing_parity2_events",
+    "zm_blackwing_parity2_luck",
+    "zm_blackwing_parity2_marker",
+    "zm_blackwing_parity2_perma",
+    "zm_blackwing_parity2_qol",
+    "zm_blackwing_parity2_rules",
+    "zm_blackwing_parity2_save",
+    "zm_blackwing_parity2_tasks",
+    "zm_blackwing_parity2_turned",
+    "zm_blackwing_parity_holocrons",
+    "zm_blackwing_parity_modes"
+   ],
+   "check": {
+    "ok": true,
+    "detail": "unchanged since the last install (checks passed then)",
+    "gscc": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\scripts\\compiled\\zm_bwb_parity.gscc",
+    "bytes": 0,
+    "cached": true
+   },
+   "sha1": "016d78241d84df08437cd2808649b501b1ac8c3c"
+  },
+  "zm_bwb_makers": {
+   "sources": [
+    "zm_blackwing_perks",
+    "zm_blackwing_fieldup"
+   ],
+   "check": {
+    "ok": true,
+    "detail": "unchanged since the last install (checks passed then)",
+    "gscc": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\scripts\\compiled\\zm_bwb_makers.gscc",
+    "bytes": 0,
+    "cached": true
+   },
+   "sha1": "9ffaa3c595bf58da0346392e3f5625758aa76387"
+  },
+  "zm_bwb_makers2": {
+   "sources": [
+    "zm_blackwing_enemies",
+    "zm_blackwing_weapons",
+    "zm_blackwing_botbrain",
+    "zm_blackwing_heroassault"
+   ],
+   "check": {
+    "ok": true,
+    "detail": "compiles, GetZero 0, 247440 bytes, 55 s",
+    "gscc": "C:\\Users\\Matth\\AppData\\Local\\Temp\\gsc_bundle_8liclgd3\\zm_bwb_makers2\\k_zm_bwb_makers2.gscc",
+    "bytes": 247440
+   },
+   "sha1": "27c45143c0ad74a5a7b1af8d2dbf29ebd0ba9d97"
+  },
+  "zm_bwb_test": {
+   "sources": [
+    "zm_blackwing_perktest",
+    "zm_blackwing_selftest"
+   ],
+   "check": {
+    "ok": true,
+    "detail": "unchanged since the last install (checks passed then)",
+    "gscc": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\scripts\\compiled\\zm_bwb_test.gscc",
+    "bytes": 0,
+    "cached": true
+   },
+   "sha1": "2dc11d69d3ab6547671ade5fb764f24e432e98b5"
+  },
+  "zm_bwb_botmove": {
+   "sources": [
+    "zm_blackwing_botbrain_move"
+   ],
+   "check": {
+    "ok": true,
+    "detail": "unchanged since the last install (checks passed then)",
+    "gscc": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\scripts\\compiled\\zm_bwb_botmove.gscc",
+    "bytes": 5924,
+    "cached": true
+   },
+   "sha1": "cc8c8d947de2f79f967a41c8712b140032963347"
+  },
+  "zm_bwb_realbots": {
+   "sources": [
+    "zm_blackwing_realbots"
+   ],
+   "check": {
+    "ok": true,
+    "detail": "unchanged since the last install (checks passed then)",
+    "gscc": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\scripts\\compiled\\zm_bwb_realbots.gscc",
+    "bytes": 1310,
+    "cached": true
+   },
+   "sha1": "45fc16f66ed35b3754bacf737e5a5bebdd16ce37"
+  },
+  "zm_bwb_botprobe": {
+   "sources": [
+    "zm_blackwing_botprobe"
+   ],
+   "check": {
+    "ok": true,
+    "detail": "unchanged since the last install (checks passed then)",
+    "gscc": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\scripts\\compiled\\zm_bwb_botprobe.gscc",
+    "bytes": 1351,
+    "cached": true
+   },
+   "sha1": "c73c3154e4efee8998e7f28d8a9a7d064688a130"
+  }
+ },
+ "standalone": [],
+ "notes": [],
+ "sources": {
+  "zm_blackwing_aug_nosprint": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_aug_nosprint.gsc",
+   "kind": "src",
+   "sha1": "88d3f9f649006e4e3f9956217bb038819a63898e"
+  },
+  "zm_blackwing_aug_store": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_aug_store.gsc",
+   "kind": "src",
+   "sha1": "5338f44c4f2353d51265a7f01f7231c0407dcf41"
+  },
+  "zm_blackwing_battlepass": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_battlepass.gsc",
+   "kind": "src",
+   "sha1": "ee9854f987f022d1a936c70877ffd920dc550dd5"
+  },
+  "zm_blackwing_bf_modes": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_bf_modes.gsc",
+   "kind": "src",
+   "sha1": "5e87b4532ec57190550b0ef0f6409e1b90cd79b7"
+  },
+  "zm_blackwing_botbrain": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_botbrain.gsc",
+   "kind": "src",
+   "sha1": "da754a33044926e18d1f166a52a5358fba79df1f"
+  },
+  "zm_blackwing_botbrain_move": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_botbrain_move.gsc",
+   "kind": "src",
+   "sha1": "de4edcce1435682106fe4706134bb5ed320db0d4"
+  },
+  "zm_blackwing_botprobe": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_botprobe.gsc",
+   "kind": "src",
+   "sha1": "8a30d5b82972d3ca18b5417de98bcc322fe4ccc7"
+  },
+  "zm_blackwing_computers": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_computers.gsc",
+   "kind": "src",
+   "sha1": "82ca7278910a2eeddb552906777a2d61d9414c1b"
+  },
+  "zm_blackwing_ee_data": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_ee_data.gsc",
+   "kind": "src",
+   "sha1": "3ead7f460cd01fade6277c84d3ab2a815d5be301"
+  },
+  "zm_blackwing_ee_runner": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_ee_runner.gsc",
+   "kind": "src",
+   "sha1": "52e1f1722f7bff7c130e87bd626214b084075a8d"
+  },
+  "zm_blackwing_enemies": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_enemies.gsc",
+   "kind": "src",
+   "sha1": "0640ed49f53794d98ae886beb5fd4a5307760f58"
+  },
+  "zm_blackwing_fieldup": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_fieldup.gsc",
+   "kind": "src",
+   "sha1": "7077f9b8800166aa8f196ec135c437461f54178d"
+  },
+  "zm_blackwing_gums": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_gums.gsc",
+   "kind": "src",
+   "sha1": "f5101f10921197ff2f4530a77c6fcb55c6a45268"
+  },
+  "zm_blackwing_heroassault": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_heroassault.gsc",
+   "kind": "src",
+   "sha1": "d90c40c00a4690fb85e7671dbe0580125d54602d"
+  },
+  "zm_blackwing_heroes": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_heroes.gsc",
+   "kind": "src",
+   "sha1": "3d9c7ed62585ca75a3f992d64d65929b62141263"
+  },
+  "zm_blackwing_heroes_arms": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_heroes_arms.gsc",
+   "kind": "src",
+   "sha1": "0be7929622a7b679cdf0247287ed9bc18fdfff97"
+  },
+  "zm_blackwing_menu": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_menu.gsc",
+   "kind": "src",
+   "sha1": "ff4205e2aafe4de57aa4f9ce9fec241ce79071c7"
+  },
+  "zm_blackwing_modemaker": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_modemaker.gsc",
+   "kind": "src",
+   "sha1": "2d8934d4893dcf4fd3286b8bba54cb06264a14e2"
+  },
+  "zm_blackwing_modes": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_modes.gsc",
+   "kind": "src",
+   "sha1": "409c8879ffc0b0c7ad4a7c80b4194e0abfe2d833"
+  },
+  "zm_blackwing_parity2_checkpoint": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_checkpoint.gsc",
+   "kind": "src",
+   "sha1": "5006b89172b4f7aea66b9126a3836e187504918e"
+  },
+  "zm_blackwing_parity2_comp": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_comp.gsc",
+   "kind": "src",
+   "sha1": "500ffe861dfe5cce64222bc6a07d638bc69db7fe"
+  },
+  "zm_blackwing_parity2_dmgnum": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_dmgnum.gsc",
+   "kind": "src",
+   "sha1": "bb3b7a198ebf934867c7f6a447c0d0340a6ba73a"
+  },
+  "zm_blackwing_parity2_events": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_events.gsc",
+   "kind": "src",
+   "sha1": "903ab271f06e720382315ac5d2b3b2d6021ba60a"
+  },
+  "zm_blackwing_parity2_luck": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_luck.gsc",
+   "kind": "src",
+   "sha1": "3ed245768d1922e649601810ea052e1d9507de60"
+  },
+  "zm_blackwing_parity2_marker": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_marker.gsc",
+   "kind": "src",
+   "sha1": "0ee2dde6cb890799d640680a40c2f243daff1456"
+  },
+  "zm_blackwing_parity2_perma": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_perma.gsc",
+   "kind": "src",
+   "sha1": "4db8a080b4c2f4d987e34844ed390f3d13af5f3b"
+  },
+  "zm_blackwing_parity2_qol": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_qol.gsc",
+   "kind": "src",
+   "sha1": "195b9f9cf0f26b4ffd5052d1569447df8a583c99"
+  },
+  "zm_blackwing_parity2_rules": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_rules.gsc",
+   "kind": "src",
+   "sha1": "30ef7e5ee115eac77db7734a6721eaefdede8334"
+  },
+  "zm_blackwing_parity2_save": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_save.gsc",
+   "kind": "src",
+   "sha1": "3c6c79f2e12ad61372a4f922c8ccf3e5625d5ca5"
+  },
+  "zm_blackwing_parity2_tasks": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_tasks.gsc",
+   "kind": "src",
+   "sha1": "017070f51aa4bfb40af487b6ae6ee19971a95443"
+  },
+  "zm_blackwing_parity2_turned": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity2_turned.gsc",
+   "kind": "src",
+   "sha1": "5e56212fa73eec2be63a2722a4e17ecd01efef5c"
+  },
+  "zm_blackwing_parity_holocrons": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity_holocrons.gsc",
+   "kind": "src",
+   "sha1": "e65cb8cc9fb1d8eb52d877bdd0777ff717b90548"
+  },
+  "zm_blackwing_parity_modes": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_parity_modes.gsc",
+   "kind": "src",
+   "sha1": "8a36042e8c53a6d245e08a9aa3f3d0b8f78b52b8"
+  },
+  "zm_blackwing_perks": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_perks.gsc",
+   "kind": "src",
+   "sha1": "689b8edfb0527ba0173680114453518e5a26e79f"
+  },
+  "zm_blackwing_perktest": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_perktest.gsc",
+   "kind": "src",
+   "sha1": "a49f2621c90cef875a371536933bad2630aa2c0d"
+  },
+  "zm_blackwing_qol": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_qol.gsc",
+   "kind": "src",
+   "sha1": "efe5ef0cbf0b44cd1127f7c2902ef2a871a075e0"
+  },
+  "zm_blackwing_realbots": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_realbots.gsc",
+   "kind": "src",
+   "sha1": "f24dc953d153716e5c6327f666af8333b027362a"
+  },
+  "zm_blackwing_relics": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_relics.gsc",
+   "kind": "src",
+   "sha1": "019c9acedac3f57ba00cbe8acda397f9c7232f15"
+  },
+  "zm_blackwing_rules": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_rules.gsc",
+   "kind": "src",
+   "sha1": "cf99d6cc65767ec8736b4b85beef76e8b530bfdd"
+  },
+  "zm_blackwing_selftest": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_selftest.gsc",
+   "kind": "src",
+   "sha1": "7e247e7a425ad2916fe814368633b129be2dc5fe"
+  },
+  "zm_blackwing_sounds": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_sounds.gsc",
+   "kind": "src",
+   "sha1": "bd306718d087cfbf87252fd1efb0c690721ce44c"
+  },
+  "zm_blackwing_testmode": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_testmode.gsc",
+   "kind": "src",
+   "sha1": "3962aeec2d0214adba18e670a2fd1defbe108376"
+  },
+  "zm_blackwing_weapons": {
+   "origin": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\gsc_src\\zm_blackwing_weapons.gsc",
+   "kind": "src",
+   "sha1": "8446d36bfa5959d5417d7ba678472540d3a7a412"
+  }
+ },
+ "bytes": 463750
+}

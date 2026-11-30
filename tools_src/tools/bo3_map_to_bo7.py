@@ -1,0 +1,1216 @@
+"""bo3_map_to_bo7.py - bring a BO3 zombies map into Black Ops 7 (Kronos) as runtime-spawned BO7 props, in layers.
+
+Input : a map export made by tools/export_map_rooms.py (D:\\zm_bo7_map_export\\<map>\\rooms\\<room>\\room.json).
+Output: ONE self-contained GSC  mods\\blackwing_rooms\\scripts\\zm_blackwing_<map>.gsc  with dvars
+          bw_<map>          layer 1 floor plan (floor tiles at the real room sizes + edge posts)
+          bw_<map>_marks    gameplay markers (start, perks, wall-buys, box, PaP, power, doors) - look only
+          bw_<map>_props    layer 2 look-alike props (each BO3 model -> closest BO7 model that loads there)
+          bw_<map>_play     PLAYABLE layer: start teleport, zombies moved to our spawn spots in open zones,
+                            buyable doors (BO3 costs), perk / wall-buy / box / PaP / power use points
+          bw_<map>_anchor   "x y z" world spot for the BO3 start point (default: host position)
+        + <proto>\\<map>_layout.png (top-down) + <proto>\\data\\<map>_layer2_plan.json.
+
+Usage (see BO3_TO_BO7.md):
+  python -I bo3_map_to_bo7.py --map mustafar
+  python -I bo3_map_to_bo7.py --map blackwing --bo7map zm_sat_ruby --rooms auto --budget 350
+  python -I bo3_map_to_bo7.py --map D:\\exports\\someones_map --name their_map --bo7map zm_sat_firefly
+"""
+import argparse, json, math, os, re, subprocess, sys, zlib
+
+EXPORT_ROOT = r"D:\zm_bo7_map_export"
+KRONOS = r"C:\BO7 Kronos\cod25\kronos\mods"
+PROTO = r"C:\BO7 Kronos\blackwing_bo7_prototype"
+ACTS = r"C:\BO7 Kronos\cod25\kronos\tools\acts.exe"
+POOL_LUA = os.path.join(KRONOS, r"forge_tool\lua\zm_builder_models_post.lua")
+PERKS_GSC = os.path.join(KRONOS, r"blackwing_menu\gsc_src\zm_blackwing_perks.gsc")   # read only (perk names; GSC 64 LIMIT: source)
+
+# Built-in presets (anything can be overridden on the command line).
+PRESETS = {
+    "mustafar": dict(folder="mustafar", bo7map="zm_sat_hornet", title="Mustafar",
+                     rooms=["hangar", "pad_overlook", "hangar_ramp", "hangar_halls", "hall_ribbed_1", "control",
+                            "control_middle", "control2_stairs", "control02", "walkway", "lava_stairs", "lava_hall"]),
+    # Blackwing Station: Star-Destroyer-style interiors -> Paradox Junction-style sci-fi map (zm_sat_ruby:
+    # machines, pipes, wires, server consoles, armillary/organ tech loaded there).
+    "blackwing": dict(folder="blackwing", bo7map="zm_sat_ruby", title="Blackwing Station", rooms="auto"),
+    # Harvest Feast (Thanksgiving village): farm/barn/kitchen props load on zm_sat_firefly (hay bales, wood barrels,
+    # wheelbarrows, baskets, benches, corn bushes, gas lanterns).
+    "harvest_feast": dict(folder="harvest", bo7map="zm_sat_firefly", title="Harvest Feast", rooms="auto"),
+}
+PRESETS["harvest"] = PRESETS["harvest_feast"]
+
+FLOOR = "me_corrugated_metal4x8"; FLOOR_W, FLOOR_L, FLOOR_S = 48.0, 96.0, 8.0   # Every mode; 384 x 768 tiles
+POST_STEP = 640.0
+POSTS = {"zm_sat_hornet": "jup_pillar_stone_ornate_24x24x128", "zm_sat_ruby": "me_pillar_stone_ornate_corinthian_01",
+         "zm_sat_firefly": "building_support_wood_beam_05"}
+POST_FALLBACK = "sat_storage_steel_drum_rusted_01"     # Every mode
+DOOR = "t10_zm_door_metal_gate_01"                     # Zombies: all maps
+MARK = {"start": "prop_flag_neutral", "perk": "sat_zm_large_ammo_crate", "wallbuy": "military_dom_flag_neutral",
+        "box": "military_loot_crate_01_br", "pap": "sat_storage_steel_drum_rusted_01",
+        "power": "decor_barrel_metal_rusty_01"}         # all Every mode / all maps
+SKIP_RE = re.compile(r"_bldg_|_ship_|speeder|rancor|skeleton|excrement|_cable|vent_ceiling|sfx_|mando_helmet|gum_stand")
+
+# Layer 2: exact per-model choices (kept from mustafar_to_kronos.py), used when loadable on the target map.
+OVERRIDE = {"zm_mus_prop_crate": "military_crate_large_stackable_02", "p7_crate_plastic_tech_01": "sat_storage_crate_commercial_tech_03",
+            "p7_crate_plastic_tech_02": "sat_storage_crate_commercial_tech_03", "zm_mus_prop_holotable": "t10_electronics_console_control_med_b_01_noplayercoll",
+            "zm_mus_prop_holotable_damaged": "t10_electronics_console_control_med_b_01_noplayercoll", "zm_mus_prop_console": "sat_electronics_server_console_resort_01",
+            "p7_computer_mobile_military_open": "sat_electronics_server_console_resort_02", "p7_cai_sign_inteactive_kiosk": "sat_electronics_server_console_resort_03",
+            "p7_zm_der_handheld_radio": "sat_storage_steel_drum_rusted_01"}
+# Layer 2: categories. First regex that matches the BO3 name wins; first candidate loadable on the target map is used.
+CATS = [
+    ("ammo_crate", r"ammo_crate", ["sat_zm_large_ammo_crate"]),
+    ("wood_crate", r"crate_wood|box_wood|autumn_board|wine_storage", ["decor_wooden_crate_01", "lm_crate_wooden_02", "p7_crate_wood_01_plank_d2", "military_crate_large_stackable_02"]),
+    ("tech_crate", r"crate|cargo|container|sparepart|junkpart|tat_box|scrapmetal|junkcylinder", ["sat_storage_crate_commercial_tech_03", "military_crate_large_stackable_02", "military_loot_crate_01_br"]),
+    ("console", r"console|panel|commandpost|kiosk|computer|holotable|standdisplay|machinewall|droiddetector|displaymarket|shield_sw", ["sat_electronics_server_console_resort_01", "sat_electronics_server_console_resort_02", "t10_electronics_console_control_med_b_01_noplayercoll"]),
+    ("generator", r"generator|reactor|regulator|machine|transporter|gonk|cantinadispenser|techbottles", ["me_electric_generator_01", "t10_storage_service_tank_01_sml", "sat_electronics_server_console_resort_03"]),
+    ("tank", r"watertank|fuelcontainer|hosefolding|pipewall|pillartech", ["t10_storage_service_tank_01_sml", "decor_gas_storage_tank_01", "decor_barrel_metal_rusty_01"]),
+    ("wood_barrel", r"autumn_barrel", ["decor_barrel_wood_01", "decor_barrel_metal_rusty_01"]),
+    ("barrel", r"barrel|drum", ["decor_barrel_metal_rusty_01", "sat_storage_steel_drum_rusted_01"]),
+    ("radio", r"radio", ["t10_zm_radio_pack_01", "equipment_military_radio_old_05", "decor_wooden_radio_old_01", "sat_storage_steel_drum_rusted_01"]),
+    ("rack", r"rack|bunkbed|hamrack", ["electrical_server_tape_shelf_01", "jup_furniture_bookshelf_old_lrg_01", "storage_food_shelf_metal_white", "t10_furniture_cabinet_metal_closed_standing_01_white"]),
+    ("bed", r"mattress|bed", ["furniture_mattresses_boxspring_01_a_yellow", "furniture_mattresses_boxspring_01_a_green"]),
+    ("stool", r"stool", ["ee_stool_wood_01", "furniture_wooden_bar_stool_01"]),
+    ("chair", r"chair", ["furniture_wood_folding_chair_01", "jup_furniture_chair_dining_round_01", "t10_furniture_wheel_chair_01"]),
+    ("bench", r"bench|pew", ["furniture_bench_wooden_outdoor_01", "furniture_bench_outdoor_worn_01", "furniture_bench_leather_tufted_01"]),
+    ("table", r"table|lectern|wok|bbq|gong", ["ee_furniture_table_patio", "furniture_modern_table_01", "furniture_cafe_table_01", "jup_kitchen_wood_table_01"]),
+    ("hay", r"hay", ["sat_zm_haybale_01"]),
+    ("pumpkin", r"pumpkin", ["sat_usa_decor_pumpkin_carved_scary_02_s1_f1"]),
+    ("corn", r"corn", ["foliage_bush_corn_cluster_medium_01"]),
+    ("sacks", r"sack", ["me_food_spice_sack_tall_01", "ee_food_bag_beans_01", "me_trash_bag_01"]),
+    ("woodpile", r"woodpile|cookfire|millstone", ["board_wood_01_pile", "tool_wood_log_stools_02", "un_industrial_wooden_pallet_01"]),
+    ("bucket", r"bucket", ["decor_metal_bucket_small_01", "zmb_bucket_01_rusty", "bucket_plastic"]),
+    ("basket", r"basket", ["as_decor_wicker_basket_02", "furniture_wooden_basket_01"]),
+    ("cart", r"cart", ["decor_hand_cart_01", "decor_wheelbarrow_01"]),
+    ("fence", r"fence|autumn_post", ["ee_fence_wood_plank_02_128", "fence_wood_planks_01_64", "fence_garden_metal_06"]),
+    ("tool", r"shovel|axe|spear", ["tool_rake_shovel_01", "tool_wood_axe_01", "tool_bow_rake_01"]),
+    ("boat", r"canoe", ["ee_mooring_boat", "decor_miniature_boat_01"]),
+    ("well", r"_well", ["decor_stone_well_01"]),
+    ("scarecrow", r"scarecrow", ["sat_zm_haybale_01"]),
+    ("vase", r"vase|pottable", ["as_decor_vase_02", "lm_tra_flower_vase_02", "pot_clay_02_dark"]),
+    ("rug", r"carpet|skinanimal|awning", ["decor_vintage_rug_rolled_01", "fabric_rug_tuft_01_circle", "uk_furniture_rug_large_01"]),
+    ("light", r"light|torch|lamp|lantern", ["me_gas_lantern_01", "t10_lighting_lamp_wall_02", "sat_zm_lava_lamp_01", "t10_zm_opal_torch"]),
+    ("trophy", r"trophy|jerbatrohpy|mooring|displayhook|pole|beam|endorewok", ["un_industrial_wooden_pallet_01", "decor_barrel_wood_01", "sat_storage_steel_drum_rusted_01"]),
+]
+# BO3 wall-buy -> BO7 weapon (names seen in loading Kronos scripts); cost in Essence.
+WEAPONS = [(r"pistol|1911|colt", "sat_pi_timir", 500), (r"shotgun|olympia|trench|spas|ksg", "sat_sh_husky", 1000),
+           (r"sniper|kar98|svu|drag", "sat_sn_caspian", 1500), (r"lmg|mg42|rpd|hamr|dingo", "sat_lm_typhon", 1500),
+           (r"smg|ppsh|mp40|thompson|sten|mp5|uzi|ak74u", "sat_sm_otter", 1000), (r".", "sat_ar_eagle", 1200)]
+BOX_WEAPONS = ["sat_ar_eagle", "sat_ar_condor", "sat_ar_albatross", "sat_sm_otter", "sat_sm_cobra", "sat_sh_husky",
+               "sat_sh_akita", "sat_lm_typhon", "sat_sn_caspian", "sat_pi_timir", "sat_pi_ztronraygun", "sat_lm_ztronjetgun"]
+PERK_COST, BOX_COST, PAP_COST = 2500, 950, 5000
+
+
+# ---------------------------------------------------------------- inputs
+def loadable(bo7map):
+    t = open(POOL_LUA, encoding="utf-8").read()
+    pool = t.split("pool=[==[", 1)[1].split("]==]", 1)[0].strip("\n").split("\n")
+    a = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"; b = {c: i for i, c in enumerate(a)}
+    s, maps = set(), set()
+    for name, _k, _n, c in re.findall(r'\{"([^"]*)","([^"]*)",(\d+),"([0-9A-Za-z]*)"', t):
+        if name.startswith("Zombies: zm"):
+            maps.add(name[9:])
+        if name in ("Every mode", "Zombies: all maps", "Zombies: " + bo7map):
+            s.update(pool[b[c[j]] * 3844 + b[c[j + 1]] * 62 + b[c[j + 2]]] for j in range(0, len(c) - 2, 3))
+    if bo7map not in maps:
+        sys.exit("unknown BO7 zombies map %r; Forge knows: %s" % (bo7map, ", ".join(sorted(maps))))
+    return s
+
+
+def perk_names():
+    try:
+        t = open(PERKS_GSC, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return {}
+    return {re.sub(r"[^a-z]", "", n.lower()): int(i) for i, n in re.findall(r'bw_p_reg\((\d+), "([^"]+)"', t)}
+
+
+def load_rooms(folder):
+    rd = os.path.join(folder, "rooms")
+    out = {}
+    for r in sorted(os.listdir(rd)):
+        p = os.path.join(rd, r, "room.json")
+        if os.path.isfile(p):
+            d = json.load(open(p))
+            if d.get("bounds"):
+                out[r] = d
+    return out
+
+
+# ---------------------------------------------------------------- per-room content
+def zfix(o, fz):
+    return o[2] if o[2] > fz - 64 else fz
+
+
+def room_items(d):
+    """gameplay items of one room: list of (kind, what, origin, extra)"""
+    fz = d["bounds"]["floor_z"]; it = []
+    for dr in d["doors"]:
+        it.append(("door", dr.get("zombie_cost", "1000"), dr["origin"], dr))
+    for p in d["perk_machines"]:
+        it.append(("perk", p.get("name") or p.get("perk", "?"), p["origin"], p))
+    for w in d["wall_buys"]:
+        it.append(("wallbuy", w.get("zombie_weapon_upgrade") or w.get("weapon") or w.get("model", "?"), w["origin"], w))
+    for m in d["mystery_box"]:
+        if m.get("classname", "").startswith("zbarrier"):
+            it.append(("box", "950", m["origin"], m))
+    for pf in d["prefabs"]:
+        if "weapon_upgrade" in pf["model"]:
+            it.append(("pap", "pack_a_punch", pf["origin"], pf))
+        if "power_switch" in pf["model"]:
+            it.append(("power", "power_switch", pf["origin"], pf))
+    return it
+
+
+def floor_rows(d):
+    b = d["bounds"]; x0, y0, x1, y1, fz = b["x0"], b["y0"], b["x1"], b["y1"], b["floor_z"]
+    tw, tl = FLOOR_W * FLOOR_S, FLOOR_L * FLOOR_S
+    nx, ny = max(1, math.ceil((x1 - x0) / tw)), max(1, math.ceil((y1 - y0) / tl))
+    tiles, posts = [], []
+    for i in range(nx):
+        for j in range(ny):
+            cx = x0 + (i + 0.5) * (x1 - x0) / nx; cy = y0 + (j + 0.5) * (y1 - y0) / ny
+            sc = round(min(FLOOR_S, (x1 - x0) / nx / FLOOR_W * 1.02, (y1 - y0) / ny / FLOOR_L * 1.02), 2)
+            tiles.append((cx, cy, fz - 2, sc))
+    for (ax, ay, bx, by) in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)):
+        n = max(1, int(math.hypot(bx - ax, by - ay) // POST_STEP))
+        for k in range(n):
+            posts.append((ax + (bx - ax) * k / n, ay + (by - ay) * k / n, fz))
+    return tiles, posts
+
+
+def importance(d):
+    s = 0.0
+    s += 100 if d["player_start_points"] else 0
+    for k, _w, _o, _e in room_items(d):
+        s += {"pap": 80, "power": 40, "box": 12, "perk": 6, "wallbuy": 4, "door": 1}[k]
+    s += min(len(d["models"]), 20) * 0.2
+    return s
+
+
+def touching(a, b, gap=48):
+    A, B = a["bounds"], b["bounds"]
+    return not (A["x1"] + gap < B["x0"] or B["x1"] + gap < A["x0"] or A["y1"] + gap < B["y0"] or B["y1"] + gap < A["y0"])
+
+
+def room_cost(d):
+    t, p = floor_rows(d)
+    it = room_items(d)
+    return len(t) + len(p) + len(it) + len([1 for k in it if k[0] == "door"])   # floor + markers/play + door collision
+
+
+def auto_rooms(rooms, budget):
+    """grow from the start room, best (importance + look-ahead) neighbour first, until ~65% of the budget
+    is floor/markers (the rest is left for layer-2 props)."""
+    start = next((r for r, d in rooms.items() if d["player_start_points"]), None) or max(rooms, key=lambda r: importance(rooms[r]))
+    zone_rooms = {}
+    for r, d in rooms.items():
+        zone_rooms.setdefault(d.get("zone"), []).append(r)
+    nb = {r: set() for r in rooms}
+    for r, d in rooms.items():
+        for z in d.get("connections", []):
+            for o in zone_rooms.get(z, []):
+                if o != r and touching(d, rooms[o], 200):
+                    nb[r].add(o); nb[o].add(r)
+        for o in rooms:
+            if o != r and touching(d, rooms[o]):
+                nb[r].add(o)
+    sel, used, cap = [start], room_cost(rooms[start]), budget * 0.65
+    while True:
+        front = {o for r in sel for o in nb[r] if o not in sel}
+        if not front:
+            break
+        def score(o):
+            look, ring, seen = 0.0, {o}, set(sel) | {o}
+            for depth in range(1, 4):      # best room up to 3 hops behind o, decayed
+                ring = {x for y in ring for x in nb[y] if x not in seen}; seen |= ring
+                look = max([look] + [importance(rooms[x]) * 0.6 ** (depth - 1) for x in ring])
+            return (importance(rooms[o]) + 0.7 * look) / math.sqrt(max(1, room_cost(rooms[o])))
+        best = None
+        for o in sorted(front, key=score, reverse=True):
+            if used + room_cost(rooms[o]) <= cap:
+                best = o; break
+        if not best:
+            break
+        sel.append(best); used += room_cost(rooms[best])
+    return sel
+
+
+def l2_choice(bo3, ok):
+    if bo3 in OVERRIDE and OVERRIDE[bo3] in ok:
+        return OVERRIDE[bo3], "override"
+    if SKIP_RE.search(bo3):
+        return None, "shell/vehicle/creature: not a prop"
+    for cat, rx, cands in CATS:
+        if re.search(rx, bo3):
+            for c in cands:
+                if c in ok:
+                    return c, cat
+            return None, cat + ": no candidate loads on this map"
+    return None, "no category"
+
+
+def weapon_for(name):
+    for rx, w, c in WEAPONS:
+        if re.search(rx, name):
+            return w, c
+
+
+# ---------------------------------------------------------------- main
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--map", required=True, help="blackwing | mustafar | harvest_feast | path to an export folder")
+    ap.add_argument("--name", help="dvar/file key (default: preset name or folder name)")
+    ap.add_argument("--bo7map", help="internal BO7 map the layout spawns on, e.g. zm_sat_hornet")
+    ap.add_argument("--rooms", help='comma list of room ids, or "auto"')
+    ap.add_argument("--budget", type=int, default=350, help="max props for floor + markers/play + props together")
+    ap.add_argument("--out", help="GSC path (default mods\\blackwing_rooms\\scripts\\zm_blackwing_<name>.gsc)")
+    ap.add_argument("--title", help="display name")
+    ap.add_argument("--no-compile", action="store_true")
+    ap.add_argument("--prop-map", help="layer 2 mapping JSON from tools/prop_match.py (bo7 model + scale + yaw + offset per "
+                    "BO3 model); models it does not list, or lists with a model that does not load here, use the regex table")
+    a = ap.parse_args()
+
+    pre = PRESETS.get(a.map.lower(), {})
+    folder = a.map if os.path.isdir(a.map) else os.path.join(EXPORT_ROOT, pre.get("folder", a.map))
+    if not os.path.isdir(os.path.join(folder, "rooms")):
+        sys.exit("no rooms\\ folder in %s (export the map with export_map_rooms.py first)" % folder)
+    key = re.sub(r"[^a-z0-9_]", "_", (a.name or (a.map.lower() if pre else os.path.basename(folder.rstrip("\\/")))).lower())
+    if key == "harvest":
+        key = "harvest_feast"
+    bo7map = a.bo7map or pre.get("bo7map") or "zm_sat_hornet"
+    title = a.title or pre.get("title") or key
+    rooms_all = load_rooms(folder)
+    rsel = a.rooms or (",".join(pre["rooms"]) if isinstance(pre.get("rooms"), list) else "auto")
+    names = auto_rooms(rooms_all, a.budget) if rsel == "auto" else [r.strip() for r in rsel.split(",") if r.strip()]
+    bad = [r for r in names if r not in rooms_all]
+    if bad:
+        sys.exit("unknown rooms: %s" % bad)
+    rooms = {r: rooms_all[r] for r in names}
+    ok = loadable(bo7map)
+    pmap = {}
+    if a.prop_map:      # prop_match.py output (maptool PROP MATCH, 11-29)
+        pj = json.load(open(a.prop_map, encoding="utf-8"))
+        if pj.get("bo7map") != bo7map:
+            print("WARNING: --prop-map was made for %s, this layout is for %s" % (pj.get("bo7map"), bo7map))
+        pmap = {k: v for k, v in pj.get("models", {}).items() if v.get("bo7_model") in ok}
+        print("prop map: %d of %d BO3 models mapped (%s)" % (len(pmap), len(pj.get("models", {})), a.prop_map))
+    post = POSTS.get(bo7map) if POSTS.get(bo7map) in ok else POST_FALLBACK
+    pnames = perk_names()
+
+    st = next((d for d in rooms.values() if d["player_start_points"]), None)
+    if st:
+        o = st["player_start_points"][0]["origin"]; origin = (o[0], o[1], float(st["bounds"]["floor_z"]))
+        start_zone = st.get("zone") or "start_zone"
+    else:
+        d0 = rooms[names[0]]; b = d0["bounds"]
+        origin = ((b["x0"] + b["x1"]) / 2, (b["y0"] + b["y1"]) / 2, float(b["floor_z"])); start_zone = d0.get("zone") or "start_zone"
+
+    def off(x, y, z):
+        return "%.1f,%.1f,%.1f" % (x - origin[0], y - origin[1], z - origin[2])
+
+    def row(model, x, y, z, p=0, yw=0, r=0, sc=1.0):
+        return "%s,%s,%g,%g,%g,%g" % (model, off(x, y, z), p, yw, r, sc)
+
+    floor, mrows, props, l2plan, boxes, mdata = [], [], [], [], [], []
+    doors, mach, zsp, seen_doors = [], [], [], set()
+    has_power = False
+    for name, d in rooms.items():
+        fz = d["bounds"]["floor_z"]; zone = d.get("zone") or name
+        tiles, posts = floor_rows(d)
+        for cx, cy, z, sc in tiles:
+            floor.append(row(FLOOR, cx, cy, z, 0, 0, 0, sc))
+            boxes.append(("floor", cx - FLOOR_W * sc / 2, cy - FLOOR_L * sc / 2, cx + FLOOR_W * sc / 2, cy + FLOOR_L * sc / 2))
+        for px, py, z in posts:
+            floor.append(row(post, px, py, z)); boxes.append(("post", px - 16, py - 16, px + 16, py + 16))
+        for kind, what, o, e in room_items(d):
+            z = zfix(o, fz)
+            if kind == "door":
+                k = (round(o[0] / 32), round(o[1] / 32))
+                if k in seen_doors:
+                    continue
+                seen_doors.add(k)
+                yaw = 0
+                bb = e.get("bbox")
+                if bb and (bb[1][0] - bb[0][0]) < (bb[1][1] - bb[0][1]):
+                    yaw = 90
+                za, zb = e.get("zone_a") or zone, e.get("zone_b") or zone
+                cost = int(float(what)) if str(what).replace(".", "").isdigit() else 1000
+                doors.append("%d,%s,%s,%s,%d" % (cost, za, zb, off(o[0], o[1], z), yaw))
+            mrows.append(row(DOOR if kind == "door" else MARK[kind], o[0], o[1], z))
+            mdata.append("%s,%s,%s" % (kind, what, off(o[0], o[1], z)))
+            boxes.append((kind, o[0] - 24, o[1] - 24, o[0] + 24, o[1] + 24))
+            if kind == "perk":
+                n = re.sub(r"[^a-z]", "", str(what).lower())
+                idx = pnames.get(n, zlib.crc32(n.encode()) % 215)
+                mach.append("perk,%d,%d,%s,%s,%s,%s" % (idx, PERK_COST, zone, off(o[0], o[1], z), MARK["perk"], re.sub(r"[,|]", " ", str(what))))
+            elif kind == "wallbuy":
+                w, c = weapon_for(str(what))
+                mach.append("wallbuy,%s,%d,%s,%s,%s,%s" % (w, c, zone, off(o[0], o[1], z), MARK["wallbuy"], what))
+            elif kind == "box":
+                mach.append("box,random,%d,%s,%s,%s,Mystery Box" % (BOX_COST, zone, off(o[0], o[1], z), MARK["box"]))
+            elif kind == "pap":
+                mach.append("pap,pap,%d,%s,%s,%s,Pack-a-Punch" % (PAP_COST, zone, off(o[0], o[1], z), MARK["pap"]))
+            elif kind == "power":
+                has_power = True
+                mach.append("power,power,0,%s,%s,%s,Power" % (zone, off(o[0], o[1], z), MARK["power"]))
+        for zs in d.get("zombie_spawns", []):
+            o = zs["origin"]; zsp.append("%s,%s" % (zone, off(o[0], o[1], zfix(o, fz))))
+            boxes.append(("zspawn", o[0] - 12, o[1] - 12, o[0] + 12, o[1] + 12))
+        if d["player_start_points"]:
+            mrows.append(row(MARK["start"], origin[0], origin[1], origin[2]))
+            mdata.append("start,initial_spawn,0.0,0.0,0.0")
+            boxes.append(("start", origin[0] - 24, origin[1] - 24, origin[0] + 24, origin[1] + 24))
+    # layer 2 (props get whatever the budget leaves)
+    left = a.budget - len(floor) - max(len(mrows), len(doors) + len(mach))
+    model_map = {}
+    for name, d in rooms_all.items():
+        for m in d["models"]:
+            if m["model"] not in model_map:
+                pm = pmap.get(m["model"])
+                if pm:
+                    model_map[m["model"]] = {"bo7_model": pm["bo7_model"], "why": "prop_map score %s" % pm.get("score"),
+                                             "scale": pm.get("scale", 1.0), "yaw": pm.get("yaw", 0), "offset": pm.get("offset", [0, 0, 0])}
+                else:
+                    c, why = l2_choice(m["model"], ok); model_map[m["model"]] = {"bo7_model": c, "why": why}
+    for name, d in rooms.items():
+        fz = d["bounds"]["floor_z"]
+        for m in d["models"]:
+            mm = model_map[m["model"]]; to = mm["bo7_model"]
+            l2plan.append({"room": name, "bo3_model": m["model"], "origin": m["origin"], "angles": m["angles_pyr"], "bo7_model": to})
+            if to and len(props) < left:
+                o = m["origin"]; pp, yw, rr = m["angles_pyr"]
+                if "scale" in mm:   # --prop-map: scale, extra yaw and a model-space offset (turned by the BO3 yaw)
+                    bs = float(m.get("scale") or 1.0); dx, dy, dz = (v * bs for v in mm["offset"])
+                    c, s_ = math.cos(math.radians(yw)), math.sin(math.radians(yw))
+                    props.append(row(to, o[0] + dx * c - dy * s_, o[1] + dx * s_ + dy * c, zfix(o, fz) + dz, pp,
+                                     (yw + mm["yaw"]) % 360, rr, round(mm["scale"] * bs, 3)))
+                else:
+                    props.append(row(to, o[0], o[1], zfix(o, fz), pp, yw, rr))
+    used = {r.split(",")[0] for r in floor + mrows + props} | {r.split(",")[7] for r in mach} | {DOOR}
+    badm = sorted(used - ok)
+    assert not badm, "not loadable on %s: %s" % (bo7map, badm)
+    play_n = len(doors) + len(mach)
+    total = len(floor) + max(len(mrows), play_n) + len(props)
+    print("%s on %s: %d rooms %s" % (title, bo7map, len(rooms), names))
+    print("floor plan %d, markers %d, props %d, play %d (doors %d, machines %d), zombie spots %d -> max live %d / budget %d"
+          % (len(floor), len(mrows), len(props), play_n, len(doors), len(mach), len(zsp), total, a.budget))
+
+    out = a.out or os.path.join(KRONOS, r"blackwing_rooms\scripts\zm_blackwing_%s.gsc" % key)
+    write_gsc(out, key, title, bo7map, origin, start_zone, has_power, floor, mrows, props, mdata, doors, mach, zsp, names)
+    os.makedirs(os.path.join(PROTO, "data"), exist_ok=True)
+    json.dump({"map": key, "bo7map": bo7map, "rooms": names, "model_map": model_map, "placements": l2plan},
+              open(os.path.join(PROTO, "data", "%s_layer2_plan.json" % key), "w"), indent=1)
+    try:
+        render(os.path.join(PROTO, "%s_layout.png" % key), rooms, boxes, "%s on %s" % (title, bo7map))
+    except ImportError as e:   # python -I hides the user-site Pillow; the GSC + plan are already written
+        print("layout PNG skipped (%s); run without -I to draw it" % e)
+    if not a.no_compile:
+        cdir = os.path.join(os.environ.get("BO3BO7_COMPILE_DIR", os.path.join(os.environ.get("TEMP", "."), "bo3_map_to_bo7")))
+        os.makedirs(cdir, exist_ok=True)
+        r = subprocess.run([ACTS, "gscc", "-g", "bo7_19", "-p", "pc", "-o", os.path.join(cdir, key), out], capture_output=True, text=True)
+        print("compile:", "OK" if r.returncode == 0 else "FAILED", (r.stdout + r.stderr).strip()[-1500:])
+    print("wrote", out)
+
+
+# ---------------------------------------------------------------- GSC
+def arr(name, rows):
+    # built by append, never as an array literal: ["a", "b"] compiles key 0 as GetZero = undefined in this Kronos build
+    return "%s()\n{\n    r = [];\n%s    return r;\n}\n" % (name, "".join('    r[r.size] = "%s";\n' % r for r in rows))
+
+
+# Kronos links a script only if every namespaced call has its #using (else poi_reg.log: "not linked: unresolved
+# import" and NOTHING in the file runs). This set is copied from loading Blackwing scripts (11-29 in-game test).
+USINGS = r"""scripts\common\utility
+script_4c770a9a4ad7659c
+script_77dca3b46e01eb1e
+script_3f8889c16399185c
+script_2301d27669c5a079
+scripts\common\weapon
+scripts\common\callbacks
+scripts\common\status_effects\effect_charm
+scripts\mp\zm\systems\zm_armor
+scripts\mp\zm\systems\agent_manager
+script_3b64eb40368c1450
+script_4e3b2b1d9542e66b
+script_4fca32f463c5e4fa
+script_25a8fa2ac8997425
+script_3a9d7a7cfee99885
+script_aa3bac81ad4fc8e
+script_427ce33ec0c820cf
+script_4f24ca7a470a5fa8
+script_724b8f06df0c96b1
+script_734dce84c468439b
+script_1f6b7243f8d72fef
+script_53d9b43dfecd95ed
+script_681a06cc8e9fcb34
+script_7b92812967b04687
+script_6c2f6a14fa53759e
+script_6b0663a111030b30
+script_c1369b1abe9a0d1
+script_8c8e132af264960
+script_1ade2fa7cae9593d
+scripts\common\powerups
+scripts\common\values
+scripts\mp\interaction
+script_692b19b8e5f8f9e8
+scripts\common\ai\aitypes\shared\zombie\zombie_utils
+scripts\mp\zm\zm_utility
+scripts\mp\zm\systems\zm_round_logic""".split("\n")
+
+# Kronos GSC rules baked into the template below (11-28/29 in-game tests + 11-29 MAP LOAD FIX):
+#  - a literal 0 comes out UNDEFINED in this acts->BO7 build (opcode GetZero), in EVERY place: values (return 0,
+#    x = 0, f(0), x < 0) AND array indexes (f[0], level.players[0]) AND the first element of an array literal
+#    ([a, b] / return ["row", ...] compiles key 0 as GetZero). So: int("0") for every zero, rows arrays are built by
+#    append (r[r.size] = ...). All-constant vectors like (0, 0, 8) compile as GetVector and are fine.
+#    The generated file must disassemble with 0 GetZero (acts gscd -a ...; grep GetZero).
+#  - Kronos loses locals across a wait AND across script calls (a local set before a call is gone after it,
+#    parameters too): anything that lives over a wait or a script call is on self / level.
+#  - level vars set right after autoexec can be wiped: the waits re-create their counters, the main loop re-inits.
+#  - no calls into other mod files (whole file "not linked"); no physicstrace / vectortoangles / getdvarstring.
+#  - every dvar defaults OFF (0).
+#  - every gate writes a debug line (only when its text changes): poi_reg.log through the blackwing_menu Lua ring
+#    buffer (bw_bots_msg_<n> -> "computers: k1 rooms: <map> <gate>: ..."), dvar bw_<map>_dbg (last line) and
+#    kronos\blackwing_rooms_dbg\state.json (nengine_store, keys "bw_<map>.<gate>").
+GSC = r'''
+autoexec @F@_autoexec()
+{
+    level thread @F@_watch();
+}
+
+// Debug trail (see the generator notes): one line per gate, only when the text changes.
+@F@_log(gate, msg)
+{
+    level.@F@_lgg = gate;
+    level.@F@_lgm = msg;
+    if (!isdefined(level.@F@_lg))
+    {
+        level.@F@_lg = [];
+    }
+    if (isdefined(level.@F@_lg[level.@F@_lgg]) && level.@F@_lg[level.@F@_lgg] == level.@F@_lgm)
+    {
+        return;
+    }
+    level.@F@_lg[level.@F@_lgg] = level.@F@_lgm;
+    level.@F@_lt = "k1 rooms: @KEY@ " + level.@F@_lgg + ": " + level.@F@_lgm;
+    if (!isdefined(level.bw_bots_message_seq))
+    {
+        level.bw_bots_message_seq = int("0");
+    }
+    level.bw_bots_message_seq = level.bw_bots_message_seq + 1;
+    setdvar("bw_bots_msg_" + (level.bw_bots_message_seq % 32), "" + level.bw_bots_message_seq + "|" + level.@F@_lt);
+    setdvar("bw_bots_msg_seq", "" + level.bw_bots_message_seq);
+    setdvar("@K@_dbg", level.@F@_lt);
+    nengine_store_set("blackwing_rooms_dbg", "@K@." + level.@F@_lgg, level.@F@_lgm);
+    nengine_store_set("blackwing_rooms_dbg", "@K@.last", level.@F@_lgg + ": " + level.@F@_lgm);
+    nengine_store_set("blackwing_rooms_dbg", "@K@.time", gettime());
+    nengine_store_save("blackwing_rooms_dbg", "state");
+}
+
+// "x y z" text of a vector into level.@F@_vt (no vector-to-string cast; nothing kept in a local over a call)
+@F@_vs(v)
+{
+    level.@F@_vt = "" + int(v[int("0")]) + " " + int(v[1]) + " " + int(v[2]);
+}
+
+@F@_map_ok()
+{
+    level.@F@_mn = getdvar(@"mapname", "");
+    if (!isdefined(level.@F@_mn))
+    {
+        level.@F@_mn = "";
+    }
+    level.@F@_ls = "";
+    if (isdefined(level.script))
+    {
+        level.@F@_ls = "" + level.script;
+    }
+    level.@F@_mapok = int("0");
+    if (level.@F@_mn == "@MAP@" || level.@F@_ls == "@MAP@" || getdvarint(@"@K@_anymap", int("0")) == 1)
+    {
+        level.@F@_mapok = int("1");
+    }
+}
+
+@F@_init_state()
+{
+    level.@F@_props = [];
+    level.@F@_on = [];
+    for (level.@F@_wi = int("0"); level.@F@_wi < 3; level.@F@_wi++)
+    {
+        level.@F@_props[level.@F@_wi] = [];
+        level.@F@_on[level.@F@_wi] = int("0");
+    }
+    level.@F@_play = int("0");
+    level.@F@_anchored = int("0");
+}
+
+@F@_watch()
+{
+    @F@_log("start", "script running, waiting for level.gamemodebundle (max 20 s)");
+    // wait for the game mode, but never forever (~20 s): some loads never set it for us
+    level.@F@_wt = int("0");
+    while (!isdefined(level.gamemodebundle))
+    {
+        if (!isdefined(level.@F@_wt))
+        {
+            level.@F@_wt = int("0");
+        }
+        if (level.@F@_wt >= 400)
+        {
+            break;
+        }
+        wait 0.05;
+        if (isdefined(level.@F@_wt))
+        {
+            level.@F@_wt = level.@F@_wt + 1;
+        }
+    }
+    if (isdefined(level.gamemodebundle))
+    {
+        @F@_log("mode", "gate gamemodebundle passed");
+    }
+    else
+    {
+        @F@_log("mode", "gamemodebundle never came (20 s timeout), carrying on");
+    }
+    @F@_init_state();
+    for (;;)
+    {
+        wait 1;
+        if (!isdefined(level.@F@_on) || !isdefined(level.@F@_props) || !isdefined(level.@F@_play))
+        {
+            @F@_log("state", "level vars were wiped - state re-made");
+            @F@_init_state();
+        }
+        @F@_map_ok();
+        if (level.@F@_mapok != 1)
+        {
+            @F@_log("map", "not this map (mapname '" + level.@F@_mn + "', level.script '" + level.@F@_ls + "', needs @MAP@) - idle");
+            continue;
+        }
+        @F@_log("map", "gate map passed (mapname '" + level.@F@_mn + "', level.script '" + level.@F@_ls + "')");
+        level.@F@_want_play = getdvarint(@"@K@_play", int("0"));
+        level.@F@_want0 = getdvarint(@"@K@", int("0"));
+        level.@F@_want1 = getdvarint(@"@K@_marks", int("0"));
+        level.@F@_want2 = getdvarint(@"@K@_props", int("0"));
+        level.@F@_dv = "@K@=" + level.@F@_want0 + " @K@_marks=" + level.@F@_want1 + " @K@_props=" + level.@F@_want2 + " @K@_play=" + level.@F@_want_play;
+        if (level.@F@_want0 != 1 && level.@F@_want1 != 1 && level.@F@_want2 != 1 && level.@F@_want_play != 1)
+        {
+            @F@_log("dvars", level.@F@_dv + " -> all OFF, nothing to build (the native-modes start should have set them to 1)");
+        }
+        else
+        {
+            @F@_log("dvars", "gate dvars passed: " + level.@F@_dv);
+        }
+        @F@_layer(int("0"), level.@F@_want0);
+        if (level.@F@_want_play == 1)
+        {
+            @F@_layer(1, int("0"));
+        }
+        else
+        {
+            @F@_layer(1, level.@F@_want1);
+        }
+        @F@_layer(2, level.@F@_want2);
+        if (level.@F@_want_play == 1 && level.@F@_play != 1)
+        {
+            @F@_play_on();
+        }
+        else if (level.@F@_want_play != 1 && level.@F@_play == 1)
+        {
+            @F@_play_off();
+        }
+        if (!level.@F@_on[int("0")] && !level.@F@_on[1] && !level.@F@_on[2] && level.@F@_play != 1)
+        {
+            level.@F@_anchored = int("0");
+        }
+    }
+}
+
+@F@_layer(idx, want)
+{
+    if (want == 1 && !level.@F@_on[idx])
+    {
+        @F@_spawn(idx);
+    }
+    else if (want != 1 && level.@F@_on[idx])
+    {
+        @F@_clear(idx);
+    }
+}
+
+@F@_set_anchor()
+{
+    if (level.@F@_anchored)
+    {
+        return;
+    }
+    level.@F@_a = getdvar(@"@K@_anchor", "");
+    if (isdefined(level.@F@_a) && level.@F@_a != "" && level.@F@_a != "player")
+    {
+        level.@F@_af = strtok(level.@F@_a, " ");
+        if (level.@F@_af.size >= 3)
+        {
+            level.@F@_base = (float(level.@F@_af[int("0")]), float(level.@F@_af[1]), float(level.@F@_af[2]));
+            level.@F@_anchored = int("1");
+            @F@_vs(level.@F@_base);
+            @F@_log("anchor", "gate anchor passed: dvar @K@_anchor " + level.@F@_vt);
+            return;
+        }
+    }
+    if (!isdefined(level.players) || level.players.size < 1)
+    {
+        @F@_log("anchor", "waiting: no players yet");
+        return;
+    }
+    level.@F@_host = level.players[int("0")];
+    if (!isdefined(level.@F@_host))
+    {
+        @F@_log("anchor", "waiting: level.players[0] not defined");
+        return;
+    }
+    // 11-29 test: the first layer used to anchor during the intro cutscene (player not spawned yet), far from the
+    // play space, so nothing was visible. Wait for a live host in "playing" state for 5 s in a row (after 45 s alive
+    // any sessionstate is accepted, so an unexpected BO7 state name cannot block the build forever).
+    if (!isalive(level.@F@_host))
+    {
+        level.@F@_alive_t = undefined;
+        level.@F@_play_t = undefined;
+        @F@_log("anchor", "waiting: host not alive yet");
+        return;
+    }
+    if (!isdefined(level.@F@_alive_t))
+    {
+        level.@F@_alive_t = gettime();
+    }
+    level.@F@_ss = "undefined";
+    if (isdefined(level.@F@_host.sessionstate))
+    {
+        level.@F@_ss = "" + level.@F@_host.sessionstate;
+    }
+    if (level.@F@_ss != "playing" && gettime() - level.@F@_alive_t < 45000)
+    {
+        level.@F@_play_t = undefined;
+        @F@_log("anchor", "waiting: host alive, sessionstate '" + level.@F@_ss + "' (needs 'playing'; any state after 45 s alive)");
+        return;
+    }
+    if (!isdefined(level.@F@_play_t))
+    {
+        level.@F@_play_t = gettime();
+        @F@_log("anchor", "host alive, sessionstate '" + level.@F@_ss + "' - anchoring in 5 s");
+    }
+    if (gettime() - level.@F@_play_t < 5000)
+    {
+        return;
+    }
+    level.@F@_base = level.@F@_host.origin;
+    level.@F@_anchored = int("1");
+    @F@_vs(level.@F@_base);
+    @F@_log("anchor", "gate anchor passed: host position " + level.@F@_vt + " (sessionstate '" + level.@F@_ss + "')");
+}
+
+@F@_spawn(idx)
+{
+    level.@F@_si = idx;
+    @F@_set_anchor();
+    if (!level.@F@_anchored)
+    {
+        return;
+    }
+    if (level.@F@_si == int("0"))
+    {
+        level.@F@_rows = @F@_floor_rows();
+    }
+    else if (level.@F@_si == 1)
+    {
+        level.@F@_rows = @F@_mark_rows();
+    }
+    else
+    {
+        level.@F@_rows = @F@_prop_rows();
+    }
+    @F@_vs(level.@F@_base);
+    @F@_log("layer" + level.@F@_si, "spawning " + level.@F@_rows.size + " props at " + level.@F@_vt);
+    level.@F@_props[level.@F@_si] = [];
+    level.@F@_nfail = int("0");
+    for (level.@F@_ri2 = int("0"); level.@F@_ri2 < level.@F@_rows.size; level.@F@_ri2++)
+    {
+        level.@F@_f = strtok(level.@F@_rows[level.@F@_ri2], ",");
+        level.@F@_m = spawn("script_model", level.@F@_base + (float(level.@F@_f[1]), float(level.@F@_f[2]), float(level.@F@_f[3])));
+        if (!isdefined(level.@F@_m))
+        {
+            level.@F@_nfail++;
+            continue;
+        }
+        level.@F@_m setmodel(level.@F@_f[int("0")]);
+        level.@F@_m.angles = (float(level.@F@_f[4]), float(level.@F@_f[5]), float(level.@F@_f[6]));
+        if (float(level.@F@_f[7]) != 1)
+        {
+            level.@F@_m setscale(float(level.@F@_f[7]));
+        }
+        if (level.@F@_si != 1)
+        {
+            level.@F@_m solid();
+        }
+        level.@F@_props[level.@F@_si][level.@F@_props[level.@F@_si].size] = level.@F@_m;
+    }
+    level.@F@_on[level.@F@_si] = 1;
+    @F@_vs(level.@F@_base);
+    @F@_log("layer" + level.@F@_si, "spawned " + level.@F@_props[level.@F@_si].size + " of " + level.@F@_rows.size + " props (" + level.@F@_nfail + " spawn() failed) at " + level.@F@_vt);
+    iprintln("[@T@] layer " + level.@F@_si + ": spawned " + level.@F@_props[level.@F@_si].size + " props");
+}
+
+@F@_clear(idx)
+{
+    level.@F@_ci = idx;
+    foreach (m in level.@F@_props[level.@F@_ci])
+    {
+        if (isdefined(m))
+        {
+            m delete();
+        }
+    }
+    level.@F@_props[level.@F@_ci] = [];
+    level.@F@_on[level.@F@_ci] = int("0");
+    @F@_log("layer" + level.@F@_ci, "cleared");
+    iprintln("[@T@] layer " + level.@F@_ci + " cleared");
+}
+
+// ------------------------------------------------------------ PLAYABLE layer (bw_@K@_play)
+@F@_play_on()
+{
+    @F@_set_anchor();
+    if (!level.@F@_anchored)
+    {
+        return;
+    }
+    level.@F@_start = level.@F@_base;
+    level.@F@_power = int("@POWER0@");
+    level.@F@_zopen = [];
+    level.@F@_zopen["@START_ZONE@"] = 1;
+    level.@F@_ents = [];
+    level.@F@_rows = @F@_door_rows();
+    for (level.@F@_ri2 = int("0"); level.@F@_ri2 < level.@F@_rows.size; level.@F@_ri2++)
+    {
+        level.@F@_f = strtok(level.@F@_rows[level.@F@_ri2], ",");
+        level.@F@_m = spawn("script_model", level.@F@_base + (float(level.@F@_f[3]), float(level.@F@_f[4]), float(level.@F@_f[5])));
+        if (!isdefined(level.@F@_m))
+        {
+            continue;
+        }
+        level.@F@_m setmodel("@DOOR@");
+        level.@F@_m.angles = (int("0"), float(level.@F@_f[6]), int("0"));
+        level.@F@_m solid();
+        level.@F@_m.@F@_kind = "door";
+        level.@F@_m.@F@_cost = int(level.@F@_f[int("0")]);
+        level.@F@_m.@F@_za = level.@F@_f[1];
+        level.@F@_m.@F@_zb = level.@F@_f[2];
+        level.@F@_m.@F@_hint = "^3USE^7: open door  ^5" + level.@F@_f[int("0")] + " Essence";
+        level.@F@_ents[level.@F@_ents.size] = level.@F@_m;
+    }
+    level.@F@_rows = @F@_machine_rows();
+    for (level.@F@_ri2 = int("0"); level.@F@_ri2 < level.@F@_rows.size; level.@F@_ri2++)
+    {
+        level.@F@_f = strtok(level.@F@_rows[level.@F@_ri2], ",");
+        level.@F@_m = spawn("script_model", level.@F@_base + (float(level.@F@_f[4]), float(level.@F@_f[5]), float(level.@F@_f[6])));
+        if (!isdefined(level.@F@_m))
+        {
+            continue;
+        }
+        level.@F@_m setmodel(level.@F@_f[7]);
+        level.@F@_m solid();
+        level.@F@_m.@F@_kind = level.@F@_f[int("0")];
+        level.@F@_m.@F@_what = level.@F@_f[1];
+        level.@F@_m.@F@_cost = int(level.@F@_f[2]);
+        level.@F@_m.@F@_zone = level.@F@_f[3];
+        if (level.@F@_f[int("0")] == "perk")
+        {
+            level.@F@_m.@F@_hint = "^3USE^7: perk " + level.@F@_f[8] + " (Blackwing perk shop price)";
+        }
+        else if (level.@F@_f[int("0")] == "power")
+        {
+            level.@F@_m.@F@_hint = "^3USE^7: turn the power on";
+        }
+        else
+        {
+            level.@F@_m.@F@_hint = "^3USE^7: " + level.@F@_f[8] + "  ^5" + level.@F@_f[2] + " Essence";
+        }
+        level.@F@_ents[level.@F@_ents.size] = level.@F@_m;
+    }
+    level.@F@_rows = @F@_zspawn_rows();
+    level.@F@_zs_pos = [];
+    level.@F@_zs_zone = [];
+    for (level.@F@_ri2 = int("0"); level.@F@_ri2 < level.@F@_rows.size; level.@F@_ri2++)
+    {
+        level.@F@_f = strtok(level.@F@_rows[level.@F@_ri2], ",");
+        level.@F@_zs_zone[level.@F@_zs_zone.size] = level.@F@_f[int("0")];
+        level.@F@_zs_pos[level.@F@_zs_pos.size] = level.@F@_base + (float(level.@F@_f[1]), float(level.@F@_f[2]), float(level.@F@_f[3]));
+    }
+    @F@_rebuild_spots();
+    for (level.@F@_ri2 = int("0"); level.@F@_ri2 < level.players.size; level.@F@_ri2++)
+    {
+        if (isdefined(level.players[level.@F@_ri2]))
+        {
+            level.players[level.@F@_ri2].@F@_in = undefined;
+        }
+    }
+    level.@F@_play = int("1");
+    level thread @F@_play_tick();
+    level thread @F@_zombie_tick();
+    @F@_vs(level.@F@_start);
+    @F@_log("play", "PLAY layer on: " + level.@F@_ents.size + " doors/machines, " + level.@F@_zs_pos.size + " zombie spots, " + level.@F@_spots.size + " open now, start " + level.@F@_vt);
+    iprintln("[@T@] PLAY layer on: " + level.@F@_ents.size + " doors/machines, " + level.@F@_zs_pos.size + " zombie spots");
+}
+
+@F@_play_off()
+{
+    level.@F@_play = int("0");
+    foreach (m in level.@F@_ents)
+    {
+        if (isdefined(m))
+        {
+            m delete();
+        }
+    }
+    level.@F@_ents = [];
+    @F@_log("play", "PLAY layer off");
+    iprintln("[@T@] PLAY layer off");
+}
+
+@F@_rebuild_spots()
+{
+    level.@F@_spots = [];
+    for (level.@F@_ri = int("0"); level.@F@_ri < level.@F@_zs_pos.size; level.@F@_ri++)
+    {
+        if (isdefined(level.@F@_zopen[level.@F@_zs_zone[level.@F@_ri]]))
+        {
+            level.@F@_spots[level.@F@_spots.size] = level.@F@_zs_pos[level.@F@_ri];
+        }
+    }
+}
+
+@F@_play_tick()
+{
+    // index loops on level fields: "p thread @F@_use()" is a script call, and Kronos drops locals (foreach
+    // state included) across script calls
+    while (level.@F@_play == 1)
+    {
+        wait 0.2;
+        if (!isdefined(level.players))
+        {
+            continue;
+        }
+        for (level.@F@_pi = int("0"); level.@F@_pi < level.players.size; level.@F@_pi++)
+        {
+            level.@F@_p = level.players[level.@F@_pi];
+            if (!isdefined(level.@F@_p))
+            {
+                continue;
+            }
+            if (!isalive(level.@F@_p))
+            {
+                level.@F@_p.@F@_dead = 1;
+                continue;
+            }
+            if (!isdefined(level.@F@_p.@F@_in) || isdefined(level.@F@_p.@F@_dead))
+            {
+                level.@F@_p.@F@_in = 1;
+                level.@F@_p.@F@_dead = undefined;
+                level.@F@_p setorigin(level.@F@_start + (level.@F@_pi * 48, int("0"), 8));
+                continue;
+            }
+            level.@F@_near = undefined;
+            for (level.@F@_ei = int("0"); level.@F@_ei < level.@F@_ents.size; level.@F@_ei++)
+            {
+                level.@F@_em = level.@F@_ents[level.@F@_ei];
+                if (!isdefined(level.@F@_em))
+                {
+                    continue;
+                }
+                if (distance2dsquared(level.@F@_p.origin, level.@F@_em.origin) < 96 * 96 && level.@F@_p.origin[2] - level.@F@_em.origin[2] < 120 && level.@F@_em.origin[2] - level.@F@_p.origin[2] < 120)
+                {
+                    level.@F@_near = level.@F@_em;
+                    break;
+                }
+            }
+            if (!isdefined(level.@F@_near))
+            {
+                level.@F@_p.@F@_hinted = undefined;
+                level.@F@_p.@F@_held = undefined;
+                continue;
+            }
+            if (!isdefined(level.@F@_p.@F@_hinted) || level.@F@_p.@F@_hinted != level.@F@_near)
+            {
+                level.@F@_p.@F@_hinted = level.@F@_near;
+                level.@F@_p iprintlnbold(level.@F@_near.@F@_hint);
+            }
+            if (!level.@F@_p usebuttonpressed())
+            {
+                level.@F@_p.@F@_held = undefined;
+                continue;
+            }
+            if (isdefined(level.@F@_p.@F@_held) || isdefined(level.@F@_p.@F@_busy))
+            {
+                continue;
+            }
+            level.@F@_p.@F@_held = 1;
+            level.@F@_p.@F@_um = level.@F@_near;
+            level.@F@_p thread @F@_use();
+        }
+    }
+}
+
+// self = player. Every value lives on self / level: Kronos GSC loses locals across a wait.
+@F@_use()
+{
+    self.@F@_busy = 1;
+    self.@F@_k = self.@F@_um.@F@_kind;
+    self.@F@_c = self.@F@_um.@F@_cost;
+    if ((self.@F@_k == "perk" || self.@F@_k == "pap") && level.@F@_power != 1)
+    {
+        self iprintlnbold("^1Turn the power on first");
+        self.@F@_busy = undefined;
+        return;
+    }
+    if (self.@F@_k == "power")
+    {
+        level.@F@_power = int("1");
+        iprintlnbold("^3[@T@]^7 Power is ON");
+        self.@F@_um delete();
+        self.@F@_busy = undefined;
+        return;
+    }
+    if (self.@F@_k == "perk")
+    {
+        setdvar("bw_perk_cmd", "buy|" + self.@F@_um.@F@_what + "|" + gettime());
+        wait 1;
+        self.@F@_busy = undefined;
+        return;
+    }
+    self.@F@_pts = self namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+    if (!isdefined(self.@F@_pts) || self.@F@_pts < self.@F@_c)
+    {
+        self iprintlnbold("^1Need " + self.@F@_c + " Essence");
+        self.@F@_busy = undefined;
+        return;
+    }
+    self namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(self.@F@_pts - self.@F@_c);
+    if (self.@F@_k == "door")
+    {
+        level.@F@_zopen[self.@F@_um.@F@_za] = 1;
+        level.@F@_zopen[self.@F@_um.@F@_zb] = 1;
+        self.@F@_um delete();
+        @F@_rebuild_spots();
+        iprintln("[@T@] door opened");
+    }
+    else if (self.@F@_k == "wallbuy")
+    {
+        self.@F@_wn = self.@F@_um.@F@_what;
+        self @F@_give();
+    }
+    else if (self.@F@_k == "box")
+    {
+        level.@F@_boxl = strtok("@BOXW@", " ");
+        self.@F@_wn = level.@F@_boxl[randomint(level.@F@_boxl.size)];
+        self iprintlnbold("Mystery Box: " + self.@F@_wn);
+        self @F@_give();
+    }
+    else if (self.@F@_k == "pap")
+    {
+        self @F@_pap();
+    }
+    wait 0.5;
+    self.@F@_busy = undefined;
+}
+
+@F@_refund()
+{
+    self.@F@_pts = self namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+    if (isdefined(self.@F@_pts))
+    {
+        self namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(self.@F@_pts + self.@F@_c);
+    }
+}
+
+@F@_build()
+{
+    self.@F@_wb = weapon::buildweapon(self.@F@_wn, getweapondefaultattachments(self.@F@_wn));
+}
+
+@F@_give()
+{
+    self.@F@_wb = undefined;
+    self thread @F@_build();
+    waitframe();
+    waitframe();
+    if (!isdefined(self.@F@_wb) || isnullweapon(self.@F@_wb))
+    {
+        self iprintlnbold("^1could not build " + self.@F@_wn + " (refunded)");
+        self @F@_refund();
+        return;
+    }
+    // built by append: an array literal [w] compiles its key as a literal 0 (undefined in this build)
+    self.@F@_wl = [];
+    self.@F@_wl[self.@F@_wl.size] = self.@F@_wb;
+    self loadweaponsforplayer(self.@F@_wl, 1);
+    for (self.@F@_wt = int("0"); self.@F@_wt < 30; self.@F@_wt++)
+    {
+        if (self hasloadedviewweapons(self.@F@_wl))
+        {
+            break;
+        }
+        wait 0.1;
+    }
+    self.@F@_pr = self getweaponslistprimaries();
+    if (isdefined(self.@F@_pr) && self.@F@_pr.size >= 3)
+    {
+        self.@F@_wold = self getcurrentweapon();
+        if (isdefined(self.@F@_wold) && !isnullweapon(self.@F@_wold))
+        {
+            self takeweapon(self.@F@_wold);
+            wait 0.1;
+        }
+    }
+    self giveweapon(self.@F@_wb, undefined, int("0"), -1, int("0"));
+    self assignweaponprimaryslot(self.@F@_wb);
+    self switchtoweapon(self.@F@_wb);
+    self givemaxammo(self.@F@_wb);
+}
+
+@F@_pap_call()
+{
+    self.@F@_pnew = self utility::callsharedfunc(#"pack_a_punch", #"pap_weapon", self.@F@_pg, self.@F@_pl, int("0"), undefined, undefined, int("0"), int("0"), self.@F@_pt);
+}
+
+@F@_pap()
+{
+    self.@F@_pg = self getcurrentweapon();
+    if (!isdefined(self.@F@_pg) || isnullweapon(self.@F@_pg))
+    {
+        self iprintlnbold("^1no gun to Pack-a-Punch (refunded)");
+        self @F@_refund();
+        return;
+    }
+    self.@F@_pl = self utility::callsharedfunc(#"pack_a_punch", #"get_pap_level", self.@F@_pg);
+    if (!isdefined(self.@F@_pl) || self.@F@_pl < int("0"))
+    {
+        self.@F@_pl = int("0");
+    }
+    if (self.@F@_pl >= 3)
+    {
+        self iprintlnbold("already max Pack-a-Punch (refunded)");
+        self @F@_refund();
+        return;
+    }
+    self.@F@_pt = self.@F@_pl;
+    self.@F@_pt++;
+    self.@F@_pnew = undefined;
+    self thread @F@_pap_call();
+    waitframe();
+    waitframe();
+    if (!isdefined(self.@F@_pnew) || isnullweapon(self.@F@_pnew))
+    {
+        self iprintlnbold("^1Pack-a-Punch failed (refunded)");
+        self @F@_refund();
+        return;
+    }
+    self assignweaponprimaryslot(self.@F@_pnew);
+    self switchtoweapon(self.@F@_pnew);
+    self givemaxammo(self.@F@_pnew);
+    self iprintlnbold("Pack-a-Punch " + self.@F@_pt);
+}
+
+// New zombies are moved to our spawn spots in open zones (nearest navmesh point; skipped if none).
+@F@_zombie_tick()
+{
+    while (level.@F@_play == 1)
+    {
+        wait 0.5;
+        if (level.@F@_spots.size == int("0"))
+        {
+            continue;
+        }
+        if (isdefined(level.zombie_team))
+        {
+            level.@F@_ai = getaiarray(level.zombie_team);
+        }
+        else
+        {
+            level.@F@_ai = getaiarray("team_two_hundred");
+        }
+        for (level.@F@_ai_i = int("0"); level.@F@_ai_i < level.@F@_ai.size; level.@F@_ai_i++)
+        {
+            ai = level.@F@_ai[level.@F@_ai_i];
+            if (!isdefined(ai) || !isalive(ai) || isdefined(ai.@F@_moved))
+            {
+                continue;
+            }
+            ai.@F@_moved = 1;
+            spot = level.@F@_spots[randomint(level.@F@_spots.size)];
+            nav = getclosestpointonnavmesh(spot);
+            if (!isdefined(nav))
+            {
+                continue;
+            }
+            ai forceteleport(nav + (0, 0, 8), (int("0"), randomint(360), int("0")));
+        }
+    }
+}
+
+'''
+
+
+def write_gsc(out, key, title, bo7map, origin, start_zone, has_power, floor, mrows, props, mdata, doors, mach, zsp, names):
+    F = "bw_" + key
+    hdr = """// zm_blackwing_%(k)s.gsc  (GENERATED by blackwing_bo7_prototype/tools/bo3_map_to_bo7.py - do not hand edit)
+// %(t)s (BO3) rebuilt from BO7 props on top of %(map)s, in switchable layers. Self-contained: no calls into other mod files.
+// Only runs on %(map)s (set bw_%(k)s_anymap 1 to allow any map). Console / menu dvars:
+//   set bw_%(k)s 1          layer 1 FLOOR PLAN: %(n1)d props (floors at the real room sizes + edge posts)
+//   set bw_%(k)s_marks 1    gameplay markers (look only): %(n2)d props
+//   set bw_%(k)s_props 1    layer 2 look-alike props: %(n3)d props
+//   set bw_%(k)s_play 1     PLAYABLE: %(nd)d buyable doors + %(nm)d use points (perk/wall-buy/box/PaP/power), %(nz)d zombie spots;
+//                           teleports players to the start (and on respawn), moves new zombies to open-zone spots
+//                           (marks layer is switched off while play is on)
+//   set <dvar> 0            removes that layer
+//   set bw_%(k)s_anchor "x y z"   world spot for the BO3 start point (default: host position, read once the host has been
+//                                 alive + "playing" for 5 s - not during the intro; set all layers 0 to re-anchor).
+//                                 Pick a flat spot with navmesh around it.
+// Rooms (%(nr)d): %(rooms)s
+// Row: model,dx,dy,dz,pitch,yaw,roll,scale  (offset from the BO3 start point (%(ox)g,%(oy)g,%(oz)g), inches).
+// Door rows: cost,zone_a,zone_b,dx,dy,dz,yaw.  Machine rows: kind,what,cost,zone,dx,dy,dz,model,label.
+// Zombie spot rows: zone,dx,dy,dz.  Gameplay data rows: kind,what,dx,dy,dz.
+""" % dict(k=key, t=title, map=bo7map, n1=len(floor), n2=len(mrows), n3=len(props), nd=len(doors), nm=len(mach),
+           nz=len(zsp), nr=len(names), rooms=" ".join(names), ox=origin[0], oy=origin[1], oz=origin[2])
+    body = (GSC.replace("@F@", F).replace("@K@", "bw_" + key).replace("@MAP@", bo7map).replace("@T@", title).replace("@KEY@", key)
+            .replace("@DOOR@", DOOR).replace("@START_ZONE@", start_zone).replace("@POWER0@", "0" if has_power else "1")
+            .replace("@BOXW@", " ".join(BOX_WEAPONS)))
+    uses = "".join("#using %s;\n" % u for u in USINGS) + "\n"
+    src = uses + hdr + body + "\n".join([arr(F + "_floor_rows", floor), arr(F + "_mark_rows", mrows), arr(F + "_prop_rows", props),
+                                  arr(F + "_door_rows", doors), arr(F + "_machine_rows", mach), arr(F + "_zspawn_rows", zsp),
+                                  arr(F + "_gameplay_rows", mdata)])
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, "w", newline="\n").write(src)
+
+
+def render(path, rooms, boxes, label):
+    from PIL import Image, ImageDraw
+    xs = [v for d in rooms.values() for v in (d["bounds"]["x0"], d["bounds"]["x1"])]
+    ys = [v for d in rooms.values() for v in (d["bounds"]["y0"], d["bounds"]["y1"])]
+    X0, X1, Y0, Y1 = min(xs) - 200, max(xs) + 200, min(ys) - 200, max(ys) + 200
+    S = min(0.12, 2400.0 / max(X1 - X0, Y1 - Y0)); W, H = int((X1 - X0) * S), int((Y1 - Y0) * S)
+    im = Image.new("RGB", (W + 260, max(H, 320)), (24, 18, 16)); g = ImageDraw.Draw(im)
+    P = lambda x, y: ((x - X0) * S, (Y1 - y) * S)
+    for n, d in rooms.items():
+        b = d["bounds"]; g.rectangle([P(b["x0"], b["y1"]), P(b["x1"], b["y0"])], outline=(255, 120, 40), width=3)
+        g.text(P(b["x0"] + 20, b["y1"] - 20), n, fill=(255, 200, 120))
+    col = {"floor": (110, 110, 120), "post": (200, 200, 200), "door": (255, 60, 60), "perk": (60, 200, 255), "wallbuy": (80, 255, 80),
+           "box": (255, 255, 60), "pap": (200, 60, 255), "power": (255, 160, 0), "start": (255, 255, 255), "zspawn": (160, 40, 40)}
+    for k, a, b2, c, d2 in sorted(boxes, key=lambda t: t[0] != "floor"):
+        g.rectangle([P(a, d2), P(c, b2)], outline=col[k], fill=None if k == "floor" else col[k])
+    for i, (k, c) in enumerate(col.items()):
+        g.rectangle([W + 20, 20 + i * 24, W + 36, 36 + i * 24], fill=c); g.text((W + 44, 22 + i * 24), k, fill=(255, 255, 255))
+    g.text((W + 20, 20 + len(col) * 24 + 10), label + "\nnorth = up, BO3 coords", fill=(255, 255, 255))
+    im.save(path)
+
+
+if __name__ == "__main__":
+    main()

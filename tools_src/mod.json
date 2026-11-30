@@ -1,0 +1,6 @@
+{
+    "name": "Blackwing Station BO7 Geometry Prototype",
+    "author": "Kilo",
+    "version": "0.1",
+    "description": "Prototype pipeline: BO3 T7 Radiant .map room parsed into BO7 prop-placement manifest, loaded via Lua into BO7 Kronos World Builder. Does not edit live mods, BO3 source, or base-game assets."
+}

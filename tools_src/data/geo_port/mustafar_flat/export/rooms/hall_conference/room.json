@@ -1,0 +1,506 @@
+{
+ "room": "hall_conference",
+ "map": "Mustafar",
+ "display_name": "Council Approach",
+ "zone": "conference_zone",
+ "sector": "sith_temple",
+ "bounds": {
+  "x0": -2048.0,
+  "y0": -448.0,
+  "x1": -1664.0,
+  "y1": 512.0,
+  "floor_z": 32.0,
+  "ceiling_z": 288.0
+ },
+ "open_sky": false,
+ "sheet_row": {
+  "id": "hall_conference",
+  "x0": -2048,
+  "y0": -448,
+  "x1": -1664,
+  "y1": 512,
+  "ceiling": 256,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "t7_metal_panels_painted_2x4",
+  "material_scale": 256,
+  "zone": "conference_zone",
+  "display_name": "Council Approach",
+  "sector": "sith_temple",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "note": "Map 2 v2 cut 1 (tools/map2_refinery_rooms.py): the deck of the Battlefront II refinery mesh of the same name",
+  "z0": 32,
+  "z1": 288
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [
+  "lava_west_zone"
+ ],
+ "brush_count": 6,
+ "triangles": 112,
+ "models": [
+  {
+   "model": "zm_mus_bldg_lava_control",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_lava_control.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_lava_control.obj",
+   "split_among_rooms": true
+  }
+ ],
+ "models_without_source": [],
+ "doors": [
+  {
+   "classname": "trigger_use",
+   "origin": [
+    -1856.0,
+    512.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     -2048.0,
+     448.0,
+     32.0
+    ],
+    [
+     -1664.0,
+     576.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_lava",
+   "script_flag": "enter_lava",
+   "zombie_cost": "1500",
+   "zone_a": "conference_zone",
+   "zone_b": "lava_west_zone",
+   "sheet_door_id": "door_lava"
+  }
+ ],
+ "door_brushes": [
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    -1856.0,
+    512.0,
+    176.0
+   ],
+   "bbox": [
+    [
+     -2048.0,
+     504.0,
+     32.0
+    ],
+    [
+     -1664.0,
+     520.0,
+     320.0
+    ]
+   ],
+   "targetname": "door_lava",
+   "script_string": "move"
+  }
+ ],
+ "player_start_points": [],
+ "player_respawn_points": [],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1952.0,
+    -352.0,
+    39.0
+   ],
+   "targetname": "conference_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1824.0,
+    416.0,
+    30.0
+   ],
+   "targetname": "conference_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [],
+ "wall_buys": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -2046.5,
+    32.0,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_6",
+   "zombie_weapon_upgrade": "pistol_energy",
+   "angles": "0 270 0"
+  }
+ ],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    -352.0,
+    136.0
+   ],
+   "name": "hall_conference_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    -352.0,
+    128.0
+   ],
+   "name": "hall_conference_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    -352.0,
+    112.0
+   ],
+   "name": "hall_conference_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1856.0,
+    -256.0,
+    128.0
+   ],
+   "name": "hall_conference_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2016.0,
+    -416.0,
+    211.0
+   ],
+   "name": "hall_conference_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    -352.0,
+    112.0
+   ],
+   "name": "hall_conference_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1856.0,
+    -256.0,
+    128.0
+   ],
+   "name": "hall_conference_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2016.0,
+    -416.0,
+    211.0
+   ],
+   "name": "hall_conference_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    32.0,
+    136.0
+   ],
+   "name": "hall_conference_red_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    32.0,
+    128.0
+   ],
+   "name": "hall_conference_power_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    32.0,
+    112.0
+   ],
+   "name": "hall_conference_deckoff_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1856.0,
+    128.0,
+    128.0
+   ],
+   "name": "hall_conference_workoff_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2016.0,
+    -32.0,
+    211.0
+   ],
+   "name": "hall_conference_filloff_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    32.0,
+    112.0
+   ],
+   "name": "hall_conference_deckon_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1856.0,
+    128.0,
+    128.0
+   ],
+   "name": "hall_conference_workon_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2016.0,
+    -32.0,
+    211.0
+   ],
+   "name": "hall_conference_fillon_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    416.0,
+    136.0
+   ],
+   "name": "hall_conference_red_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    416.0,
+    128.0
+   ],
+   "name": "hall_conference_power_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    416.0,
+    112.0
+   ],
+   "name": "hall_conference_deckoff_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1856.0,
+    512.0,
+    128.0
+   ],
+   "name": "hall_conference_workoff_2_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2016.0,
+    352.0,
+    211.0
+   ],
+   "name": "hall_conference_filloff_2_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1952.0,
+    416.0,
+    112.0
+   ],
+   "name": "hall_conference_deckon_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1856.0,
+    512.0,
+    128.0
+   ],
+   "name": "hall_conference_workon_2_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2016.0,
+    352.0,
+    211.0
+   ],
+   "name": "hall_conference_fillon_2_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [],
+ "other": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -2046.5,
+    34.0,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_6",
+   "angles": "0 270 0",
+   "model": "wpn_t7_loot_pistol_energy_world"
+  }
+ ],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

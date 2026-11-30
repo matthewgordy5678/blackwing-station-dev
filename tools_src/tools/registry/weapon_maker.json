@@ -1,0 +1,13 @@
+﻿{
+  "id": "weapon_maker",
+  "name": "Blackwing Weapon Maker",
+  "script": "tools\\weapon_maker.pyw",
+  "description": "BO3 weapons to BO7: stats, names, Pack-a-Punch, wall buys; writes the weapon GSC + Lua from the templates after lupa + acts checks and a backup; Weapon test switch.",
+  "category": "content",
+  "exe_name": "Blackwing Weapon Maker",
+  "icon": "tools\\weapon_maker.ico",
+  "helpers": ["weapon_build.py", "bo3_weapons_to_bo7.py", "weapontest_switch.py", "bw_paths.py"],
+  "data_files": ["tools\\bo3_weapons_to_bo7_template.gsc", "tools\\bo3_weapons_to_bo7_template.lua"],
+  "tests": "tools\\tests\\test_weapon_maker.py",
+  "needs": "Python 3.12 + lupa (the exe carries them); acts.exe for the GSC compile check"
+}

@@ -1,0 +1,2297 @@
+{
+ "format": "blackwing_proto v2 (Kilo's spawn_bay_proto.json keys + extras)",
+ "room_id": "kitchen",
+ "room_name": "Feast Hall Kitchen",
+ "map": "Thanksgiving (Harvest Feast)",
+ "zone": "kitchen_zone",
+ "box": [
+  -2048,
+  1152,
+  -896,
+  2048
+ ],
+ "floor_z": 0,
+ "ceiling": 320,
+ "open_sky": false,
+ "floor_material": "t7_wood_planks_rustic",
+ "wall_material": "t7_wood_lath_plaster_01",
+ "source_map": "D:\\zm_bo7_map_export\\harvest\\rooms\\kitchen",
+ "units": "inches (BO3 unit == BO7 unit, 1:1, Z up, BO3 Radiant world coordinates)",
+ "anchor": [
+  -1472.0,
+  1600.0,
+  0
+ ],
+ "prop_library": {
+  "panel": {
+   "model": "construction_hatch_metal_80x80",
+   "size": [
+    80.0,
+    80.0,
+    4.0
+   ],
+   "pivot": "center"
+  },
+  "block": {
+   "model": "pillar_concrete_64x256",
+   "size": [
+    64.0,
+    64.0,
+    256.0
+   ],
+   "pivot": "base_center"
+  },
+  "note": "uniform scale only (World Builder setscale); sizes from asset names, unverified"
+ },
+ "brush_count": 13,
+ "fit_box_count": 13,
+ "prop_count": 64,
+ "fit_boxes": [
+  {
+   "id": 0,
+   "min": [
+    -2048.0,
+    1152.0,
+    320.0
+   ],
+   "max": [
+    -896.0,
+    2048.0,
+    336.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 1,
+   "min": [
+    -2064.0,
+    1136.0,
+    -16.0
+   ],
+   "max": [
+    -880.0,
+    1152.0,
+    352.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 2,
+   "min": [
+    -2064.0,
+    2048.0,
+    -16.0
+   ],
+   "max": [
+    -880.0,
+    2064.0,
+    352.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 3,
+   "min": [
+    -2064.0,
+    1152.0,
+    -16.0
+   ],
+   "max": [
+    -2048.0,
+    2048.0,
+    352.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 4,
+   "min": [
+    -896.0,
+    1152.0,
+    -16.0
+   ],
+   "max": [
+    -880.0,
+    1472.0,
+    352.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 5,
+   "min": [
+    -896.0,
+    1728.0,
+    -16.0
+   ],
+   "max": [
+    -880.0,
+    2048.0,
+    352.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 6,
+   "min": [
+    -896.0,
+    1472.0,
+    192.0
+   ],
+   "max": [
+    -880.0,
+    1536.0,
+    336.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 7,
+   "min": [
+    -896.0,
+    1536.0,
+    192.0
+   ],
+   "max": [
+    -880.0,
+    1600.0,
+    336.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 8,
+   "min": [
+    -896.0,
+    1600.0,
+    192.0
+   ],
+   "max": [
+    -880.0,
+    1664.0,
+    336.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 9,
+   "min": [
+    -896.0,
+    1664.0,
+    192.0
+   ],
+   "max": [
+    -880.0,
+    1728.0,
+    336.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 10,
+   "min": [
+    -2048.0,
+    1152.0,
+    -16.0
+   ],
+   "max": [
+    -896.0,
+    2048.0,
+    0.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 11,
+   "min": [
+    -1504.0,
+    1152.2,
+    41.0
+   ],
+   "max": [
+    -1440.0,
+    1152.8,
+    73.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_chalk_ar",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 12,
+   "min": [
+    -2047.8,
+    1572.0,
+    43.0
+   ],
+   "max": [
+    -2047.2,
+    1628.0,
+    71.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_chalk_smg",
+   "approx": false,
+   "door": null
+  }
+ ],
+ "props": [
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1888.0,
+    1312.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1610.7,
+    1312.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1333.3,
+    1312.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1056.0,
+    1312.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1888.0,
+    1600.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1610.7,
+    1600.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1333.3,
+    1600.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1056.0,
+    1600.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1888.0,
+    1888.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1610.7,
+    1888.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1333.3,
+    1888.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1056.0,
+    1888.0,
+    328.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1904.0,
+    1144.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1616.0,
+    1144.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1328.0,
+    1144.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1040.0,
+    1144.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1904.0,
+    1144.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1616.0,
+    1144.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1328.0,
+    1144.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1040.0,
+    1144.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1904.0,
+    2056.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1616.0,
+    2056.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1328.0,
+    2056.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1040.0,
+    2056.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1904.0,
+    2056.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1616.0,
+    2056.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1328.0,
+    2056.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1040.0,
+    2056.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2056.0,
+    1312.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2056.0,
+    1600.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2056.0,
+    1888.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2056.0,
+    1312.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2056.0,
+    1600.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2056.0,
+    1888.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1312.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 4,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1312.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 4,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1888.0,
+    144.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 5,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1888.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 5,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1504.0,
+    224.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 6,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1504.0,
+    264.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 6,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1504.0,
+    304.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 6,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1568.0,
+    224.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 7,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1568.0,
+    264.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 7,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1568.0,
+    304.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 7,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1632.0,
+    224.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 8,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1632.0,
+    264.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 8,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1632.0,
+    304.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 8,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1696.0,
+    224.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 9,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1696.0,
+    264.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 9,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -888.0,
+    1696.0,
+    304.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "wall",
+   "material": "t7_wood_lath_plaster_01",
+   "fit_box": 9,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1888.0,
+    1312.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1610.7,
+    1312.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1333.3,
+    1312.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1056.0,
+    1312.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1888.0,
+    1600.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1610.7,
+    1600.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1333.3,
+    1600.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1056.0,
+    1600.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1888.0,
+    1888.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1610.7,
+    1888.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1333.3,
+    1888.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -1056.0,
+    1888.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 10,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    -1504.0,
+    1152.5,
+    57.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_chalk_ar",
+   "fit_box": 11,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    -2047.5,
+    1572.0,
+    57.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    0.438,
+    0.438,
+    0.438
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_chalk_smg",
+   "fit_box": 12,
+   "solid": true
+  }
+ ],
+ "gameplay": {
+  "connections": [],
+  "doors": [],
+  "door_brushes": [],
+  "player_start_points": [],
+  "player_respawn_points": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     -1472.0,
+     1600.0,
+     28.0
+    ],
+    "targetname": "player_respawn_point",
+    "target": "kitchen_zone_respawn_spots",
+    "script_noteworthy": "kitchen_zone",
+    "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+    "angles": "0 90 0",
+    "_color": "1 0 0",
+    "radius": "1000",
+    "script_int": "1000"
+   }
+  ],
+  "zombie_spawns": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     -1952.0,
+     1248.0,
+     0.0
+    ],
+    "targetname": "kitchen_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   },
+   {
+    "classname": "script_struct",
+    "origin": [
+     -992.0,
+     1248.0,
+     0.0
+    ],
+    "targetname": "kitchen_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   },
+   {
+    "classname": "script_struct",
+    "origin": [
+     -1952.0,
+     1952.0,
+     0.0
+    ],
+    "targetname": "kitchen_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   },
+   {
+    "classname": "script_struct",
+    "origin": [
+     -992.0,
+     1952.0,
+     0.0
+    ],
+    "targetname": "kitchen_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   },
+   {
+    "classname": "script_struct",
+    "origin": [
+     -1472.0,
+     1600.0,
+     0.0
+    ],
+    "targetname": "kitchen_spawners",
+    "script_noteworthy": "dog_location",
+    "script_string": "find_flesh",
+    "_color": "1 0 0"
+   }
+  ],
+  "perk_machines": [
+   {
+    "perk": "rear_guard",
+    "name": "Rear Guard",
+    "script_name": "custom",
+    "machine_model": "zm_outbreak_machine_rear_guard",
+    "origin": [
+     -1856,
+     2030,
+     0.0
+    ],
+    "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+   },
+   {
+    "perk": "cryo_shock",
+    "name": "Hoarfrost Grip",
+    "script_name": "custom",
+    "machine_model": "zm_outbreak_machine_cryo_shock",
+    "origin": [
+     -1088,
+     2030,
+     0.0
+    ],
+    "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+   }
+  ],
+  "wall_buys": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     -2046.5,
+     1600.0,
+     56.0
+    ],
+    "targetname": "weapon_upgrade",
+    "target": "outbreak_wallbuy_15",
+    "zombie_weapon_upgrade": "smg_standard",
+    "angles": "0 270 0"
+   },
+   {
+    "classname": "script_struct",
+    "origin": [
+     -1472.0,
+     1153.5,
+     56.0
+    ],
+    "targetname": "weapon_upgrade",
+    "target": "outbreak_wallbuy_16",
+    "zombie_weapon_upgrade": "ar_garand",
+    "angles": "0 0 0"
+   }
+  ],
+  "mystery_box": [],
+  "barricades": [],
+  "ammo_crates": [],
+  "prefabs": [
+   {
+    "classname": "misc_prefab",
+    "origin": [
+     -1472.0,
+     2004.0,
+     0.0
+    ],
+    "script_string": "zclassic_perks_start_room",
+    "angles": "0 90 0",
+    "model": "_prefabs/zm/zm_core/vending_weapon_upgrade_spawnable.map"
+   }
+  ],
+  "volumes": [
+   {
+    "classname": "info_volume",
+    "origin": [
+     -1408.0,
+     1600.0,
+     224.0
+    ],
+    "bbox": [
+     [
+      -2048.0,
+      1152.0,
+      -64.0
+     ],
+     [
+      -768.0,
+      2048.0,
+      512.0
+     ]
+    ],
+    "targetname": "kitchen_zone",
+    "target": "kitchen_spawners",
+    "script_noteworthy": "player_volume"
+   }
+  ],
+  "lights": [
+   {
+    "origin": [
+     -1760.0,
+     1600.0,
+     296.0
+    ],
+    "color": "1 0.418 0.18",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     -1760.0,
+     1600.0,
+     288.0
+    ],
+    "color": "1 0.6 0.25",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     -1184.0,
+     1600.0,
+     296.0
+    ],
+    "color": "1 0.418 0.18",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     -1184.0,
+     1600.0,
+     288.0
+    ],
+    "color": "1 0.6 0.25",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     -1856.0,
+     1994.0,
+     104.0
+    ],
+    "color": "0.85 0.9 1",
+    "radius": "110"
+   },
+   {
+    "origin": [
+     -1088.0,
+     1994.0,
+     104.0
+    ],
+    "color": "0.85 0.9 1",
+    "radius": "110"
+   },
+   {
+    "origin": [
+     -1200.0,
+     1700.0,
+     80.0
+    ],
+    "color": "0.1 1 0.3",
+    "radius": "140"
+   }
+  ]
+ },
+ "bo3_models": [
+  {
+   "model": "zm_outbreak_autumn_board",
+   "origin": [
+    -1622.0,
+    1600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_board",
+   "origin": [
+    -1322.0,
+    1600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_table",
+   "origin": [
+    -1702.0,
+    1988.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_table",
+   "origin": [
+    -1242.0,
+    1988.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_cookfire",
+   "origin": [
+    -1472.0,
+    1290.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_cookfire",
+   "origin": [
+    -1852.0,
+    1400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_hamrack",
+   "origin": [
+    -1818.0,
+    1202.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_hamrack",
+   "origin": [
+    -1998.0,
+    1743.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -1126.0,
+    1192.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -1472.0,
+    2002.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -2002.0,
+    1824.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    -1422.0,
+    1430.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    -1282.0,
+    1640.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_stool",
+   "origin": [
+    -1622.0,
+    1650.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_stool",
+   "origin": [
+    -1322.0,
+    1550.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -1322.0,
+    1638.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -1622.0,
+    1562.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    -1288.0,
+    1196.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -1532.0,
+    1600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -1656.0,
+    2008.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -1196.0,
+    2004.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_table",
+   "origin": [
+    -1219.0,
+    1212.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -942.0,
+    1824.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -1772.0,
+    1192.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -940.0,
+    1869.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    -1172.0,
+    1450.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  }
+ ],
+ "bo3_models_without_source": []
+}

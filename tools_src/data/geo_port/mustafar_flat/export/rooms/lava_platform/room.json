@@ -1,0 +1,1012 @@
+{
+ "room": "lava_platform",
+ "map": "Mustafar",
+ "display_name": "Magma Siphon Platform",
+ "zone": "lava_west_zone",
+ "sector": "caldera",
+ "bounds": {
+  "x0": -2432.0,
+  "y0": 1472.0,
+  "x1": -1280.0,
+  "y1": 3264.0,
+  "floor_z": 32.0,
+  "ceiling_z": 480.0
+ },
+ "open_sky": false,
+ "sheet_row": {
+  "id": "lava_platform",
+  "x0": -2432,
+  "y0": 1472,
+  "x1": -1280,
+  "y1": 3264,
+  "ceiling": 448,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "t7_metal_panels_painted_2x4",
+  "material_scale": 256,
+  "zone": "lava_west_zone",
+  "display_name": "Magma Siphon Platform",
+  "sector": "caldera",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "note": "Map 2 v2 cut 1 (tools/map2_refinery_rooms.py): the deck of the Battlefront II refinery mesh of the same name",
+  "z0": 32,
+  "z1": 480
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [],
+ "brush_count": 6,
+ "triangles": 5408,
+ "models": [
+  {
+   "model": "zm_mus_bldg_lava_control",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_lava_control.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_lava_control.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_lava_platform",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_lava_platform.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_lava_platform.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_lava_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_lava_roof.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_lava_roof.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_lava_lava",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_lava_lava.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_lava_lava.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_world_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_world_2.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_world_2.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "p7_crate_plastic_tech_01",
+   "origin": [
+    -1952.0,
+    3104.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_computer_mobile_military_open",
+   "origin": [
+    -1952.0,
+    3104.0,
+    62.0
+   ],
+   "angles_pyr": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  }
+ ],
+ "models_without_source": [
+  "p7_computer_mobile_military_open",
+  "p7_crate_plastic_tech_01"
+ ],
+ "doors": [],
+ "door_brushes": [],
+ "player_start_points": [],
+ "player_respawn_points": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1952.0,
+    2208.0,
+    58.0
+   ],
+   "targetname": "player_respawn_point",
+   "target": "lava_west_zone_respawn_spots",
+   "script_noteworthy": "lava_west_zone",
+   "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+   "angles": "0 90 0",
+   "_color": "1 0 0",
+   "radius": "1000",
+   "script_int": "1000"
+  }
+ ],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -2336.0,
+    1568.0,
+    30.0
+   ],
+   "targetname": "lava_west_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1440.0,
+    3104.0,
+    30.0
+   ],
+   "targetname": "lava_west_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1952.0,
+    2336.0,
+    32.0
+   ],
+   "targetname": "lava_west_spawners",
+   "script_noteworthy": "dog_location",
+   "script_string": "find_flesh",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [
+  {
+   "perk": "salvage_instinct",
+   "name": "Salvage Instinct",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_salvage_instinct",
+   "origin": [
+    -2048.0,
+    2368.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  },
+  {
+   "perk": "shock_strike",
+   "name": "Shock Strike",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_shock_strike",
+   "origin": [
+    -1664.0,
+    2368.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  }
+ ],
+ "wall_buys": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -2430.5,
+    2368.0,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_14",
+   "zombie_weapon_upgrade": "pistol_burst",
+   "angles": "0 270 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1281.5,
+    2368.0,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_15",
+   "zombie_weapon_upgrade": "smg_standard",
+   "angles": "0 90 0"
+  }
+ ],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    1770.67,
+    136.0
+   ],
+   "name": "lava_platform_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    1770.67,
+    128.0
+   ],
+   "name": "lava_platform_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    1770.67,
+    112.0
+   ],
+   "name": "lava_platform_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2048.0,
+    1866.67,
+    128.0
+   ],
+   "name": "lava_platform_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2208.0,
+    1706.67,
+    345.0
+   ],
+   "name": "lava_platform_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    1770.67,
+    112.0
+   ],
+   "name": "lava_platform_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2048.0,
+    1866.67,
+    128.0
+   ],
+   "name": "lava_platform_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2208.0,
+    1706.67,
+    345.0
+   ],
+   "name": "lava_platform_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    2368.0,
+    136.0
+   ],
+   "name": "lava_platform_red_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    2368.0,
+    128.0
+   ],
+   "name": "lava_platform_power_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    2368.0,
+    112.0
+   ],
+   "name": "lava_platform_deckoff_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2048.0,
+    2464.0,
+    128.0
+   ],
+   "name": "lava_platform_workoff_0_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2208.0,
+    2304.0,
+    345.0
+   ],
+   "name": "lava_platform_filloff_0_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    2368.0,
+    112.0
+   ],
+   "name": "lava_platform_deckon_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2048.0,
+    2464.0,
+    128.0
+   ],
+   "name": "lava_platform_workon_0_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2208.0,
+    2304.0,
+    345.0
+   ],
+   "name": "lava_platform_fillon_0_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    2965.33,
+    136.0
+   ],
+   "name": "lava_platform_red_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    2965.33,
+    128.0
+   ],
+   "name": "lava_platform_power_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    2965.33,
+    112.0
+   ],
+   "name": "lava_platform_deckoff_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2048.0,
+    3061.33,
+    128.0
+   ],
+   "name": "lava_platform_workoff_0_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2208.0,
+    2901.33,
+    345.0
+   ],
+   "name": "lava_platform_filloff_0_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2144.0,
+    2965.33,
+    112.0
+   ],
+   "name": "lava_platform_deckon_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2048.0,
+    3061.33,
+    128.0
+   ],
+   "name": "lava_platform_workon_0_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2208.0,
+    2901.33,
+    345.0
+   ],
+   "name": "lava_platform_fillon_0_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    1770.67,
+    136.0
+   ],
+   "name": "lava_platform_red_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    1770.67,
+    128.0
+   ],
+   "name": "lava_platform_power_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    1770.67,
+    112.0
+   ],
+   "name": "lava_platform_deckoff_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1472.0,
+    1866.67,
+    128.0
+   ],
+   "name": "lava_platform_workoff_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1632.0,
+    1706.67,
+    345.0
+   ],
+   "name": "lava_platform_filloff_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    1770.67,
+    112.0
+   ],
+   "name": "lava_platform_deckon_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1472.0,
+    1866.67,
+    128.0
+   ],
+   "name": "lava_platform_workon_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1632.0,
+    1706.67,
+    345.0
+   ],
+   "name": "lava_platform_fillon_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    2368.0,
+    136.0
+   ],
+   "name": "lava_platform_red_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    2368.0,
+    128.0
+   ],
+   "name": "lava_platform_power_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    2368.0,
+    112.0
+   ],
+   "name": "lava_platform_deckoff_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1472.0,
+    2464.0,
+    128.0
+   ],
+   "name": "lava_platform_workoff_1_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1632.0,
+    2304.0,
+    345.0
+   ],
+   "name": "lava_platform_filloff_1_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    2368.0,
+    112.0
+   ],
+   "name": "lava_platform_deckon_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1472.0,
+    2464.0,
+    128.0
+   ],
+   "name": "lava_platform_workon_1_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1632.0,
+    2304.0,
+    345.0
+   ],
+   "name": "lava_platform_fillon_1_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    2965.33,
+    136.0
+   ],
+   "name": "lava_platform_red_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    2965.33,
+    128.0
+   ],
+   "name": "lava_platform_power_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    2965.33,
+    112.0
+   ],
+   "name": "lava_platform_deckoff_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1472.0,
+    3061.33,
+    128.0
+   ],
+   "name": "lava_platform_workoff_1_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1632.0,
+    2901.33,
+    345.0
+   ],
+   "name": "lava_platform_filloff_1_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    2965.33,
+    112.0
+   ],
+   "name": "lava_platform_deckon_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1472.0,
+    3061.33,
+    128.0
+   ],
+   "name": "lava_platform_workon_1_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1632.0,
+    2901.33,
+    345.0
+   ],
+   "name": "lava_platform_fillon_1_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2048.0,
+    2332.0,
+    104.0
+   ],
+   "name": "perk_spot_light_salvage_instinct",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1664.0,
+    2332.0,
+    104.0
+   ],
+   "name": "perk_spot_light_shock_strike",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [
+  {
+   "classname": "info_volume",
+   "origin": [
+    -1856.0,
+    1888.0,
+    280.0
+   ],
+   "bbox": [
+    [
+     -2560.0,
+     512.0,
+     16.0
+    ],
+    [
+     -1152.0,
+     3264.0,
+     544.0
+    ]
+   ],
+   "targetname": "lava_west_zone",
+   "target": "lava_west_spawners",
+   "script_noteworthy": "player_volume"
+  }
+ ],
+ "other": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1952.0,
+    2208.0,
+    58.0
+   ],
+   "targetname": "lava_west_zone_respawn_spots",
+   "script_string": "y",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -2430.5,
+    2370.0,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_14",
+   "angles": "0 270 0",
+   "model": "wpn_t7_pistol_triton_world"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1281.5,
+    2366.0,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_15",
+   "angles": "0 90 0",
+   "model": "wpn_t7_smg_ap9_world"
+  }
+ ],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

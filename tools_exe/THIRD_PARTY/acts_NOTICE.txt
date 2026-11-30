@@ -1,0 +1,11 @@
+acts (Atian COD Tools) - redistributed unchanged
+=================================================
+Files: acts.exe, acts-common.dll (copied unchanged from the BO7 Kronos install: cod25\kronos\tools).
+Author: Antoine Willerval (ate47). Project and source code: https://github.com/ate47/atian-cod-tools
+Licence: "This software can be distributed with the GPL-3 license or with the MIT license" (LICENSE.md).
+Both licence texts are here (licenses\mit.md, licenses\gpl3.md), plus the licences of the libraries
+acts uses (licenses\licenses.md and licenses\all\). Source reference used for these notices:
+upstream commit 77c5cf246830b01f0c787eabaed0bffb3456c8f9 (Sun Nov 29 00:03:08 2026 +0100). The corresponding source code is available from the project page above.
+The Blackwing tools only run "acts -t gscc" (compile) and "acts -t gscd" (decompile) on our own GSC files.
+
+The licence files are in ..\acts\.

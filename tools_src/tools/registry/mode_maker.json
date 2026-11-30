@@ -1,0 +1,23 @@
+{
+  "id": "mode_maker",
+  "name": "Blackwing Mode Maker",
+  "script": "tools\\mode_maker.pyw",
+  "description": "Add and edit the game modes on BO7's Zombies Select Match page (name, text, picture, rules: rounds, weapons, points, win / lose, enemies, timers). New mode wizard (Gun Gauntlet / Purge / Hero Assault / custom / copy). Checks flag rules no GSC can do yet. Write to mod: backup, lupa + acts checks, Drive zip. Test in BO7: the next match plays with that mode.",
+  "category": "content",
+  "exe_name": "Blackwing Mode Maker",
+  "icon": "tools\\mode_maker.ico",
+  "helpers": ["mode_build.py", "modetest_switch.py", "bw_paths.py"],
+  "tests": "tools\\tests\\mode_maker_smoke.py",
+  "needs": "Python 3.12 with lupa (the checks); tkinter",
+  "switch": {
+    "key": "modetest",
+    "title": "Mode test",
+    "description": "Next match plays with the Mode Maker mode tested last",
+    "script": "modetest_switch.py",
+    "on_args": ["on", "--last"],
+    "off_args": ["off"],
+    "status_args": ["status"],
+    "store_file": "kronos\\blackwing_modetest\\settings.json",
+    "must_be_off_for_release": true
+  }
+}

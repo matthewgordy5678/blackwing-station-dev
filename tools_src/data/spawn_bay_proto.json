@@ -1,0 +1,358 @@
+{
+  "room_id": "spawn_bay",
+  "room_name": "Tantive IV Corridor",
+  "zone": "start",
+  "box": [
+    -512,
+    -512,
+    512,
+    512
+  ],
+  "ceiling": 192,
+  "floor_material": "zm_outbreak_floor_01",
+  "wall_material": "core_corrugated_metal_dark",
+  "source_map": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\spawn_bay_radiant.map",
+  "prop_count": 17,
+  "props": [
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -56.9,
+        56.9,
+        -6.2
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        4.0,
+        4.0,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -511.5,
+        156.1,
+        60.1
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -462.6,
+        -457.4,
+        27.6
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        465.8,
+        -465.8,
+        23.8
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        473.9,
+        414.1,
+        78.2
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        1.0
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -458.6,
+        394.6,
+        9.6
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -257.7,
+        -478.3,
+        30.5
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -479.6,
+        -254.4,
+        24.4
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -359.7,
+        -478.3,
+        30.5
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -479.6,
+        -356.4,
+        24.4
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -103.6,
+        -474.4,
+        58.7
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.75
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -5.6,
+        -482.0,
+        20.8
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.78,
+        0.5,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -488.9,
+        -78.1,
+        29.3
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -509.2,
+        -181.3,
+        110.7
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        1.5,
+        0.75
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_floor_tile_01",
+      "origin": [
+        -234.7,
+        -508.8,
+        110.7
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.5,
+        0.5,
+        0.75
+      ],
+      "surface": "floor",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_ceiling_tile_01",
+      "origin": [
+        -56.9,
+        56.9,
+        288.0
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "surface": "ceiling",
+      "material": "unknown"
+    },
+    {
+      "model": "bo7_prop_ceiling_tile_01",
+      "origin": [
+        -56.9,
+        56.9,
+        201.8
+      ],
+      "angles": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        4.0,
+        4.0,
+        0.5
+      ],
+      "surface": "ceiling",
+      "material": "unknown"
+    }
+  ]
+}

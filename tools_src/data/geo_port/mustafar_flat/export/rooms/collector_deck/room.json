@@ -1,0 +1,3327 @@
+{
+ "room": "collector_deck",
+ "map": "Mustafar",
+ "display_name": "Collector Deck",
+ "zone": "collector_zone",
+ "sector": "caldera",
+ "bounds": {
+  "x0": 704.0,
+  "y0": 1280.0,
+  "x1": 3712.0,
+  "y1": 4032.0,
+  "floor_z": 32.0,
+  "ceiling_z": 672.0
+ },
+ "open_sky": false,
+ "sheet_row": {
+  "id": "collector_deck",
+  "x0": 704,
+  "y0": 1280,
+  "x1": 3712,
+  "y1": 4032,
+  "ceiling": 640,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "t7_metal_panels_painted_2x4",
+  "material_scale": 256,
+  "zone": "collector_zone",
+  "display_name": "Collector Deck",
+  "sector": "caldera",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "note": "Map 2 v2 cut 1 (tools/map2_refinery_rooms.py): the deck of the Battlefront II refinery mesh of the same name",
+  "z0": 32,
+  "z1": 672
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [
+  "antenna_zone",
+  "lava_east_zone",
+  "truss_n_zone",
+  "truss_s_zone",
+  "walkway_zone"
+ ],
+ "brush_count": 40,
+ "triangles": 17286,
+ "models": [
+  {
+   "model": "zm_mus_prop_crate",
+   "origin": [
+    3600.0,
+    1380.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_prop_crate.xmodel_export",
+   "model_obj": "../../models/zm_mus_prop_crate.obj"
+  },
+  {
+   "model": "zm_mus_prop_crate",
+   "origin": [
+    3540.0,
+    1380.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_prop_crate.xmodel_export",
+   "model_obj": "../../models/zm_mus_prop_crate.obj"
+  },
+  {
+   "model": "zm_mus_prop_crate",
+   "origin": [
+    800.0,
+    3940.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_prop_crate.xmodel_export",
+   "model_obj": "../../models/zm_mus_prop_crate.obj"
+  },
+  {
+   "model": "zm_mus_bldg_walkway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_walkway.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_walkway.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_collection_top",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_top.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_top.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_collection_bottom",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_bottom.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_bottom.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_collection_ramp",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_ramp.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_ramp.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_collection_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_roof.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_roof.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_collection_miniwalkway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_miniwalkway.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_miniwalkway.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_collection_miniwalkway2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_miniwalkway2.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_miniwalkway2.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_antenna",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_antenna.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_antenna.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_world_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_world_2.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_world_2.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_world_3",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_world_3.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_world_3.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "p7_crate_plastic_tech_01",
+   "origin": [
+    2464.0,
+    1376.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_computer_mobile_military_open",
+   "origin": [
+    2464.0,
+    1376.0,
+    62.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_01",
+   "origin": [
+    3232.0,
+    3936.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_computer_mobile_military_open",
+   "origin": [
+    3232.0,
+    3936.0,
+    62.0
+   ],
+   "angles_pyr": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_01",
+   "origin": [
+    3616.0,
+    1888.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_computer_mobile_military_open",
+   "origin": [
+    3616.0,
+    1888.0,
+    62.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_01",
+   "origin": [
+    3616.0,
+    2272.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_computer_mobile_military_open",
+   "origin": [
+    3616.0,
+    2272.0,
+    62.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_02",
+   "origin": [
+    2336.0,
+    3296.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_zm_der_handheld_radio",
+   "origin": [
+    2336.0,
+    3296.0,
+    55.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_02",
+   "origin": [
+    2336.0,
+    3936.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_zm_der_handheld_radio",
+   "origin": [
+    2336.0,
+    3936.0,
+    55.0
+   ],
+   "angles_pyr": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_02",
+   "origin": [
+    3616.0,
+    3680.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_zm_der_handheld_radio",
+   "origin": [
+    3616.0,
+    3680.0,
+    55.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_02",
+   "origin": [
+    1568.0,
+    1376.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_zm_der_handheld_radio",
+   "origin": [
+    1568.0,
+    1376.0,
+    55.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_02",
+   "origin": [
+    2720.0,
+    1376.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_zm_der_handheld_radio",
+   "origin": [
+    2720.0,
+    1376.0,
+    55.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_02",
+   "origin": [
+    3616.0,
+    2912.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_zm_der_handheld_radio",
+   "origin": [
+    3616.0,
+    2912.0,
+    55.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_02",
+   "origin": [
+    2080.0,
+    3296.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_zm_der_handheld_radio",
+   "origin": [
+    2080.0,
+    3296.0,
+    55.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "custom_console4_sw",
+   "origin": [
+    3232.0,
+    1376.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "console_4.XMODEL_BIN",
+   "model_obj": "../../models/custom_console4_sw.obj"
+  },
+  {
+   "model": "custom_console4_sw",
+   "origin": [
+    2976.0,
+    1376.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "console_4.XMODEL_BIN",
+   "model_obj": "../../models/custom_console4_sw.obj"
+  },
+  {
+   "model": "custom_console4_sw",
+   "origin": [
+    1312.0,
+    1376.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "console_4.XMODEL_BIN",
+   "model_obj": "../../models/custom_console4_sw.obj"
+  }
+ ],
+ "models_without_source": [
+  "p7_computer_mobile_military_open",
+  "p7_crate_plastic_tech_01",
+  "p7_crate_plastic_tech_02",
+  "p7_zm_der_handheld_radio"
+ ],
+ "doors": [
+  {
+   "classname": "trigger_use",
+   "origin": [
+    896.0,
+    1280.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     704.0,
+     1216.0,
+     32.0
+    ],
+    [
+     1088.0,
+     1344.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_collector",
+   "script_flag": "enter_collector",
+   "zombie_cost": "1250",
+   "zone_a": "walkway_zone",
+   "zone_b": "collector_zone",
+   "sheet_door_id": "door_collector"
+  },
+  {
+   "classname": "trigger_use",
+   "origin": [
+    704.0,
+    3360.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     640.0,
+     3072.0,
+     32.0
+    ],
+    [
+     768.0,
+     3648.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_collector_lava",
+   "script_flag": "enter_lava_deck",
+   "zombie_cost": "1500",
+   "zone_a": "collector_zone",
+   "zone_b": "lava_east_zone",
+   "sheet_door_id": "door_collector_lava"
+  },
+  {
+   "classname": "trigger_use",
+   "origin": [
+    3712.0,
+    2496.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     3648.0,
+     2432.0,
+     32.0
+    ],
+    [
+     3776.0,
+     2560.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_antenna",
+   "script_flag": "enter_antenna",
+   "zombie_cost": "1500",
+   "zone_a": "collector_zone",
+   "zone_b": "antenna_zone",
+   "sheet_door_id": "door_antenna"
+  },
+  {
+   "classname": "trigger_use",
+   "origin": [
+    3712.0,
+    2752.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     3648.0,
+     2688.0,
+     32.0
+    ],
+    [
+     3776.0,
+     2816.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_truss_n",
+   "script_flag": "enter_truss_n",
+   "zombie_cost": "1500",
+   "zone_a": "collector_zone",
+   "zone_b": "truss_n_zone",
+   "sheet_door_id": "door_truss_n"
+  },
+  {
+   "classname": "trigger_use",
+   "origin": [
+    3712.0,
+    2240.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     3648.0,
+     2176.0,
+     32.0
+    ],
+    [
+     3776.0,
+     2304.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_truss_s",
+   "script_flag": "enter_truss_s",
+   "zombie_cost": "1500",
+   "zone_a": "collector_zone",
+   "zone_b": "truss_s_zone",
+   "sheet_door_id": "door_truss_s"
+  }
+ ],
+ "door_brushes": [
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    896.0,
+    1280.0,
+    304.0
+   ],
+   "bbox": [
+    [
+     704.0,
+     1272.0,
+     32.0
+    ],
+    [
+     1088.0,
+     1288.0,
+     576.0
+    ]
+   ],
+   "targetname": "door_collector",
+   "script_string": "move"
+  },
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    704.0,
+    3360.0,
+    272.0
+   ],
+   "bbox": [
+    [
+     696.0,
+     3072.0,
+     32.0
+    ],
+    [
+     712.0,
+     3648.0,
+     512.0
+    ]
+   ],
+   "targetname": "door_collector_lava",
+   "script_string": "move"
+  },
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    3712.0,
+    2496.0,
+    192.5
+   ],
+   "bbox": [
+    [
+     3704.0,
+     2432.0,
+     32.0
+    ],
+    [
+     3720.0,
+     2560.0,
+     353.0
+    ]
+   ],
+   "targetname": "door_antenna",
+   "script_string": "move"
+  },
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    3712.0,
+    2752.0,
+    240.0
+   ],
+   "bbox": [
+    [
+     3704.0,
+     2688.0,
+     32.0
+    ],
+    [
+     3720.0,
+     2816.0,
+     448.0
+    ]
+   ],
+   "targetname": "door_truss_n",
+   "script_string": "move"
+  },
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    3712.0,
+    2240.0,
+    240.0
+   ],
+   "bbox": [
+    [
+     3704.0,
+     2176.0,
+     32.0
+    ],
+    [
+     3720.0,
+     2304.0,
+     448.0
+    ]
+   ],
+   "targetname": "door_truss_s",
+   "script_string": "move"
+  }
+ ],
+ "player_start_points": [],
+ "player_respawn_points": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    2208.0,
+    2400.0,
+    58.0
+   ],
+   "targetname": "player_respawn_point",
+   "target": "collector_zone_respawn_spots",
+   "script_noteworthy": "collector_zone",
+   "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+   "angles": "0 90 0",
+   "_color": "1 0 0",
+   "radius": "1000",
+   "script_int": "1000"
+  }
+ ],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    800.0,
+    1376.0,
+    30.0
+   ],
+   "targetname": "collector_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    3616.0,
+    3936.0,
+    30.0
+   ],
+   "targetname": "collector_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    2208.0,
+    2784.0,
+    32.0
+   ],
+   "targetname": "collector_spawners",
+   "script_noteworthy": "dog_location",
+   "script_string": "find_flesh",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [
+  {
+   "perk": "cold_blood",
+   "name": "Cold Blood",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_cold_blood",
+   "origin": [
+    1760.0,
+    2720.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  },
+  {
+   "perk": "last_stand_protocol",
+   "name": "Last Stand Protocol",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_last_stand_protocol",
+   "origin": [
+    2112.0,
+    2752.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  },
+  {
+   "perk": "squad_link",
+   "name": "Squad Link",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_squad_link",
+   "origin": [
+    2400.0,
+    2784.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  },
+  {
+   "perk": "sensor_sweep",
+   "name": "Sensor Sweep",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_sensor_sweep",
+   "origin": [
+    2656.0,
+    2784.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  }
+ ],
+ "wall_buys": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    3710.5,
+    2656.0,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_11",
+   "zombie_weapon_upgrade": "ar_marksman",
+   "angles": "0 90 0"
+  }
+ ],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    1624.0,
+    136.0
+   ],
+   "name": "collector_deck_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    1624.0,
+    128.0
+   ],
+   "name": "collector_deck_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    1624.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1100.8,
+    1720.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    940.8,
+    1560.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    1624.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1100.8,
+    1720.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    940.8,
+    1560.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    2312.0,
+    136.0
+   ],
+   "name": "collector_deck_red_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    2312.0,
+    128.0
+   ],
+   "name": "collector_deck_power_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    2312.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1100.8,
+    2408.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_0_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    940.8,
+    2248.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_0_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    2312.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1100.8,
+    2408.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_0_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    940.8,
+    2248.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_0_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    3000.0,
+    136.0
+   ],
+   "name": "collector_deck_red_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    3000.0,
+    128.0
+   ],
+   "name": "collector_deck_power_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    3000.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1100.8,
+    3096.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_0_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    940.8,
+    2936.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_0_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    3000.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1100.8,
+    3096.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_0_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    940.8,
+    2936.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_0_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    3688.0,
+    136.0
+   ],
+   "name": "collector_deck_red_0_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    3688.0,
+    128.0
+   ],
+   "name": "collector_deck_power_0_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    3688.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_0_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1100.8,
+    3784.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_0_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    940.8,
+    3624.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_0_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1004.8,
+    3688.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_0_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1100.8,
+    3784.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_0_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    940.8,
+    3624.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_0_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    1624.0,
+    136.0
+   ],
+   "name": "collector_deck_red_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    1624.0,
+    128.0
+   ],
+   "name": "collector_deck_power_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    1624.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1702.4,
+    1720.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1542.4,
+    1560.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    1624.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1702.4,
+    1720.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1542.4,
+    1560.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    2312.0,
+    136.0
+   ],
+   "name": "collector_deck_red_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    2312.0,
+    128.0
+   ],
+   "name": "collector_deck_power_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    2312.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1702.4,
+    2408.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_1_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1542.4,
+    2248.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_1_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    2312.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1702.4,
+    2408.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_1_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1542.4,
+    2248.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_1_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    3000.0,
+    136.0
+   ],
+   "name": "collector_deck_red_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    3000.0,
+    128.0
+   ],
+   "name": "collector_deck_power_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    3000.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1702.4,
+    3096.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_1_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1542.4,
+    2936.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_1_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    3000.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1702.4,
+    3096.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_1_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1542.4,
+    2936.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_1_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    3688.0,
+    136.0
+   ],
+   "name": "collector_deck_red_1_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    3688.0,
+    128.0
+   ],
+   "name": "collector_deck_power_1_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    3688.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_1_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1702.4,
+    3784.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_1_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1542.4,
+    3624.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_1_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1606.4,
+    3688.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_1_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1702.4,
+    3784.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_1_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1542.4,
+    3624.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_1_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    1624.0,
+    136.0
+   ],
+   "name": "collector_deck_red_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    1624.0,
+    128.0
+   ],
+   "name": "collector_deck_power_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    1624.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2304.0,
+    1720.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_2_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2144.0,
+    1560.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_2_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    1624.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2304.0,
+    1720.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_2_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2144.0,
+    1560.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_2_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    2312.0,
+    136.0
+   ],
+   "name": "collector_deck_red_2_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    2312.0,
+    128.0
+   ],
+   "name": "collector_deck_power_2_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    2312.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_2_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2304.0,
+    2408.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_2_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2144.0,
+    2248.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_2_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    2312.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_2_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2304.0,
+    2408.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_2_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2144.0,
+    2248.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_2_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    3000.0,
+    136.0
+   ],
+   "name": "collector_deck_red_2_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    3000.0,
+    128.0
+   ],
+   "name": "collector_deck_power_2_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    3000.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_2_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2304.0,
+    3096.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_2_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2144.0,
+    2936.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_2_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    3000.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_2_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2304.0,
+    3096.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_2_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2144.0,
+    2936.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_2_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    3688.0,
+    136.0
+   ],
+   "name": "collector_deck_red_2_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    3688.0,
+    128.0
+   ],
+   "name": "collector_deck_power_2_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    3688.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_2_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2304.0,
+    3784.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_2_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2144.0,
+    3624.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_2_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2208.0,
+    3688.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_2_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2304.0,
+    3784.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_2_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2144.0,
+    3624.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_2_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    1624.0,
+    136.0
+   ],
+   "name": "collector_deck_red_3_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    1624.0,
+    128.0
+   ],
+   "name": "collector_deck_power_3_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    1624.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_3_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2905.6,
+    1720.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_3_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2745.6,
+    1560.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_3_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    1624.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_3_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2905.6,
+    1720.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_3_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2745.6,
+    1560.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_3_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    2312.0,
+    136.0
+   ],
+   "name": "collector_deck_red_3_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    2312.0,
+    128.0
+   ],
+   "name": "collector_deck_power_3_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    2312.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_3_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2905.6,
+    2408.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_3_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2745.6,
+    2248.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_3_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    2312.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_3_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2905.6,
+    2408.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_3_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2745.6,
+    2248.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_3_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    3000.0,
+    136.0
+   ],
+   "name": "collector_deck_red_3_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    3000.0,
+    128.0
+   ],
+   "name": "collector_deck_power_3_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    3000.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_3_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2905.6,
+    3096.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_3_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2745.6,
+    2936.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_3_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    3000.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_3_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2905.6,
+    3096.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_3_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2745.6,
+    2936.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_3_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    3688.0,
+    136.0
+   ],
+   "name": "collector_deck_red_3_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    3688.0,
+    128.0
+   ],
+   "name": "collector_deck_power_3_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    3688.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_3_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2905.6,
+    3784.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_3_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2745.6,
+    3624.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_3_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2809.6,
+    3688.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_3_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2905.6,
+    3784.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_3_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2745.6,
+    3624.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_3_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    1624.0,
+    136.0
+   ],
+   "name": "collector_deck_red_4_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    1624.0,
+    128.0
+   ],
+   "name": "collector_deck_power_4_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    1624.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_4_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3507.2,
+    1720.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_4_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3347.2,
+    1560.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_4_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    1624.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_4_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3507.2,
+    1720.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_4_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3347.2,
+    1560.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_4_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    2312.0,
+    136.0
+   ],
+   "name": "collector_deck_red_4_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    2312.0,
+    128.0
+   ],
+   "name": "collector_deck_power_4_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    2312.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_4_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3507.2,
+    2408.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_4_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3347.2,
+    2248.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_4_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    2312.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_4_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3507.2,
+    2408.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_4_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3347.2,
+    2248.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_4_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    3000.0,
+    136.0
+   ],
+   "name": "collector_deck_red_4_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    3000.0,
+    128.0
+   ],
+   "name": "collector_deck_power_4_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    3000.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_4_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3507.2,
+    3096.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_4_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3347.2,
+    2936.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_4_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    3000.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_4_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3507.2,
+    3096.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_4_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3347.2,
+    2936.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_4_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    3688.0,
+    136.0
+   ],
+   "name": "collector_deck_red_4_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    3688.0,
+    128.0
+   ],
+   "name": "collector_deck_power_4_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    3688.0,
+    112.0
+   ],
+   "name": "collector_deck_deckoff_4_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3507.2,
+    3784.0,
+    128.0
+   ],
+   "name": "collector_deck_workoff_4_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3347.2,
+    3624.0,
+    480.0
+   ],
+   "name": "collector_deck_filloff_4_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3411.2,
+    3688.0,
+    112.0
+   ],
+   "name": "collector_deck_deckon_4_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3507.2,
+    3784.0,
+    128.0
+   ],
+   "name": "collector_deck_workon_4_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3347.2,
+    3624.0,
+    480.0
+   ],
+   "name": "collector_deck_fillon_4_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3680.0,
+    2688.0,
+    300.0
+   ],
+   "name": "truss_n_neck_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3680.0,
+    2688.0,
+    300.0
+   ],
+   "name": "truss_n_neck_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3680.0,
+    2176.0,
+    300.0
+   ],
+   "name": "truss_s_neck_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3680.0,
+    2176.0,
+    300.0
+   ],
+   "name": "truss_s_neck_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    1760.0,
+    2684.0,
+    104.0
+   ],
+   "name": "perk_spot_light_cold_blood",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2112.0,
+    2716.0,
+    104.0
+   ],
+   "name": "perk_spot_light_last_stand_protocol",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2400.0,
+    2748.0,
+    104.0
+   ],
+   "name": "perk_spot_light_squad_link",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    2656.0,
+    2748.0,
+    104.0
+   ],
+   "name": "perk_spot_light_sensor_sweep",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3616.0,
+    2496.0,
+    -223.0
+   ],
+   "name": "antenna_walk_w_lavaglow_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [
+  {
+   "classname": "info_volume",
+   "origin": [
+    2208.0,
+    2656.0,
+    376.0
+   ],
+   "bbox": [
+    [
+     704.0,
+     1280.0,
+     16.0
+    ],
+    [
+     3712.0,
+     4032.0,
+     736.0
+    ]
+   ],
+   "targetname": "collector_zone",
+   "target": "collector_spawners",
+   "script_noteworthy": "player_volume"
+  }
+ ],
+ "other": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    2208.0,
+    2400.0,
+    58.0
+   ],
+   "targetname": "collector_zone_respawn_spots",
+   "script_string": "x",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    3710.5,
+    2654.0,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_11",
+   "angles": "0 90 0",
+   "model": "wpn_t7_ar_shva_world"
+  }
+ ],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

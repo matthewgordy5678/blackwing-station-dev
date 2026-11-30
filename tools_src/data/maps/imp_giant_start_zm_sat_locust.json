@@ -1,0 +1,3951 @@
+{
+ "format": "blackwing_map_maker",
+ "version": 1,
+ "map": "imp_giant_start_zm_sat_locust",
+ "title": "The Giant start room on Totenreich",
+ "bo7map": "zm_sat_locust",
+ "bo7_title": "Totenreich",
+ "builder": "import_pack",
+ "base_plan": null,
+ "made": "2026-11-30 05:33",
+ "saved": "2026-11-30 05:33",
+ "import": {
+  "source": "D:/zm_bo7_map_export/giant/fallback/giant_layout.obj",
+  "units": "in",
+  "up": "z",
+  "triangles": 15182,
+  "groups": 20,
+  "structure_groups": 1,
+  "prop_groups": 19,
+  "markers": "D:/zm_bo7_map_export/giant/fallback/giant_markers.json",
+  "floor_facing": "up",
+  "floor_winding": "up",
+  "margin": 384.0,
+  "fence": true,
+  "room_cell": 1024.0,
+  "grid": 32.0,
+  "walkable_cells": 6483,
+  "start_level_cells": 5957,
+  "levels": [
+   {
+    "cells": 5957,
+    "zones": 7,
+    "why": "start",
+    "moved": false,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "cells": 239,
+    "zones": 1,
+    "why": "ramp / stairs",
+    "moved": true,
+    "offset": [
+     -992.0,
+     -2816.0,
+     -116.0
+    ]
+   },
+   {
+    "cells": 136,
+    "zones": 1,
+    "why": "ramp / stairs",
+    "moved": true,
+    "offset": [
+     -1696.0,
+     -5216.0,
+     -246.0
+    ]
+   },
+   {
+    "cells": 81,
+    "zones": 1,
+    "why": "ramp / stairs",
+    "moved": true,
+    "offset": [
+     608.0,
+     -4448.0,
+     14.0
+    ]
+   },
+   {
+    "cells": 70,
+    "zones": 1,
+    "why": "ramp / stairs",
+    "moved": true,
+    "offset": [
+     1536.0,
+     -4032.0,
+     88.0
+    ]
+   }
+  ],
+  "skipped_levels": 3,
+  "named_doors": 0,
+  "area": [
+   -2100,
+   -3300,
+   1900,
+   1500
+  ],
+  "source_asset_manifest": {
+   "format": "blackwing_source_asset_manifest",
+   "version": 1,
+   "paths_relative_to": "directory_of_import.source",
+   "runtime": "reference_only_not_loaded_by_bo7",
+   "note": "Source files are recorded for conversion and review. The current BO7 import pack does not load source meshes, materials, or textures.",
+   "assets": [
+    {
+     "path": "giant_layout.obj",
+     "kinds": [
+      "source_mesh"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 967861,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "giant_markers.json",
+     "kinds": [
+      "marker_metadata"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 5665,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    }
+   ],
+   "summary": {
+    "files_found": 2,
+    "files_missing": 0,
+    "external_references": 0,
+    "embedded_assets": 0
+   }
+  },
+  "props_dropped_off_levels": 3,
+  "ground_plane": "off",
+  "wall_cells": 3,
+  "seconds": 1.1,
+  "level_fit": {
+   "before": 0.8098,
+   "after": 0.8897,
+   "dead_before": 0.0,
+   "dead_after": 0.0,
+   "reanchor": null,
+   "levels": [
+    [
+     1,
+     22,
+     0.0,
+     1.0,
+     "moved -256 1152 80"
+    ],
+    [
+     2,
+     12,
+     0.0,
+     1.0,
+     "moved -2432 1024 122"
+    ],
+    [
+     3,
+     6,
+     0.0,
+     1.0,
+     "moved -1664 896 80"
+    ],
+    [
+     4,
+     6,
+     0.0,
+     1.0,
+     "moved 256 1408 96"
+    ]
+   ]
+  },
+  "startroom": {
+   "from": "imp_giant_fb_lf",
+   "rooms": [
+    "r26",
+    "r23",
+    "r25",
+    "r22"
+   ],
+   "sealed_doors": [
+    "door_new4",
+    "door_new9"
+   ],
+   "fences": 3,
+   "tile_cap": 200,
+   "tiles": 181,
+   "skipped_over_cap": [
+    "r27"
+   ],
+   "dropped_unreached": [],
+   "spawns_in_walls_removed": [
+    "zs4",
+    "zs22"
+   ],
+   "zones": {
+    "zone_l0_z5": 0
+   }
+  }
+ },
+ "anchor_bo3": [
+  16.0,
+  112.0,
+  92.0
+ ],
+ "anchor_bo7": [
+  3995.0,
+  78.0,
+  162.0
+ ],
+ "yaw": 0,
+ "anchor_note": "startroom 2026-11-30 05:33: host start 3852 -690 226, anchor 781 away; 72% of floor on host navmesh (start room 100%), no dead-zone floor",
+ "budget": {
+  "cap": 820,
+  "base": 393,
+  "visible": 0,
+  "radius": 600,
+  "layers": "props"
+ },
+ "asset_overrides": {},
+ "rooms": [
+  {
+   "id": "r22",
+   "name": "Level 0 zone 6",
+   "zone": "zone_l0_z5",
+   "level": 0,
+   "bounds": {
+    "x0": -1024.0,
+    "y0": -1024.0,
+    "x1": 0.0,
+    "y1": 0.0,
+    "floor_z": 74.0,
+    "ceiling_z": 446.0
+   }
+  },
+  {
+   "id": "r23",
+   "name": "Level 0 zone 6",
+   "zone": "zone_l0_z5",
+   "level": 0,
+   "bounds": {
+    "x0": -800.0,
+    "y0": 0.0,
+    "x1": 0.0,
+    "y1": 704.0,
+    "floor_z": 80.0,
+    "ceiling_z": 528.0
+   }
+  },
+  {
+   "id": "r25",
+   "name": "Level 0 zone 6",
+   "zone": "zone_l0_z5",
+   "level": 0,
+   "bounds": {
+    "x0": 0.0,
+    "y0": -1024.0,
+    "x1": 704.0,
+    "y1": 0.0,
+    "floor_z": 72.0,
+    "ceiling_z": 530.0
+   }
+  },
+  {
+   "id": "r26",
+   "name": "Level 0 zone 6",
+   "zone": "zone_l0_z5",
+   "level": 0,
+   "bounds": {
+    "x0": 0.0,
+    "y0": 0.0,
+    "x1": 384.0,
+    "y1": 704.0,
+    "floor_z": 92.0,
+    "ceiling_z": 528.0
+   }
+  }
+ ],
+ "walls": [
+  {
+   "id": "iw1",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    176.0,
+    -464.0,
+    121.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    57.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    178.0
+   ],
+   "src": "imported",
+   "kind": "imported"
+  },
+  {
+   "id": "iw13",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -912.0,
+    -1008.0,
+    131.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    65.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    196.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw14",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -576.0,
+    -1008.0,
+    251.0
+   ],
+   "half": [
+    32.0,
+    16.0,
+    185.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    436.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw15",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -944.0,
+    -976.0,
+    130.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    64.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    194.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 128.0
+  },
+  {
+   "id": "iw16",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -944.0,
+    -304.0,
+    194.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw17",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -592.0,
+    -976.0,
+    232.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    166.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    398.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw18",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -928.0,
+    -976.0,
+    131.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    65.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    196.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 192.0
+  },
+  {
+   "id": "iw19",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -992.0,
+    -944.0,
+    196.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    328.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 224.0
+  },
+  {
+   "id": "iw20",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -576.0,
+    -560.0,
+    194.0
+   ],
+   "half": [
+    64.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 64.0
+  },
+  {
+   "id": "iw21",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -672.0,
+    -528.0,
+    194.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw22",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -528.0,
+    -544.0,
+    192.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    60.0,
+    324.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 128.0
+  },
+  {
+   "id": "iw23",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -848.0,
+    -512.0,
+    194.0
+   ],
+   "half": [
+    16.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw24",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -656.0,
+    -496.0,
+    194.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 128.0
+  },
+  {
+   "id": "iw25",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -496.0,
+    -496.0,
+    194.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw26",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    16.0,
+    -496.0,
+    182.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    50.0,
+    314.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw27",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -608.0,
+    -496.0,
+    194.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 64.0
+  },
+  {
+   "id": "iw28",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -512.0,
+    -496.0,
+    194.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw29",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    0.0,
+    -464.0,
+    213.0
+   ],
+   "half": [
+    32.0,
+    16.0,
+    147.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    360.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw30",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1040.0,
+    -432.0,
+    192.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    60.0,
+    324.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw31",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -656.0,
+    -432.0,
+    194.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw32",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -560.0,
+    -432.0,
+    194.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw33",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -960.0,
+    -368.0,
+    194.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw34",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -976.0,
+    -352.0,
+    194.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw35",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -976.0,
+    -224.0,
+    194.0
+   ],
+   "half": [
+    48.0,
+    64.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw36",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -816.0,
+    -112.0,
+    200.0
+   ],
+   "half": [
+    112.0,
+    48.0,
+    134.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    334.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw37",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -752.0,
+    -64.0,
+    205.0
+   ],
+   "half": [
+    48.0,
+    64.0,
+    139.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    344.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw38",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -48.0,
+    -48.0,
+    221.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    155.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    376.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw39",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -624.0,
+    -16.0,
+    204.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    138.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    342.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw40",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    208.0,
+    64.0,
+    231.0
+   ],
+   "half": [
+    48.0,
+    64.0,
+    147.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    378.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw41",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    240.0,
+    32.0,
+    186.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    318.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw42",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    240.0,
+    144.0,
+    140.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    8.0,
+    272.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw43",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    224.0,
+    144.0,
+    170.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    38.0,
+    302.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw44",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    240.0,
+    416.0,
+    250.0
+   ],
+   "half": [
+    16.0,
+    32.0,
+    166.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    416.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw45",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    256.0,
+    560.0,
+    264.0
+   ],
+   "half": [
+    32.0,
+    16.0,
+    180.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    444.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw46",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    192.0,
+    608.0,
+    284.0
+   ],
+   "half": [
+    32.0,
+    32.0,
+    200.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    484.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw47",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    144.0,
+    640.0,
+    302.0
+   ],
+   "half": [
+    16.0,
+    32.0,
+    218.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    520.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw48",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    112.0,
+    688.0,
+    305.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    221.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    526.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw49",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    48.0,
+    752.0,
+    306.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    222.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    528.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw50",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    720.0,
+    -1008.0,
+    194.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 192.0
+  },
+  {
+   "id": "iw51",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    544.0,
+    -800.0,
+    200.0
+   ],
+   "half": [
+    96.0,
+    32.0,
+    136.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    336.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw52",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    496.0,
+    -736.0,
+    200.0
+   ],
+   "half": [
+    48.0,
+    64.0,
+    136.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    336.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw53",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    496.0,
+    -544.0,
+    190.0
+   ],
+   "half": [
+    48.0,
+    64.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    58.0,
+    322.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw54",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    496.0,
+    -336.0,
+    192.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    60.0,
+    324.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw55",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    496.0,
+    -144.0,
+    204.0
+   ],
+   "half": [
+    48.0,
+    144.0,
+    140.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    344.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw56",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    464.0,
+    -640.0,
+    197.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    133.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    330.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw57",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    464.0,
+    -304.0,
+    202.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    138.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    340.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 64.0
+  },
+  {
+   "id": "iw58",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    0.0,
+    -464.0,
+    96.0
+   ],
+   "half": [
+    32.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -36.0,
+    228.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw59",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    512.0,
+    -368.0,
+    192.0
+   ],
+   "half": [
+    32.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    60.0,
+    324.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw60",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    144.0,
+    -304.0,
+    150.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    18.0,
+    282.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw61",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    176.0,
+    -80.0,
+    221.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    157.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    378.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw62",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    96.0,
+    -256.0,
+    136.0
+   ],
+   "half": [
+    32.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    4.0,
+    268.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw63",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    144.0,
+    -192.0,
+    221.0
+   ],
+   "half": [
+    48.0,
+    96.0,
+    157.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    378.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw64",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    208.0,
+    -32.0,
+    221.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    157.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    378.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw65",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    112.0,
+    -240.0,
+    124.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -8.0,
+    256.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw66",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    144.0,
+    -160.0,
+    221.0
+   ],
+   "half": [
+    48.0,
+    64.0,
+    157.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    378.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw67",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    176.0,
+    -80.0,
+    221.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    157.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    378.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw68",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    208.0,
+    -32.0,
+    221.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    157.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    378.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw69",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -752.0,
+    16.0,
+    209.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    137.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    346.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw70",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -720.0,
+    112.0,
+    194.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw71",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -624.0,
+    16.0,
+    209.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    137.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    346.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw72",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -672.0,
+    48.0,
+    209.0
+   ],
+   "half": [
+    32.0,
+    16.0,
+    137.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    346.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw73",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -768.0,
+    48.0,
+    194.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw74",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -720.0,
+    80.0,
+    194.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw75",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -848.0,
+    128.0,
+    192.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    60.0,
+    324.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw76",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -336.0,
+    112.0,
+    224.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    152.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    376.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw77",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -368.0,
+    288.0,
+    224.0
+   ],
+   "half": [
+    48.0,
+    64.0,
+    152.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    376.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw78",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -816.0,
+    192.0,
+    176.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    44.0,
+    308.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw79",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -704.0,
+    240.0,
+    162.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    30.0,
+    294.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw80",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -352.0,
+    240.0,
+    224.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    152.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    376.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 64.0
+  },
+  {
+   "id": "iw81",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -784.0,
+    240.0,
+    162.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    30.0,
+    294.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw82",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -608.0,
+    272.0,
+    224.0
+   ],
+   "half": [
+    64.0,
+    48.0,
+    152.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    376.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw83",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -368.0,
+    240.0,
+    224.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    152.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    376.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw84",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -432.0,
+    496.0,
+    122.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -10.0,
+    254.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw85",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -480.0,
+    304.0,
+    224.0
+   ],
+   "half": [
+    64.0,
+    48.0,
+    152.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    376.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw86",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -400.0,
+    400.0,
+    130.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    -2.0,
+    262.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw87",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -400.0,
+    576.0,
+    140.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    8.0,
+    272.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw88",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -400.0,
+    592.0,
+    160.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    28.0,
+    292.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw89",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -496.0,
+    656.0,
+    160.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    28.0,
+    292.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw90",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -528.0,
+    688.0,
+    158.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    26.0,
+    290.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw91",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -48.0,
+    688.0,
+    300.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    228.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    528.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw92",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -272.0,
+    752.0,
+    300.0
+   ],
+   "half": [
+    208.0,
+    48.0,
+    228.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    528.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw93",
+   "room": "r23",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -48.0,
+    720.0,
+    300.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    228.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    528.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw117",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -912.0,
+    -1104.0,
+    136.0
+   ],
+   "half": [
+    48.0,
+    80.0,
+    70.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    206.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw124",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -560.0,
+    -1056.0,
+    271.0
+   ],
+   "half": [
+    16.0,
+    32.0,
+    183.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    88.0,
+    454.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw135",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1072.0,
+    -976.0,
+    327.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    135.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    192.0,
+    462.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 128.0
+  },
+  {
+   "id": "iw137",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1056.0,
+    -976.0,
+    327.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    135.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    192.0,
+    462.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 192.0
+  },
+  {
+   "id": "iw138",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1056.0,
+    -432.0,
+    332.0
+   ],
+   "half": [
+    32.0,
+    16.0,
+    140.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    192.0,
+    472.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw154",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1008.0,
+    -400.0,
+    332.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    140.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    192.0,
+    472.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw188",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -1072.0,
+    -1008.0,
+    330.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    198.0,
+    462.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw200",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    496.0,
+    32.0,
+    192.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    138.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    330.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 128.0
+  },
+  {
+   "id": "iw201",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    656.0,
+    16.0,
+    187.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    133.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    320.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw205",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    240.0,
+    80.0,
+    186.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    318.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw206",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    272.0,
+    176.0,
+    186.0
+   ],
+   "half": [
+    16.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    318.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw207",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    256.0,
+    560.0,
+    223.0
+   ],
+   "half": [
+    32.0,
+    16.0,
+    169.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    392.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw208",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    560.0,
+    48.0,
+    192.0
+   ],
+   "half": [
+    112.0,
+    48.0,
+    138.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    330.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw209",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    272.0,
+    112.0,
+    186.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    318.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 64.0
+  },
+  {
+   "id": "iw217",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    208.0,
+    592.0,
+    164.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    32.0,
+    296.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw220",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    192.0,
+    608.0,
+    158.0
+   ],
+   "half": [
+    32.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    26.0,
+    290.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw224",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    432.0,
+    656.0,
+    172.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    40.0,
+    304.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 192.0
+  },
+  {
+   "id": "iw225",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    400.0,
+    688.0,
+    166.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    34.0,
+    298.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw228",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    240.0,
+    752.0,
+    160.0
+   ],
+   "half": [
+    112.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    28.0,
+    292.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw243",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    720.0,
+    -1056.0,
+    190.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    58.0,
+    322.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 192.0
+  },
+  {
+   "id": "iw244",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    784.0,
+    -1040.0,
+    254.0
+   ],
+   "half": [
+    80.0,
+    48.0,
+    192.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    446.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 224.0,
+   "clipped": true
+  },
+  {
+   "id": "iw245",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    624.0,
+    -816.0,
+    192.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    60.0,
+    324.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 128.0
+  },
+  {
+   "id": "iw246",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    592.0,
+    -784.0,
+    195.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    133.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    328.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 96.0
+  },
+  {
+   "id": "iw247",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    576.0,
+    -784.0,
+    199.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    137.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    336.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw248",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    496.0,
+    -624.0,
+    203.0
+   ],
+   "half": [
+    48.0,
+    112.0,
+    141.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    344.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw249",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    528.0,
+    -368.0,
+    200.0
+   ],
+   "half": [
+    16.0,
+    48.0,
+    138.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    338.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw250",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    512.0,
+    -528.0,
+    203.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    141.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    344.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw251",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    464.0,
+    -464.0,
+    198.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    136.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    334.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw252",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    528.0,
+    -288.0,
+    199.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    137.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    336.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw255",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    624.0,
+    -208.0,
+    196.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    134.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    330.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw256",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    656.0,
+    -208.0,
+    194.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    62.0,
+    326.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw257",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    656.0,
+    -112.0,
+    188.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    56.0,
+    320.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw258",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    656.0,
+    -16.0,
+    186.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    318.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw259",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    688.0,
+    -160.0,
+    190.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    58.0,
+    322.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 192.0
+  },
+  {
+   "id": "iw260",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    688.0,
+    -64.0,
+    188.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    56.0,
+    320.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 192.0
+  },
+  {
+   "id": "mm_w2",
+   "room": "r25",
+   "purpose": "door",
+   "targetname": "door_new2",
+   "center": [
+    315.0,
+    -234.0,
+    168.0
+   ],
+   "half": [
+    56.0,
+    8.0,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    264.0
+   ],
+   "src": "drawn",
+   "kind": "drawn"
+  },
+  {
+   "id": "mm_w3",
+   "room": "r22",
+   "purpose": "door",
+   "targetname": "door_new3",
+   "center": [
+    -443.0,
+    -98.0,
+    170.0
+   ],
+   "half": [
+    8.0,
+    111.5,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    266.0
+   ],
+   "src": "drawn",
+   "kind": "drawn"
+  },
+  {
+   "id": "mm_w4",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    359.0,
+    304.0,
+    188.0
+   ],
+   "half": [
+    8.0,
+    79.5,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    284.0
+   ],
+   "src": "drawn",
+   "kind": "drawn",
+   "sealed_from": "door_new4"
+  },
+  {
+   "id": "mm_w5",
+   "room": "r22",
+   "purpose": "door",
+   "targetname": "door_new5",
+   "center": [
+    -790.0,
+    -364.0,
+    170.0
+   ],
+   "half": [
+    104.0,
+    8.0,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    266.0
+   ],
+   "src": "drawn",
+   "kind": "drawn"
+  },
+  {
+   "id": "mm_w10",
+   "room": "r22",
+   "purpose": "door",
+   "targetname": "door_new10",
+   "center": [
+    -351.0,
+    -417.0,
+    170.0
+   ],
+   "half": [
+    56.0,
+    8.0,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    266.0
+   ],
+   "src": "drawn",
+   "kind": "drawn"
+  },
+  {
+   "id": "sr_fence1",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -720.0,
+    -1072.0,
+    198.0
+   ],
+   "half": [
+    144.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    330.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "sr_fence2",
+   "room": "r22",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -272.0,
+    -1072.0,
+    198.0
+   ],
+   "half": [
+    272.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    66.0,
+    330.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "sr_fence3",
+   "room": "r25",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    368.0,
+    48.0,
+    196.0
+   ],
+   "half": [
+    80.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    328.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 0.0
+  }
+ ],
+ "doors": [
+  {
+   "id": "door_new2",
+   "price": 10000,
+   "zone_a": "zone_r25",
+   "zone_b": "zone_r26",
+   "opens": [
+    "r25",
+    "r26"
+   ],
+   "flag": "enter_door_new2",
+   "trigger": {
+    "center": [
+     315.0,
+     -234.0,
+     120.0
+    ],
+    "half": [
+     56.0,
+     64.0,
+     48.0
+    ]
+   },
+   "why": "marker outside_south_east_door",
+   "price_from": "marker cost",
+   "marker_name": "outside_south_east_door",
+   "marker_flag": "",
+   "marker_kind": "zombie_door",
+   "marker_electric": true
+  },
+  {
+   "id": "door_new3",
+   "price": 750,
+   "zone_a": "zone_l0_z5",
+   "zone_b": "zone_l0_z5",
+   "opens": [
+    "r22"
+   ],
+   "flag": "enter_door_new3",
+   "trigger": {
+    "center": [
+     -443.0,
+     -98.0,
+     122.0
+    ],
+    "half": [
+     64.0,
+     111.5,
+     48.0
+    ]
+   },
+   "why": "marker outside_west_door",
+   "price_from": "marker cost",
+   "marker_name": "outside_west_door",
+   "marker_flag": "enter_outside_west",
+   "marker_kind": "zombie_door",
+   "marker_electric": false
+  },
+  {
+   "id": "door_new5",
+   "price": 750,
+   "zone_a": "zone_r22",
+   "zone_b": "zone_r23",
+   "opens": [
+    "r22",
+    "r23"
+   ],
+   "flag": "enter_door_new5",
+   "trigger": {
+    "center": [
+     -790.0,
+     -364.0,
+     122.0
+    ],
+    "half": [
+     104.0,
+     64.0,
+     48.0
+    ]
+   },
+   "why": "marker warehouse_garage_door",
+   "price_from": "marker cost",
+   "marker_name": "warehouse_garage_door",
+   "marker_flag": "enter_warehouse_building",
+   "marker_kind": "zombie_door",
+   "marker_electric": false
+  },
+  {
+   "id": "door_new10",
+   "price": 10000,
+   "zone_a": "zone_r22",
+   "zone_b": "zone_r23",
+   "opens": [
+    "r22",
+    "r23"
+   ],
+   "flag": "enter_door_new10",
+   "trigger": {
+    "center": [
+     -351.0,
+     -417.0,
+     122.0
+    ],
+    "half": [
+     56.0,
+     64.0,
+     48.0
+    ]
+   },
+   "why": "marker outside_south_west_door",
+   "price_from": "marker cost",
+   "marker_name": "outside_south_west_door",
+   "marker_flag": "",
+   "marker_kind": "zombie_door",
+   "marker_electric": true
+  }
+ ],
+ "pads": [],
+ "buys": [
+  {
+   "id": "buy4",
+   "kind": "mystery box",
+   "what": "",
+   "price": 950,
+   "pos": [
+    638.2,
+    -366.0,
+    80.2
+   ],
+   "yaw": 0.0,
+   "room": "r25",
+   "bo7_model": "",
+   "from": "p7_zm_magic_box__5"
+  }
+ ],
+ "perks": [
+  {
+   "id": "perk2",
+   "perk": "double_tap",
+   "name": "Double Tap",
+   "pos": [
+    -363.0,
+    -1075.0,
+    192.0
+   ],
+   "yaw": 0.0,
+   "room": "r22",
+   "bo7_model": "",
+   "from": "p7_zm_vending_doubletap2__12"
+  },
+  {
+   "id": "perk4",
+   "perk": "speed_cola",
+   "name": "Speed Cola",
+   "pos": [
+    -362.1,
+    -789.4,
+    64.0
+   ],
+   "yaw": 0.0,
+   "room": "r22",
+   "bo7_model": "",
+   "from": "p7_zm_vending_sleight__14"
+  },
+  {
+   "id": "perk6",
+   "perk": "stamin_up",
+   "name": "Stamin-Up",
+   "pos": [
+    554.2,
+    -504.0,
+    63.9
+   ],
+   "yaw": 0.0,
+   "room": "r25",
+   "bo7_model": "",
+   "from": "p7_zm_vending_marathon__17"
+  },
+  {
+   "id": "perk7",
+   "perk": "deadshot",
+   "name": "Deadshot",
+   "pos": [
+    553.0,
+    -501.7,
+    63.9
+   ],
+   "yaw": 0.0,
+   "room": "r25",
+   "bo7_model": "",
+   "from": "p7_zm_vending_ads__18"
+  }
+ ],
+ "zombie_spawns": [
+  {
+   "id": "zs1",
+   "pos": [
+    -336.0,
+    464.0,
+    0.0
+   ],
+   "room": "r23",
+   "kind": "marker"
+  },
+  {
+   "id": "zs6",
+   "pos": [
+    -272.0,
+    -272.0,
+    14.0
+   ],
+   "room": "r22",
+   "kind": "marker"
+  },
+  {
+   "id": "zs7",
+   "pos": [
+    -624.0,
+    176.0,
+    6.0
+   ],
+   "room": "r23",
+   "kind": "marker"
+  },
+  {
+   "id": "zs8",
+   "pos": [
+    -272.0,
+    144.0,
+    8.0
+   ],
+   "room": "r23",
+   "kind": "marker"
+  },
+  {
+   "id": "zs9",
+   "pos": [
+    -48.0,
+    272.0,
+    104.0
+   ],
+   "room": "r23",
+   "kind": "marker"
+  },
+  {
+   "id": "zs11",
+   "pos": [
+    -272.0,
+    -784.0,
+    72.0
+   ],
+   "room": "r22",
+   "kind": "marker"
+  },
+  {
+   "id": "zs12",
+   "pos": [
+    80.0,
+    -816.0,
+    72.0
+   ],
+   "room": "r25",
+   "kind": "marker"
+  },
+  {
+   "id": "zs13",
+   "pos": [
+    400.0,
+    -496.0,
+    64.0
+   ],
+   "room": "r25",
+   "kind": "marker"
+  },
+  {
+   "id": "zs16",
+   "pos": [
+    240.0,
+    -976.0,
+    66.0
+   ],
+   "room": "r25",
+   "kind": "marker"
+  },
+  {
+   "id": "zs26",
+   "pos": [
+    688.0,
+    -496.0,
+    72.0
+   ],
+   "room": "r25",
+   "kind": "marker"
+  },
+  {
+   "id": "zs58",
+   "pos": [
+    -816.0,
+    -656.0,
+    70.0
+   ],
+   "room": "r22",
+   "kind": "marker"
+  }
+ ],
+ "player_spawns": [
+  {
+   "id": "ps1",
+   "pos": [
+    16.0,
+    112.0,
+    100.0
+   ],
+   "yaw": 0.0,
+   "room": "r26"
+  }
+ ],
+ "props": [],
+ "log": [
+  "2026-11-30 05:33 start room cut from imp_giant_fb_lf by tools/startroom/make_startroom.py"
+ ]
+}

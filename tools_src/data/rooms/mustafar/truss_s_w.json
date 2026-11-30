@@ -1,0 +1,337 @@
+{
+ "format": "blackwing_proto v2 (Kilo's spawn_bay_proto.json keys + extras)",
+ "room_id": "truss_s_w",
+ "room_name": "South Catwalk",
+ "map": "Mustafar",
+ "zone": "truss_s_zone",
+ "box": [
+  3904,
+  1216,
+  5056,
+  2112
+ ],
+ "floor_z": -347,
+ "ceiling": 37,
+ "open_sky": true,
+ "floor_material": "clip",
+ "wall_material": "clip",
+ "source_map": "D:\\zm_bo7_map_export\\mustafar\\rooms\\truss_s_w",
+ "units": "inches (BO3 unit == BO7 unit, 1:1, Z up, BO3 Radiant world coordinates)",
+ "anchor": [
+  4480.0,
+  1664.0,
+  -347
+ ],
+ "prop_library": {
+  "panel": {
+   "model": "construction_hatch_metal_80x80",
+   "size": [
+    80.0,
+    80.0,
+    4.0
+   ],
+   "pivot": "center"
+  },
+  "block": {
+   "model": "pillar_concrete_64x256",
+   "size": [
+    64.0,
+    64.0,
+    256.0
+   ],
+   "pivot": "base_center"
+  },
+  "note": "uniform scale only (World Builder setscale); sizes from asset names, unverified"
+ },
+ "brush_count": 0,
+ "fit_box_count": 0,
+ "prop_count": 0,
+ "fit_boxes": [],
+ "props": [],
+ "gameplay": {
+  "connections": [],
+  "doors": [],
+  "door_brushes": [],
+  "player_start_points": [],
+  "player_respawn_points": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     4480.0,
+     1664.0,
+     -319.0
+    ],
+    "targetname": "player_respawn_point",
+    "target": "truss_s_zone_respawn_spots",
+    "script_noteworthy": "truss_s_zone",
+    "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+    "angles": "0 90 0",
+    "_color": "1 0 0",
+    "radius": "1000",
+    "script_int": "1000"
+   }
+  ],
+  "zombie_spawns": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     4448.0,
+     1760.0,
+     -347.0
+    ],
+    "targetname": "truss_s_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   },
+   {
+    "classname": "script_struct",
+    "origin": [
+     4480.0,
+     1664.0,
+     -347.0
+    ],
+    "targetname": "truss_s_spawners",
+    "script_noteworthy": "dog_location",
+    "script_string": "find_flesh",
+    "_color": "1 0 0"
+   }
+  ],
+  "perk_machines": [],
+  "wall_buys": [],
+  "mystery_box": [],
+  "barricades": [],
+  "ammo_crates": [],
+  "prefabs": [],
+  "volumes": [
+   {
+    "classname": "info_volume",
+    "origin": [
+     4672.0,
+     1696.0,
+     58.0
+    ],
+    "bbox": [
+     [
+      3712.0,
+      1088.0,
+      -364.0
+     ],
+     [
+      5632.0,
+      2304.0,
+      480.0
+     ]
+    ],
+    "targetname": "truss_s_zone",
+    "target": "truss_s_spawners",
+    "script_noteworthy": "player_volume"
+   }
+  ],
+  "lights": [
+   {
+    "origin": [
+     4192.0,
+     1664.0,
+     -243.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     4192.0,
+     1664.0,
+     -251.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     4192.0,
+     1664.0,
+     -267.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     4288.0,
+     1760.0,
+     -251.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     4128.0,
+     1600.0,
+     -79.0
+    ],
+    "color": "1 0.9 0.78",
+    "radius": "760"
+   },
+   {
+    "origin": [
+     4192.0,
+     1664.0,
+     -267.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     4288.0,
+     1760.0,
+     -251.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     4128.0,
+     1600.0,
+     -79.0
+    ],
+    "color": "1 0.9 0.78",
+    "radius": "760"
+   },
+   {
+    "origin": [
+     4768.0,
+     1664.0,
+     -243.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     4768.0,
+     1664.0,
+     -251.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     4768.0,
+     1664.0,
+     -267.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     4864.0,
+     1760.0,
+     -251.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     4704.0,
+     1600.0,
+     -79.0
+    ],
+    "color": "1 0.9 0.78",
+    "radius": "760"
+   },
+   {
+    "origin": [
+     4768.0,
+     1664.0,
+     -267.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     4864.0,
+     1760.0,
+     -251.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     4704.0,
+     1600.0,
+     -79.0
+    ],
+    "color": "1 0.9 0.78",
+    "radius": "760"
+   },
+   {
+    "origin": [
+     3936.0,
+     2048.0,
+     -251.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     3936.0,
+     2048.0,
+     -251.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     4960.0,
+     1312.0,
+     -508.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "420"
+   }
+  ]
+ },
+ "bo3_models": [
+  {
+   "model": "zm_mus_bldg_collection_bottom",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  },
+  {
+   "model": "zm_mus_bldg_antenna_walkway_right",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  }
+ ],
+ "bo3_models_without_source": []
+}

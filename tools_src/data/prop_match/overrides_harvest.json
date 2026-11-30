@@ -1,0 +1,4 @@
+{
+ "_note": "Hand picks for prop_match.py match --map harvest: BO3 model -> BO7 model. Used only when that BO7 prop loads on the host map and passes the theme ban. Empty = all automatic.",
+ "_example_zm_outbreak_autumn_post": "building_support_wood_beam_05"
+}

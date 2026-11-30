@@ -1,0 +1,1748 @@
+{
+  "purpose": "Radiant room source slices, not compiled/playable BO7 maps",
+  "rooms": [
+    {
+      "map": "blackwing_station",
+      "room": "spawn_bay",
+      "display_name": "Tantive IV Corridor",
+      "brushes": 17,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\spawn_bay_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "main_hallway",
+      "display_name": "Transit Corridor A",
+      "brushes": 17,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\main_hallway_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "mid_hub",
+      "display_name": "Death Star Overbridge",
+      "brushes": 31,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\mid_hub_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "power_corridor",
+      "display_name": "Reactor Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\power_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "power_room",
+      "display_name": "Yavin 4 Grand Audience Hall",
+      "brushes": 23,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\power_room_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "barracks_corridor",
+      "display_name": "Garrison Access",
+      "brushes": 15,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\barracks_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "barracks",
+      "display_name": "Tipoca City Clone Barracks",
+      "brushes": 24,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\barracks_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "hangar_corridor",
+      "display_name": "Hangar Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\hangar_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "hangar",
+      "display_name": "Main Hangar",
+      "brushes": 22,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\hangar_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "armory_corridor",
+      "display_name": "Armory Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\armory_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "armory",
+      "display_name": "Yavin 4 War Room",
+      "brushes": 21,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\armory_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "service_tunnel",
+      "display_name": "Service Tunnel 12",
+      "brushes": 15,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\service_tunnel_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "detention_corridor",
+      "display_name": "Detention Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\detention_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "detention_block",
+      "display_name": "Detention Block AA-23",
+      "brushes": 16,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\detention_block_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "stasis_corridor",
+      "display_name": "Stasis Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\stasis_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "prisoner_stasis_wing",
+      "display_name": "Tractor Beam Control Tower",
+      "brushes": 22,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\prisoner_stasis_wing_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "security_corridor",
+      "display_name": "Security Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\security_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "security_control_hub",
+      "display_name": "Jedi Temple Briefing Room",
+      "brushes": 28,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\security_control_hub_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "archive_corridor",
+      "display_name": "Archive Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\archive_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "inquisitors_archive",
+      "display_name": "Jedi Archives",
+      "brushes": 25,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\inquisitors_archive_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "reactor_shaft_corridor",
+      "display_name": "Reactor Shaft Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\reactor_shaft_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "reactor_shaft",
+      "display_name": "Reactor Shaft",
+      "brushes": 24,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\reactor_shaft_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "command_bridge_corridor",
+      "display_name": "Throne Room Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\command_bridge_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "command_bridge",
+      "display_name": "Emperor's Throne Room",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\command_bridge_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "trash_compactor_corridor",
+      "display_name": "Trash Compactor Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\trash_compactor_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "trash_compactor",
+      "display_name": "Trash Compactor 3263827",
+      "brushes": 19,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\trash_compactor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "maintenance_tunnels_corridor",
+      "display_name": "Maintenance Tunnels Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\maintenance_tunnels_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "maintenance_tunnels",
+      "display_name": "Maintenance Tunnels",
+      "brushes": 5,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\maintenance_tunnels_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cargo_hold_corridor",
+      "display_name": "Cargo Hold Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cargo_hold_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cargo_hold",
+      "display_name": "Millennium Falcon Main Hold",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cargo_hold_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "observation_deck_corridor",
+      "display_name": "Observation Deck Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\observation_deck_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "observation_deck",
+      "display_name": "Jedi Council Chamber",
+      "brushes": 24,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\observation_deck_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "armory_vault_corridor",
+      "display_name": "Armory Vault Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\armory_vault_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "armory_vault",
+      "display_name": "Geonosis War Room",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\armory_vault_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "communication_array_corridor",
+      "display_name": "Communication Array Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\communication_array_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "communication_array",
+      "display_name": "Senate Chamber",
+      "brushes": 32,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\communication_array_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "decontamination_airlock_corridor",
+      "display_name": "Decontamination Airlock Access",
+      "brushes": 10,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\decontamination_airlock_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "decontamination_airlock",
+      "display_name": "Lama Su's Office",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\decontamination_airlock_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "droid_workshop_corridor",
+      "display_name": "Droid Workshop Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\droid_workshop_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "droid_workshop",
+      "display_name": "Geonosis Droid Factory",
+      "brushes": 26,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\droid_workshop_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "med_bay_corridor",
+      "display_name": "Med Bay Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\med_bay_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "med_bay",
+      "display_name": "Polis Massa Medical Center",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\med_bay_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "hydroponics_lab_corridor",
+      "display_name": "Hydroponics Lab Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\hydroponics_lab_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "hydroponics_lab",
+      "display_name": "Theed Throne Room",
+      "brushes": 24,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\hydroponics_lab_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "officers_mess_hall_corridor",
+      "display_name": "Officers' Mess Hall Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\officers_mess_hall_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "officers_mess_hall",
+      "display_name": "Mos Eisley Cantina",
+      "brushes": 32,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\officers_mess_hall_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "exhaust_shafts_corridor",
+      "display_name": "Exhaust Shafts Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\exhaust_shafts_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "exhaust_shafts",
+      "display_name": "Watto's Junk Shop",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\exhaust_shafts_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cybernetics_lab_corridor",
+      "display_name": "Cybernetics Lab Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cybernetics_lab_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cybernetics_lab",
+      "display_name": "Vader's Meditation Chamber",
+      "brushes": 25,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cybernetics_lab_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "incinerator_pit_corridor",
+      "display_name": "Incinerator Pit Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\incinerator_pit_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "incinerator_pit",
+      "display_name": "Mustafar Council Chamber",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\incinerator_pit_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "shield_generator_hub_corridor",
+      "display_name": "Shield Generator Hub Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\shield_generator_hub_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "shield_generator_hub",
+      "display_name": "Theed Plasma Refinery",
+      "brushes": 24,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\shield_generator_hub_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "bio_containment_vault_corridor",
+      "display_name": "Bio-Containment Vault Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\bio_containment_vault_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "bio_containment_vault",
+      "display_name": "Obi-Wan's Hut",
+      "brushes": 23,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\bio_containment_vault_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "sub_spire_concourse_corridor",
+      "display_name": "Sub-Spire Concourse Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\sub_spire_concourse_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "sub_spire_concourse",
+      "display_name": "Theed Palace Hall",
+      "brushes": 21,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\sub_spire_concourse_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cargo_loading_bay_2_corridor",
+      "display_name": "Cargo Loading Bay 2 Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cargo_loading_bay_2_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cargo_loading_bay_2",
+      "display_name": "Invisible Hand Hangar",
+      "brushes": 23,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cargo_loading_bay_2_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "hyperdrive_chamber_corridor",
+      "display_name": "Hyperdrive Chamber Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\hyperdrive_chamber_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "hyperdrive_chamber",
+      "display_name": "Venator Bridge",
+      "brushes": 26,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\hyperdrive_chamber_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cryo_storage_sector_corridor",
+      "display_name": "Cryo-Storage Sector Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cryo_storage_sector_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cryo_storage_sector",
+      "display_name": "Carbon-Freezing Chamber",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cryo_storage_sector_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "fuel_refueling_platform_corridor",
+      "display_name": "Fuel Refueling Platform Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\fuel_refueling_platform_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "fuel_refueling_platform",
+      "display_name": "Trade Federation Bridge",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\fuel_refueling_platform_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "garrison_barracks_corridor",
+      "display_name": "Garrison Barracks Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\garrison_barracks_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "garrison_barracks",
+      "display_name": "Jabba's Throne Room",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\garrison_barracks_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "sub_level_generator_corridor",
+      "display_name": "Sub-Level Generator Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\sub_level_generator_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "sub_level_generator",
+      "display_name": "Superlaser Control Room",
+      "brushes": 19,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\sub_level_generator_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "trooper_armory_west_corridor",
+      "display_name": "Trooper Armory West Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\trooper_armory_west_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "trooper_armory_west",
+      "display_name": "Jango Fett's Apartment",
+      "brushes": 19,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\trooper_armory_west_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "sub_level_filtration_corridor",
+      "display_name": "Sub-Level Filtration Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\sub_level_filtration_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "sub_level_filtration",
+      "display_name": "Varykino Lake Retreat",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\sub_level_filtration_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "officers_quarters_corridor",
+      "display_name": "Officers' Quarters Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\officers_quarters_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "officers_quarters",
+      "display_name": "Palpatine's Office",
+      "brushes": 16,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\officers_quarters_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "navigational_array_corridor",
+      "display_name": "Navigational Array Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\navigational_array_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "navigational_array",
+      "display_name": "Snoke's Throne Room",
+      "brushes": 19,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\navigational_array_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "specops_briefing_room_corridor",
+      "display_name": "SpecOps Briefing Room Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\specops_briefing_room_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "specops_briefing_room",
+      "display_name": "Imperial Conference Room",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\specops_briefing_room_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "maintenance_shaft_b_corridor",
+      "display_name": "Maintenance Shaft B Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\maintenance_shaft_b_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "maintenance_shaft_b",
+      "display_name": "Maintenance Shaft B",
+      "brushes": 4,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\maintenance_shaft_b_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "target_practice_range_corridor",
+      "display_name": "Target Practice Range Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\target_practice_range_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "target_practice_range",
+      "display_name": "Saak'ak Conference Room",
+      "brushes": 28,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\target_practice_range_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "vip_transport_bay_corridor",
+      "display_name": "VIP Transport Bay Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\vip_transport_bay_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "vip_transport_bay",
+      "display_name": "Padme's Apartment",
+      "brushes": 26,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\vip_transport_bay_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "eva_airlock_annex_corridor",
+      "display_name": "EVA Airlock Annex Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\eva_airlock_annex_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "eva_airlock_annex",
+      "display_name": "Millennium Falcon Cockpit",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\eva_airlock_annex_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "sub_station_relay_corridor",
+      "display_name": "Sub-Station Relay Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\sub_station_relay_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "sub_station_relay",
+      "display_name": "Pau City Command Center",
+      "brushes": 24,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\sub_station_relay_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "garrison_mess_kitchen_corridor",
+      "display_name": "Garrison Mess Kitchen Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\garrison_mess_kitchen_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "garrison_mess_kitchen",
+      "display_name": "Homestead Kitchen",
+      "brushes": 23,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\garrison_mess_kitchen_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "sub_level_sewer_line_corridor",
+      "display_name": "Sub-Level Sewer Line Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\sub_level_sewer_line_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "sub_level_sewer_line",
+      "display_name": "Sub-Level Sewer Line",
+      "brushes": 4,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\sub_level_sewer_line_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "command_outpost_east_corridor",
+      "display_name": "Command Outpost East Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\command_outpost_east_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "command_outpost_east",
+      "display_name": "Grievous's Quarters",
+      "brushes": 28,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\command_outpost_east_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "primary_escape_pod_bay_corridor",
+      "display_name": "Primary Escape Pod Bay Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\primary_escape_pod_bay_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "primary_escape_pod_bay",
+      "display_name": "Theed Hangar",
+      "brushes": 23,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\primary_escape_pod_bay_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "landing_pad_corridor",
+      "display_name": "Pad Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\landing_pad_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "landing_pad",
+      "display_name": "Landing Pad",
+      "brushes": 12,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\landing_pad_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "echo_hangar_corridor",
+      "display_name": "Echo Base Hangar Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\echo_hangar_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "echo_hangar",
+      "display_name": "Echo Base Hangar",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\echo_hangar_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "echo_command_corridor",
+      "display_name": "Echo Base Command Center Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\echo_command_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "echo_command",
+      "display_name": "Echo Base Command Center",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\echo_command_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "echo_medbay_corridor",
+      "display_name": "Echo Base Medical Bay Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\echo_medbay_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "echo_medbay",
+      "display_name": "Echo Base Medical Bay",
+      "brushes": 18,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\echo_medbay_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "lando_dining_corridor",
+      "display_name": "Lando's Dining Room Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\lando_dining_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "lando_dining",
+      "display_name": "Lando's Dining Room",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\lando_dining_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cloud_gantry_corridor",
+      "display_name": "Cloud City Reactor Gantry Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cloud_gantry_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cloud_gantry",
+      "display_name": "Cloud City Reactor Gantry",
+      "brushes": 26,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cloud_gantry_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cloud_junk_corridor",
+      "display_name": "Cloud City Junk Bay Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cloud_junk_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "cloud_junk",
+      "display_name": "Cloud City Junk Bay",
+      "brushes": 30,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\cloud_junk_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "executor_bridge_corridor",
+      "display_name": "Executor Bridge Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\executor_bridge_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "executor_bridge",
+      "display_name": "Executor Bridge",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\executor_bridge_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "yoda_hut_corridor",
+      "display_name": "Yoda's Hut Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\yoda_hut_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "yoda_hut",
+      "display_name": "Yoda's Hut",
+      "brushes": 16,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\yoda_hut_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "rancor_pit_corridor",
+      "display_name": "Rancor Pit Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\rancor_pit_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "rancor_pit",
+      "display_name": "Rancor Pit",
+      "brushes": 17,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\rancor_pit_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "home_one_briefing_corridor",
+      "display_name": "Home One Briefing Room Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\home_one_briefing_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "home_one_briefing",
+      "display_name": "Home One Briefing Room",
+      "brushes": 26,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\home_one_briefing_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "chirpa_hut_corridor",
+      "display_name": "Chief Chirpa's Council Hut Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\chirpa_hut_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "chirpa_hut",
+      "display_name": "Chief Chirpa's Council Hut",
+      "brushes": 24,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\chirpa_hut_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "ds2_docking_bay_corridor",
+      "display_name": "Second Death Star Docking Bay Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\ds2_docking_bay_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "ds2_docking_bay",
+      "display_name": "Second Death Star Docking Bay",
+      "brushes": 33,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\ds2_docking_bay_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "niima_stand_corridor",
+      "display_name": "Niima Outpost Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\niima_stand_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "niima_stand",
+      "display_name": "Niima Outpost",
+      "brushes": 22,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\niima_stand_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "rey_atat_corridor",
+      "display_name": "Rey's AT-AT Home Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\rey_atat_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "rey_atat",
+      "display_name": "Rey's AT-AT Home",
+      "brushes": 18,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\rey_atat_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "maz_hall_corridor",
+      "display_name": "Maz Kanata's Castle Hall Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\maz_hall_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "maz_hall",
+      "display_name": "Maz Kanata's Castle Hall",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\maz_hall_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "maz_vault_corridor",
+      "display_name": "Maz Kanata's Castle Vault Access",
+      "brushes": 10,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\maz_vault_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "maz_vault",
+      "display_name": "Maz Kanata's Castle Vault",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\maz_vault_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "starkiller_command_corridor",
+      "display_name": "Starkiller Base Command Center Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\starkiller_command_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "starkiller_command",
+      "display_name": "Starkiller Base Command Center",
+      "brushes": 25,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\starkiller_command_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "oscillator_core_corridor",
+      "display_name": "Thermal Oscillator Core Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\oscillator_core_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "oscillator_core",
+      "display_name": "Thermal Oscillator Core",
+      "brushes": 28,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\oscillator_core_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "kylo_interrogation_corridor",
+      "display_name": "Kylo Ren's Interrogation Room Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\kylo_interrogation_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "kylo_interrogation",
+      "display_name": "Kylo Ren's Interrogation Room",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\kylo_interrogation_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "dqar_command_corridor",
+      "display_name": "D'Qar Resistance Command Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\dqar_command_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "dqar_command",
+      "display_name": "D'Qar Resistance Command",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\dqar_command_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "supremacy_laundry_corridor",
+      "display_name": "Supremacy Laundry Room Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\supremacy_laundry_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "supremacy_laundry",
+      "display_name": "Supremacy Laundry Room",
+      "brushes": 26,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\supremacy_laundry_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "supremacy_hangar_corridor",
+      "display_name": "Supremacy Execution Hangar Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\supremacy_hangar_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "supremacy_hangar",
+      "display_name": "Supremacy Execution Hangar",
+      "brushes": 29,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\supremacy_hangar_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "ahch_to_library_corridor",
+      "display_name": "Ahch-To Temple Library Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\ahch_to_library_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "ahch_to_library",
+      "display_name": "Ahch-To Temple Library",
+      "brushes": 22,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\ahch_to_library_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "ahch_to_hut_corridor",
+      "display_name": "Rey's Ahch-To Hut Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\ahch_to_hut_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "ahch_to_hut",
+      "display_name": "Rey's Ahch-To Hut",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\ahch_to_hut_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "canto_casino_corridor",
+      "display_name": "Canto Bight Casino Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\canto_casino_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "canto_casino",
+      "display_name": "Canto Bight Casino",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\canto_casino_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "canto_stables_corridor",
+      "display_name": "Canto Bight Stables Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\canto_stables_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "canto_stables",
+      "display_name": "Canto Bight Stables",
+      "brushes": 15,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\canto_stables_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "exegol_throne_corridor",
+      "display_name": "Exegol Sith Throne Room Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\exegol_throne_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "exegol_throne",
+      "display_name": "Exegol Sith Throne Room",
+      "brushes": 22,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\exegol_throne_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "kef_bir_ruins_corridor",
+      "display_name": "Kef Bir Throne Room Ruins Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\kef_bir_ruins_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "kef_bir_ruins",
+      "display_name": "Kef Bir Throne Room Ruins",
+      "brushes": 19,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\kef_bir_ruins_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "kijimi_workshop_corridor",
+      "display_name": "Kijimi Droid Workshop Access",
+      "brushes": 10,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\kijimi_workshop_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "kijimi_workshop",
+      "display_name": "Kijimi Droid Workshop",
+      "brushes": 16,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\kijimi_workshop_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "crait_bunker_corridor",
+      "display_name": "Crait Command Bunker Access",
+      "brushes": 10,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\crait_bunker_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "crait_bunker",
+      "display_name": "Crait Command Bunker",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\crait_bunker_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "raddus_bridge_corridor",
+      "display_name": "Raddus Bridge Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\raddus_bridge_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "raddus_bridge",
+      "display_name": "Raddus Bridge",
+      "brushes": 23,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\raddus_bridge_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "ajan_kloss_corridor",
+      "display_name": "Ajan Kloss Jungle Base Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\ajan_kloss_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "ajan_kloss",
+      "display_name": "Ajan Kloss Jungle Base",
+      "brushes": 23,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\ajan_kloss_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "steadfast_bridge_corridor",
+      "display_name": "Steadfast Bridge Access",
+      "brushes": 10,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\steadfast_bridge_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "steadfast_bridge",
+      "display_name": "Steadfast Bridge",
+      "brushes": 28,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\steadfast_bridge_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "kylo_quarterdeck_corridor",
+      "display_name": "Kylo Ren's Quarterdeck Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\kylo_quarterdeck_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "kylo_quarterdeck",
+      "display_name": "Kylo Ren's Quarterdeck",
+      "brushes": 18,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\kylo_quarterdeck_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "world_between_worlds_corridor",
+      "display_name": "World Between Worlds Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\world_between_worlds_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "world_between_worlds",
+      "display_name": "World Between Worlds",
+      "brushes": 15,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\world_between_worlds_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "chimaera_bridge_corridor",
+      "display_name": "Chimaera Bridge Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\chimaera_bridge_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "chimaera_bridge",
+      "display_name": "Chimaera Bridge",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\chimaera_bridge_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "isb_operations_corridor",
+      "display_name": "ISB Operations Room Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\isb_operations_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "isb_operations",
+      "display_name": "ISB Operations Room",
+      "brushes": 26,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\isb_operations_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "luthen_gallery_corridor",
+      "display_name": "Luthen's Antique Gallery Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\luthen_gallery_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "luthen_gallery",
+      "display_name": "Luthen's Antique Gallery",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\luthen_gallery_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "narkina_factory_corridor",
+      "display_name": "Narkina 5 Prison Factory Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\narkina_factory_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "narkina_factory",
+      "display_name": "Narkina 5 Prison Factory",
+      "brushes": 26,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\narkina_factory_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "covert_forge_corridor",
+      "display_name": "The Covert Forge Access",
+      "brushes": 9,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\covert_forge_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "covert_forge",
+      "display_name": "The Covert Forge",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\covert_forge_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "gideon_briefing_corridor",
+      "display_name": "Moff Gideon's Briefing Room Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\gideon_briefing_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "gideon_briefing",
+      "display_name": "Moff Gideon's Briefing Room",
+      "brushes": 20,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\gideon_briefing_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "mandalore_throne_corridor",
+      "display_name": "Mandalore Royal Throne Room Access",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\mandalore_throne_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "mandalore_throne",
+      "display_name": "Mandalore Royal Throne Room",
+      "brushes": 22,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\mandalore_throne_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "jedi_inquest_corridor",
+      "display_name": "Jedi Temple Inquest Chamber Access",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\jedi_inquest_corridor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "jedi_inquest",
+      "display_name": "Jedi Temple Inquest Chamber",
+      "brushes": 22,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\jedi_inquest_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "kyber_research_lab",
+      "display_name": "Kyber Research Laboratory",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\kyber_research_lab_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "link_up_detention",
+      "display_name": "Detention Block AA-23 Gate",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\link_up_detention_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "detention_block_aa23",
+      "display_name": "Detention Block AA-23",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\detention_block_aa23_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "link_up_reactor",
+      "display_name": "Reactor Substation Gate",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\link_up_reactor_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "reactor_substation",
+      "display_name": "Reactor Core and Substation",
+      "brushes": 15,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\reactor_substation_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "link_up_throne",
+      "display_name": "Throne Chamber Gate",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\link_up_throne_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "emperors_throne_chamber",
+      "display_name": "The Emperor's Throne Chamber",
+      "brushes": 21,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\emperors_throne_chamber_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "link_up_hangar",
+      "display_name": "Hangar Bay 01 Gate",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\link_up_hangar_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "hangar_bay_01",
+      "display_name": "Hangar Bay 01",
+      "brushes": 16,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\hangar_bay_01_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "link_up_garrison",
+      "display_name": "Upper Garrison Gate",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\link_up_garrison_room_source.map"
+    },
+    {
+      "map": "blackwing_station",
+      "room": "upper_garrison",
+      "display_name": "Imperial Garrison and Barracks",
+      "brushes": 17,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\upper_garrison_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "hangar",
+      "display_name": "Landing Pad & Extraction Bay",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\hangar_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "hangar_ramp",
+      "display_name": "Hangar Ramp",
+      "brushes": 76,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\hangar_ramp_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "hangar_halls",
+      "display_name": "Hangar Halls",
+      "brushes": 151,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\hangar_halls_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "hall_ribbed_1",
+      "display_name": "Ribbed Hallway East",
+      "brushes": 25,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\hall_ribbed_1_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "hall_ribbed_2",
+      "display_name": "Ribbed Hallway West",
+      "brushes": 30,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\hall_ribbed_2_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "hall_window",
+      "display_name": "Window Hall",
+      "brushes": 16,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\hall_window_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "hall_conference",
+      "display_name": "Council Approach",
+      "brushes": 38,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\hall_conference_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "conference",
+      "display_name": "High Council Chamber",
+      "brushes": 33,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\conference_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "control",
+      "display_name": "Refinery Control Room",
+      "brushes": 83,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\control_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "control_middle",
+      "display_name": "Control Sump",
+      "brushes": 55,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\control_middle_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "control2_stairs",
+      "display_name": "Upper Control Stairs",
+      "brushes": 46,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\control2_stairs_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "lava_stairs",
+      "display_name": "Lava Hall Stairs",
+      "brushes": 46,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\lava_stairs_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "control02",
+      "display_name": "Upper Control Room",
+      "brushes": 31,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\control02_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "walkway",
+      "display_name": "Obsidian Catwalk",
+      "brushes": 61,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\walkway_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "collector_deck",
+      "display_name": "Collector Deck",
+      "brushes": 154,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\collector_deck_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "lava_control",
+      "display_name": "Lava Arm Control",
+      "brushes": 46,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\lava_control_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "lava_platform",
+      "display_name": "Magma Siphon Platform",
+      "brushes": 55,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\lava_platform_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "lava_hall",
+      "display_name": "Lava Hall",
+      "brushes": 56,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\lava_hall_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "antenna_walk_w",
+      "display_name": "Collector Arm",
+      "brushes": 11,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\antenna_walk_w_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "antenna_walk_e",
+      "display_name": "Collector Arm (far end)",
+      "brushes": 5,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\antenna_walk_e_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "antenna_base",
+      "display_name": "Antenna Dish",
+      "brushes": 132,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\antenna_base_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "antenna_step",
+      "display_name": "Antenna Dish Steps",
+      "brushes": 7,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\antenna_step_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "truss_n_w",
+      "display_name": "North Catwalk",
+      "brushes": 84,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\truss_n_w_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "truss_n_e",
+      "display_name": "North Catwalk (far end)",
+      "brushes": 41,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\truss_n_e_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "truss_s_w",
+      "display_name": "South Catwalk",
+      "brushes": 89,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\truss_s_w_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "truss_s_e",
+      "display_name": "South Catwalk (far end)",
+      "brushes": 29,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\truss_s_e_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "pad_overlook",
+      "display_name": "Landing Pad Overlook",
+      "brushes": 22,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\pad_overlook_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "falls_neck",
+      "display_name": "Lava Falls Bridge",
+      "brushes": 7,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\falls_neck_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "lava_falls_ledge",
+      "display_name": "Lava Falls Ledge",
+      "brushes": 6,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\lava_falls_ledge_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "truss_n_neck",
+      "display_name": "North Vault Landing",
+      "brushes": 5,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\truss_n_neck_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "truss_n_stair",
+      "display_name": "North Vault Stairs",
+      "brushes": 29,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\truss_n_stair_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "truss_s_neck",
+      "display_name": "South Vault Landing",
+      "brushes": 5,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\truss_s_neck_room_source.map"
+    },
+    {
+      "map": "mustafar",
+      "room": "truss_s_stair",
+      "display_name": "South Vault Stairs",
+      "brushes": 29,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\mustafar\\truss_s_stair_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "square",
+      "display_name": "Village Square",
+      "brushes": 83,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\square_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "longhouse",
+      "display_name": "The Longhouse",
+      "brushes": 24,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\longhouse_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "docks",
+      "display_name": "The Docks",
+      "brushes": 35,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\docks_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "fields",
+      "display_name": "Corn Fields & Pumpkin Patch",
+      "brushes": 46,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\fields_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "chapel",
+      "display_name": "Meeting House",
+      "brushes": 23,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\chapel_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "mill",
+      "display_name": "Grist Mill",
+      "brushes": 18,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\mill_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "barn",
+      "display_name": "Harvest Barn",
+      "brushes": 27,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\barn_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "kitchen",
+      "display_name": "Feast Hall Kitchen",
+      "brushes": 26,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\kitchen_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "smokehouse",
+      "display_name": "Smokehouse & Root Cellar",
+      "brushes": 21,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\smokehouse_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "palisade",
+      "display_name": "Palisade Walk",
+      "brushes": 45,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\palisade_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "way_longhouse",
+      "display_name": "The Longhouse",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\way_longhouse_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "way_docks",
+      "display_name": "The Docks",
+      "brushes": 2,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\way_docks_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "way_fields",
+      "display_name": "Corn Fields & Pumpkin Patch",
+      "brushes": 2,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\way_fields_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "way_chapel",
+      "display_name": "Meeting House",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\way_chapel_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "way_mill",
+      "display_name": "Grist Mill",
+      "brushes": 14,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\way_mill_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "way_barn",
+      "display_name": "Harvest Barn",
+      "brushes": 11,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\way_barn_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "way_kitchen",
+      "display_name": "Feast Hall Kitchen",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\way_kitchen_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "way_smokehouse",
+      "display_name": "Smokehouse & Root Cellar",
+      "brushes": 11,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\way_smokehouse_room_source.map"
+    },
+    {
+      "map": "harvest_feast",
+      "room": "way_palisade",
+      "display_name": "Palisade Walk",
+      "brushes": 13,
+      "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\harvest_feast\\way_palisade_room_source.map"
+    }
+  ]
+}

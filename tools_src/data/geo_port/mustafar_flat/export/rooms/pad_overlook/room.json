@@ -1,0 +1,352 @@
+{
+ "room": "pad_overlook",
+ "map": "Mustafar",
+ "display_name": "Landing Pad Overlook",
+ "zone": "start_zone",
+ "sector": "caldera",
+ "bounds": {
+  "x0": -1152.0,
+  "y0": -4928.0,
+  "x1": -128.0,
+  "y1": -4288.0,
+  "floor_z": 32.0,
+  "ceiling_z": 416.0
+ },
+ "open_sky": true,
+ "sheet_row": {
+  "id": "pad_overlook",
+  "x0": -1152,
+  "y0": -4928,
+  "x1": -128,
+  "y1": -4288,
+  "ceiling": 384,
+  "floor_z": 128,
+  "mesh_shell": true,
+  "open_sky": true,
+  "outdoor": true,
+  "floor_measured": false,
+  "floor_material": "zm_mus_mus1_main_1",
+  "wall_material": "clip",
+  "material_scale": 512,
+  "zone": "start_zone",
+  "display_name": "Landing Pad Overlook",
+  "sector": "caldera",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "kill_below": 256,
+  "lava_glow": true,
+  "note": "Mustafar outdoor (tools/map2_outdoor.py): BUILT floor (not measured yet). O1: BUILT rock ledge, flush with the pad (128), standing out of the lava (world_1 is lava at -34 all round the pad)",
+  "built_floor": true,
+  "extra_brushes": [
+   {
+    "box": [
+     -1152,
+     -4928,
+     0,
+     -128,
+     -4288,
+     110
+    ],
+    "material": "zm_mus_mus1_main_1",
+    "scale": 512,
+    "why": "rock body under the built ledge"
+   },
+   {
+    "box": [
+     -1088,
+     -4864,
+     -96,
+     -192,
+     -4352,
+     0
+    ],
+    "material": "zm_mus_mus1_main_1",
+    "scale": 512,
+    "why": "rock body under the built ledge"
+   },
+   {
+    "box": [
+     -1152,
+     -4304,
+     110,
+     -128,
+     -4288,
+     512
+    ],
+    "material": "clip",
+    "scale": 64,
+    "why": "GUARD: shut until the floor is measured (tools/map2_outdoor.py)"
+   }
+  ],
+  "kyber_dressing": "LATER (Kyber model, another agent converts them): Kyber rock ledge / outcrop (BF III Alpha Mustafar rocks) over this box, top at 128; lava glow round its foot",
+  "no_risers": true,
+  "z0": 128,
+  "z1": 512
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [],
+ "brush_count": 3,
+ "triangles": 36,
+ "models": [],
+ "models_without_source": [],
+ "doors": [],
+ "door_brushes": [],
+ "player_start_points": [],
+ "player_respawn_points": [],
+ "zombie_spawns": [],
+ "perk_machines": [],
+ "wall_buys": [],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    -896.0,
+    -4608.0,
+    136.0
+   ],
+   "name": "pad_overlook_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -896.0,
+    -4608.0,
+    128.0
+   ],
+   "name": "pad_overlook_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -896.0,
+    -4608.0,
+    112.0
+   ],
+   "name": "pad_overlook_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -800.0,
+    -4512.0,
+    128.0
+   ],
+   "name": "pad_overlook_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -960.0,
+    -4672.0,
+    300.0
+   ],
+   "name": "pad_overlook_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -896.0,
+    -4608.0,
+    112.0
+   ],
+   "name": "pad_overlook_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -800.0,
+    -4512.0,
+    128.0
+   ],
+   "name": "pad_overlook_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -960.0,
+    -4672.0,
+    300.0
+   ],
+   "name": "pad_overlook_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -384.0,
+    -4608.0,
+    136.0
+   ],
+   "name": "pad_overlook_red_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -384.0,
+    -4608.0,
+    128.0
+   ],
+   "name": "pad_overlook_power_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -384.0,
+    -4608.0,
+    112.0
+   ],
+   "name": "pad_overlook_deckoff_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -288.0,
+    -4512.0,
+    128.0
+   ],
+   "name": "pad_overlook_workoff_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -448.0,
+    -4672.0,
+    300.0
+   ],
+   "name": "pad_overlook_filloff_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -384.0,
+    -4608.0,
+    112.0
+   ],
+   "name": "pad_overlook_deckon_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -288.0,
+    -4512.0,
+    128.0
+   ],
+   "name": "pad_overlook_workon_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -448.0,
+    -4672.0,
+    300.0
+   ],
+   "name": "pad_overlook_fillon_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -672.0,
+    -4320.0,
+    -126.0
+   ],
+   "name": "pad_lava_8",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -160.0,
+    -4320.0,
+    -126.0
+   ],
+   "name": "pad_lava_12",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [],
+ "other": [],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": -96.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 128,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

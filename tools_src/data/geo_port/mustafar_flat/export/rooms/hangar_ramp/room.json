@@ -1,0 +1,500 @@
+{
+ "room": "hangar_ramp",
+ "map": "Mustafar",
+ "display_name": "Hangar Ramp",
+ "zone": "start_zone",
+ "sector": "mining_ops",
+ "bounds": {
+  "x0": -1472.0,
+  "y0": -2240.0,
+  "x1": 192.0,
+  "y1": -1792.0,
+  "floor_z": 32.0,
+  "ceiling_z": 512.0
+ },
+ "open_sky": false,
+ "sheet_row": {
+  "id": "hangar_ramp",
+  "x0": -1472,
+  "y0": -2240,
+  "x1": 192,
+  "y1": -1792,
+  "ceiling": 480,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "t7_metal_panels_painted_2x4",
+  "material_scale": 256,
+  "zone": "start_zone",
+  "display_name": "Hangar Ramp",
+  "sector": "mining_ops",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "note": "Map 2 v2 cut 1 (tools/map2_refinery_rooms.py): the deck of the Battlefront II refinery mesh of the same name",
+  "stairs": {
+   "axis": "y",
+   "start": -1792,
+   "direction": -1,
+   "steps": 6,
+   "run": 72,
+   "rise": 16,
+   "material": "t7_metal_floor_square_pattern_01"
+  },
+  "no_risers": true,
+  "z0": 32,
+  "z1": 512
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [
+  "halls_zone"
+ ],
+ "brush_count": 37,
+ "triangles": 2168,
+ "models": [
+  {
+   "model": "zm_mus_bldg_hanger",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_hanger.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_hanger.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_hanger_halls",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_hanger_halls.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_hanger_halls.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_world_1",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_world_1.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_world_1.obj",
+   "split_among_rooms": true
+  }
+ ],
+ "models_without_source": [],
+ "doors": [
+  {
+   "classname": "trigger_use",
+   "origin": [
+    -640.0,
+    -1792.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     -1472.0,
+     -1856.0,
+     32.0
+    ],
+    [
+     192.0,
+     -1728.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_halls",
+   "script_flag": "enter_halls",
+   "zombie_cost": "750",
+   "zone_a": "start_zone",
+   "zone_b": "halls_zone",
+   "sheet_door_id": "door_halls"
+  }
+ ],
+ "door_brushes": [
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    -640.0,
+    -1792.0,
+    176.0
+   ],
+   "bbox": [
+    [
+     -1472.0,
+     -1800.0,
+     32.0
+    ],
+    [
+     192.0,
+     -1784.0,
+     320.0
+    ]
+   ],
+   "targetname": "door_halls",
+   "script_string": "move"
+  }
+ ],
+ "player_start_points": [],
+ "player_respawn_points": [],
+ "zombie_spawns": [],
+ "perk_machines": [],
+ "wall_buys": [],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    -1194.67,
+    -2016.0,
+    136.0
+   ],
+   "name": "hangar_ramp_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1194.67,
+    -2016.0,
+    128.0
+   ],
+   "name": "hangar_ramp_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1194.67,
+    -2016.0,
+    112.0
+   ],
+   "name": "hangar_ramp_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1098.67,
+    -1920.0,
+    128.0
+   ],
+   "name": "hangar_ramp_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1258.67,
+    -2080.0,
+    368.0
+   ],
+   "name": "hangar_ramp_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1194.67,
+    -2016.0,
+    112.0
+   ],
+   "name": "hangar_ramp_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1098.67,
+    -1920.0,
+    128.0
+   ],
+   "name": "hangar_ramp_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1258.67,
+    -2080.0,
+    368.0
+   ],
+   "name": "hangar_ramp_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -640.0,
+    -2016.0,
+    136.0
+   ],
+   "name": "hangar_ramp_red_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -640.0,
+    -2016.0,
+    128.0
+   ],
+   "name": "hangar_ramp_power_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -640.0,
+    -2016.0,
+    112.0
+   ],
+   "name": "hangar_ramp_deckoff_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -544.0,
+    -1920.0,
+    128.0
+   ],
+   "name": "hangar_ramp_workoff_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -704.0,
+    -2080.0,
+    368.0
+   ],
+   "name": "hangar_ramp_filloff_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -640.0,
+    -2016.0,
+    112.0
+   ],
+   "name": "hangar_ramp_deckon_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -544.0,
+    -1920.0,
+    128.0
+   ],
+   "name": "hangar_ramp_workon_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -704.0,
+    -2080.0,
+    368.0
+   ],
+   "name": "hangar_ramp_fillon_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -85.33,
+    -2016.0,
+    136.0
+   ],
+   "name": "hangar_ramp_red_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -85.33,
+    -2016.0,
+    128.0
+   ],
+   "name": "hangar_ramp_power_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -85.33,
+    -2016.0,
+    112.0
+   ],
+   "name": "hangar_ramp_deckoff_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    10.67,
+    -1920.0,
+    128.0
+   ],
+   "name": "hangar_ramp_workoff_2_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -149.33,
+    -2080.0,
+    368.0
+   ],
+   "name": "hangar_ramp_filloff_2_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -85.33,
+    -2016.0,
+    112.0
+   ],
+   "name": "hangar_ramp_deckon_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    10.67,
+    -1920.0,
+    128.0
+   ],
+   "name": "hangar_ramp_workon_2_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -149.33,
+    -2080.0,
+    368.0
+   ],
+   "name": "hangar_ramp_fillon_2_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [],
+ "other": [],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 6
+ }
+}

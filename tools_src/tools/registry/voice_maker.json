@@ -1,0 +1,13 @@
+﻿{
+  "id": "voice_maker",
+  "name": "Blackwing Voice Maker",
+  "script": "tools\\voice_maker.pyw",
+  "description": "BO3 voice lines to BO7 operator voice packs: pick lines per hero, preview, build (ffmpeg on PATH) and install (refuses while BO7 runs).",
+  "category": "content",
+  "exe_name": "Blackwing Voice Maker",
+  "icon": "tools\\voice_maker.ico",
+  "core": "tools\\voice_maker_core.py",
+  "helpers": ["voice_maker_core.py", "bo3_vo_pack.py", "bo7_vo_real_slots.py", "bw_paths.py"],
+  "tests": "tools\\tests\\test_voice_maker.py",
+  "needs": "Python 3.12 (the exe carries it); ffmpeg on PATH to build packs"
+}

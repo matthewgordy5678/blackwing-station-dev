@@ -1,0 +1,7 @@
+{
+    "name": "Blackwing Rooms (test)",
+    "author": "Blackwing Station",
+    "version": "0.1",
+    "type": "script",
+    "description": "Rebuilds Blackwing Station rooms from BO7 props. Console: set bw_proto_v2 1 (spawn_bay around you), set bw_proto_v2 0 (remove)."
+}

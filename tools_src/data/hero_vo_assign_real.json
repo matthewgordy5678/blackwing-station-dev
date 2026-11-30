@@ -1,0 +1,760 @@
+{
+ "note": "REAL BO7 slots (bo7_vo_slots_real.json). Owner 11-29: main heroes on the 12 operators this install can select; the rest on other codes that have ZM lines (only useful if that operator can be picked). Edit and re-run build --slots real.",
+ "assign": [
+  {
+   "op": "carv",
+   "op_name": "Carver",
+   "selectable_in_install": true,
+   "zm_slots": 102,
+   "all_slots": 306,
+   "hero": "luke",
+   "hero_display": "Luke Skywalker",
+   "lines": 32,
+   "lines_by_event": {
+    "round_start": 9,
+    "hero_dealt": 7,
+    "last_zombie": 3,
+    "multi_kill": 3,
+    "player_revived": 2,
+    "player_down": 2,
+    "game_over": 2,
+    "perk_bought": 1,
+    "pap_first": 1,
+    "power_on": 1,
+    "low_health": 1
+   }
+  },
+  {
+   "op": "weav",
+   "op_name": "Weaver",
+   "selectable_in_install": true,
+   "zm_slots": 99,
+   "all_slots": 306,
+   "hero": "vader",
+   "hero_display": "Darth Vader",
+   "lines": 56,
+   "lines_by_event": {
+    "boss_wave_5": 8,
+    "boss_wave_early": 7,
+    "game_over": 7,
+    "player_turned": 5,
+    "player_down": 5,
+    "round_start": 5,
+    "pap_first": 4,
+    "hero_dealt": 3,
+    "multi_kill": 3,
+    "purge_start": 2,
+    "player_revived": 2,
+    "boss_killed": 2,
+    "power_on": 1,
+    "quest_complete": 1,
+    "last_zombie": 1
+   }
+  },
+  {
+   "op": "voss",
+   "op_name": "Voss",
+   "selectable_in_install": true,
+   "zm_slots": 101,
+   "all_slots": 324,
+   "hero": "obiwan",
+   "hero_display": "Obi-Wan Kenobi",
+   "lines": 26,
+   "lines_by_event": {
+    "round_start": 6,
+    "hero_dealt": 5,
+    "multi_kill": 3,
+    "player_down": 2,
+    "power_on": 2,
+    "low_health": 2,
+    "player_revived": 1,
+    "quest_complete": 1,
+    "purge_start": 1,
+    "perk_bought": 1,
+    "last_zombie": 1,
+    "boss_killed": 1
+   }
+  },
+  {
+   "op": "prpl",
+   "op_name": "Purple",
+   "selectable_in_install": true,
+   "zm_slots": 101,
+   "all_slots": 324,
+   "hero": "han",
+   "hero_display": "Han Solo",
+   "lines": 24,
+   "lines_by_event": {
+    "round_start": 5,
+    "hero_dealt": 4,
+    "player_revived": 3,
+    "pap_first": 3,
+    "player_down": 2,
+    "multi_kill": 2,
+    "power_on": 1,
+    "boss_killed": 1,
+    "quest_complete": 1,
+    "low_health": 1,
+    "last_zombie": 1
+   }
+  },
+  {
+   "op": "grey",
+   "op_name": "Grey",
+   "selectable_in_install": true,
+   "zm_slots": 100,
+   "all_slots": 303,
+   "hero": "leia",
+   "hero_display": "Leia Organa",
+   "lines": 8,
+   "lines_by_event": {
+    "player_down": 2,
+    "hero_dealt": 1,
+    "round_start": 1,
+    "power_on": 1,
+    "multi_kill": 1,
+    "last_zombie": 1,
+    "quest_complete": 1
+   }
+  },
+  {
+   "op": "mgnt",
+   "op_name": "Magenta",
+   "selectable_in_install": true,
+   "zm_slots": 101,
+   "all_slots": 324,
+   "hero": "yoda",
+   "hero_display": "Yoda",
+   "lines": 22,
+   "lines_by_event": {
+    "hero_dealt": 6,
+    "round_start": 5,
+    "player_down": 2,
+    "perk_bought": 2,
+    "low_health": 2,
+    "purge_start": 1,
+    "player_revived": 1,
+    "pap_first": 1,
+    "multi_kill": 1,
+    "last_zombie": 1
+   }
+  },
+  {
+   "op": "ambr",
+   "op_name": "Amber",
+   "selectable_in_install": true,
+   "zm_slots": 101,
+   "all_slots": 324,
+   "hero": "chewbacca",
+   "hero_display": "Chewbacca (Wookiee roars)",
+   "lines": 9,
+   "lines_by_event": {
+    "generic": 3,
+    "low_health": 2,
+    "hero_dealt": 1,
+    "round_start": 1,
+    "multi_kill": 1,
+    "kill": 1
+   }
+  },
+  {
+   "op": "scar",
+   "op_name": "Scarlet",
+   "selectable_in_install": true,
+   "zm_slots": 101,
+   "all_slots": 324,
+   "hero": "anakin",
+   "hero_display": "Anakin Skywalker",
+   "lines": 21,
+   "lines_by_event": {
+    "round_start": 5,
+    "hero_dealt": 4,
+    "player_revived": 2,
+    "multi_kill": 2,
+    "purge_start": 1,
+    "power_on": 1,
+    "perk_bought": 1,
+    "pap_first": 1,
+    "quest_complete": 1,
+    "low_health": 1,
+    "last_zombie": 1,
+    "boss_killed": 1
+   }
+  },
+  {
+   "op": "rave",
+   "op_name": "Raven",
+   "selectable_in_install": true,
+   "zm_slots": 69,
+   "all_slots": 281,
+   "hero": "maul",
+   "hero_display": "Darth Maul",
+   "lines": 7,
+   "lines_by_event": {
+    "round_start": 2,
+    "hero_dealt": 1,
+    "multi_kill": 1,
+    "purge_start": 1,
+    "quest_complete": 1,
+    "player_down": 1
+   }
+  },
+  {
+   "op": "maya",
+   "op_name": "Maya",
+   "selectable_in_install": true,
+   "zm_slots": 105,
+   "all_slots": 307,
+   "hero": "mace",
+   "hero_display": "Mace Windu",
+   "lines": 19,
+   "lines_by_event": {
+    "hero_dealt": 4,
+    "round_start": 4,
+    "player_down": 2,
+    "multi_kill": 2,
+    "quest_complete": 1,
+    "purge_start": 1,
+    "pap_first": 1,
+    "power_on": 1,
+    "low_health": 1,
+    "last_zombie": 1,
+    "boss_killed": 1
+   }
+  },
+  {
+   "op": "brie",
+   "op_name": "Brie",
+   "selectable_in_install": true,
+   "zm_slots": 24,
+   "all_slots": 67,
+   "hero": "emperor",
+   "hero_display": "Emperor Palpatine",
+   "lines": 29,
+   "lines_by_event": {
+    "boss_wave_6": 6,
+    "boss_killed": 3,
+    "hero_dealt": 3,
+    "round_start": 3,
+    "multi_kill": 3,
+    "last_zombie": 2,
+    "player_down": 2,
+    "player_turned": 2,
+    "purge_start": 2,
+    "game_over": 1,
+    "pap_first": 1,
+    "player_revived": 1
+   }
+  },
+  {
+   "op": "iris",
+   "op_name": "Iris",
+   "selectable_in_install": true,
+   "zm_slots": 24,
+   "all_slots": 64,
+   "hero": "ahsoka",
+   "hero_display": "Ahsoka Tano",
+   "lines": 7,
+   "lines_by_event": {
+    "round_start": 2,
+    "hero_dealt": 1,
+    "multi_kill": 1,
+    "low_health": 1,
+    "player_revived": 1,
+    "last_zombie": 1
+   }
+  },
+  {
+   "op": "davi",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 102,
+   "all_slots": 325,
+   "hero": "dooku",
+   "hero_display": "Count Dooku",
+   "lines": 12,
+   "lines_by_event": {
+    "hero_dealt": 2,
+    "round_start": 2,
+    "multi_kill": 2,
+    "purge_start": 1,
+    "pap_first": 1,
+    "player_down": 1,
+    "low_health": 1,
+    "player_revived": 1,
+    "boss_killed": 1
+   }
+  },
+  {
+   "op": "falk",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 102,
+   "all_slots": 325,
+   "hero": "grievous",
+   "hero_display": "General Grievous",
+   "lines": 7,
+   "lines_by_event": {
+    "round_start": 2,
+    "hero_dealt": 1,
+    "multi_kill": 1,
+    "purge_start": 1,
+    "player_down": 1,
+    "last_zombie": 1
+   }
+  },
+  {
+   "op": "five",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 102,
+   "all_slots": 325,
+   "hero": "boba",
+   "hero_display": "Boba Fett",
+   "lines": 16,
+   "lines_by_event": {
+    "round_start": 4,
+    "hero_dealt": 3,
+    "generic": 3,
+    "multi_kill": 2,
+    "last_zombie": 2,
+    "quest_complete": 1,
+    "low_health": 1
+   }
+  },
+  {
+   "op": "jura",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 102,
+   "all_slots": 325,
+   "hero": "jango",
+   "hero_display": "Jango Fett",
+   "lines": 12,
+   "lines_by_event": {
+    "hero_dealt": 2,
+    "round_start": 2,
+    "multi_kill": 2,
+    "box_move": 1,
+    "last_zombie": 1,
+    "quest_complete": 1,
+    "boss_killed": 1,
+    "player_revived": 1,
+    "pap_first": 1
+   }
+  },
+  {
+   "op": "karm",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 102,
+   "all_slots": 325,
+   "hero": "kyle",
+   "hero_display": "Kyle Katarn",
+   "lines": 25,
+   "lines_by_event": {
+    "hero_dealt": 5,
+    "round_start": 4,
+    "multi_kill": 4,
+    "low_ammo": 3,
+    "box_bought": 2,
+    "last_zombie": 2,
+    "kill": 1,
+    "low_health": 1,
+    "player_down": 1,
+    "pap_first": 1,
+    "boss_wave_early": 1
+   }
+  },
+  {
+   "op": "maro",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 102,
+   "all_slots": 325,
+   "hero": "starkiller",
+   "hero_display": "Starkiller",
+   "lines": 13,
+   "lines_by_event": {
+    "round_start": 3,
+    "hero_dealt": 2,
+    "low_health": 2,
+    "multi_kill": 1,
+    "player_revived": 1,
+    "purge_start": 1,
+    "boss_wave_early": 1,
+    "boss_wave_5": 1,
+    "player_down": 1
+   }
+  },
+  {
+   "op": "reap",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 102,
+   "all_slots": 325,
+   "hero": "aayla",
+   "hero_display": "Aayla Secura",
+   "lines": 13,
+   "lines_by_event": {
+    "hero_dealt": 2,
+    "round_start": 2,
+    "player_revived": 2,
+    "purge_start": 1,
+    "power_on": 1,
+    "perk_bought": 1,
+    "quest_complete": 1,
+    "multi_kill": 1,
+    "low_health": 1,
+    "boss_killed": 1
+   }
+  },
+  {
+   "op": "slvr",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 102,
+   "all_slots": 325,
+   "hero": "rex",
+   "hero_display": "Captain Rex",
+   "lines": 7,
+   "lines_by_event": {
+    "round_start": 2,
+    "hero_dealt": 1,
+    "multi_kill": 1,
+    "low_health": 1,
+    "last_zombie": 1,
+    "boss_killed": 1
+   }
+  },
+  {
+   "op": "vrmk",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 102,
+   "all_slots": 325,
+   "hero": "mara",
+   "hero_display": "Mara Jade",
+   "lines": 6,
+   "lines_by_event": {
+    "round_start": 1,
+    "hero_dealt": 1,
+    "multi_kill": 1,
+    "low_ammo": 1,
+    "box_bought": 1,
+    "low_health": 1
+   }
+  },
+  {
+   "op": "wlin",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 102,
+   "all_slots": 325,
+   "hero": "kota",
+   "hero_display": "Rahm Kota",
+   "lines": 8,
+   "lines_by_event": {
+    "round_start": 1,
+    "purge_start": 1,
+    "multi_kill": 1,
+    "boss_wave_early": 1,
+    "boss_killed": 1,
+    "last_zombie": 1,
+    "perk_bought": 1,
+    "player_down": 1
+   }
+  },
+  {
+   "op": "andr",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 101,
+   "all_slots": 324,
+   "hero": "revan",
+   "hero_display": "Revan",
+   "lines": 8,
+   "lines_by_event": {
+    "round_start": 2,
+    "multi_kill": 2,
+    "low_health": 1,
+    "hero_dealt": 1,
+    "kill": 1,
+    "last_zombie": 1
+   }
+  },
+  {
+   "op": "prya",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 101,
+   "all_slots": 324,
+   "hero": "hk47",
+   "hero_display": "HK-47",
+   "lines": 17,
+   "lines_by_event": {
+    "generic": 6,
+    "round_start": 3,
+    "hero_dealt": 2,
+    "multi_kill": 2,
+    "low_health": 1,
+    "kill": 1,
+    "player_down": 1,
+    "box_bought": 1
+   }
+  },
+  {
+   "op": "sblu",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 101,
+   "all_slots": 324,
+   "hero": "kreia",
+   "hero_display": "Kreia",
+   "lines": 10,
+   "lines_by_event": {
+    "generic": 4,
+    "kill": 2,
+    "round_start": 1,
+    "multi_kill": 1,
+    "player_down": 1,
+    "player_revived": 1
+   }
+  },
+  {
+   "op": "evil",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 89,
+   "all_slots": 312,
+   "hero": "lando",
+   "hero_display": "Lando Calrissian",
+   "lines": 5,
+   "lines_by_event": {
+    "hero_dealt": 1,
+    "round_start": 1,
+    "multi_kill": 1,
+    "low_health": 1,
+    "boss_wave_early": 1
+   }
+  },
+  {
+   "op": "dire",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 70,
+   "all_slots": 279,
+   "hero": "kiadimundi",
+   "hero_display": "Ki-Adi-Mundi",
+   "lines": 7,
+   "lines_by_event": {
+    "hero_dealt": 1,
+    "round_start": 1,
+    "purge_start": 1,
+    "power_on": 1,
+    "perk_bought": 1,
+    "multi_kill": 1,
+    "player_down": 1
+   }
+  },
+  {
+   "op": "harp",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 70,
+   "all_slots": 279,
+   "hero": "clone_commander",
+   "hero_display": "Clone Commander",
+   "lines": 20,
+   "lines_by_event": {
+    "round_start": 4,
+    "low_health": 4,
+    "power_on": 2,
+    "purge_start": 2,
+    "hero_dealt": 2,
+    "multi_kill": 2,
+    "player_down": 1,
+    "player_revived": 1,
+    "last_zombie": 1,
+    "boss_killed": 1
+   }
+  },
+  {
+   "op": "oney",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 70,
+   "all_slots": 279,
+   "hero": "b1_droid",
+   "hero_display": "B1 Battle Droid",
+   "lines": 20,
+   "lines_by_event": {
+    "round_start": 5,
+    "multi_kill": 4,
+    "low_health": 4,
+    "hero_dealt": 3,
+    "player_down": 2,
+    "purge_start": 1,
+    "last_zombie": 1
+   }
+  },
+  {
+   "op": "bljk",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 69,
+   "all_slots": 282,
+   "hero": "satele",
+   "hero_display": "Satele Shan",
+   "lines": 6,
+   "lines_by_event": {
+    "hero_dealt": 1,
+    "round_start": 1,
+    "kill": 1,
+    "multi_kill": 1,
+    "low_health": 1,
+    "last_zombie": 1
+   }
+  },
+  {
+   "op": "lnrk",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 69,
+   "all_slots": 281,
+   "hero": "lana",
+   "hero_display": "Lana Beniko",
+   "lines": 6,
+   "lines_by_event": {
+    "hero_dealt": 1,
+    "round_start": 1,
+    "kill": 1,
+    "multi_kill": 1,
+    "low_health": 1,
+    "player_revived": 1
+   }
+  },
+  {
+   "op": "spct",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 69,
+   "all_slots": 282,
+   "hero": "malgus",
+   "hero_display": "Darth Malgus",
+   "lines": 6,
+   "lines_by_event": {
+    "hero_dealt": 1,
+    "round_start": 1,
+    "kill": 1,
+    "multi_kill": 1,
+    "low_health": 1,
+    "last_zombie": 1
+   }
+  },
+  {
+   "op": "wrdn",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 69,
+   "all_slots": 139,
+   "hero": "theron",
+   "hero_display": "Theron Shan",
+   "lines": 7,
+   "lines_by_event": {
+    "hero_dealt": 1,
+    "round_start": 1,
+    "kill": 1,
+    "multi_kill": 1,
+    "low_health": 1,
+    "player_revived": 1,
+    "last_zombie": 1
+   }
+  },
+  {
+   "op": "sims",
+   "op_name": "",
+   "selectable_in_install": false,
+   "zm_slots": 64,
+   "all_slots": 64,
+   "hero": "jaden_f",
+   "hero_display": "Jaden Korr",
+   "lines": 13,
+   "lines_by_event": {
+    "generic": 5,
+    "round_start": 1,
+    "multi_kill": 1,
+    "boss_wave_early": 1,
+    "player_revived": 1,
+    "last_zombie": 1,
+    "kill": 1,
+    "low_health": 1,
+    "player_down": 1
+   }
+  }
+ ],
+ "unassigned_heroes": [
+  {
+   "hero": "rey",
+   "display": "Rey",
+   "why": "no voice lines in the project"
+  },
+  {
+   "hero": "kylo",
+   "display": "Kylo Ren",
+   "why": "no voice lines in the project"
+  },
+  {
+   "hero": "mando",
+   "display": "The Mandalorian (Din Djarin)",
+   "why": "no voice lines in the project"
+  }
+ ],
+ "free_operators": [
+  "rznv",
+  "cmac",
+  "atla",
+  "nira",
+  "sevg",
+  "yara",
+  "hksk",
+  "mozz",
+  "peon",
+  "sour",
+  "sunf",
+  "tuli",
+  "cara",
+  "crgi",
+  "dark",
+  "gldr",
+  "milk",
+  "pitb",
+  "podl",
+  "cmbr",
+  "dobe",
+  "letu",
+  "adlr",
+  "baly",
+  "byan",
+  "cain",
+  "dumy",
+  "mrsh",
+  "nazr",
+  "park",
+  "payn",
+  "ston",
+  "toro",
+  "vlta",
+  "wood",
+  "wstp",
+  "fang",
+  "huds",
+  "stch",
+  "gumy",
+  "cabg",
+  "chih",
+  "shib",
+  "peac",
+  "redp"
+ ]
+}

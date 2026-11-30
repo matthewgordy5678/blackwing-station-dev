@@ -1,0 +1,6607 @@
+{
+ "_about": "Map Maker import markers for Blackwing Station (our BO3 export, a real placed level), made by D:/zm_bo7_map_export/blackwing/whole_map_import/make_blackwing_import.py from rooms/*/room.json + sheets. Use with whole_map_import/blackwing_import.obj (the door slab meshes are taken out there, so doors come only from this file). play area = union of the BO3 room bounds + 256; start = first Arrival Bay (start_zone) spawn (every second player starts in the Armory in BO3). doors: one per BO3 door, cost = its real zombie_cost (door_lab 999999 = quest-locked in BO3). props: perks / mystery boxes / PaP / wall-buys as kind use points (box zombie_cost, PaP packapunch tier 1, wall-buys sheets/wall_weapons.json), workbench + power switch as BO7 props, Wunderfizz + gum machine as sized boxes. Game units.",
+ "units": "game",
+ "area": [
+  -18304,
+  -1792,
+  13184,
+  13440
+ ],
+ "player_start": [
+  -320.0,
+  -256.0,
+  0.0
+ ],
+ "player_start_split": [
+  1728.0,
+  -256.0,
+  0.0
+ ],
+ "doors": [
+  {
+   "name": "door_ahch_to_hut",
+   "flag": "enter_ahch_to_hut",
+   "pos": [
+    -8840.0,
+    9600.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "ahch_to_library_zone",
+    "ahch_to_hut_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_ahch_to_library",
+   "flag": "enter_ahch_to_library",
+   "pos": [
+    -7816.0,
+    9600.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "dqar_command_zone",
+    "ahch_to_library_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_ajan_kloss",
+   "flag": "enter_ajan_kloss",
+   "pos": [
+    -11656.0,
+    9472.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "raddus_bridge_zone",
+    "ajan_kloss_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_archive",
+   "flag": "enter_archive",
+   "pos": [
+    -1416.0,
+    256.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1750,
+   "zones": [
+    "security_hub_zone",
+    "archive_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_armory",
+   "flag": "enter_armory",
+   "pos": [
+    520.0,
+    0.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "start_zone",
+    "armory_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_armory_vault",
+   "flag": "enter_armory_vault",
+   "pos": [
+    2312.0,
+    0.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "armory_zone",
+    "vault_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_barracks",
+   "flag": "enter_barracks",
+   "pos": [
+    -776.0,
+    2816.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "hub_zone",
+    "barracks_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_bio_containment_vault",
+   "flag": "enter_bio_containment_vault",
+   "pos": [
+    2432.0,
+    5576.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "medbay_zone",
+    "bio_vault_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_canto_casino",
+   "flag": "enter_canto_casino",
+   "pos": [
+    -11144.0,
+    11776.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "supremacy_hangar_zone",
+    "canto_casino_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_canto_stables",
+   "flag": "enter_canto_stables",
+   "pos": [
+    -12680.0,
+    11776.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "canto_casino_zone",
+    "canto_stables_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_cargo_hold",
+   "flag": "enter_cargo_hold",
+   "pos": [
+    -1032.0,
+    5824.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "hangar_zone",
+    "cargo_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_cargo_loading_bay_2",
+   "flag": "enter_cargo_loading_bay_2",
+   "pos": [
+    -2568.0,
+    6208.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "cargo_zone",
+    "cargo_bay2_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_chimaera_bridge",
+   "flag": "enter_chimaera_bridge",
+   "pos": [
+    -14216.0,
+    9472.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "world_between_worlds_zone",
+    "chimaera_bridge_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_chirpa_hut",
+   "flag": "enter_chirpa_hut",
+   "pos": [
+    -5640.0,
+    10624.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "home_one_briefing_zone",
+    "chirpa_hut_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_cloud_gantry",
+   "flag": "enter_cloud_gantry",
+   "pos": [
+    -2952.0,
+    8448.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "lando_dining_zone",
+    "cloud_gantry_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_cloud_junk",
+   "flag": "enter_cloud_junk",
+   "pos": [
+    -4232.0,
+    8448.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "cloud_gantry_zone",
+    "cloud_junk_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_command_bridge",
+   "flag": "enter_command_bridge",
+   "pos": [
+    -1032.0,
+    5184.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "hangar_zone",
+    "bridge_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_command_outpost_east",
+   "flag": "enter_command_outpost_east",
+   "pos": [
+    5128.0,
+    320.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "sub_relay_zone",
+    "outpost_e_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_communication_array",
+   "flag": "enter_communication_array",
+   "pos": [
+    -1792.0,
+    4792.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "bridge_zone",
+    "comm_array_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_covert_forge",
+   "flag": "enter_covert_forge",
+   "pos": [
+    -14472.0,
+    11776.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "kijimi_workshop_zone",
+    "covert_forge_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_crait_bunker",
+   "flag": "enter_crait_bunker",
+   "pos": [
+    -9608.0,
+    9600.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "ahch_to_hut_zone",
+    "crait_bunker_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_cryo_storage_sector",
+   "flag": "enter_cryo_storage_sector",
+   "pos": [
+    -2696.0,
+    1280.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "stasis_zone",
+    "cryo_sector_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_cybernetics_lab",
+   "flag": "enter_cybernetics_lab",
+   "pos": [
+    2432.0,
+    4792.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "medbay_zone",
+    "cyber_lab_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_decontamination_airlock",
+   "flag": "enter_decontamination_airlock",
+   "pos": [
+    1032.0,
+    5184.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "hangar_zone",
+    "decon_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_dqar_command",
+   "flag": "enter_dqar_command",
+   "pos": [
+    -7424.0,
+    10232.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "maz_hall_zone",
+    "dqar_command_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_droid_workshop",
+   "flag": "enter_droid_workshop",
+   "pos": [
+    1920.0,
+    -520.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "armory_zone",
+    "droid_workshop_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_ds2_docking_bay",
+   "flag": "enter_ds2_docking_bay",
+   "pos": [
+    -5248.0,
+    11016.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "home_one_briefing_zone",
+    "ds2_docking_bay_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_echo_command",
+   "flag": "enter_echo_command",
+   "pos": [
+    -3336.0,
+    9600.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "echo_hangar_zone",
+    "echo_command_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_echo_hangar",
+   "flag": "enter_echo_hangar",
+   "pos": [
+    -1544.0,
+    9600.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "landing_pad_zone",
+    "echo_hangar_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_echo_medbay",
+   "flag": "enter_echo_medbay",
+   "pos": [
+    -4360.0,
+    9600.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "echo_command_zone",
+    "echo_medbay_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_eva_airlock_annex",
+   "flag": "enter_eva_airlock_annex",
+   "pos": [
+    8.0,
+    8064.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "shuttle_bay_zone",
+    "eva_airlock_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_executor_bridge",
+   "flag": "enter_executor_bridge",
+   "pos": [
+    -3968.0,
+    9992.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "echo_command_zone",
+    "executor_bridge_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_exegol_throne",
+   "flag": "enter_exegol_throne",
+   "pos": [
+    -10368.0,
+    11256.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "supremacy_hangar_zone",
+    "exegol_throne_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_exhaust_shafts",
+   "flag": "enter_exhaust_shafts",
+   "pos": [
+    4104.0,
+    2624.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "reactor_zone",
+    "exhaust_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_fuel_refueling_platform",
+   "flag": "enter_fuel_refueling_platform",
+   "pos": [
+    -1272.0,
+    6400.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "cargo_zone",
+    "fuel_plat_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_garrison_barracks",
+   "flag": "enter_garrison_barracks",
+   "pos": [
+    -3720.0,
+    1280.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "cryo_sector_zone",
+    "garrison_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_garrison_mess_kitchen",
+   "flag": "enter_garrison_mess_kitchen",
+   "pos": [
+    -4744.0,
+    1280.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "garrison_zone",
+    "kitchen_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_gideon_briefing",
+   "flag": "enter_gideon_briefing",
+   "pos": [
+    -15496.0,
+    11776.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "covert_forge_zone",
+    "gideon_briefing_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_hallway",
+   "flag": "enter_hallway",
+   "pos": [
+    0.0,
+    520.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 750,
+   "zones": [
+    "start_zone",
+    "hallway_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_hangar",
+   "flag": "enter_hangar",
+   "pos": [
+    0.0,
+    3592.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "hub_zone",
+    "hangar_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_home_one_briefing",
+   "flag": "enter_home_one_briefing",
+   "pos": [
+    -4616.0,
+    10624.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "executor_bridge_zone",
+    "home_one_briefing_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_hub",
+   "flag": "enter_hub",
+   "pos": [
+    0.0,
+    2040.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "hallway_zone",
+    "hub_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_hydroponics_lab",
+   "flag": "enter_hydroponics_lab",
+   "pos": [
+    2824.0,
+    5184.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "medbay_zone",
+    "hydro_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_hyperdrive_chamber",
+   "flag": "enter_hyperdrive_chamber",
+   "pos": [
+    3976.0,
+    1472.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 2000,
+   "zones": [
+    "shield_hub_zone",
+    "hyperdrive_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_incinerator_pit",
+   "flag": "enter_incinerator_pit",
+   "pos": [
+    5128.0,
+    2624.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "exhaust_zone",
+    "incinerator_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_isb_operations",
+   "flag": "enter_isb_operations",
+   "pos": [
+    -9480.0,
+    12800.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "kylo_quarterdeck_zone",
+    "isb_operations_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_jedi_inquest",
+   "flag": "enter_jedi_inquest",
+   "pos": [
+    -17032.0,
+    9472.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "mandalore_throne_zone",
+    "jedi_inquest_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_kef_bir_ruins",
+   "flag": "enter_kef_bir_ruins",
+   "pos": [
+    -11144.0,
+    10496.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "exegol_throne_zone",
+    "kef_bir_ruins_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_kijimi_workshop",
+   "flag": "enter_kijimi_workshop",
+   "pos": [
+    -13704.0,
+    11776.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "canto_stables_zone",
+    "kijimi_workshop_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_kylo_interrogation",
+   "flag": "enter_kylo_interrogation",
+   "pos": [
+    -6656.0,
+    12168.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "starkiller_command_zone",
+    "kylo_interrogation_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_kylo_quarterdeck",
+   "flag": "enter_kylo_quarterdeck",
+   "pos": [
+    -8456.0,
+    12800.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "steadfast_bridge_zone",
+    "kylo_quarterdeck_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_lab",
+   "flag": "quest_lab_open",
+   "pos": [
+    -136.0,
+    1280.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 999999,
+   "zones": [
+    "hallway_zone",
+    "detention_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_landing_pad",
+   "flag": "enter_landing_pad",
+   "pos": [
+    -512.0,
+    8584.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "shuttle_bay_zone",
+    "landing_pad_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_lando_dining",
+   "flag": "enter_lando_dining",
+   "pos": [
+    -2560.0,
+    9080.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "echo_hangar_zone",
+    "lando_dining_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_luthen_gallery",
+   "flag": "enter_luthen_gallery",
+   "pos": [
+    -10504.0,
+    12800.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "isb_operations_zone",
+    "luthen_gallery_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_maintenance_shaft_b",
+   "flag": "enter_maintenance_shaft_b",
+   "pos": [
+    -1664.0,
+    7624.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "generator_zone",
+    "maint_b_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_maintenance_tunnels",
+   "flag": "enter_maintenance_tunnels",
+   "pos": [
+    -776.0,
+    3456.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "hub_zone",
+    "tunnels_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_mandalore_throne",
+   "flag": "enter_mandalore_throne",
+   "pos": [
+    -15752.0,
+    9472.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "chimaera_bridge_zone",
+    "mandalore_throne_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_maz_hall",
+   "flag": "enter_maz_hall",
+   "pos": [
+    -6664.0,
+    10624.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "chirpa_hut_zone",
+    "maz_hall_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_maz_vault",
+   "flag": "enter_maz_vault",
+   "pos": [
+    -7944.0,
+    10624.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "maz_hall_zone",
+    "maz_vault_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_med_bay",
+   "flag": "enter_med_bay",
+   "pos": [
+    1800.0,
+    5184.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "decon_zone",
+    "medbay_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_narkina_factory",
+   "flag": "enter_narkina_factory",
+   "pos": [
+    -11528.0,
+    12800.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "luthen_gallery_zone",
+    "narkina_factory_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_navigational_array",
+   "flag": "enter_navigational_array",
+   "pos": [
+    -2056.0,
+    7232.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "generator_zone",
+    "nav_array_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_niima_stand",
+   "flag": "enter_niima_stand",
+   "pos": [
+    -7048.0,
+    8448.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "rancor_pit_zone",
+    "niima_stand_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_observation_deck",
+   "flag": "enter_observation_deck",
+   "pos": [
+    -2312.0,
+    5184.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "bridge_zone",
+    "observation_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_officers_mess_hall",
+   "flag": "enter_officers_mess_hall",
+   "pos": [
+    384.0,
+    2040.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "hub_zone",
+    "mess_hall_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_officers_quarters",
+   "flag": "enter_officers_quarters",
+   "pos": [
+    5256.0,
+    1472.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "hyperdrive_zone",
+    "officers_q_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_oscillator_core",
+   "flag": "enter_oscillator_core",
+   "pos": [
+    -7048.0,
+    11776.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "starkiller_command_zone",
+    "oscillator_core_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_power",
+   "flag": "enter_power",
+   "pos": [
+    776.0,
+    2816.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "hub_zone",
+    "power_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_primary_escape_pod_bay",
+   "flag": "enter_primary_escape_pod_bay",
+   "pos": [
+    -3080.0,
+    7232.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 2000,
+   "zones": [
+    "nav_array_zone",
+    "escape_bay_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_raddus_bridge",
+   "flag": "enter_raddus_bridge",
+   "pos": [
+    -10632.0,
+    9472.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "crait_bunker_zone",
+    "raddus_bridge_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_rancor_pit",
+   "flag": "enter_rancor_pit",
+   "pos": [
+    -6024.0,
+    8448.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "yoda_hut_zone",
+    "rancor_pit_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_reactor_shaft",
+   "flag": "enter_reactor_shaft",
+   "pos": [
+    2824.0,
+    2624.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "power_zone",
+    "reactor_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_rey_atat",
+   "flag": "enter_rey_atat",
+   "pos": [
+    -8072.0,
+    8448.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "niima_stand_zone",
+    "rey_atat_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_security",
+   "flag": "enter_security_hub",
+   "pos": [
+    -896.0,
+    888.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "detention_zone",
+    "security_hub_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_service",
+   "flag": "enter_service_tunnel",
+   "pos": [
+    2048.0,
+    2296.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "armory_zone",
+    "power_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_shield_generator_hub",
+   "flag": "enter_shield_generator_hub",
+   "pos": [
+    3584.0,
+    2104.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "reactor_zone",
+    "shield_hub_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_specops_briefing_room",
+   "flag": "enter_specops_briefing_room",
+   "pos": [
+    6280.0,
+    1472.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "officers_q_zone",
+    "briefing_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_starkiller_command",
+   "flag": "enter_starkiller_command",
+   "pos": [
+    -6024.0,
+    11776.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "ds2_docking_bay_zone",
+    "starkiller_command_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_stasis",
+   "flag": "enter_stasis",
+   "pos": [
+    -1416.0,
+    1280.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "detention_zone",
+    "stasis_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_steadfast_bridge",
+   "flag": "enter_steadfast_bridge",
+   "pos": [
+    -6920.0,
+    12672.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "kylo_interrogation_zone",
+    "steadfast_bridge_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_sub_level_filtration",
+   "flag": "enter_sub_level_filtration",
+   "pos": [
+    8.0,
+    6784.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "fuel_plat_zone",
+    "filtration_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_sub_level_generator",
+   "flag": "enter_sub_level_generator",
+   "pos": [
+    -1032.0,
+    6976.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "fuel_plat_zone",
+    "generator_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_sub_level_sewer_line",
+   "flag": "enter_sub_level_sewer_line",
+   "pos": [
+    1032.0,
+    6784.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "filtration_zone",
+    "sewer_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_sub_spire_concourse",
+   "flag": "enter_sub_spire_concourse",
+   "pos": [
+    -3592.0,
+    5184.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "observation_zone",
+    "sub_spire_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_sub_station_relay",
+   "flag": "enter_sub_station_relay",
+   "pos": [
+    4736.0,
+    952.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "hyperdrive_zone",
+    "sub_relay_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_supremacy_hangar",
+   "flag": "enter_supremacy_hangar",
+   "pos": [
+    -9352.0,
+    11776.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "supremacy_laundry_zone",
+    "supremacy_hangar_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_supremacy_laundry",
+   "flag": "enter_supremacy_laundry",
+   "pos": [
+    -8328.0,
+    11776.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "oscillator_core_zone",
+    "supremacy_laundry_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_target_practice_range",
+   "flag": "enter_target_practice_range",
+   "pos": [
+    -3720.0,
+    256.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "armory_w_zone",
+    "range_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_trash_compactor",
+   "flag": "enter_trash_compactor",
+   "pos": [
+    -2824.0,
+    2816.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "barracks_zone",
+    "compactor_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_trooper_armory_west",
+   "flag": "enter_trooper_armory_west",
+   "pos": [
+    -3328.0,
+    888.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "cryo_sector_zone",
+    "armory_w_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_up_detention",
+   "flag": "enter_up_detention",
+   "pos": [
+    10120.0,
+    2176.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "upper_lab_zone",
+    "upper_detention_zone"
+   ],
+   "slabs": 2
+  },
+  {
+   "name": "door_up_garrison",
+   "flag": "enter_up_garrison",
+   "pos": [
+    12416.0,
+    2696.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "upper_reactor_zone",
+    "upper_garrison_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_up_hangar",
+   "flag": "enter_up_hangar",
+   "pos": [
+    9600.0,
+    2632.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1000,
+   "zones": [
+    "upper_lab_zone",
+    "upper_hangar_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_up_reactor",
+   "flag": "enter_up_reactor",
+   "pos": [
+    11784.0,
+    2176.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "upper_detention_zone",
+    "upper_reactor_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_up_throne",
+   "flag": "enter_up_throne",
+   "pos": [
+    11008.0,
+    2376.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "upper_detention_zone",
+    "upper_throne_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_vip_transport_bay",
+   "flag": "enter_vip_transport_bay",
+   "pos": [
+    -512.0,
+    7304.0,
+    0.0
+   ],
+   "along": "x",
+   "width": 256.0,
+   "cost": 1500,
+   "zones": [
+    "fuel_plat_zone",
+    "shuttle_bay_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_world_between_worlds",
+   "flag": "enter_world_between_worlds",
+   "pos": [
+    -12936.0,
+    9472.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "ajan_kloss_zone",
+    "world_between_worlds_zone"
+   ],
+   "slabs": 1
+  },
+  {
+   "name": "door_yoda_hut",
+   "flag": "enter_yoda_hut",
+   "pos": [
+    -5256.0,
+    8448.0,
+    0.0
+   ],
+   "along": "y",
+   "width": 256.0,
+   "cost": 1250,
+   "zones": [
+    "cloud_junk_zone",
+    "yoda_hut_zone"
+   ],
+   "slabs": 1
+  }
+ ],
+ "zombie_spawns": [
+  [
+   0.0,
+   -2048.0,
+   208.0
+  ],
+  [
+   -128.0,
+   -2048.0,
+   208.0
+  ],
+  [
+   128.0,
+   -2048.0,
+   208.0
+  ],
+  [
+   192.0,
+   -562.0,
+   16.0
+  ],
+  [
+   160.0,
+   -608.0,
+   0.0
+  ],
+  [
+   224.0,
+   -608.0,
+   0.0
+  ],
+  [
+   -256.0,
+   1998.0,
+   16.0
+  ],
+  [
+   -288.0,
+   1952.0,
+   0.0
+  ],
+  [
+   -224.0,
+   1952.0,
+   0.0
+  ],
+  [
+   1742.0,
+   2560.0,
+   16.0
+  ],
+  [
+   1696.0,
+   2528.0,
+   0.0
+  ],
+  [
+   1696.0,
+   2592.0,
+   0.0
+  ],
+  [
+   -2112.0,
+   2254.0,
+   16.0
+  ],
+  [
+   -2144.0,
+   2208.0,
+   0.0
+  ],
+  [
+   -2080.0,
+   2208.0,
+   0.0
+  ],
+  [
+   -256.0,
+   4558.0,
+   16.0
+  ],
+  [
+   -288.0,
+   4512.0,
+   0.0
+  ],
+  [
+   -224.0,
+   4512.0,
+   0.0
+  ],
+  [
+   1486.0,
+   256.0,
+   16.0
+  ],
+  [
+   1440.0,
+   224.0,
+   0.0
+  ],
+  [
+   1440.0,
+   288.0,
+   0.0
+  ],
+  [
+   -896.0,
+   1714.0,
+   16.0
+  ],
+  [
+   -928.0,
+   1760.0,
+   0.0
+  ],
+  [
+   -864.0,
+   1760.0,
+   0.0
+  ],
+  [
+   -1984.0,
+   846.0,
+   16.0
+  ],
+  [
+   -2016.0,
+   800.0,
+   0.0
+  ],
+  [
+   -1952.0,
+   800.0,
+   0.0
+  ],
+  [
+   -1152.0,
+   -178.0,
+   16.0
+  ],
+  [
+   -1184.0,
+   -224.0,
+   0.0
+  ],
+  [
+   -1120.0,
+   -224.0,
+   0.0
+  ],
+  [
+   -2176.0,
+   -178.0,
+   16.0
+  ],
+  [
+   -2208.0,
+   -224.0,
+   0.0
+  ],
+  [
+   -2144.0,
+   -224.0,
+   0.0
+  ],
+  [
+   3022.0,
+   2368.0,
+   16.0
+  ],
+  [
+   2976.0,
+   2336.0,
+   0.0
+  ],
+  [
+   2976.0,
+   2400.0,
+   0.0
+  ],
+  [
+   -1472.0,
+   4750.0,
+   16.0
+  ],
+  [
+   -1504.0,
+   4704.0,
+   0.0
+  ],
+  [
+   -1440.0,
+   4704.0,
+   0.0
+  ],
+  [
+   -3634.0,
+   2688.0,
+   16.0
+  ],
+  [
+   -3680.0,
+   2656.0,
+   0.0
+  ],
+  [
+   -3680.0,
+   2720.0,
+   0.0
+  ],
+  [
+   -1230.0,
+   6080.0,
+   16.0
+  ],
+  [
+   -1184.0,
+   6048.0,
+   0.0
+  ],
+  [
+   -1184.0,
+   6112.0,
+   0.0
+  ],
+  [
+   -2880.0,
+   4878.0,
+   16.0
+  ],
+  [
+   -2912.0,
+   4832.0,
+   0.0
+  ],
+  [
+   -2848.0,
+   4832.0,
+   0.0
+  ],
+  [
+   2816.0,
+   -434.0,
+   16.0
+  ],
+  [
+   2784.0,
+   -480.0,
+   0.0
+  ],
+  [
+   2848.0,
+   -480.0,
+   0.0
+  ],
+  [
+   -2226.0,
+   4160.0,
+   16.0
+  ],
+  [
+   -2272.0,
+   4128.0,
+   0.0
+  ],
+  [
+   -2272.0,
+   4192.0,
+   0.0
+  ],
+  [
+   1536.0,
+   4878.0,
+   16.0
+  ],
+  [
+   1504.0,
+   4832.0,
+   0.0
+  ],
+  [
+   1568.0,
+   4832.0,
+   0.0
+  ],
+  [
+   1792.0,
+   -1586.0,
+   16.0
+  ],
+  [
+   1760.0,
+   -1632.0,
+   0.0
+  ],
+  [
+   1824.0,
+   -1632.0,
+   0.0
+  ],
+  [
+   3328.0,
+   4750.0,
+   16.0
+  ],
+  [
+   3296.0,
+   4704.0,
+   0.0
+  ],
+  [
+   3360.0,
+   4704.0,
+   0.0
+  ],
+  [
+   512.0,
+   974.0,
+   16.0
+  ],
+  [
+   480.0,
+   928.0,
+   0.0
+  ],
+  [
+   544.0,
+   928.0,
+   0.0
+  ],
+  [
+   4302.0,
+   2368.0,
+   16.0
+  ],
+  [
+   4256.0,
+   2336.0,
+   0.0
+  ],
+  [
+   4256.0,
+   2400.0,
+   0.0
+  ],
+  [
+   1998.0,
+   4160.0,
+   16.0
+  ],
+  [
+   1952.0,
+   4128.0,
+   0.0
+  ],
+  [
+   1952.0,
+   4192.0,
+   0.0
+  ],
+  [
+   5632.0,
+   2190.0,
+   16.0
+  ],
+  [
+   5600.0,
+   2144.0,
+   0.0
+  ],
+  [
+   5664.0,
+   2144.0,
+   0.0
+  ],
+  [
+   3456.0,
+   1038.0,
+   16.0
+  ],
+  [
+   3424.0,
+   992.0,
+   0.0
+  ],
+  [
+   3488.0,
+   992.0,
+   0.0
+  ],
+  [
+   2866.0,
+   6080.0,
+   16.0
+  ],
+  [
+   2912.0,
+   6048.0,
+   0.0
+  ],
+  [
+   2912.0,
+   6112.0,
+   0.0
+  ],
+  [
+   -4288.0,
+   4878.0,
+   16.0
+  ],
+  [
+   -4320.0,
+   4832.0,
+   0.0
+  ],
+  [
+   -4256.0,
+   4832.0,
+   0.0
+  ],
+  [
+   -3520.0,
+   5774.0,
+   16.0
+  ],
+  [
+   -3552.0,
+   5728.0,
+   0.0
+  ],
+  [
+   -3488.0,
+   5728.0,
+   0.0
+  ],
+  [
+   4174.0,
+   1216.0,
+   16.0
+  ],
+  [
+   4128.0,
+   1184.0,
+   0.0
+  ],
+  [
+   4128.0,
+   1248.0,
+   0.0
+  ],
+  [
+   -3456.0,
+   1714.0,
+   16.0
+  ],
+  [
+   -3488.0,
+   1760.0,
+   0.0
+  ],
+  [
+   -3424.0,
+   1760.0,
+   0.0
+  ],
+  [
+   -1074.0,
+   6656.0,
+   16.0
+  ],
+  [
+   -1120.0,
+   6624.0,
+   0.0
+  ],
+  [
+   -1120.0,
+   6688.0,
+   0.0
+  ],
+  [
+   -4224.0,
+   846.0,
+   16.0
+  ],
+  [
+   -4256.0,
+   800.0,
+   0.0
+  ],
+  [
+   -4192.0,
+   800.0,
+   0.0
+  ],
+  [
+   -1230.0,
+   7424.0,
+   16.0
+  ],
+  [
+   -1184.0,
+   7392.0,
+   0.0
+  ],
+  [
+   -1184.0,
+   7456.0,
+   0.0
+  ],
+  [
+   -3456.0,
+   -178.0,
+   16.0
+  ],
+  [
+   -3488.0,
+   -224.0,
+   0.0
+  ],
+  [
+   -3424.0,
+   -224.0,
+   0.0
+  ],
+  [
+   512.0,
+   6350.0,
+   16.0
+  ],
+  [
+   480.0,
+   6304.0,
+   0.0
+  ],
+  [
+   544.0,
+   6304.0,
+   0.0
+  ],
+  [
+   5760.0,
+   1906.0,
+   16.0
+  ],
+  [
+   5728.0,
+   1952.0,
+   0.0
+  ],
+  [
+   5792.0,
+   1952.0,
+   0.0
+  ],
+  [
+   -2816.0,
+   6798.0,
+   16.0
+  ],
+  [
+   -2848.0,
+   6752.0,
+   0.0
+  ],
+  [
+   -2784.0,
+   6752.0,
+   0.0
+  ],
+  [
+   6784.0,
+   1038.0,
+   16.0
+  ],
+  [
+   6752.0,
+   992.0,
+   0.0
+  ],
+  [
+   6816.0,
+   992.0,
+   0.0
+  ],
+  [
+   -4480.0,
+   -178.0,
+   16.0
+  ],
+  [
+   -4512.0,
+   -224.0,
+   0.0
+  ],
+  [
+   -4448.0,
+   -224.0,
+   0.0
+  ],
+  [
+   -768.0,
+   7502.0,
+   16.0
+  ],
+  [
+   -800.0,
+   7456.0,
+   0.0
+  ],
+  [
+   -736.0,
+   7456.0,
+   0.0
+  ],
+  [
+   512.0,
+   7758.0,
+   16.0
+  ],
+  [
+   480.0,
+   7712.0,
+   0.0
+  ],
+  [
+   544.0,
+   7712.0,
+   0.0
+  ],
+  [
+   4608.0,
+   -114.0,
+   16.0
+  ],
+  [
+   4576.0,
+   -160.0,
+   0.0
+  ],
+  [
+   4640.0,
+   -160.0,
+   0.0
+  ],
+  [
+   -5504.0,
+   846.0,
+   16.0
+  ],
+  [
+   -5536.0,
+   800.0,
+   0.0
+  ],
+  [
+   -5472.0,
+   800.0,
+   0.0
+  ],
+  [
+   5632.0,
+   -114.0,
+   16.0
+  ],
+  [
+   5600.0,
+   -160.0,
+   0.0
+  ],
+  [
+   5664.0,
+   -160.0,
+   0.0
+  ],
+  [
+   -3648.0,
+   6798.0,
+   16.0
+  ],
+  [
+   -3680.0,
+   6752.0,
+   0.0
+  ],
+  [
+   -3616.0,
+   6752.0,
+   0.0
+  ],
+  [
+   -768.0,
+   8782.0,
+   16.0
+  ],
+  [
+   -800.0,
+   8736.0,
+   0.0
+  ],
+  [
+   -736.0,
+   8736.0,
+   0.0
+  ],
+  [
+   562.0,
+   -256.0,
+   16.0
+  ],
+  [
+   608.0,
+   -288.0,
+   0.0
+  ],
+  [
+   608.0,
+   -224.0,
+   0.0
+  ],
+  [
+   818.0,
+   2560.0,
+   16.0
+  ],
+  [
+   864.0,
+   2528.0,
+   0.0
+  ],
+  [
+   864.0,
+   2592.0,
+   0.0
+  ],
+  [
+   1742.0,
+   3072.0,
+   16.0
+  ],
+  [
+   1696.0,
+   3040.0,
+   0.0
+  ],
+  [
+   1696.0,
+   3104.0,
+   0.0
+  ],
+  [
+   -1742.0,
+   2560.0,
+   16.0
+  ],
+  [
+   -1696.0,
+   2528.0,
+   0.0
+  ],
+  [
+   -1696.0,
+   2592.0,
+   0.0
+  ],
+  [
+   256.0,
+   4558.0,
+   16.0
+  ],
+  [
+   224.0,
+   4512.0,
+   0.0
+  ],
+  [
+   288.0,
+   4512.0,
+   0.0
+  ],
+  [
+   3022.0,
+   2880.0,
+   16.0
+  ],
+  [
+   2976.0,
+   2848.0,
+   0.0
+  ],
+  [
+   2976.0,
+   2912.0,
+   0.0
+  ],
+  [
+   4302.0,
+   2880.0,
+   16.0
+  ],
+  [
+   4256.0,
+   2848.0,
+   0.0
+  ],
+  [
+   4256.0,
+   2912.0,
+   0.0
+  ],
+  [
+   -3136.0,
+   5774.0,
+   16.0
+  ],
+  [
+   -3168.0,
+   5728.0,
+   0.0
+  ],
+  [
+   -3104.0,
+   5728.0,
+   0.0
+  ],
+  [
+   4174.0,
+   1728.0,
+   16.0
+  ],
+  [
+   4128.0,
+   1696.0,
+   0.0
+  ],
+  [
+   4128.0,
+   1760.0,
+   0.0
+  ],
+  [
+   -256.0,
+   7502.0,
+   16.0
+  ],
+  [
+   -288.0,
+   7456.0,
+   0.0
+  ],
+  [
+   -224.0,
+   7456.0,
+   0.0
+  ],
+  [
+   -256.0,
+   8782.0,
+   16.0
+  ],
+  [
+   -288.0,
+   8736.0,
+   0.0
+  ],
+  [
+   -224.0,
+   8736.0,
+   0.0
+  ],
+  [
+   -9504.0,
+   9440.0,
+   0.0
+  ],
+  [
+   -9184.0,
+   9760.0,
+   0.0
+  ],
+  [
+   -8960.0,
+   9600.0,
+   0.0
+  ],
+  [
+   -8736.0,
+   9312.0,
+   0.0
+  ],
+  [
+   -8160.0,
+   9888.0,
+   0.0
+  ],
+  [
+   -7936.0,
+   9600.0,
+   0.0
+  ],
+  [
+   -12832.0,
+   9056.0,
+   0.0
+  ],
+  [
+   -12000.0,
+   9888.0,
+   0.0
+  ],
+  [
+   -11776.0,
+   9472.0,
+   0.0
+  ],
+  [
+   -1536.0,
+   256.0,
+   0.0
+  ],
+  [
+   1632.0,
+   -416.0,
+   0.0
+  ],
+  [
+   2208.0,
+   416.0,
+   0.0
+  ],
+  [
+   1024.0,
+   0.0,
+   0.0
+  ],
+  [
+   2656.0,
+   -288.0,
+   0.0
+  ],
+  [
+   3232.0,
+   288.0,
+   0.0
+  ],
+  [
+   2432.0,
+   0.0,
+   0.0
+  ],
+  [
+   -2720.0,
+   2400.0,
+   0.0
+  ],
+  [
+   -1888.0,
+   3232.0,
+   0.0
+  ],
+  [
+   -1280.0,
+   2816.0,
+   0.0
+  ],
+  [
+   2144.0,
+   5920.0,
+   0.0
+  ],
+  [
+   2720.0,
+   6496.0,
+   0.0
+  ],
+  [
+   2432.0,
+   5696.0,
+   0.0
+  ],
+  [
+   -12576.0,
+   11360.0,
+   0.0
+  ],
+  [
+   -11488.0,
+   12192.0,
+   0.0
+  ],
+  [
+   -11264.0,
+   11776.0,
+   0.0
+  ],
+  [
+   -13600.0,
+   11488.0,
+   0.0
+  ],
+  [
+   -13024.0,
+   12064.0,
+   0.0
+  ],
+  [
+   -12800.0,
+   11776.0,
+   0.0
+  ],
+  [
+   -2464.0,
+   5792.0,
+   0.0
+  ],
+  [
+   -1376.0,
+   6624.0,
+   0.0
+  ],
+  [
+   -1152.0,
+   5824.0,
+   0.0
+  ],
+  [
+   -3744.0,
+   5920.0,
+   0.0
+  ],
+  [
+   -2912.0,
+   6496.0,
+   0.0
+  ],
+  [
+   -2688.0,
+   6208.0,
+   0.0
+  ],
+  [
+   -15648.0,
+   9184.0,
+   0.0
+  ],
+  [
+   -14560.0,
+   9760.0,
+   0.0
+  ],
+  [
+   -14336.0,
+   9472.0,
+   0.0
+  ],
+  [
+   -6560.0,
+   10336.0,
+   0.0
+  ],
+  [
+   -5984.0,
+   10912.0,
+   0.0
+  ],
+  [
+   -5760.0,
+   10624.0,
+   0.0
+  ],
+  [
+   -4128.0,
+   8032.0,
+   0.0
+  ],
+  [
+   -3296.0,
+   8864.0,
+   0.0
+  ],
+  [
+   -3072.0,
+   8448.0,
+   0.0
+  ],
+  [
+   -5152.0,
+   8160.0,
+   0.0
+  ],
+  [
+   -4576.0,
+   8736.0,
+   0.0
+  ],
+  [
+   -4352.0,
+   8448.0,
+   0.0
+  ],
+  [
+   -2208.0,
+   4896.0,
+   0.0
+  ],
+  [
+   -1376.0,
+   5472.0,
+   0.0
+  ],
+  [
+   -1152.0,
+   5184.0,
+   0.0
+  ],
+  [
+   5472.0,
+   32.0,
+   0.0
+  ],
+  [
+   6048.0,
+   608.0,
+   0.0
+  ],
+  [
+   5248.0,
+   320.0,
+   0.0
+  ],
+  [
+   -2080.0,
+   3872.0,
+   0.0
+  ],
+  [
+   -1504.0,
+   4448.0,
+   0.0
+  ],
+  [
+   -1792.0,
+   4672.0,
+   0.0
+  ],
+  [
+   -15392.0,
+   11488.0,
+   0.0
+  ],
+  [
+   -14816.0,
+   12064.0,
+   0.0
+  ],
+  [
+   -14592.0,
+   11776.0,
+   0.0
+  ],
+  [
+   -10528.0,
+   9184.0,
+   0.0
+  ],
+  [
+   -9952.0,
+   9760.0,
+   0.0
+  ],
+  [
+   -9728.0,
+   9600.0,
+   0.0
+  ],
+  [
+   -3616.0,
+   992.0,
+   0.0
+  ],
+  [
+   -3040.0,
+   1568.0,
+   0.0
+  ],
+  [
+   -2816.0,
+   1280.0,
+   0.0
+  ],
+  [
+   2144.0,
+   3872.0,
+   0.0
+  ],
+  [
+   2720.0,
+   4448.0,
+   0.0
+  ],
+  [
+   2432.0,
+   4672.0,
+   0.0
+  ],
+  [
+   1376.0,
+   5024.0,
+   0.0
+  ],
+  [
+   1696.0,
+   5344.0,
+   0.0
+  ],
+  [
+   1152.0,
+   5184.0,
+   0.0
+  ],
+  [
+   -1312.0,
+   992.0,
+   0.0
+  ],
+  [
+   -480.0,
+   1568.0,
+   0.0
+  ],
+  [
+   10336.0,
+   2080.0,
+   0.0
+  ],
+  [
+   11680.0,
+   2272.0,
+   0.0
+  ],
+  [
+   -256.0,
+   1280.0,
+   0.0
+  ],
+  [
+   -7712.0,
+   9312.0,
+   0.0
+  ],
+  [
+   -7136.0,
+   9888.0,
+   0.0
+  ],
+  [
+   -7424.0,
+   10112.0,
+   0.0
+  ],
+  [
+   1632.0,
+   -1440.0,
+   0.0
+  ],
+  [
+   2208.0,
+   -864.0,
+   0.0
+  ],
+  [
+   1920.0,
+   -640.0,
+   0.0
+  ],
+  [
+   -5920.0,
+   11360.0,
+   0.0
+  ],
+  [
+   -4576.0,
+   12192.0,
+   0.0
+  ],
+  [
+   -5248.0,
+   11136.0,
+   0.0
+  ],
+  [
+   -4256.0,
+   9312.0,
+   0.0
+  ],
+  [
+   -3680.0,
+   9888.0,
+   0.0
+  ],
+  [
+   -3456.0,
+   9600.0,
+   0.0
+  ],
+  [
+   -3232.0,
+   9184.0,
+   0.0
+  ],
+  [
+   -1888.0,
+   10016.0,
+   0.0
+  ],
+  [
+   -1664.0,
+   9600.0,
+   0.0
+  ],
+  [
+   -5280.0,
+   9440.0,
+   0.0
+  ],
+  [
+   -4704.0,
+   9760.0,
+   0.0
+  ],
+  [
+   -4480.0,
+   9600.0,
+   0.0
+  ],
+  [
+   10464.0,
+   2592.0,
+   0.0
+  ],
+  [
+   11552.0,
+   3680.0,
+   0.0
+  ],
+  [
+   352.0,
+   7904.0,
+   0.0
+  ],
+  [
+   672.0,
+   8224.0,
+   0.0
+  ],
+  [
+   128.0,
+   8064.0,
+   0.0
+  ],
+  [
+   -4512.0,
+   10336.0,
+   0.0
+  ],
+  [
+   -3424.0,
+   10912.0,
+   0.0
+  ],
+  [
+   -3968.0,
+   10112.0,
+   0.0
+  ],
+  [
+   -11040.0,
+   10080.0,
+   0.0
+  ],
+  [
+   -9696.0,
+   10912.0,
+   0.0
+  ],
+  [
+   -10368.0,
+   11136.0,
+   0.0
+  ],
+  [
+   4448.0,
+   2208.0,
+   0.0
+  ],
+  [
+   5024.0,
+   3040.0,
+   0.0
+  ],
+  [
+   4224.0,
+   2624.0,
+   0.0
+  ],
+  [
+   -928.0,
+   6368.0,
+   0.0
+  ],
+  [
+   -96.0,
+   7200.0,
+   0.0
+  ],
+  [
+   -1152.0,
+   6400.0,
+   0.0
+  ],
+  [
+   -4640.0,
+   992.0,
+   0.0
+  ],
+  [
+   -4064.0,
+   1568.0,
+   0.0
+  ],
+  [
+   -3840.0,
+   1280.0,
+   0.0
+  ],
+  [
+   -5664.0,
+   992.0,
+   0.0
+  ],
+  [
+   -5088.0,
+   1568.0,
+   0.0
+  ],
+  [
+   -4864.0,
+   1280.0,
+   0.0
+  ],
+  [
+   -16416.0,
+   11488.0,
+   0.0
+  ],
+  [
+   -15840.0,
+   12064.0,
+   0.0
+  ],
+  [
+   -15616.0,
+   11776.0,
+   0.0
+  ],
+  [
+   -928.0,
+   4704.0,
+   0.0
+  ],
+  [
+   928.0,
+   6048.0,
+   0.0
+  ],
+  [
+   9056.0,
+   2848.0,
+   0.0
+  ],
+  [
+   10144.0,
+   3680.0,
+   0.0
+  ],
+  [
+   0.0,
+   4096.0,
+   0.0
+  ],
+  [
+   -5536.0,
+   10336.0,
+   0.0
+  ],
+  [
+   -4960.0,
+   10912.0,
+   0.0
+  ],
+  [
+   -4736.0,
+   10624.0,
+   0.0
+  ],
+  [
+   3168.0,
+   4896.0,
+   0.0
+  ],
+  [
+   3744.0,
+   5472.0,
+   0.0
+  ],
+  [
+   2944.0,
+   5184.0,
+   0.0
+  ],
+  [
+   4320.0,
+   1056.0,
+   0.0
+  ],
+  [
+   5152.0,
+   1888.0,
+   0.0
+  ],
+  [
+   4096.0,
+   1472.0,
+   0.0
+  ],
+  [
+   5472.0,
+   2336.0,
+   0.0
+  ],
+  [
+   6048.0,
+   2912.0,
+   0.0
+  ],
+  [
+   5248.0,
+   2624.0,
+   0.0
+  ],
+  [
+   -2336.0,
+   -32.0,
+   0.0
+  ],
+  [
+   -1760.0,
+   544.0,
+   0.0
+  ],
+  [
+   -10400.0,
+   12512.0,
+   0.0
+  ],
+  [
+   -9824.0,
+   13088.0,
+   0.0
+  ],
+  [
+   -9600.0,
+   12800.0,
+   0.0
+  ],
+  [
+   -17952.0,
+   9184.0,
+   0.0
+  ],
+  [
+   -17376.0,
+   9760.0,
+   0.0
+  ],
+  [
+   -17152.0,
+   9472.0,
+   0.0
+  ],
+  [
+   -12064.0,
+   10208.0,
+   0.0
+  ],
+  [
+   -11488.0,
+   10784.0,
+   0.0
+  ],
+  [
+   -11264.0,
+   10496.0,
+   0.0
+  ],
+  [
+   -14368.0,
+   11616.0,
+   0.0
+  ],
+  [
+   -14048.0,
+   11936.0,
+   0.0
+  ],
+  [
+   -13824.0,
+   11776.0,
+   0.0
+  ],
+  [
+   9184.0,
+   1760.0,
+   0.0
+  ],
+  [
+   10016.0,
+   2528.0,
+   0.0
+  ],
+  [
+   -6816.0,
+   12512.0,
+   0.0
+  ],
+  [
+   -6496.0,
+   12832.0,
+   0.0
+  ],
+  [
+   -6656.0,
+   12288.0,
+   0.0
+  ],
+  [
+   -9376.0,
+   12512.0,
+   0.0
+  ],
+  [
+   -8800.0,
+   13088.0,
+   0.0
+  ],
+  [
+   -8576.0,
+   12800.0,
+   0.0
+  ],
+  [
+   -1440.0,
+   8928.0,
+   0.0
+  ],
+  [
+   416.0,
+   10272.0,
+   0.0
+  ],
+  [
+   -512.0,
+   8704.0,
+   0.0
+  ],
+  [
+   -2848.0,
+   8160.0,
+   0.0
+  ],
+  [
+   -2272.0,
+   8736.0,
+   0.0
+  ],
+  [
+   -2560.0,
+   8960.0,
+   0.0
+  ],
+  [
+   10176.0,
+   2176.0,
+   0.0
+  ],
+  [
+   12416.0,
+   2752.0,
+   0.0
+  ],
+  [
+   9600.0,
+   2688.0,
+   0.0
+  ],
+  [
+   11840.0,
+   2176.0,
+   0.0
+  ],
+  [
+   11008.0,
+   2432.0,
+   0.0
+  ],
+  [
+   -11424.0,
+   12512.0,
+   0.0
+  ],
+  [
+   -10848.0,
+   13088.0,
+   0.0
+  ],
+  [
+   -10624.0,
+   12800.0,
+   0.0
+  ],
+  [
+   0.0,
+   896.0,
+   0.0
+  ],
+  [
+   0.0,
+   1664.0,
+   0.0
+  ],
+  [
+   -1664.0,
+   8256.0,
+   0.0
+  ],
+  [
+   -1664.0,
+   7744.0,
+   0.0
+  ],
+  [
+   -1152.0,
+   3584.0,
+   0.0
+  ],
+  [
+   -896.0,
+   3456.0,
+   0.0
+  ],
+  [
+   -16928.0,
+   9184.0,
+   0.0
+  ],
+  [
+   -16096.0,
+   9760.0,
+   0.0
+  ],
+  [
+   -15872.0,
+   9472.0,
+   0.0
+  ],
+  [
+   -7840.0,
+   10336.0,
+   0.0
+  ],
+  [
+   -7008.0,
+   10912.0,
+   0.0
+  ],
+  [
+   -6784.0,
+   10624.0,
+   0.0
+  ],
+  [
+   -8608.0,
+   10464.0,
+   0.0
+  ],
+  [
+   -8288.0,
+   10784.0,
+   0.0
+  ],
+  [
+   -8064.0,
+   10624.0,
+   0.0
+  ],
+  [
+   2144.0,
+   4896.0,
+   0.0
+  ],
+  [
+   2720.0,
+   5472.0,
+   0.0
+  ],
+  [
+   1920.0,
+   5184.0,
+   0.0
+  ],
+  [
+   -672.0,
+   2144.0,
+   0.0
+  ],
+  [
+   672.0,
+   3488.0,
+   0.0
+  ],
+  [
+   -12704.0,
+   12512.0,
+   0.0
+  ],
+  [
+   -11872.0,
+   13088.0,
+   0.0
+  ],
+  [
+   -11648.0,
+   12800.0,
+   0.0
+  ],
+  [
+   -2976.0,
+   6944.0,
+   0.0
+  ],
+  [
+   -2400.0,
+   7520.0,
+   0.0
+  ],
+  [
+   -2176.0,
+   7232.0,
+   0.0
+  ],
+  [
+   -7968.0,
+   8160.0,
+   0.0
+  ],
+  [
+   -7392.0,
+   8736.0,
+   0.0
+  ],
+  [
+   -7168.0,
+   8448.0,
+   0.0
+  ],
+  [
+   -3488.0,
+   5024.0,
+   0.0
+  ],
+  [
+   -2656.0,
+   5344.0,
+   0.0
+  ],
+  [
+   -2432.0,
+   5184.0,
+   0.0
+  ],
+  [
+   352.0,
+   1120.0,
+   0.0
+  ],
+  [
+   928.0,
+   1696.0,
+   0.0
+  ],
+  [
+   384.0,
+   1920.0,
+   0.0
+  ],
+  [
+   5600.0,
+   1184.0,
+   0.0
+  ],
+  [
+   6176.0,
+   1760.0,
+   0.0
+  ],
+  [
+   5376.0,
+   1472.0,
+   0.0
+  ],
+  [
+   -8224.0,
+   11360.0,
+   0.0
+  ],
+  [
+   -7392.0,
+   12192.0,
+   0.0
+  ],
+  [
+   -7168.0,
+   11776.0,
+   0.0
+  ],
+  [
+   1280.0,
+   2816.0,
+   0.0
+  ],
+  [
+   1888.0,
+   2400.0,
+   0.0
+  ],
+  [
+   2720.0,
+   3232.0,
+   0.0
+  ],
+  [
+   -4256.0,
+   6944.0,
+   0.0
+  ],
+  [
+   -3424.0,
+   7520.0,
+   0.0
+  ],
+  [
+   -3200.0,
+   7232.0,
+   0.0
+  ],
+  [
+   -2592.0,
+   992.0,
+   0.0
+  ],
+  [
+   -1760.0,
+   1568.0,
+   0.0
+  ],
+  [
+   -11552.0,
+   9184.0,
+   0.0
+  ],
+  [
+   -10976.0,
+   9760.0,
+   0.0
+  ],
+  [
+   -10752.0,
+   9472.0,
+   0.0
+  ],
+  [
+   -6944.0,
+   8160.0,
+   0.0
+  ],
+  [
+   -6368.0,
+   8736.0,
+   0.0
+  ],
+  [
+   -6144.0,
+   8448.0,
+   0.0
+  ],
+  [
+   3168.0,
+   2208.0,
+   0.0
+  ],
+  [
+   4000.0,
+   3040.0,
+   0.0
+  ],
+  [
+   2944.0,
+   2624.0,
+   0.0
+  ],
+  [
+   12000.0,
+   1760.0,
+   0.0
+  ],
+  [
+   12832.0,
+   2592.0,
+   0.0
+  ],
+  [
+   -8736.0,
+   8160.0,
+   0.0
+  ],
+  [
+   -8416.0,
+   8736.0,
+   0.0
+  ],
+  [
+   -8192.0,
+   8448.0,
+   0.0
+  ],
+  [
+   -1312.0,
+   -32.0,
+   0.0
+  ],
+  [
+   -736.0,
+   544.0,
+   0.0
+  ],
+  [
+   -896.0,
+   768.0,
+   0.0
+  ],
+  [
+   2048.0,
+   960.0,
+   0.0
+  ],
+  [
+   2048.0,
+   1856.0,
+   0.0
+  ],
+  [
+   3296.0,
+   1184.0,
+   0.0
+  ],
+  [
+   3872.0,
+   1760.0,
+   0.0
+  ],
+  [
+   3584.0,
+   1984.0,
+   0.0
+  ],
+  [
+   -416.0,
+   -416.0,
+   0.0
+  ],
+  [
+   416.0,
+   416.0,
+   0.0
+  ],
+  [
+   6624.0,
+   1184.0,
+   0.0
+  ],
+  [
+   7200.0,
+   1760.0,
+   0.0
+  ],
+  [
+   6400.0,
+   1472.0,
+   0.0
+  ],
+  [
+   -6944.0,
+   11488.0,
+   0.0
+  ],
+  [
+   -6368.0,
+   12064.0,
+   0.0
+  ],
+  [
+   -6144.0,
+   11776.0,
+   0.0
+  ],
+  [
+   -1536.0,
+   1280.0,
+   0.0
+  ],
+  [
+   -8352.0,
+   12512.0,
+   0.0
+  ],
+  [
+   -7264.0,
+   13088.0,
+   0.0
+  ],
+  [
+   -7040.0,
+   12672.0,
+   0.0
+  ],
+  [
+   352.0,
+   6496.0,
+   0.0
+  ],
+  [
+   928.0,
+   7072.0,
+   0.0
+  ],
+  [
+   128.0,
+   6784.0,
+   0.0
+  ],
+  [
+   -1952.0,
+   6944.0,
+   0.0
+  ],
+  [
+   -1376.0,
+   7520.0,
+   0.0
+  ],
+  [
+   -1152.0,
+   6976.0,
+   0.0
+  ],
+  [
+   1408.0,
+   6784.0,
+   0.0
+  ],
+  [
+   1152.0,
+   6784.0,
+   0.0
+  ],
+  [
+   -5024.0,
+   5024.0,
+   0.0
+  ],
+  [
+   -3936.0,
+   5344.0,
+   0.0
+  ],
+  [
+   -3712.0,
+   5184.0,
+   0.0
+  ],
+  [
+   4448.0,
+   32.0,
+   0.0
+  ],
+  [
+   5024.0,
+   608.0,
+   0.0
+  ],
+  [
+   4736.0,
+   832.0,
+   0.0
+  ],
+  [
+   -11040.0,
+   11360.0,
+   0.0
+  ],
+  [
+   -9696.0,
+   12192.0,
+   0.0
+  ],
+  [
+   -9472.0,
+   11776.0,
+   0.0
+  ],
+  [
+   -9248.0,
+   11488.0,
+   0.0
+  ],
+  [
+   -8672.0,
+   12064.0,
+   0.0
+  ],
+  [
+   -8448.0,
+   11776.0,
+   0.0
+  ],
+  [
+   -4640.0,
+   -32.0,
+   0.0
+  ],
+  [
+   -4064.0,
+   544.0,
+   0.0
+  ],
+  [
+   -3840.0,
+   256.0,
+   0.0
+  ],
+  [
+   -3488.0,
+   2528.0,
+   0.0
+  ],
+  [
+   -3168.0,
+   3104.0,
+   0.0
+  ],
+  [
+   -2944.0,
+   2816.0,
+   0.0
+  ],
+  [
+   -3616.0,
+   -32.0,
+   0.0
+  ],
+  [
+   -3040.0,
+   544.0,
+   0.0
+  ],
+  [
+   -3328.0,
+   768.0,
+   0.0
+  ],
+  [
+   12000.0,
+   2912.0,
+   0.0
+  ],
+  [
+   12832.0,
+   3616.0,
+   0.0
+  ],
+  [
+   -928.0,
+   7648.0,
+   0.0
+  ],
+  [
+   -96.0,
+   8480.0,
+   0.0
+  ],
+  [
+   -512.0,
+   7424.0,
+   0.0
+  ],
+  [
+   -14112.0,
+   9056.0,
+   0.0
+  ],
+  [
+   -13280.0,
+   9888.0,
+   0.0
+  ],
+  [
+   -13056.0,
+   9472.0,
+   0.0
+  ],
+  [
+   -5920.0,
+   8288.0,
+   0.0
+  ],
+  [
+   -5600.0,
+   8608.0,
+   0.0
+  ],
+  [
+   -5376.0,
+   8448.0,
+   0.0
+  ]
+ ],
+ "props": [
+  {
+   "pos": [
+    -9484.0,
+    9345.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "ahch_to_hut"
+  },
+  {
+   "pos": [
+    -8448.0,
+    9217.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_peacekeeper",
+   "cost": 5000,
+   "name": "wallbuy_ar_peacekeeper",
+   "room_bo3": "ahch_to_library"
+  },
+  {
+   "pos": [
+    -12416.0,
+    8961.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "cost": 500,
+   "name": "wallbuy_pistol_burst",
+   "room_bo3": "ajan_kloss"
+  },
+  {
+   "pos": [
+    1600,
+    494,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Carrion Sense",
+   "perk": "carrion_sense",
+   "name": "perk_carrion_sense",
+   "room_bo3": "armory"
+  },
+  {
+   "pos": [
+    1537.5,
+    -256.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "cost": 1300,
+   "name": "wallbuy_smg_versatile",
+   "room_bo3": "armory"
+  },
+  {
+   "pos": [
+    1024.0,
+    -126.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "armory_corridor"
+  },
+  {
+   "pos": [
+    2944,
+    366,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Rear Guard",
+   "perk": "rear_guard",
+   "name": "perk_rear_guard",
+   "room_bo3": "armory_vault"
+  },
+  {
+   "pos": [
+    2944.0,
+    -356.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_7",
+   "room_bo3": "armory_vault"
+  },
+  {
+   "pos": [
+    3326.5,
+    -96.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "ar_famas",
+   "cost": 5000,
+   "name": "wallbuy_ar_famas",
+   "room_bo3": "armory_vault"
+  },
+  {
+   "pos": [
+    2561.5,
+    -249.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "armory_vault"
+  },
+  {
+   "pos": [
+    -2560,
+    3310,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Shock Strike",
+   "perk": "shock_strike",
+   "name": "perk_shock_strike",
+   "room_bo3": "barracks"
+  },
+  {
+   "pos": [
+    -2048,
+    3310,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Imperial Readiness",
+   "perk": "imperial_readiness",
+   "name": "perk_imperial_readiness",
+   "room_bo3": "barracks"
+  },
+  {
+   "pos": [
+    -2814.5,
+    2496.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "barracks"
+  },
+  {
+   "pos": [
+    -1280.0,
+    2689.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "cost": 500,
+   "name": "wallbuy_ar_marksman",
+   "room_bo3": "barracks_corridor"
+  },
+  {
+   "pos": [
+    2432,
+    6574,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Slide Charge",
+   "perk": "slide_charge",
+   "name": "perk_slide_charge",
+   "room_bo3": "bio_containment_vault"
+  },
+  {
+   "pos": [
+    2182.0,
+    5825.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "cost": 500,
+   "name": "wallbuy_pistol_burst",
+   "room_bo3": "bio_containment_vault"
+  },
+  {
+   "pos": [
+    2049.5,
+    6112.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "cost": 1300,
+   "name": "wallbuy_smg_versatile",
+   "room_bo3": "bio_containment_vault"
+  },
+  {
+   "pos": [
+    -12032.0,
+    11265.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "canto_casino"
+  },
+  {
+   "pos": [
+    -13694.5,
+    11468.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "pistol_fullauto",
+   "cost": 750,
+   "name": "wallbuy_pistol_fullauto",
+   "room_bo3": "canto_stables"
+  },
+  {
+   "pos": [
+    -1920,
+    6702,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Vibro Edge",
+   "perk": "vibro_edge",
+   "name": "perk_vibro_edge",
+   "room_bo3": "cargo_hold"
+  },
+  {
+   "pos": [
+    -1472.0,
+    5697.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "cost": 500,
+   "name": "wallbuy_pistol_burst",
+   "room_bo3": "cargo_hold"
+  },
+  {
+   "pos": [
+    -2144.0,
+    5697.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "cost": 1300,
+   "name": "wallbuy_smg_versatile",
+   "room_bo3": "cargo_hold"
+  },
+  {
+   "pos": [
+    -3328,
+    6574,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Scavenger Protocol",
+   "perk": "scavenger_protocol",
+   "name": "perk_scavenger_protocol",
+   "room_bo3": "cargo_loading_bay_2"
+  },
+  {
+   "pos": [
+    -3686.0,
+    5825.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_famas",
+   "cost": 5000,
+   "name": "wallbuy_ar_famas",
+   "room_bo3": "cargo_loading_bay_2"
+  },
+  {
+   "pos": [
+    -2817.5,
+    5958.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "cargo_loading_bay_2"
+  },
+  {
+   "pos": [
+    -15104.0,
+    9089.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_peacekeeper",
+   "cost": 5000,
+   "name": "wallbuy_ar_peacekeeper",
+   "room_bo3": "chimaera_bridge"
+  },
+  {
+   "pos": [
+    -6654.5,
+    10316.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "chirpa_hut"
+  },
+  {
+   "pos": [
+    -3712.0,
+    7937.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "cloud_gantry"
+  },
+  {
+   "pos": [
+    -5246.5,
+    8140.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "cost": 1300,
+   "name": "wallbuy_smg_versatile",
+   "room_bo3": "cloud_junk"
+  },
+  {
+   "pos": [
+    -1281.5,
+    4934.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "ar_longburst",
+   "cost": 1500,
+   "name": "wallbuy_ar_longburst",
+   "room_bo3": "command_bridge"
+  },
+  {
+   "pos": [
+    5760,
+    686,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Rebel Supply Drop",
+   "perk": "rebel_supply_drop",
+   "name": "perk_rebel_supply_drop",
+   "room_bo3": "command_outpost_east"
+  },
+  {
+   "pos": [
+    6142.5,
+    224.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "cost": 500,
+   "name": "wallbuy_pistol_burst",
+   "room_bo3": "command_outpost_east"
+  },
+  {
+   "pos": [
+    5377.5,
+    70.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "command_outpost_east"
+  },
+  {
+   "pos": [
+    -1409.5,
+    4064.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "cost": 500,
+   "name": "wallbuy_ar_marksman",
+   "room_bo3": "communication_array"
+  },
+  {
+   "pos": [
+    -1696.0,
+    3777.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "shotgun_energy",
+   "cost": 5000,
+   "name": "wallbuy_shotgun_energy",
+   "room_bo3": "communication_array"
+  },
+  {
+   "pos": [
+    -15486.5,
+    11468.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "covert_forge"
+  },
+  {
+   "pos": [
+    -9857.5,
+    9280.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "crait_bunker"
+  },
+  {
+   "pos": [
+    -3328,
+    1646,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Midi-Chlorian Tonic",
+   "perk": "midi_chlorian_tonic",
+   "name": "perk_midi_chlorian_tonic",
+   "room_bo3": "cryo_storage_sector"
+  },
+  {
+   "pos": [
+    -3710.5,
+    1030.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_peacekeeper",
+   "cost": 5000,
+   "name": "wallbuy_ar_peacekeeper",
+   "room_bo3": "cryo_storage_sector"
+  },
+  {
+   "pos": [
+    -3078.0,
+    897.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_ppsh",
+   "cost": 1500,
+   "name": "wallbuy_smg_ppsh",
+   "room_bo3": "cryo_storage_sector"
+  },
+  {
+   "pos": [
+    2528.0,
+    3777.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "pistol_energy",
+   "cost": 500,
+   "name": "wallbuy_pistol_energy",
+   "room_bo3": "cybernetics_lab"
+  },
+  {
+   "pos": [
+    2049.5,
+    4352.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_sten",
+   "cost": 2000,
+   "name": "wallbuy_smg_sten",
+   "room_bo3": "cybernetics_lab"
+  },
+  {
+   "pos": [
+    1536.0,
+    5076.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_10",
+   "room_bo3": "decontamination_airlock"
+  },
+  {
+   "pos": [
+    1331.0,
+    4929.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "decontamination_airlock"
+  },
+  {
+   "pos": [
+    -1280,
+    1646,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Bacta Surge",
+   "perk": "bacta_surge",
+   "name": "perk_bacta_surge",
+   "room_bo3": "detention_block"
+  },
+  {
+   "pos": [
+    -1024,
+    1646,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Cold Blood",
+   "perk": "cold_blood",
+   "name": "perk_cold_blood",
+   "room_bo3": "detention_block"
+  },
+  {
+   "pos": [
+    -768,
+    1646,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Last Stand Protocol",
+   "perk": "last_stand_protocol",
+   "name": "perk_last_stand_protocol",
+   "room_bo3": "detention_block"
+  },
+  {
+   "pos": [
+    -512,
+    1646,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Squad Link",
+   "perk": "squad_link",
+   "name": "perk_squad_link",
+   "room_bo3": "detention_block"
+  },
+  {
+   "pos": [
+    -1264.0,
+    924.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_11",
+   "room_bo3": "detention_block"
+  },
+  {
+   "pos": [
+    -1406.5,
+    1030.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "detention_block"
+  },
+  {
+   "pos": [
+    -385.5,
+    1030.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "cost": 500,
+   "name": "wallbuy_ar_marksman",
+   "room_bo3": "detention_block"
+  },
+  {
+   "pos": [
+    -7041.5,
+    9600.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_mp40",
+   "cost": 5000,
+   "name": "wallbuy_smg_mp40",
+   "room_bo3": "dqar_command"
+  },
+  {
+   "pos": [
+    -7424.0,
+    9217.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "dqar_command"
+  },
+  {
+   "pos": [
+    1537.5,
+    -1152.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "cost": 500,
+   "name": "wallbuy_pistol_burst",
+   "room_bo3": "droid_workshop"
+  },
+  {
+   "pos": [
+    2302.5,
+    -1036.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "droid_workshop"
+  },
+  {
+   "pos": [
+    -4481.5,
+    11776.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "ds2_docking_bay"
+  },
+  {
+   "pos": [
+    -4350.5,
+    9292.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_cqb",
+   "cost": 1600,
+   "name": "wallbuy_ar_cqb",
+   "room_bo3": "echo_command"
+  },
+  {
+   "pos": [
+    -2944.0,
+    9089.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "echo_hangar"
+  },
+  {
+   "pos": [
+    -3326.5,
+    9241.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "echo_hangar"
+  },
+  {
+   "pos": [
+    -5374.5,
+    9600.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "pistol_energy",
+   "cost": 500,
+   "name": "wallbuy_pistol_energy",
+   "room_bo3": "echo_medbay"
+  },
+  {
+   "pos": [
+    512,
+    8302,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Force Push",
+   "perk": "force_push",
+   "name": "perk_force_push",
+   "room_bo3": "eva_airlock_annex"
+  },
+  {
+   "pos": [
+    307.0,
+    7809.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "eva_airlock_annex"
+  },
+  {
+   "pos": [
+    -3329.5,
+    10624.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_mp40",
+   "cost": 5000,
+   "name": "wallbuy_smg_mp40",
+   "room_bo3": "executor_bridge"
+  },
+  {
+   "pos": [
+    -10368.0,
+    9985.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "exegol_throne"
+  },
+  {
+   "pos": [
+    4736,
+    3118,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Bulwark",
+   "perk": "bulwark",
+   "name": "perk_bulwark",
+   "room_bo3": "exhaust_shafts"
+  },
+  {
+   "pos": [
+    5118.5,
+    2240.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_thompson",
+   "cost": 1750,
+   "name": "wallbuy_smg_thompson",
+   "room_bo3": "exhaust_shafts"
+  },
+  {
+   "pos": [
+    4832.0,
+    2113.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_cqb",
+   "cost": 1600,
+   "name": "wallbuy_ar_cqb",
+   "room_bo3": "exhaust_shafts"
+  },
+  {
+   "pos": [
+    -819,
+    7278,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Sith Rage",
+   "perk": "sith_rage",
+   "name": "perk_sith_rage",
+   "room_bo3": "fuel_refueling_platform"
+  },
+  {
+   "pos": [
+    -896.0,
+    6273.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "cost": 500,
+   "name": "wallbuy_pistol_burst",
+   "room_bo3": "fuel_refueling_platform"
+  },
+  {
+   "pos": [
+    -1.5,
+    6425.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "fuel_refueling_platform"
+  },
+  {
+   "pos": [
+    -4352,
+    1646,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Force Barrier",
+   "perk": "force_barrier",
+   "name": "perk_force_barrier",
+   "room_bo3": "garrison_barracks"
+  },
+  {
+   "pos": [
+    -4734.5,
+    1030.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "garrison_barracks"
+  },
+  {
+   "pos": [
+    -5376,
+    1646,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Sith Lightning",
+   "perk": "sith_lightning",
+   "name": "perk_sith_lightning",
+   "room_bo3": "garrison_mess_kitchen"
+  },
+  {
+   "pos": [
+    -5758.5,
+    1184.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_peacekeeper",
+   "cost": 5000,
+   "name": "wallbuy_ar_peacekeeper",
+   "room_bo3": "garrison_mess_kitchen"
+  },
+  {
+   "pos": [
+    -4993.5,
+    1040.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_ppsh",
+   "cost": 1500,
+   "name": "wallbuy_smg_ppsh",
+   "room_bo3": "garrison_mess_kitchen"
+  },
+  {
+   "pos": [
+    -16128.0,
+    11393.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_cqb",
+   "cost": 1600,
+   "name": "wallbuy_ar_cqb",
+   "room_bo3": "gideon_briefing"
+  },
+  {
+   "pos": [
+    -832,
+    6126,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Arc Discharge",
+   "perk": "arc_discharge",
+   "name": "perk_arc_discharge",
+   "room_bo3": "hangar"
+  },
+  {
+   "pos": [
+    192,
+    6126,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Stasis Web",
+   "perk": "stasis_web",
+   "name": "perk_stasis_web",
+   "room_bo3": "hangar"
+  },
+  {
+   "pos": [
+    512,
+    6126,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Requisition Lottery",
+   "perk": "requisition_lottery",
+   "name": "perk_requisition_lottery",
+   "room_bo3": "hangar"
+  },
+  {
+   "pos": [
+    832,
+    6126,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Blast Dampener",
+   "perk": "blast_dampener",
+   "name": "perk_blast_dampener",
+   "room_bo3": "hangar"
+  },
+  {
+   "pos": [
+    -192,
+    6126,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Black Box",
+   "perk": "black_box",
+   "name": "perk_black_box",
+   "room_bo3": "hangar"
+  },
+  {
+   "pos": [
+    0.0,
+    6100.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "pap",
+   "cost": 5000,
+   "name": "pack_a_punch",
+   "room_bo3": "hangar"
+  },
+  {
+   "pos": [
+    -1022.5,
+    5376.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_longburst",
+   "cost": 1500,
+   "name": "wallbuy_ar_longburst",
+   "room_bo3": "hangar"
+  },
+  {
+   "pos": [
+    -126.5,
+    4096.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "hangar_corridor"
+  },
+  {
+   "pos": [
+    -5248.0,
+    10241.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_peacekeeper",
+   "cost": 5000,
+   "name": "wallbuy_ar_peacekeeper",
+   "room_bo3": "home_one_briefing"
+  },
+  {
+   "pos": [
+    3456,
+    5550,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Cryo Shock",
+   "perk": "cryo_shock",
+   "name": "perk_cryo_shock",
+   "room_bo3": "hydroponics_lab"
+  },
+  {
+   "pos": [
+    3456.0,
+    4828.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_9",
+   "room_bo3": "hydroponics_lab"
+  },
+  {
+   "pos": [
+    3073.5,
+    4934.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "cost": 1300,
+   "name": "wallbuy_smg_versatile",
+   "room_bo3": "hydroponics_lab"
+  },
+  {
+   "pos": [
+    3838.5,
+    5280.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "pistol_fullauto",
+   "cost": 750,
+   "name": "wallbuy_pistol_fullauto",
+   "room_bo3": "hydroponics_lab"
+  },
+  {
+   "pos": [
+    4736,
+    1966,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Deep Pockets",
+   "perk": "deep_pockets",
+   "name": "perk_deep_pockets",
+   "room_bo3": "hyperdrive_chamber"
+  },
+  {
+   "pos": [
+    4377.0,
+    961.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "cost": 500,
+   "name": "wallbuy_ar_marksman",
+   "room_bo3": "hyperdrive_chamber"
+  },
+  {
+   "pos": [
+    5246.5,
+    1689.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "shotgun_energy",
+   "cost": 5000,
+   "name": "wallbuy_shotgun_energy",
+   "room_bo3": "hyperdrive_chamber"
+  },
+  {
+   "pos": [
+    5760,
+    2990,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Element Roulette",
+   "perk": "element_roulette",
+   "name": "perk_element_roulette",
+   "room_bo3": "incinerator_pit"
+  },
+  {
+   "pos": [
+    6142.5,
+    2528.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "ar_longburst",
+   "cost": 1500,
+   "name": "wallbuy_ar_longburst",
+   "room_bo3": "incinerator_pit"
+  },
+  {
+   "pos": [
+    5856.0,
+    2241.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "incinerator_pit"
+  },
+  {
+   "pos": [
+    -2048,
+    622,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Overcharge",
+   "perk": "overcharge",
+   "name": "perk_overcharge",
+   "room_bo3": "inquisitors_archive"
+  },
+  {
+   "pos": [
+    -1665.5,
+    6.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_thompson",
+   "cost": 1750,
+   "name": "wallbuy_smg_thompson",
+   "room_bo3": "inquisitors_archive"
+  },
+  {
+   "pos": [
+    -2430.5,
+    160.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_cqb",
+   "cost": 1600,
+   "name": "wallbuy_ar_cqb",
+   "room_bo3": "inquisitors_archive"
+  },
+  {
+   "pos": [
+    -10494.5,
+    12492.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "isb_operations"
+  },
+  {
+   "pos": [
+    -18046.5,
+    9472.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_longburst",
+   "cost": 1500,
+   "name": "wallbuy_ar_longburst",
+   "room_bo3": "jedi_inquest"
+  },
+  {
+   "pos": [
+    -11776.0,
+    10113.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_cqb",
+   "cost": 1600,
+   "name": "wallbuy_ar_cqb",
+   "room_bo3": "kef_bir_ruins"
+  },
+  {
+   "pos": [
+    -14208.0,
+    11521.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "pistol_energy",
+   "cost": 500,
+   "name": "wallbuy_pistol_energy",
+   "room_bo3": "kijimi_workshop"
+  },
+  {
+   "pos": [
+    -6401.5,
+    12672.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "cost": 500,
+   "name": "wallbuy_pistol_burst",
+   "room_bo3": "kylo_interrogation"
+  },
+  {
+   "pos": [
+    -9470.5,
+    12492.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "kylo_quarterdeck"
+  },
+  {
+   "pos": [
+    484.0,
+    9600.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_1",
+   "room_bo3": "landing_pad"
+  },
+  {
+   "pos": [
+    -1534.5,
+    9216.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "pistol_fullauto",
+   "cost": 750,
+   "name": "wallbuy_pistol_fullauto",
+   "room_bo3": "landing_pad"
+  },
+  {
+   "pos": [
+    -2177.5,
+    8448.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "ar_longburst",
+   "cost": 1500,
+   "name": "wallbuy_ar_longburst",
+   "room_bo3": "lando_dining"
+  },
+  {
+   "pos": [
+    -2560.0,
+    8065.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "lando_dining"
+  },
+  {
+   "pos": [
+    -11518.5,
+    12492.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "cost": 500,
+   "name": "wallbuy_ar_marksman",
+   "room_bo3": "luthen_gallery"
+  },
+  {
+   "pos": [
+    126.5,
+    1049.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "cost": 1300,
+   "name": "wallbuy_smg_versatile",
+   "room_bo3": "main_hallway"
+  },
+  {
+   "pos": [
+    -1790.5,
+    8256.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "cost": 1300,
+   "name": "wallbuy_smg_versatile",
+   "room_bo3": "maintenance_shaft_b"
+  },
+  {
+   "pos": [
+    -1278.5,
+    3737.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "cost": 500,
+   "name": "wallbuy_pistol_burst",
+   "room_bo3": "maintenance_tunnels"
+  },
+  {
+   "pos": [
+    -16512.0,
+    9089.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "pistol_energy",
+   "cost": 500,
+   "name": "wallbuy_pistol_energy",
+   "room_bo3": "mandalore_throne"
+  },
+  {
+   "pos": [
+    -7934.5,
+    10316.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_cqb",
+   "cost": 1600,
+   "name": "wallbuy_ar_cqb",
+   "room_bo3": "maz_hall"
+  },
+  {
+   "pos": [
+    -8702.5,
+    10624.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "pistol_energy",
+   "cost": 500,
+   "name": "wallbuy_pistol_energy",
+   "room_bo3": "maz_vault"
+  },
+  {
+   "pos": [
+    2049.5,
+    4934.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "med_bay"
+  },
+  {
+   "pos": [
+    2681.0,
+    4801.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "cost": 500,
+   "name": "wallbuy_ar_marksman",
+   "room_bo3": "med_bay"
+  },
+  {
+   "pos": [
+    -256,
+    3566,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Kyber Precision",
+   "perk": "kyber_precision",
+   "name": "perk_kyber_precision",
+   "room_bo3": "mid_hub"
+  },
+  {
+   "pos": [
+    -766.5,
+    2400.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "mid_hub"
+  },
+  {
+   "pos": [
+    -766.5,
+    3232.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "mid_hub"
+  },
+  {
+   "pos": [
+    -12288.0,
+    12417.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "pistol_fullauto",
+   "cost": 750,
+   "name": "wallbuy_pistol_fullauto",
+   "room_bo3": "narkina_factory"
+  },
+  {
+   "pos": [
+    -2688,
+    7598,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Force Leap",
+   "perk": "force_leap",
+   "name": "perk_force_leap",
+   "room_bo3": "navigational_array"
+  },
+  {
+   "pos": [
+    -2592.0,
+    6849.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "navigational_array"
+  },
+  {
+   "pos": [
+    -3070.5,
+    6972.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_longburst",
+   "cost": 1500,
+   "name": "wallbuy_ar_longburst",
+   "room_bo3": "navigational_array"
+  },
+  {
+   "pos": [
+    -8062.5,
+    8140.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "pistol_fullauto",
+   "cost": 750,
+   "name": "wallbuy_pistol_fullauto",
+   "room_bo3": "niima_stand"
+  },
+  {
+   "pos": [
+    -3072,
+    5422,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Time Dilation",
+   "perk": "time_dilation",
+   "name": "perk_time_dilation",
+   "room_bo3": "observation_deck"
+  },
+  {
+   "pos": [
+    -3072.0,
+    4956.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_3",
+   "room_bo3": "observation_deck"
+  },
+  {
+   "pos": [
+    -3251.0,
+    4929.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "observation_deck"
+  },
+  {
+   "pos": [
+    257.5,
+    1408.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "officers_mess_hall"
+  },
+  {
+   "pos": [
+    1022.5,
+    1312.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "officers_mess_hall"
+  },
+  {
+   "pos": [
+    5888,
+    1838,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Hyperdrive Cola",
+   "perk": "hyperdrive_cola",
+   "name": "perk_hyperdrive_cola",
+   "room_bo3": "officers_quarters"
+  },
+  {
+   "pos": [
+    5984.0,
+    1089.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "pistol_energy",
+   "cost": 500,
+   "name": "wallbuy_pistol_energy",
+   "room_bo3": "officers_quarters"
+  },
+  {
+   "pos": [
+    -8318.5,
+    11417.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_garand",
+   "cost": 5000,
+   "name": "wallbuy_ar_garand",
+   "room_bo3": "oscillator_core"
+  },
+  {
+   "pos": [
+    1280.0,
+    2689.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "power_corridor"
+  },
+  {
+   "pos": [
+    2560,
+    3310,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Sensor Sweep",
+   "perk": "sensor_sweep",
+   "name": "perk_sensor_sweep",
+   "room_bo3": "power_room"
+  },
+  {
+   "pos": [
+    2304,
+    3310,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Salvage Instinct",
+   "perk": "salvage_instinct",
+   "name": "perk_salvage_instinct",
+   "room_bo3": "power_room"
+  },
+  {
+   "pos": [
+    2406.0,
+    2332.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_4",
+   "room_bo3": "power_room"
+  },
+  {
+   "pos": [
+    1793.5,
+    2432.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "cost": 500,
+   "name": "wallbuy_pistol_burst",
+   "room_bo3": "power_room"
+  },
+  {
+   "pos": [
+    2662.0,
+    2305.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "power_room"
+  },
+  {
+   "pos": [
+    2809.0,
+    2816.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "bo7_model": "t10_zm_power_switch",
+   "name": "power_switch",
+   "room_bo3": "power_room"
+  },
+  {
+   "pos": [
+    -4198.0,
+    6849.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "primary_escape_pod_bay"
+  },
+  {
+   "pos": [
+    -2176,
+    1646,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Power Synergy",
+   "perk": "power_synergy",
+   "name": "perk_power_synergy",
+   "room_bo3": "prisoner_stasis_wing"
+  },
+  {
+   "pos": [
+    -2560.0,
+    897.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "cost": 1300,
+   "name": "wallbuy_smg_versatile",
+   "room_bo3": "prisoner_stasis_wing"
+  },
+  {
+   "pos": [
+    -2686.5,
+    1030.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "pistol_fullauto",
+   "cost": 750,
+   "name": "wallbuy_pistol_fullauto",
+   "room_bo3": "prisoner_stasis_wing"
+  },
+  {
+   "pos": [
+    -11264.0,
+    9089.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "raddus_bridge"
+  },
+  {
+   "pos": [
+    -7038.5,
+    8140.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "cost": 500,
+   "name": "wallbuy_ar_marksman",
+   "room_bo3": "rancor_pit"
+  },
+  {
+   "pos": [
+    3225.0,
+    2113.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_sten",
+   "cost": 2000,
+   "name": "wallbuy_smg_sten",
+   "room_bo3": "reactor_shaft"
+  },
+  {
+   "pos": [
+    4094.5,
+    2841.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "pistol_energy",
+   "cost": 500,
+   "name": "wallbuy_pistol_energy",
+   "room_bo3": "reactor_shaft"
+  },
+  {
+   "pos": [
+    -8576.0,
+    8065.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "rey_atat"
+  },
+  {
+   "pos": [
+    -1177,
+    622,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Bounty Hunter",
+   "perk": "bounty_hunter",
+   "name": "perk_bounty_hunter",
+   "room_bo3": "security_control_hub"
+  },
+  {
+   "pos": [
+    -1406.5,
+    6.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "security_control_hub"
+  },
+  {
+   "pos": [
+    -641.5,
+    160.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "security_control_hub"
+  },
+  {
+   "pos": [
+    1921.5,
+    1408.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "service_tunnel"
+  },
+  {
+   "pos": [
+    3966.5,
+    1222.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "shield_generator_hub"
+  },
+  {
+   "pos": [
+    3201.5,
+    1376.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_garand",
+   "cost": 5000,
+   "name": "wallbuy_ar_garand",
+   "room_bo3": "shield_generator_hub"
+  },
+  {
+   "pos": [
+    -320,
+    494,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Second Self",
+   "perk": "second_self",
+   "name": "perk_second_self",
+   "room_bo3": "spawn_bay"
+  },
+  {
+   "pos": [
+    0.0,
+    -484.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_start_chest",
+   "room_bo3": "spawn_bay"
+  },
+  {
+   "pos": [
+    -510.5,
+    153.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "t4_ppsh",
+   "cost": 1500,
+   "name": "wallbuy_t4_ppsh",
+   "room_bo3": "spawn_bay"
+  },
+  {
+   "mesh": "D:\\zm_bo7_map_export\\blackwing\\whole_map_import\\marker_props\\gumball_dispenser.obj",
+   "pos": [
+    -448.0,
+    488.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "name": "gum_machine",
+   "room_bo3": "spawn_bay"
+  },
+  {
+   "pos": [
+    -510.5,
+    0.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "spawn_bay"
+  },
+  {
+   "pos": [
+    6912,
+    1838,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Cloaking Device",
+   "perk": "cloaking_device",
+   "name": "perk_cloaking_device",
+   "room_bo3": "specops_briefing_room"
+  },
+  {
+   "pos": [
+    6912.0,
+    1116.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_2",
+   "room_bo3": "specops_briefing_room"
+  },
+  {
+   "pos": [
+    7294.5,
+    1376.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "specops_briefing_room"
+  },
+  {
+   "pos": [
+    6529.5,
+    1212.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_garand",
+   "cost": 5000,
+   "name": "wallbuy_ar_garand",
+   "room_bo3": "specops_briefing_room"
+  },
+  {
+   "pos": [
+    -6656.0,
+    11393.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_longburst",
+   "cost": 1500,
+   "name": "wallbuy_ar_longburst",
+   "room_bo3": "starkiller_command"
+  },
+  {
+   "pos": [
+    -7038.5,
+    11468.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "starkiller_command"
+  },
+  {
+   "pos": [
+    -7808.0,
+    12417.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_mp40",
+   "cost": 5000,
+   "name": "wallbuy_smg_mp40",
+   "room_bo3": "steadfast_bridge"
+  },
+  {
+   "pos": [
+    -7169.5,
+    12992.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "steadfast_bridge"
+  },
+  {
+   "pos": [
+    640,
+    7150,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Blaster Overcharge",
+   "perk": "blaster_overcharge",
+   "name": "perk_blaster_overcharge",
+   "room_bo3": "sub_level_filtration"
+  },
+  {
+   "pos": [
+    640.0,
+    6428.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_5",
+   "room_bo3": "sub_level_filtration"
+  },
+  {
+   "pos": [
+    1022.5,
+    6534.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_thompson",
+   "cost": 1750,
+   "name": "wallbuy_smg_thompson",
+   "room_bo3": "sub_level_filtration"
+  },
+  {
+   "pos": [
+    257.5,
+    6534.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_cqb",
+   "cost": 1600,
+   "name": "wallbuy_ar_cqb",
+   "room_bo3": "sub_level_filtration"
+  },
+  {
+   "pos": [
+    -1760.0,
+    6849.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "cost": 1300,
+   "name": "wallbuy_smg_versatile",
+   "room_bo3": "sub_level_generator"
+  },
+  {
+   "pos": [
+    1281.5,
+    6528.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "cost": 750,
+   "name": "wallbuy_shotgun_pump",
+   "room_bo3": "sub_level_sewer_line"
+  },
+  {
+   "pos": [
+    -4480,
+    5422,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Wisp Drone",
+   "perk": "wisp_drone",
+   "name": "perk_wisp_drone",
+   "room_bo3": "sub_spire_concourse"
+  },
+  {
+   "pos": [
+    -4672.0,
+    4929.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_mp40",
+   "cost": 5000,
+   "name": "wallbuy_smg_mp40",
+   "room_bo3": "sub_spire_concourse"
+  },
+  {
+   "pos": [
+    -4576.0,
+    4929.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "sub_spire_concourse"
+  },
+  {
+   "pos": [
+    5118.5,
+    70.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "shotgun_energy",
+   "cost": 5000,
+   "name": "wallbuy_shotgun_energy",
+   "room_bo3": "sub_station_relay"
+  },
+  {
+   "pos": [
+    4353.5,
+    224.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "cost": 500,
+   "name": "wallbuy_ar_marksman",
+   "room_bo3": "sub_station_relay"
+  },
+  {
+   "pos": [
+    -10752.0,
+    11265.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "shotgun_energy",
+   "cost": 5000,
+   "name": "wallbuy_shotgun_energy",
+   "room_bo3": "supremacy_hangar"
+  },
+  {
+   "pos": [
+    -9342.5,
+    11468.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "supremacy_laundry"
+  },
+  {
+   "pos": [
+    -4352,
+    622,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Grogu Companion",
+   "perk": "droid_companion",
+   "name": "perk_droid_companion",
+   "room_bo3": "target_practice_range"
+  },
+  {
+   "pos": [
+    -3969.5,
+    6.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "cost": 500,
+   "name": "wallbuy_pistol_burst",
+   "room_bo3": "target_practice_range"
+  },
+  {
+   "pos": [
+    -4734.5,
+    352.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "cost": 1300,
+   "name": "wallbuy_smg_versatile",
+   "room_bo3": "target_practice_range"
+  },
+  {
+   "pos": [
+    -3328,
+    3182,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Last Gasp",
+   "perk": "last_gasp",
+   "name": "perk_last_gasp",
+   "room_bo3": "trash_compactor"
+  },
+  {
+   "pos": [
+    -3328.0,
+    2460.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_6",
+   "room_bo3": "trash_compactor"
+  },
+  {
+   "pos": [
+    -3073.5,
+    2566.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "cost": 1250,
+   "name": "wallbuy_smg_standard",
+   "room_bo3": "trash_compactor"
+  },
+  {
+   "pos": [
+    -3392.0,
+    2433.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "ar_garand",
+   "cost": 5000,
+   "name": "wallbuy_ar_garand",
+   "room_bo3": "trash_compactor"
+  },
+  {
+   "pos": [
+    -3328.0,
+    -100.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "box",
+   "cost": 950,
+   "name": "box_chest_8",
+   "room_bo3": "trooper_armory_west"
+  },
+  {
+   "pos": [
+    -2945.5,
+    160.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "trooper_armory_west"
+  },
+  {
+   "pos": [
+    -3710.5,
+    6.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "trooper_armory_west"
+  },
+  {
+   "pos": [
+    -224,
+    8558,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "perk",
+   "what": "Jedi Reflex",
+   "perk": "jedi_reflex",
+   "name": "perk_jedi_reflex",
+   "room_bo3": "vip_transport_bay"
+  },
+  {
+   "pos": [
+    -1022.5,
+    8320.0,
+    0.0
+   ],
+   "yaw": 270.0,
+   "kind": "wallbuy",
+   "what": "smg_mp40",
+   "cost": 5000,
+   "name": "wallbuy_smg_mp40",
+   "room_bo3": "vip_transport_bay"
+  },
+  {
+   "pos": [
+    -1.5,
+    8320.0,
+    0.0
+   ],
+   "yaw": 90.0,
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "cost": 1400,
+   "name": "wallbuy_ar_standard",
+   "room_bo3": "vip_transport_bay"
+  },
+  {
+   "pos": [
+    -13696.0,
+    8961.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "shotgun_energy",
+   "cost": 5000,
+   "name": "wallbuy_shotgun_energy",
+   "room_bo3": "world_between_worlds"
+  },
+  {
+   "pos": [
+    -5900.0,
+    8193.5,
+    0.0
+   ],
+   "yaw": 0.0,
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "cost": 1250,
+   "name": "wallbuy_smg_fastfire",
+   "room_bo3": "yoda_hut"
+  },
+  {
+   "pos": [
+    738,
+    3344,
+    0
+   ],
+   "yaw": 270.0,
+   "name": "workbench",
+   "room_bo3": "mid_hub",
+   "bo7_model": "t10_zm_machine_crafting"
+  },
+  {
+   "pos": [
+    -560,
+    3582,
+    0
+   ],
+   "yaw": -90.0,
+   "name": "wunderfizz",
+   "room_bo3": "",
+   "mesh": "D:\\zm_bo7_map_export\\blackwing\\whole_map_import\\marker_props\\wunderfizz_cabinet.obj"
+  }
+ ]
+}

@@ -1,0 +1,82 @@
+{
+ "anchor_bo7": [
+  13519.0,
+  -5359.0,
+  554.0
+ ],
+ "yaw": 0,
+ "score": 0.3601,
+ "start_room_score": 0.8926,
+ "made": "2026-11-29 15:34",
+ "by": "tools\\map_maker_core.py auto-anchor",
+ "per_room": {
+  "barn": 0.292,
+  "chapel": 0.18,
+  "docks": 0.069,
+  "fields": 0.377,
+  "kitchen": 0.0,
+  "longhouse": 0.065,
+  "mill": 0.183,
+  "palisade": 0.0,
+  "smokehouse": 0.578,
+  "square": 0.893,
+  "way_barn": 0.0,
+  "way_chapel": 1.0,
+  "way_docks": 0.5,
+  "way_fields": 0.75,
+  "way_kitchen": 0.0,
+  "way_longhouse": 0.25,
+  "way_mill": 1.0,
+  "way_palisade": 0.0,
+  "way_smokehouse": 0.25
+ },
+ "other_yaws": {
+  "0": {
+   "anchor_bo7": [
+    13519.0,
+    -5359.0,
+    554.0
+   ],
+   "score": 0.3601,
+   "start": 0.8926
+  },
+  "90": {
+   "anchor_bo7": [
+    14287.0,
+    -5359.0,
+    554.0
+   ],
+   "score": 0.3291,
+   "start": 0.9004
+  },
+  "180": {
+   "anchor_bo7": [
+    14287.0,
+    -4847.0,
+    554.0
+   ],
+   "score": 0.3342,
+   "start": 0.9004
+  },
+  "270": {
+   "anchor_bo7": [
+    14287.0,
+    -4719.0,
+    554.0
+   ],
+   "score": 0.3044,
+   "start": 0.8535
+  }
+ },
+ "before": {
+  "anchor_bo7": [
+   24914.0,
+   384.0,
+   413.0
+  ],
+  "score": 0.0829
+ },
+ "probe": "C:\\BO7 Kronos\\cod25\\kronos\\geo_port_probe\\zm_sat_firefly.json",
+ "probe_cells": 3413,
+ "note": "Only yaw 0 is used: other yaws would turn every tile (no player collision) and the visible layer has no yaw option. The probe surveyed only its 5 spots, so cells outside them count as off."
+}

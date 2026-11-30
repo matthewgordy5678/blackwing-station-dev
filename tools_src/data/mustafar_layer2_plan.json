@@ -1,0 +1,1248 @@
+{
+ "map": "mustafar",
+ "bo7map": "zm_sat_hornet",
+ "rooms": [
+  "hangar",
+  "pad_overlook",
+  "hangar_ramp",
+  "hangar_halls",
+  "hall_ribbed_1",
+  "control",
+  "control_middle",
+  "control2_stairs",
+  "control02",
+  "walkway",
+  "lava_stairs",
+  "lava_hall"
+ ],
+ "model_map": {
+  "zm_mus_bldg_antenna": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_world_3": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_collection_bottom": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_prop_crate": {
+   "bo7_model": "military_crate_large_stackable_02",
+   "why": "override"
+  },
+  "zm_mus_bldg_walkway": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_collection_top": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_collection_ramp": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_collection_roof": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_collection_miniwalkway": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_collection_miniwalkway2": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_world_2": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "p7_crate_plastic_tech_01": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "override"
+  },
+  "p7_computer_mobile_military_open": {
+   "bo7_model": "sat_electronics_server_console_resort_02",
+   "why": "override"
+  },
+  "p7_crate_plastic_tech_02": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "override"
+  },
+  "p7_zm_der_handheld_radio": {
+   "bo7_model": "sat_storage_steel_drum_rusted_01",
+   "why": "override"
+  },
+  "custom_console4_sw": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "zm_mus_prop_holotable": {
+   "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll",
+   "why": "override"
+  },
+  "zm_mus_prop_holotable_damaged": {
+   "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll",
+   "why": "override"
+  },
+  "zm_mus_prop_console": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "override"
+  },
+  "zm_mus_bldg_hallway_ribbed_1": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_hallway_ribbed_2": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_hallway_window": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_hallway_conference": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_conference": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_control": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_control_middle": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_controlroom_hallway": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_collection_struts": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_lava_hall": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_control02": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_lava_roof": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_lava_lava": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_lava_control": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_world_1": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_hanger": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "p7_cai_sign_inteactive_kiosk": {
+   "bo7_model": "sat_electronics_server_console_resort_03",
+   "why": "override"
+  },
+  "zm_outbreak_ship_laat_p1": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_outbreak_ship_laat_p2": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_outbreak_ship_laat_p3": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_hanger_halls": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_prop_beam": {
+   "bo7_model": "decor_barrel_wood_01",
+   "why": "trophy"
+  },
+  "zm_mus_bldg_lava_platform": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_antenna_walkway_left": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_mus_bldg_antenna_walkway_right": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  }
+ },
+ "placements": [
+  {
+   "room": "hangar",
+   "bo3_model": "p7_crate_plastic_tech_01",
+   "origin": [
+    210.0,
+    -2280.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "p7_crate_plastic_tech_02",
+   "origin": [
+    430.0,
+    -2280.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_prop_crate",
+   "origin": [
+    -1650.0,
+    -4180.0,
+    128.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "military_crate_large_stackable_02"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_prop_crate",
+   "origin": [
+    -1650.0,
+    -4120.0,
+    128.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "military_crate_large_stackable_02"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_prop_crate",
+   "origin": [
+    -1650.0,
+    -4150.0,
+    175.0
+   ],
+   "angles": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "bo7_model": "military_crate_large_stackable_02"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_prop_crate",
+   "origin": [
+    400.0,
+    -4180.0,
+    128.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "military_crate_large_stackable_02"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_prop_crate",
+   "origin": [
+    340.0,
+    -4180.0,
+    128.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "military_crate_large_stackable_02"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_prop_holotable",
+   "origin": [
+    -1600.0,
+    -3264.0,
+    128.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_bldg_hanger",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_bldg_world_1",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "p7_cai_sign_inteactive_kiosk",
+   "origin": [
+    -742.0,
+    -3740.0,
+    128.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "p7_crate_plastic_tech_01",
+   "origin": [
+    -1184.0,
+    -2528.0,
+    126.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "p7_computer_mobile_military_open",
+   "origin": [
+    -1184.0,
+    -2528.0,
+    158.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_02"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "p7_crate_plastic_tech_02",
+   "origin": [
+    352.0,
+    -2912.0,
+    126.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "p7_zm_der_handheld_radio",
+   "origin": [
+    352.0,
+    -2912.0,
+    151.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_steel_drum_rusted_01"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "custom_console4_sw",
+   "origin": [
+    -1056.0,
+    -4192.0,
+    128.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_outbreak_ship_laat_p1",
+   "origin": [
+    -64.0,
+    -3680.0,
+    128.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_outbreak_ship_laat_p2",
+   "origin": [
+    -64.0,
+    -3680.0,
+    128.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_outbreak_ship_laat_p3",
+   "origin": [
+    -64.0,
+    -3680.0,
+    128.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar_ramp",
+   "bo3_model": "zm_mus_bldg_hanger",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar_ramp",
+   "bo3_model": "zm_mus_bldg_hanger_halls",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar_ramp",
+   "bo3_model": "zm_mus_bldg_world_1",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar_halls",
+   "bo3_model": "zm_mus_bldg_hanger",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar_halls",
+   "bo3_model": "zm_mus_bldg_hanger_halls",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar_halls",
+   "bo3_model": "zm_mus_bldg_walkway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar_halls",
+   "bo3_model": "zm_mus_bldg_world_1",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_prop_holotable_damaged",
+   "origin": [
+    0.0,
+    -64.0,
+    32.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll"
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_prop_console",
+   "origin": [
+    0.0,
+    0.0,
+    95.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_hallway_ribbed_1",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_hallway_ribbed_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_hallway_window",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_hallway_conference",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_conference",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_control",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_control_middle",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_controlroom_hallway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_walkway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_collection_struts",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control",
+   "bo3_model": "zm_mus_bldg_lava_hall",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control_middle",
+   "bo3_model": "zm_mus_bldg_control02",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control_middle",
+   "bo3_model": "zm_mus_bldg_walkway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control_middle",
+   "bo3_model": "zm_mus_bldg_collection_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control_middle",
+   "bo3_model": "zm_mus_bldg_lava_lava",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control_middle",
+   "bo3_model": "zm_mus_bldg_world_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control_middle",
+   "bo3_model": "p7_crate_plastic_tech_01",
+   "origin": [
+    -224.0,
+    672.0,
+    30.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "control_middle",
+   "bo3_model": "p7_computer_mobile_military_open",
+   "origin": [
+    -224.0,
+    672.0,
+    62.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_02"
+  },
+  {
+   "room": "control2_stairs",
+   "bo3_model": "zm_mus_bldg_control02",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control2_stairs",
+   "bo3_model": "zm_mus_bldg_lava_lava",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control02",
+   "bo3_model": "zm_mus_prop_crate",
+   "origin": [
+    -480.0,
+    2720.0,
+    96.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "military_crate_large_stackable_02"
+  },
+  {
+   "room": "control02",
+   "bo3_model": "zm_mus_prop_crate",
+   "origin": [
+    -480.0,
+    2660.0,
+    96.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "military_crate_large_stackable_02"
+  },
+  {
+   "room": "control02",
+   "bo3_model": "zm_mus_bldg_control02",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control02",
+   "bo3_model": "zm_mus_bldg_collection_top",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control02",
+   "bo3_model": "zm_mus_bldg_lava_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control02",
+   "bo3_model": "zm_mus_bldg_lava_lava",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control02",
+   "bo3_model": "zm_mus_bldg_world_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "control02",
+   "bo3_model": "p7_crate_plastic_tech_01",
+   "origin": [
+    32.0,
+    1888.0,
+    94.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "control02",
+   "bo3_model": "p7_computer_mobile_military_open",
+   "origin": [
+    32.0,
+    1888.0,
+    126.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_02"
+  },
+  {
+   "room": "control02",
+   "bo3_model": "p7_crate_plastic_tech_02",
+   "origin": [
+    288.0,
+    2016.0,
+    94.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "control02",
+   "bo3_model": "p7_zm_der_handheld_radio",
+   "origin": [
+    288.0,
+    2016.0,
+    119.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_steel_drum_rusted_01"
+  },
+  {
+   "room": "walkway",
+   "bo3_model": "zm_mus_bldg_walkway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "walkway",
+   "bo3_model": "zm_mus_bldg_collection_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "walkway",
+   "bo3_model": "zm_mus_bldg_collection_miniwalkway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "walkway",
+   "bo3_model": "zm_mus_bldg_world_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "walkway",
+   "bo3_model": "p7_crate_plastic_tech_01",
+   "origin": [
+    992.0,
+    800.0,
+    30.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "walkway",
+   "bo3_model": "p7_computer_mobile_military_open",
+   "origin": [
+    992.0,
+    800.0,
+    62.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_02"
+  },
+  {
+   "room": "lava_stairs",
+   "bo3_model": "zm_mus_bldg_control02",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "lava_stairs",
+   "bo3_model": "zm_mus_bldg_world_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "lava_hall",
+   "bo3_model": "zm_mus_bldg_collection_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "lava_hall",
+   "bo3_model": "zm_mus_bldg_lava_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "lava_hall",
+   "bo3_model": "zm_mus_bldg_world_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  }
+ ]
+}

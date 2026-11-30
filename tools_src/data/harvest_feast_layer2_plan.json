@@ -1,0 +1,4597 @@
+{
+ "map": "harvest_feast",
+ "bo7map": "zm_sat_firefly",
+ "rooms": [
+  "square",
+  "longhouse",
+  "way_kitchen",
+  "kitchen",
+  "chapel",
+  "way_fields",
+  "way_docks",
+  "fields",
+  "way_barn",
+  "way_mill",
+  "mill",
+  "barn",
+  "way_smokehouse",
+  "smokehouse"
+ ],
+ "model_map": {
+  "zm_outbreak_autumn_haystack": {
+   "bo7_model": "sat_zm_haybale_01",
+   "why": "hay"
+  },
+  "zm_outbreak_autumn_hay": {
+   "bo7_model": "sat_zm_haybale_01",
+   "why": "hay"
+  },
+  "zm_outbreak_autumn_cart": {
+   "bo7_model": "decor_hand_cart_01",
+   "why": "cart"
+  },
+  "zm_outbreak_autumn_barrel": {
+   "bo7_model": "decor_barrel_wood_01",
+   "why": "wood_barrel"
+  },
+  "zm_outbreak_autumn_sacks": {
+   "bo7_model": "ee_food_bag_beans_01",
+   "why": "sacks"
+  },
+  "zm_outbreak_autumn_fence": {
+   "bo7_model": "fence_garden_metal_06",
+   "why": "fence"
+  },
+  "zm_outbreak_autumn_pumpkin": {
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1",
+   "why": "pumpkin"
+  },
+  "zm_outbreak_autumn_corn": {
+   "bo7_model": "foliage_bush_corn_cluster_medium_01",
+   "why": "corn"
+  },
+  "zm_outbreak_autumn_bucket": {
+   "bo7_model": "decor_metal_bucket_small_01",
+   "why": "bucket"
+  },
+  "zm_outbreak_autumn_stool": {
+   "bo7_model": "ee_stool_wood_01",
+   "why": "stool"
+  },
+  "zm_outbreak_autumn_scarecrow": {
+   "bo7_model": "sat_zm_haybale_01",
+   "why": "scarecrow"
+  },
+  "zm_outbreak_autumn_pew": {
+   "bo7_model": "furniture_bench_wooden_outdoor_01",
+   "why": "bench"
+  },
+  "zm_outbreak_autumn_lectern": {
+   "bo7_model": "ee_furniture_table_patio",
+   "why": "table"
+  },
+  "zm_outbreak_autumn_bench": {
+   "bo7_model": "furniture_bench_wooden_outdoor_01",
+   "why": "bench"
+  },
+  "zm_outbreak_autumn_canoe": {
+   "bo7_model": "ee_mooring_boat",
+   "why": "boat"
+  },
+  "zm_outbreak_autumn_rack": {
+   "bo7_model": "electrical_server_tape_shelf_01",
+   "why": "rack"
+  },
+  "zm_outbreak_autumn_post": {
+   "bo7_model": "fence_garden_metal_06",
+   "why": "fence"
+  },
+  "zm_outbreak_autumn_woodpile": {
+   "bo7_model": "board_wood_01_pile",
+   "why": "woodpile"
+  },
+  "zm_outbreak_autumn_cookfire": {
+   "bo7_model": "board_wood_01_pile",
+   "why": "woodpile"
+  },
+  "zm_outbreak_autumn_board": {
+   "bo7_model": "decor_wooden_crate_01",
+   "why": "wood_crate"
+  },
+  "zm_outbreak_autumn_table": {
+   "bo7_model": "ee_furniture_table_patio",
+   "why": "table"
+  },
+  "zm_outbreak_autumn_hamrack": {
+   "bo7_model": "electrical_server_tape_shelf_01",
+   "why": "rack"
+  },
+  "zm_outbreak_autumn_millstone": {
+   "bo7_model": "board_wood_01_pile",
+   "why": "woodpile"
+  },
+  "p7_crate_wood_01": {
+   "bo7_model": "decor_wooden_crate_01",
+   "why": "wood_crate"
+  },
+  "p7_cai_basket_reed_a": {
+   "bo7_model": "as_decor_wicker_basket_02",
+   "why": "basket"
+  },
+  "p7_box_wood_01_long": {
+   "bo7_model": "decor_wooden_crate_01",
+   "why": "wood_crate"
+  },
+  "p7_tools_shovel": {
+   "bo7_model": "tool_rake_shovel_01",
+   "why": "tool"
+  },
+  "p7_crate_wood_01_short_open": {
+   "bo7_model": "decor_wooden_crate_01",
+   "why": "wood_crate"
+  },
+  "p7_cai_basket_reed_b": {
+   "bo7_model": "as_decor_wicker_basket_02",
+   "why": "basket"
+  },
+  "p7_box_wood_wine_storage": {
+   "bo7_model": "decor_wooden_crate_01",
+   "why": "wood_crate"
+  },
+  "p7_cai_basket_reed_d": {
+   "bo7_model": "as_decor_wicker_basket_02",
+   "why": "basket"
+  },
+  "p7_crate_wood_01_short": {
+   "bo7_model": "decor_wooden_crate_01",
+   "why": "wood_crate"
+  },
+  "p7_crate_wood_01_short_open_lid": {
+   "bo7_model": "decor_wooden_crate_01",
+   "why": "wood_crate"
+  },
+  "p7_cai_basket_reed_f": {
+   "bo7_model": "as_decor_wicker_basket_02",
+   "why": "basket"
+  },
+  "p7_cai_hallway_vent_ceiling": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_outbreak_autumn_well": {
+   "bo7_model": null,
+   "why": "well: no candidate loads on this map"
+  },
+  "zm_harvest_gum_stand": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  }
+ },
+ "placements": [
+  {
+   "room": "square",
+   "bo3_model": "p7_cai_hallway_vent_ceiling",
+   "origin": [
+    0.0,
+    0.0,
+    250.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "square",
+   "bo3_model": "p7_crate_wood_01",
+   "origin": [
+    210.0,
+    984.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "decor_wooden_crate_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "p7_crate_wood_01_short",
+   "origin": [
+    430.0,
+    984.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "decor_wooden_crate_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_well",
+   "origin": [
+    330.0,
+    300.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "origin": [
+    -330.0,
+    -300.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -330.0,
+    -372.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -330.0,
+    -228.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -402.0,
+    -300.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "origin": [
+    -300.0,
+    330.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_furniture_table_patio"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "origin": [
+    -420.0,
+    330.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_furniture_table_patio"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -360.0,
+    380.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "origin": [
+    420.0,
+    -380.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "bo7_model": "decor_hand_cart_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    -573.0,
+    954.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    410.0,
+    -954.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -410.0,
+    974.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    410.0,
+    974.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -512.0,
+    -974.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -328.0,
+    964.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    328.0,
+    960.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -614.0,
+    -964.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    380.0,
+    250.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -250.0,
+    -330.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    984.0,
+    -512.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    984.0,
+    -451.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -984.0,
+    512.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    -980.0,
+    -512.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    980.0,
+    778.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    614.0,
+    914.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    -614.0,
+    -914.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -978.0,
+    -573.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    980.0,
+    717.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "origin": [
+    620.0,
+    620.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    462.0,
+    262.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "origin": [
+    -270.0,
+    -372.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_stool_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -205.0,
+    980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -256.0,
+    980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    225.0,
+    980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    655.0,
+    980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    256.0,
+    980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    246.0,
+    -980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -481.0,
+    -980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    -430.0,
+    -980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    205.0,
+    -980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    358.0,
+    -980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    307.0,
+    -980.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    980.0,
+    -655.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    980.0,
+    -481.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    980.0,
+    -553.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -980.0,
+    -655.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -980.0,
+    -481.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    -980.0,
+    -430.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -980.0,
+    655.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -980.0,
+    461.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    -980.0,
+    758.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    -620.0,
+    560.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    640.0,
+    -560.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "origin": [
+    -600.0,
+    -560.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    140.0,
+    0.0
+   ],
+   "bo7_model": "decor_hand_cart_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "origin": [
+    -640.0,
+    -640.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "origin": [
+    330.0,
+    -300.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    330.0,
+    -372.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    402.0,
+    -300.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "origin": [
+    -300.0,
+    450.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_furniture_table_patio"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -300.0,
+    500.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -560.0,
+    360.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -520.0,
+    400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    320.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -600.0,
+    420.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    120.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    650.0,
+    380.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    320.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    600.0,
+    330.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    240.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    610.0,
+    420.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -560.0,
+    -380.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -610.0,
+    -330.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    50.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    560.0,
+    -360.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    320.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "square",
+   "bo3_model": "zm_harvest_gum_stand",
+   "origin": [
+    860.0,
+    -988.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_board",
+   "origin": [
+    -300.0,
+    1600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_wooden_crate_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_board",
+   "origin": [
+    300.0,
+    1600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_wooden_crate_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -300.0,
+    1566.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -300.0,
+    1634.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    300.0,
+    1566.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    300.0,
+    1634.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "origin": [
+    0.0,
+    1720.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -200.0,
+    2002.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    538.0,
+    1198.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    200.0,
+    2008.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -538.0,
+    1192.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    -724.0,
+    1824.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -738.0,
+    1376.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "origin": [
+    -60.0,
+    1680.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_stool_wood_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "origin": [
+    60.0,
+    1690.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_stool_wood_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    40.0,
+    1770.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    230.0,
+    1192.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    230.0,
+    2004.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -307.0,
+    1196.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "origin": [
+    0.0,
+    1400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_furniture_table_patio"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    0.0,
+    1350.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    0.0,
+    1450.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -246.0,
+    1192.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    -120.0,
+    1770.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "longhouse",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    40.0,
+    1400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_board",
+   "origin": [
+    -1622.0,
+    1600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_wooden_crate_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_board",
+   "origin": [
+    -1322.0,
+    1600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_wooden_crate_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "origin": [
+    -1702.0,
+    1988.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_furniture_table_patio"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "origin": [
+    -1242.0,
+    1988.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_furniture_table_patio"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "origin": [
+    -1472.0,
+    1290.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "origin": [
+    -1852.0,
+    1400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "origin": [
+    -1818.0,
+    1202.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "electrical_server_tape_shelf_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "origin": [
+    -1998.0,
+    1743.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "electrical_server_tape_shelf_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -1126.0,
+    1192.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -1472.0,
+    2002.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -2002.0,
+    1824.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    -1422.0,
+    1430.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    -1282.0,
+    1640.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "origin": [
+    -1622.0,
+    1650.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_stool_wood_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "origin": [
+    -1322.0,
+    1550.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_stool_wood_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -1322.0,
+    1638.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -1622.0,
+    1562.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    -1288.0,
+    1196.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -1532.0,
+    1600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -1656.0,
+    2008.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -1196.0,
+    2004.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_table",
+   "origin": [
+    -1219.0,
+    1212.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "ee_furniture_table_patio"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -942.0,
+    1824.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -1772.0,
+    1192.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -940.0,
+    1869.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "kitchen",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    -1172.0,
+    1450.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "origin": [
+    -1904.0,
+    -110.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "origin": [
+    -1774.0,
+    70.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "origin": [
+    -1694.0,
+    -200.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "origin": [
+    -1654.0,
+    70.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "origin": [
+    -1664.0,
+    -200.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "origin": [
+    -1574.0,
+    200.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "origin": [
+    -1544.0,
+    -200.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_pew",
+   "origin": [
+    -1544.0,
+    200.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_lectern",
+   "origin": [
+    -2024.0,
+    90.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "ee_furniture_table_patio"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_bench",
+   "origin": [
+    -1459.0,
+    -482.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "furniture_bench_wooden_outdoor_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -2136.0,
+    -256.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "origin": [
+    -2064.0,
+    60.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_stool_wood_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -2132.0,
+    307.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -2116.0,
+    -307.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -1198.0,
+    256.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -2130.0,
+    -225.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -1192.0,
+    225.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "origin": [
+    -1364.0,
+    200.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_stool_wood_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    -1192.0,
+    -205.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -1196.0,
+    -256.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "chapel",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    -1196.0,
+    317.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "origin": [
+    1812.0,
+    400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "origin": [
+    2462.0,
+    -450.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    2612.0,
+    500.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    1562.0,
+    -550.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    2208.0,
+    944.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "origin": [
+    1602.0,
+    -120.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_hand_cart_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    1536.0,
+    -964.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    1728.0,
+    -964.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    2496.0,
+    -964.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    2688.0,
+    -964.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    1440.0,
+    964.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    2784.0,
+    964.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    1196.0,
+    -512.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    1196.0,
+    -451.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    3028.0,
+    512.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    1192.0,
+    512.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    3026.0,
+    -512.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    3028.0,
+    -614.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1512.0,
+    240.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1512.0,
+    620.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1752.0,
+    240.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1752.0,
+    620.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1992.0,
+    240.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1992.0,
+    620.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2232.0,
+    240.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2232.0,
+    620.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2472.0,
+    240.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2472.0,
+    620.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2712.0,
+    240.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2712.0,
+    620.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    1472.0,
+    -300.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    140.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    1592.0,
+    -420.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    140.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    1732.0,
+    -330.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    1872.0,
+    -470.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    10.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2002.0,
+    -360.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2152.0,
+    -480.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    280.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2292.0,
+    -330.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    210.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2432.0,
+    -260.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2582.0,
+    -380.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2712.0,
+    -300.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    300.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    1652.0,
+    -700.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    280.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2262.0,
+    -700.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    170.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2742.0,
+    -640.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    260.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1392.0,
+    360.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1392.0,
+    500.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1392.0,
+    760.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1632.0,
+    360.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1632.0,
+    500.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1632.0,
+    760.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1872.0,
+    360.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1872.0,
+    500.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    1872.0,
+    760.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2112.0,
+    360.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2112.0,
+    500.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2112.0,
+    760.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2352.0,
+    360.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2352.0,
+    500.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2352.0,
+    760.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2592.0,
+    360.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2682.0,
+    500.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2592.0,
+    760.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2832.0,
+    360.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2832.0,
+    500.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    2832.0,
+    760.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    1412.0,
+    -560.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    140.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    1552.0,
+    -600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    1812.0,
+    -600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2032.0,
+    -560.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2372.0,
+    -580.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    320.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2442.0,
+    -540.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    240.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2792.0,
+    -560.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    1472.0,
+    -820.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    140.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    1912.0,
+    -820.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    220.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2412.0,
+    -820.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    2752.0,
+    -820.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    340.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    1352.0,
+    40.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    2872.0,
+    -60.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "origin": [
+    2412.0,
+    80.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "decor_hand_cart_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    1196.0,
+    205.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    3028.0,
+    246.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    1198.0,
+    348.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    1732.0,
+    -100.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "fields",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "origin": [
+    2112.0,
+    650.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_millstone",
+   "origin": [
+    1538.0,
+    1660.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_millstone",
+   "origin": [
+    1908.0,
+    1480.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    1567.0,
+    2002.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    1889.0,
+    2002.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    2258.0,
+    1779.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    1198.0,
+    1743.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    2264.0,
+    1743.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "origin": [
+    1428.0,
+    1400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    20.0,
+    0.0
+   ],
+   "bo7_model": "decor_hand_cart_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    1668.0,
+    1710.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    1958.0,
+    1510.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_board",
+   "origin": [
+    1382.0,
+    1202.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "decor_wooden_crate_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    1196.0,
+    1824.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "origin": [
+    1848.0,
+    1800.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_stool_wood_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    1428.0,
+    1198.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "origin": [
+    1978.0,
+    1820.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    160.0,
+    0.0
+   ],
+   "bo7_model": "decor_hand_cart_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    1728.0,
+    1400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "mill",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    2260.0,
+    1815.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    3962.0,
+    500.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    3542.0,
+    -520.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    3917.0,
+    -728.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    4180.0,
+    -461.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    4180.0,
+    -399.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    4180.0,
+    461.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "origin": [
+    3912.0,
+    -250.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "bo7_model": "decor_hand_cart_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    3240.0,
+    -461.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    3240.0,
+    461.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    3240.0,
+    507.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    4178.0,
+    154.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    4178.0,
+    230.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    3512.0,
+    250.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    3512.0,
+    150.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    4012.0,
+    190.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    4042.0,
+    150.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    40.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    3992.0,
+    130.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    80.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    3855.0,
+    718.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_corn",
+   "origin": [
+    3814.0,
+    -718.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "foliage_bush_corn_cluster_medium_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    3562.0,
+    200.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "origin": [
+    3612.0,
+    -100.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_stool_wood_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_scarecrow",
+   "origin": [
+    4062.0,
+    -600.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    250.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_cart",
+   "origin": [
+    3552.0,
+    450.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    70.0,
+    0.0
+   ],
+   "bo7_model": "decor_hand_cart_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_haystack",
+   "origin": [
+    3712.0,
+    510.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    3244.0,
+    -230.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_hay",
+   "origin": [
+    3244.0,
+    230.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_haybale_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    4184.0,
+    261.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    3832.0,
+    -400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    3412.0,
+    -300.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_pumpkin",
+   "origin": [
+    3382.0,
+    -340.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    60.0,
+    0.0
+   ],
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1"
+  },
+  {
+   "room": "barn",
+   "bo3_model": "zm_outbreak_autumn_fence",
+   "origin": [
+    3912.0,
+    300.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "fence_garden_metal_06"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "origin": [
+    -1864.0,
+    -1002.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "electrical_server_tape_shelf_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "origin": [
+    -1464.0,
+    -1002.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "electrical_server_tape_shelf_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "origin": [
+    -1864.0,
+    -1302.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "electrical_server_tape_shelf_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_hamrack",
+   "origin": [
+    -1464.0,
+    -1302.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "electrical_server_tape_shelf_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_rack",
+   "origin": [
+    -2126.0,
+    -947.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "electrical_server_tape_shelf_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_cookfire",
+   "origin": [
+    -1534.0,
+    -1022.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    -1869.0,
+    -1620.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    -1500.0,
+    -1620.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_woodpile",
+   "origin": [
+    -1459.0,
+    -1620.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "board_wood_01_pile"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -1192.0,
+    -1357.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -1192.0,
+    -1316.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -1192.0,
+    -947.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -1869.0,
+    -686.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -1198.0,
+    -988.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    -1534.0,
+    -1092.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_stool",
+   "origin": [
+    -1814.0,
+    -1202.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "ee_stool_wood_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_barrel",
+   "origin": [
+    -2136.0,
+    -906.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_wood_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_sacks",
+   "origin": [
+    -1418.0,
+    -1618.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "ee_food_bag_beans_01"
+  },
+  {
+   "room": "smokehouse",
+   "bo3_model": "zm_outbreak_autumn_bucket",
+   "origin": [
+    -1814.0,
+    -1152.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_metal_bucket_small_01"
+  }
+ ]
+}

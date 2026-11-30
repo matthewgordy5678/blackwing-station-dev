@@ -1,0 +1,374 @@
+{
+  "about": "Blackwing BOT BRAIN data (tools\\bot_brain_maker.pyw). Profiles drive the computer teammates through zm_blackwing_botbrain.gsc; 'Write to mod' turns this file into the Kronos store kronos\\blackwing_botbrain\\brain.json.",
+  "version": 1,
+  "globals": {
+    "tick_ms": 250,
+    "max_tick": 16,
+    "near_ms": 1000,
+    "far_ms": 3000,
+    "far_u": 2000,
+    "full_cap": 24,
+    "start_pts": 500,
+    "kill_pts": 60,
+    "round_pts": 200,
+    "door_from": 2,
+    "door_pay": "wallet",
+    "max_perks": 4,
+    "pap_cost": 5000,
+    "pap_mult": 200,
+    "pap_from": 6,
+    "box_cost": 950,
+    "box_rich": 3000,
+    "chat_cd": 20,
+    "chat_gcd": 5,
+    "chat_screen": 1,
+    "stall_s": 10,
+    "out_s": 5,
+    "comp_hp": 1000,
+    "comp_regen": 5,
+    "pbot_rev_s": 10,
+    "ee_help_default": 0
+  },
+  "personality_order": [
+    "chatty",
+    "hothead",
+    "careful",
+    "quiet"
+  ],
+  "profiles": [
+    {
+      "name": "Rookie",
+      "desc": "New to zombies: slow to react, misses, revives late, saves its points.",
+      "mix": 2,
+      "perks": [
+        "juggernog",
+        "quick_revive"
+      ],
+      "pers": "deal",
+      "fol_on": 1,
+      "fol_d": 500,
+      "rev_on": 1,
+      "rev_pri": 1,
+      "rev_max": 1500,
+      "tgt": 1,
+      "sight": 600,
+      "dmg": 70,
+      "react": 900,
+      "miss": 25,
+      "hum": 80,
+      "buy_on": 1,
+      "b_door": 0,
+      "b_wall": 1,
+      "b_perk": 1,
+      "b_pap": 0,
+      "b_box": 0,
+      "lim": 2000,
+      "keep": 500,
+      "ret_on": 0,
+      "ret_hp": 35,
+      "ret_n": 3,
+      "kite_on": 0,
+      "kite_n": 6,
+      "kite_r": 260,
+      "pu_on": 1,
+      "pu_r": 150,
+      "ee_on": 1,
+      "ee_r": 150,
+      "chat_on": 1,
+      "chat_pct": 40,
+      "uns_on": 1,
+      "uns_s": 8,
+      "exp_on": 1,
+      "exp_pct": 30,
+      "strafe": 1
+    },
+    {
+      "name": "Veteran",
+      "desc": "Plays like a solid human teammate (the BO3 default).",
+      "mix": 3,
+      "perks": [
+        "juggernog",
+        "quick_revive",
+        "double_tap",
+        "stamin_up"
+      ],
+      "pers": "deal",
+      "fol_on": 1,
+      "fol_d": 350,
+      "rev_on": 1,
+      "rev_pri": 2,
+      "rev_max": 3000,
+      "tgt": 1,
+      "sight": 800,
+      "dmg": 100,
+      "react": 500,
+      "miss": 10,
+      "hum": 50,
+      "buy_on": 1,
+      "b_door": 1,
+      "b_wall": 1,
+      "b_perk": 1,
+      "b_pap": 1,
+      "b_box": 0,
+      "lim": 4000,
+      "keep": 1000,
+      "ret_on": 1,
+      "ret_hp": 35,
+      "ret_n": 3,
+      "kite_on": 1,
+      "kite_n": 6,
+      "kite_r": 260,
+      "pu_on": 1,
+      "pu_r": 250,
+      "ee_on": 1,
+      "ee_r": 150,
+      "chat_on": 1,
+      "chat_pct": 50,
+      "uns_on": 1,
+      "uns_s": 5,
+      "exp_on": 1,
+      "exp_pct": 20,
+      "strafe": 1
+    },
+    {
+      "name": "Elite",
+      "desc": "Sweaty: fast, accurate, protects the host, buys everything.",
+      "mix": 2,
+      "perks": [
+        "juggernog",
+        "double_tap",
+        "quick_revive",
+        "deadshot",
+        "stamin_up"
+      ],
+      "pers": "deal",
+      "fol_on": 1,
+      "fol_d": 250,
+      "rev_on": 1,
+      "rev_pri": 3,
+      "rev_max": 6000,
+      "tgt": 3,
+      "sight": 1000,
+      "dmg": 140,
+      "react": 200,
+      "miss": 3,
+      "hum": 25,
+      "buy_on": 1,
+      "b_door": 1,
+      "b_wall": 1,
+      "b_perk": 1,
+      "b_pap": 1,
+      "b_box": 1,
+      "lim": 8000,
+      "keep": 1500,
+      "ret_on": 1,
+      "ret_hp": 45,
+      "ret_n": 2,
+      "kite_on": 1,
+      "kite_n": 4,
+      "kite_r": 300,
+      "pu_on": 1,
+      "pu_r": 400,
+      "ee_on": 1,
+      "ee_r": 150,
+      "chat_on": 1,
+      "chat_pct": 35,
+      "uns_on": 1,
+      "uns_s": 3,
+      "exp_on": 1,
+      "exp_pct": 10,
+      "strafe": 1
+    },
+    {
+      "name": "Custom",
+      "desc": "Your own mix (starts as a Veteran copy).",
+      "mix": 0,
+      "perks": [
+        "juggernog",
+        "quick_revive",
+        "double_tap",
+        "stamin_up"
+      ],
+      "pers": "deal",
+      "fol_on": 1,
+      "fol_d": 350,
+      "rev_on": 1,
+      "rev_pri": 2,
+      "rev_max": 3000,
+      "tgt": 1,
+      "sight": 800,
+      "dmg": 100,
+      "react": 500,
+      "miss": 10,
+      "hum": 50,
+      "buy_on": 1,
+      "b_door": 1,
+      "b_wall": 1,
+      "b_perk": 1,
+      "b_pap": 1,
+      "b_box": 0,
+      "lim": 4000,
+      "keep": 1000,
+      "ret_on": 1,
+      "ret_hp": 35,
+      "ret_n": 3,
+      "kite_on": 1,
+      "kite_n": 6,
+      "kite_r": 260,
+      "pu_on": 1,
+      "pu_r": 250,
+      "ee_on": 1,
+      "ee_r": 150,
+      "chat_on": 1,
+      "chat_pct": 50,
+      "uns_on": 1,
+      "uns_s": 5,
+      "exp_on": 1,
+      "exp_pct": 20,
+      "strafe": 1
+    }
+  ],
+  "assign": {
+    "mode": "all",
+    "all": "Veteran",
+    "era": {},
+    "role": [
+      "Veteran",
+      "Elite",
+      "Veteran",
+      "Rookie"
+    ],
+    "slots": {},
+    "heroes": {}
+  },
+  "perks": [
+    {
+      "id": "juggernog",
+      "name": "Juggernog",
+      "cost": 2500,
+      "effect": "health",
+      "value": 100
+    },
+    {
+      "id": "quick_revive",
+      "name": "Quick Revive",
+      "cost": 1500,
+      "effect": "revive",
+      "value": 500
+    },
+    {
+      "id": "double_tap",
+      "name": "Double Tap",
+      "cost": 2000,
+      "effect": "damage",
+      "value": 25
+    },
+    {
+      "id": "stamin_up",
+      "name": "Stamin-Up",
+      "cost": 2000,
+      "effect": "regen",
+      "value": 3
+    },
+    {
+      "id": "deadshot",
+      "name": "Deadshot",
+      "cost": 1500,
+      "effect": "damage",
+      "value": 15
+    },
+    {
+      "id": "phd_flopper",
+      "name": "PhD Flopper",
+      "cost": 2000,
+      "effect": "health",
+      "value": 25
+    },
+    {
+      "id": "widows_wine",
+      "name": "Widow's Wine",
+      "cost": 4000,
+      "effect": "regen",
+      "value": 5
+    }
+  ],
+  "walls": [
+    {
+      "name": "SMG off the wall",
+      "cost": 1000,
+      "dmg": 10,
+      "from": 2
+    },
+    {
+      "name": "Assault rifle",
+      "cost": 1500,
+      "dmg": 15,
+      "from": 4
+    },
+    {
+      "name": "LMG",
+      "cost": 3000,
+      "dmg": 20,
+      "from": 8
+    }
+  ],
+  "chat": {
+    "joined": [
+      "Ready when you are.",
+      "Reporting in.",
+      "Good to see you. Need anything?"
+    ],
+    "round_start": [
+      "Here they come!",
+      "Next wave, get ready!",
+      "Contacts! Lots of them!",
+      "There's a whole swarm of them over there, bro!",
+      "Here they come. I need some backup!",
+      "Oh man, this is not good. Stick together!"
+    ],
+    "player_down": [
+      "Someone's down!",
+      "We've got a man down!",
+      "Cover them, they're down!",
+      "Hurry up, they're down! Go get them, bro!",
+      "Someone's down! Call them in, now!"
+    ],
+    "player_revived": [
+      "Got you up. Back in the fight.",
+      "You're up. Watch yourself.",
+      "Patched you up. Let's go."
+    ],
+    "perk_bought": [
+      "Grabbing some upgrades.",
+      "That's better.",
+      "Perk-a-Cola, don't mind if I do."
+    ],
+    "computer_down": [
+      "I'm down! Need a revive!",
+      "Man down! Get to me!",
+      "They got me! Help!",
+      "Bro, I'm down! Hurry up and save me!",
+      "Help me, help me, I'm going down!"
+    ],
+    "powerup": [
+      "Max Ammo down! Grab it!",
+      "Insta-kill! Go wild!",
+      "Double points, everybody shoot!",
+      "Nuke over there, somebody take it!"
+    ],
+    "pap": [
+      "Packed and ready.",
+      "Now we're talking. Upgraded!"
+    ],
+    "door": [
+      "Door's open, moving up.",
+      "Opened it up. Let's go."
+    ],
+    "retreat": [
+      "Falling back!",
+      "Too many, pulling back to you!"
+    ]
+  },
+  "chat_sounds": {},
+  "hero_voice": true
+}

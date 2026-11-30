@@ -1,0 +1,446 @@
+{
+ "room": "truss_n_w",
+ "map": "Mustafar",
+ "display_name": "North Catwalk",
+ "zone": "truss_n_zone",
+ "sector": "caldera",
+ "bounds": {
+  "x0": 3904.0,
+  "y0": 2816.0,
+  "x1": 5056.0,
+  "y1": 3584.0,
+  "floor_z": 32.0,
+  "ceiling_z": 416.0
+ },
+ "open_sky": true,
+ "sheet_row": {
+  "id": "truss_n_w",
+  "x0": 3904,
+  "y0": 2816,
+  "x1": 5056,
+  "y1": 3584,
+  "ceiling": 384,
+  "floor_z": -346,
+  "mesh_shell": true,
+  "open_sky": true,
+  "outdoor": true,
+  "floor_measured": true,
+  "floor_material": "clip",
+  "wall_material": "clip",
+  "material_scale": 256,
+  "zone": "truss_n_zone",
+  "display_name": "North Catwalk",
+  "sector": "caldera",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "kill_below": 256,
+  "lava_glow": true,
+  "note": "Mustafar outdoor (tools/map2_outdoor.py): MEASURED floor. PHASE 2: GUESS. antenna_walkway_left: the round top's middle -344 from the vault rim (-336, x 3904) north-east to x 5056",
+  "riser_spots": [
+   [
+    4448,
+    3168,
+    -346
+   ]
+  ],
+  "z0": -346,
+  "z1": 38
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [],
+ "brush_count": 0,
+ "triangles": 830,
+ "models": [
+  {
+   "model": "zm_mus_bldg_collection_bottom",
+   "origin": [
+    0.0,
+    0.0,
+    378.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_bottom.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_bottom.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_antenna_walkway_left",
+   "origin": [
+    0.0,
+    0.0,
+    378.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_antenna_walkway_left.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_antenna_walkway_left.obj",
+   "split_among_rooms": true
+  }
+ ],
+ "models_without_source": [],
+ "doors": [],
+ "door_brushes": [],
+ "player_start_points": [],
+ "player_respawn_points": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    4480.0,
+    3200.0,
+    60.0
+   ],
+   "targetname": "player_respawn_point",
+   "target": "truss_n_zone_respawn_spots",
+   "script_noteworthy": "truss_n_zone",
+   "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+   "angles": "0 90 0",
+   "_color": "1 0 0",
+   "radius": "1000",
+   "script_int": "1000"
+  }
+ ],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    4448.0,
+    3168.0,
+    32.0
+   ],
+   "targetname": "truss_n_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    4480.0,
+    3200.0,
+    32.0
+   ],
+   "targetname": "truss_n_spawners",
+   "script_noteworthy": "dog_location",
+   "script_string": "find_flesh",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [],
+ "wall_buys": [],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    4192.0,
+    3200.0,
+    136.0
+   ],
+   "name": "truss_n_w_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4192.0,
+    3200.0,
+    128.0
+   ],
+   "name": "truss_n_w_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4192.0,
+    3200.0,
+    112.0
+   ],
+   "name": "truss_n_w_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4288.0,
+    3296.0,
+    128.0
+   ],
+   "name": "truss_n_w_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4128.0,
+    3136.0,
+    300.0
+   ],
+   "name": "truss_n_w_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4192.0,
+    3200.0,
+    112.0
+   ],
+   "name": "truss_n_w_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4288.0,
+    3296.0,
+    128.0
+   ],
+   "name": "truss_n_w_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4128.0,
+    3136.0,
+    300.0
+   ],
+   "name": "truss_n_w_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4768.0,
+    3200.0,
+    136.0
+   ],
+   "name": "truss_n_w_red_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4768.0,
+    3200.0,
+    128.0
+   ],
+   "name": "truss_n_w_power_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4768.0,
+    3200.0,
+    112.0
+   ],
+   "name": "truss_n_w_deckoff_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4864.0,
+    3296.0,
+    128.0
+   ],
+   "name": "truss_n_w_workoff_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4704.0,
+    3136.0,
+    300.0
+   ],
+   "name": "truss_n_w_filloff_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4768.0,
+    3200.0,
+    112.0
+   ],
+   "name": "truss_n_w_deckon_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4864.0,
+    3296.0,
+    128.0
+   ],
+   "name": "truss_n_w_workon_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4704.0,
+    3136.0,
+    300.0
+   ],
+   "name": "truss_n_w_fillon_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3936.0,
+    3136.0,
+    128.0
+   ],
+   "name": "truss_n_stair_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3936.0,
+    3136.0,
+    128.0
+   ],
+   "name": "truss_n_stair_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4960.0,
+    3392.0,
+    -130.0
+   ],
+   "name": "truss_n_e_lavaglow_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [
+  {
+   "classname": "info_volume",
+   "origin": [
+    4672.0,
+    3200.0,
+    436.0
+   ],
+   "bbox": [
+    [
+     3712.0,
+     2688.0,
+     14.0
+    ],
+    [
+     5632.0,
+     3712.0,
+     858.0
+    ]
+   ],
+   "targetname": "truss_n_zone",
+   "target": "truss_n_spawners",
+   "script_noteworthy": "player_volume"
+  }
+ ],
+ "other": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    4480.0,
+    3200.0,
+    60.0
+   ],
+   "targetname": "truss_n_zone_respawn_spots",
+   "script_string": "x",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32"
+  }
+ ],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 378.0,
+  "island": "truss_n",
+  "role": "ground",
+  "bo3_floor_z": -346,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "asset_browser",
+  "name": "Blackwing Asset Browser",
+  "script": "tools\\asset_browser.pyw",
+  "description": "Search every asset we know (BO7 bodies, props, AI types, FX, sounds, voice slots, materials, weapons, our images + audio): thumbnails, proven-in-game flag, copy name, used by. Shared API for other tools: tools\\asset_index.py.",
+  "category": "content",
+  "exe_name": "Blackwing Asset Browser",
+  "helpers": ["asset_index.py", "bw_paths.py"],
+  "data": "data\\assets\\index.json",
+  "needs": "Python 3.12 (Pillow optional for nicer thumbnails); read only"
+}

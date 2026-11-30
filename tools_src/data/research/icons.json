@@ -1,0 +1,2836 @@
+{
+ "_about": "Blackwing Station icons for BO7's Augments page. Values are image names = file names without .png, in kronos\\Assets\\Images\\blackwing_augments\\ (256 x 256 RGBA). Made by tools\\make_augment_icons.py. All art is ours: source 'original_vector' = a symbol drawn in code by tools\\augment_symbols.py (no font, no emoji); art 'reused' = our own existing perk badge.",
+ "folder": "C:\\BO7 Kronos\\cod25\\kronos\\Assets\\Images\\blackwing_augments",
+ "size": 256,
+ "perk": {
+  "headhunter": "bw_aug_perk_headhunter",
+  "steady_hands": "bw_aug_perk_steady_hands",
+  "second_wind": "bw_aug_perk_second_wind",
+  "fat_wallet": "bw_aug_perk_fat_wallet",
+  "iron_skin": "bw_aug_perk_iron_skin",
+  "teleport_shock": "bw_aug_perk_teleport_shock",
+  "hound_hunter": "bw_aug_perk_hound_hunter",
+  "trap_master": "bw_aug_perk_trap_master",
+  "mainframe_surge": "bw_aug_perk_mainframe_surge",
+  "wunder_charge": "bw_aug_perk_wunder_charge",
+  "spotlight": "bw_aug_perk_spotlight",
+  "projectionist": "bw_aug_perk_projectionist",
+  "crawler_crusher": "bw_aug_perk_crawler_crusher",
+  "encore": "bw_aug_perk_encore",
+  "intermission": "bw_aug_perk_intermission",
+  "straitjacket": "bw_aug_perk_straitjacket",
+  "shock_collar": "bw_aug_perk_shock_collar",
+  "padded_cell": "bw_aug_perk_padded_cell",
+  "live_wire": "bw_aug_perk_live_wire",
+  "night_shift": "bw_aug_perk_night_shift",
+  "bus_fare": "bw_aug_perk_bus_fare",
+  "road_runner": "bw_aug_perk_road_runner",
+  "lava_boots": "bw_aug_perk_lava_boots",
+  "town_hero": "bw_aug_perk_town_hero",
+  "bank_job": "bw_aug_perk_bank_job",
+  "electric_cherry_cell": "bw_aug_perk_electric_cherry_cell",
+  "afterlife": "bw_aug_perk_afterlife",
+  "warden_key": "bw_aug_perk_warden_key",
+  "tommy_gun": "bw_aug_perk_tommy_gun",
+  "shank": "bw_aug_perk_shank",
+  "vertigo": "bw_aug_perk_vertigo",
+  "high_rise": "bw_aug_perk_high_rise",
+  "lift_music": "bw_aug_perk_lift_music",
+  "climber": "bw_aug_perk_climber",
+  "penthouse": "bw_aug_perk_penthouse",
+  "sea_legs": "bw_aug_perk_sea_legs",
+  "ice_blood": "bw_aug_perk_ice_blood",
+  "harpoon": "bw_aug_perk_harpoon",
+  "shipwreck": "bw_aug_perk_shipwreck",
+  "beacon": "bw_aug_perk_beacon",
+  "wildcard_luck": "bw_aug_perk_wildcard_luck",
+  "tough_hide": "bw_aug_perk_tough_hide",
+  "quick_feet": "bw_aug_perk_quick_feet",
+  "hard_hitter": "bw_aug_perk_hard_hitter",
+  "second_helping": "bw_aug_perk_second_helping",
+  "mud_boots": "bw_aug_perk_mud_boots",
+  "leech": "bw_aug_perk_leech",
+  "hut_warden": "bw_aug_perk_hut_warden",
+  "firefly": "bw_aug_perk_firefly",
+  "hound_tamer": "bw_aug_perk_hound_tamer",
+  "low_gravity": "bw_aug_perk_low_gravity",
+  "launch_ready": "bw_aug_perk_launch_ready",
+  "monkey_business": "bw_aug_perk_monkey_business",
+  "cosmic_ray": "bw_aug_perk_cosmic_ray",
+  "countdown": "bw_aug_perk_countdown",
+  "monk_spirit": "bw_aug_perk_monk_spirit",
+  "sure_footed": "bw_aug_perk_sure_footed",
+  "spike_trap": "bw_aug_perk_spike_trap",
+  "napalm_skin": "bw_aug_perk_napalm_skin",
+  "shrine_gold": "bw_aug_perk_shrine_gold",
+  "thin_air": "bw_aug_perk_thin_air",
+  "hacker_kit": "bw_aug_perk_hacker_kit",
+  "airlock": "bw_aug_perk_airlock",
+  "moon_walker": "bw_aug_perk_moon_walker",
+  "dark_side": "bw_aug_perk_dark_side",
+  "trench_coat": "bw_aug_perk_trench_coat",
+  "mud_runner": "bw_aug_perk_mud_runner",
+  "crusader": "bw_aug_perk_crusader",
+  "dig_site": "bw_aug_perk_dig_site",
+  "shellshock": "bw_aug_perk_shellshock",
+  "barricade": "bw_aug_perk_barricade",
+  "first_night": "bw_aug_perk_first_night",
+  "bunker_rat": "bw_aug_perk_bunker_rat",
+  "last_round": "bw_aug_perk_last_round",
+  "dawn": "bw_aug_perk_dawn",
+  "smoke_and_mirrors": "bw_aug_perk_smoke_and_mirrors",
+  "night_fare": "bw_aug_perk_night_fare",
+  "back_alley": "bw_aug_perk_back_alley",
+  "racketeer": "bw_aug_perk_racketeer",
+  "street_runner": "bw_aug_perk_street_runner",
+  "dragon_scale": "bw_aug_perk_dragon_scale",
+  "castle_guard": "bw_aug_perk_castle_guard",
+  "bow_hand": "bw_aug_perk_bow_hand",
+  "rampart": "bw_aug_perk_rampart",
+  "knights_toll": "bw_aug_perk_knights_toll",
+  "jungle_skin": "bw_aug_perk_jungle_skin",
+  "spore_eater": "bw_aug_perk_spore_eater",
+  "water_runner": "bw_aug_perk_water_runner",
+  "bug_zapper": "bw_aug_perk_bug_zapper",
+  "lab_rat": "bw_aug_perk_lab_rat",
+  "flak_vest": "bw_aug_perk_flak_vest",
+  "winter_coat": "bw_aug_perk_winter_coat",
+  "sniper_nest": "bw_aug_perk_sniper_nest",
+  "supply_line": "bw_aug_perk_supply_line",
+  "red_army": "bw_aug_perk_red_army",
+  "world_walker": "bw_aug_perk_world_walker",
+  "rift_skin": "bw_aug_perk_rift_skin",
+  "shard_power": "bw_aug_perk_shard_power",
+  "keepers_gift": "bw_aug_perk_keepers_gift",
+  "void_touch": "bw_aug_perk_void_touch",
+  "blast_dampener": "bw_aug_perk_blast_dampener",
+  "rear_guard": "bw_aug_perk_rear_guard",
+  "midi_chlorian_tonic": "bw_aug_perk_midi_chlorian_tonic",
+  "sith_rage": "bw_aug_perk_sith_rage",
+  "vibro_edge": "bw_aug_perk_vibro_edge",
+  "hyperdrive_cola": "bw_aug_perk_hyperdrive_cola",
+  "deep_pockets": "bw_aug_perk_deep_pockets",
+  "leftovers_lager": "bw_aug_perk_leftovers_lager",
+  "last_gasp": "bw_aug_perk_last_gasp",
+  "power_synergy": "bw_aug_perk_power_synergy",
+  "carrion_sense": "bw_aug_perk_carrion_sense",
+  "bulwark": "bw_aug_perk_bulwark",
+  "gravy_train": "bw_aug_perk_gravy_train",
+  "stuffing_stout": "bw_aug_perk_stuffing_stout",
+  "imperial_readiness": "bw_aug_perk_imperial_readiness",
+  "salvage_instinct": "bw_aug_perk_salvage_instinct",
+  "scavenger_protocol": "bw_aug_perk_scavenger_protocol",
+  "bounty_hunter": "bw_aug_perk_bounty_hunter",
+  "spore_burst": "bw_aug_perk_spore_burst",
+  "jedi_reflex": "bw_aug_perk_jedi_reflex",
+  "secret_sauce": "bw_aug_perk_secret_sauce",
+  "cranberry_cooler": "bw_aug_perk_cranberry_cooler",
+  "blaster_overcharge": "bw_aug_perk_blaster_overcharge",
+  "rebel_supply_drop": "bw_aug_perk_rebel_supply_drop",
+  "wisp_drone": "bw_aug_perk_wisp_drone",
+  "shock_strike": "bw_aug_perk_shock_strike",
+  "pumpkin_spice_brew": "bw_aug_perk_pumpkin_spice_brew",
+  "cryo_shock": "bw_aug_perk_cryo_shock",
+  "stasis_web": "bw_aug_perk_stasis_web",
+  "force_barrier": "bw_aug_perk_force_barrier",
+  "slide_charge": "bw_aug_perk_slide_charge",
+  "phd_slider": "bw_aug_perk_phd_slider",
+  "ethereal_razor": "bw_aug_perk_ethereal_razor",
+  "sith_lightning": "bw_aug_perk_sith_lightning",
+  "last_stand_protocol": "bw_aug_perk_last_stand_protocol",
+  "second_self": "bw_aug_perk_second_self",
+  "wishbone_tonic": "bw_aug_perk_wishbone_tonic",
+  "dying_wish": "bw_aug_perk_dying_wish",
+  "element_roulette": "bw_aug_perk_element_roulette",
+  "stone_cold": "bw_aug_perk_stone_cold",
+  "overcharge": "bw_aug_perk_overcharge",
+  "cloaking_device": "bw_aug_perk_cloaking_device",
+  "force_push": "bw_aug_perk_force_push",
+  "force_leap": "bw_aug_perk_force_leap",
+  "cold_blood": "bw_aug_perk_cold_blood",
+  "black_box": "bw_aug_perk_black_box",
+  "bandolier_bandit": "bw_aug_perk_bandolier_bandit",
+  "arc_discharge": "bw_aug_perk_arc_discharge",
+  "kyber_precision": "bw_aug_perk_kyber_precision",
+  "squad_link": "bw_aug_perk_squad_link",
+  "bacta_surge": "bw_aug_perk_bacta_surge",
+  "time_dilation": "bw_aug_perk_time_dilation",
+  "droid_companion": "bw_aug_perk_droid_companion",
+  "blaze_phase": "bw_aug_perk_blaze_phase",
+  "blood_wolf": "bw_aug_perk_blood_wolf",
+  "death_perception": "bw_aug_perk_death_perception",
+  "winters_wail": "bw_aug_perk_winters_wail",
+  "zombshell": "bw_aug_perk_zombshell",
+  "widows_wine": "bw_aug_perk_widows_wine",
+  "tombstone": "bw_aug_perk_tombstone",
+  "vulture_aid": "bw_aug_perk_vulture_aid",
+  "wisp_tea": "bw_aug_perk_wisp_tea",
+  "melee_macchiato": "bw_aug_perk_melee_macchiato",
+  "elemental_pop": "bw_aug_perk_elemental_pop",
+  "phd_flopper": "bw_aug_perk_phd_flopper",
+  "electric_cherry": "bw_aug_perk_electric_cherry",
+  "requisition_lottery": "bw_aug_perk_requisition_lottery",
+  "sensor_sweep": "bw_aug_perk_sensor_sweep",
+  "timeslip": "bw_aug_perk_timeslip",
+  "victorious_tortoise": "bw_aug_perk_victorious_tortoise",
+  "frostbite_rounds": "bw_aug_perk_frostbite_rounds",
+  "coolant_flask": "bw_aug_perk_coolant_flask",
+  "sith_blood": "bw_aug_perk_sith_blood",
+  "magma_ward": "bw_aug_perk_magma_ward",
+  "heat_shield": "bw_aug_perk_heat_shield",
+  "obsidian_skin": "bw_aug_perk_obsidian_skin",
+  "ember_rounds": "bw_aug_perk_ember_rounds",
+  "refinery_rush": "bw_aug_perk_refinery_rush",
+  "collectors_instinct": "bw_aug_perk_collectors_instinct",
+  "molten_overflow": "bw_aug_perk_molten_overflow",
+  "assembly_line": "bw_aug_perk_assembly_line",
+  "quick_cut": "bw_aug_perk_quick_cut",
+  "last_call": "bw_aug_perk_last_call",
+  "top_floor": "bw_aug_perk_top_floor",
+  "compound_interest": "bw_aug_perk_compound_interest",
+  "mule_munchies": "bw_aug_perk_mule_munchies",
+  "tactiquila": "bw_aug_perk_tactiquila",
+  "fighters_fizz": "bw_aug_perk_fighters_fizz",
+  "bloodthirst": "bw_aug_perk_bloodthirst",
+  "deadeye_dewdrop": "bw_aug_perk_deadeye_dewdrop",
+  "slappy_taffy": "bw_aug_perk_slappy_taffy",
+  "trailblazer": "bw_aug_perk_trailblazer",
+  "bang_bangs": "bw_aug_perk_bang_bangs",
+  "point_cruncher": "bw_aug_perk_point_cruncher",
+  "cashback_cooler": "bw_aug_perk_cashback_cooler",
+  "paladin_porter": "bw_aug_perk_paladin_porter",
+  "triage_tonic": "bw_aug_perk_triage_tonic",
+  "sharpshot_sour": "bw_aug_perk_sharpshot_sour",
+  "double_draught": "bw_aug_perk_double_draught",
+  "powder_keg_punch": "bw_aug_perk_powder_keg_punch",
+  "long_stride_lemonade": "bw_aug_perk_long_stride_lemonade",
+  "kickback_kombucha": "bw_aug_perk_kickback_kombucha",
+  "fountain_fizz": "bw_aug_perk_fountain_fizz",
+  "frostline_float": "bw_aug_perk_frostline_float",
+  "halo_highball": "bw_aug_perk_halo_highball",
+  "brawn_shake": "bw_aug_perk_brawn_shake",
+  "crimson_clip_cola": "bw_aug_perk_crimson_clip_cola",
+  "shifting_sherbet": "bw_aug_perk_shifting_sherbet",
+  "box_buddy_brew": "bw_aug_perk_box_buddy_brew",
+  "full_tilt_tonic": "bw_aug_perk_full_tilt_tonic",
+  "ground_pound_grog": "bw_aug_perk_ground_pound_grog",
+  "slip_trail": "bw_aug_perk_slip_trail",
+  "astromechs_cache": "bw_aug_perk_astromechs_cache",
+  "lavaheart": "bw_aug_perk_lavaheart",
+  "cornucopia": "bw_aug_perk_cornucopia"
+ },
+ "perk_by_idx": {
+  "0": "bw_aug_perk_headhunter",
+  "1": "bw_aug_perk_steady_hands",
+  "2": "bw_aug_perk_second_wind",
+  "3": "bw_aug_perk_fat_wallet",
+  "4": "bw_aug_perk_iron_skin",
+  "5": "bw_aug_perk_teleport_shock",
+  "6": "bw_aug_perk_hound_hunter",
+  "7": "bw_aug_perk_trap_master",
+  "8": "bw_aug_perk_mainframe_surge",
+  "9": "bw_aug_perk_wunder_charge",
+  "10": "bw_aug_perk_spotlight",
+  "11": "bw_aug_perk_projectionist",
+  "12": "bw_aug_perk_crawler_crusher",
+  "13": "bw_aug_perk_encore",
+  "14": "bw_aug_perk_intermission",
+  "15": "bw_aug_perk_straitjacket",
+  "16": "bw_aug_perk_shock_collar",
+  "17": "bw_aug_perk_padded_cell",
+  "18": "bw_aug_perk_live_wire",
+  "19": "bw_aug_perk_night_shift",
+  "20": "bw_aug_perk_bus_fare",
+  "21": "bw_aug_perk_road_runner",
+  "22": "bw_aug_perk_lava_boots",
+  "23": "bw_aug_perk_town_hero",
+  "24": "bw_aug_perk_bank_job",
+  "25": "bw_aug_perk_electric_cherry_cell",
+  "26": "bw_aug_perk_afterlife",
+  "27": "bw_aug_perk_warden_key",
+  "28": "bw_aug_perk_tommy_gun",
+  "29": "bw_aug_perk_shank",
+  "30": "bw_aug_perk_vertigo",
+  "31": "bw_aug_perk_high_rise",
+  "32": "bw_aug_perk_lift_music",
+  "33": "bw_aug_perk_climber",
+  "34": "bw_aug_perk_penthouse",
+  "35": "bw_aug_perk_sea_legs",
+  "36": "bw_aug_perk_ice_blood",
+  "37": "bw_aug_perk_harpoon",
+  "38": "bw_aug_perk_shipwreck",
+  "39": "bw_aug_perk_beacon",
+  "40": "bw_aug_perk_wildcard_luck",
+  "41": "bw_aug_perk_tough_hide",
+  "42": "bw_aug_perk_quick_feet",
+  "43": "bw_aug_perk_hard_hitter",
+  "44": "bw_aug_perk_second_helping",
+  "45": "bw_aug_perk_mud_boots",
+  "46": "bw_aug_perk_leech",
+  "47": "bw_aug_perk_hut_warden",
+  "48": "bw_aug_perk_firefly",
+  "49": "bw_aug_perk_hound_tamer",
+  "50": "bw_aug_perk_low_gravity",
+  "51": "bw_aug_perk_launch_ready",
+  "52": "bw_aug_perk_monkey_business",
+  "53": "bw_aug_perk_cosmic_ray",
+  "54": "bw_aug_perk_countdown",
+  "55": "bw_aug_perk_monk_spirit",
+  "56": "bw_aug_perk_sure_footed",
+  "57": "bw_aug_perk_spike_trap",
+  "58": "bw_aug_perk_napalm_skin",
+  "59": "bw_aug_perk_shrine_gold",
+  "60": "bw_aug_perk_thin_air",
+  "61": "bw_aug_perk_hacker_kit",
+  "62": "bw_aug_perk_airlock",
+  "63": "bw_aug_perk_moon_walker",
+  "64": "bw_aug_perk_dark_side",
+  "65": "bw_aug_perk_trench_coat",
+  "66": "bw_aug_perk_mud_runner",
+  "67": "bw_aug_perk_crusader",
+  "68": "bw_aug_perk_dig_site",
+  "69": "bw_aug_perk_shellshock",
+  "70": "bw_aug_perk_barricade",
+  "71": "bw_aug_perk_first_night",
+  "72": "bw_aug_perk_bunker_rat",
+  "73": "bw_aug_perk_last_round",
+  "74": "bw_aug_perk_dawn",
+  "75": "bw_aug_perk_smoke_and_mirrors",
+  "76": "bw_aug_perk_night_fare",
+  "77": "bw_aug_perk_back_alley",
+  "78": "bw_aug_perk_racketeer",
+  "79": "bw_aug_perk_street_runner",
+  "80": "bw_aug_perk_dragon_scale",
+  "81": "bw_aug_perk_castle_guard",
+  "82": "bw_aug_perk_bow_hand",
+  "83": "bw_aug_perk_rampart",
+  "84": "bw_aug_perk_knights_toll",
+  "85": "bw_aug_perk_jungle_skin",
+  "86": "bw_aug_perk_spore_eater",
+  "87": "bw_aug_perk_water_runner",
+  "88": "bw_aug_perk_bug_zapper",
+  "89": "bw_aug_perk_lab_rat",
+  "90": "bw_aug_perk_flak_vest",
+  "91": "bw_aug_perk_winter_coat",
+  "92": "bw_aug_perk_sniper_nest",
+  "93": "bw_aug_perk_supply_line",
+  "94": "bw_aug_perk_red_army",
+  "95": "bw_aug_perk_world_walker",
+  "96": "bw_aug_perk_rift_skin",
+  "97": "bw_aug_perk_shard_power",
+  "98": "bw_aug_perk_keepers_gift",
+  "99": "bw_aug_perk_void_touch",
+  "100": "bw_aug_perk_blast_dampener",
+  "101": "bw_aug_perk_rear_guard",
+  "102": "bw_aug_perk_midi_chlorian_tonic",
+  "103": "bw_aug_perk_sith_rage",
+  "104": "bw_aug_perk_vibro_edge",
+  "105": "bw_aug_perk_hyperdrive_cola",
+  "106": "bw_aug_perk_deep_pockets",
+  "107": "bw_aug_perk_leftovers_lager",
+  "108": "bw_aug_perk_last_gasp",
+  "109": "bw_aug_perk_power_synergy",
+  "110": "bw_aug_perk_carrion_sense",
+  "111": "bw_aug_perk_bulwark",
+  "112": "bw_aug_perk_gravy_train",
+  "113": "bw_aug_perk_stuffing_stout",
+  "114": "bw_aug_perk_imperial_readiness",
+  "115": "bw_aug_perk_salvage_instinct",
+  "116": "bw_aug_perk_scavenger_protocol",
+  "117": "bw_aug_perk_bounty_hunter",
+  "118": "bw_aug_perk_spore_burst",
+  "119": "bw_aug_perk_jedi_reflex",
+  "120": "bw_aug_perk_secret_sauce",
+  "121": "bw_aug_perk_cranberry_cooler",
+  "122": "bw_aug_perk_blaster_overcharge",
+  "123": "bw_aug_perk_rebel_supply_drop",
+  "124": "bw_aug_perk_wisp_drone",
+  "125": "bw_aug_perk_shock_strike",
+  "126": "bw_aug_perk_pumpkin_spice_brew",
+  "127": "bw_aug_perk_cryo_shock",
+  "128": "bw_aug_perk_stasis_web",
+  "129": "bw_aug_perk_force_barrier",
+  "130": "bw_aug_perk_slide_charge",
+  "131": "bw_aug_perk_phd_slider",
+  "132": "bw_aug_perk_ethereal_razor",
+  "133": "bw_aug_perk_sith_lightning",
+  "134": "bw_aug_perk_last_stand_protocol",
+  "135": "bw_aug_perk_second_self",
+  "136": "bw_aug_perk_wishbone_tonic",
+  "137": "bw_aug_perk_dying_wish",
+  "138": "bw_aug_perk_element_roulette",
+  "139": "bw_aug_perk_stone_cold",
+  "140": "bw_aug_perk_overcharge",
+  "141": "bw_aug_perk_cloaking_device",
+  "142": "bw_aug_perk_force_push",
+  "143": "bw_aug_perk_force_leap",
+  "144": "bw_aug_perk_cold_blood",
+  "145": "bw_aug_perk_black_box",
+  "146": "bw_aug_perk_bandolier_bandit",
+  "147": "bw_aug_perk_arc_discharge",
+  "148": "bw_aug_perk_kyber_precision",
+  "149": "bw_aug_perk_squad_link",
+  "150": "bw_aug_perk_bacta_surge",
+  "151": "bw_aug_perk_time_dilation",
+  "152": "bw_aug_perk_droid_companion",
+  "153": "bw_aug_perk_blaze_phase",
+  "154": "bw_aug_perk_blood_wolf",
+  "155": "bw_aug_perk_death_perception",
+  "156": "bw_aug_perk_winters_wail",
+  "157": "bw_aug_perk_zombshell",
+  "158": "bw_aug_perk_widows_wine",
+  "159": "bw_aug_perk_tombstone",
+  "160": "bw_aug_perk_vulture_aid",
+  "161": "bw_aug_perk_wisp_tea",
+  "162": "bw_aug_perk_melee_macchiato",
+  "163": "bw_aug_perk_elemental_pop",
+  "164": "bw_aug_perk_phd_flopper",
+  "165": "bw_aug_perk_electric_cherry",
+  "166": "bw_aug_perk_requisition_lottery",
+  "167": "bw_aug_perk_sensor_sweep",
+  "168": "bw_aug_perk_timeslip",
+  "169": "bw_aug_perk_victorious_tortoise",
+  "170": "bw_aug_perk_frostbite_rounds",
+  "171": "bw_aug_perk_coolant_flask",
+  "172": "bw_aug_perk_sith_blood",
+  "173": "bw_aug_perk_magma_ward",
+  "174": "bw_aug_perk_heat_shield",
+  "175": "bw_aug_perk_obsidian_skin",
+  "176": "bw_aug_perk_ember_rounds",
+  "177": "bw_aug_perk_refinery_rush",
+  "178": "bw_aug_perk_collectors_instinct",
+  "179": "bw_aug_perk_molten_overflow",
+  "180": "bw_aug_perk_assembly_line",
+  "181": "bw_aug_perk_quick_cut",
+  "182": "bw_aug_perk_last_call",
+  "183": "bw_aug_perk_top_floor",
+  "184": "bw_aug_perk_compound_interest",
+  "185": "bw_aug_perk_mule_munchies",
+  "186": "bw_aug_perk_tactiquila",
+  "187": "bw_aug_perk_fighters_fizz",
+  "188": "bw_aug_perk_bloodthirst",
+  "189": "bw_aug_perk_deadeye_dewdrop",
+  "190": "bw_aug_perk_slappy_taffy",
+  "191": "bw_aug_perk_trailblazer",
+  "192": "bw_aug_perk_bang_bangs",
+  "193": "bw_aug_perk_point_cruncher",
+  "194": "bw_aug_perk_cashback_cooler",
+  "195": "bw_aug_perk_paladin_porter",
+  "196": "bw_aug_perk_triage_tonic",
+  "197": "bw_aug_perk_sharpshot_sour",
+  "198": "bw_aug_perk_double_draught",
+  "199": "bw_aug_perk_powder_keg_punch",
+  "200": "bw_aug_perk_long_stride_lemonade",
+  "201": "bw_aug_perk_kickback_kombucha",
+  "202": "bw_aug_perk_fountain_fizz",
+  "203": "bw_aug_perk_frostline_float",
+  "204": "bw_aug_perk_halo_highball",
+  "205": "bw_aug_perk_brawn_shake",
+  "206": "bw_aug_perk_crimson_clip_cola",
+  "207": "bw_aug_perk_shifting_sherbet",
+  "208": "bw_aug_perk_box_buddy_brew",
+  "209": "bw_aug_perk_full_tilt_tonic",
+  "210": "bw_aug_perk_ground_pound_grog",
+  "211": "bw_aug_perk_slip_trail",
+  "212": "bw_aug_perk_astromechs_cache",
+  "213": "bw_aug_perk_lavaheart",
+  "214": "bw_aug_perk_cornucopia"
+ },
+ "ammo": {
+  "final_nail": "bw_aug_ammo_final_nail",
+  "rockfall_rounds": "bw_aug_ammo_rockfall_rounds",
+  "rune_brand": "bw_aug_ammo_rune_brand",
+  "rot_rounds": "bw_aug_ammo_rot_rounds",
+  "riot_rounds": "bw_aug_ammo_riot_rounds",
+  "opening_hand": "bw_aug_ammo_opening_hand",
+  "light_mend": "bw_aug_ammo_light_mend",
+  "shadow_rift": "bw_aug_ammo_shadow_rift",
+  "shatter_charge": "bw_aug_ammo_shatter_charge",
+  "bacta_rounds": "bw_aug_ammo_bacta_rounds"
+ },
+ "ammo_by_n": {
+  "1": "bw_aug_ammo_final_nail",
+  "2": "bw_aug_ammo_rockfall_rounds",
+  "3": "bw_aug_ammo_rune_brand",
+  "4": "bw_aug_ammo_rot_rounds",
+  "5": "bw_aug_ammo_riot_rounds",
+  "6": "bw_aug_ammo_opening_hand",
+  "7": "bw_aug_ammo_light_mend",
+  "8": "bw_aug_ammo_shadow_rift",
+  "9": "bw_aug_ammo_shatter_charge",
+  "10": "bw_aug_ammo_bacta_rounds"
+ },
+ "field": {
+  "energy_mine": "bw_aug_field_energy_mine",
+  "healing_aura": "bw_aug_field_healing_aura",
+  "frenzied_guard": "bw_aug_field_frenzied_guard",
+  "aether_shroud": "bw_aug_field_aether_shroud",
+  "shock_pulse": "bw_aug_field_shock_pulse",
+  "lockdown_field": "bw_aug_field_lockdown_field",
+  "scarecrow": "bw_aug_field_scarecrow",
+  "sun_disc": "bw_aug_field_sun_disc",
+  "wolf_howl": "bw_aug_field_wolf_howl",
+  "valkyrie_drone": "bw_aug_field_valkyrie_drone",
+  "spring_pad": "bw_aug_field_spring_pad",
+  "bank_heist": "bw_aug_field_bank_heist",
+  "thorn_patch": "bw_aug_field_thorn_patch",
+  "tesla_storm": "bw_aug_field_tesla_storm",
+  "smart_mine": "bw_aug_field_smart_mine",
+  "brawler_aura": "bw_aug_field_brawler_aura",
+  "dark_flare": "bw_aug_field_dark_flare",
+  "frost_blast": "bw_aug_field_frost_blast"
+ },
+ "field_by_n": {
+  "1": "bw_aug_field_energy_mine",
+  "2": "bw_aug_field_healing_aura",
+  "3": "bw_aug_field_frenzied_guard",
+  "4": "bw_aug_field_aether_shroud",
+  "5": "bw_aug_field_shock_pulse",
+  "6": "bw_aug_field_lockdown_field",
+  "7": "bw_aug_field_scarecrow",
+  "8": "bw_aug_field_sun_disc",
+  "9": "bw_aug_field_wolf_howl",
+  "10": "bw_aug_field_valkyrie_drone",
+  "11": "bw_aug_field_spring_pad",
+  "12": "bw_aug_field_bank_heist",
+  "13": "bw_aug_field_thorn_patch",
+  "14": "bw_aug_field_tesla_storm",
+  "15": "bw_aug_field_smart_mine",
+  "16": "bw_aug_field_brawler_aura",
+  "17": "bw_aug_field_dark_flare",
+  "18": "bw_aug_field_frost_blast"
+ },
+ "slot": {
+  "perk_boost": "bw_aug_slot_perk_boost",
+  "points_per_kill": "bw_aug_slot_points_per_kill",
+  "max_health": "bw_aug_slot_max_health",
+  "move_speed": "bw_aug_slot_move_speed",
+  "damage": "bw_aug_slot_damage",
+  "regen": "bw_aug_slot_regen",
+  "ammo_per_kill": "bw_aug_slot_ammo_per_kill",
+  "round_refill": "bw_aug_slot_round_refill",
+  "points_every": "bw_aug_slot_points_every",
+  "heal_per_kill": "bw_aug_slot_heal_per_kill",
+  "extra_minor_slot": "bw_aug_slot_extra_minor_slot",
+  "chance": "bw_aug_slot_chance",
+  "cooldown": "bw_aug_slot_cooldown",
+  "radius": "bw_aug_slot_radius",
+  "heal": "bw_aug_slot_heal",
+  "power": "bw_aug_slot_power",
+  "duration": "bw_aug_slot_duration",
+  "headshot": "bw_aug_slot_headshot",
+  "melee": "bw_aug_slot_melee",
+  "armor": "bw_aug_slot_armor",
+  "elite": "bw_aug_slot_elite",
+  "major": "bw_aug_slot_major",
+  "minor": "bw_aug_slot_minor",
+  "locked": "bw_aug_slot_locked",
+  "generic": "bw_aug_slot_generic",
+  "chain": "bw_aug_slot_chain",
+  "skull": "bw_aug_slot_skull",
+  "stun": "bw_aug_slot_stun",
+  "bolt": "bw_aug_slot_bolt",
+  "fire": "bw_aug_slot_fire",
+  "team": "bw_aug_slot_team",
+  "twin": "bw_aug_slot_twin",
+  "blast": "bw_aug_slot_blast"
+ },
+ "slot_alias": {
+  "dmg": "bw_aug_slot_damage",
+  "head": "bw_aug_slot_headshot",
+  "hp": "bw_aug_slot_max_health",
+  "pts": "bw_aug_slot_points_per_kill",
+  "speed": "bw_aug_slot_move_speed",
+  "clip": "bw_aug_slot_ammo_per_kill",
+  "points": "bw_aug_slot_points_per_kill",
+  "health": "bw_aug_slot_max_health",
+  "ammo": "bw_aug_slot_ammo_per_kill",
+  "refill": "bw_aug_slot_round_refill",
+  "extra": "bw_aug_slot_extra_minor_slot",
+  "extra_slot": "bw_aug_slot_extra_minor_slot",
+  "time": "bw_aug_slot_duration",
+  "lock": "bw_aug_slot_locked",
+  "default": "bw_aug_slot_generic",
+  "boost": "bw_aug_slot_perk_boost",
+  "boss": "bw_aug_slot_elite",
+  "clock": "bw_aug_slot_cooldown",
+  "coin": "bw_aug_slot_points_per_kill",
+  "heart": "bw_aug_slot_max_health",
+  "knife": "bw_aug_slot_melee",
+  "plus": "bw_aug_slot_extra_minor_slot",
+  "shield": "bw_aug_slot_armor",
+  "zap": "bw_aug_slot_bolt",
+  "dying_wish": "bw_aug_slot_skull",
+  "second_wind": "bw_aug_slot_regen"
+ },
+ "detail": {
+  "bw_aug_perk_headhunter": {
+   "kind": "perk",
+   "id": "headhunter",
+   "name": "Headhunter",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "target"
+  },
+  "bw_aug_perk_steady_hands": {
+   "kind": "perk",
+   "id": "steady_hands",
+   "name": "Steady Hands",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "hand"
+  },
+  "bw_aug_perk_second_wind": {
+   "kind": "perk",
+   "id": "second_wind",
+   "name": "Second Wind",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "wind"
+  },
+  "bw_aug_perk_fat_wallet": {
+   "kind": "perk",
+   "id": "fat_wallet",
+   "name": "Fat Wallet",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "wallet"
+  },
+  "bw_aug_perk_iron_skin": {
+   "kind": "perk",
+   "id": "iron_skin",
+   "name": "Iron Skin",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "plate_armor"
+  },
+  "bw_aug_perk_teleport_shock": {
+   "kind": "perk",
+   "id": "teleport_shock",
+   "name": "Teleport Shock",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_teleport_shock.png"
+  },
+  "bw_aug_perk_hound_hunter": {
+   "kind": "perk",
+   "id": "hound_hunter",
+   "name": "Hound Hunter",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_hound_hunter.png"
+  },
+  "bw_aug_perk_trap_master": {
+   "kind": "perk",
+   "id": "trap_master",
+   "name": "Trap Master",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "trap"
+  },
+  "bw_aug_perk_mainframe_surge": {
+   "kind": "perk",
+   "id": "mainframe_surge",
+   "name": "Mainframe Surge",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_mainframe_surge.png"
+  },
+  "bw_aug_perk_wunder_charge": {
+   "kind": "perk",
+   "id": "wunder_charge",
+   "name": "Wunder Charge",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "charge"
+  },
+  "bw_aug_perk_spotlight": {
+   "kind": "perk",
+   "id": "spotlight",
+   "name": "Spotlight",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "spotlight"
+  },
+  "bw_aug_perk_projectionist": {
+   "kind": "perk",
+   "id": "projectionist",
+   "name": "Projectionist",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_projectionist.png"
+  },
+  "bw_aug_perk_crawler_crusher": {
+   "kind": "perk",
+   "id": "crawler_crusher",
+   "name": "Crawler Crusher",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "stomp"
+  },
+  "bw_aug_perk_encore": {
+   "kind": "perk",
+   "id": "encore",
+   "name": "Encore",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "mask"
+  },
+  "bw_aug_perk_intermission": {
+   "kind": "perk",
+   "id": "intermission",
+   "name": "Intermission",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "popcorn"
+  },
+  "bw_aug_perk_straitjacket": {
+   "kind": "perk",
+   "id": "straitjacket",
+   "name": "Straitjacket",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "straps"
+  },
+  "bw_aug_perk_shock_collar": {
+   "kind": "perk",
+   "id": "shock_collar",
+   "name": "Shock Collar",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "collar"
+  },
+  "bw_aug_perk_padded_cell": {
+   "kind": "perk",
+   "id": "padded_cell",
+   "name": "Padded Cell",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "cushion"
+  },
+  "bw_aug_perk_live_wire": {
+   "kind": "perk",
+   "id": "live_wire",
+   "name": "Live Wire",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "plug"
+  },
+  "bw_aug_perk_night_shift": {
+   "kind": "perk",
+   "id": "night_shift",
+   "name": "Night Shift",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "moon"
+  },
+  "bw_aug_perk_bus_fare": {
+   "kind": "perk",
+   "id": "bus_fare",
+   "name": "Bus Fare",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bus"
+  },
+  "bw_aug_perk_road_runner": {
+   "kind": "perk",
+   "id": "road_runner",
+   "name": "Road Runner",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "road"
+  },
+  "bw_aug_perk_lava_boots": {
+   "kind": "perk",
+   "id": "lava_boots",
+   "name": "Lava Boots",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_lava_boots.png"
+  },
+  "bw_aug_perk_town_hero": {
+   "kind": "perk",
+   "id": "town_hero",
+   "name": "Town Hero",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "medal"
+  },
+  "bw_aug_perk_bank_job": {
+   "kind": "perk",
+   "id": "bank_job",
+   "name": "Bank Job",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bank"
+  },
+  "bw_aug_perk_electric_cherry_cell": {
+   "kind": "perk",
+   "id": "electric_cherry_cell",
+   "name": "Cell Block",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bars"
+  },
+  "bw_aug_perk_afterlife": {
+   "kind": "perk",
+   "id": "afterlife",
+   "name": "Afterlife",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "ghost"
+  },
+  "bw_aug_perk_warden_key": {
+   "kind": "perk",
+   "id": "warden_key",
+   "name": "Warden's Key",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "key"
+  },
+  "bw_aug_perk_tommy_gun": {
+   "kind": "perk",
+   "id": "tommy_gun",
+   "name": "Tommy Drum",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "drum"
+  },
+  "bw_aug_perk_shank": {
+   "kind": "perk",
+   "id": "shank",
+   "name": "Shank",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "knife"
+  },
+  "bw_aug_perk_vertigo": {
+   "kind": "perk",
+   "id": "vertigo",
+   "name": "Vertigo",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "spiral"
+  },
+  "bw_aug_perk_high_rise": {
+   "kind": "perk",
+   "id": "high_rise",
+   "name": "High Rise",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "tower"
+  },
+  "bw_aug_perk_lift_music": {
+   "kind": "perk",
+   "id": "lift_music",
+   "name": "Lift Music",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "note"
+  },
+  "bw_aug_perk_climber": {
+   "kind": "perk",
+   "id": "climber",
+   "name": "Climber",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "peak"
+  },
+  "bw_aug_perk_penthouse": {
+   "kind": "perk",
+   "id": "penthouse",
+   "name": "Penthouse",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "glass"
+  },
+  "bw_aug_perk_sea_legs": {
+   "kind": "perk",
+   "id": "sea_legs",
+   "name": "Sea Legs",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "anchor"
+  },
+  "bw_aug_perk_ice_blood": {
+   "kind": "perk",
+   "id": "ice_blood",
+   "name": "Ice Blood",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "icecube"
+  },
+  "bw_aug_perk_harpoon": {
+   "kind": "perk",
+   "id": "harpoon",
+   "name": "Harpoon",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "trident"
+  },
+  "bw_aug_perk_shipwreck": {
+   "kind": "perk",
+   "id": "shipwreck",
+   "name": "Shipwreck",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "ship"
+  },
+  "bw_aug_perk_beacon": {
+   "kind": "perk",
+   "id": "beacon",
+   "name": "Beacon",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "lighthouse"
+  },
+  "bw_aug_perk_wildcard_luck": {
+   "kind": "perk",
+   "id": "wildcard_luck",
+   "name": "Wildcard Luck",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "card"
+  },
+  "bw_aug_perk_tough_hide": {
+   "kind": "perk",
+   "id": "tough_hide",
+   "name": "Tough Hide",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "scales"
+  },
+  "bw_aug_perk_quick_feet": {
+   "kind": "perk",
+   "id": "quick_feet",
+   "name": "Quick Feet",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "sneaker"
+  },
+  "bw_aug_perk_hard_hitter": {
+   "kind": "perk",
+   "id": "hard_hitter",
+   "name": "Hard Hitter",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "fist"
+  },
+  "bw_aug_perk_second_helping": {
+   "kind": "perk",
+   "id": "second_helping",
+   "name": "Second Helping",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "plate"
+  },
+  "bw_aug_perk_mud_boots": {
+   "kind": "perk",
+   "id": "mud_boots",
+   "name": "Mud Boots",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "mudboot"
+  },
+  "bw_aug_perk_leech": {
+   "kind": "perk",
+   "id": "leech",
+   "name": "Leech",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "worm"
+  },
+  "bw_aug_perk_hut_warden": {
+   "kind": "perk",
+   "id": "hut_warden",
+   "name": "Hut Warden",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "hut"
+  },
+  "bw_aug_perk_firefly": {
+   "kind": "perk",
+   "id": "firefly",
+   "name": "Firefly",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_firefly.png"
+  },
+  "bw_aug_perk_hound_tamer": {
+   "kind": "perk",
+   "id": "hound_tamer",
+   "name": "Hound Tamer",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_hound_tamer.png"
+  },
+  "bw_aug_perk_low_gravity": {
+   "kind": "perk",
+   "id": "low_gravity",
+   "name": "Low Gravity",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "balloon"
+  },
+  "bw_aug_perk_launch_ready": {
+   "kind": "perk",
+   "id": "launch_ready",
+   "name": "Launch Ready",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "rocket"
+  },
+  "bw_aug_perk_monkey_business": {
+   "kind": "perk",
+   "id": "monkey_business",
+   "name": "Monkey Business",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "monkey"
+  },
+  "bw_aug_perk_cosmic_ray": {
+   "kind": "perk",
+   "id": "cosmic_ray",
+   "name": "Cosmic Ray",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "comet"
+  },
+  "bw_aug_perk_countdown": {
+   "kind": "perk",
+   "id": "countdown",
+   "name": "Countdown",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "stopwatch"
+  },
+  "bw_aug_perk_monk_spirit": {
+   "kind": "perk",
+   "id": "monk_spirit",
+   "name": "Monk's Spirit",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "lotus"
+  },
+  "bw_aug_perk_sure_footed": {
+   "kind": "perk",
+   "id": "sure_footed",
+   "name": "Sure-Footed",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "footprints"
+  },
+  "bw_aug_perk_spike_trap": {
+   "kind": "perk",
+   "id": "spike_trap",
+   "name": "Spike Trap",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "spikes"
+  },
+  "bw_aug_perk_napalm_skin": {
+   "kind": "perk",
+   "id": "napalm_skin",
+   "name": "Napalm Skin",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_napalm_skin.png"
+  },
+  "bw_aug_perk_shrine_gold": {
+   "kind": "perk",
+   "id": "shrine_gold",
+   "name": "Shrine Gold",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "gate"
+  },
+  "bw_aug_perk_thin_air": {
+   "kind": "perk",
+   "id": "thin_air",
+   "name": "Thin Air",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "cloud"
+  },
+  "bw_aug_perk_hacker_kit": {
+   "kind": "perk",
+   "id": "hacker_kit",
+   "name": "Hacker Kit",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "terminal"
+  },
+  "bw_aug_perk_airlock": {
+   "kind": "perk",
+   "id": "airlock",
+   "name": "Airlock",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "hatch"
+  },
+  "bw_aug_perk_moon_walker": {
+   "kind": "perk",
+   "id": "moon_walker",
+   "name": "Moon Walker",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "cratermoon"
+  },
+  "bw_aug_perk_dark_side": {
+   "kind": "perk",
+   "id": "dark_side",
+   "name": "Dark Side",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "eclipse"
+  },
+  "bw_aug_perk_trench_coat": {
+   "kind": "perk",
+   "id": "trench_coat",
+   "name": "Trench Coat",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "coat"
+  },
+  "bw_aug_perk_mud_runner": {
+   "kind": "perk",
+   "id": "mud_runner",
+   "name": "Mud Runner",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "runner"
+  },
+  "bw_aug_perk_crusader": {
+   "kind": "perk",
+   "id": "crusader",
+   "name": "Crusader",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "swords"
+  },
+  "bw_aug_perk_dig_site": {
+   "kind": "perk",
+   "id": "dig_site",
+   "name": "Dig Site",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "pickaxe"
+  },
+  "bw_aug_perk_shellshock": {
+   "kind": "perk",
+   "id": "shellshock",
+   "name": "Shellshock",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "shell"
+  },
+  "bw_aug_perk_barricade": {
+   "kind": "perk",
+   "id": "barricade",
+   "name": "Barricade",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "barricade"
+  },
+  "bw_aug_perk_first_night": {
+   "kind": "perk",
+   "id": "first_night",
+   "name": "First Night",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "candle"
+  },
+  "bw_aug_perk_bunker_rat": {
+   "kind": "perk",
+   "id": "bunker_rat",
+   "name": "Bunker Rat",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "rat"
+  },
+  "bw_aug_perk_last_round": {
+   "kind": "perk",
+   "id": "last_round",
+   "name": "Last Round",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bullet"
+  },
+  "bw_aug_perk_dawn": {
+   "kind": "perk",
+   "id": "dawn",
+   "name": "Dawn",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "sunrise"
+  },
+  "bw_aug_perk_smoke_and_mirrors": {
+   "kind": "perk",
+   "id": "smoke_and_mirrors",
+   "name": "Smoke and Mirrors",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "mirror"
+  },
+  "bw_aug_perk_night_fare": {
+   "kind": "perk",
+   "id": "night_fare",
+   "name": "Night Fare",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "taxi"
+  },
+  "bw_aug_perk_back_alley": {
+   "kind": "perk",
+   "id": "back_alley",
+   "name": "Back Alley",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "cat"
+  },
+  "bw_aug_perk_racketeer": {
+   "kind": "perk",
+   "id": "racketeer",
+   "name": "Racketeer",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "chips"
+  },
+  "bw_aug_perk_street_runner": {
+   "kind": "perk",
+   "id": "street_runner",
+   "name": "Street Runner",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "skateboard"
+  },
+  "bw_aug_perk_dragon_scale": {
+   "kind": "perk",
+   "id": "dragon_scale",
+   "name": "Dragon Scale",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_dragon_scale.png"
+  },
+  "bw_aug_perk_castle_guard": {
+   "kind": "perk",
+   "id": "castle_guard",
+   "name": "Castle Guard",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "castle"
+  },
+  "bw_aug_perk_bow_hand": {
+   "kind": "perk",
+   "id": "bow_hand",
+   "name": "Bow Hand",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bow"
+  },
+  "bw_aug_perk_rampart": {
+   "kind": "perk",
+   "id": "rampart",
+   "name": "Rampart",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "rampart"
+  },
+  "bw_aug_perk_knights_toll": {
+   "kind": "perk",
+   "id": "knights_toll",
+   "name": "Knight's Toll",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "coins"
+  },
+  "bw_aug_perk_jungle_skin": {
+   "kind": "perk",
+   "id": "jungle_skin",
+   "name": "Jungle Skin",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "leaf"
+  },
+  "bw_aug_perk_spore_eater": {
+   "kind": "perk",
+   "id": "spore_eater",
+   "name": "Spore Eater",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "mushroom"
+  },
+  "bw_aug_perk_water_runner": {
+   "kind": "perk",
+   "id": "water_runner",
+   "name": "Water Runner",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "wave"
+  },
+  "bw_aug_perk_bug_zapper": {
+   "kind": "perk",
+   "id": "bug_zapper",
+   "name": "Bug Zapper",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bug"
+  },
+  "bw_aug_perk_lab_rat": {
+   "kind": "perk",
+   "id": "lab_rat",
+   "name": "Lab Rat",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "testtubes"
+  },
+  "bw_aug_perk_flak_vest": {
+   "kind": "perk",
+   "id": "flak_vest",
+   "name": "Flak Vest",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "vest"
+  },
+  "bw_aug_perk_winter_coat": {
+   "kind": "perk",
+   "id": "winter_coat",
+   "name": "Winter Coat",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "coat+snowflake"
+  },
+  "bw_aug_perk_sniper_nest": {
+   "kind": "perk",
+   "id": "sniper_nest",
+   "name": "Sniper Nest",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "scope"
+  },
+  "bw_aug_perk_supply_line": {
+   "kind": "perk",
+   "id": "supply_line",
+   "name": "Supply Line",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "crate"
+  },
+  "bw_aug_perk_red_army": {
+   "kind": "perk",
+   "id": "red_army",
+   "name": "Red Army",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "star"
+  },
+  "bw_aug_perk_world_walker": {
+   "kind": "perk",
+   "id": "world_walker",
+   "name": "World Walker",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "globe"
+  },
+  "bw_aug_perk_rift_skin": {
+   "kind": "perk",
+   "id": "rift_skin",
+   "name": "Rift Skin",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "planet"
+  },
+  "bw_aug_perk_shard_power": {
+   "kind": "perk",
+   "id": "shard_power",
+   "name": "Shard Power",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "crystal"
+  },
+  "bw_aug_perk_keepers_gift": {
+   "kind": "perk",
+   "id": "keepers_gift",
+   "name": "Keeper's Gift",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "gift"
+  },
+  "bw_aug_perk_void_touch": {
+   "kind": "perk",
+   "id": "void_touch",
+   "name": "Void Touch",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "galaxy"
+  },
+  "bw_aug_perk_blast_dampener": {
+   "kind": "perk",
+   "id": "blast_dampener",
+   "name": "Blast Dampener",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "mute"
+  },
+  "bw_aug_perk_rear_guard": {
+   "kind": "perk",
+   "id": "rear_guard",
+   "name": "Rear Guard",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "helmet"
+  },
+  "bw_aug_perk_midi_chlorian_tonic": {
+   "kind": "perk",
+   "id": "midi_chlorian_tonic",
+   "name": "Midi-Chlorian Tonic",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "dna"
+  },
+  "bw_aug_perk_sith_rage": {
+   "kind": "perk",
+   "id": "sith_rage",
+   "name": "Sith Rage",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "demon"
+  },
+  "bw_aug_perk_vibro_edge": {
+   "kind": "perk",
+   "id": "vibro_edge",
+   "name": "Vibro Edge",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "vibro"
+  },
+  "bw_aug_perk_hyperdrive_cola": {
+   "kind": "perk",
+   "id": "hyperdrive_cola",
+   "name": "Hyperdrive Cola",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "warp"
+  },
+  "bw_aug_perk_deep_pockets": {
+   "kind": "perk",
+   "id": "deep_pockets",
+   "name": "Deep Pockets",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "pocket"
+  },
+  "bw_aug_perk_leftovers_lager": {
+   "kind": "perk",
+   "id": "leftovers_lager",
+   "name": "Leftovers Lager",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "mug"
+  },
+  "bw_aug_perk_last_gasp": {
+   "kind": "perk",
+   "id": "last_gasp",
+   "name": "Last Gasp",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "lungs"
+  },
+  "bw_aug_perk_power_synergy": {
+   "kind": "perk",
+   "id": "power_synergy",
+   "name": "Power Synergy",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "sparkles"
+  },
+  "bw_aug_perk_carrion_sense": {
+   "kind": "perk",
+   "id": "carrion_sense",
+   "name": "Carrion Sense",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bone"
+  },
+  "bw_aug_perk_bulwark": {
+   "kind": "perk",
+   "id": "bulwark",
+   "name": "Bulwark",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bricks"
+  },
+  "bw_aug_perk_gravy_train": {
+   "kind": "perk",
+   "id": "gravy_train",
+   "name": "Gravy Train",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "train"
+  },
+  "bw_aug_perk_stuffing_stout": {
+   "kind": "perk",
+   "id": "stuffing_stout",
+   "name": "Stuffing Stout",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "roast"
+  },
+  "bw_aug_perk_imperial_readiness": {
+   "kind": "perk",
+   "id": "imperial_readiness",
+   "name": "Imperial Readiness",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "gear"
+  },
+  "bw_aug_perk_salvage_instinct": {
+   "kind": "perk",
+   "id": "salvage_instinct",
+   "name": "Salvage Instinct",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "wrench"
+  },
+  "bw_aug_perk_scavenger_protocol": {
+   "kind": "perk",
+   "id": "scavenger_protocol",
+   "name": "Scavenger Protocol",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "cycle3"
+  },
+  "bw_aug_perk_bounty_hunter": {
+   "kind": "perk",
+   "id": "bounty_hunter",
+   "name": "Bounty Hunter",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "moneybag"
+  },
+  "bw_aug_perk_spore_burst": {
+   "kind": "perk",
+   "id": "spore_burst",
+   "name": "Spore Burst",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "burst_cells"
+  },
+  "bw_aug_perk_jedi_reflex": {
+   "kind": "perk",
+   "id": "jedi_reflex",
+   "name": "Jedi Reflex",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "sabers"
+  },
+  "bw_aug_perk_secret_sauce": {
+   "kind": "perk",
+   "id": "secret_sauce",
+   "name": "Secret Sauce",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "jar"
+  },
+  "bw_aug_perk_cranberry_cooler": {
+   "kind": "perk",
+   "id": "cranberry_cooler",
+   "name": "Cranberry Cooler",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "berries"
+  },
+  "bw_aug_perk_blaster_overcharge": {
+   "kind": "perk",
+   "id": "blaster_overcharge",
+   "name": "Blaster Overcharge",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "blaster"
+  },
+  "bw_aug_perk_rebel_supply_drop": {
+   "kind": "perk",
+   "id": "rebel_supply_drop",
+   "name": "Rebel Supply Drop",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "parachute"
+  },
+  "bw_aug_perk_wisp_drone": {
+   "kind": "perk",
+   "id": "wisp_drone",
+   "name": "Wisp Drone",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "wisp"
+  },
+  "bw_aug_perk_shock_strike": {
+   "kind": "perk",
+   "id": "shock_strike",
+   "name": "Shock Strike",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "fist+bolt"
+  },
+  "bw_aug_perk_pumpkin_spice_brew": {
+   "kind": "perk",
+   "id": "pumpkin_spice_brew",
+   "name": "Pumpkin Spice Brew",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "pumpkin"
+  },
+  "bw_aug_perk_cryo_shock": {
+   "kind": "perk",
+   "id": "cryo_shock",
+   "name": "Cryo Shock",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "snowflake"
+  },
+  "bw_aug_perk_stasis_web": {
+   "kind": "perk",
+   "id": "stasis_web",
+   "name": "Stasis Web",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "web"
+  },
+  "bw_aug_perk_force_barrier": {
+   "kind": "perk",
+   "id": "force_barrier",
+   "name": "Force Barrier",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "dome"
+  },
+  "bw_aug_perk_slide_charge": {
+   "kind": "perk",
+   "id": "slide_charge",
+   "name": "Slide Charge",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "swoosh"
+  },
+  "bw_aug_perk_phd_slider": {
+   "kind": "perk",
+   "id": "phd_slider",
+   "name": "PhD Slider",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_phd_slider.png"
+  },
+  "bw_aug_perk_ethereal_razor": {
+   "kind": "perk",
+   "id": "ethereal_razor",
+   "name": "Ethereal Razor",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_ethereal_razor.png"
+  },
+  "bw_aug_perk_sith_lightning": {
+   "kind": "perk",
+   "id": "sith_lightning",
+   "name": "Sith Lightning",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "forked"
+  },
+  "bw_aug_perk_last_stand_protocol": {
+   "kind": "perk",
+   "id": "last_stand_protocol",
+   "name": "Last Stand Protocol",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bandage"
+  },
+  "bw_aug_perk_second_self": {
+   "kind": "perk",
+   "id": "second_self",
+   "name": "Second Self",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "twin"
+  },
+  "bw_aug_perk_wishbone_tonic": {
+   "kind": "perk",
+   "id": "wishbone_tonic",
+   "name": "Wishbone Tonic",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "wishbone"
+  },
+  "bw_aug_perk_dying_wish": {
+   "kind": "perk",
+   "id": "dying_wish",
+   "name": "Dying Wish",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_dying_wish.png"
+  },
+  "bw_aug_perk_element_roulette": {
+   "kind": "perk",
+   "id": "element_roulette",
+   "name": "Element Roulette",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "roulette"
+  },
+  "bw_aug_perk_stone_cold": {
+   "kind": "perk",
+   "id": "stone_cold",
+   "name": "Stone Cold Stronghold",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_stone_cold.png"
+  },
+  "bw_aug_perk_overcharge": {
+   "kind": "perk",
+   "id": "overcharge",
+   "name": "Overcharge",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "battery"
+  },
+  "bw_aug_perk_cloaking_device": {
+   "kind": "perk",
+   "id": "cloaking_device",
+   "name": "Cloaking Device",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "hood"
+  },
+  "bw_aug_perk_force_push": {
+   "kind": "perk",
+   "id": "force_push",
+   "name": "Force Push",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "push"
+  },
+  "bw_aug_perk_force_leap": {
+   "kind": "perk",
+   "id": "force_leap",
+   "name": "Force Leap",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "leap"
+  },
+  "bw_aug_perk_cold_blood": {
+   "kind": "perk",
+   "id": "cold_blood",
+   "name": "Cold Blood",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "snake"
+  },
+  "bw_aug_perk_black_box": {
+   "kind": "perk",
+   "id": "black_box",
+   "name": "Black Box",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "datachip"
+  },
+  "bw_aug_perk_bandolier_bandit": {
+   "kind": "perk",
+   "id": "bandolier_bandit",
+   "name": "Bandolier Bandit",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_bandolier_bandit.png"
+  },
+  "bw_aug_perk_arc_discharge": {
+   "kind": "perk",
+   "id": "arc_discharge",
+   "name": "Arc Discharge",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "discharge"
+  },
+  "bw_aug_perk_kyber_precision": {
+   "kind": "perk",
+   "id": "kyber_precision",
+   "name": "Kyber Precision",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "kyber"
+  },
+  "bw_aug_perk_squad_link": {
+   "kind": "perk",
+   "id": "squad_link",
+   "name": "Squad Link",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "chain"
+  },
+  "bw_aug_perk_bacta_surge": {
+   "kind": "perk",
+   "id": "bacta_surge",
+   "name": "Bacta Surge",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "syringe"
+  },
+  "bw_aug_perk_time_dilation": {
+   "kind": "perk",
+   "id": "time_dilation",
+   "name": "Time Dilation",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "hourglass"
+  },
+  "bw_aug_perk_droid_companion": {
+   "kind": "perk",
+   "id": "droid_companion",
+   "name": "Grogu Companion",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "hoverbot"
+  },
+  "bw_aug_perk_blaze_phase": {
+   "kind": "perk",
+   "id": "blaze_phase",
+   "name": "Blaze Phase",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_blaze_phase.png"
+  },
+  "bw_aug_perk_blood_wolf": {
+   "kind": "perk",
+   "id": "blood_wolf",
+   "name": "Blood Wolf Bite",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_blood_wolf.png"
+  },
+  "bw_aug_perk_death_perception": {
+   "kind": "perk",
+   "id": "death_perception",
+   "name": "Death Perception",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_death_perception.png"
+  },
+  "bw_aug_perk_winters_wail": {
+   "kind": "perk",
+   "id": "winters_wail",
+   "name": "Winter's Wail",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_winters_wail.png"
+  },
+  "bw_aug_perk_zombshell": {
+   "kind": "perk",
+   "id": "zombshell",
+   "name": "Zombshell",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_zombshell.png"
+  },
+  "bw_aug_perk_widows_wine": {
+   "kind": "perk",
+   "id": "widows_wine",
+   "name": "Widow's Wine",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_widows_wine.png"
+  },
+  "bw_aug_perk_tombstone": {
+   "kind": "perk",
+   "id": "tombstone",
+   "name": "Tombstone Soda",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_tombstone.png"
+  },
+  "bw_aug_perk_vulture_aid": {
+   "kind": "perk",
+   "id": "vulture_aid",
+   "name": "Vulture Aid",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_vulture_aid.png"
+  },
+  "bw_aug_perk_wisp_tea": {
+   "kind": "perk",
+   "id": "wisp_tea",
+   "name": "Wisp Tea",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_wisp_tea.png"
+  },
+  "bw_aug_perk_melee_macchiato": {
+   "kind": "perk",
+   "id": "melee_macchiato",
+   "name": "Melee Macchiato",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_melee_macchiato.png"
+  },
+  "bw_aug_perk_elemental_pop": {
+   "kind": "perk",
+   "id": "elemental_pop",
+   "name": "Elemental Pop",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_elemental_pop.png"
+  },
+  "bw_aug_perk_phd_flopper": {
+   "kind": "perk",
+   "id": "phd_flopper",
+   "name": "PhD Flopper",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_phd_flopper.png"
+  },
+  "bw_aug_perk_electric_cherry": {
+   "kind": "perk",
+   "id": "electric_cherry",
+   "name": "Electric Cherry",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_electric_cherry.png"
+  },
+  "bw_aug_perk_requisition_lottery": {
+   "kind": "perk",
+   "id": "requisition_lottery",
+   "name": "Requisition Lottery",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "ticket"
+  },
+  "bw_aug_perk_sensor_sweep": {
+   "kind": "perk",
+   "id": "sensor_sweep",
+   "name": "Sensor Sweep",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "radar"
+  },
+  "bw_aug_perk_timeslip": {
+   "kind": "perk",
+   "id": "timeslip",
+   "name": "Timeslip",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_timeslip.png"
+  },
+  "bw_aug_perk_victorious_tortoise": {
+   "kind": "perk",
+   "id": "victorious_tortoise",
+   "name": "Victorious Tortoise",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_victorious_tortoise.png"
+  },
+  "bw_aug_perk_frostbite_rounds": {
+   "kind": "perk",
+   "id": "frostbite_rounds",
+   "name": "Frostbite Rounds",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bullet_ice"
+  },
+  "bw_aug_perk_coolant_flask": {
+   "kind": "perk",
+   "id": "coolant_flask",
+   "name": "Coolant Flask",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "flask"
+  },
+  "bw_aug_perk_sith_blood": {
+   "kind": "perk",
+   "id": "sith_blood",
+   "name": "Sith Blood",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "blood"
+  },
+  "bw_aug_perk_magma_ward": {
+   "kind": "perk",
+   "id": "magma_ward",
+   "name": "Magma Ward",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "volcano"
+  },
+  "bw_aug_perk_heat_shield": {
+   "kind": "perk",
+   "id": "heat_shield",
+   "name": "Heat Shield",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "shield_flame"
+  },
+  "bw_aug_perk_obsidian_skin": {
+   "kind": "perk",
+   "id": "obsidian_skin",
+   "name": "Obsidian Skin",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_obsidian_skin.png"
+  },
+  "bw_aug_perk_ember_rounds": {
+   "kind": "perk",
+   "id": "ember_rounds",
+   "name": "Ember Rounds",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_ember_rounds.png"
+  },
+  "bw_aug_perk_refinery_rush": {
+   "kind": "perk",
+   "id": "refinery_rush",
+   "name": "Refinery Rush",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "factory"
+  },
+  "bw_aug_perk_collectors_instinct": {
+   "kind": "perk",
+   "id": "collectors_instinct",
+   "name": "Collector's Instinct",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "magnet"
+  },
+  "bw_aug_perk_molten_overflow": {
+   "kind": "perk",
+   "id": "molten_overflow",
+   "name": "Molten Overflow",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "crucible"
+  },
+  "bw_aug_perk_assembly_line": {
+   "kind": "perk",
+   "id": "assembly_line",
+   "name": "Assembly Line",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "nut"
+  },
+  "bw_aug_perk_quick_cut": {
+   "kind": "perk",
+   "id": "quick_cut",
+   "name": "Quick Cut",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "scissors"
+  },
+  "bw_aug_perk_last_call": {
+   "kind": "perk",
+   "id": "last_call",
+   "name": "Last Call",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bell"
+  },
+  "bw_aug_perk_top_floor": {
+   "kind": "perk",
+   "id": "top_floor",
+   "name": "Top Floor",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "stairs"
+  },
+  "bw_aug_perk_compound_interest": {
+   "kind": "perk",
+   "id": "compound_interest",
+   "name": "Compound Interest",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "chart"
+  },
+  "bw_aug_perk_mule_munchies": {
+   "kind": "perk",
+   "id": "mule_munchies",
+   "name": "Mule Munchies",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "horseshoe"
+  },
+  "bw_aug_perk_tactiquila": {
+   "kind": "perk",
+   "id": "tactiquila",
+   "name": "Tactiquila",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "cocktail+flame"
+  },
+  "bw_aug_perk_fighters_fizz": {
+   "kind": "perk",
+   "id": "fighters_fizz",
+   "name": "Fighter's Fizz",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "soda+refresh"
+  },
+  "bw_aug_perk_bloodthirst": {
+   "kind": "perk",
+   "id": "bloodthirst",
+   "name": "Bloodthirst",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bat"
+  },
+  "bw_aug_perk_deadeye_dewdrop": {
+   "kind": "perk",
+   "id": "deadeye_dewdrop",
+   "name": "Deadeye Dewdrop",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "dewdrop"
+  },
+  "bw_aug_perk_slappy_taffy": {
+   "kind": "perk",
+   "id": "slappy_taffy",
+   "name": "Slappy Taffy",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_slappy_taffy.png"
+  },
+  "bw_aug_perk_trailblazer": {
+   "kind": "perk",
+   "id": "trailblazer",
+   "name": "Trailblazer",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "trail"
+  },
+  "bw_aug_perk_bang_bangs": {
+   "kind": "perk",
+   "id": "bang_bangs",
+   "name": "Bang Bangs",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "dynamite"
+  },
+  "bw_aug_perk_point_cruncher": {
+   "kind": "perk",
+   "id": "point_cruncher",
+   "name": "Point Cruncher",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "abacus"
+  },
+  "bw_aug_perk_cashback_cooler": {
+   "kind": "perk",
+   "id": "cashback_cooler",
+   "name": "Cashback Cooler",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "banknote"
+  },
+  "bw_aug_perk_paladin_porter": {
+   "kind": "perk",
+   "id": "paladin_porter",
+   "name": "Paladin Porter",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_paladin_porter.png"
+  },
+  "bw_aug_perk_triage_tonic": {
+   "kind": "perk",
+   "id": "triage_tonic",
+   "name": "Triage Tonic",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "medkit"
+  },
+  "bw_aug_perk_sharpshot_sour": {
+   "kind": "perk",
+   "id": "sharpshot_sour",
+   "name": "Sharpshot Sour",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "lemon+crosshair"
+  },
+  "bw_aug_perk_double_draught": {
+   "kind": "perk",
+   "id": "double_draught",
+   "name": "Double Draught",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "mugs"
+  },
+  "bw_aug_perk_powder_keg_punch": {
+   "kind": "perk",
+   "id": "powder_keg_punch",
+   "name": "Powder Keg Punch",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "keg"
+  },
+  "bw_aug_perk_long_stride_lemonade": {
+   "kind": "perk",
+   "id": "long_stride_lemonade",
+   "name": "Long Stride Lemonade",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "soda+sneaker"
+  },
+  "bw_aug_perk_kickback_kombucha": {
+   "kind": "perk",
+   "id": "kickback_kombucha",
+   "name": "Kickback Kombucha",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "teacup+fist"
+  },
+  "bw_aug_perk_fountain_fizz": {
+   "kind": "perk",
+   "id": "fountain_fizz",
+   "name": "Fountain Fizz",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "fountain"
+  },
+  "bw_aug_perk_frostline_float": {
+   "kind": "perk",
+   "id": "frostline_float",
+   "name": "Frostline Float",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "float+bolt"
+  },
+  "bw_aug_perk_halo_highball": {
+   "kind": "perk",
+   "id": "halo_highball",
+   "name": "Halo Highball",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "halo"
+  },
+  "bw_aug_perk_brawn_shake": {
+   "kind": "perk",
+   "id": "brawn_shake",
+   "name": "Brawn Shake",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "dumbbell"
+  },
+  "bw_aug_perk_crimson_clip_cola": {
+   "kind": "perk",
+   "id": "crimson_clip_cola",
+   "name": "Crimson Clip Cola",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "can"
+  },
+  "bw_aug_perk_shifting_sherbet": {
+   "kind": "perk",
+   "id": "shifting_sherbet",
+   "name": "Shifting Sherbet",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_shifting_sherbet.png"
+  },
+  "bw_aug_perk_box_buddy_brew": {
+   "kind": "perk",
+   "id": "box_buddy_brew",
+   "name": "Box Buddy Brew",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "mysterybox"
+  },
+  "bw_aug_perk_full_tilt_tonic": {
+   "kind": "perk",
+   "id": "full_tilt_tonic",
+   "name": "Full Tilt Tonic",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "gauge"
+  },
+  "bw_aug_perk_ground_pound_grog": {
+   "kind": "perk",
+   "id": "ground_pound_grog",
+   "name": "Ground Pound Grog",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "hammer"
+  },
+  "bw_aug_perk_slip_trail": {
+   "kind": "perk",
+   "id": "slip_trail",
+   "name": "Slip Trail",
+   "art": "reused",
+   "source": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_menu\\images\\bw_perk_slip_trail.png"
+  },
+  "bw_aug_perk_astromechs_cache": {
+   "kind": "perk",
+   "id": "astromechs_cache",
+   "name": "Astromech's Cache",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "robot+bullets"
+  },
+  "bw_aug_perk_lavaheart": {
+   "kind": "perk",
+   "id": "lavaheart",
+   "name": "Lavaheart",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "heart_lava"
+  },
+  "bw_aug_perk_cornucopia": {
+   "kind": "perk",
+   "id": "cornucopia",
+   "name": "Cornucopia",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "cornucopia"
+  },
+  "bw_aug_ammo_final_nail": {
+   "kind": "ammo",
+   "id": "final_nail",
+   "n": 1,
+   "name": "Final Nail",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "coffin",
+   "colour": "c0392b",
+   "replaces": "bw_holo_seal"
+  },
+  "bw_aug_ammo_rockfall_rounds": {
+   "kind": "ammo",
+   "id": "rockfall_rounds",
+   "n": 2,
+   "name": "Rockfall Rounds",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "rocks",
+   "colour": "a0785a",
+   "replaces": "bw_holo_exogorth"
+  },
+  "bw_aug_ammo_rune_brand": {
+   "kind": "ammo",
+   "id": "rune_brand",
+   "n": 3,
+   "name": "Rune Brand",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "rune",
+   "colour": "8e44ad",
+   "replaces": "bw_holo_idol"
+  },
+  "bw_aug_ammo_rot_rounds": {
+   "kind": "ammo",
+   "id": "rot_rounds",
+   "n": 4,
+   "name": "Rot Rounds",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "rot",
+   "colour": "7cb342",
+   "replaces": "bw_holo_spoiled_cider"
+  },
+  "bw_aug_ammo_riot_rounds": {
+   "kind": "ammo",
+   "id": "riot_rounds",
+   "n": 5,
+   "name": "Riot Rounds",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "megaphone",
+   "colour": "f39c12",
+   "replaces": "bw_holo_blockade"
+  },
+  "bw_aug_ammo_opening_hand": {
+   "kind": "ammo",
+   "id": "opening_hand",
+   "n": 6,
+   "name": "Opening Hand",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "cards",
+   "colour": "e74c3c",
+   "replaces": "bw_holo_charm"
+  },
+  "bw_aug_ammo_light_mend": {
+   "kind": "ammo",
+   "id": "light_mend",
+   "n": 7,
+   "name": "Light Mend",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "lightstar",
+   "colour": "f7dc6f",
+   "replaces": "bw_holo_candle"
+  },
+  "bw_aug_ammo_shadow_rift": {
+   "kind": "ammo",
+   "id": "shadow_rift",
+   "n": 8,
+   "name": "Shadow Rift",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "rift",
+   "colour": "6c3fc4",
+   "replaces": "bw_holo_malachor"
+  },
+  "bw_aug_ammo_shatter_charge": {
+   "kind": "ammo",
+   "id": "shatter_charge",
+   "n": 9,
+   "name": "Shatter Charge",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "shatter",
+   "colour": "ff7043",
+   "replaces": "bw_holo_fracture"
+  },
+  "bw_aug_ammo_bacta_rounds": {
+   "kind": "ammo",
+   "id": "bacta_rounds",
+   "n": 10,
+   "name": "Bacta Rounds",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "pill",
+   "colour": "1abc9c",
+   "replaces": "bw_holo_dagobah"
+  },
+  "bw_aug_field_energy_mine": {
+   "kind": "field",
+   "id": "energy_mine",
+   "n": 1,
+   "name": "Energy Mine",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "atom",
+   "colour": "00a8ff",
+   "replaces": "bw_holo_detonator"
+  },
+  "bw_aug_field_healing_aura": {
+   "kind": "field",
+   "id": "healing_aura",
+   "n": 2,
+   "name": "Healing Aura",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "heal_aura",
+   "colour": "2ecc71",
+   "replaces": "bw_holo_lantern"
+  },
+  "bw_aug_field_frenzied_guard": {
+   "kind": "field",
+   "id": "frenzied_guard",
+   "n": 3,
+   "name": "Frenzied Guard",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "guard",
+   "colour": "e74c3c",
+   "replaces": "bw_holo_mask"
+  },
+  "bw_aug_field_aether_shroud": {
+   "kind": "field",
+   "id": "aether_shroud",
+   "n": 4,
+   "name": "Aether Shroud",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "mist",
+   "colour": "9b59b6",
+   "replaces": "bw_holo_ysalamiri"
+  },
+  "bw_aug_field_shock_pulse": {
+   "kind": "field",
+   "id": "shock_pulse",
+   "n": 5,
+   "name": "Shock Pulse",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "pulse",
+   "colour": "f1c40f",
+   "replaces": "bw_holo_bolt"
+  },
+  "bw_aug_field_lockdown_field": {
+   "kind": "field",
+   "id": "lockdown_field",
+   "n": 6,
+   "name": "Lockdown Field",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "lock",
+   "colour": "3498db",
+   "replaces": "bw_holo_carbonite"
+  },
+  "bw_aug_field_scarecrow": {
+   "kind": "field",
+   "id": "scarecrow",
+   "n": 7,
+   "name": "Scarecrow",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "scarecrow",
+   "colour": "d4a017",
+   "replaces": "bw_holo_hungry_crows"
+  },
+  "bw_aug_field_sun_disc": {
+   "kind": "field",
+   "id": "sun_disc",
+   "n": 8,
+   "name": "Sun Disc",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "sun",
+   "colour": "ffb300",
+   "replaces": "bw_holo_crown"
+  },
+  "bw_aug_field_wolf_howl": {
+   "kind": "field",
+   "id": "wolf_howl",
+   "n": 9,
+   "name": "Wolf Howl",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "wolf",
+   "colour": "95a5a6",
+   "replaces": "bw_holo_rancor"
+  },
+  "bw_aug_field_valkyrie_drone": {
+   "kind": "field",
+   "id": "valkyrie_drone",
+   "n": 10,
+   "name": "Valkyrie Drone",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "drone",
+   "colour": "5dade2",
+   "replaces": "bw_holo_probe_droid"
+  },
+  "bw_aug_field_spring_pad": {
+   "kind": "field",
+   "id": "spring_pad",
+   "n": 11,
+   "name": "Spring Pad",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "spring",
+   "colour": "7bed9f",
+   "replaces": "bw_holo_power_cell"
+  },
+  "bw_aug_field_bank_heist": {
+   "kind": "field",
+   "id": "bank_heist",
+   "n": 12,
+   "name": "Bank Heist",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "vault",
+   "colour": "f39c12",
+   "replaces": "bw_holo_hutt_debt"
+  },
+  "bw_aug_field_thorn_patch": {
+   "kind": "field",
+   "id": "thorn_patch",
+   "n": 13,
+   "name": "Thorn Patch",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "thorns",
+   "colour": "27ae60",
+   "replaces": "bw_holo_fallow_field"
+  },
+  "bw_aug_field_tesla_storm": {
+   "kind": "field",
+   "id": "tesla_storm",
+   "n": 14,
+   "name": "Tesla Storm",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "tesla",
+   "colour": "00d2d3",
+   "replaces": "bw_holo_shard"
+  },
+  "bw_aug_field_smart_mine": {
+   "kind": "field",
+   "id": "smart_mine",
+   "n": 15,
+   "name": "Smart Mine",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "mine",
+   "colour": "e67e22",
+   "replaces": "bw_holo_mouse_droid"
+  },
+  "bw_aug_field_brawler_aura": {
+   "kind": "field",
+   "id": "brawler_aura",
+   "n": 16,
+   "name": "Brawler Aura",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "glove",
+   "colour": "c0392b",
+   "replaces": "bw_holo_vader_grip"
+  },
+  "bw_aug_field_dark_flare": {
+   "kind": "field",
+   "id": "dark_flare",
+   "n": 17,
+   "name": "Dark Flare",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "darkflare",
+   "colour": "6c3fc4",
+   "replaces": "bw_holo_sith_eternal"
+  },
+  "bw_aug_field_frost_blast": {
+   "kind": "field",
+   "id": "frost_blast",
+   "n": 18,
+   "name": "Frost Blast",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "frostburst",
+   "colour": "74b9ff",
+   "replaces": "bw_holo_frostbite"
+  },
+  "bw_aug_slot_perk_boost": {
+   "kind": "slot",
+   "id": "perk_boost",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "chevrons",
+   "colour": "00d2d3"
+  },
+  "bw_aug_slot_points_per_kill": {
+   "kind": "slot",
+   "id": "points_per_kill",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "coin",
+   "colour": "f1c40f"
+  },
+  "bw_aug_slot_max_health": {
+   "kind": "slot",
+   "id": "max_health",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "heart",
+   "colour": "e74c3c"
+  },
+  "bw_aug_slot_move_speed": {
+   "kind": "slot",
+   "id": "move_speed",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "sneaker",
+   "colour": "1e90ff"
+  },
+  "bw_aug_slot_damage": {
+   "kind": "slot",
+   "id": "damage",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "burst",
+   "colour": "ff4757"
+  },
+  "bw_aug_slot_regen": {
+   "kind": "slot",
+   "id": "regen",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bandage",
+   "colour": "2ecc71"
+  },
+  "bw_aug_slot_ammo_per_kill": {
+   "kind": "slot",
+   "id": "ammo_per_kill",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bullets",
+   "colour": "e67e22"
+  },
+  "bw_aug_slot_round_refill": {
+   "kind": "slot",
+   "id": "round_refill",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "refresh",
+   "colour": "3498db"
+  },
+  "bw_aug_slot_points_every": {
+   "kind": "slot",
+   "id": "points_every",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "moneybag",
+   "colour": "f39c12"
+  },
+  "bw_aug_slot_heal_per_kill": {
+   "kind": "slot",
+   "id": "heal_per_kill",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "syringe",
+   "colour": "2ecc71"
+  },
+  "bw_aug_slot_extra_minor_slot": {
+   "kind": "slot",
+   "id": "extra_minor_slot",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "plus",
+   "colour": "ffd269"
+  },
+  "bw_aug_slot_chance": {
+   "kind": "slot",
+   "id": "chance",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "die",
+   "colour": "9b59b6"
+  },
+  "bw_aug_slot_cooldown": {
+   "kind": "slot",
+   "id": "cooldown",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "stopwatch",
+   "colour": "7bed9f"
+  },
+  "bw_aug_slot_radius": {
+   "kind": "slot",
+   "id": "radius",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "rings",
+   "colour": "00a8ff"
+  },
+  "bw_aug_slot_heal": {
+   "kind": "slot",
+   "id": "heal",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "medcross",
+   "colour": "2ecc71"
+  },
+  "bw_aug_slot_power": {
+   "kind": "slot",
+   "id": "power",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "fist",
+   "colour": "ff6b81"
+  },
+  "bw_aug_slot_duration": {
+   "kind": "slot",
+   "id": "duration",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "hourglass",
+   "colour": "7bed9f"
+  },
+  "bw_aug_slot_headshot": {
+   "kind": "slot",
+   "id": "headshot",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "crosshair",
+   "colour": "ff4757"
+  },
+  "bw_aug_slot_melee": {
+   "kind": "slot",
+   "id": "melee",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "knife",
+   "colour": "ff4757"
+  },
+  "bw_aug_slot_armor": {
+   "kind": "slot",
+   "id": "armor",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "shield",
+   "colour": "d81b28"
+  },
+  "bw_aug_slot_elite": {
+   "kind": "slot",
+   "id": "elite",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "crown",
+   "colour": "ffd269"
+  },
+  "bw_aug_slot_major": {
+   "kind": "slot",
+   "id": "major",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "star",
+   "colour": "ffd269"
+  },
+  "bw_aug_slot_minor": {
+   "kind": "slot",
+   "id": "minor",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "diamond",
+   "colour": "38bdf8"
+  },
+  "bw_aug_slot_locked": {
+   "kind": "slot",
+   "id": "locked",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "lock",
+   "colour": "95a5a6"
+  },
+  "bw_aug_slot_generic": {
+   "kind": "slot",
+   "id": "generic",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "sparkles",
+   "colour": "95a5a6"
+  },
+  "bw_aug_slot_chain": {
+   "kind": "slot",
+   "id": "chain",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "chain",
+   "colour": "00a8ff"
+  },
+  "bw_aug_slot_skull": {
+   "kind": "slot",
+   "id": "skull",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "skull",
+   "colour": "9b59b6"
+  },
+  "bw_aug_slot_stun": {
+   "kind": "slot",
+   "id": "stun",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "stun",
+   "colour": "f1c40f"
+  },
+  "bw_aug_slot_bolt": {
+   "kind": "slot",
+   "id": "bolt",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bolt",
+   "colour": "00a8ff"
+  },
+  "bw_aug_slot_fire": {
+   "kind": "slot",
+   "id": "fire",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "flame",
+   "colour": "ff7043"
+  },
+  "bw_aug_slot_team": {
+   "kind": "slot",
+   "id": "team",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "team",
+   "colour": "2ecc71"
+  },
+  "bw_aug_slot_twin": {
+   "kind": "slot",
+   "id": "twin",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "twin",
+   "colour": "38bdf8"
+  },
+  "bw_aug_slot_blast": {
+   "kind": "slot",
+   "id": "blast",
+   "art": "generated",
+   "source": "original_vector",
+   "symbol": "bomb",
+   "colour": "ff4757"
+  }
+ },
+ "_slot_lookup": "for a research slot: slot[gsc_effect] or slot_alias[gsc_effect], else slot[icon_hint] or slot_alias[icon_hint]; an icon_hint 'bw_perk_<id>' = perk[<id>]; else the item's own picture or slot.generic. slot.major / slot.minor / slot.locked are general marks.",
+ "counts": {
+  "perk": 215,
+  "ammo": 10,
+  "field": 18,
+  "slot": 33,
+  "reused_art": 35,
+  "generated": 241,
+  "original_vector": 241,
+  "emoji_font": 0
+ }
+}

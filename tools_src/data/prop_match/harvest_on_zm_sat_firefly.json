@@ -1,0 +1,6250 @@
+{
+ "version": 1,
+ "map": "harvest",
+ "bo7map": "zm_sat_firefly",
+ "theme": "harvest",
+ "made": "2026-11-29 11:50",
+ "note": "bo3_map_to_bo7.py --prop-map reads models{}: bo7_model, scale (x the BO3 placement scale), yaw (added to the BO3 yaw), offset (model space, turned by the placement yaw). materials{} / surface_visuals{} are for the collision-tile visuals (bo3_room_to_bo7_geo.py owner).",
+ "counts": {
+  "bo7_catalog": 2328,
+  "banned_by_theme": 239,
+  "usable": 1451,
+  "bo3_models": 37,
+  "bo3_materials": 7,
+  "panels": 47
+ },
+ "models": {
+  "p7_box_wood_01_long": {
+   "bo7_model": "p7_crate_wood_01_short_open",
+   "scale": 0.93,
+   "yaw": 0,
+   "offset": [
+    -0.36,
+    0.0,
+    -0.06
+   ],
+   "score": 0.8013,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.334,
+    "size": 0.917,
+    "sil": 0.545,
+    "colour": 0.808,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 6.4,
+   "forced": false,
+   "bo3": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     14.94,
+     43.83,
+     12.97
+    ],
+    "rgb": [
+     132,
+     113,
+     101
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     30.87,
+     30.09,
+     29.91
+    ],
+    "rgb": [
+     120,
+     98,
+     83
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_wooden_crate_01",
+    "why": "wood_crate"
+   },
+   "alternates": [
+    {
+     "bo7_model": "p7_crate_wood_01_short",
+     "score": 0.7973,
+     "scale": 0.924,
+     "yaw": 0,
+     "offset": [
+      -0.36,
+      0.0,
+      -0.06
+     ]
+    },
+    {
+     "bo7_model": "t10_storage_crate_wood_shipping_01_large_squ_01",
+     "score": 0.7719,
+     "scale": 0.548,
+     "yaw": 0,
+     "offset": [
+      -0.36,
+      0.01,
+      0.08
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_01",
+     "score": 0.763,
+     "scale": 1.119,
+     "yaw": 0,
+     "offset": [
+      -0.32,
+      0.34,
+      -0.1
+     ]
+    },
+    {
+     "bo7_model": "military_cp_crafting_crate_wood_01",
+     "score": 0.7518,
+     "scale": 0.945,
+     "yaw": 90,
+     "offset": [
+      0.01,
+      0.83,
+      0.55
+     ]
+    },
+    {
+     "bo7_model": "military_cp_crafting_crate_wood",
+     "score": 0.75,
+     "scale": 0.947,
+     "yaw": 90,
+     "offset": [
+      0.01,
+      0.85,
+      0.36
+     ]
+    }
+   ]
+  },
+  "p7_box_wood_wine_storage": {
+   "bo7_model": "decor_wooden_crate_01",
+   "scale": 0.76,
+   "yaw": 0,
+   "offset": [
+    0.03,
+    0.23,
+    -0.12
+   ],
+   "score": 0.7734,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.882,
+    "size": 0.719,
+    "sil": 0.218,
+    "colour": 0.664,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 12.3,
+   "forced": false,
+   "bo3": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     18.0,
+     24.0,
+     8.5
+    ],
+    "rgb": [
+     189,
+     170,
+     133
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     21.7,
+     32.47,
+     12.48
+    ],
+    "rgb": [
+     159,
+     138,
+     109
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_wooden_crate_01",
+    "why": "wood_crate"
+   },
+   "alternates": [
+    {
+     "bo7_model": "storage_wooden_crate_slot_01",
+     "score": 0.7709,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      0.01,
+      0.05,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "s4_crate_wood_small_01",
+     "score": 0.7474,
+     "scale": 1.38,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      -0.01
+     ]
+    },
+    {
+     "bo7_model": "p7_crate_wood_01_short_open",
+     "score": 0.7466,
+     "scale": 0.598,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      0.0,
+      -0.09
+     ]
+    },
+    {
+     "bo7_model": "p7_crate_wood_01_short",
+     "score": 0.7435,
+     "scale": 0.594,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      0.0,
+      -0.09
+     ]
+    },
+    {
+     "bo7_model": "lm_crate_wooden_02",
+     "score": 0.7418,
+     "scale": 1.371,
+     "yaw": 90,
+     "offset": [
+      -0.01,
+      0.0,
+      -0.01
+     ]
+    }
+   ]
+  },
+  "p7_cai_basket_reed_a": {
+   "bo7_model": "as_decor_wicker_basket_02",
+   "scale": 1.264,
+   "yaw": 0,
+   "offset": [
+    0.42,
+    -0.52,
+    0.0
+   ],
+   "score": 0.8344,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.566,
+    "size": 0.755,
+    "sil": 0.891,
+    "colour": 0.532,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 19.0,
+   "forced": false,
+   "bo3": {
+    "category": "basket",
+    "kind": "wood",
+    "size": [
+     21.68,
+     39.08,
+     14.0
+    ],
+    "rgb": [
+     150,
+     134,
+     113
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "basket",
+    "kind": "wood",
+    "size": [
+     20.87,
+     23.55,
+     17.51
+    ],
+    "rgb": [
+     100,
+     91,
+     82
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "as_decor_wicker_basket_02",
+    "why": "basket"
+   },
+   "alternates": [
+    {
+     "bo7_model": "furniture_wooden_basket_01",
+     "score": 0.7916,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      -0.46,
+      -0.11,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_01",
+     "score": 0.7725,
+     "scale": 1.125,
+     "yaw": 0,
+     "offset": [
+      0.02,
+      0.24,
+      -0.18
+     ]
+    },
+    {
+     "bo7_model": "storage_wooden_crate_slot_01",
+     "score": 0.763,
+     "scale": 0.647,
+     "yaw": 0,
+     "offset": [
+      -0.01,
+      -0.04,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "me_decor_leather_basket_05_02_s0p55",
+     "score": 0.7169,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      -0.51,
+      1.29,
+      -0.02
+     ]
+    },
+    {
+     "bo7_model": "lm_crate_wooden_02",
+     "score": 0.7137,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      -0.05,
+      -0.11,
+      -0.02
+     ]
+    }
+   ]
+  },
+  "p7_cai_basket_reed_b": {
+   "bo7_model": "as_decor_wicker_basket_02",
+   "scale": 1.121,
+   "yaw": 0,
+   "offset": [
+    0.56,
+    -0.36,
+    0.0
+   ],
+   "score": 0.8859,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.827,
+    "size": 0.872,
+    "sil": 0.884,
+    "colour": 0.538,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 18.6,
+   "forced": false,
+   "bo3": {
+    "category": "basket",
+    "kind": "wood",
+    "size": [
+     24.73,
+     28.22,
+     16.0
+    ],
+    "rgb": [
+     149,
+     133,
+     112
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "basket",
+    "kind": "wood",
+    "size": [
+     20.87,
+     23.55,
+     17.51
+    ],
+    "rgb": [
+     100,
+     91,
+     82
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "as_decor_wicker_basket_02",
+    "why": "basket"
+   },
+   "alternates": [
+    {
+     "bo7_model": "furniture_wooden_basket_01",
+     "score": 0.8243,
+     "scale": 1.996,
+     "yaw": 90,
+     "offset": [
+      -0.26,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_01",
+     "score": 0.7492,
+     "scale": 1.048,
+     "yaw": 0,
+     "offset": [
+      0.21,
+      0.32,
+      -0.17
+     ]
+    },
+    {
+     "bo7_model": "me_decor_leather_basket_05_02_s0p55",
+     "score": 0.7422,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      -0.32,
+      1.4,
+      -0.02
+     ]
+    },
+    {
+     "bo7_model": "lm_crate_wooden_02",
+     "score": 0.7191,
+     "scale": 1.84,
+     "yaw": 90,
+     "offset": [
+      0.15,
+      0.0,
+      -0.02
+     ]
+    },
+    {
+     "bo7_model": "storage_wooden_crate_slot_01",
+     "score": 0.7052,
+     "scale": 0.612,
+     "yaw": 0,
+     "offset": [
+      0.18,
+      0.06,
+      0.01
+     ]
+    }
+   ]
+  },
+  "p7_cai_basket_reed_d": {
+   "bo7_model": "as_decor_wicker_basket_02",
+   "scale": 0.869,
+   "yaw": 0,
+   "offset": [
+    0.31,
+    -0.29,
+    0.0
+   ],
+   "score": 0.8675,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.727,
+    "size": 0.845,
+    "sil": 0.887,
+    "colour": 0.535,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 18.8,
+   "forced": false,
+   "bo3": {
+    "category": "basket",
+    "kind": "wood",
+    "size": [
+     20.03,
+     22.55,
+     10.0
+    ],
+    "rgb": [
+     150,
+     133,
+     112
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "basket",
+    "kind": "wood",
+    "size": [
+     20.87,
+     23.55,
+     17.51
+    ],
+    "rgb": [
+     100,
+     91,
+     82
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "as_decor_wicker_basket_02",
+    "why": "basket"
+   },
+   "alternates": [
+    {
+     "bo7_model": "furniture_wooden_basket_01",
+     "score": 0.8204,
+     "scale": 1.558,
+     "yaw": 90,
+     "offset": [
+      -0.33,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "me_decor_leather_basket_05_02_s0p55",
+     "score": 0.7634,
+     "scale": 1.839,
+     "yaw": 0,
+     "offset": [
+      1.29,
+      0.44,
+      -0.02
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_01",
+     "score": 0.7477,
+     "scale": 0.795,
+     "yaw": 0,
+     "offset": [
+      0.03,
+      0.24,
+      -0.13
+     ]
+    },
+    {
+     "bo7_model": "lm_crate_wooden_02",
+     "score": 0.7261,
+     "scale": 1.421,
+     "yaw": 90,
+     "offset": [
+      -0.01,
+      0.0,
+      -0.01
+     ]
+    },
+    {
+     "bo7_model": "storage_wooden_crate_slot_01",
+     "score": 0.6934,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      0.01,
+      0.05,
+      0.01
+     ]
+    }
+   ]
+  },
+  "p7_cai_basket_reed_f": {
+   "bo7_model": "as_decor_wicker_basket_02",
+   "scale": 0.952,
+   "yaw": 0,
+   "offset": [
+    0.45,
+    -0.22,
+    0.0
+   ],
+   "score": 0.8548,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.584,
+    "size": 0.943,
+    "sil": 0.906,
+    "colour": 0.538,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 18.6,
+   "forced": false,
+   "bo3": {
+    "category": "basket",
+    "kind": "wood",
+    "size": [
+     18.8,
+     28.76,
+     5.73
+    ],
+    "rgb": [
+     149,
+     133,
+     112
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "basket",
+    "kind": "wood",
+    "size": [
+     20.87,
+     23.55,
+     17.51
+    ],
+    "rgb": [
+     100,
+     91,
+     82
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "as_decor_wicker_basket_02",
+    "why": "basket"
+   },
+   "alternates": [
+    {
+     "bo7_model": "furniture_wooden_basket_01",
+     "score": 0.7972,
+     "scale": 1.713,
+     "yaw": 90,
+     "offset": [
+      -0.26,
+      0.09,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "me_decor_leather_basket_05_02_s0p55",
+     "score": 0.7444,
+     "scale": 1.858,
+     "yaw": 90,
+     "offset": [
+      -0.34,
+      1.39,
+      -0.02
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_01",
+     "score": 0.7387,
+     "scale": 0.819,
+     "yaw": 0,
+     "offset": [
+      0.14,
+      0.34,
+      -0.13
+     ]
+    },
+    {
+     "bo7_model": "lm_crate_wooden_02",
+     "score": 0.7055,
+     "scale": 1.519,
+     "yaw": 90,
+     "offset": [
+      0.09,
+      0.09,
+      -0.02
+     ]
+    },
+    {
+     "bo7_model": "storage_wooden_crate_slot_01",
+     "score": 0.7033,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      0.12,
+      0.14,
+      0.01
+     ]
+    }
+   ]
+  },
+  "p7_cai_hallway_vent_ceiling": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "p7_crate_wood_01": {
+   "bo7_model": "p7_crate_wood_01_short",
+   "scale": 1.412,
+   "yaw": 90,
+   "offset": [
+    0.0,
+    0.0,
+    -0.06
+   ],
+   "score": 0.8764,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.496,
+    "size": 0.661,
+    "sil": 0.958,
+    "colour": 0.917,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 2.6,
+   "forced": false,
+   "bo3": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     60.54,
+     30.72,
+     31.03
+    ],
+    "rgb": [
+     114,
+     94,
+     80
+    ],
+    "placements": 5
+   },
+   "bo7": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     30.87,
+     30.09,
+     31.03
+    ],
+    "rgb": [
+     121,
+     99,
+     83
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_wooden_crate_01",
+    "why": "wood_crate"
+   },
+   "alternates": [
+    {
+     "bo7_model": "p7_crate_wood_01_short_open",
+     "score": 0.8763,
+     "scale": 1.425,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      0.0,
+      -0.06
+     ]
+    },
+    {
+     "bo7_model": "storage_wooden_crate_slot_01",
+     "score": 0.8596,
+     "scale": 1.062,
+     "yaw": 90,
+     "offset": [
+      -0.1,
+      0.03,
+      0.17
+     ]
+    },
+    {
+     "bo7_model": "t10_storage_crate_wood_shipping_01_large_squ_01",
+     "score": 0.8223,
+     "scale": 0.845,
+     "yaw": 90,
+     "offset": [
+      -0.01,
+      -0.0,
+      0.15
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_01",
+     "score": 0.8177,
+     "scale": 1.872,
+     "yaw": 90,
+     "offset": [
+      -0.57,
+      0.07,
+      -0.15
+     ]
+    },
+    {
+     "bo7_model": "military_cp_crafting_crate_wood_01",
+     "score": 0.8111,
+     "scale": 1.509,
+     "yaw": 0,
+     "offset": [
+      1.32,
+      -0.59,
+      0.9
+     ]
+    }
+   ]
+  },
+  "p7_crate_wood_01_short": {
+   "bo7_model": "p7_crate_wood_01_short",
+   "scale": 1.0,
+   "yaw": 0,
+   "offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "score": 0.9928,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 1.0,
+    "size": 1.0,
+    "sil": 0.958,
+    "colour": 0.979,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 0.6,
+   "forced": false,
+   "bo3": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     30.87,
+     30.09,
+     31.03
+    ],
+    "rgb": [
+     119,
+     98,
+     82
+    ],
+    "placements": 5
+   },
+   "bo7": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     30.87,
+     30.09,
+     31.03
+    ],
+    "rgb": [
+     121,
+     99,
+     83
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_wooden_crate_01",
+    "why": "wood_crate"
+   },
+   "alternates": [
+    {
+     "bo7_model": "p7_crate_wood_01_short_open",
+     "score": 0.9865,
+     "scale": 1.012,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_storage_crate_wood_shipping_01_large_squ_01",
+     "score": 0.8672,
+     "scale": 0.606,
+     "yaw": 0,
+     "offset": [
+      -0.0,
+      0.01,
+      0.15
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_02",
+     "score": 0.8463,
+     "scale": 1.81,
+     "yaw": 90,
+     "offset": [
+      -0.03,
+      -0.02,
+      -0.09
+     ]
+    },
+    {
+     "bo7_model": "military_cp_crafting_crate_wood_01",
+     "score": 0.832,
+     "scale": 1.132,
+     "yaw": 90,
+     "offset": [
+      0.44,
+      0.99,
+      0.72
+     ]
+    },
+    {
+     "bo7_model": "military_cp_crafting_crate_wood",
+     "score": 0.8292,
+     "scale": 1.135,
+     "yaw": 90,
+     "offset": [
+      0.44,
+      1.02,
+      0.49
+     ]
+    }
+   ]
+  },
+  "p7_crate_wood_01_short_open": {
+   "bo7_model": "p7_crate_wood_01_short_open",
+   "scale": 1.0,
+   "yaw": 0,
+   "offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "score": 0.997,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 1.0,
+    "size": 1.0,
+    "sil": 1.0,
+    "colour": 0.979,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 0.6,
+   "forced": false,
+   "bo3": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     30.87,
+     30.09,
+     29.91
+    ],
+    "rgb": [
+     119,
+     98,
+     82
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     30.87,
+     30.09,
+     29.91
+    ],
+    "rgb": [
+     120,
+     98,
+     83
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_wooden_crate_01",
+    "why": "wood_crate"
+   },
+   "alternates": [
+    {
+     "bo7_model": "p7_crate_wood_01_short",
+     "score": 0.9841,
+     "scale": 0.988,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_storage_crate_wood_shipping_01_large_squ_01",
+     "score": 0.8689,
+     "scale": 0.598,
+     "yaw": 0,
+     "offset": [
+      -0.0,
+      0.01,
+      0.15
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_02",
+     "score": 0.8495,
+     "scale": 1.787,
+     "yaw": 90,
+     "offset": [
+      -0.03,
+      -0.02,
+      -0.08
+     ]
+    },
+    {
+     "bo7_model": "military_cp_crafting_crate_wood_01",
+     "score": 0.8357,
+     "scale": 1.115,
+     "yaw": 90,
+     "offset": [
+      0.43,
+      0.98,
+      0.71
+     ]
+    },
+    {
+     "bo7_model": "military_cp_crafting_crate_wood",
+     "score": 0.8331,
+     "scale": 1.118,
+     "yaw": 90,
+     "offset": [
+      0.44,
+      1.01,
+      0.49
+     ]
+    }
+   ]
+  },
+  "p7_crate_wood_01_short_open_lid": {
+   "bo7_model": "p7_crate_wood_01_short_open",
+   "scale": 0.838,
+   "yaw": 0,
+   "offset": [
+    0.0,
+    0.0,
+    -0.28
+   ],
+   "score": 0.8776,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.524,
+    "size": 0.809,
+    "sil": 0.716,
+    "colour": 0.982,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 0.5,
+   "forced": false,
+   "bo3": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     30.7,
+     30.01,
+     1.83
+    ],
+    "rgb": [
+     120,
+     99,
+     84
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     30.87,
+     30.09,
+     29.91
+    ],
+    "rgb": [
+     120,
+     98,
+     83
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_wooden_crate_01",
+    "why": "wood_crate"
+   },
+   "alternates": [
+    {
+     "bo7_model": "p7_crate_wood_01_short",
+     "score": 0.8705,
+     "scale": 0.836,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      -0.28
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_01",
+     "score": 0.822,
+     "scale": 1.005,
+     "yaw": 90,
+     "offset": [
+      -0.31,
+      0.04,
+      -0.31
+     ]
+    },
+    {
+     "bo7_model": "t10_storage_crate_wood_shipping_01_large_squ_01",
+     "score": 0.7921,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      -0.0,
+      0.01,
+      -0.15
+     ]
+    },
+    {
+     "bo7_model": "military_cp_crafting_crate_wood_01",
+     "score": 0.7919,
+     "scale": 0.856,
+     "yaw": 0,
+     "offset": [
+      0.75,
+      -0.33,
+      0.28
+     ]
+    },
+    {
+     "bo7_model": "military_cp_crafting_crate_wood",
+     "score": 0.7911,
+     "scale": 0.858,
+     "yaw": 90,
+     "offset": [
+      0.33,
+      0.77,
+      0.11
+     ]
+    }
+   ]
+  },
+  "p7_tools_shovel": {
+   "bo7_model": "tool_rake_shovel_01",
+   "scale": 1.264,
+   "yaw": 90,
+   "offset": [
+    0.0,
+    32.99,
+    -3.16
+   ],
+   "score": 0.7539,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.597,
+    "size": 0.755,
+    "sil": 0.335,
+    "colour": 0.319,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 34.3,
+   "forced": false,
+   "bo3": {
+    "category": "tool",
+    "kind": "other",
+    "size": [
+     11.6,
+     59.45,
+     8.5
+    ],
+    "rgb": [
+     130,
+     122,
+     54
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "tool",
+    "kind": "other",
+    "size": [
+     55.89,
+     8.08,
+     2.39
+    ],
+    "rgb": [
+     105,
+     93,
+     85
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "tool_rake_shovel_01",
+    "why": "tool"
+   },
+   "alternates": [
+    {
+     "bo7_model": "tool_bow_rake_01",
+     "score": 0.7442,
+     "scale": 1.044,
+     "yaw": 90,
+     "offset": [
+      -0.01,
+      -3.18,
+      -0.7
+     ]
+    },
+    {
+     "bo7_model": "misc_tools_hatchet_01",
+     "score": 0.6809,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      1.14,
+      -1.49,
+      -3.96
+     ]
+    },
+    {
+     "bo7_model": "tool_metal_leaf_rake_01",
+     "score": 0.677,
+     "scale": 1.002,
+     "yaw": 90,
+     "offset": [
+      -0.11,
+      2.08,
+      -2.69
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_axe_01",
+     "score": 0.6769,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      -3.7,
+      -2.29,
+      -4.44
+     ]
+    },
+    {
+     "bo7_model": "t10_storage_box_tool_02",
+     "score": 0.5932,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      -1.56,
+      -2.27,
+      -4.1
+     ]
+    }
+   ]
+  },
+  "zm_harvest_gum_stand": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_outbreak_autumn_barrel": {
+   "bo7_model": "decor_barrel_wood_01",
+   "scale": 0.822,
+   "yaw": 0,
+   "offset": [
+    -0.0,
+    -0.09,
+    -0.04
+   ],
+   "score": 0.9012,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.988,
+    "size": 0.79,
+    "sil": 0.933,
+    "colour": 0.475,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 22.3,
+   "forced": false,
+   "bo3": {
+    "category": "barrel",
+    "kind": "wood",
+    "size": [
+     22.0,
+     22.0,
+     30.0
+    ],
+    "rgb": [
+     118,
+     80,
+     51
+    ],
+    "placements": 46
+   },
+   "bo7": {
+    "category": "barrel",
+    "kind": "wood",
+    "size": [
+     26.91,
+     26.91,
+     36.24
+    ],
+    "rgb": [
+     98,
+     91,
+     86
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_barrel_wood_01",
+    "why": "wood_barrel"
+   },
+   "alternates": [
+    {
+     "bo7_model": "decor_barrel_wood_01_clean",
+     "score": 0.9009,
+     "scale": 0.822,
+     "yaw": 0,
+     "offset": [
+      -0.0,
+      -0.09,
+      -0.04
+     ]
+    },
+    {
+     "bo7_model": "decor_barrel_metal_rusty_01",
+     "score": 0.8992,
+     "scale": 0.841,
+     "yaw": 0,
+     "offset": [
+      0.01,
+      0.0,
+      0.09
+     ]
+    },
+    {
+     "bo7_model": "decor_barrels_01_black",
+     "score": 0.8106,
+     "scale": 0.729,
+     "yaw": 0,
+     "offset": [
+      0.07,
+      -0.02,
+      -0.08
+     ]
+    },
+    {
+     "bo7_model": "decor_barrels_01_blue",
+     "score": 0.8102,
+     "scale": 0.729,
+     "yaw": 0,
+     "offset": [
+      0.07,
+      -0.02,
+      -0.08
+     ]
+    },
+    {
+     "bo7_model": "t10_street_traffic_barrel_01",
+     "score": 0.8045,
+     "scale": 0.895,
+     "yaw": 0,
+     "offset": [
+      -0.1,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_bench": {
+   "bo7_model": "furniture_bench_wooden_outdoor_01",
+   "scale": 0.578,
+   "yaw": 90,
+   "offset": [
+    -0.0,
+    0.16,
+    0.0
+   ],
+   "score": 0.7579,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.64,
+    "size": 0.518,
+    "sil": 0.333,
+    "colour": 0.434,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 25.1,
+   "forced": false,
+   "bo3": {
+    "category": "bench",
+    "kind": "wood",
+    "size": [
+     60.0,
+     12.0,
+     17.5
+    ],
+    "rgb": [
+     126,
+     84,
+     48
+    ],
+    "placements": 18
+   },
+   "bo7": {
+    "category": "bench",
+    "kind": "wood",
+    "size": [
+     29.97,
+     87.96,
+     41.67
+    ],
+    "rgb": [
+     81,
+     64,
+     58
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "furniture_bench_wooden_outdoor_01",
+    "why": "bench"
+   },
+   "alternates": [
+    {
+     "bo7_model": "ee_furniture_lounge_table_vintage",
+     "score": 0.6531,
+     "scale": 0.685,
+     "yaw": 0,
+     "offset": [
+      -27.4,
+      -10.33,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_chemistry_bench_equipment_beaker",
+     "score": 0.5894,
+     "scale": 1.155,
+     "yaw": 0,
+     "offset": [
+      -4.22,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "uk_garage_workbench_02",
+     "score": 0.5722,
+     "scale": 0.503,
+     "yaw": 90,
+     "offset": [
+      -0.03,
+      0.14,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "ee_furniture_table_wood_side",
+     "score": 0.5583,
+     "scale": 1.376,
+     "yaw": 0,
+     "offset": [
+      0.01,
+      -0.01,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "furniture_wood_folding_chair_01",
+     "score": 0.5137,
+     "scale": 1.469,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      0.02,
+      0.0
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_board": {
+   "bo7_model": "board_wood_01_pile",
+   "scale": 0.5,
+   "yaw": 0,
+   "offset": [
+    -0.26,
+    -0.22,
+    0.06
+   ],
+   "score": 0.7411,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.524,
+    "size": 0.435,
+    "sil": 0.309,
+    "colour": 0.512,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 20.1,
+   "forced": false,
+   "bo3": {
+    "category": "woodpile",
+    "kind": "wood",
+    "size": [
+     84.0,
+     30.0,
+     30.5
+    ],
+    "rgb": [
+     126,
+     84,
+     48
+    ],
+    "placements": 5
+   },
+   "bo7": {
+    "category": "woodpile",
+    "kind": "wood",
+    "size": [
+     237.14,
+     65.25,
+     36.95
+    ],
+    "rgb": [
+     143,
+     121,
+     100
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_wooden_crate_01",
+    "why": "wood_crate"
+   },
+   "alternates": [
+    {
+     "bo7_model": "decor_wheelbarrow_01",
+     "score": 0.6527,
+     "scale": 1.06,
+     "yaw": 0,
+     "offset": [
+      1.31,
+      -0.01,
+      0.31
+     ]
+    },
+    {
+     "bo7_model": "storage_wooden_crate_slot_01",
+     "score": 0.6419,
+     "scale": 1.261,
+     "yaw": 90,
+     "offset": [
+      -0.12,
+      0.03,
+      0.03
+     ]
+    },
+    {
+     "bo7_model": "t10_storage_crate_wood_shipping_01_large_squ_01",
+     "score": 0.5852,
+     "scale": 1.071,
+     "yaw": 0,
+     "offset": [
+      -0.01,
+      0.02,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_01",
+     "score": 0.582,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      -0.61,
+      0.08,
+      -0.32
+     ]
+    },
+    {
+     "bo7_model": "p7_crate_wood_01_short_open",
+     "score": 0.5783,
+     "scale": 1.813,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      0.0,
+      -0.27
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_bucket": {
+   "bo7_model": "sat_furniture_bucket_farm_wood_01",
+   "scale": 0.893,
+   "yaw": 0,
+   "offset": [
+    0.02,
+    0.0,
+    -0.01
+   ],
+   "score": 0.9096,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.937,
+    "size": 0.873,
+    "sil": 0.615,
+    "colour": 0.774,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 7.7,
+   "forced": false,
+   "bo3": {
+    "category": "bucket",
+    "kind": "wood",
+    "size": [
+     11.2,
+     11.2,
+     10.0
+    ],
+    "rgb": [
+     120,
+     80,
+     49
+    ],
+    "placements": 20
+   },
+   "bo7": {
+    "category": "bucket",
+    "kind": "wood",
+    "size": [
+     12.8,
+     12.88,
+     10.62
+    ],
+    "rgb": [
+     115,
+     87,
+     61
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_metal_bucket_small_01",
+    "why": "bucket"
+   },
+   "alternates": [
+    {
+     "bo7_model": "decor_metal_bucket_small_01",
+     "score": 0.7238,
+     "scale": 0.835,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      -0.04,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "furniture_wooden_basket_01",
+     "score": 0.7015,
+     "scale": 0.927,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.2,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "as_decor_wicker_basket_02",
+     "score": 0.6558,
+     "scale": 0.525,
+     "yaw": 0,
+     "offset": [
+      0.19,
+      -0.17,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "uk_janitor_mop_bucket_01_full",
+     "score": 0.6498,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      0.99,
+      0.0,
+      -0.06
+     ]
+    },
+    {
+     "bo7_model": "uk_janitor_mop_bucket_01",
+     "score": 0.6453,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      0.99,
+      0.0,
+      -0.06
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_canoe": {
+   "bo7_model": "decor_miniature_boat_01",
+   "scale": 0.989,
+   "yaw": 90,
+   "offset": [
+    -4.33,
+    0.01,
+    0.5
+   ],
+   "score": 0.6648,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.622,
+    "size": 0.987,
+    "sil": 0.644,
+    "colour": 0.442,
+    "kind": 0.5,
+    "theme": 0.5,
+    "name": 0.0
+   },
+   "dE": 24.5,
+   "forced": false,
+   "bo3": {
+    "category": "boat",
+    "kind": "wood",
+    "size": [
+     140.0,
+     23.0,
+     9.5
+    ],
+    "rgb": [
+     95,
+     68,
+     45
+    ],
+    "placements": 5
+   },
+   "bo7": {
+    "category": "boat",
+    "kind": "other",
+    "size": [
+     21.5,
+     123.82,
+     82.86
+    ],
+    "rgb": [
+     152,
+     129,
+     103
+    ],
+    "themes": []
+   },
+   "old": {
+    "bo7_model": "ee_mooring_boat",
+    "why": "boat"
+   },
+   "alternates": [
+    {
+     "bo7_model": "board_wood_01_pile",
+     "score": 0.6567,
+     "scale": 0.526,
+     "yaw": 0,
+     "offset": [
+      -0.27,
+      -0.23,
+      0.56
+     ]
+    },
+    {
+     "bo7_model": "floor_wood_plank_splintered_end_01_burned_full",
+     "score": 0.648,
+     "scale": 1.354,
+     "yaw": 90,
+     "offset": [
+      0.05,
+      0.01,
+      2.14
+     ]
+    },
+    {
+     "bo7_model": "decor_wheelbarrow_01",
+     "score": 0.6358,
+     "scale": 1.529,
+     "yaw": 0,
+     "offset": [
+      1.89,
+      -0.01,
+      0.94
+     ]
+    },
+    {
+     "bo7_model": "floor_wood_plank_splintered_end_01",
+     "score": 0.6326,
+     "scale": 1.35,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      0.0,
+      2.13
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_01_right",
+     "score": 0.5295,
+     "scale": 0.941,
+     "yaw": 90,
+     "offset": [
+      -63.82,
+      -2.45,
+      -5.43
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_cart": {
+   "bo7_model": "decor_wheelbarrow_01",
+   "scale": 1.047,
+   "yaw": 0,
+   "offset": [
+    16.29,
+    -0.01,
+    0.3
+   ],
+   "score": 0.788,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.842,
+    "size": 0.946,
+    "sil": 0.501,
+    "colour": 0.482,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 21.9,
+   "forced": false,
+   "bo3": {
+    "category": "cart",
+    "kind": "wood",
+    "size": [
+     78.0,
+     37.0,
+     27.65
+    ],
+    "rgb": [
+     124,
+     82,
+     47
+    ],
+    "placements": 9
+   },
+   "bo7": {
+    "category": "cart",
+    "kind": "wood",
+    "size": [
+     72.23,
+     31.92,
+     32.97
+    ],
+    "rgb": [
+     111,
+     96,
+     86
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_hand_cart_01",
+    "why": "cart"
+   },
+   "alternates": [
+    {
+     "bo7_model": "decor_hand_cart_01",
+     "score": 0.698,
+     "scale": 1.624,
+     "yaw": 90,
+     "offset": [
+      14.16,
+      0.31,
+      0.15
+     ]
+    },
+    {
+     "bo7_model": "storage_wooden_crate_slot_01",
+     "score": 0.6914,
+     "scale": 1.233,
+     "yaw": 90,
+     "offset": [
+      14.88,
+      0.03,
+      0.02
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_01",
+     "score": 0.6282,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      14.39,
+      0.08,
+      -0.32
+     ]
+    },
+    {
+     "bo7_model": "t10_storage_crate_wood_shipping_01_large_squ_01",
+     "score": 0.6171,
+     "scale": 1.027,
+     "yaw": 0,
+     "offset": [
+      14.99,
+      0.02,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "board_wood_01_pile",
+     "score": 0.6043,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      14.74,
+      -0.22,
+      0.06
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_cookfire": {
+   "bo7_model": "decor_barrel_wood_01",
+   "scale": 1.283,
+   "yaw": 0,
+   "offset": [
+    0.38,
+    -0.22,
+    -0.46
+   ],
+   "score": 0.7449,
+   "parts": {
+    "cat": 0.6,
+    "aspect": 0.852,
+    "size": 0.741,
+    "sil": 0.659,
+    "colour": 0.91,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 2.8,
+   "forced": false,
+   "bo3": {
+    "category": "stove",
+    "kind": "wood",
+    "size": [
+     32.44,
+     31.85,
+     50.9
+    ],
+    "rgb": [
+     104,
+     98,
+     93
+    ],
+    "placements": 8
+   },
+   "bo7": {
+    "category": "barrel",
+    "kind": "wood",
+    "size": [
+     26.91,
+     26.91,
+     36.24
+    ],
+    "rgb": [
+     98,
+     91,
+     86
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "board_wood_01_pile",
+    "why": "woodpile"
+   },
+   "alternates": [
+    {
+     "bo7_model": "decor_barrels_gameplay_water_jup",
+     "score": 0.7269,
+     "scale": 1.075,
+     "yaw": 0,
+     "offset": [
+      0.39,
+      -0.06,
+      -0.37
+     ]
+    },
+    {
+     "bo7_model": "decor_barrels_01_blue",
+     "score": 0.7228,
+     "scale": 1.135,
+     "yaw": 90,
+     "offset": [
+      0.42,
+      0.04,
+      -0.52
+     ]
+    },
+    {
+     "bo7_model": "decor_barrels_01_black",
+     "score": 0.7227,
+     "scale": 1.135,
+     "yaw": 90,
+     "offset": [
+      0.42,
+      0.04,
+      -0.52
+     ]
+    },
+    {
+     "bo7_model": "decor_barrel_wood_01_clean",
+     "score": 0.6844,
+     "scale": 1.283,
+     "yaw": 0,
+     "offset": [
+      0.38,
+      -0.22,
+      -0.46
+     ]
+    },
+    {
+     "bo7_model": "decor_barrel_metal_rusty_01",
+     "score": 0.6813,
+     "scale": 1.311,
+     "yaw": 90,
+     "offset": [
+      0.38,
+      -0.06,
+      -0.26
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_corn": {
+   "bo7_model": "foliage_bush_corn_cluster_medium_01",
+   "scale": 0.5,
+   "yaw": 90,
+   "offset": [
+    1.06,
+    0.62,
+    3.31
+   ],
+   "score": 0.6534,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.291,
+    "size": 0.435,
+    "sil": 0.445,
+    "colour": 0.278,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 38.4,
+   "forced": false,
+   "bo3": {
+    "category": "corn",
+    "kind": "plant",
+    "size": [
+     16.3,
+     17.98,
+     75.0
+    ],
+    "rgb": [
+     193,
+     171,
+     106
+    ],
+    "placements": 48
+   },
+   "bo7": {
+    "category": "corn",
+    "kind": "plant",
+    "size": [
+     95.93,
+     93.1,
+     97.09
+    ],
+    "rgb": [
+     102,
+     86,
+     61
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "foliage_bush_corn_cluster_medium_01",
+    "why": "corn"
+   },
+   "alternates": [
+    {
+     "bo7_model": "t10_decor_marble_planter_01",
+     "score": 0.6323,
+     "scale": 1.367,
+     "yaw": 90,
+     "offset": [
+      -0.85,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "foliage_grass_reeds_01",
+     "score": 0.5639,
+     "scale": 0.965,
+     "yaw": 0,
+     "offset": [
+      1.43,
+      -3.98,
+      0.54
+     ]
+    },
+    {
+     "bo7_model": "sat_foliage_tree_western_redcedar_sapling_01_snow_reactive",
+     "score": 0.56,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      -0.52,
+      0.22,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "sat_foliage_tree_western_redcedar_sapling_01_snow",
+     "score": 0.5505,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      -0.82,
+      0.22,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "ee_trees_stump_tall",
+     "score": 0.531,
+     "scale": 0.825,
+     "yaw": 90,
+     "offset": [
+      -5.54,
+      0.49,
+      2.54
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_fence": {
+   "bo7_model": "sat_zm_gate_frame_wooden_01_right",
+   "scale": 0.5,
+   "yaw": 90,
+   "offset": [
+    -33.91,
+    -1.3,
+    -3.15
+   ],
+   "score": 0.6828,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.366,
+    "size": 0.435,
+    "sil": 0.416,
+    "colour": 0.627,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 14.0,
+   "forced": false,
+   "bo3": {
+    "category": "fence",
+    "kind": "wood",
+    "size": [
+     96.0,
+     3.6,
+     40.0
+    ],
+    "rgb": [
+     95,
+     69,
+     45
+    ],
+    "placements": 13
+   },
+   "bo7": {
+    "category": "fence",
+    "kind": "wood",
+    "size": [
+     12.48,
+     136.08,
+     192.51
+    ],
+    "rgb": [
+     104,
+     90,
+     80
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "fence_garden_metal_06",
+    "why": "fence"
+   },
+   "alternates": [
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_right",
+     "score": 0.6815,
+     "scale": 0.5,
+     "yaw": 90,
+     "offset": [
+      -34.45,
+      -1.23,
+      -4.58
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_left",
+     "score": 0.6738,
+     "scale": 0.5,
+     "yaw": 90,
+     "offset": [
+      34.05,
+      -1.35,
+      -2.69
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_01_left",
+     "score": 0.6706,
+     "scale": 0.5,
+     "yaw": 90,
+     "offset": [
+      34.27,
+      -2.24,
+      -3.15
+     ]
+    },
+    {
+     "bo7_model": "board_wood_01_pile",
+     "score": 0.619,
+     "scale": 1.183,
+     "yaw": 90,
+     "offset": [
+      0.53,
+      -0.62,
+      0.13
+     ]
+    },
+    {
+     "bo7_model": "fence_garden_metal_06",
+     "score": 0.6169,
+     "scale": 0.5,
+     "yaw": 90,
+     "offset": [
+      1.35,
+      0.0,
+      0.04
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_hamrack": {
+   "bo7_model": "lm_par_kitchen_pot_rack_01",
+   "scale": 2.0,
+   "yaw": 90,
+   "offset": [
+    0.0,
+    -12.9,
+    63.32
+   ],
+   "score": 0.6521,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.689,
+    "size": 0.435,
+    "sil": 0.451,
+    "colour": 0.3,
+    "kind": 0.5,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 36.2,
+   "forced": false,
+   "bo3": {
+    "category": "shelf",
+    "kind": "organic",
+    "size": [
+     72.0,
+     6.85,
+     73.6
+    ],
+    "rgb": [
+     138,
+     86,
+     45
+    ],
+    "placements": 6
+   },
+   "bo7": {
+    "category": "shelf",
+    "kind": "other",
+    "size": [
+     12.78,
+     31.91,
+     31.81
+    ],
+    "rgb": [
+     138,
+     132,
+     128
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "electrical_server_tape_shelf_01",
+    "why": "rack"
+   },
+   "alternates": [
+    {
+     "bo7_model": "uk_file_cabinet_garage_05",
+     "score": 0.6443,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      -1.85,
+      0.01,
+      0.02
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_ancient_entity_crack",
+     "score": 0.6431,
+     "scale": 0.883,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      8.61,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "furniture_wood_dresser_modern_01",
+     "score": 0.629,
+     "scale": 0.991,
+     "yaw": 0,
+     "offset": [
+      0.32,
+      -0.18,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_ancient_entity_crack_b",
+     "score": 0.6189,
+     "scale": 0.938,
+     "yaw": 0,
+     "offset": [
+      -0.95,
+      5.5,
+      32.83
+     ]
+    },
+    {
+     "bo7_model": "jup_furniture_wood_cabinet_01",
+     "score": 0.6172,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      1.51,
+      -24.24,
+      0.0
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_hay": {
+   "bo7_model": "sat_zm_haybale_01",
+   "scale": 0.5,
+   "yaw": 90,
+   "offset": [
+    -0.72,
+    0.13,
+    2.79
+   ],
+   "score": 0.6384,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.557,
+    "size": 0.435,
+    "sil": 0.195,
+    "colour": 0.25,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 41.6,
+   "forced": false,
+   "bo3": {
+    "category": "hay",
+    "kind": "plant",
+    "size": [
+     36.0,
+     18.0,
+     16.0
+    ],
+    "rgb": [
+     230,
+     194,
+     102
+    ],
+    "placements": 15
+   },
+   "bo7": {
+    "category": "hay",
+    "kind": "plant",
+    "size": [
+     52.18,
+     86.43,
+     50.25
+    ],
+    "rgb": [
+     153,
+     122,
+     96
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_zm_haybale_01",
+    "why": "hay"
+   },
+   "alternates": [
+    {
+     "bo7_model": "jup_foliage_wood_branches_02",
+     "score": 0.5072,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      0.31,
+      -0.24,
+      2.62
+     ]
+    },
+    {
+     "bo7_model": "sat_foliage_tree_western_redcedar_sapling_01_snow_reactive",
+     "score": 0.4821,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      0.34,
+      0.22,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "foliage_tree_branch_mixedforest_large_02",
+     "score": 0.4779,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      0.02,
+      -0.01,
+      0.17
+     ]
+    },
+    {
+     "bo7_model": "sat_foliage_bush_birch_01_med_avalon_dead",
+     "score": 0.4769,
+     "scale": 0.59,
+     "yaw": 0,
+     "offset": [
+      -0.55,
+      -0.58,
+      0.96
+     ]
+    },
+    {
+     "bo7_model": "sat_foliage_tree_western_redcedar_sapling_01_snow",
+     "score": 0.4769,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      0.04,
+      0.22,
+      0.01
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_haystack": {
+   "bo7_model": "sat_zm_haybale_01",
+   "scale": 1.076,
+   "yaw": 0,
+   "offset": [
+    0.29,
+    1.54,
+    6.0
+   ],
+   "score": 0.7442,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.614,
+    "size": 0.916,
+    "sil": 0.674,
+    "colour": 0.324,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 33.8,
+   "forced": false,
+   "bo3": {
+    "category": "hay",
+    "kind": "plant",
+    "size": [
+     64.0,
+     64.0,
+     68.0
+    ],
+    "rgb": [
+     206,
+     170,
+     87
+    ],
+    "placements": 12
+   },
+   "bo7": {
+    "category": "hay",
+    "kind": "plant",
+    "size": [
+     52.18,
+     86.43,
+     50.25
+    ],
+    "rgb": [
+     153,
+     122,
+     96
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_zm_haybale_01",
+    "why": "hay"
+   },
+   "alternates": [
+    {
+     "bo7_model": "foliage_bush_corn_cluster_medium_01",
+     "score": 0.6533,
+     "scale": 0.685,
+     "yaw": 0,
+     "offset": [
+      0.85,
+      -2.62,
+      4.53
+     ]
+    },
+    {
+     "bo7_model": "sat_foliage_tree_western_redcedar_sapling_01_snow_reactive",
+     "score": 0.6305,
+     "scale": 0.725,
+     "yaw": 0,
+     "offset": [
+      0.49,
+      0.32,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "sat_foliage_tree_western_redcedar_sapling_01_snow",
+     "score": 0.6293,
+     "scale": 0.721,
+     "yaw": 0,
+     "offset": [
+      0.05,
+      0.32,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "sat_foliage_tree_bonsai_2m",
+     "score": 0.5937,
+     "scale": 0.774,
+     "yaw": 0,
+     "offset": [
+      -5.44,
+      -4.09,
+      0.99
+     ]
+    },
+    {
+     "bo7_model": "un_foliage_grass_brush_small_01",
+     "score": 0.576,
+     "scale": 1.337,
+     "yaw": 0,
+     "offset": [
+      -2.58,
+      0.02,
+      24.45
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_lectern": {
+   "bo7_model": "ee_furniture_table_wood_side",
+   "scale": 0.97,
+   "yaw": 90,
+   "offset": [
+    0.0,
+    -0.25,
+    0.0
+   ],
+   "score": 0.7724,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.587,
+    "size": 0.964,
+    "sil": 0.349,
+    "colour": 0.761,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 8.2,
+   "forced": false,
+   "bo3": {
+    "category": "table",
+    "kind": "wood",
+    "size": [
+     20.0,
+     16.5,
+     41.0
+    ],
+    "rgb": [
+     126,
+     84,
+     48
+    ],
+    "placements": 1
+   },
+   "bo7": {
+    "category": "table",
+    "kind": "wood",
+    "size": [
+     27.09,
+     23.56,
+     32.86
+    ],
+    "rgb": [
+     132,
+     87,
+     65
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "ee_furniture_table_patio",
+    "why": "table"
+   },
+   "alternates": [
+    {
+     "bo7_model": "jup_furniture_wood_cabinet_01",
+     "score": 0.6398,
+     "scale": 0.952,
+     "yaw": 0,
+     "offset": [
+      -11.54,
+      -0.97,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "bathroom_sink_countertop_01",
+     "score": 0.6073,
+     "scale": 0.694,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      -0.25,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "ee_furniture_lounge_table_vintage",
+     "score": 0.6054,
+     "scale": 0.853,
+     "yaw": 90,
+     "offset": [
+      12.86,
+      -34.37,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "p7_crate_wood_01_short",
+     "score": 0.6029,
+     "scale": 0.913,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      -0.25,
+      -0.14
+     ]
+    },
+    {
+     "bo7_model": "p7_crate_wood_01_short_open",
+     "score": 0.6004,
+     "scale": 0.931,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      -0.25,
+      -0.14
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_millstone": {
+   "bo7_model": "mx_rock_cascade_03",
+   "scale": 0.518,
+   "yaw": 0,
+   "offset": [
+    -1.05,
+    -0.35,
+    2.79
+   ],
+   "score": 0.726,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.619,
+    "size": 0.454,
+    "sil": 0.611,
+    "colour": 0.926,
+    "kind": 1.0,
+    "theme": 0.5,
+    "name": 0.0
+   },
+   "dE": 2.3,
+   "forced": false,
+   "bo3": {
+    "category": "rock",
+    "kind": "stone",
+    "size": [
+     36.0,
+     35.45,
+     7.0
+    ],
+    "rgb": [
+     130,
+     126,
+     118
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "rock",
+    "kind": "stone",
+    "size": [
+     67.23,
+     54.32,
+     51.83
+    ],
+    "rgb": [
+     127,
+     121,
+     111
+    ],
+    "themes": []
+   },
+   "old": {
+    "bo7_model": "board_wood_01_pile",
+    "why": "woodpile"
+   },
+   "alternates": [
+    {
+     "bo7_model": "zm_opal_jup_rock_medium_01",
+     "score": 0.7087,
+     "scale": 0.553,
+     "yaw": 90,
+     "offset": [
+      -2.95,
+      -1.9,
+      0.3
+     ]
+    },
+    {
+     "bo7_model": "mx_rock_cascade_pile_01",
+     "score": 0.7065,
+     "scale": 0.5,
+     "yaw": 90,
+     "offset": [
+      -0.05,
+      0.13,
+      0.3
+     ]
+    },
+    {
+     "bo7_model": "mx_rock_cascade_01",
+     "score": 0.6999,
+     "scale": 0.5,
+     "yaw": 90,
+     "offset": [
+      0.22,
+      -1.18,
+      1.67
+     ]
+    },
+    {
+     "bo7_model": "ee_rock_dirt_muddy_ground_a_01",
+     "score": 0.6714,
+     "scale": 0.722,
+     "yaw": 90,
+     "offset": [
+      0.06,
+      0.79,
+      4.14
+     ]
+    },
+    {
+     "bo7_model": "ee_rock_dirt_muddy_ground_a_01_dark",
+     "score": 0.6714,
+     "scale": 0.722,
+     "yaw": 90,
+     "offset": [
+      0.06,
+      0.79,
+      4.14
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_pew": {
+   "bo7_model": "furniture_bench_wooden_outdoor_01",
+   "scale": 0.794,
+   "yaw": 90,
+   "offset": [
+    -0.0,
+    0.22,
+    0.0
+   ],
+   "score": 0.7384,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.816,
+    "size": 0.758,
+    "sil": 0.264,
+    "colour": 0.434,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 25.1,
+   "forced": false,
+   "bo3": {
+    "category": "bench",
+    "kind": "wood",
+    "size": [
+     72.0,
+     16.0,
+     37.0
+    ],
+    "rgb": [
+     126,
+     84,
+     48
+    ],
+    "placements": 8
+   },
+   "bo7": {
+    "category": "bench",
+    "kind": "wood",
+    "size": [
+     29.97,
+     87.96,
+     41.67
+    ],
+    "rgb": [
+     81,
+     64,
+     58
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "furniture_bench_wooden_outdoor_01",
+    "why": "bench"
+   },
+   "alternates": [
+    {
+     "bo7_model": "ee_furniture_lounge_table_vintage",
+     "score": 0.6493,
+     "scale": 0.986,
+     "yaw": 0,
+     "offset": [
+      -39.44,
+      -14.87,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "uk_garage_workbench_02",
+     "score": 0.6024,
+     "scale": 0.649,
+     "yaw": 90,
+     "offset": [
+      -0.03,
+      0.18,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "ee_furniture_table_wood_side",
+     "score": 0.5866,
+     "scale": 1.731,
+     "yaw": 0,
+     "offset": [
+      0.01,
+      -0.01,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "bathroom_sink_countertop_01",
+     "score": 0.5524,
+     "scale": 1.047,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      0.02
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_chemistry_bench_equipment_beaker",
+     "score": 0.5475,
+     "scale": 1.466,
+     "yaw": 0,
+     "offset": [
+      -5.35,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_post": {
+   "bo7_model": "t10_zm_opal_torch",
+   "scale": 1.168,
+   "yaw": 90,
+   "offset": [
+    -8.33,
+    0.0,
+    19.53
+   ],
+   "score": 0.5814,
+   "parts": {
+    "cat": 0.6,
+    "aspect": 0.767,
+    "size": 0.83,
+    "sil": 0.463,
+    "colour": 0.642,
+    "kind": 0.5,
+    "theme": 0.5,
+    "name": 0.0
+   },
+   "dE": 13.3,
+   "forced": false,
+   "bo3": {
+    "category": "post",
+    "kind": "fabric",
+    "size": [
+     11.8,
+     11.22,
+     40.0
+    ],
+    "rgb": [
+     112,
+     86,
+     57
+    ],
+    "placements": 6
+   },
+   "bo7": {
+    "category": "light",
+    "kind": "other",
+    "size": [
+     6.62,
+     14.26,
+     34.35
+    ],
+    "rgb": [
+     80,
+     62,
+     45
+    ],
+    "themes": []
+   },
+   "old": {
+    "bo7_model": "fence_garden_metal_06",
+    "why": "fence"
+   },
+   "alternates": [
+    {
+     "bo7_model": "tool_broom_wood_01",
+     "score": 0.563,
+     "scale": 0.86,
+     "yaw": 90,
+     "offset": [
+      -1.86,
+      -1.48,
+      1.64
+     ]
+    },
+    {
+     "bo7_model": "jup_lighting_farmhouse_ceiling_fixture_01",
+     "score": 0.5608,
+     "scale": 0.878,
+     "yaw": 90,
+     "offset": [
+      0.02,
+      -0.01,
+      26.17
+     ]
+    },
+    {
+     "bo7_model": "pillar_metal_support_ship_deck_arch",
+     "score": 0.5498,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      -16.5,
+      -2.12,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "prop_sat_golden_shovel_execution",
+     "score": 0.5463,
+     "scale": 1.329,
+     "yaw": 0,
+     "offset": [
+      -0.19,
+      1.51,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "decor_halloween_candlestick_stand_03",
+     "score": 0.5426,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      0.01,
+      0.01,
+      0.0
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_pumpkin": {
+   "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1",
+   "scale": 1.576,
+   "yaw": 0,
+   "offset": [
+    0.0,
+    0.0,
+    11.52
+   ],
+   "score": 0.7192,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.701,
+    "size": 0.579,
+    "sil": 0.756,
+    "colour": 0.322,
+    "kind": 0.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 34.0,
+   "forced": false,
+   "bo3": {
+    "category": "pumpkin",
+    "kind": "plant",
+    "size": [
+     22.0,
+     22.0,
+     18.0
+    ],
+    "rgb": [
+     211,
+     104,
+     23
+    ],
+    "placements": 51
+   },
+   "bo7": {
+    "category": "pumpkin",
+    "kind": "organic",
+    "size": [
+     14.64,
+     10.87,
+     14.62
+    ],
+    "rgb": [
+     190,
+     136,
+     87
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_usa_decor_pumpkin_carved_scary_02_s1_f1",
+    "why": "pumpkin"
+   },
+   "alternates": [
+    {
+     "bo7_model": "as_decor_wicker_basket_02",
+     "score": 0.6033,
+     "scale": 1.003,
+     "yaw": 0,
+     "offset": [
+      0.36,
+      -0.33,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_food_market_honey_bottle_combined_02",
+     "score": 0.6005,
+     "scale": 1.787,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      0.07
+     ]
+    },
+    {
+     "bo7_model": "t10_food_market_honey_bottle_combined_01",
+     "score": 0.5978,
+     "scale": 1.818,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      -0.13
+     ]
+    },
+    {
+     "bo7_model": "s4_usa_cooking_chuck_box_pot_02",
+     "score": 0.5362,
+     "scale": 1.557,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      -0.02
+     ]
+    },
+    {
+     "bo7_model": "kitchen_01_pot_food_01",
+     "score": 0.5342,
+     "scale": 1.539,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_rack": {
+   "bo7_model": "lm_par_kitchen_pot_rack_01",
+   "scale": 1.852,
+   "yaw": 90,
+   "offset": [
+    0.0,
+    -17.2,
+    58.63
+   ],
+   "score": 0.747,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.804,
+    "size": 0.477,
+    "sil": 0.195,
+    "colour": 0.577,
+    "kind": 0.5,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 16.5,
+   "forced": false,
+   "bo3": {
+    "category": "shelf",
+    "kind": "organic",
+    "size": [
+     66.0,
+     13.5,
+     59.2
+    ],
+    "rgb": [
+     130,
+     104,
+     84
+    ],
+    "placements": 7
+   },
+   "bo7": {
+    "category": "shelf",
+    "kind": "other",
+    "size": [
+     12.78,
+     31.91,
+     31.81
+    ],
+    "rgb": [
+     138,
+     132,
+     128
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "electrical_server_tape_shelf_01",
+    "why": "rack"
+   },
+   "alternates": [
+    {
+     "bo7_model": "storage_shoe_rack_01",
+     "score": 0.6837,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      -17.01,
+      0.04
+     ]
+    },
+    {
+     "bo7_model": "jup_furniture_wood_cabinet_01",
+     "score": 0.6666,
+     "scale": 1.847,
+     "yaw": 90,
+     "offset": [
+      1.39,
+      -27.64,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "uk_file_cabinet_garage_05",
+     "score": 0.6496,
+     "scale": 1.741,
+     "yaw": 0,
+     "offset": [
+      -1.61,
+      -5.24,
+      0.02
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_ancient_entity_crack",
+     "score": 0.6205,
+     "scale": 0.734,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      1.91,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white",
+     "score": 0.6119,
+     "scale": 0.889,
+     "yaw": 0,
+     "offset": [
+      -0.01,
+      -5.15,
+      0.0
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_sacks": {
+   "bo7_model": "sat_zm_haybale_01",
+   "scale": 0.5,
+   "yaw": 90,
+   "offset": [
+    -0.22,
+    -2.87,
+    2.79
+   ],
+   "score": 0.5956,
+   "parts": {
+    "cat": 0.6,
+    "aspect": 0.751,
+    "size": 0.435,
+    "sil": 0.796,
+    "colour": 0.608,
+    "kind": 0.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 14.9,
+   "forced": false,
+   "bo3": {
+    "category": "sacks",
+    "kind": "fabric",
+    "size": [
+     34.0,
+     24.36,
+     27.5
+    ],
+    "rgb": [
+     176,
+     147,
+     98
+    ],
+    "placements": 38
+   },
+   "bo7": {
+    "category": "hay",
+    "kind": "plant",
+    "size": [
+     52.18,
+     86.43,
+     50.25
+    ],
+    "rgb": [
+     153,
+     122,
+     96
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "ee_food_bag_beans_01",
+    "why": "sacks"
+   },
+   "alternates": [
+    {
+     "bo7_model": "equipment_scavenger_bag",
+     "score": 0.5943,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      0.54,
+      -3.16,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "as_decor_wicker_basket_02",
+     "score": 0.5796,
+     "scale": 1.396,
+     "yaw": 90,
+     "offset": [
+      0.96,
+      -2.5,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "me_decor_leather_basket_05_02_s0p55",
+     "score": 0.5724,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      1.9,
+      -2.52,
+      -0.02
+     ]
+    },
+    {
+     "bo7_model": "rolled_tarp_resized_01",
+     "score": 0.5655,
+     "scale": 0.822,
+     "yaw": 0,
+     "offset": [
+      -0.21,
+      -3.32,
+      0.32
+     ]
+    },
+    {
+     "bo7_model": "furniture_wooden_basket_01",
+     "score": 0.5239,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      0.5,
+      -2.57,
+      0.0
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_scarecrow": {
+   "bo7_model": "sat_zm_haybale_01",
+   "scale": 0.992,
+   "yaw": 0,
+   "offset": [
+    0.27,
+    1.42,
+    5.54
+   ],
+   "score": 0.6279,
+   "parts": {
+    "cat": 0.6,
+    "aspect": 0.452,
+    "size": 0.991,
+    "sil": 0.491,
+    "colour": 0.509,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 20.3,
+   "forced": false,
+   "bo3": {
+    "category": "scarecrow",
+    "kind": "plant",
+    "size": [
+     55.0,
+     20.0,
+     71.5
+    ],
+    "rgb": [
+     182,
+     144,
+     84
+    ],
+    "placements": 6
+   },
+   "bo7": {
+    "category": "hay",
+    "kind": "plant",
+    "size": [
+     52.18,
+     86.43,
+     50.25
+    ],
+    "rgb": [
+     153,
+     122,
+     96
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_zm_haybale_01",
+    "why": "scarecrow"
+   },
+   "alternates": [
+    {
+     "bo7_model": "sat_zm_lion_dog_statue_02",
+     "score": 0.5237,
+     "scale": 1.124,
+     "yaw": 0,
+     "offset": [
+      2.92,
+      -0.59,
+      -0.22
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_lion_dog_statue_01",
+     "score": 0.5216,
+     "scale": 1.123,
+     "yaw": 0,
+     "offset": [
+      2.92,
+      -0.6,
+      -0.22
+     ]
+    },
+    {
+     "bo7_model": "pillar_metal_support_ship_deck_arch",
+     "score": 0.4605,
+     "scale": 0.879,
+     "yaw": 0,
+     "offset": [
+      -29.01,
+      -3.74,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "foliage_grass_reeds_01",
+     "score": 0.453,
+     "scale": 1.215,
+     "yaw": 0,
+     "offset": [
+      2.87,
+      -5.01,
+      0.68
+     ]
+    },
+    {
+     "bo7_model": "sat_foliage_tree_western_redcedar_sapling_01_snow_reactive",
+     "score": 0.444,
+     "scale": 0.571,
+     "yaw": 90,
+     "offset": [
+      -0.25,
+      0.39,
+      0.01
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_stool": {
+   "bo7_model": "ee_stool_wood_01",
+   "scale": 0.782,
+   "yaw": 0,
+   "offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "score": 0.8187,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.793,
+    "size": 0.744,
+    "sil": 0.47,
+    "colour": 0.466,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 22.9,
+   "forced": false,
+   "bo3": {
+    "category": "stool",
+    "kind": "wood",
+    "size": [
+     12.0,
+     11.41,
+     17.0
+    ],
+    "rgb": [
+     125,
+     83,
+     48
+    ],
+    "placements": 14
+   },
+   "bo7": {
+    "category": "stool",
+    "kind": "wood",
+    "size": [
+     16.55,
+     16.55,
+     18.95
+    ],
+    "rgb": [
+     169,
+     136,
+     113
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "ee_stool_wood_01",
+    "why": "stool"
+   },
+   "alternates": [
+    {
+     "bo7_model": "tool_wood_log_stools_02",
+     "score": 0.7492,
+     "scale": 0.648,
+     "yaw": 90,
+     "offset": [
+      0.05,
+      0.57,
+      0.03
+     ]
+    },
+    {
+     "bo7_model": "ee_furniture_bar_stool",
+     "score": 0.6909,
+     "scale": 0.663,
+     "yaw": 0,
+     "offset": [
+      -0.03,
+      0.0,
+      0.01
+     ]
+    },
+    {
+     "bo7_model": "furniture_wood_folding_chair_01",
+     "score": 0.6473,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      0.01,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "decor_barrel_metal_rusty_01",
+     "score": 0.6431,
+     "scale": 0.5,
+     "yaw": 90,
+     "offset": [
+      -0.0,
+      0.0,
+      0.06
+     ]
+    },
+    {
+     "bo7_model": "decor_barrel_wood_01_clean",
+     "score": 0.6407,
+     "scale": 0.5,
+     "yaw": 0,
+     "offset": [
+      -0.0,
+      -0.06,
+      -0.03
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_table": {
+   "bo7_model": "ee_furniture_lounge_table_vintage",
+   "scale": 1.208,
+   "yaw": 0,
+   "offset": [
+    -48.32,
+    -18.47,
+    0.0
+   ],
+   "score": 0.742,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.697,
+    "size": 0.797,
+    "sil": 0.26,
+    "colour": 0.433,
+    "kind": 0.5,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 25.1,
+   "forced": false,
+   "bo3": {
+    "category": "table",
+    "kind": "fabric",
+    "size": [
+     81.0,
+     36.5,
+     41.0
+    ],
+    "rgb": [
+     177,
+     131,
+     81
+    ],
+    "placements": 7
+   },
+   "bo7": {
+    "category": "table",
+    "kind": "other",
+    "size": [
+     80.0,
+     30.16,
+     24.0
+    ],
+    "rgb": [
+     110,
+     71,
+     36
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "ee_furniture_table_patio",
+    "why": "table"
+   },
+   "alternates": [
+    {
+     "bo7_model": "ee_furniture_table_patio",
+     "score": 0.6612,
+     "scale": 1.152,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      -0.25,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "ee_furniture_table_wood_side",
+     "score": 0.6594,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      0.01,
+      -0.26,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_storm_furniture_airport_checkin_counter_desk_no_top_01_a",
+     "score": 0.6551,
+     "scale": 1.152,
+     "yaw": 90,
+     "offset": [
+      36.9,
+      20.86,
+      0.08
+     ]
+    },
+    {
+     "bo7_model": "storage_wooden_crate_slot_01",
+     "score": 0.5914,
+     "scale": 1.381,
+     "yaw": 90,
+     "offset": [
+      -0.13,
+      -0.22,
+      0.03
+     ]
+    },
+    {
+     "bo7_model": "bathroom_sink_countertop_01",
+     "score": 0.5887,
+     "scale": 1.318,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      -0.25,
+      0.03
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_well": {
+   "bo7_model": "decor_barrels_01_black",
+   "scale": 1.415,
+   "yaw": 0,
+   "offset": [
+    0.14,
+    -0.04,
+    -0.16
+   ],
+   "score": 0.7247,
+   "parts": {
+    "cat": 0.6,
+    "aspect": 0.91,
+    "size": 0.659,
+    "sil": 0.758,
+    "colour": 0.676,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 11.7,
+   "forced": false,
+   "bo3": {
+    "category": "well",
+    "kind": "wood",
+    "size": [
+     44.0,
+     38.0,
+     61.5
+    ],
+    "rgb": [
+     130,
+     111,
+     96
+    ],
+    "placements": 1
+   },
+   "bo7": {
+    "category": "barrel",
+    "kind": "wood",
+    "size": [
+     29.41,
+     29.35,
+     42.78
+    ],
+    "rgb": [
+     142,
+     136,
+     129
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": null,
+    "why": "well: no candidate loads on this map"
+   },
+   "alternates": [
+    {
+     "bo7_model": "decor_barrels_01_blue",
+     "score": 0.724,
+     "scale": 1.415,
+     "yaw": 0,
+     "offset": [
+      0.14,
+      -0.04,
+      -0.16
+     ]
+    },
+    {
+     "bo7_model": "decor_barrel_wood_01",
+     "score": 0.7117,
+     "scale": 1.598,
+     "yaw": 0,
+     "offset": [
+      -0.01,
+      -0.18,
+      -0.08
+     ]
+    },
+    {
+     "bo7_model": "decor_barrel_wood_01_clean",
+     "score": 0.7106,
+     "scale": 1.598,
+     "yaw": 0,
+     "offset": [
+      -0.01,
+      -0.18,
+      -0.08
+     ]
+    },
+    {
+     "bo7_model": "decor_barrel_metal_rusty_01",
+     "score": 0.7021,
+     "scale": 1.633,
+     "yaw": 0,
+     "offset": [
+      0.02,
+      0.01,
+      0.18
+     ]
+    },
+    {
+     "bo7_model": "decor_barrels_gameplay_water_jup",
+     "score": 0.6935,
+     "scale": 1.34,
+     "yaw": 90,
+     "offset": [
+      -0.01,
+      0.0,
+      0.04
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_autumn_woodpile": {
+   "bo7_model": "storage_wooden_crate_slot_01",
+   "scale": 0.82,
+   "yaw": 90,
+   "offset": [
+    -0.08,
+    0.02,
+    0.02
+   ],
+   "score": 0.6775,
+   "parts": {
+    "cat": 0.6,
+    "aspect": 0.906,
+    "size": 0.788,
+    "sil": 0.594,
+    "colour": 0.387,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 0.0
+   },
+   "dE": 28.5,
+   "forced": false,
+   "bo3": {
+    "category": "woodpile",
+    "kind": "wood",
+    "size": [
+     48.0,
+     27.8,
+     19.0
+    ],
+    "rgb": [
+     93,
+     67,
+     44
+    ],
+    "placements": 28
+   },
+   "bo7": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     31.17,
+     60.61,
+     24.04
+    ],
+    "rgb": [
+     162,
+     138,
+     108
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "board_wood_01_pile",
+    "why": "woodpile"
+   },
+   "alternates": [
+    {
+     "bo7_model": "decor_wheelbarrow_01",
+     "score": 0.6664,
+     "scale": 0.699,
+     "yaw": 0,
+     "offset": [
+      0.86,
+      -0.0,
+      0.2
+     ]
+    },
+    {
+     "bo7_model": "decor_wooden_crate_01",
+     "score": 0.6598,
+     "scale": 1.426,
+     "yaw": 90,
+     "offset": [
+      -0.43,
+      0.06,
+      -0.23
+     ]
+    },
+    {
+     "bo7_model": "p7_crate_wood_01_short",
+     "score": 0.6578,
+     "scale": 1.113,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      0.0,
+      -0.17
+     ]
+    },
+    {
+     "bo7_model": "p7_crate_wood_01_short_open",
+     "score": 0.6565,
+     "scale": 1.122,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      0.0,
+      -0.17
+     ]
+    },
+    {
+     "bo7_model": "s4_crate_wood_small_01",
+     "score": 0.6514,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      0.0,
+      -0.02
+     ]
+    }
+   ]
+  }
+ },
+ "materials": {
+  "core_corrugated_metal_dark": {
+   "surface": "floor",
+   "kind": "metal",
+   "rgb": [
+    98,
+    96,
+    96
+   ],
+   "area_sqft": 105472.0,
+   "colour_from": "BO3 game image core_corrugated_metal_dark_c.png",
+   "picks": [
+    {
+     "bo7_model": "wall_mounted_pipes_01",
+     "score": 0.791,
+     "size": [
+      8.35,
+      126.76,
+      156.98
+     ],
+     "thin_axis": "x",
+     "panel": [
+      126.8,
+      157.0
+     ],
+     "rgb": [
+      124,
+      99,
+      91
+     ],
+     "kind": "metal",
+     "dE": 11.9
+    },
+    {
+     "bo7_model": "me_corrugated_metal4x8",
+     "score": 0.7377,
+     "size": [
+      48.01,
+      1.46,
+      96.0
+     ],
+     "thin_axis": "y",
+     "panel": [
+      48.0,
+      96.0
+     ],
+     "rgb": [
+      122,
+      120,
+      117
+     ],
+     "kind": "metal",
+     "dE": 9.8
+    },
+    {
+     "bo7_model": "fabric_rug_tuft_01_circle",
+     "score": 0.7285,
+     "size": [
+      130.0,
+      129.64,
+      0.5
+     ],
+     "thin_axis": "z",
+     "panel": [
+      129.6,
+      130.0
+     ],
+     "rgb": [
+      79,
+      89,
+      93
+     ],
+     "kind": "fabric",
+     "dE": 6.6
+    },
+    {
+     "bo7_model": "vent_metal_wall_large_01",
+     "score": 0.7188,
+     "size": [
+      3.38,
+      53.23,
+      69.27
+     ],
+     "thin_axis": "x",
+     "panel": [
+      53.2,
+      69.3
+     ],
+     "rgb": [
+      72,
+      72,
+      73
+     ],
+     "kind": "metal",
+     "dE": 10.4
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_right",
+     "score": 0.7179,
+     "size": [
+      12.52,
+      136.08,
+      203.4
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      203.4
+     ],
+     "rgb": [
+      103,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 8.1
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_01_right",
+     "score": 0.7153,
+     "size": [
+      12.48,
+      136.08,
+      192.51
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      192.5
+     ],
+     "rgb": [
+      104,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 8.4
+    }
+   ]
+  },
+  "t7_grass_crab_low_sparse_small_green": {
+   "surface": "floor",
+   "kind": "plant",
+   "rgb": [
+    90,
+    83,
+    59
+   ],
+   "area_sqft": 55495.1,
+   "colour_from": "BO3 game image i_t7_grass_crab_low_sparse_small_green_c.png",
+   "picks": [
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_left",
+     "score": 0.7124,
+     "size": [
+      19.59,
+      137.95,
+      207.58
+     ],
+     "thin_axis": "x",
+     "panel": [
+      137.9,
+      207.6
+     ],
+     "rgb": [
+      101,
+      88,
+      77
+     ],
+     "kind": "wood",
+     "dE": 8.7
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_right",
+     "score": 0.7049,
+     "size": [
+      12.52,
+      136.08,
+      203.4
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      203.4
+     ],
+     "rgb": [
+      103,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 9.6
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_01_right",
+     "score": 0.7041,
+     "size": [
+      12.48,
+      136.08,
+      192.51
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      192.5
+     ],
+     "rgb": [
+      104,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 9.7
+    },
+    {
+     "bo7_model": "decor_fish_net_pile_01",
+     "score": 0.6734,
+     "size": [
+      103.02,
+      142.42,
+      13.14
+     ],
+     "thin_axis": "z",
+     "panel": [
+      103.0,
+      142.4
+     ],
+     "rgb": [
+      89,
+      76,
+      65
+     ],
+     "kind": "organic",
+     "dE": 8.3
+    },
+    {
+     "bo7_model": "sat_al_rocks_gravel_scatter_medium_cluster_03",
+     "score": 0.6607,
+     "size": [
+      119.9,
+      109.42,
+      7.13
+     ],
+     "thin_axis": "z",
+     "panel": [
+      109.4,
+      119.9
+     ],
+     "rgb": [
+      119,
+      102,
+      75
+     ],
+     "kind": "stone",
+     "dE": 9.9
+    },
+    {
+     "bo7_model": "t10_terrain_redacted_ground_patch_03",
+     "score": 0.6547,
+     "size": [
+      129.61,
+      105.12,
+      13.54
+     ],
+     "thin_axis": "z",
+     "panel": [
+      105.1,
+      129.6
+     ],
+     "rgb": [
+      81,
+      62,
+      46
+     ],
+     "kind": "other",
+     "dE": 10.6
+    }
+   ]
+  },
+  "t7_mud_ground_dirt_wet_01": {
+   "surface": "floor",
+   "kind": "stone",
+   "rgb": [
+    89,
+    78,
+    67
+   ],
+   "area_sqft": 98446.2,
+   "colour_from": "BO3 game image i_t7_mud_ground_dirt_wet_01_c.png",
+   "picks": [
+    {
+     "bo7_model": "sat_al_rocks_gravel_scatter_medium_cluster_03",
+     "score": 0.7832,
+     "size": [
+      119.9,
+      109.42,
+      7.13
+     ],
+     "thin_axis": "z",
+     "panel": [
+      109.4,
+      119.9
+     ],
+     "rgb": [
+      119,
+      102,
+      75
+     ],
+     "kind": "stone",
+     "dE": 14.0
+    },
+    {
+     "bo7_model": "sat_al_rocks_gravel_scatter_medium_cluster_01",
+     "score": 0.7741,
+     "size": [
+      94.56,
+      87.99,
+      10.47
+     ],
+     "thin_axis": "z",
+     "panel": [
+      88.0,
+      94.6
+     ],
+     "rgb": [
+      118,
+      101,
+      75
+     ],
+     "kind": "stone",
+     "dE": 13.4
+    },
+    {
+     "bo7_model": "sat_al_rocks_gravel_mix_red_01_a",
+     "score": 0.7561,
+     "size": [
+      175.01,
+      306.49,
+      17.64
+     ],
+     "thin_axis": "z",
+     "panel": [
+      175.0,
+      306.5
+     ],
+     "rgb": [
+      133,
+      115,
+      88
+     ],
+     "kind": "stone",
+     "dE": 18.1
+    },
+    {
+     "bo7_model": "sat_al_rocks_gravel_mix_red_01_c",
+     "score": 0.7542,
+     "size": [
+      161.87,
+      172.97,
+      13.21
+     ],
+     "thin_axis": "z",
+     "panel": [
+      161.9,
+      173.0
+     ],
+     "rgb": [
+      133,
+      115,
+      87
+     ],
+     "kind": "stone",
+     "dE": 18.4
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_left",
+     "score": 0.7511,
+     "size": [
+      19.59,
+      137.95,
+      207.58
+     ],
+     "thin_axis": "x",
+     "panel": [
+      137.9,
+      207.6
+     ],
+     "rgb": [
+      101,
+      88,
+      77
+     ],
+     "kind": "wood",
+     "dE": 4.5
+    },
+    {
+     "bo7_model": "jup_rock_ground_cluster_mix_01",
+     "score": 0.7497,
+     "size": [
+      321.66,
+      206.19,
+      29.36
+     ],
+     "thin_axis": "z",
+     "panel": [
+      206.2,
+      321.7
+     ],
+     "rgb": [
+      127,
+      122,
+      96
+     ],
+     "kind": "stone",
+     "dE": 19.1
+    }
+   ]
+  },
+  "t7_wood_beam_worn_oak": {
+   "surface": "wall",
+   "kind": "wood",
+   "rgb": [
+    121,
+    87,
+    59
+   ],
+   "area_sqft": 196871.1,
+   "colour_from": "BO3 game image i_t7_wood_beam_worn_oak_c.png",
+   "picks": [
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_left",
+     "score": 0.8645,
+     "size": [
+      19.59,
+      137.95,
+      207.58
+     ],
+     "thin_axis": "x",
+     "panel": [
+      137.9,
+      207.6
+     ],
+     "rgb": [
+      101,
+      88,
+      77
+     ],
+     "kind": "wood",
+     "dE": 15.2
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_01_right",
+     "score": 0.8644,
+     "size": [
+      12.48,
+      136.08,
+      192.51
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      192.5
+     ],
+     "rgb": [
+      104,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 15.3
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_right",
+     "score": 0.862,
+     "size": [
+      12.52,
+      136.08,
+      203.4
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      203.4
+     ],
+     "rgb": [
+      103,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 15.6
+    },
+    {
+     "bo7_model": "sat_construction_wall_farm_shed_swatch_01",
+     "score": 0.7372,
+     "size": [
+      8.66,
+      92.34,
+      117.57
+     ],
+     "thin_axis": "x",
+     "panel": [
+      92.3,
+      117.6
+     ],
+     "rgb": [
+      147,
+      144,
+      140
+     ],
+     "kind": "wood",
+     "dE": 29.5
+    },
+    {
+     "bo7_model": "sat_construction_wall_farm_shed_swatch_02",
+     "score": 0.736,
+     "size": [
+      9.03,
+      92.34,
+      117.8
+     ],
+     "thin_axis": "x",
+     "panel": [
+      92.3,
+      117.8
+     ],
+     "rgb": [
+      148,
+      145,
+      141
+     ],
+     "kind": "wood",
+     "dE": 29.8
+    },
+    {
+     "bo7_model": "barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01",
+     "score": 0.6992,
+     "size": [
+      134.61,
+      9.16,
+      129.11
+     ],
+     "thin_axis": "y",
+     "panel": [
+      129.1,
+      134.6
+     ],
+     "rgb": [
+      125,
+      113,
+      105
+     ],
+     "kind": "wood",
+     "dE": 19.2
+    }
+   ]
+  },
+  "t7_wood_lath_plaster_01": {
+   "surface": "wall",
+   "kind": "wood",
+   "rgb": [
+    132,
+    111,
+    93
+   ],
+   "area_sqft": 51861.3,
+   "colour_from": "BO3 game image i_t7_wood_lath_plaster_01_c.png",
+   "picks": [
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_01_right",
+     "score": 0.8997,
+     "size": [
+      12.48,
+      136.08,
+      192.51
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      192.5
+     ],
+     "rgb": [
+      104,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 10.5
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_right",
+     "score": 0.8977,
+     "size": [
+      12.52,
+      136.08,
+      203.4
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      203.4
+     ],
+     "rgb": [
+      103,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 10.7
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_left",
+     "score": 0.8935,
+     "size": [
+      19.59,
+      137.95,
+      207.58
+     ],
+     "thin_axis": "x",
+     "panel": [
+      137.9,
+      207.6
+     ],
+     "rgb": [
+      101,
+      88,
+      77
+     ],
+     "kind": "wood",
+     "dE": 11.3
+    },
+    {
+     "bo7_model": "sat_construction_wall_farm_shed_swatch_01",
+     "score": 0.8062,
+     "size": [
+      8.66,
+      92.34,
+      117.57
+     ],
+     "thin_axis": "x",
+     "panel": [
+      92.3,
+      117.6
+     ],
+     "rgb": [
+      147,
+      144,
+      140
+     ],
+     "kind": "wood",
+     "dE": 16.5
+    },
+    {
+     "bo7_model": "sat_construction_wall_farm_shed_swatch_02",
+     "score": 0.8044,
+     "size": [
+      9.03,
+      92.34,
+      117.8
+     ],
+     "thin_axis": "x",
+     "panel": [
+      92.3,
+      117.8
+     ],
+     "rgb": [
+      148,
+      145,
+      141
+     ],
+     "kind": "wood",
+     "dE": 16.8
+    },
+    {
+     "bo7_model": "barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01",
+     "score": 0.7865,
+     "size": [
+      134.61,
+      9.16,
+      129.11
+     ],
+     "thin_axis": "y",
+     "panel": [
+      129.1,
+      134.6
+     ],
+     "rgb": [
+      125,
+      113,
+      105
+     ],
+     "kind": "wood",
+     "dE": 7.3
+    }
+   ]
+  },
+  "t7_wood_planks_damaged_teak": {
+   "surface": "wall",
+   "kind": "wood",
+   "rgb": [
+    77,
+    71,
+    63
+   ],
+   "area_sqft": 114474.7,
+   "colour_from": "BO3 game image i_t7_wood_planks_damaged_teak_c.png",
+   "picks": [
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_left",
+     "score": 0.9156,
+     "size": [
+      19.59,
+      137.95,
+      207.58
+     ],
+     "thin_axis": "x",
+     "panel": [
+      137.9,
+      207.6
+     ],
+     "rgb": [
+      101,
+      88,
+      77
+     ],
+     "kind": "wood",
+     "dE": 8.6
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_right",
+     "score": 0.9094,
+     "size": [
+      12.52,
+      136.08,
+      203.4
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      203.4
+     ],
+     "rgb": [
+      103,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 9.3
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_01_right",
+     "score": 0.9073,
+     "size": [
+      12.48,
+      136.08,
+      192.51
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      192.5
+     ],
+     "rgb": [
+      104,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 9.6
+    },
+    {
+     "bo7_model": "sat_construction_wall_farm_shed_swatch_01",
+     "score": 0.7368,
+     "size": [
+      8.66,
+      92.34,
+      117.57
+     ],
+     "thin_axis": "x",
+     "panel": [
+      92.3,
+      117.6
+     ],
+     "rgb": [
+      147,
+      144,
+      140
+     ],
+     "kind": "wood",
+     "dE": 29.6
+    },
+    {
+     "bo7_model": "sat_construction_wall_farm_shed_swatch_02",
+     "score": 0.7352,
+     "size": [
+      9.03,
+      92.34,
+      117.8
+     ],
+     "thin_axis": "x",
+     "panel": [
+      92.3,
+      117.8
+     ],
+     "rgb": [
+      148,
+      145,
+      141
+     ],
+     "kind": "wood",
+     "dE": 30.0
+    },
+    {
+     "bo7_model": "barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01",
+     "score": 0.7057,
+     "size": [
+      134.61,
+      9.16,
+      129.11
+     ],
+     "thin_axis": "y",
+     "panel": [
+      129.1,
+      134.6
+     ],
+     "rgb": [
+      125,
+      113,
+      105
+     ],
+     "kind": "wood",
+     "dE": 18.2
+    }
+   ]
+  },
+  "t7_wood_planks_rustic": {
+   "surface": "floor",
+   "kind": "wood",
+   "rgb": [
+    171,
+    157,
+    144
+   ],
+   "area_sqft": 125013.3,
+   "colour_from": "BO3 game image i_t7_ral_wood_planks_rustic_large_c.png",
+   "picks": [
+    {
+     "bo7_model": "sat_construction_wall_farm_shed_swatch_02",
+     "score": 0.8182,
+     "size": [
+      9.03,
+      92.34,
+      117.8
+     ],
+     "thin_axis": "x",
+     "panel": [
+      92.3,
+      117.8
+     ],
+     "rgb": [
+      148,
+      145,
+      141
+     ],
+     "kind": "wood",
+     "dE": 8.5
+    },
+    {
+     "bo7_model": "sat_construction_wall_farm_shed_swatch_01",
+     "score": 0.816,
+     "size": [
+      8.66,
+      92.34,
+      117.57
+     ],
+     "thin_axis": "x",
+     "panel": [
+      92.3,
+      117.6
+     ],
+     "rgb": [
+      147,
+      144,
+      140
+     ],
+     "kind": "wood",
+     "dE": 8.7
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_01_right",
+     "score": 0.7534,
+     "size": [
+      12.48,
+      136.08,
+      192.51
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      192.5
+     ],
+     "rgb": [
+      104,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 26.3
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_right",
+     "score": 0.7529,
+     "size": [
+      12.52,
+      136.08,
+      203.4
+     ],
+     "thin_axis": "x",
+     "panel": [
+      136.1,
+      203.4
+     ],
+     "rgb": [
+      103,
+      90,
+      80
+     ],
+     "kind": "wood",
+     "dE": 26.4
+    },
+    {
+     "bo7_model": "sat_zm_gate_frame_wooden_02_left",
+     "score": 0.7488,
+     "size": [
+      19.59,
+      137.95,
+      207.58
+     ],
+     "thin_axis": "x",
+     "panel": [
+      137.9,
+      207.6
+     ],
+     "rgb": [
+      101,
+      88,
+      77
+     ],
+     "kind": "wood",
+     "dE": 27.3
+    },
+    {
+     "bo7_model": "floor_ceramic_broken_group_white_01",
+     "score": 0.7412,
+     "size": [
+      100.17,
+      123.58,
+      4.82
+     ],
+     "thin_axis": "z",
+     "panel": [
+      100.2,
+      123.6
+     ],
+     "rgb": [
+      173,
+      168,
+      158
+     ],
+     "kind": "stone",
+     "dE": 5.3
+    }
+   ]
+  }
+ },
+ "surface_visuals": {
+  "wall": [
+   {
+    "bo7_model": "sat_zm_gate_frame_wooden_02_left",
+    "size": [
+     19.59,
+     137.95,
+     207.58
+    ],
+    "panel": [
+     137.9,
+     207.6
+    ],
+    "thin_axis": "x",
+    "kind": "wood",
+    "rgb": [
+     101,
+     88,
+     77
+    ],
+    "category": "fence"
+   },
+   {
+    "bo7_model": "decor_training_target_01_big",
+    "size": [
+     17.82,
+     168.4,
+     165.67
+    ],
+    "panel": [
+     165.7,
+     168.4
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     207,
+     175,
+     99
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "sat_zm_gate_frame_wooden_02_right",
+    "size": [
+     12.52,
+     136.08,
+     203.4
+    ],
+    "panel": [
+     136.1,
+     203.4
+    ],
+    "thin_axis": "x",
+    "kind": "wood",
+    "rgb": [
+     103,
+     90,
+     80
+    ],
+    "category": "fence"
+   },
+   {
+    "bo7_model": "sat_zm_gate_frame_wooden_01_right",
+    "size": [
+     12.48,
+     136.08,
+     192.51
+    ],
+    "panel": [
+     136.1,
+     192.5
+    ],
+    "thin_axis": "x",
+    "kind": "wood",
+    "rgb": [
+     104,
+     90,
+     80
+    ],
+    "category": "fence"
+   },
+   {
+    "bo7_model": "fence_garden_metal_06",
+    "size": [
+     2.4,
+     161.4,
+     146.4
+    ],
+    "panel": [
+     146.4,
+     161.4
+    ],
+    "thin_axis": "x",
+    "kind": "metal",
+    "rgb": [
+     216,
+     216,
+     216
+    ],
+    "category": "fence"
+   },
+   {
+    "bo7_model": "wall_mounted_pipes_01",
+    "size": [
+     8.35,
+     126.76,
+     156.98
+    ],
+    "panel": [
+     126.8,
+     157.0
+    ],
+    "thin_axis": "x",
+    "kind": "metal",
+    "rgb": [
+     124,
+     99,
+     91
+    ],
+    "category": "wall"
+   },
+   {
+    "bo7_model": "barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01",
+    "size": [
+     134.61,
+     9.16,
+     129.11
+    ],
+    "panel": [
+     129.1,
+     134.6
+    ],
+    "thin_axis": "y",
+    "kind": "wood",
+    "rgb": [
+     125,
+     113,
+     105
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "t10_barrier_concrete_barricade_t_rail_extended_01",
+    "size": [
+     16.42,
+     142.42,
+     118.08
+    ],
+    "panel": [
+     118.1,
+     142.4
+    ],
+    "thin_axis": "x",
+    "kind": "stone",
+    "rgb": [
+     155,
+     145,
+     134
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "ee_wall_precast_concrete_02",
+    "size": [
+     16.16,
+     130.22,
+     128.95
+    ],
+    "panel": [
+     128.9,
+     130.2
+    ],
+    "thin_axis": "x",
+    "kind": "stone",
+    "rgb": [
+     130,
+     127,
+     119
+    ],
+    "category": "wall"
+   },
+   {
+    "bo7_model": "barrier_chain_link_fence_96_01_b",
+    "size": [
+     96.95,
+     2.19,
+     133.76
+    ],
+    "panel": [
+     97.0,
+     133.8
+    ],
+    "thin_axis": "y",
+    "kind": "other",
+    "rgb": [
+     154,
+     154,
+     154
+    ],
+    "category": "fence"
+   },
+   {
+    "bo7_model": "sat_construction_wall_farm_shed_swatch_02",
+    "size": [
+     9.03,
+     92.34,
+     117.8
+    ],
+    "panel": [
+     92.3,
+     117.8
+    ],
+    "thin_axis": "x",
+    "kind": "wood",
+    "rgb": [
+     148,
+     145,
+     141
+    ],
+    "category": "wall"
+   },
+   {
+    "bo7_model": "sat_construction_wall_farm_shed_swatch_01",
+    "size": [
+     8.66,
+     92.34,
+     117.57
+    ],
+    "panel": [
+     92.3,
+     117.6
+    ],
+    "thin_axis": "x",
+    "kind": "wood",
+    "rgb": [
+     147,
+     144,
+     140
+    ],
+    "category": "wall"
+   },
+   {
+    "bo7_model": "sat_zm_firefly_moviescreen_01",
+    "size": [
+     2.31,
+     102.56,
+     87.37
+    ],
+    "panel": [
+     87.4,
+     102.6
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     126,
+     125,
+     126
+    ],
+    "category": "electronics"
+   },
+   {
+    "bo7_model": "sat_zm_decor_clock",
+    "size": [
+     80.0,
+     7.61,
+     80.0
+    ],
+    "panel": [
+     80.0,
+     80.0
+    ],
+    "thin_axis": "y",
+    "kind": "other",
+    "rgb": [
+     157,
+     153,
+     148
+    ],
+    "category": "wall_decor"
+   },
+   {
+    "bo7_model": "sat_zm_karkinos_shield_01",
+    "size": [
+     10.53,
+     74.26,
+     81.69
+    ],
+    "panel": [
+     74.3,
+     81.7
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     126,
+     118,
+     108
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "building_tarps_doorways_cloth_04_red",
+    "size": [
+     62.31,
+     8.36,
+     95.52
+    ],
+    "panel": [
+     62.3,
+     95.5
+    ],
+    "thin_axis": "y",
+    "kind": "fabric",
+    "rgb": [
+     140,
+     122,
+     117
+    ],
+    "category": "door"
+   },
+   {
+    "bo7_model": "me_corrugated_metal4x8",
+    "size": [
+     48.01,
+     1.46,
+     96.0
+    ],
+    "panel": [
+     48.0,
+     96.0
+    ],
+    "thin_axis": "y",
+    "kind": "metal",
+    "rgb": [
+     122,
+     120,
+     117
+    ],
+    "category": "fence"
+   },
+   {
+    "bo7_model": "me_corrugated_metal4x8_holes",
+    "size": [
+     48.01,
+     1.46,
+     96.0
+    ],
+    "panel": [
+     48.0,
+     96.0
+    ],
+    "thin_axis": "y",
+    "kind": "metal",
+    "rgb": [
+     167,
+     167,
+     152
+    ],
+    "category": "fence"
+   },
+   {
+    "bo7_model": "building_saba_elevator_door",
+    "size": [
+     5.41,
+     44.7,
+     96.11
+    ],
+    "panel": [
+     44.7,
+     96.1
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     162,
+     162,
+     162
+    ],
+    "category": "door"
+   },
+   {
+    "bo7_model": "vent_metal_wall_large_01",
+    "size": [
+     3.38,
+     53.23,
+     69.27
+    ],
+    "panel": [
+     53.2,
+     69.3
+    ],
+    "thin_axis": "x",
+    "kind": "metal",
+    "rgb": [
+     72,
+     72,
+     73
+    ],
+    "category": "wall"
+   },
+   {
+    "bo7_model": "vent_metal_wall_ship_deck_large",
+    "size": [
+     3.38,
+     53.23,
+     69.27
+    ],
+    "panel": [
+     53.2,
+     69.3
+    ],
+    "thin_axis": "x",
+    "kind": "metal",
+    "rgb": [
+     63,
+     59,
+     59
+    ],
+    "category": "wall"
+   },
+   {
+    "bo7_model": "ctf_game_flag_east",
+    "size": [
+     2.2,
+     34.62,
+     59.78
+    ],
+    "panel": [
+     34.6,
+     59.8
+    ],
+    "thin_axis": "x",
+    "kind": "metal",
+    "rgb": [
+     139,
+     138,
+     139
+    ],
+    "category": "cloth"
+   },
+   {
+    "bo7_model": "ctf_game_flag_west",
+    "size": [
+     2.2,
+     34.62,
+     59.78
+    ],
+    "panel": [
+     34.6,
+     59.8
+    ],
+    "thin_axis": "x",
+    "kind": "metal",
+    "rgb": [
+     145,
+     152,
+     157
+    ],
+    "category": "cloth"
+   },
+   {
+    "bo7_model": "t10_decor_mansion_painting_portraits_01_beach",
+    "size": [
+     1.55,
+     36.82,
+     49.09
+    ],
+    "panel": [
+     36.8,
+     49.1
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     126,
+     109,
+     90
+    ],
+    "category": "wall_decor"
+   },
+   {
+    "bo7_model": "mx_decor_mirror_led_wood_frame_broken",
+    "size": [
+     1.98,
+     36.0,
+     48.0
+    ],
+    "panel": [
+     36.0,
+     48.0
+    ],
+    "thin_axis": "x",
+    "kind": "wood",
+    "rgb": [
+     151,
+     119,
+     85
+    ],
+    "category": "wall_decor"
+   },
+   {
+    "bo7_model": "mx_decor_mirror_led_wood_frame_dead",
+    "size": [
+     1.98,
+     36.0,
+     48.0
+    ],
+    "panel": [
+     36.0,
+     48.0
+    ],
+    "thin_axis": "x",
+    "kind": "wood",
+    "rgb": [
+     152,
+     121,
+     87
+    ],
+    "category": "wall_decor"
+   }
+  ],
+  "floor": [
+   {
+    "bo7_model": "sat_zm_summoning_circle",
+    "size": [
+     344.0,
+     344.0,
+     0.5
+    ],
+    "panel": [
+     344.0,
+     344.0
+    ],
+    "thin_axis": "z",
+    "kind": "other",
+    "rgb": [
+     126,
+     118,
+     108
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "jup_rock_ground_cluster_mix_01",
+    "size": [
+     321.66,
+     206.19,
+     29.36
+    ],
+    "panel": [
+     206.2,
+     321.7
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     127,
+     122,
+     96
+    ],
+    "category": "rock"
+   },
+   {
+    "bo7_model": "sat_al_rocks_gravel_mix_red_01_a",
+    "size": [
+     175.01,
+     306.49,
+     17.64
+    ],
+    "panel": [
+     175.0,
+     306.5
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     133,
+     115,
+     88
+    ],
+    "category": "rock"
+   },
+   {
+    "bo7_model": "sat_al_rocks_gravel_medium_02",
+    "size": [
+     223.57,
+     224.92,
+     19.72
+    ],
+    "panel": [
+     223.6,
+     224.9
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     144,
+     128,
+     100
+    ],
+    "category": "rock"
+   },
+   {
+    "bo7_model": "sat_al_rocks_gravel_mix_red_01_c",
+    "size": [
+     161.87,
+     172.97,
+     13.21
+    ],
+    "panel": [
+     161.9,
+     173.0
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     133,
+     115,
+     87
+    ],
+    "category": "rock"
+   },
+   {
+    "bo7_model": "street_snow_pile_02",
+    "size": [
+     209.8,
+     97.62,
+     10.86
+    ],
+    "panel": [
+     97.6,
+     209.8
+    ],
+    "thin_axis": "z",
+    "kind": "other",
+    "rgb": [
+     214,
+     214,
+     217
+    ],
+    "category": "plant"
+   },
+   {
+    "bo7_model": "fabric_rug_tuft_01_circle",
+    "size": [
+     130.0,
+     129.64,
+     0.5
+    ],
+    "panel": [
+     129.6,
+     130.0
+    ],
+    "thin_axis": "z",
+    "kind": "fabric",
+    "rgb": [
+     79,
+     89,
+     93
+    ],
+    "category": "floor"
+   },
+   {
+    "bo7_model": "manmade_sidewalk_concrete_01",
+    "size": [
+     128.03,
+     128.0,
+     1.23
+    ],
+    "panel": [
+     128.0,
+     128.0
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     142,
+     136,
+     129
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "decor_fish_net_pile_01",
+    "size": [
+     103.02,
+     142.42,
+     13.14
+    ],
+    "panel": [
+     103.0,
+     142.4
+    ],
+    "thin_axis": "z",
+    "kind": "organic",
+    "rgb": [
+     89,
+     76,
+     65
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "t10_terrain_redacted_ground_patch_03",
+    "size": [
+     129.61,
+     105.12,
+     13.54
+    ],
+    "panel": [
+     105.1,
+     129.6
+    ],
+    "thin_axis": "z",
+    "kind": "other",
+    "rgb": [
+     81,
+     62,
+     46
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "sat_al_rocks_gravel_scatter_medium_cluster_03",
+    "size": [
+     119.9,
+     109.42,
+     7.13
+    ],
+    "panel": [
+     109.4,
+     119.9
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     119,
+     102,
+     75
+    ],
+    "category": "rock"
+   },
+   {
+    "bo7_model": "t10_terrain_redacted_ground_patch_01",
+    "size": [
+     109.57,
+     116.83,
+     11.8
+    ],
+    "panel": [
+     109.6,
+     116.8
+    ],
+    "thin_axis": "z",
+    "kind": "other",
+    "rgb": [
+     84,
+     62,
+     41
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "floor_ceramic_broken_group_white_01",
+    "size": [
+     100.17,
+     123.58,
+     4.82
+    ],
+    "panel": [
+     100.2,
+     123.6
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     173,
+     168,
+     158
+    ],
+    "category": "floor"
+   },
+   {
+    "bo7_model": "sat_al_rocks_gravel_scatter_medium_cluster_01",
+    "size": [
+     94.56,
+     87.99,
+     10.47
+    ],
+    "panel": [
+     88.0,
+     94.6
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     118,
+     101,
+     75
+    ],
+    "category": "rock"
+   },
+   {
+    "bo7_model": "sat_al_rocks_gravel_scatter_medium_cluster_02",
+    "size": [
+     85.01,
+     77.74,
+     5.65
+    ],
+    "panel": [
+     77.7,
+     85.0
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     119,
+     101,
+     74
+    ],
+    "category": "rock"
+   },
+   {
+    "bo7_model": "construction_hatch_metal_80x80",
+    "size": [
+     80.0,
+     80.0,
+     8.27
+    ],
+    "panel": [
+     80.0,
+     80.0
+    ],
+    "thin_axis": "z",
+    "kind": "metal",
+    "rgb": [
+     133,
+     125,
+     120
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "t10_zm_summon_symbol_circle_base",
+    "size": [
+     63.83,
+     69.68,
+     4.57
+    ],
+    "panel": [
+     63.8,
+     69.7
+    ],
+    "thin_axis": "z",
+    "kind": "other",
+    "rgb": [
+     94,
+     86,
+     76
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "sat_zm_death_urchin_puddle",
+    "size": [
+     67.76,
+     63.19,
+     6.28
+    ],
+    "panel": [
+     63.2,
+     67.8
+    ],
+    "thin_axis": "z",
+    "kind": "other",
+    "rgb": [
+     126,
+     118,
+     108
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "un_industrial_wooden_pallet_01",
+    "size": [
+     58.16,
+     54.8,
+     8.2
+    ],
+    "panel": [
+     54.8,
+     58.2
+    ],
+    "thin_axis": "z",
+    "kind": "wood",
+    "rgb": [
+     119,
+     107,
+     97
+    ],
+    "category": "crate"
+   },
+   {
+    "bo7_model": "accessory_ceilling_fan_vintage_blade",
+    "size": [
+     59.54,
+     52.33,
+     0.5
+    ],
+    "panel": [
+     52.3,
+     59.5
+    ],
+    "thin_axis": "z",
+    "kind": "other",
+    "rgb": [
+     227,
+     226,
+     226
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "me_garbage_pile_01_dust",
+    "size": [
+     50.18,
+     44.11,
+     4.44
+    ],
+    "panel": [
+     44.1,
+     50.2
+    ],
+    "thin_axis": "z",
+    "kind": "other",
+    "rgb": [
+     150,
+     147,
+     149
+    ],
+    "category": "trash"
+   }
+  ]
+ },
+ "banned": [
+  "alien_gargoyle",
+  "carepackage_base",
+  "cos_iw9_071_alien_ruby_rh",
+  "ee_electrical_turbinecp_a",
+  "electrical_laserpanel_red",
+  "electrical_server_machine_01",
+  "electrical_server_tape_shelf_01",
+  "electronics_code_decryption_console_server",
+  "electronics_control_console_01",
+  "electronics_control_panel_box_big",
+  "electronics_control_panel_box_med_02",
+  "electronics_fire_alarm_trigger_02",
+  "electronics_keycard_office_02_blue",
+  "electronics_keycard_office_02_green",
+  "electronics_keycard_office_02_red",
+  "electronics_keypad_01",
+  "electronics_sb_sliding_keypad_closed",
+  "electronics_screen_lpcon_monitor_bravo",
+  "electronics_screen_lpcon_monitor_charlie",
+  "electronics_screen_lpcon_monitor_data_wiped",
+  "electronics_screen_lpcon_monitor_delta",
+  "fe_eqp_sat_mute_field",
+  "fe_projectile_sat_drone_launcher",
+  "fe_sat_mil_air_drone_dart",
+  "jup_2h_zmb_aether_knife",
+  "jup_electronics_server_console_resort_01",
+  "jup_fxp_zm_dark_aether_arc_offset_01",
+  "jup_fxp_zm_dark_aether_arc_offset_02",
+  "jup_fxp_zm_dark_aether_arc_offset_02_necro",
+  "jup_fxp_zm_dark_aether_string_01",
+  "jup_fxp_zm_dark_aether_string_02",
+  "jup_fxp_zm_dark_aether_string_03",
+  "jup_fxp_zm_harvester_portal",
+  "jup_fxp_zm_hub_portal_back",
+  "jup_machinery_reactor_pipeline_pump_03",
+  "jup_machinery_turbine_01",
+  "jup_military_uav_tower_short_01",
+  "lm_domination_point_01",
+  "machinery_welder_02",
+  "machinery_wire_rope_winch_mini",
+  "me_appliance_vending_machine_snack_a_damaged",
+  "me_appliance_vending_machine_snack_a_dirty_on",
+  "me_electric_generator_01",
+  "mil_air_drone_dart_body_dst",
+  "mil_air_drone_dart_prop_left_back_dst",
+  "mil_air_drone_dart_prop_left_front_dst",
+  "mil_air_drone_dart_prop_right_back_dst",
+  "mil_air_drone_dart_prop_right_front_dst",
+  "military_deployable_buystation_static",
+  "prop_sat_brick_phone_emote",
+  "prop_sat_device_and_two_raps_drones_execution",
+  "prop_sat_drone_and_box_emote",
+  "prop_sat_globe_satellite_emote",
+  "prop_sat_keyboard_emote",
+  "prop_sat_ks_warmachine_ks_sniper_dragonfly_drone_emote",
+  "prop_sat_nuclear_core_emote",
+  "prop_sat_robot_arm_and_knife_emote",
+  "prop_sat_smart_seeker_and_tablet_emote",
+  "prop_sat_smartphone_emote",
+  "prop_sat_sphere_drone_emote",
+  "prop_sat_tedd_trials_machine_execution",
+  "prop_sat_two_dragonfly_drones_emote",
+  "prop_t10_tv90s_emote",
+  "sat_electronics_bubble_shield_02",
+  "sat_electronics_bubble_shield_02_noteam",
+  "sat_electronics_harddrive_megajump_bongo",
+  "sat_electronics_server_console_resort_01",
+  "sat_electronics_server_console_resort_02",
+  "sat_electronics_server_console_resort_03",
+  "sat_fx_ar_condor_vault_satellite_nodynreveal",
+  "sat_fxp_zm_phone_booth_portal_a",
+  "sat_fxp_zm_phone_booth_portal_b",
+  "sat_fxp_zm_phone_booth_portal_c",
+  "sat_fxp_zm_phone_booth_portal_d",
+  "sat_fxp_zm_phone_booth_portal_d_a",
+  "sat_fxp_zm_phone_booth_portal_e",
+  "sat_fxp_zm_phone_booth_portal_f",
+  "sat_fxp_zm_phone_booth_portal_g",
+  "sat_fxp_zm_phone_booth_portal_h",
+  "sat_fxp_zm_phone_booth_portal_i",
+  "sat_fxp_zm_phone_booth_portal_m",
+  "sat_fxp_zm_phone_booth_portal_n",
+  "sat_fxp_zm_phone_booth_portal_stinger_squad_success",
+  "sat_fxp_zm_portal_doorway_destination_01",
+  "sat_fxp_zm_portal_doorway_destination_02",
+  "sat_machinery_rocket_set_fxsim",
+  "sat_storage_crate_commercial_tech_03",
+  "sat_wc_cradle_warp_spawn_mesh_02c",
+  "sat_zm_aether_barrel_storage_base",
+  "sat_zm_aether_barrel_storage_control",
+  "sat_zm_aether_energy_generator_meat_01",
+  "sat_zm_aether_energy_generator_meat_02",
+  "sat_zm_aether_energy_generator_meat_03",
+  "sat_zm_aether_energy_generator_meat_top",
+  "sat_zm_aether_energy_generator_vine_top",
+  "sat_zm_aetheric_symbols_01",
+  "sat_zm_aetheric_symbols_03",
+  "sat_zm_aetheric_symbols_04",
+  "sat_zm_aetheric_symbols_06",
+  "sat_zm_aetheric_symbols_07",
+  "sat_zm_aetheric_symbols_08",
+  "sat_zm_aetheric_symbols_09",
+  "sat_zm_aetheric_symbols_10",
+  "sat_zm_aetheric_symbols_11",
+  "sat_zm_aetheric_symbols_14",
+  "sat_zm_aetheric_symbols_16",
+  "sat_zm_aetheric_symbols_17",
+  "sat_zm_aetheric_symbols_18",
+  "sat_zm_cash_register_drawer",
+  "sat_zm_drone_arcxd_box",
+  "sat_zm_firefly_ee_plant_growth_plant_stage_01",
+  "sat_zm_firefly_ee_plant_growth_plant_stage_02",
+  "sat_zm_firefly_ee_plant_growth_plant_stage_03",
+  "sat_zm_firefly_ee_plant_growth_plant_stage_04",
+  "sat_zm_firefly_moviescreen_remake",
+  "sat_zm_jumppads_machine_main",
+  "sat_zm_jumppads_machine_sub",
+  "sat_zm_laboratory_code_conch",
+  "sat_zm_laboratory_code_fungi",
+  "sat_zm_laboratory_code_limbs",
+  "sat_zm_laboratory_code_oculi",
+  "sat_zm_laboratory_code_talus",
+  "sat_zm_machine_crafting_table",
+  "sat_zm_machine_y_mod",
+  "sat_zm_machine_y_mod_on",
+  "sat_zm_machine_z_mod",
+  "sat_zm_meteor_lava_01",
+  "sat_zm_possible_code_monitor_button",
+  "sat_zm_possible_code_monitor_off",
+  "sat_zm_time_travel_portal",
+  "sat_zm_time_travel_portal_past_town",
+  "sat_zm_time_travel_portal_small",
+  "sat_zm_vials_flask_super_aether_shroud",
+  "sat_zm_ztron_props_buzzsaw_blade",
+  "sat_zm_ztron_props_buzzsaw_blade_red",
+  "sat_zm_ztron_props_fireball",
+  "sat_zm_ztron_props_treasure_chest_01",
+  "sat_zm_ztron_props_treasure_chest_02",
+  "sat_zm_ztron_props_treasure_chest_03",
+  "stationary_crt_monitor_01",
+  "t10_ava_machinery_elevator_dbl_01_int_set",
+  "t10_electronics_bunker_projector",
+  "t10_electronics_console_control_med_b_01_noplayercoll",
+  "t10_electronics_control_panel_button_01",
+  "t10_electronics_control_panel_light_red_fx",
+  "t10_electronics_data_recorder_full_01",
+  "t10_electronics_headphones_01",
+  "t10_electronics_headphones_01_wire",
+  "t10_electronics_hvac_roof_vent_01",
+  "t10_electronics_phone_office_vintage_01",
+  "t10_electronics_phone_office_vintage_01_base",
+  "t10_electronics_phone_office_vintage_01_cord",
+  "t10_electronics_vhs_tape_old_single_01",
+  "t10_furniture_lab_iv_drip_stand_bottle_01",
+  "t10_furniture_wheel_chair_01",
+  "t10_fxp_dark_aether_blob_purple",
+  "t10_fxp_igc_cin_sam_portal_a_1",
+  "t10_fxp_igc_cin_sam_portal_b_1",
+  "t10_fxp_igc_cin_sam_portal_b_2",
+  "t10_fxp_igc_cin_sam_portal_c",
+  "t10_fxp_igc_cin_sam_portal_c_1",
+  "t10_fxp_igc_cin_sam_portal_d_1",
+  "t10_fxp_igc_cin_sam_portal_e_1",
+  "t10_fxp_igc_cin_sam_portal_f_1",
+  "t10_fxp_igc_cin_sam_portal_g",
+  "t10_fxp_igc_cin_sam_portal_h",
+  "t10_fxp_sphere_whole_solid",
+  "t10_fxp_zm_aether_energy_tendril_1",
+  "t10_fxp_zm_boss_sam_portal_01",
+  "t10_fxp_zm_boss_sam_portal_nether",
+  "t10_fxp_zm_cin_portal_loop_outer_ring",
+  "t10_fxp_zm_cin_portal_loop_sphere",
+  "t10_fxp_zm_crafting_power_ice_portal_ringstreak_01",
+  "t10_fxp_zm_dark_aether_arc_emis_bright",
+  "t10_fxp_zm_dark_aether_arc_offset_01",
+  "t10_fxp_zm_dark_aether_arc_offset_01_flip_z",
+  "t10_fxp_zm_dark_aether_arc_offset_01_flip_z_red",
+  "t10_fxp_zm_dark_aether_arc_offset_02",
+  "t10_fxp_zm_dark_aether_arc_offset_02_flip_z",
+  "t10_fxp_zm_dark_aether_arc_offset_02_flip_z_bright",
+  "t10_fxp_zm_dark_aether_arc_offset_02_flip_z_bright_red",
+  "t10_fxp_zm_dark_aether_ball_wavy",
+  "t10_fxp_zm_dark_aether_portal_doorway_basement_sphere_01",
+  "t10_fxp_zm_hub_portal_back",
+  "t10_fxp_zm_hub_portal_edge_inner_darker",
+  "t10_fxp_zm_liminal_space_portal_05",
+  "t10_fxp_zm_special_round_screen",
+  "t10_fxp_zm_special_round_screen_a",
+  "t10_fxp_zm_veh_01",
+  "t10_fxp_zm_veh_02",
+  "t10_fxp_zm_veh_03",
+  "t10_fxp_zm_veh_04",
+  "t10_machinery_elevator_passenger_small_single_door_01",
+  "t10_machinery_hvac_unit_extr_01",
+  "t10_mission_tablet_01",
+  "t10_zm_aether_canister",
+  "t10_zm_crate_chest_world_01_lrg_gold",
+  "t10_zm_daba_lava_sphere_blue",
+  "t10_zm_machine_a_mod",
+  "t10_zm_machine_amp_crystal_fx_01",
+  "t10_zm_machine_computer_sam_sphere",
+  "t10_zm_machine_crafting",
+  "t10_zm_machine_crafting_variant",
+  "t10_zm_machine_d_mod",
+  "t10_zm_machine_deadshot",
+  "t10_zm_machine_deadshot_on",
+  "t10_zm_machine_death_perception",
+  "t10_zm_machine_death_perception_on",
+  "t10_zm_machine_elemental_pop",
+  "t10_zm_machine_elemental_pop_on",
+  "t10_zm_machine_juggernog",
+  "t10_zm_machine_juggernog_on",
+  "t10_zm_machine_m_mod",
+  "t10_zm_machine_m_mod_on",
+  "t10_zm_machine_phd_flopper",
+  "t10_zm_machine_phd_flopper_on",
+  "t10_zm_machine_quick_revive",
+  "t10_zm_machine_quick_revive_on",
+  "t10_zm_machine_staminup",
+  "t10_zm_machine_staminup_on",
+  "t10_zm_opal_dark_aether_mushroom_01_small",
+  "t10_zm_powerarrows_dark_aether_01",
+  "t10_zm_powerarrows_dark_aether_01a",
+  "t10_zm_powerarrows_dark_aether_02a",
+  "t10_zm_powerarrows_dark_aether_02b",
+  "t10_zm_sdg_machine_canister",
+  "t10_zm_weapon_machine",
+  "un_electronics_atm_machine",
+  "zm_sat_firefly_ins_1da274a2e49be98d_high",
+  "zm_sat_firefly_ins_23f0c5a22d5f22b1_high",
+  "zm_sat_firefly_ins_3a04038179f5d235_high",
+  "zm_sat_firefly_ins_71f92054fc6ca8c2_high",
+  "zm_sat_firefly_ins_b4961d8937370d42_high",
+  "zm_sat_firefly_ins_bd58ed3624a123b2_high",
+  "zm_sat_firefly_ins_c7b52e5a224fecb5_high",
+  "zm_sat_firefly_ins_f698bbcfec4aab8f_high",
+  "zm_sat_firefly_ins_f7d7b8cd6d6fa7b9_high",
+  "zmb_arcade_toy_robot",
+  "zmb_arcade_toy_robot_heavy"
+ ]
+}

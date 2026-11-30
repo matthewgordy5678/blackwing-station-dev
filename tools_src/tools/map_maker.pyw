@@ -1,0 +1,1253 @@
+"""Blackwing MAP MAKER - our BO3 maps playable in BO7, edited in a window. main pc helper MAP MAKER, 11-29.
+Double-click (or: py -3 map_maker.pyw). Tkinter only. The work is done by tools\\map_maker_core.py, which calls the
+proven port tools (bo3_room_to_bo7_geo.py tiler, harvest_pack.py builder + switch); nothing is copied here.
+
+  Open Harvest     loads Harvest Feast (saved project data\\maps\\harvest.json, or fresh from the current pack)
+  Canvas           top-down BO3 map over the BO7 host (zm_sat_firefly = Ashes of the Damned): navmesh cells and
+                   map brushes from the geo probe. Wheel = zoom, right / middle drag = pan.
+  Tools            Select / move (drag; Shift = no snap), Draw wall (drag a line: auto-tiled with the proven
+                   unturned BO7 brushes), Add (buy spot, perk, spawn, prop, door), Delete (or the Delete key).
+  Live checks      entities per room vs the free budget, doorways blocked, every room reachable, spawns free,
+                   host navmesh under the rooms / edited walls.
+  Build pack       saves, then harvest_pack.py's builder makes mods\\blackwing_harvest_test (compile + GetZero check).
+  Test in BO7      turns the pack's switch on / off (the main session starts the game; this tool never does).
+  BO3 assets       every BO3 model of the map with its BO7 stand-in (tools\\bo3_asset_port.py when present), override.
+"""
+import copy
+import io
+import os
+import queue
+import subprocess
+import sys
+import threading
+import tkinter as tk
+from contextlib import redirect_stdout
+from tkinter import filedialog, messagebox, ttk
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import map_maker_core as M  # noqa: E402
+
+APP = "Blackwing Map Maker"
+NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+VENV_PY = r"E:\bw_tools_build\venv\Scripts\python.exe"
+
+BG = "#1b1f27"
+PANEL = "#242a35"
+FG = "#e8edf5"
+DIM = "#9aa5b8"
+ACCENT = "#38bdf8"
+GOOD = "#4ade80"
+WARN = "#fbbf24"
+BAD = "#f87171"
+CANVAS_BG = "#11151c"
+
+LAYERS = [  # key, label, default on
+    ("nav", "BO7 navmesh (host)", True),
+    ("brush", "BO7 map brushes (host)", False),
+    ("rooms", "Rooms (streaming)", True),
+    ("walls", "Walls (BO3 collision boxes)", True),
+    ("tiles", "Collision tiles (BO7 brushes)", True),
+    ("doors", "Doors + prices", True),
+    ("buys", "Buy spots", True),
+    ("perks", "Perk machines", True),
+    ("zombie_spawns", "Zombie spawns", True),
+    ("player_spawns", "Player spawns", True),
+    ("props", "Props (visual only)", False),
+    ("pads", "Teleport pads (imported levels)", True),
+]
+EDIT_LAYERS = ("doors", "buys", "perks", "zombie_spawns", "player_spawns", "props", "walls", "rooms")
+ADD_KINDS = ["wall-buy", "mystery box", "wunderfizz", "armor wall", "perk machine", "zombie spawn", "player spawn",
+             "prop", "door (runs along x)", "door (runs along y)"]
+
+
+def py_cmd():
+    if getattr(sys, "frozen", False):
+        # packaged exe: bw_paths turns [this exe, script.py ...] into a run of the copy packed inside the exe
+        return [sys.executable, "-I"]
+    if os.path.isfile(VENV_PY):
+        return [VENV_PY, "-I"]
+    exe = sys.executable
+    if exe.lower().endswith("pythonw.exe"):
+        exe = exe[:-5] + ".exe"
+    return [exe, "-I"]
+
+
+def fnum(s, default=None):
+    try:
+        return float(str(s).strip())
+    except (TypeError, ValueError):
+        return default
+
+
+# ===================================================================================================== picker
+class Picker(tk.Toplevel):
+    """search box + list over map_maker_core.asset_search (Asset Browser API when it exists, else our data)"""
+
+    def __init__(self, app, kind, title, on_pick, start=""):
+        super().__init__(app.root)
+        self.title(title)
+        self.configure(bg=BG)
+        self.geometry("620x520")
+        self.kind, self.on_pick = kind, on_pick
+        self.transient(app.root)
+        self.q = tk.StringVar(value=start)
+        e = ttk.Entry(self, textvariable=self.q)
+        e.pack(fill="x", padx=10, pady=(10, 4))
+        ttk.Label(self, text="Type words to filter. Double-click or OK to pick.", style="Dim.TLabel").pack(anchor="w", padx=10)
+        self.lb = tk.Listbox(self, bg=PANEL, fg=FG, selectbackground="#0e7490", font=("Consolas", 10), activestyle="none")
+        self.lb.pack(fill="both", expand=True, padx=10, pady=6)
+        row = ttk.Frame(self)
+        row.pack(fill="x", padx=10, pady=(0, 10))
+        ttk.Button(row, text="OK", style="Accent.TButton", command=self.ok).pack(side="right")
+        ttk.Button(row, text="Cancel", command=self.destroy).pack(side="right", padx=6)
+        self.rows = []
+        self.q.trace_add("write", lambda *a: self.fill())
+        self.lb.bind("<Double-Button-1>", lambda e: self.ok())
+        e.bind("<Return>", lambda e: self.ok())
+        self.fill()
+        e.focus_set()
+
+    def fill(self):
+        self.rows = M.asset_search(self.kind, self.q.get())
+        self.lb.delete(0, "end")
+        for _n, lab in self.rows:
+            self.lb.insert("end", lab)
+        if self.rows:
+            self.lb.selection_set(0)
+
+    def ok(self):
+        sel = self.lb.curselection()
+        if not sel:
+            return
+        name = self.rows[sel[0]][0]
+        self.destroy()
+        self.on_pick(name)
+
+
+# ===================================================================================================== app
+class App:
+    def __init__(self, root):
+        self.root = root
+        root.title(APP)
+        root.geometry("1500x900")
+        root.configure(bg=BG)
+        self.proj, self.path, self.dirty = None, None, False
+        self.undo = []
+        self.sel = None                   # (layer, id)
+        self.scale, self.vx, self.vy = 0.12, -2600.0, 3200.0
+        self.plan, self.catfull, self.res = None, None, None
+        self.check_job = None
+        self.drag = None
+        self.q = queue.Queue()
+        self.busy = False
+        self.style()
+        self.build_ui()
+        self.root.after(100, self.pump)
+        saved = os.path.join(M.MAPS_DIR, "harvest.json")
+        if os.path.isfile(saved):
+            self.root.after(200, lambda: self.open_path(saved))
+
+    # ------------------------------------------------------------------ look
+    def style(self):
+        s = ttk.Style(self.root)
+        try:
+            s.theme_use("clam")
+        except tk.TclError:
+            pass
+        s.configure(".", background=BG, foreground=FG, fieldbackground=PANEL, font=("Segoe UI", 10), bordercolor="#3a4252")
+        s.configure("TFrame", background=BG)
+        s.configure("Card.TFrame", background=PANEL)
+        s.configure("TLabel", background=BG, foreground=FG)
+        s.configure("Dim.TLabel", foreground=DIM)
+        s.configure("Head.TLabel", font=("Segoe UI", 14, "bold"), foreground=ACCENT)
+        s.configure("Good.TLabel", foreground=GOOD)
+        s.configure("Warn.TLabel", foreground=WARN)
+        s.configure("Bad.TLabel", foreground=BAD)
+        s.configure("TButton", background="#334155", foreground=FG, padding=(10, 5))
+        s.map("TButton", background=[("active", "#475569"), ("disabled", "#2a303b")], foreground=[("disabled", "#6b7487")])
+        s.configure("Accent.TButton", background="#0e7490", font=("Segoe UI", 10, "bold"))
+        s.map("Accent.TButton", background=[("active", "#0891b2")])
+        s.configure("Go.TButton", background="#15803d", font=("Segoe UI", 10, "bold"))
+        s.map("Go.TButton", background=[("active", "#16a34a")])
+        s.configure("TEntry", fieldbackground=PANEL, foreground=FG, insertcolor=FG)
+        s.configure("TCombobox", fieldbackground=PANEL, foreground=FG, arrowcolor=FG)
+        s.map("TCombobox", fieldbackground=[("readonly", PANEL)], foreground=[("readonly", FG)])
+        s.configure("TCheckbutton", background=BG, foreground=FG)
+        s.configure("TRadiobutton", background=BG, foreground=FG)
+        s.configure("TNotebook", background=BG, borderwidth=0)
+        s.configure("TNotebook.Tab", background="#2a303b", foreground=DIM, padding=(12, 5))
+        s.map("TNotebook.Tab", background=[("selected", PANEL)], foreground=[("selected", FG)])
+        s.configure("TLabelframe", background=BG, foreground=FG)
+        s.configure("TLabelframe.Label", background=BG, foreground=ACCENT)
+        s.configure("Treeview", background=PANEL, fieldbackground=PANEL, foreground=FG, rowheight=24)
+        s.map("Treeview", background=[("selected", "#0e7490")])
+        s.configure("Treeview.Heading", background="#2a303b", foreground=FG)
+        self.root.option_add("*TCombobox*Listbox.background", PANEL)
+        self.root.option_add("*TCombobox*Listbox.foreground", FG)
+
+    def build_ui(self):
+        top = ttk.Frame(self.root)
+        top.pack(fill="x", padx=8, pady=6)
+        ttk.Label(top, text="MAP MAKER", style="Head.TLabel").pack(side="left", padx=(0, 12))
+        ttk.Button(top, text="Open Harvest", style="Accent.TButton", command=self.open_harvest).pack(side="left")
+        ttk.Button(top, text="Import map...", style="Go.TButton", command=self.import_map).pack(side="left", padx=4)
+        ttk.Button(top, text="Open...", command=self.open_dialog).pack(side="left", padx=4)
+        ttk.Button(top, text="Save", command=self.save).pack(side="left")
+        ttk.Button(top, text="Undo", command=self.do_undo).pack(side="left", padx=4)
+        ttk.Button(top, text="Map settings", command=self.settings).pack(side="left")
+        self.b_test = ttk.Button(top, text="Test in BO7: ?", command=self.toggle_test)
+        self.b_test.pack(side="right")
+        ttk.Button(top, text="Build pack", style="Go.TButton", command=self.build_pack).pack(side="right", padx=4)
+        ttk.Button(top, text="Re-tile all", command=self.retile_all).pack(side="right")
+        self.status = ttk.Label(self.root, text="Open Harvest to start.", style="Dim.TLabel")
+        self.status.pack(side="bottom", fill="x", padx=8, pady=(0, 4))
+
+        body = ttk.Frame(self.root)
+        body.pack(fill="both", expand=True, padx=8)
+        left = ttk.Frame(body, width=230)
+        left.pack(side="left", fill="y")
+        lf = ttk.LabelFrame(left, text="Tool")
+        lf.pack(fill="x", pady=(0, 8))
+        self.tool = tk.StringVar(value="select")
+        for k, t in (("select", "Select / move"), ("wall", "Draw wall"), ("add", "Add"), ("delete", "Delete")):
+            ttk.Radiobutton(lf, text=t, value=k, variable=self.tool).pack(anchor="w", padx=6)
+        self.add_kind = tk.StringVar(value=ADD_KINDS[0])
+        ttk.Combobox(lf, textvariable=self.add_kind, values=ADD_KINDS, state="readonly", width=24).pack(padx=6, pady=4)
+        self.snap = tk.IntVar(value=8)
+        sr = ttk.Frame(lf)
+        sr.pack(fill="x", padx=6, pady=(0, 6))
+        ttk.Label(sr, text="Snap").pack(side="left")
+        ttk.Combobox(sr, textvariable=self.snap, values=[1, 4, 8, 16, 32, 64], width=5).pack(side="left", padx=4)
+        lg = ttk.LabelFrame(left, text="Layers")
+        lg.pack(fill="x")
+        self.lv = {}
+        for k, t, on in LAYERS:
+            v = tk.BooleanVar(value=on)
+            self.lv[k] = v
+            ttk.Checkbutton(lg, text=t, variable=v, command=self.redraw).pack(anchor="w", padx=6)
+        ttk.Button(left, text="Fit map in view", command=self.fit_view).pack(fill="x", pady=8)
+        self.legend = ttk.Label(left, style="Dim.TLabel", wraplength=220, justify="left", text=(
+            "Grey = BO3 wall box. Green = BO7 collision tile. Orange = door (price). Teal cells = BO7 navmesh. "
+            "$ = wall-buy, ? = box, W = Wunderfizz, A = armor wall, P = perk, red x = zombie spawn, blue = player "
+            "spawn. Room label = tiles / free entities."))
+        self.legend.pack(fill="x")
+
+        right = ttk.Frame(body, width=420)
+        right.pack(side="right", fill="y")
+        right.pack_propagate(False)
+        self.nb = ttk.Notebook(right)
+        self.nb.pack(fill="both", expand=True)
+        self.t_props = ttk.Frame(self.nb)
+        self.t_checks = ttk.Frame(self.nb)
+        self.t_assets = ttk.Frame(self.nb)
+        self.t_log = ttk.Frame(self.nb)
+        self.nb.add(self.t_props, text="Selected")
+        self.nb.add(self.t_checks, text="Checks")
+        self.nb.add(self.t_assets, text="BO3 assets")
+        self.nb.add(self.t_log, text="Log")
+        self.checks = tk.Text(self.t_checks, bg=PANEL, fg=FG, wrap="word", font=("Segoe UI", 10), relief="flat")
+        self.checks.pack(fill="both", expand=True, padx=4, pady=4)
+        for lv, col in (("ok", GOOD), ("warn", WARN), ("bad", BAD), ("info", DIM)):
+            self.checks.tag_configure(lv, foreground=col)
+        ttk.Button(self.t_checks, text="Full check on the exact BO3 navmesh", command=self.full_check).pack(fill="x", padx=4, pady=4)
+        self.log = tk.Text(self.t_log, bg=PANEL, fg=FG, wrap="none", font=("Consolas", 9), relief="flat")
+        self.log.pack(fill="both", expand=True, padx=4, pady=4)
+        self.build_assets_tab()
+
+        self.cv = tk.Canvas(body, bg=CANVAS_BG, highlightthickness=0)
+        self.cv.pack(side="left", fill="both", expand=True, padx=6)
+        self.cv.bind("<ButtonPress-1>", self.on_press)
+        self.cv.bind("<B1-Motion>", self.on_motion)
+        self.cv.bind("<ButtonRelease-1>", self.on_release)
+        for b in ("2", "3"):
+            self.cv.bind("<ButtonPress-%s>" % b, self.pan_start)
+            self.cv.bind("<B%s-Motion>" % b, self.pan_move)
+        self.cv.bind("<MouseWheel>", self.on_wheel)
+        self.cv.bind("<Motion>", self.on_hover)
+        self.cv.bind("<Configure>", lambda e: self.redraw())
+        self.root.bind("<Delete>", lambda e: self.delete_sel())
+        self.root.bind("<Control-z>", lambda e: self.do_undo())
+        self.root.bind("<Control-s>", lambda e: self.save())
+        self.root.protocol("WM_DELETE_WINDOW", self.quit)
+        self.refresh_test_button()
+
+    def build_assets_tab(self):
+        f = self.t_assets
+        self.asset_src = ttk.Label(f, style="Dim.TLabel", wraplength=400, justify="left")
+        self.asset_src.pack(fill="x", padx=4, pady=4)
+        cols = ("n", "path", "bo7", "score", "ov")
+        self.at = ttk.Treeview(f, columns=cols, show="tree headings", height=20)
+        self.at.heading("#0", text="BO3 model")
+        self.at.column("#0", width=150)
+        for c, t, w in (("n", "#", 28), ("path", "path", 70), ("bo7", "BO7 stand-in", 130), ("score", "score", 46),
+                        ("ov", "override", 90)):
+            self.at.heading(c, text=t)
+            self.at.column(c, width=w, stretch=(c == "bo7"))
+        self.at.pack(fill="both", expand=True, padx=4)
+        self.at.bind("<Double-Button-1>", lambda e: self.asset_override())
+        self.at.bind("<<TreeviewSelect>>", lambda e: self.asset_info())
+        self.asset_why = ttk.Label(f, style="Dim.TLabel", wraplength=400, justify="left")
+        self.asset_why.pack(fill="x", padx=4, pady=2)
+        row = ttk.Frame(f)
+        row.pack(fill="x", padx=4, pady=4)
+        ttk.Button(row, text="Override pick...", command=self.asset_override).pack(side="left")
+        ttk.Button(row, text="Clear override", command=self.asset_clear).pack(side="left", padx=4)
+        ttk.Button(row, text="Show on map", command=self.asset_show).pack(side="left")
+
+    # ------------------------------------------------------------------ worker
+    def pump(self):
+        try:
+            while True:
+                fn, args = self.q.get_nowait()
+                try:
+                    fn(*args)
+                except Exception as e:  # noqa: BLE001
+                    self.logln("error: %s" % e)
+        except queue.Empty:
+            pass
+        self.root.after(100, self.pump)
+
+    def run_cmd(self, cmd, title, done=None):
+        if self.busy:
+            messagebox.showinfo(APP, "Please wait - something is still running.")
+            return
+        self.busy = True
+        self.nb.select(self.t_log)
+        self.logln("> %s" % title)
+        self.set_status(title + " ...")
+
+        def work():
+            code, lines = -1, []
+            try:
+                p = subprocess.Popen(cmd, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                     encoding="utf-8", errors="replace", creationflags=NOWIN)
+                for ln in p.stdout:
+                    lines.append(ln.rstrip("\n"))
+                    self.q.put((self.logln, (ln.rstrip("\n"),)))
+                code = p.wait()
+            except OSError as e:
+                self.q.put((self.logln, ("could not start: %s" % e,)))
+            self.q.put((self._done, (title, code, lines, done)))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _done(self, title, code, lines, done):
+        self.busy = False
+        self.set_status("%s: %s" % (title, "done" if code == 0 else "FAILED (exit %s) - see Log" % code))
+        if done:
+            done(code, lines)
+
+    def logln(self, s):
+        self.log.insert("end", s + "\n")
+        self.log.see("end")
+
+    def set_status(self, s):
+        self.status.configure(text=s)
+
+    # ------------------------------------------------------------------ project
+    def open_harvest(self):
+        saved = os.path.join(M.MAPS_DIR, "harvest.json")
+        if not self.confirm_discard():
+            return
+        if os.path.isfile(saved) and messagebox.askyesno(
+                APP, "Open your saved Harvest project?\n\nYes = saved project (data\\maps\\harvest.json)\n"
+                     "No = start fresh from the current Harvest pack"):
+            self.open_path(saved)
+            return
+        try:
+            proj = M.new_project(M.HARVEST)
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, "Could not read the Harvest pack:\n%s" % e)
+            return
+        self.set_project(proj, saved)
+        self.dirty = True
+        self.fit_view()
+        self.set_status("Harvest Feast loaded fresh from %s. Save to keep it." % os.path.basename(proj["base_plan"]))
+
+    def open_dialog(self):
+        if not self.confirm_discard():
+            return
+        p = filedialog.askopenfilename(initialdir=M.MAPS_DIR, filetypes=[("Map Maker project", "*.json")])
+        if p:
+            self.open_path(p)
+
+    def open_path(self, p):
+        try:
+            proj = M.load_project(p)
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, "Could not open %s:\n%s" % (p, e))
+            return
+        self.set_project(proj, p)
+        self.fit_view()
+        self.set_status("Opened %s" % p)
+
+    def set_project(self, proj, path):
+        self.proj, self.path, self.undo, self.sel, self.dirty = proj, path, [], None, False
+        self.root.title("%s - %s on %s" % (APP, proj["title"], proj.get("bo7_title", proj["bo7map"])))
+        self.fill_assets()
+        self.show_props()
+        self.refresh_test_button()
+        self.recheck(now=True)
+
+    def save(self):
+        if not self.proj:
+            return False
+        self.path = M.save_project(self.proj, self.path)
+        self.dirty = False
+        self.set_status("Saved %s" % self.path)
+        return True
+
+    def confirm_discard(self):
+        if self.proj and self.dirty:
+            r = messagebox.askyesnocancel(APP, "Save your changes first?")
+            if r is None:
+                return False
+            if r:
+                self.save()
+        return True
+
+    def quit(self):
+        if self.confirm_discard():
+            self.root.destroy()
+
+    def edit(self, note):
+        """call BEFORE changing self.proj"""
+        self.undo.append(copy.deepcopy(self.proj))
+        del self.undo[:-60]
+        self.dirty = True
+        self.proj.setdefault("log", []).append("%s %s" % (M.now(), note))
+
+    def do_undo(self):
+        if not self.undo:
+            return
+        self.proj = self.undo.pop()
+        self.dirty = True
+        self.sel = None
+        self.show_props()
+        self.fill_assets()
+        self.recheck(now=True)
+
+    # ------------------------------------------------------------------ checks
+    def recheck(self, now=False):
+        if self.check_job:
+            self.root.after_cancel(self.check_job)
+            self.check_job = None
+        if now:
+            self._recheck()
+        else:
+            self.check_job = self.root.after(250, self._recheck)
+
+    def _recheck(self):
+        self.check_job = None
+        if not self.proj:
+            return
+        try:
+            self.plan, self.catfull = M.derive_plan(self.proj)
+            self.res = M.run_checks(self.proj, self.plan, self.catfull)
+        except Exception as e:  # noqa: BLE001
+            self.res = {"lines": [("bad", "check failed: %s" % e)], "room_tiles": {}, "free": 0}
+        self.checks.delete("1.0", "end")
+        for lv, t in self.res["lines"]:
+            self.checks.insert("end", {"ok": "OK  ", "warn": "!   ", "bad": "X   ", "info": "-   "}[lv] + t + "\n\n", lv)
+        bad = sum(1 for lv, _t in self.res["lines"] if lv == "bad")
+        warn = sum(1 for lv, _t in self.res["lines"] if lv == "warn")
+        self.set_status("%s | %d tiles | checks: %d problem(s), %d warning(s)%s" % (
+            self.proj["title"], self.res.get("total_tiles", 0), bad, warn, " | unsaved" if self.dirty else ""))
+        self.redraw()
+
+    def full_check(self):
+        if not self.proj:
+            return
+        self.set_status("Full navmesh check running (about 10-30 s) ...")
+        proj = copy.deepcopy(self.proj)
+
+        def work():
+            try:
+                nav = M.full_nav_check(proj)
+            except Exception as e:  # noqa: BLE001
+                nav = {"error": str(e)}
+            self.q.put((self._full_done, (nav,)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _full_done(self, nav):
+        self.checks.insert("end", "FULL CHECK (exact BO3 navmesh, harvest_pack.nav_check)\n", "info")
+        if "error" in nav:
+            self.checks.insert("end", "X   %s\n\n" % nav["error"], "bad")
+        else:
+            un = nav["rooms_unreached_doors_open"]
+            zs = nav["zombie_spawns_unreachable_tiles"]
+            self.checks.insert("end", "%s   %d of %d BO3 navmesh cells reachable with our tiles (BO3: %d); %d lost "
+                               "under tiles, %d free but cut off; rooms unreached: %s; zombie spawns cut off: %d\n\n" % (
+                                   "X" if (un or zs or nav["lost_cut_off"]) else "OK", nav["reach_tiles_doors_open"],
+                                   nav["nav_cells"], nav["reach_bo3_doors_open"], nav["lost_covered"],
+                                   nav["lost_cut_off"], ", ".join(un) or "none", len(zs)),
+                               "bad" if (un or zs) else ("warn" if nav["lost_cut_off"] else "ok"))
+        self.nb.select(self.t_checks)
+        self.set_status("Full check done.")
+
+    # ------------------------------------------------------------------ view
+    def w2s(self, x, y):
+        return (x - self.vx) * self.scale, (self.vy - y) * self.scale
+
+    def s2w(self, sx, sy):
+        return self.vx + sx / self.scale, self.vy - sy / self.scale
+
+    def fit_view(self):
+        if not self.proj:
+            return
+        xs = [r["bounds"]["x0"] for r in self.proj["rooms"]] + [r["bounds"]["x1"] for r in self.proj["rooms"]]
+        ys = [r["bounds"]["y0"] for r in self.proj["rooms"]] + [r["bounds"]["y1"] for r in self.proj["rooms"]]
+        W, H = max(200, self.cv.winfo_width()), max(200, self.cv.winfo_height())
+        pad = 300
+        self.scale = min(W / (max(xs) - min(xs) + 2 * pad), H / (max(ys) - min(ys) + 2 * pad))
+        self.vx = (min(xs) + max(xs)) / 2 - W / 2 / self.scale
+        self.vy = (min(ys) + max(ys)) / 2 + H / 2 / self.scale
+        self.redraw()
+
+    def on_wheel(self, e):
+        f = 1.2 if e.delta > 0 else 1 / 1.2
+        wx, wy = self.s2w(e.x, e.y)
+        self.scale = max(0.01, min(8.0, self.scale * f))
+        self.vx, self.vy = wx - e.x / self.scale, wy + e.y / self.scale
+        self.redraw()
+
+    def pan_start(self, e):
+        self.pan = (e.x, e.y)
+
+    def pan_move(self, e):
+        dx, dy = e.x - self.pan[0], e.y - self.pan[1]
+        self.pan = (e.x, e.y)
+        self.vx -= dx / self.scale
+        self.vy += dy / self.scale
+        self.cv.move("all", dx, dy)
+
+    def on_hover(self, e):
+        if not self.proj:
+            return
+        x, y = self.s2w(e.x, e.y)
+        rid = M.room_at(self.proj["rooms"], x, y)
+        x7, y7, _z = M.to_bo7(self.proj, x, y)
+        self.cv.delete("hud")
+        self.cv.create_text(8, 8, anchor="nw", fill=DIM, font=("Consolas", 9), tags="hud",
+                            text="BO3 %d %d  |  BO7 %d %d  |  %s" % (x, y, x7, y7, rid or "outside rooms"))
+
+    # ------------------------------------------------------------------ drawing
+    def poly(self, cx, cy, hx, hy, yaw=0.0):
+        pts = []
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            p = M.geo.rot_z((sx * hx, sy * hy, 0.0), yaw)
+            pts += list(self.w2s(cx + p[0], cy + p[1]))
+        return pts
+
+    def redraw(self):
+        cv = self.cv
+        cv.delete("all")
+        if not self.proj:
+            cv.create_text(40, 40, anchor="nw", fill=DIM, font=("Segoe UI", 14),
+                           text="Click  Open Harvest  to load Harvest Feast.")
+            return
+        P = self.proj
+        sel = self.sel
+        on = {k: v.get() for k, v in self.lv.items()}
+        bg = M.host_background(P["bo7map"])
+        if bg and on["nav"]:
+            st = bg["step"] / 2.0
+            for x7, y7, _z in bg["cells"]:
+                pts = []
+                for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    b3 = M.from_bo7(P, x7 + sx * st, y7 + sy * st)
+                    pts += list(self.w2s(b3[0], b3[1]))
+                cv.create_polygon(pts, fill="#123a3a", outline="#1b4f4f")
+        if bg and on["brush"]:
+            for b in bg["brushes"]:
+                c3 = M.from_bo7(P, b["origin"][0], b["origin"][1])
+                cv.create_polygon(self.poly(c3[0], c3[1], b["full"][0] / 2, b["full"][1] / 2, b["yaw"] - P.get("yaw", 0)),
+                                  fill="", outline="#5b6478", dash=(2, 2))
+        free = (self.res or {}).get("free", 0)
+        rt = (self.res or {}).get("room_tiles", {})
+        if on["rooms"]:
+            for r in P["rooms"]:
+                b = r["bounds"]
+                x0, y0 = self.w2s(b["x0"], b["y1"])
+                x1, y1 = self.w2s(b["x1"], b["y0"])
+                n = rt.get(r["id"], 0)
+                col = BAD if n > free else (WARN if n > 0.9 * free else "#64748b")
+                tag = ("o", "rooms|" + r["id"])
+                cv.create_rectangle(x0, y0, x1, y1, outline=ACCENT if sel == ("rooms", r["id"]) else col,
+                                    width=2 if sel == ("rooms", r["id"]) else 1, dash=(4, 3), tags=tag)
+                if not r["id"].startswith("way_") or self.scale > 0.3:
+                    cv.create_text(x0 + 4, y0 + 3, anchor="nw", fill=col, font=("Segoe UI", 9, "bold"),
+                                   text="%s  %d/%d" % (r["name"] if self.scale > 0.15 else r["id"], n, free), tags=tag)
+        if on["tiles"] and self.plan:
+            for r in self.plan["rooms"]:
+                for t in r["tiles"]:
+                    if t["cls"] not in self.catfull:
+                        continue
+                    c, axes, hs = M.geo.tile_obb(t, self.catfull[t["cls"]])
+                    ex = sum(abs(axes[j][0]) * hs[j] for j in range(3))
+                    ey = sum(abs(axes[j][1]) * hs[j] for j in range(3))
+                    door = t["flag"].startswith("d:")
+                    cv.create_rectangle(*self.w2s(c[0] - ex, c[1] + ey), *self.w2s(c[0] + ex, c[1] - ey),
+                                        fill="", outline="#c2410c" if door else "#16a34a")
+        if on["walls"]:
+            for w in P["walls"]:
+                if w["purpose"] == "door":
+                    continue
+                s = sel == ("walls", w["id"])
+                col = {"wall": "#94a3b8", "block": "#64748b", "platform": "#a8906a"}.get(w["purpose"], "#94a3b8")
+                if w.get("src") != "bo3":
+                    col = "#e879f9"
+                cv.create_polygon(self.poly(w["center"][0], w["center"][1], w["half"][0], w["half"][1], w.get("yaw", 0)),
+                                  fill=col, outline=ACCENT if s else "", width=3 if s else 1,
+                                  tags=("o", "walls|" + w["id"]))
+        if on["doors"]:
+            for d in P["doors"]:
+                s = sel == ("doors", d["id"])
+                tag = ("o", "doors|" + d["id"])
+                for w in M.door_slabs(P, d["id"]):
+                    cv.create_polygon(self.poly(w["center"][0], w["center"][1], w["half"][0], w["half"][1]),
+                                      fill="#f97316", tags=tag)
+                c, h = d["trigger"]["center"], d["trigger"]["half"]
+                cv.create_rectangle(*self.w2s(c[0] - h[0], c[1] + h[1]), *self.w2s(c[0] + h[0], c[1] - h[1]),
+                                    outline=ACCENT if s else "#facc15", width=3 if s else 1, tags=tag)
+                sx, sy = self.w2s(c[0], c[1])
+                cv.create_text(sx, sy - 10, fill="#fde68a", font=("Segoe UI", 9, "bold"),
+                               text="%d" % d["price"], tags=tag)
+        marks = []
+        if on["buys"]:
+            for b in P["buys"]:
+                marks.append(("buys", b, {"wall-buy": "$", "mystery box": "?", "wunderfizz": "W", "armor wall": "A"}
+                              .get(b["kind"], "B"), "#22d3ee"))
+        if on["perks"]:
+            for p in P["perks"]:
+                marks.append(("perks", p, "P", "#a78bfa"))
+        for layer, o, ch, col in marks:
+            sx, sy = self.w2s(o["pos"][0], o["pos"][1])
+            s = sel == (layer, o["id"])
+            tag = ("o", "%s|%s" % (layer, o["id"]))
+            cv.create_oval(sx - 8, sy - 8, sx + 8, sy + 8, fill=col, outline=ACCENT if s else "", width=3, tags=tag)
+            cv.create_text(sx, sy, text=ch, fill="#0b0f14", font=("Segoe UI", 8, "bold"), tags=tag)
+        if on["zombie_spawns"]:
+            for z in P["zombie_spawns"]:
+                sx, sy = self.w2s(z["pos"][0], z["pos"][1])
+                s = sel == ("zombie_spawns", z["id"])
+                tag = ("o", "zombie_spawns|" + z["id"])
+                cv.create_rectangle(sx - 6, sy - 6, sx + 6, sy + 6, outline=ACCENT if s else "", fill="", tags=tag)
+                cv.create_line(sx - 5, sy - 5, sx + 5, sy + 5, fill="#ef4444", width=2, tags=tag)
+                cv.create_line(sx - 5, sy + 5, sx + 5, sy - 5, fill="#ef4444", width=2, tags=tag)
+        if on["player_spawns"]:
+            for p in P["player_spawns"]:
+                sx, sy = self.w2s(p["pos"][0], p["pos"][1])
+                s = sel == ("player_spawns", p["id"])
+                cv.create_oval(sx - 4, sy - 4, sx + 4, sy + 4, fill="#3b82f6", outline=ACCENT if s else "",
+                               width=2, tags=("o", "player_spawns|" + p["id"]))
+        if on["props"]:
+            for p in P["props"]:
+                sx, sy = self.w2s(p["pos"][0], p["pos"][1])
+                s = sel == ("props", p["id"]) or getattr(self, "hl_model", None) == p.get("bo3_model")
+                tag = ("o", "props|" + p["id"])
+                cv.create_rectangle(sx - 3, sy - 3, sx + 3, sy + 3, fill="#fbbf24" if s else "#78716c", outline="", tags=tag)
+                if self.scale > 0.45 or s:
+                    cv.create_text(sx + 5, sy, anchor="w", fill="#d6d3d1", font=("Segoe UI", 7), tags=tag,
+                                   text="%s -> %s" % (p.get("bo3_model") or "(BO7)", M.prop_stand_in(P, p) or "none"))
+        if on.get("pads"):
+            for pd in P.get("pads", []):
+                ax_, ay_ = self.w2s(pd["a"][0], pd["a"][1])
+                bx_, by_ = self.w2s(pd["b"][0], pd["b"][1])
+                col = "#22d3ee" if str(pd.get("why", "")).startswith("ramp") else "#0e7490"
+                cv.create_line(ax_, ay_, bx_, by_, fill=col, dash=(4, 3))
+                for qx, qy in ((ax_, ay_), (bx_, by_)):
+                    cv.create_oval(qx - 6, qy - 6, qx + 6, qy + 6, outline="#22d3ee", width=2)
+        # BO3 anchor = where the host spawns in BO7
+        ax, ay = self.w2s(P["anchor_bo3"][0], P["anchor_bo3"][1])
+        cv.create_oval(ax - 7, ay - 7, ax + 7, ay + 7, outline="#f8fafc", width=2)
+
+    # ------------------------------------------------------------------ objects
+    def find(self, layer, oid):
+        if not self.proj:
+            return None
+        for o in self.proj.get(layer, []):
+            if o["id"] == oid:
+                return o
+        return None
+
+    def hit(self, e):
+        items = self.cv.find_overlapping(e.x - 4, e.y - 4, e.x + 4, e.y + 4)
+        best = None
+        for it in reversed(items):
+            for tg in self.cv.gettags(it):
+                if "|" in tg:
+                    layer, oid = tg.split("|", 1)
+                    rank = EDIT_LAYERS.index(layer) if layer in EDIT_LAYERS else 99
+                    if best is None or rank < best[0]:
+                        best = (rank, layer, oid)
+        return (best[1], best[2]) if best else None
+
+    def snapv(self, v):
+        try:
+            s = int(self.snap.get())
+        except (tk.TclError, ValueError):
+            s = 8
+        return round(v / s) * s if s > 1 else v
+
+    def on_press(self, e):
+        if not self.proj:
+            return
+        t = self.tool.get()
+        wx, wy = self.s2w(e.x, e.y)
+        if t == "wall":
+            self.drag = ("wall", wx, wy)
+            return
+        if t == "add":
+            self.add_at(wx, wy)
+            return
+        h = self.hit(e)
+        if t == "delete":
+            if h:
+                self.sel = h
+                self.delete_sel()
+            return
+        self.sel = h
+        self.show_props()
+        self.redraw()
+        if h and h[0] != "rooms":
+            self.drag = ("move", wx, wy, e.x, e.y, 0.0, 0.0)
+
+    def on_motion(self, e):
+        if not self.drag:
+            return
+        wx, wy = self.s2w(e.x, e.y)
+        if self.drag[0] == "wall":
+            self.cv.delete("tmp")
+            x0, y0 = self.w2s(self.drag[1], self.drag[2])
+            self.cv.create_line(x0, y0, e.x, e.y, fill="#e879f9", width=3, tags="tmp")
+            ln = ((wx - self.drag[1]) ** 2 + (wy - self.drag[2]) ** 2) ** 0.5
+            self.cv.create_text(e.x + 10, e.y, anchor="w", fill="#e879f9", text="%d units" % ln, tags="tmp")
+            return
+        _k, x0, y0, sx0, sy0, _dx, _dy = self.drag
+        free = bool(e.state & 0x0001)
+        dx, dy = wx - x0, wy - y0
+        if not free:
+            dx, dy = self.snapv(dx), self.snapv(dy)
+        self.drag = ("move", x0, y0, sx0, sy0, dx, dy)
+        layer, oid = self.sel
+        tag = "%s|%s" % (layer, oid)
+        cur = self.cv.coords(self.cv.find_withtag(tag)[0]) if self.cv.find_withtag(tag) else None
+        if cur is not None:
+            # move the drawn items to the new spot (redraw on release)
+            if not hasattr(self, "_moved"):
+                self._moved = (0.0, 0.0)
+            px, py = dx * self.scale - self._moved[0], -dy * self.scale - self._moved[1]
+            self.cv.move(tag, px, py)
+            self._moved = (dx * self.scale, -dy * self.scale)
+
+    def on_release(self, e):
+        d, self.drag = self.drag, None
+        self._moved = (0.0, 0.0)
+        if not d:
+            return
+        if d[0] == "wall":
+            self.cv.delete("tmp")
+            wx, wy = self.s2w(e.x, e.y)
+            snap = 0 if (e.state & 0x0001) else max(1, int(self.snap.get() or 8))
+            boxes = M.wall_boxes_from_line(d[1], d[2], wx, wy, 16.0, snap)
+            if not boxes:
+                return
+            self.edit("draw wall (%d piece%s)" % (len(boxes), "" if len(boxes) == 1 else "s"))
+            last = None
+            for cx, cy, hx, hy in boxes:
+                last = M.add_wall(self.proj, cx, cy, hx, hy)
+            self.sel = ("walls", last["id"])
+            self.show_props()
+            self.recheck()
+            return
+        _k, _x0, _y0, _sx, _sy, dx, dy = d
+        if abs(dx) < 0.01 and abs(dy) < 0.01:
+            return
+        layer, oid = self.sel
+        o = self.find(layer, oid)
+        if o is None:
+            return
+        self.edit("move %s %s by %g %g" % (layer, oid, dx, dy))
+        M.move_obj(self.proj, layer, o, dx, dy)
+        self.show_props()
+        self.recheck()
+
+    def add_at(self, x, y):
+        k = self.add_kind.get()
+        x, y = self.snapv(x), self.snapv(y)
+        P = self.proj
+        rid = M.nearest_room(P["rooms"], x, y)
+        fz = M.room_by_id(P, rid)["bounds"]["floor_z"] if rid else 0.0
+
+        def place(layer, obj, note):
+            self.edit(note)
+            P[layer].append(obj)
+            self.sel = (layer, obj["id"])
+            self.show_props()
+            self.recheck()
+
+        if k.startswith("door"):
+            self.edit("add door")
+            d, _w = M.add_door(P, x, y, "x" if "along x" in k else "y")
+            self.sel = ("doors", d["id"])
+            self.show_props()
+            self.recheck()
+        elif k in M.BUY_KINDS:
+            o = {"id": M.new_id(P, "buy"), "kind": k, "what": "", "price": {"mystery box": 950, "wunderfizz": 1500,
+                                                                             "armor wall": 2000}.get(k, 500),
+                 "pos": [x, y, fz], "yaw": 0.0, "room": rid}
+            if k == "wall-buy":
+                Picker(self, "weapon", "Pick the wall-buy weapon",
+                       lambda n: (o.update(what=n), place("buys", o, "add wall-buy %s" % n)))
+            else:
+                place("buys", o, "add %s" % k)
+        elif k == "perk machine":
+            o = {"id": M.new_id(P, "perk"), "perk": "", "name": "", "pos": [x, y, fz], "yaw": 0.0, "room": rid}
+            Picker(self, "perk", "Pick the perk", lambda n: (o.update(perk=n, name=n), place("perks", o, "add perk %s" % n)))
+        elif k == "zombie spawn":
+            place("zombie_spawns", {"id": M.new_id(P, "zs"), "pos": [x, y, fz], "room": rid, "kind": "riser_location"},
+                  "add zombie spawn")
+        elif k == "player spawn":
+            place("player_spawns", {"id": M.new_id(P, "ps"), "pos": [x, y, fz + 28], "yaw": 90.0, "room": rid},
+                  "add player spawn")
+        elif k == "prop":
+            o = {"id": M.new_id(P, "prop"), "bo3_model": "", "bo7_model": "", "pos": [x, y, fz], "yaw": 0.0,
+                 "scale": 1.0, "room": rid}
+            Picker(self, "model", "Pick a BO7 model for the prop",
+                   lambda n: (o.update(bo7_model=n), place("props", o, "add prop %s" % n)))
+
+    def delete_sel(self):
+        if not self.sel or self.sel[0] == "rooms":
+            return
+        o = self.find(*self.sel)
+        if o is None:
+            return
+        if self.sel[0] == "doors" and not messagebox.askyesno(APP, "Delete door %s and its slab walls?" % o["id"]):
+            return
+        self.edit("delete %s %s" % self.sel)
+        M.delete_obj(self.proj, self.sel[0], o)
+        self.sel = None
+        self.show_props()
+        self.recheck()
+
+    # ------------------------------------------------------------------ properties
+    def show_props(self):
+        f = self.t_props
+        for c in f.winfo_children():
+            c.destroy()
+        if not self.proj:
+            return
+        if not self.sel:
+            ttk.Label(f, text="Click something on the map.", style="Dim.TLabel").pack(anchor="w", padx=8, pady=8)
+            self.map_summary(f)
+            return
+        layer, oid = self.sel
+        o = self.find(layer, oid)
+        if o is None:
+            return
+        ttk.Label(f, text="%s  %s" % (layer.replace("_", " ").upper(), oid), style="Head.TLabel").pack(anchor="w", padx=8, pady=6)
+        g = ttk.Frame(f)
+        g.pack(fill="x", padx=8)
+        self.fields = {}
+
+        def row(label, key, value, picker=None, ro=False):
+            r = len(self.fields)
+            ttk.Label(g, text=label).grid(row=r, column=0, sticky="w", pady=2)
+            v = tk.StringVar(value=str(value))
+            e = ttk.Entry(g, textvariable=v, width=26, state="readonly" if ro else "normal")
+            e.grid(row=r, column=1, sticky="we", padx=4)
+            if picker:
+                ttk.Button(g, text="Pick", command=lambda: Picker(self, picker[0], picker[1], lambda n: v.set(n),
+                                                                  v.get())).grid(row=r, column=2)
+            self.fields[key] = v
+
+        if layer == "rooms":
+            n = (self.res or {}).get("room_tiles", {}).get(oid, 0)
+            nav = (self.res or {}).get("nav", {}).get(oid, {})
+            for lab, val in (("Name", o["name"]), ("Zone", o["zone"]), ("Tiles", "%d of %d free" % (n, self.res["free"])),
+                             ("Host navmesh", "%s on, %s off, %s not surveyed" % (nav.get("nav", "?"), nav.get("none", "?"),
+                                                                                  nav.get("unknown", "?"))),
+                             ("Floor", "%s x %s at z %s" % (o["bounds"]["x1"] - o["bounds"]["x0"],
+                                                           o["bounds"]["y1"] - o["bounds"]["y0"], o["bounds"]["floor_z"]))):
+                row(lab, lab, val, ro=True)
+            ttk.Label(f, style="Dim.TLabel", wraplength=390, justify="left", text=(
+                "Rooms stream one at a time in BO7: each must fit the free entities alone. Rooms are not moved here; "
+                "their size comes from the BO3 map.")).pack(anchor="w", padx=8, pady=6)
+            return
+        if layer == "walls":
+            row("Purpose (wall/block/platform/door)", "purpose", o["purpose"])
+            row("Centre x", "x", o["center"][0])
+            row("Centre y", "y", o["center"][1])
+            row("Half length x", "hx", o["half"][0])
+            row("Half length y", "hy", o["half"][1])
+            row("Bottom z", "z0", o["band"][0])
+            row("Top z", "z1", o["band"][1])
+            row("Room", "room", o["room"], ro=True)
+            row("Source", "src", o.get("src", ""), ro=True)
+            tiles = [t for r in (self.plan or {}).get("rooms", []) for t in r["tiles"] if t["box"] == oid]
+            ttk.Label(f, style="Dim.TLabel", wraplength=390, justify="left", text=(
+                "%d BO7 collision tiles (%s). Tiles never turn: only unturned task_col / perk_machine_choice_clip "
+                "clones block the player in BO7." % (len(tiles), ", ".join(sorted(set(t["cls"] for t in tiles))) or "-")
+            )).pack(anchor="w", padx=8, pady=4)
+        elif layer == "doors":
+            row("Price", "price", o["price"])
+            row("Trigger x", "x", o["trigger"]["center"][0])
+            row("Trigger y", "y", o["trigger"]["center"][1])
+            row("Zone A", "za", o["zone_a"], ro=True)
+            row("Zone B", "zb", o["zone_b"], ro=True)
+            if o.get("why"):
+                row("Found as", "why", o["why"], ro=True)
+            ttk.Label(f, text="Opens these rooms (pick 2, Ctrl-click):").pack(anchor="w", padx=8, pady=(6, 0))
+            self.opens = tk.Listbox(f, selectmode="multiple", height=10, bg=PANEL, fg=FG, selectbackground="#0e7490",
+                                    exportselection=False)
+            ids = [r["id"] for r in self.proj["rooms"] if not r["id"].startswith("way_")]
+            for i, rid in enumerate(ids):
+                self.opens.insert("end", "%s  (%s)" % (rid, M.room_by_id(self.proj, rid)["zone"]))
+                if rid in o["opens"]:
+                    self.opens.selection_set(i)
+            self.opens_ids = ids
+            self.opens.pack(fill="x", padx=8)
+            ttk.Label(f, style="Dim.TLabel", wraplength=390, justify="left", text=(
+                "%d slab wall(s) block the doorway until bought; dragging the door moves them too. The collision pack "
+                "opens a door when the play layer's door with the same zone pair is bought; prices go to "
+                "data\\maps\\<map>_play.json for the play layer." % len(M.door_slabs(self.proj, oid)))).pack(
+                anchor="w", padx=8, pady=4)
+        elif layer == "buys":
+            row("Kind", "kind", o["kind"])
+            row("What (weapon)", "what", o["what"], ("weapon", "Pick a weapon"))
+            row("Price", "price", o["price"])
+            row("x", "x", o["pos"][0])
+            row("y", "y", o["pos"][1])
+            ttk.Label(f, style="Dim.TLabel", text="Kinds: " + ", ".join(M.BUY_KINDS)).pack(anchor="w", padx=8)
+        elif layer == "perks":
+            row("Perk", "perk", o["perk"], ("perk", "Pick a perk"))
+            row("Name", "name", o.get("name", ""))
+            row("x", "x", o["pos"][0])
+            row("y", "y", o["pos"][1])
+        elif layer in ("zombie_spawns", "player_spawns"):
+            row("x", "x", o["pos"][0])
+            row("y", "y", o["pos"][1])
+            row("z", "z", o["pos"][2])
+        elif layer == "props":
+            pa = M.port_asset(o["bo3_model"], self.proj["map"], self.proj["bo7map"]) if o.get("bo3_model") else {}
+            row("BO3 asset", "bo3", o.get("bo3_model") or "(placed here)", ro=True)
+            row("Stand-in now", "now", M.prop_stand_in(self.proj, o) or "none", ro=True)
+            row("Port path / score", "pp", "%s / %s" % (pa.get("path", "-"), pa.get("score", "-")), ro=True)
+            row("This prop's BO7 model", "bo7_model", o.get("bo7_model", ""), ("model", "Pick a BO7 model"))
+            row("x", "x", o["pos"][0])
+            row("y", "y", o["pos"][1])
+            row("Yaw", "yaw", o.get("yaw", 0))
+            row("Scale", "scale", o.get("scale", 1.0))
+            ttk.Label(f, style="Dim.TLabel", wraplength=390, justify="left", text=(
+                "Props are visual only (BO7 props never block). Empty BO7 model = use the BO3 asset's stand-in (BO3 "
+                "assets tab overrides it for every copy).")).pack(anchor="w", padx=8, pady=4)
+        g.columnconfigure(1, weight=1)
+        br = ttk.Frame(f)
+        br.pack(fill="x", padx=8, pady=8)
+        ttk.Button(br, text="Apply", style="Accent.TButton", command=self.apply_props).pack(side="left")
+        ttk.Button(br, text="Delete", command=self.delete_sel).pack(side="left", padx=6)
+
+    def map_summary(self, f):
+        P = self.proj
+        txt = ("%s on %s (%s)\n\n%d rooms, %d walls, %d doors, %d buy spots, %d perks, %d zombie spawns, %d player "
+               "spawns, %d props\n\nBase plan: %s\nProbe: %s\nBO3 assets: %s\nTest switch: %s" % (
+                   P["title"], P.get("bo7_title"), P["bo7map"], len(P["rooms"]), len(P["walls"]), len(P["doors"]),
+                   len(P["buys"]), len(P["perks"]), len(P["zombie_spawns"]), len(P["player_spawns"]), len(P["props"]),
+                   P["base_plan"], M.probe_path(P["bo7map"]), M.asset_port_source(), self.test_state_text()))
+        ttk.Label(f, text=txt, wraplength=390, justify="left").pack(anchor="w", padx=8, pady=4)
+
+    def apply_props(self):
+        layer, oid = self.sel
+        o = self.find(layer, oid)
+        F = {k: v.get().strip() for k, v in self.fields.items()}
+        self.edit("edit %s %s" % (layer, oid))
+        try:
+            if layer == "walls":
+                if F["purpose"] not in ("wall", "block", "platform", "door"):
+                    raise ValueError("purpose must be wall, block, platform or door")
+                o["purpose"] = F["purpose"]
+                o["center"][0], o["center"][1] = float(F["x"]), float(F["y"])
+                o["half"][0], o["half"][1] = max(1.0, float(F["hx"])), max(1.0, float(F["hy"]))
+                o["band"] = [float(F["z0"]), float(F["z1"])]
+                o["room"] = M.nearest_room(self.proj["rooms"], o["center"][0], o["center"][1])
+                if o.get("src") == "bo3":
+                    o["src"] = "bo3 edited"
+            elif layer == "doors":
+                o["price"] = int(float(F["price"]))
+                dx = float(F["x"]) - o["trigger"]["center"][0]
+                dy = float(F["y"]) - o["trigger"]["center"][1]
+                if dx or dy:
+                    M.move_obj(self.proj, "doors", o, dx, dy)
+                picked = [self.opens_ids[i] for i in self.opens.curselection()]
+                if picked and picked != o["opens"]:
+                    if len(picked) != 2:
+                        raise ValueError("a door opens exactly 2 rooms (Ctrl-click two)")
+                    M.set_door_opens(self.proj, o, picked)
+            elif layer == "buys":
+                if F["kind"] not in M.BUY_KINDS:
+                    raise ValueError("kind must be one of: " + ", ".join(M.BUY_KINDS))
+                o.update(kind=F["kind"], what=F["what"], price=int(float(F["price"])))
+                M.move_obj(self.proj, layer, o, float(F["x"]) - o["pos"][0], float(F["y"]) - o["pos"][1])
+            elif layer == "perks":
+                o.update(perk=F["perk"], name=F["name"])
+                M.move_obj(self.proj, layer, o, float(F["x"]) - o["pos"][0], float(F["y"]) - o["pos"][1])
+            elif layer in ("zombie_spawns", "player_spawns"):
+                o["pos"][2] = float(F["z"])
+                M.move_obj(self.proj, layer, o, float(F["x"]) - o["pos"][0], float(F["y"]) - o["pos"][1])
+            elif layer == "props":
+                o.update(bo7_model=F["bo7_model"], yaw=float(F["yaw"]), scale=float(F["scale"]))
+                M.move_obj(self.proj, layer, o, float(F["x"]) - o["pos"][0], float(F["y"]) - o["pos"][1])
+        except (ValueError, KeyError) as e:
+            self.proj = self.undo.pop()
+            messagebox.showerror(APP, "Not applied: %s" % e)
+            return
+        self.show_props()
+        self.recheck()
+
+    # ------------------------------------------------------------------ BO3 assets
+    def fill_assets(self):
+        self.at.delete(*self.at.get_children())
+        if not self.proj:
+            return
+        self.asset_src.configure(text="Stand-ins from %s. Double-click a row to override the pick for every copy in "
+                                      "this map." % M.asset_port_source())
+        for a in M.bo3_assets(self.proj):
+            self.at.insert("", "end", iid=a["bo3"], text=a["bo3"], values=(
+                a["count"], a["path"], a["override"] or a["bo7_name"] or "-", a["score"], a["override"] and "yes" or ""))
+
+    def asset_info(self):
+        s = self.at.selection()
+        if s:
+            r = M.port_asset(s[0], self.proj["map"], self.proj["bo7map"])
+            self.asset_why.configure(text="%s: %s (%s)" % (s[0], r.get("reason", ""), r.get("from", "")))
+
+    def asset_override(self):
+        s = self.at.selection()
+        if not s:
+            return
+        name = s[0]
+
+        def pick(n):
+            self.edit("override %s -> %s" % (name, n))
+            self.proj.setdefault("asset_overrides", {})[name] = n
+            self.fill_assets()
+            self.redraw()
+        Picker(self, "model", "BO7 stand-in for %s" % name, pick)
+
+    def asset_clear(self):
+        s = self.at.selection()
+        if s and s[0] in self.proj.get("asset_overrides", {}):
+            self.edit("clear override %s" % s[0])
+            del self.proj["asset_overrides"][s[0]]
+            self.fill_assets()
+            self.redraw()
+
+    def asset_show(self):
+        s = self.at.selection()
+        if s:
+            self.hl_model = s[0]
+            self.lv["props"].set(True)
+            self.redraw()
+
+    # ------------------------------------------------------------------ settings
+    def settings(self):
+        if not self.proj:
+            return
+        P = self.proj
+        w = tk.Toplevel(self.root)
+        w.title("Map settings")
+        w.configure(bg=BG)
+        w.transient(self.root)
+        vals = {}
+        rows = (("BO7 anchor x y z (where the BO3 start lands)", "anchor", " ".join("%g" % v for v in P["anchor_bo7"])),
+                ("Layout yaw (0/90/180/270; background only)", "yaw", P.get("yaw", 0)),
+                ("Entity cap", "cap", P["budget"]["cap"]), ("Host map entities", "base", P["budget"]["base"]),
+                ("Visible layer entities", "visible", P["budget"]["visible"]),
+                ("Stream radius", "radius", P["budget"]["radius"]))
+        for i, (lab, k, v) in enumerate(rows):
+            ttk.Label(w, text=lab).grid(row=i, column=0, sticky="w", padx=8, pady=3)
+            vals[k] = tk.StringVar(value=str(v))
+            ttk.Entry(w, textvariable=vals[k], width=24).grid(row=i, column=1, padx=8)
+        ttk.Label(w, text=P.get("anchor_note", ""), style="Dim.TLabel", wraplength=480).grid(
+            row=len(rows), column=0, columnspan=2, padx=8, pady=6, sticky="w")
+
+        def ok():
+            try:
+                a = [float(t) for t in vals["anchor"].get().replace(",", " ").split()][:3]
+                if len(a) != 3:
+                    raise ValueError("anchor needs x y z")
+                yaw = int(float(vals["yaw"].get())) % 360
+                b = {k: int(float(vals[k].get())) for k in ("cap", "base", "visible", "radius")}
+            except ValueError as e:
+                messagebox.showerror(APP, str(e), parent=w)
+                return
+            self.edit("map settings")
+            P["anchor_bo7"], P["yaw"] = a, yaw
+            P["budget"].update(b)
+            w.destroy()
+            self.recheck(now=True)
+        def auto():
+            res = M.auto_anchor(P)
+            if res is None:
+                messagebox.showinfo(APP, "No probe navmesh for %s yet." % P["bo7map"], parent=w)
+                return
+            lines = ["Now: %.0f%% of room floor on navmesh (start room %.0f%%)" % (
+                100 * res["current"]["total"], 100 * res["current"]["start"])]
+            for y, r in sorted(res["per_yaw"].items()):
+                lines.append("yaw %d: %.0f%% (start room %.0f%%) at %s" % (
+                    y, 100 * r["score"]["total"], 100 * r["score"]["start"], " ".join("%g" % v for v in r["anchor_bo7"])))
+            b0 = res["best_yaw0"]
+            if not messagebox.askyesno(APP, "\n".join(lines) + "\n\nUse the best yaw 0 spot (%.0f%%)?\n(Other yaws would "
+                                       "turn every tile, which loses BO7 player collision.) It is also written where "
+                                       "harvest_pack build reads it; press Build pack after." % (100 * b0["score"]["total"]),
+                                       parent=w):
+                return
+            self.edit("auto anchor")
+            p, _out = M.apply_auto_anchor(P, res)
+            vals["anchor"].set(" ".join("%g" % v for v in P["anchor_bo7"]))
+            vals["yaw"].set("0")
+            self.logln("auto anchor -> %s (%s)" % (P["anchor_bo7"], p))
+            self.recheck(now=True)
+        ttk.Button(w, text="Auto anchor", command=auto).grid(row=len(rows) + 1, column=0, sticky="w", padx=8, pady=8)
+        ttk.Button(w, text="OK", style="Accent.TButton", command=ok).grid(row=len(rows) + 1, column=1, sticky="e", padx=8, pady=8)
+
+    # ------------------------------------------------------------------ build / test
+    def build_pack(self):
+        if not self.proj:
+            return
+        if self.proj.get("builder") not in ("harvest_pack", "import_pack"):
+            messagebox.showinfo(APP, "This project has no pack builder.")
+            return
+        bad = [t for lv, t in (self.res or {}).get("lines", []) if lv == "bad"]
+        if bad and not messagebox.askyesno(APP, "The checks found problems:\n\n- %s\n\nBuild anyway?" % "\n- ".join(bad[:6])):
+            return
+        self.save()
+
+        def done(code, lines):
+            self.refresh_test_button()
+            messagebox.showinfo(APP, "Pack built and checked (compile, GetZero 0). Next: Test in BO7." if code == 0
+                                else "Build FAILED - see the Log tab.")
+        self.run_cmd(py_cmd() + [os.path.join(HERE, "map_maker_core.py"), "build", self.path], "Build pack", done)
+
+    def import_map(self):
+        """one click: mesh file -> rooms / walls / spawns / props -> best host + auto anchor -> project opened"""
+        if not self.confirm_discard():
+            return
+        p = filedialog.askopenfilename(title="Map mesh to import (.obj / .glb / .gltf; .fbx: convert to .glb first)",
+                                       filetypes=[("Map mesh", "*.obj *.glb *.gltf *.fbx"), ("All files", "*.*")])
+        if not p:
+            return
+        if p.lower().endswith(".fbx"):
+            messagebox.showinfo(APP, "FBX is a closed format. Open it in Blender (File > Import > FBX) and export "
+                                     "glTF Binary (.glb), then import the .glb here.")
+            return
+        w = tk.Toplevel(self.root)
+        w.title("Import map")
+        w.configure(bg=BG)
+        w.transient(self.root)
+        v = {"title": tk.StringVar(value=os.path.splitext(os.path.basename(p))[0]),
+             "units": tk.StringVar(value="auto"), "up": tk.StringVar(value="auto"),
+             "floor_facing": tk.StringVar(value="auto"), "markers": tk.StringVar(value=""),
+             "margin": tk.StringVar(value="384"), "ground": tk.StringVar(value="auto")}
+        rows = (("Title", "title", None), ("Units (auto: metres if small)", "units", ["auto", "m", "cm", "in"]),
+                ("Up axis (auto: Y for obj / glb)", "up", ["auto", "y", "z"]),
+                ("Floor face direction (auto detects export winding)", "floor_facing", ["auto", "up", "down"]),
+                ("Markers JSON (optional: start, zombie spots, doors, props)", "markers", None),
+                ("Ground margin around the map (units)", "margin", None),
+                ("Ground plane around it (off for ships / interiors)", "ground", ["auto", "on", "off"]))
+        for i, (lab, k, opts) in enumerate(rows):
+            ttk.Label(w, text=lab).grid(row=i, column=0, sticky="w", padx=8, pady=3)
+            if opts:
+                ttk.Combobox(w, textvariable=v[k], values=opts, state="readonly", width=30).grid(row=i, column=1, padx=8)
+            else:
+                ttk.Entry(w, textvariable=v[k], width=34).grid(row=i, column=1, padx=8)
+        ttk.Button(w, text="...", command=lambda: v["markers"].set(filedialog.askopenfilename(
+            parent=w, filetypes=[("Markers", "*.json")]) or v["markers"].get())).grid(row=4, column=2, padx=4)
+        ttk.Label(w, style="Dim.TLabel", wraplength=520, justify="left", text=(
+            "What you get in BO7: invisible collision walls (BO7 brush clones) where the map's walls are, BO7 "
+            "look-alike props, zombies on the host map's own ground and navmesh. The map's own look (models, "
+            "textures, lighting) can't be loaded into BO7 yet.")).grid(row=len(rows), column=0, columnspan=3, padx=8, pady=6)
+
+        def go():
+            key = map_key(v["title"].get())
+            out = os.path.join(M.MAPS_DIR, key + ".json")
+            cmd = py_cmd() + [os.path.join(HERE, "map_import.py"), "import", p, "--name", key, "--title", v["title"].get(),
+                              "--units", v["units"].get(), "--up", v["up"].get(), "--margin", v["margin"].get() or "384",
+                              "--floor-facing", v["floor_facing"].get(), "--ground-plane", v["ground"].get(),
+                              "--out", out]
+            if v["markers"].get():
+                cmd += ["--markers", v["markers"].get()]
+            w.destroy()
+            self.run_cmd(cmd, "Import map", lambda code, lines: self.open_path(out) if code == 0 else
+                         messagebox.showerror(APP, "Import failed - see the Log tab."))
+        ttk.Button(w, text="Import", style="Go.TButton", command=go).grid(row=len(rows) + 1, column=1, sticky="e", padx=8, pady=8)
+
+    def retile_all(self):
+        if not self.proj:
+            return
+        if self.proj.get("builder") == "import_pack":
+            messagebox.showinfo(APP, "Imported maps are tiled fresh on every check and build (newest probe catalog). "
+                                     "To redo rooms and walls from the mesh, use Import map again.")
+            return
+        if self.proj.get("builder") != "harvest_pack":
+            return
+        if not messagebox.askyesno(APP, "Re-tile the whole map from the BO3 brushes with the newest probe catalog?\n\n"
+                                        "This reruns harvest_pack.py build (about 30 s) and makes a new base plan. "
+                                        "Your edits stay in the project; press Build pack afterwards to apply them."):
+            return
+        probe = M.probe_path(self.proj["bo7map"])
+        cmd = py_cmd() + [os.path.join(HERE, "harvest_pack.py"), "build", "--radius", str(self.proj["budget"]["radius"])]
+        if os.path.isfile(probe):
+            cmd += ["--catalog", probe]
+        self.run_cmd(cmd, "Re-tile all", lambda c, l: self.recheck(now=True))
+
+    def test_state_text(self):
+        try:
+            with redirect_stdout(io.StringIO()):
+                return M.switch_state(self.proj)
+        except Exception as e:  # noqa: BLE001
+            return "unknown (%s)" % e
+
+    def refresh_test_button(self):
+        st = self.test_state_text()
+        self.b_test.configure(text="Test in BO7: %s" % ("ON" if st == "ON" else "OFF"))
+
+    def toggle_test(self):
+        if not self.proj:
+            return
+        on = self.test_state_text() == "ON"
+        host = self.proj.get("bo7_title") or self.proj["bo7map"]
+        if not on and not messagebox.askyesno(APP, "Switch the %s test pack ON for the next BO7 match?\n\n"
+                                                   "This only writes the switch files; it does not start the game. "
+                                                   "Start a solo Standard match on %s to test." % (self.proj["title"], host)):
+            return
+        st = False
+        if not on and self.proj.get("builder") == "import_pack":
+            st = messagebox.askyesno(APP, "Also run the automatic SELF-TEST in that match?\n\nAfter the first rooms load it "
+                                          "traces 24 walls, buys the first door, jumps the first pad and checks the "
+                                          "navmesh per room, then shows one summary line (also in the log as geo_" +
+                                          self.proj["map"] + "_dbg). It moves you around for about 20 s.")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            M.switch("off" if on else "on", st, self.proj)
+        self.logln(buf.getvalue())
+        self.refresh_test_button()
+        self.set_status("Test in BO7 is now %s." % ("OFF" if on else "ON"))
+
+
+def map_key(title):
+    import re
+    k = re.sub(r"[^a-z0-9_]+", "_", title.lower()).strip("_")
+    return ("imp_" + k)[:40].rstrip("_")
+
+
+def main():
+    root = tk.Tk()
+    App(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

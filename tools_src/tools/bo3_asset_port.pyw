@@ -1,0 +1,223 @@
+"""Blackwing BO3 ASSET PORT window (main pc helper BO3 ASSET PORT, 11-29). Double-click to open.
+
+Tabs: One asset (type a BO3 name -> every path's answer) | Map table (Harvest / Mustafar / Blackwing) |
+Texture test (stage / install / uninstall / status of the Kronos texture-override test) | Source pack (.glb copies).
+All work is done by tools\\bo3_asset_port.py (the Map Maker calls the same port_asset()).
+"""
+import json
+import os
+import sys
+import threading
+import tkinter as tk
+from tkinter import messagebox, ttk
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import bo3_asset_port as BAP  # noqa: E402
+
+TITLE = "Blackwing BO3 Asset Port"
+
+
+def bo7_running():
+    try:
+        import voice_maker_core as V
+        return V.bo7_running()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+class App:
+    def __init__(self, root):
+        self.root = root
+        root.title(TITLE)
+        root.geometry("1180x720")
+        nb = ttk.Notebook(root)
+        nb.pack(fill="both", expand=True)
+        self.tab_asset(nb)
+        self.tab_table(nb)
+        self.tab_texture(nb)
+        self.tab_pack(nb)
+        self.status = tk.StringVar(value="Ready. Kronos can swap images by NAME only; see the Texture test tab.")
+        ttk.Label(root, textvariable=self.status, anchor="w").pack(fill="x", padx=6, pady=3)
+
+    # ------------------------------------------------------------------ helpers
+    def run(self, fn, done):
+        self.status.set("Working ...")
+
+        def work():
+            try:
+                r = fn()
+                self.root.after(0, lambda: (done(r), self.status.set("Done.")))
+            except Exception as e:  # noqa: BLE001
+                self.root.after(0, lambda: (self.status.set("Failed: %s" % e), messagebox.showerror(TITLE, str(e))))
+        threading.Thread(target=work, daemon=True).start()
+
+    def text_box(self, parent):
+        t = tk.Text(parent, wrap="word", font=("Consolas", 10))
+        sb = ttk.Scrollbar(parent, command=t.yview)
+        t.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y"); t.pack(fill="both", expand=True)
+        return t
+
+    def show(self, t, text):
+        t.delete("1.0", "end"); t.insert("1.0", text)
+
+    # ------------------------------------------------------------------ tab 1
+    def tab_asset(self, nb):
+        f = ttk.Frame(nb); nb.add(f, text="One asset")
+        top = ttk.Frame(f); top.pack(fill="x", padx=6, pady=6)
+        ttk.Label(top, text="BO3 asset name:").pack(side="left")
+        self.name = tk.StringVar(value="zm_outbreak_autumn_barrel")
+        ttk.Entry(top, textvariable=self.name, width=50).pack(side="left", padx=4)
+        self.map1 = tk.StringVar(value="harvest")
+        ttk.Combobox(top, textvariable=self.map1, values=["harvest", "mustafar", "blackwing", "any"], width=10,
+                     state="readonly").pack(side="left")
+        self.conv = tk.BooleanVar(value=False)
+        ttk.Checkbutton(top, text="also write the .glb (Path C)", variable=self.conv).pack(side="left", padx=6)
+        ttk.Button(top, text="Port it", command=self.do_port).pack(side="left")
+        self.out1 = self.text_box(f)
+
+    def do_port(self):
+        m = self.map1.get()
+        self.run(lambda: BAP.port_asset(self.name.get().strip(), None if m == "any" else m, self.conv.get()),
+                 lambda r: self.show(self.out1, self.describe(r)))
+
+    @staticmethod
+    def describe(r):
+        lines = ["%s  (%s, map %s)   works today: %s" % (r["name"], r["kind"], r.get("map"), r.get("best") or "nothing yet"), ""]
+        a = r["paths"].get("A")
+        if a:
+            lines += ["A  SUBSTITUTE  [%s]" % a["status"],
+                      "   BO7 stand-in: %s   scale %s  yaw %s  score %s" % (a.get("bo7_model"), a.get("scale"), a.get("yaw"), a.get("score")),
+                      "   why: %s" % a.get("reason", "")]
+            for alt in a.get("alternates") or []:
+                lines.append("   alt: %s (%s)" % (alt.get("bo7_model"), alt.get("score")))
+            lines.append("")
+        b = r["paths"].get("B")
+        if b:
+            lines += ["B  TEXTURE RE-SKIN  [%s]" % b["status"], "   " + b["reason"],
+                      "   BO3 textures: " + ", ".join(os.path.basename(x) for x in b["bo3_textures"]),
+                      "   BO7 images we could target: " + (", ".join(b["targetable_bo7_images"]) or "none"),
+                      "   needs: " + b["needs"], ""]
+        c = r["paths"].get("C")
+        if c:
+            lines += ["C  REAL MODEL LATER  [%s]" % c["status"], "   source: %s (%s)" % (c["source"], c["source_kind"]),
+                      "   open copy: %s" % c["glb"], "   missing: %s" % ("; ".join(c["missing"]) or "nothing"),
+                      "   a loader needs: " + c["loader_needs"], ""]
+        d = r["paths"].get("D")
+        if d:
+            lines += ["D  SOUND  [%s]" % d["status"], "   wav: %s" % d["wav"], "   " + d["how"]]
+        return "\n".join(lines)
+
+    # ------------------------------------------------------------------ tab 2
+    def tab_table(self, nb):
+        f = ttk.Frame(nb); nb.add(f, text="Map table")
+        top = ttk.Frame(f); top.pack(fill="x", padx=6, pady=6)
+        self.map2 = tk.StringVar(value="harvest")
+        ttk.Combobox(top, textvariable=self.map2, values=list(BAP.MAPS), width=12, state="readonly").pack(side="left")
+        ttk.Button(top, text="Build table", command=self.do_table).pack(side="left", padx=4)
+        self.cov = tk.StringVar()
+        ttk.Label(top, textvariable=self.cov).pack(side="left", padx=8)
+        cols = ("bo3", "kind", "placements", "bo7", "score", "reason", "path_c")
+        self.tree = ttk.Treeview(f, columns=cols, show="headings")
+        for c, w in zip(cols, (300, 70, 70, 300, 60, 520, 100)):
+            self.tree.heading(c, text=c); self.tree.column(c, width=w, anchor="w")
+        sb = ttk.Scrollbar(f, command=self.tree.yview); self.tree.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y"); self.tree.pack(fill="both", expand=True)
+
+    def do_table(self):
+        m = self.map2.get()
+
+        def work():
+            path, rows = BAP.write_table(m)
+            return rows, BAP.coverage(m), path
+
+        def done(r):
+            rows, cov, path = r
+            self.tree.delete(*self.tree.get_children())
+            for x in rows:
+                self.tree.insert("", "end", values=(x["bo3"], x["kind"], x["placements"], x["bo7"],
+                                                    "" if x["score"] is None else "%.2f" % x["score"], x["reason"], x["path_c"]))
+            q = cov["A_quality"]
+            self.cov.set("A %s%% (good %d / fair %d / weak %d)   B %s%%   C %s%%   D %s%%   saved %s" % (
+                cov["A_pct"], q["good_0_7"], q["fair_0_5"], q["weak"], cov["B_pct"], cov["C_pct"], cov.get("D_pct"),
+                os.path.basename(path)))
+        self.run(work, done)
+
+    # ------------------------------------------------------------------ tab 3
+    def tab_texture(self, nb):
+        f = ttk.Frame(nb); nb.add(f, text="Texture test")
+        top = ttk.Frame(f); top.pack(fill="x", padx=6, pady=6)
+        self.set3 = tk.StringVar(value="all")
+        ttk.Combobox(top, textvariable=self.set3, values=["all", "prop", "skin"], width=6, state="readonly").pack(side="left")
+        for txt, fn in (("1. Stage (make files)", self.t_stage), ("2. Install into Kronos", self.t_install),
+                        ("3. Status (after a game)", self.t_status), ("4. Uninstall", self.t_uninstall)):
+            ttk.Button(top, text=txt, command=fn).pack(side="left", padx=3)
+        self.out3 = self.text_box(f)
+        self.show(self.out3, HELP_TEXT)
+
+    def t_stage(self):
+        self.run(BAP.texture_test_stage, lambda r: self.show(self.out3, json.dumps(r, indent=1)))
+
+    def t_install(self):
+        if bo7_running() and not messagebox.askyesno(TITLE, "BO7 is running. The images only load at the next launch. Install anyway?"):
+            return
+        self.run(lambda: BAP.texture_test_install(self.set3.get()), lambda r: self.show(self.out3, json.dumps(r, indent=1)))
+
+    def t_status(self):
+        self.run(BAP.texture_test_status, lambda r: self.show(self.out3, json.dumps(r, indent=1)))
+
+    def t_uninstall(self):
+        self.run(BAP.texture_test_uninstall, lambda r: self.show(self.out3, json.dumps(r, indent=1)))
+
+    # ------------------------------------------------------------------ tab 4
+    def tab_pack(self, nb):
+        f = ttk.Frame(nb); nb.add(f, text="Source pack")
+        top = ttk.Frame(f); top.pack(fill="x", padx=6, pady=6)
+        self.map4 = tk.StringVar(value="harvest")
+        ttk.Combobox(top, textvariable=self.map4, values=list(BAP.MAPS), width=12, state="readonly").pack(side="left")
+        ttk.Button(top, text="Build .glb pack in %s" % BAP.PACK, command=self.do_pack).pack(side="left", padx=4)
+        self.out4 = self.text_box(f)
+
+    def do_pack(self):
+        lines = []
+        self.run(lambda: BAP.build_pack(self.map4.get(), log=lines.append),
+                 lambda r: self.show(self.out4, "\n".join(lines) + "\n\nmanifest: %s" % os.path.join(BAP.PACK, self.map4.get(), "manifest.json")))
+
+
+HELP_TEXT = """TEXTURE OVERRIDE TEST (can Kronos put our textures on BO7 props and bodies?)
+
+What we know: Kronos makes a BO7 image from every PNG in kronos\\Assets\\Images, named by the file name, and answers the
+game's image look-ups with it. That works for menus (proven). Whether WORLD materials (props, bodies) look their images up
+the same way is unknown: this test decides it.
+
+1. Stage  makes 6 checker PNGs named after BO7 images we know the names of (not installed).
+2. Install copies them into kronos\\Assets\\Images (a backup is made first; files only take effect at the next launch).
+3. Play:  PROP: Ashes of the Damned (firefly) with the Harvest layer on: look at the garden fence, a trash can, or spawn
+          decor_training_target_01_big with Forge.  SKIN: any map: look at zombies (and pick LUKE SKYWALKER: robe body).
+          PASS = black/white or magenta squares on them.  FAIL = they look normal.
+4. Status  reads poi_reg.log: each name must show 'images: <name> texture ...' (loaded).
+5. Uninstall  removes exactly those files.
+
+Even a PASS does not give a full Star Wars re-skin yet: the colour maps of BO7 bodies and props have no known names, so
+Kronos also needs to accept Assets\\Images\\hash_<16 hex>.png (it already does that for Audio).
+"""
+
+
+def main():
+    try:
+        import bw_paths
+        bw_paths.boot(TITLE)
+    except Exception:  # noqa: BLE001
+        pass
+    root = tk.Tk()
+    try:
+        root.tk.call("tk", "scaling", 1.25)
+    except tk.TclError:
+        pass
+    App(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

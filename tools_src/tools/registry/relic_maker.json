@@ -1,0 +1,11 @@
+{
+  "id": "relic_maker",
+  "name": "Relic Maker",
+  "script": "tools/relic_maker.pyw",
+  "description": "Make and edit relics (difficulty modifiers you equip): name, map, tier, unlock (challenge / EE step), effect, icon, video note. Writes the OFF-by-default zm_blackwing_relics.gsc and the BO7 Settings picker rows; Test in BO7 ON/OFF switch.",
+  "category": "content",
+  "exe_name": "Blackwing Relic Maker",
+  "core": "tools/relic_maker_core.py",
+  "data": "data/relics/relics.json",
+  "switch": "py -3.12 tools/relic_maker_core.py on|off|status (store file cod25/kronos/blackwing_relics/settings.json; dvar bw_relics wins)"
+}

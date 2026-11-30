@@ -1,0 +1,262 @@
+{
+ "room": "falls_neck",
+ "map": "Mustafar",
+ "display_name": "Lava Falls Bridge",
+ "zone": "falls_zone",
+ "sector": "caldera",
+ "bounds": {
+  "x0": -2304.0,
+  "y0": -704.0,
+  "x1": -2048.0,
+  "y1": -512.0,
+  "floor_z": 32.0,
+  "ceiling_z": 416.0
+ },
+ "open_sky": true,
+ "sheet_row": {
+  "id": "falls_neck",
+  "x0": -2304,
+  "y0": -704,
+  "x1": -2048,
+  "y1": -512,
+  "ceiling": 384,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": true,
+  "outdoor": true,
+  "floor_measured": true,
+  "floor_material": "zm_mus_mus1_main_1",
+  "wall_material": "clip",
+  "material_scale": 512,
+  "zone": "falls_zone",
+  "display_name": "Lava Falls Bridge",
+  "sector": "caldera",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "kill_below": 256,
+  "lava_glow": true,
+  "note": "Mustafar outdoor (tools/map2_outdoor.py): BUILT floor (measured). O5: BUILT rock bridge from the Window Hall's west door, level with the hall (32)",
+  "built_floor": true,
+  "extra_brushes": [
+   {
+    "box": [
+     -2304,
+     -704,
+     -128,
+     -2048,
+     -512,
+     14
+    ],
+    "material": "zm_mus_mus1_main_1",
+    "scale": 512,
+    "why": "rock body under the built ledge"
+   },
+   {
+    "box": [
+     -2272,
+     -672,
+     -256,
+     -2080,
+     -544,
+     -128
+    ],
+    "material": "zm_mus_mus1_main_1",
+    "scale": 512,
+    "why": "rock body under the built ledge"
+   }
+  ],
+  "kyber_dressing": "LATER (Kyber model, another agent converts them): Kyber rock walkway (BF III Alpha) over this box, top at 32",
+  "no_risers": true,
+  "z0": 32,
+  "z1": 416
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [
+  "conference_zone"
+ ],
+ "brush_count": 5,
+ "triangles": 60,
+ "models": [],
+ "models_without_source": [],
+ "doors": [
+  {
+   "classname": "trigger_use",
+   "origin": [
+    -2048.0,
+    -608.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     -2112.0,
+     -704.0,
+     32.0
+    ],
+    [
+     -1984.0,
+     -512.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_falls",
+   "script_flag": "enter_falls",
+   "zombie_cost": "1250",
+   "zone_a": "conference_zone",
+   "zone_b": "falls_zone",
+   "sheet_door_id": "door_falls"
+  }
+ ],
+ "door_brushes": [
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    -2048.0,
+    -608.0,
+    176.0
+   ],
+   "bbox": [
+    [
+     -2056.0,
+     -704.0,
+     32.0
+    ],
+    [
+     -2040.0,
+     -512.0,
+     320.0
+    ]
+   ],
+   "targetname": "door_falls",
+   "script_string": "move"
+  }
+ ],
+ "player_start_points": [],
+ "player_respawn_points": [],
+ "zombie_spawns": [],
+ "perk_machines": [],
+ "wall_buys": [],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    -2176.0,
+    -608.0,
+    136.0
+   ],
+   "name": "falls_neck_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "360",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2176.0,
+    -608.0,
+    128.0
+   ],
+   "name": "falls_neck_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "360",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2176.0,
+    -608.0,
+    112.0
+   ],
+   "name": "falls_neck_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2080.0,
+    -512.0,
+    128.0
+   ],
+   "name": "falls_neck_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2240.0,
+    -672.0,
+    300.0
+   ],
+   "name": "falls_neck_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2176.0,
+    -608.0,
+    112.0
+   ],
+   "name": "falls_neck_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2080.0,
+    -512.0,
+    128.0
+   ],
+   "name": "falls_neck_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2240.0,
+    -672.0,
+    300.0
+   ],
+   "name": "falls_neck_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [],
+ "other": [],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

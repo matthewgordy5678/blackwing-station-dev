@@ -1,0 +1,8 @@
+{
+  "id": "hud_maker",
+  "name": "HUD Maker",
+  "script": "tools/hud_maker.pyw",
+  "description": "Move and restyle our BO7 HUD pieces (zombie counter BO3 block + theme boxes, perk row, TEST MODE tag) on a real match screenshot with BO7's own HUD shown as no-go zones; Write to mod changes only the defaults/values, after lupa + mock-LUI + GSC compile checks and a backup.",
+  "category": "content",
+  "exe_name": "Blackwing HUD Maker"
+}

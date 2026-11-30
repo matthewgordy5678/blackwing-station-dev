@@ -1,0 +1,462 @@
+{
+ "_about": "Blackwing Station GobbleGums for BO7 (main pc helper GUM MAKER 11-29). Edit in tools\\gum_maker.pyw. Fields: id, name, description, rarity (classic / mega / rare mega / ultra rare / whimsical), colour (#rrggbb; BO3 code: orange auto, green timed, blue rounds, purple uses), activation (auto / timed / rounds / uses), duration (seconds / rounds / uses; 0 for an auto instant gum), effect (one of gum_core.EFFECTS), value (strength; 0 when the effect has none), enabled, icon, source, note. Game file: kronos\\mods\\blackwing_menu\\scripts\\zm_blackwing_gums.gsc (OFF by default: dvar bw_gums).",
+ "powerup_values": {
+  "0": "random",
+  "1": "full_ammo",
+  "2": "full_armor",
+  "3": "full_power",
+  "4": "free_perk",
+  "5": "insta_kill",
+  "6": "double_points",
+  "7": "nuke",
+  "8": "fire_sale",
+  "9": "bonus_points_team",
+  "10": "carpenter"
+ },
+ "not_built": [
+  {
+   "name": "Bullet Bucks",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "swap ammo for points is a new effect type (not in the list yet)"
+  },
+  {
+   "name": "Sucker Points",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "points when hit needs a player damage callback (not proven in BO7 yet)"
+  },
+  {
+   "name": "Bottomless Bullets",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "team-wide infinite ammo; Endless Power Cell is the personal one"
+  },
+  {
+   "name": "Here They Rise",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "spawning extra zombies is not proven from our GSC"
+  },
+  {
+   "name": "Power to the People",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "power switch: possible (parity bw_par_power) but not in the effect list yet"
+  },
+  {
+   "name": "Shields Up",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "no shield weapon proven in BO7"
+  },
+  {
+   "name": "Nowhere But There",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "teleport not in the effect list"
+  },
+  {
+   "name": "Exceptionally Equipped",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "grenades / specialist refill not proven"
+  },
+  {
+   "name": "Miraculous Box",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "Mystery Box control not proven"
+  },
+  {
+   "name": "Power Keg",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "special weapon meter not proven"
+  },
+  {
+   "name": "Expenditure Exemption",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "prices belong to the perk / door scripts (cross-file)"
+  },
+  {
+   "name": "Next Rounds On Me",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "perk sharing belongs to the perk script"
+  },
+  {
+   "name": "Bearly Alive",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "explosions on headshot not in the effect list"
+  },
+  {
+   "name": "Flatulence Fulmination",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "launching zombies not proven"
+  },
+  {
+   "name": "Quacknarok",
+   "source": "Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "needs a new model (Kronos loads no models)"
+  },
+  {
+   "name": "Play It Again Sam",
+   "source": "Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "map song / Easter egg"
+  },
+  {
+   "name": "Arbitrary Armament",
+   "source": "Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "why": "wall buys not proven"
+  },
+  {
+   "name": "Cold Sweat / Dark Side Deal / Field Medic infection parts",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own)",
+   "why": "BO7 has no infection system"
+  }
+ ],
+ "gums": [
+  {
+   "id": "cold_sweat",
+   "name": "Cold Sweat",
+   "description": "Your health comes back 10 a second for 30 seconds.",
+   "rarity": "mega",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 30,
+   "effect": "regen",
+   "value": 10,
+   "enabled": true,
+   "icon": "bw_gum_cold_sweat.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own)",
+   "note": "BO3: infection stopped rising; BO7 has no infection, rebuilt as health regen"
+  },
+  {
+   "id": "dark_side_deal",
+   "name": "Dark Side Deal",
+   "description": "Double points for 60 seconds.",
+   "rarity": "mega",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 60,
+   "effect": "points_mult",
+   "value": 100,
+   "enabled": true,
+   "icon": "bw_gum_dark_side_deal.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own)",
+   "note": "BO3 also raised infection; that part is gone. Personal, not team-wide"
+  },
+  {
+   "id": "field_medic",
+   "name": "Field Medic",
+   "description": "Every kill heals you 25 health for 60 seconds.",
+   "rarity": "mega",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 60,
+   "effect": "heal_per_kill",
+   "value": 25,
+   "enabled": true,
+   "icon": "bw_gum_field_medic.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own)",
+   "note": "BO3 healed a teammate's infection; rebuilt as heal on kill"
+  },
+  {
+   "id": "overclock",
+   "name": "Overclock",
+   "description": "You move 25% faster for 20 seconds.",
+   "rarity": "classic",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 20,
+   "effect": "speed",
+   "value": 25,
+   "enabled": true,
+   "icon": "bw_gum_overclock.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own)",
+   "note": "BO3: blaster could not overheat (no overheat in BO7)"
+  },
+  {
+   "id": "last_light",
+   "name": "Last Light",
+   "description": "You get 1 self revive the moment you take it.",
+   "rarity": "rare mega",
+   "colour": "#f97316",
+   "activation": "auto",
+   "duration": 0,
+   "effect": "revive",
+   "value": 1,
+   "enabled": true,
+   "icon": "bw_gum_last_light.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own)",
+   "note": "BO3: get back up once instead of dying"
+  },
+  {
+   "id": "endless_power_cell",
+   "name": "Endless Power Cell",
+   "description": "Your magazine never empties for 45 seconds.",
+   "rarity": "mega",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 45,
+   "effect": "infinite_ammo",
+   "value": 0,
+   "enabled": true,
+   "icon": "bw_gum_endless_power_cell.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own)",
+   "note": "BO3 endless_cell"
+  },
+  {
+   "id": "blackout",
+   "name": "Blackout",
+   "description": "The horde loses track of you for 12 seconds.",
+   "rarity": "rare mega",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 12,
+   "effect": "invisible",
+   "value": 0,
+   "enabled": true,
+   "icon": "bw_gum_blackout.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own)",
+   "note": "BO3 hid the whole squad; ours hides the one who chews it"
+  },
+  {
+   "id": "conflagration_liquidation",
+   "name": "Conflagration Liquidation",
+   "description": "A Fire Sale power-up drops at your feet.",
+   "rarity": "mega",
+   "colour": "#a855f7",
+   "activation": "uses",
+   "duration": 1,
+   "effect": "powerup",
+   "value": 8,
+   "enabled": true,
+   "icon": "bw_gum_conflagration_liquidation.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "note": "Reaper: bonfire sale (BO7 has none) - Fire Sale"
+  },
+  {
+   "id": "armoured_up",
+   "name": "Armoured Up",
+   "description": "You take no damage for 15 seconds.",
+   "rarity": "rare mega",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 15,
+   "effect": "invulnerable",
+   "value": 0,
+   "enabled": true,
+   "icon": "bw_gum_armoured_up.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "note": "Reaper: the next 20 hits do no damage; ours is 15 seconds"
+  },
+  {
+   "id": "malevolent_presence",
+   "name": "Malevolent Presence",
+   "description": "Every 2 seconds a bolt hits up to 2 zombies near you, for 180 seconds.",
+   "rarity": "mega",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 180,
+   "effect": "zap",
+   "value": 2,
+   "enabled": true,
+   "icon": "bw_gum_malevolent_presence.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "note": "Reaper: nearby zombies keep taking damage for 3 minutes"
+  },
+  {
+   "id": "point_drops",
+   "name": "Point Drops",
+   "description": "A random power-up drops at your feet, 3 times.",
+   "rarity": "classic",
+   "colour": "#a855f7",
+   "activation": "uses",
+   "duration": 3,
+   "effect": "powerup",
+   "value": 0,
+   "enabled": true,
+   "icon": "bw_gum_point_drops.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "note": "Reaper: drops 500 of your own points; ours costs nothing"
+  },
+  {
+   "id": "on_a_whim",
+   "name": "On A Whim",
+   "description": "Turns into a random BO7 GobbleGum in an empty gum slot.",
+   "rarity": "whimsical",
+   "colour": "#f97316",
+   "activation": "auto",
+   "duration": 0,
+   "effect": "bo7_gum",
+   "value": 0,
+   "enabled": true,
+   "icon": "bw_gum_on_a_whim.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "note": "Reaper: transforms into a random whimsical gum"
+  },
+  {
+   "id": "firearm_formulation",
+   "name": "Firearm Formulation",
+   "description": "A Max Ammo power-up drops at your feet, 2 times.",
+   "rarity": "rare mega",
+   "colour": "#a855f7",
+   "activation": "uses",
+   "duration": 2,
+   "effect": "powerup",
+   "value": 1,
+   "enabled": true,
+   "icon": "bw_gum_firearm_formulation.png",
+   "source": "BO3 Blackwing gum (sheets/gums.json, our own); Reaper Collection Rebuilt gum list (Workshop 3814067303, owner's sheet) - rebuilt in our own code, credit the Reaper Collection authors",
+   "note": "Reaper: a random weapon power-up; BO7 has no weapon power-up, Max Ammo instead"
+  },
+  {
+   "id": "food_coma",
+   "name": "Food Coma",
+   "description": "Too full to fight: zombies ignore you for 20 seconds.",
+   "rarity": "mega",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 20,
+   "effect": "invisible",
+   "value": 0,
+   "enabled": true,
+   "icon": "bw_gum_food_coma.png",
+   "source": "BO3 Thanksgiving village gum (map3/sheets/gums.json, our own)",
+   "note": "village gum: zombies slowed to a walk (no slow call proven in BO7), rebuilt as hiding"
+  },
+  {
+   "id": "gravy_train",
+   "name": "Gravy Train",
+   "description": "Double points for 60 seconds.",
+   "rarity": "mega",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 60,
+   "effect": "points_mult",
+   "value": 100,
+   "enabled": true,
+   "icon": "bw_gum_gravy_train.png",
+   "source": "BO3 Thanksgiving village gum (map3/sheets/gums.json, our own)",
+   "note": "village gum"
+  },
+  {
+   "id": "pass_the_plate",
+   "name": "Pass the Plate",
+   "description": "A full plate: all your guns get max ammo at once.",
+   "rarity": "mega",
+   "colour": "#f97316",
+   "activation": "auto",
+   "duration": 0,
+   "effect": "max_ammo",
+   "value": 0,
+   "enabled": true,
+   "icon": "bw_gum_pass_the_plate.png",
+   "source": "BO3 Thanksgiving village gum (map3/sheets/gums.json, our own)",
+   "note": "village gum gave every teammate 500 points and a full gun; ours fills your own guns"
+  },
+  {
+   "id": "bacta_shot",
+   "name": "Bacta Shot",
+   "description": "500 points on the spot, 2 times.",
+   "rarity": "classic",
+   "colour": "#a855f7",
+   "activation": "uses",
+   "duration": 2,
+   "effect": "points",
+   "value": 500,
+   "enabled": true,
+   "icon": "bw_gum_bacta_shot.png",
+   "source": "new for BO7 (Gum Maker 11-29)"
+  },
+  {
+   "id": "kyber_edge",
+   "name": "Kyber Edge",
+   "description": "You hit 50% harder for 30 seconds.",
+   "rarity": "rare mega",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 30,
+   "effect": "damage",
+   "value": 50,
+   "enabled": true,
+   "icon": "bw_gum_kyber_edge.png",
+   "source": "new for BO7 (Gum Maker 11-29)"
+  },
+  {
+   "id": "bounty_board",
+   "name": "Bounty Board",
+   "description": "Every kill pays 50 more points for 2 rounds.",
+   "rarity": "mega",
+   "colour": "#3b82f6",
+   "activation": "rounds",
+   "duration": 2,
+   "effect": "points_per_kill",
+   "value": 50,
+   "enabled": true,
+   "icon": "bw_gum_bounty_board.png",
+   "source": "new for BO7 (Gum Maker 11-29)"
+  },
+  {
+   "id": "scavenger_kit",
+   "name": "Scavenger Kit",
+   "description": "Every kill puts 2 rounds back in your magazine for 2 rounds.",
+   "rarity": "classic",
+   "colour": "#3b82f6",
+   "activation": "rounds",
+   "duration": 2,
+   "effect": "ammo_per_kill",
+   "value": 2,
+   "enabled": true,
+   "icon": "bw_gum_scavenger_kit.png",
+   "source": "new for BO7 (Gum Maker 11-29)"
+  },
+  {
+   "id": "hyperdrive",
+   "name": "Hyperdrive",
+   "description": "You move 40% faster for 1 round.",
+   "rarity": "ultra rare",
+   "colour": "#3b82f6",
+   "activation": "rounds",
+   "duration": 1,
+   "effect": "speed",
+   "value": 40,
+   "enabled": true,
+   "icon": "bw_gum_hyperdrive.png",
+   "source": "new for BO7 (Gum Maker 11-29)"
+  },
+  {
+   "id": "fresh_clip",
+   "name": "Fresh Clip",
+   "description": "Your held gun's magazine is filled, 3 times.",
+   "rarity": "classic",
+   "colour": "#a855f7",
+   "activation": "uses",
+   "duration": 3,
+   "effect": "ammo",
+   "value": 0,
+   "enabled": true,
+   "icon": "bw_gum_fresh_clip.png",
+   "source": "new for BO7 (Gum Maker 11-29)"
+  },
+  {
+   "id": "force_ghost",
+   "name": "Force Ghost",
+   "description": "You cannot be hurt for 1 round.",
+   "rarity": "ultra rare",
+   "colour": "#3b82f6",
+   "activation": "rounds",
+   "duration": 1,
+   "effect": "invulnerable",
+   "value": 0,
+   "enabled": true,
+   "icon": "bw_gum_force_ghost.png",
+   "source": "new for BO7 (Gum Maker 11-29)"
+  },
+  {
+   "id": "triple_take",
+   "name": "Triple Take",
+   "description": "Triple points for 60 seconds.",
+   "rarity": "ultra rare",
+   "colour": "#22c55e",
+   "activation": "timed",
+   "duration": 60,
+   "effect": "points_mult",
+   "value": 200,
+   "enabled": true,
+   "icon": "bw_gum_triple_take.png",
+   "source": "new for BO7 (Gum Maker 11-29)"
+  }
+ ]
+}

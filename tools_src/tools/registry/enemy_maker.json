@@ -1,0 +1,16 @@
+{
+  "id": "enemy_maker",
+  "name": "Blackwing Enemy Maker",
+  "script": "tools\\enemy_maker.pyw",
+  "description": "Make our zombie types and special enemies from BO7's own AI (health per round, speed mix by round, damage, ability, spawn weight, max alive, points / drop, glow FX), the round plan and special rounds (Purge Protocol with the Tactical Droid, Ravager Night). ZOMBIE LOOKS tab: zombie skins (the BO3 Star Wars zombies on BO7 bodies) per look and per map, % of zombies, start round, helmet; only bodies the map loads, no shirtless / boss rigs, never on Harvest Feast. Write to mod writes gsc_src\\zm_blackwing_enemies.gsc (OFF by default) after acts + 0 GetZero and runs gsc_bundle.py install; Test in BO7 switches.",
+  "category": "content",
+  "exe_name": "Blackwing Enemy Maker",
+  "helpers": ["enemy_build.py", "enemy_gsc_template.gsc", "sw_zombie_map.py", "gsc_bundle.py", "asset_index.py", "bw_paths.py"],
+  "data": "data\\enemies\\enemies.json",
+  "gsc": "mods\\blackwing_menu\\gsc_src\\zm_blackwing_enemies.gsc (bundled into scripts\\zm_bwb_makers2.gsc)",
+  "switch": "enemies: kronos\\blackwing_enemies\\settings.json or dvar bw_enemies 1; zombie looks: kronos\\blackwing_sw_zombies\\settings.json or dvar bw_sw_zombies 1",
+  "result": "kronos\\blackwing_enemies_out\\state.json, kronos\\blackwing_sw_zombies_out\\state.json",
+  "test": "tools\\tests\\test_enemy_maker.py",
+  "cli": "py -3 tools\\enemy_build.py check | build [--apply] | switch on|off|status | swz on [--pct N]|off|status|map [--map M] | preview [--rounds N] [--harvest] | restore",
+  "needs": "Python 3.12 standard library; acts.exe for the compile check. The package must include enemy_gsc_template.gsc and sw_zombie_map.py next to enemy_build.py."
+}

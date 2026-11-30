@@ -1,0 +1,737 @@
+{
+ "format": "blackwing_proto v2 (Kilo's spawn_bay_proto.json keys + extras)",
+ "room_id": "lava_falls_ledge",
+ "room_name": "Lava Falls Ledge",
+ "map": "Mustafar",
+ "zone": "falls_zone",
+ "box": [
+  -3008,
+  -1088,
+  -2304,
+  -128
+ ],
+ "floor_z": 32,
+ "ceiling": 416,
+ "open_sky": true,
+ "floor_material": "zm_mus_mus1_main_1",
+ "wall_material": "clip",
+ "source_map": "D:\\zm_bo7_map_export\\mustafar\\rooms\\lava_falls_ledge",
+ "units": "inches (BO3 unit == BO7 unit, 1:1, Z up, BO3 Radiant world coordinates)",
+ "anchor": [
+  -2656.0,
+  -608.0,
+  32
+ ],
+ "prop_library": {
+  "panel": {
+   "model": "construction_hatch_metal_80x80",
+   "size": [
+    80.0,
+    80.0,
+    4.0
+   ],
+   "pivot": "center"
+  },
+  "block": {
+   "model": "pillar_concrete_64x256",
+   "size": [
+    64.0,
+    64.0,
+    256.0
+   ],
+   "pivot": "base_center"
+  },
+  "note": "uniform scale only (World Builder setscale); sizes from asset names, unverified"
+ },
+ "brush_count": 4,
+ "fit_box_count": 2,
+ "prop_count": 18,
+ "fit_boxes": [
+  {
+   "id": 0,
+   "min": [
+    -3008.0,
+    -1088.0,
+    14.0
+   ],
+   "max": [
+    -2304.0,
+    -128.0,
+    30.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 1,
+   "min": [
+    -3008.0,
+    -1088.0,
+    0.0
+   ],
+   "max": [
+    -2304.0,
+    -128.0,
+    14.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "approx": false,
+   "door": null
+  }
+ ],
+ "props": [
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2848.0,
+    -928.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2848.0,
+    -608.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2848.0,
+    -288.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2656.0,
+    -928.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2656.0,
+    -608.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2656.0,
+    -288.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2464.0,
+    -928.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2464.0,
+    -608.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2464.0,
+    -288.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2848.0,
+    -928.0,
+    7.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2848.0,
+    -608.0,
+    7.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2848.0,
+    -288.0,
+    7.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2656.0,
+    -928.0,
+    7.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2656.0,
+    -608.0,
+    7.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2656.0,
+    -288.0,
+    7.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2464.0,
+    -928.0,
+    7.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2464.0,
+    -608.0,
+    7.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2464.0,
+    -288.0,
+    7.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "surface": "floor",
+   "material": "zm_mus_mus1_main_1",
+   "fit_box": 1,
+   "solid": true
+  }
+ ],
+ "gameplay": {
+  "connections": [],
+  "doors": [],
+  "door_brushes": [],
+  "player_start_points": [],
+  "player_respawn_points": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     -2656.0,
+     -608.0,
+     60.0
+    ],
+    "targetname": "player_respawn_point",
+    "target": "falls_zone_respawn_spots",
+    "script_noteworthy": "falls_zone",
+    "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+    "angles": "0 90 0",
+    "_color": "1 0 0",
+    "radius": "1000",
+    "script_int": "1000"
+   }
+  ],
+  "zombie_spawns": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     -2656.0,
+     -608.0,
+     32.0
+    ],
+    "targetname": "falls_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   },
+   {
+    "classname": "script_struct",
+    "origin": [
+     -2656.0,
+     -608.0,
+     32.0
+    ],
+    "targetname": "falls_spawners",
+    "script_noteworthy": "dog_location",
+    "script_string": "find_flesh",
+    "_color": "1 0 0"
+   }
+  ],
+  "perk_machines": [],
+  "wall_buys": [],
+  "mystery_box": [],
+  "barricades": [],
+  "ammo_crates": [],
+  "prefabs": [],
+  "volumes": [
+   {
+    "classname": "info_volume",
+    "origin": [
+     -2528.0,
+     -608.0,
+     248.0
+    ],
+    "bbox": [
+     [
+      -3008.0,
+      -1088.0,
+      16.0
+     ],
+     [
+      -2048.0,
+      -128.0,
+      480.0
+     ]
+    ],
+    "targetname": "falls_zone",
+    "target": "falls_spawners",
+    "script_noteworthy": "player_volume"
+   }
+  ],
+  "lights": [
+   {
+    "origin": [
+     -2656.0,
+     -848.0,
+     136.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     -2656.0,
+     -848.0,
+     128.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     -2656.0,
+     -848.0,
+     112.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     -2560.0,
+     -752.0,
+     128.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     -2720.0,
+     -912.0,
+     300.0
+    ],
+    "color": "1 0.9 0.78",
+    "radius": "760"
+   },
+   {
+    "origin": [
+     -2656.0,
+     -848.0,
+     112.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     -2560.0,
+     -752.0,
+     128.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     -2720.0,
+     -912.0,
+     300.0
+    ],
+    "color": "1 0.9 0.78",
+    "radius": "760"
+   },
+   {
+    "origin": [
+     -2656.0,
+     -368.0,
+     136.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     -2656.0,
+     -368.0,
+     128.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     -2656.0,
+     -368.0,
+     112.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     -2560.0,
+     -272.0,
+     128.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     -2720.0,
+     -432.0,
+     300.0
+    ],
+    "color": "1 0.9 0.78",
+    "radius": "760"
+   },
+   {
+    "origin": [
+     -2656.0,
+     -368.0,
+     112.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     -2560.0,
+     -272.0,
+     128.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     -2720.0,
+     -432.0,
+     300.0
+    ],
+    "color": "1 0.9 0.78",
+    "radius": "760"
+   },
+   {
+    "origin": [
+     -2400.0,
+     -608.0,
+     -128.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "420"
+   }
+  ]
+ },
+ "bo3_models": [
+  {
+   "model": "zm_mus_bldg_world_1",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  }
+ ],
+ "bo3_models_without_source": []
+}

@@ -1,0 +1,604 @@
+{
+ "format": "blackwing_proto v2 (Kilo's spawn_bay_proto.json keys + extras)",
+ "room_id": "way_palisade",
+ "room_name": "Palisade Walk",
+ "map": "Thanksgiving (Harvest Feast)",
+ "zone": "palisade_zone",
+ "box": [
+  -128,
+  2048,
+  128,
+  2176
+ ],
+ "floor_z": 0,
+ "ceiling": 192,
+ "open_sky": false,
+ "floor_material": "t7_wood_planks_rustic",
+ "wall_material": "t7_wood_beam_worn_oak",
+ "source_map": "D:\\zm_bo7_map_export\\harvest\\rooms\\way_palisade",
+ "units": "inches (BO3 unit == BO7 unit, 1:1, Z up, BO3 Radiant world coordinates)",
+ "anchor": [
+  0.0,
+  2112.0,
+  0
+ ],
+ "prop_library": {
+  "panel": {
+   "model": "construction_hatch_metal_80x80",
+   "size": [
+    80.0,
+    80.0,
+    4.0
+   ],
+   "pivot": "center"
+  },
+  "block": {
+   "model": "pillar_concrete_64x256",
+   "size": [
+    64.0,
+    64.0,
+    256.0
+   ],
+   "pivot": "base_center"
+  },
+  "note": "uniform scale only (World Builder setscale); sizes from asset names, unverified"
+ },
+ "brush_count": 9,
+ "fit_box_count": 9,
+ "prop_count": 14,
+ "fit_boxes": [
+  {
+   "id": 0,
+   "min": [
+    -128.0,
+    2040.0,
+    0.0
+   ],
+   "max": [
+    128.0,
+    2056.0,
+    192.0
+   ],
+   "surface": "door",
+   "material": "t7_wood_beam_worn_oak",
+   "approx": false,
+   "door": "door_palisade"
+  },
+  {
+   "id": 1,
+   "min": [
+    -128.0,
+    2048.0,
+    192.0
+   ],
+   "max": [
+    128.0,
+    2176.0,
+    208.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 2,
+   "min": [
+    128.0,
+    2048.0,
+    -16.0
+   ],
+   "max": [
+    144.0,
+    2176.0,
+    224.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 3,
+   "min": [
+    -144.0,
+    2048.0,
+    -16.0
+   ],
+   "max": [
+    -128.0,
+    2176.0,
+    224.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 4,
+   "min": [
+    -128.0,
+    2160.0,
+    192.0
+   ],
+   "max": [
+    -64.0,
+    2176.0,
+    224.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 5,
+   "min": [
+    -64.0,
+    2160.0,
+    192.0
+   ],
+   "max": [
+    0.0,
+    2176.0,
+    224.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 6,
+   "min": [
+    0.0,
+    2160.0,
+    192.0
+   ],
+   "max": [
+    64.0,
+    2176.0,
+    224.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 7,
+   "min": [
+    64.0,
+    2160.0,
+    192.0
+   ],
+   "max": [
+    128.0,
+    2176.0,
+    224.0
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 8,
+   "min": [
+    -128.0,
+    2048.0,
+    -16.0
+   ],
+   "max": [
+    128.0,
+    2176.0,
+    0.0
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "approx": false,
+   "door": null
+  }
+ ],
+ "props": [
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -32.0,
+    2048.0,
+    96.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.4,
+    2.4,
+    2.4
+   ],
+   "surface": "door",
+   "material": "t7_wood_beam_worn_oak",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    32.0,
+    2048.0,
+    96.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.4,
+    2.4,
+    2.4
+   ],
+   "surface": "door",
+   "material": "t7_wood_beam_worn_oak",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -64.0,
+    2112.0,
+    200.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    64.0,
+    2112.0,
+    200.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    136.0,
+    2112.0,
+    48.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    136.0,
+    2112.0,
+    160.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -136.0,
+    2112.0,
+    48.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -136.0,
+    2112.0,
+    160.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    -128.0,
+    2168.0,
+    208.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "fit_box": 4,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    -64.0,
+    2168.0,
+    208.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "fit_box": 5,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    0.0,
+    2168.0,
+    208.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "fit_box": 6,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    64.0,
+    2168.0,
+    208.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "wall",
+   "material": "t7_wood_beam_worn_oak",
+   "fit_box": 7,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -64.0,
+    2112.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 8,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    64.0,
+    2112.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "floor",
+   "material": "t7_wood_planks_rustic",
+   "fit_box": 8,
+   "solid": true
+  }
+ ],
+ "gameplay": {
+  "connections": [
+   "longhouse_zone"
+  ],
+  "doors": [
+   {
+    "classname": "trigger_use",
+    "origin": [
+     0.0,
+     2048.0,
+     48.0
+    ],
+    "bbox": [
+     [
+      -128.0,
+      1984.0,
+      0.0
+     ],
+     [
+      128.0,
+      2112.0,
+      96.0
+     ]
+    ],
+    "targetname": "zombie_door",
+    "target": "door_palisade",
+    "script_flag": "enter_palisade",
+    "zombie_cost": "1250",
+    "zone_a": "longhouse_zone",
+    "zone_b": "palisade_zone",
+    "sheet_door_id": "door_palisade"
+   }
+  ],
+  "door_brushes": [
+   {
+    "classname": "script_brushmodel",
+    "origin": [
+     0.0,
+     2048.0,
+     96.0
+    ],
+    "bbox": [
+     [
+      -128.0,
+      2040.0,
+      0.0
+     ],
+     [
+      128.0,
+      2056.0,
+      192.0
+     ]
+    ],
+    "targetname": "door_palisade",
+    "script_string": "move"
+   }
+  ],
+  "player_start_points": [],
+  "player_respawn_points": [],
+  "zombie_spawns": [],
+  "perk_machines": [],
+  "wall_buys": [],
+  "mystery_box": [],
+  "barricades": [],
+  "ammo_crates": [],
+  "prefabs": [],
+  "volumes": [],
+  "lights": [
+   {
+    "origin": [
+     0.0,
+     2112.0,
+     168.0
+    ],
+    "color": "0.935 0.548 0.408",
+    "radius": "360"
+   },
+   {
+    "origin": [
+     0.0,
+     2112.0,
+     160.0
+    ],
+    "color": "0.9 0.8 0.6",
+    "radius": "360"
+   }
+  ]
+ },
+ "bo3_models": [],
+ "bo3_models_without_source": []
+}

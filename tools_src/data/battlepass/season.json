@@ -1,0 +1,339 @@
+{
+ "about": "Blackwing BATTLE PASS MAKER source of truth (tools\\battlepass_maker.pyw). Write to mod regenerates mods\\blackwing_menu\\lua\\blackwing_battlepass_data_post.lua and the BW PASS MAKER block of scripts\\zm_blackwing_battlepass.gsc. Owner rule: nothing is locked behind the pass or the calendar; the pass is cosmetic and progress only. xp = TOTAL pass XP needed for that tier.",
+ "version": 1,
+ "season": 0,
+ "season_name": "SEASON 0: OUTBREAK",
+ "clock_text": "Season 0: the countdown starts when the map is fully released",
+ "tier_xp": 5000,
+ "xp_rules": {
+  "per_kill": 25,
+  "per_round": 250,
+  "per_match": 1000
+ },
+ "tiers": [
+  {
+   "tier": 1,
+   "xp": 5000,
+   "type": "essence",
+   "amount": 250,
+   "reward_id": "250",
+   "name": "+250 Essence",
+   "rarity": "uncommon",
+   "description": "Once claimed: +250 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 2,
+   "xp": 10000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_han",
+   "hero_idx": 368,
+   "name": "Han Solo",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_han"
+  },
+  {
+   "tier": 3,
+   "xp": 15000,
+   "type": "essence",
+   "amount": 250,
+   "reward_id": "250",
+   "name": "+250 Essence",
+   "rarity": "uncommon",
+   "description": "Once claimed: +250 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 4,
+   "xp": 20000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_leia",
+   "hero_idx": 369,
+   "name": "Leia Organa",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_leia"
+  },
+  {
+   "tier": 5,
+   "xp": 25000,
+   "type": "title",
+   "reward_id": "Cadet",
+   "name": "Cadet",
+   "rarity": "rare",
+   "description": "A title for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_bp_title"
+  },
+  {
+   "tier": 6,
+   "xp": 30000,
+   "type": "essence",
+   "amount": 250,
+   "reward_id": "250",
+   "name": "+250 Essence",
+   "rarity": "uncommon",
+   "description": "Once claimed: +250 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 7,
+   "xp": 35000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_chewbacca",
+   "hero_idx": 384,
+   "name": "Chewbacca",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_chewbacca"
+  },
+  {
+   "tier": 8,
+   "xp": 40000,
+   "type": "essence",
+   "amount": 250,
+   "reward_id": "250",
+   "name": "+250 Essence",
+   "rarity": "uncommon",
+   "description": "Once claimed: +250 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 9,
+   "xp": 45000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_lando",
+   "hero_idx": 382,
+   "name": "Lando Calrissian",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_lando"
+  },
+  {
+   "tier": 10,
+   "xp": 50000,
+   "type": "title",
+   "reward_id": "Trooper",
+   "name": "Trooper",
+   "rarity": "rare",
+   "description": "A title for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_bp_title"
+  },
+  {
+   "tier": 11,
+   "xp": 55000,
+   "type": "essence",
+   "amount": 500,
+   "reward_id": "500",
+   "name": "+500 Essence",
+   "rarity": "rare",
+   "description": "Once claimed: +500 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 12,
+   "xp": 60000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_luke",
+   "hero_idx": 367,
+   "name": "Luke Skywalker",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_luke"
+  },
+  {
+   "tier": 13,
+   "xp": 65000,
+   "type": "essence",
+   "amount": 500,
+   "reward_id": "500",
+   "name": "+500 Essence",
+   "rarity": "rare",
+   "description": "Once claimed: +500 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 14,
+   "xp": 70000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_yoda",
+   "hero_idx": 372,
+   "name": "Yoda",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_yoda"
+  },
+  {
+   "tier": 15,
+   "xp": 75000,
+   "type": "perk",
+   "reward_id": "specialty_quickrevive",
+   "name": "Free Quick Revive",
+   "rarity": "legendary",
+   "description": "Once claimed: a free Quick Revive at the start of every Zombies match.",
+   "picture": "bw_perk_quick_revive"
+  },
+  {
+   "tier": 16,
+   "xp": 80000,
+   "type": "essence",
+   "amount": 500,
+   "reward_id": "500",
+   "name": "+500 Essence",
+   "rarity": "rare",
+   "description": "Once claimed: +500 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 17,
+   "xp": 85000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_boba",
+   "hero_idx": 370,
+   "name": "Boba Fett",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_boba"
+  },
+  {
+   "tier": 18,
+   "xp": 90000,
+   "type": "essence",
+   "amount": 500,
+   "reward_id": "500",
+   "name": "+500 Essence",
+   "rarity": "rare",
+   "description": "Once claimed: +500 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 19,
+   "xp": 95000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_iden",
+   "hero_idx": 381,
+   "name": "Iden Versio",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_iden"
+  },
+  {
+   "tier": 20,
+   "xp": 100000,
+   "type": "title",
+   "reward_id": "Commander",
+   "name": "Commander",
+   "rarity": "rare",
+   "description": "A title for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_bp_title"
+  },
+  {
+   "tier": 21,
+   "xp": 105000,
+   "type": "essence",
+   "amount": 500,
+   "reward_id": "500",
+   "name": "+500 Essence",
+   "rarity": "rare",
+   "description": "Once claimed: +500 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 22,
+   "xp": 110000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_maul",
+   "hero_idx": 371,
+   "name": "Darth Maul",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_maul"
+  },
+  {
+   "tier": 23,
+   "xp": 115000,
+   "type": "essence",
+   "amount": 750,
+   "reward_id": "750",
+   "name": "+750 Essence",
+   "rarity": "epic",
+   "description": "Once claimed: +750 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 24,
+   "xp": 120000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_grievous",
+   "hero_idx": 375,
+   "name": "General Grievous",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_grievous"
+  },
+  {
+   "tier": 25,
+   "xp": 125000,
+   "type": "perk",
+   "reward_id": "specialty_juggernog",
+   "name": "Free Juggernog",
+   "rarity": "legendary",
+   "description": "Once claimed: a free Juggernog at the start of every Zombies match.",
+   "picture": "bw_perk_juggernog"
+  },
+  {
+   "tier": 26,
+   "xp": 130000,
+   "type": "essence",
+   "amount": 750,
+   "reward_id": "750",
+   "name": "+750 Essence",
+   "rarity": "epic",
+   "description": "Once claimed: +750 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 27,
+   "xp": 135000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_kylo",
+   "hero_idx": 377,
+   "name": "Kylo Ren",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_kylo"
+  },
+  {
+   "tier": 28,
+   "xp": 140000,
+   "type": "essence",
+   "amount": 1000,
+   "reward_id": "1000",
+   "name": "+1,000 Essence",
+   "rarity": "legendary",
+   "description": "Once claimed: +1000 starting Essence at the start of every Zombies match.",
+   "picture": "bw_bp_essence"
+  },
+  {
+   "tier": 29,
+   "xp": 145000,
+   "type": "card",
+   "reward_id": "bw_face_bf17_rey",
+   "hero_idx": 378,
+   "name": "Rey",
+   "rarity": "epic",
+   "description": "A portrait calling card for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_bf17_rey"
+  },
+  {
+   "tier": 30,
+   "xp": 150000,
+   "type": "title",
+   "reward_id": "Master of the Outbreak",
+   "name": "Master of the Outbreak",
+   "rarity": "ultra",
+   "description": "A title for your Blackwing Pass. Claim it, then press Enter again to equip it.",
+   "picture": "bw_face_eaw_vader"
+  }
+ ]
+}

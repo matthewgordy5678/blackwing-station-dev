@@ -1,0 +1,28 @@
+{
+  "id": "ee_maker",
+  "name": "Blackwing EE Maker",
+  "script": "tools\\ee_maker.pyw",
+  "description": "Easter eggs + boss fights for BO7 maps without code: step list with an editor per step (shoot / interact / kill N in area / collect / survive / reach round / auto / boss), top-down map view on the BO7 navmesh to place steps, Boss tab (BO7 AI type, health per player, phases with abilities + adds, arena + lockdown), checks (every step reachable, navmesh), Write to mod (acts compile + 0 GetZero + builtin audit, backup) and Test in BO7 (switch on, starts at step N with debug markers). Ported: the BO3 Harvest quest (zm_sat_firefly) and the Blackwing Director (zm_sat_ruby).",
+  "category": "maps",
+  "exe_name": "Blackwing EE Maker",
+  "icon": "tools\\ee_maker.ico",
+  "core": "tools\\ee_core.py",
+  "helpers": ["ee_core.py", "ee_switch.py", "bw_paths.py", "asset_index.py"],
+  "data": "data\\ee\\<map>.json",
+  "writes": ["cod25\\kronos\\mods\\blackwing_menu\\scripts\\zm_blackwing_ee_data.gsc", "cod25\\kronos\\blackwing_ee\\<map>.json"],
+  "runner": "cod25\\kronos\\mods\\blackwing_menu\\scripts\\zm_blackwing_ee_runner.gsc (OFF unless the switch / dvar bw_ee 1)",
+  "cli": "py -3 tools\\ee_core.py check | compile | write | port-harvest | port-director",
+  "needs": "Python 3.12, tkinter only (acts.exe for the compile check; skipped with a note if missing)",
+  "switch": {
+    "key": "eetest",
+    "title": "Easter egg test",
+    "description": "Next match runs the map's Easter egg from step 1 with debug markers",
+    "script": "ee_switch.py",
+    "on_args": ["on"],
+    "off_args": ["off"],
+    "status_args": ["status"],
+    "store_file": "kronos\\blackwing_ee_cfg\\settings.json",
+    "must_be_off_for_release": true
+  },
+  "release_check_todo": "add kronos\\blackwing_ee_cfg\\settings.json (EE test switch) to tools\\release_check.py CHECKS + ZIP_BAD 'blackwing_ee_cfg/'"
+}

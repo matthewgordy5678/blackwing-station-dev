@@ -1,0 +1,10 @@
+{
+  "id": "auto_tester",
+  "name": "Auto Tester",
+  "script": "tools\\auto_tester.pyw",
+  "description": "Runs test scripts against BO7: launch, menu clicks, log waits, screenshots, test switches. STOP button or hold Esc 2 s; stops itself if anything but BO7 is in front. Scripts in data\\autotest.",
+  "category": "test",
+  "exe_name": "Blackwing Auto Tester",
+  "core": "tools\\auto_tester_core.py",
+  "cli": "py -3 tools\\auto_tester_core.py --list | --validate | --dry-run <script> | --run <script>"
+}

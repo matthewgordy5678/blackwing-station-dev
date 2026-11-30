@@ -1,0 +1,15 @@
+{
+  "id": "sound_maker",
+  "name": "Blackwing Music & Sound Maker",
+  "script": "tools\\sound_maker.pyw",
+  "description": "Pick the music and sounds for every BO7 moment (menu music, round start/end, game over, Easter egg songs, boss music, box / Pack-a-Punch stingers, perk jingles, power-ups) from our sounds; play, volume / trim / fade, convert to Ogg Opus and install into Kronos Assets\\Audio with backups (refused while BO7 runs). Hook slots get a compile-checked GSC that stays OFF until its switch is on.",
+  "category": "content",
+  "exe_name": "Blackwing Sound Maker",
+  "icon": "tools\\voice_maker.ico",
+  "core": "tools\\sound_maker_core.py",
+  "helpers": ["sound_maker_core.py", "voice_maker_core.py", "asset_index.py", "bw_paths.py"],
+  "data": "data\\sounds\\sounds.json",
+  "writes": ["kronos\\Assets\\Audio\\bw_menu_music", "kronos\\Assets\\Audio\\bw_snd_*", "kronos\\mods\\blackwing_menu\\scripts\\zm_blackwing_sounds.gsc", "kronos\\blackwing_sounds\\hooks.json", "data\\sounds\\installed.json"],
+  "switch": "kronos\\blackwing_sounds\\hooks.json values.on = 1 (HOOKS button; off = file absent)",
+  "needs": "Python 3.12 (the exe carries it); ffmpeg + ffprobe on PATH to convert / preview (ready Ogg Opus files are copied without it); acts.exe for the GSC check"
+}

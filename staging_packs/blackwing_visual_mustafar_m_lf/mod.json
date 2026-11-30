@@ -1,0 +1,7 @@
+{
+    "name": "Blackwing Imported Map Visible Walls: Mustafar on Paradox Junction (per-level host fit)",
+    "author": "Blackwing Station",
+    "version": "0.1",
+    "type": "script",
+    "description": "Visible stand-in walls (tools/visible_walls.py, palette metal) for blackwing_import_mustafar_m_lf on zm_sat_mantis. OFF unless dvar bw_vis_mustafar_m_lf 1 or kronos/geo_vis_cfg/settings.json values.run = 1."
+}

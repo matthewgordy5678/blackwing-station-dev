@@ -1,0 +1,7 @@
+{
+    "name": "Blackwing Map Port Probe (test)",
+    "author": "Blackwing Station",
+    "version": "1.0",
+    "type": "script",
+    "description": "Measures Astra Malorum / Ashes of the Damned / Kowakujo for our BO3 map port (brush sizes, clone collision, navmesh). OFF unless Settings > BLACKWING STATION: GEO PROBE > Map Port Probe is ON (dvar geo_probe auto). Writes kronos/geo_port_probe/<map>.json."
+}

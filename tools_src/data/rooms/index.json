@@ -1,0 +1,3776 @@
+{
+ "format": "blackwing_proto v2",
+ "maps": {
+  "blackwing_station": {
+   "export_dir": "blackwing",
+   "map_anchor": [
+    -2560.0,
+    5824.0,
+    0
+   ],
+   "rooms": [
+    {
+     "room": "ahch_to_hut",
+     "name": "Rey's Ahch-To Hut",
+     "zone": "ahch_to_hut_zone",
+     "file": "blackwing_station/ahch_to_hut.json",
+     "box": [
+      -9600,
+      9344,
+      -9088,
+      9856
+     ],
+     "floor_z": 0,
+     "brushes": 19,
+     "props": 40
+    },
+    {
+     "room": "ahch_to_hut_corridor",
+     "name": "Rey's Ahch-To Hut Access",
+     "zone": "ahch_to_hut_zone",
+     "file": "blackwing_station/ahch_to_hut_corridor.json",
+     "box": [
+      -9088,
+      9472,
+      -8832,
+      9728
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "ahch_to_library",
+     "name": "Ahch-To Temple Library",
+     "zone": "ahch_to_library_zone",
+     "file": "blackwing_station/ahch_to_library.json",
+     "box": [
+      -8832,
+      9216,
+      -8064,
+      9984
+     ],
+     "floor_z": 0,
+     "brushes": 28,
+     "props": 71
+    },
+    {
+     "room": "ahch_to_library_corridor",
+     "name": "Ahch-To Temple Library Access",
+     "zone": "ahch_to_library_zone",
+     "file": "blackwing_station/ahch_to_library_corridor.json",
+     "box": [
+      -8064,
+      9472,
+      -7808,
+      9728
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 18
+    },
+    {
+     "room": "ajan_kloss",
+     "name": "Ajan Kloss Jungle Base",
+     "zone": "ajan_kloss_zone",
+     "file": "blackwing_station/ajan_kloss.json",
+     "box": [
+      -12928,
+      8960,
+      -11904,
+      9984
+     ],
+     "floor_z": 0,
+     "brushes": 27,
+     "props": 106
+    },
+    {
+     "room": "ajan_kloss_corridor",
+     "name": "Ajan Kloss Jungle Base Access",
+     "zone": "ajan_kloss_zone",
+     "file": "blackwing_station/ajan_kloss_corridor.json",
+     "box": [
+      -11904,
+      9344,
+      -11648,
+      9600
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "archive_corridor",
+     "name": "Archive Access",
+     "zone": "archive_zone",
+     "file": "blackwing_station/archive_corridor.json",
+     "box": [
+      -1664,
+      128,
+      -1408,
+      384
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 18
+    },
+    {
+     "room": "armory",
+     "name": "Yavin 4 War Room",
+     "zone": "armory_zone",
+     "file": "blackwing_station/armory.json",
+     "box": [
+      1536,
+      -512,
+      2304,
+      512
+     ],
+     "floor_z": 0,
+     "brushes": 47,
+     "props": 107
+    },
+    {
+     "room": "armory_corridor",
+     "name": "Armory Access",
+     "zone": "armory_zone",
+     "file": "blackwing_station/armory_corridor.json",
+     "box": [
+      512,
+      -128,
+      1536,
+      128
+     ],
+     "floor_z": 0,
+     "brushes": 16,
+     "props": 33
+    },
+    {
+     "room": "armory_vault",
+     "name": "Geonosis War Room",
+     "zone": "vault_zone",
+     "file": "blackwing_station/armory_vault.json",
+     "box": [
+      2560,
+      -384,
+      3328,
+      384
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 71
+    },
+    {
+     "room": "armory_vault_corridor",
+     "name": "Armory Vault Access",
+     "zone": "vault_zone",
+     "file": "blackwing_station/armory_vault_corridor.json",
+     "box": [
+      2304,
+      -128,
+      2560,
+      128
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "barracks",
+     "name": "Tipoca City Clone Barracks",
+     "zone": "barracks_zone",
+     "file": "blackwing_station/barracks.json",
+     "box": [
+      -2816,
+      2304,
+      -1792,
+      3328
+     ],
+     "floor_z": 0,
+     "brushes": 40,
+     "props": 114
+    },
+    {
+     "room": "barracks_corridor",
+     "name": "Garrison Access",
+     "zone": "barracks_zone",
+     "file": "blackwing_station/barracks_corridor.json",
+     "box": [
+      -1792,
+      2688,
+      -768,
+      2944
+     ],
+     "floor_z": 0,
+     "brushes": 16,
+     "props": 37
+    },
+    {
+     "room": "bio_containment_vault",
+     "name": "Obi-Wan's Hut",
+     "zone": "bio_vault_zone",
+     "file": "blackwing_station/bio_containment_vault.json",
+     "box": [
+      2048,
+      5824,
+      2816,
+      6592
+     ],
+     "floor_z": 0,
+     "brushes": 28,
+     "props": 69
+    },
+    {
+     "room": "bio_containment_vault_corridor",
+     "name": "Bio-Containment Vault Access",
+     "zone": "bio_vault_zone",
+     "file": "blackwing_station/bio_containment_vault_corridor.json",
+     "box": [
+      2304,
+      5568,
+      2560,
+      5824
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 22
+    },
+    {
+     "room": "canto_casino",
+     "name": "Canto Bight Casino",
+     "zone": "canto_casino_zone",
+     "file": "blackwing_station/canto_casino.json",
+     "box": [
+      -12672,
+      11264,
+      -11392,
+      12288
+     ],
+     "floor_z": 0,
+     "brushes": 28,
+     "props": 93
+    },
+    {
+     "room": "canto_casino_corridor",
+     "name": "Canto Bight Casino Access",
+     "zone": "canto_casino_zone",
+     "file": "blackwing_station/canto_casino_corridor.json",
+     "box": [
+      -11392,
+      11648,
+      -11136,
+      11904
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "canto_stables",
+     "name": "Canto Bight Stables",
+     "zone": "canto_stables_zone",
+     "file": "blackwing_station/canto_stables.json",
+     "box": [
+      -13696,
+      11392,
+      -12928,
+      12160
+     ],
+     "floor_z": 0,
+     "brushes": 21,
+     "props": 59
+    },
+    {
+     "room": "canto_stables_corridor",
+     "name": "Canto Bight Stables Access",
+     "zone": "canto_stables_zone",
+     "file": "blackwing_station/canto_stables_corridor.json",
+     "box": [
+      -12928,
+      11648,
+      -12672,
+      11904
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "cargo_hold",
+     "name": "Millennium Falcon Main Hold",
+     "zone": "cargo_zone",
+     "file": "blackwing_station/cargo_hold.json",
+     "box": [
+      -2560,
+      5696,
+      -1280,
+      6720
+     ],
+     "floor_z": 0,
+     "brushes": 38,
+     "props": 143
+    },
+    {
+     "room": "cargo_hold_corridor",
+     "name": "Cargo Hold Access",
+     "zone": "cargo_zone",
+     "file": "blackwing_station/cargo_hold_corridor.json",
+     "box": [
+      -1280,
+      5696,
+      -1024,
+      5952
+     ],
+     "floor_z": 0,
+     "brushes": 7,
+     "props": 12
+    },
+    {
+     "room": "cargo_loading_bay_2",
+     "name": "Invisible Hand Hangar",
+     "zone": "cargo_bay2_zone",
+     "file": "blackwing_station/cargo_loading_bay_2.json",
+     "box": [
+      -3840,
+      5824,
+      -2816,
+      6592
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 108
+    },
+    {
+     "room": "cargo_loading_bay_2_corridor",
+     "name": "Cargo Loading Bay 2 Access",
+     "zone": "cargo_bay2_zone",
+     "file": "blackwing_station/cargo_loading_bay_2_corridor.json",
+     "box": [
+      -2816,
+      6080,
+      -2560,
+      6336
+     ],
+     "floor_z": 0,
+     "brushes": 5,
+     "props": 8
+    },
+    {
+     "room": "chimaera_bridge",
+     "name": "Chimaera Bridge",
+     "zone": "chimaera_bridge_zone",
+     "file": "blackwing_station/chimaera_bridge.json",
+     "box": [
+      -15744,
+      9088,
+      -14464,
+      9856
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 86
+    },
+    {
+     "room": "chimaera_bridge_corridor",
+     "name": "Chimaera Bridge Access",
+     "zone": "chimaera_bridge_zone",
+     "file": "blackwing_station/chimaera_bridge_corridor.json",
+     "box": [
+      -14464,
+      9344,
+      -14208,
+      9600
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "chirpa_hut",
+     "name": "Chief Chirpa's Council Hut",
+     "zone": "chirpa_hut_zone",
+     "file": "blackwing_station/chirpa_hut.json",
+     "box": [
+      -6656,
+      10240,
+      -5888,
+      11008
+     ],
+     "floor_z": 0,
+     "brushes": 28,
+     "props": 74
+    },
+    {
+     "room": "chirpa_hut_corridor",
+     "name": "Chief Chirpa's Council Hut Access",
+     "zone": "chirpa_hut_zone",
+     "file": "blackwing_station/chirpa_hut_corridor.json",
+     "box": [
+      -5888,
+      10496,
+      -5632,
+      10752
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "cloud_gantry",
+     "name": "Cloud City Reactor Gantry",
+     "zone": "cloud_gantry_zone",
+     "file": "blackwing_station/cloud_gantry.json",
+     "box": [
+      -4224,
+      7936,
+      -3200,
+      8960
+     ],
+     "floor_z": 0,
+     "brushes": 29,
+     "props": 116
+    },
+    {
+     "room": "cloud_gantry_corridor",
+     "name": "Cloud City Reactor Gantry Access",
+     "zone": "cloud_gantry_zone",
+     "file": "blackwing_station/cloud_gantry_corridor.json",
+     "box": [
+      -3200,
+      8320,
+      -2944,
+      8576
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "cloud_junk",
+     "name": "Cloud City Junk Bay",
+     "zone": "cloud_junk_zone",
+     "file": "blackwing_station/cloud_junk.json",
+     "box": [
+      -5248,
+      8064,
+      -4480,
+      8832
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 77
+    },
+    {
+     "room": "cloud_junk_corridor",
+     "name": "Cloud City Junk Bay Access",
+     "zone": "cloud_junk_zone",
+     "file": "blackwing_station/cloud_junk_corridor.json",
+     "box": [
+      -4480,
+      8320,
+      -4224,
+      8576
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "command_bridge",
+     "name": "Emperor's Throne Room",
+     "zone": "bridge_zone",
+     "file": "blackwing_station/command_bridge.json",
+     "box": [
+      -2304,
+      4800,
+      -1280,
+      5568
+     ],
+     "floor_z": 0,
+     "brushes": 40,
+     "props": 107
+    },
+    {
+     "room": "command_bridge_corridor",
+     "name": "Throne Room Access",
+     "zone": "bridge_zone",
+     "file": "blackwing_station/command_bridge_corridor.json",
+     "box": [
+      -1280,
+      5056,
+      -1024,
+      5312
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 14
+    },
+    {
+     "room": "command_outpost_east",
+     "name": "Grievous's Quarters",
+     "zone": "outpost_e_zone",
+     "file": "blackwing_station/command_outpost_east.json",
+     "box": [
+      5376,
+      -64,
+      6144,
+      704
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 71
+    },
+    {
+     "room": "command_outpost_east_corridor",
+     "name": "Command Outpost East Access",
+     "zone": "outpost_e_zone",
+     "file": "blackwing_station/command_outpost_east_corridor.json",
+     "box": [
+      5120,
+      192,
+      5376,
+      448
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 22
+    },
+    {
+     "room": "communication_array",
+     "name": "Senate Chamber",
+     "zone": "comm_array_zone",
+     "file": "blackwing_station/communication_array.json",
+     "box": [
+      -2176,
+      3776,
+      -1408,
+      4544
+     ],
+     "floor_z": 0,
+     "brushes": 34,
+     "props": 72
+    },
+    {
+     "room": "communication_array_corridor",
+     "name": "Communication Array Access",
+     "zone": "comm_array_zone",
+     "file": "blackwing_station/communication_array_corridor.json",
+     "box": [
+      -1920,
+      4544,
+      -1664,
+      4800
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 18
+    },
+    {
+     "room": "covert_forge",
+     "name": "The Covert Forge",
+     "zone": "covert_forge_zone",
+     "file": "blackwing_station/covert_forge.json",
+     "box": [
+      -15488,
+      11392,
+      -14720,
+      12160
+     ],
+     "floor_z": 0,
+     "brushes": 23,
+     "props": 63
+    },
+    {
+     "room": "covert_forge_corridor",
+     "name": "The Covert Forge Access",
+     "zone": "covert_forge_zone",
+     "file": "blackwing_station/covert_forge_corridor.json",
+     "box": [
+      -14720,
+      11648,
+      -14464,
+      11904
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "crait_bunker",
+     "name": "Crait Command Bunker",
+     "zone": "crait_bunker_zone",
+     "file": "blackwing_station/crait_bunker.json",
+     "box": [
+      -10624,
+      9088,
+      -9856,
+      9856
+     ],
+     "floor_z": 0,
+     "brushes": 23,
+     "props": 63
+    },
+    {
+     "room": "crait_bunker_corridor",
+     "name": "Crait Command Bunker Access",
+     "zone": "crait_bunker_zone",
+     "file": "blackwing_station/crait_bunker_corridor.json",
+     "box": [
+      -9856,
+      9472,
+      -9600,
+      9728
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 14
+    },
+    {
+     "room": "cryo_storage_sector",
+     "name": "Carbon-Freezing Chamber",
+     "zone": "cryo_sector_zone",
+     "file": "blackwing_station/cryo_storage_sector.json",
+     "box": [
+      -3712,
+      896,
+      -2944,
+      1664
+     ],
+     "floor_z": 0,
+     "brushes": 40,
+     "props": 92
+    },
+    {
+     "room": "cryo_storage_sector_corridor",
+     "name": "Cryo-Storage Sector Access",
+     "zone": "cryo_sector_zone",
+     "file": "blackwing_station/cryo_storage_sector_corridor.json",
+     "box": [
+      -2944,
+      1152,
+      -2688,
+      1408
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "cybernetics_lab",
+     "name": "Vader's Meditation Chamber",
+     "zone": "cyber_lab_zone",
+     "file": "blackwing_station/cybernetics_lab.json",
+     "box": [
+      2048,
+      3776,
+      2816,
+      4544
+     ],
+     "floor_z": 0,
+     "brushes": 25,
+     "props": 66
+    },
+    {
+     "room": "cybernetics_lab_corridor",
+     "name": "Cybernetics Lab Access",
+     "zone": "cyber_lab_zone",
+     "file": "blackwing_station/cybernetics_lab_corridor.json",
+     "box": [
+      2304,
+      4544,
+      2560,
+      4800
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 22
+    },
+    {
+     "room": "decontamination_airlock",
+     "name": "Lama Su's Office",
+     "zone": "decon_zone",
+     "file": "blackwing_station/decontamination_airlock.json",
+     "box": [
+      1280,
+      4928,
+      1792,
+      5440
+     ],
+     "floor_z": 0,
+     "brushes": 19,
+     "props": 42
+    },
+    {
+     "room": "decontamination_airlock_corridor",
+     "name": "Decontamination Airlock Access",
+     "zone": "decon_zone",
+     "file": "blackwing_station/decontamination_airlock_corridor.json",
+     "box": [
+      1024,
+      5056,
+      1280,
+      5312
+     ],
+     "floor_z": 0,
+     "brushes": 6,
+     "props": 14
+    },
+    {
+     "room": "detention_block",
+     "name": "Detention Block AA-23",
+     "zone": "detention_zone",
+     "file": "blackwing_station/detention_block.json",
+     "box": [
+      -1408,
+      896,
+      -384,
+      1664
+     ],
+     "floor_z": 0,
+     "brushes": 34,
+     "props": 89
+    },
+    {
+     "room": "detention_block_aa23",
+     "name": "Detention Block AA-23",
+     "zone": "upper_detention_zone",
+     "file": "blackwing_station/detention_block_aa23.json",
+     "box": [
+      10240,
+      1984,
+      11776,
+      2368
+     ],
+     "floor_z": 0,
+     "brushes": 23,
+     "props": 77
+    },
+    {
+     "room": "detention_corridor",
+     "name": "Detention Access",
+     "zone": "detention_zone",
+     "file": "blackwing_station/detention_corridor.json",
+     "box": [
+      -384,
+      1152,
+      -128,
+      1408
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "dqar_command",
+     "name": "D'Qar Resistance Command",
+     "zone": "dqar_command_zone",
+     "file": "blackwing_station/dqar_command.json",
+     "box": [
+      -7808,
+      9216,
+      -7040,
+      9984
+     ],
+     "floor_z": 0,
+     "brushes": 33,
+     "props": 73
+    },
+    {
+     "room": "dqar_command_corridor",
+     "name": "D'Qar Resistance Command Access",
+     "zone": "dqar_command_zone",
+     "file": "blackwing_station/dqar_command_corridor.json",
+     "box": [
+      -7552,
+      9984,
+      -7296,
+      10240
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "droid_workshop",
+     "name": "Geonosis Droid Factory",
+     "zone": "droid_workshop_zone",
+     "file": "blackwing_station/droid_workshop.json",
+     "box": [
+      1536,
+      -1536,
+      2304,
+      -768
+     ],
+     "floor_z": 0,
+     "brushes": 31,
+     "props": 80
+    },
+    {
+     "room": "droid_workshop_corridor",
+     "name": "Droid Workshop Access",
+     "zone": "droid_workshop_zone",
+     "file": "blackwing_station/droid_workshop_corridor.json",
+     "box": [
+      1792,
+      -768,
+      2048,
+      -512
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 18
+    },
+    {
+     "room": "ds2_docking_bay",
+     "name": "Second Death Star Docking Bay",
+     "zone": "ds2_docking_bay_zone",
+     "file": "blackwing_station/ds2_docking_bay.json",
+     "box": [
+      -6016,
+      11264,
+      -4480,
+      12288
+     ],
+     "floor_z": 0,
+     "brushes": 31,
+     "props": 131
+    },
+    {
+     "room": "ds2_docking_bay_corridor",
+     "name": "Second Death Star Docking Bay Access",
+     "zone": "ds2_docking_bay_zone",
+     "file": "blackwing_station/ds2_docking_bay_corridor.json",
+     "box": [
+      -5376,
+      11008,
+      -5120,
+      11264
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "echo_command",
+     "name": "Echo Base Command Center",
+     "zone": "echo_command_zone",
+     "file": "blackwing_station/echo_command.json",
+     "box": [
+      -4352,
+      9216,
+      -3584,
+      9984
+     ],
+     "floor_z": 0,
+     "brushes": 31,
+     "props": 86
+    },
+    {
+     "room": "echo_command_corridor",
+     "name": "Echo Base Command Center Access",
+     "zone": "echo_command_zone",
+     "file": "blackwing_station/echo_command_corridor.json",
+     "box": [
+      -3584,
+      9472,
+      -3328,
+      9728
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "echo_hangar",
+     "name": "Echo Base Hangar",
+     "zone": "echo_hangar_zone",
+     "file": "blackwing_station/echo_hangar.json",
+     "box": [
+      -3328,
+      9088,
+      -1792,
+      10112
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 149
+    },
+    {
+     "room": "echo_hangar_corridor",
+     "name": "Echo Base Hangar Access",
+     "zone": "echo_hangar_zone",
+     "file": "blackwing_station/echo_hangar_corridor.json",
+     "box": [
+      -1792,
+      9472,
+      -1536,
+      9728
+     ],
+     "floor_z": 0,
+     "brushes": 5,
+     "props": 8
+    },
+    {
+     "room": "echo_medbay",
+     "name": "Echo Base Medical Bay",
+     "zone": "echo_medbay_zone",
+     "file": "blackwing_station/echo_medbay.json",
+     "box": [
+      -5376,
+      9344,
+      -4608,
+      9856
+     ],
+     "floor_z": 0,
+     "brushes": 18,
+     "props": 57
+    },
+    {
+     "room": "echo_medbay_corridor",
+     "name": "Echo Base Medical Bay Access",
+     "zone": "echo_medbay_zone",
+     "file": "blackwing_station/echo_medbay_corridor.json",
+     "box": [
+      -4608,
+      9472,
+      -4352,
+      9728
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 18
+    },
+    {
+     "room": "emperors_throne_chamber",
+     "name": "The Emperor's Throne Chamber",
+     "zone": "upper_throne_zone",
+     "file": "blackwing_station/emperors_throne_chamber.json",
+     "box": [
+      10368,
+      2496,
+      11648,
+      3776
+     ],
+     "floor_z": 0,
+     "brushes": 19,
+     "props": 101
+    },
+    {
+     "room": "eva_airlock_annex",
+     "name": "Millennium Falcon Cockpit",
+     "zone": "eva_airlock_zone",
+     "file": "blackwing_station/eva_airlock_annex.json",
+     "box": [
+      256,
+      7808,
+      768,
+      8320
+     ],
+     "floor_z": 0,
+     "brushes": 17,
+     "props": 36
+    },
+    {
+     "room": "eva_airlock_annex_corridor",
+     "name": "EVA Airlock Annex Access",
+     "zone": "eva_airlock_zone",
+     "file": "blackwing_station/eva_airlock_annex_corridor.json",
+     "box": [
+      0,
+      7936,
+      256,
+      8192
+     ],
+     "floor_z": 0,
+     "brushes": 5,
+     "props": 8
+    },
+    {
+     "room": "executor_bridge",
+     "name": "Executor Bridge",
+     "zone": "executor_bridge_zone",
+     "file": "blackwing_station/executor_bridge.json",
+     "box": [
+      -4608,
+      10240,
+      -3328,
+      11008
+     ],
+     "floor_z": 0,
+     "brushes": 31,
+     "props": 82
+    },
+    {
+     "room": "executor_bridge_corridor",
+     "name": "Executor Bridge Access",
+     "zone": "executor_bridge_zone",
+     "file": "blackwing_station/executor_bridge_corridor.json",
+     "box": [
+      -4096,
+      9984,
+      -3840,
+      10240
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "exegol_throne",
+     "name": "Exegol Sith Throne Room",
+     "zone": "exegol_throne_zone",
+     "file": "blackwing_station/exegol_throne.json",
+     "box": [
+      -11136,
+      9984,
+      -9600,
+      11008
+     ],
+     "floor_z": 0,
+     "brushes": 28,
+     "props": 137
+    },
+    {
+     "room": "exegol_throne_corridor",
+     "name": "Exegol Sith Throne Room Access",
+     "zone": "exegol_throne_zone",
+     "file": "blackwing_station/exegol_throne_corridor.json",
+     "box": [
+      -10496,
+      11008,
+      -10240,
+      11264
+     ],
+     "floor_z": 0,
+     "brushes": 5,
+     "props": 8
+    },
+    {
+     "room": "exhaust_shafts",
+     "name": "Watto's Junk Shop",
+     "zone": "exhaust_zone",
+     "file": "blackwing_station/exhaust_shafts.json",
+     "box": [
+      4352,
+      2112,
+      5120,
+      3136
+     ],
+     "floor_z": 0,
+     "brushes": 45,
+     "props": 142
+    },
+    {
+     "room": "exhaust_shafts_corridor",
+     "name": "Exhaust Shafts Access",
+     "zone": "exhaust_zone",
+     "file": "blackwing_station/exhaust_shafts_corridor.json",
+     "box": [
+      4096,
+      2496,
+      4352,
+      2752
+     ],
+     "floor_z": 0,
+     "brushes": 7,
+     "props": 12
+    },
+    {
+     "room": "fuel_refueling_platform",
+     "name": "Trade Federation Bridge",
+     "zone": "fuel_plat_zone",
+     "file": "blackwing_station/fuel_refueling_platform.json",
+     "box": [
+      -1024,
+      6272,
+      0,
+      7296
+     ],
+     "floor_z": 0,
+     "brushes": 49,
+     "props": 164
+    },
+    {
+     "room": "fuel_refueling_platform_corridor",
+     "name": "Fuel Refueling Platform Access",
+     "zone": "fuel_plat_zone",
+     "file": "blackwing_station/fuel_refueling_platform_corridor.json",
+     "box": [
+      -1280,
+      6272,
+      -1024,
+      6528
+     ],
+     "floor_z": 0,
+     "brushes": 6,
+     "props": 10
+    },
+    {
+     "room": "garrison_barracks",
+     "name": "Jabba's Throne Room",
+     "zone": "garrison_zone",
+     "file": "blackwing_station/garrison_barracks.json",
+     "box": [
+      -4736,
+      896,
+      -3968,
+      1664
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 83
+    },
+    {
+     "room": "garrison_barracks_corridor",
+     "name": "Garrison Barracks Access",
+     "zone": "garrison_zone",
+     "file": "blackwing_station/garrison_barracks_corridor.json",
+     "box": [
+      -3968,
+      1152,
+      -3712,
+      1408
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "garrison_mess_kitchen",
+     "name": "Homestead Kitchen",
+     "zone": "kitchen_zone",
+     "file": "blackwing_station/garrison_mess_kitchen.json",
+     "box": [
+      -5760,
+      896,
+      -4992,
+      1664
+     ],
+     "floor_z": 0,
+     "brushes": 28,
+     "props": 69
+    },
+    {
+     "room": "garrison_mess_kitchen_corridor",
+     "name": "Garrison Mess Kitchen Access",
+     "zone": "kitchen_zone",
+     "file": "blackwing_station/garrison_mess_kitchen_corridor.json",
+     "box": [
+      -4992,
+      1152,
+      -4736,
+      1408
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "gideon_briefing",
+     "name": "Moff Gideon's Briefing Room",
+     "zone": "gideon_briefing_zone",
+     "file": "blackwing_station/gideon_briefing.json",
+     "box": [
+      -16512,
+      11392,
+      -15744,
+      12160
+     ],
+     "floor_z": 0,
+     "brushes": 20,
+     "props": 63
+    },
+    {
+     "room": "gideon_briefing_corridor",
+     "name": "Moff Gideon's Briefing Room Access",
+     "zone": "gideon_briefing_zone",
+     "file": "blackwing_station/gideon_briefing_corridor.json",
+     "box": [
+      -15744,
+      11648,
+      -15488,
+      11904
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "hangar",
+     "name": "Main Hangar",
+     "zone": "hangar_zone",
+     "file": "blackwing_station/hangar.json",
+     "box": [
+      -1024,
+      4608,
+      1024,
+      6144
+     ],
+     "floor_z": 0,
+     "brushes": 46,
+     "props": 226
+    },
+    {
+     "room": "hangar_bay_01",
+     "name": "Hangar Bay 01",
+     "zone": "upper_hangar_zone",
+     "file": "blackwing_station/hangar_bay_01.json",
+     "box": [
+      8960,
+      2752,
+      10240,
+      3776
+     ],
+     "floor_z": 0,
+     "brushes": 11,
+     "props": 78
+    },
+    {
+     "room": "hangar_corridor",
+     "name": "Hangar Access",
+     "zone": "hangar_zone",
+     "file": "blackwing_station/hangar_corridor.json",
+     "box": [
+      -128,
+      3584,
+      128,
+      4608
+     ],
+     "floor_z": 0,
+     "brushes": 12,
+     "props": 29
+    },
+    {
+     "room": "home_one_briefing",
+     "name": "Home One Briefing Room",
+     "zone": "home_one_briefing_zone",
+     "file": "blackwing_station/home_one_briefing.json",
+     "box": [
+      -5632,
+      10240,
+      -4864,
+      11008
+     ],
+     "floor_z": 0,
+     "brushes": 36,
+     "props": 78
+    },
+    {
+     "room": "home_one_briefing_corridor",
+     "name": "Home One Briefing Room Access",
+     "zone": "home_one_briefing_zone",
+     "file": "blackwing_station/home_one_briefing_corridor.json",
+     "box": [
+      -4864,
+      10496,
+      -4608,
+      10752
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "hydroponics_lab",
+     "name": "Theed Throne Room",
+     "zone": "hydro_zone",
+     "file": "blackwing_station/hydroponics_lab.json",
+     "box": [
+      3072,
+      4800,
+      3840,
+      5568
+     ],
+     "floor_z": 0,
+     "brushes": 27,
+     "props": 74
+    },
+    {
+     "room": "hydroponics_lab_corridor",
+     "name": "Hydroponics Lab Access",
+     "zone": "hydro_zone",
+     "file": "blackwing_station/hydroponics_lab_corridor.json",
+     "box": [
+      2816,
+      5056,
+      3072,
+      5312
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 18
+    },
+    {
+     "room": "hyperdrive_chamber",
+     "name": "Venator Bridge",
+     "zone": "hyperdrive_zone",
+     "file": "blackwing_station/hyperdrive_chamber.json",
+     "box": [
+      4224,
+      960,
+      5248,
+      1984
+     ],
+     "floor_z": 0,
+     "brushes": 52,
+     "props": 178
+    },
+    {
+     "room": "hyperdrive_chamber_corridor",
+     "name": "Hyperdrive Chamber Access",
+     "zone": "hyperdrive_zone",
+     "file": "blackwing_station/hyperdrive_chamber_corridor.json",
+     "box": [
+      3968,
+      1344,
+      4224,
+      1600
+     ],
+     "floor_z": 0,
+     "brushes": 12,
+     "props": 18
+    },
+    {
+     "room": "incinerator_pit",
+     "name": "Mustafar Council Chamber",
+     "zone": "incinerator_zone",
+     "file": "blackwing_station/incinerator_pit.json",
+     "box": [
+      5376,
+      2240,
+      6144,
+      3008
+     ],
+     "floor_z": 0,
+     "brushes": 24,
+     "props": 65
+    },
+    {
+     "room": "incinerator_pit_corridor",
+     "name": "Incinerator Pit Access",
+     "zone": "incinerator_zone",
+     "file": "blackwing_station/incinerator_pit_corridor.json",
+     "box": [
+      5120,
+      2496,
+      5376,
+      2752
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "inquisitors_archive",
+     "name": "Jedi Archives",
+     "zone": "archive_zone",
+     "file": "blackwing_station/inquisitors_archive.json",
+     "box": [
+      -2432,
+      -128,
+      -1664,
+      640
+     ],
+     "floor_z": 0,
+     "brushes": 29,
+     "props": 72
+    },
+    {
+     "room": "isb_operations",
+     "name": "ISB Operations Room",
+     "zone": "isb_operations_zone",
+     "file": "blackwing_station/isb_operations.json",
+     "box": [
+      -10496,
+      12416,
+      -9728,
+      13184
+     ],
+     "floor_z": 0,
+     "brushes": 31,
+     "props": 70
+    },
+    {
+     "room": "isb_operations_corridor",
+     "name": "ISB Operations Room Access",
+     "zone": "isb_operations_zone",
+     "file": "blackwing_station/isb_operations_corridor.json",
+     "box": [
+      -9728,
+      12672,
+      -9472,
+      12928
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "jedi_inquest",
+     "name": "Jedi Temple Inquest Chamber",
+     "zone": "jedi_inquest_zone",
+     "file": "blackwing_station/jedi_inquest.json",
+     "box": [
+      -18048,
+      9088,
+      -17280,
+      9856
+     ],
+     "floor_z": 0,
+     "brushes": 22,
+     "props": 61
+    },
+    {
+     "room": "jedi_inquest_corridor",
+     "name": "Jedi Temple Inquest Chamber Access",
+     "zone": "jedi_inquest_zone",
+     "file": "blackwing_station/jedi_inquest_corridor.json",
+     "box": [
+      -17280,
+      9344,
+      -17024,
+      9600
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "kef_bir_ruins",
+     "name": "Kef Bir Throne Room Ruins",
+     "zone": "kef_bir_ruins_zone",
+     "file": "blackwing_station/kef_bir_ruins.json",
+     "box": [
+      -12160,
+      10112,
+      -11392,
+      10880
+     ],
+     "floor_z": 0,
+     "brushes": 19,
+     "props": 59
+    },
+    {
+     "room": "kef_bir_ruins_corridor",
+     "name": "Kef Bir Throne Room Ruins Access",
+     "zone": "kef_bir_ruins_zone",
+     "file": "blackwing_station/kef_bir_ruins_corridor.json",
+     "box": [
+      -11392,
+      10368,
+      -11136,
+      10624
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "kijimi_workshop",
+     "name": "Kijimi Droid Workshop",
+     "zone": "kijimi_workshop_zone",
+     "file": "blackwing_station/kijimi_workshop.json",
+     "box": [
+      -14464,
+      11520,
+      -13952,
+      12032
+     ],
+     "floor_z": 0,
+     "brushes": 15,
+     "props": 31
+    },
+    {
+     "room": "kijimi_workshop_corridor",
+     "name": "Kijimi Droid Workshop Access",
+     "zone": "kijimi_workshop_zone",
+     "file": "blackwing_station/kijimi_workshop_corridor.json",
+     "box": [
+      -13952,
+      11648,
+      -13696,
+      11904
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 14
+    },
+    {
+     "room": "kyber_research_lab",
+     "name": "Kyber Research Laboratory",
+     "zone": "upper_lab_zone",
+     "file": "blackwing_station/kyber_research_lab.json",
+     "box": [
+      9088,
+      1664,
+      10112,
+      2624
+     ],
+     "floor_z": 0,
+     "brushes": 19,
+     "props": 66
+    },
+    {
+     "room": "kylo_interrogation",
+     "name": "Kylo Ren's Interrogation Room",
+     "zone": "kylo_interrogation_zone",
+     "file": "blackwing_station/kylo_interrogation.json",
+     "box": [
+      -6912,
+      12416,
+      -6400,
+      12928
+     ],
+     "floor_z": 0,
+     "brushes": 15,
+     "props": 34
+    },
+    {
+     "room": "kylo_interrogation_corridor",
+     "name": "Kylo Ren's Interrogation Room Access",
+     "zone": "kylo_interrogation_zone",
+     "file": "blackwing_station/kylo_interrogation_corridor.json",
+     "box": [
+      -6784,
+      12160,
+      -6528,
+      12416
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "kylo_quarterdeck",
+     "name": "Kylo Ren's Quarterdeck",
+     "zone": "kylo_quarterdeck_zone",
+     "file": "blackwing_station/kylo_quarterdeck.json",
+     "box": [
+      -9472,
+      12416,
+      -8704,
+      13184
+     ],
+     "floor_z": 0,
+     "brushes": 26,
+     "props": 73
+    },
+    {
+     "room": "kylo_quarterdeck_corridor",
+     "name": "Kylo Ren's Quarterdeck Access",
+     "zone": "kylo_quarterdeck_zone",
+     "file": "blackwing_station/kylo_quarterdeck_corridor.json",
+     "box": [
+      -8704,
+      12672,
+      -8448,
+      12928
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "landing_pad",
+     "name": "Landing Pad",
+     "zone": "landing_pad_zone",
+     "file": "blackwing_station/landing_pad.json",
+     "box": [
+      -1536,
+      8832,
+      512,
+      10368
+     ],
+     "floor_z": 0,
+     "brushes": 31,
+     "props": 152
+    },
+    {
+     "room": "landing_pad_corridor",
+     "name": "Pad Access",
+     "zone": "landing_pad_zone",
+     "file": "blackwing_station/landing_pad_corridor.json",
+     "box": [
+      -640,
+      8576,
+      -384,
+      8832
+     ],
+     "floor_z": 0,
+     "brushes": 7,
+     "props": 12
+    },
+    {
+     "room": "lando_dining",
+     "name": "Lando's Dining Room",
+     "zone": "lando_dining_zone",
+     "file": "blackwing_station/lando_dining.json",
+     "box": [
+      -2944,
+      8064,
+      -2176,
+      8832
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 71
+    },
+    {
+     "room": "lando_dining_corridor",
+     "name": "Lando's Dining Room Access",
+     "zone": "lando_dining_zone",
+     "file": "blackwing_station/lando_dining_corridor.json",
+     "box": [
+      -2688,
+      8832,
+      -2432,
+      9088
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "link_up_detention",
+     "name": "Detention Block AA-23 Gate",
+     "zone": "upper_detention_zone",
+     "file": "blackwing_station/link_up_detention.json",
+     "box": [
+      10112,
+      2048,
+      10240,
+      2304
+     ],
+     "floor_z": 0,
+     "brushes": 16,
+     "props": 28
+    },
+    {
+     "room": "link_up_garrison",
+     "name": "Upper Garrison Gate",
+     "zone": "upper_garrison_zone",
+     "file": "blackwing_station/link_up_garrison.json",
+     "box": [
+      12288,
+      2688,
+      12544,
+      2816
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 14
+    },
+    {
+     "room": "link_up_hangar",
+     "name": "Hangar Bay 01 Gate",
+     "zone": "upper_hangar_zone",
+     "file": "blackwing_station/link_up_hangar.json",
+     "box": [
+      9472,
+      2624,
+      9728,
+      2752
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 14
+    },
+    {
+     "room": "link_up_reactor",
+     "name": "Reactor Substation Gate",
+     "zone": "upper_reactor_zone",
+     "file": "blackwing_station/link_up_reactor.json",
+     "box": [
+      11776,
+      2048,
+      11904,
+      2304
+     ],
+     "floor_z": 0,
+     "brushes": 11,
+     "props": 18
+    },
+    {
+     "room": "link_up_throne",
+     "name": "Throne Chamber Gate",
+     "zone": "upper_throne_zone",
+     "file": "blackwing_station/link_up_throne.json",
+     "box": [
+      10880,
+      2368,
+      11136,
+      2496
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 14
+    },
+    {
+     "room": "luthen_gallery",
+     "name": "Luthen's Antique Gallery",
+     "zone": "luthen_gallery_zone",
+     "file": "blackwing_station/luthen_gallery.json",
+     "box": [
+      -11520,
+      12416,
+      -10752,
+      13184
+     ],
+     "floor_z": 0,
+     "brushes": 23,
+     "props": 63
+    },
+    {
+     "room": "luthen_gallery_corridor",
+     "name": "Luthen's Antique Gallery Access",
+     "zone": "luthen_gallery_zone",
+     "file": "blackwing_station/luthen_gallery_corridor.json",
+     "box": [
+      -10752,
+      12672,
+      -10496,
+      12928
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "main_hallway",
+     "name": "Transit Corridor A",
+     "zone": "hallway_zone",
+     "file": "blackwing_station/main_hallway.json",
+     "box": [
+      -128,
+      512,
+      128,
+      2048
+     ],
+     "floor_z": 0,
+     "brushes": 19,
+     "props": 47
+    },
+    {
+     "room": "maintenance_shaft_b",
+     "name": "Maintenance Shaft B",
+     "zone": "maint_b_zone",
+     "file": "blackwing_station/maintenance_shaft_b.json",
+     "box": [
+      -1792,
+      7872,
+      -1536,
+      8640
+     ],
+     "floor_z": 0,
+     "brushes": 6,
+     "props": 17
+    },
+    {
+     "room": "maintenance_shaft_b_corridor",
+     "name": "Maintenance Shaft B Access",
+     "zone": "maint_b_zone",
+     "file": "blackwing_station/maintenance_shaft_b_corridor.json",
+     "box": [
+      -1792,
+      7616,
+      -1536,
+      7872
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "maintenance_tunnels",
+     "name": "Maintenance Tunnels",
+     "zone": "tunnels_zone",
+     "file": "blackwing_station/maintenance_tunnels.json",
+     "box": [
+      -1280,
+      3072,
+      -1024,
+      4096
+     ],
+     "floor_z": 0,
+     "brushes": 8,
+     "props": 23
+    },
+    {
+     "room": "maintenance_tunnels_corridor",
+     "name": "Maintenance Tunnels Access",
+     "zone": "tunnels_zone",
+     "file": "blackwing_station/maintenance_tunnels_corridor.json",
+     "box": [
+      -1024,
+      3328,
+      -768,
+      3584
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "mandalore_throne",
+     "name": "Mandalore Royal Throne Room",
+     "zone": "mandalore_throne_zone",
+     "file": "blackwing_station/mandalore_throne.json",
+     "box": [
+      -17024,
+      9088,
+      -16000,
+      9856
+     ],
+     "floor_z": 0,
+     "brushes": 28,
+     "props": 81
+    },
+    {
+     "room": "mandalore_throne_corridor",
+     "name": "Mandalore Royal Throne Room Access",
+     "zone": "mandalore_throne_zone",
+     "file": "blackwing_station/mandalore_throne_corridor.json",
+     "box": [
+      -16000,
+      9344,
+      -15744,
+      9600
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 18
+    },
+    {
+     "room": "maz_hall",
+     "name": "Maz Kanata's Castle Hall",
+     "zone": "maz_hall_zone",
+     "file": "blackwing_station/maz_hall.json",
+     "box": [
+      -7936,
+      10240,
+      -6912,
+      11008
+     ],
+     "floor_z": 0,
+     "brushes": 35,
+     "props": 97
+    },
+    {
+     "room": "maz_hall_corridor",
+     "name": "Maz Kanata's Castle Hall Access",
+     "zone": "maz_hall_zone",
+     "file": "blackwing_station/maz_hall_corridor.json",
+     "box": [
+      -6912,
+      10496,
+      -6656,
+      10752
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 22
+    },
+    {
+     "room": "maz_vault",
+     "name": "Maz Kanata's Castle Vault",
+     "zone": "maz_vault_zone",
+     "file": "blackwing_station/maz_vault.json",
+     "box": [
+      -8704,
+      10368,
+      -8192,
+      10880
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 24
+    },
+    {
+     "room": "maz_vault_corridor",
+     "name": "Maz Kanata's Castle Vault Access",
+     "zone": "maz_vault_zone",
+     "file": "blackwing_station/maz_vault_corridor.json",
+     "box": [
+      -8192,
+      10496,
+      -7936,
+      10752
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 18
+    },
+    {
+     "room": "med_bay",
+     "name": "Polis Massa Medical Center",
+     "zone": "medbay_zone",
+     "file": "blackwing_station/med_bay.json",
+     "box": [
+      2048,
+      4800,
+      2816,
+      5568
+     ],
+     "floor_z": 0,
+     "brushes": 36,
+     "props": 92
+    },
+    {
+     "room": "med_bay_corridor",
+     "name": "Med Bay Access",
+     "zone": "medbay_zone",
+     "file": "blackwing_station/med_bay_corridor.json",
+     "box": [
+      1792,
+      5056,
+      2048,
+      5312
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "mid_hub",
+     "name": "Death Star Overbridge",
+     "zone": "hub_zone",
+     "file": "blackwing_station/mid_hub.json",
+     "box": [
+      -768,
+      2048,
+      768,
+      3584
+     ],
+     "floor_z": 0,
+     "brushes": 67,
+     "props": 206
+    },
+    {
+     "room": "narkina_factory",
+     "name": "Narkina 5 Prison Factory",
+     "zone": "narkina_factory_zone",
+     "file": "blackwing_station/narkina_factory.json",
+     "box": [
+      -12800,
+      12416,
+      -11776,
+      13184
+     ],
+     "floor_z": 0,
+     "brushes": 23,
+     "props": 70
+    },
+    {
+     "room": "narkina_factory_corridor",
+     "name": "Narkina 5 Prison Factory Access",
+     "zone": "narkina_factory_zone",
+     "file": "blackwing_station/narkina_factory_corridor.json",
+     "box": [
+      -11776,
+      12672,
+      -11520,
+      12928
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "navigational_array",
+     "name": "Snoke's Throne Room",
+     "zone": "nav_array_zone",
+     "file": "blackwing_station/navigational_array.json",
+     "box": [
+      -3072,
+      6848,
+      -2304,
+      7616
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 82
+    },
+    {
+     "room": "navigational_array_corridor",
+     "name": "Navigational Array Access",
+     "zone": "nav_array_zone",
+     "file": "blackwing_station/navigational_array_corridor.json",
+     "box": [
+      -2304,
+      7104,
+      -2048,
+      7360
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 18
+    },
+    {
+     "room": "niima_stand",
+     "name": "Niima Outpost",
+     "zone": "niima_stand_zone",
+     "file": "blackwing_station/niima_stand.json",
+     "box": [
+      -8064,
+      8064,
+      -7296,
+      8832
+     ],
+     "floor_z": 0,
+     "brushes": 28,
+     "props": 70
+    },
+    {
+     "room": "niima_stand_corridor",
+     "name": "Niima Outpost Access",
+     "zone": "niima_stand_zone",
+     "file": "blackwing_station/niima_stand_corridor.json",
+     "box": [
+      -7296,
+      8320,
+      -7040,
+      8576
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "observation_deck",
+     "name": "Jedi Council Chamber",
+     "zone": "observation_zone",
+     "file": "blackwing_station/observation_deck.json",
+     "box": [
+      -3584,
+      4928,
+      -2560,
+      5440
+     ],
+     "floor_z": 0,
+     "brushes": 38,
+     "props": 83
+    },
+    {
+     "room": "observation_deck_corridor",
+     "name": "Observation Deck Access",
+     "zone": "observation_zone",
+     "file": "blackwing_station/observation_deck_corridor.json",
+     "box": [
+      -2560,
+      5056,
+      -2304,
+      5312
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "officers_mess_hall",
+     "name": "Mos Eisley Cantina",
+     "zone": "mess_hall_zone",
+     "file": "blackwing_station/officers_mess_hall.json",
+     "box": [
+      256,
+      1024,
+      1024,
+      1792
+     ],
+     "floor_z": 0,
+     "brushes": 34,
+     "props": 77
+    },
+    {
+     "room": "officers_mess_hall_corridor",
+     "name": "Officers' Mess Hall Access",
+     "zone": "mess_hall_zone",
+     "file": "blackwing_station/officers_mess_hall_corridor.json",
+     "box": [
+      256,
+      1792,
+      512,
+      2048
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "officers_quarters",
+     "name": "Palpatine's Office",
+     "zone": "officers_q_zone",
+     "file": "blackwing_station/officers_quarters.json",
+     "box": [
+      5504,
+      1088,
+      6272,
+      1856
+     ],
+     "floor_z": 0,
+     "brushes": 28,
+     "props": 71
+    },
+    {
+     "room": "officers_quarters_corridor",
+     "name": "Officers' Quarters Access",
+     "zone": "officers_q_zone",
+     "file": "blackwing_station/officers_quarters_corridor.json",
+     "box": [
+      5248,
+      1344,
+      5504,
+      1600
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 18
+    },
+    {
+     "room": "oscillator_core",
+     "name": "Thermal Oscillator Core",
+     "zone": "oscillator_core_zone",
+     "file": "blackwing_station/oscillator_core.json",
+     "box": [
+      -8320,
+      11264,
+      -7296,
+      12288
+     ],
+     "floor_z": 0,
+     "brushes": 30,
+     "props": 130
+    },
+    {
+     "room": "oscillator_core_corridor",
+     "name": "Thermal Oscillator Core Access",
+     "zone": "oscillator_core_zone",
+     "file": "blackwing_station/oscillator_core_corridor.json",
+     "box": [
+      -7296,
+      11648,
+      -7040,
+      11904
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 18
+    },
+    {
+     "room": "power_corridor",
+     "name": "Reactor Access",
+     "zone": "power_zone",
+     "file": "blackwing_station/power_corridor.json",
+     "box": [
+      768,
+      2688,
+      1792,
+      2944
+     ],
+     "floor_z": 0,
+     "brushes": 17,
+     "props": 35
+    },
+    {
+     "room": "power_room",
+     "name": "Yavin 4 Grand Audience Hall",
+     "zone": "power_zone",
+     "file": "blackwing_station/power_room.json",
+     "box": [
+      1792,
+      2304,
+      2816,
+      3328
+     ],
+     "floor_z": 0,
+     "brushes": 49,
+     "props": 144
+    },
+    {
+     "room": "primary_escape_pod_bay",
+     "name": "Theed Hangar",
+     "zone": "escape_bay_zone",
+     "file": "blackwing_station/primary_escape_pod_bay.json",
+     "box": [
+      -4352,
+      6848,
+      -3328,
+      7616
+     ],
+     "floor_z": 0,
+     "brushes": 25,
+     "props": 77
+    },
+    {
+     "room": "primary_escape_pod_bay_corridor",
+     "name": "Primary Escape Pod Bay Access",
+     "zone": "escape_bay_zone",
+     "file": "blackwing_station/primary_escape_pod_bay_corridor.json",
+     "box": [
+      -3328,
+      7104,
+      -3072,
+      7360
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "prisoner_stasis_wing",
+     "name": "Tractor Beam Control Tower",
+     "zone": "stasis_zone",
+     "file": "blackwing_station/prisoner_stasis_wing.json",
+     "box": [
+      -2688,
+      896,
+      -1664,
+      1664
+     ],
+     "floor_z": 0,
+     "brushes": 35,
+     "props": 92
+    },
+    {
+     "room": "raddus_bridge",
+     "name": "Raddus Bridge",
+     "zone": "raddus_bridge_zone",
+     "file": "blackwing_station/raddus_bridge.json",
+     "box": [
+      -11648,
+      9088,
+      -10880,
+      9856
+     ],
+     "floor_z": 0,
+     "brushes": 29,
+     "props": 70
+    },
+    {
+     "room": "raddus_bridge_corridor",
+     "name": "Raddus Bridge Access",
+     "zone": "raddus_bridge_zone",
+     "file": "blackwing_station/raddus_bridge_corridor.json",
+     "box": [
+      -10880,
+      9344,
+      -10624,
+      9600
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "rancor_pit",
+     "name": "Rancor Pit",
+     "zone": "rancor_pit_zone",
+     "file": "blackwing_station/rancor_pit.json",
+     "box": [
+      -7040,
+      8064,
+      -6272,
+      8832
+     ],
+     "floor_z": 0,
+     "brushes": 20,
+     "props": 57
+    },
+    {
+     "room": "rancor_pit_corridor",
+     "name": "Rancor Pit Access",
+     "zone": "rancor_pit_zone",
+     "file": "blackwing_station/rancor_pit_corridor.json",
+     "box": [
+      -6272,
+      8320,
+      -6016,
+      8576
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "reactor_shaft",
+     "name": "Reactor Shaft",
+     "zone": "reactor_zone",
+     "file": "blackwing_station/reactor_shaft.json",
+     "box": [
+      3072,
+      2112,
+      4096,
+      3136
+     ],
+     "floor_z": 0,
+     "brushes": 48,
+     "props": 169
+    },
+    {
+     "room": "reactor_shaft_corridor",
+     "name": "Reactor Shaft Access",
+     "zone": "reactor_zone",
+     "file": "blackwing_station/reactor_shaft_corridor.json",
+     "box": [
+      2816,
+      2496,
+      3072,
+      2752
+     ],
+     "floor_z": 0,
+     "brushes": 12,
+     "props": 18
+    },
+    {
+     "room": "reactor_substation",
+     "name": "Reactor Core and Substation",
+     "zone": "upper_reactor_zone",
+     "file": "blackwing_station/reactor_substation.json",
+     "box": [
+      11904,
+      1664,
+      12928,
+      2688
+     ],
+     "floor_z": 0,
+     "brushes": 17,
+     "props": 90
+    },
+    {
+     "room": "rey_atat",
+     "name": "Rey's AT-AT Home",
+     "zone": "rey_atat_zone",
+     "file": "blackwing_station/rey_atat.json",
+     "box": [
+      -8832,
+      8064,
+      -8320,
+      8832
+     ],
+     "floor_z": 0,
+     "brushes": 19,
+     "props": 47
+    },
+    {
+     "room": "rey_atat_corridor",
+     "name": "Rey's AT-AT Home Access",
+     "zone": "rey_atat_zone",
+     "file": "blackwing_station/rey_atat_corridor.json",
+     "box": [
+      -8320,
+      8320,
+      -8064,
+      8576
+     ],
+     "floor_z": 0,
+     "brushes": 14,
+     "props": 18
+    },
+    {
+     "room": "security_control_hub",
+     "name": "Jedi Temple Briefing Room",
+     "zone": "security_hub_zone",
+     "file": "blackwing_station/security_control_hub.json",
+     "box": [
+      -1408,
+      -128,
+      -640,
+      640
+     ],
+     "floor_z": 0,
+     "brushes": 39,
+     "props": 83
+    },
+    {
+     "room": "security_corridor",
+     "name": "Security Access",
+     "zone": "security_hub_zone",
+     "file": "blackwing_station/security_corridor.json",
+     "box": [
+      -1024,
+      640,
+      -768,
+      896
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "service_tunnel",
+     "name": "Service Tunnel 12",
+     "zone": "armory_zone",
+     "file": "blackwing_station/service_tunnel.json",
+     "box": [
+      1920,
+      512,
+      2176,
+      2304
+     ],
+     "floor_z": 0,
+     "brushes": 15,
+     "props": 45
+    },
+    {
+     "room": "shield_generator_hub",
+     "name": "Theed Plasma Refinery",
+     "zone": "shield_hub_zone",
+     "file": "blackwing_station/shield_generator_hub.json",
+     "box": [
+      3200,
+      1088,
+      3968,
+      1856
+     ],
+     "floor_z": 0,
+     "brushes": 36,
+     "props": 90
+    },
+    {
+     "room": "shield_generator_hub_corridor",
+     "name": "Shield Generator Hub Access",
+     "zone": "shield_hub_zone",
+     "file": "blackwing_station/shield_generator_hub_corridor.json",
+     "box": [
+      3456,
+      1856,
+      3712,
+      2112
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "spawn_bay",
+     "name": "Tantive IV Corridor",
+     "zone": "start_zone",
+     "file": "blackwing_station/spawn_bay.json",
+     "box": [
+      -512,
+      -512,
+      512,
+      512
+     ],
+     "floor_z": 0,
+     "brushes": 34,
+     "props": 101
+    },
+    {
+     "room": "specops_briefing_room",
+     "name": "Imperial Conference Room",
+     "zone": "briefing_zone",
+     "file": "blackwing_station/specops_briefing_room.json",
+     "box": [
+      6528,
+      1088,
+      7296,
+      1856
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 71
+    },
+    {
+     "room": "specops_briefing_room_corridor",
+     "name": "SpecOps Briefing Room Access",
+     "zone": "briefing_zone",
+     "file": "blackwing_station/specops_briefing_room_corridor.json",
+     "box": [
+      6272,
+      1344,
+      6528,
+      1600
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "starkiller_command",
+     "name": "Starkiller Base Command Center",
+     "zone": "starkiller_command_zone",
+     "file": "blackwing_station/starkiller_command.json",
+     "box": [
+      -7040,
+      11392,
+      -6272,
+      12160
+     ],
+     "floor_z": 0,
+     "brushes": 36,
+     "props": 85
+    },
+    {
+     "room": "starkiller_command_corridor",
+     "name": "Starkiller Base Command Center Access",
+     "zone": "starkiller_command_zone",
+     "file": "blackwing_station/starkiller_command_corridor.json",
+     "box": [
+      -6272,
+      11648,
+      -6016,
+      11904
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "stasis_corridor",
+     "name": "Stasis Access",
+     "zone": "stasis_zone",
+     "file": "blackwing_station/stasis_corridor.json",
+     "box": [
+      -1664,
+      1152,
+      -1408,
+      1408
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "steadfast_bridge",
+     "name": "Steadfast Bridge",
+     "zone": "steadfast_bridge_zone",
+     "file": "blackwing_station/steadfast_bridge.json",
+     "box": [
+      -8448,
+      12416,
+      -7168,
+      13184
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 86
+    },
+    {
+     "room": "steadfast_bridge_corridor",
+     "name": "Steadfast Bridge Access",
+     "zone": "steadfast_bridge_zone",
+     "file": "blackwing_station/steadfast_bridge_corridor.json",
+     "box": [
+      -7168,
+      12544,
+      -6912,
+      12800
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 14
+    },
+    {
+     "room": "sub_level_filtration",
+     "name": "Varykino Lake Retreat",
+     "zone": "filtration_zone",
+     "file": "blackwing_station/sub_level_filtration.json",
+     "box": [
+      256,
+      6400,
+      1024,
+      7168
+     ],
+     "floor_z": 0,
+     "brushes": 34,
+     "props": 79
+    },
+    {
+     "room": "sub_level_filtration_corridor",
+     "name": "Sub-Level Filtration Access",
+     "zone": "filtration_zone",
+     "file": "blackwing_station/sub_level_filtration_corridor.json",
+     "box": [
+      0,
+      6656,
+      256,
+      6912
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "sub_level_generator",
+     "name": "Superlaser Control Room",
+     "zone": "generator_zone",
+     "file": "blackwing_station/sub_level_generator.json",
+     "box": [
+      -2048,
+      6848,
+      -1280,
+      7616
+     ],
+     "floor_z": 0,
+     "brushes": 38,
+     "props": 84
+    },
+    {
+     "room": "sub_level_generator_corridor",
+     "name": "Sub-Level Generator Access",
+     "zone": "generator_zone",
+     "file": "blackwing_station/sub_level_generator_corridor.json",
+     "box": [
+      -1280,
+      6848,
+      -1024,
+      7104
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "sub_level_sewer_line",
+     "name": "Sub-Level Sewer Line",
+     "zone": "sewer_zone",
+     "file": "blackwing_station/sub_level_sewer_line.json",
+     "box": [
+      1280,
+      6272,
+      1536,
+      7296
+     ],
+     "floor_z": 0,
+     "brushes": 8,
+     "props": 22
+    },
+    {
+     "room": "sub_level_sewer_line_corridor",
+     "name": "Sub-Level Sewer Line Access",
+     "zone": "sewer_zone",
+     "file": "blackwing_station/sub_level_sewer_line_corridor.json",
+     "box": [
+      1024,
+      6656,
+      1280,
+      6912
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "sub_spire_concourse",
+     "name": "Theed Palace Hall",
+     "zone": "sub_spire_zone",
+     "file": "blackwing_station/sub_spire_concourse.json",
+     "box": [
+      -5120,
+      4928,
+      -3840,
+      5440
+     ],
+     "floor_z": 0,
+     "brushes": 25,
+     "props": 72
+    },
+    {
+     "room": "sub_spire_concourse_corridor",
+     "name": "Sub-Spire Concourse Access",
+     "zone": "sub_spire_zone",
+     "file": "blackwing_station/sub_spire_concourse_corridor.json",
+     "box": [
+      -3840,
+      5056,
+      -3584,
+      5312
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "sub_station_relay",
+     "name": "Pau City Command Center",
+     "zone": "sub_relay_zone",
+     "file": "blackwing_station/sub_station_relay.json",
+     "box": [
+      4352,
+      -64,
+      5120,
+      704
+     ],
+     "floor_z": 0,
+     "brushes": 36,
+     "props": 90
+    },
+    {
+     "room": "sub_station_relay_corridor",
+     "name": "Sub-Station Relay Access",
+     "zone": "sub_relay_zone",
+     "file": "blackwing_station/sub_station_relay_corridor.json",
+     "box": [
+      4608,
+      704,
+      4864,
+      960
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 14
+    },
+    {
+     "room": "supremacy_hangar",
+     "name": "Supremacy Execution Hangar",
+     "zone": "supremacy_hangar_zone",
+     "file": "blackwing_station/supremacy_hangar.json",
+     "box": [
+      -11136,
+      11264,
+      -9600,
+      12288
+     ],
+     "floor_z": 0,
+     "brushes": 34,
+     "props": 143
+    },
+    {
+     "room": "supremacy_hangar_corridor",
+     "name": "Supremacy Execution Hangar Access",
+     "zone": "supremacy_hangar_zone",
+     "file": "blackwing_station/supremacy_hangar_corridor.json",
+     "box": [
+      -9600,
+      11648,
+      -9344,
+      11904
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "supremacy_laundry",
+     "name": "Supremacy Laundry Room",
+     "zone": "supremacy_laundry_zone",
+     "file": "blackwing_station/supremacy_laundry.json",
+     "box": [
+      -9344,
+      11392,
+      -8576,
+      12160
+     ],
+     "floor_z": 0,
+     "brushes": 29,
+     "props": 75
+    },
+    {
+     "room": "supremacy_laundry_corridor",
+     "name": "Supremacy Laundry Room Access",
+     "zone": "supremacy_laundry_zone",
+     "file": "blackwing_station/supremacy_laundry_corridor.json",
+     "box": [
+      -8576,
+      11648,
+      -8320,
+      11904
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 18
+    },
+    {
+     "room": "target_practice_range",
+     "name": "Saak'ak Conference Room",
+     "zone": "range_zone",
+     "file": "blackwing_station/target_practice_range.json",
+     "box": [
+      -4736,
+      -128,
+      -3968,
+      640
+     ],
+     "floor_z": 0,
+     "brushes": 32,
+     "props": 71
+    },
+    {
+     "room": "target_practice_range_corridor",
+     "name": "Target Practice Range Access",
+     "zone": "range_zone",
+     "file": "blackwing_station/target_practice_range_corridor.json",
+     "box": [
+      -3968,
+      128,
+      -3712,
+      384
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "trash_compactor",
+     "name": "Trash Compactor 3263827",
+     "zone": "compactor_zone",
+     "file": "blackwing_station/trash_compactor.json",
+     "box": [
+      -3584,
+      2432,
+      -3072,
+      3200
+     ],
+     "floor_z": 0,
+     "brushes": 20,
+     "props": 50
+    },
+    {
+     "room": "trash_compactor_corridor",
+     "name": "Trash Compactor Access",
+     "zone": "compactor_zone",
+     "file": "blackwing_station/trash_compactor_corridor.json",
+     "box": [
+      -3072,
+      2688,
+      -2816,
+      2944
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    },
+    {
+     "room": "trooper_armory_west",
+     "name": "Jango Fett's Apartment",
+     "zone": "armory_w_zone",
+     "file": "blackwing_station/trooper_armory_west.json",
+     "box": [
+      -3712,
+      -128,
+      -2944,
+      640
+     ],
+     "floor_z": 0,
+     "brushes": 30,
+     "props": 77
+    },
+    {
+     "room": "trooper_armory_west_corridor",
+     "name": "Trooper Armory West Access",
+     "zone": "armory_w_zone",
+     "file": "blackwing_station/trooper_armory_west_corridor.json",
+     "box": [
+      -3456,
+      640,
+      -3200,
+      896
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 16
+    },
+    {
+     "room": "upper_garrison",
+     "name": "Imperial Garrison and Barracks",
+     "zone": "upper_garrison_zone",
+     "file": "blackwing_station/upper_garrison.json",
+     "box": [
+      11904,
+      2816,
+      12928,
+      3712
+     ],
+     "floor_z": 0,
+     "brushes": 11,
+     "props": 49
+    },
+    {
+     "room": "vip_transport_bay",
+     "name": "Padme's Apartment",
+     "zone": "shuttle_bay_zone",
+     "file": "blackwing_station/vip_transport_bay.json",
+     "box": [
+      -1024,
+      7552,
+      0,
+      8576
+     ],
+     "floor_z": 0,
+     "brushes": 46,
+     "props": 159
+    },
+    {
+     "room": "vip_transport_bay_corridor",
+     "name": "VIP Transport Bay Access",
+     "zone": "shuttle_bay_zone",
+     "file": "blackwing_station/vip_transport_bay_corridor.json",
+     "box": [
+      -640,
+      7296,
+      -384,
+      7552
+     ],
+     "floor_z": 0,
+     "brushes": 7,
+     "props": 12
+    },
+    {
+     "room": "world_between_worlds",
+     "name": "World Between Worlds",
+     "zone": "world_between_worlds_zone",
+     "file": "blackwing_station/world_between_worlds.json",
+     "box": [
+      -14208,
+      8960,
+      -13184,
+      9984
+     ],
+     "floor_z": 0,
+     "brushes": 23,
+     "props": 114
+    },
+    {
+     "room": "world_between_worlds_corridor",
+     "name": "World Between Worlds Access",
+     "zone": "world_between_worlds_zone",
+     "file": "blackwing_station/world_between_worlds_corridor.json",
+     "box": [
+      -13184,
+      9344,
+      -12928,
+      9600
+     ],
+     "floor_z": 0,
+     "brushes": 5,
+     "props": 8
+    },
+    {
+     "room": "yoda_hut",
+     "name": "Yoda's Hut",
+     "zone": "yoda_hut_zone",
+     "file": "blackwing_station/yoda_hut.json",
+     "box": [
+      -6016,
+      8192,
+      -5504,
+      8704
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 29
+    },
+    {
+     "room": "yoda_hut_corridor",
+     "name": "Yoda's Hut Access",
+     "zone": "yoda_hut_zone",
+     "file": "blackwing_station/yoda_hut_corridor.json",
+     "box": [
+      -5504,
+      8320,
+      -5248,
+      8576
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 12
+    }
+   ],
+   "room_count": 197,
+   "prop_total": 10061
+  },
+  "mustafar": {
+   "export_dir": "mustafar",
+   "map_anchor": [
+    1376.0,
+    -448.0,
+    0
+   ],
+   "rooms": [
+    {
+     "room": "antenna_base",
+     "name": "Antenna Dish",
+     "zone": "antenna_zone",
+     "file": "mustafar/antenna_base.json",
+     "box": [
+      5120,
+      1920,
+      5760,
+      3008
+     ],
+     "floor_z": -99,
+     "brushes": 1,
+     "props": 1
+    },
+    {
+     "room": "antenna_step",
+     "name": "Antenna Dish Steps",
+     "zone": "antenna_zone",
+     "file": "mustafar/antenna_step.json",
+     "box": [
+      5056,
+      2432,
+      5120,
+      2560
+     ],
+     "floor_z": -99,
+     "brushes": 2,
+     "props": 2
+    },
+    {
+     "room": "antenna_walk_e",
+     "name": "Collector Arm (far end)",
+     "zone": "antenna_zone",
+     "file": "mustafar/antenna_walk_e.json",
+     "box": [
+      4416,
+      2432,
+      5056,
+      2560
+     ],
+     "floor_z": -68,
+     "brushes": 1,
+     "props": 1
+    },
+    {
+     "room": "antenna_walk_w",
+     "name": "Collector Arm",
+     "zone": "antenna_zone",
+     "file": "mustafar/antenna_walk_w.json",
+     "box": [
+      3712,
+      2432,
+      4416,
+      2560
+     ],
+     "floor_z": -63,
+     "brushes": 7,
+     "props": 13
+    },
+    {
+     "room": "collector_deck",
+     "name": "Collector Deck",
+     "zone": "collector_zone",
+     "file": "mustafar/collector_deck.json",
+     "box": [
+      704,
+      1280,
+      3712,
+      4032
+     ],
+     "floor_z": 32,
+     "brushes": 40,
+     "props": 271
+    },
+    {
+     "room": "conference",
+     "name": "High Council Chamber",
+     "zone": "conference_zone",
+     "file": "mustafar/conference.json",
+     "box": [
+      -1664,
+      -256,
+      -576,
+      448
+     ],
+     "floor_z": 32,
+     "brushes": 5,
+     "props": 26
+    },
+    {
+     "room": "control",
+     "name": "Refinery Control Room",
+     "zone": "control_zone",
+     "file": "mustafar/control.json",
+     "box": [
+      -576,
+      -704,
+      576,
+      576
+     ],
+     "floor_z": 32,
+     "brushes": 27,
+     "props": 55
+    },
+    {
+     "room": "control02",
+     "name": "Upper Control Room",
+     "zone": "control2_zone",
+     "file": "mustafar/control02.json",
+     "box": [
+      -576,
+      1664,
+      576,
+      2816
+     ],
+     "floor_z": 96,
+     "brushes": 43,
+     "props": 122
+    },
+    {
+     "room": "control2_stairs",
+     "name": "Upper Control Stairs",
+     "zone": "control2_zone",
+     "file": "mustafar/control2_stairs.json",
+     "box": [
+      -576,
+      1472,
+      576,
+      1664
+     ],
+     "floor_z": 32,
+     "brushes": 45,
+     "props": 143
+    },
+    {
+     "room": "control_middle",
+     "name": "Control Sump",
+     "zone": "control_zone",
+     "file": "mustafar/control_middle.json",
+     "box": [
+      -576,
+      576,
+      640,
+      1472
+     ],
+     "floor_z": 32,
+     "brushes": 46,
+     "props": 126
+    },
+    {
+     "room": "falls_neck",
+     "name": "Lava Falls Bridge",
+     "zone": "falls_zone",
+     "file": "mustafar/falls_neck.json",
+     "box": [
+      -2304,
+      -704,
+      -2048,
+      -512
+     ],
+     "floor_z": 32,
+     "brushes": 5,
+     "props": 7
+    },
+    {
+     "room": "hall_conference",
+     "name": "Council Approach",
+     "zone": "conference_zone",
+     "file": "mustafar/hall_conference.json",
+     "box": [
+      -2048,
+      -448,
+      -1664,
+      512
+     ],
+     "floor_z": 32,
+     "brushes": 6,
+     "props": 19
+    },
+    {
+     "room": "hall_ribbed_1",
+     "name": "Ribbed Hallway East",
+     "zone": "halls_zone",
+     "file": "mustafar/hall_ribbed_1.json",
+     "box": [
+      -128,
+      -1216,
+      128,
+      -704
+     ],
+     "floor_z": 32,
+     "brushes": 4,
+     "props": 8
+    },
+    {
+     "room": "hall_ribbed_2",
+     "name": "Ribbed Hallway West",
+     "zone": "halls_zone",
+     "file": "mustafar/hall_ribbed_2.json",
+     "box": [
+      -1472,
+      -1216,
+      -1088,
+      -448
+     ],
+     "floor_z": 32,
+     "brushes": 8,
+     "props": 20
+    },
+    {
+     "room": "hall_window",
+     "name": "Window Hall",
+     "zone": "conference_zone",
+     "file": "mustafar/hall_window.json",
+     "box": [
+      -2048,
+      -768,
+      -1472,
+      -448
+     ],
+     "floor_z": 32,
+     "brushes": 5,
+     "props": 8
+    },
+    {
+     "room": "hangar",
+     "name": "Landing Pad & Extraction Bay",
+     "zone": "start_zone",
+     "file": "mustafar/hangar.json",
+     "box": [
+      -1792,
+      -4288,
+      512,
+      -2240
+     ],
+     "floor_z": 128,
+     "brushes": 43,
+     "props": 246
+    },
+    {
+     "room": "hangar_halls",
+     "name": "Hangar Halls",
+     "zone": "halls_zone",
+     "file": "mustafar/hangar_halls.json",
+     "box": [
+      -1536,
+      -1792,
+      576,
+      -1216
+     ],
+     "floor_z": 32,
+     "brushes": 12,
+     "props": 54
+    },
+    {
+     "room": "hangar_ramp",
+     "name": "Hangar Ramp",
+     "zone": "start_zone",
+     "file": "mustafar/hangar_ramp.json",
+     "box": [
+      -1472,
+      -2240,
+      192,
+      -1792
+     ],
+     "floor_z": 32,
+     "brushes": 37,
+     "props": 270
+    },
+    {
+     "room": "lava_control",
+     "name": "Lava Arm Control",
+     "zone": "lava_west_zone",
+     "file": "mustafar/lava_control.json",
+     "box": [
+      -2560,
+      512,
+      -1152,
+      1472
+     ],
+     "floor_z": 32,
+     "brushes": 17,
+     "props": 75
+    },
+    {
+     "room": "lava_falls_ledge",
+     "name": "Lava Falls Ledge",
+     "zone": "falls_zone",
+     "file": "mustafar/lava_falls_ledge.json",
+     "box": [
+      -3008,
+      -1088,
+      -2304,
+      -128
+     ],
+     "floor_z": 32,
+     "brushes": 4,
+     "props": 18
+    },
+    {
+     "room": "lava_hall",
+     "name": "Lava Hall",
+     "zone": "lava_east_zone",
+     "file": "mustafar/lava_hall.json",
+     "box": [
+      -512,
+      3072,
+      704,
+      3648
+     ],
+     "floor_z": 32,
+     "brushes": 25,
+     "props": 107
+    },
+    {
+     "room": "lava_platform",
+     "name": "Magma Siphon Platform",
+     "zone": "lava_west_zone",
+     "file": "mustafar/lava_platform.json",
+     "box": [
+      -2432,
+      1472,
+      -1280,
+      3264
+     ],
+     "floor_z": 32,
+     "brushes": 6,
+     "props": 58
+    },
+    {
+     "room": "lava_stairs",
+     "name": "Lava Hall Stairs",
+     "zone": "lava_east_zone",
+     "file": "mustafar/lava_stairs.json",
+     "box": [
+      -512,
+      2816,
+      576,
+      3072
+     ],
+     "floor_z": 32,
+     "brushes": 26,
+     "props": 101
+    },
+    {
+     "room": "pad_overlook",
+     "name": "Landing Pad Overlook",
+     "zone": "start_zone",
+     "file": "mustafar/pad_overlook.json",
+     "box": [
+      -1152,
+      -4928,
+      -128,
+      -4288
+     ],
+     "floor_z": 128,
+     "brushes": 3,
+     "props": 16
+    },
+    {
+     "room": "truss_n_e",
+     "name": "North Catwalk (far end)",
+     "zone": "truss_n_zone",
+     "file": "mustafar/truss_n_e.json",
+     "box": [
+      5056,
+      3072,
+      5632,
+      3712
+     ],
+     "floor_z": -348,
+     "brushes": 0,
+     "props": 0
+    },
+    {
+     "room": "truss_n_neck",
+     "name": "North Vault Landing",
+     "zone": "truss_n_zone",
+     "file": "mustafar/truss_n_neck.json",
+     "box": [
+      3712,
+      2688,
+      3776,
+      2816
+     ],
+     "floor_z": 32,
+     "brushes": 3,
+     "props": 7
+    },
+    {
+     "room": "truss_n_stair",
+     "name": "North Vault Stairs",
+     "zone": "truss_n_zone",
+     "file": "mustafar/truss_n_stair.json",
+     "box": [
+      3776,
+      2688,
+      3904,
+      3392
+     ],
+     "floor_z": -346,
+     "brushes": 26,
+     "props": 63
+    },
+    {
+     "room": "truss_n_w",
+     "name": "North Catwalk",
+     "zone": "truss_n_zone",
+     "file": "mustafar/truss_n_w.json",
+     "box": [
+      3904,
+      2816,
+      5056,
+      3584
+     ],
+     "floor_z": -346,
+     "brushes": 0,
+     "props": 0
+    },
+    {
+     "room": "truss_s_e",
+     "name": "South Catwalk (far end)",
+     "zone": "truss_s_zone",
+     "file": "mustafar/truss_s_e.json",
+     "box": [
+      5056,
+      1088,
+      5632,
+      1536
+     ],
+     "floor_z": -348,
+     "brushes": 0,
+     "props": 0
+    },
+    {
+     "room": "truss_s_neck",
+     "name": "South Vault Landing",
+     "zone": "truss_s_zone",
+     "file": "mustafar/truss_s_neck.json",
+     "box": [
+      3712,
+      2176,
+      3776,
+      2304
+     ],
+     "floor_z": 32,
+     "brushes": 2,
+     "props": 6
+    },
+    {
+     "room": "truss_s_stair",
+     "name": "South Vault Stairs",
+     "zone": "truss_s_zone",
+     "file": "mustafar/truss_s_stair.json",
+     "box": [
+      3776,
+      1600,
+      3904,
+      2304
+     ],
+     "floor_z": -347,
+     "brushes": 26,
+     "props": 63
+    },
+    {
+     "room": "truss_s_w",
+     "name": "South Catwalk",
+     "zone": "truss_s_zone",
+     "file": "mustafar/truss_s_w.json",
+     "box": [
+      3904,
+      1216,
+      5056,
+      2112
+     ],
+     "floor_z": -347,
+     "brushes": 0,
+     "props": 0
+    },
+    {
+     "room": "walkway",
+     "name": "Obsidian Catwalk",
+     "zone": "walkway_zone",
+     "file": "mustafar/walkway.json",
+     "box": [
+      640,
+      -1728,
+      1088,
+      1280
+     ],
+     "floor_z": 32,
+     "brushes": 21,
+     "props": 130
+    }
+   ],
+   "room_count": 33,
+   "prop_total": 2036
+  },
+  "harvest_feast": {
+   "export_dir": "harvest",
+   "map_anchor": [
+    1024.0,
+    128.0,
+    0
+   ],
+   "rooms": [
+    {
+     "room": "barn",
+     "name": "Harvest Barn",
+     "zone": "barn_zone",
+     "file": "harvest_feast/barn.json",
+     "box": [
+      3200,
+      -768,
+      4224,
+      768
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 92
+    },
+    {
+     "room": "chapel",
+     "name": "Meeting House",
+     "zone": "chapel_zone",
+     "file": "harvest_feast/chapel.json",
+     "box": [
+      -2176,
+      -512,
+      -1152,
+      512
+     ],
+     "floor_z": 0,
+     "brushes": 19,
+     "props": 92
+    },
+    {
+     "room": "docks",
+     "name": "The Docks",
+     "zone": "docks_zone",
+     "file": "harvest_feast/docks.json",
+     "box": [
+      -1024,
+      -2304,
+      1024,
+      -1152
+     ],
+     "floor_z": 0,
+     "brushes": 8,
+     "props": 51
+    },
+    {
+     "room": "fields",
+     "name": "Corn Fields & Pumpkin Patch",
+     "zone": "fields_zone",
+     "file": "harvest_feast/fields.json",
+     "box": [
+      1152,
+      -1024,
+      3072,
+      1024
+     ],
+     "floor_z": 0,
+     "brushes": 21,
+     "props": 94
+    },
+    {
+     "room": "kitchen",
+     "name": "Feast Hall Kitchen",
+     "zone": "kitchen_zone",
+     "file": "harvest_feast/kitchen.json",
+     "box": [
+      -2048,
+      1152,
+      -896,
+      2048
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 64
+    },
+    {
+     "room": "longhouse",
+     "name": "The Longhouse",
+     "zone": "longhouse_zone",
+     "file": "harvest_feast/longhouse.json",
+     "box": [
+      -768,
+      1152,
+      768,
+      2048
+     ],
+     "floor_z": 0,
+     "brushes": 25,
+     "props": 106
+    },
+    {
+     "room": "mill",
+     "name": "Grist Mill",
+     "zone": "mill_zone",
+     "file": "harvest_feast/mill.json",
+     "box": [
+      1152,
+      1152,
+      2304,
+      2048
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 66
+    },
+    {
+     "room": "palisade",
+     "name": "Palisade Walk",
+     "zone": "palisade_zone",
+     "file": "harvest_feast/palisade.json",
+     "box": [
+      -2048,
+      2176,
+      2304,
+      2560
+     ],
+     "floor_z": 0,
+     "brushes": 12,
+     "props": 72
+    },
+    {
+     "room": "smokehouse",
+     "name": "Smokehouse & Root Cellar",
+     "zone": "smokehouse_zone",
+     "file": "harvest_feast/smokehouse.json",
+     "box": [
+      -2176,
+      -1664,
+      -1152,
+      -640
+     ],
+     "floor_z": 0,
+     "brushes": 13,
+     "props": 58
+    },
+    {
+     "room": "square",
+     "name": "Village Square",
+     "zone": "start_zone",
+     "file": "harvest_feast/square.json",
+     "box": [
+      -1024,
+      -1024,
+      1024,
+      1024
+     ],
+     "floor_z": 0,
+     "brushes": 25,
+     "props": 87
+    },
+    {
+     "room": "way_barn",
+     "name": "Harvest Barn",
+     "zone": "barn_zone",
+     "file": "harvest_feast/way_barn.json",
+     "box": [
+      3072,
+      -128,
+      3200,
+      128
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 14
+    },
+    {
+     "room": "way_chapel",
+     "name": "Meeting House",
+     "zone": "chapel_zone",
+     "file": "harvest_feast/way_chapel.json",
+     "box": [
+      -1152,
+      -128,
+      -1024,
+      128
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 14
+    },
+    {
+     "room": "way_docks",
+     "name": "The Docks",
+     "zone": "docks_zone",
+     "file": "harvest_feast/way_docks.json",
+     "box": [
+      -128,
+      -1152,
+      128,
+      -1024
+     ],
+     "floor_z": 0,
+     "brushes": 4,
+     "props": 9
+    },
+    {
+     "room": "way_fields",
+     "name": "Corn Fields & Pumpkin Patch",
+     "zone": "fields_zone",
+     "file": "harvest_feast/way_fields.json",
+     "box": [
+      1024,
+      -128,
+      1152,
+      128
+     ],
+     "floor_z": 0,
+     "brushes": 4,
+     "props": 9
+    },
+    {
+     "room": "way_kitchen",
+     "name": "Feast Hall Kitchen",
+     "zone": "kitchen_zone",
+     "file": "harvest_feast/way_kitchen.json",
+     "box": [
+      -896,
+      1472,
+      -768,
+      1728
+     ],
+     "floor_z": 0,
+     "brushes": 5,
+     "props": 10
+    },
+    {
+     "room": "way_longhouse",
+     "name": "The Longhouse",
+     "zone": "longhouse_zone",
+     "file": "harvest_feast/way_longhouse.json",
+     "box": [
+      -128,
+      1024,
+      128,
+      1152
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 16
+    },
+    {
+     "room": "way_mill",
+     "name": "Grist Mill",
+     "zone": "mill_zone",
+     "file": "harvest_feast/way_mill.json",
+     "box": [
+      1536,
+      1024,
+      1792,
+      1152
+     ],
+     "floor_z": 0,
+     "brushes": 10,
+     "props": 18
+    },
+    {
+     "room": "way_palisade",
+     "name": "Palisade Walk",
+     "zone": "palisade_zone",
+     "file": "harvest_feast/way_palisade.json",
+     "box": [
+      -128,
+      2048,
+      128,
+      2176
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 14
+    },
+    {
+     "room": "way_smokehouse",
+     "name": "Smokehouse & Root Cellar",
+     "zone": "smokehouse_zone",
+     "file": "harvest_feast/way_smokehouse.json",
+     "box": [
+      -1792,
+      -640,
+      -1536,
+      -512
+     ],
+     "floor_z": 0,
+     "brushes": 9,
+     "props": 14
+    }
+   ],
+   "room_count": 19,
+   "prop_total": 900
+  }
+ }
+}

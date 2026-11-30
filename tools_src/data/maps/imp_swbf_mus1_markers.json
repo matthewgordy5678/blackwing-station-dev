@@ -1,0 +1,874 @@
+{
+ "_about": "Map Maker import markers for Star Wars Battlefront II (2005) level mus1, made by tools/swbf_level_to_obj.py --markers from the level's own data (game units, Z up). Start: a spawn node of cp3 (the most central command post on the main floor), on the floor; zombie spots: command-post spawn-path nodes; doors: the level's door objects (left out of the OBJ); props: objects up to 3 m (meshes in props\\, left out of the OBJ); area: the play area without the far backdrops.",
+ "units": "game",
+ "area": [
+  -8181.1,
+  -3671.0,
+  4980.1,
+  6574.0
+ ],
+ "player_start": [
+  877.9,
+  1394.3,
+  2679.1
+ ],
+ "zombie_spawns": [
+  [
+   877.9,
+   1394.3,
+   2679.1
+  ],
+  [
+   -4573.6,
+   -1561.9,
+   2336.6
+  ],
+  [
+   1242.0,
+   5627.6,
+   2757.9
+  ],
+  [
+   3273.0,
+   -1673.1,
+   2600.4
+  ],
+  [
+   -1551.7,
+   -825.6,
+   2994.1
+  ],
+  [
+   2958.5,
+   675.6,
+   2600.4
+  ],
+  [
+   531.1,
+   3589.6,
+   2679.1
+  ],
+  [
+   -3250.1,
+   -28.3,
+   2304.2
+  ],
+  [
+   1337.4,
+   -1729.8,
+   2600.4
+  ],
+  [
+   2481.2,
+   2141.3,
+   2679.1
+  ],
+  [
+   499.9,
+   4710.4,
+   2757.9
+  ],
+  [
+   1973.9,
+   4800.4,
+   2757.9
+  ],
+  [
+   228.6,
+   528.7,
+   2561.0
+  ],
+  [
+   1937.4,
+   873.7,
+   2600.4
+  ],
+  [
+   -2697.6,
+   -797.5,
+   2677.2
+  ],
+  [
+   1495.8,
+   3355.2,
+   2679.1
+  ],
+  [
+   2373.2,
+   -1663.0,
+   2600.4
+  ],
+  [
+   202.7,
+   1924.8,
+   2679.1
+  ],
+  [
+   565.3,
+   2763.5,
+   2679.1
+  ],
+  [
+   -3807.3,
+   -1436.1,
+   2278.4
+  ],
+  [
+   942.0,
+   490.6,
+   2561.0
+  ],
+  [
+   1207.3,
+   4795.1,
+   2757.9
+  ],
+  [
+   873.6,
+   2145.5,
+   2679.1
+  ],
+  [
+   -3889.0,
+   11.0,
+   2278.1
+  ],
+  [
+   -969.0,
+   -783.1,
+   2971.9
+  ],
+  [
+   662.0,
+   5257.8,
+   2757.9
+  ],
+  [
+   2047.6,
+   1421.9,
+   2679.1
+  ],
+  [
+   1432.8,
+   1421.4,
+   2679.1
+  ],
+  [
+   1600.0,
+   5208.7,
+   2757.9
+  ],
+  [
+   113.4,
+   3240.6,
+   2679.1
+  ],
+  [
+   143.6,
+   1027.2,
+   2561.0
+  ],
+  [
+   2491.5,
+   1640.3,
+   2679.1
+  ],
+  [
+   1797.8,
+   -1590.4,
+   2600.4
+  ],
+  [
+   2327.2,
+   600.5,
+   2612.2
+  ],
+  [
+   1188.7,
+   1805.5,
+   2679.1
+  ],
+  [
+   838.7,
+   3264.1,
+   2679.1
+  ],
+  [
+   889.0,
+   924.3,
+   2561.0
+  ],
+  [
+   -1962.6,
+   -699.9,
+   2994.1
+  ],
+  [
+   179.1,
+   1497.3,
+   2679.1
+  ],
+  [
+   -3319.2,
+   -448.9,
+   2304.2
+  ]
+ ],
+ "doors": [
+  {
+   "name": "door_cont_1",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    15.5,
+    1850.4,
+    2677.5
+   ],
+   "along": "y",
+   "width": 204.6
+  },
+  {
+   "name": "door_cont_3",
+   "class": "mus1_prop_door_tri",
+   "pos": [
+    551.2,
+    2493.3,
+    2677.2
+   ],
+   "along": "x",
+   "width": 144.2
+  },
+  {
+   "name": "door_cont_9",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    -175.2,
+    734.4,
+    2598.2
+   ],
+   "along": "y",
+   "width": 204.6
+  },
+  {
+   "name": "mus1_prop_door_garage5",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    -209.7,
+    -1636.6,
+    2598.8
+   ],
+   "along": "y",
+   "width": 204.6
+  },
+  {
+   "name": "mus1_prop_door_garage6",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    1120.5,
+    -1639.8,
+    2598.0
+   ],
+   "along": "y",
+   "width": 204.6
+  },
+  {
+   "name": "hangardoor",
+   "class": "mus1_prop_door_tri",
+   "pos": [
+    1811.5,
+    3505.3,
+    2675.2
+   ],
+   "along": "x",
+   "width": 144.1
+  },
+  {
+   "name": "door_cont_4",
+   "class": "mus1_prop_door_square",
+   "pos": [
+    1099.9,
+    1616.5,
+    2677.2
+   ],
+   "along": "y",
+   "width": 118.1
+  },
+  {
+   "name": "win2",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    1080.2,
+    -417.8,
+    2720.3
+   ],
+   "along": "y",
+   "width": 204.6
+  },
+  {
+   "name": "mus1_prop_door_garage7",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    -171.4,
+    197.7,
+    2598.3
+   ],
+   "along": "y",
+   "width": 204.6
+  },
+  {
+   "name": "door_cont_11",
+   "class": "mus1_prop_door_tri",
+   "pos": [
+    551.7,
+    3505.8,
+    2675.1
+   ],
+   "along": "x",
+   "width": 144.2
+  },
+  {
+   "name": "door_cont_7",
+   "class": "mus1_prop_door_tri",
+   "pos": [
+    1702.3,
+    732.3,
+    2597.5
+   ],
+   "along": "y",
+   "width": 144.2
+  },
+  {
+   "name": "door_cont_6",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    16.6,
+    -736.6,
+    2721.1
+   ],
+   "along": "y",
+   "width": 204.7
+  },
+  {
+   "name": "mus1_prop_door_garage3",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    1994.5,
+    256.9,
+    2598.8
+   ],
+   "along": "x",
+   "width": 205.3
+  },
+  {
+   "name": "mus1_prop_door_garage1",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    2862.4,
+    257.1,
+    2598.9
+   ],
+   "along": "x",
+   "width": 205.0
+  },
+  {
+   "name": "door_cont_2",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    14.8,
+    3248.5,
+    2676.8
+   ],
+   "along": "y",
+   "width": 204.6
+  },
+  {
+   "name": "d",
+   "class": "mus1_prop_door_square",
+   "pos": [
+    2215.3,
+    1615.8,
+    2677.2
+   ],
+   "along": "y",
+   "width": 118.1
+  },
+  {
+   "name": "drop",
+   "class": "mus1_prop_door_garage",
+   "pos": [
+    2428.4,
+    1174.1,
+    2620.8
+   ],
+   "along": "x",
+   "width": 204.9
+  },
+  {
+   "name": "door_cont_8",
+   "class": "mus1_prop_door_tri",
+   "pos": [
+    1119.2,
+    734.7,
+    2558.9
+   ],
+   "along": "y",
+   "width": 144.1
+  }
+ ],
+ "props": [
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    812.1,
+    5593.6,
+    2754.3
+   ],
+   "yaw": -156.9,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate14",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    2342.6,
+    2030.8,
+    2673.3
+   ],
+   "yaw": 84.7,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate4",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    -1028.1,
+    -1128.3,
+    2598.7
+   ],
+   "yaw": 115.7,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate19",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    -708.6,
+    -1077.4,
+    2637.1
+   ],
+   "yaw": 94.8,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate24",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    -1850.4,
+    -551.2,
+    2991.8
+   ],
+   "yaw": -48.2,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    190.8,
+    -1707.0,
+    2653.5
+   ],
+   "yaw": 112.3,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate34",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    -2002.1,
+    -1376.7,
+    2639.8
+   ],
+   "yaw": -89.9,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate21",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    1871.3,
+    4904.3,
+    2752.4
+   ],
+   "yaw": -48.2,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate11",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    2340.9,
+    1460.4,
+    2675.7
+   ],
+   "yaw": -62.9,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate6",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    1863.5,
+    3084.3,
+    2676.8
+   ],
+   "yaw": -45.0,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate26",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    1918.5,
+    5100.5,
+    2752.4
+   ],
+   "yaw": -34.3,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate17",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    2977.8,
+    758.0,
+    2593.1
+   ],
+   "yaw": -41.2,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate10",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    2094.3,
+    2445.9,
+    2673.1
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate7",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    212.3,
+    4622.4,
+    2752.4
+   ],
+   "yaw": -50.3,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate18",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    1320.7,
+    4447.9,
+    2752.4
+   ],
+   "yaw": -105.4,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate15",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    -2001.7,
+    -1377.6,
+    2639.3
+   ],
+   "yaw": 89.8,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate23",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    2500.5,
+    2241.5,
+    2676.1
+   ],
+   "yaw": -15.1,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate29",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    1928.9,
+    3014.2,
+    2719.0
+   ],
+   "yaw": 89.9,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate27",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    -2022.7,
+    -1463.8,
+    2598.7
+   ],
+   "yaw": -77.3,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate22",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    -634.2,
+    -1456.5,
+    2598.7
+   ],
+   "yaw": -110.9,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate20",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    1835.8,
+    2268.4,
+    2675.1
+   ],
+   "yaw": -74.9,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate28",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    2829.6,
+    698.7,
+    2596.5
+   ],
+   "yaw": 61.8,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate8",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    1896.9,
+    4934.3,
+    2799.2
+   ],
+   "yaw": -144.3,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate12",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    1931.0,
+    2457.8,
+    2666.9
+   ],
+   "yaw": 44.9,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate25",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    1923.2,
+    4950.1,
+    2752.4
+   ],
+   "yaw": -88.2,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate16",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    1335.9,
+    5648.0,
+    2752.4
+   ],
+   "yaw": -53.9,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate13",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    529.4,
+    -1490.8,
+    2695.5
+   ],
+   "yaw": -89.9,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate32",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    -1614.2,
+    -905.5,
+    2991.9
+   ],
+   "yaw": 62.9,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate3",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    830.7,
+    -1703.0,
+    2654.6
+   ],
+   "yaw": -107.6,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate30",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    -1850.4,
+    -905.5,
+    2990.4
+   ],
+   "yaw": -48.2,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate1",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    2539.0,
+    1777.1,
+    2673.9
+   ],
+   "yaw": -89.4,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate5",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    -1259.8,
+    -629.9,
+    2991.5
+   ],
+   "yaw": -73.3,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate2",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    570.7,
+    -1575.7,
+    2652.6
+   ],
+   "yaw": -54.4,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate31",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/mus1_prop_crate.obj",
+   "pos": [
+    529.7,
+    -1491.1,
+    2695.1
+   ],
+   "yaw": -90.0,
+   "units": "m",
+   "up": "y",
+   "name": "mus1_prop_crate33",
+   "class": "mus1_prop_crate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_mus1/props/dea1_prop_panel.obj",
+   "pos": [
+    1895.7,
+    3479.7,
+    2724.9
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "panel",
+   "class": "mus1_prop_panel"
+  }
+ ]
+}

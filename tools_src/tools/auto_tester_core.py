@@ -1,0 +1,1142 @@
+"""Blackwing Auto Tester - the engine (main pc helper AUTO TESTER, 11-29).
+
+Drives BO7 (Kronos) from a test script, the same way the main session did by hand with SetCursorPos / mouse_event /
+keybd_event + screenshots, but with every step checked and with safety stops. The window is tools\\auto_tester.pyw.
+
+Scripts:  data\\autotest\\<name>.json      {"name","description","vars":{},"steps":[...],"finally":[...]}
+Points:   data\\autotest\\points.json      named screen points (2560x1440 screen pixels). A point with
+                                          "calibrate": true is a guess: the runner REFUSES to click it until someone
+                                          sets the real spot (window: Calibrate point) and removes the flag.
+Results:  D:\\zm_bo7_logs\\autotest\\<YYYYMMDD_HHMMSS>_<script>\\   run.txt, steps.json, *.png, poi_reg.log copy,
+          log_doctor.txt (when tools\\log_doctor.pyw exists).
+
+Step types (every step may have "label", "optional": true = a failure does not stop the script, and
+"when": "${var}" = skipped when the var is 0 / false / empty). "${var}" anywhere = the script's vars (window: Vars).
+  launch        {"timeout":120, "if_running":"ok"|"fail"}  front the non-admin Kronos launcher, click Play
+                (window.L+357, T+643), wait for cod25-cod
+  focus_game    {}                                       Alt-tap + SetForegroundWindow on the BO7 window, verified
+  wait_log      {"regex", "timeout", "from":"mark"|"start", "fail_on":"Com_ERROR"}   wait for a poi_reg.log line
+  check_log     {"regex", "expect":"present"|"absent", "from":"mark"|"start"}
+  mark          {}                                       log mark = end of poi_reg.log now (wait_log/check_log
+                                                         "from":"mark" only see newer lines)
+  click         {"at":"<point name>" | [x,y], "clicks":1, "interval":0.4}
+  key           {"name":"esc"|"enter"|..., "hold":0.06, "times":1}
+  wait          {"s":2}
+  screenshot    {"name":"lobby"}
+  check_pixel   {"at", "rgb":[r,g,b], "tol":30, "expect":true, "timeout":0}
+  switch        {"name":"selftest"|"geoprobe"|"perktest"|..., "state":"on"|"off", "args":[]}  runs tools\\<name>_switch.py
+  close_game    {"timeout":30, "force":true}             WM_CLOSE to BO7, then end the process if still running
+
+Safety (checked before EVERY click and key):
+  - the window in front must be BO7 (cod25-cod.exe); during launch only the Kronos launcher. Anything else = STOP.
+  - the window under the click point must belong to that same process (no clicking through to other windows).
+  - a visible Windows Security / firewall / UAC window = STOP at once; it is never touched.
+  - only points named in the script (or written as [x,y] in it) are clicked; "calibrate" points are refused.
+  - STOP button or Esc held for 2 s stops the run. "finally" steps (switch off) still run; they may not click or press.
+
+CLI (for the main session):
+  py -3 auto_tester_core.py --list
+  py -3 auto_tester_core.py --validate
+  py -3.12 auto_tester_core.py --dry-run <script> [--image <png>] [--out <png>] [--var k=v ...]
+  py -3 auto_tester_core.py --run <script> [--var k=v ...] [--close-at-end]       (really drives the game)
+"""
+import ctypes
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import zlib
+from ctypes import wintypes
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+try:
+    import bw_paths
+    WORKBENCH = bw_paths.workbench()
+    COD25 = bw_paths.cod25()
+except ImportError:  # pragma: no cover
+    WORKBENCH = os.path.dirname(HERE)
+    COD25 = r"C:\BO7 Kronos\cod25"
+
+SCRIPTS_DIR = os.path.join(WORKBENCH, "data", "autotest")
+POINTS_FILE = os.path.join(SCRIPTS_DIR, "points.json")
+LOG_FILE = os.path.join(COD25, "poi_reg.log")
+RESULTS_ROOT = os.environ.get("BW_AUTOTEST_RESULTS") or (
+    r"D:\zm_bo7_logs\autotest" if os.path.isdir("D:\\") else os.path.join(WORKBENCH, "autotest_results"))
+LOG_DOCTOR = os.path.join(HERE, "log_doctor.pyw")
+GAME_EXE = "cod25-cod.exe"
+LAUNCHER_RE = re.compile(r"kronos.*launcher", re.I)
+SECURITY_TITLE_RE = re.compile(r"windows security|security alert|windows defender|firewall|user account control",
+                               re.I)
+SECURITY_EXES = {"consent.exe", "securityhealthhost.exe", "securityhealthsystray.exe"}
+STEP_TYPES = ("launch", "focus_game", "wait_log", "check_log", "mark", "click", "key", "wait", "screenshot",
+              "check_pixel", "switch", "close_game")
+INPUT_STEPS = ("launch", "focus_game", "click", "key", "close_game")
+NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+# test switches: tools\<name>_switch.py, what 'on' gets, which log line means "result is in", how long to wait
+SWITCHES = {
+    "selftest": {"on": ["on"], "result": r"selftest: DONE pass=", "timeout": 1200},
+    "geoprobe": {"on": ["on"], "result": r"geo_probe_result", "timeout": 1500},
+    "perktest": {"on": ["on", "--quick"], "result": r"perktest: DONE pass=", "timeout": 1500},
+}
+
+# ------------------------------------------------------------------------------------------------ Win32 -------
+IS_WIN = os.name == "nt"
+if IS_WIN:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    try:
+        user32.SetProcessDPIAware()  # screen pixels = real pixels (2560x1440), like shot.ps1
+    except Exception:  # noqa: BLE001
+        pass
+    WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = [WNDENUMPROC, wintypes.LPARAM]
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.WindowFromPoint.argtypes = [wintypes.POINT]
+    user32.WindowFromPoint.restype = wintypes.HWND
+    user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+    user32.GetAncestor.restype = wintypes.HWND
+    user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.IsIconic.argtypes = [wintypes.HWND]
+    user32.GetDC.argtypes = [wintypes.HWND]
+    user32.GetDC.restype = wintypes.HDC
+    user32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+    user32.GetSystemMetrics.argtypes = [ctypes.c_int]
+    user32.MapVirtualKeyW.argtypes = [wintypes.UINT, wintypes.UINT]
+    user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+    user32.GetAsyncKeyState.restype = ctypes.c_short
+    user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                                                    ctypes.POINTER(wintypes.DWORD)]
+    advapi32.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+    advapi32.GetTokenInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+                                             ctypes.POINTER(wintypes.DWORD)]
+    gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
+    gdi32.CreateCompatibleDC.restype = wintypes.HDC
+    gdi32.CreateCompatibleBitmap.argtypes = [wintypes.HDC, ctypes.c_int, ctypes.c_int]
+    gdi32.CreateCompatibleBitmap.restype = wintypes.HBITMAP
+    gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
+    gdi32.SelectObject.restype = wintypes.HGDIOBJ
+    gdi32.BitBlt.argtypes = [wintypes.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.HDC,
+                             ctypes.c_int, ctypes.c_int, wintypes.DWORD]
+    gdi32.GetDIBits.argtypes = [wintypes.HDC, wintypes.HBITMAP, wintypes.UINT, wintypes.UINT, ctypes.c_void_p,
+                                ctypes.c_void_p, wintypes.UINT]
+    gdi32.DeleteObject.argtypes = [wintypes.HGDIOBJ]
+    gdi32.DeleteDC.argtypes = [wintypes.HDC]
+    gdi32.GetPixel.argtypes = [wintypes.HDC, ctypes.c_int, ctypes.c_int]
+    gdi32.GetPixel.restype = wintypes.DWORD
+
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+TOKEN_QUERY = 0x0008
+WM_CLOSE = 0x0010
+GA_ROOT = 2
+VK = {"esc": 0x1B, "escape": 0x1B, "enter": 0x0D, "return": 0x0D, "space": 0x20, "tab": 0x09, "backspace": 0x08,
+      "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27, "alt": 0x12, "shift": 0x10, "ctrl": 0x11,
+      "pageup": 0x21, "pagedown": 0x22, "home": 0x24, "end": 0x23, "delete": 0x2E}
+VK.update({"f%d" % i: 0x6F + i for i in range(1, 13)})
+EXTENDED_VKS = {0x26, 0x28, 0x25, 0x27, 0x21, 0x22, 0x24, 0x23, 0x2E}
+
+
+def vk_of(name):
+    n = str(name).strip().lower()
+    if n in VK:
+        return VK[n]
+    if len(n) == 1 and (n.isalpha() or n.isdigit()):
+        return ord(n.upper())
+    return None
+
+
+def screen_size():
+    if not IS_WIN:
+        return 2560, 1440
+    return user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+
+
+def window_pid(hwnd):
+    pid = wintypes.DWORD(0)
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    return pid.value
+
+
+def window_title(hwnd):
+    return re.sub("[​-‏﻿]", "", _raw_title(hwnd))  # BO7 pads its title with zero-width spaces
+
+
+def _raw_title(hwnd):
+    n = user32.GetWindowTextLengthW(hwnd)
+    buf = ctypes.create_unicode_buffer(n + 1)
+    user32.GetWindowTextW(hwnd, buf, n + 1)
+    return buf.value
+
+
+def window_rect(hwnd):
+    r = wintypes.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(r))
+    return r.left, r.top, r.right, r.bottom
+
+
+def pid_exe(pid):
+    """exe file name (lower case) of a process, '' when it cannot be read"""
+    h = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not h:
+        return ""
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        n = wintypes.DWORD(1024)
+        if kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)):
+            return os.path.basename(buf.value).lower()
+        return ""
+    finally:
+        kernel32.CloseHandle(h)
+
+
+def pid_elevated(pid):
+    """True / False, or None when Windows will not tell us (an elevated process seen from a normal one)"""
+    h = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not h:
+        return None
+    tok = wintypes.HANDLE()
+    try:
+        if not advapi32.OpenProcessToken(h, TOKEN_QUERY, ctypes.byref(tok)):
+            return None
+        val = wintypes.DWORD(0)
+        ret = wintypes.DWORD(0)
+        ok = advapi32.GetTokenInformation(tok, 20, ctypes.byref(val), 4, ctypes.byref(ret))  # TokenElevation
+        kernel32.CloseHandle(tok)
+        return bool(val.value) if ok else None
+    finally:
+        kernel32.CloseHandle(h)
+
+
+def top_windows(visible_only=True):
+    """[(hwnd, pid, exe, title, rect)] for top-level windows"""
+    out = []
+
+    def cb(hwnd, _lp):
+        if visible_only and not user32.IsWindowVisible(hwnd):
+            return True
+        pid = window_pid(hwnd)
+        out.append((hwnd, pid, pid_exe(pid), window_title(hwnd), window_rect(hwnd)))
+        return True
+    user32.EnumWindows(WNDENUMPROC(cb), 0)
+    return out
+
+
+def _area(rect):
+    return max(0, rect[2] - rect[0]) * max(0, rect[3] - rect[1])
+
+
+def game_windows():
+    return [w for w in top_windows() if w[2] == GAME_EXE and _area(w[4]) > 0]
+
+
+def game_pids():
+    """pids of running cod25-cod.exe (windows or not), via tasklist (no extra modules)"""
+    try:
+        out = subprocess.run(["tasklist", "/fo", "csv", "/nh", "/fi", "IMAGENAME eq " + GAME_EXE],
+                             capture_output=True, text=True, timeout=20, creationflags=NOWIN).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    pids = []
+    for line in out.splitlines():
+        parts = [p.strip('"') for p in line.split('","')]
+        if len(parts) > 1 and parts[0].strip('"').lower() == GAME_EXE and parts[1].strip('"').isdigit():
+            pids.append(int(parts[1].strip('"')))
+    return pids
+
+
+def main_game_window():
+    ws = game_windows()
+    if not ws:
+        return None
+    titled = [w for w in ws if w[3]] or ws
+    return max(titled, key=lambda w: _area(w[4]))
+
+
+def launcher_windows():
+    """visible titled windows of Kronos-launcher-named processes; non-admin first (we can only click those)"""
+    me = pid_elevated(os.getpid())
+    ws = [w for w in top_windows() if LAUNCHER_RE.search(w[2] or "") and w[3] and
+          (_area(w[4]) > 10000 or user32.IsIconic(w[0]))]
+    # first: one we are allowed to click (not elevated, or we are elevated too); then shown before minimized; biggest
+    ws.sort(key=lambda w: (not (me or pid_elevated(w[1]) is False), bool(user32.IsIconic(w[0])), -_area(w[4])))
+    return ws
+
+
+def security_windows():
+    """visible windows that look like Windows Security / firewall / UAC prompts (never touched, only reported)"""
+    hits = []
+    for w in top_windows():
+        if w[2] in SECURITY_EXES or (w[3] and SECURITY_TITLE_RE.search(w[3])):
+            if _area(w[4]) > 2000:
+                hits.append(w)
+    return hits
+
+
+def foreground():
+    hwnd = user32.GetForegroundWindow()
+    if not hwnd:
+        return None, 0, "", ""
+    pid = window_pid(hwnd)
+    return hwnd, pid, pid_exe(pid), window_title(hwnd)
+
+
+def root_window_at(x, y):
+    hwnd = user32.WindowFromPoint(wintypes.POINT(int(x), int(y)))
+    if not hwnd:
+        return None, 0
+    root = user32.GetAncestor(hwnd, GA_ROOT) or hwnd
+    return root, window_pid(root)
+
+
+def alt_tap():
+    user32.keybd_event(0x12, 0, 0, 0)
+    time.sleep(0.05)
+    user32.keybd_event(0x12, 0, 2, 0)
+
+
+def bring_to_front(hwnd):
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+    alt_tap()  # lets SetForegroundWindow work from a background process
+    time.sleep(0.1)
+    user32.SetForegroundWindow(hwnd)
+    time.sleep(0.6)
+    return user32.GetForegroundWindow() == hwnd
+
+
+def do_click(x, y):
+    user32.SetCursorPos(int(x), int(y))
+    time.sleep(0.08)
+    user32.mouse_event(0x0002, 0, 0, 0, 0)  # LEFTDOWN
+    time.sleep(0.05)
+    user32.mouse_event(0x0004, 0, 0, 0, 0)  # LEFTUP
+
+
+def do_key(vk, hold=0.06):
+    scan = user32.MapVirtualKeyW(vk, 0)
+    ext = 1 if vk in EXTENDED_VKS else 0
+    user32.keybd_event(vk, scan, ext, 0)
+    time.sleep(max(0.02, float(hold)))
+    user32.keybd_event(vk, scan, ext | 2, 0)
+
+
+def cursor_pos():
+    p = wintypes.POINT()
+    user32.GetCursorPos(ctypes.byref(p))
+    return p.x, p.y
+
+
+def pixel_at(x, y):
+    dc = user32.GetDC(None)
+    try:
+        c = gdi32.GetPixel(dc, int(x), int(y))
+    finally:
+        user32.ReleaseDC(None, dc)
+    return c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
+
+
+def esc_down():
+    return bool(user32.GetAsyncKeyState(0x1B) & 0x8000)
+
+
+# ------------------------------------------------------------------------------------- screenshots (no Pillow) ---
+def _png_bytes(w, h, rgb):
+    def chunk(tag, data):
+        c = tag + data
+        return len(data).to_bytes(4, "big") + c + (zlib.crc32(c) & 0xFFFFFFFF).to_bytes(4, "big")
+    stride = w * 3
+    raw = bytearray()
+    for y in range(h):
+        raw += b"\x00" + rgb[y * stride:(y + 1) * stride]
+    hdr = w.to_bytes(4, "big") + h.to_bytes(4, "big") + bytes([8, 2, 0, 0, 0])
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", hdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + \
+        chunk(b"IEND", b"")
+
+
+def grab_screen():
+    """(w, h, rgb bytes) of the primary screen, top-down"""
+    w, h = screen_size()
+    sdc = user32.GetDC(None)
+    mdc = gdi32.CreateCompatibleDC(sdc)
+    bmp = gdi32.CreateCompatibleBitmap(sdc, w, h)
+    old = gdi32.SelectObject(mdc, bmp)
+    try:
+        gdi32.BitBlt(mdc, 0, 0, w, h, sdc, 0, 0, 0x00CC0020 | 0x40000000)  # SRCCOPY | CAPTUREBLT
+
+        class BIH(ctypes.Structure):
+            _fields_ = [("biSize", wintypes.DWORD), ("biWidth", ctypes.c_long), ("biHeight", ctypes.c_long),
+                        ("biPlanes", wintypes.WORD), ("biBitCount", wintypes.WORD), ("biCompression", wintypes.DWORD),
+                        ("biSizeImage", wintypes.DWORD), ("biXPelsPerMeter", ctypes.c_long),
+                        ("biYPelsPerMeter", ctypes.c_long), ("biClrUsed", wintypes.DWORD),
+                        ("biClrImportant", wintypes.DWORD)]
+        bih = BIH(ctypes.sizeof(BIH), w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+        buf = ctypes.create_string_buffer(w * h * 4)
+        gdi32.GetDIBits(mdc, bmp, 0, h, buf, ctypes.byref(bih), 0)
+    finally:
+        gdi32.SelectObject(mdc, old)
+        gdi32.DeleteObject(bmp)
+        gdi32.DeleteDC(mdc)
+        user32.ReleaseDC(None, sdc)
+    bgra = buf.raw
+    rgb = bytearray(w * h * 3)
+    rgb[0::3] = bgra[2::4]
+    rgb[1::3] = bgra[1::4]
+    rgb[2::3] = bgra[0::4]
+    return w, h, rgb
+
+
+def save_screenshot(path, small_width=1400):
+    """full-size PNG at path + a <name>_small.png (small_width wide, like shot.ps1 -W 1400). Returns both paths."""
+    w, h, rgb = grab_screen()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(_png_bytes(w, h, rgb))
+    step = max(1, round(w / small_width))
+    sw, sh = w // step, h // step
+    small = bytearray(sw * sh * 3)
+    for y in range(sh):
+        row = rgb[(y * step) * w * 3:(y * step) * w * 3 + w * 3]
+        line = bytearray(sw * 3)
+        line[0::3] = row[0::3 * step][:sw]
+        line[1::3] = row[1::3 * step][:sw]
+        line[2::3] = row[2::3 * step][:sw]
+        small[y * sw * 3:(y + 1) * sw * 3] = line
+    spath = os.path.splitext(path)[0] + "_small.png"
+    with open(spath, "wb") as fh:
+        fh.write(_png_bytes(sw, sh, small))
+    return path, spath
+
+
+# --------------------------------------------------------------------------------------------- data -------------
+def load_points():
+    with open(POINTS_FILE, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def save_point(name, xy, note=None):
+    """window Calibrate: set a point's real spot and drop its 'calibrate' flag (file backed up first)"""
+    data = load_points()
+    bdir = backup_dir()
+    os.makedirs(bdir, exist_ok=True)
+    shutil.copy2(POINTS_FILE, os.path.join(bdir, "points.json"))
+    p = data["points"].setdefault(name, {})
+    p["xy"] = [int(xy[0]), int(xy[1])]
+    p.pop("calibrate", None)
+    if note:
+        p["note"] = note
+    tmp = POINTS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(data, fh, indent=2)
+        fh.write("\n")
+    os.replace(tmp, POINTS_FILE)
+    return bdir
+
+
+def backup_dir():
+    try:
+        root = bw_paths.backups()
+    except Exception:  # noqa: BLE001
+        root = r"D:\zm_bo7_backups"
+    return os.path.join(root, datetime.datetime.now().strftime("%m%d_%H%M") + "_autotester")
+
+
+def list_scripts():
+    out = []
+    if os.path.isdir(SCRIPTS_DIR):
+        for f in sorted(os.listdir(SCRIPTS_DIR)):
+            if f.endswith(".json") and f != "points.json":
+                out.append(os.path.splitext(f)[0])
+    return out
+
+
+def load_script(name):
+    p = name if os.path.isfile(name) else os.path.join(SCRIPTS_DIR, name + ".json")
+    with open(p, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def script_vars(script, overrides=None):
+    v = dict(script.get("vars") or {})
+    v.update(overrides or {})
+    sw = v.get("switch")
+    if sw in SWITCHES:
+        info = SWITCHES[sw]
+        v.setdefault("switch_result", info["result"])
+        v.setdefault("switch_timeout", info["timeout"])
+        v.setdefault("switch_on_args", info["on"][1:])
+    return v
+
+
+_VAR = re.compile(r"\$\{(\w+)\}")
+
+
+def expand(obj, vars_):
+    if isinstance(obj, str):
+        m = _VAR.fullmatch(obj)
+        if m and m.group(1) in vars_:
+            return vars_[m.group(1)]
+        return _VAR.sub(lambda mm: str(vars_.get(mm.group(1), mm.group(0))), obj)
+    if isinstance(obj, list):
+        return [expand(x, vars_) for x in obj]
+    if isinstance(obj, dict):
+        return {k: expand(x, vars_) for k, x in obj.items()}
+    return obj
+
+
+def validate_script(script, points=None):
+    """list of problems ([] = fine)"""
+    points = points or load_points()
+    probs = []
+    for part in ("steps", "finally"):
+        for i, st in enumerate(script.get(part) or []):
+            t = st.get("type")
+            where = "%s[%d] %s" % (part, i, t)
+            if t not in STEP_TYPES:
+                probs.append(where + ": unknown step type")
+                continue
+            if part == "finally" and t in INPUT_STEPS:
+                probs.append(where + ": finally steps may not click, press or launch")
+            if t in ("click", "check_pixel"):
+                at = st.get("at")
+                if isinstance(at, str) and not at.startswith("${") and at not in points["points"]:
+                    probs.append(where + ": no point named %r in points.json" % at)
+                elif not isinstance(at, (str, list)):
+                    probs.append(where + ": 'at' missing")
+            if t in ("wait_log", "check_log"):
+                try:
+                    re.compile(st.get("regex", ""))
+                except re.error as e:
+                    if "${" not in st.get("regex", ""):
+                        probs.append(where + ": bad regex: %s" % e)
+                if not st.get("regex"):
+                    probs.append(where + ": regex missing")
+            if t == "key" and vk_of(st.get("name", "")) is None:
+                probs.append(where + ": unknown key %r" % st.get("name"))
+            if t == "switch" and not re.fullmatch(r"[a-z0-9]+|\$\{\w+\}", str(st.get("name", ""))):
+                probs.append(where + ": bad switch name")
+    return probs
+
+
+# -------------------------------------------------------------------------------------------- the runner --------
+class StopRun(Exception):
+    pass
+
+
+class StepFail(Exception):
+    pass
+
+
+class Runner:
+    """runs one script. emit(kind, **kw) is called from the runner thread:
+       ('begin', steps=[(i, label)]), ('step', i=, status='run'|'ok'|'fail'|'skip', detail=), ('shot', path=, small=),
+       ('log', text=), ('done', result=, folder=)"""
+
+    def __init__(self, script, overrides=None, emit=None, dry=False, close_at_end=False):
+        self.script = script
+        self.vars = script_vars(script, overrides)
+        self.points = load_points()
+        self.emit = emit or (lambda kind, **kw: None)
+        self.dry = dry
+        self.stop_event = threading.Event()
+        self.stop_reason = ""
+        self.steps = [expand(s, self.vars) for s in script.get("steps") or []]
+        if close_at_end and not any(s.get("type") == "close_game" for s in self.steps[-2:]):
+            self.steps.append({"type": "close_game", "label": "close BO7 (window option)"})
+        self.final = [expand(s, self.vars) for s in script.get("finally") or []]
+        self.mark = 0
+        self.folder = None
+        self.records = []
+        self.shots = []
+        self.game_pid = None
+        self._phase_final = False
+        self._log_lines = []
+
+    # ---------------------------------------------------------------- helpers
+    def log(self, text):
+        line = "%s  %s" % (datetime.datetime.now().strftime("%H:%M:%S"), text)
+        self._log_lines.append(line)
+        self.emit("log", text=line)
+
+    def stop(self, reason="STOP pressed"):
+        if not self.stop_event.is_set():
+            self.stop_reason = reason
+            self.stop_event.set()
+
+    def sleep(self, s):
+        end = time.time() + float(s)
+        while time.time() < end:
+            if self.stop_event.is_set() and not self._phase_final:
+                raise StopRun(self.stop_reason)
+            time.sleep(min(0.1, max(0.0, end - time.time())))
+
+    def point(self, at):
+        if isinstance(at, (list, tuple)) and len(at) == 2:
+            return int(at[0]), int(at[1]), "[%d,%d]" % (int(at[0]), int(at[1])), False
+        p = self.points["points"].get(at)
+        if not p:
+            raise StepFail("no point named %r in points.json" % at)
+        return int(p["xy"][0]), int(p["xy"][1]), at, bool(p.get("calibrate"))
+
+    @staticmethod
+    def label(st):
+        if st.get("label"):
+            return st["label"]
+        t = st.get("type")
+        if t == "click":
+            at = st.get("at")
+            return "click %s%s" % (at if isinstance(at, str) else tuple(at), " x%d" % st["clicks"] if st.get(
+                "clicks", 1) > 1 else "")
+        if t == "key":
+            return "key %s" % st.get("name")
+        if t == "wait":
+            return "wait %ss" % st.get("s", 1)
+        if t in ("wait_log", "check_log"):
+            return "%s /%s/" % (t, st.get("regex"))
+        if t == "screenshot":
+            return "screenshot %s" % st.get("name", "")
+        if t == "switch":
+            return "switch %s %s" % (st.get("name"), st.get("state"))
+        return t
+
+    # ---------------------------------------------------------------- safety
+    def check_security(self):
+        hits = security_windows()
+        if hits:
+            names = "; ".join("%r (%s)" % (w[3], w[2]) for w in hits)
+            self.stop("security / firewall prompt on screen: " + names + " - NOT touched. Owner must answer it.")
+            raise StopRun(self.stop_reason)
+
+    def guard_front(self, allowed_exes, allowed_pid=None):
+        self.check_security()
+        hwnd, pid, exe, title = foreground()
+        if exe not in allowed_exes or (allowed_pid and pid != allowed_pid):
+            self.stop("window in front is not %s: %r (%s) - stopped, nothing pressed" % (
+                "/".join(allowed_exes), title, exe or "unknown"))
+            raise StopRun(self.stop_reason)
+        return hwnd, pid
+
+    def guard_click(self, x, y, allowed_exes, allowed_pid=None):
+        hwnd, pid = self.guard_front(allowed_exes, allowed_pid)
+        l, t, r, b = window_rect(hwnd)
+        if not (l <= x < r and t <= y < b):
+            self.stop("click (%d,%d) is outside the front window (%d,%d)-(%d,%d)" % (x, y, l, t, r, b))
+            raise StopRun(self.stop_reason)
+        root, rpid = root_window_at(x, y)
+        ok_over = set(x.lower() for x in self.points.get("allowed_overlay_processes", []))
+        if rpid != pid and pid_exe(rpid) not in ok_over:
+            self.stop("another window (%r, %s) covers the click point (%d,%d) - stopped" % (
+                window_title(root) if root else "", pid_exe(rpid), x, y))
+            raise StopRun(self.stop_reason)
+
+    # ---------------------------------------------------------------- log
+    def log_size(self):
+        try:
+            return os.path.getsize(LOG_FILE)
+        except OSError:
+            return 0
+
+    def read_log_from(self, pos):
+        try:
+            with open(LOG_FILE, "rb") as fh:
+                fh.seek(pos)
+                data = fh.read()
+        except OSError:
+            return pos, ""
+        return pos + len(data), data.decode("utf-8", errors="replace")
+
+    def start_pos(self, frm):
+        size = self.log_size()
+        if self.mark > size:  # log was overwritten by a new game start
+            self.mark = 0
+        return 0 if frm == "start" else self.mark
+
+    # ---------------------------------------------------------------- steps
+    def st_launch(self, st):
+        timeout = float(st.get("timeout", 120))
+        if game_pids():
+            if st.get("if_running", "ok") == "ok":
+                self.game_pid = (game_pids() or [None])[0]
+                return "BO7 is already running (pid %s): not launched again" % self.game_pid
+            raise StepFail("BO7 is already running; close it first (or use if_running: ok)")
+        ls = launcher_windows()
+        if not ls:
+            raise StepFail("no Kronos launcher window found (process name like 'KronosLauncher'); start it first")
+        hwnd, pid, exe, title, rect = ls[0]
+        if not pid_elevated(os.getpid()) and pid_elevated(pid) is not False:
+            raise StepFail("the only Kronos launcher window (pid %d) runs as admin; Windows drops clicks from this "
+                           "non-admin tool into it. Open our non-admin launcher, or start the Auto Tester as admin" % pid)
+        self.check_security()
+        if not bring_to_front(hwnd):
+            self.stop("could not bring the Kronos launcher to the front (%r) - stopped" % title)
+            raise StopRun(self.stop_reason)
+        off = self.points.get("launcher_play_offset", [357, 643])
+        l, t, r, b = window_rect(hwnd)
+        x, y = l + int(off[0]), t + int(off[1])
+        self.guard_click(x, y, (exe,), pid)
+        t0 = time.time()
+        old_mtime = os.path.getmtime(LOG_FILE) if os.path.isfile(LOG_FILE) else 0
+        do_click(x, y)
+        self.log("clicked Play on %r at (%d,%d)" % (title, x, y))
+        while time.time() - t0 < timeout:
+            self.sleep(1)
+            ps = game_pids()
+            if ps:
+                self.game_pid = ps[0]
+                break
+        else:
+            raise StepFail("%s did not start within %ds" % (GAME_EXE, timeout))
+        # poi_reg.log is overwritten each launch: wait until it is new, then read it from the top
+        while time.time() - t0 < timeout:
+            if os.path.isfile(LOG_FILE) and os.path.getmtime(LOG_FILE) > old_mtime:
+                break
+            self.sleep(1)
+        self.mark = 0
+        return "BO7 started (pid %s) after %ds" % (self.game_pid, time.time() - t0)
+
+    def st_focus_game(self, st):
+        self.check_security()
+        w = main_game_window()
+        if not w:
+            raise StepFail("no BO7 window (%s) found" % GAME_EXE)
+        if not bring_to_front(w[0]):
+            hwnd, pid, exe, title = foreground()
+            self.stop("BO7 did not come to the front (front: %r %s) - stopped" % (title, exe))
+            raise StopRun(self.stop_reason)
+        self.game_pid = w[1]
+        return "BO7 window in front: %r %s" % (w[3], w[4])
+
+    def st_wait_log(self, st):
+        rx = re.compile(st["regex"])
+        fail_rx = re.compile(st.get("fail_on", "Com_ERROR")) if st.get("fail_on", "Com_ERROR") else None
+        timeout = float(st.get("timeout", 60))
+        pos = self.start_pos(st.get("from", "mark"))
+        buf = ""
+        t0 = time.time()
+        last_alive = t0
+        while True:
+            if self.log_size() < pos:  # overwritten (game restarted)
+                pos, buf = 0, ""
+            pos, text = self.read_log_from(pos)
+            buf += text
+            lines = buf.split("\n")
+            buf = lines.pop()
+            for ln in lines:
+                if rx.search(ln):
+                    return "found after %ds: %s" % (time.time() - t0, ln.strip()[:200])
+                if fail_rx and fail_rx.search(ln):
+                    raise StepFail("error line: %s" % ln.strip()[:200])
+            if time.time() - t0 > timeout:
+                raise StepFail("no /%s/ within %ds" % (st["regex"], timeout))
+            if time.time() - last_alive > 3:
+                last_alive = time.time()
+                if self.game_pid and not game_pids():
+                    raise StepFail("BO7 closed while waiting for /%s/" % st["regex"])
+            self.sleep(0.5)
+
+    def st_check_log(self, st):
+        rx = re.compile(st["regex"])
+        _pos, text = self.read_log_from(self.start_pos(st.get("from", "mark")))
+        hits = [ln for ln in text.splitlines() if rx.search(ln)]
+        if st.get("expect", "present") == "absent":
+            if hits:
+                raise StepFail("%d line(s) that should not be there, first: %s" % (len(hits), hits[0].strip()[:200]))
+            return "absent, as expected"
+        if not hits:
+            raise StepFail("no /%s/ in the log" % st["regex"])
+        return "%d line(s), last: %s" % (len(hits), hits[-1].strip()[:200])
+
+    def st_mark(self, st):
+        self.mark = self.log_size()
+        return "log mark at byte %d" % self.mark
+
+    def st_click(self, st):
+        x, y, name, cal = self.point(st["at"])
+        if cal:
+            raise StepFail("point %r is not calibrated yet (a guess). Use Calibrate point in the window, or set it "
+                           "in data\\autotest\\points.json and remove \"calibrate\"" % name)
+        n = int(st.get("clicks", 1))
+        for k in range(n):
+            self.guard_click(x, y, (GAME_EXE,))
+            do_click(x, y)
+            if k + 1 < n:
+                self.sleep(float(st.get("interval", 0.4)))
+        return "clicked %s at (%d,%d)%s" % (name, x, y, " x%d" % n if n > 1 else "")
+
+    def st_key(self, st):
+        vk = vk_of(st["name"])
+        if vk is None:
+            raise StepFail("unknown key %r" % st["name"])
+        for k in range(int(st.get("times", 1))):
+            self.guard_front((GAME_EXE,))
+            do_key(vk, st.get("hold", 0.06))
+            self.sleep(float(st.get("interval", 0.3)) if k + 1 < int(st.get("times", 1)) else 0)
+        return "pressed %s" % st["name"]
+
+    def st_wait(self, st):
+        self.sleep(float(st.get("s", 1)))
+        return "waited %ss" % st.get("s", 1)
+
+    def st_screenshot(self, st, auto=False):
+        name = re.sub(r"[^\w\-]+", "_", str(st.get("name") or "shot"))
+        path = os.path.join(self.folder, "%02d_%s.png" % (len(self.shots) + 1, name))
+        full, small = save_screenshot(path)
+        self.shots.append(full)
+        self.emit("shot", path=full, small=small)
+        return "saved %s" % os.path.basename(full)
+
+    def st_check_pixel(self, st):
+        x, y, name, cal = self.point(st["at"])
+        want = st["rgb"]
+        tol = int(st.get("tol", 30))
+        expect = st.get("expect", True)
+        t0 = time.time()
+        while True:
+            got = pixel_at(x, y)
+            match = all(abs(int(a) - int(b)) <= tol for a, b in zip(got, want))
+            if match == bool(expect):
+                return "pixel %s (%d,%d) = %s (%s %s)" % (name, x, y, got, "matches" if match else "differs", want)
+            if time.time() - t0 >= float(st.get("timeout", 0)):
+                raise StepFail("pixel %s (%d,%d) = %s, wanted %s%s" % (name, x, y, got, "" if expect else "not ", want))
+            self.sleep(0.5)
+
+    def st_switch(self, st):
+        name = str(st["name"])
+        if not re.fullmatch(r"[a-z0-9]+", name):
+            raise StepFail("bad switch name %r" % name)
+        tool = os.path.join(HERE, name + "_switch.py")
+        if not os.path.isfile(tool):
+            raise StepFail("no tools\\%s_switch.py" % name)
+        args = [str(st.get("state", "status"))] + [str(a) for a in (st.get("args") or [])]
+        py = sys.executable
+        if os.path.basename(py).lower() == "pythonw.exe":
+            cand = os.path.join(os.path.dirname(py), "python.exe")
+            py = cand if os.path.isfile(cand) else py
+        r = subprocess.run([py, tool] + args, capture_output=True, text=True, timeout=120, creationflags=NOWIN)
+        out = (r.stdout + r.stderr).strip()
+        self.log("%s_switch %s -> %s" % (name, " ".join(args), out.replace("\n", " | ")[:400]))
+        if r.returncode != 0:
+            raise StepFail("%s_switch.py %s failed (%d): %s" % (name, " ".join(args), r.returncode, out[:300]))
+        return (out.splitlines() or ["ok"])[0][:200]
+
+    def st_close_game(self, st):
+        ws = game_windows()
+        pids = game_pids()
+        if not pids:
+            return "BO7 is not running"
+        for w in ws:
+            user32.PostMessageW(w[0], WM_CLOSE, 0, 0)
+        t0 = time.time()
+        timeout = float(st.get("timeout", 30))
+        while time.time() - t0 < timeout:
+            self.sleep(1)
+            if not game_pids():
+                self.game_pid = None
+                return "BO7 closed after %ds" % (time.time() - t0)
+        if st.get("force", True):
+            for pid in game_pids():
+                subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, creationflags=NOWIN)
+            time.sleep(3)
+            if not game_pids():
+                self.game_pid = None
+                return "BO7 did not close in %ds; process ended" % timeout
+        raise StepFail("BO7 still running after %ds" % timeout)
+
+    # ---------------------------------------------------------------- dry run
+    def describe(self, st):
+        """(text, point or None, calibrate flag) - no input, no waiting"""
+        t = st["type"]
+        if t in ("click", "check_pixel"):
+            x, y, name, cal = self.point(st["at"])
+            extra = " x%d" % int(st.get("clicks", 1)) if int(st.get("clicks", 1)) > 1 else ""
+            txt = "%s %s at screen (%d,%d)%s%s" % (t, name, x, y, extra, "  [NOT CALIBRATED: will refuse]" if cal else "")
+            return txt, (x, y, name), cal
+        if t == "launch":
+            off = self.points.get("launcher_play_offset", [357, 643])
+            ls = launcher_windows() if IS_WIN else []
+            if ls:
+                l, tp = ls[0][4][0], ls[0][4][1]
+                return ("launch: front %r (%s pid %d), click Play at (%d,%d) = L+%d,T+%d" % (
+                    ls[0][3], ls[0][2], ls[0][1], l + off[0], tp + off[1], off[0], off[1]),
+                    (l + off[0], tp + off[1], "launcher Play"), False)
+            return "launch: front the Kronos launcher, click Play at window L+%d,T+%d (no launcher window now)" % tuple(
+                off), None, False
+        return self.label(st) + ("" if t in ("click",) else "  " + json.dumps(
+            {k: v for k, v in st.items() if k not in ("type", "label")})), None, False
+
+    def dry_run(self):
+        rows = []
+        for part, steps in (("steps", self.steps), ("finally", self.final)):
+            for i, st in enumerate(steps):
+                txt, pt, cal = self.describe(st)
+                if "when" in st and str(st["when"]).strip().lower() in ("", "0", "false", "no", "off", "none"):
+                    txt, pt = "(skipped, when=%s) %s" % (st["when"], txt), None
+                if st.get("optional"):
+                    txt += "  (optional)"
+                rows.append((part, i, txt, pt, cal))
+        return rows
+
+    # ---------------------------------------------------------------- main loop
+    def run(self):
+        name = self.script.get("name", "script")
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.folder = os.path.join(RESULTS_ROOT, "%s_%s" % (stamp, re.sub(r"[^\w\-]+", "_", name)))
+        os.makedirs(self.folder, exist_ok=True)
+        self.mark = self.log_size()
+        allsteps = [(i, self.label(s)) for i, s in enumerate(self.steps)] + \
+                   [(len(self.steps) + i, "finally: " + self.label(s)) for i, s in enumerate(self.final)]
+        self.emit("begin", steps=allsteps, folder=self.folder)
+        self.log("script %s  vars %s  -> %s" % (name, json.dumps(self.vars), self.folder))
+        watcher = threading.Thread(target=self._esc_watch, daemon=True)
+        watcher.start()
+        result = "PASS"
+        t_start = time.time()
+        idx = 0
+        try:
+            for idx, st in enumerate(self.steps):
+                if "when" in st and str(st["when"]).strip().lower() in ("", "0", "false", "no", "off", "none"):
+                    self.emit("step", i=idx, status="skip", detail="skipped (when = %s)" % st["when"])
+                    self.records.append({"i": idx, "label": self.label(st), "status": "skip"})
+                    continue
+                ok = self._one(idx, st)
+                if not ok and not st.get("optional"):
+                    result = "FAIL"
+                    break
+                if not ok:
+                    result = "PASS (optional steps failed)" if result == "PASS" else result
+        except StopRun as e:
+            result = "STOPPED"
+            self.records.append({"i": idx, "label": self.label(self.steps[idx]), "status": "stopped",
+                                 "detail": str(e)})
+            self.emit("step", i=idx, status="fail", detail="STOPPED: %s" % e)
+            self.log("STOPPED: %s" % e)
+        # finally: always (switch off etc.); never input
+        self._phase_final = True
+        for k, st in enumerate(self.final):
+            self._one(len(self.steps) + k, st, final=True)
+        for k in range(idx + 1, len(self.steps)):
+            self.emit("step", i=k, status="skip", detail="")
+        self._finish(result, t_start)
+        return result
+
+    def _one(self, i, st, final=False):
+        t = st.get("type")
+        self.emit("step", i=i, status="run", detail="")
+        t0 = time.time()
+        try:
+            if final and t in INPUT_STEPS:
+                raise StepFail("input steps are not allowed in finally")
+            if not final and t in INPUT_STEPS:
+                self.check_security()
+            detail = getattr(self, "st_" + t)(st)
+            status = "ok"
+        except StepFail as e:
+            detail, status = str(e), "fail"
+        except StopRun:
+            if final:
+                detail, status = "stopped", "fail"
+            else:
+                raise
+        except Exception as e:  # noqa: BLE001
+            detail, status = "%s: %s" % (type(e).__name__, e), "fail"
+        secs = time.time() - t0
+        self.records.append({"i": i, "type": t, "label": self.label(st), "status": status, "detail": detail,
+                             "secs": round(secs, 1)})
+        self.emit("step", i=i, status=status, detail=detail)
+        self.log("[%s] %s: %s" % (status.upper(), self.label(st), detail))
+        if status == "fail" and not final:
+            try:
+                self.st_screenshot({"name": "FAIL_step%02d" % (i + 1)})
+            except Exception:  # noqa: BLE001
+                pass
+        return status == "ok"
+
+    def _esc_watch(self):
+        held = None
+        while not self.stop_event.is_set() and not self._phase_final:
+            if esc_down():
+                held = held or time.time()
+                if time.time() - held >= 2.0:
+                    self.stop("Esc held for 2 s")
+                    return
+            else:
+                held = None
+            time.sleep(0.05)
+
+    def _finish(self, result, t_start):
+        if os.path.isfile(LOG_FILE):
+            try:
+                shutil.copy2(LOG_FILE, os.path.join(self.folder, "poi_reg.log"))
+            except OSError as e:
+                self.log("could not copy poi_reg.log: %s" % e)
+        doctor = run_log_doctor(self.folder)
+        if doctor:
+            self.log(doctor)
+        summary = {"script": self.script.get("name"), "vars": self.vars, "result": result,
+                   "stop_reason": self.stop_reason, "seconds": round(time.time() - t_start),
+                   "started": datetime.datetime.fromtimestamp(t_start).isoformat(timespec="seconds"),
+                   "steps": self.records, "screenshots": [os.path.basename(s) for s in self.shots]}
+        with open(os.path.join(self.folder, "steps.json"), "w", encoding="utf-8") as fh:
+            json.dump(summary, fh, indent=2)
+        self.log("RESULT %s (%ds) - %s" % (result, time.time() - t_start, self.folder))
+        with open(os.path.join(self.folder, "run.txt"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(self._log_lines) + "\n")
+        self.emit("done", result=result, folder=self.folder)
+
+
+def run_log_doctor(folder):
+    if not os.path.isfile(LOG_DOCTOR):
+        return "Log Doctor not installed yet (tools\\log_doctor.pyw) - skipped"
+    py = sys.executable
+    if os.path.basename(py).lower() == "pythonw.exe":
+        cand = os.path.join(os.path.dirname(py), "python.exe")
+        py = cand if os.path.isfile(cand) else py
+    env = dict(os.environ, BW_AUTOTEST_DIR=folder)
+    try:
+        r = subprocess.run([py, LOG_DOCTOR, "--report"], capture_output=True, text=True, timeout=300, cwd=folder,
+                           env=env, creationflags=NOWIN)
+        with open(os.path.join(folder, "log_doctor.txt"), "w", encoding="utf-8") as fh:
+            fh.write(r.stdout + ("\n--- stderr ---\n" + r.stderr if r.stderr else ""))
+        return "Log Doctor report -> log_doctor.txt (exit %d)" % r.returncode
+    except (OSError, subprocess.SubprocessError) as e:
+        return "Log Doctor failed: %s" % e
+
+
+# -------------------------------------------------------------------------------------------- dry-run image -----
+def latest_screenshot():
+    try:
+        logs = os.path.join(bw_paths.bo3_project(), "logs")
+    except Exception:  # noqa: BLE001
+        logs = ""
+    if not os.path.isdir(logs):
+        return None
+    pngs = [os.path.join(logs, f) for f in os.listdir(logs) if f.lower().endswith(".png") and f.startswith("screen")]
+    return max(pngs, key=os.path.getmtime) if pngs else None
+
+
+def draw_points(image_path, rows, out_path):
+    """draw numbered click points on a screenshot (any width: screen = picture x 2560/width). Needs Pillow."""
+    from PIL import Image, ImageDraw
+    im = Image.open(image_path).convert("RGB")
+    sw = screen_size()[0] if IS_WIN else 2560
+    f = im.width / float(sw)
+    d = ImageDraw.Draw(im)
+    n = 0
+    for part, i, txt, pt, cal in rows:
+        if not pt:
+            continue
+        x, y = pt[0] * f, pt[1] * f
+        if not (0 <= x < im.width and 0 <= y < im.height):
+            continue  # e.g. the launcher's Play button on another monitor
+        n += 1
+        col = (255, 150, 0) if cal else (60, 255, 90)
+        r = 9
+        d.ellipse([x - r, y - r, x + r, y + r], outline=col, width=3)
+        d.line([x - r - 4, y, x + r + 4, y], fill=col, width=1)
+        d.line([x, y - r - 4, x, y + r + 4], fill=col, width=1)
+        label = "%d %s%s" % (i + 1, pt[2], " (GUESS)" if cal else "")
+        tx, ty = x + r + 3, y - 7
+        d.rectangle([tx - 1, ty - 1, tx + 7 * len(label), ty + 12], fill=(0, 0, 0))
+        d.text((tx, ty), label, fill=col)
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    im.save(out_path)
+    return n
+
+
+# -------------------------------------------------------------------------------------------- CLI ----------------
+def _vars_from_argv(argv):
+    out = {}
+    for k, a in enumerate(argv):
+        if a == "--var" and k + 1 < len(argv) and "=" in argv[k + 1]:
+            key, val = argv[k + 1].split("=", 1)
+            out[key] = int(val) if val.isdigit() else val
+    return out
+
+
+def _arg(argv, flag, default=None):
+    return argv[argv.index(flag) + 1] if flag in argv and argv.index(flag) + 1 < len(argv) else default
+
+
+def main(argv):
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    if argv[0] == "--list":
+        for s in list_scripts():
+            sc = load_script(s)
+            print("%-16s %s" % (s, sc.get("description", "")))
+        return 0
+    if argv[0] == "--validate":
+        bad = 0
+        pts = load_points()
+        for s in list_scripts():
+            probs = validate_script(load_script(s), pts)
+            print("%-16s %s" % (s, "OK" if not probs else "PROBLEMS"))
+            for p in probs:
+                print("    " + p)
+            bad += len(probs)
+        cal = [k for k, v in pts["points"].items() if v.get("calibrate")]
+        print("points: %d named, not calibrated yet: %s" % (len(pts["points"]), ", ".join(cal) or "none"))
+        return 1 if bad else 0
+    if argv[0] == "--dry-run" and len(argv) > 1:
+        sc = load_script(argv[1])
+        probs = validate_script(sc)
+        r = Runner(sc, _vars_from_argv(argv), dry=True, close_at_end="--close-at-end" in argv)
+        print("DRY RUN %s - %s   (nothing is clicked or pressed)" % (sc.get("name"), sc.get("description", "")))
+        print("vars: %s" % json.dumps(r.vars))
+        rows = r.dry_run()
+        for part, i, txt, pt, cal in rows:
+            print("  %s %2d. %s" % ("F" if part == "finally" else " ", i + 1, txt))
+        for p in probs:
+            print("PROBLEM: " + p)
+        img = _arg(argv, "--image") or latest_screenshot()
+        if img:
+            out = _arg(argv, "--out") or os.path.join(RESULTS_ROOT, "dryrun_%s.png" % sc.get("name"))
+            try:
+                n = draw_points(img, rows, out)
+                print("drew %d click point(s) on %s -> %s" % (n, img, out))
+            except ImportError:
+                print("(Pillow missing: run with py -3.12 to draw the points)")
+        return 1 if probs else 0
+    if argv[0] == "--run" and len(argv) > 1:
+        sc = load_script(argv[1])
+        probs = validate_script(sc)
+        if probs:
+            print("\n".join(probs))
+            return 2
+
+        def emit(kind, **kw):
+            if kind == "log":
+                print(kw["text"], flush=True)
+        r = Runner(sc, _vars_from_argv(argv), emit=emit, close_at_end="--close-at-end" in argv)
+        res = r.run()
+        return 0 if res.startswith("PASS") else 1
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

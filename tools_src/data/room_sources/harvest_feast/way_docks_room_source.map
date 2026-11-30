@@ -1,0 +1,51 @@
+iwmap 4
+"script_startingnumber" 0
+"000_Global" flags expanded  active
+"000_Global/Lights" flags 
+"000_Global/VolumesFog" flags 
+"000_Global/VolumesFog/WorldFog" flags 
+"The Map" flags expanded 
+// entity 0
+{
+guid "{230F5733-C188-4C4B-A781-CC918493FF0F}"
+"classname" "worldspawn"
+"lightingquality" "1024"
+"samplescale" "1"
+"skyboxmodel" "skybox_default_day"
+"ssi" "default_night"
+"wsi" "default_day"
+"fsi" "default"
+"gravity" "800"
+"lutmaterial" "luts_t7_default"
+"numOmniShadowSlices" "24"
+"numSpotShadowSlices" "64"
+"sky_intensity_factor0" "1"
+"sky_intensity_factor1" "1"
+"state_alias_1" "State 1"
+"state_alias_2" "State 2"
+"state_alias_3" "State 3"
+"state_alias_4" "State 4"
+// brush 1
+{
+ guid "{9BA7140A-1B68-4CBB-85CC-8DB813AAC598}"
+ ( 128 -1024 -64 ) ( -128 -1024 -64 ) ( -128 -1152 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 -1152 512 ) ( -128 -1024 512 ) ( 128 -1024 512 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 -1152 512 ) ( 128 -1152 512 ) ( 128 -1152 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 -1152 512 ) ( 128 -1024 512 ) ( 128 -1024 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 -1024 512 ) ( -128 -1024 512 ) ( -128 -1024 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 -1024 512 ) ( -128 -1152 512 ) ( -128 -1152 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 18
+{
+ guid "{3516045A-F477-4D14-9610-6E0C1015050F}"
+ ( 128 -1024 -16 ) ( -128 -1024 -16 ) ( -128 -1152 -16 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 -1152 0 ) ( -128 -1024 0 ) ( 128 -1024 0 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 -1152 0 ) ( 128 -1152 0 ) ( 128 -1152 -16 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 -1152 0 ) ( 128 -1024 0 ) ( 128 -1024 -16 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 128 -1024 0 ) ( -128 -1024 0 ) ( -128 -1024 -16 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -128 -1024 0 ) ( -128 -1152 0 ) ( -128 -1152 -16 ) t7_wood_planks_rustic 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+}
+
+// Room slice: way_docks - The Docks
+// Source geometry only; gameplay entities, assets, navmesh, lighting and BO7 compilation are not included.

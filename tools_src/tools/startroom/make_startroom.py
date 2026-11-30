@@ -1,0 +1,993 @@
+"""make_startroom.py - STARTING ROOM packs (main pc helper, 11-30).
+
+Owner idea: "get the starting room on each map and then put it in the starting room game mode." BO7's Starting Room
+mode (Select Match > ADDITIONAL MODES, gametype zm_rb_startroom_sat) keeps the players in the host map's start area.
+This tool cuts OUR map's start room (+ the rooms behind its first doors, under a tile / size cap) out of an imported
+Map Maker project and puts it on each host's start area. One bundled GSC holds every (map, host) start room; a small
+separate hook script switches the right one on when the match is Starting Room.
+
+Read-only use of map_maker_core (derive_plan for tile counts, fit_score / host_background / dead_cells for the anchor
+search); the packs are built with the importer's own CLI (tools\\map_import.py build). Nothing here edits the shared
+tools or the loader template.
+
+    py -3.12 tools\\startroom\\make_startroom.py projects     start-room projects (data\\maps\\imp_<map>_start*.json)
+    py -3.12 tools\\startroom\\make_startroom.py build        + importer builds (scratch) + the bundle + the mode hook
+    py -3.12 tools\\startroom\\make_startroom.py hook         only the mode hook pack
+    options: --maps blackwing,mustafar,harvest,giant  --hosts firefly,ruby,locust,hornet  --tiles 150  --half 1000
+             --no-compile
+
+Output (STAGING only, never kronos\\mods):
+    D:\\zm_bo7_staging\\mods\\blackwing_startroom\\scripts\\zm_blackwing_startroom_rooms.gsc   (all start rooms, 1 script)
+    D:\\zm_bo7_staging\\mods\\blackwing_startroom_mode\\scripts\\zm_blackwing_startroom_mode.gsc (mode hook, 1 script)
+    D:\\zm_bo7_staging\\startroom_work\\<key>\\  per-pack importer builds (inputs of the bundle)
+    data\\maps\\startroom_report.json
+"""
+import argparse
+import copy
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOOLS = os.path.dirname(HERE)
+PROTO = os.path.dirname(TOOLS)
+sys.path.insert(0, TOOLS)
+import map_maker_core as M  # noqa: E402  (read-only helpers)
+
+MAPS_DIR = os.path.join(PROTO, "data", "maps")
+PY = sys.executable
+STAGING = r"D:\zm_bo7_staging\mods"
+WORK = r"D:\zm_bo7_staging\startroom_work"
+BUNDLE_MOD = os.path.join(STAGING, "blackwing_startroom")
+HOOK_MOD = os.path.join(STAGING, "blackwing_startroom_mode")
+BUNDLE_NAME = "zm_blackwing_startroom_rooms"
+HOOK_NAME = "zm_blackwing_startroom_mode"
+
+# our maps: pick name (bw_startroom_pick value) -> source project (level-fit projects: their _plan.json tile counts
+# match the room ids)
+MAPS = {
+    "blackwing": {"src": "imp_blackwing_lf", "title": "Blackwing Station", "start": "Arrival Bay"},
+    "mustafar": {"src": "imp_mustafar_m_lf", "title": "Mustafar", "start": "landing pad"},
+    "harvest": {"src": "imp_harvest_lf", "title": "Harvest Feast", "start": "village square"},
+    "giant": {"src": "imp_giant_fb_lf", "title": "The Giant", "start": "teleporter courtyard"},
+}
+# BO7 hosts that run Starting Room. Rex Infernus (scarab) has no player-blocking class (excluded everywhere); Paradox
+# Junction (mantis) has its start area INSIDE the host dead zone (host_deadzones.json: walls do not block there).
+HOSTS = {
+    "firefly": ("zm_sat_firefly", "Ashes of the Damned"),
+    "ruby": ("zm_sat_ruby", "Astra Malorum"),
+    "locust": ("zm_sat_locust", "Totenreich"),
+    "hornet": ("zm_sat_hornet", "Kowakujo"),
+    "mantis": ("zm_sat_mantis", "Paradox Junction"),
+}
+DEFAULT_HOSTS = ["firefly", "ruby", "locust", "hornet"]
+EXCLUDED = {"scarab": "Rex Infernus: no player-blocking brush class (excluded by the importer too)"}
+
+TILE_CAP = 200          # start room + its first door rooms, all loaded at once (players stay in the start area); the real cap is
+                        # min(this, 820 - 120 - host entities - machine models - 10)
+HALF = 1000.0           # rooms must sit in a ~2000 x 2000 box round our start spawn (room centre inside HALF + 100)
+DEPTH = 3               # doors deep from the start zone
+ANCHOR_R = 1400.0       # host anchor search radius round the host start (player spawn)
+CAP, WORK_MARGIN = 820, 120
+FENCE_T = 48.0          # half thickness of a cut fence (3 cells, like --wall-cells 3)
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def load(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def dump(obj, path):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(obj, f, indent=1)
+    os.replace(tmp, path)
+
+
+# ===================================================================================================== host start areas
+def host_start(h):
+    """the host's player start: the geo probe's nav_origin (where the host stood when the probe armed, 7.5 s into a
+    Standard match = the spawn structs of the start zone). Starting Room uses the same start zone."""
+    v = M.probe_values(HOSTS[h][0])
+    o = [float(t) for t in str(v.get("nav_origin", "")).split()][:3]
+    if len(o) != 3:
+        raise SystemExit("no nav_origin in the %s probe" % h)
+    ents = v.get("entities")
+    try:
+        ents = int(ents)
+        if ents > 650:
+            ents = 520      # same rule as map_import.set_host (probe run with other packs live)
+    except (TypeError, ValueError):
+        ents = 500
+    return o, ents
+
+
+# ===================================================================================================== room graph
+def rect_dist(b, x, y):
+    return math.hypot(max(b["x0"] - x, 0, x - b["x1"]), max(b["y0"] - y, 0, y - b["y1"]))
+
+
+def zone_depths(proj, start_zone):
+    rooms = {r["id"]: r for r in proj["rooms"]}
+    adj = {}
+    for d in proj["doors"]:
+        zs = {d.get("zone_a", ""), d.get("zone_b", "")} | {rooms[o]["zone"] for o in d.get("opens", []) if o in rooms}
+        zs.discard("")
+        for a in zs:
+            for b in zs:
+                if a != b:
+                    adj.setdefault(a, set()).add(b)
+    depth = {start_zone: 0}
+    q = [start_zone]
+    while q:
+        z = q.pop(0)
+        for n in sorted(adj.get(z, ())):
+            if n not in depth:
+                depth[n] = depth[z] + 1
+                q.append(n)
+    return depth
+
+
+def candidates(src, half=HALF, depth_max=DEPTH):
+    """rooms in door order (start zone first), nearest first inside a zone; same level as the start; inside the box"""
+    sp = src["player_spawns"][0]
+    rooms = {r["id"]: r for r in src["rooms"]}
+    sr = rooms.get(sp["room"]) or rooms[M.nearest_room(src["rooms"], sp["pos"][0], sp["pos"][1])]
+    lvl = sr.get("level", 0)
+    depth = zone_depths(src, sr["zone"])
+    x, y = sp["pos"][0], sp["pos"][1]
+    out = []
+    for r in src["rooms"]:
+        if r.get("level", 0) != lvl or r["zone"] not in depth or depth[r["zone"]] > depth_max:
+            continue
+        b = r["bounds"]
+        if abs(b["floor_z"] - sr["bounds"]["floor_z"]) > 160:
+            continue
+        cx, cy = (b["x0"] + b["x1"]) / 2.0, (b["y0"] + b["y1"]) / 2.0
+        if r["id"] != sr["id"] and (abs(cx - x) > half + 100 or abs(cy - y) > half + 100):
+            continue
+        out.append((depth[r["zone"]], rect_dist(b, x, y), r["id"]))
+    out.sort()
+    return sr, [c[2] for c in out], depth
+
+
+# ===================================================================================================== the cut
+def inside(b, x, y, pad=0.0):
+    return b["x0"] - pad <= x <= b["x1"] + pad and b["y0"] - pad <= y <= b["y1"] + pad
+
+
+def box_rect(w):
+    c, h = w["center"], w["half"]
+    return c[0] - h[0], c[1] - h[1], c[0] + h[0], c[1] + h[1]
+
+
+def rect_hits(rect, b, pad=0.0):
+    x0, y0, x1, y1 = rect
+    return x0 < b["x1"] + pad and x1 > b["x0"] - pad and y0 < b["y1"] + pad and y1 > b["y0"] - pad
+
+
+def door_sides(d, rooms):
+    """the rooms just in front of and behind a door trigger (thin axis = the door normal)"""
+    c, h = d["trigger"]["center"], d["trigger"]["half"]
+    ax = 0 if h[0] <= h[1] else 1
+    off = h[ax] + 48.0
+    out = []
+    for s in (-1, 1):
+        p = [c[0], c[1]]
+        p[ax] += s * off
+        hit = None
+        for r in rooms:
+            if inside(r["bounds"], p[0], p[1]):
+                hit = r["id"]
+                break
+        out.append(hit)
+    return out
+
+
+def cut(src, keep_ids, key, title, host, host_title, base_ents, keep_props):
+    """a new project with only the kept rooms: outward doors sealed (slab -> wall), boundary walls of dropped rooms kept
+    (clipped), fences where the floor ran on into a dropped room, machines / spawns inside, no pads"""
+    keep = set(keep_ids)
+    rooms_all = src["rooms"]
+    kr = [copy.deepcopy(r) for r in rooms_all if r["id"] in keep]
+    kb = [r["bounds"] for r in kr]
+    lo_z = min(b["floor_z"] for b in kb)
+    hi_z = max(b["floor_z"] for b in kb)
+    bx0 = min(b["x0"] for b in kb) - 160
+    by0 = min(b["y0"] for b in kb) - 160
+    bx1 = max(b["x1"] for b in kb) + 160
+    by1 = max(b["y1"] for b in kb) + 160
+
+    def zband_ok(band):
+        return band[0] < hi_z + 200 and band[1] > lo_z + 16
+
+    def nearest_kept(x, y):
+        return M.nearest_room(kr, x, y)
+
+    # doors: keep the ones with kept rooms on both sides; seal the ones between a kept and a dropped room
+    doors, sealed, dropped_doors = [], [], []
+    for d in src["doors"]:
+        a, b = door_sides(d, rooms_all)
+        ins = [s in keep for s in (a, b)]
+        c = d["trigger"]["center"]
+        near = any(inside(r["bounds"], c[0], c[1], 64) for r in kr)
+        if all(ins):
+            nd = copy.deepcopy(d)
+            nd["opens"] = [o for o in nd.get("opens", []) if o in keep] or [a if a in keep else b]
+            doors.append(nd)
+        elif any(ins) or near:
+            sealed.append(d["id"])
+        else:
+            dropped_doors.append(d["id"])
+    keep_door = {d["id"] for d in doors}
+    seal = set(sealed)
+
+    walls = []
+    for w in src["walls"]:
+        if not zband_ok(w.get("band", [lo_z, lo_z + 256])):
+            continue
+        r = box_rect(w)
+        mine = w["room"] in keep
+        touches = any(rect_hits(r, b, 8.0) for b in kb)
+        if not (mine or touches):
+            continue
+        if w["purpose"] == "door":
+            tn = w.get("targetname", "")
+            if tn in keep_door:
+                pass
+            elif tn in seal or touches:
+                w = dict(w, purpose="wall", targetname="", sealed_from=tn)
+            else:
+                continue
+        nw = copy.deepcopy(w)
+        # clip to the kept area (+160): a long wall of a dropped room only matters where it borders a kept room
+        x0, y0, x1, y1 = r
+        cx0, cy0, cx1, cy1 = max(x0, bx0), max(y0, by0), min(x1, bx1), min(y1, by1)
+        if cx1 - cx0 < 8 or cy1 - cy0 < 8:
+            continue
+        if (cx0, cy0, cx1, cy1) != (x0, y0, x1, y1) and abs(w.get("yaw", 0)) < 0.01:
+            nw["center"] = [(cx0 + cx1) / 2.0, (cy0 + cy1) / 2.0, w["center"][2]]
+            nw["half"] = [(cx1 - cx0) / 2.0, (cy1 - cy0) / 2.0, w["half"][2]]
+            nw["clipped"] = True
+        if nw["room"] not in keep:
+            nw["room"] = nearest_kept(nw["center"][0], nw["center"][1])
+        walls.append(nw)
+
+    # fences: kept room edges that run on into a dropped room's floor with no wall over them
+    fences = []
+    other = [r for r in rooms_all if r["id"] not in keep and r.get("level", 0) == kr[0].get("level", 0)]
+
+    def covered(px, py, fz):
+        for w in walls:
+            band = w.get("band", [fz - 8, fz + 256])
+            if band[0] > fz + 60 or band[1] < fz + 40:
+                continue
+            x0, y0, x1, y1 = box_rect(w)
+            if x0 - 12 <= px <= x1 + 12 and y0 - 12 <= py <= y1 + 12:
+                return True
+        return False
+
+    for r in kr:
+        b = r["bounds"]
+        fz = b["floor_z"]
+        for o in other:
+            ob = o["bounds"]
+            if abs(ob["floor_z"] - fz) > 64:
+                continue
+            edges = []
+            if abs(b["x1"] - ob["x0"]) <= 33:
+                edges.append((0, b["x1"], max(b["y0"], ob["y0"]), min(b["y1"], ob["y1"]), +1))
+            if abs(b["x0"] - ob["x1"]) <= 33:
+                edges.append((0, b["x0"], max(b["y0"], ob["y0"]), min(b["y1"], ob["y1"]), -1))
+            if abs(b["y1"] - ob["y0"]) <= 33:
+                edges.append((1, b["y1"], max(b["x0"], ob["x0"]), min(b["x1"], ob["x1"]), +1))
+            if abs(b["y0"] - ob["y1"]) <= 33:
+                edges.append((1, b["y0"], max(b["x0"], ob["x0"]), min(b["x1"], ob["x1"]), -1))
+            for ax, e, s0, s1, out in edges:
+                if s1 - s0 < 64:
+                    continue
+                run, t = [], s0 + 16
+                while t < s1:
+                    px, py = (e + out * 20, t) if ax == 0 else (t, e + out * 20)
+                    run.append((t, covered(px, py, fz)))
+                    t += 32
+                seg = None
+                segs = []
+                for t, cov in run + [(s1 + 16, True)]:
+                    if not cov and seg is None:
+                        seg = t - 16
+                    elif cov and seg is not None:
+                        segs.append((seg, t - 16))
+                        seg = None
+                for a0, a1 in segs:
+                    if a1 - a0 < 64:
+                        continue
+                    mid = e + out * FENCE_T
+                    if ax == 0:
+                        c = [mid, (a0 + a1) / 2.0, fz + 124.0]
+                        h = [FENCE_T, (a1 - a0) / 2.0, 132.0]
+                        fs = [0, -out]
+                    else:
+                        c = [(a0 + a1) / 2.0, mid, fz + 124.0]
+                        h = [(a1 - a0) / 2.0, FENCE_T, 132.0]
+                        fs = [1, -out]
+                    fences.append({"id": "sr_fence%d" % (len(fences) + 1), "room": r["id"], "purpose": "wall",
+                                   "targetname": "", "center": c, "half": h, "yaw": 0.0, "band": [fz - 8.0, fz + 256.0],
+                                   "src": "startroom", "kind": "fence", "floor_side": fs, "back_free": 0.0})
+    walls.extend(fences)
+
+    def in_kept(p, pad=64.0):
+        for r in kr:
+            b = r["bounds"]
+            if inside(b, p[0], p[1], pad) and b["floor_z"] - 96 <= p[2] <= b["floor_z"] + 220:
+                return r["id"]
+        return None
+
+    def keep_layer(lay, pad=64.0):
+        out = []
+        for o in src.get(lay, []):
+            rid = o.get("room") if o.get("room") in keep else in_kept(o["pos"], pad)
+            if rid:
+                no = copy.deepcopy(o)
+                no["room"] = rid
+                out.append(no)
+        return out
+
+    sp = src["player_spawns"][0]
+    proj = {k: copy.deepcopy(v) for k, v in src.items() if k not in ("rooms", "walls", "doors", "pads", "buys", "perks",
+                                                                       "zombie_spawns", "player_spawns", "props", "log")}
+    proj.update({
+        "map": key, "title": title, "bo7map": host, "bo7_title": host_title, "builder": "import_pack", "base_plan": None,
+        "made": M.now(), "yaw": 0,
+        "anchor_bo3": [float(sp["pos"][0]), float(sp["pos"][1]),
+                       float(next(r for r in kr if r["id"] == keep_ids[0])["bounds"]["floor_z"])],
+        "rooms": kr, "walls": walls, "doors": doors, "pads": [],
+        "buys": keep_layer("buys", 96.0), "perks": keep_layer("perks", 96.0),
+        "zombie_spawns": keep_layer("zombie_spawns", 0.0),
+        "player_spawns": [s for s in keep_layer("player_spawns", 0.0)] or [copy.deepcopy(sp)],
+        "props": (keep_layer("props", 0.0)[:12] if keep_props else []),
+        "log": ["%s start room cut from %s by tools/startroom/make_startroom.py" % (M.now(), src["map"])],
+    })
+    proj.setdefault("import", {})
+    proj["import"] = dict(proj["import"])
+    proj["import"]["startroom"] = {"from": src["map"], "rooms": list(keep_ids), "sealed_doors": sealed,
+                                   "fences": len(fences), "tile_cap": None}
+    proj["budget"] = dict(src.get("budget") or {"cap": CAP, "radius": 600, "layers": "props"})
+    proj["budget"]["base"] = base_ents
+    proj["budget"]["visible"] = len([p for p in proj["props"] if p.get("bo7_model")])
+    proj["asset_overrides"] = {}
+    return proj
+
+
+def count_tiles(proj):
+    plan, _cf = M.derive_plan(proj)
+    return plan["total_tiles"], plan
+
+
+def machine_models(proj):
+    n = sum(1 for p in proj["perks"]) + sum(1 for b in proj["buys"] if b.get("kind") in ("mystery box", "box", "pap"))
+    return min(n, 30)
+
+
+def touching(a, b):
+    """two room rectangles share an edge (within one 32 cell, at least 64 of overlap) at about the same floor height"""
+    if abs(a["floor_z"] - b["floor_z"]) > 64:
+        return False
+    ox = min(a["x1"], b["x1"]) - max(a["x0"], b["x0"])
+    oy = min(a["y1"], b["y1"]) - max(a["y0"], b["y0"])
+    if (abs(a["x1"] - b["x0"]) <= 33 or abs(a["x0"] - b["x1"]) <= 33) and oy >= 64:
+        return True
+    if (abs(a["y1"] - b["y0"]) <= 33 or abs(a["y0"] - b["y1"]) <= 33) and ox >= 64:
+        return True
+    return ox > 0 and oy > 0
+
+
+def links(src):
+    """room graph: same-zone rooms that touch, plus the two rooms on either side of every door"""
+    rooms = src["rooms"]
+    g = {r["id"]: set() for r in rooms}
+    for i, a in enumerate(rooms):
+        for b in rooms[i + 1:]:
+            if a["zone"] == b["zone"] and touching(a["bounds"], b["bounds"]):
+                g[a["id"]].add(b["id"])
+                g[b["id"]].add(a["id"])
+    for d in src["doors"]:
+        s = [x for x in door_sides(d, rooms) if x]
+        if len(s) == 2 and s[0] != s[1]:
+            g[s[0]].add(s[1])
+            g[s[1]].add(s[0])
+    return g
+
+
+def select(src, key, title, host, host_title, base_ents, tile_cap, half, keep_props):
+    """greedy: start room first, then rooms in door order (start zone, nearest first) that join a kept room by floor
+    or by a door; a room that pushes the cut over the cap is skipped. Rooms the check cannot reach are dropped after."""
+    sr, cands, depth = candidates(src, half)
+    g = links(src)
+    keep = [sr["id"]]
+    proj = cut(src, keep, key, title, host, host_title, base_ents, keep_props)
+    cap = min(tile_cap, CAP - WORK_MARGIN - base_ents - machine_models(proj) - 10)
+    tiles, _p = count_tiles(proj)
+    skipped = {}
+    grew = True
+    while grew:
+        grew = False
+        for rid in cands:
+            if rid in keep or rid in skipped or not (g.get(rid, set()) & set(keep)):
+                continue
+            trial = cut(src, keep + [rid], key, title, host, host_title, base_ents, keep_props)
+            cap_t = min(tile_cap, CAP - WORK_MARGIN - base_ents - machine_models(trial) - 10)
+            t, _p = count_tiles(trial)
+            if t <= cap_t:
+                keep.append(rid)
+                proj, tiles, cap = trial, t, cap_t
+                grew = True
+            else:
+                skipped[rid] = t
+    dropped = []
+    for _round in range(3):
+        ck = M.run_checks(proj)
+        un = [r for r in ck["reach"]["unreached"] if r != sr["id"]]
+        if not un:
+            break
+        dropped += un
+        keep = [r for r in keep if r not in un]
+        proj = cut(src, keep, key, title, host, host_title, base_ents, keep_props)
+        tiles, _p = count_tiles(proj)
+    # zombie spawns standing inside a wall tile are left out (the check flags them; zombies use the host navmesh anyway)
+    plan, cf = M.derive_plan(proj)
+    rects = M._tile_rects(plan, cf)
+    bad = [z["id"] for z in proj["zombie_spawns"] if M._in_rects(rects, z["pos"])]
+    proj["zombie_spawns"] = [z for z in proj["zombie_spawns"] if z["id"] not in bad]
+    proj["import"]["startroom"]["tile_cap"] = cap
+    proj["import"]["startroom"]["tiles"] = tiles
+    proj["import"]["startroom"]["skipped_over_cap"] = sorted(skipped)
+    proj["import"]["startroom"]["dropped_unreached"] = dropped
+    proj["import"]["startroom"]["spawns_in_walls_removed"] = bad
+    zones = sorted(set(r["zone"] for r in proj["rooms"]), key=lambda z: depth.get(z, 9))
+    proj["import"]["startroom"]["zones"] = {z: depth.get(z) for z in zones}
+    return proj, tiles, cap
+
+
+# ===================================================================================================== host placement
+def place(proj, h):
+    """anchor = where our start spawn lands: the host navmesh cell near the host's player start with the most room
+    floor on navmesh (300 height tolerance, as the importer), the spawn itself on navmesh, no dead-zone floor; a small
+    distance penalty keeps it on the host start (Starting Room keeps players in the start zone)."""
+    host = HOSTS[h][0]
+    st, _ents = host_start(h)
+    bg = M.host_background(host)
+    if bg is None or not bg["zmap"]:
+        raise SystemExit("no navmesh grid for %s" % host)
+    best = None
+    pts = M._room_samples(proj)
+    # the middle of the cut (area weighted), as an offset from our spawn: it should land on the host start too
+    a3 = proj["anchor_bo3"]
+    ar = [((r["bounds"]["x1"] - r["bounds"]["x0"]) * (r["bounds"]["y1"] - r["bounds"]["y0"]), r["bounds"]) for r in proj["rooms"]]
+    tot = sum(a for a, _b in ar) or 1.0
+    ox = sum(a * (b["x0"] + b["x1"]) / 2.0 for a, b in ar) / tot - a3[0]
+    oy = sum(a * (b["y0"] + b["y1"]) / 2.0 for a, b in ar) / tot - a3[1]
+    for (i, j), z in bg["zmap"].items():
+        x = bg["corner"][0] + i * bg["step"]
+        y = bg["corner"][1] + j * bg["step"]
+        d = math.hypot(x - st[0], y - st[1])
+        dc = math.hypot(x + ox - st[0], y + oy - st[1])
+        if min(d, dc) > ANCHOR_R or abs(z - st[2]) > 300:
+            continue
+        sc = M.fit_score(proj, [x, y, z], 0, None, pts)
+        if sc is None or sc["dead"] > 0:
+            continue
+        val = sc["total"] + 0.5 * sc["start"] - 0.0003 * dc - 0.0001 * d
+        if best is None or val > best[0]:
+            best = (val, [round(x, 1), round(y, 1), round(z, 1)], sc, d, dc)
+    if best is None:
+        return None
+    _v, a7, sc, d, dc = best
+    proj["anchor_bo7"] = a7
+    proj["anchor_note"] = ("startroom %s: host start %s, anchor %.0f away; %.0f%% of floor on host navmesh (start room "
+                           "%.0f%%), no dead-zone floor" % (M.now(), " ".join("%d" % v for v in st), d, 100 * sc["total"],
+                                                            100 * sc["start"]))
+    return {"anchor": a7, "host_start": st, "dist": round(d), "centre_dist": round(dc), "fit": sc["total"],
+            "start_fit": sc["start"],
+            "rooms_on": sc["rooms_on"], "rooms": sc["rooms"]}
+
+
+# ===================================================================================================== importer CLI
+def run_build(proj_path, mod_dir, compile_it):
+    args = [PY, "-I", os.path.join(TOOLS, "map_import.py"), "build", proj_path, "--mod-dir", mod_dir]
+    if not compile_it:
+        args.append("--no-compile")
+    r = subprocess.run(args, capture_output=True, text=True, cwd=PROTO)
+    out = (r.stdout or "") + (r.stderr or "")
+    return r.returncode == 0 and "BUILD OK" in out, out
+
+
+# ===================================================================================================== one loader
+# 16 copies of the importer loader (~170 KB of template each) would add ~1 MB of compiled GSC to Kronos's 4 MB custom
+# region. Every start room is built with the SAME project key (GKEY), so the 16 generated loaders differ only in their
+# data. merge() keeps ONE copy of the code and turns the data into per-variant functions picked by dvar
+# bw_startroom_key (set by the mode hook). Safety: after the known data spots are cut out, all variants must be
+# byte-identical, else the merge stops.
+GKEY = "imp_startroom"
+DATA_FN = re.compile(r"\n(gp_%s_(rows_\d+|roomrows_\d+|doorrows_\d+|ip_machrows|ip_proprows|ip_padrows|ip_doorrows))\(\)\n\{\n(.*?)\n\}\n"
+                     % GKEY, re.S)
+
+
+def skeleton(text):
+    """-> (skeleton text with @@...@@ placeholders, data dict). Raises SystemExit when a spot is not found once."""
+    K = "gp_" + GKEY
+    L = "level." + K
+    d = {"fns": {}, "init": []}
+    t = text.replace("\r\n", "\n")
+    # comments: dropped (they name the host / anchor of one variant)
+    t = "\n".join(l for l in t.split("\n") if not l.lstrip().startswith("//"))
+    t = t.replace("\n\n\n", "\n\n")
+
+    def fn(m):
+        d["fns"][m.group(2)] = m.group(3)
+        if not m.group(2).startswith("ip_"):
+            return "\n"         # tile / room / door rows: only init calls them (replaced by the variant loader)
+        return "\n@@FN:%s@@\n" % m.group(2)
+    t = DATA_FN.sub(fn, t)
+    t = re.sub(r"\n{3,}", "\n\n", t)
+    # init: the append calls
+    lines, out, first = t.split("\n"), [], True
+    for l in lines:
+        if re.match(r"^    %s_append(_rooms|_doors)?\(%s_(rows|roomrows|doorrows)_\d+\(\)\);$" % (K, K), l):
+            d["init"].append(l.strip())
+            if first:
+                out.append("    %s_sr_load();" % K)
+                first = False
+            continue
+        out.append(l)
+    if first:
+        raise SystemExit("merge: no append lines in gp_init")
+    t = "\n".join(out)
+
+    def once(pat, rep, name):
+        nonlocal t
+        m = list(re.finditer(pat, t, re.S))
+        if len(m) != 1:
+            raise SystemExit("merge: spot %s found %d times (loader template changed?)" % (name, len(m)))
+        d[name] = m[0].groupdict()
+        t = t[:m[0].start()] + rep + t[m[0].end():]
+    once(r'    if \(%s_mn == "(?P<h>zm_[a-z_]+)" \|\| %s_ls == "zm_[a-z_]+" \|\| ' % (re.escape(L), re.escape(L)),
+         '    if ((%s_vhost != "" && (%s_mn == %s_vhost || %s_ls == %s_vhost)) || ' % (L, L, L, L, L), "host")
+    once(r'is on, but this is not zm_[a-z_]+ \(', 'is on, but this is not the start room host " + %s_vhost + " (' % L, "hostmsg")
+    once(r'        %s_a = "(?P<a>-?\d+ -?\d+ -?\d+)";' % re.escape(L), '        %s_a = %s_vanchor;' % (L, L), "anchor")
+    once(r'%s_base\) > (?P<r>\d+)\)' % re.escape(L), '%s_base) > %s_vteler)' % (L, L), "teler")
+    once(r'", start room " \+ int\("(?P<n>-?\d+)"\) \+', '", start room " + %s_vsr +' % L, "srlog")
+    once(r'    %s_sr = int\("(?P<n>-?\d+)"\);' % re.escape(L), '    %s_sr = %s_vsr;' % (L, L), "sr")
+    once(r'(?P<b>    level\.gp_%s_census_done = int\("1"\);\n).*?(?=    gp_%s_log\("census", )' % (GKEY, GKEY),
+         '    level.gp_%s_census_done = int("1");\n    level.gp_%s_missing = "";\n' % (GKEY, GKEY), "census")
+    return t, d
+
+
+def merge(variants, out_text_path):
+    """variants: [(real key, host map, generated loader text)] -> one loader text (key GKEY) holding every variant"""
+    K = "gp_" + GKEY
+    L = "level." + K
+    sk, datas = None, []
+    for key, host, text in variants:
+        t, d = skeleton(text)
+        if sk is None:
+            sk = t
+        elif t != sk:
+            import difflib
+            diff = "\n".join(list(difflib.unified_diff(sk.split("\n"), t.split("\n"), lineterm="", n=1))[:30])
+            raise SystemExit("merge: %s differs from the first variant outside the data spots:\n%s" % (key, diff))
+        datas.append((key, host, d))
+    # every data function: one dispatcher + one copy per variant
+    fn_names = sorted(set(n for _k, _h, d in datas for n in d["fns"] if n.startswith("ip_")))
+    parts = []
+    for name in fn_names:
+        disp = ["%s_%s()\n{" % (K, name)]
+        for i, (key, _h, d) in enumerate(datas):
+            if name in d["fns"]:
+                disp.append('    if (%s_v == "%s")\n    {\n        return %s_v%d_%s();\n    }' % (L, key, K, i, name))
+        disp.append("    r = [];\n    return r;\n}")
+        parts.append("\n".join(disp))
+    sk_out = sk
+    for name in fn_names:
+        sk_out = sk_out.replace("\n@@FN:%s@@\n" % name, "\n" + parts[fn_names.index(name)] + "\n")
+    if "@@FN:" in sk_out:
+        raise SystemExit("merge: a data function placeholder was left")
+    # variant data functions + the loader for the chosen variant
+    vfn, load = [], ["%s_sr_load()\n{" % K,
+                     '    %s_v = getdvar(@"bw_startroom_key", "");' % L,
+                     '    %s_vhost = "";' % L, '    %s_vanchor = "";' % L, "    %s_vteler = 4000;" % L,
+                     '    %s_vsr = int("-1");' % L]
+    for i, (key, host, d) in enumerate(datas):
+        for name, body in sorted(d["fns"].items()):
+            vfn.append("%s_v%d_%s()\n{\n%s\n}\n" % (K, i, name, body))
+        load.append('    if (%s_v == "%s")\n    {' % (L, key))
+        load.append('        %s_vhost = "%s";' % (L, d["host"]["h"]))
+        load.append('        %s_vanchor = "%s";' % (L, d["anchor"]["a"]))
+        load.append("        %s_vteler = %d;" % (L, int(d["teler"]["r"])))
+        if d["sr"]["n"] != d["srlog"]["n"]:
+            raise SystemExit("merge: %s start room index differs between its two spots" % key)
+        load.append('        %s_vsr = int("%s");' % (L, d["sr"]["n"]))
+        for l in d["init"]:
+            load.append("        " + re.sub(r"%s_(rows|roomrows|doorrows)_(\d+)\(\)" % K,
+                                            lambda m: "%s_v%d_%s_%s()" % (K, i, m.group(1), m.group(2)), l))
+        load.append("    }")
+    load.append("}\n")
+    # re-load when the hook picks (or changes) the variant: at the top of the main loop, before the gate
+    hook = ("    for (;;)\n    {\n        wait 1;\n"
+            '        if (getdvar(@"bw_startroom_key", "") != %s_v)\n        {\n'
+            "            %s_clear_all();\n            %s_init();\n"
+            '            %s_log("variant", "start room " + %s_v + ": " + %s_rows.size + " tile rows in " + %s_rooms.size + " rooms");\n'
+            "        }\n") % (L, K, K, K, L, L, L)
+    old = "    for (;;)\n    {\n        wait 1;\n        if (!isdefined(%s_ok)" % L
+    if sk_out.count(old) != 1:
+        raise SystemExit("merge: main loop not found once")
+    sk_out = sk_out.replace(old, hook + "        if (!isdefined(%s_ok)" % L)
+    head = ("// zm_blackwing_import_%s (merged by tools/startroom/make_startroom.py from %d importer builds, one per\n"
+            "// (our map, host)). ONE copy of the importer loader; the variant is dvar bw_startroom_key (set by the\n"
+            "// Starting Room hook), switched on by dvar geo_%s 1. Variants: %s\n"
+            % (GKEY, len(datas), GKEY, ", ".join(k for k, _h, _d in datas)))
+    text = head + sk_out.rstrip("\n") + "\n\n" + "\n".join(load) + "\n" + "\n".join(vfn)
+    with open(out_text_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    return text
+
+
+# ===================================================================================================== bundle
+USING_RE = re.compile(r"^\s*#using\s+([^;]+?)\s*;\s*(//.*)?$")
+
+
+def bundle(sections, out_path):
+    """gsc_bundle.py's layout: #using lines merged at the top, one '#namespace <stem>;' section per source"""
+    usings, body = [], []
+    for stem, text in sections:
+        rest = []
+        for line in text.replace("\r\n", "\n").split("\n"):
+            m = USING_RE.match(line)
+            if m:
+                u = m.group(1).strip()
+                if u.lower() not in [x.lower() for x in usings]:
+                    usings.append(u)
+                rest.append("// (#using %s; moved to the top)" % u)
+            else:
+                rest.append(line)
+        body.append("// ======== source: %s.gsc ========\n#namespace %s;\n\n%s\n" % (stem, stem, "\n".join(rest)))
+    head = ("// %s.gsc - GENERATED by tools\\startroom\\make_startroom.py. DO NOT EDIT.\n"
+            "// STARTING ROOM: our maps' start rooms on BO7's start areas: ONE importer loader holding every (map, host)\n"
+            "// variant. OFF until zm_blackwing_startroom_mode.gsc (mod blackwing_startroom_mode) sets bw_startroom_key\n"
+            "// and geo_imp_startroom 1 in a Starting Room match.\n"
+            "// Sections (%d): %s\n") % (os.path.splitext(os.path.basename(out_path))[0], len(sections),
+                                         ", ".join(s for s, _t in sections))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(head + "".join("#using %s;\n" % u for u in usings) + "\n" + "\n".join(body))
+
+
+def compile_check(path, kronos_name=None):
+    """acts compile (bo7_19 pc) + GetZero 0 + the Kronos-style compile (its .gscc goes into scripts/compiled/ so the
+    match load does not compile it) - gsc_bundle.check_gsc, read only"""
+    try:
+        import gsc_bundle as GB
+    except ImportError:
+        return {"ok": False, "detail": "gsc_bundle.py not importable"}
+    work = os.path.join(WORK, "_compile")
+    return GB.check_gsc(path, work, kronos_name=kronos_name)
+
+
+# ===================================================================================================== mode hook
+HOOK_HEAD = r'''// zm_blackwing_startroom_mode.gsc - GENERATED by tools\startroom\make_startroom.py. DO NOT EDIT.
+// STARTING ROOM hook (owner 11-30: "get the starting room on each map and then put it in the starting room game mode").
+// When the match is BO7's Starting Room mode (gametype zm_rb_startroom_sat: level.gametype / g_gametype / ui_gametype
+// contain "startroom"), it switches on the start-room loader of zm_blackwing_startroom_rooms.gsc (mod
+// blackwing_startroom) with the variant for our map picked by dvar bw_startroom_pick on the current host map. Any other
+// mode: off. One variant per match.
+// Dvars (this script creates them; Lua cannot):
+//   bw_startroom_pick   blackwing | mustafar | harvest | giant | random | off   (saved in kronos\blackwing_startroom\settings.json)
+//   bw_startroom_force  1 = act as if the match were Starting Room (test in Standard), 0 = normal [default 0]
+//   bw_startroom_st     status line ("on imp_blackwing_start_zm_sat_firefly (Starting Room on zm_sat_firefly)" ...)
+// It sets (read by the loader): bw_startroom_key = the variant (imp_<map>_start_<host map>), geo_imp_startroom 1.
+// The loader's own status: geo_imp_startroom_dbg / geo_imp_startroom_st (self-test: geo_imp_startroom_selftest 1).
+// Kronos rules: no literal 0, level fields only.
+#using scripts\common\utility;
+
+autoexec bw_sr_autoexec()
+{
+    level thread bw_sr_main();
+}
+
+bw_sr_is_mode()
+{
+    level.bw_sr_mode = int("0");
+    level.bw_sr_gt = "";
+    if (isdefined(level.gametype))
+    {
+        level.bw_sr_gt = "" + level.gametype;
+    }
+    level.bw_sr_g1 = getdvar(@"g_gametype", "");
+    level.bw_sr_g2 = getdvar(@"ui_gametype", "");
+    if (issubstr(level.bw_sr_gt, "startroom") || issubstr(level.bw_sr_g1, "startroom") || issubstr(level.bw_sr_g2, "startroom"))
+    {
+        level.bw_sr_mode = int("1");
+    }
+    if (getdvarint(@"bw_startroom_force", int("0")) == 1)
+    {
+        level.bw_sr_mode = int("1");
+    }
+}
+
+bw_sr_host()
+{
+    level.bw_sr_mn = getdvar(@"mapname", "");
+    if (isdefined(level.script) && level.bw_sr_mn == "")
+    {
+        level.bw_sr_mn = "" + level.script;
+    }
+}
+
+bw_sr_main()
+{
+    level.bw_sr_wt = int("0");
+    while (!isdefined(level.gamemodebundle) && level.bw_sr_wt < 400)
+    {
+        wait 0.05;
+        level.bw_sr_wt = level.bw_sr_wt + 1;
+    }
+    // the pick dvar: kept if set, else the saved pick, else blackwing
+    level.bw_sr_loaded = nengine_store_load("blackwing_startroom", "settings");
+    level.bw_sr_pick = getdvar(@"bw_startroom_pick", "");
+    if (level.bw_sr_pick == "" && isdefined(level.bw_sr_loaded) && level.bw_sr_loaded)
+    {
+        level.bw_sr_sv = nengine_store_get("blackwing_startroom", "bw_startroom_pick");
+        if (isdefined(level.bw_sr_sv))
+        {
+            level.bw_sr_pick = "" + level.bw_sr_sv;
+        }
+    }
+    if (level.bw_sr_pick == "")
+    {
+        level.bw_sr_pick = "blackwing";
+    }
+    setdvar(@"bw_startroom_pick", level.bw_sr_pick);
+    level.bw_sr_lastpick = level.bw_sr_pick;
+    if (getdvar(@"bw_startroom_force", "") == "")
+    {
+        setdvar(@"bw_startroom_force", "0");
+    }
+    level.bw_sr_cur = "";
+    level.bw_sr_rand = "";
+    for (;;)
+    {
+        wait 1;
+        level.bw_sr_pick = getdvar(@"bw_startroom_pick", "blackwing");
+        if (level.bw_sr_pick != "" && level.bw_sr_pick != level.bw_sr_lastpick)
+        {
+            level.bw_sr_lastpick = level.bw_sr_pick;
+            nengine_store_set("blackwing_startroom", "bw_startroom_pick", level.bw_sr_pick);
+            nengine_store_set("blackwing_startroom", "status", "ok");
+            nengine_store_save("blackwing_startroom", "settings");
+        }
+        bw_sr_is_mode();
+        bw_sr_host();
+        level.bw_sr_map = level.bw_sr_pick;
+        if (level.bw_sr_map == "random")
+        {
+            if (level.bw_sr_rand == "")
+            {
+                level.bw_sr_ri = randomint(@MAPCOUNT@);
+@RANDOM@
+            }
+            level.bw_sr_map = level.bw_sr_rand;
+        }
+        level.bw_sr_want = "";
+        level.bw_sr_why = "";
+        if (level.bw_sr_mode != 1)
+        {
+            level.bw_sr_why = "off: not a Starting Room match (gametype '" + level.bw_sr_gt + "' / '" + level.bw_sr_g1 + "')";
+        }
+        else if (level.bw_sr_map == "off")
+        {
+            level.bw_sr_why = "off: bw_startroom_pick off";
+        }
+        else
+        {
+            level.bw_sr_want = "imp_" + level.bw_sr_map + "_start_" + level.bw_sr_mn;
+            level.bw_sr_why = "on " + level.bw_sr_want + " (Starting Room on " + level.bw_sr_mn + ")";
+        }
+        bw_sr_known();
+        if (level.bw_sr_want != "" && level.bw_sr_ok != 1)
+        {
+            level.bw_sr_why = "off: no start room of " + level.bw_sr_map + " built for " + level.bw_sr_mn + "@NOTE@";
+            level.bw_sr_want = "";
+        }
+        // one variant per match (the loader is built once); a new pick applies from the next match
+        if (level.bw_sr_cur != "" && level.bw_sr_mode != 1)
+        {
+            setdvar(@"geo_imp_startroom", "0");
+            setdvar(@"bw_startroom_key", "");
+            level.bw_sr_cur = "";
+        }
+        if (level.bw_sr_cur == "" && level.bw_sr_want != "")
+        {
+            setdvar(@"bw_startroom_key", level.bw_sr_want);
+            setdvar(@"geo_imp_startroom", "1");
+            level.bw_sr_cur = level.bw_sr_want;
+        }
+        if (level.bw_sr_cur != "" && level.bw_sr_want != level.bw_sr_cur)
+        {
+            level.bw_sr_why = "on " + level.bw_sr_cur + " (the new pick " + level.bw_sr_map + " applies next match)";
+        }
+        setdvar(@"bw_startroom_st", level.bw_sr_why);
+    }
+}
+'''
+
+
+def gen_hook(keys, maps, hosts):
+    """keys: every built start-room loader key (imp_<map>_start_<hostmap>)"""
+    rnd = []
+    for i, m in enumerate(maps):
+        rnd.append('                %sif (level.bw_sr_ri == %s)\n                {\n                    level.bw_sr_rand = "%s";\n'
+                   '                }\n' % ("" if i == 0 else "else ", 'int("0")' if i == 0 else str(i), m))
+    s = HOOK_HEAD.replace("@MAPCOUNT@", str(len(maps))).replace("@RANDOM@", "".join(rnd).rstrip("\n"))
+    note = ""
+    if "mantis" not in hosts:
+        note = " (Paradox Junction: its start area is a host dead zone, walls would not block)"
+    s = s.replace("@NOTE@", note)
+    known = ['bw_sr_known()\n{\n    level.bw_sr_ok = int("0");']
+    for k in keys:
+        known.append('    if (level.bw_sr_want == "%s")\n    {\n        level.bw_sr_ok = int("1");\n    }' % k)
+    return s + "\n" + "\n".join(known) + "\n}\n"
+
+
+def write_hook(keys, maps, hosts, compile_it=True):
+    sp = os.path.join(HOOK_MOD, "scripts", HOOK_NAME + ".gsc")
+    os.makedirs(os.path.dirname(sp), exist_ok=True)
+    with open(sp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(gen_hook(keys, maps, hosts))
+    with open(os.path.join(HOOK_MOD, "mod.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"name": "Blackwing Starting Room hook", "author": "Blackwing Station", "version": "0.1",
+                   "type": "script",
+                   "description": "Starting Room mode: switches on our map's start room (blackwing_startroom) for this "
+                                  "host. Dvar bw_startroom_pick blackwing|mustafar|harvest|giant|random|off; "
+                                  "bw_startroom_force 1 tests it in Standard."}, f, indent=4)
+    res = compile_check(sp, HOOK_NAME) if compile_it else {"ok": None, "detail": "not compiled"}
+    if res.get("gscc"):
+        import shutil
+        os.makedirs(os.path.join(HOOK_MOD, "scripts", "compiled"), exist_ok=True)
+        shutil.copyfile(res["gscc"], os.path.join(HOOK_MOD, "scripts", "compiled", HOOK_NAME + ".gscc"))
+    log("hook  %s: %s" % (sp, res.get("detail")))
+    return sp, res
+
+
+# ===================================================================================================== main
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["projects", "build", "hook"])
+    ap.add_argument("--maps", default=",".join(MAPS))
+    ap.add_argument("--hosts", default=",".join(DEFAULT_HOSTS))
+    ap.add_argument("--tiles", type=int, default=TILE_CAP)
+    ap.add_argument("--half", type=float, default=HALF)
+    ap.add_argument("--no-compile", action="store_true")
+    a = ap.parse_args()
+    maps = [m for m in a.maps.split(",") if m]
+    hosts = [h for h in a.hosts.split(",") if h]
+    for h in hosts:
+        if h in EXCLUDED or h not in HOSTS:
+            raise SystemExit("host %s: %s" % (h, EXCLUDED.get(h, "unknown")))
+    if a.cmd == "hook":
+        rep = load(os.path.join(MAPS_DIR, "startroom_report.json"))
+        write_hook([p["key"] for p in rep["packs"] if p.get("built")], rep["maps"], rep["hosts"], not a.no_compile)
+        return 0
+    t0 = time.time()
+    report = {"made": M.now(), "maps": maps, "hosts": hosts, "tile_cap": a.tiles, "half": a.half, "packs": [],
+              "base": []}
+    sections = []
+    for m in maps:
+        info = MAPS[m]
+        src = M.load_project(os.path.join(MAPS_DIR, info["src"] + ".json"))
+        # the host-free start room project (selection on the source's own host): imp_<map>_start
+        ents0 = int((src.get("budget") or {}).get("base", 500))
+        base, tiles0, cap0 = select(src, "imp_%s_start" % m, "%s start room" % info["title"], src["bo7map"],
+                                    src.get("bo7_title", ""), ents0, a.tiles, a.half, True)
+        base["anchor_bo7"] = list(src["anchor_bo7"])
+        bp = M.save_project(base, os.path.join(MAPS_DIR, base["map"] + ".json"))
+        report["base"].append({"map": m, "project": bp, "rooms": len(base["rooms"]), "tiles": tiles0})
+        log("%s: start room project %s (%d rooms, %d tiles on %s)" % (m, bp, len(base["rooms"]), tiles0, src["bo7map"]))
+        for h in hosts:
+            host, htitle = HOSTS[h]
+            _st, ents = host_start(h)
+            key = "imp_%s_start_%s" % (m, host)
+            proj, tiles, cap = select(src, key, "%s start room on %s" % (info["title"], htitle), host, htitle, ents,
+                                      a.tiles, a.half, host == src["bo7map"])
+            pl = place(proj, h)
+            rec = {"key": key, "map": m, "host": host, "host_title": htitle, "rooms": [r["id"] for r in proj["rooms"]],
+                   "room_names": sorted(set(r["name"] for r in proj["rooms"])), "zones": proj["import"]["startroom"]["zones"],
+                   "tiles_est": tiles, "tile_cap": cap, "walls": len(proj["walls"]),
+                   "fences": proj["import"]["startroom"]["fences"], "doors": [d["id"] for d in proj["doors"]],
+                   "door_prices": [d["price"] for d in proj["doors"]],
+                   "sealed_doors": proj["import"]["startroom"]["sealed_doors"],
+                   "perks": [p.get("name") or p.get("perk") for p in proj["perks"]],
+                   "buys": ["%s %s" % (b.get("kind"), b.get("what", "")) for b in proj["buys"]],
+                   "zombie_spawns": len(proj["zombie_spawns"]), "props": len(proj["props"]), "placement": pl}
+            if pl is None:
+                rec["error"] = "no clear anchor within %d of the host start (dead zone / no navmesh)" % ANCHOR_R
+                log("  %s: SKIPPED - %s" % (key, rec["error"]))
+                report["packs"].append(rec)
+                continue
+            pp = M.save_project(proj, os.path.join(MAPS_DIR, key + ".json"))
+            rec["project"] = pp
+            try:
+                ck = M.run_checks(proj)
+                rec["checks"] = ["%s: %s" % (lv, tx) for lv, tx in ck["lines"] if lv in ("bad", "warn")]
+            except Exception as e:  # noqa: BLE001
+                rec["checks"] = ["check error: %s" % e]
+            if a.cmd == "build":
+                # the importer CLI builds a copy whose project key is GKEY (so every variant's code is the same)
+                md = os.path.join(WORK, key)
+                os.makedirs(md, exist_ok=True)
+                gproj = dict(proj, map=GKEY)
+                tp = os.path.join(md, "project_%s.json" % GKEY)
+                dump(gproj, tp)
+                ok, out = run_build(tp, os.path.join(md, "mod"), False)
+                pl_src = os.path.join(MAPS_DIR, GKEY + "_plan.json")       # written by the build; kept per variant
+                if os.path.isfile(pl_src):
+                    import shutil
+                    shutil.move(pl_src, os.path.join(md, "plan.json"))
+                rec["built"] = ok
+                mt = re.search(r"plan\s+.*?: (\d+) tiles in (\d+) rooms \(largest (\d+)\), free per room (-?\d+)", out)
+                if mt:
+                    rec["tiles"], rec["plan_rooms"], rec["largest"], rec["free_per_room"] = [int(g) for g in mt.groups()]
+                rec["build_warnings"] = [l.strip() for l in out.splitlines() if "WARNING" in l]
+                if not ok:
+                    rec["build_log"] = out[-1500:]
+                else:
+                    gp = os.path.join(md, "mod", "scripts", "zm_blackwing_import_%s.gsc" % GKEY)
+                    with open(gp, encoding="utf-8") as f:
+                        sections.append((key, host, f.read()))
+            log("  %s: %d rooms, %s tiles (cap %d), %d doors (+%d sealed), %d perks, %d buys, anchor %s (spawn %.0f / middle %.0f "
+                "from host start, fit %.0f%%)%s" % (key, len(proj["rooms"]), rec.get("tiles", tiles), cap, len(proj["doors"]),
+                                              len(rec["sealed_doors"]), len(proj["perks"]), len(proj["buys"]),
+                                              pl["anchor"], pl["dist"], pl["centre_dist"], 100 * pl["fit"],
+                                              "" if rec.get("built", True) else "  BUILD FAILED"))
+            report["packs"].append(rec)
+    if a.cmd == "build" and sections:
+        os.makedirs(os.path.join(BUNDLE_MOD, "scripts"), exist_ok=True)
+        merged = os.path.join(WORK, "zm_blackwing_import_%s.gsc" % GKEY)
+        merge(sections, merged)
+        gp = os.path.join(BUNDLE_MOD, "scripts", BUNDLE_NAME + ".gsc")
+        with open(merged, encoding="utf-8") as f:
+            bundle([("zm_blackwing_import_" + GKEY, f.read())], gp)
+        with open(os.path.join(BUNDLE_MOD, "mod.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"name": "Blackwing Starting Room maps", "author": "Blackwing Station", "version": "0.1",
+                       "type": "script",
+                       "description": "Our maps' start rooms (%s) on BO7's start areas (%s): one script, one loader with "
+                                      "%d variants. OFF unless blackwing_startroom_mode switches it on in a Starting "
+                                      "Room match (dvars bw_startroom_key + geo_%s 1)." % (
+                                          ", ".join(maps), ", ".join(HOSTS[h][1] for h in hosts), len(sections), GKEY)},
+                      f, indent=4)
+        res = {"ok": None, "detail": "not compiled"} if a.no_compile else compile_check(gp, BUNDLE_NAME)
+        if res.get("gscc"):
+            cd = os.path.join(BUNDLE_MOD, "scripts", "compiled")
+            os.makedirs(cd, exist_ok=True)
+            import shutil
+            shutil.copyfile(res["gscc"], os.path.join(cd, BUNDLE_NAME + ".gscc"))   # after the .gsc: newer cache
+        report["bundle"] = {"path": gp, "bytes": os.path.getsize(gp), "variants": len(sections),
+                            "compile": {k: v for k, v in res.items() if k != "gscc"}}
+        log("bundle %s: %d variants, %d bytes: %s" % (gp, len(sections), os.path.getsize(gp), res.get("detail")))
+        hp, hres = write_hook([p["key"] for p in report["packs"] if p.get("built")], maps, hosts, not a.no_compile)
+        report["hook"] = {"path": hp, "compile": {k: v for k, v in hres.items() if k != "gscc"}}
+    report["seconds"] = round(time.time() - t0)
+    dump(report, os.path.join(MAPS_DIR, "startroom_report.json"))
+    log("report %s (%d s)" % (os.path.join(MAPS_DIR, "startroom_report.json"), report["seconds"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

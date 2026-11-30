@@ -1,0 +1,5965 @@
+{
+ "version": 2,
+ "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak",
+ "count": 173,
+ "counts": {
+  "bo3_total": 173,
+  "v1_already_mapped": 111,
+  "newly_mapped": 40,
+  "bo7_native": 20,
+  "not_possible": 2,
+  "partial_effects": 14,
+  "parked_pack_guns_not_in_bo3_build": 86,
+  "give_rows": {
+   "sw": 19,
+   "ww": 26,
+   "hol": 16,
+   "cl1": 35,
+   "cl2": 51,
+   "saber": 4
+  },
+  "box_sw": 104,
+  "box_hv": 90
+ },
+ "guns": [
+  {
+   "key": "pistol_standard",
+   "bo3_id": "pistol_standard",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "MR6",
+   "pap_name": "MR6 (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_alcor"
+   ],
+   "feel": "MR6 semi pistol; BO7 feel: semi-auto pistol",
+   "confidence": 2,
+   "where": [],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 50,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "1911",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_alcor",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 0
+  },
+  {
+   "key": "knife",
+   "bo3_id": "knife",
+   "bo3_class": "special",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Knife",
+   "pap_name": "Knife (Upgraded)",
+   "bo7_stems": [
+    "sat_me_knife",
+    "sat_me_knife_mp"
+   ],
+   "feel": "knife; BO7 feel: melee",
+   "confidence": 2,
+   "where": [],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Knife",
+   "bo7_class": "me",
+   "bo7_stem": "sat_me_knife",
+   "proven_give": false,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 1
+  },
+  {
+   "key": "bowie_knife",
+   "bo3_id": "bowie_knife",
+   "bo3_class": "special",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Bowie Knife",
+   "pap_name": "Bowie Knife (Upgraded)",
+   "bo7_stems": [
+    "sat_me_nashira_mp",
+    "sat_me_knife",
+    "sat_me_knife_mp"
+   ],
+   "feel": "bowie -> Katana if it loads, else the knife; BO7 feel: sword",
+   "confidence": 2,
+   "where": [],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 3000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Katana",
+   "bo7_class": "me",
+   "bo7_stem": "sat_me_nashira_mp",
+   "proven_give": false,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 2
+  },
+  {
+   "key": "ray_gun",
+   "bo3_id": "ray_gun",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "all",
+   "our_name": "Prototype Blaster",
+   "pap_name": "Prototype Blaster X",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "feel": "Ray Gun = Prototype Blaster; BO7 feel: splash energy pistol",
+   "confidence": 3,
+   "where": [
+    "box",
+    "gauntlet #18",
+    "wonder weapon"
+   ],
+   "box_sw": 1,
+   "box_hv": 0,
+   "wall_cost": 10000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 5,
+   "gsc_index": 3
+  },
+  {
+   "key": "tesla_gun",
+   "bo3_id": "tesla_gun",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "all",
+   "our_name": "Sith Lightning Cannon",
+   "pap_name": "Emperor's Wrath",
+   "bo7_stems": [
+    "sat_ar_ztrondg2_mp",
+    "sat_ww_raygun_mp"
+   ],
+   "feel": "Sith Lightning: the DG-2 itself where it loads (ztron4), else Ray Gun + GSC chain lightning; BO7 feel: Wunderwaffe: chain lightning (ztron4 map only)",
+   "confidence": 2,
+   "where": [
+    "box",
+    "gauntlet #17",
+    "wonder weapon"
+   ],
+   "box_sw": 1,
+   "box_hv": 0,
+   "wall_cost": 10000,
+   "fx": "chain.4.260.50.20",
+   "fx_note": "done: chain lightning 4 jumps (6 PaP) + stun",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "DG-2 (ztron4)",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ar_ztrondg2_mp",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 5,
+   "gsc_index": 4
+  },
+  {
+   "key": "ar_accurate",
+   "bo3_id": "ar_accurate",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "ICR-1",
+   "pap_name": "ICR-1 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_eagle"
+   ],
+   "feel": "accurate AR; BO7 feel: accurate AR",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MXR-17",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_eagle",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 5
+  },
+  {
+   "key": "ar_cqb",
+   "bo3_id": "ar_cqb",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "HVK-30",
+   "pap_name": "HVK-30 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_kiwi"
+   ],
+   "feel": "close-quarters AR; BO7 feel: close-quarters compact AR",
+   "confidence": 3,
+   "where": [
+    "box",
+    "wall (map1:echo_command, map1:exhaust_shafts, map1:gideon_briefing, map1:inquisitors_archive, map1:kef_bir_ruins, map1:maz_hall, map1:sub_level_filtration, map2:hall_window, map3:chapel, map4:chapel, map5:ice_corridors)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1600,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "VX Compact",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_kiwi",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 6
+  },
+  {
+   "key": "ar_damage",
+   "bo3_id": "ar_damage",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Man-O-War",
+   "pap_name": "Man-O-War (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_condor"
+   ],
+   "feel": "high-damage AR; BO7 feel: balanced AR, big mag",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Peacekeeper Mk1",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_condor",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 7
+  },
+  {
+   "key": "ar_longburst",
+   "bo3_id": "ar_longburst",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "M8A7",
+   "pap_name": "M8A7 (Upgraded)",
+   "bo7_stems": [
+    "sat_dm_solomon"
+   ],
+   "feel": "M8A7 burst -> burst marksman; BO7 feel: burst marksman rifle",
+   "confidence": 3,
+   "where": [
+    "box",
+    "wall (map1:command_bridge, map1:incinerator_pit, map1:jedi_inquest, map1:lando_dining, map1:navigational_array, map1:starkiller_command, map3:barn, map4:frozen_mere, map5:wampa_caves)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Swordfish A1",
+   "bo7_class": "dm",
+   "bo7_stem": "sat_dm_solomon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 8
+  },
+  {
+   "key": "ar_marksman",
+   "bo3_id": "ar_marksman",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Sheiva",
+   "pap_name": "Sheiva (Upgraded)",
+   "bo7_stems": [
+    "sat_dm_kara"
+   ],
+   "feel": "Sheiva semi -> semi marksman; BO7 feel: semi-auto marksman rifle",
+   "confidence": 3,
+   "where": [
+    "box",
+    "wall (map1:barracks_corridor, map1:communication_array, map1:detention_block, map1:hyperdrive_chamber, map1:luthen_gallery, map1:med_bay, map1:rancor_pit, map1:sub_station_relay, map2:collector_deck, map2:lava_hall, map3:longhouse, map4:guildhall, map5:command_center)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "M34 Novaline",
+   "bo7_class": "dm",
+   "bo7_stem": "sat_dm_kara",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 9
+  },
+  {
+   "key": "ar_standard",
+   "bo3_id": "ar_standard",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "KN-44",
+   "pap_name": "KN-44 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_kite"
+   ],
+   "feel": "KN-44 standard AR; BO7 feel: heavy hitting full-auto AR",
+   "confidence": 2,
+   "where": [
+    "box",
+    "wall (map1:armory_corridor, map1:dqar_command, map1:echo_hangar, map1:eva_airlock_annex, map1:officers_mess_hall, map1:security_control_hub, map1:steadfast_bridge, map1:sub_spire_concourse, map1:trooper_armory_west, map1:vip_transport_bay, map2:hall_ribbed_2, map3:fields, map3:palisade, map4:factory_floor, map4:fir_grove, map4:lantern_lane, map5:ion_cannon, map5:medical_bay)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1400,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "AK-27",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_kite",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 10
+  },
+  {
+   "key": "lmg_cqb",
+   "bo3_id": "lmg_cqb",
+   "bo3_class": "lmg",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Dingo",
+   "pap_name": "Dingo (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_typhon"
+   ],
+   "feel": "spray LMG; BO7 feel: 102-round spray LMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 2750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Sokol 545",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_typhon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 11
+  },
+  {
+   "key": "lmg_heavy",
+   "bo3_id": "lmg_heavy",
+   "bo3_class": "lmg",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Gorgon",
+   "pap_name": "Gorgon (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_zeus"
+   ],
+   "feel": "heavy LMG; BO7 feel: heavy LMG",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 2750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "XM325",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_zeus",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 12
+  },
+  {
+   "key": "lmg_light",
+   "bo3_id": "lmg_light",
+   "bo3_class": "lmg",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "BRM",
+   "pap_name": "BRM (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_hades"
+   ],
+   "feel": "light LMG; BO7 feel: standard LMG",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 2750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MK.78",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_hades",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 13
+  },
+  {
+   "key": "lmg_slowfire",
+   "bo3_id": "lmg_slowfire",
+   "bo3_class": "lmg",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "48 Dredge",
+   "pap_name": "48 Dredge (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_zeus"
+   ],
+   "feel": "slow heavy LMG; BO7 feel: heavy LMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 2750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "XM325",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_zeus",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 14
+  },
+  {
+   "key": "pistol_burst",
+   "bo3_id": "pistol_burst",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "RK5",
+   "pap_name": "RK5 (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_orion"
+   ],
+   "feel": "RK5 burst; BO7 feel: burst/fast pistol",
+   "confidence": 3,
+   "where": [
+    "box",
+    "wall (map1:ajan_kloss, map1:bio_containment_vault, map1:cargo_hold, map1:command_outpost_east, map1:droid_workshop, map1:fuel_refueling_platform, map1:kylo_interrogation, map1:maintenance_tunnels, map1:power_room, map1:target_practice_range, map2:control_middle, map2:lava_platform, map3:smokehouse, map3:square, map4:coal_cellar, map4:market_square, map5:main_hangar, map5:outer_trenches)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Velox 5.7",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_orion",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 15
+  },
+  {
+   "key": "pistol_fullauto",
+   "bo3_id": "pistol_fullauto",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "L-CAR 9",
+   "pap_name": "L-CAR 9 (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_orion"
+   ],
+   "feel": "L-CAR auto pistol; BO7 feel: burst/fast pistol",
+   "confidence": 2,
+   "where": [
+    "wall (map1:canto_stables, map1:hydroponics_lab, map1:landing_pad, map1:narkina_factory, map1:niima_stand, map1:prisoner_stasis_wing, map3:docks, map4:mere_landing, map5:tauntaun_pens)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Velox 5.7",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_orion",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 16
+  },
+  {
+   "key": "shotgun_fullauto",
+   "bo3_id": "shotgun_fullauto",
+   "bo3_class": "shotgun",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Haymaker 12",
+   "pap_name": "Haymaker 12 (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_akita"
+   ],
+   "feel": "auto shotgun; BO7 feel: auto shotgun",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Akita",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_akita",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 17
+  },
+  {
+   "key": "shotgun_precision",
+   "bo3_id": "shotgun_precision",
+   "bo3_class": "shotgun",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Argus",
+   "pap_name": "Argus (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_husky"
+   ],
+   "feel": "precision pump; BO7 feel: pump-feel shotgun",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1100,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Echo 12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_husky",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 18
+  },
+  {
+   "key": "shotgun_pump",
+   "bo3_id": "shotgun_pump",
+   "bo3_class": "shotgun",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "KRM-262",
+   "pap_name": "KRM-262 (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_husky"
+   ],
+   "feel": "KRM pump; BO7 feel: pump-feel shotgun",
+   "confidence": 3,
+   "where": [
+    "box",
+    "wall (map1:canto_casino, map1:crait_bunker, map1:decontamination_airlock, map1:detention_block, map1:ds2_docking_bay, map1:garrison_barracks, map1:incinerator_pit, map1:lando_dining, map1:med_bay, map1:navigational_array, map1:power_corridor, map1:primary_escape_pod_bay, map1:starkiller_command, map1:sub_level_sewer_line, map2:lava_hall, map3:barn, map3:longhouse, map4:factory_gallery, map4:frozen_mere, map4:guildhall, map5:command_center, map5:wampa_caves)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Echo 12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_husky",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 19
+  },
+  {
+   "key": "shotgun_semiauto",
+   "bo3_id": "shotgun_semiauto",
+   "bo3_class": "shotgun",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "205 Brecci",
+   "pap_name": "205 Brecci (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_shepherd"
+   ],
+   "feel": "semi shotgun; BO7 feel: semi-auto shotgun",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "SG-12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_shepherd",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 20
+  },
+  {
+   "key": "launcher_standard",
+   "bo3_id": "launcher_standard",
+   "bo3_class": "special",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "XM-53",
+   "pap_name": "XM-53 (Upgraded)",
+   "bo7_stems": [
+    "sat_la_fang"
+   ],
+   "feel": "rocket launcher; BO7 feel: rocket launcher",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 10000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "AAROW 109",
+   "bo7_class": "la",
+   "bo7_stem": "sat_la_fang",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 21
+  },
+  {
+   "key": "smg_burst",
+   "bo3_id": "smg_burst",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Pharo",
+   "pap_name": "Pharo (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_bear"
+   ],
+   "feel": "Pharo burst SMG; no burst SMG in BO7, balanced SMG; BO7 feel: balanced SMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 700,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "VST",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_bear",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 22
+  },
+  {
+   "key": "smg_capacity",
+   "bo3_id": "smg_capacity",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Weevil",
+   "pap_name": "Weevil (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_puma"
+   ],
+   "feel": "big-mag SMG; BO7 feel: big-mag SMG (P90 feel)",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Carbon 57",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_puma",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 23
+  },
+  {
+   "key": "smg_fastfire",
+   "bo3_id": "smg_fastfire",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Vesper",
+   "pap_name": "Vesper (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_hyena"
+   ],
+   "feel": "Vesper fast fire; BO7 feel: high fire-rate SMG",
+   "confidence": 3,
+   "where": [
+    "wall (map1:armory_vault, map1:cargo_loading_bay_2, map1:covert_forge, map1:echo_hangar, map1:exegol_throne, map1:hangar_corridor, map1:kylo_quarterdeck, map1:officers_mess_hall, map1:rey_atat, map1:security_control_hub, map1:supremacy_laundry, map1:trooper_armory_west, map1:yoda_hut, map3:fields, map4:factory_floor, map4:fir_grove, map5:atat_fields, map5:medical_bay)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1250,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Kogot-7",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_hyena",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 24
+  },
+  {
+   "key": "smg_standard",
+   "bo3_id": "smg_standard",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Kuda",
+   "pap_name": "Kuda (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_cobra"
+   ],
+   "feel": "class default for a smg; BO7 feel: standard SMG",
+   "confidence": 1,
+   "where": [
+    "box",
+    "wall (map1:ahch_to_hut, map1:chirpa_hut, map1:cloud_gantry, map1:command_outpost_east, map1:droid_workshop, map1:fuel_refueling_platform, map1:isb_operations, map1:observation_deck, map1:power_room, map1:raddus_bridge, map1:service_tunnel, map1:shield_generator_hub, map1:specops_briefing_room, map1:trash_compactor, map2:lava_platform, map3:kitchen, map3:square, map4:factory_gallery, map4:market_square, map4:toyhall, map5:main_hangar, map5:wampa_den)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1250,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MPC-25",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_cobra",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 25
+  },
+  {
+   "key": "smg_versatile",
+   "bo3_id": "smg_versatile",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "VMP",
+   "pap_name": "VMP (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_civet",
+    "sat_sm_bear"
+   ],
+   "feel": "VMP -> BO7's own VMP if it loads, else VST; BO7 feel: very fast SMG",
+   "confidence": 2,
+   "where": [
+    "box",
+    "wall (map1:bio_containment_vault, map1:cargo_hold, map1:cloud_junk, map1:hydroponics_lab, map1:main_hallway, map1:maintenance_shaft_b, map1:prisoner_stasis_wing, map1:sub_level_generator, map1:target_practice_range, map2:hangar_halls, map3:docks, map3:smokehouse, map4:coal_cellar, map4:mere_landing, map5:outer_trenches, map5:tauntaun_pens)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1300,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "VMP",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_civet",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 26
+  },
+  {
+   "key": "sniper_fastbolt",
+   "bo3_id": "sniper_fastbolt",
+   "bo3_class": "sniper",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Locus",
+   "pap_name": "Locus (Upgraded)",
+   "bo7_stems": [
+    "sat_sn_aden"
+   ],
+   "feel": "fast bolt; BO7 feel: bolt sniper",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Hawker HX",
+   "bo7_class": "sn",
+   "bo7_stem": "sat_sn_aden",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 27
+  },
+  {
+   "key": "sniper_fastsemi",
+   "bo3_id": "sniper_fastsemi",
+   "bo3_class": "sniper",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Drakon",
+   "pap_name": "Drakon (Upgraded)",
+   "bo7_stems": [
+    "sat_dm_kara"
+   ],
+   "feel": "semi sniper -> semi marksman; BO7 feel: semi-auto marksman rifle",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "M34 Novaline",
+   "bo7_class": "dm",
+   "bo7_stem": "sat_dm_kara",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 28
+  },
+  {
+   "key": "sniper_powerbolt",
+   "bo3_id": "sniper_powerbolt",
+   "bo3_class": "sniper",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "SVG-100",
+   "pap_name": "SVG-100 (Upgraded)",
+   "bo7_stems": [
+    "sat_sn_drake"
+   ],
+   "feel": "heavy bolt; BO7 feel: heavy one-shot sniper",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "VS Recon",
+   "bo7_class": "sn",
+   "bo7_stem": "sat_sn_drake",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 29
+  },
+  {
+   "key": "pistol_revolver38",
+   "bo3_id": "pistol_revolver38",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Marshal 16",
+   "pap_name": "Marshal 16 (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_handcannon",
+    "sat_pi_alcor"
+   ],
+   "feel": "revolver; Hand Cannon if it loads; BO7 feel: revolver (no base-part zone found; map zones)",
+   "confidence": 2,
+   "where": [],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 50,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Hand Cannon",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_handcannon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 30
+  },
+  {
+   "key": "smg_sten",
+   "bo3_id": "smg_sten",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Bootlegger",
+   "pap_name": "Bootlegger (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_cobra"
+   ],
+   "feel": "class default for a smg; BO7 feel: standard SMG",
+   "confidence": 1,
+   "where": [
+    "box",
+    "wall (map1:cybernetics_lab, map1:reactor_shaft, map3:mill, map4:bakery, map5:shield_generator)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MPC-25",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_cobra",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 31
+  },
+  {
+   "key": "raygun_mark3",
+   "bo3_id": "raygun_mark3",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "all",
+   "our_name": "Kyber Disruptor",
+   "pap_name": "Kyber Disruptor Prime",
+   "bo7_stems": [
+    "sat_ww_raygunmark2_mp"
+   ],
+   "feel": "Mark 3 has no BO7 twin; Mark II is the nearest energy burst; BO7 feel: 3-round energy burst",
+   "confidence": 2,
+   "where": [
+    "box",
+    "gauntlet #19",
+    "wonder weapon"
+   ],
+   "box_sw": 1,
+   "box_hv": 0,
+   "wall_cost": 10000,
+   "fx": "blast.120.25",
+   "fx_note": "done: splash around the hit (the Mark 3 gravity alt fire is not possible)",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Ray Gun Mark II",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygunmark2_mp",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 5,
+   "gsc_index": 32
+  },
+  {
+   "key": "ar_famas",
+   "bo3_id": "ar_famas",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "FFAR",
+   "pap_name": "FFAR (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_macaw"
+   ],
+   "feel": "FFAR very fast fire; BO7 feel: very fast fire AR",
+   "confidence": 3,
+   "where": [
+    "box",
+    "wall (map1:armory_vault, map1:cargo_loading_bay_2, map2:walkway, map5:atat_fields)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 5000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Maddox RFB",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_macaw",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 33
+  },
+  {
+   "key": "ar_garand",
+   "bo3_id": "ar_garand",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "MX Garand",
+   "pap_name": "MX Garand (Upgraded)",
+   "bo7_stems": [
+    "sat_dm_samar"
+   ],
+   "feel": "MX Garand semi heavy; BO7 feel: heavy semi-auto marksman",
+   "confidence": 3,
+   "where": [
+    "box",
+    "wall (map1:oscillator_core, map1:shield_generator_hub, map1:specops_briefing_room, map1:trash_compactor, map3:kitchen, map4:toyhall, map5:wampa_den)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 5000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "KRS-7.62",
+   "bo7_class": "dm",
+   "bo7_stem": "sat_dm_samar",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 34
+  },
+  {
+   "key": "smg_mp40",
+   "bo3_id": "smg_mp40",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "MP40",
+   "pap_name": "MP40 (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_cobra"
+   ],
+   "feel": "class default for a smg; BO7 feel: standard SMG",
+   "confidence": 1,
+   "where": [
+    "box",
+    "wall (map1:dqar_command, map1:executor_bridge, map1:steadfast_bridge, map1:sub_spire_concourse, map1:vip_transport_bay, map3:palisade, map4:lantern_lane, map5:ion_cannon)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 5000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MPC-25",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_cobra",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 35
+  },
+  {
+   "key": "smg_ppsh",
+   "bo3_id": "smg_ppsh",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "PPSh",
+   "pap_name": "PPSh (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_stoat"
+   ],
+   "feel": "PPSh -> Papasha; BO7 feel: PPSh drum SMG",
+   "confidence": 3,
+   "where": [
+    "box",
+    "wall (map1:cryo_storage_sector, map1:garrison_mess_kitchen, map2:lava_control, map4:factory_office)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Bloodthirsty Papasha",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_stoat",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 36
+  },
+  {
+   "key": "special_crossbow_dw",
+   "bo3_id": "special_crossbow_dw",
+   "bo3_class": "special",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "NX ShadowClaw",
+   "pap_name": "NX ShadowClaw (Upgraded)",
+   "bo7_stems": [
+    "sat_sl_crossbow"
+   ],
+   "feel": "Twin Bowcasters / NX ShadowClaw -> one crossbow; BO7 feel: explosive crossbow",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 5000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "NX Ravager",
+   "bo7_class": "sl",
+   "bo7_stem": "sat_sl_crossbow",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 37
+  },
+  {
+   "key": "ar_peacekeeper",
+   "bo3_id": "ar_peacekeeper",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Peacekeeper MK2",
+   "pap_name": "Peacekeeper MK2 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_condor"
+   ],
+   "feel": "Peacekeeper -> Peacekeeper Mk1; BO7 feel: balanced AR, big mag",
+   "confidence": 3,
+   "where": [
+    "box",
+    "wall (map1:ahch_to_library, map1:chimaera_bridge, map1:cryo_storage_sector, map1:garrison_mess_kitchen, map1:home_one_briefing, map2:lava_control, map4:factory_office)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 5000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Peacekeeper Mk1",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_condor",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 38
+  },
+  {
+   "key": "pistol_energy",
+   "bo3_id": "pistol_energy",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Rift E9",
+   "pap_name": "Rift E9 (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_orion"
+   ],
+   "feel": "Rift E9 energy pistol: fast pistol + small energy splash in GSC (v1 used the Ray Gun: too strong for a 500 wall buy); BO7 feel: burst/fast pistol",
+   "confidence": 2,
+   "where": [
+    "box",
+    "wall (map1:cybernetics_lab, map1:echo_medbay, map1:kijimi_workshop, map1:mandalore_throne, map1:maz_vault, map1:officers_quarters, map1:reactor_shaft, map3:mill, map4:bakery, map5:shield_generator)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 500,
+   "fx": "blast.60.8",
+   "fx_note": "done: small energy splash",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Velox 5.7",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_orion",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 39
+  },
+  {
+   "key": "shotgun_energy",
+   "bo3_id": "shotgun_energy",
+   "bo3_class": "shotgun",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Banshii",
+   "pap_name": "Banshii (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_shepherd"
+   ],
+   "feel": "Banshii energy shotgun -> semi shotgun + short stun in GSC; BO7 feel: semi-auto shotgun",
+   "confidence": 1,
+   "where": [
+    "box",
+    "wall (map1:communication_array, map1:hyperdrive_chamber, map1:sub_station_relay, map1:supremacy_hangar, map1:world_between_worlds)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 5000,
+   "fx": "stun.5",
+   "fx_note": "done: short stun",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "SG-12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_shepherd",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 40
+  },
+  {
+   "key": "smg_thompson",
+   "bo3_id": "smg_thompson",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "M1927",
+   "pap_name": "M1927 (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_bengal",
+    "sat_sm_cobra"
+   ],
+   "feel": "Thompson .45 -> Sturmwolf 45 if it loads; BO7 feel: slow heavy .45 SMG",
+   "confidence": 2,
+   "where": [
+    "box",
+    "wall (map1:exhaust_shafts, map1:inquisitors_archive, map1:sub_level_filtration, map2:hall_window, map3:chapel, map4:chapel, map5:ice_corridors)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Sturmwolf 45",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_bengal",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 41
+  },
+  {
+   "key": "thundergun",
+   "bo3_id": "thundergun",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "all",
+   "our_name": "Force Repulsor",
+   "pap_name": "Force Repulsor MK II",
+   "bo7_stems": [
+    "sat_lm_ztronjetgun_mp",
+    "sat_ww_mantis_zm",
+    "sat_ww_raygunmark2_mp"
+   ],
+   "feel": "Force Repulsor blast: Jet Gun (ztron4) / Blundergat spread, fling in GSC; BO7 feel: wind blower (ztron4 map only)",
+   "confidence": 2,
+   "where": [
+    "box",
+    "wonder weapon"
+   ],
+   "box_sw": 1,
+   "box_hv": 0,
+   "wall_cost": 10000,
+   "fx": "fling.60.15",
+   "fx_note": "partial: kills weak zombies with a rag-doll, staggers the rest; no real push (no proven AI push call)",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Jet Gun (ztron4)",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_lm_ztronjetgun_mp",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 5,
+   "gsc_index": 42
+  },
+  {
+   "key": "launcher_multi",
+   "bo3_id": "launcher_multi",
+   "bo3_class": "special",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "L4 Siege",
+   "pap_name": "L4 Siege (Upgraded)",
+   "bo7_stems": [
+    "sat_la_fang"
+   ],
+   "feel": "multi rocket launcher; BO7 feel: rocket launcher",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 5000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "AAROW 109",
+   "bo7_class": "la",
+   "bo7_stem": "sat_la_fang",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 43
+  },
+  {
+   "key": "t4_ppsh",
+   "bo3_id": "t4_ppsh",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "PPSh-41 drum",
+   "pap_name": "PPSh-41 drum (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_stoat"
+   ],
+   "feel": "PPSh drum -> Papasha; BO7 feel: PPSh drum SMG",
+   "confidence": 3,
+   "where": [
+    "box",
+    "wall (map1:spawn_bay, map3:square, map4:market_square, map5:main_hangar)"
+   ],
+   "box_sw": 5,
+   "box_hv": 5,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Bloodthirsty Papasha",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_stoat",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 44
+  },
+  {
+   "key": "t5_ak47",
+   "bo3_id": "t5_ak47",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "AK-47",
+   "pap_name": "AK-47 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_kite"
+   ],
+   "feel": "AK -> AK-27; BO7 feel: heavy hitting full-auto AR",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1400,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "AK-27",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_kite",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 45
+  },
+  {
+   "key": "t5_commando",
+   "bo3_id": "t5_commando",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Commando",
+   "pap_name": "Commando (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_hyena"
+   ],
+   "feel": "pack gun, matched by type (commando); BO7 feel: high fire-rate SMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1400,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Kogot-7",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_hyena",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 46
+  },
+  {
+   "key": "t5_cz75",
+   "bo3_id": "t5_cz75",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "CZ75",
+   "pap_name": "CZ75 (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_atlas"
+   ],
+   "feel": "pack gun, matched by type (cz75); BO7 feel: light pistol",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 700,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "CODA 9",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_atlas",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 47
+  },
+  {
+   "key": "t5_cz75_rdw",
+   "bo3_id": "t5_cz75_rdw",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "CZ75 Dual Wield",
+   "pap_name": "CZ75 Dual Wield (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_atlas"
+   ],
+   "feel": "pack gun, matched by type (cz75); BO7 feel: light pistol",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "CODA 9",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_atlas",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 48
+  },
+  {
+   "key": "t5_galil",
+   "bo3_id": "t5_galil",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Galil",
+   "pap_name": "Galil (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_falcon"
+   ],
+   "feel": "pack gun, matched by type (galil); BO7 feel: fast full-auto AR",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "X9 Maverick",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_falcon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 49
+  },
+  {
+   "key": "t5_hk21",
+   "bo3_id": "t5_hk21",
+   "bo3_class": "lmg",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "HK21",
+   "pap_name": "HK21 (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_hades"
+   ],
+   "feel": "pack gun, matched by type (hk21); BO7 feel: standard LMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 2750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MK.78",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_hades",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 50
+  },
+  {
+   "key": "t5_mp5k",
+   "bo3_id": "t5_mp5k",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "MP5K",
+   "pap_name": "MP5K (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_komodo"
+   ],
+   "feel": "pack gun, matched by type (mp5); BO7 feel: fast light SMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Razor 9mm",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_komodo",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 51
+  },
+  {
+   "key": "t5_python",
+   "bo3_id": "t5_python",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Python",
+   "pap_name": "Python (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_handcannon",
+    "sat_pi_alcor"
+   ],
+   "feel": "revolver -> Hand Cannon if it loads; BO7 feel: revolver (no base-part zone found; map zones)",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Hand Cannon",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_handcannon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 52
+  },
+  {
+   "key": "t5_spas12",
+   "bo3_id": "t5_spas12",
+   "bo3_class": "shotgun",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "SPAS-12",
+   "pap_name": "SPAS-12 (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_shepherd"
+   ],
+   "feel": "pack gun, matched by type (spas); BO7 feel: semi-auto shotgun",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1250,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "SG-12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_shepherd",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 53
+  },
+  {
+   "key": "t6_an94",
+   "bo3_id": "t6_an94",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "AN-94",
+   "pap_name": "AN-94 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_albatross"
+   ],
+   "feel": "AN-94 exists in BO7; BO7 feel: two-round hyperburst AR",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1200,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "AN-94",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_albatross",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 54
+  },
+  {
+   "key": "t6_blundergat",
+   "bo3_id": "t6_blundergat",
+   "bo3_class": "shotgun",
+   "group": "ww",
+   "map": "all",
+   "our_name": "Mandalorian Scattergun",
+   "pap_name": "Beskar Scattergun",
+   "bo7_stems": [
+    "sat_ww_mantis_zm",
+    "sat_sh_akita"
+   ],
+   "feel": "the Blundergat exists in BO7; BO7 feel: wonder shotgun",
+   "confidence": 3,
+   "where": [
+    "box",
+    "gauntlet #16",
+    "wonder weapon"
+   ],
+   "box_sw": 1,
+   "box_hv": 0,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Blundergat",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_mantis_zm",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 5,
+   "gsc_index": 55
+  },
+  {
+   "key": "t6_dsr50",
+   "bo3_id": "t6_dsr50",
+   "bo3_class": "sniper",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "DSR 50",
+   "pap_name": "DSR 50 (Upgraded)",
+   "bo7_stems": [
+    "sat_sn_drake"
+   ],
+   "feel": "heavy bolt; BO7 feel: heavy one-shot sniper",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "VS Recon",
+   "bo7_class": "sn",
+   "bo7_stem": "sat_sn_drake",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 56
+  },
+  {
+   "key": "t6_executioner",
+   "bo3_id": "t6_executioner",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Executioner",
+   "pap_name": "Executioner (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_handcannon",
+    "sat_pi_alcor"
+   ],
+   "feel": "revolver-shotgun -> heavy pistol; BO7 feel: revolver (no base-part zone found; map zones)",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Hand Cannon",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_handcannon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 57
+  },
+  {
+   "key": "t6_fiveseven",
+   "bo3_id": "t6_fiveseven",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Five-seven",
+   "pap_name": "Five-seven (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_orion"
+   ],
+   "feel": "5.7 -> Velox 5.7; BO7 feel: burst/fast pistol",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Velox 5.7",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_orion",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 58
+  },
+  {
+   "key": "t6_fiveseven_rdw",
+   "bo3_id": "t6_fiveseven_rdw",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Five-seven Dual Wield",
+   "pap_name": "Five-seven Dual Wield (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_alcor"
+   ],
+   "feel": "class default for a pistol; BO7 feel: semi-auto pistol",
+   "confidence": 1,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "1911",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_alcor",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 59
+  },
+  {
+   "key": "t6_ksg",
+   "bo3_id": "t6_ksg",
+   "bo3_class": "shotgun",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "KSG",
+   "pap_name": "KSG (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_shepherd"
+   ],
+   "feel": "pack gun, matched by type (ksg); BO7 feel: semi-auto shotgun",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "SG-12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_shepherd",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 60
+  },
+  {
+   "key": "t6_msmc",
+   "bo3_id": "t6_msmc",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "MSMC",
+   "pap_name": "MSMC (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_komodo"
+   ],
+   "feel": "pack gun, matched by type (msmc); BO7 feel: fast light SMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1400,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Razor 9mm",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_komodo",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 61
+  },
+  {
+   "key": "t6_pdw57",
+   "bo3_id": "t6_pdw57",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "PDW-57",
+   "pap_name": "PDW-57 (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_puma"
+   ],
+   "feel": "P90-type big mag; BO7 feel: big-mag SMG (P90 feel)",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1300,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Carbon 57",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_puma",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 62
+  },
+  {
+   "key": "t6_scarh",
+   "bo3_id": "t6_scarh",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "SCAR-H",
+   "pap_name": "SCAR-H (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_falcon"
+   ],
+   "feel": "pack gun, matched by type (scarh); BO7 feel: fast full-auto AR",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "X9 Maverick",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_falcon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 63
+  },
+  {
+   "key": "t8_hades",
+   "bo3_id": "t8_hades",
+   "bo3_class": "lmg",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Hades",
+   "pap_name": "Hades (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_hades"
+   ],
+   "feel": "pack gun, matched by type (hades); BO7 feel: standard LMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 2500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MK.78",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_hades",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 64
+  },
+  {
+   "key": "t8_icr7",
+   "bo3_id": "t8_icr7",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "ICR-7",
+   "pap_name": "ICR-7 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_falcon"
+   ],
+   "feel": "pack gun, matched by type (icr7); BO7 feel: fast full-auto AR",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1550,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "X9 Maverick",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_falcon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 65
+  },
+  {
+   "key": "t8_kn57",
+   "bo3_id": "t8_kn57",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "KN-57",
+   "pap_name": "KN-57 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_falcon"
+   ],
+   "feel": "pack gun, matched by type (kn57); BO7 feel: fast full-auto AR",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1400,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "X9 Maverick",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_falcon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 66
+  },
+  {
+   "key": "t8_maddox_rfb",
+   "bo3_id": "t8_maddox_rfb",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Maddox RFB",
+   "pap_name": "Maddox RFB (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_macaw"
+   ],
+   "feel": "Maddox RFB exists in BO7; BO7 feel: very fast fire AR",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1400,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Maddox RFB",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_macaw",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 67
+  },
+  {
+   "key": "t8_mog12",
+   "bo3_id": "t8_mog12",
+   "bo3_class": "shotgun",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "MOG 12",
+   "pap_name": "MOG 12 (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_shepherd"
+   ],
+   "feel": "pack gun, matched by type (mog); BO7 feel: semi-auto shotgun",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "SG-12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_shepherd",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 68
+  },
+  {
+   "key": "t8_paladin_hb50",
+   "bo3_id": "t8_paladin_hb50",
+   "bo3_class": "sniper",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Paladin HB50",
+   "pap_name": "Paladin HB50 (Upgraded)",
+   "bo7_stems": [
+    "sat_sn_aden"
+   ],
+   "feel": "pack gun, matched by type (paladin); BO7 feel: bolt sniper",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Hawker HX",
+   "bo7_class": "sn",
+   "bo7_stem": "sat_sn_aden",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 69
+  },
+  {
+   "key": "t8_saug9mm",
+   "bo3_id": "t8_saug9mm",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Saug 9mm",
+   "pap_name": "Saug 9mm (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_komodo"
+   ],
+   "feel": "pack gun, matched by type (saug); BO7 feel: fast light SMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Razor 9mm",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_komodo",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 70
+  },
+  {
+   "key": "t8_spitfire",
+   "bo3_id": "t8_spitfire",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Spitfire",
+   "pap_name": "Spitfire (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_hyena"
+   ],
+   "feel": "pack gun, matched by type (spitfire); BO7 feel: high fire-rate SMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1400,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Kogot-7",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_hyena",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 71
+  },
+  {
+   "key": "t8_strife",
+   "bo3_id": "t8_strife",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Strife",
+   "pap_name": "Strife (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_atlas"
+   ],
+   "feel": "pack gun, matched by type (strife); BO7 feel: light pistol",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 300,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "CODA 9",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_atlas",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 72
+  },
+  {
+   "key": "t8_titan",
+   "bo3_id": "t8_titan",
+   "bo3_class": "lmg",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Titan",
+   "pap_name": "Titan (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_zeus"
+   ],
+   "feel": "heavy LMG; BO7 feel: heavy LMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 2750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "XM325",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_zeus",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 73
+  },
+  {
+   "key": "t9_amp63",
+   "bo3_id": "t9_amp63",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "AMP63",
+   "pap_name": "AMP63 (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_alcor"
+   ],
+   "feel": "class default for a pistol; BO7 feel: semi-auto pistol",
+   "confidence": 1,
+   "where": [
+    "box"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "1911",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_alcor",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 74
+  },
+  {
+   "key": "t9_diamatti",
+   "bo3_id": "t9_diamatti",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Diamatti",
+   "pap_name": "Diamatti (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_atlas"
+   ],
+   "feel": "pack gun, matched by type (diamatti); BO7 feel: light pistol",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "CODA 9",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_atlas",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 75
+  },
+  {
+   "key": "t9_gallo_sa12",
+   "bo3_id": "t9_gallo_sa12",
+   "bo3_class": "shotgun",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Gallo SA12",
+   "pap_name": "Gallo SA12 (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_shepherd"
+   ],
+   "feel": "pack gun, matched by type (gallo); BO7 feel: semi-auto shotgun",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "SG-12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_shepherd",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 76
+  },
+  {
+   "key": "t9_hauer77",
+   "bo3_id": "t9_hauer77",
+   "bo3_class": "shotgun",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Hauer 77",
+   "pap_name": "Hauer 77 (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_shepherd"
+   ],
+   "feel": "pack gun, matched by type (hauer); BO7 feel: semi-auto shotgun",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "SG-12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_shepherd",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 77
+  },
+  {
+   "key": "t9_krig6",
+   "bo3_id": "t9_krig6",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Krig 6",
+   "pap_name": "Krig 6 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_eagle"
+   ],
+   "feel": "accurate AR; BO7 feel: accurate AR",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1400,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MXR-17",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_eagle",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 78
+  },
+  {
+   "key": "t9_mac10",
+   "bo3_id": "t9_mac10",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "MAC-10",
+   "pap_name": "MAC-10 (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_hyena"
+   ],
+   "feel": "fast SMG; BO7 feel: high fire-rate SMG",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1350,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Kogot-7",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_hyena",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 79
+  },
+  {
+   "key": "t9_magnum",
+   "bo3_id": "t9_magnum",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Magnum",
+   "pap_name": "Magnum (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_handcannon",
+    "sat_pi_alcor"
+   ],
+   "feel": "magnum revolver -> Hand Cannon if it loads; BO7 feel: revolver (no base-part zone found; map zones)",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Hand Cannon",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_handcannon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 80
+  },
+  {
+   "key": "t9_mp5",
+   "bo3_id": "t9_mp5",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "MP5",
+   "pap_name": "MP5 (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_komodo"
+   ],
+   "feel": "pack gun, matched by type (mp5); BO7 feel: fast light SMG",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1400,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Razor 9mm",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_komodo",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 81
+  },
+  {
+   "key": "t9_pelington703",
+   "bo3_id": "t9_pelington703",
+   "bo3_class": "sniper",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Pelington 703",
+   "pap_name": "Pelington 703 (Upgraded)",
+   "bo7_stems": [
+    "sat_sn_aden"
+   ],
+   "feel": "pack gun, matched by type (pelington); BO7 feel: bolt sniper",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Hawker HX",
+   "bo7_class": "sn",
+   "bo7_stem": "sat_sn_aden",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 82
+  },
+  {
+   "key": "t9_stoner63",
+   "bo3_id": "t9_stoner63",
+   "bo3_class": "lmg",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "Stoner 63",
+   "pap_name": "Stoner 63 (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_hades"
+   ],
+   "feel": "LMG; BO7 feel: standard LMG",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 2750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MK.78",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_hades",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 83
+  },
+  {
+   "key": "t9_xm4",
+   "bo3_id": "t9_xm4",
+   "bo3_class": "rifle",
+   "group": "cl1",
+   "map": "all",
+   "our_name": "XM4",
+   "pap_name": "XM4 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_falcon"
+   ],
+   "feel": "pack gun, matched by type (xm4); BO7 feel: fast full-auto AR",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 1450,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "X9 Maverick",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_falcon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 1,
+   "gsc_index": 84
+  },
+  {
+   "key": "t9_pi_1911",
+   "bo3_id": "t9_pi_1911",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "1911",
+   "pap_name": "1911 (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_atlas"
+   ],
+   "feel": "pack gun, matched by type (1911); BO7 feel: light pistol",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "CODA 9",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_atlas",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 85
+  },
+  {
+   "key": "t9_pi_1911_classic",
+   "bo3_id": "t9_pi_1911_classic",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "1911 Classic",
+   "pap_name": "1911 Classic (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_atlas"
+   ],
+   "feel": "pack gun, matched by type (1911); BO7 feel: light pistol",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "CODA 9",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_atlas",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 86
+  },
+  {
+   "key": "t9_pi_1911_rdw",
+   "bo3_id": "t9_pi_1911_rdw",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "1911 Dual Wield",
+   "pap_name": "1911 Dual Wield (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_atlas"
+   ],
+   "feel": "pack gun, matched by type (1911); BO7 feel: light pistol",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "CODA 9",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_atlas",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 87
+  },
+  {
+   "key": "t9_pi_burst",
+   "bo3_id": "t9_pi_burst",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Burst Pistol",
+   "pap_name": "Burst Pistol (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_orion"
+   ],
+   "feel": "burst pistol; BO7 feel: burst/fast pistol",
+   "confidence": 3,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Velox 5.7",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_orion",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 88
+  },
+  {
+   "key": "t9_pi_burst_rdw",
+   "bo3_id": "t9_pi_burst_rdw",
+   "bo3_class": "pistol",
+   "group": "cl2",
+   "map": "all",
+   "our_name": "Burst Pistol Dual Wield",
+   "pap_name": "Burst Pistol Dual Wield (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_orion"
+   ],
+   "feel": "dual burst pistol (BO7 gives one); BO7 feel: burst/fast pistol",
+   "confidence": 2,
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 4,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Velox 5.7",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_orion",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 0,
+   "gsc_index": 89
+  },
+  {
+   "key": "sw_e11",
+   "bo3_id": "sw_e11",
+   "bo3_class": "rifle",
+   "group": "sw",
+   "map": "all",
+   "our_name": "E-11 Blaster",
+   "pap_name": "E-11 Blaster (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_kite"
+   ],
+   "feel": "Imperial rifle, hard hitting full auto; BO7 feel: heavy hitting full-auto AR; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 3,
+   "where": [
+    "gauntlet #7"
+   ],
+   "box_sw": 6,
+   "box_hv": 0,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "AK-27",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_kite",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 90
+  },
+  {
+   "key": "sw_dc15a",
+   "bo3_id": "sw_dc15a",
+   "bo3_class": "rifle",
+   "group": "sw",
+   "map": "all",
+   "our_name": "DC-15A",
+   "pap_name": "DC-15A (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_eagle"
+   ],
+   "feel": "clone rifle, accurate full auto; BO7 feel: accurate AR; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 3,
+   "where": [
+    "gauntlet #8"
+   ],
+   "box_sw": 6,
+   "box_hv": 0,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MXR-17",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_eagle",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 91
+  },
+  {
+   "key": "sw_a280",
+   "bo3_id": "sw_a280",
+   "bo3_class": "rifle",
+   "group": "sw",
+   "map": "all",
+   "our_name": "A280",
+   "pap_name": "A280 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_vulture"
+   ],
+   "feel": "Rebel rifle, long-range; BO7 feel: long-range AR; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 3,
+   "where": [
+    "gauntlet #9"
+   ],
+   "box_sw": 6,
+   "box_hv": 0,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "DS20 Mirage",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_vulture",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 92
+  },
+  {
+   "key": "sw_e5",
+   "bo3_id": "sw_e5",
+   "bo3_class": "rifle",
+   "group": "sw",
+   "map": "all",
+   "our_name": "E-5 Blaster",
+   "pap_name": "E-5 Blaster (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_falcon"
+   ],
+   "feel": "droid rifle, fast and light; BO7 feel: fast full-auto AR; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 3,
+   "where": [
+    "gauntlet #6"
+   ],
+   "box_sw": 6,
+   "box_hv": 0,
+   "wall_cost": 1500,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "X9 Maverick",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_falcon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 93
+  },
+  {
+   "key": "sw_se14",
+   "bo3_id": "sw_se14",
+   "bo3_class": "pistol",
+   "group": "sw",
+   "map": "all",
+   "our_name": "SE-14 Pistol",
+   "pap_name": "SE-14 Pistol (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_orion"
+   ],
+   "feel": "fast-fire Imperial pistol; BO7 feel: burst/fast pistol; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 3,
+   "where": [
+    "gauntlet #1"
+   ],
+   "box_sw": 6,
+   "box_hv": 0,
+   "wall_cost": 700,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Velox 5.7",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_orion",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 94
+  },
+  {
+   "key": "sw_dc17",
+   "bo3_id": "sw_dc17",
+   "bo3_class": "pistol",
+   "group": "sw",
+   "map": "all",
+   "our_name": "DC-17 Pistol",
+   "pap_name": "DC-17 Pistol (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_atlas"
+   ],
+   "feel": "light clone sidearm; BO7 feel: light pistol; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 3,
+   "where": [
+    "gauntlet #2"
+   ],
+   "box_sw": 6,
+   "box_hv": 0,
+   "wall_cost": 700,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "CODA 9",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_atlas",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 95
+  },
+  {
+   "key": "sw_dl44",
+   "bo3_id": "sw_dl44",
+   "bo3_class": "pistol",
+   "group": "sw",
+   "map": "all",
+   "our_name": "DL-44",
+   "pap_name": "DL-44 (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_handcannon",
+    "sat_pi_alcor"
+   ],
+   "feel": "heavy blaster pistol: Hand Cannon if the map has it, else the 1911; BO7 feel: revolver (no base-part zone found; map zones); blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 2,
+   "where": [
+    "gauntlet #4"
+   ],
+   "box_sw": 6,
+   "box_hv": 0,
+   "wall_cost": 750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Hand Cannon",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_handcannon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 96
+  },
+  {
+   "key": "sw_rg4d",
+   "bo3_id": "sw_rg4d",
+   "bo3_class": "pistol",
+   "group": "sw",
+   "map": "all",
+   "our_name": "RG-4D Pistol",
+   "pap_name": "RG-4D Pistol (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_atlas"
+   ],
+   "feel": "droid pistol, light; BO7 feel: light pistol; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 2,
+   "where": [
+    "gauntlet #3"
+   ],
+   "box_sw": 6,
+   "box_hv": 0,
+   "wall_cost": 700,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "CODA 9",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_atlas",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 97
+  },
+  {
+   "key": "sw_e11s",
+   "bo3_id": "sw_e11s",
+   "bo3_class": "sniper",
+   "group": "sw",
+   "map": "all",
+   "our_name": "E-11S Sniper",
+   "pap_name": "E-11S Sniper (Upgraded)",
+   "bo7_stems": [
+    "sat_dm_kara"
+   ],
+   "feel": "E-11 scoped; semi marksman fits better than a bolt; BO7 feel: semi-auto marksman rifle; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 2,
+   "where": [
+    "gauntlet #10"
+   ],
+   "box_sw": 4,
+   "box_hv": 0,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "M34 Novaline",
+   "bo7_class": "dm",
+   "bo7_stem": "sat_dm_kara",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 3,
+   "gsc_index": 98
+  },
+  {
+   "key": "sw_dc15x",
+   "bo3_id": "sw_dc15x",
+   "bo3_class": "sniper",
+   "group": "sw",
+   "map": "all",
+   "our_name": "DC-15X Sniper",
+   "pap_name": "DC-15X Sniper (Upgraded)",
+   "bo7_stems": [
+    "sat_sn_aden"
+   ],
+   "feel": "clone sniper, bolt; BO7 feel: bolt sniper; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 3,
+   "where": [
+    "gauntlet #12"
+   ],
+   "box_sw": 4,
+   "box_hv": 0,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Hawker HX",
+   "bo7_class": "sn",
+   "bo7_stem": "sat_sn_aden",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 3,
+   "gsc_index": 99
+  },
+  {
+   "key": "sw_a280s",
+   "bo3_id": "sw_a280s",
+   "bo3_class": "sniper",
+   "group": "sw",
+   "map": "all",
+   "our_name": "Rebel Sniper",
+   "pap_name": "Rebel Sniper (Upgraded)",
+   "bo7_stems": [
+    "sat_dm_samar"
+   ],
+   "feel": "Rebel heavy marksman; BO7 feel: heavy semi-auto marksman; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 2,
+   "where": [
+    "gauntlet #11"
+   ],
+   "box_sw": 4,
+   "box_hv": 0,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "KRS-7.62",
+   "bo7_class": "dm",
+   "bo7_stem": "sat_dm_samar",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 3,
+   "gsc_index": 100
+  },
+  {
+   "key": "sw_e5s",
+   "bo3_id": "sw_e5s",
+   "bo3_class": "sniper",
+   "group": "sw",
+   "map": "all",
+   "our_name": "E-5S Sniper",
+   "pap_name": "E-5S Sniper (Upgraded)",
+   "bo7_stems": [
+    "sat_sn_drake"
+   ],
+   "feel": "droid heavy one-shot sniper; BO7 feel: heavy one-shot sniper; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 3,
+   "where": [
+    "gauntlet #13"
+   ],
+   "box_sw": 4,
+   "box_hv": 0,
+   "wall_cost": 2000,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "VS Recon",
+   "bo7_class": "sn",
+   "bo7_stem": "sat_sn_drake",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 3,
+   "gsc_index": 101
+  },
+  {
+   "key": "sw_z6",
+   "bo3_id": "sw_z6",
+   "bo3_class": "lmg",
+   "group": "sw",
+   "map": "all",
+   "our_name": "Z-6 Rotary Blaster",
+   "pap_name": "Z-6 Rotary Blaster (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_typhon"
+   ],
+   "feel": "rotary blaster: the 102-round spray LMG; BO7 feel: 102-round spray LMG; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 3,
+   "where": [
+    "gauntlet #15"
+   ],
+   "box_sw": 4,
+   "box_hv": 0,
+   "wall_cost": 2750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Sokol 545",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_typhon",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 3,
+   "gsc_index": 102
+  },
+  {
+   "key": "sw_z6_ice",
+   "bo3_id": "sw_z6_ice",
+   "bo3_class": "lmg",
+   "group": "ww",
+   "map": "all",
+   "our_name": "Ice Rotary Cannon",
+   "pap_name": "Ice Rotary Cannon MK II",
+   "bo7_stems": [
+    "sat_lm_ztrondeathmachine_mp",
+    "sat_lm_zeus"
+   ],
+   "feel": "Ice Rotary Cannon: Death Machine where it loads (ztron4), else the heavy LMG; ice in GSC; BO7 feel: minigun (ztron4 map only); blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 2,
+   "where": [
+    "wonder weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "freeze.4.30.0.45+slow.45.20",
+   "fx_note": "done: every hit slows, 4 hits freeze 3 s (BO3 numbers); no overheat (BO7 uses ammo)",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Death Machine (ztron4)",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_lm_ztrondeathmachine_mp",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 5,
+   "gsc_index": 103
+  },
+  {
+   "key": "sw_bowcaster",
+   "bo3_id": "sw_bowcaster",
+   "bo3_class": "shotgun",
+   "group": "sw",
+   "map": "all",
+   "our_name": "Bowcaster",
+   "pap_name": "Bowcaster (Upgraded)",
+   "bo7_stems": [
+    "sat_sl_crossbow"
+   ],
+   "feel": "Wookiee crossbow blaster -> explosive crossbow; BO7 feel: explosive crossbow; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 2,
+   "where": [
+    "gauntlet #5"
+   ],
+   "box_sw": 6,
+   "box_hv": 0,
+   "wall_cost": 1250,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "NX Ravager",
+   "bo7_class": "sl",
+   "bo7_stem": "sat_sl_crossbow",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 104
+  },
+  {
+   "key": "sw_cycler",
+   "bo3_id": "sw_cycler",
+   "bo3_class": "sniper",
+   "group": "sw",
+   "map": "all",
+   "our_name": "Tusken Cycler",
+   "pap_name": "Tusken Cycler (Upgraded)",
+   "bo7_stems": [
+    "sat_sn_drake"
+   ],
+   "feel": "Tusken slug rifle, slow heavy; BO7 feel: heavy one-shot sniper; blaster, overheats in BO3 (BO7 uses normal ammo)",
+   "confidence": 2,
+   "where": [
+    "gauntlet #14"
+   ],
+   "box_sw": 4,
+   "box_hv": 0,
+   "wall_cost": 1750,
+   "fx": "-",
+   "fx_note": "",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "VS Recon",
+   "bo7_class": "sn",
+   "bo7_stem": "sat_sn_drake",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 3,
+   "gsc_index": 105
+  },
+  {
+   "key": "food_corncob",
+   "bo3_id": "food_corncob",
+   "bo3_class": "lmg",
+   "group": "hol",
+   "map": "harvest",
+   "our_name": "Corn Cob Cannon",
+   "pap_name": "Corn Cob Cannon (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_hades"
+   ],
+   "feel": "Thanksgiving food gun: no BO7 food weapon; plain stand-in; BO7 feel: standard LMG",
+   "confidence": 1,
+   "where": [],
+   "box_sw": 0,
+   "box_hv": 6,
+   "wall_cost": 2500,
+   "fx": "pop.120.30",
+   "fx_note": "done: a kill pops corn and hurts the zombies next to it",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "MK.78",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_hades",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 106
+  },
+  {
+   "key": "food_pie",
+   "bo3_id": "food_pie",
+   "bo3_class": "shotgun",
+   "group": "hol",
+   "map": "harvest",
+   "our_name": "Pie Launcher",
+   "pap_name": "Pie Launcher (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_husky"
+   ],
+   "feel": "Thanksgiving food gun: no BO7 food weapon; plain stand-in; BO7 feel: pump-feel shotgun",
+   "confidence": 1,
+   "where": [],
+   "box_sw": 0,
+   "box_hv": 6,
+   "wall_cost": 1500,
+   "fx": "stun.15",
+   "fx_note": "done: pie in the face, the zombie stops 1.5 s",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Echo 12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_husky",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 107
+  },
+  {
+   "key": "food_drumstick",
+   "bo3_id": "food_drumstick",
+   "bo3_class": "pistol",
+   "group": "hol",
+   "map": "harvest",
+   "our_name": "Drumstick",
+   "pap_name": "Drumstick (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_alcor"
+   ],
+   "feel": "Thanksgiving food gun: no BO7 food weapon; plain stand-in; BO7 feel: semi-auto pistol",
+   "confidence": 1,
+   "where": [],
+   "box_sw": 0,
+   "box_hv": 6,
+   "wall_cost": 700,
+   "fx": "heal.10",
+   "fx_note": "done: a kill gives back 10 health",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "1911",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_alcor",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 108
+  },
+  {
+   "key": "food_cranberry",
+   "bo3_id": "food_cranberry",
+   "bo3_class": "rifle",
+   "group": "hol",
+   "map": "harvest",
+   "our_name": "Cranberry Repeater",
+   "pap_name": "Cranberry Repeater (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_hawk",
+    "sat_ar_kite"
+   ],
+   "feel": "Thanksgiving food gun: no BO7 food weapon; plain stand-in; BO7 feel: standard full-auto AR",
+   "confidence": 1,
+   "where": [],
+   "box_sw": 0,
+   "box_hv": 6,
+   "wall_cost": 1500,
+   "fx": "slow.50.30",
+   "fx_note": "done: sticky sauce, 3 s walk",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "M15 MOD 0",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_hawk",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 2,
+   "gsc_index": 109
+  },
+  {
+   "key": "food_churner",
+   "bo3_id": "food_churner",
+   "bo3_class": "shotgun",
+   "group": "hol",
+   "map": "harvest",
+   "our_name": "Butter Churner",
+   "pap_name": "Butter Churner (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_husky"
+   ],
+   "feel": "Thanksgiving food gun: no BO7 food weapon; plain stand-in; BO7 feel: pump-feel shotgun",
+   "confidence": 1,
+   "where": [],
+   "box_sw": 0,
+   "box_hv": 2,
+   "wall_cost": 950,
+   "fx": "cloud.120.40.3.40",
+   "fx_note": "partial: a butter puddle slows and melts zombies; no slip/slide animation, no chain spread",
+   "source": "weapons CSV",
+   "status": "mapped",
+   "bo7_name": "Echo 12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_husky",
+   "proven_give": true,
+   "v1": true,
+   "rarity": 3,
+   "gsc_index": 110
+  },
+  {
+   "key": "smg_longrange",
+   "bo3_id": "smg_longrange",
+   "bo3_class": "smg",
+   "group": "cl2",
+   "map": "stock maps (menu mod)",
+   "our_name": "Razorback",
+   "pap_name": "Razorback (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_bear"
+   ],
+   "confidence": 2,
+   "feel": "Razorback long-range SMG (menu mod DLC guns); BO7 feel: balanced SMG",
+   "where": [
+    "box (menu mod DLC GUNS switch)"
+   ],
+   "box_sw": 3,
+   "box_hv": 3,
+   "wall_cost": 1500,
+   "source": "companion_mod outbreak_any_dlcguns.gsc",
+   "fx": "-",
+   "fx_note": "",
+   "status": "mapped",
+   "bo7_name": "VST",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_bear",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1,
+   "gsc_index": 111
+  },
+  {
+   "key": "box_e11",
+   "bo3_id": "ar_standard",
+   "bo3_class": "box",
+   "group": "sw",
+   "map": "all",
+   "our_name": "E-11",
+   "pap_name": "E-11 (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_kite"
+   ],
+   "confidence": 2,
+   "feel": "Star Wars box name over the stock ar_standard (standard blaster rifle)",
+   "where": [
+    "box"
+   ],
+   "box_sw": 10,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "source": "sheets/box_weapons.json",
+   "fx": "-",
+   "fx_note": "",
+   "status": "mapped",
+   "bo7_name": "AK-27",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_kite",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 2,
+   "gsc_index": 112
+  },
+  {
+   "key": "box_dl44",
+   "bo3_id": "pistol_burst",
+   "bo3_class": "box",
+   "group": "sw",
+   "map": "all",
+   "our_name": "DL-44",
+   "pap_name": "DL-44 (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_orion"
+   ],
+   "confidence": 2,
+   "feel": "Star Wars box name over the stock pistol_burst (heavy blaster pistol)",
+   "where": [
+    "box"
+   ],
+   "box_sw": 8,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "source": "sheets/box_weapons.json",
+   "fx": "-",
+   "fx_note": "",
+   "status": "mapped",
+   "bo7_name": "Velox 5.7",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_orion",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 2,
+   "gsc_index": 113
+  },
+  {
+   "key": "box_bowcaster",
+   "bo3_id": "sniper_powerbolt",
+   "bo3_class": "box",
+   "group": "sw",
+   "map": "all",
+   "our_name": "Bowcaster (heavy bolt)",
+   "pap_name": "Bowcaster (Upgraded)",
+   "bo7_stems": [
+    "sat_sn_drake"
+   ],
+   "confidence": 2,
+   "feel": "Star Wars box name over the stock sniper_powerbolt (slow, heavy single shots)",
+   "where": [
+    "box"
+   ],
+   "box_sw": 4,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "source": "sheets/box_weapons.json",
+   "fx": "-",
+   "fx_note": "",
+   "status": "mapped",
+   "bo7_name": "VS Recon",
+   "bo7_class": "sn",
+   "bo7_stem": "sat_sn_drake",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 3,
+   "gsc_index": 114
+  },
+  {
+   "key": "box_bowcaster_dual",
+   "bo3_id": "special_crossbow_dw",
+   "bo3_class": "box",
+   "group": "sw",
+   "map": "all",
+   "our_name": "Twin Bowcasters",
+   "pap_name": "Twin Bowcasters (Upgraded)",
+   "bo7_stems": [
+    "sat_sl_crossbow"
+   ],
+   "confidence": 2,
+   "feel": "Star Wars box name over the stock special_crossbow_dw (dual-wielded bowcasters)",
+   "where": [
+    "box"
+   ],
+   "box_sw": 3,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "source": "sheets/box_weapons.json",
+   "fx": "-",
+   "fx_note": "",
+   "status": "mapped",
+   "bo7_name": "NX Ravager",
+   "bo7_class": "sl",
+   "bo7_stem": "sat_sl_crossbow",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 2,
+   "gsc_index": 115
+  },
+  {
+   "key": "hv_force_repulsor",
+   "bo3_id": "thundergun",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "harvest",
+   "our_name": "Gravy Gun",
+   "pap_name": "Gravy Tsunami",
+   "bo7_stems": [
+    "sat_lm_ztronjetgun_mp",
+    "sat_ww_mantis_zm",
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "Harvest of the Dead wonder weapon over the stock thundergun; GRAVY GUN: a blast of hot gravy",
+   "where": [
+    "wonder weapon",
+    "Harvest of the Dead"
+   ],
+   "box_sw": 0,
+   "box_hv": 1,
+   "wall_cost": 0,
+   "fx": "fling.60.15+slow.45.25",
+   "fx_note": "partial: hot gravy slows 2.5 s; the blast kills weak zombies (rag-doll), no push",
+   "source": "map3/sheets/wonder_weapons.json",
+   "status": "mapped",
+   "bo7_name": "Jet Gun (ztron4)",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_lm_ztronjetgun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 116
+  },
+  {
+   "key": "hv_sith_lightning_cannon",
+   "bo3_id": "tesla_gun",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "harvest",
+   "our_name": "Cranberry Cannon",
+   "pap_name": "Cranberry Crush",
+   "bo7_stems": [
+    "sat_ar_ztrondg2_mp",
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "Harvest of the Dead wonder weapon over the stock tesla_gun; CRANBERRY CANNON",
+   "where": [
+    "wonder weapon",
+    "Harvest of the Dead"
+   ],
+   "box_sw": 0,
+   "box_hv": 1,
+   "wall_cost": 0,
+   "fx": "chain.4.260.45.15+slow.50.20",
+   "fx_note": "done: cranberry sauce chains and slows",
+   "source": "map3/sheets/wonder_weapons.json",
+   "status": "mapped",
+   "bo7_name": "DG-2 (ztron4)",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ar_ztrondg2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 117
+  },
+  {
+   "key": "hv_prototype_blaster",
+   "bo3_id": "ray_gun",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "harvest",
+   "our_name": "Pie Launcher",
+   "pap_name": "Pie-Pocalypse",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "Harvest of the Dead wonder weapon over the stock ray_gun; PIE LAUNCHER: dessert is served",
+   "where": [
+    "wonder weapon",
+    "Harvest of the Dead"
+   ],
+   "box_sw": 0,
+   "box_hv": 1,
+   "wall_cost": 0,
+   "fx": "stun.15",
+   "fx_note": "done: pie splat stops the zombie 1.5 s",
+   "source": "map3/sheets/wonder_weapons.json",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 118
+  },
+  {
+   "key": "hv_kyber_disruptor",
+   "bo3_id": "raygun_mark3",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "harvest",
+   "our_name": "The Wishbone",
+   "pap_name": "Lucky Wishbone",
+   "bo7_stems": [
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "Harvest of the Dead wonder weapon over the stock raygun_mark3; THE WISHBONE: make a wish",
+   "where": [
+    "wonder weapon",
+    "Harvest of the Dead"
+   ],
+   "box_sw": 0,
+   "box_hv": 1,
+   "wall_cost": 0,
+   "fx": "blast.120.25",
+   "fx_note": "done: splash (no double-points wish)",
+   "source": "map3/sheets/wonder_weapons.json",
+   "status": "mapped",
+   "bo7_name": "Ray Gun Mark II",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygunmark2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 119
+  },
+  {
+   "key": "hv_mandalorian_scattergun",
+   "bo3_id": "t6_blundergat",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "harvest",
+   "our_name": "Corn-Cob Scattergun",
+   "pap_name": "Buttered Scattergun",
+   "bo7_stems": [
+    "sat_ww_mantis_zm",
+    "sat_sh_akita"
+   ],
+   "confidence": 2,
+   "feel": "Harvest of the Dead wonder weapon over the stock t6_blundergat; CORN-COB SCATTERGUN",
+   "where": [
+    "wonder weapon",
+    "Harvest of the Dead"
+   ],
+   "box_sw": 0,
+   "box_hv": 1,
+   "wall_cost": 0,
+   "fx": "pop.120.30",
+   "fx_note": "done: kills pop like corn",
+   "source": "map3/sheets/wonder_weapons.json",
+   "status": "mapped",
+   "bo7_name": "Blundergat",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_mantis_zm",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 120
+  },
+  {
+   "key": "yu_north_star",
+   "bo3_id": "thundergun",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "yule",
+   "our_name": "The North Star",
+   "pap_name": "Absolute Zero",
+   "bo7_stems": [
+    "sat_ww_ruby_zm",
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "Yuletide of the Dead wonder weapon over the stock thundergun; a cryo beam: each hit chills a zombie to a walk, 3 quick hits freeze it solid; a frozen zombie shatters on the next hit or after 3 seconds and chills the zombies beside it; bosses are only slowed",
+   "where": [
+    "wonder weapon",
+    "Yuletide of the Dead"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "freeze.3.30.90.45",
+   "fx_note": "done: 3 hits freeze 3 s (2 PaP) and chill the zombies around; shatter not separate",
+   "source": "map4/sheets/wonder_weapons.json",
+   "status": "mapped",
+   "bo7_name": "LGM-1",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_ruby_zm",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 121
+  },
+  {
+   "key": "yu_sith_lightning_cannon",
+   "bo3_id": "tesla_gun",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "yule",
+   "our_name": "Twinkle Coil",
+   "pap_name": "Aurora Coil",
+   "bo7_stems": [
+    "sat_ar_ztrondg2_mp",
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "Yuletide of the Dead wonder weapon over the stock tesla_gun; a coil of fairy lights that arcs from zombie to zombie; the upgrade lights the whole row green and gold",
+   "where": [
+    "wonder weapon",
+    "Yuletide of the Dead"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "chain.4.260.50.20",
+   "fx_note": "done: fairy-light chain",
+   "source": "map4/sheets/wonder_weapons.json",
+   "status": "mapped",
+   "bo7_name": "DG-2 (ztron4)",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ar_ztrondg2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 122
+  },
+  {
+   "key": "yu_prototype_blaster",
+   "bo3_id": "ray_gun",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "yule",
+   "our_name": "Peppermint Ray",
+   "pap_name": "Peppermint Twist",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "Yuletide of the Dead wonder weapon over the stock ray_gun; a red and white bolt that pops a zombie like a boiled sweet; the upgrade splits in two and stuns what it misses",
+   "where": [
+    "wonder weapon",
+    "Yuletide of the Dead"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "stun.15",
+   "fx_note": "done: boiled-sweet pop stuns",
+   "source": "map4/sheets/wonder_weapons.json",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 123
+  },
+  {
+   "key": "yu_kyber_disruptor",
+   "bo3_id": "raygun_mark3",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "yule",
+   "our_name": "Snow Globe",
+   "pap_name": "Blizzard Globe",
+   "bo7_stems": [
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "Yuletide of the Dead wonder weapon over the stock raygun_mark3; a shaken snow globe that bursts in a flurry, freezing and hurting every zombie in a small area; the upgrade whips up a blizzard that lingers",
+   "where": [
+    "wonder weapon",
+    "Yuletide of the Dead"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "freeze.1.25.120.40",
+   "fx_note": "done: a flurry freezes the zombie hit and chills the area",
+   "source": "map4/sheets/wonder_weapons.json",
+   "status": "mapped",
+   "bo7_name": "Ray Gun Mark II",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygunmark2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 124
+  },
+  {
+   "key": "yu_mandalorian_scattergun",
+   "bo3_id": "t6_blundergat",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "yule",
+   "our_name": "The Nutcracker",
+   "pap_name": "King Nutcracker",
+   "bo7_stems": [
+    "sat_ww_mantis_zm",
+    "sat_sh_akita"
+   ],
+   "confidence": 2,
+   "feel": "Yuletide of the Dead wonder weapon over the stock t6_blundergat; a wooden soldier's jaw that cracks shut on a short cone of zombies; the upgrade adds a second crack and a drum roll of knock-back",
+   "where": [
+    "wonder weapon",
+    "Yuletide of the Dead"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "fling.40.20",
+   "fx_note": "partial: the jaw kills weak zombies, staggers the rest; no knock-back push",
+   "source": "map4/sheets/wonder_weapons.json",
+   "status": "mapped",
+   "bo7_name": "Blundergat",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_mantis_zm",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 125
+  },
+  {
+   "key": "hoth_m2_flamethrower",
+   "bo3_id": "m2_flamethrower",
+   "bo3_class": "special",
+   "group": "hol",
+   "map": "hoth",
+   "our_name": "Tauntaun Warmer",
+   "pap_name": "Tauntaun Warmer MK II",
+   "bo7_stems": [
+    "sat_ww_firefly_zm",
+    "sat_sh_akita"
+   ],
+   "confidence": 1,
+   "feel": "Hoth buildable flamethrower (zeroy m2_flamethrower) -> Necrofluid Gauntlet spray where it loads, else the auto shotgun; fire in GSC",
+   "where": [
+    "buildable (Hoth)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "burn.40.30",
+   "fx_note": "done: sets zombies alight 4 s (no flame stream visual)",
+   "source": "map5/sheets/gravy_build.json",
+   "status": "mapped",
+   "bo7_name": "Necrofluid Gauntlet",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_firefly_zm",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 126
+  },
+  {
+   "key": "grudge_winch",
+   "bo3_id": "ww_grudge_winch",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock maps (menu mod)",
+   "our_name": "Grudge Winch",
+   "pap_name": "Widow's Tether",
+   "bo7_stems": [
+    "sat_sl_crossbow"
+   ],
+   "confidence": 1,
+   "feel": "menu mod's own winch WW (impale + yank, reel to walls) -> NX Ravager bolt; BO7's own Grapple Hook tactical does the reel",
+   "where": [
+    "box (menu mod switch)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "stun.20",
+   "fx_note": "partial: the bolt staggers; yank / reel-in not possible (no proven AI or player pull)",
+   "source": "companion_mod outbreak_any_winch.gsc",
+   "status": "mapped",
+   "bo7_name": "NX Ravager",
+   "bo7_class": "sl",
+   "bo7_stem": "sat_sl_crossbow",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 127
+  },
+  {
+   "key": "smww_asylum",
+   "bo3_id": "outbreak_asylum_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:asylum",
+   "our_name": "Shock Therapy",
+   "pap_name": "Shock Therapy (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_ztrondg2_mp",
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its shot is a chained stun; aim + melee at a zombie to STRAP IT DOWN",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "chain.4.260.40.20",
+   "fx_note": "done: chained stun (STRAPPED DOWN alt fire not possible yet)",
+   "source": "companion_mod outbreak_asylum_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "DG-2 (ztron4)",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ar_ztrondg2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 128
+  },
+  {
+   "key": "smww_castle",
+   "bo3_id": "outbreak_castle_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:castle",
+   "our_name": "The Stormbrand",
+   "pap_name": "The Stormbrand (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_ztrondg2_mp",
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its shot arcs lightning and brands the first zombie for a bolt; ADS + melee calls a storm (3 rounds)",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "chain.4.260.50.30",
+   "fx_note": "done: arcing lightning + stun (storm call alt not possible yet)",
+   "source": "companion_mod outbreak_castle_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "DG-2 (ztron4)",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ar_ztrondg2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 129
+  },
+  {
+   "key": "smww_coast",
+   "bo3_id": "outbreak_coast_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:coast",
+   "our_name": "The Frost Lamp",
+   "pap_name": "The Frost Lamp (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its shot freezes a zombie solid, then it shatters in an ice burst; aim + melee for a FROST NOVA; Pack-a-Punched, all of it is bigger",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "freeze.1.25.120.40",
+   "fx_note": "done: freezes solid and chills the area (FROST NOVA alt not possible yet)",
+   "source": "companion_mod outbreak_coast_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun Mark II",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygunmark2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 130
+  },
+  {
+   "key": "smww_cosmo",
+   "bo3_id": "outbreak_cosmo_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:cosmo",
+   "our_name": "The Orbit Breaker",
+   "pap_name": "The Orbit Breaker (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: pulls zombies into orbit and flings them; aim + fire for a GRAVITY WELL; Pack-a-Punch makes both bigger",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "vortex.180.30.40",
+   "fx_note": "partial: holds zombies near the hit then crushes them; no pull into orbit, no fling",
+   "source": "companion_mod outbreak_cosmo_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 131
+  },
+  {
+   "key": "smww_die",
+   "bo3_id": "outbreak_die_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:die",
+   "our_name": "The Sky Slinger",
+   "pap_name": "The Sky Slinger (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its shot slings zombies into the sky; aim + melee calls an UPDRAFT where you aim; Pack-a-Punched, all of it is bigger",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "fling.50.20",
+   "fx_note": "partial: weak zombies die in a rag-doll, the rest stagger; no launch into the sky",
+   "source": "companion_mod outbreak_die_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun Mark II",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygunmark2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 132
+  },
+  {
+   "key": "smww_generic",
+   "bo3_id": "outbreak_generic_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:generic",
+   "our_name": "The Wildcard",
+   "pap_name": "The Wildcard (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: every hit deals a random card (freeze, fling, burn, shock); aim and fire to go ALL IN",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "random",
+   "fx_note": "done: a random card each hit (freeze, fling, burn, chain, stun); ALL IN alt not possible yet",
+   "source": "companion_mod outbreak_generic_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 133
+  },
+  {
+   "key": "smww_genesis",
+   "bo3_id": "outbreak_genesis_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:genesis",
+   "our_name": "The Rift Shard",
+   "pap_name": "The Rift Shard (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its shot opens a black hole that drags zombies in and crushes them; aim and fire for EVENT HORIZON",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "vortex.200.30.50",
+   "fx_note": "partial: black hole holds and crushes; no drag",
+   "source": "companion_mod outbreak_genesis_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun Mark II",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygunmark2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 134
+  },
+  {
+   "key": "smww_giant",
+   "bo3_id": "outbreak_giant_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:giant",
+   "our_name": "Vril-Chrono Rift Cannon",
+   "pap_name": "Vril-Chrono Rift Cannon (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: a hit freezes zombies in time and stores every hit on them. Pack-a-Punch it, then aim + fire to Phase Blink",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "timefreeze.30.50",
+   "fx_note": "partial: frozen in time, then a fixed bonus hit (stored damage not tracked); Phase Blink alt not possible",
+   "source": "companion_mod outbreak_giant_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 135
+  },
+  {
+   "key": "smww_island",
+   "bo3_id": "outbreak_island_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:island",
+   "our_name": "The Venom Sprayer",
+   "pap_name": "The Venom Sprayer (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its shot leaves a venom cloud; melee bursts every poisoned zombie (4 rounds)",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "cloud.140.40.6.60",
+   "fx_note": "done: venom cloud (burst-all alt not possible yet)",
+   "source": "companion_mod outbreak_island_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 136
+  },
+  {
+   "key": "smww_kino",
+   "bo3_id": "outbreak_kino_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:kino",
+   "our_name": "The Projector Beam",
+   "pap_name": "The Projector Beam (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: film burn slows and burns; aim + fire for a SPOTLIGHT that freezes a cone; Pack-a-Punch makes both bigger",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "burn.30.25+slow.50.30",
+   "fx_note": "done: film burn slows and burns (SPOTLIGHT alt not possible yet)",
+   "source": "companion_mod outbreak_kino_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 137
+  },
+  {
+   "key": "smww_moon",
+   "bo3_id": "outbreak_moon_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:moon",
+   "our_name": "The Lunar Lance",
+   "pap_name": "The Lunar Lance (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: a hit floats the zombies then slams them; aim + melee = MOON LEAP",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "stun.15+flare.15.120.40",
+   "fx_note": "partial: holds then slams; no float into the air, no MOON LEAP",
+   "source": "companion_mod outbreak_moon_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun Mark II",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygunmark2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 138
+  },
+  {
+   "key": "smww_prison",
+   "bo3_id": "outbreak_prison_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:prison",
+   "our_name": "The Blunderbuss",
+   "pap_name": "The Blunderbuss (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_mantis_zm",
+    "sat_sh_akita"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its grapeshot blasts a cone of zombies back; aim + melee fires a BROADSIDE ring round you; Pack-a-Punched, all of it is bigger",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "fling.40.15",
+   "fx_note": "partial: grapeshot kills weak zombies, staggers the rest; no push-back cone",
+   "source": "companion_mod outbreak_prison_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Blundergat",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_mantis_zm",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 139
+  },
+  {
+   "key": "smww_proto",
+   "bo3_id": "outbreak_proto_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:proto",
+   "our_name": "The Last Light",
+   "pap_name": "The Last Light (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its shot is a blinding flash; aim + melee for a SOLAR FLARE",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "flash.180.25",
+   "fx_note": "done: blinding flash holds every zombie near the hit",
+   "source": "companion_mod outbreak_proto_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 140
+  },
+  {
+   "key": "smww_stalin",
+   "bo3_id": "outbreak_stalin_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:stalin",
+   "our_name": "The Flak Fist",
+   "pap_name": "The Flak Fist (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its shot is a flak blast that knocks zombies flying; melee is a ground pound (4 rounds)",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "blast.160.30+stun.10",
+   "fx_note": "partial: flak blast + stagger; no knock-flying",
+   "source": "companion_mod outbreak_stalin_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun Mark II",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygunmark2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 141
+  },
+  {
+   "key": "smww_sumpf",
+   "bo3_id": "outbreak_sumpf_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:sumpf",
+   "our_name": "The Firefly Lantern",
+   "pap_name": "The Firefly Lantern (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its shot sends a burning firefly swarm; aim + melee for a FIREFLY NEST",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "chain.3.400.20.0+burn.25.20",
+   "fx_note": "done: burning firefly hops (FIREFLY NEST alt not possible yet)",
+   "source": "companion_mod outbreak_sumpf_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 142
+  },
+  {
+   "key": "smww_temple",
+   "bo3_id": "outbreak_temple_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:temple",
+   "our_name": "The Sunstone",
+   "pap_name": "The Sunstone (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: a solar flare blinds and sears; aim + fire for a SUN BEAM; Pack-a-Punch makes both bigger",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "flash.150.20+burn.25.20",
+   "fx_note": "done: blinds and sears (SUN BEAM alt not possible yet)",
+   "source": "companion_mod outbreak_temple_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 143
+  },
+  {
+   "key": "smww_tomb",
+   "bo3_id": "outbreak_tomb_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:tomb",
+   "our_name": "The Trench Torch",
+   "pap_name": "The Trench Torch (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: a hit sprays a fire cone and leaves ground fire; aim + melee = FLAME WALL",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "burn.40.35+cloud.120.30.4.70",
+   "fx_note": "done: fire + burning ground (FLAME WALL alt not possible yet)",
+   "source": "companion_mod outbreak_tomb_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 144
+  },
+  {
+   "key": "smww_town",
+   "bo3_id": "outbreak_town_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:town",
+   "our_name": "The Road Flare",
+   "pap_name": "The Road Flare (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: its shot sticks a flare that lures zombies, then blows; aim and fire for a HIGHWAY KICK decoy",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "flare.20.160.50",
+   "fx_note": "partial: the flare blows after 2 s; no lure",
+   "source": "companion_mod outbreak_town_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 145
+  },
+  {
+   "key": "smww_zod",
+   "bo3_id": "outbreak_zod_ee:WW",
+   "bo3_class": "special",
+   "group": "ww",
+   "map": "stock:zod",
+   "our_name": "The Night Ticket",
+   "pap_name": "The Night Ticket (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 2,
+   "feel": "menu mod stock-map WW on a Ray Gun / Mark II / DG-2 base: a hit summons a shadow that drags zombies in; aim + melee = LAST CALL",
+   "where": [
+    "EE build (menu mod)"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "vortex.180.30.60",
+   "fx_note": "partial: the shadow holds and collects the fare; no drag",
+   "source": "companion_mod outbreak_zod_ee.gsc",
+   "status": "mapped",
+   "bo7_name": "Ray Gun Mark II",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygunmark2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 146
+  },
+  {
+   "key": "saber_frost",
+   "bo3_id": "zm_outbreak_saber_held_frost",
+   "bo3_class": "melee",
+   "group": "saber",
+   "map": "Map 1 / Mustafar",
+   "our_name": "Frost Saber",
+   "pap_name": "Awakened Frost Saber",
+   "bo7_stems": [
+    "sat_me_nashira_mp",
+    "sat_me_knife_mp",
+    "sat_me_knife"
+   ],
+   "confidence": 1,
+   "feel": "held lightsaber (blue blade, freeze) -> a BO7 blade with our name",
+   "where": [
+    "buildable (parts + forge)",
+    "shrine upgrade: Awakened"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "saber.1.50",
+   "fx_note": "done: melee hits deal +50% max health and freeze 4 s; 40 kills = Awakened (stronger). Not tested: whether BO7 keeps a melee weapon in a gun slot",
+   "source": "sheets/sabers.json + docs/held_saber.md",
+   "status": "mapped",
+   "bo7_name": "Katana",
+   "bo7_class": "me",
+   "bo7_stem": "sat_me_nashira_mp",
+   "proven_give": false,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 147
+  },
+  {
+   "key": "saber_ember",
+   "bo3_id": "zm_outbreak_saber_held_ember",
+   "bo3_class": "melee",
+   "group": "saber",
+   "map": "Map 1 / Mustafar",
+   "our_name": "Ember Saber",
+   "pap_name": "Awakened Ember Saber",
+   "bo7_stems": [
+    "sat_me_nashira_mp",
+    "sat_me_knife_mp",
+    "sat_me_knife"
+   ],
+   "confidence": 1,
+   "feel": "held lightsaber (red blade, burn) -> a BO7 blade with our name",
+   "where": [
+    "buildable (parts + forge)",
+    "shrine upgrade: Awakened"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "saber.2.50",
+   "fx_note": "done: melee hits deal +50% max health and burn 4 s; 40 kills = Awakened (stronger). Not tested: whether BO7 keeps a melee weapon in a gun slot",
+   "source": "sheets/sabers.json + docs/held_saber.md",
+   "status": "mapped",
+   "bo7_name": "Katana",
+   "bo7_class": "me",
+   "bo7_stem": "sat_me_nashira_mp",
+   "proven_give": false,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 148
+  },
+  {
+   "key": "saber_storm",
+   "bo3_id": "zm_outbreak_saber_held_storm",
+   "bo3_class": "melee",
+   "group": "saber",
+   "map": "Map 1 / Mustafar",
+   "our_name": "Storm Saber",
+   "pap_name": "Awakened Storm Saber",
+   "bo7_stems": [
+    "sat_me_wasat_mp",
+    "sat_me_nashira_mp",
+    "sat_me_knife_mp",
+    "sat_me_knife"
+   ],
+   "confidence": 1,
+   "feel": "held lightsaber (purple blade, chain) -> a BO7 blade with our name",
+   "where": [
+    "buildable (parts + forge)",
+    "shrine upgrade: Awakened"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "saber.3.50",
+   "fx_note": "done: melee hits deal +50% max health and chain to 3 (8 Awakened); 40 kills = Awakened (stronger). Not tested: whether BO7 keeps a melee weapon in a gun slot",
+   "source": "sheets/sabers.json + docs/held_saber.md",
+   "status": "mapped",
+   "bo7_name": "Arcblade",
+   "bo7_class": "me",
+   "bo7_stem": "sat_me_wasat_mp",
+   "proven_give": false,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 149
+  },
+  {
+   "key": "saber_gale",
+   "bo3_id": "zm_outbreak_saber_held_gale",
+   "bo3_class": "melee",
+   "group": "saber",
+   "map": "Map 1 / Mustafar",
+   "our_name": "Gale Saber",
+   "pap_name": "Awakened Gale Saber",
+   "bo7_stems": [
+    "sat_me_elnath_mp",
+    "sat_me_nashira_mp",
+    "sat_me_knife_mp",
+    "sat_me_knife"
+   ],
+   "confidence": 1,
+   "feel": "held lightsaber (green blade, throw) -> a BO7 blade with our name",
+   "where": [
+    "buildable (parts + forge)",
+    "shrine upgrade: Awakened"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "saber.4.50",
+   "fx_note": "done: melee hits deal +50% max health and throw weak zombies (rag-doll); 40 kills = Awakened (stronger). Not tested: whether BO7 keeps a melee weapon in a gun slot",
+   "source": "sheets/sabers.json + docs/held_saber.md",
+   "status": "mapped",
+   "bo7_name": "Path of Sorrows",
+   "bo7_class": "me",
+   "bo7_stem": "sat_me_elnath_mp",
+   "proven_give": false,
+   "v1": false,
+   "rarity": 5,
+   "gsc_index": 150
+  },
+  {
+   "key": "bo7_akita",
+   "bo3_id": "bo7_akita",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Akita",
+   "pap_name": "Akita (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_akita"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Akita",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_akita",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_akita_dw",
+   "bo3_id": "bo7_akita_dw",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Dual Akitas",
+   "pap_name": "Dual Akitas (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_akita"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Akita",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_akita",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_raygunmark2",
+   "bo3_id": "bo7_raygunmark2",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Ray Gun Mark II (bo7)",
+   "pap_name": "Ray Gun Mark II (bo7) (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygunmark2_mp"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Ray Gun Mark II",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygunmark2_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_hornet",
+   "bo3_id": "bo7_hornet",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Hornet (bo7)",
+   "pap_name": "Hornet (bo7) (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_hornet_zm"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Nekomancer",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_hornet_zm",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_scarab",
+   "bo3_id": "bo7_scarab",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Scarab Ww",
+   "pap_name": "Scarab Ww (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_scarab_zm"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Warden's Blight",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_scarab_zm",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_ruby",
+   "bo3_id": "bo7_ruby",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Ruby Ww",
+   "pap_name": "Ruby Ww (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_ruby_zm"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "LGM-1",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_ruby_zm",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_raygun",
+   "bo3_id": "bo7_raygun",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Ray Gun (bo7)",
+   "pap_name": "Ray Gun (bo7) (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_raygun_mp"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Ray Gun",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_raygun_mp",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_sundergat",
+   "bo3_id": "bo7_sundergat",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Sundergat Ww",
+   "pap_name": "Sundergat Ww (Upgraded)",
+   "bo7_stems": [
+    "sat_ww_mantis_zm"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Blundergat",
+   "bo7_class": "ww",
+   "bo7_stem": "sat_ww_mantis_zm",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_crossbow",
+   "bo3_id": "bo7_crossbow",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Crossbow (bo7)",
+   "pap_name": "Crossbow (bo7) (Upgraded)",
+   "bo7_stems": [
+    "sat_sl_crossbow"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "NX Ravager",
+   "bo7_class": "sl",
+   "bo7_stem": "sat_sl_crossbow",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 2
+  },
+  {
+   "key": "bo7_stoat",
+   "bo3_id": "bo7_stoat",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Stoat Ppsh",
+   "pap_name": "Stoat Ppsh (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_stoat"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Bloodthirsty Papasha",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_stoat",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_kite",
+   "bo3_id": "bo7_kite",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Kite Ar (bo7)",
+   "pap_name": "Kite Ar (bo7) (Upgraded)",
+   "bo7_stems": [
+    "sat_ar_kite"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "AK-27",
+   "bo7_class": "ar",
+   "bo7_stem": "sat_ar_kite",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_komodo",
+   "bo3_id": "bo7_komodo",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Komodo Smg",
+   "pap_name": "Komodo Smg (Upgraded)",
+   "bo7_stems": [
+    "sat_sm_komodo"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Razor 9mm",
+   "bo7_class": "sm",
+   "bo7_stem": "sat_sm_komodo",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_orion",
+   "bo3_id": "bo7_orion",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Orion Pistol",
+   "pap_name": "Orion Pistol (Upgraded)",
+   "bo7_stems": [
+    "sat_pi_orion"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Velox 5.7",
+   "bo7_class": "pi",
+   "bo7_stem": "sat_pi_orion",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 0
+  },
+  {
+   "key": "bo7_shepherd",
+   "bo3_id": "bo7_shepherd",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Shepherd Sh",
+   "pap_name": "Shepherd Sh (Upgraded)",
+   "bo7_stems": [
+    "sat_sh_shepherd"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "SG-12",
+   "bo7_class": "sh",
+   "bo7_stem": "sat_sh_shepherd",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 1
+  },
+  {
+   "key": "bo7_typhon",
+   "bo3_id": "bo7_typhon",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Typhon Lmg",
+   "pap_name": "Typhon Lmg (Upgraded)",
+   "bo7_stems": [
+    "sat_lm_typhon"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "Sokol 545",
+   "bo7_class": "lm",
+   "bo7_stem": "sat_lm_typhon",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 2
+  },
+  {
+   "key": "bo7_drake",
+   "bo3_id": "bo7_drake",
+   "bo3_class": "bo7",
+   "group": "bo7",
+   "map": "all (menu mod)",
+   "our_name": "Drake Sniper",
+   "pap_name": "Drake Sniper (Upgraded)",
+   "bo7_stems": [
+    "sat_sn_drake"
+   ],
+   "confidence": 3,
+   "status": "native",
+   "feel": "a BO7 gun ported into BO3 (tools/bo7_gun.py / outbreak_weapon_menu.lua): BO7 has it itself",
+   "where": [
+    "menu mod BO7 box / start weapon"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "native: BO7's own gun and effects",
+   "source": "companion_mod outbreak_weapon_menu.lua",
+   "bo7_name": "VS Recon",
+   "bo7_class": "sn",
+   "bo7_stem": "sat_sn_drake",
+   "proven_give": true,
+   "v1": false,
+   "rarity": 2
+  },
+  {
+   "key": "eq_frag_grenade",
+   "bo3_id": "frag_grenade",
+   "bo3_class": "equipment",
+   "group": "equip",
+   "map": "all",
+   "our_name": "Frag Grenade",
+   "pap_name": "",
+   "bo7_stems": [
+    "sat_frag_grenade_zm"
+   ],
+   "confidence": 2,
+   "status": "native",
+   "feel": "BO7 Frag (equip_frag)",
+   "where": [
+    "equipment"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "BO7 gives its own equipment (crafting / loadout); no give row",
+   "source": "weapons CSV / scripts",
+   "rarity": 0,
+   "bo7_name": "sat_frag_grenade_zm",
+   "bo7_class": "?",
+   "bo7_stem": "sat_frag_grenade_zm",
+   "proven_give": false,
+   "v1": false
+  },
+  {
+   "key": "eq_cymbal_monkey",
+   "bo3_id": "cymbal_monkey",
+   "bo3_class": "equipment",
+   "group": "equip",
+   "map": "all",
+   "our_name": "Cymbal Monkey",
+   "pap_name": "",
+   "bo7_stems": [
+    "sat_monkey_bomb_zm"
+   ],
+   "confidence": 2,
+   "status": "native",
+   "feel": "BO7 Monkey Bomb (equip_monkey_bomb)",
+   "where": [
+    "equipment"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "BO7 gives its own equipment (crafting / loadout); no give row",
+   "source": "weapons CSV / scripts",
+   "rarity": 0,
+   "bo7_name": "sat_monkey_bomb_zm",
+   "bo7_class": "?",
+   "bo7_stem": "sat_monkey_bomb_zm",
+   "proven_give": false,
+   "v1": false
+  },
+  {
+   "key": "eq_bouncingbetty",
+   "bo3_id": "bouncingbetty",
+   "bo3_class": "equipment",
+   "group": "equip",
+   "map": "all",
+   "our_name": "Bouncing Betty",
+   "pap_name": "",
+   "bo7_stems": [
+    "sat_claymore"
+   ],
+   "confidence": 2,
+   "status": "native",
+   "feel": "nearest BO7 lethal: Claymore (equip_claymore); no jumping mine",
+   "where": [
+    "equipment"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "BO7 gives its own equipment (crafting / loadout); no give row",
+   "source": "weapons CSV / scripts",
+   "rarity": 0,
+   "bo7_name": "sat_claymore",
+   "bo7_class": "?",
+   "bo7_stem": "sat_claymore",
+   "proven_give": false,
+   "v1": false
+  },
+  {
+   "key": "eq_octobomb",
+   "bo3_id": "octobomb",
+   "bo3_class": "equipment",
+   "group": "equip",
+   "map": "all",
+   "our_name": "Li'l Arnie",
+   "pap_name": "",
+   "bo7_stems": [
+    "sat_blackhole_bomb_zm"
+   ],
+   "confidence": 2,
+   "status": "native",
+   "feel": "nearest: BO7 Black Hole Bomb (pulls zombies in, no tentacles)",
+   "where": [
+    "equipment"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "BO7 gives its own equipment (crafting / loadout); no give row",
+   "source": "weapons CSV / scripts",
+   "rarity": 0,
+   "bo7_name": "sat_blackhole_bomb_zm",
+   "bo7_class": "?",
+   "bo7_stem": "sat_blackhole_bomb_zm",
+   "proven_give": false,
+   "v1": false
+  },
+  {
+   "key": "eq_zod_riotshield",
+   "bo3_id": "zod_riotshield",
+   "bo3_class": "equipment",
+   "group": "equip",
+   "map": "all",
+   "our_name": "Rocket Shield",
+   "pap_name": "",
+   "bo7_stems": [],
+   "confidence": 0,
+   "status": "not_possible",
+   "feel": "BO7 zombies has no riot shield weapon (sat_me_riotshield_mp_ai is an OB AI prop)",
+   "where": [
+    "equipment"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "not possible",
+   "source": "weapons CSV / scripts",
+   "rarity": 0,
+   "bo7_name": "",
+   "bo7_class": "",
+   "bo7_stem": "",
+   "proven_give": false,
+   "v1": false
+  },
+  {
+   "key": "eq_hero_gravityspikes_melee",
+   "bo3_id": "hero_gravityspikes_melee",
+   "bo3_class": "equipment",
+   "group": "equip",
+   "map": "all",
+   "our_name": "Ragnarok DG-4",
+   "pap_name": "",
+   "bo7_stems": [],
+   "confidence": 0,
+   "status": "not_possible",
+   "feel": "Gravity Spikes are BO3 hero gear; BO7 has no slam weapon (Frenzied Guard / Frost Blast field upgrades are the nearest)",
+   "where": [
+    "equipment"
+   ],
+   "box_sw": 0,
+   "box_hv": 0,
+   "wall_cost": 0,
+   "fx": "-",
+   "fx_note": "not possible",
+   "source": "weapons CSV / scripts",
+   "rarity": 0,
+   "bo7_name": "",
+   "bo7_class": "",
+   "bo7_stem": "",
+   "proven_give": false,
+   "v1": false
+  }
+ ],
+ "skipped": [],
+ "parked": [
+  {
+   "bo3_id": "iw8_m4a1",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_kilo141",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_grau556",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_ak47",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_mp5",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_uzi",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_p90",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_model680",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_725",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_ax50",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_hdr",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_pkm",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_rpg7",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "iw8_1911",
+   "pack": "skyes_mw"
+  },
+  {
+   "bo3_id": "s4_stg44",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_mp40",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_thompsonm1a1",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_ppsh41_drum",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_bar",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_mg42",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_kar98k_scope",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_1911",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_combat_shotgun",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_automaton",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_cooper_carbine",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s4_owen_gun",
+   "pack": "skyes_vg"
+  },
+  {
+   "bo3_id": "s2_m1garand",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "s2_sten",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "s2_grease_gun",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "s2_fg42",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "s2_lewis",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "s2_win1897",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "s2_luger",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "s2_delisle",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "s2_type100",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "s2_blunderbuss",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "s2_m712",
+   "pack": "skyes_ww2"
+  },
+  {
+   "bo3_id": "iw7_emc",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_erad",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_volk",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_banshee",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_raijin_emx",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_titan",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_proteus",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_kendall44",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_widowmaker",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_hornet",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_reaver",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "iw7_oni",
+   "pack": "skyes_iw"
+  },
+  {
+   "bo3_id": "s1_bal27",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_ak12",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_arx160",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_asm1",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_kf5",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_sn6",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_bulldog",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_atlas45",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_ohm",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_mahem",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_lynx",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "s1_mors",
+   "pack": "skyes_aw"
+  },
+  {
+   "bo3_id": "iw6_honeybadger",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_ak12",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_vector_crb",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_k7",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_bizon",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_fad",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_sc2010",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_mts255",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_lsat",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_l115",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_p226",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "iw6_44magnum",
+   "pack": "skyes_ghosts"
+  },
+  {
+   "bo3_id": "h1_m4carbine",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_ak47",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_mp5",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_p90",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_g3",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_m1014",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_deagle",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_m40a3",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_m60e4",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_rpg7",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_usp45",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "h1_skorpion",
+   "pack": "skyes_mwr"
+  },
+  {
+   "bo3_id": "m2_flamethrower",
+   "pack": "zeroy_flamethrower"
+  }
+ ],
+ "default_sw": {
+  "sat_ar_kite": "box_e11",
+  "sat_pi_orion": "box_dl44",
+  "sat_ar_eagle": "sw_dc15a",
+  "sat_ar_vulture": "sw_a280",
+  "sat_ar_falcon": "sw_e5",
+  "sat_pi_atlas": "sw_dc17",
+  "sat_pi_handcannon": "sw_dl44",
+  "sat_sl_crossbow": "sw_bowcaster",
+  "sat_sn_aden": "sw_dc15x",
+  "sat_sn_drake": "sw_e5s",
+  "sat_lm_typhon": "sw_z6",
+  "sat_dm_kara": "sw_e11s",
+  "sat_dm_samar": "sw_a280s",
+  "sat_ww_raygun": "ray_gun",
+  "sat_ww_mantis": "t6_blundergat",
+  "sat_ar_ztrondg2": "tesla_gun",
+  "sat_ww_raygunmark2": "raygun_mark3",
+  "sat_lm_ztronjetgun": "thundergun",
+  "sat_lm_ztrondeathmachine": "sw_z6_ice",
+  "sat_ar_kiwi": "ar_cqb",
+  "sat_dm_solomon": "ar_longburst",
+  "sat_lm_zeus": "lmg_heavy",
+  "sat_lm_hades": "lmg_light",
+  "sat_sh_akita": "shotgun_fullauto",
+  "sat_sh_husky": "shotgun_pump",
+  "sat_sh_shepherd": "shotgun_semiauto",
+  "sat_la_fang": "launcher_standard",
+  "sat_sm_puma": "smg_capacity",
+  "sat_sm_hyena": "smg_fastfire",
+  "sat_ar_macaw": "ar_famas",
+  "sat_sm_stoat": "smg_ppsh",
+  "sat_ar_condor": "ar_peacekeeper",
+  "sat_sm_bear": "smg_burst",
+  "sat_sm_civet": "smg_versatile",
+  "sat_sm_bengal": "smg_thompson",
+  "sat_sm_cobra": "smg_standard",
+  "sat_ar_albatross": "t6_an94",
+  "sat_sm_komodo": "t5_mp5k",
+  "sat_pi_alcor": "t6_fiveseven_rdw",
+  "sat_me_knife": "knife",
+  "sat_me_nashira": "bowie_knife"
+ },
+ "default_hv": {
+  "sat_lm_hades": "food_corncob",
+  "sat_sh_husky": "food_pie",
+  "sat_pi_alcor": "food_drumstick",
+  "sat_ar_hawk": "food_cranberry",
+  "sat_lm_ztronjetgun": "hv_force_repulsor",
+  "sat_ar_ztrondg2": "hv_sith_lightning_cannon",
+  "sat_ww_raygun": "hv_prototype_blaster",
+  "sat_ww_raygunmark2": "hv_kyber_disruptor",
+  "sat_ww_mantis": "hv_mandalorian_scattergun",
+  "sat_ar_eagle": "ar_accurate",
+  "sat_ar_kiwi": "ar_cqb",
+  "sat_dm_solomon": "ar_longburst",
+  "sat_dm_kara": "ar_marksman",
+  "sat_lm_zeus": "lmg_heavy",
+  "sat_pi_orion": "pistol_burst",
+  "sat_sh_akita": "shotgun_fullauto",
+  "sat_sh_shepherd": "shotgun_semiauto",
+  "sat_la_fang": "launcher_standard",
+  "sat_sm_puma": "smg_capacity",
+  "sat_sm_hyena": "smg_fastfire",
+  "sat_sn_aden": "sniper_fastbolt",
+  "sat_sn_drake": "sniper_powerbolt",
+  "sat_ar_macaw": "ar_famas",
+  "sat_dm_samar": "ar_garand",
+  "sat_sm_stoat": "smg_ppsh",
+  "sat_ar_condor": "ar_peacekeeper",
+  "sat_ar_kite": "ar_standard",
+  "sat_lm_typhon": "lmg_cqb",
+  "sat_sm_bear": "smg_burst",
+  "sat_sm_civet": "smg_versatile",
+  "sat_sl_crossbow": "special_crossbow_dw",
+  "sat_sm_bengal": "smg_thompson",
+  "sat_sm_cobra": "smg_standard",
+  "sat_ar_albatross": "t6_an94",
+  "sat_pi_atlas": "t5_cz75",
+  "sat_ar_falcon": "t5_galil",
+  "sat_sm_komodo": "t5_mp5k",
+  "sat_pi_handcannon": "t5_python",
+  "sat_me_knife": "knife",
+  "sat_me_nashira": "bowie_knife"
+ },
+ "gauntlet": [
+  "sw_se14",
+  "sw_dc17",
+  "sw_rg4d",
+  "sw_dl44",
+  "sw_bowcaster",
+  "sw_e5",
+  "sw_e11",
+  "sw_dc15a",
+  "sw_a280",
+  "sw_e11s",
+  "sw_a280s",
+  "sw_dc15x",
+  "sw_e5s",
+  "sw_cycler",
+  "sw_z6",
+  "t6_blundergat",
+  "tesla_gun",
+  "ray_gun",
+  "raygun_mark3"
+ ],
+ "rows": [
+  {
+   "key": "sw",
+   "name": "Give Star Wars Gun",
+   "desc": "Our Star Wars blasters (Battlefront II 2005) and box names. The BO7 gun in [ ] carries our name by the ammo."
+  },
+  {
+   "key": "ww",
+   "name": "Give Wonder Weapon (ours)",
+   "desc": "Force Repulsor, Sith Lightning Cannon, Ice Rotary Cannon ... and the 19 stock-map wonder weapons of our BO3 menu mod, with their effects (freeze, chain, burn ...)."
+  },
+  {
+   "key": "hol",
+   "name": "Give Holiday Gun",
+   "desc": "Harvest of the Dead food guns and wonder weapons (no Star Wars), Yuletide wonder weapons, Hoth's Tauntaun Warmer."
+  },
+  {
+   "key": "cl1",
+   "name": "Give Classic Gun: Rifles / LMG / Snipers",
+   "desc": "BO3 stock, DLC and gun-pack rifles, marksman rifles, LMGs, snipers and launchers."
+  },
+  {
+   "key": "cl2",
+   "name": "Give Classic Gun: SMG / Shotgun / Pistol",
+   "desc": "BO3 stock, DLC and gun-pack SMGs, shotguns, pistols and specials."
+  },
+  {
+   "key": "saber",
+   "name": "Give Lightsaber",
+   "desc": "Frost / Ember / Storm / Gale Saber (BO7 blade with our name). Melee hits freeze / burn / chain / throw; 40 kills awaken it."
+  }
+ ],
+ "model_wishlist": [
+  {
+   "order": 1,
+   "what": "4 held lightsaber hilts + glowing blades",
+   "files": "model_export/zm_outbreak/vm_outbreak_saber_{frost,ember,storm,gale}.xmodel_export (+ zm_outbreak_saber_*.xmodel_export stands)",
+   "why": "a Katana is the furthest look from a lightsaber; the blade glow is the signature"
+  },
+  {
+   "order": 2,
+   "what": "E-11, DC-15A, A280, E-5 blaster rifles",
+   "files": "model_export/zm_outbreak/vm_sw_{e11,dc15a,a280,e5}.xmodel_export",
+   "why": "the four faction rifles: box, gauntlet rungs 6-9, most-held guns"
+  },
+  {
+   "order": 3,
+   "what": "DL-44, SE-14, DC-17, RG-4D pistols",
+   "files": "vm_sw_{dl44,se14,dc17,rg4d}.xmodel_export",
+   "why": "gauntlet rungs 1-4, start of every ladder"
+  },
+  {
+   "order": 4,
+   "what": "Z-6 rotary blaster (also the Ice Rotary Cannon body)",
+   "files": "vm_sw_z6.xmodel_export",
+   "why": "one model covers two guns (Z-6 + the Mustafar buildable WW)"
+  },
+  {
+   "order": 5,
+   "what": "Bowcaster",
+   "files": "vm_sw_bowcaster.xmodel_export",
+   "why": "Chewbacca's iconic gun, rung 5 + Twin Bowcasters"
+  },
+  {
+   "order": 6,
+   "what": "snipers E-11S, DC-15X, A280S, E-5S, Tusken Cycler",
+   "files": "vm_sw_{e11s,dc15x,a280s,e5s,cycler}.xmodel_export",
+   "why": "rungs 10-14"
+  },
+  {
+   "order": 7,
+   "what": "food guns (Corn Cob Cannon, Pie Launcher, Drumstick, Cranberry Repeater, Butter Churner)",
+   "files": "vm_food_*.xmodel_export",
+   "why": "Harvest must not show Star Wars; these are its own look"
+  },
+  {
+   "order": 8,
+   "what": "Outbreak Breaker (our original WW model) and the Grudge Winch",
+   "files": "tools/make_outbreak_breaker.py output, companion mod winch model",
+   "why": "our own designs, no licence question"
+  },
+  {
+   "order": 9,
+   "what": "Sith boss sabers (single + Maul staff)",
+   "files": "zm_outbreak_sith_saber*.xmodel_export",
+   "why": "boss gear, needs the boss port first"
+  }
+ ],
+ "note": "Kronos cannot load new models: each gun is an existing BO7 gun with our name. confidence 3 = clear twin, 1 = guess"
+}

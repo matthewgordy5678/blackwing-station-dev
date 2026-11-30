@@ -1,0 +1,74 @@
+{
+ "origin": [
+  24913.0,
+  383.0,
+  414.0
+ ],
+ "spots": [
+  {
+   "pre": "s1_",
+   "origin": [
+    24913.0,
+    383.0,
+    414.0
+   ]
+  },
+  {
+   "pre": "s2_",
+   "origin": [
+    22709.0,
+    3362.0,
+    179.0
+   ]
+  },
+  {
+   "pre": "s3_",
+   "origin": [
+    22087.0,
+    667.0,
+    304.0
+   ]
+  }
+ ],
+ "step": 128.0,
+ "cells": 7656,
+ "grid_size_units": [
+  11136.0,
+  11264.0
+ ],
+ "navmesh_cells": 934,
+ "coverage": 0.122,
+ "flat_rect": {
+  "cells": 42,
+  "size_units": [
+   768.0,
+   896.0
+  ],
+  "height": 16.0,
+  "min_corner": [
+   24647.0,
+   -129.0,
+   430.0
+  ],
+  "center": [
+   24967.0,
+   255.0,
+   430.0
+  ]
+ },
+ "fit": {
+  "samples": 1194,
+  "on_flat_navmesh": 271,
+  "fraction": 0.227,
+  "yaw": 270,
+  "anchor": [
+   23495.0,
+   639.0,
+   318.0
+  ],
+  "dvars": "set geo_<key>_anchor \"23495 639 318\"; set geo_<key>_yaw 270"
+ },
+ "probe": "C:\\BO7 Kronos\\cod25\\kronos\\geo_port_probe\\zm_sat_firefly.json",
+ "mapname": "zm_sat_firefly",
+ "probe_result": "PASS spots=3 clone_blocks=0 player_blocked=1 scale2=0 roll90=0 carve=0 models=0/60(hidden_ok 0) nav_cells=2292 seconds=33"
+}

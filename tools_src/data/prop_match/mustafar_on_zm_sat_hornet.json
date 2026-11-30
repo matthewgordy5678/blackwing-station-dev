@@ -1,0 +1,7293 @@
+{
+ "version": 1,
+ "map": "mustafar",
+ "bo7map": "zm_sat_hornet",
+ "theme": "mustafar",
+ "made": "2026-11-29 11:51",
+ "note": "bo3_map_to_bo7.py --prop-map reads models{}: bo7_model, scale (x the BO3 placement scale), yaw (added to the BO3 yaw), offset (model space, turned by the placement yaw). materials{} / surface_visuals{} are for the collision-tile visuals (bo3_room_to_bo7_geo.py owner).",
+ "counts": {
+  "bo7_catalog": 1454,
+  "banned_by_theme": 0,
+  "usable": 1068,
+  "bo3_models": 44,
+  "bo3_materials": 38,
+  "panels": 22
+ },
+ "models": {
+  "custom_console4_sw": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "scale": 1.12,
+   "yaw": 0,
+   "offset": [
+    0.0,
+    -8.21,
+    0.0
+   ],
+   "score": 0.8375,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.557,
+    "size": 0.873,
+    "sil": 0.614,
+    "colour": 0.78,
+    "kind": 1.0,
+    "theme": 0.9,
+    "name": 1.0
+   },
+   "dE": 7.5,
+   "forced": false,
+   "bo3": {
+    "category": "electronics",
+    "kind": "other",
+    "size": [
+     38.4,
+     38.4,
+     127.97
+    ],
+    "rgb": [
+     85,
+     82,
+     82
+    ],
+    "placements": 4
+   },
+   "bo7": {
+    "category": "electronics",
+    "kind": "other",
+    "size": [
+     51.66,
+     49.61,
+     90.4
+    ],
+    "rgb": [
+     101,
+     100,
+     97
+    ],
+    "themes": [
+     "modern",
+     "scifi"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_electronics_server_console_resort_01",
+    "why": "console"
+   },
+   "alternates": [
+    {
+     "bo7_model": "sat_electronics_server_console_resort_03",
+     "score": 0.7428,
+     "scale": 1.678,
+     "yaw": 90,
+     "offset": [
+      0.03,
+      -6.17,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "sat_electronics_server_console_resort_02",
+     "score": 0.738,
+     "scale": 1.633,
+     "yaw": 90,
+     "offset": [
+      0.01,
+      -8.21,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll",
+     "score": 0.7076,
+     "scale": 1.371,
+     "yaw": 90,
+     "offset": [
+      -0.11,
+      -42.14,
+      0.14
+     ]
+    },
+    {
+     "bo7_model": "t10_electronics_data_recorder_full_01",
+     "score": 0.7019,
+     "scale": 1.302,
+     "yaw": 0,
+     "offset": [
+      -16.6,
+      -8.13,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_zm_weapon_machine",
+     "score": 0.6666,
+     "scale": 1.016,
+     "yaw": 0,
+     "offset": [
+      0.02,
+      -7.8,
+      0.0
+     ]
+    }
+   ]
+  },
+  "p7_cai_sign_inteactive_kiosk": {
+   "bo7_model": "military_purchase_kiosk_01",
+   "scale": 0.916,
+   "yaw": 0,
+   "offset": [
+    -12.0,
+    0.0,
+    0.0
+   ],
+   "score": 0.5464,
+   "parts": {
+    "cat": 0.0,
+    "aspect": 0.446,
+    "size": 0.9,
+    "sil": 0.5,
+    "colour": 0.921,
+    "kind": 1.0,
+    "theme": 0.7,
+    "name": 1.0
+   },
+   "dE": 2.5,
+   "forced": false,
+   "bo3": {
+    "category": "sign",
+    "kind": "other",
+    "size": [
+     32,
+     32,
+     32
+    ],
+    "rgb": [
+     128,
+     110,
+     90
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "misc",
+    "kind": "other",
+    "size": [
+     27.77,
+     64.0,
+     24.0
+    ],
+    "rgb": [
+     123,
+     108,
+     85
+    ],
+    "themes": [
+     "military"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_electronics_server_console_resort_03",
+    "why": "override"
+   },
+   "alternates": [
+    {
+     "bo7_model": "sat_jap_signage_cat_cafe_neon",
+     "score": 0.5355,
+     "scale": 1.018,
+     "yaw": 0,
+     "offset": [
+      -1.04,
+      0.47,
+      61.07
+     ]
+    },
+    {
+     "bo7_model": "sat_electronics_server_console_resort_03",
+     "score": 0.5317,
+     "scale": 0.653,
+     "yaw": 0,
+     "offset": [
+      0.79,
+      -0.01,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "sat_electronics_server_console_resort_02",
+     "score": 0.5305,
+     "scale": 0.637,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_military_purchase_kiosk_01_sierra",
+     "score": 0.5252,
+     "scale": 0.916,
+     "yaw": 0,
+     "offset": [
+      -12.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "axis_guide_createfx",
+     "score": 0.5166,
+     "scale": 0.985,
+     "yaw": 0,
+     "offset": [
+      -14.8,
+      -14.72,
+      1.23
+     ]
+    }
+   ]
+  },
+  "p7_computer_mobile_military_open": {
+   "bo7_model": "sat_electronics_server_console_resort_03",
+   "scale": 0.653,
+   "yaw": 0,
+   "offset": [
+    0.79,
+    -0.01,
+    0.0
+   ],
+   "score": 0.7917,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.974,
+    "size": 0.6,
+    "sil": 0.5,
+    "colour": 0.643,
+    "kind": 1.0,
+    "theme": 0.9,
+    "name": 0.0
+   },
+   "dE": 13.3,
+   "forced": false,
+   "bo3": {
+    "category": "electronics",
+    "kind": "other",
+    "size": [
+     32,
+     32,
+     32
+    ],
+    "rgb": [
+     128,
+     110,
+     90
+    ],
+    "placements": 17
+   },
+   "bo7": {
+    "category": "electronics",
+    "kind": "other",
+    "size": [
+     49.33,
+     49.61,
+     48.0
+    ],
+    "rgb": [
+     104,
+     103,
+     100
+    ],
+    "themes": [
+     "modern",
+     "scifi"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_electronics_server_console_resort_02",
+    "why": "override"
+   },
+   "alternates": [
+    {
+     "bo7_model": "sat_electronics_server_console_resort_02",
+     "score": 0.7905,
+     "scale": 0.637,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll",
+     "score": 0.7251,
+     "scale": 0.543,
+     "yaw": 0,
+     "offset": [
+      -13.44,
+      0.04,
+      0.05
+     ]
+    },
+    {
+     "bo7_model": "sat_electronics_server_console_resort_01",
+     "score": 0.7189,
+     "scale": 0.521,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "zm_sat_fire_trap_switch",
+     "score": 0.6928,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      -13.02,
+      0.0,
+      17.84
+     ]
+    },
+    {
+     "bo7_model": "t10_electronics_data_recorder_full_01",
+     "score": 0.6642,
+     "scale": 0.643,
+     "yaw": 0,
+     "offset": [
+      -8.2,
+      0.04,
+      0.0
+     ]
+    }
+   ]
+  },
+  "p7_crate_plastic_tech_01": {
+   "bo7_model": "sat_zm_large_ammo_crate",
+   "scale": 0.716,
+   "yaw": 0,
+   "offset": [
+    -0.03,
+    0.0,
+    0.01
+   ],
+   "score": 0.8158,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.758,
+    "size": 0.67,
+    "sil": 0.5,
+    "colour": 0.763,
+    "kind": 1.0,
+    "theme": 0.7,
+    "name": 1.0
+   },
+   "dE": 8.1,
+   "forced": false,
+   "bo3": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     32,
+     32,
+     32
+    ],
+    "rgb": [
+     122,
+     92,
+     60
+    ],
+    "placements": 18
+   },
+   "bo7": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     39.99,
+     54.98,
+     40.58
+    ],
+    "rgb": [
+     142,
+     112,
+     76
+    ],
+    "themes": [
+     "military"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_storage_crate_commercial_tech_03",
+    "why": "override"
+   },
+   "alternates": [
+    {
+     "bo7_model": "military_cp_crafting_crate_wood",
+     "score": 0.78,
+     "scale": 1.182,
+     "yaw": 0,
+     "offset": [
+      1.06,
+      -0.46,
+      0.35
+     ]
+    },
+    {
+     "bo7_model": "t10_zm_crate_chest_world_01_lrg_gold",
+     "score": 0.7652,
+     "scale": 0.599,
+     "yaw": 0,
+     "offset": [
+      0.93,
+      2.28,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_storage_crate_wood_shipping_01_large_squ_01",
+     "score": 0.7501,
+     "scale": 0.632,
+     "yaw": 0,
+     "offset": [
+      -0.0,
+      0.01,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "military_crate_large_stackable_02",
+     "score": 0.7474,
+     "scale": 0.954,
+     "yaw": 0,
+     "offset": [
+      -0.08,
+      -0.0,
+      0.2
+     ]
+    },
+    {
+     "bo7_model": "military_loot_crate_01_br",
+     "score": 0.7458,
+     "scale": 1.363,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.38,
+      0.0
+     ]
+    }
+   ]
+  },
+  "p7_crate_plastic_tech_02": {
+   "bo7_model": "sat_zm_large_ammo_crate",
+   "scale": 0.716,
+   "yaw": 0,
+   "offset": [
+    -0.03,
+    0.0,
+    0.01
+   ],
+   "score": 0.8158,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.758,
+    "size": 0.67,
+    "sil": 0.5,
+    "colour": 0.763,
+    "kind": 1.0,
+    "theme": 0.7,
+    "name": 1.0
+   },
+   "dE": 8.1,
+   "forced": false,
+   "bo3": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     32,
+     32,
+     32
+    ],
+    "rgb": [
+     122,
+     92,
+     60
+    ],
+    "placements": 13
+   },
+   "bo7": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     39.99,
+     54.98,
+     40.58
+    ],
+    "rgb": [
+     142,
+     112,
+     76
+    ],
+    "themes": [
+     "military"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_storage_crate_commercial_tech_03",
+    "why": "override"
+   },
+   "alternates": [
+    {
+     "bo7_model": "military_cp_crafting_crate_wood",
+     "score": 0.78,
+     "scale": 1.182,
+     "yaw": 0,
+     "offset": [
+      1.06,
+      -0.46,
+      0.35
+     ]
+    },
+    {
+     "bo7_model": "t10_zm_crate_chest_world_01_lrg_gold",
+     "score": 0.7652,
+     "scale": 0.599,
+     "yaw": 0,
+     "offset": [
+      0.93,
+      2.28,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_storage_crate_wood_shipping_01_large_squ_01",
+     "score": 0.7501,
+     "scale": 0.632,
+     "yaw": 0,
+     "offset": [
+      -0.0,
+      0.01,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "military_crate_large_stackable_02",
+     "score": 0.7474,
+     "scale": 0.954,
+     "yaw": 0,
+     "offset": [
+      -0.08,
+      -0.0,
+      0.2
+     ]
+    },
+    {
+     "bo7_model": "military_loot_crate_01_br",
+     "score": 0.7458,
+     "scale": 1.363,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.38,
+      0.0
+     ]
+    }
+   ]
+  },
+  "p7_zm_der_handheld_radio": {
+   "bo7_model": "sat_electronics_server_console_resort_03",
+   "scale": 0.653,
+   "yaw": 0,
+   "offset": [
+    0.79,
+    -0.01,
+    0.0
+   ],
+   "score": 0.7917,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.974,
+    "size": 0.6,
+    "sil": 0.5,
+    "colour": 0.643,
+    "kind": 1.0,
+    "theme": 0.9,
+    "name": 0.0
+   },
+   "dE": 13.3,
+   "forced": false,
+   "bo3": {
+    "category": "electronics",
+    "kind": "other",
+    "size": [
+     32,
+     32,
+     32
+    ],
+    "rgb": [
+     128,
+     110,
+     90
+    ],
+    "placements": 12
+   },
+   "bo7": {
+    "category": "electronics",
+    "kind": "other",
+    "size": [
+     49.33,
+     49.61,
+     48.0
+    ],
+    "rgb": [
+     104,
+     103,
+     100
+    ],
+    "themes": [
+     "modern",
+     "scifi"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_storage_steel_drum_rusted_01",
+    "why": "override"
+   },
+   "alternates": [
+    {
+     "bo7_model": "sat_electronics_server_console_resort_02",
+     "score": 0.7905,
+     "scale": 0.637,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll",
+     "score": 0.7251,
+     "scale": 0.543,
+     "yaw": 0,
+     "offset": [
+      -13.44,
+      0.04,
+      0.05
+     ]
+    },
+    {
+     "bo7_model": "sat_electronics_server_console_resort_01",
+     "score": 0.7189,
+     "scale": 0.521,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "bo7_model": "t10_zm_radio_pack_02",
+     "score": 0.6931,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      -1.25,
+      -1.07,
+      -0.04
+     ]
+    },
+    {
+     "bo7_model": "zm_sat_fire_trap_switch",
+     "score": 0.6928,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      -13.02,
+      0.0,
+      17.84
+     ]
+    }
+   ]
+  },
+  "zm_mus_bldg_antenna": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_antenna_walkway_left": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_antenna_walkway_right": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_collection_bottom": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_collection_miniwalkway": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_collection_miniwalkway2": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_collection_ramp": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_collection_roof": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_collection_struts": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_collection_top": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_conference": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_control": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_control02": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_control_middle": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_controlroom_hallway": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_hallway_conference": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_hallway_ribbed_1": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_hallway_ribbed_2": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_hallway_window": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_hanger": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_hanger_halls": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_lava_control": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_lava_hall": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_lava_lava": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_lava_platform": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_lava_roof": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_walkway": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_world_1": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_world_2": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_bldg_world_3": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_mus_prop_beam": {
+   "bo7_model": "decor_int_rustic_wood_beam_broken_01",
+   "scale": 2.0,
+   "yaw": 0,
+   "offset": [
+    105.83,
+    1.94,
+    -20.02
+   ],
+   "score": 0.705,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.712,
+    "size": 0.435,
+    "sil": 0.326,
+    "colour": 0.668,
+    "kind": 1.0,
+    "theme": 0.25,
+    "name": 1.0
+   },
+   "dE": 12.1,
+   "forced": false,
+   "bo3": {
+    "category": "post",
+    "kind": "wood",
+    "size": [
+     223.33,
+     19.68,
+     40.37
+    ],
+    "rgb": [
+     93,
+     90,
+     80
+    ],
+    "placements": 1
+   },
+   "bo7": {
+    "category": "post",
+    "kind": "wood",
+    "size": [
+     106.73,
+     8.5,
+     8.47
+    ],
+    "rgb": [
+     122,
+     99,
+     80
+    ],
+    "themes": [
+     "farm"
+    ]
+   },
+   "old": {
+    "bo7_model": "decor_barrel_wood_01",
+    "why": "trophy"
+   },
+   "alternates": [
+    {
+     "bo7_model": "decor_int_rustic_wood_beam_broken_02",
+     "score": 0.6588,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      79.44,
+      1.94,
+      -20.06
+     ]
+    },
+    {
+     "bo7_model": "floor_wood_plank_splintered_end_01",
+     "score": 0.5169,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      -0.9,
+      1.97,
+      -18.26
+     ]
+    },
+    {
+     "bo7_model": "me_construction_plank_bridge_a_09",
+     "score": 0.4979,
+     "scale": 1.888,
+     "yaw": 0,
+     "offset": [
+      -0.92,
+      2.59,
+      -13.68
+     ]
+    },
+    {
+     "bo7_model": "floor_wood_plank_splintered_end_01_burned_full",
+     "score": 0.4927,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      -0.83,
+      1.98,
+      -18.26
+     ]
+    },
+    {
+     "bo7_model": "t10_zm_door_metal_gate_01",
+     "score": 0.4551,
+     "scale": 1.715,
+     "yaw": 90,
+     "offset": [
+      -0.9,
+      1.96,
+      -20.68
+     ]
+    }
+   ]
+  },
+  "zm_mus_prop_console": {
+   "bo7_model": "sat_electronics_bubble_cyclinder",
+   "scale": 0.649,
+   "yaw": 0,
+   "offset": [
+    -1877.95,
+    1316.93,
+    99.22
+   ],
+   "score": 0.6233,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.336,
+    "size": 0.595,
+    "sil": 0.461,
+    "colour": 0.266,
+    "kind": 1.0,
+    "theme": 0.9,
+    "name": 0.0
+   },
+   "dE": 39.8,
+   "forced": false,
+   "bo3": {
+    "category": "electronics",
+    "kind": "other",
+    "size": [
+     535.44,
+     51.18,
+     39.88
+    ],
+    "rgb": [
+     90,
+     71,
+     59
+    ],
+    "placements": 1
+   },
+   "bo7": {
+    "category": "electronics",
+    "kind": "other",
+    "size": [
+     600.0,
+     600.0,
+     330.0
+    ],
+    "rgb": [
+     22,
+     26,
+     61
+    ],
+    "themes": [
+     "modern",
+     "scifi"
+    ]
+   },
+   "old": {
+    "bo7_model": "sat_electronics_server_console_resort_01",
+    "why": "override"
+   },
+   "alternates": [
+    {
+     "bo7_model": "t10_ava_machinery_elevator_dbl_01_int_set",
+     "score": 0.4772,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      -1877.93,
+      1316.93,
+      -1.87
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_lava_tunnels_door_frame",
+     "score": 0.4514,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      -2017.95,
+      1328.94,
+      -7.87
+     ]
+    },
+    {
+     "bo7_model": "cp_rave_punji_barrier",
+     "score": 0.4412,
+     "scale": 1.846,
+     "yaw": 0,
+     "offset": [
+      -1877.87,
+      1316.93,
+      95.27
+     ]
+    },
+    {
+     "bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+     "score": 0.4321,
+     "scale": 1.078,
+     "yaw": 90,
+     "offset": [
+      -1870.4,
+      1311.84,
+      23.37
+     ]
+    },
+    {
+     "bo7_model": "t10_zm_door_water_01",
+     "score": 0.4277,
+     "scale": 1.454,
+     "yaw": 90,
+     "offset": [
+      -1877.96,
+      1311.2,
+      -257.04
+     ]
+    }
+   ]
+  },
+  "zm_mus_prop_crate": {
+   "bo7_model": "t10_zm_crate_chest_world_01_lrg_gold",
+   "scale": 1.073,
+   "yaw": 90,
+   "offset": [
+    -4.08,
+    1.66,
+    0.23
+   ],
+   "score": 0.793,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.84,
+    "size": 0.918,
+    "sil": 0.418,
+    "colour": 0.167,
+    "kind": 1.0,
+    "theme": 1.0,
+    "name": 1.0
+   },
+   "dE": 53.7,
+   "forced": false,
+   "bo3": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     85.71,
+     42.86,
+     47.14
+    ],
+    "rgb": [
+     74,
+     76,
+     74
+    ],
+    "placements": 12
+   },
+   "bo7": {
+    "category": "crate",
+    "kind": "wood",
+    "size": [
+     46.69,
+     73.02,
+     44.81
+    ],
+    "rgb": [
+     199,
+     168,
+     101
+    ],
+    "themes": [
+     "scifi"
+    ]
+   },
+   "old": {
+    "bo7_model": "military_crate_large_stackable_02",
+    "why": "override"
+   },
+   "alternates": [
+    {
+     "bo7_model": "military_loot_crate_01_br",
+     "score": 0.7892,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.56,
+      0.23
+     ]
+    },
+    {
+     "bo7_model": "military_loot_crate_01_br_far",
+     "score": 0.7892,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      0.0,
+      0.56,
+      0.23
+     ]
+    },
+    {
+     "bo7_model": "military_crate_large_stackable_02",
+     "score": 0.7719,
+     "scale": 1.652,
+     "yaw": 90,
+     "offset": [
+      0.01,
+      -0.13,
+      0.58
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_large_ammo_crate",
+     "score": 0.7598,
+     "scale": 1.315,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      -0.05,
+      0.24
+     ]
+    },
+    {
+     "bo7_model": "military_cp_crafting_crate_wood",
+     "score": 0.7353,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      1.8,
+      -0.78,
+      0.83
+     ]
+    }
+   ]
+  },
+  "zm_mus_prop_holotable": {
+   "bo7_model": "cp_rave_punji_barrier",
+   "scale": 0.947,
+   "yaw": 0,
+   "offset": [
+    0.04,
+    17.08,
+    53.1
+   ],
+   "score": 0.7036,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.694,
+    "size": 0.937,
+    "sil": 0.375,
+    "colour": 0.401,
+    "kind": 1.0,
+    "theme": 0.7,
+    "name": 0.0
+   },
+   "dE": 27.4,
+   "forced": false,
+   "bo3": {
+    "category": "misc",
+    "kind": "other",
+    "size": [
+     236.68,
+     117.71,
+     51.41
+    ],
+    "rgb": [
+     58,
+     83,
+     109
+    ],
+    "placements": 2
+   },
+   "bo7": {
+    "category": "misc",
+    "kind": "other",
+    "size": [
+     224.51,
+     112.43,
+     111.75
+    ],
+    "rgb": [
+     94,
+     81,
+     69
+    ],
+    "themes": [
+     "military"
+    ]
+   },
+   "old": {
+    "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll",
+    "why": "override"
+   },
+   "alternates": [
+    {
+     "bo7_model": "alien_gargoyle",
+     "score": 0.6956,
+     "scale": 1.254,
+     "yaw": 0,
+     "offset": [
+      36.8,
+      17.08,
+      -0.5
+     ]
+    },
+    {
+     "bo7_model": "rubble_pile_large_04_c",
+     "score": 0.6753,
+     "scale": 0.948,
+     "yaw": 0,
+     "offset": [
+      -1.91,
+      16.35,
+      10.96
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_meteor_lava_01",
+     "score": 0.6614,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      -0.01,
+      16.98,
+      62.19
+     ]
+    },
+    {
+     "bo7_model": "defaultvehicle",
+     "score": 0.6599,
+     "scale": 1.177,
+     "yaw": 0,
+     "offset": [
+      -17.68,
+      18.11,
+      7.28
+     ]
+    },
+    {
+     "bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+     "score": 0.6598,
+     "scale": 0.5,
+     "yaw": 90,
+     "offset": [
+      3.5,
+      14.72,
+      14.68
+     ]
+    }
+   ]
+  },
+  "zm_mus_prop_holotable_damaged": {
+   "bo7_model": "cp_rave_punji_barrier",
+   "scale": 0.947,
+   "yaw": 0,
+   "offset": [
+    0.04,
+    17.08,
+    53.1
+   ],
+   "score": 0.7401,
+   "parts": {
+    "cat": 1.0,
+    "aspect": 0.694,
+    "size": 0.937,
+    "sil": 0.631,
+    "colour": 0.479,
+    "kind": 1.0,
+    "theme": 0.7,
+    "name": 0.0
+   },
+   "dE": 22.1,
+   "forced": false,
+   "bo3": {
+    "category": "misc",
+    "kind": "other",
+    "size": [
+     236.68,
+     117.71,
+     51.41
+    ],
+    "rgb": [
+     58,
+     73,
+     90
+    ],
+    "placements": 1
+   },
+   "bo7": {
+    "category": "misc",
+    "kind": "other",
+    "size": [
+     224.51,
+     112.43,
+     111.75
+    ],
+    "rgb": [
+     94,
+     81,
+     69
+    ],
+    "themes": [
+     "military"
+    ]
+   },
+   "old": {
+    "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll",
+    "why": "override"
+   },
+   "alternates": [
+    {
+     "bo7_model": "alien_gargoyle",
+     "score": 0.7145,
+     "scale": 1.254,
+     "yaw": 0,
+     "offset": [
+      36.8,
+      17.08,
+      -0.5
+     ]
+    },
+    {
+     "bo7_model": "rubble_pile_large_04_c",
+     "score": 0.7033,
+     "scale": 0.948,
+     "yaw": 0,
+     "offset": [
+      -1.91,
+      16.35,
+      10.96
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_meteor_lava_01",
+     "score": 0.7014,
+     "scale": 2.0,
+     "yaw": 0,
+     "offset": [
+      -0.01,
+      16.98,
+      62.19
+     ]
+    },
+    {
+     "bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+     "score": 0.7001,
+     "scale": 0.5,
+     "yaw": 90,
+     "offset": [
+      3.5,
+      14.72,
+      14.68
+     ]
+    },
+    {
+     "bo7_model": "sat_zm_ztron_props_treasure_chest_01",
+     "score": 0.6827,
+     "scale": 2.0,
+     "yaw": 90,
+     "offset": [
+      0.0,
+      16.81,
+      0.19
+     ]
+    }
+   ]
+  },
+  "zm_outbreak_ship_laat_p1": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_outbreak_ship_laat_p2": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  },
+  "zm_outbreak_ship_laat_p3": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop",
+   "old": {
+    "bo7_model": null,
+    "why": "shell/vehicle/creature: not a prop"
+   }
+  }
+ },
+ "materials": {
+  "t7_metal_floor_square_pattern_01": {
+   "surface": "wall",
+   "kind": "metal",
+   "rgb": [
+    110,
+    110,
+    112
+   ],
+   "area_sqft": 58614.5,
+   "colour_from": "name (stock BO3 material, no source image)",
+   "picks": [
+    {
+     "bo7_model": "me_corrugated_metal4x8",
+     "score": 0.8278,
+     "size": [
+      48.01,
+      1.46,
+      96.0
+     ],
+     "thin_axis": "y",
+     "panel": [
+      48.0,
+      96.0
+     ],
+     "rgb": [
+      122,
+      120,
+      117
+     ],
+     "kind": "metal",
+     "dE": 5.0
+    },
+    {
+     "bo7_model": "ctf_game_flag_east",
+     "score": 0.7161,
+     "size": [
+      2.2,
+      34.62,
+      59.78
+     ],
+     "thin_axis": "x",
+     "panel": [
+      34.6,
+      59.8
+     ],
+     "rgb": [
+      139,
+      138,
+      139
+     ],
+     "kind": "metal",
+     "dE": 11.1
+    },
+    {
+     "bo7_model": "me_corrugated_metal4x8_holes",
+     "score": 0.695,
+     "size": [
+      48.01,
+      1.46,
+      96.0
+     ],
+     "thin_axis": "y",
+     "panel": [
+      48.0,
+      96.0
+     ],
+     "rgb": [
+      167,
+      167,
+      152
+     ],
+     "kind": "metal",
+     "dE": 23.6
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6918,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 8.5
+    },
+    {
+     "bo7_model": "ctf_game_flag_west",
+     "score": 0.6796,
+     "size": [
+      2.2,
+      34.62,
+      59.78
+     ],
+     "thin_axis": "x",
+     "panel": [
+      34.6,
+      59.8
+     ],
+     "rgb": [
+      145,
+      152,
+      157
+     ],
+     "kind": "metal",
+     "dE": 16.2
+    },
+    {
+     "bo7_model": "t10_rocks_lava_ground_04",
+     "score": 0.6371,
+     "size": [
+      179.7,
+      120.51,
+      14.09
+     ],
+     "thin_axis": "z",
+     "panel": [
+      120.5,
+      179.7
+     ],
+     "rgb": [
+      102,
+      92,
+      77
+     ],
+     "kind": "stone",
+     "dE": 13.2
+    }
+   ]
+  },
+  "zm_mus_mus1_main_1": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    27,
+    27,
+    30
+   ],
+   "area_sqft": 68304.0,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8311,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 8.2
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.8026,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 5.8
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6675,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 34.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.6633,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.4
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.6627,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.5
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6283,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 41.1
+    }
+   ]
+  },
+  "zm_outbreak_door_blast": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    65,
+    70,
+    80
+   ],
+   "area_sqft": 38082.0,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8109,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 17.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7702,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 15.9
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7405,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 24.4
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7185,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 24.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7174,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 25.1
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6942,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 18.5
+    }
+   ]
+  },
+  "zm_outbreak_floor_01": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    9,
+    10,
+    12
+   ],
+   "area_sqft": 66503.1,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7854,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 14.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7459,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 12.5
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6452,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 41.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.6425,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 31.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.6422,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 31.2
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6106,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 48.0
+    }
+   ]
+  },
+  "zm_outbreak_floor_02": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    63,
+    54,
+    55
+   ],
+   "area_sqft": 10823.1,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.83,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 8.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7703,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 9.4
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.7323,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 20.2
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7176,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 16.6
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.716,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 16.8
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6789,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 27.3
+    }
+   ]
+  },
+  "zm_outbreak_floor_03": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    42,
+    50,
+    61
+   ],
+   "area_sqft": 17493.3,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7951,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 12.6
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7689,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 9.6
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6987,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 26.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.662,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.6
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.6613,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.8
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.655,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 33.0
+    }
+   ]
+  },
+  "zm_outbreak_floor_04": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    38,
+    46,
+    50
+   ],
+   "area_sqft": 1991.1,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8201,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 9.4
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.8061,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 5.4
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6965,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 27.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.6675,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 25.5
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.6663,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 25.7
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6529,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 33.6
+    }
+   ]
+  },
+  "zm_outbreak_floor_05": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    107,
+    113,
+    117
+   ],
+   "area_sqft": 4352.0,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.7982,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 10.5
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7829,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 10.3
+    },
+    {
+     "bo7_model": "sat_zm_karkinos_shield_01",
+     "score": 0.7151,
+     "size": [
+      10.53,
+      74.26,
+      81.69
+     ],
+     "thin_axis": "x",
+     "panel": [
+      74.3,
+      81.7
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 10.3
+    },
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.6865,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 32.7
+    },
+    {
+     "bo7_model": "t10_rocks_lava_ground_04",
+     "score": 0.6693,
+     "size": [
+      179.7,
+      120.51,
+      14.09
+     ],
+     "thin_axis": "z",
+     "panel": [
+      120.5,
+      179.7
+     ],
+     "rgb": [
+      102,
+      92,
+      77
+     ],
+     "kind": "stone",
+     "dE": 15.4
+    },
+    {
+     "bo7_model": "building_saba_elevator_door",
+     "score": 0.6643,
+     "size": [
+      5.41,
+      44.7,
+      96.11
+     ],
+     "thin_axis": "x",
+     "panel": [
+      44.7,
+      96.1
+     ],
+     "rgb": [
+      162,
+      162,
+      162
+     ],
+     "kind": "other",
+     "dE": 19.6
+    }
+   ]
+  },
+  "zm_outbreak_floor_06": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    107,
+    113,
+    117
+   ],
+   "area_sqft": 2759.1,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.7982,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 10.5
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7829,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 10.3
+    },
+    {
+     "bo7_model": "sat_zm_karkinos_shield_01",
+     "score": 0.7151,
+     "size": [
+      10.53,
+      74.26,
+      81.69
+     ],
+     "thin_axis": "x",
+     "panel": [
+      74.3,
+      81.7
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 10.3
+    },
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.6865,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 32.7
+    },
+    {
+     "bo7_model": "t10_rocks_lava_ground_04",
+     "score": 0.6693,
+     "size": [
+      179.7,
+      120.51,
+      14.09
+     ],
+     "thin_axis": "z",
+     "panel": [
+      120.5,
+      179.7
+     ],
+     "rgb": [
+      102,
+      92,
+      77
+     ],
+     "kind": "stone",
+     "dE": 15.4
+    },
+    {
+     "bo7_model": "building_saba_elevator_door",
+     "score": 0.6643,
+     "size": [
+      5.41,
+      44.7,
+      96.11
+     ],
+     "thin_axis": "x",
+     "panel": [
+      44.7,
+      96.1
+     ],
+     "rgb": [
+      162,
+      162,
+      162
+     ],
+     "kind": "other",
+     "dE": 19.6
+    }
+   ]
+  },
+  "zm_outbreak_floor_07": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    86,
+    88,
+    90
+   ],
+   "area_sqft": 5418.7,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.8042,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 9.8
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.747,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 15.2
+    },
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7325,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 22.5
+    },
+    {
+     "bo7_model": "t10_rocks_lava_ground_04",
+     "score": 0.695,
+     "size": [
+      179.7,
+      120.51,
+      14.09
+     ],
+     "thin_axis": "z",
+     "panel": [
+      120.5,
+      179.7
+     ],
+     "rgb": [
+      102,
+      92,
+      77
+     ],
+     "kind": "stone",
+     "dE": 11.9
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.6845,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 22.1
+    },
+    {
+     "bo7_model": "sat_zm_karkinos_shield_01",
+     "score": 0.6791,
+     "size": [
+      10.53,
+      74.26,
+      81.69
+     ],
+     "thin_axis": "x",
+     "panel": [
+      74.3,
+      81.7
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 15.2
+    }
+   ]
+  },
+  "zm_outbreak_floor_08": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    38,
+    49,
+    60
+   ],
+   "area_sqft": 11036.4,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7909,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 13.2
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7675,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 9.8
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.694,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 27.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.6565,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.6558,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 28.0
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6516,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 34.0
+    }
+   ]
+  },
+  "zm_outbreak_floor_09": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    248,
+    248,
+    248
+   ],
+   "area_sqft": 21020.4,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6137,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 54.8
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6107,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 48.0
+    },
+    {
+     "bo7_model": "building_saba_elevator_door",
+     "score": 0.6082,
+     "size": [
+      5.41,
+      44.7,
+      96.11
+     ],
+     "thin_axis": "x",
+     "panel": [
+      44.7,
+      96.1
+     ],
+     "rgb": [
+      162,
+      162,
+      162
+     ],
+     "kind": "other",
+     "dE": 31.0
+    },
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.594,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 82.1
+    },
+    {
+     "bo7_model": "t10_decor_roman_banner_02",
+     "score": 0.5667,
+     "size": [
+      3.78,
+      77.11,
+      216.6
+     ],
+     "thin_axis": "x",
+     "panel": [
+      77.1,
+      216.6
+     ],
+     "rgb": [
+      134,
+      94,
+      62
+     ],
+     "kind": "other",
+     "dE": 60.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.5505,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 74.4
+    }
+   ]
+  },
+  "zm_outbreak_floor_10": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    86,
+    88,
+    90
+   ],
+   "area_sqft": 15601.8,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.8042,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 9.8
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.747,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 15.2
+    },
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7325,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 22.5
+    },
+    {
+     "bo7_model": "t10_rocks_lava_ground_04",
+     "score": 0.695,
+     "size": [
+      179.7,
+      120.51,
+      14.09
+     ],
+     "thin_axis": "z",
+     "panel": [
+      120.5,
+      179.7
+     ],
+     "rgb": [
+      102,
+      92,
+      77
+     ],
+     "kind": "stone",
+     "dE": 11.9
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.6845,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 22.1
+    },
+    {
+     "bo7_model": "sat_zm_karkinos_shield_01",
+     "score": 0.6791,
+     "size": [
+      10.53,
+      74.26,
+      81.69
+     ],
+     "thin_axis": "x",
+     "panel": [
+      74.3,
+      81.7
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 15.2
+    }
+   ]
+  },
+  "zm_outbreak_floor_11": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    38,
+    49,
+    60
+   ],
+   "area_sqft": 3370.7,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7909,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 13.2
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7675,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 9.8
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.694,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 27.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.6565,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.6558,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 28.0
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6516,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 34.0
+    }
+   ]
+  },
+  "zm_outbreak_floor_12": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    42,
+    50,
+    61
+   ],
+   "area_sqft": 4167.1,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7951,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 12.6
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7689,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 9.6
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6987,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 26.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.662,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.6
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.6613,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.8
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.655,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 33.0
+    }
+   ]
+  },
+  "zm_outbreak_floor_13": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    85,
+    47,
+    45
+   ],
+   "area_sqft": 18944.0,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.8192,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 4.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.8138,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 4.6
+    },
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7656,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 16.9
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.7126,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 23.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.6895,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 21.2
+    },
+    {
+     "bo7_model": "t10_decor_roman_banner_02",
+     "score": 0.668,
+     "size": [
+      3.78,
+      77.11,
+      216.6
+     ],
+     "thin_axis": "x",
+     "panel": [
+      77.1,
+      216.6
+     ],
+     "rgb": [
+      134,
+      94,
+      62
+     ],
+     "kind": "other",
+     "dE": 25.4
+    }
+   ]
+  },
+  "zm_outbreak_floor_14": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    85,
+    47,
+    45
+   ],
+   "area_sqft": 19484.4,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.8192,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 4.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.8138,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 4.6
+    },
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7656,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 16.9
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.7126,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 23.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.6895,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 21.2
+    },
+    {
+     "bo7_model": "t10_decor_roman_banner_02",
+     "score": 0.668,
+     "size": [
+      3.78,
+      77.11,
+      216.6
+     ],
+     "thin_axis": "x",
+     "panel": [
+      77.1,
+      216.6
+     ],
+     "rgb": [
+      134,
+      94,
+      62
+     ],
+     "kind": "other",
+     "dE": 25.4
+    }
+   ]
+  },
+  "zm_outbreak_floor_15": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    9,
+    10,
+    12
+   ],
+   "area_sqft": 116252.4,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7854,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 14.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7459,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 12.5
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6452,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 41.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.6425,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 31.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.6422,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 31.2
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6106,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 48.0
+    }
+   ]
+  },
+  "zm_outbreak_floor_16": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    85,
+    47,
+    45
+   ],
+   "area_sqft": 19299.6,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.8192,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 4.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.8138,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 4.6
+    },
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7656,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 16.9
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.7126,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 23.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.6895,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 21.2
+    },
+    {
+     "bo7_model": "t10_decor_roman_banner_02",
+     "score": 0.668,
+     "size": [
+      3.78,
+      77.11,
+      216.6
+     ],
+     "thin_axis": "x",
+     "panel": [
+      77.1,
+      216.6
+     ],
+     "rgb": [
+      134,
+      94,
+      62
+     ],
+     "kind": "other",
+     "dE": 25.4
+    }
+   ]
+  },
+  "zm_outbreak_floor_17": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    38,
+    46,
+    50
+   ],
+   "area_sqft": 29326.2,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8201,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 9.4
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.8061,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 5.4
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6965,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 27.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.6675,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 25.5
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.6663,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 25.7
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6529,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 33.6
+    }
+   ]
+  },
+  "zm_outbreak_floor_18": {
+   "surface": "floor",
+   "kind": "other",
+   "rgb": [
+    9,
+    10,
+    12
+   ],
+   "area_sqft": 10126.2,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7854,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 14.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7459,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 12.5
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6452,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 41.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.6425,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 31.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.6422,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 31.2
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.6106,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 48.0
+    }
+   ]
+  },
+  "zm_outbreak_wall_01": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    48,
+    56,
+    69
+   ],
+   "area_sqft": 13290.7,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8283,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 14.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7965,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 12.2
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7107,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 31.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7093,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7086,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.9
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6591,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 24.9
+    }
+   ]
+  },
+  "zm_outbreak_wall_02": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    66,
+    77,
+    91
+   ],
+   "area_sqft": 16163.6,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7865,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 21.4
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7465,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 19.7
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7417,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 24.2
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7019,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 28.4
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7009,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 28.6
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6903,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 19.2
+    }
+   ]
+  },
+  "zm_outbreak_wall_03": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    67,
+    72,
+    82
+   ],
+   "area_sqft": 31011.6,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8066,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 18.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7651,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 16.7
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7446,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 23.6
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7182,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 24.9
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.717,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 25.2
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6987,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 17.8
+    }
+   ]
+  },
+  "zm_outbreak_wall_04": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    72,
+    70,
+    65
+   ],
+   "area_sqft": 10083.6,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8279,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 14.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7764,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 15.0
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.761,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 20.6
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7524,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 18.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7494,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 19.2
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.7242,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 14.0
+    }
+   ]
+  },
+  "zm_outbreak_wall_05": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    50,
+    59,
+    73
+   ],
+   "area_sqft": 16042.7,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8195,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 16.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7862,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 13.6
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7137,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 30.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7069,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7062,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.4
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.662,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 24.3
+    }
+   ]
+  },
+  "zm_outbreak_wall_07": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    78,
+    79,
+    77
+   ],
+   "area_sqft": 12067.6,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.803,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 18.6
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7789,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 17.6
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7545,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 18.3
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.7433,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 11.4
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7365,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 21.4
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.734,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 21.9
+    }
+   ]
+  },
+  "zm_outbreak_wall_08": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    48,
+    56,
+    69
+   ],
+   "area_sqft": 21091.6,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8283,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 14.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7965,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 12.2
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7107,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 31.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7093,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7086,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.9
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6591,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 24.9
+    }
+   ]
+  },
+  "zm_outbreak_wall_09": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    48,
+    56,
+    69
+   ],
+   "area_sqft": 27349.3,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8283,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 14.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7965,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 12.2
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7107,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 31.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7093,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7086,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 26.9
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6591,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 24.9
+    }
+   ]
+  },
+  "zm_outbreak_wall_10": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    161,
+    159,
+    159
+   ],
+   "area_sqft": 16081.8,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "building_saba_elevator_door",
+     "score": 0.8624,
+     "size": [
+      5.41,
+      44.7,
+      96.11
+     ],
+     "thin_axis": "x",
+     "panel": [
+      44.7,
+      96.1
+     ],
+     "rgb": [
+      162,
+      162,
+      162
+     ],
+     "kind": "other",
+     "dE": 1.2
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7838,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 16.9
+    },
+    {
+     "bo7_model": "sat_zm_karkinos_shield_01",
+     "score": 0.7159,
+     "size": [
+      10.53,
+      74.26,
+      81.69
+     ],
+     "thin_axis": "x",
+     "panel": [
+      74.3,
+      81.7
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 16.9
+    },
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.6836,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 50.3
+    },
+    {
+     "bo7_model": "t10_decor_roman_banner_02",
+     "score": 0.6754,
+     "size": [
+      3.78,
+      77.11,
+      216.6
+     ],
+     "thin_axis": "x",
+     "panel": [
+      77.1,
+      216.6
+     ],
+     "rgb": [
+      134,
+      94,
+      62
+     ],
+     "kind": "other",
+     "dE": 35.1
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6675,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 23.3
+    }
+   ]
+  },
+  "zm_outbreak_wall_11": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    70,
+    80,
+    93
+   ],
+   "area_sqft": 3968.0,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7834,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 22.0
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7494,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 22.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.742,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 20.5
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7035,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 28.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7024,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 28.3
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6988,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 17.8
+    }
+   ]
+  },
+  "zm_outbreak_wall_12": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    50,
+    59,
+    73
+   ],
+   "area_sqft": 5191.1,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8195,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 16.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7862,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 13.6
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7137,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 30.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7069,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7062,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.4
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.662,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 24.3
+    }
+   ]
+  },
+  "zm_outbreak_wall_13": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    51,
+    60,
+    73
+   ],
+   "area_sqft": 26837.3,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8206,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 15.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7872,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 13.4
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7164,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 29.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7084,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7076,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.1
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6653,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 23.7
+    }
+   ]
+  },
+  "zm_outbreak_wall_14": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    51,
+    60,
+    73
+   ],
+   "area_sqft": 59253.3,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8206,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 15.8
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7872,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 13.4
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7164,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 29.7
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7084,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7076,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.1
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6653,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 23.7
+    }
+   ]
+  },
+  "zm_outbreak_wall_15": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    72,
+    80,
+    83
+   ],
+   "area_sqft": 104253.8,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.796,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 19.8
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7671,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 19.6
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7529,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 18.6
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.7232,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 14.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.718,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 24.9
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7162,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 25.3
+    }
+   ]
+  },
+  "zm_outbreak_wall_16": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    57,
+    69,
+    80
+   ],
+   "area_sqft": 33557.3,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.806,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 18.1
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7701,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 15.9
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.732,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 26.2
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7067,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7056,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.6
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.6819,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 20.6
+    }
+   ]
+  },
+  "zm_outbreak_wall_17": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    77,
+    83,
+    98
+   ],
+   "area_sqft": 46008.9,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.7758,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 23.4
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.754,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 21.9
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7318,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 22.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7039,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.9
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7031,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 28.1
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.703,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 17.1
+    }
+   ]
+  },
+  "zm_outbreak_wall_18": {
+   "surface": "wall",
+   "kind": "other",
+   "rgb": [
+    50,
+    59,
+    73
+   ],
+   "area_sqft": 23118.2,
+   "colour_from": "texture",
+   "picks": [
+    {
+     "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+     "score": 0.8195,
+     "size": [
+      3.62,
+      164.62,
+      138.31
+     ],
+     "thin_axis": "x",
+     "panel": [
+      138.3,
+      164.6
+     ],
+     "rgb": [
+      46,
+      37,
+      35
+     ],
+     "kind": "other",
+     "dE": 16.0
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long_ghost",
+     "score": 0.7862,
+     "size": [
+      5.45,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      38,
+      38,
+      38
+     ],
+     "kind": "other",
+     "dE": 13.6
+    },
+    {
+     "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+     "score": 0.7137,
+     "size": [
+      159.04,
+      0.5,
+      98.71
+     ],
+     "thin_axis": "y",
+     "panel": [
+      98.7,
+      159.0
+     ],
+     "rgb": [
+      126,
+      118,
+      108
+     ],
+     "kind": "other",
+     "dE": 30.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner_long",
+     "score": 0.7069,
+     "size": [
+      5.23,
+      62.53,
+      195.96
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      196.0
+     ],
+     "rgb": [
+      89,
+      52,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.3
+    },
+    {
+     "bo7_model": "sat_zm_war_banner",
+     "score": 0.7062,
+     "size": [
+      5.23,
+      62.53,
+      162.77
+     ],
+     "thin_axis": "x",
+     "panel": [
+      62.5,
+      162.8
+     ],
+     "rgb": [
+      89,
+      51,
+      43
+     ],
+     "kind": "other",
+     "dE": 27.4
+    },
+    {
+     "bo7_model": "sat_terrain_roots_01",
+     "score": 0.662,
+     "size": [
+      101.18,
+      83.89,
+      10.49
+     ],
+     "thin_axis": "z",
+     "panel": [
+      83.9,
+      101.2
+     ],
+     "rgb": [
+      111,
+      100,
+      93
+     ],
+     "kind": "other",
+     "dE": 24.3
+    }
+   ]
+  }
+ },
+ "surface_visuals": {
+  "wall": [
+   {
+    "bo7_model": "sat_wc_cradle_warp_spawn_mesh_02c",
+    "size": [
+     3.62,
+     164.62,
+     138.31
+    ],
+    "panel": [
+     138.3,
+     164.6
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     46,
+     37,
+     35
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "t10_decor_roman_banner_02",
+    "size": [
+     3.78,
+     77.11,
+     216.6
+    ],
+    "panel": [
+     77.1,
+     216.6
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     134,
+     94,
+     62
+    ],
+    "category": "cloth"
+   },
+   {
+    "bo7_model": "t10_zm_vermin_trial_barrier_02_1",
+    "size": [
+     159.04,
+     0.5,
+     98.71
+    ],
+    "panel": [
+     98.7,
+     159.0
+    ],
+    "thin_axis": "y",
+    "kind": "other",
+    "rgb": [
+     126,
+     118,
+     108
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "sat_zm_war_banner_long",
+    "size": [
+     5.23,
+     62.53,
+     195.96
+    ],
+    "panel": [
+     62.5,
+     196.0
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     89,
+     52,
+     43
+    ],
+    "category": "cloth"
+   },
+   {
+    "bo7_model": "sat_zm_war_banner_long_ghost",
+    "size": [
+     5.45,
+     62.53,
+     195.96
+    ],
+    "panel": [
+     62.5,
+     196.0
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     38,
+     38,
+     38
+    ],
+    "category": "cloth"
+   },
+   {
+    "bo7_model": "sat_zm_war_banner",
+    "size": [
+     5.23,
+     62.53,
+     162.77
+    ],
+    "panel": [
+     62.5,
+     162.8
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     89,
+     51,
+     43
+    ],
+    "category": "cloth"
+   },
+   {
+    "bo7_model": "sat_zm_karkinos_shield_01",
+    "size": [
+     10.53,
+     74.26,
+     81.69
+    ],
+    "panel": [
+     74.3,
+     81.7
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     126,
+     118,
+     108
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "me_corrugated_metal4x8",
+    "size": [
+     48.01,
+     1.46,
+     96.0
+    ],
+    "panel": [
+     48.0,
+     96.0
+    ],
+    "thin_axis": "y",
+    "kind": "metal",
+    "rgb": [
+     122,
+     120,
+     117
+    ],
+    "category": "fence"
+   },
+   {
+    "bo7_model": "me_corrugated_metal4x8_holes",
+    "size": [
+     48.01,
+     1.46,
+     96.0
+    ],
+    "panel": [
+     48.0,
+     96.0
+    ],
+    "thin_axis": "y",
+    "kind": "metal",
+    "rgb": [
+     167,
+     167,
+     152
+    ],
+    "category": "fence"
+   },
+   {
+    "bo7_model": "building_saba_elevator_door",
+    "size": [
+     5.41,
+     44.7,
+     96.11
+    ],
+    "panel": [
+     44.7,
+     96.1
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     162,
+     162,
+     162
+    ],
+    "category": "door"
+   },
+   {
+    "bo7_model": "decor_training_target_01",
+    "size": [
+     5.94,
+     56.13,
+     55.22
+    ],
+    "panel": [
+     55.2,
+     56.1
+    ],
+    "thin_axis": "x",
+    "kind": "other",
+    "rgb": [
+     207,
+     175,
+     99
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "ctf_game_flag_east",
+    "size": [
+     2.2,
+     34.62,
+     59.78
+    ],
+    "panel": [
+     34.6,
+     59.8
+    ],
+    "thin_axis": "x",
+    "kind": "metal",
+    "rgb": [
+     139,
+     138,
+     139
+    ],
+    "category": "cloth"
+   },
+   {
+    "bo7_model": "ctf_game_flag_west",
+    "size": [
+     2.2,
+     34.62,
+     59.78
+    ],
+    "panel": [
+     34.6,
+     59.8
+    ],
+    "thin_axis": "x",
+    "kind": "metal",
+    "rgb": [
+     145,
+     152,
+     157
+    ],
+    "category": "cloth"
+   }
+  ],
+  "floor": [
+   {
+    "bo7_model": "t10_rocks_lava_ground_04",
+    "size": [
+     179.7,
+     120.51,
+     14.09
+    ],
+    "panel": [
+     120.5,
+     179.7
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     102,
+     92,
+     77
+    ],
+    "category": "rock"
+   },
+   {
+    "bo7_model": "floor_wood_splintered_center_01_burned_full",
+    "size": [
+     171.72,
+     110.37,
+     14.96
+    ],
+    "panel": [
+     110.4,
+     171.7
+    ],
+    "thin_axis": "z",
+    "kind": "wood",
+    "rgb": [
+     78,
+     67,
+     52
+    ],
+    "category": "floor"
+   },
+   {
+    "bo7_model": "foliage_clutter_berry_needles_large_01",
+    "size": [
+     101.44,
+     112.27,
+     14.8
+    ],
+    "panel": [
+     101.4,
+     112.3
+    ],
+    "thin_axis": "z",
+    "kind": "plant",
+    "rgb": [
+     134,
+     104,
+     68
+    ],
+    "category": "plant"
+   },
+   {
+    "bo7_model": "ee_rock_riverbed_cluster_02_md_03_wet",
+    "size": [
+     100.29,
+     92.05,
+     11.5
+    ],
+    "panel": [
+     92.0,
+     100.3
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     113,
+     105,
+     89
+    ],
+    "category": "bed"
+   },
+   {
+    "bo7_model": "floor_wood_splintered_end_stack_02_burned",
+    "size": [
+     72.49,
+     124.04,
+     9.48
+    ],
+    "panel": [
+     72.5,
+     124.0
+    ],
+    "thin_axis": "z",
+    "kind": "wood",
+    "rgb": [
+     77,
+     65,
+     51
+    ],
+    "category": "floor"
+   },
+   {
+    "bo7_model": "sat_terrain_roots_01",
+    "size": [
+     101.18,
+     83.89,
+     10.49
+    ],
+    "panel": [
+     83.9,
+     101.2
+    ],
+    "thin_axis": "z",
+    "kind": "other",
+    "rgb": [
+     111,
+     100,
+     93
+    ],
+    "category": "misc"
+   },
+   {
+    "bo7_model": "me_construction_plank_bridge_a_09",
+    "size": [
+     125.38,
+     65.58,
+     6.33
+    ],
+    "panel": [
+     65.6,
+     125.4
+    ],
+    "thin_axis": "z",
+    "kind": "wood",
+    "rgb": [
+     126,
+     116,
+     108
+    ],
+    "category": "woodpile"
+   },
+   {
+    "bo7_model": "ee_rock_riverbed_cluster_02_md_04_wet",
+    "size": [
+     85.83,
+     92.89,
+     9.3
+    ],
+    "panel": [
+     85.8,
+     92.9
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     112,
+     104,
+     89
+    ],
+    "category": "bed"
+   },
+   {
+    "bo7_model": "s4_afr_limestone_rocks_01b_burnt",
+    "size": [
+     61.73,
+     42.41,
+     3.7
+    ],
+    "panel": [
+     42.4,
+     61.7
+    ],
+    "thin_axis": "z",
+    "kind": "stone",
+    "rgb": [
+     62,
+     59,
+     58
+    ],
+    "category": "rock"
+   }
+  ]
+ },
+ "banned": []
+}

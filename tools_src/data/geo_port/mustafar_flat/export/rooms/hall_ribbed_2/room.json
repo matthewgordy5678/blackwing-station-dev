@@ -1,0 +1,451 @@
+{
+ "room": "hall_ribbed_2",
+ "map": "Mustafar",
+ "display_name": "Ribbed Hallway West",
+ "zone": "halls_zone",
+ "sector": "mining_ops",
+ "bounds": {
+  "x0": -1472.0,
+  "y0": -1216.0,
+  "x1": -1088.0,
+  "y1": -448.0,
+  "floor_z": 32.0,
+  "ceiling_z": 288.0
+ },
+ "open_sky": false,
+ "sheet_row": {
+  "id": "hall_ribbed_2",
+  "x0": -1472,
+  "y0": -1216,
+  "x1": -1088,
+  "y1": -448,
+  "ceiling": 256,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "t7_metal_panels_painted_2x4",
+  "material_scale": 256,
+  "zone": "halls_zone",
+  "display_name": "Ribbed Hallway West",
+  "sector": "mining_ops",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "note": "Map 2 v2 cut 1 (tools/map2_refinery_rooms.py): the deck of the Battlefront II refinery mesh of the same name",
+  "z0": 32,
+  "z1": 288
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [
+  "conference_zone"
+ ],
+ "brush_count": 8,
+ "triangles": 98,
+ "models": [
+  {
+   "model": "zm_mus_bldg_world_1",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_world_1.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_world_1.obj",
+   "split_among_rooms": true
+  }
+ ],
+ "models_without_source": [],
+ "doors": [
+  {
+   "classname": "trigger_use",
+   "origin": [
+    -1472.0,
+    -608.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     -1536.0,
+     -768.0,
+     32.0
+    ],
+    [
+     -1408.0,
+     -448.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_conference",
+   "script_flag": "enter_conference",
+   "zombie_cost": "1000",
+   "zone_a": "halls_zone",
+   "zone_b": "conference_zone",
+   "sheet_door_id": "door_conference"
+  }
+ ],
+ "door_brushes": [
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    -1472.0,
+    -608.0,
+    176.0
+   ],
+   "bbox": [
+    [
+     -1480.0,
+     -768.0,
+     32.0
+    ],
+    [
+     -1464.0,
+     -448.0,
+     320.0
+    ]
+   ],
+   "targetname": "door_conference",
+   "script_string": "move"
+  }
+ ],
+ "player_start_points": [],
+ "player_respawn_points": [],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1376.0,
+    -1120.0,
+    30.0
+   ],
+   "targetname": "halls_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1248.0,
+    -608.0,
+    39.0
+   ],
+   "targetname": "halls_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [],
+ "wall_buys": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1089.5,
+    -832.0,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_2",
+   "zombie_weapon_upgrade": "ar_standard",
+   "angles": "0 90 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1470.5,
+    -947.0,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_3",
+   "zombie_weapon_upgrade": "smg_fastfire",
+   "angles": "0 270 0"
+  }
+ ],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    -1344.0,
+    -1216.0,
+    128.0
+   ],
+   "name": "hangar_halls_workoff_6_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1344.0,
+    -1216.0,
+    128.0
+   ],
+   "name": "hangar_halls_workon_6_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1376.0,
+    -1120.0,
+    136.0
+   ],
+   "name": "hall_ribbed_2_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1376.0,
+    -1120.0,
+    128.0
+   ],
+   "name": "hall_ribbed_2_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1376.0,
+    -1120.0,
+    112.0
+   ],
+   "name": "hall_ribbed_2_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1280.0,
+    -1024.0,
+    128.0
+   ],
+   "name": "hall_ribbed_2_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1440.0,
+    -1184.0,
+    211.0
+   ],
+   "name": "hall_ribbed_2_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1376.0,
+    -1120.0,
+    112.0
+   ],
+   "name": "hall_ribbed_2_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1280.0,
+    -1024.0,
+    128.0
+   ],
+   "name": "hall_ribbed_2_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1440.0,
+    -1184.0,
+    211.0
+   ],
+   "name": "hall_ribbed_2_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1376.0,
+    -736.0,
+    136.0
+   ],
+   "name": "hall_ribbed_2_red_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1376.0,
+    -736.0,
+    128.0
+   ],
+   "name": "hall_ribbed_2_power_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1376.0,
+    -736.0,
+    112.0
+   ],
+   "name": "hall_ribbed_2_deckoff_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1280.0,
+    -640.0,
+    128.0
+   ],
+   "name": "hall_ribbed_2_workoff_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1440.0,
+    -800.0,
+    211.0
+   ],
+   "name": "hall_ribbed_2_filloff_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1376.0,
+    -736.0,
+    112.0
+   ],
+   "name": "hall_ribbed_2_deckon_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1280.0,
+    -640.0,
+    128.0
+   ],
+   "name": "hall_ribbed_2_workon_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1440.0,
+    -800.0,
+    211.0
+   ],
+   "name": "hall_ribbed_2_fillon_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [],
+ "other": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1089.5,
+    -834.0,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_2",
+   "angles": "0 90 0",
+   "model": "wpn_t7_arak_world"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1470.5,
+    -945.0,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_3",
+   "angles": "0 270 0",
+   "model": "wpn_t7_smg_cqw_world"
+  }
+ ],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

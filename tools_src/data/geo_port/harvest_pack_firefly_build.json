@@ -1,0 +1,606 @@
+{
+ "plan": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\geo_port\\harvest_pack_firefly_geo.json",
+ "catalog": "zm_sat_firefly.json (player-tested classes)",
+ "total_tiles": 1245,
+ "layers": [
+  "play"
+ ],
+ "anchor_bo7": [
+  13519.0,
+  -5359.0,
+  554.0
+ ],
+ "anchor_from": "harvest_pack_firefly_anchor.json (score 0.3601)",
+ "budget": {
+  "cap": 820,
+  "base_entities": 503,
+  "visible_layers": [
+   "play"
+  ],
+  "visible_entities": 53,
+  "free_for_tiles": 264,
+  "total_tiles": 1245,
+  "largest_room": [
+   215,
+   "palisade"
+  ],
+  "rooms_over_free": [],
+  "radius": 600,
+  "spots": {
+   "start": {
+    "rooms_in_radius": 1,
+    "tiles_wanted": 170,
+    "rooms_full": 1,
+    "tiles_fit": 170,
+    "first_cut": null,
+    "nearest": "square"
+   },
+   "barn": {
+    "rooms_in_radius": 2,
+    "tiles_wanted": 101,
+    "rooms_full": 2,
+    "tiles_fit": 101,
+    "first_cut": null,
+    "nearest": "barn"
+   },
+   "chapel": {
+    "rooms_in_radius": 3,
+    "tiles_wanted": 95,
+    "rooms_full": 3,
+    "tiles_fit": 95,
+    "first_cut": null,
+    "nearest": "chapel"
+   },
+   "docks": {
+    "rooms_in_radius": 2,
+    "tiles_wanted": 141,
+    "rooms_full": 2,
+    "tiles_fit": 141,
+    "first_cut": null,
+    "nearest": "docks"
+   },
+   "fields": {
+    "rooms_in_radius": 1,
+    "tiles_wanted": 155,
+    "rooms_full": 1,
+    "tiles_fit": 155,
+    "first_cut": null,
+    "nearest": "fields"
+   },
+   "kitchen": {
+    "rooms_in_radius": 3,
+    "tiles_wanted": 309,
+    "rooms_full": 1,
+    "tiles_fit": 264,
+    "first_cut": "palisade (178 of 215 tiles)",
+    "nearest": "kitchen"
+   },
+   "longhouse": {
+    "rooms_in_radius": 5,
+    "tiles_wanted": 488,
+    "rooms_full": 3,
+    "tiles_fit": 264,
+    "first_cut": "palisade (161 of 215 tiles)",
+    "nearest": "longhouse"
+   },
+   "mill": {
+    "rooms_in_radius": 4,
+    "tiles_wanted": 454,
+    "rooms_full": 3,
+    "tiles_fit": 264,
+    "first_cut": "palisade (25 of 215 tiles)",
+    "nearest": "mill"
+   },
+   "palisade": {
+    "rooms_in_radius": 3,
+    "tiles_wanted": 314,
+    "rooms_full": 2,
+    "tiles_fit": 264,
+    "first_cut": "longhouse (45 of 95 tiles)",
+    "nearest": "palisade"
+   },
+   "smokehouse": {
+    "rooms_in_radius": 2,
+    "tiles_wanted": 83,
+    "rooms_full": 2,
+    "tiles_fit": 83,
+    "first_cut": null,
+    "nearest": "smokehouse"
+   },
+   "square": {
+    "rooms_in_radius": 1,
+    "tiles_wanted": 170,
+    "rooms_full": 1,
+    "tiles_fit": 170,
+    "first_cut": null,
+    "nearest": "square"
+   }
+  },
+  "per_room": [
+   [
+    "palisade",
+    215
+   ],
+   [
+    "square",
+    170
+   ],
+   [
+    "fields",
+    155
+   ],
+   [
+    "docks",
+    137
+   ],
+   [
+    "longhouse",
+    95
+   ],
+   [
+    "barn",
+    93
+   ],
+   [
+    "kitchen",
+    86
+   ],
+   [
+    "chapel",
+    83
+   ],
+   [
+    "mill",
+    80
+   ],
+   [
+    "smokehouse",
+    79
+   ],
+   [
+    "way_kitchen",
+    8
+   ],
+   [
+    "way_fields",
+    8
+   ],
+   [
+    "way_chapel",
+    8
+   ],
+   [
+    "way_barn",
+    8
+   ],
+   [
+    "way_smokehouse",
+    4
+   ],
+   [
+    "way_palisade",
+    4
+   ],
+   [
+    "way_mill",
+    4
+   ],
+   [
+    "way_longhouse",
+    4
+   ],
+   [
+    "way_docks",
+    4
+   ]
+  ],
+  "base_from_probe": true
+ },
+ "navcheck": {
+  "step": 16.0,
+  "pad": 12.0,
+  "nav_faces": 472,
+  "nav_cells": 75287,
+  "start_cell": [
+   -328.0,
+   -264.0
+  ],
+  "blocked_bo3": 4114,
+  "blocked_tiles_doors_open": 10551,
+  "blocked_tiles_doors_closed": 11283,
+  "reach_bo3_doors_open": 71173,
+  "reach_tiles_doors_open": 64736,
+  "reach_tiles_doors_closed": 14461,
+  "lost": 6500,
+  "lost_by_room": {
+   "smokehouse": 416,
+   "docks": 985,
+   "barn": 506,
+   "palisade": 987,
+   "square": 817,
+   "fields": 770,
+   "kitchen": 461,
+   "mill": 427,
+   "way_chapel": 32,
+   "longhouse": 468,
+   "chapel": 455,
+   "way_docks": 16,
+   "way_mill": 16,
+   "way_palisade": 16,
+   "way_barn": 32,
+   "way_fields": 32,
+   "way_kitchen": 32,
+   "way_longhouse": 16,
+   "way_smokehouse": 16
+  },
+  "lost_covered": 6500,
+  "lost_cut_off": 0,
+  "cut_off_by_room": {},
+  "cut_off_sample": [],
+  "rooms_unreached_doors_open": [],
+  "lost_sample": [
+   [
+    -2152.0,
+    -1640.0
+   ],
+   [
+    -2088.0,
+    -952.0
+   ],
+   [
+    -1992.0,
+    2216.0
+   ],
+   [
+    -1880.0,
+    2200.0
+   ],
+   [
+    -1768.0,
+    -520.0
+   ],
+   [
+    -1640.0,
+    1176.0
+   ],
+   [
+    -1496.0,
+    -680.0
+   ],
+   [
+    -1368.0,
+    2216.0
+   ],
+   [
+    -1208.0,
+    472.0
+   ],
+   [
+    -1144.0,
+    2008.0
+   ],
+   [
+    -1000.0,
+    -1368.0
+   ],
+   [
+    -952.0,
+    -1000.0
+   ],
+   [
+    -808.0,
+    -1192.0
+   ],
+   [
+    -680.0,
+    984.0
+   ],
+   [
+    -568.0,
+    -2200.0
+   ],
+   [
+    -472.0,
+    -120.0
+   ],
+   [
+    -392.0,
+    -1832.0
+   ],
+   [
+    -312.0,
+    2536.0
+   ],
+   [
+    -248.0,
+    2536.0
+   ],
+   [
+    -104.0,
+    2104.0
+   ],
+   [
+    152.0,
+    1176.0
+   ],
+   [
+    312.0,
+    -2264.0
+   ],
+   [
+    424.0,
+    -440.0
+   ],
+   [
+    504.0,
+    2200.0
+   ],
+   [
+    632.0,
+    984.0
+   ],
+   [
+    744.0,
+    1992.0
+   ],
+   [
+    968.0,
+    -2264.0
+   ],
+   [
+    1000.0,
+    392.0
+   ],
+   [
+    1176.0,
+    184.0
+   ],
+   [
+    1256.0,
+    2520.0
+   ],
+   [
+    1432.0,
+    2008.0
+   ],
+   [
+    1608.0,
+    -72.0
+   ],
+   [
+    1848.0,
+    2024.0
+   ],
+   [
+    2024.0,
+    1848.0
+   ],
+   [
+    2248.0,
+    1000.0
+   ],
+   [
+    2440.0,
+    1000.0
+   ],
+   [
+    2968.0,
+    -1000.0
+   ],
+   [
+    3224.0,
+    -744.0
+   ],
+   [
+    3512.0,
+    488.0
+   ],
+   [
+    3928.0,
+    728.0
+   ],
+   [
+    4200.0,
+    440.0
+   ]
+  ],
+  "gained": 63,
+  "zombie_spawns": 50,
+  "zombie_spawns_unreachable_tiles": [],
+  "zombie_spawns_off_navmesh": 0,
+  "player_starts": 36,
+  "player_starts_in_tile": [],
+  "player_starts_unreachable": [],
+  "per_room": {
+   "barn": {
+    "nav": 6063,
+    "reach_bo3": 5715,
+    "reach_tiles_open": 5211,
+    "reach_tiles_closed": 0,
+    "lost": 506
+   },
+   "chapel": {
+    "nav": 4016,
+    "reach_bo3": 3715,
+    "reach_tiles_open": 3264,
+    "reach_tiles_closed": 0,
+    "lost": 455
+   },
+   "docks": {
+    "nav": 9131,
+    "reach_bo3": 8715,
+    "reach_tiles_open": 7732,
+    "reach_tiles_closed": 0,
+    "lost": 985
+   },
+   "fields": {
+    "nav": 15259,
+    "reach_bo3": 14738,
+    "reach_tiles_open": 13974,
+    "reach_tiles_closed": 0,
+    "lost": 770
+   },
+   "kitchen": {
+    "nav": 3939,
+    "reach_bo3": 3584,
+    "reach_tiles_open": 3140,
+    "reach_tiles_closed": 0,
+    "lost": 461
+   },
+   "longhouse": {
+    "nav": 5333,
+    "reach_bo3": 5039,
+    "reach_tiles_open": 4577,
+    "reach_tiles_closed": 0,
+    "lost": 468
+   },
+   "mill": {
+    "nav": 3970,
+    "reach_bo3": 3716,
+    "reach_tiles_open": 3291,
+    "reach_tiles_closed": 0,
+    "lost": 427
+   },
+   "palisade": {
+    "nav": 6337,
+    "reach_bo3": 5747,
+    "reach_tiles_open": 4762,
+    "reach_tiles_closed": 0,
+    "lost": 987
+   },
+   "smokehouse": {
+    "nav": 4026,
+    "reach_bo3": 3746,
+    "reach_tiles_open": 3332,
+    "reach_tiles_closed": 0,
+    "lost": 416
+   },
+   "square": {
+    "nav": 16061,
+    "reach_bo3": 15450,
+    "reach_tiles_open": 14653,
+    "reach_tiles_closed": 14461,
+    "lost": 817
+   },
+   "way_barn": {
+    "nav": 128,
+    "reach_bo3": 112,
+    "reach_tiles_open": 80,
+    "reach_tiles_closed": 0,
+    "lost": 32
+   },
+   "way_chapel": {
+    "nav": 128,
+    "reach_bo3": 112,
+    "reach_tiles_open": 80,
+    "reach_tiles_closed": 0,
+    "lost": 32
+   },
+   "way_docks": {
+    "nav": 128,
+    "reach_bo3": 112,
+    "reach_tiles_open": 96,
+    "reach_tiles_closed": 0,
+    "lost": 16
+   },
+   "way_fields": {
+    "nav": 128,
+    "reach_bo3": 112,
+    "reach_tiles_open": 80,
+    "reach_tiles_closed": 0,
+    "lost": 32
+   },
+   "way_kitchen": {
+    "nav": 128,
+    "reach_bo3": 112,
+    "reach_tiles_open": 80,
+    "reach_tiles_closed": 0,
+    "lost": 32
+   },
+   "way_longhouse": {
+    "nav": 128,
+    "reach_bo3": 112,
+    "reach_tiles_open": 96,
+    "reach_tiles_closed": 0,
+    "lost": 16
+   },
+   "way_mill": {
+    "nav": 128,
+    "reach_bo3": 112,
+    "reach_tiles_open": 96,
+    "reach_tiles_closed": 0,
+    "lost": 16
+   },
+   "way_palisade": {
+    "nav": 128,
+    "reach_bo3": 112,
+    "reach_tiles_open": 96,
+    "reach_tiles_closed": 0,
+    "lost": 16
+   },
+   "way_smokehouse": {
+    "nav": 128,
+    "reach_bo3": 112,
+    "reach_tiles_open": 96,
+    "reach_tiles_closed": 0,
+    "lost": 16
+   },
+   "(outside rooms)": {
+    "nav": 0,
+    "reach_bo3": 0,
+    "reach_tiles_open": 0,
+    "reach_tiles_closed": 0,
+    "lost": 0
+   }
+  }
+ },
+ "bsp_extras": {
+  "bsp": "BSP 314 clip + 185 solid world brushes, 3 not in the .map -> added",
+  "bsp_added": [
+   {
+    "brush": 0,
+    "kind": "clip",
+    "lo": [
+     753.0,
+     1580.0,
+     0.0
+    ],
+    "hi": [
+     768.0,
+     1620.0,
+     95.0
+    ]
+   },
+   {
+    "brush": 1,
+    "kind": "clip",
+    "lo": [
+     -464.0,
+     984.0,
+     -16.0
+    ],
+    "hi": [
+     -432.0,
+     1016.0,
+     96.0
+    ]
+   },
+   {
+    "brush": 2,
+    "kind": "clip",
+    "lo": [
+     1286.5,
+     2496.0,
+     0.0
+    ],
+    "hi": [
+     1332.5,
+     2528.0,
+     108.0
+    ]
+   }
+  ]
+ },
+ "gsc": "C:\\BO7 Kronos\\cod25\\kronos\\mods\\blackwing_harvest_test\\scripts\\zm_blackwing_harvest_test.gsc",
+ "compile_ok": true
+}

@@ -1,0 +1,971 @@
+{
+  "map": "Blackwing Station",
+  "room": "spawn_bay",
+  "display_name": "Tantive IV Corridor",
+  "zone": "start_zone",
+  "sector": "command_hangar",
+  "bounds": {
+    "x0": -512,
+    "y0": -512,
+    "x1": 512,
+    "y1": 512,
+    "floor_z": 0,
+    "ceiling_z": 192
+  },
+  "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+  "connections": [
+    "armory_zone",
+    "hallway_zone"
+  ],
+  "brush_count": 34,
+  "triangles": 23207,
+  "models": [
+    {
+      "model": "custom_cargo_sw",
+      "origin": [
+        -460.0,
+        -460.0,
+        0.0
+      ],
+      "angles_pyr": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": true,
+      "source_file": "cargo.XMODEL_BIN",
+      "model_obj": "../../models/custom_cargo_sw.obj"
+    },
+    {
+      "model": "zm_dsp_dea1_prop_crate_1",
+      "origin": [
+        468.0,
+        -468.0,
+        0.0
+      ],
+      "angles_pyr": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": true,
+      "source_file": "zm_dsp_dea1_prop_crate_1.xmodel_export",
+      "model_obj": "../../models/zm_dsp_dea1_prop_crate_1.obj"
+    },
+    {
+      "model": "custom_console4_sw",
+      "origin": [
+        476.0,
+        412.0,
+        0.0
+      ],
+      "angles_pyr": [
+        0.0,
+        270.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": true,
+      "source_file": "console_4.XMODEL_BIN",
+      "model_obj": "../../models/custom_console4_sw.obj"
+    },
+    {
+      "model": "custom_commandpost_sw",
+      "origin": [
+        -456.0,
+        392.0,
+        0.0
+      ],
+      "angles_pyr": [
+        0.0,
+        270.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": true,
+      "source_file": "commandpost.XMODEL_BIN",
+      "model_obj": "../../models/custom_commandpost_sw.obj"
+    },
+    {
+      "model": "swbf2_tat_machine_m",
+      "origin": [
+        -256.0,
+        -480.0,
+        0.0
+      ],
+      "angles_pyr": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": true,
+      "source_file": "swbf2_tat_machine_m.XMODEL_BIN",
+      "model_obj": "../../models/swbf2_tat_machine_m.obj"
+    },
+    {
+      "model": "zm_dsp_dea1_prop_barrel_1",
+      "origin": [
+        -478.0,
+        -256.0,
+        0.0
+      ],
+      "angles_pyr": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": true,
+      "source_file": "zm_dsp_dea1_prop_barrel_1.xmodel_export",
+      "model_obj": "../../models/zm_dsp_dea1_prop_barrel_1.obj"
+    },
+    {
+      "model": "swbf2_tat_machine_m",
+      "origin": [
+        -358.0,
+        -480.0,
+        0.0
+      ],
+      "angles_pyr": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": true,
+      "source_file": "swbf2_tat_machine_m.XMODEL_BIN",
+      "model_obj": "../../models/swbf2_tat_machine_m.obj"
+    },
+    {
+      "model": "zm_dsp_dea1_prop_barrel_1",
+      "origin": [
+        -478.0,
+        -358.0,
+        0.0
+      ],
+      "angles_pyr": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": true,
+      "source_file": "zm_dsp_dea1_prop_barrel_1.xmodel_export",
+      "model_obj": "../../models/zm_dsp_dea1_prop_barrel_1.obj"
+    },
+    {
+      "model": "p7_cai_sign_inteactive_kiosk",
+      "origin": [
+        -102.0,
+        -476.0,
+        0.0
+      ],
+      "angles_pyr": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": false,
+      "source_file": null
+    },
+    {
+      "model": "p7_crate_plastic_tech_01",
+      "origin": [
+        -486.0,
+        -81.0,
+        0.0
+      ],
+      "angles_pyr": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": false,
+      "source_file": null
+    },
+    {
+      "model": "p7_computer_mobile_military_open",
+      "origin": [
+        -486.0,
+        -81.0,
+        32.0
+      ],
+      "angles_pyr": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0,
+      "has_source": false,
+      "source_file": null
+    }
+  ],
+  "models_without_source": [
+    "p7_cai_sign_inteactive_kiosk",
+    "p7_computer_mobile_military_open",
+    "p7_crate_plastic_tech_01"
+  ],
+  "doors": [
+    {
+      "classname": "trigger_use",
+      "origin": [
+        0.0,
+        520.0,
+        48.0
+      ],
+      "bbox": [
+        [
+          -128.0,
+          456.0,
+          0.0
+        ],
+        [
+          128.0,
+          584.0,
+          96.0
+        ]
+      ],
+      "targetname": "zombie_door",
+      "target": "door_hallway",
+      "script_flag": "enter_hallway",
+      "zombie_cost": "750",
+      "zone_a": "start_zone",
+      "zone_b": "hallway_zone",
+      "sheet_door_id": "door_hallway"
+    },
+    {
+      "classname": "trigger_use",
+      "origin": [
+        520.0,
+        0.0,
+        48.0
+      ],
+      "bbox": [
+        [
+          456.0,
+          -128.0,
+          0.0
+        ],
+        [
+          584.0,
+          128.0,
+          96.0
+        ]
+      ],
+      "targetname": "zombie_door",
+      "target": "door_armory",
+      "script_flag": "enter_armory",
+      "zombie_cost": "1000",
+      "zone_a": "start_zone",
+      "zone_b": "armory_zone",
+      "sheet_door_id": "door_armory"
+    }
+  ],
+  "door_brushes": [
+    {
+      "classname": "script_brushmodel",
+      "origin": [
+        -64.0,
+        520.0,
+        80.0
+      ],
+      "bbox": [
+        [
+          -128.0,
+          512.0,
+          0.0
+        ],
+        [
+          0.0,
+          528.0,
+          160.0
+        ]
+      ],
+      "targetname": "door_hallway",
+      "script_string": "move"
+    },
+    {
+      "classname": "script_brushmodel",
+      "origin": [
+        64.0,
+        520.0,
+        80.0
+      ],
+      "bbox": [
+        [
+          0.0,
+          512.0,
+          0.0
+        ],
+        [
+          128.0,
+          528.0,
+          160.0
+        ]
+      ],
+      "targetname": "door_hallway",
+      "script_string": "move"
+    },
+    {
+      "classname": "script_brushmodel",
+      "origin": [
+        520.0,
+        0.0,
+        80.0
+      ],
+      "bbox": [
+        [
+          512.0,
+          -128.0,
+          0.0
+        ],
+        [
+          528.0,
+          128.0,
+          160.0
+        ]
+      ],
+      "targetname": "door_armory",
+      "script_string": "move"
+    }
+  ],
+  "player_start_points": [
+    {
+      "classname": "script_struct",
+      "origin": [
+        -320.0,
+        -256.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "1"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -320.0,
+        -160.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "2"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -64.0,
+        -256.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "1"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -64.0,
+        -160.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "2"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        192.0,
+        -256.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "1"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        192.0,
+        -160.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "2"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -320.0,
+        -64.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "1"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -320.0,
+        32.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "2"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -64.0,
+        -64.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "1"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -64.0,
+        32.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "2"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        192.0,
+        -64.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "1"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        192.0,
+        32.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "2"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -320.0,
+        128.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "1"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -320.0,
+        224.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "2"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -64.0,
+        128.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "1"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -64.0,
+        224.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "2"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        192.0,
+        128.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "1"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        192.0,
+        224.0,
+        28.0
+      ],
+      "targetname": "initial_spawn_points",
+      "script_noteworthy": "initial_spawn",
+      "script_string": "zcleansed_start_room",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32",
+      "script_int": "2"
+    }
+  ],
+  "player_respawn_points": [
+    {
+      "classname": "info_player_start",
+      "origin": [
+        0.0,
+        -192.0,
+        40.0
+      ],
+      "angles": "0 90 0"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        0.0,
+        -128.0,
+        28.0
+      ],
+      "targetname": "player_respawn_point",
+      "target": "initial_spawn_points",
+      "script_noteworthy": "start_room",
+      "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+      "angles": "0 90 0",
+      "_color": "1 0 0",
+      "radius": "2000",
+      "script_int": "2000"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        0.0,
+        0.0,
+        28.0
+      ],
+      "targetname": "player_respawn_point",
+      "target": "start_zone_respawn_spots",
+      "script_noteworthy": "start_zone",
+      "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+      "angles": "0 90 0",
+      "_color": "1 0 0",
+      "radius": "1000",
+      "script_int": "1000"
+    }
+  ],
+  "zombie_spawns": [
+    {
+      "classname": "script_struct",
+      "origin": [
+        -416.0,
+        -416.0,
+        0.0
+      ],
+      "targetname": "start_spawners",
+      "script_noteworthy": "riser_location",
+      "script_string": "find_flesh",
+      "angles": "0 270 0",
+      "_color": "1 0 0"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        416.0,
+        416.0,
+        0.0
+      ],
+      "targetname": "start_spawners",
+      "script_noteworthy": "riser_location",
+      "script_string": "find_flesh",
+      "angles": "0 270 0",
+      "_color": "1 0 0"
+    }
+  ],
+  "perk_machines": [
+    {
+      "perk": "second_self",
+      "name": "Second Self",
+      "script_name": "custom",
+      "machine_model": "zm_outbreak_machine_second_self",
+      "origin": [
+        -320,
+        494,
+        0.0
+      ],
+      "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+    }
+  ],
+  "wall_buys": [
+    {
+      "classname": "script_struct",
+      "origin": [
+        -510.5,
+        153.0,
+        56.0
+      ],
+      "targetname": "weapon_upgrade",
+      "target": "outbreak_wallbuy_0",
+      "zombie_weapon_upgrade": "t4_ppsh",
+      "angles": "0 270 0"
+    }
+  ],
+  "mystery_box": [
+    {
+      "classname": "zbarrier_zmcore_MagicBox",
+      "origin": [
+        0.0,
+        -484.0,
+        0.0
+      ],
+      "script_noteworthy": "start_chest_zbarrier",
+      "angles": "0 0 0"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        0.0,
+        -484.0,
+        0.0
+      ],
+      "targetname": "treasure_chest_use",
+      "script_noteworthy": "start_chest",
+      "zombie_cost": "950",
+      "angles": "0 0 0"
+    }
+  ],
+  "prefabs": [
+    {
+      "classname": "misc_prefab",
+      "origin": [
+        -448.0,
+        488.0,
+        0.0
+      ],
+      "model": "_prefabs/custom/vending_bgb_machine_initial_struct.map"
+    },
+    {
+      "classname": "misc_prefab",
+      "origin": [
+        -510.5,
+        0.0,
+        0.0
+      ],
+      "angles": "0 270 0",
+      "model": "_prefabs/zm/zm_core/spawnable_weapon_shotgun_pump.map"
+    }
+  ],
+  "lights": [
+    {
+      "classname": "light",
+      "origin": [
+        -256.0,
+        -256.0,
+        168.0
+      ],
+      "name": "spawn_bay_red_0_0",
+      "_color": "0.805 0.613 0.667",
+      "radius": "520",
+      "def": "white_light",
+      "fov_outer": "90"
+    },
+    {
+      "classname": "light",
+      "origin": [
+        -256.0,
+        -256.0,
+        160.0
+      ],
+      "name": "spawn_bay_power_0_0",
+      "_color": "0.7 0.9 1",
+      "radius": "520",
+      "def": "white_light",
+      "fov_outer": "90"
+    },
+    {
+      "classname": "light",
+      "origin": [
+        -256.0,
+        256.0,
+        168.0
+      ],
+      "name": "spawn_bay_red_0_1",
+      "_color": "0.805 0.613 0.667",
+      "radius": "520",
+      "def": "white_light",
+      "fov_outer": "90"
+    },
+    {
+      "classname": "light",
+      "origin": [
+        -256.0,
+        256.0,
+        160.0
+      ],
+      "name": "spawn_bay_power_0_1",
+      "_color": "0.7 0.9 1",
+      "radius": "520",
+      "def": "white_light",
+      "fov_outer": "90"
+    },
+    {
+      "classname": "light",
+      "origin": [
+        256.0,
+        -256.0,
+        168.0
+      ],
+      "name": "spawn_bay_red_1_0",
+      "_color": "0.805 0.613 0.667",
+      "radius": "520",
+      "def": "white_light",
+      "fov_outer": "90"
+    },
+    {
+      "classname": "light",
+      "origin": [
+        256.0,
+        -256.0,
+        160.0
+      ],
+      "name": "spawn_bay_power_1_0",
+      "_color": "0.7 0.9 1",
+      "radius": "520",
+      "def": "white_light",
+      "fov_outer": "90"
+    },
+    {
+      "classname": "light",
+      "origin": [
+        256.0,
+        256.0,
+        168.0
+      ],
+      "name": "spawn_bay_red_1_1",
+      "_color": "0.805 0.613 0.667",
+      "radius": "520",
+      "def": "white_light",
+      "fov_outer": "90"
+    },
+    {
+      "classname": "light",
+      "origin": [
+        256.0,
+        256.0,
+        160.0
+      ],
+      "name": "spawn_bay_power_1_1",
+      "_color": "0.7 0.9 1",
+      "radius": "520",
+      "def": "white_light",
+      "fov_outer": "90"
+    },
+    {
+      "classname": "light",
+      "origin": [
+        -320.0,
+        458.0,
+        104.0
+      ],
+      "name": "perk_spot_light_second_self",
+      "_color": "0.85 0.9 1",
+      "radius": "110",
+      "def": "white_light",
+      "fov_outer": "90"
+    },
+    {
+      "classname": "light",
+      "origin": [
+        0.0,
+        -160.0,
+        168.0
+      ],
+      "name": "spawn_work_light",
+      "_color": "0.75 0.8 1",
+      "radius": "420",
+      "def": "white_light",
+      "fov_outer": "90"
+    }
+  ],
+  "volumes": [
+    {
+      "classname": "info_volume",
+      "origin": [
+        64.0,
+        -64.0,
+        224.0
+      ],
+      "bbox": [
+        [
+          -512.0,
+          -640.0,
+          -64.0
+        ],
+        [
+          640.0,
+          512.0,
+          512.0
+        ]
+      ],
+      "targetname": "start_zone",
+      "target": "start_spawners",
+      "script_noteworthy": "player_volume"
+    }
+  ],
+  "other": [
+    {
+      "classname": "script_struct",
+      "origin": [
+        0.0,
+        0.0,
+        28.0
+      ],
+      "targetname": "start_zone_respawn_spots",
+      "script_string": "x",
+      "angles": "0 90 0",
+      "_color": "1 1 0",
+      "radius": "32"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -64.0,
+        -320.0,
+        104.0
+      ],
+      "targetname": "intermission",
+      "target": "intermission_b",
+      "angles": "0 90 0",
+      "_color": "1 0 0"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "targetname": "outbreak_spawn_center",
+      "_color": "0 1 1"
+    },
+    {
+      "classname": "script_struct",
+      "origin": [
+        -510.5,
+        155.0,
+        54.0
+      ],
+      "targetname": "outbreak_wallbuy_0",
+      "angles": "0 270 0",
+      "model": "wm_ppsh_drummag"
+    }
+  ],
+  "source_geometry_slice": {
+    "file": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\room_sources\\blackwing_station\\spawn_bay_room_source.map",
+    "brushes_in_slice": 17,
+    "note": "The Radiant slice uses its own center-in-room filter; exporter room OBJ includes geometry clipped/assigned by the room export pipeline, so its count can differ."
+  },
+  "authoritative_export": {
+    "room_json": "D:\\zm_bo7_map_export\\blackwing\\rooms\\spawn_bay\\room.json",
+    "geometry_obj": "D:\\zm_bo7_map_export\\blackwing\\rooms\\spawn_bay\\spawn_bay.obj",
+    "material_library": "D:\\zm_bo7_map_export\\blackwing\\rooms\\spawn_bay\\spawn_bay.mtl",
+    "preview_top": "D:\\zm_bo7_map_export\\blackwing\\rooms\\spawn_bay\\preview_top.png",
+    "preview_persp": "D:\\zm_bo7_map_export\\blackwing\\rooms\\spawn_bay\\preview_persp.png"
+  },
+  "port_status": "Reference bundle only. BO3 OBJ/models are not directly loadable or compiled by BO7 Kronos; rebuild needs BO7-compatible assets and a supported editor/compiler/runtime."
+}

@@ -1,0 +1,8 @@
+{
+ "id": "map_maker",
+ "name": "Map Maker",
+ "script": "tools\\map_maker.pyw",
+ "description": "Our BO3 maps on a BO7 host, edited in a window: top-down rooms, walls, doors + prices, buy spots, perks, spawns and props over the host navmesh; draw walls (auto-tiled with the proven BO7 brushes), live checks (entities per room, doorways, reachability, spawns, navmesh), BO3 asset stand-ins, Build pack (harvest_pack.py) and Test in BO7 switch. Open Harvest loads Harvest Feast. Import map... turns an .obj / .glb map from any game into a project (rooms, walls, spawns, stand-in props, best host + anchor) and an OFF-by-default test pack.",
+ "category": "maps",
+ "exe_name": "Blackwing Map Maker"
+}

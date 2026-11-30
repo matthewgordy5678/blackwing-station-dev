@@ -1,0 +1,180 @@
+{
+ "format": "blackwing_proto v2 (Kilo's spawn_bay_proto.json keys + extras)",
+ "room_id": "truss_s_e",
+ "room_name": "South Catwalk (far end)",
+ "map": "Mustafar",
+ "zone": "truss_s_zone",
+ "box": [
+  5056,
+  1088,
+  5632,
+  1536
+ ],
+ "floor_z": -348,
+ "ceiling": 36,
+ "open_sky": true,
+ "floor_material": "clip",
+ "wall_material": "clip",
+ "source_map": "D:\\zm_bo7_map_export\\mustafar\\rooms\\truss_s_e",
+ "units": "inches (BO3 unit == BO7 unit, 1:1, Z up, BO3 Radiant world coordinates)",
+ "anchor": [
+  5344.0,
+  1312.0,
+  -348
+ ],
+ "prop_library": {
+  "panel": {
+   "model": "construction_hatch_metal_80x80",
+   "size": [
+    80.0,
+    80.0,
+    4.0
+   ],
+   "pivot": "center"
+  },
+  "block": {
+   "model": "pillar_concrete_64x256",
+   "size": [
+    64.0,
+    64.0,
+    256.0
+   ],
+   "pivot": "base_center"
+  },
+  "note": "uniform scale only (World Builder setscale); sizes from asset names, unverified"
+ },
+ "brush_count": 0,
+ "fit_box_count": 0,
+ "prop_count": 0,
+ "fit_boxes": [],
+ "props": [],
+ "gameplay": {
+  "connections": [],
+  "doors": [],
+  "door_brushes": [],
+  "player_start_points": [],
+  "player_respawn_points": [],
+  "zombie_spawns": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     5344.0,
+     1312.0,
+     -348.0
+    ],
+    "targetname": "truss_s_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   }
+  ],
+  "perk_machines": [],
+  "wall_buys": [],
+  "mystery_box": [],
+  "barricades": [],
+  "ammo_crates": [],
+  "prefabs": [],
+  "volumes": [],
+  "lights": [
+   {
+    "origin": [
+     5344.0,
+     1312.0,
+     -244.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     5344.0,
+     1312.0,
+     -252.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "520"
+   },
+   {
+    "origin": [
+     5344.0,
+     1312.0,
+     -268.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     5440.0,
+     1408.0,
+     -252.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     5280.0,
+     1248.0,
+     -80.0
+    ],
+    "color": "1 0.9 0.78",
+    "radius": "760"
+   },
+   {
+    "origin": [
+     5344.0,
+     1312.0,
+     -268.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     5440.0,
+     1408.0,
+     -252.0
+    ],
+    "color": "1 0.92 0.8",
+    "radius": "700"
+   },
+   {
+    "origin": [
+     5280.0,
+     1248.0,
+     -80.0
+    ],
+    "color": "1 0.9 0.78",
+    "radius": "760"
+   },
+   {
+    "origin": [
+     5152.0,
+     1440.0,
+     -507.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "420"
+   }
+  ]
+ },
+ "bo3_models": [
+  {
+   "model": "zm_mus_bldg_antenna_walkway_right",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0
+  }
+ ],
+ "bo3_models_without_source": []
+}

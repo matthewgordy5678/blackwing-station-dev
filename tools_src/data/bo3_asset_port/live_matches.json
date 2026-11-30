@@ -1,0 +1,3625 @@
+{
+"_": 1,
+"p7_cai_hallway_vent_ceiling|harvest": null,
+"zm_harvest_gum_stand|harvest": {
+"bo7_model": "furniture_wood_dresser_modern_01",
+"score": 0.6295,
+"scale": 0.987,
+"yaw": 0,
+"parts": {
+"cat": 0.6,
+"aspect": 0.722,
+"size": 0.985,
+"sil": 0.49,
+"colour": 0.93,
+"kind": 0.5,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 2.2,
+"bo3": {
+"category": "machine",
+"kind": "other",
+"size": [
+44.0,
+28.0,
+86.0
+],
+"rgb": [
+105,
+69,
+38
+]
+},
+"bo7": {
+"category": "shelf",
+"kind": "wood",
+"size": [
+59.74,
+22.86,
+80.43
+],
+"themes": [
+"farm",
+"modern"
+]
+},
+"offset": [
+0.32,
+-0.18,
+0.0
+],
+"alternates": [
+{
+"bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white",
+"score": 0.6085,
+"scale": 0.94,
+"yaw": 0
+},
+{
+"bo7_model": "jup_furniture_wood_cabinet_01",
+"score": 0.5735,
+"scale": 1.959,
+"yaw": 90
+},
+{
+"bo7_model": "lm_par_kitchen_pot_rack_01",
+"score": 0.5727,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "prop_sat_arcade_game_cabinet_execution",
+"score": 0.5726,
+"scale": 1.147,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"p7_book_vintage_01|harvest": null,
+"p7_book_vintage_open_01|harvest": null,
+"p7_jar_glass_lid|harvest": null,
+"p7_jar_glass_lrg|harvest": null,
+"zm_mus_bldg_hanger|mustafar": {
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6455,
+"scale": 0.5,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.572,
+"size": 0.435,
+"sil": 0.407,
+"colour": 0.561,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 17.3,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+2875.4,
+2533.16,
+800.57
+],
+"rgb": [
+77,
+78,
+78
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+5500.67,
+8503.32,
+2321.23
+],
+"themes": []
+},
+"offset": [
+-1034.32,
+-1981.0,
+270.65
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.64,
+"scale": 0.5,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_volcanic_river_01",
+"score": 0.627,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.6058,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "mw_scale_soldier",
+"score": 0.5894,
+"scale": 0.949,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_control02|mustafar": {
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.7178,
+"scale": 1.948,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.804,
+"size": 0.449,
+"sil": 0.706,
+"colour": 0.59,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 11.5,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+1332.36,
+1712.11,
+438.94
+],
+"rgb": [
+94,
+95,
+93
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+788.84,
+788.82,
+222.8
+],
+"themes": []
+},
+"offset": [
+-36.26,
+2167.06,
+108.78
+],
+"alternates": [
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.7095,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.7095,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_volcano_teahouse",
+"score": 0.6136,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.5975,
+"scale": 2.0,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_walkway|mustafar": {
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6495,
+"scale": 0.5,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.583,
+"size": 0.435,
+"sil": 0.46,
+"colour": 0.539,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 18.6,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+627.38,
+3952.06,
+865.11
+],
+"rgb": [
+80,
+81,
+80
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+5500.67,
+8503.32,
+2321.23
+],
+"themes": []
+},
+"offset": [
+192.05,
+1212.62,
+206.11
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.6487,
+"scale": 0.5,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_700",
+"score": 0.627,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "mw_scale_soldier",
+"score": 0.5616,
+"scale": 1.162,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_512",
+"score": 0.5616,
+"scale": 2.0,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_collection_top|mustafar": {
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6666,
+"scale": 0.5,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.66,
+"size": 0.435,
+"sil": 0.469,
+"colour": 0.565,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 17.1,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+3175.52,
+2662.23,
+1615.21
+],
+"rgb": [
+77,
+77,
+74
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+5500.67,
+8503.32,
+2321.23
+],
+"themes": []
+},
+"offset": [
+1074.67,
+2040.78,
+41.19
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.6606,
+"scale": 0.5,
+"yaw": 90
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.5775,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_a",
+"score": 0.5741,
+"scale": 0.5,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.5423,
+"scale": 2.0,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_collection_bottom|mustafar": {
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6388,
+"scale": 0.5,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.49,
+"size": 0.435,
+"sil": 0.387,
+"colour": 0.621,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 14.3,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+3057.57,
+2361.43,
+1869.01
+],
+"rgb": [
+69,
+71,
+71
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+5500.67,
+8503.32,
+2321.23
+],
+"themes": []
+},
+"offset": [
+1889.85,
+3476.16,
+-1435.21
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.6212,
+"scale": 0.5,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_a",
+"score": 0.5576,
+"scale": 0.5,
+"yaw": 0
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.5317,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.5229,
+"scale": 2.0,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_collection_roof|mustafar": {
+"bo7_model": "t10_roof_ceramic_kit_cap_16x16_01",
+"score": 0.4068,
+"scale": 2.0,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.0,
+"size": 0.435,
+"sil": 0.331,
+"colour": 0.388,
+"kind": 0.5,
+"theme": 0.5,
+"name": 1.0
+},
+"dE": 28.4,
+"bo3": {
+"category": "roof",
+"kind": "other",
+"size": [
+2038.65,
+2441.05,
+1416.97
+],
+"rgb": [
+68,
+70,
+69
+]
+},
+"bo7": {
+"category": "roof",
+"kind": "stone",
+"size": [
+16.0,
+16.05,
+2.52
+],
+"themes": []
+},
+"offset": [
+1331.59,
+2448.36,
+-53.94
+],
+"alternates": [
+{
+"bo7_model": "t10_roof_ceramic_kit_cap_16x8_01",
+"score": 0.4067,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.3897,
+"scale": 0.5,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_lava_crater",
+"score": 0.3816,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.3704,
+"scale": 0.5,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_collection_miniwalkway|mustafar": {
+"bo7_model": "t10_fxp_zm_phobos_ring_700",
+"score": 0.674,
+"scale": 1.304,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.623,
+"size": 0.727,
+"sil": 0.46,
+"colour": 0.502,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 20.6,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+1432.93,
+353.2,
+2086.85
+],
+"rgb": [
+71,
+73,
+73
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+1513.9,
+103.56,
+1511.96
+],
+"themes": []
+},
+"offset": [
+1428.97,
+1094.6,
+-688.82
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_512",
+"score": 0.6611,
+"scale": 1.75,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_350",
+"score": 0.65,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.632,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.5245,
+"scale": 0.5,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_collection_miniwalkway2|mustafar": {
+"bo7_model": "t10_fxp_zm_phobos_ring_700",
+"score": 0.6656,
+"scale": 1.433,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.582,
+"size": 0.649,
+"sil": 0.502,
+"colour": 0.502,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 20.6,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+1473.66,
+387.5,
+2356.43
+],
+"rgb": [
+71,
+73,
+73
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+1513.9,
+103.56,
+1511.96
+],
+"themes": []
+},
+"offset": [
+1408.61,
+3758.52,
+-856.77
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_512",
+"score": 0.6541,
+"scale": 1.923,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_350",
+"score": 0.641,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.6149,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.5181,
+"scale": 0.5,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_lava_control|mustafar": {
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.6479,
+"scale": 2.0,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.386,
+"size": 0.435,
+"sil": 0.721,
+"colour": 0.566,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 13.8,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+2713.56,
+1200.45,
+779.53
+],
+"rgb": [
+89,
+89,
+88
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+788.84,
+788.82,
+222.8
+],
+"themes": []
+},
+"offset": [
+-1934.58,
+1080.88,
+-88.22
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.64,
+"scale": 0.5,
+"yaw": 0
+},
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.6354,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.6354,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6279,
+"scale": 0.5,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_lava_roof|mustafar": {
+"bo7_model": "t10_fxp_zm_lava_crater",
+"score": 0.4683,
+"scale": 2.0,
+"yaw": 90,
+"parts": {
+"cat": 0.0,
+"aspect": 0.224,
+"size": 0.435,
+"sil": 0.764,
+"colour": 0.781,
+"kind": 1.0,
+"theme": 1.0,
+"name": 1.0
+},
+"dE": 7.4,
+"bo3": {
+"category": "roof",
+"kind": "other",
+"size": [
+2963.59,
+2054.72,
+779.53
+],
+"rgb": [
+94,
+93,
+84
+]
+},
+"bo7": {
+"category": "crate",
+"kind": "other",
+"size": [
+595.59,
+614.16,
+178.95
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-1933.4,
+2449.12,
+-167.54
+],
+"alternates": [
+{
+"bo7_model": "t10_roof_ceramic_kit_cap_16x16_01",
+"score": 0.4225,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "t10_roof_ceramic_kit_cap_16x8_01",
+"score": 0.4225,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.3897,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.389,
+"scale": 0.5,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_lava_lava|mustafar": {
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.619,
+"scale": 0.632,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.377,
+"size": 0.576,
+"sil": 0.472,
+"colour": 0.467,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 25.1,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+3428.93,
+2685.13,
+3048.96
+],
+"rgb": [
+119,
+70,
+61
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+5500.67,
+8503.32,
+2321.23
+],
+"themes": []
+},
+"offset": [
+-3392.47,
+1802.48,
+-1502.86
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6033,
+"scale": 0.632,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_700",
+"score": 0.5213,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_a",
+"score": 0.5184,
+"scale": 0.5,
+"yaw": 90
+},
+{
+"bo7_model": "t10_zm_daba_lava_sphere_blue",
+"score": 0.5142,
+"scale": 2.0,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_antenna|mustafar": {
+"bo7_model": "t10_fxp_zm_phobos_ring_512",
+"score": 0.5874,
+"scale": 2.0,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.4,
+"size": 0.435,
+"sil": 0.573,
+"colour": 0.509,
+"kind": 0.5,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 19.7,
+"bo3": {
+"category": "misc",
+"kind": "metal",
+"size": [
+2792.99,
+1100.15,
+1996.82
+],
+"rgb": [
+73,
+74,
+72
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+1094.89,
+103.56,
+1093.49
+],
+"themes": []
+},
+"offset": [
+4365.0,
+2392.63,
+59.58
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_700",
+"score": 0.5834,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.5621,
+"scale": 0.5,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.5505,
+"scale": 0.5,
+"yaw": 90
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.528,
+"scale": 2.0,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_antenna_walkway_left|mustafar": {
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6181,
+"scale": 0.537,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.639,
+"size": 0.474,
+"sil": 0.348,
+"colour": 0.594,
+"kind": 0.5,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 15.6,
+"bo3": {
+"category": "misc",
+"kind": "metal",
+"size": [
+4385.23,
+2027.64,
+1996.82
+],
+"rgb": [
+73,
+74,
+72
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+5500.67,
+8503.32,
+2321.23
+],
+"themes": []
+},
+"offset": [
+4871.26,
+3158.18,
+-885.09
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.6063,
+"scale": 0.537,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_a",
+"score": 0.5575,
+"scale": 0.5,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_700",
+"score": 0.4788,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.4786,
+"scale": 2.0,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_antenna_walkway_right|mustafar": {
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6254,
+"scale": 0.541,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.649,
+"size": 0.479,
+"sil": 0.391,
+"colour": 0.602,
+"kind": 0.5,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 15.2,
+"bo3": {
+"category": "misc",
+"kind": "metal",
+"size": [
+4279.1,
+2272.6,
+1996.82
+],
+"rgb": [
+72,
+73,
+71
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+5500.67,
+8503.32,
+2321.23
+],
+"themes": []
+},
+"offset": [
+4841.08,
+430.36,
+-881.23
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.612,
+"scale": 0.541,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_a",
+"score": 0.5576,
+"scale": 0.5,
+"yaw": 90
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.4737,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "prop_sat_smartphone_emote",
+"score": 0.4702,
+"scale": 2.0,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_world_1|mustafar": {
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.6588,
+"scale": 2.0,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.763,
+"size": 0.435,
+"sil": 0.48,
+"colour": 0.386,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 39.2,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+19260.59,
+8780.79,
+4701.89
+],
+"rgb": [
+86,
+35,
+19
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+5500.67,
+8503.32,
+2321.23
+],
+"themes": []
+},
+"offset": [
+-1421.26,
+-7723.32,
+213.78
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_a",
+"score": 0.6545,
+"scale": 1.188,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6538,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "prop_sat_device_and_two_raps_drones_execution",
+"score": 0.473,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_world_seed_pedestal",
+"score": 0.4689,
+"scale": 2.0,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_world_2|mustafar": {
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6991,
+"scale": 1.37,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.77,
+"size": 0.685,
+"sil": 0.457,
+"colour": 0.538,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 18.6,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+6291.76,
+11346.07,
+4407.8
+],
+"rgb": [
+72,
+38,
+33
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+5500.67,
+8503.32,
+2321.23
+],
+"themes": []
+},
+"offset": [
+-2696.01,
+6572.52,
+-659.35
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.6814,
+"scale": 1.37,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_a",
+"score": 0.6776,
+"scale": 0.805,
+"yaw": 0
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.486,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "mw_scale_soldier",
+"score": 0.4831,
+"scale": 2.0,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_world_3|mustafar": {
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_a",
+"score": 0.6971,
+"scale": 1.285,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.898,
+"size": 0.74,
+"sil": 0.447,
+"colour": 0.353,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 31.2,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+15413.76,
+18416.98,
+3513.54
+],
+"rgb": [
+90,
+38,
+24
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+12433.44,
+13572.67,
+3102.64
+],
+"themes": []
+},
+"offset": [
+4204.06,
+8894.04,
+-575.01
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b1",
+"score": 0.6421,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_igc_cin_galaxy_b",
+"score": 0.6367,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "prop_sat_device_and_two_raps_drones_execution",
+"score": 0.4748,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "mw_scale_soldier",
+"score": 0.4714,
+"scale": 2.0,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_collection_ramp|mustafar": {
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.6582,
+"scale": 1.787,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.488,
+"size": 0.498,
+"sil": 0.705,
+"colour": 0.499,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 21.0,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+1848.44,
+598.95,
+409.57
+],
+"rgb": [
+70,
+72,
+72
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+788.84,
+788.82,
+222.8
+],
+"themes": []
+},
+"offset": [
+2499.0,
+2468.77,
+143.83
+],
+"alternates": [
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.6447,
+"scale": 1.97,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.6447,
+"scale": 1.97,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_512",
+"score": 0.6401,
+"scale": 1.761,
+"yaw": 0
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.6283,
+"scale": 2.0,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_hallway_ribbed_1|mustafar": {
+"bo7_model": "t10_fxp_zm_lava_crater",
+"score": 0.5159,
+"scale": 0.875,
+"yaw": 0,
+"parts": {
+"cat": 0.0,
+"aspect": 0.492,
+"size": 0.852,
+"sil": 0.74,
+"colour": 0.679,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 11.6,
+"bo3": {
+"category": "bed",
+"kind": "other",
+"size": [
+215.2,
+609.01,
+247.94
+],
+"rgb": [
+106,
+103,
+100
+]
+},
+"bo7": {
+"category": "crate",
+"kind": "other",
+"size": [
+595.59,
+614.16,
+178.95
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-15.18,
+-956.58,
+102.14
+],
+"alternates": [
+{
+"bo7_model": "ee_rock_riverbed_cluster_02_lg_01",
+"score": 0.5151,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "ee_rock_riverbed_cluster_02_lg_02",
+"score": 0.4858,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "cp_rave_punji_barrier",
+"score": 0.4672,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "ee_rock_riverbed_cluster_02_md_03_wet",
+"score": 0.4652,
+"scale": 2.0,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_hallway_ribbed_2|mustafar": {
+"bo7_model": "t10_fxp_zm_lava_crater",
+"score": 0.5429,
+"scale": 1.164,
+"yaw": 0,
+"parts": {
+"cat": 0.0,
+"aspect": 0.572,
+"size": 0.833,
+"sil": 0.831,
+"colour": 0.726,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 9.6,
+"bo3": {
+"category": "bed",
+"kind": "other",
+"size": [
+413.35,
+870.08,
+248.16
+],
+"rgb": [
+90,
+89,
+87
+]
+},
+"bo7": {
+"category": "crate",
+"kind": "other",
+"size": [
+595.59,
+614.16,
+178.95
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-1287.04,
+-819.95,
+122.88
+],
+"alternates": [
+{
+"bo7_model": "ee_rock_riverbed_cluster_02_lg_01",
+"score": 0.4705,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.4663,
+"scale": 1.632,
+"yaw": 0
+},
+{
+"bo7_model": "sat_electronics_bubble_cyclinder",
+"score": 0.4629,
+"scale": 1.067,
+"yaw": 0
+},
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.4583,
+"scale": 0.994,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_hallway_window|mustafar": {
+"bo7_model": "t10_fxp_zm_lava_crater",
+"score": 0.5202,
+"scale": 0.954,
+"yaw": 90,
+"parts": {
+"cat": 0.0,
+"aspect": 0.648,
+"size": 0.945,
+"sil": 0.867,
+"colour": 0.673,
+"kind": 0.5,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 11.9,
+"bo3": {
+"category": "window",
+"kind": "glass",
+"size": [
+630.68,
+402.17,
+248.16
+],
+"rgb": [
+83,
+86,
+87
+]
+},
+"bo7": {
+"category": "crate",
+"kind": "other",
+"size": [
+595.59,
+614.16,
+178.95
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-1787.41,
+-624.11,
+107.81
+],
+"alternates": [
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.4619,
+"scale": 1.273,
+"yaw": 90
+},
+{
+"bo7_model": "sat_electronics_bubble_cyclinder",
+"score": 0.45,
+"scale": 0.855,
+"yaw": 0
+},
+{
+"bo7_model": "sat_electronics_bubble_shield_01_depth",
+"score": 0.439,
+"scale": 1.785,
+"yaw": 0
+},
+{
+"bo7_model": "sat_electronics_bubble_shield_01_depth_dist",
+"score": 0.4219,
+"scale": 1.785,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_hallway_conference|mustafar": {
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.7039,
+"scale": 1.964,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.345,
+"size": 0.445,
+"sil": 0.625,
+"colour": 0.689,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 11.2,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+472.43,
+1061.34,
+304.61
+],
+"rgb": [
+83,
+84,
+84
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+309.23,
+340.88,
+522.54
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-1855.7,
+68.28,
+39.84
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.6995,
+"scale": 1.096,
+"yaw": 90
+},
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.6856,
+"scale": 1.204,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.6856,
+"scale": 1.204,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_volcano_teahouse",
+"score": 0.6441,
+"scale": 1.427,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_conference|mustafar": {
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.7379,
+"scale": 1.542,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.834,
+"size": 0.595,
+"sil": 0.771,
+"colour": 0.57,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 13.4,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+1335.92,
+1167.57,
+253.03
+],
+"rgb": [
+89,
+90,
+88
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+788.84,
+788.82,
+222.8
+],
+"themes": []
+},
+"offset": [
+-1060.52,
+117.49,
+206.15
+],
+"alternates": [
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.7192,
+"scale": 1.711,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.7192,
+"scale": 1.711,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_volcanic_river_01",
+"score": 0.6537,
+"scale": 1.318,
+"yaw": 90
+},
+{
+"bo7_model": "sat_zm_volcanic_river_03",
+"score": 0.6511,
+"scale": 1.54,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_control|mustafar": {
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.728,
+"scale": 1.793,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.834,
+"size": 0.496,
+"sil": 0.713,
+"colour": 0.598,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 10.9,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+1259.84,
+1519.58,
+435.5
+],
+"rgb": [
+97,
+97,
+96
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+788.84,
+788.82,
+222.8
+],
+"themes": []
+},
+"offset": [
+0.0,
+-86.58,
+51.64
+],
+"alternates": [
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.7224,
+"scale": 1.979,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.7224,
+"scale": 1.979,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_volcano_teahouse",
+"score": 0.6286,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.614,
+"scale": 2.0,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_control_middle|mustafar": {
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.7268,
+"scale": 1.478,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.692,
+"size": 0.626,
+"sil": 0.801,
+"colour": 0.614,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 9.6,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+1329.91,
+889.77,
+389.1
+],
+"rgb": [
+101,
+101,
+100
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+788.84,
+788.82,
+222.8
+],
+"themes": []
+},
+"offset": [
+101.95,
+972.44,
+51.14
+],
+"alternates": [
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.7189,
+"scale": 1.628,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.7189,
+"scale": 1.628,
+"yaw": 0
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.7146,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_volcano_teahouse",
+"score": 0.6636,
+"scale": 1.986,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_controlroom_hallway|mustafar": {
+"bo7_model": "cp_rave_punji_barrier",
+"score": 0.7102,
+"scale": 2.0,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.46,
+"size": 0.435,
+"sil": 0.686,
+"colour": 0.78,
+"kind": 1.0,
+"theme": 0.7,
+"name": 0.0
+},
+"dE": 7.5,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+777.85,
+236.22,
+280.93
+],
+"rgb": [
+95,
+91,
+87
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+224.51,
+112.43,
+111.75
+],
+"themes": [
+"military"
+]
+},
+"offset": [
+-801.06,
+1000.0,
+33.0
+],
+"alternates": [
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.6919,
+"scale": 0.914,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.6919,
+"scale": 0.914,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.6883,
+"scale": 0.837,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_350",
+"score": 0.6869,
+"scale": 0.941,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_collection_struts|mustafar": {
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.7012,
+"scale": 2.0,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.443,
+"size": 0.435,
+"sil": 0.36,
+"colour": 0.71,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 10.3,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+1416.41,
+678.16,
+1297.67
+],
+"rgb": [
+63,
+65,
+66
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+309.23,
+340.88,
+522.54
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+662.26,
+2461.17,
+18.59
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_350",
+"score": 0.6185,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_512",
+"score": 0.5935,
+"scale": 1.731,
+"yaw": 0
+},
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.5756,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.5756,
+"scale": 2.0,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_lava_hall|mustafar": {
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.6669,
+"scale": 1.542,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.483,
+"size": 0.595,
+"sil": 0.656,
+"colour": 0.546,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 15.7,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+1442.79,
+497.31,
+507.87
+],
+"rgb": [
+85,
+84,
+84
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+788.84,
+788.82,
+222.8
+],
+"themes": []
+},
+"offset": [
+100.34,
+3382.51,
+132.41
+],
+"alternates": [
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.66,
+"scale": 1.686,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.66,
+"scale": 1.686,
+"yaw": 0
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.655,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_512",
+"score": 0.6487,
+"scale": 1.38,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_outbreak_ship_laat_p1|mustafar": {
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.7705,
+"scale": 0.887,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.526,
+"size": 0.866,
+"sil": 0.65,
+"colour": 0.658,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 12.6,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+288.28,
+421.7,
+250.16
+],
+"rgb": [
+84,
+88,
+91
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+309.23,
+340.88,
+522.54
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-4.19,
+-40.81,
+25.71
+],
+"alternates": [
+{
+"bo7_model": "cp_rave_punji_barrier",
+"score": 0.7411,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "sat_zm_fxp_toxic_growth_root_branching",
+"score": 0.7281,
+"scale": 1.343,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_charon_energy_sphere06",
+"score": 0.712,
+"scale": 1.373,
+"yaw": 0
+},
+{
+"bo7_model": "jup_fxp_zm_dome_energy",
+"score": 0.7076,
+"scale": 1.373,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_outbreak_ship_laat_p2|mustafar": {
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.7333,
+"scale": 1.082,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.416,
+"size": 0.909,
+"sil": 0.648,
+"colour": 0.494,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 21.1,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+289.24,
+567.66,
+259.01
+],
+"rgb": [
+108,
+115,
+121
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+309.23,
+340.88,
+522.54
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-5.11,
+11.02,
+31.36
+],
+"alternates": [
+{
+"bo7_model": "alien_gargoyle",
+"score": 0.7048,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "sat_zm_fxp_toxic_growth_root_branching",
+"score": 0.704,
+"scale": 1.573,
+"yaw": 90
+},
+{
+"bo7_model": "cp_rave_punji_barrier",
+"score": 0.7011,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.6886,
+"scale": 0.736,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_outbreak_ship_laat_p3|mustafar": {
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.7512,
+"scale": 1.135,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.393,
+"size": 0.859,
+"sil": 0.671,
+"colour": 0.661,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 12.4,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+289.43,
+604.75,
+261.38
+],
+"rgb": [
+88,
+90,
+95
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+309.23,
+340.88,
+522.54
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-5.36,
+-7.99,
+35.92
+],
+"alternates": [
+{
+"bo7_model": "cp_rave_punji_barrier",
+"score": 0.7115,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "sat_zm_fxp_toxic_growth_root_branching",
+"score": 0.6922,
+"scale": 1.636,
+"yaw": 90
+},
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.6847,
+"scale": 0.765,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.6847,
+"scale": 0.765,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_hanger_halls|mustafar": {
+"bo7_model": "t10_fxp_zm_phobos_ring_700",
+"score": 0.6514,
+"scale": 1.395,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.385,
+"size": 0.671,
+"sil": 0.619,
+"colour": 0.53,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 17.4,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+2074.88,
+581.99,
+740.35
+],
+"rgb": [
+80,
+81,
+82
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+1513.9,
+103.56,
+1511.96
+],
+"themes": []
+},
+"offset": [
+-457.3,
+-1615.87,
+824.23
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.6444,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_phobos_ring_512",
+"score": 0.6425,
+"scale": 1.824,
+"yaw": 0
+},
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.6394,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.6394,
+"scale": 2.0,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_bldg_lava_platform|mustafar": {
+"bo7_model": "t10_fxp_zm_sam_energy02",
+"score": 0.6316,
+"scale": 1.905,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.649,
+"size": 0.461,
+"sil": 0.254,
+"colour": 0.467,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 25.0,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+1075.2,
+1772.13,
+488.19
+],
+"rgb": [
+67,
+59,
+58
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+788.84,
+788.82,
+222.8
+],
+"themes": []
+},
+"offset": [
+-1877.16,
+2351.43,
+168.91
+],
+"alternates": [
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.6244,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.6244,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_zm_opal_dark_aether_mushroom_01",
+"score": 0.5891,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_volcano_teahouse",
+"score": 0.5821,
+"scale": 2.0,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"custom_speeder_sw|blackwing": {
+"bo7_model": "sat_fxp_zm_phone_booth_portal_f",
+"score": 0.7888,
+"scale": 1.265,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.602,
+"size": 0.754,
+"sil": 0.646,
+"colour": 0.768,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 7.9,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+50.82,
+182.97,
+44.47
+],
+"rgb": [
+145,
+142,
+130
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+80.41,
+133.91,
+21.87
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+0.58,
+-3.78,
+9.08
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_igc_cin_sam_portal_c",
+"score": 0.7691,
+"scale": 1.026,
+"yaw": 0
+},
+{
+"bo7_model": "sat_fxp_zm_phone_booth_portal_e",
+"score": 0.7678,
+"scale": 1.265,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_hub_portal_edge_inner_darker",
+"score": 0.7654,
+"scale": 1.063,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_elec_arc_g",
+"score": 0.7572,
+"scale": 1.223,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"swbf2_tat_excrement|blackwing": {
+"bo7_model": "misc_luxury_bag_01_d",
+"score": 0.7824,
+"scale": 1.484,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.819,
+"size": 0.623,
+"sil": 0.797,
+"colour": 0.87,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 4.2,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+26.06,
+28.26,
+8.8
+],
+"rgb": [
+59,
+49,
+42
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+15.56,
+20.64,
+6.56
+],
+"themes": []
+},
+"offset": [
+-4.01,
+4.35,
+-1.62
+],
+"alternates": [
+{
+"bo7_model": "t10_zm_daba_lava_sphere_blue",
+"score": 0.7732,
+"scale": 0.895,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_dark_aether_blob_purple",
+"score": 0.7665,
+"scale": 1.462,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_aether_energy_tendril_1",
+"score": 0.7662,
+"scale": 1.104,
+"yaw": 0
+},
+{
+"bo7_model": "prop_t10_tv90s_emote",
+"score": 0.7601,
+"scale": 0.897,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_outbreak_ship_mando_helmet|blackwing": {
+"bo7_model": "t10_fxp_sphere_whole_solid",
+"score": 0.8292,
+"scale": 0.573,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.777,
+"size": 0.513,
+"sil": 0.931,
+"colour": 0.791,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 7.0,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+34.87,
+40.3,
+49.08
+],
+"rgb": [
+83,
+73,
+72
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+73.0,
+73.0,
+73.0
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+0.0,
+0.0,
+20.91
+],
+"alternates": [
+{
+"bo7_model": "sat_zm_ztron_props_treasure_chest_03",
+"score": 0.8047,
+"scale": 1.11,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_spacesuit_full",
+"score": 0.8037,
+"scale": 1.16,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_meteor_lava_02",
+"score": 0.7994,
+"scale": 0.5,
+"yaw": 90
+},
+{
+"bo7_model": "sat_zm_necrofluid_pedestal",
+"score": 0.7981,
+"scale": 1.133,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_tsp_tan4_bldg_techbottles|blackwing": {
+"bo7_model": "t10_zm_dna_freezer",
+"score": 0.7756,
+"scale": 1.583,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.87,
+"size": 0.576,
+"sil": 0.719,
+"colour": 0.703,
+"kind": 0.5,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 10.6,
+"bo3": {
+"category": "misc",
+"kind": "glass",
+"size": [
+38.6,
+38.6,
+133.85
+],
+"rgb": [
+184,
+188,
+189
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+23.57,
+29.49,
+80.86
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-16.61,
+-1.08,
+0.06
+],
+"alternates": [
+{
+"bo7_model": "sat_zm_projector_laser_trap_main",
+"score": 0.7377,
+"scale": 0.825,
+"yaw": 0
+},
+{
+"bo7_model": "sat_fxp_zm_weapons_fld_wf_wild_fire_tornado_edge01",
+"score": 0.6956,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "jup_military_uav_tower_short_01",
+"score": 0.6863,
+"scale": 0.804,
+"yaw": 0
+},
+{
+"bo7_model": "parts_jup_misc_spider_web_cocoon",
+"score": 0.6856,
+"scale": 1.965,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_mus_mus_sfx_droidconcept|blackwing": {
+"bo7_model": "t10_fxp_sphere_whole_solid",
+"score": 0.8595,
+"scale": 1.013,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.656,
+"size": 0.984,
+"sil": 0.835,
+"colour": 0.945,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 1.7,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+71.3,
+49.33,
+94.08
+],
+"rgb": [
+84,
+84,
+84
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+73.0,
+73.0,
+73.0
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+0.0,
+0.78,
+35.43
+],
+"alternates": [
+{
+"bo7_model": "sat_zm_meteor_lava_02",
+"score": 0.8055,
+"scale": 0.84,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_projector_laser_trap_main",
+"score": 0.7902,
+"scale": 0.825,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_projector_laser_trap_coils",
+"score": 0.7813,
+"scale": 0.636,
+"yaw": 90
+},
+{
+"bo7_model": "sat_zm_meteor_lava_01",
+"score": 0.7811,
+"scale": 1.038,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_outbreak_ship_laat_p1|blackwing": {
+"bo7_model": "sat_zm_museum_building_top",
+"score": 0.7546,
+"scale": 1.142,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.732,
+"size": 0.853,
+"sil": 0.719,
+"colour": 0.553,
+"kind": 0.5,
+"theme": 0.5,
+"name": 1.0
+},
+"dE": 17.8,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+288.28,
+421.7,
+250.16
+],
+"rgb": [
+84,
+88,
+91
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "metal",
+"size": [
+335.62,
+327.24,
+190.77
+],
+"themes": []
+},
+"offset": [
+0.0,
+-29.82,
+0.31
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_sphere_energy_limq_hvt_shield_03",
+"score": 0.7541,
+"scale": 1.373,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_fxp_toxic_growth_root_branching",
+"score": 0.7281,
+"scale": 1.343,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_charon_energy_sphere06",
+"score": 0.712,
+"scale": 1.373,
+"yaw": 0
+},
+{
+"bo7_model": "jup_fxp_zm_dome_energy",
+"score": 0.7076,
+"scale": 1.373,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_outbreak_ship_laat_p2|blackwing": {
+"bo7_model": "sat_zm_museum_building_top",
+"score": 0.7515,
+"scale": 1.358,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.64,
+"size": 0.692,
+"sil": 0.717,
+"colour": 0.729,
+"kind": 0.5,
+"theme": 0.5,
+"name": 1.0
+},
+"dE": 9.5,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+289.24,
+567.66,
+259.01
+],
+"rgb": [
+108,
+115,
+121
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "metal",
+"size": [
+335.62,
+327.24,
+190.77
+],
+"themes": []
+},
+"offset": [
+0.0,
+24.28,
+0.37
+],
+"alternates": [
+{
+"bo7_model": "alien_gargoyle",
+"score": 0.7048,
+"scale": 2.0,
+"yaw": 90
+},
+{
+"bo7_model": "sat_zm_fxp_toxic_growth_root_branching",
+"score": 0.704,
+"scale": 1.573,
+"yaw": 90
+},
+{
+"bo7_model": "rubble_pile_large_01_tan",
+"score": 0.6959,
+"scale": 1.56,
+"yaw": 90
+},
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.6886,
+"scale": 0.736,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_outbreak_ship_laat_p3|blackwing": {
+"bo7_model": "sat_zm_museum_building_top",
+"score": 0.7229,
+"scale": 1.417,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.605,
+"size": 0.658,
+"sil": 0.742,
+"colour": 0.566,
+"kind": 0.5,
+"theme": 0.5,
+"name": 1.0
+},
+"dE": 17.1,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+289.43,
+604.75,
+261.38
+],
+"rgb": [
+88,
+90,
+95
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "metal",
+"size": [
+335.62,
+327.24,
+190.77
+],
+"themes": []
+},
+"offset": [
+0.0,
+5.89,
+3.41
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_sphere_energy_limq_hvt_shield_03",
+"score": 0.703,
+"scale": 1.74,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_fxp_toxic_growth_root_branching",
+"score": 0.6922,
+"scale": 1.636,
+"yaw": 90
+},
+{
+"bo7_model": "sat_fxp_zm_spirit_energy01",
+"score": 0.6847,
+"scale": 0.765,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_sam_energy01",
+"score": 0.6847,
+"scale": 0.765,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_outbreak_ship_arc170|blackwing": {
+"bo7_model": "rubble_pile_large_01_tan",
+"score": 0.733,
+"scale": 1.404,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.961,
+"size": 0.665,
+"sil": 0.693,
+"colour": 0.406,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 27.1,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+580.95,
+362.09,
+119.07
+],
+"rgb": [
+74,
+66,
+60
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+406.13,
+261.32,
+88.98
+],
+"themes": []
+},
+"offset": [
+-20.53,
+21.19,
+2.08
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_charon_energy_sphere06",
+"score": 0.7241,
+"scale": 1.732,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_ruby_wires_03_fxsim",
+"score": 0.7035,
+"scale": 1.126,
+"yaw": 90
+},
+{
+"bo7_model": "sat_zm_museum_building_top",
+"score": 0.6958,
+"scale": 1.325,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_noise_ring_a",
+"score": 0.6948,
+"scale": 2.0,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"p7_cai_hallway_vent_ceiling|blackwing": null,
+"custom_cable04_sw|blackwing": {
+"bo7_model": "t10_fxp_zm_elec_arc_e",
+"score": 0.7272,
+"scale": 1.242,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.97,
+"size": 0.771,
+"sil": 0.355,
+"colour": 0.534,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 16.9,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+65.04,
+189.96,
+55.54
+],
+"rgb": [
+82,
+81,
+81
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+151.01,
+52.74,
+46.26
+],
+"themes": []
+},
+"offset": [
+-17.1,
+-48.41,
+19.84
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_elec_arc_sml_e",
+"score": 0.7272,
+"scale": 1.242,
+"yaw": 90
+},
+{
+"bo7_model": "sat_fxp_zm_phone_booth_portal_e",
+"score": 0.7217,
+"scale": 1.4,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_ztron_props_treasure_chest_01",
+"score": 0.7208,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_igc_cin_sam_portal_c",
+"score": 0.7185,
+"scale": 1.12,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"custom_rancor_sw|blackwing": {
+"bo7_model": "t10_fxp_sphere_whole_solid",
+"score": 0.7705,
+"scale": 2.0,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.558,
+"size": 0.435,
+"sil": 0.86,
+"colour": 0.718,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 10.0,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+231.56,
+158.28,
+114.77
+],
+"rgb": [
+96,
+81,
+70
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+73.0,
+73.0,
+73.0
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+0.0,
+0.0,
+55.3
+],
+"alternates": [
+{
+"bo7_model": "alien_gargoyle",
+"score": 0.7651,
+"scale": 1.461,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_meteor_lava_01",
+"score": 0.7622,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_meteor_lava_02",
+"score": 0.7516,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_projector_laser_trap_coils",
+"score": 0.7404,
+"scale": 1.811,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"swbf2_tat_skeletonbody_01|blackwing": {
+"bo7_model": "alien_gargoyle",
+"score": 0.7782,
+"scale": 0.995,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.651,
+"size": 0.994,
+"sil": 0.704,
+"colour": 0.458,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 23.4,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+73.39,
+173.98,
+84.47
+],
+"rgb": [
+177,
+159,
+137
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+142.89,
+119.8,
+84.3
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-0.81,
+31.07,
+-0.12
+],
+"alternates": [
+{
+"bo7_model": "prop_sat_device_and_two_raps_drones_execution",
+"score": 0.7613,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_mystery_box",
+"score": 0.7531,
+"scale": 1.486,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_elec_arc_n",
+"score": 0.7345,
+"scale": 1.507,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_elec_arc_sml_n",
+"score": 0.7345,
+"scale": 1.507,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"swbf2_tat_skeletonbody_head|blackwing": {
+"bo7_model": "alien_gargoyle",
+"score": 0.7673,
+"scale": 0.828,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.663,
+"size": 0.798,
+"sil": 0.743,
+"colour": 0.451,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 23.9,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+63.18,
+124.65,
+89.38
+],
+"rgb": [
+177,
+157,
+134
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+142.89,
+119.8,
+84.3
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+0.12,
+42.96,
+-2.03
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_sphere_whole_solid",
+"score": 0.7588,
+"scale": 1.314,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_ztron_props_treasure_chest_03",
+"score": 0.7582,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "sat_zm_meteor_lava_01",
+"score": 0.7573,
+"scale": 1.275,
+"yaw": 90
+},
+{
+"bo7_model": "prop_sat_device_and_two_raps_drones_execution",
+"score": 0.757,
+"scale": 1.949,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"swbf2_tat_skeletonbody_02|blackwing": {
+"bo7_model": "alien_gargoyle",
+"score": 0.7678,
+"scale": 1.046,
+"yaw": 90,
+"parts": {
+"cat": 1.0,
+"aspect": 0.609,
+"size": 0.948,
+"sil": 0.69,
+"colour": 0.468,
+"kind": 1.0,
+"theme": 1.0,
+"name": 0.0
+},
+"dE": 22.8,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+65.64,
+170.09,
+106.67
+],
+"rgb": [
+176,
+159,
+138
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+142.89,
+119.8,
+84.3
+],
+"themes": [
+"scifi"
+]
+},
+"offset": [
+-3.02,
+31.14,
+-2.48
+],
+"alternates": [
+{
+"bo7_model": "prop_sat_device_and_two_raps_drones_execution",
+"score": 0.7389,
+"scale": 2.0,
+"yaw": 0
+},
+{
+"bo7_model": "infil_parachute",
+"score": 0.7242,
+"scale": 0.992,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_elec_arc_a",
+"score": 0.7228,
+"scale": 0.962,
+"yaw": 90
+},
+{
+"bo7_model": "t10_fxp_zm_elec_arc_sml_a",
+"score": 0.7228,
+"scale": 0.962,
+"yaw": 90
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+},
+"zm_outbreak_ship_tie_fighter|blackwing": {
+"bo7_model": "t10_fxp_zm_dome_energy_falloff",
+"score": 0.7989,
+"scale": 0.994,
+"yaw": 0,
+"parts": {
+"cat": 1.0,
+"aspect": 0.841,
+"size": 0.993,
+"sil": 0.591,
+"colour": 0.899,
+"kind": 1.0,
+"theme": 0.5,
+"name": 0.0
+},
+"dE": 3.2,
+"bo3": {
+"category": "misc",
+"kind": "other",
+"size": [
+212.61,
+230.14,
+267.57
+],
+"rgb": [
+36,
+41,
+44
+]
+},
+"bo7": {
+"category": "misc",
+"kind": "other",
+"size": [
+238.85,
+238.85,
+239.76
+],
+"themes": []
+},
+"offset": [
+0.0,
+0.0,
+119.16
+],
+"alternates": [
+{
+"bo7_model": "t10_fxp_zm_dome_energy_falloff_back",
+"score": 0.7989,
+"scale": 0.994,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_dome_energy_shield",
+"score": 0.7989,
+"scale": 0.994,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_shield_fire_red_line",
+"score": 0.7975,
+"scale": 0.994,
+"yaw": 0
+},
+{
+"bo7_model": "t10_fxp_zm_dome_energy_noise02",
+"score": 0.795,
+"scale": 0.994,
+"yaw": 0
+}
+],
+"computed": "bo3_asset_port (prop_match scorer, live)"
+}
+}

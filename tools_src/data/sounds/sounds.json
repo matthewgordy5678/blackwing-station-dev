@@ -1,0 +1,839 @@
+{
+ "_about": "Blackwing MUSIC & SOUND MAKER data (tools\\sound_maker.pyw). One slot = one sound in BO7 (Kronos). mode replace = Kronos swaps BO7's own sound by hash (Assets\\Audio\\<folder>\\hash_<bo7_hash>.ogg); mode hook = our file Assets\\Audio\\<folder>\\<alias>.ogg (Kronos names it FNV-1a64(alias)) played by mods\\blackwing_menu\\scripts\\zm_blackwing_sounds.gsc, which does nothing until kronos\\blackwing_sounds\\hooks.json says on=1 (the HOOKS switch). edit: volume dB, trim start / length in seconds (0 = whole file), fade-out seconds.",
+ "version": 1,
+ "format": {
+  "codec": "libopus",
+  "rate": 48000,
+  "frame_ms": 20,
+  "music": {
+   "channels": 2,
+   "kbps": 96
+  },
+  "short": {
+   "channels": 1,
+   "kbps": 64
+  },
+  "why": "Same as the files Kronos already loads: bw_menu_music (Opus 48 kHz stereo 96k, 20 ms) and the bw_vo_* packs (Opus 48 kHz mono 48k)."
+ },
+ "libraries": [
+  {
+   "id": "bo3_own",
+   "name": "BO3 mod - our sounds",
+   "path": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets",
+   "licence": "own",
+   "credit": "",
+   "skip": [
+    "*\\cvox\\*",
+    "*\\zm_mustafar_quotes\\*",
+    "*\\vox_*",
+    "*\\voice_*",
+    "*\\song_*",
+    "*\\station_song*"
+   ]
+  },
+  {
+   "id": "bo3_macleod",
+   "name": "BO3 mod - songs (Kevin MacLeod, CC BY 4.0)",
+   "path": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets",
+   "licence": "cc-by",
+   "credit": "Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0",
+   "only": [
+    "*\\song_*",
+    "*\\station_song*"
+   ]
+  },
+  {
+   "id": "bo3_voices",
+   "name": "BO3 mod - voice lines (cvox, Mustafar quotes)",
+   "path": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets",
+   "licence": "own",
+   "credit": "",
+   "only": [
+    "*\\cvox\\*",
+    "*\\zm_mustafar_quotes\\*",
+    "*\\vox_*",
+    "*\\voice_*"
+   ]
+  },
+  {
+   "id": "kronos_audio",
+   "name": "Kronos Assets\\Audio (installed now)",
+   "path": "C:\\BO7 Kronos\\cod25\\kronos\\Assets\\Audio",
+   "licence": "own",
+   "credit": "",
+   "skip": [
+    "*\\bw_vo_*"
+   ]
+  },
+  {
+   "id": "bo7_staged",
+   "name": "Staged BO7 music (E:\\zm_bo7_music)",
+   "path": "E:\\zm_bo7_music",
+   "licence": "own",
+   "credit": ""
+  },
+  {
+   "id": "macleod",
+   "name": "Kevin MacLeod tracks (CC BY 4.0)",
+   "path": "D:\\zm_outbreak_downloads\\music",
+   "licence": "cc-by",
+   "credit": "Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0"
+  },
+  {
+   "id": "bo3_community",
+   "name": "BO3 community assets (check each pack's credits)",
+   "path": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\community_assets",
+   "licence": "community",
+   "credit": "Credit the pack's author (see its folder in community_assets)"
+  },
+  {
+   "id": "game_ja_jo",
+   "name": "Jedi Academy / Jedi Outcast music (owner's games)",
+   "path": "D:\\zm_outbreak_downloads\\jedi_knight",
+   "licence": "game",
+   "credit": "Star Wars Jedi Knight music - Lucasfilm / Raven",
+   "only": [
+    "*\\music\\*"
+   ]
+  },
+  {
+   "id": "game_kotor1",
+   "name": "KotOR 1 music (owner's game)",
+   "path": "D:\\zm_outbreak_downloads\\kotor1\\game_keep\\streammusic",
+   "licence": "game",
+   "credit": "KotOR - Lucasfilm / BioWare"
+  },
+  {
+   "id": "game_kotor2",
+   "name": "KotOR 2 music (owner's game)",
+   "path": "D:\\zm_outbreak_downloads\\kotor2_keep\\StreamMusic",
+   "licence": "game",
+   "credit": "KotOR II - Lucasfilm / Obsidian"
+  },
+  {
+   "id": "game_lego",
+   "name": "LEGO Star Wars TCS music (owner's game)",
+   "path": "D:\\zm_outbreak_downloads\\lego_tcs\\sounds\\music",
+   "licence": "game",
+   "credit": "LEGO Star Wars - TT Games / Lucasfilm"
+  },
+  {
+   "id": "game_df2",
+   "name": "Dark Forces II music (owner's game)",
+   "path": "D:\\zm_outbreak_downloads\\df2",
+   "licence": "game",
+   "credit": "Jedi Knight: Dark Forces II - LucasArts",
+   "only": [
+    "*\\MUSIC\\*"
+   ]
+  }
+ ],
+ "slots": [
+  {
+   "id": "menu_music",
+   "group": "Music",
+   "name": "Main menu music",
+   "kind": "music",
+   "mode": "replace",
+   "bo7_hash": "6526fc73ec97ec7a",
+   "folder": "bw_menu_music",
+   "bo7": "BO7's own main-menu music alias, hash 6526fc73ec97ec7a (from a community post). Kronos swaps the audio - no script.",
+   "notes": "poi_reg.log shows it loads (2ch, 4,480,320 frames). Original = our BO3 menu piece (sound_assets\\zm_outbreak_menu\\menu_music.wav), staged as E:\\zm_bo7_music\\bw_menu_music.",
+   "source": "E:\\zm_bo7_music\\bw_menu_music\\hash_6526fc73ec97ec7a.ogg",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "round_start",
+   "group": "Music",
+   "name": "Round start",
+   "kind": "music",
+   "mode": "hook",
+   "alias": "bw_snd_round_start",
+   "folder": "bw_snd_round_start",
+   "hook": "round_start",
+   "to": "all",
+   "bo7": "BO7 plays musicbank event round_start / round_start_first / round_start_short (zm_music.gsc) = music state 8eefbd643c083aca; the alias behind that state is not cracked yet, so ours plays ON TOP from the hook.",
+   "notes": "Hook: level.round_number changes.",
+   "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\log_chime.wav",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "round_end",
+   "group": "Music",
+   "name": "Round end",
+   "kind": "music",
+   "mode": "hook",
+   "alias": "bw_snd_round_end",
+   "folder": "bw_snd_round_end",
+   "hook": "round_end",
+   "to": "all",
+   "bo7": "BO7 musicbank event round_end / round_end_short = music state 18139425fca1e6ff (alias not cracked).",
+   "notes": "Hook: level notify on_round_end (zm_round_logic.gsc).",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "game_over",
+   "group": "Music",
+   "name": "Game over",
+   "kind": "music",
+   "mode": "hook",
+   "alias": "bw_snd_game_over",
+   "folder": "bw_snd_game_over",
+   "hook": "game_over",
+   "to": "all",
+   "bo7": "BO7 musicbank event gameover = music state b0f57d376f59c0e3 (alias not cracked).",
+   "notes": "Hook: level notify game_ended.",
+   "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\laugh_dark.wav",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "ee_song_1",
+   "group": "Easter egg songs",
+   "name": "Easter egg song 1",
+   "kind": "music",
+   "mode": "hook",
+   "alias": "bw_snd_ee_song_1",
+   "folder": "bw_snd_ee_song_1",
+   "hook": "notify",
+   "to": "all",
+   "notes": "Plays when a script of ours does level notify(#\"bw_snd_play\", \"ee_song_1\") (e.g. the EE runner's song step). station_song = Kevin MacLeod 'Space Fighter Loop' (CC BY): credit him.",
+   "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\station_song.wav",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "ee_song_2",
+   "group": "Easter egg songs",
+   "name": "Easter egg song 2",
+   "kind": "music",
+   "mode": "hook",
+   "alias": "bw_snd_ee_song_2",
+   "folder": "bw_snd_ee_song_2",
+   "hook": "notify",
+   "to": "all",
+   "notes": "level notify(#\"bw_snd_play\", \"ee_song_2\").",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "ee_song_3",
+   "group": "Easter egg songs",
+   "name": "Easter egg song 3",
+   "kind": "music",
+   "mode": "hook",
+   "alias": "bw_snd_ee_song_3",
+   "folder": "bw_snd_ee_song_3",
+   "hook": "notify",
+   "to": "all",
+   "notes": "level notify(#\"bw_snd_play\", \"ee_song_3\").",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "boss_music",
+   "group": "Music",
+   "name": "Boss music",
+   "kind": "music",
+   "mode": "hook",
+   "alias": "bw_snd_boss_music",
+   "folder": "bw_snd_boss_music",
+   "hook": "notify",
+   "to": "all",
+   "notes": "level notify(#\"bw_snd_play\", \"boss_music\") from a boss script (none sends it yet).",
+   "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\siren_boss_wave.wav",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "box_stinger",
+   "group": "Stingers",
+   "name": "Mystery box used",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_box_stinger",
+   "folder": "bw_snd_box_stinger",
+   "hook": "box",
+   "to": "self",
+   "notes": "Hook: callback magicbox_used (self = the player; the same callback zm_blackwing_parity2_qol.gsc uses).",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "pap_stinger",
+   "group": "Stingers",
+   "name": "Pack-a-Punch upgrade",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_pap_stinger",
+   "folder": "bw_snd_pap_stinger",
+   "hook": "pap",
+   "to": "self",
+   "notes": "Hook: player notify weapon_level_changed (pack_a_punch.gsc).",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_any",
+   "group": "Perk jingles",
+   "name": "Any perk bought (fallback)",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_any",
+   "folder": "bw_snd_perk_any",
+   "hook": "perk",
+   "to": "self",
+   "match": "",
+   "notes": "Hook: player notify perk_bought (zombie_perks.gsc). Plays when the perk has no own jingle below.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_juggernog",
+   "group": "Perk jingles",
+   "name": "Juggernog",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_juggernog",
+   "folder": "bw_snd_perk_juggernog",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_juggernog",
+   "notes": "Hook: perk_bought with perk specialty_juggernog.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_quickrevive",
+   "group": "Perk jingles",
+   "name": "Quick Revive",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_quickrevive",
+   "folder": "bw_snd_perk_quickrevive",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_quickrevive",
+   "notes": "Hook: perk_bought with perk specialty_quickrevive.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_speedcola",
+   "group": "Perk jingles",
+   "name": "Speed Cola",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_speedcola",
+   "folder": "bw_snd_perk_speedcola",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_speedcola",
+   "notes": "Hook: perk_bought with perk specialty_speedcola.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_staminup",
+   "group": "Perk jingles",
+   "name": "Stamin-Up",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_staminup",
+   "folder": "bw_snd_perk_staminup",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_staminup",
+   "notes": "Hook: perk_bought with perk specialty_staminup.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_deadshot",
+   "group": "Perk jingles",
+   "name": "Deadshot Daiquiri",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_deadshot",
+   "folder": "bw_snd_perk_deadshot",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_deadshot",
+   "notes": "Hook: perk_bought with perk specialty_deadshot.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_phd_flopper",
+   "group": "Perk jingles",
+   "name": "PhD Flopper",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_phd_flopper",
+   "folder": "bw_snd_perk_phd_flopper",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_phd_flopper",
+   "notes": "Hook: perk_bought with perk specialty_phd_flopper.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_elemental_pop",
+   "group": "Perk jingles",
+   "name": "Elemental Pop",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_elemental_pop",
+   "folder": "bw_snd_perk_elemental_pop",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_elemental_pop",
+   "notes": "Hook: perk_bought with perk specialty_elemental_pop.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_m_mod",
+   "group": "Perk jingles",
+   "name": "Melee Macchiato",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_m_mod",
+   "folder": "bw_snd_perk_m_mod",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_m_mod",
+   "notes": "Hook: perk_bought with perk specialty_m_mod.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_death_perception",
+   "group": "Perk jingles",
+   "name": "Death Perception",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_death_perception",
+   "folder": "bw_snd_perk_death_perception",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_death_perception",
+   "notes": "Hook: perk_bought with perk specialty_death_perception.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_tombstone",
+   "group": "Perk jingles",
+   "name": "Tombstone",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_tombstone",
+   "folder": "bw_snd_perk_tombstone",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_tombstone",
+   "notes": "Hook: perk_bought with perk specialty_tombstone.",
+   "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\perk_tombstone_jingle.wav",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_vulture_aid",
+   "group": "Perk jingles",
+   "name": "Vulture Aid",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_vulture_aid",
+   "folder": "bw_snd_perk_vulture_aid",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_vulture_aid",
+   "notes": "Hook: perk_bought with perk specialty_vulture_aid.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_d_mod",
+   "group": "Perk jingles",
+   "name": "Perk d_mod",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_d_mod",
+   "folder": "bw_snd_perk_d_mod",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_d_mod",
+   "notes": "Hook: perk_bought with perk specialty_d_mod.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_w_mod",
+   "group": "Perk jingles",
+   "name": "Perk w_mod",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_w_mod",
+   "folder": "bw_snd_perk_w_mod",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_w_mod",
+   "notes": "Hook: perk_bought with perk specialty_w_mod.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_y_mod",
+   "group": "Perk jingles",
+   "name": "Perk y_mod",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_y_mod",
+   "folder": "bw_snd_perk_y_mod",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_y_mod",
+   "notes": "Hook: perk_bought with perk specialty_y_mod.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "perk_z_mod",
+   "group": "Perk jingles",
+   "name": "Perk z_mod",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_perk_z_mod",
+   "folder": "bw_snd_perk_z_mod",
+   "hook": "perk",
+   "to": "self",
+   "match": "specialty_z_mod",
+   "notes": "Hook: perk_bought with perk specialty_z_mod.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "powerup_full_ammo",
+   "group": "Power-ups",
+   "name": "Max Ammo",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_powerup_full_ammo",
+   "folder": "bw_snd_powerup_full_ammo",
+   "hook": "powerup",
+   "to": "all",
+   "match": "full_ammo",
+   "notes": "Hook: callback player_powerup (powerups.gsc), str_powerup = full_ammo.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "powerup_insta_kill",
+   "group": "Power-ups",
+   "name": "Insta-Kill",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_powerup_insta_kill",
+   "folder": "bw_snd_powerup_insta_kill",
+   "hook": "powerup",
+   "to": "all",
+   "match": "insta_kill",
+   "notes": "Hook: callback player_powerup (powerups.gsc), str_powerup = insta_kill.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "powerup_double_points",
+   "group": "Power-ups",
+   "name": "Double Points",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_powerup_double_points",
+   "folder": "bw_snd_powerup_double_points",
+   "hook": "powerup",
+   "to": "all",
+   "match": "double_points",
+   "notes": "Hook: callback player_powerup (powerups.gsc), str_powerup = double_points.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "powerup_nuke",
+   "group": "Power-ups",
+   "name": "Nuke",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_powerup_nuke",
+   "folder": "bw_snd_powerup_nuke",
+   "hook": "powerup",
+   "to": "all",
+   "match": "nuke",
+   "notes": "Hook: callback player_powerup (powerups.gsc), str_powerup = nuke.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "powerup_carpenter",
+   "group": "Power-ups",
+   "name": "Carpenter",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_powerup_carpenter",
+   "folder": "bw_snd_powerup_carpenter",
+   "hook": "powerup",
+   "to": "all",
+   "match": "carpenter",
+   "notes": "Hook: callback player_powerup (powerups.gsc), str_powerup = carpenter.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "powerup_fire_sale",
+   "group": "Power-ups",
+   "name": "Fire Sale",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_powerup_fire_sale",
+   "folder": "bw_snd_powerup_fire_sale",
+   "hook": "powerup",
+   "to": "all",
+   "match": "fire_sale",
+   "notes": "Hook: callback player_powerup (powerups.gsc), str_powerup = fire_sale.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "powerup_free_perk",
+   "group": "Power-ups",
+   "name": "Free Perk",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_powerup_free_perk",
+   "folder": "bw_snd_powerup_free_perk",
+   "hook": "powerup",
+   "to": "all",
+   "match": "free_perk",
+   "notes": "Hook: callback player_powerup (powerups.gsc), str_powerup = free_perk.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  },
+  {
+   "id": "powerup_any",
+   "group": "Power-ups",
+   "name": "Any power-up (fallback)",
+   "kind": "short",
+   "mode": "hook",
+   "alias": "bw_snd_powerup_any",
+   "folder": "bw_snd_powerup_any",
+   "hook": "powerup",
+   "to": "all",
+   "match": "",
+   "notes": "Hook: callback player_powerup (powerups.gsc), str_powerup = anything without its own sound.",
+   "source": "",
+   "edit": {
+    "volume_db": 0.0,
+    "trim_start": 0.0,
+    "trim_len": 0.0,
+    "fade_out": 0.0,
+    "normalize": false
+   }
+  }
+ ]
+}

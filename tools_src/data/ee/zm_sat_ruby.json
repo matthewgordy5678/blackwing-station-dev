@@ -1,0 +1,166 @@
+{
+ "version": 1,
+ "id": "blackwing_director",
+ "name": "THE DIRECTOR",
+ "map": "zm_sat_ruby",
+ "map_title": "Astra Malorum",
+ "frame": {
+  "mode": "anchor",
+  "anchor": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "yaw": 0,
+  "follow": "host",
+  "note": "no navmesh grid for zm_sat_ruby yet: every spot is placed around where the host starts"
+ },
+ "start_text": "A distress call... the Director is coming.",
+ "end_text": "The Director falls. Blackwing is safe - for now.",
+ "reward": {
+  "kind": "perk",
+  "value": ""
+ },
+ "steps": [
+  {
+   "id": "call",
+   "name": "CALL THE DIRECTOR",
+   "hint": "Hold F at the marker for 2 seconds",
+   "trigger": "interact",
+   "pos": [
+    200.0,
+    0.0,
+    0.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 2,
+   "item": "",
+   "needs": "",
+   "colour": "red",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 quest step 19 (call the Director, call_hold_s 2)"
+  },
+  {
+   "id": "vote",
+   "name": "GET READY",
+   "hint": "The Director arrives in 10 seconds",
+   "trigger": "auto",
+   "pos": [
+    0.0,
+    600.0,
+    0.0
+   ],
+   "radius": 80,
+   "count": 1,
+   "seconds": 10,
+   "item": "",
+   "needs": "",
+   "colour": "yellow",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": false,
+   "source": "BO3 vote (25 s) shortened"
+  },
+  {
+   "id": "fight",
+   "name": "DEFEAT THE DIRECTOR",
+   "hint": "Kill the Director inside the arena",
+   "trigger": "boss",
+   "pos": [
+    0.0,
+    600.0,
+    0.0
+   ],
+   "radius": 80,
+   "count": 1,
+   "seconds": 0,
+   "item": "",
+   "needs": "",
+   "colour": "red",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 quest step 20"
+  }
+ ],
+ "boss": {
+  "name": "THE DIRECTOR",
+  "ai_type": "sat_spawner_zombie_abom_zm",
+  "fallbacks": [
+   "sat_spawner_zombie_mangler_zm",
+   "sat_spawner_zombie_amalgam_zm",
+   "sat_spawner_zombie_base_armored_heavy_zm"
+  ],
+  "health_base": 65000,
+  "health_per_player": 42250,
+  "arena": {
+   "pos": [
+    0.0,
+    600.0,
+    0.0
+   ],
+   "radius": 900
+  },
+  "lockdown": true,
+  "scale": 1.0,
+  "reward": {
+   "kind": "points",
+   "value": "5000"
+  },
+  "start_text": "THE DIRECTOR: You think you can sanitize this station?",
+  "end_text": "The fight is won.",
+  "phases": [
+   {
+    "health_pct": 100,
+    "name": "Command and Control",
+    "ability": "summon",
+    "value": 0,
+    "every_s": 25,
+    "adds_type": "sat_spawner_zombie_base_zm",
+    "adds_count": 4,
+    "text": "It calls the horde (4 every 25 s)."
+   },
+   {
+    "health_pct": 66,
+    "name": "Mutations and Outbreak",
+    "ability": "shockwave",
+    "value": 40,
+    "every_s": 8,
+    "adds_type": "sat_spawner_zombie_base_armored_light_zm",
+    "adds_count": 2,
+    "text": "Bio-volley! Keep moving. (BO3: bio-volley: pools for 6 s dealing 20 damage a second)"
+   },
+   {
+    "health_pct": 33,
+    "name": "Core Meltdown",
+    "ability": "shockwave",
+    "value": 60,
+    "every_s": 15,
+    "adds_type": "sat_spawner_zombie_base_zm",
+    "adds_count": 6,
+    "text": "Ground shockwaves every 15 s - stay out of 350 units!"
+   }
+  ],
+  "source": {
+   "bo3": "sheets\\director_boss.json",
+   "note": "BO3 numbers kept (health, per-player growth, phase %, timings). BO7 has no Director model: a BO7 boss AI wears the health pool. Phase 2's shield/escort and the hazard sectors are not ported (no new collision / models); bio-volley pools became a shockwave of 2 s of pool damage."
+  }
+ },
+ "source": {
+  "bo3": "sheets/director_boss.json + sheets/quest_steps.json steps 19-20 (Blackwing Station)",
+  "ported": "2026-11-29",
+  "by": "ee_core.py port-director"
+ }
+}

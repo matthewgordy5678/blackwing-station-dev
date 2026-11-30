@@ -1,0 +1,12 @@
+﻿{
+  "id": "control_panel",
+  "name": "Blackwing Control Panel",
+  "script": "tools\\blackwing_control_panel.pyw",
+  "description": "Every test switch with ON / OFF (Test Mode, Self-test, Perk test, Wall test, Harvest pack, Mode test, EE test, Relic test, Weapon test), release check, last test results, game log folder. Inside Blackwing Studio this is the Switches page.",
+  "category": "test",
+  "exe_name": "Blackwing Control Panel",
+  "icon": "tools\\blackwing_control_panel.ico",
+  "studio_page": "switches",
+  "helpers": ["blackwing_studio.pyw", "release_check.py", "bw_paths.py"],
+  "needs": "Python 3, tkinter only"
+}

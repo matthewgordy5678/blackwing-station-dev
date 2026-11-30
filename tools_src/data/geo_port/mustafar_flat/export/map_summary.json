@@ -1,0 +1,139 @@
+{
+ "map": "Mustafar (flattened)",
+ "source": "tools/mustafar_flatten.py from D:\\zm_bo7_map_export\\mustafar + C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_battlefront_mustafar.map",
+ "ground_z": 32.0,
+ "rooms": {
+  "antenna_base": {
+   "zone": "antenna_zone",
+   "dz": 131.0
+  },
+  "antenna_step": {
+   "zone": "antenna_zone",
+   "dz": 131.0
+  },
+  "antenna_walk_e": {
+   "zone": "antenna_zone",
+   "dz": 100.0
+  },
+  "antenna_walk_w": {
+   "zone": "antenna_zone",
+   "dz": 95.0
+  },
+  "collector_deck": {
+   "zone": "collector_zone",
+   "dz": 0.0
+  },
+  "conference": {
+   "zone": "conference_zone",
+   "dz": 0.0
+  },
+  "control02": {
+   "zone": "control2_zone",
+   "dz": -64.0
+  },
+  "control2_stairs": {
+   "zone": "control2_zone",
+   "dz": 0.0
+  },
+  "control": {
+   "zone": "control_zone",
+   "dz": 0.0
+  },
+  "control_middle": {
+   "zone": "control_zone",
+   "dz": 0.0
+  },
+  "falls_neck": {
+   "zone": "falls_zone",
+   "dz": 0.0
+  },
+  "hall_conference": {
+   "zone": "conference_zone",
+   "dz": 0.0
+  },
+  "hall_ribbed_1": {
+   "zone": "halls_zone",
+   "dz": 0.0
+  },
+  "hall_ribbed_2": {
+   "zone": "halls_zone",
+   "dz": 0.0
+  },
+  "hall_window": {
+   "zone": "conference_zone",
+   "dz": 0.0
+  },
+  "hangar": {
+   "zone": "start_zone",
+   "dz": -96.0
+  },
+  "hangar_halls": {
+   "zone": "halls_zone",
+   "dz": 0.0
+  },
+  "hangar_ramp": {
+   "zone": "start_zone",
+   "dz": 0.0
+  },
+  "lava_control": {
+   "zone": "lava_west_zone",
+   "dz": 0.0
+  },
+  "lava_falls_ledge": {
+   "zone": "falls_zone",
+   "dz": 0.0
+  },
+  "lava_hall": {
+   "zone": "lava_east_zone",
+   "dz": 0.0
+  },
+  "lava_platform": {
+   "zone": "lava_west_zone",
+   "dz": 0.0
+  },
+  "lava_stairs": {
+   "zone": "lava_east_zone",
+   "dz": 0.0
+  },
+  "pad_overlook": {
+   "zone": "start_zone",
+   "dz": -96.0
+  },
+  "truss_n_e": {
+   "zone": "truss_n_zone",
+   "dz": 380.0
+  },
+  "truss_n_neck": {
+   "zone": "truss_n_zone",
+   "dz": 0.0
+  },
+  "truss_n_stair": {
+   "zone": "truss_n_zone",
+   "dz": 378.0
+  },
+  "truss_n_w": {
+   "zone": "truss_n_zone",
+   "dz": 378.0
+  },
+  "truss_s_e": {
+   "zone": "truss_s_zone",
+   "dz": 380.0
+  },
+  "truss_s_neck": {
+   "zone": "truss_s_zone",
+   "dz": 0.0
+  },
+  "truss_s_stair": {
+   "zone": "truss_s_zone",
+   "dz": 379.0
+  },
+  "truss_s_w": {
+   "zone": "truss_s_zone",
+   "dz": 379.0
+  },
+  "walkway": {
+   "zone": "walkway_zone",
+   "dz": 0.0
+  }
+ }
+}

@@ -1,0 +1,170 @@
+{
+  "name": "switch_test",
+  "description": "Turn a test switch on (selftest / geoprobe / perktest), restart BO7, run a solo match, wait for the result line, switch off.",
+  "vars": {
+    "start_at_title": 1,
+    "map": "zm_sat_firefly",
+    "switch": "selftest"
+  },
+  "vars_note": "switch = selftest | geoprobe | perktest (perktest runs --quick, ~11 min). start_at_title 1 = BO7 shows the title/mode screen (fresh start); 0 = already in the Zombies menu. map = expected level (Ashes of the Damned = zm_sat_firefly).",
+  "steps": [
+    {
+      "type": "close_game",
+      "timeout": 40,
+      "label": "close BO7 if running (switches are read at game start)"
+    },
+    {
+      "type": "switch",
+      "name": "${switch}",
+      "state": "on",
+      "args": "${switch_on_args}"
+    },
+    {
+      "type": "launch",
+      "timeout": 150,
+      "if_running": "fail",
+      "label": "start BO7 (or use the running one)"
+    },
+    {
+      "type": "wait_log",
+      "regex": "lua: challenge state",
+      "from": "start",
+      "timeout": 180,
+      "label": "BO7 menu loaded (challenge state)"
+    },
+    {
+      "type": "focus_game"
+    },
+    {
+      "type": "wait",
+      "s": 3
+    },
+    {
+      "type": "screenshot",
+      "name": "start"
+    },
+    {
+      "type": "click",
+      "at": "zombies_tile",
+      "when": "${start_at_title}",
+      "label": "Zombies tile (title screen)"
+    },
+    {
+      "type": "wait",
+      "s": 5,
+      "when": "${start_at_title}"
+    },
+    {
+      "type": "mark"
+    },
+    {
+      "type": "click",
+      "at": "play_tab"
+    },
+    {
+      "type": "wait",
+      "s": 2
+    },
+    {
+      "type": "screenshot",
+      "name": "play_tab"
+    },
+    {
+      "type": "click",
+      "at": "select_match"
+    },
+    {
+      "type": "wait",
+      "s": 3
+    },
+    {
+      "type": "screenshot",
+      "name": "select_match"
+    },
+    {
+      "type": "click",
+      "at": "standard"
+    },
+    {
+      "type": "wait",
+      "s": 2
+    },
+    {
+      "type": "click",
+      "at": "play_solo",
+      "clicks": 2,
+      "interval": 1.5,
+      "label": "Play Solo (twice)"
+    },
+    {
+      "type": "wait",
+      "s": 8
+    },
+    {
+      "type": "screenshot",
+      "name": "lobby"
+    },
+    {
+      "type": "check_log",
+      "regex": "Com_ERROR",
+      "expect": "absent",
+      "label": "no Com_ERROR so far"
+    },
+    {
+      "type": "click",
+      "at": "ready_up"
+    },
+    {
+      "type": "wait_log",
+      "regex": "blackwing qol: counter: BO3 block",
+      "timeout": 300,
+      "label": "match HUD up (BO3 block counter)"
+    },
+    {
+      "type": "wait",
+      "s": 4
+    },
+    {
+      "type": "screenshot",
+      "name": "hud"
+    },
+    {
+      "type": "check_log",
+      "regex": "save context slot=${map}",
+      "optional": true,
+      "label": "map is ${map}"
+    },
+    {
+      "type": "wait_log",
+      "regex": "${switch_result}",
+      "timeout": "${switch_timeout}",
+      "label": "${switch} result line"
+    },
+    {
+      "type": "wait",
+      "s": 3
+    },
+    {
+      "type": "screenshot",
+      "name": "result"
+    },
+    {
+      "type": "check_log",
+      "regex": "Com_ERROR",
+      "expect": "absent",
+      "label": "no Com_ERROR"
+    },
+    {
+      "type": "close_game",
+      "timeout": 40
+    }
+  ],
+  "finally": [
+    {
+      "type": "switch",
+      "name": "${switch}",
+      "state": "off",
+      "label": "switch ${switch} off (always)"
+    }
+  ]
+}

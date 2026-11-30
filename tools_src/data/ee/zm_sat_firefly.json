@@ -1,0 +1,843 @@
+{
+ "version": 1,
+ "id": "harvest_remedy",
+ "name": "THE HARVEST REMEDY",
+ "map": "zm_sat_firefly",
+ "map_title": "Ashes of the Damned (Harvest Feast layout)",
+ "frame": {
+  "mode": "anchor",
+  "anchor": [
+   23495.0,
+   639.0,
+   318.0
+  ],
+  "yaw": 270,
+  "follow": "harvest",
+  "bo3_anchor": [
+   -320.0,
+   -256.0,
+   0.0
+  ],
+  "note": "positions = BO3 Harvest Feast point minus the BO3 start (-320 -256 0). In game the anchor is the Harvest layout's (Harvest Feast test on), else this preview anchor = the survey's best navmesh fit (survey_zm_sat_firefly_harvest.json), else dvar bw_ee_anchor."
+ },
+ "start_text": "The harvest has spoiled. Follow the yellow markers to brew the remedy.",
+ "end_text": "The village is cured. Infection gain halved for the rest of the game (BO3 reward; BO7: points).",
+ "reward": {
+  "kind": "points",
+  "value": "2500"
+ },
+ "steps": [
+  {
+   "id": "q01_restore_power",
+   "name": "LIGHT THE HARVEST FIRES",
+   "hint": "Turn on the power. The switch is on the Longhouse wall",
+   "trigger": "interact",
+   "pos": [
+    320.0,
+    2264.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 1,
+   "item": "",
+   "needs": "",
+   "colour": "yellow",
+   "reward": {
+    "kind": "points",
+    "value": "500"
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 1 q01_restore_power (power); the switch stands on the Longhouse north wall"
+  },
+  {
+   "id": "q02_find_decoder",
+   "name": "FIND THE ALMANAC",
+   "hint": "Follow the marker and walk over the farmer's almanac",
+   "trigger": "collect",
+   "pos": [
+    620.0,
+    -1444.0,
+    16.0
+   ],
+   "radius": 56,
+   "count": 1,
+   "seconds": 0,
+   "item": "the Farmer's Almanac",
+   "needs": "",
+   "colour": "cyan",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 2 q02_find_decoder (pickup)"
+  },
+  {
+   "id": "q03_decode_message",
+   "name": "READ THE ALMANAC",
+   "hint": "Follow the marker and press F at the table to read the almanac",
+   "trigger": "interact",
+   "pos": [
+    820.0,
+    -244.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 1,
+   "item": "the Root Cellar Key",
+   "needs": "",
+   "colour": "yellow",
+   "reward": {
+    "kind": "points",
+    "value": "500"
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 3 q03_decode_message (hold_use)"
+  },
+  {
+   "id": "q04_open_lab",
+   "name": "OPEN THE ROOT CELLAR",
+   "hint": "Follow the marker and press F at the root cellar door",
+   "trigger": "interact",
+   "pos": [
+    20.0,
+    1656.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 1,
+   "item": "",
+   "needs": "",
+   "colour": "yellow",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 4 q04_open_lab (open_door)"
+  },
+  {
+   "id": "q04b_security_console",
+   "name": "UNLOCK THE CORN CRIB",
+   "hint": "Follow the marker and press F at the corn crib",
+   "trigger": "interact",
+   "pos": [
+    -380.0,
+    556.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 1,
+   "item": "the Corn Crib Latch",
+   "needs": "",
+   "colour": "yellow",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 4.2 q04b_security_console (hold_use)"
+  },
+  {
+   "id": "q04c_datacron_1",
+   "name": "FIND THE FIRST SEED POUCH",
+   "hint": "Pick up glowing seed pouch 1 of 3 (follow the marker)",
+   "trigger": "collect",
+   "pos": [
+    -1580.0,
+    6.0,
+    16.0
+   ],
+   "radius": 56,
+   "count": 1,
+   "seconds": 0,
+   "item": "Seed Pouch 1",
+   "needs": "",
+   "colour": "cyan",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 4.4 q04c_datacron_1 (pickup)"
+  },
+  {
+   "id": "q04d_datacron_2",
+   "name": "FIND THE SECOND SEED POUCH",
+   "hint": "Pick up glowing seed pouch 2 of 3 (follow the marker)",
+   "trigger": "collect",
+   "pos": [
+    -1380.0,
+    506.0,
+    16.0
+   ],
+   "radius": 56,
+   "count": 1,
+   "seconds": 0,
+   "item": "Seed Pouch 2",
+   "needs": "",
+   "colour": "cyan",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 4.5 q04d_datacron_2 (pickup)"
+  },
+  {
+   "id": "q04e_datacron_3",
+   "name": "FIND THE THIRD SEED POUCH",
+   "hint": "Pick up glowing seed pouch 3 of 3 (follow the marker)",
+   "trigger": "collect",
+   "pos": [
+    -1080.0,
+    156.0,
+    16.0
+   ],
+   "radius": 56,
+   "count": 1,
+   "seconds": 0,
+   "item": "Seed Pouch 3",
+   "needs": "",
+   "colour": "cyan",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 4.6 q04e_datacron_3 (pickup)"
+  },
+  {
+   "id": "q05_sample_death_trooper",
+   "name": "TAKE A SPOILED SAMPLE",
+   "hint": "Go to the marked room. Kill the glowing zombie, then walk over what it drops (BO7: any zombie in the room counts)",
+   "trigger": "kill",
+   "pos": [
+    -1344.0,
+    -896.0,
+    16.0
+   ],
+   "radius": 600,
+   "count": 1,
+   "seconds": 0,
+   "item": "tissue sample 1 of 3",
+   "needs": "",
+   "colour": "red",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 5 q05_sample_death_trooper (kill_sample); BO7 has no glowing sample zombie: one kill counts"
+  },
+  {
+   "id": "q06_sample_shock_trooper",
+   "name": "TAKE A SECOND SAMPLE",
+   "hint": "Kill the next glowing zombie, then walk over what it drops (BO7: any zombie counts)",
+   "trigger": "kill",
+   "pos": [
+    320.0,
+    256.0,
+    16.0
+   ],
+   "radius": 0,
+   "count": 1,
+   "seconds": 0,
+   "item": "tissue sample 2 of 3",
+   "needs": "",
+   "colour": "red",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": false,
+   "source": "BO3 step 6 q06_sample_shock_trooper (kill_sample); BO7 has no glowing sample zombie: one kill counts"
+  },
+  {
+   "id": "q07_sample_officer",
+   "name": "TAKE A THIRD SAMPLE",
+   "hint": "Kill one more glowing zombie, then walk over what it drops (BO7: any zombie counts)",
+   "trigger": "kill",
+   "pos": [
+    320.0,
+    256.0,
+    16.0
+   ],
+   "radius": 0,
+   "count": 1,
+   "seconds": 0,
+   "item": "tissue sample 3 of 3",
+   "needs": "",
+   "colour": "red",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": false,
+   "source": "BO3 step 7 q07_sample_officer (kill_sample); BO7 has no glowing sample zombie: one kill counts"
+  },
+  {
+   "id": "q08_deliver_samples",
+   "name": "BRING THE SAMPLES TO THE KITCHEN",
+   "hint": "Take the samples to the kitchen and press F at the table",
+   "trigger": "interact",
+   "pos": [
+    -1180.0,
+    1706.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 1,
+   "item": "",
+   "needs": "",
+   "colour": "yellow",
+   "reward": {
+    "kind": "points",
+    "value": "1000"
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 8 q08_deliver_samples (hold_use)"
+  },
+  {
+   "id": "q09_defib_parts_1",
+   "name": "GATHER THE ROASTING SPIT PARTS (1 of 3)",
+   "hint": "Pick up roasting spit part 1 of 3 in the mill (follow the marker)",
+   "trigger": "collect",
+   "pos": [
+    2048.0,
+    1856.0,
+    16.0
+   ],
+   "radius": 64,
+   "count": 1,
+   "seconds": 0,
+   "item": "Roasting spit part 1",
+   "needs": "",
+   "colour": "cyan",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 9 q09_defib_parts (defib_parts); BO3 had one step with 3 parts: one step each here"
+  },
+  {
+   "id": "q09_defib_parts_2",
+   "name": "GATHER THE ROASTING SPIT PARTS (2 of 3)",
+   "hint": "Pick up roasting spit part 2 of 3 in the fields (follow the marker)",
+   "trigger": "collect",
+   "pos": [
+    2432.0,
+    256.0,
+    16.0
+   ],
+   "radius": 64,
+   "count": 1,
+   "seconds": 0,
+   "item": "Roasting spit part 2",
+   "needs": "",
+   "colour": "cyan",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 9 q09_defib_parts (defib_parts); BO3 had one step with 3 parts: one step each here"
+  },
+  {
+   "id": "q09_defib_parts_3",
+   "name": "GATHER THE ROASTING SPIT PARTS (3 of 3)",
+   "hint": "Pick up roasting spit part 3 of 3 in the docks (follow the marker)",
+   "trigger": "collect",
+   "pos": [
+    320.0,
+    -1472.0,
+    16.0
+   ],
+   "radius": 64,
+   "count": 1,
+   "seconds": 0,
+   "item": "Roasting spit part 3",
+   "needs": "",
+   "colour": "cyan",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 9 q09_defib_parts (defib_parts); BO3 had one step with 3 parts: one step each here"
+  },
+  {
+   "id": "q10_build_defib",
+   "name": "BUILD THE ROASTING SPIT",
+   "hint": "Follow the marker and hold F at the build table",
+   "trigger": "interact",
+   "pos": [
+    320.0,
+    456.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 3,
+   "item": "Roasting spit",
+   "needs": "",
+   "colour": "green",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 10 q10_build_defib (defib_built); build table in the square (spot chosen by the porter)"
+  },
+  {
+   "id": "q11_bacta_running_1",
+   "name": "STOKE THE BREAD OVENS (1 of 3)",
+   "hint": "Press F at bread oven 1 of 3 (square)",
+   "trigger": "interact",
+   "pos": [
+    320.0,
+    256.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 0,
+   "item": "",
+   "needs": "",
+   "colour": "orange",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 11 q11_bacta_running (bacta_restart); BO3 90 s timer not ported: the ovens just need pressing in order"
+  },
+  {
+   "id": "q11_bacta_running_2",
+   "name": "STOKE THE BREAD OVENS (2 of 3)",
+   "hint": "Press F at bread oven 2 of 3 (longhouse)",
+   "trigger": "interact",
+   "pos": [
+    320.0,
+    1856.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 0,
+   "item": "",
+   "needs": "",
+   "colour": "orange",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 11 q11_bacta_running (bacta_restart); BO3 90 s timer not ported: the ovens just need pressing in order"
+  },
+  {
+   "id": "q11_bacta_running_3",
+   "name": "STOKE THE BREAD OVENS (3 of 3)",
+   "hint": "Press F at bread oven 3 of 3 (kitchen)",
+   "trigger": "interact",
+   "pos": [
+    -1152.0,
+    1856.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 0,
+   "item": "",
+   "needs": "",
+   "colour": "orange",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 11 q11_bacta_running (bacta_restart); BO3 90 s timer not ported: the ovens just need pressing in order"
+  },
+  {
+   "id": "q12_defend_lab",
+   "name": "BREW THE HARVEST REMEDY",
+   "hint": "Press F at the kitchen table, then stay in the kitchen for 90 seconds",
+   "trigger": "survive",
+   "pos": [
+    -1180.0,
+    1706.0,
+    40.0
+   ],
+   "radius": 500,
+   "count": 1,
+   "seconds": 90,
+   "item": "",
+   "needs": "",
+   "colour": "red",
+   "reward": {
+    "kind": "points",
+    "value": "1500"
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 12 q12_defend_lab (defend)"
+  },
+  {
+   "id": "q13_open_deck",
+   "name": "OPEN THE BARN",
+   "hint": "Go to the barn door and press F (BO7: no buyable door here)",
+   "trigger": "interact",
+   "pos": [
+    3456.0,
+    256.0,
+    40.0
+   ],
+   "radius": 110,
+   "count": 1,
+   "seconds": 1,
+   "item": "",
+   "needs": "",
+   "colour": "yellow",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 13 q13_open_deck (door_flag); BO7 has no door of ours: an interact at the doorway instead"
+  },
+  {
+   "id": "q14_cross_deck",
+   "name": "GATHER AT THE BARN",
+   "hint": "Everyone go into the barn (BO7: one player inside is enough)",
+   "trigger": "survive",
+   "pos": [
+    4032.0,
+    256.0,
+    16.0
+   ],
+   "radius": 480,
+   "count": 1,
+   "seconds": 3,
+   "item": "",
+   "needs": "",
+   "colour": "green",
+   "reward": {
+    "kind": "points",
+    "value": "500"
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 14 q14_cross_deck (all_in_room); BO7 checks one player, not all"
+  },
+  {
+   "id": "q15_vent_reactor_1",
+   "name": "OPEN THE SMOKEHOUSE VENTS (1 of 3)",
+   "hint": "Press F at vent 1 of 3 in the barn",
+   "trigger": "interact",
+   "pos": [
+    3720.0,
+    -144.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 1,
+   "item": "",
+   "needs": "",
+   "colour": "orange",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 15 q15_vent_reactor (multi_hold); 3 vents along the barn's west wall"
+  },
+  {
+   "id": "q15_vent_reactor_2",
+   "name": "OPEN THE SMOKEHOUSE VENTS (2 of 3)",
+   "hint": "Press F at vent 2 of 3 in the barn",
+   "trigger": "interact",
+   "pos": [
+    3720.0,
+    256.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 1,
+   "item": "",
+   "needs": "",
+   "colour": "orange",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 15 q15_vent_reactor (multi_hold); 3 vents along the barn's west wall"
+  },
+  {
+   "id": "q15_vent_reactor_3",
+   "name": "OPEN THE SMOKEHOUSE VENTS (3 of 3)",
+   "hint": "Press F at vent 3 of 3 in the barn",
+   "trigger": "interact",
+   "pos": [
+    3720.0,
+    656.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 1,
+   "item": "Reactor coolant",
+   "needs": "",
+   "colour": "orange",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 15 q15_vent_reactor (multi_hold); 3 vents along the barn's west wall"
+  },
+  {
+   "id": "q16_outbreak_round",
+   "name": "SURVIVE THE ROTTEN FEAST",
+   "hint": "Stay alive for this whole round",
+   "trigger": "round",
+   "pos": [
+    320.0,
+    256.0,
+    16.0
+   ],
+   "radius": 80,
+   "count": -1,
+   "seconds": 0,
+   "item": "",
+   "needs": "",
+   "colour": "red",
+   "reward": {
+    "kind": "points",
+    "value": "2000"
+   },
+   "next": "",
+   "marker": false,
+   "source": "BO3 step 16 q16_outbreak_round (survive_round); count -1 = survive to the next round"
+  },
+  {
+   "id": "q17_assemble_cure",
+   "name": "FINISH THE REMEDY",
+   "hint": "Go back to the kitchen table and press F",
+   "trigger": "interact",
+   "pos": [
+    -1180.0,
+    1706.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 1,
+   "item": "the Harvest Remedy",
+   "needs": "",
+   "colour": "yellow",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 17 q17_assemble_cure (hold_use)"
+  },
+  {
+   "id": "q18_carry_cure",
+   "name": "CARRY THE REMEDY TO THE BARN",
+   "hint": "Carry the remedy to the barn",
+   "trigger": "collect",
+   "pos": [
+    4032.0,
+    256.0,
+    16.0
+   ],
+   "radius": 220,
+   "count": 1,
+   "seconds": 0,
+   "item": "",
+   "needs": "",
+   "colour": "green",
+   "reward": {
+    "kind": "points",
+    "value": "500"
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 18 q18_carry_cure (carry); BO7: no carried item model, reaching the barn counts"
+  },
+  {
+   "id": "q19_call_director",
+   "name": "SET THE FEAST TABLE",
+   "hint": "Press F at the feast table in the barn",
+   "trigger": "interact",
+   "pos": [
+    4020.0,
+    256.0,
+    40.0
+   ],
+   "radius": 90,
+   "count": 1,
+   "seconds": 1,
+   "item": "",
+   "needs": "",
+   "colour": "yellow",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 19 q19_call_director (hold_use)"
+  },
+  {
+   "id": "q19b_boss_waves",
+   "name": "HOLD THE BARN",
+   "hint": "Hold the barn: kill 30 zombies inside it",
+   "trigger": "kill",
+   "pos": [
+    4032.0,
+    256.0,
+    16.0
+   ],
+   "radius": 600,
+   "count": 30,
+   "seconds": 0,
+   "item": "",
+   "needs": "",
+   "colour": "red",
+   "reward": {
+    "kind": "none",
+    "value": ""
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 19.5 q19b_boss_waves (boss_waves); BO3's 6 boss waves (sheets/boss_waves.json) became a 30-kill hold"
+  },
+  {
+   "id": "q20_defeat_director",
+   "name": "DEFEAT THE GREAT TURKEY",
+   "hint": "Beat the Great Turkey (the final boss)",
+   "trigger": "boss",
+   "pos": [
+    4032.0,
+    256.0,
+    16.0
+   ],
+   "radius": 0,
+   "count": 1,
+   "seconds": 0,
+   "item": "",
+   "needs": "",
+   "colour": "red",
+   "reward": {
+    "kind": "powerup",
+    "value": "free_perk"
+   },
+   "next": "",
+   "marker": true,
+   "source": "BO3 step 20 q20_defeat_director (boss)"
+  }
+ ],
+ "boss": {
+  "name": "THE GREAT TURKEY",
+  "ai_type": "sat_spawner_zombie_abom_zm",
+  "fallbacks": [
+   "sat_spawner_zombie_mangler_zm",
+   "sat_spawner_zombie_amalgam_zm",
+   "sat_spawner_zombie_base_armored_heavy_zm"
+  ],
+  "health_base": 65000,
+  "health_per_player": 42250,
+  "arena": {
+   "pos": [
+    4032.0,
+    256.0,
+    0.0
+   ],
+   "radius": 480
+  },
+  "lockdown": true,
+  "scale": 1.0,
+  "reward": {
+   "kind": "points",
+   "value": "5000"
+  },
+  "start_text": "THE GREAT TURKEY: This feast is mine.",
+  "end_text": "The fight is won.",
+  "phases": [
+   {
+    "health_pct": 100,
+    "name": "Command and Control",
+    "ability": "summon",
+    "value": 0,
+    "every_s": 25,
+    "adds_type": "sat_spawner_zombie_base_zm",
+    "adds_count": 4,
+    "text": "It calls the horde (4 every 25 s)."
+   },
+   {
+    "health_pct": 66,
+    "name": "Mutations and Outbreak",
+    "ability": "shockwave",
+    "value": 40,
+    "every_s": 8,
+    "adds_type": "sat_spawner_zombie_base_armored_light_zm",
+    "adds_count": 2,
+    "text": "Bio-volley! Keep moving. (BO3: bio-volley: pools for 6 s dealing 20 damage a second)"
+   },
+   {
+    "health_pct": 33,
+    "name": "Core Meltdown",
+    "ability": "shockwave",
+    "value": 60,
+    "every_s": 15,
+    "adds_type": "sat_spawner_zombie_base_zm",
+    "adds_count": 6,
+    "text": "Ground shockwaves every 15 s - stay out of 350 units!"
+   }
+  ],
+  "source": {
+   "bo3": "map3\\sheets\\director_boss.json",
+   "note": "BO3 numbers kept (health, per-player growth, phase %, timings). BO7 has no Director model: a BO7 boss AI wears the health pool. Phase 2's shield/escort and the hazard sectors are not ported (no new collision / models); bio-volley pools became a shockwave of 2 s of pool damage."
+  }
+ },
+ "source": {
+  "bo3": "map3/sheets/quest_steps.json (25 steps) + map3/sheets/director_boss.json",
+  "ported": "2026-11-29",
+  "by": "ee_core.py port-harvest"
+ }
+}

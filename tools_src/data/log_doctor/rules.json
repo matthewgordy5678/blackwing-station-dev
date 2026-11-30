@@ -1,0 +1,352 @@
+{
+  "version": 1,
+  "about": "Log Doctor rules (main pc helper LOG DOCTOR, 11-29). Learned from D:\\zm_bo7_logs\\poi_1129_*.log (10 sessions), cod25\\poi_reg.log, kronos\\crash\\crash.txt, the bo7-* memory notes and docs\\*.md. Edit freely: tools\\log_doctor.pyw reloads this file on every Analyze. Regexes are Python 're' syntax and are matched against ONE log line (control bytes removed, glued lines split). Placeholders in cause/fix/file: {file} {line} {msg} {name} {n} {item} {mod} {count} plus any named regex group. severity: crash 100, error 70-95, warn 30-60, info 1-29.",
+
+  "gsc_slot_cap": {"cap": 64, "about": "Kronos places at most 64 custom GSC scripts per match session (XINPUT9_1_0.dll: cmp r14d,0x40 / jge before 'placed'); log_doctor.pyw flags a match with 64 'placed' lines and lists the scripts that did not load."},
+
+  "lessons": {
+    "gsc_slot_cap": {
+      "title": "Kronos loads at most 64 custom GSC scripts per match",
+      "text": "Kronos has a fixed table of 64 custom scripts per game session. Order: kronos\\custom_scripts, then each enabled mod alphabetically (mods.json false = skipped, not listed = on), then each mod's scripts\\ files alphabetically. Script 65 and later are dropped with NO error: no 'placed', no 'link' line, the feature just does nothing. Counting 'gsc: link' lines over a whole log gives 65-68 because the menu session links too; per match it is always 64 'placed' (63 linked + caltherisbossrush 'not linked'). Bytes are not the limit (custom region 4 MB, we use ~1.3 MB).",
+      "fix": "blackwing_menu GSC is edited in mods\\blackwing_menu\\gsc_src\\ and bundled by tools\\gsc_bundle.py install into scripts\\zm_bwb_*.gsc (5 slots instead of ~40). Never add a new file to scripts\\. Check with gsc_bundle.py status / release_check.py (red above 60).",
+      "source": "main pc helper GSC 66 LIMIT 11-29: D:\\zm_bo7_logs\\poi_1129_*.log (every match exactly 64 placed) + XINPUT9_1_0.dll disassembly at file offset 0xc642c"
+    },
+    "lua_no_globals": {
+      "title": "A new Lua global stops the whole file",
+      "text": "Kronos Lua files must not create new globals (each file owns at most one table). One bare assignment like 'myThing = 1' or 'function helper()' at file level throws on load, and EVERYTHING after it in that file never runs: its 'loaded' line is missing from poi_reg.log and its menus/rows/hooks silently do nothing.",
+      "fix": "Make it 'local myThing' / 'local function helper()', or store it inside the file's own table (e.g. BLACKWING_X.helper). Check with the lupa syntax check (perk_build / release_check) before testing.",
+      "source": "docs\\TOOL_AGENT_RULES.md; BO3 memory bo3-lua-no-new-globals (11-07); every bw_*_post.lua header says 'no new globals'"
+    },
+    "lua_no_dvar_at_load": {
+      "title": "Lua cannot create a new dvar at load",
+      "text": "Dvar set / SetDvar on a dvar that does not exist yet reads back nil when it runs at load or menu time (in-game probe 11-29, kronos\\bw_locals_probe\\result.json). Lines like 'could not set geo_probe yet (try N, now nil)' or 'trigger file wants bw_perktest 1: dvar now ''' are this.",
+      "fix": "Use the Kronos store pattern for switches: a settings.json store file read in GSC with nengine_store_load/get (see scripts\\zm_blackwing_aug_store.gsc). Keep the Lua retry only as a bonus.",
+      "source": "memory bo7-kronos-gsc-linking (CORRECTION 11-29 12:00); docs\\own_map_port_tool.md line ~324"
+    },
+    "images_too_early": {
+      "title": "Pictures asked for too early show grey/white",
+      "text": "Kronos makes ALL image textures (ours included) only when Black Ops 7 itself has loaded (the 'images: bw_...' lines after 'lua: challenge state'). Every RegisterMaterial before that returns BO7's grey/white placeholder, and every unknown name gets its own material, so 'resolved yes' proves nothing.",
+      "fix": "Do not request pictures until the images are ready (see imagesReady in blackwing_battlepass_post.lua ~line 119): draw fallbacks first, then empty the material cache and rebuild once the first 'images: bw_' line / Zombies lobby / match is seen.",
+      "source": "kronos\\mods\\blackwing_menu\\lua\\blackwing_battlepass_post.lua lines 119-130 (pid 14448, 11-29)"
+    },
+    "mapname_empty": {
+      "title": "mapname is empty in BO7 Kronos",
+      "text": "getdvar('mapname') is '' in BO7 under Kronos. Map gates that compare mapname never pass.",
+      "fix": "Wait for level.gamemodebundle, then use level.script (e.g. 'zm_sat_firefly').",
+      "source": "docs\\TOOL_AGENT_RULES.md 'Proven BO7 facts'; log lines 'mapname '', level.script 'zm_sat_firefly''"
+    },
+    "control_byte": {
+      "title": "Hidden control byte in BO7 text broke a tab match",
+      "text": "BO7 tab/category names can start with an invisible control byte (\\31 = 0x1F), e.g. '\\31Play|\\31Weapons' in the Zombies lobby bar. A plain string compare with 'Play' fails, so the BLACKWING PASS tab was never added to that bar.",
+      "fix": "Strip control bytes and edge spaces before comparing: s = tostring(s):gsub('%c',''):gsub('^%s+',''):gsub('%s+$','') (the clean() helper in blackwing_battlepass_post.lua ~line 1053).",
+      "source": "blackwing_battlepass_post.lua lines 1053-1059 (poi_reg.log line 5555, 11-29)"
+    },
+    "gsc_cross_file": {
+      "title": "acts compiling OK does not mean Kronos links it",
+      "text": "Kronos links each mod script on its own. A call to a function that lives in ANOTHER file (or a namespaced call without its #using) is an unresolved import, and the WHOLE file is refused: 'gsc: <file> not linked (unresolved imports)'. On 11-28 this broke god mode, points and the whole F7 menu.",
+      "fix": "Keep new helpers in the same .gsc file; no new calls across files; give every namespaced call its #using. After a script change, check poi_reg.log for 'not linked' right after launch.",
+      "source": "memory bo7-kronos-gsc-linking (11-28); tools\\bo3_map_to_bo7.py lines 420/468"
+    },
+    "unknown_builtin": {
+      "title": "One unknown builtin unlinks the whole script",
+      "text": "If a .gsc calls a builtin that bo7_19 does not have (e.g. spawncollision, physicstrace, vectortoangles, getdvarstring), Kronos logs 'gsc: <file> unknown builtin <hash>' and refuses to link the whole file.",
+      "fix": "Remove or replace the builtin. Try unproven builtins only in a throwaway test script, never in zm_blackwing_menu.gsc.",
+      "source": "docs\\own_map_port_tool.md line 47; tools\\bo3_map_to_bo7.py line 468"
+    },
+    "gsc_include_missing": {
+      "title": "A #using/include target is not installed",
+      "text": "'gsc: <file> include <hash> missing' means the script #uses another script that is not in any enabled mod or custom_scripts. The file then fails to link ('not linked (unresolved imports)').",
+      "fix": "Install/enable the mod that provides the included script, or remove the #using. If the file is third-party (custom_scripts), it is not ours: disable it or ignore.",
+      "source": "poi_1129_*.log: caltherisbossrush.gscc (custom_scripts)"
+    },
+    "kronos_assets": {
+      "title": "Kronos loads images, audio, Lua and GSC only",
+      "text": "No new models, materials or collision can be loaded by public Kronos.",
+      "fix": "Use stock BO7 models/materials; images by bare name from mods\\<mod>\\images.",
+      "source": "docs\\TOOL_AGENT_RULES.md"
+    },
+    "lua_error_in_bo7_code": {
+      "title": "Error inside BO7's own Lua, reached through our hooks",
+      "text": "When the failing file is a hash (#x...) the error happened in BO7's own menu code. The first of OUR files on the stack trace is the hook that called BO7's original function, often at a moment BO7 is not ready (page closed, field not built yet).",
+      "fix": "In that hook, call the original inside pcall (local ok, err = pcall(orig, ...)) and skip our extra work when the object/field is nil.",
+      "source": "poi_1129_11968.log line 5774 ('__loadoutRoot' nil in a tween onComplete, stack through blackwing_battlepass_post.lua:1007)"
+    },
+    "handled_fault": {
+      "title": "'handled fault outside any module' is normal",
+      "text": "Kronos logs this once in every session (also in kronos\\crash\\crash.txt). It is handled and not a crash on its own.",
+      "fix": "Nothing to do unless a 'CRASH code' line follows for the same pid in kronos\\crash\\crash.txt.",
+      "source": "all 10 logs in D:\\zm_bo7_logs; kronos\\crash\\crash.txt"
+    }
+  },
+
+  "our_mods": ["blackwing_menu", "blackwing_hud", "blackwing_hud_styles", "blackwing_rooms", "blackwing_station", "blackwing_geo_probe", "blackwing_harvest_test", "harvest_feast_survival", "harvest_feast_hud", "mustafar_survival", "mustafar_hud"],
+
+  "modules": {
+    "blackwing menu": "blackwing_menu\\lua\\blackwing_menu_post.lua",
+    "blackwing operators": "blackwing_menu\\lua\\blackwing_operators_post.lua",
+    "blackwing status": "blackwing_menu\\lua\\blackwing_statuslog_post.lua",
+    "blackwing opsgrid": "blackwing_menu\\lua\\blackwing_operators_grid_post.lua",
+    "blackwing augments": "blackwing_menu\\lua\\blackwing_augments_post.lua",
+    "blackwing pass": "blackwing_menu\\lua\\blackwing_battlepass_post.lua",
+    "blackwing holocrons": "blackwing_menu\\lua\\blackwing_cursed_holocrons_post.lua",
+    "blackwing frontend": "blackwing_menu\\lua\\blackwing_frontend_post.lua",
+    "blackwing hero assault": "blackwing_menu\\lua\\blackwing_heroassault_post.lua",
+    "blackwing menu tile": "blackwing_menu\\lua\\blackwing_menu_tile_post.lua",
+    "blackwing parity": "blackwing_menu\\lua\\blackwing_parity_post.lua",
+    "blackwing parity2": "blackwing_menu\\lua\\blackwing_parity2_post.lua",
+    "blackwing qol": "blackwing_menu\\lua\\blackwing_qol_post.lua",
+    "blackwing rules": "blackwing_menu\\lua\\blackwing_rules_post.lua",
+    "blackwing testmode": "blackwing_menu\\lua\\blackwing_testmode_post.lua",
+    "blackwing station": "blackwing_station\\lua\\zm_blackwing_station_post.lua",
+    "blackwing geoprobe": "blackwing_geo_probe\\lua\\blackwing_geoprobe_post.lua",
+    "blackwing harvesttest": "blackwing_harvest_test\\lua\\blackwing_harvesttest_post.lua",
+    "native modes": "blackwing_menu\\lua\\blackwing_native_modes_post.lua",
+    "native pages": "blackwing_menu\\lua\\blackwing_native_pages_post.lua",
+    "menu spy": "blackwing_menu\\lua\\blackwing_menu_spy_post.lua",
+    "selftest": "blackwing_menu\\lua\\blackwing_selftest_post.lua",
+    "perktest": "blackwing_menu\\scripts\\zm_blackwing_perktest.gsc",
+    "weapons": "blackwing_menu\\lua\\blackwing_weapons_post.lua",
+    "mustafar": "mustafar_survival\\lua\\zm_mustafar_survival_post.lua",
+    "harvest feast": "harvest_feast_survival\\lua\\zm_harvest_feast_post.lua"
+  },
+
+  "maps": {
+    "zm_sat_firefly": "zm_sat_firefly (BO7 map; host of our Harvest Feast rooms / geo probe)",
+    "zm_sat_ruby": "zm_sat_ruby (BO7 map; host of the Blackwing rooms)",
+    "zm_sat_hornet": "zm_sat_hornet (BO7 map; host of Mustafar)",
+    "zm_sat_mantis": "zm_sat_mantis (BO7 map)",
+    "zm_sat_locust": "zm_sat_locust (BO7 map)",
+    "zm_sat_scarab": "zm_sat_scarab (BO7 map)"
+  },
+
+  "expected_loads": [
+    {"mod": "blackwing_menu", "pattern": "blackwing menu: Blackwing Station Mod Menu v[\\d.]+ loaded", "file": "blackwing_menu\\lua\\blackwing_menu_post.lua", "label": "F7 mod menu"},
+    {"mod": "blackwing_menu", "pattern": "blackwing augments: loaded", "file": "blackwing_menu\\lua\\blackwing_augments_post.lua", "label": "Augments rows"},
+    {"mod": "blackwing_menu", "pattern": "blackwing pass: Blackwing Pass loaded", "file": "blackwing_menu\\lua\\blackwing_battlepass_post.lua", "label": "Blackwing Pass"},
+    {"mod": "blackwing_menu", "pattern": "blackwing frontend: loaded", "file": "blackwing_menu\\lua\\blackwing_frontend_post.lua", "label": "main-menu takeover"},
+    {"mod": "blackwing_menu", "pattern": "blackwing hero assault: loaded", "file": "blackwing_menu\\lua\\blackwing_heroassault_post.lua", "label": "Hero Assault"},
+    {"mod": "blackwing_menu", "pattern": "menu spy: loaded", "file": "blackwing_menu\\lua\\blackwing_menu_spy_post.lua", "label": "menu spy"},
+    {"mod": "blackwing_menu", "pattern": "blackwing menu tile: v[\\d.]+ installed", "file": "blackwing_menu\\lua\\blackwing_menu_tile_post.lua", "label": "menu tile"},
+    {"mod": "blackwing_menu", "pattern": "native modes: v[\\d.]+ installed", "file": "blackwing_menu\\lua\\blackwing_native_modes_post.lua", "label": "Select Match modes"},
+    {"mod": "blackwing_menu", "pattern": "native pages: v[\\d.]+ loaded", "file": "blackwing_menu\\lua\\blackwing_native_pages_post.lua", "label": "Settings rows"},
+    {"mod": "blackwing_menu", "pattern": "blackwing opsgrid: loaded", "file": "blackwing_menu\\lua\\blackwing_operators_grid_post.lua", "label": "operator grid heroes"},
+    {"mod": "blackwing_menu", "pattern": "blackwing operators: loaded", "file": "blackwing_menu\\lua\\blackwing_operators_post.lua", "label": "Operators page"},
+    {"mod": "blackwing_menu", "pattern": "blackwing status: loaded", "file": "blackwing_menu\\lua\\blackwing_statuslog_post.lua", "label": "maker GSC status log"},
+    {"mod": "blackwing_menu", "pattern": "blackwing parity2: loaded", "file": "blackwing_menu\\lua\\blackwing_parity2_post.lua", "label": "parity 2 rows"},
+    {"mod": "blackwing_menu", "pattern": "blackwing parity: loaded", "file": "blackwing_menu\\lua\\blackwing_parity_post.lua", "label": "parity rows"},
+    {"mod": "blackwing_menu", "pattern": "perktest: v[\\d.]+ loaded", "file": "blackwing_menu\\lua\\blackwing_perktest_post.lua", "label": "perk test"},
+    {"mod": "blackwing_menu", "pattern": "blackwing qol: loaded", "file": "blackwing_menu\\lua\\blackwing_qol_post.lua", "label": "QoL"},
+    {"mod": "blackwing_menu", "pattern": "blackwing rules: rules page loaded", "file": "blackwing_menu\\lua\\blackwing_rules_post.lua", "label": "F5 rules page"},
+    {"mod": "blackwing_menu", "pattern": "selftest: v[\\d.]+ loaded", "file": "blackwing_menu\\lua\\blackwing_selftest_post.lua", "label": "self-test"},
+    {"mod": "blackwing_menu", "pattern": "blackwing testmode: v[\\d.]+ loaded", "file": "blackwing_menu\\lua\\blackwing_testmode_post.lua", "label": "test mode"},
+    {"mod": "blackwing_menu", "pattern": "weapons: rows \\d+ \\(\\d+ guns\\) published", "file": "blackwing_menu\\lua\\blackwing_weapons_post.lua", "label": "Armory rows"},
+    {"mod": "blackwing_station", "pattern": "blackwing station: v[\\d.]+ installed", "file": "blackwing_station\\lua\\zm_blackwing_station_post.lua", "label": "Blackwing Station rows"},
+    {"mod": "blackwing_geo_probe", "pattern": "blackwing geoprobe: rows published", "file": "blackwing_geo_probe\\lua\\blackwing_geoprobe_post.lua", "label": "geo probe"},
+    {"mod": "blackwing_harvest_test", "pattern": "blackwing harvesttest: rows published", "file": "blackwing_harvest_test\\lua\\blackwing_harvesttest_post.lua", "label": "harvest test"},
+    {"mod": "harvest_feast_survival", "pattern": "harvest feast: v[\\d.]+ installed", "file": "harvest_feast_survival\\lua\\zm_harvest_feast_post.lua", "label": "Harvest Feast rows"},
+    {"mod": "mustafar_survival", "pattern": "mustafar: v[\\d.]+ installed", "file": "mustafar_survival\\lua\\zm_mustafar_survival_post.lua", "label": "Mustafar rows"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud t11: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_t11_post.lua", "label": "HUD style BO7"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud t10: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_t10_post.lua", "label": "HUD style BO6"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud csgo: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_csgo_post.lua", "label": "HUD style CS:GO"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud h1: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_h1_post.lua", "label": "HUD style MWR"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud iw7: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_iw7_post.lua", "label": "HUD style IW"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud s2: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_s2_post.lua", "label": "HUD style WWII"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud s4: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_s4_post.lua", "label": "HUD style Vanguard"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud t4: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_t4_post.lua", "label": "HUD style WaW"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud t5: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_t5_post.lua", "label": "HUD style BO1"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud t6: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_t6_post.lua", "label": "HUD style BO2"},
+    {"mod": "blackwing_hud_styles", "pattern": "hud t8: theme registered", "file": "blackwing_hud_styles\\lua\\bw_hud_t8_post.lua", "label": "HUD style BO4"}
+  ],
+
+  "expected_links": [
+    {"mod": "blackwing_menu", "script": "zm_bwb_core.gsc", "or": ["zm_blackwing_menu.gsc"], "label": "F7 menu GSC (god mode, points, perks; bundle zm_bwb_core since GSC 64 LIMIT 11-29)"}
+  ],
+
+  "menus": [
+    {"pattern": "tabs=\\[Home\\|All Games\\|Store\\|Battle Pass", "label": "BO7 main menu (CoD HQ top bar)"},
+    {"pattern": "BLACKWING PASS tab drawn\\? YES .* on BO7 top bar", "label": "BLACKWING PASS tab on the top bar"},
+    {"pattern": "tabs=\\[Play\\|Weapons\\|Operators\\|Career", "label": "Zombies lobby"},
+    {"pattern": "BLACKWING PASS tab drawn\\? YES .* zombies lobby bar", "label": "BLACKWING PASS tab in the Zombies lobby"},
+    {"pattern": "tabs=\\[Lobby\\|Weapons\\|Operators\\|Career", "label": "Private match lobby"},
+    {"pattern": "tabs=\\[Featured\\|Additional Modes", "label": "Select Match"},
+    {"pattern": "native modes: added \\d+ modes to Select Match rows", "label": "Select Match (our modes added)"},
+    {"pattern": "tabs=\\[Perk-A-Colas\\|Ammo Mods\\|Field Upgrades", "label": "Augments page"},
+    {"pattern": "tabs=\\[Operator Skin", "label": "Operator skin page"},
+    {"pattern": "blackwing opsgrid: tab (?P<name>[A-Z0-9 ]+): \\d+ hero tiles", "label": "Operators page, tab {name}"},
+    {"pattern": "blackwing operators: lobby tab content built", "label": "Operators lobby tab"},
+    {"pattern": "native pages: settings: .* added to settings tab (?P<name>\\w+)", "label": "Settings > {name}"},
+    {"pattern": "blackwing rules: .*opened", "label": "F5 rules page"},
+    {"pattern": "blackwing menu: .*(menu opened|opened menu)", "label": "F7 mod menu"},
+    {"pattern": "blackwing frontend: .*opened", "label": "Blackwing main-menu takeover"}
+  ],
+
+  "match_markers": {
+    "start": "gsc: linker finalize .* frontend=0",
+    "map": ["save init ok=\\d+ slot=(?P<map>\\w+)", "level\\.script '(?P<map>\\w+)'", "selftest: START map=(?P<map>\\w+)", "perktest: START \\w+ map=(?P<map>\\w+)"],
+    "mode": ["save context slot=\\w+ gt=(?P<mode>\\w+)"],
+    "events": [
+      {"pattern": "blackwing testmode: in match: test mode ON", "label": "test mode ON (god mode + points)"},
+      {"pattern": "perktest: START (?P<mode>\\w+)", "label": "perk sweep {mode} started"},
+      {"pattern": "perktest: DONE (?P<rest>.*)", "label": "perk sweep done: {rest}"},
+      {"pattern": "selftest: START ", "label": "self-test tour started"},
+      {"pattern": "selftest: DONE (?P<rest>.*)", "label": "self-test tour done: {rest}"},
+      {"pattern": "blackwing geoprobe: gsc geo_probe_state: done", "label": "geo probe finished"},
+      {"pattern": "rooms: (?P<room>\\w+) map: gate map passed", "label": "rooms '{room}' active on this map"}
+    ]
+  },
+
+  "ignore": [
+    "^images: \\S+ texture [0-9a-f]+$",
+    "^audio: ",
+    "err=nil"
+  ],
+
+  "problem_rules": [
+    {"id": "com_error", "kind": "Com_ERROR", "severity": 95,
+     "pattern": "(?i)(\\bcom_error\\b|\\berror_drop\\b|^\\s*error:\\s|fatal error(?! log hook)|disconnected from server|\\bfatal:)",
+     "cause": "The engine raised a fatal/drop error. The match or the whole game stops here.",
+     "fix": "Read the lines just above it: the last script/Lua/asset named before the error is the usual suspect.", "group": "line"},
+
+    {"id": "lua_undeclared_global", "kind": "Lua error", "severity": 92, "lesson": "lua_no_globals",
+     "pattern": "(?i)(assign to undeclared (variable|global) '?(?P<name>\\w+)|variable '(?P<name2>\\w+)' is not declared|attempt to (read|write) undeclared (variable|global) '?(?P<name3>\\w+))",
+     "cause": "A Lua file tried to create or use a new global. The rest of that file stops.",
+     "fix": "Make it local or put it in the file's own table.", "group": "line"},
+
+    {"id": "lua_syntax", "kind": "Lua error", "severity": 90, "lesson": "lua_no_globals",
+     "pattern": "(?i)(unexpected symbol near|'end' expected|'=' expected|'\\)' expected|unfinished string|malformed number|<eof> expected)",
+     "cause": "Lua syntax error: the file never loads at all.",
+     "fix": "Fix the syntax at the line named in the message; run the lupa syntax check before launching.", "group": "line"},
+
+    {"id": "lui_error", "kind": "Lua error", "severity": 85,
+     "pattern": "^lui error \\d+ (?P<msg>.*)$",
+     "cause": "A Lua (LUI menu) error: {msg}",
+     "fix": "See the stack trace: fix the first of our files listed.", "group": "msg", "traceback": true},
+
+    {"id": "lua_string_error", "kind": "Lua error", "severity": 80,
+     "pattern": "^\\[string \"(?P<file>[^\"]+\\.lua)\"\\]:(?P<line>\\d+): (?P<msg>.*)$",
+     "cause": "Lua error in {file} line {line}: {msg}",
+     "fix": "Open {file} at line {line}.", "group": "msg"},
+
+    {"id": "lua_hook_failed", "kind": "Lua error", "severity": 60,
+     "pattern": "^lua: .*\\b(ok=false|err=(?!nil)\\S+|error|failed|exception)\\b",
+     "cause": "A Kronos Lua hook reported a failure.",
+     "fix": "This is a Kronos/launcher line, usually not our code; note it if our menus are missing too.", "group": "msg"},
+
+    {"id": "gsc_not_linked", "kind": "GSC link error", "severity": 90, "lesson": "gsc_cross_file",
+     "pattern": "^gsc: (?P<file>\\S+?) not linked(?: \\((?P<why>[^)]*)\\))?",
+     "cause": "Kronos refused to link {file} ({why}). NOTHING in that script runs.",
+     "fix": "Look for calls into another file / a missing #using / an unknown builtin in {file}.", "group": "file"},
+
+    {"id": "gsc_unknown_builtin", "kind": "GSC link error", "severity": 90, "lesson": "unknown_builtin",
+     "pattern": "^gsc: (?P<file>\\S+) unknown builtin (?P<hash>\\S+)",
+     "cause": "{file} calls a builtin BO7 does not have (hash {hash}); the whole file is not linked.",
+     "fix": "Remove/replace that builtin call in {file}.", "group": "file"},
+
+    {"id": "gsc_include_missing", "kind": "GSC link error", "severity": 70, "lesson": "gsc_include_missing",
+     "pattern": "^gsc: (?P<file>\\S+) include (?P<hash>\\S+) missing",
+     "cause": "{file} includes a script (hash {hash}) that is not installed.",
+     "fix": "Install/enable the script it needs or remove the #using.", "group": "file"},
+
+    {"id": "gsc_link_nonzero", "kind": "GSC link error", "severity": 85, "lesson": "unknown_builtin",
+     "pattern": "^gsc: link (?P<file>\\S+) -> (?P<n>[1-9]\\d*)$",
+     "cause": "{file} linked with {n} problem(s) (0 is good).",
+     "fix": "An unknown builtin or unresolved call in {file}; check the lines around it.", "group": "file"},
+
+    {"id": "gsc_compile_error", "kind": "GSC compile error", "severity": 88,
+     "pattern": "^(gsc: (?P<file>\\S+\\.gsc)\\b.*(?i:error|failed|syntax|bad token|unexpected)|acts: (?!Done into)(?P<msg>.*(?i:error|failed|line \\d+).*))",
+     "cause": "The GSC compiler (acts) rejected a script at match load.",
+     "fix": "Run the compile check (acts gscc -g bo7_19) on that file and fix the line it names.", "group": "line"},
+
+    {"id": "gsc_script_error", "kind": "Script error", "severity": 70,
+     "pattern": "(?i)^(script|gsc|vm)\\b.*(runtime error|script error|undefined is not|not an object|stack overflow|infinite loop)",
+     "cause": "A GSC runtime error: the thread that hit it stopped.",
+     "fix": "Find the function named nearby; guard undefined values with isdefined().", "group": "msg"},
+
+    {"id": "image_missing", "kind": "Missing image", "severity": 50, "lesson": "images_too_early",
+     "pattern": "(?i)^images: (?P<name>\\S+).*\\b(missing|not found|failed|bad|unsupported|too (big|large)|skipped)\\b",
+     "cause": "Kronos could not load the image {name}.",
+     "fix": "Check that {name}.png exists in mods\\<mod>\\images, is a normal PNG (8-bit RGBA) and the name is lowercase.", "group": "name"},
+
+    {"id": "picture_unresolved", "kind": "Missing image", "severity": 45, "lesson": "images_too_early",
+     "pattern": "picture (?P<name>\\S+) -> resolved no",
+     "cause": "Our page asked for picture {name} and BO7 did not have it.",
+     "fix": "Check the file name in mods\\blackwing_menu\\images; ask only after the images are ready.", "group": "name"},
+
+    {"id": "selftest_images_standin", "kind": "Lesson", "severity": 12, "lesson": "images_too_early",
+     "pattern": "selftest: FE images SKIP cannot tell a white stand-in",
+     "cause": "The self-test cannot tell a white stand-in from a real picture in this build.",
+     "fix": "Expected: check the pictures by eye (or with the Blackwing Pass page after BO7 loaded).", "group": "rule"},
+
+    {"id": "dvar_from_lua", "kind": "Lesson", "severity": 15, "lesson": "lua_no_dvar_at_load",
+     "pattern": "(could not set (?P<name>\\w+) yet.*now nil|dvar cannot be made|trigger file wants (?P<name2>\\w+) \\d+: dvar now '')",
+     "cause": "Lua tried to create/set a dvar at load and got nil (expected in BO7).",
+     "fix": "Nothing to do if the GSC store file starts it anyway; otherwise switch to the store-file pattern.", "group": "rule"},
+
+    {"id": "mapname_empty", "kind": "Lesson", "severity": 5, "lesson": "mapname_empty",
+     "pattern": "mapname ''",
+     "cause": "mapname was empty here (normal in BO7); the script fell back to level.script.",
+     "fix": "Nothing to do as long as the gate uses level.script.", "group": "rule"},
+
+    {"id": "photos_no_io", "kind": "Lesson", "severity": 4, "lesson": "images_too_early",
+     "pattern": "blackwing pass: photos: no io library",
+     "cause": "Kronos Lua has no io library, so the Pass waits for the Zombies lobby / a match before asking for photos.",
+     "fix": "Nothing to do (by design).", "group": "rule"},
+
+    {"id": "handled_fault", "kind": "Kronos note", "severity": 3, "lesson": "handled_fault",
+     "pattern": "^handled fault outside any module",
+     "cause": "Kronos handled a memory fault (it does this every session).",
+     "fix": "Nothing to do unless crash.txt has a CRASH line for this pid.", "group": "rule"},
+
+    {"id": "row_taken", "kind": "Blackwing warn", "severity": 35,
+     "pattern": "^k1 mods?: (?P<mod>[\\w ]+): row (?P<n>\\d+) taken by another mod",
+     "cause": "{mod} wanted playlist row {n} but another mod already uses it, so that row of ours is not added.",
+     "fix": "Give {mod} a free row range (check the 'installed (rows ...)' lines of every mod).", "group": "mod"},
+
+    {"id": "augment_unknown_type", "kind": "Blackwing warn", "severity": 40,
+     "pattern": "blackwing augments: unknown augment type (?P<n>-?\\d+)",
+     "cause": "The Augments page asked for an augment type ({n}) our code does not know; nothing was added for it.",
+     "fix": "Look at the type switch in blackwing_augments_post.lua (types other than perks/ammo mods/field upgrades). Harmless if every page shows our rows.", "group": "rule"},
+
+    {"id": "augment_row_write_fail", "kind": "Blackwing warn", "severity": 50,
+     "pattern": "blackwing augments: (?P<item>[A-Z -]+): .*row write fails (?P<n>[1-9]\\d*)",
+     "cause": "{n} of our {item} rows could not be written into BO7's list.",
+     "fix": "See blackwing_augments_post.lua fill code; the list may have fewer free slots than we have rows.", "group": "item"},
+
+    {"id": "blackwing_fail", "kind": "Blackwing FAIL/warn", "severity": 45,
+     "pattern": "^k1 mods?: (?P<mod>(blackwing[\\w ]*?|native \\w+|weapons|mustafar|harvest feast|rex arena|blackwater|hud \\w+|menu spy)): (?P<msg>.*\\b(FAIL|FAILED|WARN|WARNING|ERROR|[Ee]rror|failed|could not|cannot|giving up|timed out)\\b.*)$",
+     "unless": "(selftest|perktest): ",
+     "cause": "Our {mod} code reported a problem: {msg}",
+     "fix": "Open the file for '{mod}' and search for the text of this line.", "group": "msg"},
+
+    {"id": "log_spam", "kind": "Log spam", "severity": 8, "min_count": 500,
+     "pattern": "blackwing menu: input hook installed verified=true",
+     "cause": "The F7 menu input hook was re-installed {count} times in one session (log spam; maybe a re-hook every frame/menu).",
+     "fix": "Log it only the first time (or only when it really changed) in blackwing_menu_post.lua.", "group": "rule",
+     "file": "blackwing_menu\\lua\\blackwing_menu_post.lua"}
+  ],
+
+  "lua_message_hints": [
+    {"pattern": "attempt to call a nil value \\(global '(\\w+)'\\)", "cause": "A function was called by a global name that does not exist (a new global that never got made, or a typo).", "fix": "Use a local function defined ABOVE the call, or the file's own table.", "lesson": "lua_no_globals"},
+    {"pattern": "attempt to (index|call) (a nil value|field '\\w+' \\(a nil value\\)|local '\\w+' \\(a nil value\\)|upvalue '\\w+' \\(a nil value\\))", "cause": "Something the code expected was nil (a menu element/field not built yet, or already closed).", "fix": "Guard it (if x and x.y then ... end) and wrap hook calls in pcall."},
+    {"pattern": "attempt to (perform arithmetic|concatenate|compare)", "cause": "A value had the wrong type (often nil or a hash/userdata where a number/string was expected).", "fix": "Convert with tonumber()/tostring() and default it (x or 0)."},
+    {"pattern": "stack overflow", "cause": "Endless recursion: usually a hook that calls itself (hooked twice, orig = our own wrapper).", "fix": "Hook once only (keep a 'hooked' flag in the file's table)."},
+    {"pattern": "bad argument #\\d+", "cause": "A BO7/Lua function got a wrong argument.", "fix": "Check the call named in the message and its arguments."}
+  ],
+
+  "test_fail_hints": [
+    {"pattern": "bw_aug_watch did not take bw_aug_fx", "cause": "the GSC augment watcher never picked up the bw_aug_fx value the test wrote (store/dvar not read in time), so the augment could not be measured",
+     "file": "blackwing_menu\\scripts\\zm_blackwing_aug_store.gsc", "fix": "check that bw_aug_watch runs in this match and reads the store; rerun the sweep after a fresh launch"},
+    {"pattern": "zm_blackwing_fieldup.gsc did not read", "cause": "the field-upgrade script did not read the test values",
+     "file": "blackwing_menu\\scripts\\zm_blackwing_fieldup.gsc", "fix": "check that zm_blackwing_fieldup.gsc is linked ('gsc: link zm_blackwing_fieldup.gsc -> 0')"},
+    {"pattern": "slot9 extra ", "cause": "the extra slot (2nd minor augment) added nothing on top of the first minor", "file": "blackwing_menu\\scripts\\zm_blackwing_perks.gsc", "fix": "check that the effect code adds the 2nd minor (bw_aug_fx third value) instead of replacing the first"},
+    {"pattern": "slotF full ", "cause": "a full loadout (1 major + 2 minors) did not change the values the way the single augments did", "file": "blackwing_menu\\scripts\\zm_blackwing_perks.gsc", "fix": "compare with the single-slot rows of the same perk; often the same cause as their FAILs"},
+    {"pattern": "AUG \\S+ slot\\d+ (major|minor) .* FAIL \\S+ -> \\S+ \\(", "cause": "the augment was measured but the value did not change as the research data says", "file": "data\\research", "fix": "check that augment's effect in the Augments Maker (research slots) and in zm_blackwing_perks.gsc"},
+    {"pattern": "no cloak within", "cause": "the cloak never started while standing still", "file": "blackwing_menu\\scripts\\zm_blackwing_perks.gsc", "fix": "check the still timer (bw_p_still_ms) for Lv.1"},
+    {"pattern": "LEVELS FAIL", "cause": "a perk level is lower than the one before, or Lv.1 shows no effect", "file": "data\\perks\\perks.json", "fix": "fix the level values in the Augments Maker, Save & Build, rerun the sweep"},
+    {"pattern": "not opened yet|not visited before the deadline", "cause": "the page was never opened during the self-test window", "file": "", "fix": "open that page within 120 s of the main menu while the self-test runs"},
+    {"pattern": "tab not added to the zombies lobby bar", "cause": "the BLACKWING PASS tab was not added to the Zombies lobby bar (open the Zombies lobby; control-byte names?)", "file": "blackwing_menu\\lua\\blackwing_battlepass_post.lua", "fix": "open the Zombies lobby during the test; tab names must be compared after stripping control bytes", "lesson": "control_byte"},
+    {"pattern": "Select Match has not listed our modes", "cause": "Select Match was not opened (or our rows were not added) before the deadline", "file": "blackwing_menu\\lua\\blackwing_native_modes_post.lua", "fix": "open Zombies > Select Match during the test"},
+    {"pattern": "modes registered, missing", "cause": "some of our modes were not registered in the playlist catalogue", "file": "blackwing_menu\\lua\\blackwing_native_modes_post.lua", "fix": "check the mode ids it lists against the native modes table"},
+    {"pattern": "no Blackwing map rows", "cause": "our map rows are missing from the playlist catalogue (another mod took the rows?)", "file": "blackwing_station\\lua\\zm_blackwing_station_post.lua", "fix": "look for 'row ... taken by another mod' lines"}
+  ]
+}

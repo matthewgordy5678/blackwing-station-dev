@@ -1,0 +1,968 @@
+{
+ "room": "walkway",
+ "map": "Mustafar",
+ "display_name": "Obsidian Catwalk",
+ "zone": "walkway_zone",
+ "sector": "mining_ops",
+ "bounds": {
+  "x0": 640.0,
+  "y0": -1728.0,
+  "x1": 1088.0,
+  "y1": 1280.0,
+  "floor_z": 32.0,
+  "ceiling_z": 544.0
+ },
+ "open_sky": false,
+ "sheet_row": {
+  "id": "walkway",
+  "x0": 640,
+  "y0": -1728,
+  "x1": 1088,
+  "y1": 1280,
+  "ceiling": 512,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "t7_metal_panels_painted_2x4",
+  "material_scale": 256,
+  "zone": "walkway_zone",
+  "display_name": "Obsidian Catwalk",
+  "sector": "mining_ops",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "note": "Map 2 v2 cut 1 (tools/map2_refinery_rooms.py): the deck of the Battlefront II refinery mesh of the same name",
+  "z0": 32,
+  "z1": 544
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [
+  "collector_zone",
+  "control_zone"
+ ],
+ "brush_count": 21,
+ "triangles": 3926,
+ "models": [
+  {
+   "model": "zm_mus_bldg_walkway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_walkway.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_walkway.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_collection_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_roof.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_roof.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_collection_miniwalkway",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_miniwalkway.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_miniwalkway.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_world_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_world_2.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_world_2.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "p7_crate_plastic_tech_01",
+   "origin": [
+    992.0,
+    800.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_computer_mobile_military_open",
+   "origin": [
+    992.0,
+    800.0,
+    62.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  }
+ ],
+ "models_without_source": [
+  "p7_computer_mobile_military_open",
+  "p7_crate_plastic_tech_01"
+ ],
+ "doors": [
+  {
+   "classname": "trigger_use",
+   "origin": [
+    640.0,
+    928.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     576.0,
+     576.0,
+     32.0
+    ],
+    [
+     704.0,
+     1280.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_walkway",
+   "script_flag": "enter_walkway",
+   "zombie_cost": "1000",
+   "zone_a": "control_zone",
+   "zone_b": "walkway_zone",
+   "sheet_door_id": "door_walkway"
+  },
+  {
+   "classname": "trigger_use",
+   "origin": [
+    896.0,
+    1280.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     704.0,
+     1216.0,
+     32.0
+    ],
+    [
+     1088.0,
+     1344.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_collector",
+   "script_flag": "enter_collector",
+   "zombie_cost": "1250",
+   "zone_a": "walkway_zone",
+   "zone_b": "collector_zone",
+   "sheet_door_id": "door_collector"
+  }
+ ],
+ "door_brushes": [
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    640.0,
+    928.0,
+    208.0
+   ],
+   "bbox": [
+    [
+     632.0,
+     576.0,
+     32.0
+    ],
+    [
+     648.0,
+     1280.0,
+     384.0
+    ]
+   ],
+   "targetname": "door_walkway",
+   "script_string": "move"
+  },
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    896.0,
+    1280.0,
+    304.0
+   ],
+   "bbox": [
+    [
+     704.0,
+     1272.0,
+     32.0
+    ],
+    [
+     1088.0,
+     1288.0,
+     576.0
+    ]
+   ],
+   "targetname": "door_collector",
+   "script_string": "move"
+  }
+ ],
+ "player_start_points": [],
+ "player_respawn_points": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    992.0,
+    -352.0,
+    58.0
+   ],
+   "targetname": "player_respawn_point",
+   "target": "walkway_zone_respawn_spots",
+   "script_noteworthy": "walkway_zone",
+   "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+   "angles": "0 90 0",
+   "_color": "1 0 0",
+   "radius": "1000",
+   "script_int": "1000"
+  }
+ ],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    736.0,
+    -1632.0,
+    30.0
+   ],
+   "targetname": "walkway_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    992.0,
+    1184.0,
+    30.0
+   ],
+   "targetname": "walkway_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    864.0,
+    -224.0,
+    32.0
+   ],
+   "targetname": "walkway_spawners",
+   "script_noteworthy": "dog_location",
+   "script_string": "find_flesh",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [
+  {
+   "perk": "bounty_hunter",
+   "name": "Bounty Hunter",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_bounty_hunter",
+   "origin": [
+    864.0,
+    32.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  }
+ ],
+ "wall_buys": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    1086.5,
+    -224.0,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_9",
+   "zombie_weapon_upgrade": "ar_famas",
+   "angles": "0 90 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    864.0,
+    -1726.5,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_10",
+   "zombie_weapon_upgrade": "smg_fastfire",
+   "angles": "0 0 0"
+  }
+ ],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -1427.2,
+    136.0
+   ],
+   "name": "walkway_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -1427.2,
+    128.0
+   ],
+   "name": "walkway_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -1427.2,
+    112.0
+   ],
+   "name": "walkway_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    960.0,
+    -1331.2,
+    128.0
+   ],
+   "name": "walkway_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    800.0,
+    -1491.2,
+    390.0
+   ],
+   "name": "walkway_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -1427.2,
+    112.0
+   ],
+   "name": "walkway_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    960.0,
+    -1331.2,
+    128.0
+   ],
+   "name": "walkway_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    800.0,
+    -1491.2,
+    390.0
+   ],
+   "name": "walkway_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -825.6,
+    136.0
+   ],
+   "name": "walkway_red_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -825.6,
+    128.0
+   ],
+   "name": "walkway_power_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -825.6,
+    112.0
+   ],
+   "name": "walkway_deckoff_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    960.0,
+    -729.6,
+    128.0
+   ],
+   "name": "walkway_workoff_0_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    800.0,
+    -889.6,
+    390.0
+   ],
+   "name": "walkway_filloff_0_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -825.6,
+    112.0
+   ],
+   "name": "walkway_deckon_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    960.0,
+    -729.6,
+    128.0
+   ],
+   "name": "walkway_workon_0_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    800.0,
+    -889.6,
+    390.0
+   ],
+   "name": "walkway_fillon_0_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -224.0,
+    136.0
+   ],
+   "name": "walkway_red_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -224.0,
+    128.0
+   ],
+   "name": "walkway_power_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -224.0,
+    112.0
+   ],
+   "name": "walkway_deckoff_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    960.0,
+    -128.0,
+    128.0
+   ],
+   "name": "walkway_workoff_0_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    800.0,
+    -288.0,
+    390.0
+   ],
+   "name": "walkway_filloff_0_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    -224.0,
+    112.0
+   ],
+   "name": "walkway_deckon_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    960.0,
+    -128.0,
+    128.0
+   ],
+   "name": "walkway_workon_0_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    800.0,
+    -288.0,
+    390.0
+   ],
+   "name": "walkway_fillon_0_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    377.6,
+    136.0
+   ],
+   "name": "walkway_red_0_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    377.6,
+    128.0
+   ],
+   "name": "walkway_power_0_3",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    377.6,
+    112.0
+   ],
+   "name": "walkway_deckoff_0_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    960.0,
+    473.6,
+    128.0
+   ],
+   "name": "walkway_workoff_0_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    800.0,
+    313.6,
+    390.0
+   ],
+   "name": "walkway_filloff_0_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    377.6,
+    112.0
+   ],
+   "name": "walkway_deckon_0_3",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    960.0,
+    473.6,
+    128.0
+   ],
+   "name": "walkway_workon_0_3",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    800.0,
+    313.6,
+    390.0
+   ],
+   "name": "walkway_fillon_0_3",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    979.2,
+    136.0
+   ],
+   "name": "walkway_red_0_4",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    979.2,
+    128.0
+   ],
+   "name": "walkway_power_0_4",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    979.2,
+    112.0
+   ],
+   "name": "walkway_deckoff_0_4",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    960.0,
+    1075.2,
+    128.0
+   ],
+   "name": "walkway_workoff_0_4",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    800.0,
+    915.2,
+    390.0
+   ],
+   "name": "walkway_filloff_0_4",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    864.0,
+    979.2,
+    112.0
+   ],
+   "name": "walkway_deckon_0_4",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    960.0,
+    1075.2,
+    128.0
+   ],
+   "name": "walkway_workon_0_4",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    800.0,
+    915.2,
+    390.0
+   ],
+   "name": "walkway_fillon_0_4",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    928.0,
+    -4.0,
+    104.0
+   ],
+   "name": "perk_spot_light_bounty_hunter",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [
+  {
+   "classname": "info_volume",
+   "origin": [
+    864.0,
+    -224.0,
+    312.0
+   ],
+   "bbox": [
+    [
+     640.0,
+     -1728.0,
+     16.0
+    ],
+    [
+     1088.0,
+     1280.0,
+     608.0
+    ]
+   ],
+   "targetname": "walkway_zone",
+   "target": "walkway_spawners",
+   "script_noteworthy": "player_volume"
+  }
+ ],
+ "other": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    992.0,
+    -352.0,
+    58.0
+   ],
+   "targetname": "walkway_zone_respawn_spots",
+   "script_string": "y",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    1086.5,
+    -226.0,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_9",
+   "angles": "0 90 0",
+   "model": "wpn_t7_loot_ar_famas_world"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    862.0,
+    -1726.5,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_10",
+   "angles": "0 0 0",
+   "model": "wpn_t7_smg_cqw_world"
+  }
+ ],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

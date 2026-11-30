@@ -1,0 +1,18 @@
+{
+  "releases": [
+    {
+      "stamp": "1129_1508_baseline",
+      "time": "2026-11-29 15:08",
+      "kind": "baseline",
+      "zip_bytes": 145402389,
+      "files": 5081,
+      "raw_bytes": 147382108,
+      "manifest": "manifests/1129_1508_baseline.json",
+      "group_chat_line": 2503,
+      "group_chat_heading": "### main pc helper PASS LIKE BO7 (11-29 ~15:10)",
+      "backup": null,
+      "drive": null,
+      "notes": "baseline: the zip built 11-29 15:08 (recorded by the release maker)"
+    }
+  ]
+}

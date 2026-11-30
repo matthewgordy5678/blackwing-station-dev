@@ -1,0 +1,574 @@
+{
+ "format": "blackwing_proto v2 (Kilo's spawn_bay_proto.json keys + extras)",
+ "room_id": "kylo_interrogation_corridor",
+ "room_name": "Kylo Ren's Interrogation Room Access",
+ "map": "Blackwing Station",
+ "zone": "kylo_interrogation_zone",
+ "box": [
+  -6784,
+  12160,
+  -6528,
+  12416
+ ],
+ "floor_z": 0,
+ "ceiling": 160,
+ "open_sky": null,
+ "floor_material": "t7_metal_floor_square_pattern_01",
+ "wall_material": "t7_metal_panels_4x1",
+ "source_map": "D:\\zm_bo7_map_export\\blackwing\\rooms\\kylo_interrogation_corridor",
+ "units": "inches (BO3 unit == BO7 unit, 1:1, Z up, BO3 Radiant world coordinates)",
+ "anchor": [
+  -6656.0,
+  12288.0,
+  0
+ ],
+ "prop_library": {
+  "panel": {
+   "model": "construction_hatch_metal_80x80",
+   "size": [
+    80.0,
+    80.0,
+    4.0
+   ],
+   "pivot": "center"
+  },
+  "block": {
+   "model": "pillar_concrete_64x256",
+   "size": [
+    64.0,
+    64.0,
+    256.0
+   ],
+   "pivot": "base_center"
+  },
+  "note": "uniform scale only (World Builder setscale); sizes from asset names, unverified"
+ },
+ "brush_count": 9,
+ "fit_box_count": 9,
+ "prop_count": 12,
+ "fit_boxes": [
+  {
+   "id": 0,
+   "min": [
+    -6784.0,
+    12160.0,
+    0.0
+   ],
+   "max": [
+    -6528.0,
+    12176.0,
+    160.0
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_70",
+   "approx": false,
+   "door": "door_kylo_interrogation"
+  },
+  {
+   "id": 1,
+   "min": [
+    -6784.0,
+    12160.0,
+    160.0
+   ],
+   "max": [
+    -6528.0,
+    12416.0,
+    176.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 2,
+   "min": [
+    -6784.0,
+    12160.0,
+    -16.0
+   ],
+   "max": [
+    -6528.0,
+    12416.0,
+    0.0
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_floor_137",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 3,
+   "min": [
+    -6784.0,
+    12160.0,
+    160.0
+   ],
+   "max": [
+    -6720.0,
+    12176.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_134",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 4,
+   "min": [
+    -6720.0,
+    12160.0,
+    160.0
+   ],
+   "max": [
+    -6656.0,
+    12176.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_134",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 5,
+   "min": [
+    -6656.0,
+    12160.0,
+    160.0
+   ],
+   "max": [
+    -6592.0,
+    12176.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_134",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 6,
+   "min": [
+    -6592.0,
+    12160.0,
+    160.0
+   ],
+   "max": [
+    -6528.0,
+    12176.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_134",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 7,
+   "min": [
+    -6528.0,
+    12160.0,
+    -16.0
+   ],
+   "max": [
+    -6512.0,
+    12416.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_137",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 8,
+   "min": [
+    -6800.0,
+    12160.0,
+    -16.0
+   ],
+   "max": [
+    -6784.0,
+    12416.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_137",
+   "approx": false,
+   "door": null
+  }
+ ],
+ "props": [
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6704.0,
+    12168.0,
+    80.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_70",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6608.0,
+    12168.0,
+    80.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_70",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6656.0,
+    12288.0,
+    168.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    3.2,
+    3.2,
+    3.2
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6656.0,
+    12288.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    3.2,
+    3.2,
+    3.2
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_floor_137",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    -6784.0,
+    12168.0,
+    176.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_134",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    -6720.0,
+    12168.0,
+    176.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_134",
+   "fit_box": 4,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    -6656.0,
+    12168.0,
+    176.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_134",
+   "fit_box": 5,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    -6592.0,
+    12168.0,
+    176.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_134",
+   "fit_box": 6,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6520.0,
+    12264.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_137",
+   "fit_box": 7,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6520.0,
+    12312.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_137",
+   "fit_box": 7,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6792.0,
+    12264.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_137",
+   "fit_box": 8,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -6792.0,
+    12312.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_137",
+   "fit_box": 8,
+   "solid": true
+  }
+ ],
+ "gameplay": {
+  "connections": [
+   "starkiller_command_zone"
+  ],
+  "doors": [
+   {
+    "classname": "trigger_use",
+    "origin": [
+     -6656.0,
+     12168.0,
+     48.0
+    ],
+    "bbox": [
+     [
+      -6784.0,
+      12104.0,
+      0.0
+     ],
+     [
+      -6528.0,
+      12232.0,
+      96.0
+     ]
+    ],
+    "targetname": "zombie_door",
+    "target": "door_kylo_interrogation",
+    "script_flag": "enter_kylo_interrogation",
+    "zombie_cost": "1250",
+    "zone_a": "starkiller_command_zone",
+    "zone_b": "kylo_interrogation_zone",
+    "sheet_door_id": "door_kylo_interrogation"
+   }
+  ],
+  "door_brushes": [
+   {
+    "classname": "script_brushmodel",
+    "origin": [
+     -6656.0,
+     12168.0,
+     80.0
+    ],
+    "bbox": [
+     [
+      -6784.0,
+      12160.0,
+      0.0
+     ],
+     [
+      -6528.0,
+      12176.0,
+      160.0
+     ]
+    ],
+    "targetname": "door_kylo_interrogation",
+    "script_string": "move"
+   }
+  ],
+  "player_start_points": [],
+  "player_respawn_points": [],
+  "zombie_spawns": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     -6656.0,
+     12288.0,
+     0.0
+    ],
+    "targetname": "kylo_interrogation_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   }
+  ],
+  "perk_machines": [],
+  "wall_buys": [],
+  "mystery_box": [],
+  "barricades": [],
+  "ammo_crates": [],
+  "prefabs": [],
+  "volumes": [],
+  "lights": [
+   {
+    "origin": [
+     -6656.0,
+     12288.0,
+     136.0
+    ],
+    "color": "1 0.191 0.147",
+    "radius": "360"
+   },
+   {
+    "origin": [
+     -6656.0,
+     12288.0,
+     128.0
+    ],
+    "color": "1 0.25 0.2",
+    "radius": "360"
+   }
+  ]
+ },
+ "bo3_models": [],
+ "bo3_models_without_source": []
+}

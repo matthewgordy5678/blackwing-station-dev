@@ -1,0 +1,1700 @@
+{
+ "map": "blackwing",
+ "bo7map": "zm_sat_ruby",
+ "rooms": [
+  "armory",
+  "armory_corridor",
+  "spawn_bay",
+  "service_tunnel",
+  "power_room",
+  "power_corridor",
+  "mid_hub",
+  "hangar_corridor",
+  "hangar",
+  "armory_vault_corridor",
+  "armory_vault",
+  "main_hallway",
+  "detention_corridor",
+  "detention_block",
+  "cargo_hold_corridor",
+  "decontamination_airlock_corridor"
+ ],
+ "model_map": {
+  "swbf2_tat_wok": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_vase_01": {
+   "bo7_model": "as_decor_vase_02",
+   "why": "vase"
+  },
+  "swbf2_tat_tableside_02": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_carpetrolled_02": {
+   "bo7_model": "decor_vintage_rug_rolled_01",
+   "why": "rug"
+  },
+  "swbf2_tat_torch": {
+   "bo7_model": "t10_lighting_lamp_wall_02",
+   "why": "light"
+  },
+  "swbf2_tat_vase_05": {
+   "bo7_model": "as_decor_vase_02",
+   "why": "vase"
+  },
+  "swbf2_tat_pottable": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_bbq_03": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_standdisplay": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "swbf2_tat_carpetrolled_01": {
+   "bo7_model": "decor_vintage_rug_rolled_01",
+   "why": "rug"
+  },
+  "swbf2_tat_vase_04": {
+   "bo7_model": "as_decor_vase_02",
+   "why": "vase"
+  },
+  "swbf2_tat_vase_06": {
+   "bo7_model": "as_decor_vase_02",
+   "why": "vase"
+  },
+  "custom_transporter_sw": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "custom_container_02_sw": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "custom_crate_sw": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "custom_cargo_sw": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "custom_console4_sw": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "custom_endorewokstuff5_sw": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "custom_speeder_sw": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "custom_container_03__tas2_sw": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "custom_gonk_sw": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "swbf2_tat_generator_m": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "west_ammo_crate_model": {
+   "bo7_model": "sat_zm_large_ammo_crate",
+   "why": "ammo_crate"
+  },
+  "p7_bunkbed": {
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white",
+   "why": "rack"
+  },
+  "p7_bunkbed_cubicle": {
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white",
+   "why": "rack"
+  },
+  "zm_tsp_tan4_prop_console": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "custom_chair_sw": {
+   "bo7_model": "jup_furniture_chair_dining_round_01",
+   "why": "chair"
+  },
+  "p7_cai_sign_inteactive_kiosk": {
+   "bo7_model": "sat_electronics_server_console_resort_03",
+   "why": "override"
+  },
+  "zm_tsp_tan4_prop_barrel_01": {
+   "bo7_model": "decor_barrel_metal_rusty_01",
+   "why": "barrel"
+  },
+  "p7_bed_mattress_barrack": {
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white",
+   "why": "rack"
+  },
+  "swbf2_tat_cratemetal": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_fuelcontainer": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_watertank": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "tank"
+  },
+  "custom_commandpost_sw": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "swbf2_tat_table": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_chair": {
+   "bo7_model": "jup_furniture_chair_dining_round_01",
+   "why": "chair"
+  },
+  "swbf2_tat_machine_m": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "swbf2_tat_chaircantina": {
+   "bo7_model": "jup_furniture_chair_dining_round_01",
+   "why": "chair"
+  },
+  "swbf2_tat_tableside_01": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_cantinadispenser_02": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "swbf2_tat_carpetdraped_01": {
+   "bo7_model": "decor_vintage_rug_rolled_01",
+   "why": "rug"
+  },
+  "swbf2_tat_stalltable_light": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_cantinadispenser_01": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "swbf2_tat_beastmooring_01": {
+   "bo7_model": "sat_storage_steel_drum_rusted_01",
+   "why": "trophy"
+  },
+  "swbf2_tat_mooringblock": {
+   "bo7_model": "sat_storage_steel_drum_rusted_01",
+   "why": "trophy"
+  },
+  "swbf2_tat_skinanimal_01": {
+   "bo7_model": "decor_vintage_rug_rolled_01",
+   "why": "rug"
+  },
+  "swbf2_tat_excrement": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "swbf2_tat_beastmooring_02": {
+   "bo7_model": "sat_storage_steel_drum_rusted_01",
+   "why": "trophy"
+  },
+  "swbf2_tat_displayhook": {
+   "bo7_model": "sat_storage_steel_drum_rusted_01",
+   "why": "trophy"
+  },
+  "swbf2_tat_skinanimal_02": {
+   "bo7_model": "decor_vintage_rug_rolled_01",
+   "why": "rug"
+  },
+  "swbf2_tat_hosefolding_03": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "tank"
+  },
+  "zm_dsp_dea1_prop_crate_1": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "zm_mus_prop_holotable_damaged": {
+   "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll",
+   "why": "override"
+  },
+  "zm_mus_prop_crate": {
+   "bo7_model": "military_crate_large_stackable_02",
+   "why": "override"
+  },
+  "swbf2_tat_machine_l": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "zm_dsp_dea1_prop_barrel_1": {
+   "bo7_model": "decor_barrel_metal_rusty_01",
+   "why": "barrel"
+  },
+  "p7_crate_plastic_tech_02": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "override"
+  },
+  "p7_zm_der_handheld_radio": {
+   "bo7_model": "sat_storage_steel_drum_rusted_01",
+   "why": "override"
+  },
+  "custom_controlpanel_sw": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "custom_x_sw_firstorder_stardestroyer_controlpanelwall_02": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "custom_panel_sw": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "custom_endorewokstuff2_sw": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "custom_endorewokstuffl_sw": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "custom_endorewokstuff3_sw": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "custom_endorewokstuff6_sw": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_carpetdraped_02": {
+   "bo7_model": "decor_vintage_rug_rolled_01",
+   "why": "rug"
+  },
+  "custom_endorewokstuff7_sw": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "custom_endorewokstuff4_sw": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_machinelarge": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "swbf2_tat_machinewall_01": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "swbf2_tat_regulator": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "swbf2_tat_pipewall_02": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "tank"
+  },
+  "swbf2_tat_powergenerator_part": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "swbf2_tat_machinewall_04": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "swbf2_tat_hosefolding_02": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "tank"
+  },
+  "swbf2_tat_machinegenerator": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "swbf2_tat_pipewall_01": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "tank"
+  },
+  "custom_littlereactor_sw": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "generator"
+  },
+  "swbf2_tat_scrapmetal_01": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_junkcylinder": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_scrapmetal_03": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_sparepart": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_scrapmetal_05": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_junkpart": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_scrapmetal_02": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_scrapmetal_04": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_scrapmetal_06": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "zm_mus_prop_holotable": {
+   "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll",
+   "why": "override"
+  },
+  "p7_crate_plastic_tech_01": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "override"
+  },
+  "p7_computer_mobile_military_open": {
+   "bo7_model": "sat_electronics_server_console_resort_02",
+   "why": "override"
+  },
+  "swbf2_tat_bbq_01": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "zm_outbreak_ship_mando_helmet": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "custom_shield_sw": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "custom_rack_03_sw": {
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white",
+   "why": "rack"
+  },
+  "custom_container_04_sw": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "zm_tsp_tan4_bldg_techbottles": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "custom_container_open_sw": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "custom_container_03__tas_sw": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "custom_light_on_sw": {
+   "bo7_model": "t10_lighting_lamp_wall_02",
+   "why": "light"
+  },
+  "custom_container_03__tas4_sw": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "custom_container_03__tas3_sw": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "custom_rack_02_sw": {
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white",
+   "why": "rack"
+  },
+  "custom_rack_01_sw": {
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white",
+   "why": "rack"
+  },
+  "swbf2_tat_pillartech": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "tank"
+  },
+  "zm_mus_prop_console": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "override"
+  },
+  "zm_mus_prop_console_destroyed": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "zm_mus_mus_sfx_droidconcept": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_outbreak_ship_laat_p1": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_outbreak_ship_laat_p2": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "zm_outbreak_ship_laat_p3": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "swbf2_tat_hosefolding_01": {
+   "bo7_model": "t10_storage_service_tank_01_sml",
+   "why": "tank"
+  },
+  "swbf2_tat_droiddetector": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "custom_panelno_sw": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "zm_mus_prop_beam": {
+   "bo7_model": "sat_storage_steel_drum_rusted_01",
+   "why": "trophy"
+  },
+  "zm_outbreak_ship_arc170": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "swbf2_tat_carpetdraped_04": {
+   "bo7_model": "decor_vintage_rug_rolled_01",
+   "why": "rug"
+  },
+  "swbf2_tat_displaymarket_02": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "swbf2_tat_jerbatrohpy": {
+   "bo7_model": "sat_storage_steel_drum_rusted_01",
+   "why": "trophy"
+  },
+  "swbf2_tat_tauntauntrophy": {
+   "bo7_model": "sat_storage_steel_drum_rusted_01",
+   "why": "trophy"
+  },
+  "swbf2_tat_displaymarket_01": {
+   "bo7_model": "sat_electronics_server_console_resort_01",
+   "why": "console"
+  },
+  "swbf2_tat_carpetdraped_03": {
+   "bo7_model": "decor_vintage_rug_rolled_01",
+   "why": "rug"
+  },
+  "swbf2_tat_gong": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_vase_07": {
+   "bo7_model": "as_decor_vase_02",
+   "why": "vase"
+  },
+  "p7_cai_hallway_vent_ceiling": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "swbf2_tat_crate_m": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_box": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_vase_03": {
+   "bo7_model": "as_decor_vase_02",
+   "why": "vase"
+  },
+  "swbf2_tat_barrelplastic": {
+   "bo7_model": "decor_barrel_metal_rusty_01",
+   "why": "barrel"
+  },
+  "custom_container_05_sw": {
+   "bo7_model": "sat_storage_crate_commercial_tech_03",
+   "why": "tech_crate"
+  },
+  "swbf2_tat_stalltable_01": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "swbf2_tat_awning_auction": {
+   "bo7_model": "decor_vintage_rug_rolled_01",
+   "why": "rug"
+  },
+  "swbf2_tat_stalltable_02": {
+   "bo7_model": "furniture_cafe_table_01",
+   "why": "table"
+  },
+  "custom_cable04_sw": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "custom_rancor_sw": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "swbf2_tat_skeletonbody_01": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "swbf2_tat_skeletonbody_head": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "swbf2_tat_axegamorrean_01": {
+   "bo7_model": null,
+   "why": "tool: no candidate loads on this map"
+  },
+  "swbf2_tat_skeletonbody_02": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "swbf2_tat_speargamorrean": {
+   "bo7_model": null,
+   "why": "tool: no candidate loads on this map"
+  },
+  "zm_outbreak_ship_tie_fighter": {
+   "bo7_model": null,
+   "why": "shell/vehicle/creature: not a prop"
+  },
+  "swbf2_tat_pole": {
+   "bo7_model": "sat_storage_steel_drum_rusted_01",
+   "why": "trophy"
+  }
+ },
+ "placements": [
+  {
+   "room": "armory",
+   "bo3_model": "west_ammo_crate_model",
+   "origin": [
+    2276.0,
+    -358.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_large_ammo_crate"
+  },
+  {
+   "room": "armory",
+   "bo3_model": "p7_bunkbed",
+   "origin": [
+    1604.0,
+    -444.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white"
+  },
+  {
+   "room": "armory",
+   "bo3_model": "p7_bunkbed_cubicle",
+   "origin": [
+    2232.0,
+    -440.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white"
+  },
+  {
+   "room": "armory",
+   "bo3_model": "zm_tsp_tan4_prop_console",
+   "origin": [
+    2248.0,
+    -256.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "armory",
+   "bo3_model": "custom_chair_sw",
+   "origin": [
+    2272.0,
+    256.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "jup_furniture_chair_dining_round_01"
+  },
+  {
+   "room": "armory",
+   "bo3_model": "p7_cai_sign_inteactive_kiosk",
+   "origin": [
+    1572.0,
+    -358.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_03"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "custom_cargo_sw",
+   "origin": [
+    -460.0,
+    -460.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "zm_dsp_dea1_prop_crate_1",
+   "origin": [
+    468.0,
+    -468.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "custom_console4_sw",
+   "origin": [
+    476.0,
+    412.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "custom_commandpost_sw",
+   "origin": [
+    -456.0,
+    392.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "swbf2_tat_machine_m",
+   "origin": [
+    -256.0,
+    -480.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_storage_service_tank_01_sml"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "zm_dsp_dea1_prop_barrel_1",
+   "origin": [
+    -478.0,
+    -256.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_metal_rusty_01"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "swbf2_tat_machine_m",
+   "origin": [
+    -358.0,
+    -480.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_storage_service_tank_01_sml"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "zm_dsp_dea1_prop_barrel_1",
+   "origin": [
+    -478.0,
+    -358.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_metal_rusty_01"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "p7_cai_sign_inteactive_kiosk",
+   "origin": [
+    -102.0,
+    -476.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_03"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "p7_crate_plastic_tech_01",
+   "origin": [
+    -486.0,
+    -81.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "spawn_bay",
+   "bo3_model": "p7_computer_mobile_military_open",
+   "origin": [
+    -486.0,
+    -81.0,
+    32.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_02"
+  },
+  {
+   "room": "power_room",
+   "bo3_model": "custom_littlereactor_sw",
+   "origin": [
+    2748.0,
+    2372.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_storage_service_tank_01_sml"
+  },
+  {
+   "room": "power_room",
+   "bo3_model": "swbf2_tat_machinegenerator",
+   "origin": [
+    2782.0,
+    3230.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "t10_storage_service_tank_01_sml"
+  },
+  {
+   "room": "power_room",
+   "bo3_model": "swbf2_tat_cratemetal",
+   "origin": [
+    2560.0,
+    2348.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "power_room",
+   "bo3_model": "zm_tsp_tan4_prop_barrel_01",
+   "origin": [
+    2782.0,
+    3072.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_metal_rusty_01"
+  },
+  {
+   "room": "power_room",
+   "bo3_model": "zm_tsp_tan4_bldg_techbottles",
+   "origin": [
+    2304.0,
+    2340.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "power_room",
+   "bo3_model": "p7_cai_sign_inteactive_kiosk",
+   "origin": [
+    2780.0,
+    2918.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_03"
+  },
+  {
+   "room": "power_room",
+   "bo3_model": "p7_crate_plastic_tech_01",
+   "origin": [
+    2222.0,
+    3302.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "power_room",
+   "bo3_model": "p7_computer_mobile_military_open",
+   "origin": [
+    2222.0,
+    3302.0,
+    32.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_02"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "west_ammo_crate_model",
+   "origin": [
+    -552.0,
+    2076.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_large_ammo_crate"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "p7_crate_plastic_tech_01",
+   "origin": [
+    210.0,
+    3544.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "p7_crate_plastic_tech_02",
+   "origin": [
+    430.0,
+    3544.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "custom_cargo_sw",
+   "origin": [
+    -716.0,
+    2100.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "zm_dsp_dea1_prop_crate_1",
+   "origin": [
+    724.0,
+    2092.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "custom_console4_sw",
+   "origin": [
+    732.0,
+    3484.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "custom_crate_sw",
+   "origin": [
+    724.0,
+    3200.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "zm_dsp_dea1_prop_crate_1",
+   "origin": [
+    -724.0,
+    2278.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "custom_console4_sw",
+   "origin": [
+    -732.0,
+    2508.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "custom_commandpost_sw",
+   "origin": [
+    -712.0,
+    3123.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "zm_mus_prop_holotable",
+   "origin": [
+    420.0,
+    3200.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "t10_electronics_console_control_med_b_01_noplayercoll"
+  },
+  {
+   "room": "mid_hub",
+   "bo3_model": "p7_cai_sign_inteactive_kiosk",
+   "origin": [
+    732.0,
+    2263.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "west_ammo_crate_model",
+   "origin": [
+    996.0,
+    5529.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_zm_large_ammo_crate"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "custom_cargo_sw",
+   "origin": [
+    -972.0,
+    4660.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_dsp_dea1_prop_crate_1",
+   "origin": [
+    980.0,
+    4652.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "custom_console4_sw",
+   "origin": [
+    988.0,
+    6044.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "custom_commandpost_sw",
+   "origin": [
+    -512.0,
+    4664.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "swbf2_tat_machine_m",
+   "origin": [
+    512.0,
+    4640.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_storage_service_tank_01_sml"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "custom_crate_sw",
+   "origin": [
+    980.0,
+    5760.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "custom_commandpost_sw",
+   "origin": [
+    -716.0,
+    4664.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "swbf2_tat_machine_m",
+   "origin": [
+    992.0,
+    4838.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "t10_storage_service_tank_01_sml"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_prop_console",
+   "origin": [
+    -960.0,
+    4900.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_prop_console_destroyed",
+   "origin": [
+    -960.0,
+    5400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_prop_crate",
+   "origin": [
+    900.0,
+    4760.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "military_crate_large_stackable_02"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_prop_crate",
+   "origin": [
+    900.0,
+    4860.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    30.0,
+    0.0
+   ],
+   "bo7_model": "military_crate_large_stackable_02"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_mus_mus_sfx_droidconcept",
+   "origin": [
+    900.0,
+    6000.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    225.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "p7_cai_sign_inteactive_kiosk",
+   "origin": [
+    -988.0,
+    5529.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "p7_crate_plastic_tech_01",
+   "origin": [
+    -409.0,
+    4634.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "p7_computer_mobile_military_open",
+   "origin": [
+    -409.0,
+    4634.0,
+    32.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_02"
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_outbreak_ship_laat_p1",
+   "origin": [
+    0.0,
+    5400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_outbreak_ship_laat_p2",
+   "origin": [
+    0.0,
+    5400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "hangar",
+   "bo3_model": "zm_outbreak_ship_laat_p3",
+   "origin": [
+    0.0,
+    5400.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "armory_vault",
+   "bo3_model": "p7_bunkbed",
+   "origin": [
+    2628.0,
+    -316.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white"
+  },
+  {
+   "room": "armory_vault",
+   "bo3_model": "p7_bunkbed_cubicle",
+   "origin": [
+    3256.0,
+    -312.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white"
+  },
+  {
+   "room": "armory_vault",
+   "bo3_model": "custom_crate_sw",
+   "origin": [
+    3284.0,
+    276.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "armory_vault",
+   "bo3_model": "zm_tsp_tan4_prop_console",
+   "origin": [
+    2616.0,
+    264.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "armory_vault",
+   "bo3_model": "zm_tsp_tan4_prop_barrel_01",
+   "origin": [
+    3294.0,
+    -192.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "decor_barrel_metal_rusty_01"
+  },
+  {
+   "room": "armory_vault",
+   "bo3_model": "p7_bed_mattress_barrack",
+   "origin": [
+    3136.0,
+    -324.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_furniture_cabinet_metal_closed_standing_01_white"
+  },
+  {
+   "room": "armory_vault",
+   "bo3_model": "swbf2_tat_cratemetal",
+   "origin": [
+    3284.0,
+    192.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "armory_vault",
+   "bo3_model": "p7_cai_sign_inteactive_kiosk",
+   "origin": [
+    3292.0,
+    0.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_03"
+  },
+  {
+   "room": "main_hallway",
+   "bo3_model": "p7_cai_hallway_vent_ceiling",
+   "origin": [
+    0.0,
+    1280.0,
+    154.0
+   ],
+   "angles": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bo7_model": null
+  },
+  {
+   "room": "detention_block",
+   "bo3_model": "swbf2_tat_fuelcontainer",
+   "origin": [
+    -1372.0,
+    932.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "detention_block",
+   "bo3_model": "swbf2_tat_watertank",
+   "origin": [
+    -428.0,
+    940.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "t10_storage_service_tank_01_sml"
+  },
+  {
+   "room": "detention_block",
+   "bo3_model": "custom_commandpost_sw",
+   "origin": [
+    -440.0,
+    1544.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "detention_block",
+   "bo3_model": "custom_console4_sw",
+   "origin": [
+    -1372.0,
+    1564.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_01"
+  },
+  {
+   "room": "detention_block",
+   "bo3_model": "swbf2_tat_table",
+   "origin": [
+    -702.3,
+    948.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "furniture_cafe_table_01"
+  },
+  {
+   "room": "detention_block",
+   "bo3_model": "p7_cai_sign_inteactive_kiosk",
+   "origin": [
+    -527.0,
+    932.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_03"
+  },
+  {
+   "room": "detention_block",
+   "bo3_model": "p7_crate_plastic_tech_01",
+   "origin": [
+    -1100.0,
+    1638.0,
+    0.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_storage_crate_commercial_tech_03"
+  },
+  {
+   "room": "detention_block",
+   "bo3_model": "p7_computer_mobile_military_open",
+   "origin": [
+    -1100.0,
+    1638.0,
+    32.0
+   ],
+   "angles": [
+    0.0,
+    270.0,
+    0.0
+   ],
+   "bo7_model": "sat_electronics_server_console_resort_02"
+  }
+ ]
+}

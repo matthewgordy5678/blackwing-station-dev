@@ -1,0 +1,2689 @@
+{
+ "room": "hangar",
+ "map": "Mustafar",
+ "display_name": "Landing Pad & Extraction Bay",
+ "zone": "start_zone",
+ "sector": "mining_ops",
+ "bounds": {
+  "x0": -1792.0,
+  "y0": -4288.0,
+  "x1": 512.0,
+  "y1": -2240.0,
+  "floor_z": 32.0,
+  "ceiling_z": 672.0
+ },
+ "open_sky": false,
+ "sheet_row": {
+  "id": "hangar",
+  "x0": -1792,
+  "y0": -4288,
+  "x1": 512,
+  "y1": -2240,
+  "ceiling": 640,
+  "floor_z": 128,
+  "mesh_shell": true,
+  "open_sky": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "t7_metal_panels_painted_2x4",
+  "material_scale": 256,
+  "zone": "start_zone",
+  "display_name": "Landing Pad & Extraction Bay",
+  "sector": "mining_ops",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "note": "Map 2 v2 cut 1 (tools/map2_refinery_rooms.py): the deck of the Battlefront II refinery mesh of the same name",
+  "z0": 128,
+  "z1": 768
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [],
+ "brush_count": 43,
+ "triangles": 209188,
+ "models": [
+  {
+   "model": "p7_crate_plastic_tech_01",
+   "origin": [
+    210.0,
+    -2280.0,
+    -96.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_02",
+   "origin": [
+    430.0,
+    -2280.0,
+    -96.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "zm_mus_prop_crate",
+   "origin": [
+    -1650.0,
+    -4180.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_prop_crate.xmodel_export",
+   "model_obj": "../../models/zm_mus_prop_crate.obj"
+  },
+  {
+   "model": "zm_mus_prop_crate",
+   "origin": [
+    -1650.0,
+    -4120.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_prop_crate.xmodel_export",
+   "model_obj": "../../models/zm_mus_prop_crate.obj"
+  },
+  {
+   "model": "zm_mus_prop_crate",
+   "origin": [
+    -1650.0,
+    -4150.0,
+    79.0
+   ],
+   "angles_pyr": [
+    0.0,
+    15.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_prop_crate.xmodel_export",
+   "model_obj": "../../models/zm_mus_prop_crate.obj"
+  },
+  {
+   "model": "zm_mus_prop_crate",
+   "origin": [
+    400.0,
+    -4180.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_prop_crate.xmodel_export",
+   "model_obj": "../../models/zm_mus_prop_crate.obj"
+  },
+  {
+   "model": "zm_mus_prop_crate",
+   "origin": [
+    340.0,
+    -4180.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_prop_crate.xmodel_export",
+   "model_obj": "../../models/zm_mus_prop_crate.obj"
+  },
+  {
+   "model": "zm_mus_prop_holotable",
+   "origin": [
+    -1600.0,
+    -3264.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_prop_holotable.xmodel_export",
+   "model_obj": "../../models/zm_mus_prop_holotable.obj"
+  },
+  {
+   "model": "zm_mus_bldg_hanger",
+   "origin": [
+    0.0,
+    0.0,
+    -96.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_hanger.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_hanger.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_world_1",
+   "origin": [
+    0.0,
+    0.0,
+    -96.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_world_1.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_world_1.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "p7_cai_sign_inteactive_kiosk",
+   "origin": [
+    -742.0,
+    -3740.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_01",
+   "origin": [
+    -1184.0,
+    -2528.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_computer_mobile_military_open",
+   "origin": [
+    -1184.0,
+    -2528.0,
+    62.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_crate_plastic_tech_02",
+   "origin": [
+    352.0,
+    -2912.0,
+    30.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "p7_zm_der_handheld_radio",
+   "origin": [
+    352.0,
+    -2912.0,
+    55.0
+   ],
+   "angles_pyr": [
+    0.0,
+    180.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": false,
+   "source_file": null
+  },
+  {
+   "model": "custom_console4_sw",
+   "origin": [
+    -1056.0,
+    -4192.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "console_4.XMODEL_BIN",
+   "model_obj": "../../models/custom_console4_sw.obj"
+  },
+  {
+   "model": "zm_outbreak_ship_laat_p1",
+   "origin": [
+    -64.0,
+    -3680.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_outbreak_ship_laat_p1.xmodel_export",
+   "model_obj": "../../models/zm_outbreak_ship_laat_p1.obj"
+  },
+  {
+   "model": "zm_outbreak_ship_laat_p2",
+   "origin": [
+    -64.0,
+    -3680.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_outbreak_ship_laat_p2.xmodel_export",
+   "model_obj": "../../models/zm_outbreak_ship_laat_p2.obj"
+  },
+  {
+   "model": "zm_outbreak_ship_laat_p3",
+   "origin": [
+    -64.0,
+    -3680.0,
+    32.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_outbreak_ship_laat_p3.xmodel_export",
+   "model_obj": "../../models/zm_outbreak_ship_laat_p3.obj"
+  }
+ ],
+ "models_without_source": [
+  "p7_cai_sign_inteactive_kiosk",
+  "p7_computer_mobile_military_open",
+  "p7_crate_plastic_tech_01",
+  "p7_crate_plastic_tech_02",
+  "p7_zm_der_handheld_radio"
+ ],
+ "doors": [],
+ "door_brushes": [],
+ "player_start_points": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -960.0,
+    -3520.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -960.0,
+    -3424.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -832.0,
+    -3520.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -832.0,
+    -3424.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -704.0,
+    -3520.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -704.0,
+    -3424.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -576.0,
+    -3520.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -576.0,
+    -3424.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -448.0,
+    -3520.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -448.0,
+    -3424.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -320.0,
+    -3520.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -320.0,
+    -3424.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -960.0,
+    -3328.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -960.0,
+    -3232.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -832.0,
+    -3328.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -832.0,
+    -3232.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -704.0,
+    -3328.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -704.0,
+    -3232.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -576.0,
+    -3328.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -576.0,
+    -3232.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -448.0,
+    -3328.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -448.0,
+    -3232.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -320.0,
+    -3328.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -320.0,
+    -3232.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -960.0,
+    -3136.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -960.0,
+    -3040.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -832.0,
+    -3136.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -832.0,
+    -3040.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -704.0,
+    -3136.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -704.0,
+    -3040.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -576.0,
+    -3136.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -576.0,
+    -3040.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -448.0,
+    -3136.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -448.0,
+    -3040.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -320.0,
+    -3136.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "1"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -320.0,
+    -3040.0,
+    60.0
+   ],
+   "targetname": "initial_spawn_points",
+   "script_noteworthy": "initial_spawn",
+   "script_string": "zcleansed_start_room",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32",
+   "script_int": "2"
+  }
+ ],
+ "player_respawn_points": [
+  {
+   "classname": "info_player_start",
+   "origin": [
+    -640.0,
+    -3456.0,
+    72.0
+   ],
+   "angles": "0 90 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -640.0,
+    -3392.0,
+    60.0
+   ],
+   "targetname": "player_respawn_point",
+   "target": "initial_spawn_points",
+   "script_noteworthy": "start_room",
+   "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+   "angles": "0 90 0",
+   "_color": "1 0 0",
+   "radius": "2000",
+   "script_int": "2000"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -544.0,
+    -3168.0,
+    58.0
+   ],
+   "targetname": "player_respawn_point",
+   "target": "start_zone_respawn_spots",
+   "script_noteworthy": "start_zone",
+   "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+   "angles": "0 90 0",
+   "_color": "1 0 0",
+   "radius": "1000",
+   "script_int": "1000"
+  }
+ ],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -1440.0,
+    -4192.0,
+    30.0
+   ],
+   "targetname": "start_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    352.0,
+    -2400.0,
+    30.0
+   ],
+   "targetname": "start_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -672.0,
+    -3168.0,
+    32.0
+   ],
+   "targetname": "start_spawners",
+   "script_noteworthy": "dog_location",
+   "script_string": "find_flesh",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [
+  {
+   "perk": "arc_discharge",
+   "name": "Arc Discharge",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_arc_discharge",
+   "origin": [
+    -1088.0,
+    -3264.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  },
+  {
+   "perk": "stasis_web",
+   "name": "Stasis Web",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_stasis_web",
+   "origin": [
+    -832.0,
+    -3264.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  },
+  {
+   "perk": "requisition_lottery",
+   "name": "Requisition Lottery",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_requisition_lottery",
+   "origin": [
+    -448.0,
+    -3264.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  },
+  {
+   "perk": "blast_dampener",
+   "name": "Blast Dampener",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_blast_dampener",
+   "origin": [
+    -192.0,
+    -3264.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  }
+ ],
+ "wall_buys": [],
+ "mystery_box": [
+  {
+   "classname": "zbarrier_zmcore_MagicBox",
+   "origin": [
+    -640.0,
+    -3748.0,
+    32.0
+   ],
+   "script_noteworthy": "start_chest_zbarrier",
+   "angles": "0 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -640.0,
+    -3748.0,
+    32.0
+   ],
+   "targetname": "treasure_chest_use",
+   "script_noteworthy": "start_chest",
+   "zombie_cost": "950",
+   "angles": "0 0 0"
+  }
+ ],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [
+  {
+   "classname": "misc_prefab",
+   "origin": [
+    -448.0,
+    -2264.0,
+    -96.0
+   ],
+   "model": "_prefabs/custom/vending_bgb_machine_initial_struct.map"
+  }
+ ],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    -1504.0,
+    -3946.67,
+    136.0
+   ],
+   "name": "hangar_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1504.0,
+    -3946.67,
+    128.0
+   ],
+   "name": "hangar_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1504.0,
+    -3946.67,
+    112.0
+   ],
+   "name": "hangar_deck_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1408.0,
+    -3850.67,
+    128.0
+   ],
+   "name": "hangar_work_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    -4010.67,
+    480.0
+   ],
+   "name": "hangar_fill_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1504.0,
+    -3264.0,
+    136.0
+   ],
+   "name": "hangar_red_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1504.0,
+    -3264.0,
+    128.0
+   ],
+   "name": "hangar_power_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1504.0,
+    -3264.0,
+    112.0
+   ],
+   "name": "hangar_deck_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1408.0,
+    -3168.0,
+    128.0
+   ],
+   "name": "hangar_work_0_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    -3328.0,
+    480.0
+   ],
+   "name": "hangar_fill_0_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1504.0,
+    -2581.33,
+    136.0
+   ],
+   "name": "hangar_red_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1504.0,
+    -2581.33,
+    128.0
+   ],
+   "name": "hangar_power_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1504.0,
+    -2581.33,
+    112.0
+   ],
+   "name": "hangar_deck_0_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1408.0,
+    -2485.33,
+    128.0
+   ],
+   "name": "hangar_work_0_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    -2645.33,
+    480.0
+   ],
+   "name": "hangar_fill_0_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -3946.67,
+    136.0
+   ],
+   "name": "hangar_red_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -3946.67,
+    128.0
+   ],
+   "name": "hangar_power_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -3946.67,
+    112.0
+   ],
+   "name": "hangar_deck_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -832.0,
+    -3850.67,
+    128.0
+   ],
+   "name": "hangar_work_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -992.0,
+    -4010.67,
+    480.0
+   ],
+   "name": "hangar_fill_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -3264.0,
+    136.0
+   ],
+   "name": "hangar_red_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -3264.0,
+    128.0
+   ],
+   "name": "hangar_power_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -3264.0,
+    112.0
+   ],
+   "name": "hangar_deck_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -832.0,
+    -3168.0,
+    128.0
+   ],
+   "name": "hangar_work_1_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -992.0,
+    -3328.0,
+    480.0
+   ],
+   "name": "hangar_fill_1_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -2581.33,
+    136.0
+   ],
+   "name": "hangar_red_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -2581.33,
+    128.0
+   ],
+   "name": "hangar_power_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -2581.33,
+    112.0
+   ],
+   "name": "hangar_deck_1_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -832.0,
+    -2485.33,
+    128.0
+   ],
+   "name": "hangar_work_1_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -992.0,
+    -2645.33,
+    480.0
+   ],
+   "name": "hangar_fill_1_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -352.0,
+    -3946.67,
+    136.0
+   ],
+   "name": "hangar_red_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -352.0,
+    -3946.67,
+    128.0
+   ],
+   "name": "hangar_power_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -352.0,
+    -3946.67,
+    112.0
+   ],
+   "name": "hangar_deck_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -256.0,
+    -3850.67,
+    128.0
+   ],
+   "name": "hangar_work_2_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -416.0,
+    -4010.67,
+    480.0
+   ],
+   "name": "hangar_fill_2_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -352.0,
+    -3264.0,
+    136.0
+   ],
+   "name": "hangar_red_2_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -352.0,
+    -3264.0,
+    128.0
+   ],
+   "name": "hangar_power_2_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -352.0,
+    -3264.0,
+    112.0
+   ],
+   "name": "hangar_deck_2_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -256.0,
+    -3168.0,
+    128.0
+   ],
+   "name": "hangar_work_2_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -416.0,
+    -3328.0,
+    480.0
+   ],
+   "name": "hangar_fill_2_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -352.0,
+    -2581.33,
+    136.0
+   ],
+   "name": "hangar_red_2_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -352.0,
+    -2581.33,
+    128.0
+   ],
+   "name": "hangar_power_2_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -352.0,
+    -2581.33,
+    112.0
+   ],
+   "name": "hangar_deck_2_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -256.0,
+    -2485.33,
+    128.0
+   ],
+   "name": "hangar_work_2_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -416.0,
+    -2645.33,
+    480.0
+   ],
+   "name": "hangar_fill_2_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -3946.67,
+    136.0
+   ],
+   "name": "hangar_red_3_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -3946.67,
+    128.0
+   ],
+   "name": "hangar_power_3_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -3946.67,
+    112.0
+   ],
+   "name": "hangar_deck_3_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    320.0,
+    -3850.67,
+    128.0
+   ],
+   "name": "hangar_work_3_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    160.0,
+    -4010.67,
+    480.0
+   ],
+   "name": "hangar_fill_3_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -3264.0,
+    136.0
+   ],
+   "name": "hangar_red_3_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -3264.0,
+    128.0
+   ],
+   "name": "hangar_power_3_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -3264.0,
+    112.0
+   ],
+   "name": "hangar_deck_3_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    320.0,
+    -3168.0,
+    128.0
+   ],
+   "name": "hangar_work_3_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    160.0,
+    -3328.0,
+    480.0
+   ],
+   "name": "hangar_fill_3_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -2581.33,
+    136.0
+   ],
+   "name": "hangar_red_3_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -2581.33,
+    128.0
+   ],
+   "name": "hangar_power_3_2",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -2581.33,
+    112.0
+   ],
+   "name": "hangar_deck_3_2",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    320.0,
+    -2485.33,
+    128.0
+   ],
+   "name": "hangar_work_3_2",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    160.0,
+    -2645.33,
+    480.0
+   ],
+   "name": "hangar_fill_3_2",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1088.0,
+    -3300.0,
+    8.0
+   ],
+   "name": "perk_spot_light_arc_discharge",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -832.0,
+    -3300.0,
+    8.0
+   ],
+   "name": "perk_spot_light_stasis_web",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -448.0,
+    -3300.0,
+    8.0
+   ],
+   "name": "perk_spot_light_requisition_lottery",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -192.0,
+    -3300.0,
+    8.0
+   ],
+   "name": "perk_spot_light_blast_dampener",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    320.0,
+    -2320.0,
+    24.0
+   ],
+   "name": "supply_crate_light",
+   "_color": "1 0.42 0.12",
+   "radius": "260",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -640.0,
+    -3424.0,
+    520.0
+   ],
+   "name": "spawn_work_light",
+   "_color": "1 0.42 0.12",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -4192.0,
+    40.0
+   ],
+   "name": "pad_blue_0",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1440.0,
+    -4192.0,
+    40.0
+   ],
+   "name": "pad_blue_2",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1184.0,
+    -4192.0,
+    40.0
+   ],
+   "name": "pad_blue_4",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -4192.0,
+    44.0
+   ],
+   "name": "pad_blue_6",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -672.0,
+    -4192.0,
+    44.0
+   ],
+   "name": "pad_blue_8",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -416.0,
+    -4192.0,
+    44.0
+   ],
+   "name": "pad_blue_10",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -160.0,
+    -4192.0,
+    44.0
+   ],
+   "name": "pad_blue_12",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    96.0,
+    -4192.0,
+    40.0
+   ],
+   "name": "pad_blue_14",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -4064.0,
+    40.0
+   ],
+   "name": "pad_blue_16",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -3936.0,
+    40.0
+   ],
+   "name": "pad_blue_18",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -3808.0,
+    40.0
+   ],
+   "name": "pad_blue_20",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -3680.0,
+    40.0
+   ],
+   "name": "pad_blue_22",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -3552.0,
+    40.0
+   ],
+   "name": "pad_blue_24",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -3424.0,
+    40.0
+   ],
+   "name": "pad_blue_26",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    352.0,
+    -3424.0,
+    40.0
+   ],
+   "name": "pad_blue_28",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    480.0,
+    -3424.0,
+    -130.0
+   ],
+   "name": "pad_lava_28",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1440.0,
+    -3296.0,
+    40.0
+   ],
+   "name": "pad_blue_30",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -3168.0,
+    40.0
+   ],
+   "name": "pad_blue_32",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    352.0,
+    -3168.0,
+    40.0
+   ],
+   "name": "pad_blue_34",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    352.0,
+    -3040.0,
+    40.0
+   ],
+   "name": "pad_blue_36",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    480.0,
+    -3040.0,
+    -130.0
+   ],
+   "name": "pad_lava_36",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1056.0,
+    -2912.0,
+    40.0
+   ],
+   "name": "pad_blue_38",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    352.0,
+    -2912.0,
+    40.0
+   ],
+   "name": "pad_blue_40",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    480.0,
+    -2912.0,
+    -130.0
+   ],
+   "name": "pad_lava_40",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1184.0,
+    -2784.0,
+    40.0
+   ],
+   "name": "pad_blue_42",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    96.0,
+    -2784.0,
+    40.0
+   ],
+   "name": "pad_blue_44",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -2784.0,
+    -130.0
+   ],
+   "name": "pad_lava_44",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1440.0,
+    -2656.0,
+    53.0
+   ],
+   "name": "pad_blue_46",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -800.0,
+    -2656.0,
+    40.0
+   ],
+   "name": "pad_blue_48",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -928.0,
+    -2656.0,
+    -130.0
+   ],
+   "name": "pad_lava_48",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -544.0,
+    -2656.0,
+    40.0
+   ],
+   "name": "pad_blue_50",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -288.0,
+    -2656.0,
+    42.0
+   ],
+   "name": "pad_blue_52",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -288.0,
+    -2528.0,
+    -128.0
+   ],
+   "name": "pad_lava_52",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    96.0,
+    -2656.0,
+    40.0
+   ],
+   "name": "pad_blue_54",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -2528.0,
+    48.0
+   ],
+   "name": "pad_blue_56",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1312.0,
+    -2528.0,
+    40.0
+   ],
+   "name": "pad_blue_58",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -32.0,
+    -2528.0,
+    40.0
+   ],
+   "name": "pad_blue_60",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -160.0,
+    -2528.0,
+    -130.0
+   ],
+   "name": "pad_lava_60",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    352.0,
+    -2528.0,
+    40.0
+   ],
+   "name": "pad_blue_62",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    -2400.0,
+    40.0
+   ],
+   "name": "pad_blue_64",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1568.0,
+    -2272.0,
+    -130.0
+   ],
+   "name": "pad_lava_64",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    96.0,
+    -2400.0,
+    40.0
+   ],
+   "name": "pad_blue_66",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    352.0,
+    -2400.0,
+    40.0
+   ],
+   "name": "pad_blue_68",
+   "_color": "0.25 0.5 1",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    480.0,
+    -2400.0,
+    -130.0
+   ],
+   "name": "pad_lava_68",
+   "_color": "1 0.38 0.08",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -4192.0,
+    330.0
+   ],
+   "name": "pad_spot_0",
+   "_color": "1 0.97 0.9",
+   "radius": "640",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    224.0,
+    -4192.0,
+    330.0
+   ],
+   "name": "pad_spot_1",
+   "_color": "1 0.97 0.9",
+   "radius": "640",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -1696.0,
+    -2400.0,
+    330.0
+   ],
+   "name": "pad_spot_2",
+   "_color": "1 0.97 0.9",
+   "radius": "640",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    352.0,
+    -2400.0,
+    330.0
+   ],
+   "name": "pad_spot_3",
+   "_color": "1 0.97 0.9",
+   "radius": "640",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -896.0,
+    -4192.0,
+    -128.0
+   ],
+   "name": "pad_overlook_lavaglow_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -384.0,
+    -4192.0,
+    -128.0
+   ],
+   "name": "pad_overlook_lavaglow_1_1",
+   "_color": "1 0.42 0.12",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [
+  {
+   "classname": "info_volume",
+   "origin": [
+    -640.0,
+    -3360.0,
+    328.0
+   ],
+   "bbox": [
+    [
+     -1792.0,
+     -4928.0,
+     -80.0
+    ],
+    [
+     512.0,
+     -1792.0,
+     736.0
+    ]
+   ],
+   "targetname": "start_zone",
+   "target": "start_spawners",
+   "script_noteworthy": "player_volume"
+  }
+ ],
+ "other": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -544.0,
+    -3168.0,
+    58.0
+   ],
+   "targetname": "start_zone_respawn_spots",
+   "script_string": "x",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -704.0,
+    -3584.0,
+    136.0
+   ],
+   "targetname": "intermission",
+   "target": "intermission_b",
+   "angles": "0 90 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -640.0,
+    -3264.0,
+    136.0
+   ],
+   "targetname": "intermission_b",
+   "angles": "0 30 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -640.0,
+    -3264.0,
+    32.0
+   ],
+   "targetname": "outbreak_spawn_center",
+   "_color": "0 1 1"
+  },
+  {
+   "classname": "trigger_radius",
+   "origin": [
+    -640.0,
+    -3264.0,
+    160.0
+   ],
+   "targetname": "outbreak_vent_first",
+   "_color": "1 0.3 0.1",
+   "radius": "96"
+  }
+ ],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": -96.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 128,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

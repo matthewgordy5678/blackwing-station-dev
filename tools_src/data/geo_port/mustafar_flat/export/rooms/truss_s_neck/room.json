@@ -1,0 +1,181 @@
+{
+ "room": "truss_s_neck",
+ "map": "Mustafar",
+ "display_name": "South Vault Landing",
+ "zone": "truss_s_zone",
+ "sector": "caldera",
+ "bounds": {
+  "x0": 3712.0,
+  "y0": 2176.0,
+  "x1": 3776.0,
+  "y1": 2304.0,
+  "floor_z": 32.0,
+  "ceiling_z": 416.0
+ },
+ "open_sky": true,
+ "sheet_row": {
+  "id": "truss_s_neck",
+  "x0": 3712,
+  "y0": 2176,
+  "x1": 3776,
+  "y1": 2304,
+  "ceiling": 384,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": true,
+  "outdoor": true,
+  "floor_measured": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "clip",
+  "material_scale": 128,
+  "zone": "truss_s_zone",
+  "display_name": "South Vault Landing",
+  "sector": "caldera",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "kill_below": 256,
+  "lava_glow": false,
+  "note": "Mustafar outdoor (tools/map2_outdoor.py): BUILT floor (not measured yet). PHASE 2: BUILT landing beyond the south vault door, level with the Collector Deck (32)",
+  "built_floor": true,
+  "no_risers": true,
+  "z0": 32,
+  "z1": 416
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [
+  "collector_zone"
+ ],
+ "brush_count": 2,
+ "triangles": 24,
+ "models": [],
+ "models_without_source": [],
+ "doors": [
+  {
+   "classname": "trigger_use",
+   "origin": [
+    3712.0,
+    2240.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     3648.0,
+     2176.0,
+     32.0
+    ],
+    [
+     3776.0,
+     2304.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_truss_s",
+   "script_flag": "enter_truss_s",
+   "zombie_cost": "1500",
+   "zone_a": "collector_zone",
+   "zone_b": "truss_s_zone",
+   "sheet_door_id": "door_truss_s"
+  }
+ ],
+ "door_brushes": [
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    3712.0,
+    2240.0,
+    240.0
+   ],
+   "bbox": [
+    [
+     3704.0,
+     2176.0,
+     32.0
+    ],
+    [
+     3720.0,
+     2304.0,
+     448.0
+    ]
+   ],
+   "targetname": "door_truss_s",
+   "script_string": "move"
+  }
+ ],
+ "player_start_points": [],
+ "player_respawn_points": [],
+ "zombie_spawns": [],
+ "perk_machines": [],
+ "wall_buys": [],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    3744.0,
+    2240.0,
+    136.0
+   ],
+   "name": "truss_s_neck_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "360",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3744.0,
+    2240.0,
+    128.0
+   ],
+   "name": "truss_s_neck_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "360",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3744.0,
+    2240.0,
+    112.0
+   ],
+   "name": "truss_s_neck_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3744.0,
+    2240.0,
+    112.0
+   ],
+   "name": "truss_s_neck_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [],
+ "other": [],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "truss_s",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

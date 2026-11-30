@@ -1,0 +1,418 @@
+{
+ "format": "blackwing_proto v2 (Kilo's spawn_bay_proto.json keys + extras)",
+ "room_id": "cargo_loading_bay_2_corridor",
+ "room_name": "Cargo Loading Bay 2 Access",
+ "map": "Blackwing Station",
+ "zone": "cargo_bay2_zone",
+ "box": [
+  -2816,
+  6080,
+  -2560,
+  6336
+ ],
+ "floor_z": 0,
+ "ceiling": 160,
+ "open_sky": null,
+ "floor_material": "t7_concrete_polished_01",
+ "wall_material": "t7_metal_panels_painted_2x4",
+ "source_map": "D:\\zm_bo7_map_export\\blackwing\\rooms\\cargo_loading_bay_2_corridor",
+ "units": "inches (BO3 unit == BO7 unit, 1:1, Z up, BO3 Radiant world coordinates)",
+ "anchor": [
+  -2688.0,
+  6208.0,
+  0
+ ],
+ "prop_library": {
+  "panel": {
+   "model": "construction_hatch_metal_80x80",
+   "size": [
+    80.0,
+    80.0,
+    4.0
+   ],
+   "pivot": "center"
+  },
+  "block": {
+   "model": "pillar_concrete_64x256",
+   "size": [
+    64.0,
+    64.0,
+    256.0
+   ],
+   "pivot": "base_center"
+  },
+  "note": "uniform scale only (World Builder setscale); sizes from asset names, unverified"
+ },
+ "brush_count": 5,
+ "fit_box_count": 5,
+ "prop_count": 8,
+ "fit_boxes": [
+  {
+   "id": 0,
+   "min": [
+    -2576.0,
+    6080.0,
+    0.0
+   ],
+   "max": [
+    -2560.0,
+    6336.0,
+    160.0
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_31",
+   "approx": false,
+   "door": "door_cargo_loading_bay_2"
+  },
+  {
+   "id": 1,
+   "min": [
+    -2816.0,
+    6080.0,
+    160.0
+   ],
+   "max": [
+    -2560.0,
+    6336.0,
+    176.0
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 2,
+   "min": [
+    -2816.0,
+    6080.0,
+    -16.0
+   ],
+   "max": [
+    -2560.0,
+    6336.0,
+    0.0
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_floor_59",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 3,
+   "min": [
+    -2816.0,
+    6064.0,
+    -16.0
+   ],
+   "max": [
+    -2560.0,
+    6080.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_59",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 4,
+   "min": [
+    -2816.0,
+    6336.0,
+    -16.0
+   ],
+   "max": [
+    -2560.0,
+    6352.0,
+    192.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_59",
+   "approx": false,
+   "door": null
+  }
+ ],
+ "props": [
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2568.0,
+    6160.0,
+    80.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_31",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2568.0,
+    6256.0,
+    80.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_31",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2688.0,
+    6208.0,
+    168.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    3.2,
+    3.2,
+    3.2
+   ],
+   "surface": "ceiling",
+   "material": "core_corrugated_metal_dark",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2688.0,
+    6208.0,
+    -8.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    3.2,
+    3.2,
+    3.2
+   ],
+   "surface": "floor",
+   "material": "zm_outbreak_floor_59",
+   "fit_box": 2,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2712.0,
+    6072.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_59",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2664.0,
+    6072.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_59",
+   "fit_box": 3,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2712.0,
+    6344.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_59",
+   "fit_box": 4,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    -2664.0,
+    6344.0,
+    88.0
+   ],
+   "angles": [
+    90,
+    90,
+    0
+   ],
+   "scale": [
+    2.6,
+    2.6,
+    2.6
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_wall_59",
+   "fit_box": 4,
+   "solid": true
+  }
+ ],
+ "gameplay": {
+  "connections": [
+   "cargo_zone"
+  ],
+  "doors": [
+   {
+    "classname": "trigger_use",
+    "origin": [
+     -2568.0,
+     6208.0,
+     48.0
+    ],
+    "bbox": [
+     [
+      -2632.0,
+      6080.0,
+      0.0
+     ],
+     [
+      -2504.0,
+      6336.0,
+      96.0
+     ]
+    ],
+    "targetname": "zombie_door",
+    "target": "door_cargo_loading_bay_2",
+    "script_flag": "enter_cargo_loading_bay_2",
+    "zombie_cost": "1500",
+    "zone_a": "cargo_zone",
+    "zone_b": "cargo_bay2_zone",
+    "sheet_door_id": "door_cargo_loading_bay_2"
+   }
+  ],
+  "door_brushes": [
+   {
+    "classname": "script_brushmodel",
+    "origin": [
+     -2568.0,
+     6208.0,
+     80.0
+    ],
+    "bbox": [
+     [
+      -2576.0,
+      6080.0,
+      0.0
+     ],
+     [
+      -2560.0,
+      6336.0,
+      160.0
+     ]
+    ],
+    "targetname": "door_cargo_loading_bay_2",
+    "script_string": "move"
+   }
+  ],
+  "player_start_points": [],
+  "player_respawn_points": [],
+  "zombie_spawns": [
+   {
+    "classname": "script_struct",
+    "origin": [
+     -2688.0,
+     6208.0,
+     0.0
+    ],
+    "targetname": "cargo_bay2_spawners",
+    "script_noteworthy": "riser_location",
+    "script_string": "find_flesh",
+    "angles": "0 270 0",
+    "_color": "1 0 0"
+   }
+  ],
+  "perk_machines": [],
+  "wall_buys": [],
+  "mystery_box": [],
+  "barricades": [],
+  "ammo_crates": [],
+  "prefabs": [],
+  "volumes": [],
+  "lights": [
+   {
+    "origin": [
+     -2688.0,
+     6208.0,
+     136.0
+    ],
+    "color": "0.805 0.613 0.667",
+    "radius": "360"
+   },
+   {
+    "origin": [
+     -2688.0,
+     6208.0,
+     128.0
+    ],
+    "color": "0.7 0.9 1",
+    "radius": "360"
+   }
+  ]
+ },
+ "bo3_models": [],
+ "bo3_models_without_source": []
+}

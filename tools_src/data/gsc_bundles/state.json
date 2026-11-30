@@ -1,0 +1,143 @@
+{
+ "time": "2026-11-29 22:27:22",
+ "backup": "1129_2227_gsc_bundle",
+ "standalone": [],
+ "bundles": {
+  "zm_bwb_core": {
+   "sources": [
+    "zm_blackwing_aug_nosprint",
+    "zm_blackwing_aug_store",
+    "zm_blackwing_battlepass",
+    "zm_blackwing_bf_modes",
+    "zm_blackwing_computers",
+    "zm_blackwing_ee_data",
+    "zm_blackwing_ee_runner",
+    "zm_blackwing_gums",
+    "zm_blackwing_heroes",
+    "zm_blackwing_heroes_arms",
+    "zm_blackwing_menu",
+    "zm_blackwing_modemaker",
+    "zm_blackwing_modes",
+    "zm_blackwing_qol",
+    "zm_blackwing_relics",
+    "zm_blackwing_rules",
+    "zm_blackwing_sounds",
+    "zm_blackwing_testmode"
+   ],
+   "sha1": "98fe42d344e9691367bc629514040057e1da4210",
+   "bytes": 207725
+  },
+  "zm_bwb_parity": {
+   "sources": [
+    "zm_blackwing_parity2_checkpoint",
+    "zm_blackwing_parity2_comp",
+    "zm_blackwing_parity2_dmgnum",
+    "zm_blackwing_parity2_events",
+    "zm_blackwing_parity2_luck",
+    "zm_blackwing_parity2_marker",
+    "zm_blackwing_parity2_perma",
+    "zm_blackwing_parity2_qol",
+    "zm_blackwing_parity2_rules",
+    "zm_blackwing_parity2_save",
+    "zm_blackwing_parity2_tasks",
+    "zm_blackwing_parity2_turned",
+    "zm_blackwing_parity_holocrons",
+    "zm_blackwing_parity_modes"
+   ],
+   "sha1": "016d78241d84df08437cd2808649b501b1ac8c3c",
+   "bytes": 0
+  },
+  "zm_bwb_makers": {
+   "sources": [
+    "zm_blackwing_perks",
+    "zm_blackwing_fieldup"
+   ],
+   "sha1": "9ffaa3c595bf58da0346392e3f5625758aa76387",
+   "bytes": 0
+  },
+  "zm_bwb_makers2": {
+   "sources": [
+    "zm_blackwing_enemies",
+    "zm_blackwing_weapons",
+    "zm_blackwing_botbrain",
+    "zm_blackwing_heroassault"
+   ],
+   "sha1": "27c45143c0ad74a5a7b1af8d2dbf29ebd0ba9d97",
+   "bytes": 247440
+  },
+  "zm_bwb_test": {
+   "sources": [
+    "zm_blackwing_perktest",
+    "zm_blackwing_selftest"
+   ],
+   "sha1": "2dc11d69d3ab6547671ade5fb764f24e432e98b5",
+   "bytes": 0
+  },
+  "zm_bwb_botmove": {
+   "sources": [
+    "zm_blackwing_botbrain_move"
+   ],
+   "sha1": "cc8c8d947de2f79f967a41c8712b140032963347",
+   "bytes": 5924
+  },
+  "zm_bwb_realbots": {
+   "sources": [
+    "zm_blackwing_realbots"
+   ],
+   "sha1": "45fc16f66ed35b3754bacf737e5a5bebdd16ce37",
+   "bytes": 1310
+  },
+  "zm_bwb_botprobe": {
+   "sources": [
+    "zm_blackwing_botprobe"
+   ],
+   "sha1": "c73c3154e4efee8998e7f28d8a9a7d064688a130",
+   "bytes": 1351
+  }
+ },
+ "sources": {
+  "zm_blackwing_aug_nosprint": "88d3f9f649006e4e3f9956217bb038819a63898e",
+  "zm_blackwing_aug_store": "5338f44c4f2353d51265a7f01f7231c0407dcf41",
+  "zm_blackwing_battlepass": "ee9854f987f022d1a936c70877ffd920dc550dd5",
+  "zm_blackwing_bf_modes": "5e87b4532ec57190550b0ef0f6409e1b90cd79b7",
+  "zm_blackwing_botbrain": "da754a33044926e18d1f166a52a5358fba79df1f",
+  "zm_blackwing_botbrain_move": "de4edcce1435682106fe4706134bb5ed320db0d4",
+  "zm_blackwing_botprobe": "8a30d5b82972d3ca18b5417de98bcc322fe4ccc7",
+  "zm_blackwing_computers": "82ca7278910a2eeddb552906777a2d61d9414c1b",
+  "zm_blackwing_ee_data": "3ead7f460cd01fade6277c84d3ab2a815d5be301",
+  "zm_blackwing_ee_runner": "52e1f1722f7bff7c130e87bd626214b084075a8d",
+  "zm_blackwing_enemies": "0640ed49f53794d98ae886beb5fd4a5307760f58",
+  "zm_blackwing_fieldup": "7077f9b8800166aa8f196ec135c437461f54178d",
+  "zm_blackwing_gums": "f5101f10921197ff2f4530a77c6fcb55c6a45268",
+  "zm_blackwing_heroassault": "d90c40c00a4690fb85e7671dbe0580125d54602d",
+  "zm_blackwing_heroes": "3d9c7ed62585ca75a3f992d64d65929b62141263",
+  "zm_blackwing_heroes_arms": "0be7929622a7b679cdf0247287ed9bc18fdfff97",
+  "zm_blackwing_menu": "ff4205e2aafe4de57aa4f9ce9fec241ce79071c7",
+  "zm_blackwing_modemaker": "2d8934d4893dcf4fd3286b8bba54cb06264a14e2",
+  "zm_blackwing_modes": "409c8879ffc0b0c7ad4a7c80b4194e0abfe2d833",
+  "zm_blackwing_parity2_checkpoint": "5006b89172b4f7aea66b9126a3836e187504918e",
+  "zm_blackwing_parity2_comp": "500ffe861dfe5cce64222bc6a07d638bc69db7fe",
+  "zm_blackwing_parity2_dmgnum": "bb3b7a198ebf934867c7f6a447c0d0340a6ba73a",
+  "zm_blackwing_parity2_events": "903ab271f06e720382315ac5d2b3b2d6021ba60a",
+  "zm_blackwing_parity2_luck": "3ed245768d1922e649601810ea052e1d9507de60",
+  "zm_blackwing_parity2_marker": "0ee2dde6cb890799d640680a40c2f243daff1456",
+  "zm_blackwing_parity2_perma": "4db8a080b4c2f4d987e34844ed390f3d13af5f3b",
+  "zm_blackwing_parity2_qol": "195b9f9cf0f26b4ffd5052d1569447df8a583c99",
+  "zm_blackwing_parity2_rules": "30ef7e5ee115eac77db7734a6721eaefdede8334",
+  "zm_blackwing_parity2_save": "3c6c79f2e12ad61372a4f922c8ccf3e5625d5ca5",
+  "zm_blackwing_parity2_tasks": "017070f51aa4bfb40af487b6ae6ee19971a95443",
+  "zm_blackwing_parity2_turned": "5e56212fa73eec2be63a2722a4e17ecd01efef5c",
+  "zm_blackwing_parity_holocrons": "e65cb8cc9fb1d8eb52d877bdd0777ff717b90548",
+  "zm_blackwing_parity_modes": "8a36042e8c53a6d245e08a9aa3f3d0b8f78b52b8",
+  "zm_blackwing_perks": "689b8edfb0527ba0173680114453518e5a26e79f",
+  "zm_blackwing_perktest": "a49f2621c90cef875a371536933bad2630aa2c0d",
+  "zm_blackwing_qol": "efe5ef0cbf0b44cd1127f7c2902ef2a871a075e0",
+  "zm_blackwing_realbots": "f24dc953d153716e5c6327f666af8333b027362a",
+  "zm_blackwing_relics": "019c9acedac3f57ba00cbe8acda397f9c7232f15",
+  "zm_blackwing_rules": "cf99d6cc65767ec8736b4b85beef76e8b530bfdd",
+  "zm_blackwing_selftest": "7e247e7a425ad2916fe814368633b129be2dc5fe",
+  "zm_blackwing_sounds": "bd306718d087cfbf87252fd1efb0c690721ce44c",
+  "zm_blackwing_testmode": "3962aeec2d0214adba18e670a2fd1defbe108376",
+  "zm_blackwing_weapons": "8446d36bfa5959d5417d7ba678472540d3a7a412"
+ }
+}

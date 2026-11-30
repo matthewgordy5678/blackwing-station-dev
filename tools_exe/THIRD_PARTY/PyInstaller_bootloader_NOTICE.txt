@@ -1,0 +1,7 @@
+PyInstaller bootloader notice
+=============================
+The .exe files were packed with PyInstaller 6.22.3 (https://pyinstaller.org). Each .exe contains the
+PyInstaller bootloader. PyInstaller is distributed under the GPL-2.0-or-later licence WITH a special
+exception: "the bootloader ... can be used to create executables that are distributed under any
+licence (including commercial and closed source) of your choice". The full text, including that
+exception, is in PyInstaller_COPYING.txt. Source: https://github.com/pyinstaller/pyinstaller

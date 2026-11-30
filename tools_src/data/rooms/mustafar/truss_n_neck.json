@@ -1,0 +1,366 @@
+{
+ "format": "blackwing_proto v2 (Kilo's spawn_bay_proto.json keys + extras)",
+ "room_id": "truss_n_neck",
+ "room_name": "North Vault Landing",
+ "map": "Mustafar",
+ "zone": "truss_n_zone",
+ "box": [
+  3712,
+  2688,
+  3776,
+  2816
+ ],
+ "floor_z": 32,
+ "ceiling": 416,
+ "open_sky": true,
+ "floor_material": "t7_metal_floor_square_pattern_01",
+ "wall_material": "clip",
+ "source_map": "D:\\zm_bo7_map_export\\mustafar\\rooms\\truss_n_neck",
+ "units": "inches (BO3 unit == BO7 unit, 1:1, Z up, BO3 Radiant world coordinates)",
+ "anchor": [
+  3744.0,
+  2752.0,
+  32
+ ],
+ "prop_library": {
+  "panel": {
+   "model": "construction_hatch_metal_80x80",
+   "size": [
+    80.0,
+    80.0,
+    4.0
+   ],
+   "pivot": "center"
+  },
+  "block": {
+   "model": "pillar_concrete_64x256",
+   "size": [
+    64.0,
+    64.0,
+    256.0
+   ],
+   "pivot": "base_center"
+  },
+  "note": "uniform scale only (World Builder setscale); sizes from asset names, unverified"
+ },
+ "brush_count": 3,
+ "fit_box_count": 3,
+ "prop_count": 7,
+ "fit_boxes": [
+  {
+   "id": 0,
+   "min": [
+    3704.0,
+    2688.0,
+    32.0
+   ],
+   "max": [
+    3720.0,
+    2816.0,
+    448.0
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_blast",
+   "approx": false,
+   "door": "door_truss_n"
+  },
+  {
+   "id": 1,
+   "min": [
+    3712.0,
+    2688.0,
+    14.0
+   ],
+   "max": [
+    3776.0,
+    2816.0,
+    30.0
+   ],
+   "surface": "floor",
+   "material": "t7_metal_floor_square_pattern_01",
+   "approx": false,
+   "door": null
+  },
+  {
+   "id": 2,
+   "min": [
+    3711.2,
+    2656.0,
+    73.0
+   ],
+   "max": [
+    3711.8,
+    2688.0,
+    105.0
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_chalk_ar",
+   "approx": false,
+   "door": null
+  }
+ ],
+ "props": [
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    3712.0,
+    2752.0,
+    96.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_blast",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    3712.0,
+    2752.0,
+    192.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_blast",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    3712.0,
+    2752.0,
+    288.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_blast",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    3712.0,
+    2752.0,
+    384.0
+   ],
+   "angles": [
+    90,
+    0,
+    0
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "surface": "door",
+   "material": "zm_outbreak_door_blast",
+   "fit_box": 0,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    3744.0,
+    2720.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "floor",
+   "material": "t7_metal_floor_square_pattern_01",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "construction_hatch_metal_80x80",
+   "origin": [
+    3744.0,
+    2784.0,
+    22.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "surface": "floor",
+   "material": "t7_metal_floor_square_pattern_01",
+   "fit_box": 1,
+   "solid": true
+  },
+  {
+   "model": "pillar_concrete_64x256",
+   "origin": [
+    3711.5,
+    2672.0,
+    73.0
+   ],
+   "angles": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "surface": "wall",
+   "material": "zm_outbreak_chalk_ar",
+   "fit_box": 2,
+   "solid": true
+  }
+ ],
+ "gameplay": {
+  "connections": [
+   "collector_zone"
+  ],
+  "doors": [
+   {
+    "classname": "trigger_use",
+    "origin": [
+     3712.0,
+     2752.0,
+     80.0
+    ],
+    "bbox": [
+     [
+      3648.0,
+      2688.0,
+      32.0
+     ],
+     [
+      3776.0,
+      2816.0,
+      128.0
+     ]
+    ],
+    "targetname": "zombie_door",
+    "target": "door_truss_n",
+    "script_flag": "enter_truss_n",
+    "zombie_cost": "1500",
+    "zone_a": "collector_zone",
+    "zone_b": "truss_n_zone",
+    "sheet_door_id": "door_truss_n"
+   }
+  ],
+  "door_brushes": [
+   {
+    "classname": "script_brushmodel",
+    "origin": [
+     3712.0,
+     2752.0,
+     240.0
+    ],
+    "bbox": [
+     [
+      3704.0,
+      2688.0,
+      32.0
+     ],
+     [
+      3720.0,
+      2816.0,
+      448.0
+     ]
+    ],
+    "targetname": "door_truss_n",
+    "script_string": "move"
+   }
+  ],
+  "player_start_points": [],
+  "player_respawn_points": [],
+  "zombie_spawns": [],
+  "perk_machines": [],
+  "wall_buys": [],
+  "mystery_box": [],
+  "barricades": [],
+  "ammo_crates": [],
+  "prefabs": [],
+  "volumes": [],
+  "lights": [
+   {
+    "origin": [
+     3744.0,
+     2752.0,
+     136.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "360"
+   },
+   {
+    "origin": [
+     3744.0,
+     2752.0,
+     128.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "360"
+   },
+   {
+    "origin": [
+     3744.0,
+     2752.0,
+     112.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   },
+   {
+    "origin": [
+     3744.0,
+     2752.0,
+     112.0
+    ],
+    "color": "1 0.42 0.12",
+    "radius": "800"
+   }
+  ]
+ },
+ "bo3_models": [],
+ "bo3_models_without_source": []
+}

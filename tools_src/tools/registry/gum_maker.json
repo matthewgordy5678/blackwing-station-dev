@@ -1,0 +1,12 @@
+{
+  "id": "gum_maker",
+  "name": "GobbleGum Maker",
+  "script": "tools\\gum_maker.pyw",
+  "description": "Make and edit our GobbleGums for BO7: name, description, rarity, colour, activation (auto / timed / rounds / uses), duration, effect (17 effects a BO7 GSC really does) and value. Checks flag descriptions that promise what the effect cannot do and values out of range. Write to mod = compile proof (0 GetZero), backup, zm_blackwing_gums.gsc (OFF by default) + gum-ball icons bw_gum_<id>.png (or an existing picture picked through the Asset Browser); Test in BO7 ON/OFF switch.",
+  "category": "content",
+  "exe_name": "Blackwing GobbleGum Maker",
+  "core": "tools\\gum_core.py",
+  "data": "data\\gums\\gums.json",
+  "switch": "py -3 tools\\gum_core.py --test on [--key 4] [--give <gum id>] | --test off | --test status (store file cod25\\kronos\\blackwing_gums\\settings.json; dvar bw_gums wins)",
+  "tests": "py -3 -m unittest tools/tests/test_gum_maker.py"
+}

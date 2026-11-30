@@ -1,0 +1,2240 @@
+{
+ "version": 1,
+ "about": "Blackwing Enemy Maker data (main pc helper ENEMY MAKER 11-29). Every enemy is a BO7 AI type with our name and rules: Kronos cannot load new models. Edit with tools/enemy_maker.pyw; Write to mod regenerates mods/blackwing_menu/scripts/zm_blackwing_enemies.gsc (OFF by default).",
+ "settings": {
+  "zombie_cap": 56,
+  "special_gap_s": 8,
+  "allow_body_swap": 0,
+  "cap_note": "BO3 lesson (11-03): engine max 64 AI, practical 56 at once; specials never push the alive count past this."
+ },
+ "enemies": [
+  {
+   "id": "walker",
+   "name": "Outbreak Walker",
+   "kind": "variant",
+   "subclass": "zombie_base",
+   "aitype": "sat_spawner_zombie_base_zm",
+   "fallback": "",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 100,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 100,
+     "run": 0,
+     "sprint": 0,
+     "super": 0
+    },
+    {
+     "from": 3,
+     "walk": 70,
+     "run": 30,
+     "sprint": 0,
+     "super": 0
+    },
+    {
+     "from": 6,
+     "walk": 30,
+     "run": 60,
+     "sprint": 10,
+     "super": 0
+    },
+    {
+     "from": 10,
+     "walk": 0,
+     "run": 50,
+     "sprint": 50,
+     "super": 0
+    },
+    {
+     "from": 15,
+     "walk": 0,
+     "run": 20,
+     "sprint": 60,
+     "super": 20
+    },
+    {
+     "from": 25,
+     "walk": 0,
+     "run": 0,
+     "sprint": 60,
+     "super": 40
+    }
+   ],
+   "damage_pct": 100,
+   "ability": "none",
+   "ability_args": [],
+   "first_round": 1,
+   "last_round": 0,
+   "weight": 100,
+   "max_alive": 0,
+   "points": 0,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "any",
+   "weak_to": "",
+   "notes": "The everyday round zombie (BO7 zombie_base, its own body). Speed mix gets faster by round."
+  },
+  {
+   "id": "armored_husk",
+   "name": "Armored Husk",
+   "kind": "variant",
+   "subclass": "zombie_base_armored_light",
+   "aitype": "sat_spawner_zombie_base_armored_light_zm",
+   "fallback": "",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 110,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 100,
+     "run": 0,
+     "sprint": 0,
+     "super": 0
+    },
+    {
+     "from": 3,
+     "walk": 70,
+     "run": 30,
+     "sprint": 0,
+     "super": 0
+    },
+    {
+     "from": 6,
+     "walk": 30,
+     "run": 60,
+     "sprint": 10,
+     "super": 0
+    },
+    {
+     "from": 10,
+     "walk": 0,
+     "run": 50,
+     "sprint": 50,
+     "super": 0
+    },
+    {
+     "from": 15,
+     "walk": 0,
+     "run": 20,
+     "sprint": 60,
+     "super": 20
+    },
+    {
+     "from": 25,
+     "walk": 0,
+     "run": 0,
+     "sprint": 60,
+     "super": 40
+    }
+   ],
+   "damage_pct": 100,
+   "ability": "none",
+   "ability_args": [],
+   "first_round": 1,
+   "last_round": 0,
+   "weight": 100,
+   "max_alive": 0,
+   "points": 0,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "any",
+   "weak_to": "",
+   "notes": "BO7 light armoured zombies where the map spawns them."
+  },
+  {
+   "id": "heavy_brute",
+   "name": "Heavy Brute",
+   "kind": "variant",
+   "subclass": "zombie_base_armored_heavy",
+   "aitype": "sat_spawner_zombie_base_armored_heavy_zm",
+   "fallback": "",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 125,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 60,
+     "run": 40,
+     "sprint": 0,
+     "super": 0
+    },
+    {
+     "from": 10,
+     "walk": 0,
+     "run": 60,
+     "sprint": 40,
+     "super": 0
+    }
+   ],
+   "damage_pct": 130,
+   "ability": "none",
+   "ability_args": [],
+   "first_round": 1,
+   "last_round": 0,
+   "weight": 100,
+   "max_alive": 0,
+   "points": 20,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "any",
+   "weak_to": "",
+   "notes": "BO7 heavy armoured zombies: tougher, hit harder."
+  },
+  {
+   "id": "lava_fiend",
+   "name": "Lava Fiend",
+   "kind": "variant",
+   "subclass": "zombie_base",
+   "aitype": "sat_spawner_zombie_base_zm",
+   "fallback": "",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 120,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 0,
+     "run": 70,
+     "sprint": 30,
+     "super": 0
+    },
+    {
+     "from": 15,
+     "walk": 0,
+     "run": 30,
+     "sprint": 70,
+     "super": 0
+    }
+   ],
+   "damage_pct": 100,
+   "ability": "burn_trail",
+   "ability_args": [
+    3,
+    6,
+    70,
+    10
+   ],
+   "first_round": 5,
+   "last_round": 0,
+   "weight": 12,
+   "max_alive": 8,
+   "points": 20,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "vfx_sat_gameplay_zm_powerup_glow_yellow_hidewbone",
+   "fx_tag": "j_spine4",
+   "fx_every": 4,
+   "theme": "star_wars",
+   "weak_to": "frost",
+   "notes": "Mustafar plan (owner 11-16): leaves fire pools, bursts into a bigger pool on death unless headshot. Cold perks should beat them (frost weakness not in GSC yet)."
+  },
+  {
+   "id": "popper",
+   "name": "Thermal Popper",
+   "kind": "variant",
+   "subclass": "zombie_base",
+   "aitype": "sat_spawner_zombie_base_zm",
+   "fallback": "",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 80,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 0,
+     "run": 40,
+     "sprint": 60,
+     "super": 0
+    }
+   ],
+   "damage_pct": 100,
+   "ability": "explode",
+   "ability_args": [
+    140,
+    35
+   ],
+   "first_round": 8,
+   "last_round": 0,
+   "weight": 6,
+   "max_alive": 4,
+   "points": 15,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "vfx_t10_gameplay_zm_field_trap_light_yellow",
+   "fx_tag": "j_spine4",
+   "fx_every": 3,
+   "theme": "any",
+   "weak_to": "",
+   "notes": "Blows up when it dies: kill it at range."
+  },
+  {
+   "id": "shade_stalker",
+   "name": "Shade Stalker",
+   "kind": "variant",
+   "subclass": "zombie_shade",
+   "aitype": "sat_spawner_zombie_shade_zm",
+   "fallback": "",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 100,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 100,
+     "run": 0,
+     "sprint": 0,
+     "super": 0
+    }
+   ],
+   "damage_pct": 100,
+   "ability": "teleport",
+   "ability_args": [
+    8,
+    900,
+    220
+   ],
+   "first_round": 1,
+   "last_round": 0,
+   "weight": 100,
+   "max_alive": 0,
+   "points": 30,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "vfx_jup_ob_gameplay_zm_rampage_inducer_despawn",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "any",
+   "weak_to": "",
+   "notes": "BO7 Shades (where the map has them) blink next to a far-away player."
+  },
+  {
+   "id": "b1_droid",
+   "name": "B1 Battle Droid",
+   "kind": "variant",
+   "subclass": "any",
+   "aitype": "sat_spawner_zombie_base_armored_light_zm",
+   "fallback": "",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 80,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 40,
+     "run": 60,
+     "sprint": 0,
+     "super": 0
+    }
+   ],
+   "damage_pct": 80,
+   "ability": "shoot",
+   "ability_args": [
+    4,
+    1200,
+    8,
+    35
+   ],
+   "first_round": 99,
+   "last_round": 0,
+   "weight": 0,
+   "max_alive": 0,
+   "points": 10,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "star_wars",
+   "weak_to": "",
+   "notes": "Purge Protocol (owner 11-16): droids shoot. Round zombies play the droid (no droid model: Kronos cannot load models). Shooting is scripted."
+  },
+  {
+   "id": "super_battle_droid",
+   "name": "Super Battle Droid",
+   "kind": "variant",
+   "subclass": "zombie_base_armored_heavy",
+   "aitype": "sat_spawner_zombie_base_armored_heavy_zm",
+   "fallback": "",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 150,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 70,
+     "run": 30,
+     "sprint": 0,
+     "super": 0
+    }
+   ],
+   "damage_pct": 120,
+   "ability": "shoot",
+   "ability_args": [
+    3,
+    1400,
+    12,
+    45
+   ],
+   "first_round": 99,
+   "last_round": 0,
+   "weight": 0,
+   "max_alive": 0,
+   "points": 40,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "star_wars",
+   "weak_to": "",
+   "notes": "Purge Protocol heavy droid: heavy armoured zombies become it."
+  },
+  {
+   "id": "droideka",
+   "name": "Droideka",
+   "kind": "special",
+   "subclass": "zombie_mangler",
+   "aitype": "sat_spawner_zombie_mangler_zm",
+   "fallback": "super_battle_droid",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 100,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 0,
+     "run": 100,
+     "sprint": 0,
+     "super": 0
+    }
+   ],
+   "damage_pct": 100,
+   "ability": "shield",
+   "ability_args": [
+    2500,
+    70,
+    2
+   ],
+   "first_round": 99,
+   "last_round": 0,
+   "weight": 0,
+   "max_alive": 2,
+   "points": 250,
+   "drop": "full_ammo",
+   "drop_pct": 25,
+   "fx": "",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "star_wars",
+   "weak_to": "",
+   "notes": "Shield until 2500 points of damage are soaked (70% of each hit). BO7 Mangler body: its arm cannon really shoots. Where no Mangler is loaded it becomes a Super Battle Droid."
+  },
+  {
+   "id": "tactical_droid",
+   "name": "Tactical Droid",
+   "kind": "special",
+   "subclass": "zombie_disciple",
+   "aitype": "sat_spawner_zombie_disciple_zm",
+   "fallback": "heavy_brute",
+   "body": "",
+   "health": {
+    "mode": "linear",
+    "pct": 100,
+    "base": 3000,
+    "per_round": 250,
+    "per_player_pct": 35,
+    "max": 60000
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 100,
+     "run": 0,
+     "sprint": 0,
+     "super": 0
+    }
+   ],
+   "damage_pct": 100,
+   "ability": "heal_others",
+   "ability_args": [
+    4,
+    450,
+    15
+   ],
+   "first_round": 99,
+   "last_round": 0,
+   "weight": 0,
+   "max_alive": 1,
+   "points": 1000,
+   "drop": "full_ammo",
+   "drop_pct": 100,
+   "fx": "vfx_sat_gameplay_zm_powerup_glow_yellow_hidewbone",
+   "fx_tag": "j_head",
+   "fx_every": 2,
+   "theme": "star_wars",
+   "weak_to": "",
+   "notes": "Purge commander (owner 11-16): the round only ends when it is found and killed; droids keep coming. BO7 Disciple body (buffs zombies by itself too). Max Ammo when it dies."
+  },
+  {
+   "id": "mangler_elite",
+   "name": "Mangler Elite",
+   "kind": "special",
+   "subclass": "zombie_mangler",
+   "aitype": "sat_spawner_zombie_mangler_zm",
+   "fallback": "heavy_brute",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 100,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [],
+   "damage_pct": 100,
+   "ability": "none",
+   "ability_args": [],
+   "first_round": 10,
+   "last_round": 0,
+   "weight": 0,
+   "max_alive": 2,
+   "points": 200,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "any",
+   "weak_to": "",
+   "notes": "BO7 Mangler mini-boss from the round plan."
+  },
+  {
+   "id": "abomination",
+   "name": "Abomination",
+   "kind": "special",
+   "subclass": "zombie_abom",
+   "aitype": "sat_spawner_zombie_abom_zm",
+   "fallback": "mangler_elite",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 100,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [],
+   "damage_pct": 100,
+   "ability": "none",
+   "ability_args": [],
+   "first_round": 20,
+   "last_round": 0,
+   "weight": 0,
+   "max_alive": 1,
+   "points": 500,
+   "drop": "full_ammo",
+   "drop_pct": 50,
+   "fx": "",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "any",
+   "weak_to": "",
+   "notes": "BO7 Abomination boss from round 20."
+  },
+  {
+   "id": "ravager_hound",
+   "name": "Ravager Hound",
+   "kind": "special",
+   "subclass": "zombie_hellhound",
+   "aitype": "sat_spawner_zombie_hellhound_zm",
+   "fallback": "walker",
+   "body": "",
+   "health": {
+    "mode": "linear",
+    "pct": 100,
+    "base": 200,
+    "per_round": 40,
+    "per_player_pct": 0,
+    "max": 4000
+   },
+   "speed": [],
+   "damage_pct": 100,
+   "ability": "none",
+   "ability_args": [],
+   "first_round": 99,
+   "last_round": 0,
+   "weight": 0,
+   "max_alive": 12,
+   "points": 20,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "any",
+   "weak_to": "",
+   "notes": "BO7 hellhounds for Ravager Night."
+  },
+  {
+   "id": "scarecrow",
+   "name": "Scarecrow Shambler",
+   "kind": "variant",
+   "subclass": "zombie_base",
+   "aitype": "sat_spawner_zombie_base_zm",
+   "fallback": "",
+   "body": "",
+   "health": {
+    "mode": "stock",
+    "pct": 110,
+    "base": 150,
+    "per_round": 100,
+    "per_player_pct": 0,
+    "max": 0
+   },
+   "speed": [
+    {
+     "from": 1,
+     "walk": 100,
+     "run": 0,
+     "sprint": 0,
+     "super": 0
+    },
+    {
+     "from": 3,
+     "walk": 70,
+     "run": 30,
+     "sprint": 0,
+     "super": 0
+    },
+    {
+     "from": 6,
+     "walk": 30,
+     "run": 60,
+     "sprint": 10,
+     "super": 0
+    },
+    {
+     "from": 10,
+     "walk": 0,
+     "run": 50,
+     "sprint": 50,
+     "super": 0
+    },
+    {
+     "from": 15,
+     "walk": 0,
+     "run": 20,
+     "sprint": 60,
+     "super": 20
+    },
+    {
+     "from": 25,
+     "walk": 0,
+     "run": 0,
+     "sprint": 60,
+     "super": 40
+    }
+   ],
+   "damage_pct": 100,
+   "ability": "none",
+   "ability_args": [],
+   "first_round": 3,
+   "last_round": 0,
+   "weight": 20,
+   "max_alive": 0,
+   "points": 0,
+   "drop": "",
+   "drop_pct": 0,
+   "fx": "",
+   "fx_tag": "j_spine4",
+   "fx_every": 0,
+   "theme": "harvest",
+   "weak_to": "",
+   "notes": "Harvest Feast only (no Star Wars there)."
+  }
+ ],
+ "round_plan": [
+  {
+   "from": 1,
+   "to": 9,
+   "specials": 0,
+   "mix": {},
+   "note": "stock rounds: walkers, armoured where the map has them; Lava Fiends from 5, Poppers from 8"
+  },
+  {
+   "from": 10,
+   "to": 19,
+   "specials": 1,
+   "mix": {
+    "mangler_elite": 10
+   },
+   "note": "one Mangler Elite a round"
+  },
+  {
+   "from": 20,
+   "to": 0,
+   "specials": 3,
+   "mix": {
+    "mangler_elite": 10,
+    "abomination": 4,
+    "droideka": 3
+   },
+   "note": "three specials a round; a Droideka can show up outside Purge (Star Wars maps only)"
+  }
+ ],
+ "special_rounds": [
+  {
+   "id": "purge",
+   "name": "PURGE PROTOCOL",
+   "enabled": true,
+   "every": 5,
+   "first": 10,
+   "last": 0,
+   "theme": "star_wars",
+   "mix": {
+    "b1_droid": 80,
+    "super_battle_droid": 100,
+    "droideka": 30
+   },
+   "boss": "tactical_droid",
+   "boss_count": 1,
+   "hold": true,
+   "reinforce_s": 6,
+   "specials": 2,
+   "text": "^1PURGE PROTOCOL^7 - find the Tactical Droid or be overrun!",
+   "note": "owner 11-16: droids shoot, droidekas, the round only ends when the Tactical Droid dies"
+  },
+  {
+   "id": "ravager_night",
+   "name": "RAVAGER NIGHT",
+   "enabled": true,
+   "every": 7,
+   "first": 7,
+   "last": 0,
+   "theme": "any",
+   "mix": {
+    "ravager_hound": 100,
+    "walker": 100,
+    "armored_husk": 100,
+    "heavy_brute": 100,
+    "scarecrow": 30
+   },
+   "boss": "",
+   "boss_count": 0,
+   "hold": false,
+   "reinforce_s": 0,
+   "specials": 10,
+   "text": "^3RAVAGER NIGHT^7 - the hounds are loose",
+   "note": "hound round: 10 hounds spawned over the round"
+  }
+ ],
+ "star_wars_zombies": {
+  "note": "Owner 11-29: 'turn the zombies into the Star Wars zombies we have from BO3'. BO7 cannot load the BO3 models: each BO3 Star Wars zombie type wears the closest BO7 zombie body that the map loads (tools/sw_zombie_map.py). OFF by default: switch kronos/blackwing_sw_zombies/settings.json or dvar bw_sw_zombies 1. Never on Harvest Feast.",
+  "pct": 60,
+  "min_map_bodies": 1,
+  "classes": {
+   "trooper_white": {
+    "name": "Zombie Stormtrooper / Clone",
+    "weight": 22,
+    "subclasses": [
+     "zombie_base*"
+    ],
+    "pct": 9,
+    "first_round": 1,
+    "attach": "",
+    "bo3_label": "Zombie Stormtrooper / Clone"
+   },
+   "trooper_heavy": {
+    "name": "Zombie Heavy / Dark Trooper / Mandalorian",
+    "weight": 22,
+    "subclasses": [
+     "zombie_base*",
+     "zombie_base_armored_light",
+     "zombie_base_armored_heavy"
+    ],
+    "pct": 9,
+    "first_round": 1,
+    "attach": "",
+    "bo3_label": "Zombie Heavy / Dark Trooper / Mandalorian"
+   },
+   "droid": {
+    "name": "Zombie Battle Droid",
+    "weight": 10,
+    "subclasses": [
+     "zombie_base*",
+     "zombie_base_armored_light",
+     "zombie_base_armored_heavy"
+    ],
+    "pct": 4,
+    "first_round": 1,
+    "attach": "",
+    "bo3_label": "Zombie Battle Droid"
+   },
+   "snow": {
+    "name": "Zombie Snowtrooper / Hoth Rebel",
+    "weight": 4,
+    "subclasses": [
+     "zombie_base*"
+    ],
+    "pct": 2,
+    "first_round": 1,
+    "attach": "",
+    "bo3_label": "Zombie Snowtrooper / Hoth Rebel"
+   },
+   "officer": {
+    "name": "Zombie Imperial Officer / Guard",
+    "weight": 13,
+    "subclasses": [
+     "zombie_base*"
+    ],
+    "pct": 5,
+    "first_round": 1,
+    "attach": "",
+    "bo3_label": "Zombie Imperial Officer / Guard"
+   },
+   "pilot": {
+    "name": "Zombie Pilot",
+    "weight": 7,
+    "subclasses": [
+     "zombie_base*"
+    ],
+    "pct": 3,
+    "first_round": 1,
+    "attach": "",
+    "bo3_label": "Zombie Pilot"
+   },
+   "rebel": {
+    "name": "Zombie Rebel / Mercenary",
+    "weight": 22,
+    "subclasses": [
+     "zombie_base*"
+    ],
+    "pct": 9,
+    "first_round": 1,
+    "attach": "",
+    "bo3_label": "Zombie Rebel / Mercenary"
+   },
+   "robed": {
+    "name": "Zombie Jedi / Sith / Tusken / Jawa",
+    "weight": 25,
+    "subclasses": [
+     "zombie_base*"
+    ],
+    "pct": 10,
+    "first_round": 1,
+    "attach": "",
+    "bo3_label": "Zombie Jedi / Sith / Tusken / Jawa"
+   },
+   "creature": {
+    "name": "Zombie Wookiee / Gamorrean / Rakghoul",
+    "weight": 20,
+    "subclasses": [
+     "zombie_base*"
+    ],
+    "pct": 9,
+    "first_round": 1,
+    "attach": "",
+    "bo3_label": "Zombie Wookiee / Gamorrean / Rakghoul"
+   }
+  },
+  "bodies": [
+   {
+    "class": "trooper_white",
+    "map": "zm_sat_firefly",
+    "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_white",
+    "full_body": 0,
+    "attach": "c_sat_zmb_zombie_armored_light_armor_helmet"
+   },
+   {
+    "class": "trooper_white",
+    "map": "zm_sat_firefly",
+    "body": "c_sat_zmb_cosmo_zombie_spacesuit_male_1",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "zm_sat_firefly",
+    "body": "c_sat_zmb_cosmo_zombie_spacesuit_male_2",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "zm_sat_ztron4",
+    "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_white",
+    "full_body": 0,
+    "attach": "c_sat_zmb_zombie_armored_light_armor_helmet"
+   },
+   {
+    "class": "trooper_white",
+    "map": "zm_sat_ztron4",
+    "body": "c_sat_zmb_cosmo_zombie_spacesuit_male_2",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "zm_sat_mantis",
+    "body": "c_sat_zmb_dlc2_zombie_hazmat_1",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "zm_sat_mantis",
+    "body": "c_sat_zmb_dlc2_zombie_hazmat_2",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "zm_sat_scarab",
+    "body": "c_t10_zmb_zombie_hazmat_suit_1_blue",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "any",
+    "body": "c_sat_zmb_zombie_armored_light",
+    "full_body": 0,
+    "attach": "c_sat_zmb_zombie_armored_light_armor_helmet"
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "zm_sat_hornet",
+    "body": "c_sat_zmb_hornet_zombie_armored_heavy",
+    "full_body": 0,
+    "attach": "c_sat_zmb_hornet_zombie_armored_heavy_armor_helmet"
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "zm_sat_scarab",
+    "body": "c_sat_zmb_scarab_zombie_armored_heavy_body",
+    "full_body": 0,
+    "attach": "c_sat_zmb_scarab_zombie_heavy_armor_helmet"
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "zm_sat_mantis",
+    "body": "c_sat_zmb_dlc2_zombie_armored_base",
+    "full_body": 0,
+    "attach": "c_sat_zmb_dlc2_zombie_armored_armor_helmet"
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "zm_sat_locust",
+    "body": "c_sat_zmb_dlc3_zombie_armored_heavy_base",
+    "full_body": 0,
+    "attach": "c_sat_zmb_dlc3_zombie_heavy_armor_helmet"
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "zm_sat_firefly",
+    "body": "c_t10_zmb_heavy_armored_zombie_1_basebody",
+    "full_body": 0,
+    "attach": "c_t10_zmb_heavy_armored_zombie_1_armor_helmet"
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "zm_sat_ztron4",
+    "body": "c_t10_zmb_heavy_armored_zombie_1_fullbody",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "any",
+    "body": "c_sat_zmb_zombie_armored_heavy",
+    "full_body": 0,
+    "attach": "c_sat_zmb_zombie_armored_heavy_armor_helmet"
+   },
+   {
+    "class": "droid",
+    "map": "zm_sat_hornet",
+    "body": "c_sat_zmb_hornet_zombie_armored_light",
+    "full_body": 0,
+    "attach": "c_sat_zmb_hornet_zombie_armored_light_armor_helmet"
+   },
+   {
+    "class": "droid",
+    "map": "zm_sat_scarab",
+    "body": "c_sat_zmb_scarab_zombie_armored_light",
+    "full_body": 0,
+    "attach": "c_sat_zmb_scarab_zombie_light_armor_helmet"
+   },
+   {
+    "class": "droid",
+    "map": "zm_sat_mantis",
+    "body": "c_sat_zmb_dlc2_zombie_armored_base_light",
+    "full_body": 0,
+    "attach": "c_sat_zmb_dlc2_zombie_armored_light_armor_helmet"
+   },
+   {
+    "class": "droid",
+    "map": "zm_sat_locust",
+    "body": "c_sat_zmb_dlc3_zombie_armored_light_base",
+    "full_body": 0,
+    "attach": "c_sat_zmb_dlc3_zombie_light_armor_helmet"
+   },
+   {
+    "class": "droid",
+    "map": "any",
+    "body": "c_sat_zmb_zombie_armored_light",
+    "full_body": 0,
+    "attach": "c_sat_zmb_zombie_armored_heavy_armor_helmet"
+   },
+   {
+    "class": "droid",
+    "map": "any",
+    "body": "c_sat_zmb_npc_pops_humanoid_powerup",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "snow",
+    "map": "zm_sat_locust",
+    "body": "c_sat_zmb_zombie_frost_2_cloak",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "snow",
+    "map": "any",
+    "body": "c_sat_zmb_zombie_frost",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "snow",
+    "map": "any",
+    "body": "c_sat_zmb_zombie_frost_2",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "officer",
+    "map": "zm_sat_ztron4",
+    "body": "c_sat_zmb_security_guard_blue",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "officer",
+    "map": "zm_sat_ztron4",
+    "body": "c_sat_zmb_security_guard_shortsleeve_tan",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "officer",
+    "map": "zm_sat_firefly",
+    "body": "c_sat_zmb_zombie_male_guard_longsleeve",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "officer",
+    "map": "zm_sat_firefly",
+    "body": "c_sat_zmb_zombie_male_guard_shortsleeve",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "officer",
+    "map": "zm_sat_locust",
+    "body": "c_sat_zmb_dlc3_zombie_uniform_full",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "officer",
+    "map": "zm_sat_locust",
+    "body": "c_sat_zmb_dlc3_zombie_uniform_rolled",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "officer",
+    "map": "any",
+    "body": "c_sat_zmb_zombie_male_technician_vest",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "pilot",
+    "map": "zm_sat_firefly",
+    "body": "c_sat_zmb_cosmo_zombie_technician_blue",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "pilot",
+    "map": "zm_sat_ztron4",
+    "body": "c_sat_zmb_cosmo_zombie_technician_blue",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "pilot",
+    "map": "any",
+    "body": "c_t10_zmb_npc_exfil_pilot_fb",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_firefly",
+    "body": "c_sat_zmb_cabin_zombie_hunter_male_bando",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_firefly",
+    "body": "c_sat_zmb_cabin_zombie_hunter_male_binoculars",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_firefly",
+    "body": "c_sat_zmb_zombie_male_mechanic_belt",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_ztron4",
+    "body": "c_sat_zmb_cabin_zombie_hunter_male_binoculars",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_ztron4",
+    "body": "c_sat_zmb_zombie_male_mechanic_belt",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_mantis",
+    "body": "c_sat_zmb_dlc2_zombie_male_longsleeve_brown",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_mantis",
+    "body": "c_sat_zmb_dlc2_zombie_letterman_green",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_locust",
+    "body": "c_sat_zmb_dlc3_zombie_uniform_ripped",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_hornet",
+    "body": "c_sat_zmb_hornet_zombie_male_gardener_green",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_hornet",
+    "body": "c_sat_zmb_hornet_zombie_male_gardener_brown",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_scarab",
+    "body": "c_sat_zmb_scarab_zombie_male_green",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "zm_sat_scarab",
+    "body": "c_sat_zmb_scarab_zombie_fem_vest_green",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "any",
+    "body": "c_sat_zmb_zombie_male_technician_vest",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "any",
+    "body": "c_sat_zmb_diner_zombie_patron_flannel_green",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "zm_sat_hornet",
+    "body": "c_sat_zmb_hornet_zombie_male_robe_brown",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "zm_sat_hornet",
+    "body": "c_sat_zmb_hornet_zombie_male_robe_black",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "zm_sat_hornet",
+    "body": "c_sat_zmb_hornet_zombie_male_robe_red",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "zm_sat_hornet",
+    "body": "c_sat_zmb_robed_templar",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "zm_sat_ruby",
+    "body": "c_sat_zmb_robed_templar",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "zm_sat_ruby",
+    "body": "c_sat_zmb_robed_templar_black",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "zm_sat_ruby",
+    "body": "c_sat_zmb_zombie_male_robed_hood",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "zm_sat_ruby",
+    "body": "c_sat_zmb_zombie_male_robed_sash_hood",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "zm_sat_scarab",
+    "body": "c_sat_zmb_scarab_zombie_male_hood_brown",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "zm_sat_scarab",
+    "body": "c_sat_zmb_scarab_zombie_male_robed_hood_grey",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "any",
+    "body": "c_sat_zmb_farm_zombie_fem_hoodie_up_brown",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "any",
+    "body": "c_sat_zmb_farm_zombie_fem_hoodie_up",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "creature",
+    "map": "zm_sat_mantis",
+    "body": "c_sat_zmb_dlc2_burned_husk_male",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "creature",
+    "map": "zm_sat_locust",
+    "body": "c_t10_zmb_zombie_labtest_spikes_flesh",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "creature",
+    "map": "any",
+    "body": "c_sat_zmb_hornet_scorched_zombie_1",
+    "full_body": 0,
+    "attach": ""
+   },
+   {
+    "class": "creature",
+    "map": "any",
+    "body": "c_sat_zmb_hornet_scorched_zombie_2",
+    "full_body": 0,
+    "attach": ""
+   }
+  ],
+  "bo3_types": [
+   {
+    "bo3": "zm_outbreak_clone_trooper",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_white",
+    "name": "Zombie Clone Trooper"
+   },
+   {
+    "bo3": "zm_outbreak_clone_phase1",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_white",
+    "name": "Zombie Clone Phase1"
+   },
+   {
+    "bo3": "zm_outbreak_clone_arc",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_heavy",
+    "name": "Zombie Clone Arc"
+   },
+   {
+    "bo3": "zm_outbreak_clone_commander",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_white",
+    "name": "Zombie Clone Commander"
+   },
+   {
+    "bo3": "zm_outbreak_clone_heavy",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_heavy",
+    "name": "Zombie Clone Heavy"
+   },
+   {
+    "bo3": "zm_outbreak_clone_jet",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_heavy",
+    "name": "Zombie Clone Jet"
+   },
+   {
+    "bo3": "zm_outbreak_clone_jet1",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_heavy",
+    "name": "Zombie Clone Jet1"
+   },
+   {
+    "bo3": "zm_outbreak_clone_sniper",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_white",
+    "name": "Zombie Clone Sniper"
+   },
+   {
+    "bo3": "zm_outbreak_clone_felucia",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_white",
+    "name": "Zombie Clone Felucia"
+   },
+   {
+    "bo3": "zm_outbreak_clone_pilot",
+    "source": "Battlefront II (2005)",
+    "class": "pilot",
+    "name": "Zombie Clone Pilot"
+   },
+   {
+    "bo3": "zm_outbreak_clone_armored_pilot",
+    "source": "Battlefront II (2005)",
+    "class": "pilot",
+    "name": "Zombie Clone Armored Pilot"
+   },
+   {
+    "bo3": "zm_outbreak_clone_space_pilot",
+    "source": "Battlefront II (2005)",
+    "class": "pilot",
+    "name": "Zombie Clone Space Pilot"
+   },
+   {
+    "bo3": "zm_outbreak_imp_stormtrooper",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_white",
+    "name": "Zombie Imperial Stormtrooper"
+   },
+   {
+    "bo3": "zm_outbreak_imp_shock",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_white",
+    "name": "Zombie Imperial Shock"
+   },
+   {
+    "bo3": "zm_outbreak_imp_scout",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_white",
+    "name": "Zombie Imperial Scout"
+   },
+   {
+    "bo3": "zm_outbreak_imp_dark",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_heavy",
+    "name": "Zombie Imperial Dark"
+   },
+   {
+    "bo3": "zm_outbreak_imp_snow",
+    "source": "Battlefront II (2005)",
+    "class": "snow",
+    "name": "Zombie Imperial Snow"
+   },
+   {
+    "bo3": "zm_outbreak_imp_officer",
+    "source": "Battlefront II (2005)",
+    "class": "officer",
+    "name": "Zombie Imperial Officer"
+   },
+   {
+    "bo3": "zm_outbreak_imp_gunner",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_heavy",
+    "name": "Zombie Imperial Gunner"
+   },
+   {
+    "bo3": "zm_outbreak_imp_pilot",
+    "source": "Battlefront II (2005)",
+    "class": "pilot",
+    "name": "Zombie Imperial Pilot"
+   },
+   {
+    "bo3": "zm_outbreak_imp_atat_pilot",
+    "source": "Battlefront II (2005)",
+    "class": "pilot",
+    "name": "Zombie Imperial Atat Pilot"
+   },
+   {
+    "bo3": "zm_outbreak_imp_atat_commander",
+    "source": "Battlefront II (2005)",
+    "class": "officer",
+    "name": "Zombie Imperial Atat Commander"
+   },
+   {
+    "bo3": "zm_outbreak_imp_bobafett",
+    "source": "Battlefront II (2005)",
+    "class": "trooper_heavy",
+    "name": "Zombie Imperial Bobafett"
+   },
+   {
+    "bo3": "zm_outbreak_cis_b1",
+    "source": "Battlefront II (2005)",
+    "class": "droid",
+    "name": "Zombie B1"
+   },
+   {
+    "bo3": "zm_outbreak_cis_sbd",
+    "source": "Battlefront II (2005)",
+    "class": "droid",
+    "name": "Zombie Sbd"
+   },
+   {
+    "bo3": "zm_outbreak_cis_magnaguard",
+    "source": "Battlefront II (2005)",
+    "class": "droid",
+    "name": "Zombie Magnaguard"
+   },
+   {
+    "bo3": "zm_outbreak_reb_soldier",
+    "source": "Battlefront II (2005)",
+    "class": "rebel",
+    "name": "Zombie Rebel Soldier"
+   },
+   {
+    "bo3": "zm_outbreak_reb_hoth",
+    "source": "Battlefront II (2005)",
+    "class": "snow",
+    "name": "Zombie Rebel Hoth"
+   },
+   {
+    "bo3": "zm_outbreak_reb_tantive",
+    "source": "Battlefront II (2005)",
+    "class": "rebel",
+    "name": "Zombie Rebel Tantive"
+   },
+   {
+    "bo3": "zm_outbreak_reb_engineer",
+    "source": "Battlefront II (2005)",
+    "class": "rebel",
+    "name": "Zombie Rebel Engineer"
+   },
+   {
+    "bo3": "zm_outbreak_reb_pilot",
+    "source": "Battlefront II (2005)",
+    "class": "pilot",
+    "name": "Zombie Rebel Pilot"
+   },
+   {
+    "bo3": "zm_outbreak_reb_bothan",
+    "source": "Battlefront II (2005)",
+    "class": "rebel",
+    "name": "Zombie Rebel Bothan"
+   },
+   {
+    "bo3": "zm_outbreak_reb_marksman",
+    "source": "Battlefront II (2005)",
+    "class": "rebel",
+    "name": "Zombie Rebel Marksman"
+   },
+   {
+    "bo3": "zm_outbreak_reb_marksman_snow",
+    "source": "Battlefront II (2005)",
+    "class": "snow",
+    "name": "Zombie Rebel Marksman Snow"
+   },
+   {
+    "bo3": "zm_outbreak_reb_vanguard",
+    "source": "Battlefront II (2005)",
+    "class": "rebel",
+    "name": "Zombie Rebel Vanguard"
+   },
+   {
+    "bo3": "zm_outbreak_reb_wookiee",
+    "source": "Battlefront II (2005)",
+    "class": "creature",
+    "name": "Zombie Rebel Wookiee"
+   },
+   {
+    "bo3": "zm_outbreak_tusken",
+    "source": "Battlefront II (2005)",
+    "class": "robed",
+    "name": "Zombie Tusken"
+   },
+   {
+    "bo3": "zm_outbreak_jawa",
+    "source": "Battlefront II (2005)",
+    "class": "robed",
+    "name": "Zombie Jawa"
+   },
+   {
+    "bo3": "zm_outbreak_imp_stormtrooper_2017",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Imperial Stormtrooper (2017)"
+   },
+   {
+    "bo3": "zm_outbreak_imp_scout_2017",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Imperial Scout (2017)"
+   },
+   {
+    "bo3": "zm_outbreak_jko_stormtrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Stormtrooper"
+   },
+   {
+    "bo3": "zm_outbreak_jko_officer",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Officer"
+   },
+   {
+    "bo3": "zm_outbreak_jko_swamptrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Swamptrooper"
+   },
+   {
+    "bo3": "zm_outbreak_jko_shadowtrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Shadowtrooper"
+   },
+   {
+    "bo3": "zm_outbreak_jko_tie_pilot",
+    "source": "zombie_look_mix (map 1)",
+    "class": "pilot",
+    "name": "Zombie Tie Pilot"
+   },
+   {
+    "bo3": "zm_outbreak_jko_worker",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Worker"
+   },
+   {
+    "bo3": "zm_outbreak_jko_reborn",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Reborn"
+   },
+   {
+    "bo3": "zm_outbreak_jko_rodian",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Rodian"
+   },
+   {
+    "bo3": "zm_outbreak_jko_gran",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Gran"
+   },
+   {
+    "bo3": "zm_outbreak_jko_trandoshan",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Trandoshan"
+   },
+   {
+    "bo3": "zm_outbreak_jko_weequay",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Weequay"
+   },
+   {
+    "bo3": "zm_outbreak_df2_stormtrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Stormtrooper"
+   },
+   {
+    "bo3": "zm_outbreak_df2_officer",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Officer"
+   },
+   {
+    "bo3": "zm_outbreak_df2_commando",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Commando"
+   },
+   {
+    "bo3": "zm_outbreak_df2_rodian",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Rodian"
+   },
+   {
+    "bo3": "zm_outbreak_df2_gran",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Gran"
+   },
+   {
+    "bo3": "zm_outbreak_df2_tusken",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Tusken"
+   },
+   {
+    "bo3": "zm_outbreak_mots_weequay",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Weequay"
+   },
+   {
+    "bo3": "zm_outbreak_mots_pirate",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Pirate"
+   },
+   {
+    "bo3": "zm_outbreak_mots_scout",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Scout"
+   },
+   {
+    "bo3": "zm_outbreak_k1_sith_trooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Sith Trooper"
+   },
+   {
+    "bo3": "zm_outbreak_k1_dark_jedi",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Dark Jedi"
+   },
+   {
+    "bo3": "zm_outbreak_k1_mandalorian",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Mandalorian"
+   },
+   {
+    "bo3": "zm_outbreak_k1_gamorrean",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Gamorrean"
+   },
+   {
+    "bo3": "zm_outbreak_k1_rakghoul",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Rakghoul"
+   },
+   {
+    "bo3": "zm_outbreak_bhz_bando_gora",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Bando Gora"
+   },
+   {
+    "bo3": "zm_outbreak_bhz_bando_captain",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Bando Captain"
+   },
+   {
+    "bo3": "zm_outbreak_bhz_police",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Police"
+   },
+   {
+    "bo3": "zm_outbreak_bhz_rodian",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Rodian"
+   },
+   {
+    "bo3": "zm_outbreak_bhz_gamorrean",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Gamorrean"
+   },
+   {
+    "bo3": "zm_outbreak_bhz_tusken",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Tusken"
+   },
+   {
+    "bo3": "zm_outbreak_bhz_prisoner",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Prisoner"
+   },
+   {
+    "bo3": "zm_outbreak_tfu1_stormtrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Stormtrooper"
+   },
+   {
+    "bo3": "zm_outbreak_tfu1_shadowtrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Shadowtrooper"
+   },
+   {
+    "bo3": "zm_outbreak_jka_stormtrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Stormtrooper"
+   },
+   {
+    "bo3": "zm_outbreak_jka_shadowtrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Shadowtrooper"
+   },
+   {
+    "bo3": "zm_outbreak_jka_snowtrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "snow",
+    "name": "Zombie Snowtrooper"
+   },
+   {
+    "bo3": "zm_outbreak_jka_swamptrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Swamptrooper"
+   },
+   {
+    "bo3": "zm_outbreak_jka_officer",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Officer"
+   },
+   {
+    "bo3": "zm_outbreak_jka_cultist",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Cultist"
+   },
+   {
+    "bo3": "zm_outbreak_jka_reborn",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Reborn"
+   },
+   {
+    "bo3": "zm_outbreak_jka_disciple",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Disciple"
+   },
+   {
+    "bo3": "zm_outbreak_jka_rodian",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Rodian"
+   },
+   {
+    "bo3": "zm_outbreak_jka_trandoshan",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Trandoshan"
+   },
+   {
+    "bo3": "zm_outbreak_jka_weequay",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Weequay"
+   },
+   {
+    "bo3": "zm_outbreak_jka_gran",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Gran"
+   },
+   {
+    "bo3": "zm_outbreak_jka_merc",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Merc"
+   },
+   {
+    "bo3": "zm_outbreak_k2z_sith_trooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie K2Z Sith Trooper"
+   },
+   {
+    "bo3": "zm_outbreak_k2z_sith_assassin",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie K2Z Sith Assassin"
+   },
+   {
+    "bo3": "zm_outbreak_k2z_sith_commando",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie K2Z Sith Commando"
+   },
+   {
+    "bo3": "zm_outbreak_k2z_sith_apprentice",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie K2Z Sith Apprentice"
+   },
+   {
+    "bo3": "zm_outbreak_k2z_mandalorian",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie K2Z Mandalorian"
+   },
+   {
+    "bo3": "zm_outbreak_k2z_hk50",
+    "source": "zombie_look_mix (map 1)",
+    "class": "droid",
+    "name": "Zombie K2Z Hk50"
+   },
+   {
+    "bo3": "zm_outbreak_k2z_force_zombie",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie K2Z Force Zombie"
+   },
+   {
+    "bo3": "zm_outbreak_k2z_rakghoul",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie K2Z Rakghoul"
+   },
+   {
+    "bo3": "zm_outbreak_swz_imperial_trooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Imperial Trooper"
+   },
+   {
+    "bo3": "zm_outbreak_swz_republic_trooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_white",
+    "name": "Zombie Republic Trooper"
+   },
+   {
+    "bo3": "zm_outbreak_swz_revanite",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Revanite"
+   },
+   {
+    "bo3": "zm_outbreak_swz_sith_acolyte",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Sith Acolyte"
+   },
+   {
+    "bo3": "zm_outbreak_swz_pirate",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Pirate"
+   },
+   {
+    "bo3": "zm_outbreak_swz_infected_corsec",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Infected Corsec"
+   },
+   {
+    "bo3": "zm_outbreak_swz_infected_corsec_f",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Infected Corsec F"
+   },
+   {
+    "bo3": "zm_outbreak_swz_infected_settler",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Infected Settler"
+   },
+   {
+    "bo3": "zm_outbreak_swz_infected_joiner",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Infected Joiner"
+   },
+   {
+    "bo3": "zm_outbreak_swz_infected_mando",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Infected Mando"
+   },
+   {
+    "bo3": "zm_outbreak_swz_infected_tusken",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Infected Tusken"
+   },
+   {
+    "bo3": "zm_outbreak_swz_infected_merc",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Infected Merc"
+   },
+   {
+    "bo3": "zm_outbreak_swz_infected_officer",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Infected Officer"
+   },
+   {
+    "bo3": "zm_outbreak_swz_infected_jedi",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Infected Jedi"
+   },
+   {
+    "bo3": "zm_outbreak_swz_rakghoul",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Rakghoul"
+   },
+   {
+    "bo3": "zm_outbreak_swz_rakghoul2",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Rakghoul2"
+   },
+   {
+    "bo3": "zm_outbreak_swz_nekghoul",
+    "source": "zombie_look_mix (map 1)",
+    "class": "creature",
+    "name": "Zombie Nekghoul"
+   },
+   {
+    "bo3": "zm_outbreak_swz_crazed_imperial",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Crazed Imperial"
+   },
+   {
+    "bo3": "zm_outbreak_swz_crazed_republic",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Crazed Republic"
+   },
+   {
+    "bo3": "zm_outbreak_swz_crazed_sith",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Crazed Sith"
+   },
+   {
+    "bo3": "zm_outbreak_swz_crazed_jedi",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Crazed Jedi"
+   },
+   {
+    "bo3": "zm_outbreak_swz_dread_force",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Dread Force"
+   },
+   {
+    "bo3": "zm_outbreak_swz_dread_force2",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Dread Force2"
+   },
+   {
+    "bo3": "zm_outbreak_swz_possessed_trooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Possessed Trooper"
+   },
+   {
+    "bo3": "zm_outbreak_swz_possessed_acolyte",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Possessed Acolyte"
+   },
+   {
+    "bo3": "zm_outbreak_swz_possessed_soldier",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Possessed Soldier"
+   },
+   {
+    "bo3": "zm_outbreak_swz_possessed_commando",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Possessed Commando"
+   },
+   {
+    "bo3": "zm_outbreak_swz_dk_trooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Dk Trooper"
+   },
+   {
+    "bo3": "zm_outbreak_swz_imperial_soldier",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Imperial Soldier"
+   },
+   {
+    "bo3": "zm_outbreak_swz_jumptrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Jumptrooper"
+   },
+   {
+    "bo3": "zm_outbreak_swz_korriban_trooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Korriban Trooper"
+   },
+   {
+    "bo3": "zm_outbreak_swz_coruscant_trooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Coruscant Trooper"
+   },
+   {
+    "bo3": "zm_outbreak_swz_dark_honor_guard",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Dark Honor Guard"
+   },
+   {
+    "bo3": "zm_outbreak_swz_prison_guard",
+    "source": "zombie_look_mix (map 1)",
+    "class": "officer",
+    "name": "Zombie Prison Guard"
+   },
+   {
+    "bo3": "zm_outbreak_swz_separatist",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Separatist"
+   },
+   {
+    "bo3": "zm_outbreak_swz_zakuul_knight",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Zakuul Knight"
+   },
+   {
+    "bo3": "zm_outbreak_swz_zakuul_knight_f",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Zakuul Knight F"
+   },
+   {
+    "bo3": "zm_outbreak_swz_skytrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "droid",
+    "name": "Zombie Skytrooper"
+   },
+   {
+    "bo3": "zm_outbreak_swz_mandalorian",
+    "source": "zombie_look_mix (map 1)",
+    "class": "trooper_heavy",
+    "name": "Zombie Mandalorian"
+   },
+   {
+    "bo3": "zm_outbreak_swz_exchange",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Exchange"
+   },
+   {
+    "bo3": "zm_outbreak_swz_black_sun",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Black Sun"
+   },
+   {
+    "bo3": "zm_outbreak_swz_merc",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Merc"
+   },
+   {
+    "bo3": "zm_outbreak_swz_twin_suns",
+    "source": "zombie_look_mix (map 1)",
+    "class": "rebel",
+    "name": "Zombie Twin Suns"
+   },
+   {
+    "bo3": "zm_outbreak_swz_revanite_disciple",
+    "source": "zombie_look_mix (map 1)",
+    "class": "robed",
+    "name": "Zombie Revanite Disciple"
+   },
+   {
+    "bo3": "zm_outbreak_swz_enforcer_droid",
+    "source": "zombie_look_mix (map 1)",
+    "class": "droid",
+    "name": "Zombie Enforcer Droid"
+   },
+   {
+    "bo3": "zm_outbreak_swz_magnatrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "droid",
+    "name": "Zombie Magnatrooper"
+   },
+   {
+    "bo3": "zm_outbreak_swz_autotrooper",
+    "source": "zombie_look_mix (map 1)",
+    "class": "droid",
+    "name": "Zombie Autotrooper"
+   },
+   {
+    "bo3": "zm_outbreak_swz_war_droid",
+    "source": "zombie_look_mix (map 1)",
+    "class": "droid",
+    "name": "Zombie War Droid"
+   },
+   {
+    "bo3": "zm_outbreak_clone_p2_2017",
+    "source": "zombie_look_mix (map2)",
+    "class": "trooper_white",
+    "name": "Zombie Clone P2 (2017)"
+   },
+   {
+    "bo3": "zm_outbreak_cis_b1_2017",
+    "source": "zombie_look_mix (map2)",
+    "class": "droid",
+    "name": "Zombie B1 (2017)"
+   }
+  ],
+  "pct_note": "Each class: % of the round zombies that wear it (all classes together 100 at most). dvar bw_sw_zombies_pct N (or 'swz on --pct N') scales them so they add up to N."
+ }
+}

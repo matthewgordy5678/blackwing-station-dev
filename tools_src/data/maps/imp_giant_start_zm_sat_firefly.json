@@ -1,0 +1,951 @@
+{
+ "format": "blackwing_map_maker",
+ "version": 1,
+ "map": "imp_giant_start_zm_sat_firefly",
+ "title": "The Giant start room on Ashes of the Damned",
+ "bo7map": "zm_sat_firefly",
+ "bo7_title": "Ashes of the Damned",
+ "builder": "import_pack",
+ "base_plan": null,
+ "made": "2026-11-30 05:33",
+ "saved": "2026-11-30 05:33",
+ "import": {
+  "source": "D:/zm_bo7_map_export/giant/fallback/giant_layout.obj",
+  "units": "in",
+  "up": "z",
+  "triangles": 15182,
+  "groups": 20,
+  "structure_groups": 1,
+  "prop_groups": 19,
+  "markers": "D:/zm_bo7_map_export/giant/fallback/giant_markers.json",
+  "floor_facing": "up",
+  "floor_winding": "up",
+  "margin": 384.0,
+  "fence": true,
+  "room_cell": 1024.0,
+  "grid": 32.0,
+  "walkable_cells": 6483,
+  "start_level_cells": 5957,
+  "levels": [
+   {
+    "cells": 5957,
+    "zones": 7,
+    "why": "start",
+    "moved": false,
+    "offset": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "cells": 239,
+    "zones": 1,
+    "why": "ramp / stairs",
+    "moved": true,
+    "offset": [
+     -992.0,
+     -2816.0,
+     -116.0
+    ]
+   },
+   {
+    "cells": 136,
+    "zones": 1,
+    "why": "ramp / stairs",
+    "moved": true,
+    "offset": [
+     -1696.0,
+     -5216.0,
+     -246.0
+    ]
+   },
+   {
+    "cells": 81,
+    "zones": 1,
+    "why": "ramp / stairs",
+    "moved": true,
+    "offset": [
+     608.0,
+     -4448.0,
+     14.0
+    ]
+   },
+   {
+    "cells": 70,
+    "zones": 1,
+    "why": "ramp / stairs",
+    "moved": true,
+    "offset": [
+     1536.0,
+     -4032.0,
+     88.0
+    ]
+   }
+  ],
+  "skipped_levels": 3,
+  "named_doors": 0,
+  "area": [
+   -2100,
+   -3300,
+   1900,
+   1500
+  ],
+  "source_asset_manifest": {
+   "format": "blackwing_source_asset_manifest",
+   "version": 1,
+   "paths_relative_to": "directory_of_import.source",
+   "runtime": "reference_only_not_loaded_by_bo7",
+   "note": "Source files are recorded for conversion and review. The current BO7 import pack does not load source meshes, materials, or textures.",
+   "assets": [
+    {
+     "path": "giant_layout.obj",
+     "kinds": [
+      "source_mesh"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 967861,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    },
+    {
+     "path": "giant_markers.json",
+     "kinds": [
+      "marker_metadata"
+     ],
+     "embedded": false,
+     "exists": true,
+     "bytes": 5665,
+     "runtime": "reference_only_not_loaded_by_bo7"
+    }
+   ],
+   "summary": {
+    "files_found": 2,
+    "files_missing": 0,
+    "external_references": 0,
+    "embedded_assets": 0
+   }
+  },
+  "props_dropped_off_levels": 3,
+  "ground_plane": "off",
+  "wall_cells": 3,
+  "seconds": 1.1,
+  "level_fit": {
+   "before": 0.8098,
+   "after": 0.8897,
+   "dead_before": 0.0,
+   "dead_after": 0.0,
+   "reanchor": null,
+   "levels": [
+    [
+     1,
+     22,
+     0.0,
+     1.0,
+     "moved -256 1152 80"
+    ],
+    [
+     2,
+     12,
+     0.0,
+     1.0,
+     "moved -2432 1024 122"
+    ],
+    [
+     3,
+     6,
+     0.0,
+     1.0,
+     "moved -1664 896 80"
+    ],
+    [
+     4,
+     6,
+     0.0,
+     1.0,
+     "moved 256 1408 96"
+    ]
+   ]
+  },
+  "startroom": {
+   "from": "imp_giant_fb_lf",
+   "rooms": [
+    "r26"
+   ],
+   "sealed_doors": [
+    "door_new4"
+   ],
+   "fences": 3,
+   "tile_cap": 186,
+   "tiles": 96,
+   "skipped_over_cap": [
+    "r23",
+    "r25",
+    "r27"
+   ],
+   "dropped_unreached": [],
+   "spawns_in_walls_removed": [],
+   "zones": {
+    "zone_l0_z5": 0
+   }
+  }
+ },
+ "anchor_bo3": [
+  16.0,
+  112.0,
+  92.0
+ ],
+ "anchor_bo7": [
+  24783.0,
+  155.0,
+  414.0
+ ],
+ "yaw": 0,
+ "anchor_note": "startroom 2026-11-30 05:33: host start 24918 384 412, anchor 266 away; 100% of floor on host navmesh (start room 100%), no dead-zone floor",
+ "budget": {
+  "cap": 820,
+  "base": 504,
+  "visible": 0,
+  "radius": 600,
+  "layers": "props"
+ },
+ "asset_overrides": {},
+ "rooms": [
+  {
+   "id": "r26",
+   "name": "Level 0 zone 6",
+   "zone": "zone_l0_z5",
+   "level": 0,
+   "bounds": {
+    "x0": 0.0,
+    "y0": 0.0,
+    "x1": 384.0,
+    "y1": 704.0,
+    "floor_z": 92.0,
+    "ceiling_z": 528.0
+   }
+  }
+ ],
+ "walls": [
+  {
+   "id": "iw40",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    208.0,
+    64.0,
+    231.0
+   ],
+   "half": [
+    48.0,
+    64.0,
+    147.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    378.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw41",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    240.0,
+    32.0,
+    186.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    318.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw42",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    240.0,
+    144.0,
+    140.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    8.0,
+    272.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw43",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    224.0,
+    144.0,
+    170.0
+   ],
+   "half": [
+    32.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    38.0,
+    302.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 160.0
+  },
+  {
+   "id": "iw44",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    240.0,
+    416.0,
+    250.0
+   ],
+   "half": [
+    16.0,
+    32.0,
+    166.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    416.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw45",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    256.0,
+    560.0,
+    264.0
+   ],
+   "half": [
+    32.0,
+    16.0,
+    180.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    444.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw46",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    192.0,
+    608.0,
+    284.0
+   ],
+   "half": [
+    32.0,
+    32.0,
+    200.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    484.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw47",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    144.0,
+    640.0,
+    302.0
+   ],
+   "half": [
+    16.0,
+    32.0,
+    218.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    520.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw48",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    112.0,
+    688.0,
+    305.0
+   ],
+   "half": [
+    16.0,
+    16.0,
+    221.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    526.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw49",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    48.0,
+    752.0,
+    306.0
+   ],
+   "half": [
+    48.0,
+    48.0,
+    222.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    528.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw64",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    208.0,
+    -32.0,
+    221.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    157.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    378.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw68",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    208.0,
+    -32.0,
+    221.0
+   ],
+   "half": [
+    48.0,
+    32.0,
+    157.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    64.0,
+    378.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw93",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -48.0,
+    720.0,
+    300.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    228.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    72.0,
+    528.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw205",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    240.0,
+    80.0,
+    186.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    318.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 32.0
+  },
+  {
+   "id": "iw206",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    272.0,
+    176.0,
+    186.0
+   ],
+   "half": [
+    16.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    318.0
+   ],
+   "src": "fence",
+   "kind": "imported"
+  },
+  {
+   "id": "iw207",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    256.0,
+    560.0,
+    223.0
+   ],
+   "half": [
+    32.0,
+    16.0,
+    169.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    392.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw209",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    272.0,
+    112.0,
+    186.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    54.0,
+    318.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 64.0
+  },
+  {
+   "id": "iw217",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    208.0,
+    592.0,
+    164.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    32.0,
+    296.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw220",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    192.0,
+    608.0,
+    158.0
+   ],
+   "half": [
+    32.0,
+    32.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    26.0,
+    290.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "iw224",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    432.0,
+    656.0,
+    172.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    40.0,
+    304.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 192.0
+  },
+  {
+   "id": "iw225",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    400.0,
+    688.0,
+    166.0
+   ],
+   "half": [
+    48.0,
+    16.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    34.0,
+    298.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    0,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "iw228",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    240.0,
+    752.0,
+    160.0
+   ],
+   "half": [
+    112.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    28.0,
+    292.0
+   ],
+   "src": "fence",
+   "kind": "imported",
+   "floor_side": [
+    1,
+    -1
+   ],
+   "back_free": 256.0
+  },
+  {
+   "id": "mm_w4",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    359.0,
+    304.0,
+    188.0
+   ],
+   "half": [
+    8.0,
+    79.5,
+    96.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    284.0
+   ],
+   "src": "drawn",
+   "kind": "drawn",
+   "sealed_from": "door_new4"
+  },
+  {
+   "id": "sr_fence1",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    -48.0,
+    352.0,
+    216.0
+   ],
+   "half": [
+    48.0,
+    352.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    348.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    0,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "sr_fence2",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    80.0,
+    -48.0,
+    216.0
+   ],
+   "half": [
+    80.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    348.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  },
+  {
+   "id": "sr_fence3",
+   "room": "r26",
+   "purpose": "wall",
+   "targetname": "",
+   "center": [
+    320.0,
+    -48.0,
+    216.0
+   ],
+   "half": [
+    64.0,
+    48.0,
+    132.0
+   ],
+   "yaw": 0.0,
+   "band": [
+    84.0,
+    348.0
+   ],
+   "src": "startroom",
+   "kind": "fence",
+   "floor_side": [
+    1,
+    1
+   ],
+   "back_free": 0.0
+  }
+ ],
+ "doors": [],
+ "pads": [],
+ "buys": [],
+ "perks": [],
+ "zombie_spawns": [],
+ "player_spawns": [
+  {
+   "id": "ps1",
+   "pos": [
+    16.0,
+    112.0,
+    100.0
+   ],
+   "yaw": 0.0,
+   "room": "r26"
+  }
+ ],
+ "props": [],
+ "log": [
+  "2026-11-30 05:33 start room cut from imp_giant_fb_lf by tools/startroom/make_startroom.py"
+ ]
+}

@@ -1,0 +1,8 @@
+{
+    "name": "Blackwing Station HUD",
+    "author": "Blackwing Station",
+    "version": "1",
+    "type": "ui",
+    "requires": ["bo3_hud"],
+    "description": "Blackwing Station: Outbreak - Star Wars Sith crimson holographic zombies HUD theme."
+}

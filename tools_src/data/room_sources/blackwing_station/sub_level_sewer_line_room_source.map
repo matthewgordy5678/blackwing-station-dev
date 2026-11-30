@@ -1,0 +1,71 @@
+iwmap 4
+"script_startingnumber" 0
+"000_Global" flags expanded  active
+"000_Global/Lights" flags 
+"000_Global/VolumesFog" flags 
+"000_Global/VolumesFog/WorldFog" flags 
+"The Map" flags expanded 
+// entity 0
+{
+guid "{9DA46286-56C0-42A9-B1E5-973D57B07FBE}"
+"classname" "worldspawn"
+"lightingquality" "1024"
+"samplescale" "1"
+"skyboxmodel" "skybox_default_day"
+"ssi" "default_night"
+"wsi" "default_day"
+"fsi" "default"
+"gravity" "800"
+"lutmaterial" "luts_t7_default"
+"numOmniShadowSlices" "24"
+"numSpotShadowSlices" "64"
+"sky_intensity_factor0" "1"
+"sky_intensity_factor1" "1"
+"state_alias_1" "State 1"
+"state_alias_2" "State 2"
+"state_alias_3" "State 3"
+"state_alias_4" "State 4"
+// brush 1
+{
+ guid "{F6E0097B-4A7C-4B56-8D2E-856964968666}"
+ ( 1536 7296 -64 ) ( 1280 7296 -64 ) ( 1280 6272 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280 6272 512 ) ( 1280 7296 512 ) ( 1536 7296 512 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280 6272 512 ) ( 1536 6272 512 ) ( 1536 6272 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1536 6272 512 ) ( 1536 7296 512 ) ( 1536 7296 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1536 7296 512 ) ( 1280 7296 512 ) ( 1280 7296 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280 7296 512 ) ( 1280 6272 512 ) ( 1280 6272 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 186
+{
+ guid "{23E7A6CF-1120-4866-B087-3C67354E4A30}"
+ ( 1536 7296 -16 ) ( 1280 7296 -16 ) ( 1280 6272 -16 ) zm_outbreak_floor_94 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280 6272 0 ) ( 1280 7296 0 ) ( 1536 7296 0 ) zm_outbreak_floor_94 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280 6272 0 ) ( 1536 6272 0 ) ( 1536 6272 -16 ) zm_outbreak_floor_94 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1536 6272 0 ) ( 1536 7296 0 ) ( 1536 7296 -16 ) zm_outbreak_floor_94 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1536 7296 0 ) ( 1280 7296 0 ) ( 1280 7296 -16 ) zm_outbreak_floor_94 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280 7296 0 ) ( 1280 6272 0 ) ( 1280 6272 -16 ) zm_outbreak_floor_94 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 187
+{
+ guid "{33583A4C-8443-4B4C-9961-F3FE03BF53CD}"
+ ( 1536 7296 160 ) ( 1280 7296 160 ) ( 1280 6272 160 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280 6272 176 ) ( 1280 7296 176 ) ( 1536 7296 176 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280 6272 176 ) ( 1536 6272 176 ) ( 1536 6272 160 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1536 6272 176 ) ( 1536 7296 176 ) ( 1536 7296 160 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1536 7296 176 ) ( 1280 7296 176 ) ( 1280 7296 160 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280 7296 176 ) ( 1280 6272 176 ) ( 1280 6272 160 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 3030
+{
+ guid "{96E8FDE9-E9D3-4C6C-8193-FEF0E9B32B06}"
+ ( 1280.75 6560 41 ) ( 1280.25 6560 41 ) ( 1280.25 6496 41 ) zm_outbreak_chalk_shotgun 64 32 512 368 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280.25 6496 73 ) ( 1280.25 6560 73 ) ( 1280.75 6560 73 ) zm_outbreak_chalk_shotgun 64 32 512 368 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280.25 6496 73 ) ( 1280.75 6496 73 ) ( 1280.75 6496 41 ) zm_outbreak_chalk_shotgun 64 32 512 368 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280.75 6496 73 ) ( 1280.75 6560 73 ) ( 1280.75 6560 41 ) zm_outbreak_chalk_shotgun 64 32 512 368 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280.75 6560 73 ) ( 1280.25 6560 73 ) ( 1280.25 6560 41 ) zm_outbreak_chalk_shotgun -64 32 0 368 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 1280.25 6560 73 ) ( 1280.25 6496 73 ) ( 1280.25 6496 41 ) zm_outbreak_chalk_shotgun -64 32 0 368 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+}
+
+// Room slice: sub_level_sewer_line - Sub-Level Sewer Line
+// Source geometry only; gameplay entities, assets, navmesh, lighting and BO7 compilation are not included.

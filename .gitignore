@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+env/
+
+# Backups, logs, temp
+*.bak
+*.bak*
+*.orig
+*.tmp
+*.log
+backups/
+logs/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+cookies*
+credentials*
+
+# Huge exports and game-derived media (never commit)
+*.obj
+*.mtl
+*.xpak
+*.semodel
+*.xmodel
+*.cast
+*.dds
+*.tga
+*.wav
+*.ogg
+*.mp3
+*.flac
+zm_bo7_map_export/
+
+# Game dumps and decompiled game files
+gsc_dec/
+re_src/
+tools_src/data/re/
+tools_src/data/menu_parts/
+
+# Third-party downloads
+tools_dl/
+tools_exe/acts/

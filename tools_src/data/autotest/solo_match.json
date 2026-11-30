@@ -1,0 +1,133 @@
+{
+  "name": "solo_match",
+  "description": "Start a solo Standard match (Ashes of the Damned) and wait for the match HUD.",
+  "vars": {
+    "start_at_title": 1,
+    "map": "zm_sat_firefly"
+  },
+  "vars_note": "start_at_title 1 = BO7 shows the title/mode screen (fresh start); 0 = already in the Zombies menu. map = expected level (Ashes of the Damned = zm_sat_firefly).",
+  "steps": [
+    {
+      "type": "launch",
+      "timeout": 150,
+      "if_running": "ok",
+      "label": "start BO7 (or use the running one)"
+    },
+    {
+      "type": "wait_log",
+      "regex": "lua: challenge state",
+      "from": "start",
+      "timeout": 180,
+      "label": "BO7 menu loaded (challenge state)"
+    },
+    {
+      "type": "focus_game"
+    },
+    {
+      "type": "wait",
+      "s": 3
+    },
+    {
+      "type": "screenshot",
+      "name": "start"
+    },
+    {
+      "type": "click",
+      "at": "zombies_tile",
+      "when": "${start_at_title}",
+      "label": "Zombies tile (title screen)"
+    },
+    {
+      "type": "wait",
+      "s": 5,
+      "when": "${start_at_title}"
+    },
+    {
+      "type": "mark",
+      "label": "log mark (match lines after this)"
+    },
+    {
+      "type": "click",
+      "at": "play_tab"
+    },
+    {
+      "type": "wait",
+      "s": 2
+    },
+    {
+      "type": "screenshot",
+      "name": "play_tab"
+    },
+    {
+      "type": "click",
+      "at": "select_match"
+    },
+    {
+      "type": "wait",
+      "s": 3
+    },
+    {
+      "type": "screenshot",
+      "name": "select_match"
+    },
+    {
+      "type": "click",
+      "at": "standard"
+    },
+    {
+      "type": "wait",
+      "s": 2
+    },
+    {
+      "type": "click",
+      "at": "play_solo",
+      "clicks": 2,
+      "interval": 1.5,
+      "label": "Play Solo (twice)"
+    },
+    {
+      "type": "wait",
+      "s": 8
+    },
+    {
+      "type": "screenshot",
+      "name": "lobby"
+    },
+    {
+      "type": "check_log",
+      "regex": "Com_ERROR",
+      "expect": "absent",
+      "label": "no Com_ERROR so far"
+    },
+    {
+      "type": "click",
+      "at": "ready_up"
+    },
+    {
+      "type": "wait_log",
+      "regex": "blackwing qol: counter: BO3 block",
+      "timeout": 300,
+      "label": "match HUD up (BO3 block counter)"
+    },
+    {
+      "type": "wait",
+      "s": 4
+    },
+    {
+      "type": "screenshot",
+      "name": "hud"
+    },
+    {
+      "type": "check_log",
+      "regex": "save context slot=${map}",
+      "optional": true,
+      "label": "map is ${map}"
+    },
+    {
+      "type": "check_log",
+      "regex": "Com_ERROR",
+      "expect": "absent",
+      "label": "no Com_ERROR in the match"
+    }
+  ]
+}

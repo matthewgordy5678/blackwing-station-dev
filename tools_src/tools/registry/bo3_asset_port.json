@@ -1,0 +1,8 @@
+{
+ "id": "bo3_asset_port",
+ "name": "BO3 Asset Port",
+ "script": "tools\bo3_asset_port.pyw",
+ "description": "Take any BO3 asset of our maps and make it work in BO7: Path A BO7 stand-in (name, size, shape, colour, theme score + reason) per map table; Path B Kronos texture-override test (stage / install / uninstall / status); Path C source pack (.glb copies for a future real-model loader); Path D sound route. Map Maker calls bo3_asset_port.port_asset(name).",
+ "category": "maps",
+ "exe_name": "Blackwing BO3 Asset Port"
+}

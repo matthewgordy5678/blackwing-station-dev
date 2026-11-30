@@ -1,0 +1,12 @@
+{
+  "id": "gsc_bundler",
+  "name": "Blackwing GSC Bundler",
+  "script": "tools\\gsc_bundler.pyw",
+  "description": "Kronos loads at most 64 custom GSC scripts per match. Packs mods\\blackwing_menu\\gsc_src\\*.gsc into a few scripts\\zm_bwb_*.gsc bundles (acts compile + 0 GetZero, backup first), shows the slot count and which scripts would not load. Press Build + install after editing any GSC source.",
+  "category": "release",
+  "exe_name": "Blackwing GSC Bundler",
+  "helpers": ["gsc_bundle.py", "bw_paths.py", "bw_backup.py"],
+  "data": "data\\gsc_bundles\\bundles.json",
+  "cli": "py -3 -I tools\\gsc_bundle.py status | slots | stage | install",
+  "needs": "Python 3 (standard library) + acts.exe (cod25\\kronos\\tools)"
+}

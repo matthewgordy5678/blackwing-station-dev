@@ -1,0 +1,745 @@
+# Hero -> BO7 body review
+
+Lowest confidence first. Test one in game: console `set scr_gb_playas <body>` (`set scr_gb_playas 0` = back to first person).
+Fix a row by editing data/hero_bodies.json (or add an override in the tool) and re-run tools/match_heroes_to_bo7_bodies.py.
+
+738 heroes, 10 below 50 confidence.
+
+-  40 | 347 KHEM VAL (SWTOR)         | c_sat_ava_opforce_robot_guild_body_1_rozar       |  40 | data has 'droid'; robot->robot
+-  43 | 678 VAR SUTHRA (SWTOR)       | c_sat_zmb_cosmo_zombie_technician_tan            |  43 | data has 'jedi'; robed->civilian, colour tan, loads in Zombies
+-  43 | 729 MACE WINDU, EPISODE II (LEGO) | c_sat_zmb_cosmo_zombie_technician_tan            |  43 | name has 'mace windu'; robed->civilian, colour tan, loads in Zombies
+-  44 | 210 IMPERIAL ENGINEER (2005) | c_sat_ava_opforce_robot_guild_adv_body_2         |  44 | data has 'b1'; robot->robot
+-  44 | 211 REBEL ENGINEER (2005)    | c_sat_ava_opforce_robot_guild_body_1             |  44 | data has 'b1'; robot->robot
+-  44 | 212 REBEL MARKSMAN (2005)    | c_sat_ava_opforce_robot_guild_body_1_ingame      |  44 | data has 'b1'; robot->robot
+-  44 | 349 SCORPIO (SWTOR)          | c_sat_gbl_ability_robot_jsoc_body_1              |  44 | data has 'droid'; robot->robot
+-  44 | 360 TENEBRAE (SWTOR)         | body_c_sat_chn_pl_gold_hooded                    |  44 | data has 'satele'; robed->robed
+-  44 | 647 Z0-0M (SWTOR)            | c_saw_ava_opforce_robot_guild_body_1_bongo       |  44 | data has 'droid'; robot->robot
+-  48 | 639 LUKE SKYWALKER, ENDOR (LEGO) | c_t10_usa_pl_poodle_turd_gem_green               |  48 | name has 'luke'; robed->operator, colour green, loads in Zombies
+-  50 | 177 MAKO (SWTOR)             | body_c_sat_vip_pl_fukusama_proto                 |  50 | data has 'hunter'; helmet->helmet
+-  50 | 178 TORIAN CADERA (SWTOR)    | body_opforce_london_terrorist_1_2                |  50 | data has 'hunter'; helmet->helmet
+-  50 | 182 ARIC JORGAN (SWTOR)      | body_c_sat_usa_pl_cyan_proto_igc                 |  50 | data has 'trooper'; helmet->helmet
+-  50 | 305 AT-AT DRIVER (2004)      | body_c_sat_usa_pl_gray_proto                     |  50 | data has 'pilot'; helmet->helmet
+-  50 | 330 YUUN (SWTOR)             | body_c_sat_usa_pl_maroon_proto                   |  50 | data has 'trooper'; helmet->helmet
+-  50 | 428 COUNT DOOKU (LEGO)       | body_c_sat_rus_pl_weaver_bloodstone              |  50 | name has 'dooku'; robed->robed
+-  50 | 432 ANAKIN SKYWALKER, JEDI (LEGO) | body_c_sat_rus_pl_weaver_drained                 |  50 | name has 'anakin'; robed->robed
+-  50 | 433 QUI-GON JINN (LEGO)      | body_c_sat_rus_pl_weaver_quest                   |  50 | name has 'qui-gon'; robed->robed
+-  50 | 437 EMPEROR PALPATINE (LEGO) | body_c_sat_rus_pl_weaver_super                   |  50 | name has 'emperor'; robed->robed
+-  50 | 454 PLO KOON (LEGO)          | body_c_t10_rus_pl_weaver_rogue_dlc3              |  50 | name has 'plo koon'; robed->robed
+-  50 | 568 CLONE SCOUT TROOPER (BATTLEFRONT II 2017) | body_c_sat_ger_pl_purple_super                   |  50 | name has 'clone'; helmet->helmet
+-  50 | 595 WED TREADWELL DROID (BATTLEFRONT II 2017) | body_c_sat_usa_pl_gray_robot_bc                  |  50 | name has 'droid'; robot->robot
+-  50 | 597 BATTLE DROID, SECURITY (LEGO) | body_c_sat_usa_pl_gray_robot_bp                  |  50 | name has 'battle droid'; robot->robot
+-  50 | 599 BATTLE DROID, GEONOSIS (LEGO) | body_sat_juggerbot_ai_guild_bongo                |  50 | name has 'battle droid'; robot->robot
+-  50 | 603 YOUNG BOBA FETT (LEGO)   | body_c_sat_chn_pl_gold_milsim                    |  50 | name has 'boba fett'; helmet->helmet
+-  50 | 608 CLONE TROOPER, EPISODE II (LEGO) | body_c_sat_ind_pl_violet_proto                   |  50 | name has 'clone'; helmet->helmet
+-  50 | 610 CLONE TROOPER, SWAMP (LEGO) | body_c_sat_ind_pl_violet_proto_ingame            |  50 | name has 'clone'; helmet->helmet
+-  50 | 611 DISGUISED CLONE (LEGO)   | body_c_sat_ind_pl_violet_soldier                 |  50 | name has 'clone'; helmet->helmet
+-  50 | 612 DR. EVAZAN (LEGO)        | body_c_sat_rus_pl_weaver_bloodstone              |  50 | data has 'reva'; robed->robed
+-  50 | 618 DEATH STAR TROOPER (LEGO) | body_c_sat_chn_pl_gold_proto                     |  50 | name has 'trooper'; helmet->helmet
+-  50 | 619 BEACH TROOPER (LEGO)     | body_c_sat_chn_pl_gold_tactical                  |  50 | name has 'trooper'; helmet->helmet
+-  50 | 624 REBEL TROOPER (LEGO)     | body_c_sat_gbr_pl_grey_super                     |  50 | name has 'rebel trooper'; helmet->helmet
+-  50 | 625 HOTH REBEL TROOPER (LEGO) | body_c_sat_phl_pl_maya_super                     |  50 | name has 'rebel trooper'; helmet->helmet
+-  50 | 627 SKIFF GUARD (LEGO)       | body_c_sat_ger_pl_blue_proto                     |  50 | name has 'guard'; helmet->helmet
+-  50 | 632 HAN SOLO, STORMTROOPER DISGUISE (LEGO) | body_c_sat_rus_pl_magenta_super                  |  50 | name has 'stormtrooper'; helmet->helmet
+-  50 | 644 LANDO CALRISSIAN, PALACE GUARD (LEGO) | body_c_sat_ind_pl_azure_proto                    |  50 | name has 'guard'; helmet->helmet
+-  50 | 646 HK-47 (SWTOR)            | body_sat_juggerbot_ai_guild_ob                   |  50 | name has 'hk-47'; robot->robot
+-  50 | 648 LORD KALLIG (SWTOR)      | body_c_sat_rus_pl_weaver_drained                 |  50 | data has 'sith'; robed->robed
+-  50 | 654 DREAD MASTER BESTIA (SWTOR) | body_c_sat_mex_pl_indigo_grunt                   |  50 | name has 'dread'; helmet->helmet
+-  50 | 655 DREAD MASTER CALPHAYUS (SWTOR) | body_c_sat_mex_pl_indigo_proto                   |  50 | name has 'dread'; helmet->helmet
+-  50 | 656 DREAD MASTER RAPTUS (SWTOR) | body_c_sat_usa_pl_carver_super                   |  50 | name has 'dread'; helmet->helmet
+-  50 | 657 DREAD MASTER TYRANS (SWTOR) | body_c_sat_usa_pl_cyan_proto                     |  50 | name has 'dread'; helmet->helmet
+-  50 | 667 HARRON TAVUS (SWTOR)     | body_c_sat_usa_pl_maroon_proto_sp_merged_base    |  50 | data has 'trooper'; helmet->helmet
+-  50 | 673 OVERSEER TREMEL (SWTOR)  | body_c_sat_rus_pl_weaver_quest                   |  50 | data has 'sith'; robed->robed
+-  50 | 675 LORD PRAVEN (SWTOR)      | body_c_sat_rus_pl_weaver_super                   |  50 | data has 'jedi'; robed->robed
+-  50 | 677 BELA KIWIIKS (SWTOR)     | body_c_t10_rus_pl_weaver_rogue_dlc3              |  50 | data has 'jedi'; robed->robed
+-  50 | 692 DARTH RIVIX (SWTOR)      | body_c_sat_rus_pl_weaver_bloodstone              |  50 | name has 'darth'; robed->robed
+-  50 | 693 DARTH NOROK (SWTOR)      | body_c_sat_rus_pl_weaver_drained                 |  50 | name has 'darth'; robed->robed
+-  50 | 695 KNIGHT OF ZAKUUL (SWTOR) | body_c_sat_rus_pl_weaver_quest                   |  50 | name has 'knight'; robed->robed
+-  50 | 697 R4-P17 (LEGO)            | body_c_sat_usa_pl_gray_robot_bc                  |  50 | data has 'droid'; robot->robot
+-  50 | 700 TC-14 (LEGO)             | body_c_sat_usa_pl_gray_robot_bp                  |  50 | data has 'droid'; robot->robot
+-  50 | 707 MAWHONIC (LEGO)          | body_c_sat_usa_pl_red_proto                      |  50 | data has 'guard'; helmet->helmet
+-  50 | 708 OBI-WAN KENOBI, EPISODE I (LEGO) | body_c_sat_rus_pl_weaver_super                   |  50 | name has 'obi-wan'; robed->robed
+-  50 | 722 LUKE SKYWALKER, PYJAMAS (LEGO) | body_c_t10_rus_pl_weaver_rogue_dlc3              |  50 | name has 'luke'; robed->robed
+-  50 | 728 CLONE WALKER PILOT (LEGO) | body_c_sat_usa_pl_valkyrie_proto                 |  50 | name has 'clone'; helmet->helmet
+-  52 | 376 COUNT DOOKU (BATTLEFRONT II 2017) | c_sat_zmb_zombie_frost_2_cloak                   |  52 | name has 'dooku'; robed->robed, loads in Zombies
+-  54 | 188 QYZEN FESS (SWTOR)       | c_sat_zmb_farm_zombie_shirtless_male_brown       |  54 | data has 'jedi'; robed->civilian, colour tan, gender match, loads in Zombies
+-  54 | 226 DAVIK KANG (KOTOR)       | c_sat_zmb_farm_zombie_suspenders_male_body_brown |  54 | data has 'knight'; robed->civilian, colour tan, gender match, loads in Zombies
+-  54 | 227 BREJIK (KOTOR)           | c_sat_zmb_hornet_zombie_male_gardener_brown      |  54 | data has 'knight'; robed->civilian, colour tan, gender match, loads in Zombies
+-  54 | 296 LUKE SKYWALKER (2004)    | c_sat_zmb_farm_zombie_suspenders_male_body_brown |  54 | name has 'luke'; robed->civilian, colour tan, gender match, loads in Zombies
+-  54 | 308 MACE WINDU (2004)        | c_sat_zmb_hornet_zombie_male_gardener_brown      |  54 | name has 'mace windu'; robed->civilian, colour tan, gender match, loads in Zombies
+-  54 | 325 THARAN CEDRAX (SWTOR)    | c_sat_zmb_zombie_male_technician_shirtless_tan   |  54 | data has 'jedi'; robed->civilian, colour tan, gender match, loads in Zombies
+-  54 | 362 DARTH HEXID (SWTOR)      | c_sat_zmb_zombie_male_saloon_duster_dark         |  54 | name has 'darth'; robed->civilian, colour black, gender match, loads in Zombies
+-  54 | 363 MASTER RANOS (SWTOR)     | c_sat_zmb_zombie_male_technician_shirtless_tan   |  54 | name has 'master'; robed->civilian, colour tan, gender match, loads in Zombies
+-  54 | 518 NOGHRI ASSASSIN (FORCES OF CORRUPTION) | c_sat_zmb_farm_zombie_shirtless_male_brown       |  54 | name has 'force'; robed->civilian, colour tan, gender match, loads in Zombies
+-  54 | 519 MUSTAFARIAN (FORCES OF CORRUPTION) | c_sat_zmb_farm_zombie_suspenders_male_body_brown |  54 | name has 'force'; robed->civilian, colour tan, gender match, loads in Zombies
+-  54 | 539 MASTER RANIAH (SWTOR)    | c_sat_zmb_zombie_male_technician_shirtless_tan   |  54 | name has 'master'; robed->civilian, colour tan, gender match, loads in Zombies
+-  54 | 544 LORD DRAAHG (SWTOR)      | c_sat_zmb_zombie_male_saloon_duster_dark         |  54 | data has 'sith'; robed->civilian, colour black, gender match, loads in Zombies
+-  54 | 683 DARTH DECIMUS (SWTOR)    | c_sat_zmb_zombie_male_saloon_duster_dark         |  54 | name has 'darth'; robed->civilian, colour black, gender match, loads in Zombies
+-  56 | 132 ZAM WESELL (BOUNTY HUNTER) | c_sat_zmb_diner_zombie_fem_heavy_flannel         |  56 | name has 'hunter'; helmet->heavy, gender match, loads in Zombies
+-  56 | 380 CAPTAIN PHASMA (BATTLEFRONT II 2017) | c_sat_zmb_diner_zombie_fem_waitress_heavy        |  56 | name has 'phasma'; helmet->heavy, gender match, loads in Zombies
+-  56 | 464 ZAM WESELL (LEGO)        | c_sat_zmb_diner_zombie_fem_heavy_flannel         |  56 | name has 'zam wesell'; helmet->heavy, gender match, loads in Zombies
+-  56 | 576 ZABRAK REBEL (BATTLEFRONT II 2017) | body_c_sat_usa_pl_cdl_male_away_base             |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 579 SULLUSTAN REBEL (BATTLEFRONT II 2017) | body_c_sat_usa_pl_cdl_male_away_breach           |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 581 MIRIALAN REBEL (BATTLEFRONT II 2017) | body_c_sat_usa_pl_cdl_male_away_cloud9           |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 582 ABEDNEDO REBEL (BATTLEFRONT II 2017) | body_c_sat_usa_pl_cdl_male_away_falcons          |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 583 AQUALISH REBEL (BATTLEFRONT II 2017) | body_c_sat_usa_pl_cdl_male_away_faze             |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 584 DRESSELLIAN REBEL (BATTLEFRONT II 2017) | body_c_sat_usa_pl_cdl_male_away_heretics         |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 585 ISHI TIB REBEL (BATTLEFRONT II 2017) | body_c_sat_usa_pl_cdl_male_away_koi              |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 586 DUROS REBEL (BATTLEFRONT II 2017) | body_c_sat_usa_pl_cdl_male_away_m8s              |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 604 BOSS NASS (LEGO)         | body_c_sat_usa_pl_cdl_male_away_mp_ranked_1      |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 613 PONDA BABA (LEGO)        | body_c_sat_usa_pl_cdl_male_away_mp_ranked_250    |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 623 TEN NUMB (LEGO)          | body_c_sat_usa_pl_cdl_male_away_mp_ranked_base   |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 629 INDIANA JONES (LEGO)     | body_c_sat_usa_pl_cdl_male_away_mp_ranked_crimson |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 651 SUPREME CHANCELLOR JANARUS (SWTOR) | body_c_sat_usa_pl_cdl_male_away_mp_ranked_diamond |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 653 RASS ORDO (SWTOR)        | body_c_sat_usa_pl_cdl_male_away_mp_ranked_gold   |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 686 MAJOR ANRI (SWTOR)       | body_c_sat_usa_pl_cdl_male_away_mp_ranked_iridescent |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 687 SANA-RAE (SWTOR)         | body_c_sat_usa_pl_cdl_male_away_mp_ranked_platinum |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 688 TORA (SWTOR)             | body_c_sat_usa_pl_cdl_male_away_optic            |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 689 LANE VIZLA (SWTOR)       | body_c_sat_usa_pl_cdl_male_away_ravens           |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 690 HETA KOL (SWTOR)         | body_c_sat_usa_pl_cdl_male_away_rokkr            |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 694 LORD DRAMATH (SWTOR)     | body_c_sat_usa_pl_cdl_male_away_surge            |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 702 TAUN WE (LEGO)           | body_c_sat_usa_pl_cdl_male_away_thieves          |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 703 LAMA SU (LEGO)           | body_c_sat_usa_pl_cdl_male_home_base             |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 705 DEXTER JETTSTER (LEGO)   | body_c_sat_usa_pl_cdl_male_home_breach           |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 706 WATTO (LEGO)             | body_c_sat_usa_pl_cdl_male_home_cloud9           |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 718 PADME AMIDALA, PILOT (LEGO) | c_sat_zmb_diner_zombie_fem_waitress_heavy        |  56 | name has 'pilot'; helmet->heavy, gender match, loads in Zombies
+-  56 | 725 REBEL FRIEND (LEGO)      | body_c_sat_usa_pl_cdl_male_home_falcons          |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 726 REBEL ENGINEER (LEGO)    | body_c_sat_usa_pl_cdl_male_home_faze             |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 730 CANTINA BARMAN (LEGO)    | body_c_sat_usa_pl_cdl_male_home_heretics         |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 732 REBEL MEDIC (LEGO)       | body_c_sat_usa_pl_cdl_male_home_koi              |  56 | no keyword hit: default operator; operator->operator, gender match
+-  56 | 734 REBEL SCUM (LEGO)        | c_sat_zmb_farm_zombie_overalls_male_heavy_blue   |  56 | data has 'guard'; helmet->heavy, gender match, loads in Zombies
+-  58 | 169 MANDALORE (KOTOR II)     | c_sat_zmb_dlc2_zombie_hazmat_1                   |  58 | name has 'mandalor'; helmet->helmet, loads in Zombies
+-  58 | 189 IMPERIAL TROOPER (SWTOR) | c_sat_zmb_dlc2_zombie_hazmat_2                   |  58 | name has 'trooper'; helmet->helmet, loads in Zombies
+-  58 | 190 REPUBLIC TROOPER (SWTOR) | c_sat_zmb_dlc2_zombie_hazmat_shirtless           |  58 | name has 'trooper'; helmet->helmet, loads in Zombies
+-  58 | 208 STORMTROOPER (2005)      | c_sat_zmb_dlc3_zombie_light_armor_helmet         |  58 | name has 'stormtrooper'; helmet->helmet, loads in Zombies
+-  58 | 209 SCOUT TROOPER (2005)     | c_sat_zmb_hornet_npc_ghost_accomplice            |  58 | name has 'scout trooper'; helmet->helmet, loads in Zombies
+-  58 | 213 CLONE ENGINEER (2005)    | c_sat_zmb_hornet_npc_ghost_fox                   |  58 | name has 'clone'; helmet->helmet, loads in Zombies
+-  58 | 214 CLONE PILOT (2005)       | c_sat_zmb_hornet_npc_ghost_fox_mask              |  58 | name has 'clone'; helmet->helmet, loads in Zombies
+-  58 | 219 REBORN TWIN (JEDI ACADEMY) | c_sat_zmb_robed_templar                          |  58 | name has 'jedi'; robed->robed, loads in Zombies
+-  58 | 222 LEGO STORMTROOPER (LEGO STAR WARS) | c_sat_zmb_hornet_npc_ghost_samurai_cannon        |  58 | name has 'stormtrooper'; helmet->helmet, loads in Zombies
+-  58 | 229 MASTER VROOK (KOTOR)     | c_sat_zmb_robed_templar_crest                    |  58 | name has 'master'; robed->robed, loads in Zombies
+-  58 | 230 MASTER ZHAR (KOTOR)      | c_sat_zmb_robed_templar_shirtless                |  58 | name has 'master'; robed->robed, loads in Zombies
+-  58 | 246 NABOO GUARD (2005)       | c_sat_zmb_hornet_npc_ghost_samurai_rifle         |  58 | name has 'guard'; helmet->helmet, loads in Zombies
+-  58 | 257 REBEL SOLDIER (2005)     | c_sat_zmb_hornet_npc_ghost_shogun                |  58 | name has 'soldier'; helmet->helmet, loads in Zombies
+-  58 | 267 BOBA FETT (FORCE UNLEASHED II) | c_sat_zmb_hornet_npc_ghost_suspect               |  58 | name has 'boba fett'; helmet->helmet, loads in Zombies
+-  58 | 269 TERROR TROOPER (FORCE UNLEASHED II) | c_sat_zmb_hornet_zombie_shirtless_masked         |  58 | name has 'trooper'; helmet->helmet, loads in Zombies
+-  58 | 270 SABER GUARD (FORCE UNLEASHED II) | c_sat_zmb_orion_armor_mask                       |  58 | name has 'guard'; helmet->helmet, loads in Zombies
+-  58 | 288 CAD BANE (REPUBLIC HEROES) | c_sat_zmb_scarab_hose_ee_mask                    |  58 | name has 'cad bane'; helmet->helmet, loads in Zombies
+-  58 | 292 MAGNAGUARD (REPUBLIC HEROES) | c_sat_zmb_galileo_drone                          |  58 | name has 'magnaguard'; robot->robot, loads in Zombies
+-  58 | 297 REBEL SOLDIER (2004)     | c_sat_zmb_scarab_twins_ee_mask                   |  58 | name has 'soldier'; helmet->helmet, loads in Zombies
+-  58 | 300 REBEL PILOT (2004)       | c_sat_zmb_scarab_zombie_light_armor_helmet       |  58 | name has 'pilot'; helmet->helmet, loads in Zombies
+-  58 | 301 REBEL FLEET TROOPER (2004) | c_sat_zmb_virgil_armor_pecs                      |  58 | name has 'trooper'; helmet->helmet, loads in Zombies
+-  58 | 304 TIE FIGHTER PILOT (2004) | c_t10_zmb_triton_bicep_armor_lt                  |  58 | name has 'tie fighter'; helmet->helmet, loads in Zombies
+-  58 | 306 AT-ST PILOT (2004)       | c_t10_zmb_triton_bicep_armor_rt                  |  58 | name has 'pilot'; helmet->helmet, loads in Zombies
+-  58 | 307 SNOWTROOPER (2004)       | c_t10_zmb_viper_boss_helmet_wearable             |  58 | name has 'snowtrooper'; helmet->helmet, loads in Zombies
+-  58 | 348 HK-51 (SWTOR)            | c_sat_zmb_galileo_drone_fx_holo                  |  58 | name has 'hk-5'; robot->robot, loads in Zombies
+-  58 | 350 BOWDAAR (SWTOR)          | c_sat_zmb_galileo_drone                          |  58 | data has 'droid'; robot->robot, loads in Zombies
+-  58 | 351 M1-4X (SWTOR)            | c_sat_zmb_galileo_drone_fx_holo                  |  58 | data has 'droid'; robot->robot, loads in Zombies
+-  58 | 352 T7-O1 (SWTOR)            | c_sat_zmb_galileo_drone_mq_prototype             |  58 | data has 'droid'; robot->robot, loads in Zombies
+-  58 | 353 BROONMARK (SWTOR)        | c_sat_zmb_galileo_drone_no_scripable             |  58 | data has 'droid'; robot->robot, loads in Zombies
+-  58 | 354 BLIZZ (SWTOR)            | c_sat_zmb_hermes_humanoid_body                   |  58 | data has 'droid'; robot->robot, loads in Zombies
+-  58 | 356 HK-55 (SWTOR)            | c_sat_zmb_galileo_drone_mq_prototype             |  58 | name has 'hk-5'; robot->robot, loads in Zombies
+-  58 | 364 GNOST-DURAL (SWTOR)      | c_sat_zmb_robed_templar                          |  58 | data has 'master'; robed->robed, loads in Zombies
+-  58 | 375 GENERAL GRIEVOUS (BATTLEFRONT II 2017) | c_sat_zmb_galileo_drone_no_scripable             |  58 | name has 'grievous'; robot->robot, loads in Zombies
+-  58 | 377 KYLO REN (BATTLEFRONT II 2017) | c_sat_zmb_robed_templar                          |  58 | name has 'kylo'; robed->robed, loads in Zombies
+-  58 | 392 R5-D4 (BATTLEFRONT II 2017) | c_sat_zmb_npc_diana_humanoid_fb                  |  58 | data has 'astromech'; robot->robot, loads in Zombies
+-  58 | 393 R2-D2 (BATTLEFRONT II 2017) | c_sat_zmb_hermes_humanoid_body                   |  58 | name has 'r2-'; robot->robot, loads in Zombies
+-  58 | 394 GNK POWER DROID (BATTLEFRONT II 2017) | c_sat_zmb_npc_diana_humanoid_fb                  |  58 | name has 'gnk'; robot->robot, loads in Zombies
+-  58 | 395 BB-8 (BATTLEFRONT II 2017) | c_sat_zmb_npc_diana_humanoid_powerup             |  58 | name has 'bb-8'; robot->robot, loads in Zombies
+-  58 | 396 BB-9E (BATTLEFRONT II 2017) | c_sat_zmb_npc_diana_humanoid_powerup             |  58 | data has 'astromech'; robot->robot, loads in Zombies
+-  58 | 398 GIDEON HASK (BATTLEFRONT II 2017) | c_sat_zmb_cosmo_zombie_technician_blue           |  58 | data has 'officer'; civilian->civilian, loads in Zombies
+-  58 | 399 ZAY VERSIO (BATTLEFRONT II 2017) | c_sat_zmb_scarab_zombie_fem_dress_rope           |  58 | no keyword hit: default operator; operator->civilian, gender match, loads in Zombies
+-  58 | 410 FIRST ORDER JUMP TROOPER (BATTLEFRONT II 2017) | c_sat_zmb_dlc2_zombie_hazmat_1                   |  58 | name has 'trooper'; helmet->helmet, loads in Zombies
+-  58 | 415 FIRST ORDER FLAMETROOPER (BATTLEFRONT II 2017) | c_sat_zmb_dlc2_zombie_hazmat_2                   |  58 | name has 'trooper'; helmet->helmet, loads in Zombies
+-  58 | 420 BOBA FETT (LEGO)         | c_sat_zmb_dlc2_zombie_hazmat_shirtless           |  58 | name has 'boba fett'; helmet->helmet, loads in Zombies
+-  58 | 421 CLONE TROOPER (LEGO)     | c_sat_zmb_dlc3_zombie_light_armor_helmet         |  58 | name has 'clone'; helmet->helmet, loads in Zombies
+-  58 | 425 OBI-WAN KENOBI (LEGO)    | c_sat_zmb_robed_templar_crest                    |  58 | name has 'obi-wan'; robed->robed, loads in Zombies
+-  58 | 427 MACE WINDU (LEGO)        | c_sat_zmb_robed_templar_shirtless                |  58 | name has 'mace windu'; robed->robed, loads in Zombies
+-  58 | 429 SNOWTROOPER (LEGO)       | c_sat_zmb_hornet_npc_ghost_accomplice            |  58 | name has 'snowtrooper'; helmet->helmet, loads in Zombies
+-  58 | 431 JANGO FETT (LEGO)        | c_sat_zmb_hornet_npc_ghost_fox                   |  58 | name has 'jango fett'; helmet->helmet, loads in Zombies
+-  58 | 449 SCOUT TROOPER (LEGO)     | c_sat_zmb_hornet_npc_ghost_fox_mask              |  58 | name has 'scout trooper'; helmet->helmet, loads in Zombies
+-  58 | 450 TIE FIGHTER PILOT (LEGO) | c_sat_zmb_hornet_npc_ghost_samurai_cannon        |  58 | name has 'tie fighter'; helmet->helmet, loads in Zombies
+-  58 | 458 REBEL PILOT (LEGO)       | c_sat_zmb_hornet_npc_ghost_samurai_rifle         |  58 | name has 'pilot'; helmet->helmet, loads in Zombies
+-  58 | 459 CLONE PILOT (LEGO)       | c_sat_zmb_hornet_npc_ghost_shogun                |  58 | name has 'clone'; helmet->helmet, loads in Zombies
+-  58 | 472 IG-88 (LEGO)             | c_sat_zmb_npc_pops_humanoid_powerup              |  58 | name has 'ig-8'; robot->robot, loads in Zombies
+-  58 | 486 ZANN CONSORTIUM MERCENARY (FORCES OF CORRUPTION) | c_sat_zmb_hornet_npc_ghost_suspect               |  58 | name has 'merc'; helmet->helmet, loads in Zombies
+-  58 | 492 MANDALORIAN WARRIOR (FORCES OF CORRUPTION) | c_sat_zmb_hornet_zombie_shirtless_masked         |  58 | name has 'mandalor'; helmet->helmet, loads in Zombies
+-  58 | 500 BOBA FETT (EMPIRE AT WAR) | c_sat_zmb_orion_armor_mask                       |  58 | name has 'boba fett'; helmet->helmet, loads in Zombies
+-  58 | 505 STORMTROOPER (EMPIRE AT WAR) | c_sat_zmb_scarab_hose_ee_mask                    |  58 | name has 'stormtrooper'; helmet->helmet, loads in Zombies
+-  58 | 506 SNOWTROOPER (EMPIRE AT WAR) | c_sat_zmb_scarab_twins_ee_mask                   |  58 | name has 'snowtrooper'; helmet->helmet, loads in Zombies
+-  58 | 508 IMPERIAL NAVY TROOPER (EMPIRE AT WAR) | c_sat_zmb_scarab_zombie_light_armor_helmet       |  58 | name has 'trooper'; helmet->helmet, loads in Zombies
+-  58 | 510 SCOUT TROOPER (EMPIRE AT WAR) | c_sat_zmb_virgil_armor_pecs                      |  58 | name has 'scout trooper'; helmet->helmet, loads in Zombies
+-  58 | 512 REBEL INFANTRY (EMPIRE AT WAR) | c_sat_zmb_robed_templar_crest                    |  58 | data has 'force'; robed->robed, loads in Zombies
+-  58 | 515 REBEL PILOT (EMPIRE AT WAR) | c_t10_zmb_dlc3_hazmat_suit_2_orange              |  58 | name has 'pilot'; helmet->helmet, loads in Zombies
+-  58 | 535 PIRATE SOLDIER (EMPIRE AT WAR) | c_t10_zmb_triton_bicep_armor_lt                  |  58 | name has 'soldier'; helmet->helmet, loads in Zombies
+-  58 | 538 KAI ZYKKEN (SWTOR)       | c_sat_zmb_diner_zombie_patron_flannel            |  58 | data has 'scoundrel'; civilian->civilian, loads in Zombies
+-  58 | 540 EMPEROR'S GUARD (SWTOR)  | c_t10_zmb_triton_bicep_armor_rt                  |  58 | name has 'guard'; helmet->helmet, loads in Zombies
+-  58 | 546 MANDALORE THE VINDICATED (SWTOR) | c_t10_zmb_viper_boss_helmet_wearable             |  58 | name has 'mandalor'; helmet->helmet, loads in Zombies
+-  58 | 550 SHARA JENN (SWTOR)       | c_sat_zmb_diner_zombie_patron_flannel_blue       |  58 | data has 'agent'; civilian->civilian, loads in Zombies
+-  58 | 554 WATCHER THREE (SWTOR)    | c_sat_zmb_diner_zombie_patron_flannel_green      |  58 | data has 'spy'; civilian->civilian, loads in Zombies
+-  58 | 555 RANE KOVACH (SWTOR)      | c_sat_zmb_diner_zombie_patron_trucker            |  58 | data has 'agent'; civilian->civilian, loads in Zombies
+-  58 | 556 DARMAS POLLARAN (SWTOR)  | c_sat_zmb_diner_zombie_patron_trucker_quest      |  58 | data has 'smuggler'; civilian->civilian, loads in Zombies
+-  58 | 563 LORD RATHARI (SWTOR)     | c_sat_zmb_robed_templar_shirtless                |  58 | data has 'sith'; robed->robed, loads in Zombies
+-  58 | 569 REBEL TROOPER (BATTLEFRONT II 2017) | c_t10_zmb_zombie_hazmat_suit_1_blue              |  58 | name has 'rebel trooper'; helmet->helmet, loads in Zombies
+-  58 | 573 MESSENGER DROID (BATTLEFRONT II 2017) | c_sat_zmb_galileo_drone                          |  58 | name has 'droid'; robot->robot, loads in Zombies
+-  58 | 587 DIO (BATTLEFRONT II 2017) | c_sat_zmb_npc_pops_humanoid_powerup              |  58 | data has 'astromech'; robot->robot, loads in Zombies
+-  58 | 588 MOUSE DROID (BATTLEFRONT II 2017) | c_sat_zmb_galileo_drone_fx_holo                  |  58 | name has 'mouse droid'; robot->robot, loads in Zombies
+-  58 | 589 VIPER PROBE DROID (BATTLEFRONT II 2017) | c_sat_zmb_galileo_drone_mq_prototype             |  58 | name has 'probe'; robot->robot, loads in Zombies
+-  58 | 590 INTERROGATION DROID (BATTLEFRONT II 2017) | c_sat_zmb_galileo_drone_no_scripable             |  58 | name has 'droid'; robot->robot, loads in Zombies
+-  58 | 591 FIRST ORDER INTERROGATION DROID (BATTLEFRONT II 2017) | c_sat_zmb_hermes_humanoid_body                   |  58 | name has 'droid'; robot->robot, loads in Zombies
+-  58 | 592 FIRST ORDER PATROL DROID (BATTLEFRONT II 2017) | c_sat_zmb_npc_diana_humanoid_fb                  |  58 | name has 'droid'; robot->robot, loads in Zombies
+-  58 | 593 FIRST ORDER SENTRY DROID (BATTLEFRONT II 2017) | c_sat_zmb_npc_diana_humanoid_powerup             |  58 | name has 'droid'; robot->robot, loads in Zombies
+-  58 | 594 PATROL DROID (BATTLEFRONT II 2017) | c_sat_zmb_npc_pops_humanoid_powerup              |  58 | name has 'droid'; robot->robot, loads in Zombies
+-  58 | 664 ROGUN THE BUTCHER (SWTOR) | c_sat_zmb_dlc3_zombie_shirtless_body             |  58 | data has 'smuggler'; civilian->civilian, loads in Zombies
+-  58 | 665 SKAVAK (SWTOR)           | c_sat_zmb_dlc3_zombie_tanktop_1_body             |  58 | data has 'smuggler'; civilian->civilian, loads in Zombies
+-  58 | 666 NOK DRAYEN (SWTOR)       | c_sat_zmb_dlc3_zombie_tanktop_2_body             |  58 | data has 'smuggler'; civilian->civilian, loads in Zombies
+-  58 | 670 ARDUN KOTHE (SWTOR)      | c_sat_zmb_hornet_zombie_shirtless                |  58 | data has 'spy'; civilian->civilian, loads in Zombies
+-  58 | 671 KEEPER (SWTOR)           | c_sat_zmb_hornet_zombie_shirtless_2              |  58 | data has 'spy'; civilian->civilian, loads in Zombies
+-  58 | 674 MASTER YONLACH (SWTOR)   | c_sat_zmb_robed_templar                          |  58 | name has 'master'; robed->robed, loads in Zombies
+-  58 | 682 MASTER RAJIVARI (SWTOR)  | c_sat_zmb_robed_templar_crest                    |  58 | name has 'master'; robed->robed, loads in Zombies
+-  58 | 691 DARTH NUL (SWTOR)        | c_sat_zmb_robed_templar_shirtless                |  58 | name has 'darth'; robed->robed, loads in Zombies
+-  59 | 133 MONTROSS (BOUNTY HUNTER) | body_sp_opforce_aq_jugg_helmet                   |  59 | name has 'hunter'; helmet->heavy, loads in Zombies
+-  59 | 134 KOMARI VOSA (BOUNTY HUNTER) | body_sp_opforce_aq_jugg_neckguard                |  59 | name has 'hunter'; helmet->heavy, loads in Zombies
+-  59 | 135 ROZATTA (BOUNTY HUNTER)  | body_sp_opforce_aq_jugg_qamis                    |  59 | name has 'hunter'; helmet->heavy, loads in Zombies
+-  59 | 358 VECTOR HYLLUS (SWTOR)    | body_usmc_ar_invisible                           |  59 | data has 'spy'; civilian->operator, loads in Zombies
+-  59 | 404 ROCKET TROOPER (BATTLEFRONT II 2017) | body_sp_opforce_aq_jugg_helmet                   |  59 | name has 'trooper'; helmet->heavy, loads in Zombies
+-  59 | 405 REBEL PILOT (BATTLEFRONT II 2017) | body_sp_opforce_aq_jugg_neckguard                |  59 | name has 'pilot'; helmet->heavy, loads in Zombies
+-  59 | 407 GUNNER (BATTLEFRONT II 2017) | body_sp_opforce_aq_jugg_qamis                    |  59 | name has 'gunner'; helmet->heavy, loads in Zombies
+-  59 | 661 JUN SEROS (SWTOR)        | body_sp_opforce_aq_jugg_helmet                   |  59 | data has 'hunter'; helmet->heavy, loads in Zombies
+-  59 | 663 JICOLN CADERA (SWTOR)    | body_sp_opforce_aq_jugg_neckguard                |  59 | data has 'hunter'; helmet->heavy, loads in Zombies
+-  60 | 27 PILGRIM (1621)            | c_sat_zmb_hornet_zombie_male_robe_blue           |  60 | data has 'rey'; robed->robed, gender match, loads in Zombies
+-  60 | 42 RUIN                      | c_jup_zmb_mangler_armor_helmet                   |  60 | data has 'zombie'; creature->creature, loads in Zombies
+-  60 | 43 BATTERY                   | c_jup_zmb_mangler_armor_helmet_hvt               |  60 | data has 'zombie'; creature->creature, loads in Zombies
+-  60 | 44 PROPHET                   | c_jup_zmb_mangler_hvt                            |  60 | data has 'zombie'; creature->creature, loads in Zombies
+-  60 | 58 AT-AT DRIVER (2005)       | body_sat_pl_juggerbot_ai_guild                   |  60 | data has 'dark trooper'; robot->robot, loads in Zombies
+-  60 | 66 NERO (SHADOWS)            | body_c_sat_usa_pl_black_bot                      |  60 | data has 'c-3po'; robot->robot, colour black
+-  60 | 67 JESSICA (SHADOWS)         | body_opforce_juggernaut_buttpads                 |  60 | data has 'heavy'; heavy->heavy, loads in Zombies
+-  60 | 68 JACK (SHADOWS)            | body_opforce_juggernaut_neckguard                |  60 | data has 'heavy'; heavy->heavy, loads in Zombies
+-  60 | 69 FLOYD (SHADOWS)           | body_opforce_juggernaut_neutral                  |  60 | data has 'heavy'; heavy->heavy, loads in Zombies
+-  60 | 115 CARTH ONASI (KOTOR)      | c_sat_zmb_scarab_zombie_male_hood_blue           |  60 | data has 'knight'; robed->robed, gender match, loads in Zombies
+-  60 | 118 CANDEROUS ORDO (KOTOR)   | c_sat_zmb_scarab_zombie_male_hood_red            |  60 | data has 'knight'; robed->robed, gender match, loads in Zombies
+-  60 | 119 JOLEE BINDO (KOTOR)      | c_sat_zmb_scarab_zombie_male_robed_hood_grey     |  60 | data has 'knight'; robed->robed, gender match, loads in Zombies
+-  60 | 120 JUHANI (KOTOR)           | c_sat_zmb_zombie_male_robed_shirtless_melt_red   |  60 | data has 'knight'; robed->robed, gender match, loads in Zombies
+-  60 | 123 CALO NORD (KOTOR)        | c_sat_zmb_zombie_male_robed_shirtless_red        |  60 | data has 'knight'; robed->robed, gender match, loads in Zombies
+-  60 | 164 ATTON RAND (KOTOR II)    | c_sat_zmb_hornet_zombie_male_robe                |  60 | data has 'sith'; robed->robed, gender match, loads in Zombies
+-  60 | 165 BAO-DUR (KOTOR II)       | c_jup_zmb_mimic_hvt                              |  60 | data has 'zombie'; creature->creature, loads in Zombies
+-  60 | 167 MIRA (KOTOR II)          | c_sat_zmb_hornet_zombie_fem_kimono_ripped_black  |  60 | data has 'sion'; robed->robed, colour black, gender match, loads in Zombies
+-  60 | 168 THE HANDMAIDEN (KOTOR II) | c_sat_zmb_hornet_zombie_male_kimono_black        |  60 | data has 'sith'; robed->robed, colour black, gender match, loads in Zombies
+-  60 | 170 THE DISCIPLE (KOTOR II)  | c_sat_zmb_scarab_zombie_male_hood                |  60 | data has 'sith'; robed->robed, gender match, loads in Zombies
+-  60 | 171 HANHARR (KOTOR II)       | c_sat_zmb_zombie_male_robed_hood                 |  60 | data has 'sith'; robed->robed, gender match, loads in Zombies
+-  60 | 172 ATRIS (KOTOR II)         | c_sat_zmb_zombie_male_robed_sash                 |  60 | data has 'sith'; robed->robed, gender match, loads in Zombies
+-  60 | 174 KIRA CARSEN (SWTOR)      | c_sat_zmb_hornet_zombie_fem_kimono_green         |  60 | data has 'jedi'; robed->robed, gender match, loads in Zombies
+-  60 | 175 DOC (SWTOR)              | c_sat_zmb_zombie_male_robed_sash_hood            |  60 | data has 'jedi'; robed->robed, gender match, loads in Zombies
+-  60 | 176 LORD SCOURGE (SWTOR)     | c_jup_zmb_mimic_hvt_emp                          |  60 | data has 'zombie'; creature->creature, loads in Zombies
+-  60 | 179 CORSO RIGGS (SWTOR)      | c_sat_zmb_zombie_male_saloon_duster_1            |  60 | data has 'smuggler'; civilian->civilian, gender match, loads in Zombies
+-  60 | 180 RISHA DRAYEN (SWTOR)     | c_sat_zmb_zombie_male_saloon_duster_red          |  60 | data has 'smuggler'; civilian->civilian, gender match, loads in Zombies
+-  60 | 181 ELARA DORNE (SWTOR)      | body_c_jup_sp_hero_price_urban                   |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 183 VETTE (SWTOR)            | c_sat_zmb_hornet_zombie_fem_kimono_red           |  60 | data has 'sith'; robed->robed, gender match, loads in Zombies
+-  60 | 184 MALAVAI QUINN (SWTOR)    | c_sat_zmb_zombie_male_robed_shirtless            |  60 | data has 'sith'; robed->robed, gender match, loads in Zombies
+-  60 | 185 JAESA WILLSAAM (SWTOR)   | c_sat_zmb_zombie_fem_robed_hood_blue             |  60 | data has 'sith'; robed->robed, gender match, loads in Zombies
+-  60 | 186 KALIYO DJANNIS (SWTOR)   | c_sat_zmb_zombie_male_robed_shirtless_melt       |  60 | data has 'sion'; robed->robed, gender match, loads in Zombies
+-  60 | 187 ANDRONIKOS REVEL (SWTOR) | c_sat_zmb_robed_templar_black                    |  60 | data has 'sith'; robed->robed, colour black, loads in Zombies
+-  60 | 193 WHITE MAW PIRATE (SWTOR) | c_sat_zmb_zombie_frost_2                         |  60 | data has 'zombie'; creature->creature, colour white, loads in Zombies
+-  60 | 195 THERON SHAN (SWTOR)      | body_c_sat_phl_pl_maya_rogue_mld                 |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 196 LANA BENIKO (SWTOR)      | c_t10_pl_base_female_viewlegs                    |  60 | no keyword hit: default operator; operator->operator, gender match, loads in Zombies
+-  60 | 200 ARCANN (SWTOR)           | body_c_sat_usa_pl_carver_infiltration            |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 201 VAYLIN (SWTOR)           | c_sat_zmb_dlc2_zombie_fem_apron_purple           |  60 | data has 'zombie'; creature->creature, gender match, loads in Zombies
+-  60 | 202 KOTH VORTENA (SWTOR)     | body_c_sat_usa_pl_carver_infiltration_clean      |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 203 SENYA TIRALL (SWTOR)     | c_sat_zmb_dlc2_zombie_fem_cheer                  |  60 | data has 'zombie'; creature->creature, gender match, loads in Zombies
+-  60 | 204 JACE MALCOM (SWTOR)      | c_sat_zmb_robed_templar_crest_black              |  60 | data has 'sion'; robed->robed, colour black, loads in Zombies
+-  60 | 207 SHAE VIZLA (SWTOR)       | c_t10_pl_base_female_viewlegs                    |  60 | no keyword hit: default operator; operator->operator, gender match, loads in Zombies
+-  60 | 223 UTHAR WYNN (KOTOR)       | c_sat_zmb_robed_templar_shirtless_black          |  60 | data has 'sith'; robed->robed, colour black, loads in Zombies
+-  60 | 224 YUTHURA BAN (KOTOR)      | c_sat_zmb_shade                                  |  60 | data has 'sith'; robed->robed, colour black, loads in Zombies
+-  60 | 225 JORAK ULN (KOTOR)        | c_jup_zmb_zod_hellhound                          |  60 | data has 'zombie'; creature->creature, loads in Zombies
+-  60 | 228 TRASK ULGO (KOTOR)       | c_sat_zmb_callisto                               |  60 | data has 'zombie'; creature->creature, loads in Zombies
+-  60 | 234 RAKATAN WARRIOR (KOTOR)  | c_sat_zmb_callisto_body                          |  60 | data has 'zombie'; creature->creature, loads in Zombies
+-  60 | 237 ZEZ-KAI ELL (KOTOR II)   | c_sat_zmb_shade_body_headless                    |  60 | data has 'sith'; robed->robed, colour black, loads in Zombies
+-  60 | 259 HOTH REBEL MARKSMAN (2005) | c_sat_zmb_zombie_frost                           |  60 | data has 'zombie'; creature->creature, colour white, loads in Zombies
+-  60 | 290 KUL TESKA (REPUBLIC HEROES) | c_sat_zmb_hornet_zombie_male_gardener_masked     |  60 | data has 'clone'; helmet->helmet, gender match, loads in Zombies
+-  60 | 298 REBEL MARKSMAN (2004)    | c_sat_zmb_zombie_male_saloon_shirtless           |  60 | data has 'spy'; civilian->civilian, gender match, loads in Zombies
+-  60 | 299 HOTH REBEL MARKSMAN (2004) | c_sat_zmb_zombie_male_technician_shirtless       |  60 | data has 'spy'; civilian->civilian, gender match, loads in Zombies
+-  60 | 317 ASHARA ZAVROS (SWTOR)    | c_sat_zmb_shade_dark                             |  60 | data has 'sith'; robed->robed, colour black, loads in Zombies
+-  60 | 318 XALEK (SWTOR)            | body_c_sat_usa_pl_jack_base                      |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 319 LIEUTENANT PIERCE (SWTOR) | c_sat_zmb_shade_eyeball                          |  60 | data has 'sith'; robed->robed, colour black, loads in Zombies
+-  60 | 320 DOCTOR LOKIN (SWTOR)     | body_c_sat_usa_pl_jill_base                      |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 321 SKADGE (SWTOR)           | body_c_t10_gbr_pl_stone_sable                    |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 322 GAULT RENNOW (SWTOR)     | body_c_sat_usa_pl_silver_proto                   |  60 | data has 'hunter'; helmet->helmet, colour white
+-  60 | 323 AKAAVI SPAR (SWTOR)      | c_t10_zmb_zombie_male_technician                 |  60 | data has 'smuggler'; civilian->civilian, gender match, loads in Zombies
+-  60 | 324 GUSS TUNO (SWTOR)        | body_c_t10_npc_pilot_chopper                     |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 326 HOLIDAY (SWTOR)          | body_c_sat_rus_pl_weaver_rogue                   |  60 | data has 'jedi'; robed->robed, loads in Zombies
+-  60 | 327 ZENITH (SWTOR)           | body_c_t10_phl_pl_maya_rogue                     |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 328 NADIA GRELL (SWTOR)      | body_c_sat_t10_rus_pl_weaver_rogue_clean         |  60 | data has 'jedi'; robed->robed, loads in Zombies
+-  60 | 329 FELIX IRESSO (SWTOR)     | c_sat_zmb_hornet_zombie_male_robe_brown          |  60 | data has 'jedi'; robed->robed, colour tan, gender match, loads in Zombies
+-  60 | 331 TANNO VIK (SWTOR)        | body_c_t10_phl_pl_maya_rogue_mld                 |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 332 SERGEANT RUSK (SWTOR)    | body_c_t10_usa_pl_bravo_infiltration             |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 333 RAINA TEMPLE (SWTOR)     | c_t10_zmb_zombie_male_technician_shirtless       |  60 | data has 'spy'; civilian->civilian, gender match, loads in Zombies
+-  60 | 334 NICO OKARR (SWTOR)       | body_c_t10_usa_pl_carver_infiltration            |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 335 HYLO VISZ (SWTOR)        | body_ctsfo_2                                     |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 340 TOL BRAGA (SWTOR)        | c_sat_zmb_scarab_zombie_male_hood_brown          |  60 | data has 'jedi'; robed->robed, colour tan, gender match, loads in Zombies
+-  60 | 341 NOMEN KARR (SWTOR)       | c_sat_zmb_shade_eyeball_dish                     |  60 | data has 'sith'; robed->robed, colour black, loads in Zombies
+-  60 | 357 TALOS DRELLIK (SWTOR)    | body_mp_default                                  |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 361 EMPRESS ACINA (SWTOR)    | c_sat_zmb_shade_locust_irradiated                |  60 | data has 'darth'; robed->robed, colour black, loads in Zombies
+-  60 | 365 LEONTYNE SARESH (SWTOR)  | c_t10_pl_base_male_viewlegs                      |  60 | no keyword hit: default operator; operator->operator, gender match, loads in Zombies
+-  60 | 381 IDEN VERSIO (BATTLEFRONT II 2017) | c_t10_pl_base_female_viewlegs                    |  60 | no keyword hit: default operator; operator->operator, gender match, loads in Zombies
+-  60 | 397 DEL MEEKO (BATTLEFRONT II 2017) | body_c_sat_usa_pl_silver_proto_neo               |  60 | data has 'stormtrooper'; helmet->helmet, colour white
+-  60 | 400 SHRIV SUURGAV (BATTLEFRONT II 2017) | c_t10_usa_pl_poodle_turd_gem_blue                |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 408 GLEB (BATTLEFRONT II 2017) | c_t10_usa_pl_poodle_turd_gem_pink                |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 413 KAMINOAN (BATTLEFRONT II 2017) | c_t10_usa_pl_poodle_turd_gem_blue                |  60 | no keyword hit: default operator; operator->operator, colour blue, loads in Zombies
+-  60 | 447 BIB FORTUNA (LEGO)       | c_t10_usa_pl_poodle_turd_gem_purple              |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 463 LOBOT (LEGO)             | c_t10_usa_pl_poodle_turd_gem_red                 |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 490 PRINCE XIZOR (EMPIRE AT WAR) | body_c_jup_sp_hero_price_urban                   |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 493 MARA JADE (EMPIRE AT WAR) | body_c_sat_gbr_pl_grey_sable_gearless            |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 494 KYLE KATARN (EMPIRE AT WAR) | body_c_sat_phl_pl_maya_rogue_mld                 |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 513 REBEL INFANTRY, HOTH (EMPIRE AT WAR) | c_sat_zmb_zombie_frost_2_cloak                   |  60 | data has 'force'; robed->robed, colour white, loads in Zombies
+-  60 | 514 REBEL INFILTRATOR (EMPIRE AT WAR) | body_c_sat_usa_pl_carver_infiltration            |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 529 TANI ABYLA (EMPIRE AT WAR) | body_c_sat_usa_pl_carver_infiltration_clean      |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 530 PYNGANI WARRIOR (EMPIRE AT WAR) | body_c_sat_usa_pl_jack_base                      |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 537 MINISTER LORMAN (SWTOR)  | body_c_sat_usa_pl_jill_base                      |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 545 LORD GRATHAN (SWTOR)     | c_sat_zmb_hornet_zombie_male_robe_black          |  60 | data has 'sith'; robed->robed, colour black, gender match, loads in Zombies
+-  60 | 548 GALENA RANS (SWTOR)      | body_c_t10_gbr_pl_grey_sable                     |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 551 LORD CYTHARAT (SWTOR)    | body_c_t10_gbr_pl_stone_sable                    |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 552 LORD KANOTH (SWTOR)      | body_c_t10_npc_pilot_chopper                     |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 553 HESKAL (SWTOR)           | body_c_t10_phl_pl_maya_rogue                     |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 557 ARYN LENEER (SWTOR)      | body_c_t10_phl_pl_maya_rogue_mld                 |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 559 COLONEL DAROK (SWTOR)    | body_c_t10_usa_pl_bravo_infiltration             |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 560 LIEUTENANT ISRIC (SWTOR) | body_c_t10_usa_pl_carver_infiltration            |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 565 KEPHESS (SWTOR)          | body_ctsfo_2                                     |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 570 IMPERIAL NAVY CREWMAN (BATTLEFRONT II 2017) | body_mp_default                                  |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 572 GLEB GANG (BATTLEFRONT II 2017) | body_sp_opforce_aq_jugg_basebody                 |  60 | data has 'heavy'; heavy->heavy, loads in Zombies
+-  60 | 574 RODIAN REBEL (BATTLEFRONT II 2017) | body_usmc_ar_invisible                           |  60 | no keyword hit: default operator; operator->operator, loads in Zombies
+-  60 | 575 TWILEK REBEL (BATTLEFRONT II 2017) | c_t10_pl_base_male_viewlegs                      |  60 | no keyword hit: default operator; operator->operator, gender match, loads in Zombies
+-  60 | 578 QUARREN REBEL (BATTLEFRONT II 2017) | body_c_sat_chn_pl_gold_nm                        |  60 | no keyword hit: default operator; operator->operator, colour black
+-  60 | 620 IMPERIAL ENGINEER (LEGO) | body_c_sat_usa_pl_white_proto                    |  60 | data has 'stormtrooper'; helmet->helmet, colour white
+-  60 | 621 AT-AT DRIVER (LEGO)      | body_c_sat_ger_pl_purple_proto                   |  60 | data has 'stormtrooper'; helmet->helmet, loads in Zombies
+-  60 | 660 TARRO BLOOD (SWTOR)      | body_c_sat_rus_pl_magenta_proto                  |  60 | data has 'hunter'; helmet->helmet, loads in Zombies
+-  60 | 662 BRADEN (SWTOR)           | c_sat_zmb_cat                                    |  60 | data has 'hutt'; creature->creature, loads in Zombies
+-  60 | 672 WATCHER TWO (SWTOR)      | body_civ_me_male_1_1                             |  60 | data has 'spy'; civilian->civilian, gender match, loads in Zombies
+-  60 | 676 ORGUS DIN (SWTOR)        | body_c_sat_zmb_npc_weaver_vietnam                |  60 | data has 'jedi'; robed->robed, loads in Zombies
+-  60 | 679 LORD VIVICAR (SWTOR)     | c_sat_zmb_hornet_zombie_male_robe_blue           |  60 | data has 'jedi'; robed->robed, gender match, loads in Zombies
+-  60 | 680 SYO BAKARN (SWTOR)       | c_sat_zmb_hornet_zombie_male_robe_red            |  60 | data has 'jedi'; robed->robed, gender match, loads in Zombies
+-  60 | 681 YUON PAR (SWTOR)         | c_sat_zmb_scarab_zombie_male_hood_blue           |  60 | data has 'jedi'; robed->robed, gender match, loads in Zombies
+-  60 | 704 KAMINOAN (LEGO)          | c_t10_usa_pl_poodle_turd_gem_blue                |  60 | no keyword hit: default operator; operator->operator, colour blue, loads in Zombies
+-  63 | 98 TAVION AXMIS (JEDI OUTCAST) | body_c_sat_zmb_npc_weaver_vietnam                |  63 | name has 'jedi'; robed->robed, loads in Zombies
+-  63 | 99 GALAK FYYAR (JEDI OUTCAST) | c_sat_zmb_hornet_zombie_male_robe_blue           |  63 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  63 | 102 REELO BARUK (JEDI OUTCAST) | c_sat_zmb_hornet_zombie_male_robe_red            |  63 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  63 | 136 STARKILLER (FORCE UNLEASHED) | c_sat_zmb_scarab_zombie_male_hood_blue           |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 137 RAHM KOTA (FORCE UNLEASHED) | c_sat_zmb_scarab_zombie_male_hood_red            |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 138 JUNO ECLIPSE (FORCE UNLEASHED) | c_sat_zmb_scarab_zombie_male_robed_hood_grey     |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 139 PROXY (FORCE UNLEASHED)  | c_sat_zmb_zombie_male_robed_shirtless_melt_red   |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 140 MARIS BROOD (FORCE UNLEASHED) | c_sat_zmb_zombie_male_robed_shirtless_red        |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 158 HK-47 (KOTOR II)         | body_c_sat_zmb_npc_pops_humanoid                 |  63 | name has 'hk-47'; robot->robot, loads in Zombies
+-  63 | 215 JADEN KORR, FEMALE (JEDI ACADEMY) | c_sat_zmb_hornet_zombie_fem_kimono_green         |  63 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  63 | 231 MASTER DORAK (KOTOR)     | body_c_sat_zmb_npc_weaver_vietnam                |  63 | name has 'master'; robed->robed, loads in Zombies
+-  63 | 233 MASTER VANDAR (KOTOR)    | c_sat_zmb_hornet_zombie_male_robe_blue           |  63 | name has 'master'; robed->robed, gender match, loads in Zombies
+-  63 | 235 MASTER KAVAR (KOTOR II)  | c_sat_zmb_hornet_zombie_male_robe_red            |  63 | name has 'master'; robed->robed, gender match, loads in Zombies
+-  63 | 236 MASTER VROOK (KOTOR II)  | c_sat_zmb_scarab_zombie_male_hood_blue           |  63 | name has 'master'; robed->robed, gender match, loads in Zombies
+-  63 | 252 KIT FISTO (CLASSIC COLLECTION) | c_sat_zmb_scarab_zombie_male_hood_red            |  63 | name has 'kit fisto'; robed->robed, gender match, loads in Zombies
+-  63 | 260 STARKILLER (FORCE UNLEASHED II) | c_sat_zmb_scarab_zombie_male_robed_hood_grey     |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 263 RAHM KOTA (FORCE UNLEASHED II) | c_sat_zmb_zombie_male_robed_shirtless_melt_red   |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 264 JUNO ECLIPSE (FORCE UNLEASHED II) | c_sat_zmb_zombie_male_robed_shirtless_red        |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 273 PRINCESS LEIA (FORCE UNLEASHED II) | c_sat_zmb_hornet_zombie_fem_kimono_red           |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 276 AHSOKA TANO (REPUBLIC HEROES) | c_sat_zmb_zombie_fem_robed_hood_blue             |  63 | name has 'ahsoka'; robed->robed, gender match, loads in Zombies
+-  63 | 283 AAYLA SECURA (REPUBLIC HEROES) | c_sat_zmb_zombie_fem_robed_red                   |  63 | name has 'aayla'; robed->robed, gender match, loads in Zombies
+-  63 | 453 KIT FISTO (LEGO)         | body_c_sat_zmb_npc_weaver_vietnam                |  63 | name has 'kit fisto'; robed->robed, loads in Zombies
+-  63 | 465 ANAKIN SKYWALKER, PADAWAN (LEGO) | c_sat_zmb_hornet_zombie_male_robe_blue           |  63 | name has 'anakin'; robed->robed, gender match, loads in Zombies
+-  63 | 466 OBI-WAN KENOBI, EPISODE III (LEGO) | c_sat_zmb_scarab_zombie_male_hood_blue           |  63 | name has 'obi-wan'; robed->robed, gender match, loads in Zombies
+-  63 | 473 2-1B MEDICAL DROID (LEGO) | body_c_sat_zmb_npc_pops_humanoid                 |  63 | name has 'droid'; robot->robot, loads in Zombies
+-  63 | 477 TYBER ZANN (FORCES OF CORRUPTION) | c_sat_zmb_scarab_zombie_male_robed_hood_grey     |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 478 URAI FEN (FORCES OF CORRUPTION) | c_sat_zmb_zombie_male_robed_shirtless_melt_red   |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 479 SILRI (FORCES OF CORRUPTION) | c_sat_zmb_zombie_male_robed_shirtless_red        |  63 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  63 | 598 BATTLE DROID, COMMANDER (LEGO) | body_c_sat_zmb_npc_pops_humanoid                 |  63 | name has 'battle droid'; robot->robot, loads in Zombies
+-  63 | 709 OBI-WAN KENOBI, JEDI MASTER (LEGO) | body_c_sat_zmb_npc_weaver_vietnam                |  63 | name has 'obi-wan'; robed->robed, loads in Zombies
+-  64 | 527 TWILEK CIVILIAN (EMPIRE AT WAR) | c_t10_pl_base_male_viewlegs                      |  64 | name has 'civilian'; civilian->operator, gender match, loads in Zombies
+-  67 | 23 STORMTROOPER (2017)       | body_c_sat_usa_pl_amber_proto                    |  67 | name has 'stormtrooper'; helmet->helmet, loads in Zombies
+-  67 | 24 ARC TROOPER (2005)        | body_c_sat_usa_pl_silver_proto                   |  67 | name has 'arc'; helmet->helmet, colour white
+-  67 | 25 SCOUT TROOPER (2017)      | body_c_sat_usa_pl_silver_proto_neo               |  67 | name has 'scout trooper'; helmet->helmet, colour white
+-  67 | 47 CLONE TROOPER (2005)      | body_c_sat_usa_pl_white_proto                    |  67 | name has 'clone'; helmet->helmet, colour white
+-  67 | 54 CLONE TROOPER, PHASE I (2005) | body_c_sat_usa_pl_amber_proto                    |  67 | name has 'clone'; helmet->helmet, loads in Zombies
+-  67 | 55 HOTH REBEL TROOPER (2005) | body_c_sat_usa_pl_silver_proto                   |  67 | name has 'rebel trooper'; helmet->helmet, colour white
+-  67 | 59 CLONE SHARPSHOOTER (2005) | body_c_sat_usa_pl_silver_proto_neo               |  67 | name has 'clone'; helmet->helmet, colour white
+-  67 | 89 SCORCH (REPUBLIC COMMANDO) | body_c_sat_mex_pl_green_proto                    |  67 | name has 'commando'; helmet->helmet, colour green
+-  67 | 91 CLONE TROOPER (REPUBLIC COMMANDO) | body_c_sat_mex_pl_green_proto                    |  67 | name has 'clone'; helmet->helmet, colour green
+-  67 | 131 JANGO FETT (BOUNTY HUNTER) | body_c_sat_usa_pl_white_proto                    |  67 | name has 'hunter'; helmet->helmet, colour white
+-  67 | 221 CHISS MERCENARY (JEDI ACADEMY) | body_c_sat_usa_pl_amber_super                    |  67 | name has 'merc'; helmet->helmet, colour tan
+-  67 | 239 SITH COMMANDO (KOTOR II) | body_c_sat_usa_pl_black_proto                    |  67 | name has 'commando'; helmet->helmet, colour black
+-  67 | 245 JEDI TEMPLE GUARD (2005) | body_c_sat_zaf_pl_peach_proto                    |  67 | name has 'guard'; helmet->helmet, colour tan
+-  67 | 295 NEW REPUBLIC COMMANDO (MYSTERIES OF THE SITH) | body_c_sat_usa_pl_black_proto                    |  67 | name has 'commando'; helmet->helmet, colour black
+-  67 | 386 ARC TROOPER (BATTLEFRONT II 2017) | body_c_sat_usa_pl_silver_proto                   |  67 | name has 'arc'; helmet->helmet, colour white
+-  67 | 387 FIRST ORDER STORMTROOPER (BATTLEFRONT II 2017) | body_c_sat_usa_pl_silver_proto_neo               |  67 | name has 'stormtrooper'; helmet->helmet, colour white
+-  67 | 389 SNOWTROOPER (BATTLEFRONT II 2017) | body_c_sat_usa_pl_white_proto                    |  67 | name has 'snowtrooper'; helmet->helmet, colour white
+-  67 | 409 C-3PO (BATTLEFRONT II 2017) | body_c_sat_chn_pl_gold_droid                     |  67 | name has 'c-3po'; robot->robot, colour gold
+-  67 | 430 C-3PO (LEGO)             | body_c_sat_chn_pl_gold_droid                     |  67 | name has 'c-3po'; robot->robot, colour gold
+-  67 | 443 IMPERIAL ROYAL GUARD (LEGO) | body_c_sat_jpn_pl_scarlet_super                  |  67 | name has 'guard'; helmet->helmet, colour red
+-  67 | 469 NABOO ROYAL GUARD (LEGO) | body_c_sat_nzl_pl_rose_proto                     |  67 | name has 'guard'; helmet->helmet, colour red
+-  67 | 481 DARK TROOPER PHASE I (FORCES OF CORRUPTION) | body_c_sat_usa_pl_black_bot                      |  67 | name has 'dark trooper'; robot->robot, colour black
+-  67 | 482 DARK TROOPER PHASE II (FORCES OF CORRUPTION) | body_c_sat_usa_pl_black_bot                      |  67 | name has 'dark trooper'; robot->robot, colour black
+-  67 | 483 DARK TROOPER PHASE III (FORCES OF CORRUPTION) | body_c_sat_usa_pl_black_bot                      |  67 | name has 'dark trooper'; robot->robot, colour black
+-  67 | 509 IMPERIAL ROYAL GUARD (EMPIRE AT WAR) | body_c_sat_usa_pl_maroon_mask                    |  67 | name has 'guard'; helmet->helmet, colour red
+-  67 | 517 C-3PO (EMPIRE AT WAR)    | body_c_sat_chn_pl_gold_droid                     |  67 | name has 'c-3po'; robot->robot, colour gold
+-  67 | 547 THE HUNTER (SWTOR)       | body_c_sat_mex_pl_green_proto                    |  67 | name has 'hunter'; helmet->helmet, colour green
+-  67 | 567 SANDTROOPER (BATTLEFRONT II 2017) | body_c_sat_usa_pl_amber_super                    |  67 | name has 'sandtrooper'; helmet->helmet, colour tan
+-  67 | 606 GUNGAN SOLDIER (LEGO)    | c_jup_zmb_abomination_crawler                    |  67 | name has 'gungan'; creature->creature, loads in Zombies
+-  67 | 607 WOOKIEE WARRIOR (LEGO)   | c_jup_zmb_abomination_megabomb_body_ob           |  67 | name has 'wookiee'; creature->creature, loads in Zombies
+-  67 | 609 CLONE TROOPER, SAND (LEGO) | body_c_sat_zaf_pl_peach_proto                    |  67 | name has 'clone'; helmet->helmet, colour tan
+-  67 | 614 EWOK (LEGO)              | c_jup_zmb_disciple_1_fb                          |  67 | name has 'ewok'; creature->creature, loads in Zombies
+-  67 | 615 GEONOSIAN (LEGO)         | c_jup_zmb_disciple_body                          |  67 | name has 'geonosian'; creature->creature, loads in Zombies
+-  67 | 617 IMPERIAL SHUTTLE PILOT (LEGO) | c_jup_zmb_disciple_exposed_1                     |  67 | name has 'hutt'; creature->creature, loads in Zombies
+-  67 | 622 BESPIN GUARD (LEGO)      | body_c_sat_usa_pl_orange_proto                   |  67 | name has 'guard'; helmet->helmet, colour gold
+-  67 | 628 JABBA'S PALACE GUARD (LEGO) | c_jup_zmb_disciple_exposed_2                     |  67 | name has 'jabba'; creature->creature, loads in Zombies
+-  67 | 633 HAN SOLO, BESPIN (LEGO)  | body_c_sat_chn_pl_gold_cute                      |  67 | name has 'han solo'; civilian->civilian, colour gold
+-  67 | 638 LUKE SKYWALKER, BESPIN (LEGO) | body_c_sat_chn_pl_gold_hooded                    |  67 | name has 'luke'; robed->robed, colour gold
+-  67 | 701 MON CALAMARI OFFICER (LEGO) | c_jup_zmb_mangler                                |  67 | name has 'mon calamari'; creature->creature, loads in Zombies
+-  67 | 731 EWOK SCOUT (LEGO)        | c_jup_zmb_mangler_armor_cannon                   |  67 | name has 'ewok'; creature->creature, loads in Zombies
+-  67 | 733 JAR JAR BINKS, SENATOR (LEGO) | c_jup_zmb_mangler_armor_cannon_hvt               |  67 | name has 'jar jar'; creature->creature, loads in Zombies
+-  68 | 13 SABINE WREN               | body_c_sat_rus_pl_magenta_proto                  |  68 | name has 'sabine'; helmet->helmet, loads in Zombies
+-  68 | 17 BO-KATAN KRYZE            | body_c_sat_jpn_pl_scarlet_proto                  |  68 | name has 'bo-katan'; helmet->helmet, loads in Zombies
+-  68 | 46 CAMPAIGN SOLDIER (FEMALE) | body_c_sat_jpn_pl_scarlet_proto                  |  68 | name has 'soldier'; helmet->helmet, loads in Zombies
+-  69 | 4 AHSOKA TANO                | c_sat_zmb_hornet_zombie_fem_kimono               |  69 | name has 'ahsoka'; robed->robed, gender match, loads in Zombies
+-  69 | 19 OBI-WAN KENOBI (2005)     | c_sat_zmb_hornet_zombie_male_robe                |  69 | name has 'obi-wan'; robed->robed, gender match, loads in Zombies
+-  69 | 22 CLONE COMMANDER (2005)    | c_sat_zmb_hornet_zombie_male_gardener_masked     |  69 | name has 'clone'; helmet->helmet, gender match, loads in Zombies
+-  69 | 32 OBI-WAN KENOBI (2017)     | c_sat_zmb_scarab_zombie_male_hood                |  69 | name has 'obi-wan'; robed->robed, gender match, loads in Zombies
+-  69 | 35 NIKOLAI (PRIMIS, NO HAT)  | c_sat_zmb_cabin_zombie_hunter_male_bando         |  69 | name has 'nikolai'; civilian->civilian, gender match, loads in Zombies
+-  69 | 36 TAKEO (PRIMIS)            | c_sat_zmb_cabin_zombie_hunter_male_binoculars    |  69 | name has 'takeo'; civilian->civilian, gender match, loads in Zombies
+-  69 | 37 TAKEO (PRIMIS, NO HAT)    | c_sat_zmb_cabin_zombie_hunter_male_sack          |  69 | name has 'takeo'; civilian->civilian, gender match, loads in Zombies
+-  69 | 38 DEMPSEY (ULTIMIS)         | c_sat_zmb_diner_zombie_male_cook                 |  69 | name has 'dempsey'; civilian->civilian, gender match, loads in Zombies
+-  69 | 39 NIKOLAI (ULTIMIS)         | c_sat_zmb_diner_zombie_male_cook_2               |  69 | name has 'nikolai'; civilian->civilian, gender match, loads in Zombies
+-  69 | 40 RICHTOFEN (ULTIMIS)       | c_sat_zmb_diner_zombie_male_cook_thin            |  69 | name has 'richtofen'; civilian->civilian, gender match, loads in Zombies
+-  69 | 41 TAKEO (ULTIMIS)           | c_sat_zmb_diner_zombie_male_tanktop              |  69 | name has 'takeo'; civilian->civilian, gender match, loads in Zombies
+-  69 | 53 CLONE JET TROOPER (2005)  | c_sat_zmb_hornet_zombie_male_gardener_masked     |  69 | name has 'clone'; helmet->helmet, gender match, loads in Zombies
+-  69 | 57 BOTHAN SPY (2005)         | c_sat_zmb_farm_zombie_overall_male_flannel       |  69 | name has 'spy'; civilian->civilian, gender match, loads in Zombies
+-  69 | 65 RICHTOFEN (PRIMIS)        | c_sat_zmb_farm_zombie_overall_male_flannel_green |  69 | name has 'richtofen'; civilian->civilian, gender match, loads in Zombies
+-  69 | 71 LUKE SKYWALKER (2005)     | c_sat_zmb_zombie_male_robed_hood                 |  69 | name has 'luke'; robed->robed, gender match, loads in Zombies
+-  69 | 74 MACE WINDU (2005)         | c_sat_zmb_zombie_male_robed_sash                 |  69 | name has 'mace windu'; robed->robed, gender match, loads in Zombies
+-  69 | 77 ANAKIN SKYWALKER (2005)   | c_sat_zmb_zombie_male_robed_sash_hood            |  69 | name has 'anakin'; robed->robed, gender match, loads in Zombies
+-  69 | 78 HAN SOLO (2005)           | c_sat_zmb_farm_zombie_overall_male_shirtless     |  69 | name has 'han solo'; civilian->civilian, gender match, loads in Zombies
+-  69 | 81 AAYLA SECURA (2005)       | c_sat_zmb_hornet_zombie_fem_kimono_masked        |  69 | name has 'aayla'; robed->robed, gender match, loads in Zombies
+-  69 | 82 KI-ADI-MUNDI (2005)       | c_sat_zmb_zombie_male_robed_shirtless            |  69 | name has 'ki-adi'; robed->robed, gender match, loads in Zombies
+-  69 | 93 KYLE KATARN (JEDI OUTCAST) | c_sat_zmb_zombie_male_robed_shirtless_melt       |  69 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  69 | 100 MORGAN KATARN (JEDI OUTCAST) | c_sat_zmb_hornet_zombie_fem_kimono_purple        |  69 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  69 | 101 MON MOTHMA (JEDI OUTCAST) | c_sat_zmb_hornet_zombie_fem_kimono_ripped        |  69 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  69 | 114 BASTILA SHAN (KOTOR)     | c_sat_zmb_hornet_zombie_male_kimono              |  69 | name has 'bastila'; robed->robed, gender match, loads in Zombies
+-  69 | 125 ADMIRAL SAUL KARATH (KOTOR) | c_sat_zmb_farm_zombie_shirtless_male             |  69 | name has 'admiral'; civilian->civilian, gender match, loads in Zombies
+-  69 | 141 SHAAK TI (FORCE UNLEASHED) | c_sat_zmb_hornet_zombie_male_kimono_masked       |  69 | name has 'shaak ti'; robed->robed, gender match, loads in Zombies
+-  69 | 142 DARTH VADER (FORCE UNLEASHED) | c_sat_zmb_farm_zombie_overalls_male_heavy        |  69 | name has 'darth vader'; heavy->heavy, gender match, loads in Zombies
+-  69 | 145 JADEN KORR (JEDI ACADEMY) | c_sat_zmb_hornet_zombie_male_robe                |  69 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  69 | 146 KYLE KATARN (JEDI ACADEMY) | c_sat_zmb_scarab_zombie_male_hood                |  69 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  69 | 147 LUKE SKYWALKER (JEDI ACADEMY) | c_sat_zmb_zombie_male_robed_hood                 |  69 | name has 'luke'; robed->robed, gender match, loads in Zombies
+-  69 | 148 ROSH PENIN (JEDI ACADEMY) | c_sat_zmb_zombie_male_robed_sash                 |  69 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  69 | 149 TAVION AXMIS (JEDI ACADEMY) | c_sat_zmb_zombie_male_robed_sash_hood            |  69 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  69 | 150 ALORA (JEDI ACADEMY)     | c_sat_zmb_zombie_male_robed_shirtless            |  69 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  69 | 151 KOTHOS TWINS (JEDI ACADEMY) | c_sat_zmb_zombie_male_robed_shirtless_melt       |  69 | name has 'jedi'; robed->robed, gender match, loads in Zombies
+-  69 | 159 SITH TROOPER (KOTOR II)  | c_sat_zmb_farm_zombie_overalls_male_heavy_yellow |  69 | name has 'sith trooper'; heavy->heavy, gender match, loads in Zombies
+-  69 | 162 BASTILA SHAN (KOTOR II)  | c_sat_zmb_hornet_zombie_male_kimono_yellow       |  69 | name has 'bastila'; robed->robed, gender match, loads in Zombies
+-  69 | 191 REVANITE ZEALOT (SWTOR)  | c_sat_zmb_zombie_fem_robed                       |  69 | name has 'reva'; robed->robed, gender match, loads in Zombies
+-  69 | 194 SATELE SHAN (SWTOR)      | c_sat_zmb_zombie_fem_robed_hood                  |  69 | name has 'satele'; robed->robed, gender match, loads in Zombies
+-  69 | 232 ADMIRAL DODONNA (KOTOR)  | c_sat_zmb_farm_zombie_shirtless_male_brown       |  69 | name has 'admiral'; civilian->civilian, gender match, loads in Zombies
+-  69 | 258 AT-AT COMMANDER (2005)   | c_sat_zmb_farm_zombie_shirtless_male_jeans       |  69 | name has 'commander'; civilian->civilian, gender match, loads in Zombies
+-  69 | 262 DARTH VADER (FORCE UNLEASHED II) | c_sat_zmb_zombie_male_mechanic_heavy             |  69 | name has 'darth vader'; heavy->heavy, gender match, loads in Zombies
+-  69 | 265 PROXY (FORCE UNLEASHED II) | c_sat_zmb_hornet_zombie_male_robe                |  69 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  69 | 268 BARON TARKO (FORCE UNLEASHED II) | c_sat_zmb_scarab_zombie_male_hood                |  69 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  69 | 277 ANAKIN SKYWALKER (REPUBLIC HEROES) | c_sat_zmb_zombie_male_robed_hood                 |  69 | name has 'anakin'; robed->robed, gender match, loads in Zombies
+-  69 | 278 OBI-WAN KENOBI (REPUBLIC HEROES) | c_sat_zmb_zombie_male_robed_sash                 |  69 | name has 'obi-wan'; robed->robed, gender match, loads in Zombies
+-  69 | 279 MACE WINDU (REPUBLIC HEROES) | c_sat_zmb_zombie_male_robed_sash_hood            |  69 | name has 'mace windu'; robed->robed, gender match, loads in Zombies
+-  69 | 281 KIT FISTO (REPUBLIC HEROES) | c_sat_zmb_zombie_male_robed_shirtless            |  69 | name has 'kit fisto'; robed->robed, gender match, loads in Zombies
+-  69 | 282 PLO KOON (REPUBLIC HEROES) | c_sat_zmb_zombie_male_robed_shirtless_melt       |  69 | name has 'plo koon'; robed->robed, gender match, loads in Zombies
+-  69 | 284 LUMINARA UNDULI (REPUBLIC HEROES) | c_sat_zmb_hornet_zombie_fem_kimono               |  69 | name has 'luminara'; robed->robed, gender match, loads in Zombies
+-  69 | 287 ASAJJ VENTRESS (REPUBLIC HEROES) | c_sat_zmb_hornet_zombie_fem_kimono_masked        |  69 | name has 'ventress'; robed->robed, gender match, loads in Zombies
+-  69 | 339 GRAND MOFF KILRAN (SWTOR) | c_sat_zmb_farm_zombie_suspenders_male_body       |  69 | name has 'grand'; civilian->civilian, gender match, loads in Zombies
+-  69 | 344 DREAD MASTER BRONTES (SWTOR) | c_sat_zmb_hornet_zombie_male_gardener_masked     |  69 | name has 'dread'; helmet->helmet, gender match, loads in Zombies
+-  69 | 368 HAN SOLO (BATTLEFRONT II 2017) | c_sat_zmb_hornet_zombie_male_gardener            |  69 | name has 'han solo'; civilian->civilian, gender match, loads in Zombies
+-  69 | 369 LEIA ORGANA (BATTLEFRONT II 2017) | c_sat_zmb_cabin_zombie_hiker_fem_pack_body       |  69 | name has 'leia'; civilian->civilian, gender match, loads in Zombies
+-  69 | 378 REY (BATTLEFRONT II 2017) | c_sat_zmb_hornet_zombie_fem_kimono_purple        |  69 | name has 'rey'; robed->robed, gender match, loads in Zombies
+-  69 | 379 FINN (BATTLEFRONT II 2017) | c_sat_zmb_hornet_zombie_male_gardener_blue_ripped |  69 | name has 'finn'; civilian->civilian, gender match, loads in Zombies
+-  69 | 382 LANDO CALRISSIAN (BATTLEFRONT II 2017) | c_sat_zmb_hornet_zombie_male_gardener_green      |  69 | name has 'lando'; civilian->civilian, gender match, loads in Zombies
+-  69 | 402 ISB AGENT (BATTLEFRONT II 2017) | c_sat_zmb_hornet_zombie_male_gardener_ripped     |  69 | name has 'agent'; civilian->civilian, gender match, loads in Zombies
+-  69 | 406 RESISTANCE SPY (BATTLEFRONT II 2017) | c_sat_zmb_hornet_zombie_male_gardener_yellow_ripped |  69 | name has 'spy'; civilian->civilian, gender match, loads in Zombies
+-  69 | 417 DARTH VADER (LEGO)       | c_sat_zmb_farm_zombie_overalls_male_heavy        |  69 | name has 'darth vader'; heavy->heavy, gender match, loads in Zombies
+-  69 | 423 HAN SOLO (LEGO)          | c_sat_zmb_scarab_zombie_male_shirtless           |  69 | name has 'han solo'; civilian->civilian, gender match, loads in Zombies
+-  69 | 424 PRINCESS LEIA (LEGO)     | c_sat_zmb_diner_zombie_fem_patron                |  69 | name has 'princess'; civilian->civilian, gender match, loads in Zombies
+-  69 | 434 LANDO CALRISSIAN (LEGO)  | c_sat_zmb_zombie_male_mechanic_sleeveless        |  69 | name has 'lando'; civilian->civilian, gender match, loads in Zombies
+-  69 | 441 GENERAL VEERS (LEGO)     | c_sat_zmb_zombie_male_saloon_blacksmith_1        |  69 | name has 'general'; civilian->civilian, gender match, loads in Zombies
+-  69 | 451 HAN SOLO, HOTH (LEGO)    | c_sat_zmb_zombie_male_saloon_blacksmith_2        |  69 | name has 'han solo'; civilian->civilian, gender match, loads in Zombies
+-  69 | 455 AAYLA SECURA (LEGO)      | c_sat_zmb_hornet_zombie_fem_kimono_ripped        |  69 | name has 'aayla'; robed->robed, gender match, loads in Zombies
+-  69 | 460 LUMINARA UNDULI (LEGO)   | c_sat_zmb_hornet_zombie_male_kimono              |  69 | name has 'luminara'; robed->robed, gender match, loads in Zombies
+-  69 | 461 PADME AMIDALA (LEGO)     | c_sat_zmb_diner_zombie_fem_patron_tanktop        |  69 | name has 'padme'; civilian->civilian, gender match, loads in Zombies
+-  69 | 468 CAPTAIN PANAKA (LEGO)    | c_sat_zmb_zombie_male_saloon_duster_1            |  69 | name has 'captain'; civilian->civilian, gender match, loads in Zombies
+-  69 | 470 SHAAK TI (LEGO)          | c_sat_zmb_hornet_zombie_male_kimono_masked       |  69 | name has 'shaak ti'; robed->robed, gender match, loads in Zombies
+-  69 | 480 NIGHTSISTER (FORCES OF CORRUPTION) | c_sat_zmb_hornet_zombie_male_kimono_yellow       |  69 | name has 'nightsister'; robed->robed, gender match, loads in Zombies
+-  69 | 487 DISRUPTOR (FORCES OF CORRUPTION) | c_sat_zmb_hornet_zombie_male_robe                |  69 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  69 | 488 SABOTEUR (FORCES OF CORRUPTION) | c_sat_zmb_scarab_zombie_male_hood                |  69 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  69 | 491 DARK SIDE ADEPT (FORCES OF CORRUPTION) | c_sat_zmb_zombie_male_robed_hood                 |  69 | name has 'force'; robed->robed, gender match, loads in Zombies
+-  69 | 495 DARTH VADER (EMPIRE AT WAR) | c_sat_zmb_farm_zombie_overalls_male_heavy_yellow |  69 | name has 'darth vader'; heavy->heavy, gender match, loads in Zombies
+-  69 | 496 EMPEROR PALPATINE (EMPIRE AT WAR) | c_sat_zmb_zombie_male_robed_sash                 |  69 | name has 'emperor'; robed->robed, gender match, loads in Zombies
+-  69 | 497 OBI-WAN KENOBI (EMPIRE AT WAR) | c_sat_zmb_zombie_male_robed_sash_hood            |  69 | name has 'obi-wan'; robed->robed, gender match, loads in Zombies
+-  69 | 498 HAN SOLO (EMPIRE AT WAR) | c_sat_zmb_zombie_male_saloon_duster_red          |  69 | name has 'han solo'; civilian->civilian, gender match, loads in Zombies
+-  69 | 501 LUKE SKYWALKER (EMPIRE AT WAR) | c_sat_zmb_zombie_male_robed_shirtless            |  69 | name has 'luke'; robed->robed, gender match, loads in Zombies
+-  69 | 502 LUKE SKYWALKER, JEDI (FORCES OF CORRUPTION) | c_sat_zmb_zombie_male_robed_shirtless_melt       |  69 | name has 'luke'; robed->robed, gender match, loads in Zombies
+-  69 | 503 PRINCESS LEIA (EMPIRE AT WAR) | c_sat_zmb_diner_zombie_fem_patron_tanktop_blue   |  69 | name has 'princess'; civilian->civilian, gender match, loads in Zombies
+-  69 | 511 IMPERIAL FIELD COMMANDER (EMPIRE AT WAR) | c_sat_zmb_zombie_male_saloon_shirtless           |  69 | name has 'commander'; civilian->civilian, gender match, loads in Zombies
+-  69 | 516 REBEL FIELD COMMANDER (EMPIRE AT WAR) | c_sat_zmb_zombie_male_technician_shirtless       |  69 | name has 'commander'; civilian->civilian, gender match, loads in Zombies
+-  69 | 520 BOTHAN CIVILIAN (EMPIRE AT WAR) | c_t10_zmb_zombie_male_technician                 |  69 | name has 'civilian'; civilian->civilian, gender match, loads in Zombies
+-  69 | 525 SULLUSTAN CIVILIAN (EMPIRE AT WAR) | c_t10_zmb_zombie_male_technician_shirtless       |  69 | name has 'civilian'; civilian->civilian, gender match, loads in Zombies
+-  69 | 533 SNOW CIVILIAN (EMPIRE AT WAR) | c_sat_zmb_cabin_zombie_hunter_male_bando         |  69 | name has 'civilian'; civilian->civilian, gender match, loads in Zombies
+-  69 | 534 SWAMP CIVILIAN (EMPIRE AT WAR) | c_sat_zmb_cabin_zombie_hunter_male_binoculars    |  69 | name has 'civilian'; civilian->civilian, gender match, loads in Zombies
+-  69 | 541 ADMIRAL AYGO (SWTOR)     | c_sat_zmb_cabin_zombie_hunter_male_sack          |  69 | name has 'admiral'; civilian->civilian, gender match, loads in Zombies
+-  69 | 558 MOFF PYRON (SWTOR)       | c_sat_zmb_diner_zombie_male_cook                 |  69 | name has 'moff'; civilian->civilian, gender match, loads in Zombies
+-  69 | 561 GENERAL EDIKAR (SWTOR)   | c_sat_zmb_diner_zombie_male_cook_2               |  69 | name has 'general'; civilian->civilian, gender match, loads in Zombies
+-  69 | 562 ADMIRAL IVERNUS (SWTOR)  | c_sat_zmb_diner_zombie_male_cook_thin            |  69 | name has 'admiral'; civilian->civilian, gender match, loads in Zombies
+-  69 | 566 COMMANDER GHULIL (SWTOR) | c_sat_zmb_diner_zombie_male_tanktop              |  69 | name has 'commander'; civilian->civilian, gender match, loads in Zombies
+-  69 | 571 CIVILIAN (BATTLEFRONT II 2017) | c_sat_zmb_farm_zombie_overall_male_flannel       |  69 | name has 'civilian'; civilian->civilian, gender match, loads in Zombies
+-  69 | 600 QUEEN AMIDALA (LEGO)     | c_sat_zmb_diner_zombie_fem_waitress_1            |  69 | name has 'queen'; civilian->civilian, gender match, loads in Zombies
+-  69 | 605 CAPTAIN TARPALS (LEGO)   | c_sat_zmb_farm_zombie_overall_male_flannel_green |  69 | name has 'captain'; civilian->civilian, gender match, loads in Zombies
+-  69 | 616 IMPERIAL SPY (LEGO)      | c_sat_zmb_farm_zombie_overall_male_shirtless     |  69 | name has 'spy'; civilian->civilian, gender match, loads in Zombies
+-  69 | 626 CAPTAIN ANTILLES (LEGO)  | c_sat_zmb_farm_zombie_shirtless_male             |  69 | name has 'captain'; civilian->civilian, gender match, loads in Zombies
+-  69 | 631 HAN SOLO, SKIFF (LEGO)   | c_sat_zmb_farm_zombie_shirtless_male_jeans       |  69 | name has 'han solo'; civilian->civilian, gender match, loads in Zombies
+-  69 | 642 PRINCESS LEIA, HOTH (LEGO) | c_sat_zmb_diner_zombie_fem_waitress_2            |  69 | name has 'princess'; civilian->civilian, gender match, loads in Zombies
+-  69 | 645 PADME AMIDALA, BATTLE (LEGO) | c_sat_zmb_dlc2_zombie_fem_dress                  |  69 | name has 'padme'; civilian->civilian, gender match, loads in Zombies
+-  69 | 652 SUPREME COMMANDER RANS (SWTOR) | c_sat_zmb_farm_zombie_suspenders_male_body       |  69 | name has 'commander'; civilian->civilian, gender match, loads in Zombies
+-  69 | 668 GENERAL GARZA (SWTOR)    | c_sat_zmb_hornet_zombie_male_gardener            |  69 | name has 'general'; civilian->civilian, gender match, loads in Zombies
+-  69 | 669 GENERAL RAKTON (SWTOR)   | c_sat_zmb_hornet_zombie_male_gardener_blue_ripped |  69 | name has 'general'; civilian->civilian, gender match, loads in Zombies
+-  69 | 685 GENERAL HESKER (SWTOR)   | c_sat_zmb_hornet_zombie_male_gardener_ripped     |  69 | name has 'general'; civilian->civilian, gender match, loads in Zombies
+-  69 | 711 DARTH VADER, CLOAKED (LEGO) | c_sat_zmb_zombie_male_mechanic_heavy             |  69 | name has 'darth vader'; heavy->heavy, gender match, loads in Zombies
+-  69 | 715 PRINCESS LEIA, PRISONER (LEGO) | c_sat_zmb_dlc2_zombie_fem_dress_blue             |  69 | name has 'princess'; civilian->civilian, gender match, loads in Zombies
+-  69 | 716 PADME AMIDALA, CLAWED (LEGO) | c_sat_zmb_dlc2_zombie_fem_dress_red              |  69 | name has 'padme'; civilian->civilian, gender match, loads in Zombies
+-  69 | 717 PADME AMIDALA, GEONOSIS (LEGO) | c_sat_zmb_farm_zombie_fem_hoodie_up              |  69 | name has 'padme'; civilian->civilian, gender match, loads in Zombies
+-  69 | 719 PADME AMIDALA, EPISODE III (LEGO) | c_sat_zmb_farm_zombie_fem_hoodie_up_blue         |  69 | name has 'padme'; civilian->civilian, gender match, loads in Zombies
+-  69 | 720 PADME AMIDALA, MUSTAFAR (LEGO) | c_sat_zmb_farm_zombie_flannel_fem                |  69 | name has 'padme'; civilian->civilian, gender match, loads in Zombies
+-  69 | 721 LUKE SKYWALKER, CEREMONY (LEGO) | c_sat_zmb_zombie_fem_robed                       |  69 | name has 'luke'; robed->robed, gender match, loads in Zombies
+-  69 | 723 LANDO CALRISSIAN, GENERAL (LEGO) | c_sat_zmb_hornet_zombie_male_gardener_yellow_ripped |  69 | name has 'lando'; civilian->civilian, gender match, loads in Zombies
+-  69 | 724 LANDO CALRISSIAN, WAISTCOAT (LEGO) | c_sat_zmb_scarab_zombie_male_shirtless           |  69 | name has 'lando'; civilian->civilian, gender match, loads in Zombies
+-  69 | 727 REBEL GENERAL (LEGO)     | c_sat_zmb_zombie_male_mechanic_sleeveless        |  69 | name has 'general'; civilian->civilian, gender match, loads in Zombies
+-  69 | 735 CASSIAN ANDOR            | c_sat_zmb_zombie_male_saloon_blacksmith_1        |  69 | name has 'cassian'; civilian->civilian, gender match, loads in Zombies
+-  69 | 736 JYN ERSO                 | c_sat_zmb_scarab_zombie_fem_dress                |  69 | name has 'jyn'; civilian->civilian, gender match, loads in Zombies
+-  69 | 737 POE DAMERON              | c_sat_zmb_zombie_male_saloon_blacksmith_2        |  69 | name has 'poe'; civilian->civilian, gender match, loads in Zombies
+-  69 | 738 REY                      | c_sat_zmb_zombie_fem_robed_hood                  |  69 | name has 'rey'; robed->robed, gender match, loads in Zombies
+-  72 | 6 KANAN JARRUS               | body_c_sat_rus_pl_weaver_rogue                   |  72 | name has 'kanan'; robed->robed, loads in Zombies
+-  72 | 8 EZRA BRIDGER               | body_c_sat_t10_rus_pl_weaver_rogue_clean         |  72 | name has 'ezra'; robed->robed, loads in Zombies
+-  72 | 12 DIN DJARIN                | body_c_sat_ger_pl_purple_proto                   |  72 | name has 'din djarin'; helmet->helmet, loads in Zombies
+-  72 | 20 BOBA FETT (2005)          | body_c_sat_jpn_pl_scarlet_proto_hornet           |  72 | name has 'boba fett'; helmet->helmet, loads in Zombies
+-  72 | 21 CLONE TROOPER PHASE II (2017) | c_sat_zmb_farm_zombie_overalls_male_heavy_white  |  72 | name has 'clone'; helmet->heavy, colour white, gender match, loads in Zombies
+-  72 | 28 DARK TROOPER (2005)       | body_c_sat_scorestreak_pl_juggerbot_base         |  72 | name has 'dark trooper'; robot->robot, loads in Zombies
+-  72 | 29 B1 BATTLE DROID (2017)    | body_c_sat_scorestreak_pl_juggerbot_base_board_dst |  72 | name has 'b1'; robot->robot, loads in Zombies
+-  72 | 30 MAGNAGUARD (2005)         | body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst |  72 | name has 'magnaguard'; robot->robot, loads in Zombies
+-  72 | 45 CAMPAIGN SOLDIER          | body_c_sat_ger_pl_purple_proto                   |  72 | name has 'soldier'; helmet->helmet, loads in Zombies
+-  72 | 48 REBEL PILOT (2005)        | body_c_sat_jpn_pl_scarlet_proto_hornet           |  72 | name has 'pilot'; helmet->helmet, loads in Zombies
+-  72 | 49 TIE FIGHTER PILOT (2005)  | body_c_sat_rus_pl_magenta_proto                  |  72 | name has 'tie fighter'; helmet->helmet, loads in Zombies
+-  72 | 50 SNOWTROOPER (2005)        | c_sat_zmb_farm_zombie_overalls_male_heavy_white  |  72 | name has 'snowtrooper'; helmet->heavy, colour white, gender match, loads in Zombies
+-  72 | 56 SHOCK TROOPER (2005)      | body_c_sat_ger_pl_purple_proto                   |  72 | name has 'trooper'; helmet->helmet, loads in Zombies
+-  72 | 60 REBEL VANGUARD (2005)     | body_c_sat_jpn_pl_scarlet_proto                  |  72 | name has 'guard'; helmet->helmet, loads in Zombies
+-  72 | 61 CLONE HEAVY TROOPER (2005) | body_opforce_juggernaut_buttpads                 |  72 | name has 'heavy'; heavy->heavy, loads in Zombies
+-  72 | 62 REBEL FLEET TROOPER (2005) | body_c_sat_jpn_pl_scarlet_proto_hornet           |  72 | name has 'trooper'; helmet->helmet, loads in Zombies
+-  72 | 64 DARTH VADER (2017)        | body_opforce_juggernaut_neckguard                |  72 | name has 'darth vader'; heavy->heavy, loads in Zombies
+-  72 | 70 BX COMMANDO DROID (2017)  | body_sat_pl_juggerbot_ai_guild                   |  72 | name has 'commando droid'; robot->robot, loads in Zombies
+-  72 | 72 DARTH VADER (2005)        | body_opforce_juggernaut_neutral                  |  72 | name has 'darth vader'; heavy->heavy, loads in Zombies
+-  72 | 83 GENERAL GRIEVOUS (2005)   | body_c_sat_scorestreak_pl_juggerbot_base         |  72 | name has 'grievous'; robot->robot, loads in Zombies
+-  72 | 84 JANGO FETT (2005)         | body_c_sat_rus_pl_magenta_proto                  |  72 | name has 'jango fett'; helmet->helmet, loads in Zombies
+-  72 | 85 B1 BATTLE DROID (2005)    | body_c_sat_scorestreak_pl_juggerbot_base_board_dst |  72 | name has 'b1'; robot->robot, loads in Zombies
+-  72 | 86 SUPER BATTLE DROID (2005) | body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst |  72 | name has 'super battle'; robot->robot, loads in Zombies
+-  72 | 94 JAN ORS (JEDI OUTCAST)    | body_c_sat_rus_pl_weaver_rogue                   |  72 | name has 'jedi'; robed->robed, loads in Zombies
+-  72 | 95 LUKE SKYWALKER (JEDI OUTCAST) | body_c_sat_t10_rus_pl_weaver_rogue_clean         |  72 | name has 'luke'; robed->robed, loads in Zombies
+-  72 | 121 HK-47 (KOTOR)            | body_sat_pl_juggerbot_ai_guild                   |  72 | name has 'hk-47'; robot->robot, loads in Zombies
+-  72 | 126 SITH TROOPER (KOTOR)     | body_sp_opforce_aq_jugg_basebody                 |  72 | name has 'sith trooper'; heavy->heavy, loads in Zombies
+-  72 | 128 MANDALORIAN (KOTOR)      | body_c_sat_usa_pl_amber_proto                    |  72 | name has 'mandalor'; helmet->helmet, loads in Zombies
+-  72 | 144 STORMTROOPER (FORCE UNLEASHED) | c_sat_zmb_farm_zombie_overalls_male_heavy_white  |  72 | name has 'stormtrooper'; helmet->heavy, colour white, gender match, loads in Zombies
+-  72 | 153 BOBA FETT (JEDI ACADEMY) | c_sat_zmb_farm_zombie_overalls_male_heavy_brown  |  72 | name has 'boba fett'; helmet->heavy, colour tan, gender match, loads in Zombies
+-  72 | 154 RAX JORIS (JEDI ACADEMY) | body_c_sat_rus_pl_weaver_rogue                   |  72 | name has 'jedi'; robed->robed, loads in Zombies
+-  72 | 216 KEL DOR JEDI (JEDI ACADEMY) | body_c_sat_t10_rus_pl_weaver_rogue_clean         |  72 | name has 'jedi'; robed->robed, loads in Zombies
+-  72 | 241 HK-50 (KOTOR II)         | body_c_sat_scorestreak_pl_juggerbot_base         |  72 | name has 'hk-5'; robot->robot, loads in Zombies
+-  72 | 254 R2-D2 (2005)             | body_c_sat_scorestreak_pl_juggerbot_base_board_dst |  72 | name has 'r2-'; robot->robot, loads in Zombies
+-  72 | 255 IMPERIAL PROBE DROID (2005) | body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst |  72 | name has 'probe'; robot->robot, loads in Zombies
+-  72 | 256 DROIDEKA (2005)          | body_sat_pl_juggerbot_ai_guild                   |  72 | name has 'droid'; robot->robot, loads in Zombies
+-  72 | 303 DARTH VADER (2004)       | body_opforce_juggernaut_buttpads                 |  72 | name has 'darth vader'; heavy->heavy, loads in Zombies
+-  72 | 310 TRANDOSHAN HEAVY (REPUBLIC COMMANDO) | body_opforce_juggernaut_neckguard                |  72 | name has 'heavy'; heavy->heavy, loads in Zombies
+-  72 | 313 KAMINOAN (REPUBLIC COMMANDO) | c_sat_zmb_farm_zombie_overalls_male_heavy_blue   |  72 | name has 'commando'; helmet->heavy, colour blue, gender match, loads in Zombies
+-  72 | 345 DREAD MASTER STYRAK (SWTOR) | body_c_sat_ger_pl_purple_proto                   |  72 | name has 'dread'; helmet->helmet, loads in Zombies
+-  72 | 366 DARTH RAVAGE (SWTOR)     | body_c_sat_rus_pl_weaver_rogue                   |  72 | name has 'darth'; robed->robed, loads in Zombies
+-  72 | 367 LUKE SKYWALKER (BATTLEFRONT II 2017) | body_c_sat_t10_rus_pl_weaver_rogue_clean         |  72 | name has 'luke'; robed->robed, loads in Zombies
+-  72 | 370 BOBA FETT (BATTLEFRONT II 2017) | body_c_sat_jpn_pl_scarlet_proto_hornet           |  72 | name has 'boba fett'; helmet->helmet, loads in Zombies
+-  72 | 385 DEATH TROOPER (BATTLEFRONT II 2017) | body_opforce_juggernaut_neutral                  |  72 | name has 'death trooper'; heavy->heavy, loads in Zombies
+-  72 | 388 SITH TROOPER (BATTLEFRONT II 2017) | body_sp_opforce_aq_jugg_basebody                 |  72 | name has 'sith trooper'; heavy->heavy, loads in Zombies
+-  72 | 403 ALDERAAN HONOR GUARD (BATTLEFRONT II 2017) | body_c_sat_rus_pl_magenta_proto                  |  72 | name has 'guard'; helmet->helmet, loads in Zombies
+-  72 | 412 JAWA (BATTLEFRONT II 2017) | body_c_sat_zmb_dlc2_npc_sister_skeletal          |  72 | name has 'jawa'; creature->creature, loads in Zombies
+-  72 | 414 EWOK (BATTLEFRONT II 2017) | body_c_sat_zmb_dlc2_npc_sister_spectral          |  72 | name has 'ewok'; creature->creature, loads in Zombies
+-  72 | 416 FIRST ORDER SNOWTROOPER (BATTLEFRONT II 2017) | c_sat_zmb_farm_zombie_overalls_male_heavy_white  |  72 | name has 'snowtrooper'; helmet->heavy, colour white, gender match, loads in Zombies
+-  72 | 419 CHEWBACCA (LEGO)         | body_c_sat_zmb_npc_von_list                      |  72 | name has 'chewbacca'; creature->creature, loads in Zombies
+-  72 | 435 ADMIRAL ACKBAR (LEGO)    | body_c_t10_zmb_npc_raptor1                       |  72 | name has 'ackbar'; creature->creature, loads in Zombies
+-  72 | 436 TUSKEN RAIDER (LEGO)     | body_c_t10_zmb_npc_strauss                       |  72 | name has 'tusken'; creature->creature, loads in Zombies
+-  72 | 438 BOSSK (LEGO)             | c_sat_zmb_dlc2_zombie_male_bowler_closed_red     |  72 | name has 'bossk'; creature->creature, gender match, loads in Zombies
+-  72 | 439 DENGAR (LEGO)            | c_sat_zmb_dlc2_zombie_male_longsleeve_blue       |  72 | name has 'dengar'; creature->creature, gender match, loads in Zombies
+-  72 | 440 4-LOM (LEGO)             | c_sat_zmb_scarab_zombie_male_red                 |  72 | name has '4-lom'; creature->creature, gender match, loads in Zombies
+-  72 | 444 WICKET THE EWOK (LEGO)   | c_sat_zmb_zombie_male_labcoat_body_blue          |  72 | name has 'wicket'; creature->creature, gender match, loads in Zombies
+-  72 | 448 SANDTROOPER (LEGO)       | c_sat_zmb_farm_zombie_overalls_male_heavy_brown  |  72 | name has 'sandtrooper'; helmet->heavy, colour tan, gender match, loads in Zombies
+-  72 | 474 BATTLE DROID (LEGO)      | body_c_sat_scorestreak_pl_juggerbot_base         |  72 | name has 'battle droid'; robot->robot, loads in Zombies
+-  72 | 475 SUPER BATTLE DROID (LEGO) | body_c_sat_scorestreak_pl_juggerbot_base_board_dst |  72 | name has 'super battle'; robot->robot, loads in Zombies
+-  72 | 476 R2-D2 (LEGO)             | body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst |  72 | name has 'r2-'; robot->robot, loads in Zombies
+-  72 | 485 IG-88 (FORCES OF CORRUPTION) | body_sat_pl_juggerbot_ai_guild                   |  72 | name has 'ig-8'; robot->robot, loads in Zombies
+-  72 | 564 MASTER ORIC (SWTOR)      | body_c_sat_rus_pl_weaver_rogue                   |  72 | name has 'master'; robed->robed, loads in Zombies
+-  72 | 602 ANAKIN SKYWALKER, BOY (LEGO) | body_c_sat_t10_rus_pl_weaver_rogue_clean         |  72 | name has 'anakin'; robed->robed, loads in Zombies
+-  72 | 635 LUKE SKYWALKER, PILOT (LEGO) | c_sat_zmb_farm_zombie_overalls_male_heavy_brown  |  72 | name has 'pilot'; helmet->heavy, colour tan, gender match, loads in Zombies
+-  72 | 696 R2-Q5 (LEGO)             | body_c_sat_scorestreak_pl_juggerbot_base         |  72 | name has 'r2-'; robot->robot, loads in Zombies
+-  72 | 698 GONK DROID (LEGO)        | body_c_sat_scorestreak_pl_juggerbot_base_board_dst |  72 | name has 'droid'; robot->robot, loads in Zombies
+-  72 | 699 PK DROID (LEGO)          | body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst |  72 | name has 'droid'; robot->robot, loads in Zombies
+-  74 | 76 EMPEROR PALPATINE (2005)  | c_sat_zmb_robed_templar_black                    |  74 | name has 'emperor'; robed->robed, colour black, loads in Zombies
+-  74 | 87 BOSS (REPUBLIC COMMANDO)  | c_sat_zmb_dlc2_zombie_hazmat_shirtless_green     |  74 | name has 'commando'; helmet->helmet, colour green, loads in Zombies
+-  74 | 88 FIXER (REPUBLIC COMMANDO) | c_sat_zmb_dlc2_zombie_hazmat_shirtless_green     |  74 | name has 'commando'; helmet->helmet, colour green, loads in Zombies
+-  74 | 90 SEV (REPUBLIC COMMANDO)   | c_sat_zmb_dlc2_zombie_hazmat_shirtless_green     |  74 | name has 'commando'; helmet->helmet, colour green, loads in Zombies
+-  74 | 103 KYLE KATARN (DARK FORCES II) | c_sat_zmb_robed_templar_crest_black              |  74 | name has 'force'; robed->robed, colour black, loads in Zombies
+-  74 | 104 JEREC (DARK FORCES II)   | c_sat_zmb_robed_templar_shirtless_black          |  74 | name has 'force'; robed->robed, colour black, loads in Zombies
+-  74 | 105 BOC (DARK FORCES II)     | c_sat_zmb_shade                                  |  74 | name has 'force'; robed->robed, colour black, loads in Zombies
+-  74 | 106 SARISS (DARK FORCES II)  | c_sat_zmb_shade_body_headless                    |  74 | name has 'force'; robed->robed, colour black, loads in Zombies
+-  74 | 107 YUN (DARK FORCES II)     | c_sat_zmb_shade_dark                             |  74 | name has 'force'; robed->robed, colour black, loads in Zombies
+-  74 | 108 PIC (DARK FORCES II)     | c_sat_zmb_shade_eyeball                          |  74 | name has 'force'; robed->robed, colour black, loads in Zombies
+-  74 | 109 GORC (DARK FORCES II)    | c_sat_zmb_shade_eyeball_dish                     |  74 | name has 'force'; robed->robed, colour black, loads in Zombies
+-  74 | 110 JAN ORS (DARK FORCES II) | c_sat_zmb_shade_locust_irradiated                |  74 | name has 'force'; robed->robed, colour black, loads in Zombies
+-  74 | 116 MISSION VAO (KOTOR)      | c_sat_zmb_robed_templar_black                    |  74 | name has 'sion'; robed->robed, colour black, loads in Zombies
+-  74 | 122 DARTH MALAK (KOTOR)      | c_sat_zmb_robed_templar_crest_black              |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 124 DARTH BANDON (KOTOR)     | c_sat_zmb_robed_templar_shirtless_black          |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 127 DARK JEDI (KOTOR)        | c_sat_zmb_shade                                  |  74 | name has 'jedi'; robed->robed, colour black, loads in Zombies
+-  74 | 143 EMPEROR PALPATINE (FORCE UNLEASHED) | c_sat_zmb_shade_body_headless                    |  74 | name has 'emperor'; robed->robed, colour black, loads in Zombies
+-  74 | 155 DARTH SION (KOTOR II)    | c_sat_zmb_shade_dark                             |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 156 DARTH NIHILUS (KOTOR II) | c_sat_zmb_shade_eyeball                          |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 160 DARTH MALAK (KOTOR II)   | c_sat_zmb_shade_eyeball_dish                     |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 163 DARK JEDI (KOTOR II)     | c_sat_zmb_shade_locust_irradiated                |  74 | name has 'jedi'; robed->robed, colour black, loads in Zombies
+-  74 | 197 DARTH MALGUS (SWTOR)     | c_sat_zmb_robed_templar_black                    |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 198 DARTH MARR (SWTOR)       | c_sat_zmb_robed_templar_crest_black              |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 205 DARTH BARAS (SWTOR)      | c_sat_zmb_robed_templar_shirtless_black          |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 206 DARTH JADUS (SWTOR)      | c_sat_zmb_shade                                  |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 238 SITH ASSASSIN (KOTOR II) | c_sat_zmb_shade_body_headless                    |  74 | name has 'sith'; robed->robed, colour black, loads in Zombies
+-  74 | 240 SITH APPRENTICE (KOTOR II) | c_sat_zmb_shade_dark                             |  74 | name has 'sith'; robed->robed, colour black, loads in Zombies
+-  74 | 261 DARK APPRENTICE (FORCE UNLEASHED II) | c_sat_zmb_shade_eyeball                          |  74 | name has 'force'; robed->robed, colour black, loads in Zombies
+-  74 | 271 SITH ACOLYTE (FORCE UNLEASHED II) | c_sat_zmb_shade_eyeball_dish                     |  74 | name has 'sith'; robed->robed, colour black, loads in Zombies
+-  74 | 285 CAPTAIN REX (REPUBLIC HEROES) | c_t10_zmb_zombie_hazmat_suit_1_blue              |  74 | name has 'captain rex'; helmet->helmet, colour blue, loads in Zombies
+-  74 | 286 COMMANDER CODY (REPUBLIC HEROES) | c_t10_zmb_dlc3_hazmat_suit_2_orange              |  74 | name has 'commander cody'; helmet->helmet, colour gold, loads in Zombies
+-  74 | 289 COUNT DOOKU (REPUBLIC HEROES) | c_sat_zmb_shade_locust_irradiated                |  74 | name has 'dooku'; robed->robed, colour black, loads in Zombies
+-  74 | 314 JEDI KNIGHT (BATTLEFRONT II 2005) | c_sat_zmb_robed_templar_black                    |  74 | name has 'jedi'; robed->robed, colour black, loads in Zombies
+-  74 | 315 SITH (BATTLEFRONT II 2005) | c_sat_zmb_robed_templar_crest_black              |  74 | name has 'sith'; robed->robed, colour black, loads in Zombies
+-  74 | 336 DARTH ZASH (SWTOR)       | c_sat_zmb_robed_templar_shirtless_black          |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 337 DARTH THANATON (SWTOR)   | c_sat_zmb_shade                                  |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 338 DARTH ANGRAL (SWTOR)     | c_sat_zmb_shade_body_headless                    |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 342 DARTH ARKOUS (SWTOR)     | c_sat_zmb_shade_dark                             |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 343 VALKORION (SWTOR)        | c_sat_zmb_shade_eyeball                          |  74 | name has 'valkorion'; robed->robed, colour black, loads in Zombies
+-  74 | 346 DARTH VOWRAWN (SWTOR)    | c_sat_zmb_shade_eyeball_dish                     |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 359 VITIATE (SWTOR)          | c_sat_zmb_shade_locust_irradiated                |  74 | name has 'vitiate'; robed->robed, colour black, loads in Zombies
+-  74 | 390 CLONE COMMANDO (BATTLEFRONT II 2017) | c_sat_zmb_dlc2_zombie_hazmat_shirtless_green     |  74 | name has 'clone'; helmet->helmet, colour green, loads in Zombies
+-  74 | 457 LUKE SKYWALKER, HOTH (LEGO) | c_sat_zmb_zombie_frost_2_cloak                   |  74 | name has 'luke'; robed->robed, colour white, loads in Zombies
+-  74 | 542 DARTH MALORA (SWTOR)     | c_sat_zmb_robed_templar_black                    |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 543 DARTH LACHRIS (SWTOR)    | c_sat_zmb_robed_templar_crest_black              |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 549 DARTH VENGEAN (SWTOR)    | c_sat_zmb_robed_templar_shirtless_black          |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 596 CHANCELLOR PALPATINE (LEGO) | c_sat_zmb_shade                                  |  74 | name has 'palpatine'; robed->robed, colour black, loads in Zombies
+-  74 | 601 DARTH SIDIOUS (LEGO)     | c_sat_zmb_shade_body_headless                    |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 649 DARTH ZHORRID (SWTOR)    | c_sat_zmb_shade_dark                             |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 650 DARTH MORTIS (SWTOR)     | c_sat_zmb_shade_eyeball                          |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 658 DARTH SKOTIA (SWTOR)     | c_sat_zmb_shade_eyeball_dish                     |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 659 DARTH TORMEN (SWTOR)     | c_sat_zmb_shade_locust_irradiated                |  74 | name has 'darth'; robed->robed, colour black, loads in Zombies
+-  74 | 712 ANAKIN SKYWALKER, GHOST (LEGO) | c_sat_zmb_zombie_frost_2_cloak                   |  74 | name has 'anakin'; robed->robed, colour white, loads in Zombies
+-  74 | 713 BEN KENOBI, GHOST (LEGO) | c_sat_zmb_zombie_frost_2_cloak                   |  74 | name has 'kenobi'; robed->robed, colour white, loads in Zombies
+-  76 | 52 IMPERIAL OFFICER (2005)   | body_c_sat_gbr_pl_grey_sable                     |  76 | name has 'officer'; civilian->operator, colour grey, loads in Zombies
+-  76 | 401 IMPERIAL OFFICER (BATTLEFRONT II 2017) | body_c_sat_gbr_pl_grey_sable_gearless            |  76 | name has 'officer'; civilian->operator, colour grey, loads in Zombies
+-  76 | 442 GRAND MOFF TARKIN (LEGO) | body_c_t10_gbr_pl_grey_sable                     |  76 | name has 'grand'; civilian->operator, colour grey, loads in Zombies
+-  76 | 462 IMPERIAL OFFICER (LEGO)  | body_c_sat_gbr_pl_grey_sable                     |  76 | name has 'officer'; civilian->operator, colour grey, loads in Zombies
+-  78 | 242 FORCE ZOMBIE (KOTOR II)  | c_sat_zmb_cosmo_zombie_spacesuit_male_1          |  78 | name has 'zombie'; creature->creature, gender match, loads in Zombies
+-  78 | 243 EWOK (2005)              | c_sat_zmb_cosmo_zombie_spacesuit_male_2          |  78 | name has 'ewok'; creature->creature, gender match, loads in Zombies
+-  78 | 244 GAMORREAN GUARD (2005)   | c_sat_zmb_dlc2_burned_husk_male                  |  78 | name has 'gamorrean'; creature->creature, gender match, loads in Zombies
+-  78 | 248 GEONOSIAN (2005)         | c_sat_zmb_dlc2_zombie_male_bowler_closed         |  78 | name has 'geonosian'; creature->creature, gender match, loads in Zombies
+-  78 | 249 GUNGAN WARRIOR (2005)    | c_sat_zmb_dlc2_zombie_male_bowling_open          |  78 | name has 'gungan'; creature->creature, gender match, loads in Zombies
+-  78 | 250 WAMPA (2005)             | c_sat_zmb_dlc2_zombie_male_hawaiian              |  78 | name has 'wampa'; creature->creature, gender match, loads in Zombies
+-  78 | 274 ADMIRAL ACKBAR (FORCE UNLEASHED II) | c_sat_zmb_dlc2_zombie_male_longsleeve            |  78 | name has 'ackbar'; creature->creature, gender match, loads in Zombies
+-  78 | 275 WOOKIEE WARRIOR (FORCE UNLEASHED II) | c_sat_zmb_dlc2_zombie_male_longsleeve_yellow     |  78 | name has 'wookiee'; creature->creature, gender match, loads in Zombies
+-  78 | 302 WOOKIEE WARRIOR (2004)   | c_sat_zmb_scarab_zombie_male                     |  78 | name has 'wookiee'; creature->creature, gender match, loads in Zombies
+-  78 | 309 TRANDOSHAN SLAVER (REPUBLIC COMMANDO) | c_sat_zmb_scarab_zombie_male_cage                |  78 | name has 'trandoshan'; creature->creature, gender match, loads in Zombies
+-  78 | 311 GEONOSIAN WARRIOR (REPUBLIC COMMANDO) | c_sat_zmb_zombie_male_guard_longsleeve           |  78 | name has 'geonosian'; creature->creature, gender match, loads in Zombies
+-  78 | 312 GEONOSIAN ELITE (REPUBLIC COMMANDO) | c_sat_zmb_zombie_male_guard_shortsleeve          |  78 | name has 'geonosian'; creature->creature, gender match, loads in Zombies
+-  78 | 316 CHEWBACCA (BATTLEFRONT II 2005) | c_sat_zmb_zombie_male_labcoat_body               |  78 | name has 'chewbacca'; creature->creature, gender match, loads in Zombies
+-  78 | 355 TREEK (SWTOR)            | c_t10_zmb_dlc4_male_labcoat                      |  78 | name has 'reek'; creature->creature, gender match, loads in Zombies
+-  78 | 445 JAWA (LEGO)              | c_sat_zmb_cosmo_zombie_spacesuit_male_1          |  78 | name has 'jawa'; creature->creature, gender match, loads in Zombies
+-  78 | 446 GAMORREAN GUARD (LEGO)   | c_sat_zmb_cosmo_zombie_spacesuit_male_2          |  78 | name has 'gamorrean'; creature->creature, gender match, loads in Zombies
+-  78 | 452 NIEN NUNB (LEGO)         | c_sat_zmb_dlc2_burned_husk_male                  |  78 | name has 'nien nunb'; creature->creature, gender match, loads in Zombies
+-  78 | 456 JAR JAR BINKS (LEGO)     | c_sat_zmb_dlc2_zombie_male_bowler_closed         |  78 | name has 'jar jar'; creature->creature, gender match, loads in Zombies
+-  78 | 467 GREEDO (LEGO)            | c_sat_zmb_dlc2_zombie_male_bowling_open          |  78 | name has 'greedo'; creature->creature, gender match, loads in Zombies
+-  78 | 471 UGNAUGHT (LEGO)          | c_sat_zmb_dlc2_zombie_male_hawaiian              |  78 | name has 'ugnaught'; creature->creature, gender match, loads in Zombies
+-  78 | 484 BOSSK (FORCES OF CORRUPTION) | c_sat_zmb_dlc2_zombie_male_longsleeve            |  78 | name has 'bossk'; creature->creature, gender match, loads in Zombies
+-  78 | 489 EWOK HANDLER (FORCES OF CORRUPTION) | c_sat_zmb_dlc2_zombie_male_longsleeve_yellow     |  78 | name has 'ewok'; creature->creature, gender match, loads in Zombies
+-  78 | 499 CHEWBACCA (EMPIRE AT WAR) | c_sat_zmb_scarab_zombie_male                     |  78 | name has 'chewbacca'; creature->creature, gender match, loads in Zombies
+-  78 | 521 EWOK HUNTER (EMPIRE AT WAR) | c_sat_zmb_scarab_zombie_male_cage                |  78 | name has 'ewok'; creature->creature, gender match, loads in Zombies
+-  78 | 522 JAWA SCOUT (EMPIRE AT WAR) | c_sat_zmb_zombie_male_guard_longsleeve           |  78 | name has 'jawa'; creature->creature, gender match, loads in Zombies
+-  78 | 523 GEONOSIAN (EMPIRE AT WAR) | c_sat_zmb_zombie_male_guard_shortsleeve          |  78 | name has 'geonosian'; creature->creature, gender match, loads in Zombies
+-  78 | 524 GUNGAN WARRIOR (EMPIRE AT WAR) | c_sat_zmb_zombie_male_labcoat_body               |  78 | name has 'gungan'; creature->creature, gender match, loads in Zombies
+-  78 | 526 MON CALAMARI CIVILIAN (EMPIRE AT WAR) | c_t10_zmb_dlc4_male_labcoat                      |  78 | name has 'mon calamari'; creature->creature, gender match, loads in Zombies
+-  78 | 643 PRINCESS LEIA, JABBA'S PRISONER (LEGO) | c_sat_zmb_dlc2_zombie_fem_apron                  |  78 | name has 'jabba'; creature->creature, gender match, loads in Zombies
+-  83 | 7 PRINCESS LEIA              | body_civ_amsterdam_girl_3_2                      |  83 | name has 'princess'; civilian->civilian, gender match, loads in Zombies
+-  83 | 14 HERA SYNDULLA             | body_civ_amsterdam_girl_3_3                      |  83 | name has 'hera'; civilian->civilian, gender match, loads in Zombies
+-  83 | 15 HAN SOLO (HOTH)           | body_civ_me_male_1_1                             |  83 | name has 'han solo'; civilian->civilian, gender match, loads in Zombies
+-  83 | 18 PADME AMIDALA             | body_civ_amsterdam_girl_3_2                      |  83 | name has 'padme'; civilian->civilian, gender match, loads in Zombies
+-  83 | 33 DEMPSEY (PRIMIS)          | body_civ_me_male_1_1                             |  83 | name has 'dempsey'; civilian->civilian, gender match, loads in Zombies
+-  83 | 34 NIKOLAI (PRIMIS)          | body_civ_me_male_1_1                             |  83 | name has 'nikolai'; civilian->civilian, gender match, loads in Zombies
+-  83 | 79 PRINCESS LEIA (2005)      | body_civ_amsterdam_girl_3_3                      |  83 | name has 'princess'; civilian->civilian, gender match, loads in Zombies
+-  83 | 117 ZAALBAR (KOTOR)          | c_sat_zmb_security_guard_shortsleeve_tan         |  83 | name has 'zaalbar'; creature->creature, colour tan, loads in Zombies
+-  83 | 247 QUEEN AMIDALA (2005)     | body_civ_amsterdam_girl_3_2                      |  83 | name has 'queen'; civilian->civilian, gender match, loads in Zombies
+-  83 | 251 KASHYYYK WOOKIEE WARRIOR (2005) | c_sat_zmb_dlc2_zombie_letterman_green            |  83 | name has 'wookiee'; creature->creature, colour green, loads in Zombies
+-  83 | 266 YODA (FORCE UNLEASHED II) | c_sat_zmb_hornet_zombie_noble_green              |  83 | name has 'yoda'; creature->creature, colour green, loads in Zombies
+-  83 | 291 PADME AMIDALA (REPUBLIC HEROES) | body_civ_amsterdam_girl_3_3                      |  83 | name has 'padme'; civilian->civilian, gender match, loads in Zombies
+-  83 | 293 BOSSK (DARK FORCES II)   | c_sat_zmb_dark_heart                             |  83 | name has 'bossk'; creature->creature, colour black, loads in Zombies
+-  83 | 372 YODA (BATTLEFRONT II 2017) | c_sat_zmb_dlc2_zombie_letterman_green            |  83 | name has 'yoda'; creature->creature, colour green, loads in Zombies
+-  83 | 383 BOSSK (BATTLEFRONT II 2017) | c_sat_zmb_security_guard_shortsleeve_tan         |  83 | name has 'bossk'; creature->creature, colour tan, loads in Zombies
+-  83 | 418 YODA (LEGO)              | c_sat_zmb_hornet_zombie_noble_green              |  83 | name has 'yoda'; creature->creature, colour green, loads in Zombies
+-  83 | 528 TUSKEN RAIDER (EMPIRE AT WAR) | c_sat_zmb_security_guard_shortsleeve_tan         |  83 | name has 'tusken'; creature->creature, colour tan, loads in Zombies
+-  83 | 531 HUMAN CIVILIAN (EMPIRE AT WAR) | body_civ_me_male_1_1                             |  83 | name has 'civilian'; civilian->civilian, gender match, loads in Zombies
+-  83 | 714 YODA, GHOST (LEGO)       | c_sat_zmb_zombie_frost                           |  83 | name has 'yoda'; creature->creature, colour white, loads in Zombies
+-  86 | 1 LUKE SKYWALKER             | c_sat_zmb_hornet_zombie_male_robe_brown          |  86 | name has 'luke'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 2 OBI-WAN KENOBI             | c_sat_zmb_scarab_zombie_male_hood_brown          |  86 | name has 'obi-wan'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 3 MACE WINDU                 | c_sat_zmb_hornet_zombie_male_robe_brown          |  86 | name has 'mace windu'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 5 CAL KESTIS                 | c_sat_zmb_scarab_zombie_male_hood_brown          |  86 | name has 'cal kestis'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 10 ANAKIN SKYWALKER          | c_sat_zmb_hornet_zombie_male_robe_brown          |  86 | name has 'anakin'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 16 ORGUS DIN (JEDI MASTER)   | c_sat_zmb_scarab_zombie_male_hood_brown          |  86 | name has 'jedi'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 73 DARTH MAUL (2005)         | c_sat_zmb_hornet_zombie_male_robe_black          |  86 | name has 'darth'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 75 COUNT DOOKU (2005)        | c_sat_zmb_hornet_zombie_male_robe_black          |  86 | name has 'dooku'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 96 LANDO CALRISSIAN (JEDI OUTCAST) | c_sat_zmb_hornet_zombie_male_robe_brown          |  86 | name has 'jedi'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 97 DESANN (JEDI OUTCAST)     | c_sat_zmb_scarab_zombie_male_hood_brown          |  86 | name has 'jedi'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 111 MARA JADE (MYSTERIES OF THE SITH) | c_sat_zmb_hornet_zombie_fem_kimono_ripped_black  |  86 | name has 'sith'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 112 KYLE KATARN (MYSTERIES OF THE SITH) | c_sat_zmb_hornet_zombie_male_robe_black          |  86 | name has 'sith'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 113 DARTH REVAN (KOTOR)      | c_sat_zmb_hornet_zombie_male_kimono_black        |  86 | name has 'darth'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 157 KREIA (KOTOR II)         | c_sat_zmb_hornet_zombie_fem_kimono_ripped_black  |  86 | name has 'kreia'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 161 DARTH REVAN (KOTOR II)   | c_sat_zmb_hornet_zombie_male_kimono_black        |  86 | name has 'darth'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 166 VISAS MARR (KOTOR II)    | c_sat_zmb_hornet_zombie_fem_kimono_ripped_black  |  86 | name has 'marr'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 173 DARTH TRAYA (KOTOR II)   | c_sat_zmb_hornet_zombie_male_kimono_black        |  86 | name has 'darth'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 192 SITH ACOLYTE (SWTOR)     | c_sat_zmb_hornet_zombie_male_robe_black          |  86 | name has 'sith'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 199 REVAN (SWTOR)            | c_sat_zmb_hornet_zombie_fem_kimono_ripped_black  |  86 | name has 'reva'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 217 JAN ORS (JEDI ACADEMY)   | c_sat_zmb_hornet_zombie_male_robe_brown          |  86 | name has 'jedi'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 218 REBORN (JEDI ACADEMY)    | c_sat_zmb_scarab_zombie_male_hood_brown          |  86 | name has 'jedi'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 253 ASAJJ VENTRESS (CLASSIC COLLECTION) | c_sat_zmb_hornet_zombie_male_kimono_black        |  86 | name has 'ventress'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 294 ABRON MAR (MYSTERIES OF THE SITH) | c_sat_zmb_hornet_zombie_male_robe_black          |  86 | name has 'sith'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 371 DARTH MAUL (BATTLEFRONT II 2017) | c_sat_zmb_hornet_zombie_male_robe_red            |  86 | name has 'darth'; robed->robed, colour red, gender match, loads in Zombies
+-  86 | 373 EMPEROR PALPATINE (BATTLEFRONT II 2017) | c_sat_zmb_hornet_zombie_male_robe_black          |  86 | name has 'emperor'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 374 ANAKIN SKYWALKER (BATTLEFRONT II 2017) | c_sat_zmb_hornet_zombie_male_robe_brown          |  86 | name has 'anakin'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 422 LUKE SKYWALKER, JEDI (LEGO) | c_sat_zmb_scarab_zombie_male_hood_brown          |  86 | name has 'luke'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 426 DARTH MAUL (LEGO)        | c_sat_zmb_scarab_zombie_male_hood_red            |  86 | name has 'darth'; robed->robed, colour red, gender match, loads in Zombies
+-  86 | 532 DESERT CIVILIAN (EMPIRE AT WAR) | c_sat_zmb_hornet_zombie_male_gardener_brown      |  86 | name has 'civilian'; civilian->civilian, colour tan, gender match, loads in Zombies
+-  86 | 630 HAN SOLO, ENDOR (LEGO)   | c_sat_zmb_hornet_zombie_male_gardener_green      |  86 | name has 'han solo'; civilian->civilian, colour green, gender match, loads in Zombies
+-  86 | 634 LUKE SKYWALKER, TATOOINE (LEGO) | c_sat_zmb_hornet_zombie_male_robe_brown          |  86 | name has 'luke'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 637 LUKE SKYWALKER, DAGOBAH (LEGO) | c_sat_zmb_scarab_zombie_male_hood_brown          |  86 | name has 'luke'; robed->robed, colour tan, gender match, loads in Zombies
+-  86 | 640 PRINCESS LEIA, BESPIN (LEGO) | c_sat_zmb_farm_zombie_flannel_fem_orange         |  86 | name has 'princess'; civilian->civilian, colour gold, gender match, loads in Zombies
+-  86 | 641 PRINCESS LEIA, ENDOR (LEGO) | c_sat_zmb_farm_zombie_fem_hoodie_up_brown        |  86 | name has 'princess'; civilian->civilian, colour tan, gender match, loads in Zombies
+-  86 | 684 DARTH ARHO (SWTOR)       | c_sat_zmb_hornet_zombie_male_robe_black          |  86 | name has 'darth'; robed->robed, colour black, gender match, loads in Zombies
+-  86 | 710 ANAKIN SKYWALKER, SCARRED (LEGO) | c_sat_zmb_hornet_zombie_male_robe_red            |  86 | name has 'anakin'; robed->robed, colour red, gender match, loads in Zombies
+-  89 | 220 SHADOWTROOPER (JEDI OUTCAST) | body_c_sat_usa_pl_amber_proto                    |  89 | name has 'trooper'; helmet->helmet, colour tan, loads in Zombies
+-  89 | 272 ROYAL GUARD (FORCE UNLEASHED II) | body_c_sat_jpn_pl_scarlet_proto                  |  89 | name has 'guard'; helmet->helmet, colour red, loads in Zombies
+-  89 | 507 SANDTROOPER (EMPIRE AT WAR) | body_c_sat_usa_pl_amber_proto                    |  89 | name has 'sandtrooper'; helmet->helmet, colour tan, loads in Zombies
+-  89 | 636 LUKE SKYWALKER, STORMTROOPER DISGUISE (LEGO) | body_c_sat_usa_pl_amber_proto                    |  89 | name has 'stormtrooper'; helmet->helmet, colour tan, loads in Zombies
+-  94 | 9 CHEWBACCA                  | c_sat_zmb_cosmo_zombie_spacesuit_male_2_tan      |  94 | name has 'chewbacca'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 11 YODA                      | c_sat_zmb_dlc2_zombie_male_bowling_open_brown    |  94 | name has 'yoda'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 26 WAMPANOAG (1621)          | c_sat_zmb_dlc2_zombie_male_longsleeve_brown      |  94 | name has 'wampa'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 31 WOOKIEE WARRIOR (2005)    | c_sat_zmb_cosmo_zombie_spacesuit_male_2_tan      |  94 | name has 'wookiee'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 51 TUSKEN RAIDER (2005)      | c_sat_zmb_dlc2_zombie_male_bowling_open_brown    |  94 | name has 'tusken'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 63 JAWA (2005)               | c_sat_zmb_dlc2_zombie_male_longsleeve_brown      |  94 | name has 'jawa'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 80 YODA (2005)               | c_sat_zmb_scarab_zombie_male_green               |  94 | name has 'yoda'; creature->creature, colour green, gender match, loads in Zombies
+-  94 | 92 TRANDOSHAN MERCENARY (REPUBLIC COMMANDO) | c_sat_zmb_scarab_zombie_male_green               |  94 | name has 'trandoshan'; creature->creature, colour green, gender match, loads in Zombies
+-  94 | 129 GAMORREAN (KOTOR)        | c_sat_zmb_cosmo_zombie_spacesuit_male_2_tan      |  94 | name has 'gamorrean'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 130 RAKGHOUL (KOTOR)         | c_sat_zmb_dlc2_zombie_male_bowling_open_brown    |  94 | name has 'rakghoul'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 152 CHEWBACCA (JEDI ACADEMY) | c_sat_zmb_dlc2_zombie_male_longsleeve_brown      |  94 | name has 'chewbacca'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 280 YODA (REPUBLIC HEROES)   | c_sat_zmb_scarab_zombie_male_green               |  94 | name has 'yoda'; creature->creature, colour green, gender match, loads in Zombies
+-  94 | 384 CHEWBACCA (BATTLEFRONT II 2017) | c_sat_zmb_cosmo_zombie_spacesuit_male_2_tan      |  94 | name has 'chewbacca'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 391 WOOKIEE WARRIOR (BATTLEFRONT II 2017) | c_sat_zmb_dlc2_zombie_male_bowling_open_brown    |  94 | name has 'wookiee'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 411 GAMORREAN GUARD (BATTLEFRONT II 2017) | c_sat_zmb_dlc2_zombie_male_longsleeve_brown      |  94 | name has 'gamorrean'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 504 YODA (FORCES OF CORRUPTION) | c_sat_zmb_scarab_zombie_male_green               |  94 | name has 'yoda'; creature->creature, colour green, gender match, loads in Zombies
+-  94 | 536 WOOKIEE WARRIOR (EMPIRE AT WAR) | c_sat_zmb_cosmo_zombie_spacesuit_male_2_tan      |  94 | name has 'wookiee'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 577 NIKTO REBEL (BATTLEFRONT II 2017) | c_sat_zmb_dlc2_zombie_male_bowling_open_brown    |  94 | name has 'nikto'; creature->creature, colour tan, gender match, loads in Zombies
+-  94 | 580 WEEQUAY REBEL (BATTLEFRONT II 2017) | c_sat_zmb_dlc2_zombie_male_longsleeve_brown      |  94 | name has 'weequay'; creature->creature, colour tan, gender match, loads in Zombies

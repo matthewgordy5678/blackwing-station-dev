@@ -1,0 +1,252 @@
+{
+ "room": "truss_n_stair",
+ "map": "Mustafar",
+ "display_name": "North Vault Stairs",
+ "zone": "truss_n_zone",
+ "sector": "caldera",
+ "bounds": {
+  "x0": 3776.0,
+  "y0": 2688.0,
+  "x1": 3904.0,
+  "y1": 3392.0,
+  "floor_z": 32.0,
+  "ceiling_z": 672.0
+ },
+ "open_sky": true,
+ "sheet_row": {
+  "id": "truss_n_stair",
+  "x0": 3776,
+  "y0": 2688,
+  "x1": 3904,
+  "y1": 3392,
+  "ceiling": 640,
+  "floor_z": -346,
+  "mesh_shell": true,
+  "open_sky": true,
+  "outdoor": true,
+  "floor_measured": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "clip",
+  "material_scale": 128,
+  "zone": "truss_n_zone",
+  "display_name": "North Vault Stairs",
+  "sector": "caldera",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "kill_below": 256,
+  "lava_glow": false,
+  "note": "Mustafar outdoor (tools/map2_outdoor.py): BUILT floor (not measured yet). PHASE 2: BUILT stair down to the lower vault and the north catwalk, landing at its south end",
+  "built_floor": true,
+  "stairs": {
+   "axis": "y",
+   "start": 3368,
+   "direction": -1,
+   "steps": 24,
+   "run": 24,
+   "rise": 15.75,
+   "material": "t7_metal_floor_square_pattern_01"
+  },
+  "no_risers": true,
+  "z0": -346,
+  "z1": 294
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [],
+ "brush_count": 26,
+ "triangles": 410,
+ "models": [
+  {
+   "model": "zm_mus_bldg_collection_bottom",
+   "origin": [
+    0.0,
+    0.0,
+    378.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_bottom.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_bottom.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_antenna_walkway_left",
+   "origin": [
+    0.0,
+    0.0,
+    378.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_antenna_walkway_left.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_antenna_walkway_left.obj",
+   "split_among_rooms": true
+  }
+ ],
+ "models_without_source": [],
+ "doors": [],
+ "door_brushes": [],
+ "player_start_points": [],
+ "player_respawn_points": [],
+ "zombie_spawns": [],
+ "perk_machines": [],
+ "wall_buys": [],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    3840.0,
+    2848.0,
+    506.0
+   ],
+   "name": "truss_n_neck_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3840.0,
+    2848.0,
+    506.0
+   ],
+   "name": "truss_n_neck_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3840.0,
+    3040.0,
+    136.0
+   ],
+   "name": "truss_n_stair_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "360",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3840.0,
+    3040.0,
+    128.0
+   ],
+   "name": "truss_n_stair_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "360",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3840.0,
+    3040.0,
+    112.0
+   ],
+   "name": "truss_n_stair_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3776.0,
+    2976.0,
+    480.0
+   ],
+   "name": "truss_n_stair_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3840.0,
+    3040.0,
+    112.0
+   ],
+   "name": "truss_n_stair_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3776.0,
+    2976.0,
+    480.0
+   ],
+   "name": "truss_n_stair_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3808.0,
+    3008.0,
+    -128.0
+   ],
+   "name": "truss_n_w_lavaglow_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    3808.0,
+    3392.0,
+    -128.0
+   ],
+   "name": "truss_n_w_lavaglow_2_1",
+   "_color": "1 0.42 0.12",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [],
+ "other": [],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 378.0,
+  "island": "truss_n",
+  "role": "ground",
+  "bo3_floor_z": -346,
+  "ground_z": 32.0,
+  "steps_removed": 24
+ }
+}

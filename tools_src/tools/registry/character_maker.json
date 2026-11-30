@@ -1,0 +1,13 @@
+﻿{
+  "id": "character_maker",
+  "name": "Blackwing Character Maker",
+  "script": "tools\\character_maker.pyw",
+  "description": "Heroes: names, eras, portraits, signature perks, outfits; matched to BO7 bodies and skins; Write to mod with backup and checks.",
+  "category": "content",
+  "exe_name": "Blackwing Character Maker",
+  "icon": "tools\\character_maker.ico",
+  "core": "tools\\character_maker_core.py",
+  "helpers": ["character_maker_core.py", "bw_paths.py"],
+  "tests": "tools\\tests\\test_character_maker.py",
+  "needs": "Python 3.12 + Pillow + lupa (the exe carries them)"
+}

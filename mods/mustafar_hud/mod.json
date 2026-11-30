@@ -1,0 +1,8 @@
+{
+    "name": "Mustafar HUD",
+    "author": "Blackwing Station",
+    "version": "1.0",
+    "type": "ui",
+    "requires": ["bo3_hud"],
+    "description": "Battlefront: Mustafar - volcanic molten orange and obsidian holographic zombies HUD theme."
+}

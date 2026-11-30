@@ -1,0 +1,436 @@
+{
+ "_about": "Map Maker import markers for the Mustafar whole-map OBJ (our BO3 export, a real placed level): play area = union of the BO3 room bounds + 256, start = the BO3 start point. Game units.",
+ "units": "game",
+ "area": [
+  -3264,
+  -5184,
+  6016,
+  4288
+ ],
+ "player_start": [
+  -960,
+  -3520,
+  128
+ ],
+ "props": [
+  {
+   "pos": [
+    1760.0,
+    2720.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Cold Blood",
+   "name": "perk_collector_deck",
+   "from_export": true
+  },
+  {
+   "pos": [
+    2112.0,
+    2752.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Last Stand Protocol",
+   "name": "perk_collector_deck",
+   "from_export": true
+  },
+  {
+   "pos": [
+    2400.0,
+    2784.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Squad Link",
+   "name": "perk_collector_deck",
+   "from_export": true
+  },
+  {
+   "pos": [
+    2656.0,
+    2784.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Sensor Sweep",
+   "name": "perk_collector_deck",
+   "from_export": true
+  },
+  {
+   "pos": [
+    3710.5,
+    2656.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "name": "wallbuy_collector_deck",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -192.0,
+    2240.0,
+    96.0
+   ],
+   "kind": "perk",
+   "what": "Kyber Precision",
+   "name": "perk_control02",
+   "from_export": true
+  },
+  {
+   "pos": [
+    192.0,
+    2240.0,
+    96.0
+   ],
+   "kind": "perk",
+   "what": "Bacta Surge",
+   "name": "perk_control02",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -574.5,
+    2240.0,
+    96.0
+   ],
+   "kind": "wallbuy",
+   "what": "smg_mp40",
+   "name": "wallbuy_control02",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -352.0,
+    -64.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Black Box",
+   "name": "perk_control",
+   "from_export": true
+  },
+  {
+   "pos": [
+    352.0,
+    -64.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Second Self",
+   "name": "perk_control",
+   "from_export": true
+  },
+  {
+   "pos": [
+    0.0,
+    532.0,
+    32.0
+   ],
+   "kind": "pap",
+   "what": "",
+   "name": "pap_control",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -224.0,
+    1024.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Carrion Sense",
+   "name": "perk_control_middle",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -574.5,
+    1024.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "name": "wallbuy_control_middle",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -2046.5,
+    32.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "pistol_energy",
+   "name": "wallbuy_hall_conference",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -1089.5,
+    -832.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "name": "wallbuy_hall_ribbed_2",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -1470.5,
+    -947.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "name": "wallbuy_hall_ribbed_2",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -2046.5,
+    -608.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "smg_thompson",
+   "name": "wallbuy_hall_window",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -1760.0,
+    -766.5,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "ar_cqb",
+   "name": "wallbuy_hall_window",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -1088.0,
+    -3264.0,
+    128.0
+   ],
+   "kind": "perk",
+   "what": "Arc Discharge",
+   "name": "perk_hangar",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -832.0,
+    -3264.0,
+    128.0
+   ],
+   "kind": "perk",
+   "what": "Stasis Web",
+   "name": "perk_hangar",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -448.0,
+    -3264.0,
+    128.0
+   ],
+   "kind": "perk",
+   "what": "Requisition Lottery",
+   "name": "perk_hangar",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -192.0,
+    -3264.0,
+    128.0
+   ],
+   "kind": "perk",
+   "what": "Blast Dampener",
+   "name": "perk_hangar",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -640.0,
+    -3748.0,
+    128.0
+   ],
+   "kind": "box",
+   "what": "",
+   "name": "box_hangar",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -1534.5,
+    -1504.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "name": "wallbuy_hangar_halls",
+   "from_export": true
+  },
+  {
+   "pos": [
+    312.0,
+    -1790.5,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "pistol_fullauto",
+   "name": "wallbuy_hangar_halls",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -2558.5,
+    992.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "ar_peacekeeper",
+   "name": "wallbuy_lava_control",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -1153.5,
+    1136.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "smg_ppsh",
+   "name": "wallbuy_lava_control",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -96.0,
+    3360.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Imperial Readiness",
+   "name": "perk_lava_hall",
+   "from_export": true
+  },
+  {
+   "pos": [
+    288.0,
+    3360.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Power Synergy",
+   "name": "perk_lava_hall",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -510.5,
+    3360.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "name": "wallbuy_lava_hall",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -510.5,
+    3504.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "name": "wallbuy_lava_hall",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -2048.0,
+    2368.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Salvage Instinct",
+   "name": "perk_lava_platform",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -1664.0,
+    2368.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Shock Strike",
+   "name": "perk_lava_platform",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -2430.5,
+    2368.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "name": "wallbuy_lava_platform",
+   "from_export": true
+  },
+  {
+   "pos": [
+    -1281.5,
+    2368.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "name": "wallbuy_lava_platform",
+   "from_export": true
+  },
+  {
+   "pos": [
+    864.0,
+    32.0,
+    32.0
+   ],
+   "kind": "perk",
+   "what": "Bounty Hunter",
+   "name": "perk_walkway",
+   "from_export": true
+  },
+  {
+   "pos": [
+    1086.5,
+    -224.0,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "ar_famas",
+   "name": "wallbuy_walkway",
+   "from_export": true
+  },
+  {
+   "pos": [
+    864.0,
+    -1726.5,
+    32.0
+   ],
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "name": "wallbuy_walkway",
+   "from_export": true
+  }
+ ],
+ "_machines": "perks / wall-buys / box / Pack-a-Punch from D:/zm_bo7_map_export/mustafar (map_import.py markers-from-export): {'perk': 18, 'wallbuy': 18, 'pap': 1, 'box': 1}"
+}

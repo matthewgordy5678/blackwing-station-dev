@@ -1,0 +1,610 @@
+{
+ "tool": "tools/bo3_room_to_bo7_geo.py",
+ "note": "phase1 = 11-29 first proof (sink 16, solid walls). phase1b = picket 16 + sink 8 + capped-wall merge + global coverage check + anchor = the visible layer's. Blackwing / Mustafar whole-map plan JSONs are deleted for size (rerun geo --rooms all, ~15 s).",
+ "phase1": {
+  "blackwing_all_assumed": {
+   "map": "blackwing",
+   "catalog": "assumed",
+   "scale_ok": false,
+   "rooms": 197,
+   "tiles": 17500,
+   "median_room": 63,
+   "max_room": 355,
+   "max_room_name": "landing_pad",
+   "by_purpose": {
+    "wall": 13362,
+    "platform": 1080,
+    "block": 2266,
+    "door": 792
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 477,
+   "doorways_blocked": 0
+  },
+  "blackwing_all_ideal": {
+   "map": "blackwing",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "rooms": 197,
+   "tiles": 9080,
+   "median_room": 24,
+   "max_room": 225,
+   "max_room_name": "hangar",
+   "by_purpose": {
+    "wall": 5302,
+    "platform": 672,
+    "block": 2886,
+    "door": 220
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 684,
+   "doorways_blocked": 0
+  },
+  "blackwing_all_ideal_scale": {
+   "map": "blackwing",
+   "catalog": "ideal",
+   "scale_ok": true,
+   "rooms": 197,
+   "tiles": 6822,
+   "median_room": 19,
+   "max_room": 133,
+   "max_room_name": "hyperdrive_chamber",
+   "by_purpose": {
+    "wall": 2048,
+    "block": 3927,
+    "platform": 627,
+    "door": 220
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 0,
+   "doorways_blocked": 0
+  },
+  "blackwing_core16_assumed": {
+   "map": "blackwing",
+   "catalog": "assumed",
+   "scale_ok": false,
+   "rooms": 16,
+   "tiles": 1741,
+   "median_room": 23,
+   "max_room": 439,
+   "max_room_name": "hangar",
+   "by_purpose": {
+    "wall": 1157,
+    "platform": 111,
+    "block": 329,
+    "door": 144
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 64,
+   "doorways_blocked": 0
+  },
+  "blackwing_core16_ideal": {
+   "map": "blackwing",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "rooms": 16,
+   "tiles": 1020,
+   "median_room": 11,
+   "max_room": 276,
+   "max_room_name": "hangar",
+   "by_purpose": {
+    "wall": 484,
+    "platform": 75,
+    "block": 421,
+    "door": 40
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 91,
+   "doorways_blocked": 0
+  },
+  "blackwing_core16_ideal_scale": {
+   "map": "blackwing",
+   "catalog": "ideal",
+   "scale_ok": true,
+   "rooms": 16,
+   "tiles": 851,
+   "median_room": 17,
+   "max_room": 167,
+   "max_room_name": "mid_hub",
+   "by_purpose": {
+    "block": 570,
+    "wall": 182,
+    "platform": 59,
+    "door": 40
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 0,
+   "doorways_blocked": 0
+  },
+  "blackwing_spawn_bay_assumed": {
+   "map": "blackwing",
+   "catalog": "assumed",
+   "scale_ok": false,
+   "rooms": 1,
+   "tiles": 211,
+   "median_room": 211,
+   "max_room": 211,
+   "max_room_name": "spawn_bay",
+   "by_purpose": {
+    "wall": 176,
+    "block": 18,
+    "door": 16,
+    "platform": 1
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 7,
+   "doorways_blocked": 0
+  },
+  "blackwing_spawn_bay_ideal": {
+   "map": "blackwing",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "rooms": 1,
+   "tiles": 109,
+   "median_room": 109,
+   "max_room": 109,
+   "max_room_name": "spawn_bay",
+   "by_purpose": {
+    "wall": 74,
+    "block": 30,
+    "door": 4,
+    "platform": 1
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 10,
+   "doorways_blocked": 0
+  },
+  "harvest_all_assumed": {
+   "map": "harvest",
+   "catalog": "assumed",
+   "scale_ok": false,
+   "rooms": 19,
+   "tiles": 2903,
+   "median_room": 191,
+   "max_room": 467,
+   "max_room_name": "palisade",
+   "by_purpose": {
+    "wall": 2620,
+    "block": 195,
+    "door": 80,
+    "platform": 8
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 103,
+   "doorways_blocked": 0
+  },
+  "harvest_all_ideal": {
+   "map": "harvest",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "rooms": 19,
+   "tiles": 1287,
+   "median_room": 77,
+   "max_room": 205,
+   "max_room_name": "square",
+   "by_purpose": {
+    "wall": 994,
+    "block": 249,
+    "door": 36,
+    "platform": 8
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 121,
+   "doorways_blocked": 0
+  },
+  "harvest_all_ideal_scale": {
+   "map": "harvest",
+   "catalog": "ideal",
+   "scale_ok": true,
+   "rooms": 19,
+   "tiles": 640,
+   "median_room": 29,
+   "max_room": 105,
+   "max_room_name": "square",
+   "by_purpose": {
+    "wall": 323,
+    "block": 286,
+    "door": 15,
+    "platform": 16
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 0,
+   "doorways_blocked": 0
+  },
+  "mustafar_all_assumed": {
+   "map": "mustafar",
+   "catalog": "assumed",
+   "scale_ok": false,
+   "rooms": 33,
+   "tiles": 7816,
+   "median_room": 177,
+   "max_room": 1364,
+   "max_room_name": "collector_deck",
+   "by_purpose": {
+    "wall": 6573,
+    "block": 848,
+    "platform": 91,
+    "door": 304
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 23,
+   "doorways_blocked": 0
+  },
+  "mustafar_all_ideal": {
+   "map": "mustafar",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "rooms": 33,
+   "tiles": 5021,
+   "median_room": 128,
+   "max_room": 727,
+   "max_room_name": "collector_deck",
+   "by_purpose": {
+    "wall": 3869,
+    "block": 952,
+    "platform": 91,
+    "door": 109
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 59,
+   "doorways_blocked": 0
+  },
+  "mustafar_all_ideal_scale": {
+   "map": "mustafar",
+   "catalog": "ideal",
+   "scale_ok": true,
+   "rooms": 33,
+   "tiles": 4799,
+   "median_room": 112,
+   "max_room": 691,
+   "max_room_name": "collector_deck",
+   "by_purpose": {
+    "wall": 3996,
+    "block": 670,
+    "platform": 98,
+    "door": 35
+   },
+   "min_coverage": 1.0,
+   "forced_boxes": 0,
+   "doorways_blocked": 0
+  }
+ },
+ "phase1b": {
+  "harvest_all_assumed": {
+   "map": "harvest",
+   "catalog": "assumed",
+   "scale_ok": false,
+   "cap": 256.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 19,
+   "tiles": 2381,
+   "median_room": 151,
+   "max_room": 365,
+   "max_room_name": "square",
+   "by_purpose": {
+    "wall": 2098,
+    "block": 195,
+    "door": 80,
+    "platform": 8
+   },
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    -320.0,
+    -256.0,
+    0.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_harvest_feast.gsc"
+  },
+  "harvest_all_ideal": {
+   "map": "harvest",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "cap": 256.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 19,
+   "tiles": 1056,
+   "median_room": 63,
+   "max_room": 181,
+   "max_room_name": "square",
+   "by_purpose": {
+    "wall": 817,
+    "block": 195,
+    "door": 36,
+    "platform": 8
+   },
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    -320.0,
+    -256.0,
+    0.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_harvest_feast.gsc"
+  },
+  "harvest_all_ideal_scale": {
+   "map": "harvest",
+   "catalog": "ideal",
+   "scale_ok": true,
+   "cap": 256.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 19,
+   "tiles": 532,
+   "median_room": 25,
+   "max_room": 97,
+   "max_room_name": "square",
+   "by_purpose": {
+    "wall": 305,
+    "block": 196,
+    "door": 15,
+    "platform": 16
+   },
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    -320.0,
+    -256.0,
+    0.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_harvest_feast.gsc"
+  },
+  "harvest_all_ideal_cap160": {
+   "map": "harvest",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "cap": 160.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 19,
+   "tiles": 744,
+   "median_room": 41,
+   "max_room": 133,
+   "max_room_name": "square",
+   "by_purpose": {
+    "wall": 521,
+    "block": 195,
+    "door": 20,
+    "platform": 8
+   },
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    -320.0,
+    -256.0,
+    0.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_harvest_feast.gsc"
+  },
+  "blackwing_all_assumed": {
+   "map": "blackwing",
+   "catalog": "assumed",
+   "scale_ok": false,
+   "cap": 256.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 197,
+   "tiles": 19014,
+   "median_room": 87,
+   "max_room": 371,
+   "max_room_name": "hangar",
+   "by_purpose": {
+    "wall": 15364,
+    "platform": 1080,
+    "block": 1778,
+    "door": 792
+   },
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    1728.0,
+    -256.0,
+    0.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_blackwing.gsc"
+  },
+  "blackwing_all_ideal": {
+   "map": "blackwing",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "cap": 256.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 197,
+   "tiles": 8984,
+   "median_room": 35,
+   "max_room": 244,
+   "max_room_name": "hangar",
+   "by_purpose": {
+    "wall": 6073,
+    "platform": 672,
+    "block": 2019,
+    "door": 220
+   },
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    1728.0,
+    -256.0,
+    0.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_blackwing.gsc"
+  },
+  "blackwing_all_ideal_scale": {
+   "map": "blackwing",
+   "catalog": "ideal",
+   "scale_ok": true,
+   "cap": 256.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 197,
+   "tiles": 5382,
+   "median_room": 16,
+   "max_room": 108,
+   "max_room_name": "mid_hub",
+   "by_purpose": {
+    "wall": 2593,
+    "platform": 627,
+    "block": 1942,
+    "door": 220
+   },
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    1728.0,
+    -256.0,
+    0.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_blackwing.gsc"
+  },
+  "blackwing_all_ideal_cap160": {
+   "map": "blackwing",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "cap": 160.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 197,
+   "tiles": 6538,
+   "median_room": 23,
+   "max_room": 188,
+   "max_room_name": "hangar",
+   "by_purpose": {
+    "wall": 3697,
+    "platform": 672,
+    "block": 1949,
+    "door": 220
+   },
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    1728.0,
+    -256.0,
+    0.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_blackwing.gsc"
+  },
+  "mustafar_all_assumed": {
+   "map": "mustafar",
+   "catalog": "assumed",
+   "scale_ok": false,
+   "cap": 256.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 33,
+   "tiles": 7770,
+   "median_room": 169,
+   "max_room": 1107,
+   "max_room_name": "collector_deck",
+   "by_purpose": {
+    "wall": 6610,
+    "block": 797,
+    "platform": 91,
+    "door": 272
+   },
+   "global_coverage": 1.0,
+   "boxes_under_95": 0,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    -960.0,
+    -3520.0,
+    128.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_mustafar.gsc"
+  },
+  "mustafar_all_ideal": {
+   "map": "mustafar",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "cap": 256.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 33,
+   "tiles": 4896,
+   "median_room": 120,
+   "max_room": 583,
+   "max_room_name": "collector_deck",
+   "by_purpose": {
+    "wall": 3903,
+    "block": 796,
+    "platform": 91,
+    "door": 106
+   },
+   "global_coverage": 0.9999,
+   "boxes_under_95": 1,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    -960.0,
+    -3520.0,
+    128.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_mustafar.gsc"
+  },
+  "mustafar_all_ideal_scale": {
+   "map": "mustafar",
+   "catalog": "ideal",
+   "scale_ok": true,
+   "cap": 256.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 33,
+   "tiles": 4149,
+   "median_room": 99,
+   "max_room": 481,
+   "max_room_name": "hangar_halls",
+   "by_purpose": {
+    "wall": 3609,
+    "block": 407,
+    "platform": 98,
+    "door": 35
+   },
+   "global_coverage": 0.9997,
+   "boxes_under_95": 3,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    -960.0,
+    -3520.0,
+    128.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_mustafar.gsc"
+  },
+  "mustafar_all_ideal_cap160": {
+   "map": "mustafar",
+   "catalog": "ideal",
+   "scale_ok": false,
+   "cap": 160.0,
+   "picket": 16,
+   "sink": 8,
+   "rooms": 33,
+   "tiles": 3515,
+   "median_room": 84,
+   "max_room": 399,
+   "max_room_name": "collector_deck",
+   "by_purpose": {
+    "wall": 2693,
+    "block": 671,
+    "platform": 91,
+    "door": 60
+   },
+   "global_coverage": 0.9996,
+   "boxes_under_95": 2,
+   "doorways_blocked": 0,
+   "anchor_bo3": [
+    -960.0,
+    -3520.0,
+    128.0
+   ],
+   "anchor_source": "visible layer zm_blackwing_mustafar.gsc"
+  }
+ }
+}

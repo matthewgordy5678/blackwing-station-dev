@@ -1,0 +1,11 @@
+{
+  "id": "release_maker",
+  "name": "One-Click Release",
+  "script": "tools\\release_maker.pyw",
+  "description": "Guided BO7 release in one window: BO7 closed, test switches off, release check, GSC (0 GetZero) + Lua checks, backup, Drive zip (size/count, +10% growth warning), copy to Drive, change-notes draft. Dry run by default; 'Do it' needs Arm + confirm. Never uploads to Steam/Workshop.",
+  "category": "release",
+  "exe_name": "Blackwing One-Click Release",
+  "helpers": ["release_maker_core.py", "release_check.py", "bw_paths.py"],
+  "needs": "Python 3.12 + lupa (the tools venv or the exe); acts.exe for the GSC compile check",
+  "data": "data\\release\\history.json"
+}

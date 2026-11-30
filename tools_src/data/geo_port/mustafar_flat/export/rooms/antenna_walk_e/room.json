@@ -1,0 +1,268 @@
+{
+ "room": "antenna_walk_e",
+ "map": "Mustafar",
+ "display_name": "Collector Arm (far end)",
+ "zone": "antenna_zone",
+ "sector": "caldera",
+ "bounds": {
+  "x0": 4416.0,
+  "y0": 2432.0,
+  "x1": 5056.0,
+  "y1": 2560.0,
+  "floor_z": 32.0,
+  "ceiling_z": 416.0
+ },
+ "open_sky": true,
+ "sheet_row": {
+  "id": "antenna_walk_e",
+  "x0": 4416,
+  "y0": 2432,
+  "x1": 5056,
+  "y1": 2560,
+  "ceiling": 384,
+  "floor_z": -68,
+  "mesh_shell": true,
+  "open_sky": true,
+  "outdoor": true,
+  "floor_measured": true,
+  "floor_material": "clip",
+  "wall_material": "clip",
+  "material_scale": 256,
+  "zone": "antenna_zone",
+  "display_name": "Collector Arm (far end)",
+  "sector": "caldera",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "kill_below": 256,
+  "lava_glow": true,
+  "note": "Mustafar outdoor (tools/map2_outdoor.py): MEASURED floor. O3: GUESS. antenna mesh: the same top, -64 from x 4064 to 5024",
+  "riser_spots": [
+   [
+    4704,
+    2464,
+    -68
+   ]
+  ],
+  "z0": -68,
+  "z1": 316
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [],
+ "brush_count": 1,
+ "triangles": 632,
+ "models": [
+  {
+   "model": "zm_mus_bldg_antenna",
+   "origin": [
+    0.0,
+    0.0,
+    100.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_antenna.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_antenna.obj",
+   "split_among_rooms": true
+  }
+ ],
+ "models_without_source": [],
+ "doors": [],
+ "door_brushes": [],
+ "player_start_points": [],
+ "player_respawn_points": [],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    4704.0,
+    2464.0,
+    32.0
+   ],
+   "targetname": "antenna_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [],
+ "wall_buys": [],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    4736.0,
+    2496.0,
+    136.0
+   ],
+   "name": "antenna_walk_e_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "360",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4736.0,
+    2496.0,
+    128.0
+   ],
+   "name": "antenna_walk_e_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "360",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4736.0,
+    2496.0,
+    112.0
+   ],
+   "name": "antenna_walk_e_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4672.0,
+    2432.0,
+    300.0
+   ],
+   "name": "antenna_walk_e_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4736.0,
+    2496.0,
+    112.0
+   ],
+   "name": "antenna_walk_e_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4672.0,
+    2432.0,
+    300.0
+   ],
+   "name": "antenna_walk_e_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    5024.0,
+    2432.0,
+    269.0
+   ],
+   "name": "antenna_step_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    5024.0,
+    2432.0,
+    269.0
+   ],
+   "name": "antenna_step_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4960.0,
+    2496.0,
+    -159.0
+   ],
+   "name": "antenna_step_lavaglow_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    4512.0,
+    2496.0,
+    -123.0
+   ],
+   "name": "antenna_walk_w_lavaglow_3_0",
+   "_color": "1 0.42 0.12",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [
+  {
+   "classname": "info_volume",
+   "origin": [
+    4736.0,
+    2464.0,
+    235.0
+   ],
+   "bbox": [
+    [
+     3712.0,
+     1920.0,
+     -15.0
+    ],
+    [
+     5760.0,
+     3008.0,
+     485.0
+    ]
+   ],
+   "targetname": "antenna_zone",
+   "target": "antenna_spawners",
+   "script_noteworthy": "player_volume"
+  }
+ ],
+ "other": [],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 100.0,
+  "island": "antenna",
+  "role": "ground",
+  "bo3_floor_z": -68,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

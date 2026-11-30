@@ -1,0 +1,81 @@
+iwmap 4
+"script_startingnumber" 0
+"000_Global" flags expanded  active
+"000_Global/Lights" flags 
+"000_Global/VolumesFog" flags 
+"000_Global/VolumesFog/WorldFog" flags 
+"The Map" flags expanded 
+// entity 0
+{
+guid "{9DA46286-56C0-42A9-B1E5-973D57B07FBE}"
+"classname" "worldspawn"
+"lightingquality" "1024"
+"samplescale" "1"
+"skyboxmodel" "skybox_default_day"
+"ssi" "default_night"
+"wsi" "default_day"
+"fsi" "default"
+"gravity" "800"
+"lutmaterial" "luts_t7_default"
+"numOmniShadowSlices" "24"
+"numSpotShadowSlices" "64"
+"sky_intensity_factor0" "1"
+"sky_intensity_factor1" "1"
+"state_alias_1" "State 1"
+"state_alias_2" "State 2"
+"state_alias_3" "State 3"
+"state_alias_4" "State 4"
+// brush 1
+{
+ guid "{E08EDC6A-77CA-4F48-9115-BC188432746F}"
+ ( -1024 4096 -64 ) ( -1280 4096 -64 ) ( -1280 3072 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 3072 512 ) ( -1280 4096 512 ) ( -1024 4096 512 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 3072 512 ) ( -1024 3072 512 ) ( -1024 3072 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1024 3072 512 ) ( -1024 4096 512 ) ( -1024 4096 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1024 4096 512 ) ( -1280 4096 512 ) ( -1280 4096 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 4096 512 ) ( -1280 3072 512 ) ( -1280 3072 -64 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 54
+{
+ guid "{25A387C0-1ED4-468E-97BD-4215311EAF1D}"
+ ( -1024 4096 -16 ) ( -1280 4096 -16 ) ( -1280 3072 -16 ) zm_outbreak_floor_28 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 3072 0 ) ( -1280 4096 0 ) ( -1024 4096 0 ) zm_outbreak_floor_28 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 3072 0 ) ( -1024 3072 0 ) ( -1024 3072 -16 ) zm_outbreak_floor_28 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1024 3072 0 ) ( -1024 4096 0 ) ( -1024 4096 -16 ) zm_outbreak_floor_28 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1024 4096 0 ) ( -1280 4096 0 ) ( -1280 4096 -16 ) zm_outbreak_floor_28 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 4096 0 ) ( -1280 3072 0 ) ( -1280 3072 -16 ) zm_outbreak_floor_28 512 512 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 55
+{
+ guid "{5A6F7D95-8EBD-4053-8FDC-68E1137D3A74}"
+ ( -1024 4096 160 ) ( -1280 4096 160 ) ( -1280 3072 160 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 3072 176 ) ( -1280 4096 176 ) ( -1024 4096 176 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 3072 176 ) ( -1024 3072 176 ) ( -1024 3072 160 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1024 3072 176 ) ( -1024 4096 176 ) ( -1024 4096 160 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1024 4096 176 ) ( -1280 4096 176 ) ( -1280 4096 160 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 4096 176 ) ( -1280 3072 176 ) ( -1280 3072 160 ) core_corrugated_metal_dark 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 3028
+{
+ guid "{5AC50106-71F5-4D32-AEAF-B2B890B477B0}"
+ ( -1279.25 3761 45 ) ( -1279.75 3761 45 ) ( -1279.75 3713 45 ) zm_outbreak_chalk_pistol 48 24 661 64 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1279.75 3713 69 ) ( -1279.75 3761 69 ) ( -1279.25 3761 69 ) zm_outbreak_chalk_pistol 48 24 661 64 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1279.75 3713 69 ) ( -1279.25 3713 69 ) ( -1279.25 3713 45 ) zm_outbreak_chalk_pistol 48 24 661 64 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1279.25 3713 69 ) ( -1279.25 3761 69 ) ( -1279.25 3761 45 ) zm_outbreak_chalk_pistol 48 24 661 64 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1279.25 3761 69 ) ( -1279.75 3761 69 ) ( -1279.75 3761 45 ) zm_outbreak_chalk_pistol -48 24 363 64 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1279.75 3761 69 ) ( -1279.75 3713 69 ) ( -1279.75 3713 45 ) zm_outbreak_chalk_pistol -48 24 363 64 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 3908
+{
+ guid "{1D70B732-C386-4CD8-98F9-C40E3B40AB17}"
+ ( -1228 3128 0 ) ( -1280 3128 0 ) ( -1280 3076 0 ) clip 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 3076 44 ) ( -1280 3128 44 ) ( -1228 3128 44 ) clip 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 3076 44 ) ( -1228 3076 44 ) ( -1228 3076 0 ) clip 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1228 3076 44 ) ( -1228 3128 44 ) ( -1228 3128 0 ) clip 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1228 3128 44 ) ( -1280 3128 44 ) ( -1280 3128 0 ) clip 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( -1280 3128 44 ) ( -1280 3076 44 ) ( -1280 3076 0 ) clip 128 128 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+}
+
+// Room slice: maintenance_tunnels - Maintenance Tunnels
+// Source geometry only; gameplay entities, assets, navmesh, lighting and BO7 compilation are not included.

@@ -1,0 +1,445 @@
+{
+ "room": "lava_falls_ledge",
+ "map": "Mustafar",
+ "display_name": "Lava Falls Ledge",
+ "zone": "falls_zone",
+ "sector": "caldera",
+ "bounds": {
+  "x0": -3008.0,
+  "y0": -1088.0,
+  "x1": -2304.0,
+  "y1": -128.0,
+  "floor_z": 32.0,
+  "ceiling_z": 416.0
+ },
+ "open_sky": true,
+ "sheet_row": {
+  "id": "lava_falls_ledge",
+  "x0": -3008,
+  "y0": -1088,
+  "x1": -2304,
+  "y1": -128,
+  "ceiling": 384,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": true,
+  "outdoor": true,
+  "floor_measured": true,
+  "floor_material": "zm_mus_mus1_main_1",
+  "wall_material": "clip",
+  "material_scale": 512,
+  "zone": "falls_zone",
+  "display_name": "Lava Falls Ledge",
+  "sector": "caldera",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "kill_below": 256,
+  "lava_glow": true,
+  "note": "Mustafar outdoor (tools/map2_outdoor.py): BUILT floor (measured). O5: BUILT rock ledge, level with the Window Hall (32), facing the lava falls to the north (nothing under it)",
+  "built_floor": true,
+  "extra_brushes": [
+   {
+    "box": [
+     -3008,
+     -1088,
+     -128,
+     -2304,
+     -128,
+     14
+    ],
+    "material": "zm_mus_mus1_main_1",
+    "scale": 512,
+    "why": "rock body under the built ledge"
+   },
+   {
+    "box": [
+     -2912,
+     -992,
+     -320,
+     -2400,
+     -224,
+     -128
+    ],
+    "material": "zm_mus_mus1_main_1",
+    "scale": 512,
+    "why": "rock body under the built ledge"
+   },
+   {
+    "box": [
+     -2784,
+     -864,
+     -560,
+     -2528,
+     -352,
+     -320
+    ],
+    "material": "zm_mus_mus1_main_1",
+    "scale": 512,
+    "why": "rock body under the built ledge"
+   }
+  ],
+  "kyber_dressing": "LATER (Kyber model, another agent converts them): Kyber lava falls (BF III Alpha) north-west of this box, and a rock ledge model over it, top at 32",
+  "riser_spots": [
+   [
+    -2656,
+    -608,
+    32
+   ]
+  ],
+  "z0": 32,
+  "z1": 416
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [],
+ "brush_count": 4,
+ "triangles": 50,
+ "models": [
+  {
+   "model": "zm_mus_bldg_world_1",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_world_1.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_world_1.obj",
+   "split_among_rooms": true
+  }
+ ],
+ "models_without_source": [],
+ "doors": [],
+ "door_brushes": [],
+ "player_start_points": [],
+ "player_respawn_points": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -2656.0,
+    -608.0,
+    60.0
+   ],
+   "targetname": "player_respawn_point",
+   "target": "falls_zone_respawn_spots",
+   "script_noteworthy": "falls_zone",
+   "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+   "angles": "0 90 0",
+   "_color": "1 0 0",
+   "radius": "1000",
+   "script_int": "1000"
+  }
+ ],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -2656.0,
+    -608.0,
+    32.0
+   ],
+   "targetname": "falls_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -2656.0,
+    -608.0,
+    32.0
+   ],
+   "targetname": "falls_spawners",
+   "script_noteworthy": "dog_location",
+   "script_string": "find_flesh",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [],
+ "wall_buys": [],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    -2656.0,
+    -848.0,
+    136.0
+   ],
+   "name": "lava_falls_ledge_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2656.0,
+    -848.0,
+    128.0
+   ],
+   "name": "lava_falls_ledge_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2656.0,
+    -848.0,
+    112.0
+   ],
+   "name": "lava_falls_ledge_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2560.0,
+    -752.0,
+    128.0
+   ],
+   "name": "lava_falls_ledge_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2720.0,
+    -912.0,
+    300.0
+   ],
+   "name": "lava_falls_ledge_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2656.0,
+    -848.0,
+    112.0
+   ],
+   "name": "lava_falls_ledge_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2560.0,
+    -752.0,
+    128.0
+   ],
+   "name": "lava_falls_ledge_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2720.0,
+    -912.0,
+    300.0
+   ],
+   "name": "lava_falls_ledge_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2656.0,
+    -368.0,
+    136.0
+   ],
+   "name": "lava_falls_ledge_red_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2656.0,
+    -368.0,
+    128.0
+   ],
+   "name": "lava_falls_ledge_power_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2656.0,
+    -368.0,
+    112.0
+   ],
+   "name": "lava_falls_ledge_deckoff_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2560.0,
+    -272.0,
+    128.0
+   ],
+   "name": "lava_falls_ledge_workoff_0_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2720.0,
+    -432.0,
+    300.0
+   ],
+   "name": "lava_falls_ledge_filloff_0_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2656.0,
+    -368.0,
+    112.0
+   ],
+   "name": "lava_falls_ledge_deckon_0_1",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2560.0,
+    -272.0,
+    128.0
+   ],
+   "name": "lava_falls_ledge_workon_0_1",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2720.0,
+    -432.0,
+    300.0
+   ],
+   "name": "lava_falls_ledge_fillon_0_1",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -2400.0,
+    -608.0,
+    -128.0
+   ],
+   "name": "falls_neck_lavaglow_2_0",
+   "_color": "1 0.42 0.12",
+   "radius": "420",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [
+  {
+   "classname": "info_volume",
+   "origin": [
+    -2528.0,
+    -608.0,
+    248.0
+   ],
+   "bbox": [
+    [
+     -3008.0,
+     -1088.0,
+     16.0
+    ],
+    [
+     -2048.0,
+     -128.0,
+     480.0
+    ]
+   ],
+   "targetname": "falls_zone",
+   "target": "falls_spawners",
+   "script_noteworthy": "player_volume"
+  }
+ ],
+ "other": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -2656.0,
+    -608.0,
+    60.0
+   ],
+   "targetname": "falls_zone_respawn_spots",
+   "script_string": "y",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32"
+  }
+ ],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

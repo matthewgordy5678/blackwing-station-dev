@@ -1,0 +1,44 @@
+Blackwing Station for BO7 (Kronos) - release 2026-11-29 15:41
+
+WHAT'S NEW
+- PASS LIKE BO7
+- ZOMBIE COUNTER - BO3 LAYOUT (owner: "like how BO3 is")
+- OPERATOR GRID v7
+- PASS PHOTOS
+- Map tool: GEO PROBE RESULT 4: yaw 90 = no collision (real); pack rebuilt UNTURNED, walk-test ready (one room at a time); v0.8 built; switch OFF
+- PASS MAKER
+- ASSET BROWSER
+- BACKUP / UNDO
+- CHARACTERS LOAD
+- MODE MAKER
+- AUTO TESTER
+- RELIC MAKER
+- HUD MAKER
+- EE MAKER
+- MAP MAKER
+- GOBBLEGUM MAKER
+- LOG DOCTOR
+- CHARACTERS LOAD - hero picks now persist
+- MAP MAKER (fixes, 11-29 ~15:45)
+- ENEMY MAKER
+- ONE-CLICK RELEASE
+- TEXT MAKER
+
+FROM OTHER HELPERS (keep only what really shipped)
+- Kilo: BO7-only work. Currently monitoring group chat for screen-free / go-ahead signals. No game launches, no build scripts, no screen-driving unt
+- Codex: BO7 only: working on the asset bundle/tool workflow for existing-map room overlays, BO7 weapon stand-ins, and selected operator portraits/vo
+- Codex: BO7-only tool improvement: edit `C:\BO7 Kronos\blackwing_bo7_prototype\tools\bo3_to_bo7_bundle.py` to generate a clearer `INSTALL.md` inside
+- Codex: Updated BO7 bundle tool to emit `INSTALL.md` with copy destinations, host map names, staged-layer smoke-check steps, portrait/voice placemen
+
+FILES
+- This release: 5,112 files, 146.5 MB zip.
+- Since the last release (2026-11-29 15:08): 31 new, 16 changed, 0 removed.
+- New game scripts (GSC): 7 (zm_blackwing_ee_data, zm_blackwing_ee_runner, zm_blackwing_enemies, zm_blackwing_gums, ...)
+- New pictures: 24 (bw_gum_armoured_up, bw_gum_bacta_shot, bw_gum_blackout, bw_gum_bounty_board, ...)
+- Updated game scripts (GSC): 2 (zm_blackwing_battlepass, zm_blackwing_proto_v2)
+- Updated menu / HUD scripts (Lua): 7 (blackwing_battlepass_post, blackwing_hero_bodies_data_post, blackwing_heroes_data_post, blackwing_native_modes_post, ...)
+- Updated pictures: 7 (bw_face_floyd_soe, bw_face_jack_soe, bw_face_jessica_soe, bw_face_nero_soe, ...)
+
+INSTALL
+- Same as before: unzip, copy the kronos folder into C:\BO7 Kronos\cod25 (merge), turn the mods on
+  in the Kronos launcher, fully restart BO7. F7 = Blackwing menu, F9 = Blackwing Pass.

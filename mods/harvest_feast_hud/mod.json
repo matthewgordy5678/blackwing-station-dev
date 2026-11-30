@@ -1,0 +1,8 @@
+{
+    "name": "Harvest Feast HUD",
+    "author": "Blackwing Station",
+    "version": "1.0",
+    "type": "ui",
+    "requires": ["bo3_hud"],
+    "description": "Harvest Feast - warm autumn amber and harvest gold holographic zombies HUD theme."
+}

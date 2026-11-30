@@ -1,0 +1,578 @@
+{
+ "room": "lava_hall",
+ "map": "Mustafar",
+ "display_name": "Lava Hall",
+ "zone": "lava_east_zone",
+ "sector": "caldera",
+ "bounds": {
+  "x0": -512.0,
+  "y0": 3072.0,
+  "x1": 704.0,
+  "y1": 3648.0,
+  "floor_z": 32.0,
+  "ceiling_z": 480.0
+ },
+ "open_sky": false,
+ "sheet_row": {
+  "id": "lava_hall",
+  "x0": -512,
+  "y0": 3072,
+  "x1": 704,
+  "y1": 3648,
+  "ceiling": 448,
+  "floor_z": 32,
+  "mesh_shell": true,
+  "open_sky": false,
+  "floor_material": "t7_metal_floor_square_pattern_01",
+  "wall_material": "t7_metal_panels_painted_2x4",
+  "material_scale": 256,
+  "zone": "lava_east_zone",
+  "display_name": "Lava Hall",
+  "sector": "caldera",
+  "power_light_color": "1 0.42 0.12",
+  "power_light_stops": 10.5,
+  "note": "Map 2 v2 cut 1 (tools/map2_refinery_rooms.py): the deck of the Battlefront II refinery mesh of the same name",
+  "z0": 32,
+  "z1": 480
+ },
+ "units": "BO3 units (1 unit = 1 inch), Z up, Radiant world coordinates",
+ "connections": [
+  "collector_zone"
+ ],
+ "brush_count": 25,
+ "triangles": 336,
+ "models": [
+  {
+   "model": "zm_mus_bldg_collection_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_collection_roof.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_collection_roof.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_lava_roof",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_lava_roof.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_lava_roof.obj",
+   "split_among_rooms": true
+  },
+  {
+   "model": "zm_mus_bldg_world_2",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "angles_pyr": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": 1.0,
+   "has_source": true,
+   "source_file": "zm_mus_bldg_world_2.xmodel_export",
+   "model_obj": "../../models/zm_mus_bldg_world_2.obj",
+   "split_among_rooms": true
+  }
+ ],
+ "models_without_source": [],
+ "doors": [
+  {
+   "classname": "trigger_use",
+   "origin": [
+    704.0,
+    3360.0,
+    80.0
+   ],
+   "bbox": [
+    [
+     640.0,
+     3072.0,
+     32.0
+    ],
+    [
+     768.0,
+     3648.0,
+     128.0
+    ]
+   ],
+   "targetname": "zombie_door",
+   "target": "door_collector_lava",
+   "script_flag": "enter_lava_deck",
+   "zombie_cost": "1500",
+   "zone_a": "collector_zone",
+   "zone_b": "lava_east_zone",
+   "sheet_door_id": "door_collector_lava"
+  }
+ ],
+ "door_brushes": [
+  {
+   "classname": "script_brushmodel",
+   "origin": [
+    704.0,
+    3360.0,
+    272.0
+   ],
+   "bbox": [
+    [
+     696.0,
+     3072.0,
+     32.0
+    ],
+    [
+     712.0,
+     3648.0,
+     512.0
+    ]
+   ],
+   "targetname": "door_collector_lava",
+   "script_string": "move"
+  }
+ ],
+ "player_start_points": [],
+ "player_respawn_points": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    96.0,
+    3168.0,
+    58.0
+   ],
+   "targetname": "player_respawn_point",
+   "target": "lava_east_zone_respawn_spots",
+   "script_noteworthy": "lava_east_zone",
+   "script_string": "zclassic_start_room zcleansed_start_room zgrief_start_room",
+   "angles": "0 90 0",
+   "_color": "1 0 0",
+   "radius": "1000",
+   "script_int": "1000"
+  }
+ ],
+ "zombie_spawns": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -416.0,
+    3168.0,
+    30.0
+   ],
+   "targetname": "lava_east_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    608.0,
+    3552.0,
+    30.0
+   ],
+   "targetname": "lava_east_spawners",
+   "script_noteworthy": "riser_location",
+   "script_string": "find_flesh",
+   "angles": "0 270 0",
+   "_color": "1 0 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    96.0,
+    3296.0,
+    32.0
+   ],
+   "targetname": "lava_east_spawners",
+   "script_noteworthy": "dog_location",
+   "script_string": "find_flesh",
+   "_color": "1 0 0"
+  }
+ ],
+ "perk_machines": [
+  {
+   "perk": "imperial_readiness",
+   "name": "Imperial Readiness",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_imperial_readiness",
+   "origin": [
+    -96.0,
+    3360.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  },
+  {
+   "perk": "power_synergy",
+   "name": "Power Synergy",
+   "script_name": "custom",
+   "machine_model": "zm_outbreak_machine_power_synergy",
+   "origin": [
+    288.0,
+    3360.0,
+    32.0
+   ],
+   "note": "machine position from perks.json machine_x/y, else the perk spot light + 36 y"
+  }
+ ],
+ "wall_buys": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    -510.5,
+    3360.0,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_16",
+   "zombie_weapon_upgrade": "shotgun_pump",
+   "angles": "0 270 0"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -510.5,
+    3504.0,
+    88.0
+   ],
+   "targetname": "weapon_upgrade",
+   "target": "outbreak_wallbuy_17",
+   "zombie_weapon_upgrade": "ar_marksman",
+   "angles": "0 270 0"
+  }
+ ],
+ "mystery_box": [],
+ "barricades": [],
+ "ammo_crates": [],
+ "prefabs": [],
+ "lights": [
+  {
+   "classname": "light",
+   "origin": [
+    -208.0,
+    3360.0,
+    136.0
+   ],
+   "name": "lava_hall_red_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -208.0,
+    3360.0,
+    128.0
+   ],
+   "name": "lava_hall_power_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -208.0,
+    3360.0,
+    112.0
+   ],
+   "name": "lava_hall_deckoff_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -112.0,
+    3456.0,
+    128.0
+   ],
+   "name": "lava_hall_workoff_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -272.0,
+    3296.0,
+    345.0
+   ],
+   "name": "lava_hall_filloff_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -208.0,
+    3360.0,
+    112.0
+   ],
+   "name": "lava_hall_deckon_0_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -112.0,
+    3456.0,
+    128.0
+   ],
+   "name": "lava_hall_workon_0_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -272.0,
+    3296.0,
+    345.0
+   ],
+   "name": "lava_hall_fillon_0_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    400.0,
+    3360.0,
+    136.0
+   ],
+   "name": "lava_hall_red_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    400.0,
+    3360.0,
+    128.0
+   ],
+   "name": "lava_hall_power_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "520",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    400.0,
+    3360.0,
+    112.0
+   ],
+   "name": "lava_hall_deckoff_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    496.0,
+    3456.0,
+    128.0
+   ],
+   "name": "lava_hall_workoff_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    336.0,
+    3296.0,
+    345.0
+   ],
+   "name": "lava_hall_filloff_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    400.0,
+    3360.0,
+    112.0
+   ],
+   "name": "lava_hall_deckon_1_0",
+   "_color": "1 0.42 0.12",
+   "radius": "800",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    496.0,
+    3456.0,
+    128.0
+   ],
+   "name": "lava_hall_workon_1_0",
+   "_color": "1 0.92 0.8",
+   "radius": "700",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    336.0,
+    3296.0,
+    345.0
+   ],
+   "name": "lava_hall_fillon_1_0",
+   "_color": "1 0.9 0.78",
+   "radius": "760",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    -96.0,
+    3324.0,
+    104.0
+   ],
+   "name": "perk_spot_light_imperial_readiness",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  },
+  {
+   "classname": "light",
+   "origin": [
+    288.0,
+    3324.0,
+    104.0
+   ],
+   "name": "perk_spot_light_power_synergy",
+   "_color": "1 0.42 0.12",
+   "radius": "110",
+   "def": "white_light",
+   "fov_outer": "90"
+  }
+ ],
+ "volumes": [
+  {
+   "classname": "info_volume",
+   "origin": [
+    96.0,
+    3232.0,
+    280.0
+   ],
+   "bbox": [
+    [
+     -512.0,
+     2816.0,
+     16.0
+    ],
+    [
+     704.0,
+     3648.0,
+     544.0
+    ]
+   ],
+   "targetname": "lava_east_zone",
+   "target": "lava_east_spawners",
+   "script_noteworthy": "player_volume"
+  }
+ ],
+ "other": [
+  {
+   "classname": "script_struct",
+   "origin": [
+    96.0,
+    3168.0,
+    58.0
+   ],
+   "targetname": "lava_east_zone_respawn_spots",
+   "script_string": "x",
+   "angles": "0 90 0",
+   "_color": "1 1 0",
+   "radius": "32"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -510.5,
+    3362.0,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_16",
+   "angles": "0 270 0",
+   "model": "wpn_t7_shotgun_spartan_world"
+  },
+  {
+   "classname": "script_struct",
+   "origin": [
+    -510.5,
+    3506.0,
+    86.0
+   ],
+   "targetname": "outbreak_wallbuy_17",
+   "angles": "0 270 0",
+   "model": "wpn_t7_ar_shva_world"
+  }
+ ],
+ "flatten": {
+  "tool": "tools/mustafar_flatten.py",
+  "dx": 0.0,
+  "dy": 0.0,
+  "dz": 0.0,
+  "island": "core",
+  "role": "ground",
+  "bo3_floor_z": 32,
+  "ground_z": 32.0,
+  "steps_removed": 0
+ }
+}

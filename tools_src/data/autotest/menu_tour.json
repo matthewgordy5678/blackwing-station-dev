@@ -1,0 +1,132 @@
+{
+  "name": "menu_tour",
+  "description": "Operators (BO7 tab, Clone Wars), Blackwing Pass page, Augments; a screenshot of each.",
+  "vars": {
+    "start_at_title": 1,
+    "map": "zm_sat_firefly"
+  },
+  "vars_note": "start_at_title 1 = BO7 shows the title/mode screen (fresh start); 0 = already in the Zombies menu. map = expected level (Ashes of the Damned = zm_sat_firefly). The Augments steps need point augments_tab calibrated (optional steps).",
+  "steps": [
+    {
+      "type": "launch",
+      "timeout": 150,
+      "if_running": "ok",
+      "label": "start BO7 (or use the running one)"
+    },
+    {
+      "type": "wait_log",
+      "regex": "lua: challenge state",
+      "from": "start",
+      "timeout": 180,
+      "label": "BO7 menu loaded (challenge state)"
+    },
+    {
+      "type": "focus_game"
+    },
+    {
+      "type": "wait",
+      "s": 3
+    },
+    {
+      "type": "screenshot",
+      "name": "start"
+    },
+    {
+      "type": "click",
+      "at": "zombies_tile",
+      "when": "${start_at_title}",
+      "label": "Zombies tile (title screen)"
+    },
+    {
+      "type": "wait",
+      "s": 5,
+      "when": "${start_at_title}"
+    },
+    {
+      "type": "mark"
+    },
+    {
+      "type": "click",
+      "at": "operators_tab"
+    },
+    {
+      "type": "wait",
+      "s": 3
+    },
+    {
+      "type": "click",
+      "at": "era_bo7"
+    },
+    {
+      "type": "wait",
+      "s": 2
+    },
+    {
+      "type": "screenshot",
+      "name": "operators_bo7"
+    },
+    {
+      "type": "click",
+      "at": "era_clone_wars"
+    },
+    {
+      "type": "wait",
+      "s": 2
+    },
+    {
+      "type": "screenshot",
+      "name": "operators_clone_wars"
+    },
+    {
+      "type": "click",
+      "at": "pass_tab"
+    },
+    {
+      "type": "wait",
+      "s": 3
+    },
+    {
+      "type": "screenshot",
+      "name": "blackwing_pass"
+    },
+    {
+      "type": "click",
+      "at": "pass_close"
+    },
+    {
+      "type": "wait",
+      "s": 2
+    },
+    {
+      "type": "click",
+      "at": "augments_tab",
+      "optional": true
+    },
+    {
+      "type": "wait",
+      "s": 3
+    },
+    {
+      "type": "screenshot",
+      "name": "augments"
+    },
+    {
+      "type": "click",
+      "at": "back_arrow"
+    },
+    {
+      "type": "wait",
+      "s": 2
+    },
+    {
+      "type": "screenshot",
+      "name": "end"
+    },
+    {
+      "type": "check_log",
+      "regex": "Com_ERROR",
+      "expect": "absent",
+      "label": "no Com_ERROR during the tour"
+    }
+  ]
+}

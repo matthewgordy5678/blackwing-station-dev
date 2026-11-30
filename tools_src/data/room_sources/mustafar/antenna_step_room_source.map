@@ -1,0 +1,101 @@
+iwmap 4
+"script_startingnumber" 0
+"000_Global" flags expanded  active
+"000_Global/Lights" flags 
+"000_Global/VolumesFog" flags 
+"000_Global/VolumesFog/WorldFog" flags 
+"The Map" flags expanded 
+// entity 0
+{
+guid "{DE41B317-9543-4B11-AA0F-CBA5CDEBC44B}"
+"classname" "worldspawn"
+"lightingquality" "1024"
+"samplescale" "1"
+"skyboxmodel" "skybox_default_sunset"
+"ssi" "default_night"
+"wsi" "default_day"
+"fsi" "default"
+"gravity" "800"
+"lutmaterial" "luts_t7_default"
+"numOmniShadowSlices" "24"
+"numSpotShadowSlices" "64"
+"sky_intensity_factor0" "1"
+"sky_intensity_factor1" "1"
+"state_alias_1" "State 1"
+"state_alias_2" "State 2"
+"state_alias_3" "State 3"
+"state_alias_4" "State 4"
+// brush 1
+{
+ guid "{14FF9719-B415-4E29-B67D-167DA43D2A8D}"
+ ( 5120 2560 -419 ) ( 5056 2560 -419 ) ( 5056 2432 -419 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2432 -355 ) ( 5056 2560 -355 ) ( 5120 2560 -355 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2432 -355 ) ( 5120 2432 -355 ) ( 5120 2432 -419 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5120 2432 -355 ) ( 5120 2560 -355 ) ( 5120 2560 -419 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5120 2560 -355 ) ( 5056 2560 -355 ) ( 5056 2560 -419 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2560 -355 ) ( 5056 2432 -355 ) ( 5056 2432 -419 ) trigger 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 3
+{
+ guid "{2AF66B23-7C4D-4060-B412-27012933D611}"
+ ( 5120 2560 -115 ) ( 5056 2560 -115 ) ( 5056 2432 -115 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2432 349 ) ( 5056 2560 349 ) ( 5120 2560 349 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2432 349 ) ( 5120 2432 349 ) ( 5120 2432 -115 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5120 2432 349 ) ( 5120 2560 349 ) ( 5120 2560 -115 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5120 2560 349 ) ( 5056 2560 349 ) ( 5056 2560 -115 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2560 349 ) ( 5056 2432 349 ) ( 5056 2432 -115 ) volume 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 21
+{
+ guid "{A6937EED-AF8D-4E6D-8312-2BE391E6F57A}"
+ ( 5120 2560 -117 ) ( 5056 2560 -117 ) ( 5056 2432 -117 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2432 -101 ) ( 5056 2560 -101 ) ( 5120 2560 -101 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2432 -101 ) ( 5120 2432 -101 ) ( 5120 2432 -117 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5120 2432 -101 ) ( 5120 2560 -101 ) ( 5120 2560 -117 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5120 2560 -101 ) ( 5056 2560 -101 ) ( 5056 2560 -117 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2560 -101 ) ( 5056 2432 -101 ) ( 5056 2432 -117 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 53
+{
+ guid "{14E7ECE3-0767-4EDC-A6AC-E4A8AA5CEB87}"
+ ( 5120 2560 -101 ) ( 5088 2560 -101 ) ( 5088 2432 -101 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5088 2432 -85.5 ) ( 5088 2560 -85.5 ) ( 5120 2560 -85.5 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5088 2432 -85.5 ) ( 5120 2432 -85.5 ) ( 5120 2432 -101 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5120 2432 -85.5 ) ( 5120 2560 -85.5 ) ( 5120 2560 -101 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5120 2560 -85.5 ) ( 5088 2560 -85.5 ) ( 5088 2560 -101 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5088 2560 -85.5 ) ( 5088 2432 -85.5 ) ( 5088 2432 -101 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 54
+{
+ guid "{1F847B09-1129-4FF2-A6C2-27967E8286C7}"
+ ( 5088 2560 -101 ) ( 5056 2560 -101 ) ( 5056 2432 -101 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2432 -70 ) ( 5056 2560 -70 ) ( 5088 2560 -70 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2432 -70 ) ( 5088 2432 -70 ) ( 5088 2432 -101 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5088 2432 -70 ) ( 5088 2560 -70 ) ( 5088 2560 -101 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5088 2560 -70 ) ( 5056 2560 -70 ) ( 5056 2560 -101 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2560 -70 ) ( 5056 2432 -70 ) ( 5056 2432 -101 ) t7_metal_floor_square_pattern_01 64 64 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 394
+{
+ guid "{21E3F492-73DD-46A5-AC80-6443586C8A6A}"
+ ( 5072 2496 285 ) ( 5056 2496 285 ) ( 5056 2432 285 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2432 332 ) ( 5056 2496 332 ) ( 5072 2496 332 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2432 332 ) ( 5072 2432 332 ) ( 5072 2432 285 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5072 2432 332 ) ( 5072 2496 332 ) ( 5072 2496 285 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5072 2496 332 ) ( 5056 2496 332 ) ( 5056 2496 285 ) clip -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2496 332 ) ( 5056 2432 332 ) ( 5056 2432 285 ) clip -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+// brush 395
+{
+ guid "{E03014AA-E3FF-4869-AFE4-F1B0506796FA}"
+ ( 5072 2560 285 ) ( 5056 2560 285 ) ( 5056 2496 285 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2496 332 ) ( 5056 2560 332 ) ( 5072 2560 332 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2496 332 ) ( 5072 2496 332 ) ( 5072 2496 285 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5072 2496 332 ) ( 5072 2560 332 ) ( 5072 2560 285 ) clip 256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5072 2560 332 ) ( 5056 2560 332 ) ( 5056 2560 285 ) clip -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+ ( 5056 2560 332 ) ( 5056 2496 332 ) ( 5056 2496 285 ) clip -256 256 0 0 0 0 lightmap_gray 16384 16384 0 0 0 0
+}
+}
+
+// Room slice: antenna_step - Antenna Dish Steps
+// Source geometry only; gameplay entities, assets, navmesh, lighting and BO7 compilation are not included.

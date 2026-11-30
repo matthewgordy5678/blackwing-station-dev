@@ -1,0 +1,7 @@
+{
+    "name": "Blackwing Starting Room maps",
+    "author": "Blackwing Station",
+    "version": "0.1",
+    "type": "script",
+    "description": "Our maps' start rooms (blackwing, mustafar, harvest, giant) on BO7's start areas (Ashes of the Damned, Astra Malorum, Totenreich, Kowakujo): one script, one loader with 16 variants. OFF unless blackwing_startroom_mode switches it on in a Starting Room match (dvars bw_startroom_key + geo_imp_startroom 1)."
+}

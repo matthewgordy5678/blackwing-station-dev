@@ -1,0 +1,5118 @@
+{
+ "version": 1,
+ "note": "Relic Maker data (tools\\relic_maker.pyw). owner relic_maker = applied by zm_blackwing_relics.gsc (dvar bw_rm_<id>); holocrons / modes = applied by their own GSC, listed for the catalog only.",
+ "relics": [
+  {
+   "id": "factory_charm",
+   "name": "Factory Charm",
+   "map": "The Giant",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "factory_bell",
+   "name": "Factory Bell",
+   "map": "The Giant",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "factory_candle",
+   "name": "Factory Candle",
+   "map": "The Giant",
+   "points": 1,
+   "description": "You move 5% slower",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "factory_seal",
+   "name": "Factory Seal",
+   "map": "The Giant",
+   "points": 2,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "factory_idol",
+   "name": "Factory Idol",
+   "map": "The Giant",
+   "points": 2,
+   "description": "Zombies take 20% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.8
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "factory_lantern",
+   "name": "Factory Lantern",
+   "map": "The Giant",
+   "points": 2,
+   "description": "25% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "factory_mask",
+   "name": "Factory Mask",
+   "map": "The Giant",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "factory_shard",
+   "name": "Factory Shard",
+   "map": "The Giant",
+   "points": 3,
+   "description": "Bullets only hurt zombies on the head",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "factory_crown",
+   "name": "Factory Crown",
+   "map": "The Giant",
+   "points": 3,
+   "description": "Zombie hits do 100% more damage",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 2.0
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "theater_charm",
+   "name": "Kino Charm",
+   "map": "Kino Der Toten",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "theater_bell",
+   "name": "Kino Bell",
+   "map": "Kino Der Toten",
+   "points": 1,
+   "description": "You move 5% slower",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "theater_candle",
+   "name": "Kino Candle",
+   "map": "Kino Der Toten",
+   "points": 1,
+   "description": "125 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 125
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "theater_seal",
+   "name": "Kino Seal",
+   "map": "Kino Der Toten",
+   "points": 2,
+   "description": "Zombies take 20% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.8
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "theater_idol",
+   "name": "Kino Idol",
+   "map": "Kino Der Toten",
+   "points": 2,
+   "description": "25% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "theater_lantern",
+   "name": "Kino Lantern",
+   "map": "Kino Der Toten",
+   "points": 2,
+   "description": "Zombie hits do 50% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 1.5
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "theater_mask",
+   "name": "Kino Mask",
+   "map": "Kino Der Toten",
+   "points": 3,
+   "description": "Bullets only hurt zombies on the head",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "theater_shard",
+   "name": "Kino Shard",
+   "map": "Kino Der Toten",
+   "points": 3,
+   "description": "Zombie hits do 100% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 2.0
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "theater_crown",
+   "name": "Kino Crown",
+   "map": "Kino Der Toten",
+   "points": 3,
+   "description": "75 max health",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "asylum_charm",
+   "name": "Asylum Charm",
+   "map": "Verruckt",
+   "points": 1,
+   "description": "You move 5% slower",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "asylum_bell",
+   "name": "Asylum Bell",
+   "map": "Verruckt",
+   "points": 1,
+   "description": "125 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 125
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "asylum_candle",
+   "name": "Asylum Candle",
+   "map": "Verruckt",
+   "points": 1,
+   "description": "Your knife does no damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "melee_no_damage",
+    "value": 1
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "asylum_seal",
+   "name": "Asylum Seal",
+   "map": "Verruckt",
+   "points": 2,
+   "description": "25% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "asylum_idol",
+   "name": "Asylum Idol",
+   "map": "Verruckt",
+   "points": 2,
+   "description": "Zombie hits do 50% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 1.5
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "asylum_lantern",
+   "name": "Asylum Lantern",
+   "map": "Verruckt",
+   "points": 2,
+   "description": "Zombies spawn 40% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.4
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "asylum_mask",
+   "name": "Asylum Mask",
+   "map": "Verruckt",
+   "points": 3,
+   "description": "Zombie hits do 100% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 2.0
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "asylum_shard",
+   "name": "Asylum Shard",
+   "map": "Verruckt",
+   "points": 3,
+   "description": "75 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "asylum_crown",
+   "name": "Asylum Crown",
+   "map": "Verruckt",
+   "points": 3,
+   "description": "2 perks at most",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 2
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sumpf_charm",
+   "name": "Swamp Charm",
+   "map": "Shi No Numa",
+   "points": 1,
+   "description": "125 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 125
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sumpf_bell",
+   "name": "Swamp Bell",
+   "map": "Shi No Numa",
+   "points": 1,
+   "description": "Your knife does no damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "melee_no_damage",
+    "value": 1
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sumpf_candle",
+   "name": "Swamp Candle",
+   "map": "Shi No Numa",
+   "points": 1,
+   "description": "The match starts with no points",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sumpf_seal",
+   "name": "Swamp Seal",
+   "map": "Shi No Numa",
+   "points": 2,
+   "description": "Zombie hits do 50% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 1.5
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sumpf_idol",
+   "name": "Swamp Idol",
+   "map": "Shi No Numa",
+   "points": 2,
+   "description": "Zombies spawn 40% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.4
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sumpf_lantern",
+   "name": "Swamp Lantern",
+   "map": "Shi No Numa",
+   "points": 2,
+   "description": "4 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 4
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sumpf_mask",
+   "name": "Swamp Mask",
+   "map": "Shi No Numa",
+   "points": 3,
+   "description": "75 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sumpf_shard",
+   "name": "Swamp Shard",
+   "map": "Shi No Numa",
+   "points": 3,
+   "description": "2 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 2
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sumpf_crown",
+   "name": "Swamp Crown",
+   "map": "Shi No Numa",
+   "points": 3,
+   "description": "Zombies spawn 60% faster",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.6
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "cosmodrome_charm",
+   "name": "Launch Charm",
+   "map": "Ascension",
+   "points": 1,
+   "description": "Your knife does no damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "melee_no_damage",
+    "value": 1
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "cosmodrome_bell",
+   "name": "Launch Bell",
+   "map": "Ascension",
+   "points": 1,
+   "description": "The match starts with no points",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "cosmodrome_candle",
+   "name": "Launch Candle",
+   "map": "Ascension",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "cosmodrome_seal",
+   "name": "Launch Seal",
+   "map": "Ascension",
+   "points": 2,
+   "description": "Zombies spawn 40% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.4
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "cosmodrome_idol",
+   "name": "Launch Idol",
+   "map": "Ascension",
+   "points": 2,
+   "description": "4 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 4
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "cosmodrome_lantern",
+   "name": "Launch Lantern",
+   "map": "Ascension",
+   "points": 2,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "cosmodrome_mask",
+   "name": "Launch Mask",
+   "map": "Ascension",
+   "points": 3,
+   "description": "2 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 2
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "cosmodrome_shard",
+   "name": "Launch Shard",
+   "map": "Ascension",
+   "points": 3,
+   "description": "Zombies spawn 60% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.6
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "cosmodrome_crown",
+   "name": "Launch Crown",
+   "map": "Ascension",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "temple_charm",
+   "name": "Temple Charm",
+   "map": "Shangri-La",
+   "points": 1,
+   "description": "The match starts with no points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "temple_bell",
+   "name": "Temple Bell",
+   "map": "Shangri-La",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "temple_candle",
+   "name": "Temple Candle",
+   "map": "Shangri-La",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "temple_seal",
+   "name": "Temple Seal",
+   "map": "Shangri-La",
+   "points": 2,
+   "description": "4 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 4
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "temple_idol",
+   "name": "Temple Idol",
+   "map": "Shangri-La",
+   "points": 2,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "temple_lantern",
+   "name": "Temple Lantern",
+   "map": "Shangri-La",
+   "points": 2,
+   "description": "Zombies take 20% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.8
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "temple_mask",
+   "name": "Temple Mask",
+   "map": "Shangri-La",
+   "points": 3,
+   "description": "Zombies spawn 60% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.6
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "temple_shard",
+   "name": "Temple Shard",
+   "map": "Shangri-La",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "temple_crown",
+   "name": "Temple Crown",
+   "map": "Shangri-La",
+   "points": 3,
+   "description": "Bullets only hurt zombies on the head",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "moon_charm",
+   "name": "Lunar Charm",
+   "map": "Moon",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "moon_bell",
+   "name": "Lunar Bell",
+   "map": "Moon",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "moon_candle",
+   "name": "Lunar Candle",
+   "map": "Moon",
+   "points": 1,
+   "description": "You move 5% slower",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "moon_seal",
+   "name": "Lunar Seal",
+   "map": "Moon",
+   "points": 2,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "moon_idol",
+   "name": "Lunar Idol",
+   "map": "Moon",
+   "points": 2,
+   "description": "Zombies take 20% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.8
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "moon_lantern",
+   "name": "Lunar Lantern",
+   "map": "Moon",
+   "points": 2,
+   "description": "25% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "moon_mask",
+   "name": "Lunar Mask",
+   "map": "Moon",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "moon_shard",
+   "name": "Lunar Shard",
+   "map": "Moon",
+   "points": 3,
+   "description": "Bullets only hurt zombies on the head",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "moon_crown",
+   "name": "Lunar Crown",
+   "map": "Moon",
+   "points": 3,
+   "description": "Zombie hits do 100% more damage",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 2.0
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "tomb_charm",
+   "name": "Dig Site Charm",
+   "map": "Origins",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "tomb_bell",
+   "name": "Dig Site Bell",
+   "map": "Origins",
+   "points": 1,
+   "description": "You move 5% slower",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "tomb_candle",
+   "name": "Dig Site Candle",
+   "map": "Origins",
+   "points": 1,
+   "description": "125 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 125
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "tomb_seal",
+   "name": "Dig Site Seal",
+   "map": "Origins",
+   "points": 2,
+   "description": "Zombies take 20% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.8
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "tomb_idol",
+   "name": "Dig Site Idol",
+   "map": "Origins",
+   "points": 2,
+   "description": "25% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "tomb_lantern",
+   "name": "Dig Site Lantern",
+   "map": "Origins",
+   "points": 2,
+   "description": "Zombie hits do 50% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 1.5
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "tomb_mask",
+   "name": "Dig Site Mask",
+   "map": "Origins",
+   "points": 3,
+   "description": "Bullets only hurt zombies on the head",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "tomb_shard",
+   "name": "Dig Site Shard",
+   "map": "Origins",
+   "points": 3,
+   "description": "Zombie hits do 100% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 2.0
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "tomb_crown",
+   "name": "Dig Site Crown",
+   "map": "Origins",
+   "points": 3,
+   "description": "75 max health",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prototype_charm",
+   "name": "Bunker Charm",
+   "map": "Nacht Der Untoten",
+   "points": 1,
+   "description": "You move 5% slower",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prototype_bell",
+   "name": "Bunker Bell",
+   "map": "Nacht Der Untoten",
+   "points": 1,
+   "description": "125 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 125
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prototype_candle",
+   "name": "Bunker Candle",
+   "map": "Nacht Der Untoten",
+   "points": 1,
+   "description": "Your knife does no damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "melee_no_damage",
+    "value": 1
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prototype_seal",
+   "name": "Bunker Seal",
+   "map": "Nacht Der Untoten",
+   "points": 2,
+   "description": "25% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prototype_idol",
+   "name": "Bunker Idol",
+   "map": "Nacht Der Untoten",
+   "points": 2,
+   "description": "Zombie hits do 50% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 1.5
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prototype_lantern",
+   "name": "Bunker Lantern",
+   "map": "Nacht Der Untoten",
+   "points": 2,
+   "description": "Zombies spawn 40% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.4
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prototype_mask",
+   "name": "Bunker Mask",
+   "map": "Nacht Der Untoten",
+   "points": 3,
+   "description": "Zombie hits do 100% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 2.0
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prototype_shard",
+   "name": "Bunker Shard",
+   "map": "Nacht Der Untoten",
+   "points": 3,
+   "description": "75 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prototype_crown",
+   "name": "Bunker Crown",
+   "map": "Nacht Der Untoten",
+   "points": 3,
+   "description": "2 perks at most",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 2
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "zod_charm",
+   "name": "City Charm",
+   "map": "Shadows Of Evil",
+   "points": 1,
+   "description": "125 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 125
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "zod_bell",
+   "name": "City Bell",
+   "map": "Shadows Of Evil",
+   "points": 1,
+   "description": "Your knife does no damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "melee_no_damage",
+    "value": 1
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "zod_candle",
+   "name": "City Candle",
+   "map": "Shadows Of Evil",
+   "points": 1,
+   "description": "The match starts with no points",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "zod_seal",
+   "name": "City Seal",
+   "map": "Shadows Of Evil",
+   "points": 2,
+   "description": "Zombie hits do 50% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 1.5
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "zod_idol",
+   "name": "City Idol",
+   "map": "Shadows Of Evil",
+   "points": 2,
+   "description": "Zombies spawn 40% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.4
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "zod_lantern",
+   "name": "City Lantern",
+   "map": "Shadows Of Evil",
+   "points": 2,
+   "description": "4 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 4
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "zod_mask",
+   "name": "City Mask",
+   "map": "Shadows Of Evil",
+   "points": 3,
+   "description": "75 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "zod_shard",
+   "name": "City Shard",
+   "map": "Shadows Of Evil",
+   "points": 3,
+   "description": "2 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 2
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "zod_crown",
+   "name": "City Crown",
+   "map": "Shadows Of Evil",
+   "points": 3,
+   "description": "Zombies spawn 60% faster",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.6
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "castle_charm",
+   "name": "Castle Charm",
+   "map": "Der Eisendrache",
+   "points": 1,
+   "description": "Your knife does no damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "melee_no_damage",
+    "value": 1
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "castle_bell",
+   "name": "Castle Bell",
+   "map": "Der Eisendrache",
+   "points": 1,
+   "description": "The match starts with no points",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "castle_candle",
+   "name": "Castle Candle",
+   "map": "Der Eisendrache",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "castle_seal",
+   "name": "Castle Seal",
+   "map": "Der Eisendrache",
+   "points": 2,
+   "description": "Zombies spawn 40% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.4
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "castle_idol",
+   "name": "Castle Idol",
+   "map": "Der Eisendrache",
+   "points": 2,
+   "description": "4 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 4
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "castle_lantern",
+   "name": "Castle Lantern",
+   "map": "Der Eisendrache",
+   "points": 2,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "castle_mask",
+   "name": "Castle Mask",
+   "map": "Der Eisendrache",
+   "points": 3,
+   "description": "2 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 2
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "castle_shard",
+   "name": "Castle Shard",
+   "map": "Der Eisendrache",
+   "points": 3,
+   "description": "Zombies spawn 60% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.6
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "castle_crown",
+   "name": "Castle Crown",
+   "map": "Der Eisendrache",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "island_charm",
+   "name": "Island Charm",
+   "map": "Zetsubou No Shima",
+   "points": 1,
+   "description": "The match starts with no points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "island_bell",
+   "name": "Island Bell",
+   "map": "Zetsubou No Shima",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "island_candle",
+   "name": "Island Candle",
+   "map": "Zetsubou No Shima",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "island_seal",
+   "name": "Island Seal",
+   "map": "Zetsubou No Shima",
+   "points": 2,
+   "description": "4 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 4
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "island_idol",
+   "name": "Island Idol",
+   "map": "Zetsubou No Shima",
+   "points": 2,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "island_lantern",
+   "name": "Island Lantern",
+   "map": "Zetsubou No Shima",
+   "points": 2,
+   "description": "Zombies take 20% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.8
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "island_mask",
+   "name": "Island Mask",
+   "map": "Zetsubou No Shima",
+   "points": 3,
+   "description": "Zombies spawn 60% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.6
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "island_shard",
+   "name": "Island Shard",
+   "map": "Zetsubou No Shima",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "island_crown",
+   "name": "Island Crown",
+   "map": "Zetsubou No Shima",
+   "points": 3,
+   "description": "Bullets only hurt zombies on the head",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "stalingrad_charm",
+   "name": "Steel Charm",
+   "map": "Gorod Krovi",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "stalingrad_bell",
+   "name": "Steel Bell",
+   "map": "Gorod Krovi",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "stalingrad_candle",
+   "name": "Steel Candle",
+   "map": "Gorod Krovi",
+   "points": 1,
+   "description": "You move 5% slower",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "stalingrad_seal",
+   "name": "Steel Seal",
+   "map": "Gorod Krovi",
+   "points": 2,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "stalingrad_idol",
+   "name": "Steel Idol",
+   "map": "Gorod Krovi",
+   "points": 2,
+   "description": "Zombies take 20% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.8
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "stalingrad_lantern",
+   "name": "Steel Lantern",
+   "map": "Gorod Krovi",
+   "points": 2,
+   "description": "25% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "stalingrad_mask",
+   "name": "Steel Mask",
+   "map": "Gorod Krovi",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "stalingrad_shard",
+   "name": "Steel Shard",
+   "map": "Gorod Krovi",
+   "points": 3,
+   "description": "Bullets only hurt zombies on the head",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "stalingrad_crown",
+   "name": "Steel Crown",
+   "map": "Gorod Krovi",
+   "points": 3,
+   "description": "Zombie hits do 100% more damage",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 2.0
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "genesis_charm",
+   "name": "Rift Charm",
+   "map": "Revelations",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "genesis_bell",
+   "name": "Rift Bell",
+   "map": "Revelations",
+   "points": 1,
+   "description": "You move 5% slower",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "genesis_candle",
+   "name": "Rift Candle",
+   "map": "Revelations",
+   "points": 1,
+   "description": "125 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 125
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "genesis_seal",
+   "name": "Rift Seal",
+   "map": "Revelations",
+   "points": 2,
+   "description": "Zombies take 20% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.8
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "genesis_idol",
+   "name": "Rift Idol",
+   "map": "Revelations",
+   "points": 2,
+   "description": "25% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "genesis_lantern",
+   "name": "Rift Lantern",
+   "map": "Revelations",
+   "points": 2,
+   "description": "Zombie hits do 50% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 1.5
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "genesis_mask",
+   "name": "Rift Mask",
+   "map": "Revelations",
+   "points": 3,
+   "description": "Bullets only hurt zombies on the head",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "genesis_shard",
+   "name": "Rift Shard",
+   "map": "Revelations",
+   "points": 3,
+   "description": "Zombie hits do 100% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 2.0
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "genesis_crown",
+   "name": "Rift Crown",
+   "map": "Revelations",
+   "points": 3,
+   "description": "75 max health",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "town_charm",
+   "name": "Town Charm",
+   "map": "Town",
+   "points": 1,
+   "description": "You move 5% slower",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "town_bell",
+   "name": "Town Bell",
+   "map": "Town",
+   "points": 1,
+   "description": "125 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 125
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "town_candle",
+   "name": "Town Candle",
+   "map": "Town",
+   "points": 1,
+   "description": "Your knife does no damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "melee_no_damage",
+    "value": 1
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "town_seal",
+   "name": "Town Seal",
+   "map": "Town",
+   "points": 2,
+   "description": "25% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "town_idol",
+   "name": "Town Idol",
+   "map": "Town",
+   "points": 2,
+   "description": "Zombie hits do 50% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 1.5
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "town_lantern",
+   "name": "Town Lantern",
+   "map": "Town",
+   "points": 2,
+   "description": "Zombies spawn 40% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.4
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "town_mask",
+   "name": "Town Mask",
+   "map": "Town",
+   "points": 3,
+   "description": "Zombie hits do 100% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 2.0
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "town_shard",
+   "name": "Town Shard",
+   "map": "Town",
+   "points": 3,
+   "description": "75 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "town_crown",
+   "name": "Town Crown",
+   "map": "Town",
+   "points": 3,
+   "description": "2 perks at most",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 2
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prison_charm",
+   "name": "Alcatraz Charm",
+   "map": "Mob Of The Dead",
+   "points": 1,
+   "description": "125 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 125
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prison_bell",
+   "name": "Alcatraz Bell",
+   "map": "Mob Of The Dead",
+   "points": 1,
+   "description": "Your knife does no damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "melee_no_damage",
+    "value": 1
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prison_candle",
+   "name": "Alcatraz Candle",
+   "map": "Mob Of The Dead",
+   "points": 1,
+   "description": "The match starts with no points",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prison_seal",
+   "name": "Alcatraz Seal",
+   "map": "Mob Of The Dead",
+   "points": 2,
+   "description": "Zombie hits do 50% more damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 1.5
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prison_idol",
+   "name": "Alcatraz Idol",
+   "map": "Mob Of The Dead",
+   "points": 2,
+   "description": "Zombies spawn 40% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.4
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prison_lantern",
+   "name": "Alcatraz Lantern",
+   "map": "Mob Of The Dead",
+   "points": 2,
+   "description": "4 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 4
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prison_mask",
+   "name": "Alcatraz Mask",
+   "map": "Mob Of The Dead",
+   "points": 3,
+   "description": "75 max health",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prison_shard",
+   "name": "Alcatraz Shard",
+   "map": "Mob Of The Dead",
+   "points": 3,
+   "description": "2 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 2
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "prison_crown",
+   "name": "Alcatraz Crown",
+   "map": "Mob Of The Dead",
+   "points": 3,
+   "description": "Zombies spawn 60% faster",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.6
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "die_charm",
+   "name": "Tower Charm",
+   "map": "Die Rise",
+   "points": 1,
+   "description": "Your knife does no damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "melee_no_damage",
+    "value": 1
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "die_bell",
+   "name": "Tower Bell",
+   "map": "Die Rise",
+   "points": 1,
+   "description": "The match starts with no points",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "die_candle",
+   "name": "Tower Candle",
+   "map": "Die Rise",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "die_seal",
+   "name": "Tower Seal",
+   "map": "Die Rise",
+   "points": 2,
+   "description": "Zombies spawn 40% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.4
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "die_idol",
+   "name": "Tower Idol",
+   "map": "Die Rise",
+   "points": 2,
+   "description": "4 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 4
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "die_lantern",
+   "name": "Tower Lantern",
+   "map": "Die Rise",
+   "points": 2,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "die_mask",
+   "name": "Tower Mask",
+   "map": "Die Rise",
+   "points": 3,
+   "description": "2 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 2
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "die_shard",
+   "name": "Tower Shard",
+   "map": "Die Rise",
+   "points": 3,
+   "description": "Zombies spawn 60% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.6
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "die_crown",
+   "name": "Tower Crown",
+   "map": "Die Rise",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "coast_charm",
+   "name": "Lighthouse Charm",
+   "map": "Call Of The Dead",
+   "points": 1,
+   "description": "The match starts with no points",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "coast_bell",
+   "name": "Lighthouse Bell",
+   "map": "Call Of The Dead",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "coast_candle",
+   "name": "Lighthouse Candle",
+   "map": "Call Of The Dead",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "coast_seal",
+   "name": "Lighthouse Seal",
+   "map": "Call Of The Dead",
+   "points": 2,
+   "description": "4 perks at most",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 4
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "coast_idol",
+   "name": "Lighthouse Idol",
+   "map": "Call Of The Dead",
+   "points": 2,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "coast_lantern",
+   "name": "Lighthouse Lantern",
+   "map": "Call Of The Dead",
+   "points": 2,
+   "description": "Zombies take 20% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.8
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "coast_mask",
+   "name": "Lighthouse Mask",
+   "map": "Call Of The Dead",
+   "points": 3,
+   "description": "Zombies spawn 60% faster",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 1.6
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "coast_shard",
+   "name": "Lighthouse Shard",
+   "map": "Call Of The Dead",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "coast_crown",
+   "name": "Lighthouse Crown",
+   "map": "Call Of The Dead",
+   "points": 3,
+   "description": "Bullets only hurt zombies on the head",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "wild_charm",
+   "name": "Wild Charm",
+   "map": "Any other map",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Stand at the Mystery Box when round 5 starts",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_charm",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "wild_bell",
+   "name": "Wild Bell",
+   "map": "Any other map",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "15 headshot kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_bell",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "wild_candle",
+   "name": "Wild Candle",
+   "map": "Any other map",
+   "points": 1,
+   "description": "You move 5% slower",
+   "unlock": {
+    "type": "challenge",
+    "text": "8 knife kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_candle",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "wild_seal",
+   "name": "Wild Seal",
+   "map": "Any other map",
+   "points": 2,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "challenge",
+    "text": "Pack-a-Punch a gun before round 8",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_seal",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "wild_idol",
+   "name": "Wild Idol",
+   "map": "Any other map",
+   "points": 2,
+   "description": "Zombies take 20% less damage",
+   "unlock": {
+    "type": "challenge",
+    "text": "Get through a round from round 8 on without a hit",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.8
+   },
+   "icon": "bw_holo_idol",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "wild_lantern",
+   "name": "Wild Lantern",
+   "map": "Any other map",
+   "points": 2,
+   "description": "25% fewer points",
+   "unlock": {
+    "type": "challenge",
+    "text": "40 kills in one round",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_lantern",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "wild_mask",
+   "name": "Wild Mask",
+   "map": "Any other map",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 15 holding no perks",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_mask",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "wild_shard",
+   "name": "Wild Shard",
+   "map": "Any other map",
+   "points": 3,
+   "description": "Bullets only hurt zombies on the head",
+   "unlock": {
+    "type": "challenge",
+    "text": "Reach round 25",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_shard",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "wild_crown",
+   "name": "Wild Crown",
+   "map": "Any other map",
+   "points": 3,
+   "description": "Zombie hits do 100% more damage",
+   "unlock": {
+    "type": "ee_step",
+    "text": "Finish this map's Easter egg (DIRECTED)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "player_damage_mult",
+    "value": 2.0
+   },
+   "icon": "bw_holo_crown",
+   "owner": "relic_maker",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "power_cell",
+   "name": "Overcharged Power Cell",
+   "map": "Blackwing Station",
+   "points": 1,
+   "description": "+50% damage, but every shot uses 2 bullets",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Blackwing Station Easter egg, then in a CURSED match reach round 10 (trial row 1)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_power_cell",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ash",
+   "name": "Mustafar Ash",
+   "map": "Blackwing Station",
+   "points": 2,
+   "description": "Health comes back later and slower",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Blackwing Station Easter egg, then in a CURSED match reach round 10 (trial row 1)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_ash",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "fracture",
+   "name": "Kyber Fracture",
+   "map": "Blackwing Station",
+   "points": 3,
+   "description": "Zombies only take damage from headshots and melee",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Blackwing Station Easter egg, then in a CURSED match reach round 10 (trial row 1)"
+   },
+   "effect": {
+    "type": "headshot_only",
+    "value": 1
+   },
+   "icon": "bw_holo_fracture",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "detonator",
+   "name": "Thermal Detonator Crate",
+   "map": "Blackwing Station",
+   "points": 1,
+   "description": "Your grenade changes every round",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Blackwing Station Easter egg, then in a CURSED match reach round 20 (trial row 2)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_detonator",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "order66",
+   "name": "Order 66 Datapad",
+   "map": "Blackwing Station",
+   "points": 2,
+   "description": "A perk machine gives a random perk, not the one shown",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Blackwing Station Easter egg, then in a CURSED match reach round 20 (trial row 2)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_order66",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "decree",
+   "name": "Emperor's Decree",
+   "map": "Blackwing Station",
+   "points": 3,
+   "description": "Shock Troopers and Officers come from round 1",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Blackwing Station Easter egg, then in a CURSED match reach round 20 (trial row 2)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_decree",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "dragon_wings",
+   "name": "Krayt Dragon Wings",
+   "map": "Blackwing Station",
+   "points": 1,
+   "description": "No power-ups drop from kills",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Blackwing Station Easter egg, then in a CURSED match reach round 30 (trial row 3)"
+   },
+   "effect": {
+    "type": "no_powerups",
+    "value": 1
+   },
+   "icon": "bw_holo_dragon_wings",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "bolt",
+   "name": "Restraining Bolt",
+   "map": "Blackwing Station",
+   "points": 2,
+   "description": "4 perks at most",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Blackwing Station Easter egg, then in a CURSED match reach round 30 (trial row 3)"
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 4
+   },
+   "icon": "bw_holo_bolt",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "embargo",
+   "name": "Imperial Embargo",
+   "map": "Blackwing Station",
+   "points": 3,
+   "description": "The ammo crates are shut",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Blackwing Station Easter egg, then in a CURSED match reach round 30 (trial row 3)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_embargo",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "jawa_tax",
+   "name": "Jawa Scrap Tax",
+   "map": "Mustafar",
+   "points": 1,
+   "description": "10% fewer points",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Mustafar Easter egg, then in a CURSED match reach round 40 (trial row 4)"
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_jawa_tax",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "blockade",
+   "name": "Imperial Blockade",
+   "map": "Mustafar",
+   "points": 2,
+   "description": "No Mystery Box",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Mustafar Easter egg, then in a CURSED match reach round 40 (trial row 4)"
+   },
+   "effect": {
+    "type": "no_mystery_box",
+    "value": 1
+   },
+   "icon": "bw_holo_blockade",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ysalamiri",
+   "name": "Ysalamiri",
+   "map": "Mustafar",
+   "points": 3,
+   "description": "Every augment is off",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Mustafar Easter egg, then in a CURSED match reach round 40 (trial row 4)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_ysalamiri",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "bantha",
+   "name": "Bantha Saddle",
+   "map": "Mustafar",
+   "points": 1,
+   "description": "You move a little slower",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Mustafar Easter egg, then in a CURSED match reach round 50 (trial row 5)"
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.95
+   },
+   "icon": "bw_holo_bantha",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "hutt_debt",
+   "name": "Hutt Debt",
+   "map": "Mustafar",
+   "points": 2,
+   "description": "Everyone pays a tenth of their points each round",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Mustafar Easter egg, then in a CURSED match reach round 50 (trial row 5)"
+   },
+   "effect": {
+    "type": "round_points_tax",
+    "value": 10
+   },
+   "icon": "bw_holo_hutt_debt",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "hoth",
+   "name": "Hoth Blizzard",
+   "map": "Mustafar",
+   "points": 3,
+   "description": "No sprinting",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Mustafar Easter egg, then in a CURSED match reach round 50 (trial row 5)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_hoth",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "tusken",
+   "name": "Tusken Gaderffii",
+   "map": "Mustafar",
+   "points": 1,
+   "description": "Zombies take 10% less damage",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Mustafar Easter egg, then in a CURSED match reach round 60 (trial row 6)"
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.9
+   },
+   "icon": "bw_holo_tusken",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sith_wound",
+   "name": "Sith Wound",
+   "map": "Mustafar",
+   "points": 2,
+   "description": "75 max health",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Mustafar Easter egg, then in a CURSED match reach round 60 (trial row 6)"
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "bw_holo_sith_wound",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "executor",
+   "name": "Executor's Shadow",
+   "map": "Mustafar",
+   "points": 3,
+   "description": "Zombies take half damage",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Mustafar Easter egg, then in a CURSED match reach round 60 (trial row 6)"
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.5
+   },
+   "icon": "bw_holo_executor",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "mouse_droid",
+   "name": "Mouse Droid",
+   "map": "A later Star Wars map",
+   "points": 1,
+   "description": "The match starts with no points",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 70 (trial row 7)"
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "bw_holo_mouse_droid",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "darksaber",
+   "name": "Darksaber Shard",
+   "map": "A later Star Wars map",
+   "points": 2,
+   "description": "Zombies take 25% less damage",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 70 (trial row 7)"
+   },
+   "effect": {
+    "type": "zombie_damage_mult",
+    "value": 0.75
+   },
+   "icon": "bw_holo_darksaber",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "starkiller",
+   "name": "Starkiller Core",
+   "map": "A later Star Wars map",
+   "points": 3,
+   "description": "Half points",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 70 (trial row 7)"
+   },
+   "effect": {
+    "type": "points_mult",
+    "value": 0.5
+   },
+   "icon": "bw_holo_starkiller",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ewok_snare",
+   "name": "Ewok Snare",
+   "map": "A later Star Wars map",
+   "points": 1,
+   "description": "No tactical grenade",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 80 (trial row 8)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_ewok_snare",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "dagobah",
+   "name": "Dagobah Swamp",
+   "map": "A later Star Wars map",
+   "points": 2,
+   "description": "You move slower",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 80 (trial row 8)"
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.85
+   },
+   "icon": "bw_holo_dagobah",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "malachor",
+   "name": "Malachor Ruin",
+   "map": "A later Star Wars map",
+   "points": 3,
+   "description": "2 perks at most",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 80 (trial row 8)"
+   },
+   "effect": {
+    "type": "perk_cap",
+    "value": 2
+   },
+   "icon": "bw_holo_malachor",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "rancor",
+   "name": "Rancor Hide",
+   "map": "A later Star Wars map",
+   "points": 1,
+   "description": "Melee does no damage",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 90 (trial row 9)"
+   },
+   "effect": {
+    "type": "melee_no_damage",
+    "value": 1
+   },
+   "icon": "bw_holo_rancor",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "exogorth",
+   "name": "Exogorth'S Maw",
+   "map": "A later Star Wars map",
+   "points": 2,
+   "description": "The wall guns are shut",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 90 (trial row 9)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_exogorth",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "sith_eternal",
+   "name": "Sith Eternal",
+   "map": "A later Star Wars map",
+   "points": 3,
+   "description": "Every zombie sprints",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 90 (trial row 9)"
+   },
+   "effect": {
+    "type": "zombies_sprint",
+    "value": 1
+   },
+   "icon": "bw_holo_sith_eternal",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "probe_droid",
+   "name": "Probe Droid",
+   "map": "A later Star Wars map",
+   "points": 1,
+   "description": "3 seconds between rounds, not 10",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 100 (trial row 10)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_probe_droid",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "carbonite",
+   "name": "Carbonite Slab",
+   "map": "A later Star Wars map",
+   "points": 2,
+   "description": "No armor",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 100 (trial row 10)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_carbonite",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "vader_grip",
+   "name": "Vader'S Grip",
+   "map": "A later Star Wars map",
+   "points": 3,
+   "description": "50 max health",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the A later Star Wars map Easter egg, then in a CURSED match reach round 100 (trial row 10)"
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 50
+   },
+   "icon": "bw_holo_vader_grip",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "spoiled_cider",
+   "name": "Spoiled Cider",
+   "map": "Harvest of the Dead",
+   "points": 1,
+   "description": "Power-ups start blinking after 5 seconds instead of 15",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Harvest of the Dead Easter egg, then in a CURSED match reach round 10 (trial row 11)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_spoiled_cider",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "script in BO3 docs\\relic_video_scripts.md"
+   }
+  },
+  {
+   "id": "wishbone",
+   "name": "Wishbone",
+   "map": "Harvest of the Dead",
+   "points": 2,
+   "description": "1 hit in 4 from a zombie does double damage",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Harvest of the Dead Easter egg, then in a CURSED match reach round 10 (trial row 11)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_wishbone",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "script in BO3 docs\\relic_video_scripts.md"
+   }
+  },
+  {
+   "id": "empty_cornucopia",
+   "name": "Empty Cornucopia",
+   "map": "Harvest of the Dead",
+   "points": 3,
+   "description": "You carry one gun fewer (1, or 2 with Mule Kick)",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Harvest of the Dead Easter egg, then in a CURSED match reach round 10 (trial row 11)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_empty_cornucopia",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "script in BO3 docs\\relic_video_scripts.md"
+   }
+  },
+  {
+   "id": "burnt_pie",
+   "name": "Burnt Pie",
+   "map": "Harvest of the Dead",
+   "points": 1,
+   "description": "Fire and explosions do half damage to zombies",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Harvest of the Dead Easter egg, then in a CURSED match reach round 20 (trial row 12)"
+   },
+   "effect": {
+    "type": "explosive_damage_mult",
+    "value": 0.5
+   },
+   "icon": "bw_holo_burnt_pie",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "script in BO3 docs\\relic_video_scripts.md"
+   }
+  },
+  {
+   "id": "hungry_crows",
+   "name": "Hungry Crows",
+   "map": "Harvest of the Dead",
+   "points": 2,
+   "description": "Every zombie hit costs 100 points",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Harvest of the Dead Easter egg, then in a CURSED match reach round 20 (trial row 12)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_hungry_crows",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "script in BO3 docs\\relic_video_scripts.md"
+   }
+  },
+  {
+   "id": "frostbite",
+   "name": "Frostbitten Harvest",
+   "map": "Harvest of the Dead",
+   "points": 3,
+   "description": "Stand still over 2 seconds and you lose health until you move",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Harvest of the Dead Easter egg, then in a CURSED match reach round 20 (trial row 12)"
+   },
+   "effect": {
+    "type": "still_health_drain",
+    "value": 3
+   },
+   "icon": "bw_holo_frostbite",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "script in BO3 docs\\relic_video_scripts.md"
+   }
+  },
+  {
+   "id": "full_belly",
+   "name": "Full Belly",
+   "map": "Harvest of the Dead",
+   "points": 1,
+   "description": "No jumping",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Harvest of the Dead Easter egg, then in a CURSED match reach round 30 (trial row 13)"
+   },
+   "effect": {
+    "type": "no_jump",
+    "value": 1
+   },
+   "icon": "bw_holo_full_belly",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "script in BO3 docs\\relic_video_scripts.md"
+   }
+  },
+  {
+   "id": "uninvited_guests",
+   "name": "Uninvited Guests",
+   "map": "Harvest of the Dead",
+   "points": 2,
+   "description": "Zombies spawn twice as fast",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Harvest of the Dead Easter egg, then in a CURSED match reach round 30 (trial row 13)"
+   },
+   "effect": {
+    "type": "zombie_spawn_rate",
+    "value": 2.0
+   },
+   "icon": "bw_holo_uninvited_guests",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "script in BO3 docs\\relic_video_scripts.md"
+   }
+  },
+  {
+   "id": "fallow_field",
+   "name": "Fallow Field",
+   "map": "Harvest of the Dead",
+   "points": 3,
+   "description": "The Pack-a-Punch machine is shut",
+   "unlock": {
+    "type": "trial",
+    "ee_step": "",
+    "text": "Finish the Harvest of the Dead Easter egg, then in a CURSED match reach round 30 (trial row 13)"
+   },
+   "effect": {
+    "type": "custom",
+    "value": null
+   },
+   "icon": "bw_holo_fallow_field",
+   "owner": "holocrons",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "script in BO3 docs\\relic_video_scripts.md"
+   }
+  },
+  {
+   "id": "f7_broke",
+   "name": "Start Broke",
+   "map": "Any map",
+   "points": 1,
+   "description": "The match starts with no points (+1x XP)",
+   "unlock": {
+    "type": "free",
+    "text": "Always available (F7 > RELICS)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_no_points",
+    "value": 1
+   },
+   "icon": "",
+   "owner": "modes",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "dvar bw_relic_broke"
+   }
+  },
+  {
+   "id": "f7_lowhp",
+   "name": "Glass Cannon",
+   "map": "Any map",
+   "points": 1,
+   "description": "75 max health (+1x XP)",
+   "unlock": {
+    "type": "free",
+    "text": "Always available (F7 > RELICS)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "max_health_cap",
+    "value": 75
+   },
+   "icon": "",
+   "owner": "modes",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "dvar bw_relic_lowhp"
+   }
+  },
+  {
+   "id": "f7_slow",
+   "name": "Heavy Boots",
+   "map": "Any map",
+   "points": 1,
+   "description": "You move at 0.85x speed (+1x XP)",
+   "unlock": {
+    "type": "free",
+    "text": "Always available (F7 > RELICS)",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "move_speed_mult",
+    "value": 0.85
+   },
+   "icon": "",
+   "owner": "modes",
+   "enabled": true,
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": "dvar bw_relic_slow"
+   }
+  }
+ ]
+}

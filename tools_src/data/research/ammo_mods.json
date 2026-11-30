@@ -1,0 +1,998 @@
+[
+ {
+  "id": "final_nail",
+  "idx": 1,
+  "ref": "bwaug_a_1",
+  "bo3_id": "mod_final_nail",
+  "name": "Final Nail",
+  "copy_of": null,
+  "slots": [
+   {
+    "slot": 1,
+    "kind": "minor",
+    "name": "Sharp Nail",
+    "effect": "Executes zombies under 18% health (15% before)",
+    "icon_hint": "skull",
+    "gsc_effect": "exec_threshold",
+    "value": 18,
+    "needs_gsc": true,
+    "gsc_spec": "bw_am_on_damage Final Nail: threshold 15 -> 18 (the largest equipped threshold slot wins)"
+   },
+   {
+    "slot": 2,
+    "kind": "major",
+    "name": "Coffin Lid",
+    "effect": "Executes zombies under 25% health",
+    "icon_hint": "skull",
+    "gsc_effect": "exec_threshold",
+    "value": 25,
+    "needs_gsc": true,
+    "gsc_spec": "Final Nail threshold 15 -> 25"
+   },
+   {
+    "slot": 3,
+    "kind": "minor",
+    "name": "Nail Pay",
+    "effect": "An execution pays 10 more points",
+    "icon_hint": "coin",
+    "gsc_effect": "exec_points",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "when the nail turns a hit into a kill: a frame later attacker namespace_c40c7bec6c50de09::function_95df551cd7179ba3(10)"
+   },
+   {
+    "slot": 4,
+    "kind": "major",
+    "name": "Nail Spray",
+    "effect": "An execution cuts zombies within 100 by 10% of their health",
+    "icon_hint": "blast",
+    "gsc_effect": "exec_splash",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "after an execution, a frame later: bw_fu_hurt(spot, 100, 0.1, 0.01)"
+   },
+   {
+    "slot": 5,
+    "kind": "minor",
+    "name": "Neat Finish",
+    "effect": "An execution puts 1 round back in the magazine",
+    "icon_hint": "ammo",
+    "gsc_effect": "exec_ammo",
+    "value": 1,
+    "needs_gsc": true,
+    "gsc_spec": "after an execution: setweaponammoclip(current weapon, clip + 1), capped at the clip size"
+   },
+   {
+    "slot": 6,
+    "kind": "major",
+    "name": "Grave Count",
+    "effect": "Every 10th execution refills the magazine",
+    "icon_hint": "ammo",
+    "gsc_effect": "exec_refill_every",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "per-player execution counter; at 10: clip = clip size, counter back to the start"
+   },
+   {
+    "slot": 7,
+    "kind": "minor",
+    "name": "Headshot Nail",
+    "effect": "Headshots execute under 25% health",
+    "icon_hint": "head",
+    "gsc_effect": "exec_threshold_head",
+    "value": 25,
+    "needs_gsc": true,
+    "gsc_spec": "threshold 25 when smeansofdeath is MOD_HEAD_SHOT"
+   },
+   {
+    "slot": 8,
+    "kind": "major",
+    "name": "Boss Nail",
+    "effect": "+20% damage to bosses and elites under 20% health",
+    "icon_hint": "boss",
+    "gsc_effect": "boss_low_damage",
+    "value": 20,
+    "needs_gsc": true,
+    "gsc_spec": "in bw_am_on_damage: bw_fu_big(self) and health under 20% of maxhealth -> mult x1.2"
+   },
+   {
+    "slot": 9,
+    "kind": "minor",
+    "name": "Extra Slot",
+    "effect": "A second Minor augment may be equipped",
+    "icon_hint": "plus",
+    "gsc_effect": "extra_minor_slot",
+    "value": 1,
+    "needs_gsc": false,
+    "gsc_spec": null
+   }
+  ],
+  "alt_slot9": {
+   "slot": 9,
+   "kind": "minor",
+   "name": "Rusty Nail",
+   "effect": "An execution heals you 3",
+   "icon_hint": "heart",
+   "gsc_effect": "exec_heal",
+   "value": 3,
+   "needs_gsc": true,
+   "gsc_spec": "after an execution: attacker bw_fu_heal(3)"
+  }
+ },
+ {
+  "id": "rockfall_rounds",
+  "idx": 2,
+  "ref": "bwaug_a_2",
+  "bo3_id": "mod_rockfall_rounds",
+  "name": "Rockfall Rounds",
+  "copy_of": null,
+  "slots": [
+   {
+    "slot": 1,
+    "kind": "minor",
+    "name": "Wide Fall",
+    "effect": "Zombies up to 250 from the target count for the crowd (200 before)",
+    "icon_hint": "radius",
+    "gsc_effect": "radius",
+    "value": 25,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 2,
+    "kind": "major",
+    "name": "Avalanche",
+    "effect": "With 10 or more around the target, they take 20% of the hit too",
+    "icon_hint": "blast",
+    "gsc_effect": "crowd_splash",
+    "value": 20,
+    "needs_gsc": true,
+    "gsc_spec": "crowd count >= 10: a frame later each counted zombie takes 20% of the dealt damage (dodamage with a flag so the mod does not run on it again)"
+   },
+   {
+    "slot": 3,
+    "kind": "minor",
+    "name": "Heavy Stone",
+    "effect": "Each zombie in the crowd adds 7% (6% before), up to +70%",
+    "icon_hint": "damage",
+    "gsc_effect": "damage",
+    "value": 17,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 4,
+    "kind": "major",
+    "name": "Scree Slide",
+    "effect": "With 8 or more around the target: double damage",
+    "icon_hint": "damage",
+    "gsc_effect": "crowd_double",
+    "value": 8,
+    "needs_gsc": true,
+    "gsc_spec": "crowd count >= 8: mult x2 in place of the crowd bonus"
+   },
+   {
+    "slot": 5,
+    "kind": "minor",
+    "name": "Rubble Pay",
+    "effect": "Kills in a crowd of 5 or more pay 10 more points",
+    "icon_hint": "coin",
+    "gsc_effect": "crowd_kill_points",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "store the last crowd count on the zombie; on_ai_killed: count >= 5 -> +10 points"
+   },
+   {
+    "slot": 6,
+    "kind": "major",
+    "name": "Temple Stone",
+    "effect": "Headshots count 3 more zombies around the target (+18%)",
+    "icon_hint": "head",
+    "gsc_effect": "crowd_head_bonus",
+    "value": 3,
+    "needs_gsc": true,
+    "gsc_spec": "MOD_HEAD_SHOT: crowd count + 3 before the cap"
+   },
+   {
+    "slot": 7,
+    "kind": "minor",
+    "name": "Quarry Cap",
+    "effect": "With 10 or more around the target: 10% more on top",
+    "icon_hint": "damage",
+    "gsc_effect": "crowd_cap_bonus",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "crowd count >= 10: mult x1.1 after the cap"
+   },
+   {
+    "slot": 8,
+    "kind": "major",
+    "name": "Rock Shield",
+    "effect": "Each kill in a crowd of 5 or more: 2% less damage taken for 5 s, up to 10%",
+    "icon_hint": "shield",
+    "gsc_effect": "crowd_kill_guard",
+    "value": 2,
+    "needs_gsc": true,
+    "gsc_spec": "stack counter on the player (5 s, 5 stacks at most); per frame give back stacks x 2% of lost health, as bw_fu_guard does"
+   },
+   {
+    "slot": 9,
+    "kind": "minor",
+    "name": "Extra Slot",
+    "effect": "A second Minor augment may be equipped",
+    "icon_hint": "plus",
+    "gsc_effect": "extra_minor_slot",
+    "value": 1,
+    "needs_gsc": false,
+    "gsc_spec": null
+   }
+  ],
+  "alt_slot9": {
+   "slot": 9,
+   "kind": "minor",
+   "name": "Loose Rock",
+   "effect": "A zombie with no other zombie near takes 10% more",
+   "icon_hint": "damage",
+   "gsc_effect": "lone_damage",
+   "value": 10,
+   "needs_gsc": true,
+   "gsc_spec": "crowd count below 1: mult x1.1"
+  }
+ },
+ {
+  "id": "rune_brand",
+  "idx": 3,
+  "ref": "bwaug_a_3",
+  "bo3_id": "mod_rune_brand",
+  "name": "Rune Brand",
+  "copy_of": null,
+  "slots": [
+   {
+    "slot": 1,
+    "kind": "minor",
+    "name": "Deep Brand",
+    "effect": "25% chance that a hit brands (20% before)",
+    "icon_hint": "chance",
+    "gsc_effect": "chance",
+    "value": 25,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 2,
+    "kind": "major",
+    "name": "Rune Chain",
+    "effect": "A branded zombie's death brands another zombie within 150",
+    "icon_hint": "chain",
+    "gsc_effect": "brand_chain",
+    "value": 150,
+    "needs_gsc": true,
+    "gsc_spec": "on_ai_killed: the dead one was branded -> bw_fu_nearest(origin, 150) gets bw_am_brand for 5 s"
+   },
+   {
+    "slot": 3,
+    "kind": "minor",
+    "name": "Bright Rune",
+    "effect": "Branded zombies take +25% damage (20% before)",
+    "icon_hint": "damage",
+    "gsc_effect": "damage",
+    "value": 25,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 4,
+    "kind": "major",
+    "name": "Brand Mastery",
+    "effect": "Branded zombies take +30% damage (20% before)",
+    "icon_hint": "damage",
+    "gsc_effect": "damage",
+    "value": 50,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 5,
+    "kind": "minor",
+    "name": "Brand Pay",
+    "effect": "Kills of branded zombies pay 10 more points",
+    "icon_hint": "coin",
+    "gsc_effect": "brand_kill_points",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "on_ai_killed: branded -> attacker +10 points"
+   },
+   {
+    "slot": 6,
+    "kind": "major",
+    "name": "Keeper Rune",
+    "effect": "Bosses and elites take 15% more from your hits",
+    "icon_hint": "boss",
+    "gsc_effect": "boss_damage",
+    "value": 15,
+    "needs_gsc": true,
+    "gsc_spec": "bw_am_on_damage with Rune Brand picked: bw_fu_big(self) -> mult x1.15"
+   },
+   {
+    "slot": 7,
+    "kind": "minor",
+    "name": "Sure Mark",
+    "effect": "Headshots always brand",
+    "icon_hint": "head",
+    "gsc_effect": "brand_on_headshot",
+    "value": 1,
+    "needs_gsc": true,
+    "gsc_spec": "MOD_HEAD_SHOT: skip the chance roll"
+   },
+   {
+    "slot": 8,
+    "kind": "major",
+    "name": "Wolf Rune",
+    "effect": "After you kill a branded zombie, your next hit always brands",
+    "icon_hint": "skull",
+    "gsc_effect": "brand_after_kill",
+    "value": 1,
+    "needs_gsc": true,
+    "gsc_spec": "on_ai_killed sets a flag on the attacker; the next hit brands without a roll and clears it"
+   },
+   {
+    "slot": 9,
+    "kind": "minor",
+    "name": "Extra Slot",
+    "effect": "A second Minor augment may be equipped",
+    "icon_hint": "plus",
+    "gsc_effect": "extra_minor_slot",
+    "value": 1,
+    "needs_gsc": false,
+    "gsc_spec": null
+   }
+  ],
+  "alt_slot9": {
+   "slot": 9,
+   "kind": "minor",
+   "name": "Long Rune",
+   "effect": "Your brands last 7 s (5 s before)",
+   "icon_hint": "clock",
+   "gsc_effect": "brand_duration",
+   "value": 7,
+   "needs_gsc": true,
+   "gsc_spec": "bw_am_brand = now + 7000"
+  }
+ },
+ {
+  "id": "rot_rounds",
+  "idx": 4,
+  "ref": "bwaug_a_4",
+  "bo3_id": "mod_rot_rounds",
+  "name": "Rot Rounds",
+  "copy_of": null,
+  "slots": [
+   {
+    "slot": 1,
+    "kind": "minor",
+    "name": "Deep Rot",
+    "effect": "Your rot lasts 5 s (4 s before)",
+    "icon_hint": "clock",
+    "gsc_effect": "rot_duration",
+    "value": 5,
+    "needs_gsc": true,
+    "gsc_spec": "bw_am_rot = now + 5000"
+   },
+   {
+    "slot": 2,
+    "kind": "major",
+    "name": "Black Rot",
+    "effect": "Knife hits on rotting zombies do 5 times the damage (3 times before)",
+    "icon_hint": "knife",
+    "gsc_effect": "damage",
+    "value": 66,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 3,
+    "kind": "minor",
+    "name": "Rot Pay",
+    "effect": "Knife kills of rotting zombies pay 15 more points",
+    "icon_hint": "coin",
+    "gsc_effect": "rot_knife_points",
+    "value": 15,
+    "needs_gsc": true,
+    "gsc_spec": "on_ai_killed: MOD_MELEE and rotting -> +15 points"
+   },
+   {
+    "slot": 4,
+    "kind": "major",
+    "name": "Fungal Bloom",
+    "effect": "A knife kill of a rotting zombie bursts: 20% of health to zombies within 100",
+    "icon_hint": "blast",
+    "gsc_effect": "rot_burst",
+    "value": 20,
+    "needs_gsc": true,
+    "gsc_spec": "on_ai_killed: MOD_MELEE and rotting -> bw_fu_hurt(origin, 100, 0.2, 0.02)"
+   },
+   {
+    "slot": 5,
+    "kind": "minor",
+    "name": "Spread Rot",
+    "effect": "10% of hits also rot a zombie within 100",
+    "icon_hint": "chain",
+    "gsc_effect": "rot_spread",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "randomint(100) < 10: bw_fu_nearest(target, 100) gets bw_am_rot too"
+   },
+   {
+    "slot": 6,
+    "kind": "major",
+    "name": "Rotten Core",
+    "effect": "Rotting zombies' hits do 20% less to you",
+    "icon_hint": "shield",
+    "gsc_effect": "rot_guard",
+    "value": 20,
+    "needs_gsc": true,
+    "gsc_spec": "no proven attacker on a player hit: give back 20% of lost health while a rotting zombie is within 120 (bw_fu_guard method)"
+   },
+   {
+    "slot": 7,
+    "kind": "minor",
+    "name": "Soft Flesh",
+    "effect": "Rotting zombies take 10% more from guns",
+    "icon_hint": "damage",
+    "gsc_effect": "rot_gun_damage",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "bullet hit on a rotting zombie: mult x1.1"
+   },
+   {
+    "slot": 8,
+    "kind": "major",
+    "name": "Spore Mat",
+    "effect": "Knife kills of rotting zombies put 3 rounds back",
+    "icon_hint": "ammo",
+    "gsc_effect": "rot_knife_ammo",
+    "value": 3,
+    "needs_gsc": true,
+    "gsc_spec": "on_ai_killed: MOD_MELEE and rotting -> clip + 3 on the gun in hand, capped"
+   },
+   {
+    "slot": 9,
+    "kind": "minor",
+    "name": "Extra Slot",
+    "effect": "A second Minor augment may be equipped",
+    "icon_hint": "plus",
+    "gsc_effect": "extra_minor_slot",
+    "value": 1,
+    "needs_gsc": false,
+    "gsc_spec": null
+   }
+  ],
+  "alt_slot9": {
+   "slot": 9,
+   "kind": "minor",
+   "name": "Rot Heal",
+   "effect": "Knife kills of rotting zombies heal you 5",
+   "icon_hint": "heart",
+   "gsc_effect": "rot_knife_heal",
+   "value": 5,
+   "needs_gsc": true,
+   "gsc_spec": "on_ai_killed: MOD_MELEE and rotting -> bw_fu_heal(5)"
+  }
+ },
+ {
+  "id": "riot_rounds",
+  "idx": 5,
+  "ref": "bwaug_a_5",
+  "bo3_id": "mod_riot_rounds",
+  "name": "Riot Rounds",
+  "copy_of": null,
+  "slots": [
+   {
+    "slot": 1,
+    "kind": "minor",
+    "name": "Long Reach",
+    "effect": "The close-range bonus reaches 15% farther (full to 230, gone at 690)",
+    "icon_hint": "radius",
+    "gsc_effect": "radius",
+    "value": 15,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 2,
+    "kind": "major",
+    "name": "Blunder",
+    "effect": "Within 100, every 3rd hit holds the zombie for 1 s",
+    "icon_hint": "stun",
+    "gsc_effect": "close_hold",
+    "value": 3,
+    "needs_gsc": true,
+    "gsc_spec": "per-player hit counter within 100; every 3rd: effect_slow::slow(name, 0.0001, 1) on plain zombies"
+   },
+   {
+    "slot": 3,
+    "kind": "minor",
+    "name": "Packed Cell",
+    "effect": "+60% damage up close (50% before)",
+    "icon_hint": "damage",
+    "gsc_effect": "damage",
+    "value": 20,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 4,
+    "kind": "major",
+    "name": "Cell Search",
+    "effect": "Kills within 200 put 1 round back",
+    "icon_hint": "ammo",
+    "gsc_effect": "close_kill_ammo",
+    "value": 1,
+    "needs_gsc": true,
+    "gsc_spec": "on_ai_killed with Riot Rounds picked: distance to attacker <= 200 -> clip + 1, capped"
+   },
+   {
+    "slot": 5,
+    "kind": "minor",
+    "name": "Shiv Pay",
+    "effect": "Kills within 200 pay 10 more points",
+    "icon_hint": "coin",
+    "gsc_effect": "close_kill_points",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "on_ai_killed: distance <= 200 -> +10 points"
+   },
+   {
+    "slot": 6,
+    "kind": "major",
+    "name": "Cell Block",
+    "effect": "Kills within 200 heal you 5",
+    "icon_hint": "heart",
+    "gsc_effect": "close_kill_heal",
+    "value": 5,
+    "needs_gsc": true,
+    "gsc_spec": "on_ai_killed: distance <= 200 -> bw_fu_heal(5)"
+   },
+   {
+    "slot": 7,
+    "kind": "minor",
+    "name": "Close Call",
+    "effect": "Hits from 200 to 300 away do 10% more",
+    "icon_hint": "damage",
+    "gsc_effect": "mid_damage",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "distance 200..300: mult x1.1"
+   },
+   {
+    "slot": 8,
+    "kind": "major",
+    "name": "Riot Breaker",
+    "effect": "Within 200: +30% damage to bosses and elites",
+    "icon_hint": "boss",
+    "gsc_effect": "close_boss_damage",
+    "value": 30,
+    "needs_gsc": true,
+    "gsc_spec": "distance <= 200 and bw_fu_big(self): mult x1.3"
+   },
+   {
+    "slot": 9,
+    "kind": "minor",
+    "name": "Extra Slot",
+    "effect": "A second Minor augment may be equipped",
+    "icon_hint": "plus",
+    "gsc_effect": "extra_minor_slot",
+    "value": 1,
+    "needs_gsc": false,
+    "gsc_spec": null
+   }
+  ],
+  "alt_slot9": {
+   "slot": 9,
+   "kind": "minor",
+   "name": "Back to the Wall",
+   "effect": "Within 100: 10% more on top",
+   "icon_hint": "damage",
+   "gsc_effect": "point_blank_damage",
+   "value": 10,
+   "needs_gsc": true,
+   "gsc_spec": "distance <= 100: mult x1.1"
+  }
+ },
+ {
+  "id": "opening_hand",
+  "idx": 6,
+  "ref": "bwaug_a_6",
+  "bo3_id": "mod_opening_hand",
+  "name": "Opening Hand",
+  "copy_of": null,
+  "slots": [
+   {
+    "slot": 1,
+    "kind": "minor",
+    "name": "Sharp Open",
+    "effect": "The first hit on a zombie does 12% more",
+    "icon_hint": "damage",
+    "gsc_effect": "damage",
+    "value": 12,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 2,
+    "kind": "major",
+    "name": "Triple Open",
+    "effect": "The first hit on a zombie does triple damage (double before)",
+    "icon_hint": "damage",
+    "gsc_effect": "damage",
+    "value": 100,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 3,
+    "kind": "minor",
+    "name": "Opener Pay",
+    "effect": "A kill with the first hit pays 10 more points",
+    "icon_hint": "coin",
+    "gsc_effect": "open_kill_points",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "flag the zombie when the first-hit bonus is used this frame; on_ai_killed in the same frame -> +10 points"
+   },
+   {
+    "slot": 4,
+    "kind": "major",
+    "name": "Boss Opener",
+    "effect": "The first hit on a boss or elite, every 20 s, does 50% more",
+    "icon_hint": "boss",
+    "gsc_effect": "open_boss",
+    "value": 50,
+    "needs_gsc": true,
+    "gsc_spec": "bw_fu_big(self) and a 20 s per-player timer: mult x1.5"
+   },
+   {
+    "slot": 5,
+    "kind": "minor",
+    "name": "Next Card",
+    "effect": "The second hit on a zombie does 25% more",
+    "icon_hint": "damage",
+    "gsc_effect": "second_hit_damage",
+    "value": 25,
+    "needs_gsc": true,
+    "gsc_spec": "per-zombie per-player hit counter: hit 2 -> mult x1.25"
+   },
+   {
+    "slot": 6,
+    "kind": "major",
+    "name": "Splash Open",
+    "effect": "A kill with the first hit blasts zombies within 80 (20% of health)",
+    "icon_hint": "blast",
+    "gsc_effect": "open_kill_splash",
+    "value": 20,
+    "needs_gsc": true,
+    "gsc_spec": "first-hit kill: a frame later bw_fu_hurt(origin, 80, 0.2, 0.02)"
+   },
+   {
+    "slot": 7,
+    "kind": "minor",
+    "name": "First Look",
+    "effect": "A headshot with the first hit does 25% more",
+    "icon_hint": "head",
+    "gsc_effect": "open_head_damage",
+    "value": 25,
+    "needs_gsc": true,
+    "gsc_spec": "first hit and MOD_HEAD_SHOT: mult x1.25"
+   },
+   {
+    "slot": 8,
+    "kind": "major",
+    "name": "Domino",
+    "effect": "A kill with the first hit: your next first hit does double again",
+    "icon_hint": "chain",
+    "gsc_effect": "open_domino",
+    "value": 2,
+    "needs_gsc": true,
+    "gsc_spec": "first-hit kill sets a flag on the attacker; the next first hit gets x2 more and clears it"
+   },
+   {
+    "slot": 9,
+    "kind": "minor",
+    "name": "Extra Slot",
+    "effect": "A second Minor augment may be equipped",
+    "icon_hint": "plus",
+    "gsc_effect": "extra_minor_slot",
+    "value": 1,
+    "needs_gsc": false,
+    "gsc_spec": null
+   }
+  ],
+  "alt_slot9": {
+   "slot": 9,
+   "kind": "minor",
+   "name": "Cut the Deck",
+   "effect": "20% of first hits put a round back",
+   "icon_hint": "ammo",
+   "gsc_effect": "open_ammo",
+   "value": 20,
+   "needs_gsc": true,
+   "gsc_spec": "first hit and randomint(100) < 20: clip + 1, capped"
+  }
+ },
+ {
+  "id": "light_mend",
+  "idx": 7,
+  "ref": "bwaug_a_7",
+  "bo3_id": null,
+  "name": "Light Mend",
+  "copy_of": "Light Mend",
+  "copy_kind": "same_name",
+  "copy_ref": null,
+  "copy_note": "BO7's own ammo mod (weapon attachment family sat_wc_mod_augment_lightray_*). BO7's row ref was not read yet: match BO7's row by name.",
+  "hide_ours": true,
+  "slots": []
+ },
+ {
+  "id": "shadow_rift",
+  "idx": 8,
+  "ref": "bwaug_a_8",
+  "bo3_id": null,
+  "name": "Shadow Rift",
+  "copy_of": "Shadow Rift",
+  "copy_kind": "same_name",
+  "copy_ref": null,
+  "copy_note": "BO7's own ammo mod (sat_wc_mod_augment_shadowvortex_*). BO7's row ref was not read yet: match by name.",
+  "hide_ours": true,
+  "slots": []
+ },
+ {
+  "id": "shatter_charge",
+  "idx": 9,
+  "ref": "bwaug_a_9",
+  "bo3_id": "mod_shatter_charge",
+  "name": "Shatter Charge",
+  "copy_of": "Shatter Blast",
+  "copy_kind": "same_effect",
+  "copy_ref": null,
+  "copy_note": "Our renamed rebuild of BO7's Shatter Blast (docs/bo7_new_ammo_mods.md: ideas from Black Ops 7's Shatter Blast): explosive proc, double to bosses / elites / armored. BO7 family sat_wc_mod_augment_shatterblast_*. Match by name.",
+  "hide_ours": true,
+  "slots": [],
+  "slots_if_kept": [
+   {
+    "slot": 1,
+    "kind": "minor",
+    "name": "Hot Charge",
+    "effect": "The blast does 10% more damage",
+    "icon_hint": "damage",
+    "gsc_effect": "damage",
+    "value": 10,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 2,
+    "kind": "major",
+    "name": "Demolition",
+    "effect": "Every 10 kills, a charge goes off at the last zombie killed",
+    "icon_hint": "blast",
+    "gsc_effect": "kills_blast",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "per-player kill counter in on_ai_killed; at 10: bw_am_shatter(origin)"
+   },
+   {
+    "slot": 3,
+    "kind": "minor",
+    "name": "Wide Charge",
+    "effect": "The blast reaches 50% farther",
+    "icon_hint": "radius",
+    "gsc_effect": "radius",
+    "value": 50,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 4,
+    "kind": "major",
+    "name": "Charge Lock",
+    "effect": "Every 5th shot hits twice as hard",
+    "icon_hint": "damage",
+    "gsc_effect": "nth_shot",
+    "value": 5,
+    "needs_gsc": true,
+    "gsc_spec": "per-player bullet-hit counter; every 5th: mult x2"
+   },
+   {
+    "slot": 5,
+    "kind": "minor",
+    "name": "Quick Charge",
+    "effect": "The charge is ready 20% sooner (4 s)",
+    "icon_hint": "clock",
+    "gsc_effect": "cooldown",
+    "value": 20,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 6,
+    "kind": "major",
+    "name": "Chain Reaction",
+    "effect": "Up to 3 zombies the charge kills blow up again (100 units, half damage, one hop)",
+    "icon_hint": "chain",
+    "gsc_effect": "shatter_chain",
+    "value": 3,
+    "needs_gsc": true,
+    "gsc_spec": "bw_am_shatter: zombies dead after the blast (3 at most) -> bw_fu_hurt_flat(origin, 100, 1250), no further hop"
+   },
+   {
+    "slot": 7,
+    "kind": "minor",
+    "name": "Stagger Charge",
+    "effect": "Plain zombies the blast leaves alive are held 1.5 s",
+    "icon_hint": "stun",
+    "gsc_effect": "shatter_hold",
+    "value": 1.5,
+    "needs_gsc": true,
+    "gsc_spec": "after the blast: bw_fu_slow_all(spot, 140, 0.0001, 1.5, name, 1)"
+   },
+   {
+    "slot": 8,
+    "kind": "major",
+    "name": "Breaching Rounds",
+    "effect": "+25% damage to bosses and elites",
+    "icon_hint": "boss",
+    "gsc_effect": "boss_damage",
+    "value": 25,
+    "needs_gsc": true,
+    "gsc_spec": "bw_fu_big(self): mult x1.25"
+   },
+   {
+    "slot": 9,
+    "kind": "minor",
+    "name": "Extra Slot",
+    "effect": "A second Minor augment may be equipped",
+    "icon_hint": "plus",
+    "gsc_effect": "extra_minor_slot",
+    "value": 1,
+    "needs_gsc": false,
+    "gsc_spec": null
+   }
+  ],
+  "alt_slot9_if_kept": {
+   "slot": 9,
+   "kind": "minor",
+   "name": "Blast Padding",
+   "effect": "A blast that hits 3 or more: 4 s of 25% less damage from zombies",
+   "icon_hint": "shield",
+   "gsc_effect": "shatter_guard",
+   "value": 25,
+   "needs_gsc": true,
+   "gsc_spec": "count the blast's hits; >= 3: 4 s of giving back 25% of lost health per frame (bw_fu_guard method)"
+  }
+ },
+ {
+  "id": "bacta_rounds",
+  "idx": 10,
+  "ref": "bwaug_a_10",
+  "bo3_id": "mod_bacta_rounds",
+  "name": "Bacta Rounds",
+  "copy_of": "Light Mend",
+  "copy_kind": "same_effect",
+  "copy_ref": null,
+  "copy_note": "Our renamed rebuild of BO7's Light Mend (docs/bo7_new_ammo_mods.md: ideas from Black Ops 7's Light Mend): hits heal you and squadmates near you. Our own Light Mend (idx 7) is the same again. Match by name.",
+  "hide_ours": true,
+  "slots": [],
+  "slots_if_kept": [
+   {
+    "slot": 1,
+    "kind": "minor",
+    "name": "Deep Mend",
+    "effect": "Your mend is 50% bigger",
+    "icon_hint": "heart",
+    "gsc_effect": "heal",
+    "value": 50,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 2,
+    "kind": "major",
+    "name": "Stim Rounds",
+    "effect": "+25 max health while Bacta Rounds is on",
+    "icon_hint": "heart",
+    "gsc_effect": "max_health",
+    "value": 25,
+    "needs_gsc": true,
+    "gsc_spec": "player maxhealth + 25 while bw_am_pick is this mod (undone on change), as zm_blackwing_perks does for max_health"
+   },
+   {
+    "slot": 3,
+    "kind": "minor",
+    "name": "Quick Mend",
+    "effect": "The mend is ready 33% sooner (2 s)",
+    "icon_hint": "clock",
+    "gsc_effect": "cooldown",
+    "value": 33,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 4,
+    "kind": "major",
+    "name": "Bacta Plating",
+    "effect": "10% less damage from zombies",
+    "icon_hint": "shield",
+    "gsc_effect": "guard",
+    "value": 10,
+    "needs_gsc": true,
+    "gsc_spec": "while the mod is on: give back 10% of lost health per frame (bw_fu_guard method)"
+   },
+   {
+    "slot": 5,
+    "kind": "minor",
+    "name": "Sure Mend",
+    "effect": "25% chance that a hit mends (20% before)",
+    "icon_hint": "chance",
+    "gsc_effect": "chance",
+    "value": 25,
+    "needs_gsc": false,
+    "gsc_spec": null
+   },
+   {
+    "slot": 6,
+    "kind": "major",
+    "name": "Squad Mend",
+    "effect": "Squadmates twice as far get as much as you",
+    "icon_hint": "team",
+    "gsc_effect": "mend_squad",
+    "value": 600,
+    "needs_gsc": true,
+    "gsc_spec": "bw_am_mend(20, 20, 600)"
+   },
+   {
+    "slot": 7,
+    "kind": "minor",
+    "name": "Mending Kills",
+    "effect": "A kill heals you 5",
+    "icon_hint": "heart",
+    "gsc_effect": "kill_heal",
+    "value": 5,
+    "needs_gsc": true,
+    "gsc_spec": "on_ai_killed with the mod picked: bw_fu_heal(5)"
+   },
+   {
+    "slot": 8,
+    "kind": "major",
+    "name": "Mend Barrier",
+    "effect": "A mend past full health is kept as a barrier, up to 50",
+    "icon_hint": "shield",
+    "gsc_effect": "mend_barrier",
+    "value": 50,
+    "needs_gsc": true,
+    "gsc_spec": "store the overflow on the player (50 at most); the per-frame loss check pays hits from it first by restoring health"
+   },
+   {
+    "slot": 9,
+    "kind": "minor",
+    "name": "Extra Slot",
+    "effect": "A second Minor augment may be equipped",
+    "icon_hint": "plus",
+    "gsc_effect": "extra_minor_slot",
+    "value": 1,
+    "needs_gsc": false,
+    "gsc_spec": null
+   }
+  ],
+  "alt_slot9_if_kept": {
+   "slot": 9,
+   "kind": "minor",
+   "name": "Lingering Mist",
+   "effect": "The mend leaves a mist: 3 s of 5 health a second within 200",
+   "icon_hint": "heart",
+   "gsc_effect": "mend_mist",
+   "value": 5,
+   "needs_gsc": true,
+   "gsc_spec": "3 ticks 1 s apart at the mend spot: bw_fu_heal(5) for players within 200"
+  }
+ }
+]

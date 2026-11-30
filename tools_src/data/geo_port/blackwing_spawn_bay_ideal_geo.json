@@ -1,0 +1,4396 @@
+{
+ "tool": "tools/bo3_room_to_bo7_geo.py",
+ "version": 1,
+ "map": "blackwing",
+ "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_battlefront_outbreak.map",
+ "catalog": "ideal",
+ "catalog_entries": [
+  {
+   "key": "64x48x112",
+   "full": [
+    64.0,
+    48.0,
+    112.0
+   ],
+   "targetname": "perk_machine_choice_clip",
+   "source": "assumed"
+  },
+  {
+   "key": "48x48x96",
+   "full": [
+    48.0,
+    48.0,
+    96.0
+   ],
+   "targetname": "interactable_clip",
+   "source": "assumed"
+  },
+  {
+   "key": "128x16x160",
+   "full": [
+    128.0,
+    16.0,
+    160.0
+   ],
+   "targetname": "door slab (hypothetical)",
+   "source": "ideal"
+  }
+ ],
+ "scale_ok": false,
+ "cap": 256.0,
+ "rooms": [
+  {
+   "room": "spawn_bay",
+   "display_name": "Tantive IV Corridor",
+   "zone": "start_zone",
+   "bounds": {
+    "x0": -512,
+    "y0": -512,
+    "x1": 512,
+    "y1": 512,
+    "floor_z": 0,
+    "ceiling_z": 192
+   },
+   "boxes": [
+    {
+     "id": "e0_b0",
+     "kind": "vis",
+     "purpose": "host_floor",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_floor_01"
+     ],
+     "center": [
+      0.0,
+      0.0,
+      -8.0
+     ],
+     "half": [
+      512.0,
+      512.0,
+      8.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b1",
+     "kind": "vis",
+     "purpose": "ceiling",
+     "targetname": "",
+     "materials": [
+      "core_corrugated_metal_dark"
+     ],
+     "center": [
+      0.0,
+      0.0,
+      200.0
+     ],
+     "half": [
+      512.0,
+      512.0,
+      8.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b2",
+     "kind": "vis",
+     "purpose": "host_floor",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_floor_02"
+     ],
+     "center": [
+      0.0,
+      524.0,
+      -8.0
+     ],
+     "half": [
+      128.0,
+      12.0,
+      8.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b3",
+     "kind": "vis",
+     "purpose": "overhead",
+     "targetname": "",
+     "materials": [
+      "core_corrugated_metal_dark"
+     ],
+     "center": [
+      0.0,
+      524.0,
+      168.0
+     ],
+     "half": [
+      128.0,
+      12.0,
+      8.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b18",
+     "kind": "vis",
+     "purpose": "host_floor",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_floor_10"
+     ],
+     "center": [
+      524.0,
+      0.0,
+      -8.0
+     ],
+     "half": [
+      12.0,
+      128.0,
+      8.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b19",
+     "kind": "vis",
+     "purpose": "overhead",
+     "targetname": "",
+     "materials": [
+      "core_corrugated_metal_dark"
+     ],
+     "center": [
+      524.0,
+      0.0,
+      168.0
+     ],
+     "half": [
+      12.0,
+      128.0,
+      8.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b393",
+     "kind": "vis",
+     "purpose": "host_floor",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_skin_floor_command"
+     ],
+     "center": [
+      192.0,
+      -524.0,
+      -8.0
+     ],
+     "half": [
+      64.0,
+      12.0,
+      8.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b394",
+     "kind": "vis",
+     "purpose": "ceiling",
+     "targetname": "",
+     "materials": [
+      "core_corrugated_metal_dark"
+     ],
+     "center": [
+      192.0,
+      -524.0,
+      200.0
+     ],
+     "half": [
+      64.0,
+      12.0,
+      8.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b484",
+     "kind": "vis",
+     "purpose": "host_floor",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_skin_floor_command"
+     ],
+     "center": [
+      524.0,
+      -256.0,
+      -8.0
+     ],
+     "half": [
+      12.0,
+      64.0,
+      8.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b485",
+     "kind": "vis",
+     "purpose": "ceiling",
+     "targetname": "",
+     "materials": [
+      "core_corrugated_metal_dark"
+     ],
+     "center": [
+      524.0,
+      -256.0,
+      200.0
+     ],
+     "half": [
+      12.0,
+      64.0,
+      8.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b545",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_10"
+     ],
+     "center": [
+      524.0,
+      136.0,
+      120.0
+     ],
+     "half": [
+      12.0,
+      8.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 3,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 16.0,
+      "sticks_out": 16.0,
+      "missed": [],
+      "relaxed": "forced",
+      "over_limit": false
+     }
+    },
+    {
+     "id": "e0_b680",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_10"
+     ],
+     "center": [
+      524.0,
+      -136.0,
+      120.0
+     ],
+     "half": [
+      12.0,
+      8.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 0,
+      "cls": "-",
+      "coverage": 1.0,
+      "by_neighbours": true,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b896",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_skin_wall_command"
+     ],
+     "center": [
+      524.0,
+      -184.0,
+      120.0
+     ],
+     "half": [
+      12.0,
+      8.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 0,
+      "cls": "-",
+      "coverage": 1.0,
+      "by_neighbours": true,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b907",
+     "kind": "vis",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_01"
+     ],
+     "center": [
+      -328.0,
+      520.0,
+      120.0
+     ],
+     "half": [
+      200.0,
+      8.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 6,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b908",
+     "kind": "vis",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_01"
+     ],
+     "center": [
+      328.0,
+      520.0,
+      120.0
+     ],
+     "half": [
+      200.0,
+      8.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 6,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b912",
+     "kind": "vis",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_01"
+     ],
+     "center": [
+      -200.0,
+      -520.0,
+      120.0
+     ],
+     "half": [
+      328.0,
+      8.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 8,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b913",
+     "kind": "vis",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_01"
+     ],
+     "center": [
+      392.0,
+      -520.0,
+      120.0
+     ],
+     "half": [
+      136.0,
+      8.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 4,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b974",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_skin_wall_command"
+     ],
+     "center": [
+      524.0,
+      -328.0,
+      120.0
+     ],
+     "half": [
+      12.0,
+      8.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 3,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 16.0,
+      "sticks_out": 16.0,
+      "missed": [],
+      "relaxed": "forced",
+      "over_limit": false
+     }
+    },
+    {
+     "id": "e0_b1030",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_02"
+     ],
+     "center": [
+      -136.0,
+      524.0,
+      120.0
+     ],
+     "half": [
+      8.0,
+      12.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 3,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 16.0,
+      "sticks_out": 16.0,
+      "missed": [],
+      "relaxed": "forced",
+      "over_limit": false
+     }
+    },
+    {
+     "id": "e0_b1078",
+     "kind": "vis",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_01"
+     ],
+     "center": [
+      -520.0,
+      0.0,
+      120.0
+     ],
+     "half": [
+      8.0,
+      512.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 12,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b1148",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_skin_wall_command"
+     ],
+     "center": [
+      120.0,
+      -524.0,
+      120.0
+     ],
+     "half": [
+      8.0,
+      12.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 3,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 16.0,
+      "sticks_out": 16.0,
+      "missed": [],
+      "relaxed": "forced",
+      "over_limit": false
+     }
+    },
+    {
+     "id": "e0_b1177",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_02"
+     ],
+     "center": [
+      136.0,
+      524.0,
+      120.0
+     ],
+     "half": [
+      8.0,
+      12.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 3,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 16.0,
+      "sticks_out": 16.0,
+      "missed": [],
+      "relaxed": "forced",
+      "over_limit": false
+     }
+    },
+    {
+     "id": "e0_b1338",
+     "kind": "vis",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_01"
+     ],
+     "center": [
+      520.0,
+      -416.0,
+      120.0
+     ],
+     "half": [
+      8.0,
+      96.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 4,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b1339",
+     "kind": "vis",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_01"
+     ],
+     "center": [
+      520.0,
+      -160.0,
+      120.0
+     ],
+     "half": [
+      8.0,
+      32.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 3,
+      "cls": "64x48x112",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 16.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": true
+     }
+    },
+    {
+     "id": "e0_b1340",
+     "kind": "vis",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_01"
+     ],
+     "center": [
+      520.0,
+      320.0,
+      120.0
+     ],
+     "half": [
+      8.0,
+      192.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 6,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b1349",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_skin_wall_command"
+     ],
+     "center": [
+      264.0,
+      -524.0,
+      120.0
+     ],
+     "half": [
+      8.0,
+      12.0,
+      136.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      -8.0,
+      256.0
+     ],
+     "tiling": {
+      "count": 3,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 16.0,
+      "sticks_out": 16.0,
+      "missed": [],
+      "relaxed": "forced",
+      "over_limit": false
+     }
+    },
+    {
+     "id": "e0_b1514+1516+1518+1520",
+     "kind": "vis",
+     "purpose": "overhead",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_01"
+     ],
+     "center": [
+      0.0,
+      520.0,
+      184.0
+     ],
+     "half": [
+      128.0,
+      8.0,
+      24.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b1546+1547+1548+1549",
+     "kind": "vis",
+     "purpose": "overhead",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_wall_01"
+     ],
+     "center": [
+      520.0,
+      0.0,
+      184.0
+     ],
+     "half": [
+      8.0,
+      128.0,
+      24.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b2912",
+     "kind": "vis",
+     "purpose": "trim",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_chalk_smg"
+     ],
+     "center": [
+      -511.5,
+      153.0,
+      57.0
+     ],
+     "half": [
+      0.25,
+      28.0,
+      14.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b3045",
+     "kind": "clip",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      -460.0,
+      -460.0,
+      22.6
+     ],
+     "half": [
+      23.8,
+      23.8,
+      22.6
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      45.2
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.2,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b3046",
+     "kind": "clip",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      468.0,
+      -468.0,
+      19.5
+     ],
+     "half": [
+      19.5,
+      19.5,
+      19.5
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      39.0
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 4.5,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b3047",
+     "kind": "clip",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      476.0,
+      412.0,
+      64.0
+     ],
+     "half": [
+      19.2,
+      19.2,
+      64.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      128.0
+     ],
+     "tiling": {
+      "count": 2,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 4.8,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b3048",
+     "kind": "clip",
+     "purpose": "platform",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      -456.0,
+      392.0,
+      7.85
+     ],
+     "half": [
+      23.3,
+      23.3,
+      7.85
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      15.7
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.7,
+      "sticks_out": 0.7,
+      "missed": [],
+      "relaxed": "forced",
+      "over_limit": false
+     }
+    },
+    {
+     "id": "e0_b3049",
+     "kind": "clip",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      -256.0,
+      -480.0,
+      24.95
+     ],
+     "half": [
+      15.4,
+      15.4,
+      24.95
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      49.9
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 8.6,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": true
+     }
+    },
+    {
+     "id": "e0_b3050",
+     "kind": "clip",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      -478.0,
+      -256.0,
+      20.0
+     ],
+     "half": [
+      14.5,
+      14.5,
+      20.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      40.0
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 9.5,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": true
+     }
+    },
+    {
+     "id": "e0_b3307",
+     "kind": "clip",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      -358.0,
+      -480.0,
+      24.95
+     ],
+     "half": [
+      15.4,
+      15.4,
+      24.95
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      49.9
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 8.6,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": true
+     }
+    },
+    {
+     "id": "e0_b3308",
+     "kind": "clip",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      -478.0,
+      -358.0,
+      20.0
+     ],
+     "half": [
+      14.5,
+      14.5,
+      20.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      40.0
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 9.5,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": true
+     }
+    },
+    {
+     "id": "e0_b3834",
+     "kind": "clip",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      -102.0,
+      -476.0,
+      48.0
+     ],
+     "half": [
+      14.0,
+      14.0,
+      48.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      96.0
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 10.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": true
+     }
+    },
+    {
+     "id": "e0_b3881",
+     "kind": "clip",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      0.0,
+      -484.0,
+      17.0
+     ],
+     "half": [
+      50.0,
+      18.0,
+      17.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      34.0
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 6.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b3895",
+     "kind": "clip",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      -486.0,
+      -81.0,
+      24.0
+     ],
+     "half": [
+      26.0,
+      26.0,
+      24.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      48.0
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b3926",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "core_door_metal_dark"
+     ],
+     "center": [
+      135.0,
+      -520.0,
+      96.0
+     ],
+     "half": [
+      7.0,
+      8.0,
+      96.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      192.0
+     ],
+     "tiling": {
+      "count": 0,
+      "cls": "-",
+      "coverage": 1.0,
+      "by_neighbours": true,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b3927",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "core_door_metal_dark"
+     ],
+     "center": [
+      249.0,
+      -520.0,
+      96.0
+     ],
+     "half": [
+      7.0,
+      8.0,
+      96.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      192.0
+     ],
+     "tiling": {
+      "count": 0,
+      "cls": "-",
+      "coverage": 1.0,
+      "by_neighbours": true,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b3928",
+     "kind": "vis",
+     "purpose": "overhead",
+     "targetname": "",
+     "materials": [
+      "core_door_metal_dark"
+     ],
+     "center": [
+      192.0,
+      -520.0,
+      170.0
+     ],
+     "half": [
+      64.0,
+      8.0,
+      22.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b3929",
+     "kind": "vis",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "core_door_metal_dark"
+     ],
+     "center": [
+      192.0,
+      -517.0,
+      16.0
+     ],
+     "half": [
+      64.0,
+      11.0,
+      16.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      32.0
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b3930",
+     "kind": "vis",
+     "purpose": "overhead",
+     "targetname": "",
+     "materials": [
+      "core_door_metal_dark"
+     ],
+     "center": [
+      192.0,
+      -517.0,
+      143.0
+     ],
+     "half": [
+      72.0,
+      11.0,
+      5.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b3931",
+     "kind": "clip",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      191.0,
+      -519.5,
+      88.5
+     ],
+     "half": [
+      49.0,
+      3.5,
+      56.5
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      32.0,
+      145.0
+     ],
+     "tiling": {
+      "count": 4,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 20.5,
+      "sticks_out": 20.5,
+      "missed": [],
+      "relaxed": "forced",
+      "over_limit": false
+     }
+    },
+    {
+     "id": "e0_b4248",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "core_door_metal_dark"
+     ],
+     "center": [
+      520.0,
+      -313.0,
+      96.0
+     ],
+     "half": [
+      8.0,
+      7.0,
+      96.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      192.0
+     ],
+     "tiling": {
+      "count": 0,
+      "cls": "-",
+      "coverage": 1.0,
+      "by_neighbours": true,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b4249",
+     "kind": "vis",
+     "purpose": "block",
+     "targetname": "",
+     "materials": [
+      "core_door_metal_dark"
+     ],
+     "center": [
+      520.0,
+      -199.0,
+      96.0
+     ],
+     "half": [
+      8.0,
+      7.0,
+      96.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      192.0
+     ],
+     "tiling": {
+      "count": 2,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 17.0,
+      "sticks_out": 17.0,
+      "missed": [],
+      "relaxed": "forced",
+      "over_limit": false
+     }
+    },
+    {
+     "id": "e0_b4250",
+     "kind": "vis",
+     "purpose": "overhead",
+     "targetname": "",
+     "materials": [
+      "core_door_metal_dark"
+     ],
+     "center": [
+      520.0,
+      -256.0,
+      170.0
+     ],
+     "half": [
+      8.0,
+      64.0,
+      22.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b4251",
+     "kind": "vis",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "core_door_metal_dark"
+     ],
+     "center": [
+      517.0,
+      -256.0,
+      16.0
+     ],
+     "half": [
+      11.0,
+      64.0,
+      16.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      32.0
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e0_b4252",
+     "kind": "vis",
+     "purpose": "overhead",
+     "targetname": "",
+     "materials": [
+      "core_door_metal_dark"
+     ],
+     "center": [
+      517.0,
+      -256.0,
+      143.0
+     ],
+     "half": [
+      11.0,
+      72.0,
+      5.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b4253",
+     "kind": "clip",
+     "purpose": "wall",
+     "targetname": "",
+     "materials": [
+      "clip"
+     ],
+     "center": [
+      519.5,
+      -257.0,
+      88.5
+     ],
+     "half": [
+      3.5,
+      49.0,
+      56.5
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      32.0,
+      145.0
+     ],
+     "tiling": {
+      "count": 4,
+      "cls": "48x48x96",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 20.5,
+      "sticks_out": 20.5,
+      "missed": [],
+      "relaxed": "forced",
+      "over_limit": false
+     }
+    },
+    {
+     "id": "e0_b4329",
+     "kind": "vis",
+     "purpose": "trim",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_art_banner_c"
+     ],
+     "center": [
+      -509.0,
+      -192.0,
+      100.0
+     ],
+     "half": [
+      2.0,
+      96.0,
+      48.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e0_b4330",
+     "kind": "vis",
+     "purpose": "trim",
+     "targetname": "",
+     "materials": [
+      "zm_outbreak_art_poster_1"
+     ],
+     "center": [
+      -224.0,
+      -509.0,
+      100.0
+     ],
+     "half": [
+      96.0,
+      2.0,
+      48.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": false
+    },
+    {
+     "id": "e398_b0",
+     "kind": "door",
+     "purpose": "door",
+     "targetname": "door_hallway",
+     "materials": [
+      "zm_outbreak_door_01"
+     ],
+     "center": [
+      -64.0,
+      520.0,
+      80.0
+     ],
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      160.0
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e399_b0",
+     "kind": "door",
+     "purpose": "door",
+     "targetname": "door_hallway",
+     "materials": [
+      "zm_outbreak_door_01"
+     ],
+     "center": [
+      64.0,
+      520.0,
+      80.0
+     ],
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      160.0
+     ],
+     "tiling": {
+      "count": 1,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    },
+    {
+     "id": "e410_b0",
+     "kind": "door",
+     "purpose": "door",
+     "targetname": "door_armory",
+     "materials": [
+      "zm_outbreak_door_06"
+     ],
+     "center": [
+      520.0,
+      0.0,
+      80.0
+     ],
+     "half": [
+      8.0,
+      128.0,
+      80.0
+     ],
+     "yaw": 0.0,
+     "fill": 1.0,
+     "slope": 0.0,
+     "collision": true,
+     "band": [
+      0.0,
+      160.0
+     ],
+     "tiling": {
+      "count": 2,
+      "cls": "128x16x160",
+      "scale": 1.0,
+      "coverage": 1.0,
+      "protrusion": 0.0,
+      "sticks_out": 0.0,
+      "missed": [],
+      "over_limit": false,
+      "relaxed": false
+     }
+    }
+   ],
+   "tiles": [
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -458.0,
+      520.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b907",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -458.0,
+      520.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b907",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -328.0,
+      520.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b907",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -328.0,
+      520.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b907",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -198.0,
+      520.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b907",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -198.0,
+      520.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b907",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      198.0,
+      520.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b908",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      198.0,
+      520.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b908",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      328.0,
+      520.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b908",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      328.0,
+      520.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b908",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      458.0,
+      520.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b908",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      458.0,
+      520.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b908",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -442.0,
+      -520.0,
+      60.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      80.0,
+      8.0,
+      64.0
+     ],
+     "box": "e0_b912",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -442.0,
+      -520.0,
+      188.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      80.0,
+      8.0,
+      64.0
+     ],
+     "box": "e0_b912",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -280.67,
+      -520.0,
+      60.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      80.0,
+      8.0,
+      64.0
+     ],
+     "box": "e0_b912",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -280.67,
+      -520.0,
+      188.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      80.0,
+      8.0,
+      64.0
+     ],
+     "box": "e0_b912",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -119.33,
+      -520.0,
+      60.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      80.0,
+      8.0,
+      64.0
+     ],
+     "box": "e0_b912",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -119.33,
+      -520.0,
+      188.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      80.0,
+      8.0,
+      64.0
+     ],
+     "box": "e0_b912",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      42.0,
+      -520.0,
+      60.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      80.0,
+      8.0,
+      64.0
+     ],
+     "box": "e0_b912",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      42.0,
+      -520.0,
+      188.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      80.0,
+      8.0,
+      64.0
+     ],
+     "box": "e0_b912",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      326.0,
+      -520.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b913",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      326.0,
+      -520.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b913",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      458.0,
+      -520.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b913",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      458.0,
+      -520.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b913",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      -426.0,
+      60.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      -426.0,
+      188.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      -255.6,
+      60.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      -255.6,
+      188.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      -85.2,
+      60.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      -85.2,
+      188.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      85.2,
+      60.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      85.2,
+      188.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      255.6,
+      60.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      255.6,
+      188.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      426.0,
+      60.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -520.0,
+      426.0,
+      188.0
+     ],
+     "ang": [
+      90,
+      0.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      80.0,
+      64.0
+     ],
+     "box": "e0_b1078",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      -442.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b1338",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      -442.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b1338",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      -390.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b1338",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      -390.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b1338",
+     "flag": "w"
+    },
+    {
+     "cls": "64x48x112",
+     "pos": [
+      520.0,
+      -160.0,
+      48.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      32.0,
+      56.0
+     ],
+     "box": "e0_b1339",
+     "flag": "w"
+    },
+    {
+     "cls": "64x48x112",
+     "pos": [
+      520.0,
+      -160.0,
+      124.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      32.0,
+      56.0
+     ],
+     "box": "e0_b1339",
+     "flag": "w"
+    },
+    {
+     "cls": "64x48x112",
+     "pos": [
+      520.0,
+      -160.0,
+      200.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      32.0,
+      56.0
+     ],
+     "box": "e0_b1339",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      198.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b1340",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      198.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b1340",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      320.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b1340",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      320.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b1340",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      442.0,
+      72.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b1340",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      442.0,
+      176.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b1340",
+     "flag": "w"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -460.0,
+      -460.0,
+      22.6
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3045",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      468.0,
+      -468.0,
+      19.5
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3046",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      476.0,
+      412.0,
+      48.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3047",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      476.0,
+      412.0,
+      80.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3047",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -256.0,
+      -480.0,
+      24.95
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3049",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -478.0,
+      -256.0,
+      20.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3050",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -358.0,
+      -480.0,
+      24.95
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3307",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -478.0,
+      -358.0,
+      20.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3308",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -102.0,
+      -476.0,
+      48.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3834",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      0.0,
+      -484.0,
+      17.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      90
+     ],
+     "scale": 1.0,
+     "half": [
+      48.0,
+      24.0,
+      24.0
+     ],
+     "box": "e0_b3881",
+     "flag": "w"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -486.0,
+      -81.0,
+      24.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3895",
+     "flag": "b"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      192.0,
+      -517.0,
+      16.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e0_b3929",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      517.0,
+      -256.0,
+      16.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e0_b4251",
+     "flag": "w"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      -64.0,
+      520.0,
+      80.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e398_b0",
+     "flag": "d:door_hallway"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      64.0,
+      520.0,
+      80.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      64.0,
+      8.0,
+      80.0
+     ],
+     "box": "e399_b0",
+     "flag": "d:door_hallway"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      -58.0,
+      80.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e410_b0",
+     "flag": "d:door_armory"
+    },
+    {
+     "cls": "128x16x160",
+     "pos": [
+      520.0,
+      58.0,
+      80.0
+     ],
+     "ang": [
+      0,
+      90.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      8.0,
+      64.0,
+      80.0
+     ],
+     "box": "e410_b0",
+     "flag": "d:door_armory"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      524.0,
+      136.0,
+      40.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b545",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      524.0,
+      136.0,
+      124.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b545",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      524.0,
+      136.0,
+      208.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b545",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      524.0,
+      -328.0,
+      40.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b974",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      524.0,
+      -328.0,
+      124.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b974",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      524.0,
+      -328.0,
+      208.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b974",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -136.0,
+      524.0,
+      40.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1030",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -136.0,
+      524.0,
+      124.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1030",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -136.0,
+      524.0,
+      208.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1030",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      120.0,
+      -524.0,
+      40.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1148",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      120.0,
+      -524.0,
+      124.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1148",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      120.0,
+      -524.0,
+      208.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1148",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      136.0,
+      524.0,
+      40.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1177",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      136.0,
+      524.0,
+      124.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1177",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      136.0,
+      524.0,
+      208.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1177",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      264.0,
+      -524.0,
+      40.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1349",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      264.0,
+      -524.0,
+      124.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1349",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      264.0,
+      -524.0,
+      208.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b1349",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      -456.0,
+      392.0,
+      7.85
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3048",
+     "flag": "p"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      167.0,
+      -519.5,
+      80.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3931",
+     "flag": "w"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      167.0,
+      -519.5,
+      97.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3931",
+     "flag": "w"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      215.0,
+      -519.5,
+      80.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3931",
+     "flag": "w"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      215.0,
+      -519.5,
+      97.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b3931",
+     "flag": "w"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      520.0,
+      -199.0,
+      48.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b4249",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      520.0,
+      -199.0,
+      144.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b4249",
+     "flag": "b"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      519.5,
+      -281.0,
+      80.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b4253",
+     "flag": "w"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      519.5,
+      -281.0,
+      97.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b4253",
+     "flag": "w"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      519.5,
+      -233.0,
+      80.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b4253",
+     "flag": "w"
+    },
+    {
+     "cls": "48x48x96",
+     "pos": [
+      519.5,
+      -233.0,
+      97.0
+     ],
+     "ang": [
+      0,
+      0.0,
+      0
+     ],
+     "scale": 1.0,
+     "half": [
+      24.0,
+      24.0,
+      48.0
+     ],
+     "box": "e0_b4253",
+     "flag": "w"
+    }
+   ],
+   "doors": [
+    {
+     "classname": "trigger_use",
+     "origin": [
+      0.0,
+      520.0,
+      48.0
+     ],
+     "bbox": [
+      [
+       -128.0,
+       456.0,
+       0.0
+      ],
+      [
+       128.0,
+       584.0,
+       96.0
+      ]
+     ],
+     "targetname": "zombie_door",
+     "target": "door_hallway",
+     "script_flag": "enter_hallway",
+     "zombie_cost": "750",
+     "zone_a": "start_zone",
+     "zone_b": "hallway_zone",
+     "sheet_door_id": "door_hallway"
+    },
+    {
+     "classname": "trigger_use",
+     "origin": [
+      520.0,
+      0.0,
+      48.0
+     ],
+     "bbox": [
+      [
+       456.0,
+       -128.0,
+       0.0
+      ],
+      [
+       584.0,
+       128.0,
+       96.0
+      ]
+     ],
+     "targetname": "zombie_door",
+     "target": "door_armory",
+     "script_flag": "enter_armory",
+     "zombie_cost": "1000",
+     "zone_a": "start_zone",
+     "zone_b": "armory_zone",
+     "sheet_door_id": "door_armory"
+    }
+   ],
+   "door_brushes": [
+    {
+     "classname": "script_brushmodel",
+     "origin": [
+      -64.0,
+      520.0,
+      80.0
+     ],
+     "bbox": [
+      [
+       -128.0,
+       512.0,
+       0.0
+      ],
+      [
+       0.0,
+       528.0,
+       160.0
+      ]
+     ],
+     "targetname": "door_hallway",
+     "script_string": "move"
+    },
+    {
+     "classname": "script_brushmodel",
+     "origin": [
+      64.0,
+      520.0,
+      80.0
+     ],
+     "bbox": [
+      [
+       0.0,
+       512.0,
+       0.0
+      ],
+      [
+       128.0,
+       528.0,
+       160.0
+      ]
+     ],
+     "targetname": "door_hallway",
+     "script_string": "move"
+    },
+    {
+     "classname": "script_brushmodel",
+     "origin": [
+      520.0,
+      0.0,
+      80.0
+     ],
+     "bbox": [
+      [
+       512.0,
+       -128.0,
+       0.0
+      ],
+      [
+       528.0,
+       128.0,
+       160.0
+      ]
+     ],
+     "targetname": "door_armory",
+     "script_string": "move"
+    }
+   ],
+   "player_start_points": [
+    {
+     "classname": "script_struct",
+     "origin": [
+      -320.0,
+      -256.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "1"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -320.0,
+      -160.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "2"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -64.0,
+      -256.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "1"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -64.0,
+      -160.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "2"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      192.0,
+      -256.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "1"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      192.0,
+      -160.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "2"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -320.0,
+      -64.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "1"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -320.0,
+      32.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "2"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -64.0,
+      -64.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "1"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -64.0,
+      32.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "2"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      192.0,
+      -64.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "1"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      192.0,
+      32.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "2"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -320.0,
+      128.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "1"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -320.0,
+      224.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "2"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -64.0,
+      128.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "1"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      -64.0,
+      224.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "2"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      192.0,
+      128.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "1"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      192.0,
+      224.0,
+      28.0
+     ],
+     "targetname": "initial_spawn_points",
+     "script_noteworthy": "initial_spawn",
+     "script_string": "zcleansed_start_room",
+     "angles": "0 90 0",
+     "_color": "1 1 0",
+     "radius": "32",
+     "script_int": "2"
+    }
+   ],
+   "zombie_spawns": [
+    {
+     "classname": "script_struct",
+     "origin": [
+      -416.0,
+      -416.0,
+      0.0
+     ],
+     "targetname": "start_spawners",
+     "script_noteworthy": "riser_location",
+     "script_string": "find_flesh",
+     "angles": "0 270 0",
+     "_color": "1 0 0"
+    },
+    {
+     "classname": "script_struct",
+     "origin": [
+      416.0,
+      416.0,
+      0.0
+     ],
+     "targetname": "start_spawners",
+     "script_noteworthy": "riser_location",
+     "script_string": "find_flesh",
+     "angles": "0 270 0",
+     "_color": "1 0 0"
+    }
+   ],
+   "stats": {
+    "brushes": 63,
+    "boxes_after_merge": 57,
+    "by_purpose": {
+     "wall": 13,
+     "block": 21,
+     "platform": 1,
+     "door": 3,
+     "host_floor": 5,
+     "ceiling": 3,
+     "trim": 3,
+     "overhead": 8
+    },
+    "relaxed_boxes": 16,
+    "collision_boxes": 38,
+    "untiled": [],
+    "shared": 0,
+    "merged_away": 0,
+    "tiles": 95,
+    "min_coverage": 1.0,
+    "max_protrusion": 20.5,
+    "max_sticks_out": 20.5,
+    "forced_boxes": 10,
+    "by_neighbours": 5,
+    "doorways_blocked": []
+   }
+  }
+ ],
+ "anchor_source": "visible layer zm_blackwing_blackwing.gsc",
+ "global_check": {
+  "boxes": 38,
+  "samples": 3235,
+  "coverage": 1.0,
+  "worst_box": 1.0,
+  "boxes_below_95": [],
+  "n_below_95": 0
+ },
+ "anchor_bo3": [
+  1728.0,
+  -256.0,
+  0.0
+ ],
+ "total_tiles": 95
+}

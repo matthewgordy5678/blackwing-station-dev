@@ -1,0 +1,756 @@
+{
+ "_about": "Map Maker import markers for Star Wars Battlefront II (2005) level dea1, made by tools/swbf_level_to_obj.py --markers from the level's own data (game units, Z up). Start: a spawn node of cp2 (the most central command post on the main floor), on the floor; zombie spots: command-post spawn-path nodes; doors: the level's door objects (left out of the OBJ); props: objects up to 3 m (meshes in props\\, left out of the OBJ); area: the play area without the far backdrops.",
+ "units": "game",
+ "area": [
+  -240.4,
+  -12845.3,
+  10708.7,
+  848.9
+ ],
+ "player_start": [
+  3879.0,
+  -5750.3,
+  1970.7
+ ],
+ "zombie_spawns": [
+  [
+   1936.7,
+   -2480.8,
+   1970.5
+  ],
+  [
+   1907.3,
+   -1607.6,
+   1970.5
+  ],
+  [
+   1466.0,
+   -959.0,
+   1970.5
+  ],
+  [
+   3879.0,
+   -5750.3,
+   1970.7
+  ],
+  [
+   4402.9,
+   -5869.8,
+   1970.7
+  ],
+  [
+   5732.4,
+   -6794.0,
+   2049.2
+  ],
+  [
+   5775.0,
+   -5296.5,
+   2049.2
+  ],
+  [
+   3683.2,
+   -10677.1,
+   2049.2
+  ],
+  [
+   4680.6,
+   -9284.7,
+   2049.2
+  ],
+  [
+   6060.5,
+   -10710.6,
+   1832.7
+  ],
+  [
+   7458.3,
+   -9661.4,
+   2049.2
+  ],
+  [
+   5865.7,
+   -946.9,
+   1970.4
+  ],
+  [
+   5316.2,
+   -967.9,
+   1970.4
+  ],
+  [
+   1691.9,
+   -960.4,
+   1970.5
+  ],
+  [
+   2182.9,
+   -1333.6,
+   1970.5
+  ],
+  [
+   5684.1,
+   -1042.3,
+   1970.4
+  ],
+  [
+   5286.5,
+   -872.1,
+   1970.4
+  ],
+  [
+   3193.9,
+   -6419.4,
+   1970.7
+  ],
+  [
+   3367.3,
+   -6642.1,
+   1970.7
+  ],
+  [
+   6540.5,
+   -5107.9,
+   1655.5
+  ],
+  [
+   6790.7,
+   -4251.8,
+   2049.2
+  ],
+  [
+   6732.0,
+   -4516.3,
+   2049.2
+  ],
+  [
+   5788.9,
+   -5166.7,
+   2049.2
+  ],
+  [
+   6588.0,
+   -4241.2,
+   2049.2
+  ],
+  [
+   6254.7,
+   -4233.7,
+   2049.2
+  ],
+  [
+   1018.6,
+   -2887.4,
+   2285.4
+  ],
+  [
+   4123.7,
+   -6892.2,
+   2049.2
+  ],
+  [
+   3767.7,
+   -7383.9,
+   2009.8
+  ],
+  [
+   3164.2,
+   -8251.8,
+   2049.2
+  ],
+  [
+   3157.9,
+   -9158.8,
+   2049.2
+  ],
+  [
+   2947.8,
+   -6560.7,
+   1970.7
+  ],
+  [
+   7027.3,
+   -2694.6,
+   2285.4
+  ],
+  [
+   6944.1,
+   -1864.1,
+   2285.4
+  ],
+  [
+   4936.4,
+   -489.5,
+   1970.4
+  ],
+  [
+   5861.5,
+   -1144.0,
+   1970.4
+  ],
+  [
+   5548.4,
+   -1453.4,
+   1970.4
+  ],
+  [
+   6537.6,
+   -1692.1,
+   2285.4
+  ],
+  [
+   6659.8,
+   -1071.1,
+   2285.4
+  ]
+ ],
+ "doors": [
+  {
+   "name": "dea1_prop_door_blast",
+   "class": "dea1_prop_door_blast",
+   "pos": [
+    3307.1,
+    -4252.0,
+    1968.5
+   ],
+   "along": "y",
+   "width": 472.4
+  },
+  {
+   "name": "dea1_prop_door_blast0",
+   "class": "dea1_prop_door_blast",
+   "pos": [
+    4803.1,
+    -433.0,
+    1968.5
+   ],
+   "along": "y",
+   "width": 472.7
+  },
+  {
+   "name": "dea1_prop_garbage_room_door",
+   "class": "dea1_prop_garbage_room_door",
+   "pos": [
+    6279.1,
+    -12213.5,
+    1354.3
+   ],
+   "along": "y",
+   "width": 82.3
+  },
+  {
+   "name": "dea1_prop_door_blast1",
+   "class": "dea1_prop_door_blast",
+   "pos": [
+    2480.2,
+    -2951.9,
+    1968.7
+   ],
+   "along": "x",
+   "width": 472.5
+  },
+  {
+   "name": "dr-leftmain",
+   "class": "dea1_prop_door_blast",
+   "pos": [
+    3858.3,
+    -1496.0,
+    1968.5
+   ],
+   "along": "y",
+   "width": 472.5
+  },
+  {
+   "name": "dea1_prop_door0",
+   "class": "dea1_prop_door",
+   "pos": [
+    927.0,
+    -3228.6,
+    2283.5
+   ],
+   "along": "x",
+   "width": 133.9
+  },
+  {
+   "name": "door1",
+   "class": "dea1_prop_door",
+   "pos": [
+    594.0,
+    -2498.9,
+    2420.0
+   ],
+   "along": "y",
+   "width": 133.8
+  }
+ ],
+ "props": [
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    2076.1,
+    -2214.7,
+    1968.5
+   ],
+   "yaw": 42.5,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_10",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    7364.6,
+    -9691.7,
+    2086.2
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_3",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    2012.4,
+    -2235.8,
+    1968.5
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_9",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    2260.1,
+    -2113.5,
+    1968.5
+   ],
+   "yaw": -53.9,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_11",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    5308.9,
+    -9675.4,
+    2046.8
+   ],
+   "yaw": 12.6,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_4",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    2790.4,
+    -3955.5,
+    1968.5
+   ],
+   "yaw": 57.2,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_17",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    2107.9,
+    -2184.1,
+    1968.4
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_13",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    6482.9,
+    -9592.6,
+    2093.4
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_5",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    2755.8,
+    -3996.5,
+    1968.5
+   ],
+   "yaw": 3.4,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_18",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    3850.1,
+    -9801.5,
+    2045.9
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_6",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    2547.5,
+    -2296.6,
+    1968.5
+   ],
+   "yaw": -63.1,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_19",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    5354.4,
+    -9673.1,
+    2048.2
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_8",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    2553.2,
+    -2350.0,
+    1968.5
+   ],
+   "yaw": -9.6,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_20",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    2257.6,
+    -2111.7,
+    2007.9
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_13",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    5998.1,
+    -9986.1,
+    2046.4
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_2",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    2013.2,
+    -2237.2,
+    2007.9
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_14",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    6827.5,
+    -9513.3,
+    2046.3
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_7",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    6676.9,
+    -9523.9,
+    2046.9
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_6",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    5322.4,
+    -9737.1,
+    2044.5
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_10",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_grate.obj",
+   "pos": [
+    4236.3,
+    -8229.0,
+    2042.9
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "grate01",
+   "class": "dea1_prop_grate"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    2240.5,
+    -2080.9,
+    1968.4
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_15",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    5307.3,
+    -9670.4,
+    2085.9
+   ],
+   "yaw": 60.7,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_5",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    6471.0,
+    -9569.2,
+    2074.1
+   ],
+   "yaw": -90.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_1",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    2292.3,
+    -2069.5,
+    1968.5
+   ],
+   "yaw": -29.8,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_12",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    7372.3,
+    -9696.5,
+    2047.2
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_8",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    2643.8,
+    -3381.8,
+    1968.5
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_14",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    7337.2,
+    -9671.2,
+    2045.9
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_12",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_panel.obj",
+   "pos": [
+    6658.0,
+    -7662.0,
+    2094.2
+   ],
+   "yaw": 89.8,
+   "units": "m",
+   "up": "y",
+   "name": "panel-tak",
+   "class": "dea1_prop_panel"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_panel.obj",
+   "pos": [
+    4826.0,
+    -2998.5,
+    2005.7
+   ],
+   "yaw": 149.9,
+   "units": "m",
+   "up": "y",
+   "name": "panel-chasm",
+   "class": "dea1_prop_panel"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_panel.obj",
+   "pos": [
+    6605.0,
+    -8315.1,
+    2050.7
+   ],
+   "yaw": 97.4,
+   "units": "m",
+   "up": "y",
+   "name": "panel-tak2",
+   "class": "dea1_prop_panel"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_panel.obj",
+   "pos": [
+    5192.3,
+    -8290.0,
+    1683.7
+   ],
+   "yaw": -89.8,
+   "units": "m",
+   "up": "y",
+   "name": "panel-trash",
+   "class": "dea1_prop_panel"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    6173.6,
+    -10670.2,
+    1841.4
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_1",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_crate_1.obj",
+   "pos": [
+    6161.3,
+    -10629.3,
+    1830.3
+   ],
+   "yaw": -30.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_crate_2",
+   "class": "dea1_prop_crate_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_panel.obj",
+   "pos": [
+    4816.6,
+    -29.4,
+    1991.9
+   ],
+   "yaw": 135.0,
+   "units": "m",
+   "up": "y",
+   "name": "hacka",
+   "class": "dea1_prop_hack_panel"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_barrel_1.obj",
+   "pos": [
+    6509.8,
+    -9561.9,
+    2046.4
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "dea1_prop_barrel_7",
+   "class": "dea1_prop_barrel_1"
+  },
+  {
+   "mesh": "D:/zm_bo7_map_export/swbf_dea1/props/dea1_prop_panel.obj",
+   "pos": [
+    4132.5,
+    -5775.3,
+    1881.5
+   ],
+   "yaw": -0.0,
+   "units": "m",
+   "up": "y",
+   "name": "hackbox",
+   "class": "dea1_prop_panel"
+  }
+ ]
+}
