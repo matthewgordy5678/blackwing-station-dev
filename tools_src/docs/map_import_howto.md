@@ -53,6 +53,7 @@ The Map Maker then shows the map from above: rooms, walls, doors with prices, pa
   - doorways that are blocked;
   - spawns inside walls;
   - how much of the map sits on the host's walking area.
+- The **Full check on the exact BO3 navmesh** is only for Harvest/BO3 projects. Imported-map projects use their selected BO7 host's navmesh; use their regular Checks summary and the in-game self-test instead.
 - Drag things to move them.
 - Draw extra walls, add buy spots, perks or zombie spots, and change door prices in the right panel.
 - The **BO3 assets** tab shows which BO7 prop stands in for each original model. Double-click a row to choose another.
@@ -65,13 +66,13 @@ Click **Build pack**:
 
 Nothing goes into the game yet.
 
-For a better host fit, the command line has `map_import.py build <project> --level-fit`. It puts each floor on its own best patch of the host's walking area and makes a separate `_lf` pack.
+For a better host fit, the command line has `map_import.py build <project> --level-fit`. It puts each floor on its own best patch of the host's walking area and makes a separate `_lf` pack. For large floors, add `--chunk` (or `--chunk <cells>`) to split them into safe-sized pieces. The Map Maker GUI does not expose these build options yet; the main-PC tool owner has the UI/core integration proposal.
 
 ## Step 5: Test in BO7
 
-1. Click **Test in BO7**. Say **Yes** to the self-test question if you want the automatic check.
-2. This copies the pack into the game's mods folder and switches it on. It adds one script; Kronos allows 64 per match.
-3. Start a **solo Standard** match on the host map the Map Maker named:
+1. Click **Test in BO7** to switch on the test pack. Say **Yes** to the self-test question if you want the automatic check.
+2. For an imported map using the **Our Maps** selector, choose the import in **F7**, then start the matching host through **Select Match > Standard > Solo**. Do not start the match directly from F7; that route can hang. If you are testing a non-import project, follow that project's host-map instructions.
+3. The matching host map is:
 
    | Host map | Name in Select Match |
    |---|---|
@@ -81,12 +82,12 @@ For a better host fit, the command line has `map_import.py build <project> --lev
    | zm_sat_locust | Totenreich |
    | zm_sat_hornet | Kowakujo |
 
-4. You are moved to your map's start. Rooms appear around you as you walk.
+4. If selector v4 is active, the imported layout should switch on only when that matching host starts. Confirm the status says the pack is on and the starting room appears. Rooms stream in around you as you walk.
 5. The self-test (about 1-2 minutes) ends with one line, also in the log as `geo_imp_<name>_st`:
 
    `selftest: walls B/N blocked, door OK, pad OK, nav rooms R/T`
 
-6. Click **Test in BO7** again afterwards to switch it off. This takes the pack out of the mods folder again.
+6. Click **Test in BO7** again afterwards to switch it off. Start an unrelated map once to confirm the import remains off there.
 
 ## Example: a whole level from another game (Tantive IV, Battlefront II 2005)
 

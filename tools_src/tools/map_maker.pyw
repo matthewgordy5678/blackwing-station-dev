@@ -14,6 +14,7 @@ proven port tools (bo3_room_to_bo7_geo.py tiler, harvest_pack.py builder + switc
   BO3 assets       every BO3 model of the map with its BO7 stand-in (tools\\bo3_asset_port.py when present), override.
 """
 import copy
+import csv
 import io
 import os
 import queue
@@ -143,6 +144,8 @@ class App:
         self.drag = None
         self.q = queue.Queue()
         self.busy = False
+        self.source_asset_index = {}
+        self.source_asset_root = ""
         self.style()
         self.build_ui()
         self.root.after(100, self.pump)
@@ -194,6 +197,7 @@ class App:
         ttk.Label(top, text="MAP MAKER", style="Head.TLabel").pack(side="left", padx=(0, 12))
         ttk.Button(top, text="Open Harvest", style="Accent.TButton", command=self.open_harvest).pack(side="left")
         ttk.Button(top, text="Import map...", style="Go.TButton", command=self.import_map).pack(side="left", padx=4)
+        ttk.Button(top, text="From game tool...", command=self.import_from_source).pack(side="left")  # 11-30 import_sources.py
         ttk.Button(top, text="Open...", command=self.open_dialog).pack(side="left", padx=4)
         ttk.Button(top, text="Save", command=self.save).pack(side="left")
         ttk.Button(top, text="Undo", command=self.do_undo).pack(side="left", padx=4)
@@ -202,6 +206,8 @@ class App:
         self.b_test.pack(side="right")
         ttk.Button(top, text="Build pack", style="Go.TButton", command=self.build_pack).pack(side="right", padx=4)
         ttk.Button(top, text="Re-tile all", command=self.retile_all).pack(side="right")
+        ttk.Button(top, text="BO7 paths", command=self.show_port_pathways).pack(side="right", padx=4)
+        ttk.Button(top, text="3D export", command=self.export_3d).pack(side="right", padx=4)   # 11-30 visual bundle + bw_models
         self.status = ttk.Label(self.root, text="Open Harvest to start.", style="Dim.TLabel")
         self.status.pack(side="bottom", fill="x", padx=8, pady=(0, 4))
 
@@ -252,7 +258,10 @@ class App:
         self.checks.pack(fill="both", expand=True, padx=4, pady=4)
         for lv, col in (("ok", GOOD), ("warn", WARN), ("bad", BAD), ("info", DIM)):
             self.checks.tag_configure(lv, foreground=col)
-        ttk.Button(self.t_checks, text="Full check on the exact BO3 navmesh", command=self.full_check).pack(fill="x", padx=4, pady=4)
+        self.b_full_check = ttk.Button(self.t_checks, text="Full check on the exact BO3 navmesh", command=self.full_check)
+        self.b_full_check.pack(fill="x", padx=4, pady=4)
+        self.full_check_note = ttk.Label(self.t_checks, style="Dim.TLabel", wraplength=380, justify="left")
+        self.full_check_note.pack(fill="x", padx=8, pady=(0, 6))
         self.log = tk.Text(self.t_log, bg=PANEL, fg=FG, wrap="none", font=("Consolas", 9), relief="flat")
         self.log.pack(fill="both", expand=True, padx=4, pady=4)
         self.build_assets_tab()
@@ -296,6 +305,12 @@ class App:
         ttk.Button(row, text="Override pick...", command=self.asset_override).pack(side="left")
         ttk.Button(row, text="Clear override", command=self.asset_clear).pack(side="left", padx=4)
         ttk.Button(row, text="Show on map", command=self.asset_show).pack(side="left")
+        scan_row = ttk.Frame(f)
+        scan_row.pack(fill="x", padx=4, pady=(0, 3))
+        ttk.Button(scan_row, text="Scan source asset folder...", command=self.scan_source_asset_folder).pack(fill="x")
+        report_row = ttk.Frame(f)
+        report_row.pack(fill="x", padx=4, pady=(0, 4))
+        ttk.Button(report_row, text="Export asset dependency CSV...", command=self.export_asset_dependencies).pack(fill="x")
 
     # ------------------------------------------------------------------ worker
     def pump(self):
@@ -387,6 +402,12 @@ class App:
     def set_project(self, proj, path):
         self.proj, self.path, self.undo, self.sel, self.dirty = proj, path, [], None, False
         self.root.title("%s - %s on %s" % (APP, proj["title"], proj.get("bo7_title", proj["bo7map"])))
+        imported = proj.get("builder") == "import_pack"
+        self.b_full_check.configure(state="disabled" if imported else "normal")
+        self.full_check_note.configure(text=(
+            "Imported maps use the selected BO7 host map's navmesh. Use the regular Checks summary and in-game self-test; "
+            "the exact BO3 navmesh check applies only to Harvest/BO3 projects."
+            if imported else "This slower full check uses the exact BO3 navmesh for Harvest/BO3 projects."))
         self.fill_assets()
         self.show_props()
         self.refresh_test_button()
@@ -1053,6 +1074,125 @@ class App:
             self.lv["props"].set(True)
             self.redraw()
 
+    def scan_source_asset_folder(self):
+        """Index candidate source files by model/texture stem; never parses or installs them."""
+        if not self.proj:
+            return
+        root = filedialog.askdirectory(parent=self.root, title="Choose an extracted source asset folder")
+        if not root:
+            return
+        self.set_status("Indexing source model and texture filenames ...")
+
+        def work():
+            formats = {
+                ".xmodel_export": ("model", "CoD text model export"),
+                ".obj": ("model", "Wavefront OBJ"),
+                ".glb": ("model", "glTF binary"),
+                ".gltf": ("model", "glTF JSON"),
+                ".mtl": ("material", "Wavefront material reference"),
+                ".png": ("texture", "PNG texture"),
+                ".tga": ("texture", "TGA texture"),
+                ".dds": ("texture", "DDS texture"),
+            }
+            index = {}
+            try:
+                for current, dirs, names in os.walk(root):
+                    dirs[:] = [d for d in dirs if d.lower() not in (".git", "node_modules", "__pycache__")]
+                    for name in names:
+                        ext = os.path.splitext(name)[1].lower()
+                        if ext not in formats:
+                            continue
+                        stem = name[:-len(ext)].casefold()
+                        index.setdefault(stem, []).append({
+                            "path": os.path.join(current, name),
+                            "kind": formats[ext][0],
+                            "format": formats[ext][1],
+                        })
+                for items in index.values():
+                    items.sort(key=lambda item: (item["format"], item["path"].casefold()))
+                self.q.put((self._source_asset_scan_done, (root, index)))
+            except OSError as exc:
+                self.q.put((self._source_asset_scan_failed, (str(exc),)))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _source_asset_scan_done(self, root, index):
+        self.source_asset_root = root
+        self.source_asset_index = index
+        assets = M.bo3_assets(self.proj) if self.proj else []
+        matches = [index.get(asset.get("bo3", "").casefold(), []) for asset in assets]
+        model_matches = sum(any(item["kind"] == "model" for item in items) for items in matches)
+        texture_matches = sum(any(item["kind"] == "texture" for item in items) for items in matches)
+        material_matches = sum(any(item["kind"] == "material" for item in items) for items in matches)
+        self.asset_src.configure(text=(
+            "Stand-ins from %s. Source folder indexed: %s (%d filenames; model stems %d/%d, texture stems %d, "
+            "material stems %d). Report scope: placed BO3 prop models only." %
+            (M.asset_port_source(), root, sum(map(len, index.values())), model_matches, len(assets),
+             texture_matches, material_matches)))
+        self.set_status("Source filenames indexed: %d model, %d texture, %d material stem matches." %
+                        (model_matches, texture_matches, material_matches))
+
+    def _source_asset_scan_failed(self, error):
+        self.set_status("Source asset scan failed.")
+        messagebox.showerror(APP, "Could not scan that folder:\n%s" % error)
+
+    def export_asset_dependencies(self):
+        """Export the source-to-BO7 stand-in inventory, including unresolved future assets."""
+        if not self.proj:
+            return
+        path = filedialog.asksaveasfilename(
+            parent=self.root,
+            title="Export map asset dependency report",
+            initialfile="%s_asset_dependencies.csv" % (self.proj.get("map") or "map"),
+            defaultextension=".csv",
+            filetypes=[("CSV spreadsheet", "*.csv")],
+        )
+        if not path:
+            return
+        fields = ("map", "host_map", "dependency_scope", "source_model", "placements", "route_now", "bo7_standin",
+                  "match_score", "match_reason", "match_source", "override", "source_file_formats",
+                  "source_model_status", "source_model_paths", "source_texture_count", "source_texture_paths",
+                  "source_material_paths", "limitation")
+        try:
+            with open(path, "w", newline="", encoding="utf-8-sig") as stream:
+                writer = csv.DictWriter(stream, fieldnames=fields)
+                writer.writeheader()
+                for asset in M.bo3_assets(self.proj):
+                    route = asset.get("path", "future")
+                    override = asset.get("override", "")
+                    source_files = self.source_asset_index.get(asset.get("bo3", "").casefold(), [])
+                    source_models = [item for item in source_files if item["kind"] == "model"]
+                    source_textures = [item for item in source_files if item["kind"] == "texture"]
+                    source_materials = [item for item in source_files if item["kind"] == "material"]
+                    writer.writerow({
+                        "map": self.proj.get("title") or self.proj.get("map", ""),
+                        "host_map": self.proj.get("bo7_title") or self.proj.get("bo7map", ""),
+                        "dependency_scope": "placed BO3 prop models from Map Maker asset list",
+                        "source_model": asset.get("bo3", ""),
+                        "placements": asset.get("count", 0),
+                        "route_now": route,
+                        "bo7_standin": override or asset.get("bo7_name", ""),
+                        "match_score": asset.get("score", 0),
+                        "match_reason": asset.get("reason", ""),
+                        "match_source": asset.get("from", ""),
+                        "override": override,
+                        "source_file_formats": "; ".join(sorted({item["format"] for item in source_files})),
+                        "source_model_status": "candidate file found" if source_models else "not found",
+                        "source_model_paths": "; ".join(item["path"] for item in source_models),
+                        "source_texture_count": len(source_textures),
+                        "source_texture_paths": "; ".join(item["path"] for item in source_textures),
+                        "source_material_paths": "; ".join(item["path"] for item in source_materials),
+                        "limitation": ("BO7 stand-in; not the source model" if route == "substitute"
+                                       else "source asset retained for a future supported loader"),
+                    })
+        except OSError as exc:
+            messagebox.showerror(APP, "Could not write the dependency report:\n%s" % exc)
+            return
+        source_status = ("Source filenames matched from %s." % self.source_asset_root
+                         if self.source_asset_index else "No source folder scan has been run.")
+        messagebox.showinfo(APP, "Asset dependency CSV saved:\n%s\n\n%s\nFile matches are filename-based; this does not validate or load those assets." %
+                            (path, source_status))
+
     # ------------------------------------------------------------------ settings
     def settings(self):
         if not self.proj:
@@ -1133,30 +1273,79 @@ class App:
                                 else "Build FAILED - see the Log tab.")
         self.run_cmd(py_cmd() + [os.path.join(HERE, "map_maker_core.py"), "build", self.path], "Build pack", done)
 
-    def import_map(self):
-        """one click: mesh file -> rooms / walls / spawns / props -> best host + auto anchor -> project opened"""
-        if not self.confirm_discard():
+    def export_3d(self):
+        """11-30: OFFLINE 3D export - the real source meshes per room in BO7 world coordinates (visual_bundle.py), then
+        BO7-ready model data with LODs, collision and texture sets (model_convert.py). Writes only under the map export
+        folder; nothing is installed or loaded in the game."""
+        if not self.proj:
             return
-        p = filedialog.askopenfilename(title="Map mesh to import (.obj / .glb / .gltf; .fbx: convert to .glb first)",
-                                       filetypes=[("Map mesh", "*.obj *.glb *.gltf *.fbx"), ("All files", "*.*")])
+        self.save()
+
+        def converted(code, lines):
+            last = next((ln for ln in reversed(lines) if ln.startswith("bw_models")), "")
+            messagebox.showinfo(APP, ("3D export done (offline data, not loaded by BO7 yet).\n\n%s" % last) if code == 0
+                                else "3D export: the model conversion FAILED - see the Log tab.")
+
+        def exported(code, lines):
+            if code != 0:
+                messagebox.showinfo(APP, "3D export FAILED - see the Log tab.")
+                return
+            self.run_cmd(py_cmd() + [os.path.join(HERE, "model_convert.py"), "convert-project", self.path],
+                         "3D export: models (LODs, collision, textures)", converted)
+        self.run_cmd(py_cmd() + [os.path.join(HERE, "visual_bundle.py"), "export", self.path],
+                     "3D export: visual bundle (rooms in BO7 coordinates)", exported)
+
+    def show_port_pathways(self):
+        """Explain which map content the current BO7/Kronos path can actually load."""
+        text = (
+            "PLAYABLE IN BO7 NOW\n"
+            "• Build pack makes a scripted overlay on a selected BO7 host map.\n"
+            "• The overlay can use BO7 props as visible stand-ins, BO7 collision brushes, "
+            "doors/buy/perk/spawn logic, and the host map's own ground and zombie navmesh.\n"
+            "• This gives a playable approximation of the imported layout; it is not a new native map.\n\n"
+            "SOURCE CONTENT TO KEEP FOR A FUTURE LOADER\n"
+            "• 3D export writes the imported room meshes in BO7 coordinates and converted model "
+            "reference data (LODs, collision and textures) under the map-export workspace.\n"
+            "• Those exports are offline assets. Current Kronos does not load custom map meshes, "
+            "materials, world zones, or a custom navmesh, so exporting them does not make them appear in game.\n\n"
+            "PUBLIC TOOL CHECK\n"
+            "• Hina's public ZoneTool fork has no published releases and targets older CoDs (CoD4–MW3).\n"
+            "• Public x64 ZoneTool supports BO3/T7 dumping only; it is not a BO7 linker.\n"
+            "• Atian's BO7 support lists selected script/operator/audio pools, not map geometry.\n\n"
+            "SUGGESTED WORKFLOW\n"
+            "1. Import a map mesh and add marker data where needed.\n"
+            "2. Use Checks to fix blocked rooms, unreachable areas and placements outside the host navmesh.\n"
+            "3. Build pack, then test one room/section on its BO7 host map.\n"
+            "4. In BO3 assets, scan an extracted source folder and export the dependency CSV.\n"
+            "5. Run 3D export to preserve the source visuals for a future supported loader.\n\n"
+            "See docs/bo7_map_asset_pathways.md for sources, the full guide and current loader boundary."
+        )
+        messagebox.showinfo(APP + " — BO7 paths", text)
+
+    def import_map(self, path=None, preset=None):
+        """one click: mesh file -> rooms / walls / spawns / props -> best host + auto anchor -> project opened.
+        11-30: path / preset (title, units, up, markers, ground) come from 'From game tool...' (import_sources.py)."""
+        preset = preset or {}
+        if path is None and not self.confirm_discard():
+            return
+        p = path or filedialog.askopenfilename(
+            title="Map mesh to import (.obj / .glb / .gltf / .cast / .semodel / .xmodel_export / .psk / .fbx / .usd ...)",
+            filetypes=[("Map mesh", "*.obj *.glb *.gltf *.cast *.semodel *.xmodel_export *.psk *.pskx *.fbx *.usda *.usd "
+                                    "*.usdc *.usdz *.ply *.stl *.dae *.abc *.uemodel"), ("All files", "*.*")])
         if not p:
-            return
-        if p.lower().endswith(".fbx"):
-            messagebox.showinfo(APP, "FBX is a closed format. Open it in Blender (File > Import > FBX) and export "
-                                     "glTF Binary (.glb), then import the .glb here.")
             return
         w = tk.Toplevel(self.root)
         w.title("Import map")
         w.configure(bg=BG)
         w.transient(self.root)
-        v = {"title": tk.StringVar(value=os.path.splitext(os.path.basename(p))[0]),
-             "units": tk.StringVar(value="auto"), "up": tk.StringVar(value="auto"),
-             "floor_facing": tk.StringVar(value="auto"), "markers": tk.StringVar(value=""),
-             "margin": tk.StringVar(value="384"), "ground": tk.StringVar(value="auto")}
+        v = {"title": tk.StringVar(value=preset.get("title") or os.path.splitext(os.path.basename(p))[0]),
+             "units": tk.StringVar(value=preset.get("units", "auto")), "up": tk.StringVar(value=preset.get("up", "auto")),
+             "floor_facing": tk.StringVar(value="auto"), "markers": tk.StringVar(value=preset.get("markers", "")),
+             "margin": tk.StringVar(value="384"), "ground": tk.StringVar(value=preset.get("ground", "auto"))}
         rows = (("Title", "title", None), ("Units (auto: metres if small)", "units", ["auto", "m", "cm", "in"]),
                 ("Up axis (auto: Y for obj / glb)", "up", ["auto", "y", "z"]),
                 ("Floor face direction (auto detects export winding)", "floor_facing", ["auto", "up", "down"]),
-                ("Markers JSON (optional: start, zombie spots, doors, props)", "markers", None),
+                ("Markers JSON (start, zombie spots, doors, props, optional area crop)", "markers", None),
                 ("Ground margin around the map (units)", "margin", None),
                 ("Ground plane around it (off for ships / interiors)", "ground", ["auto", "on", "off"]))
         for i, (lab, k, opts) in enumerate(rows):
@@ -1185,6 +1374,125 @@ class App:
             self.run_cmd(cmd, "Import map", lambda code, lines: self.open_path(out) if code == 0 else
                          messagebox.showerror(APP, "Import failed - see the Log tab."))
         ttk.Button(w, text="Import", style="Go.TButton", command=go).grid(row=len(rows) + 1, column=1, sticky="e", padx=8, pady=8)
+
+    def import_from_source(self):
+        """11-30: 'From game tool...' - pick what GrayWolf / FModel / Frosty / Husky / AssetRipper ... exported, see which
+        tool it was, turn it into one placed mesh (tools\\import_sources.py) and open the normal import dialog with the
+        right units / up axis / markers already filled in."""
+        if not self.confirm_discard():
+            return
+        try:
+            import import_sources as S
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, "tools\\import_sources.py could not be loaded: %s" % e)
+            return
+        keys = list(S.SOURCES)
+        labels = [S.SOURCES[k][0] for k in keys]
+        w = tk.Toplevel(self.root)
+        w.title("Import from a game tool")
+        w.configure(bg=BG)
+        w.transient(self.root)
+        v = {"src": tk.StringVar(value=labels[0]), "path": tk.StringVar(), "models": tk.StringVar(),
+             "units": tk.StringVar(value="auto"), "sky": tk.BooleanVar(value=False),
+             "ents": tk.BooleanVar(value=True), "crop": tk.BooleanVar(value=True), "found": tk.StringVar(value="")}
+        ttk.Label(w, text="Source game / tool").grid(row=0, column=0, sticky="w", padx=8, pady=4)
+        ttk.Combobox(w, textvariable=v["src"], values=labels, state="readonly", width=70).grid(
+            row=0, column=1, columnspan=3, sticky="w", padx=8)
+        how = tk.Text(w, height=9, width=96, wrap="word", bg=PANEL, fg=FG, relief="flat", font=("Segoe UI", 9))
+        how.grid(row=1, column=0, columnspan=4, padx=8, pady=4, sticky="we")
+
+        def key():
+            return keys[labels.index(v["src"].get())] if v["src"].get() in labels else "auto"
+
+        def show_how(*_a):
+            k = key()
+            lab, eng, text, pick = S.SOURCES[k]
+            how.configure(state="normal")
+            how.delete("1.0", "end")
+            how.insert("end", "%s   [engine: %s]   pick: %s\n\n%s" % (lab, eng, pick, text))
+            how.configure(state="disabled")
+        v["src"].trace_add("write", show_how)
+        show_how()
+
+        def detect(*_a):
+            p = v["path"].get().strip()
+            if not p or not os.path.exists(p):
+                v["found"].set("")
+                return
+            try:
+                r = S.detect(p)
+            except Exception as e:  # noqa: BLE001
+                v["found"].set("detect failed: %s" % e)
+                return
+            if r["source"]:
+                v["found"].set("Looks like: %s\nMain file: %s%s" % (S.SOURCES[r["source"]][0], r["main"],
+                               ("\nEntities: %s" % r["entities"]) if r.get("entities") else ""))
+                if key() == "auto":
+                    v["src"].set(S.SOURCES[r["source"]][0])
+            else:
+                v["found"].set("Not recognised: %s. Pick the Source game by hand." % " ".join(r["notes"]))
+
+        ttk.Label(w, text="Export (file or folder)").grid(row=2, column=0, sticky="w", padx=8, pady=3)
+        pe = ttk.Entry(w, textvariable=v["path"], width=70)
+        pe.grid(row=2, column=1, sticky="w", padx=8)
+        pe.bind("<Return>", detect)
+        pe.bind("<FocusOut>", detect)
+        ttk.Button(w, text="File...", command=lambda: (v["path"].set(filedialog.askopenfilename(parent=w, filetypes=[
+            ("Tool exports", "*.glb *.gltf *.obj *.map *.cast *.semodel *.xmodel_export *.psk *.pskx *.usda *.usd "
+                             "*.usdc *.usdz *.fbx *.json *.ply *.stl *.dae *.abc *.uemodel *.wld"),
+            ("All files", "*.*")]) or v["path"].get()), detect())).grid(row=2, column=2, padx=2)
+        ttk.Button(w, text="Folder...", command=lambda: (v["path"].set(filedialog.askdirectory(parent=w) or v["path"].get()),
+                                                         detect())).grid(row=2, column=3, padx=2)
+        ttk.Label(w, textvariable=v["found"], style="Dim.TLabel", wraplength=700, justify="left").grid(
+            row=3, column=0, columnspan=4, sticky="w", padx=8)
+        ttk.Label(w, text="Models folder (Radiant .map / FModel JSON)").grid(row=4, column=0, sticky="w", padx=8, pady=3)
+        ttk.Entry(w, textvariable=v["models"], width=70).grid(row=4, column=1, sticky="w", padx=8)
+        ttk.Button(w, text="Folder...", command=lambda: v["models"].set(
+            filedialog.askdirectory(parent=w) or v["models"].get())).grid(row=4, column=2, padx=2)
+        ttk.Label(w, text="Units of the export").grid(row=5, column=0, sticky="w", padx=8, pady=3)
+        ttk.Combobox(w, textvariable=v["units"], values=["auto", "m", "cm", "in"], state="readonly", width=10).grid(
+            row=5, column=1, sticky="w", padx=8)
+        opts = ttk.Frame(w)
+        opts.grid(row=6, column=0, columnspan=4, sticky="w", padx=8, pady=3)
+        ttk.Checkbutton(opts, text="Spawns / perks / doors from the map's entities", variable=v["ents"]).pack(side="left")
+        ttk.Checkbutton(opts, text="Crop to the play area (spawns + 2048)", variable=v["crop"]).pack(side="left", padx=10)
+        ttk.Checkbutton(opts, text="Keep the sky", variable=v["sky"]).pack(side="left")
+        ttk.Label(w, style="Dim.TLabel", wraplength=700, justify="left", text=(
+            "Only reads files a tool already wrote: no game is started or read here. Closed formats (FBX, USD, ...) go "
+            "through Blender in the background. Then the normal Import dialog opens with units, up axis and markers "
+            "filled in.")).grid(row=7, column=0, columnspan=4, sticky="w", padx=8, pady=4)
+
+        def go():
+            p = v["path"].get().strip()
+            if not p or not os.path.exists(p):
+                messagebox.showinfo(APP, "Pick the exported file or folder first.", parent=w)
+                return
+            name = map_key(os.path.splitext(os.path.basename(p.rstrip("\\/")))[0])[4:] or "map"
+            out = os.path.join(bw_paths.map_export(), "_sources", name)
+            cmd = py_cmd() + [os.path.join(HERE, "import_sources.py"), "convert", p, "--source", key(), "--name", name,
+                              "--out", out, "--units", v["units"].get()]
+            if v["models"].get().strip():
+                cmd += ["--models", v["models"].get().strip()]
+            if v["sky"].get():
+                cmd.append("--keep-sky")
+            if not v["ents"].get():
+                cmd.append("--no-markers")
+            if not v["crop"].get():
+                cmd.append("--no-crop")
+            w.destroy()
+
+            def converted(code, lines):
+                res = dict(ln.split("=", 1) for ln in lines if ln.startswith("RESULT_") and "=" in ln)
+                if code != 0 or not res.get("RESULT_OBJ"):
+                    messagebox.showerror(APP, "Reading the export failed - see the Log tab.\n\n%s" % next(
+                        (ln for ln in reversed(lines) if ln.startswith("ERROR")), ""))
+                    return
+                self.import_map(res["RESULT_OBJ"], {"title": name.replace("_", " "), "units": res.get("RESULT_UNITS", "in"),
+                                                    "up": res.get("RESULT_UP", "z"), "markers": res.get("RESULT_MARKERS", ""),
+                                                    "ground": res.get("RESULT_GROUND", "auto")})
+            self.run_cmd(cmd, "Read game-tool export", converted)
+        ttk.Button(w, text="Read export, then Import...", style="Go.TButton", command=go).grid(
+            row=8, column=3, sticky="e", padx=8, pady=8)
 
     def retile_all(self):
         if not self.proj:
@@ -1222,8 +1530,10 @@ class App:
         on = self.test_state_text() == "ON"
         host = self.proj.get("bo7_title") or self.proj["bo7map"]
         if not on and not messagebox.askyesno(APP, "Switch the %s test pack ON for the next BO7 match?\n\n"
-                                                   "This only writes the switch files; it does not start the game. "
-                                                   "Start a solo Standard match on %s to test." % (self.proj["title"], host)):
+                                                   "This changes the test-pack switch; it does not start BO7. "
+                                                   "For an imported map with the Our Maps selector, choose it in F7, then "
+                                                   "open Select Match > Standard > Solo and start %s. Do not launch the "
+                                                   "match directly from F7." % (self.proj["title"], host)):
             return
         st = False
         if not on and self.proj.get("builder") == "import_pack":

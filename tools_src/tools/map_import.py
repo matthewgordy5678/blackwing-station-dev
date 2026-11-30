@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bo3_room_to_bo7_geo as geo  # noqa: E402
 import map_maker_core as M  # noqa: E402
+import import_sources as IS  # noqa: E402   11-30 SOURCE TOOLS: Cast / SEModel / xmodel_export / PSK / FBX / USD readers
 
 C = 32.0          # grid cell (units)
 STEP = 18.0       # walkable step
@@ -168,6 +169,8 @@ def load_gltf(path):
 
 def load_mesh(path):
     ext = os.path.splitext(path)[1].lower()
+    if ext in IS.NATIVE_EXTS:          # read by import_sources.py, already in game units (inches, Z up)
+        return IS.load_groups(path, log=lambda s: print("  " + s)), "z"
     if ext == ".obj":
         up = "y"
         with open(path, encoding="utf-8", errors="replace") as f:
@@ -1044,6 +1047,8 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
     if not groups or not any(g.get("tris") for g in groups):
         raise SystemExit("No triangle geometry found in the selected mesh. Export a level mesh as OBJ, GLB, or glTF.")
     up = up0 if up == "auto" else up
+    if os.path.splitext(path)[1].lower() in IS.NATIVE_EXTS:
+        units = "in"                   # import_sources.load_groups returns game units
     groups, units, diag = to_game(groups, up, units)
     ntris = sum(len(g["tris"]) for g in groups)
     log("mesh %s: %d groups, %d triangles, units %s, up %s (source diagonal %s)" % (path, len(groups), ntris, units, up, diag))
@@ -1748,6 +1753,13 @@ gp_@KEY@_ip_gate()
 {
     if (!isdefined(level.gp_@KEY@_ip_t))
     {
+        // 11-30: front-end dvars do not survive the map load and Lua cannot create dvars, so the switch dvar is
+        // created here; the Blackwing menu's in-match loop sets it to 1 for the map picked in Select Match (~250 ms)
+        if (getdvar(@"geo_@KEY@", "") == "")
+        {
+            setdvar(@"geo_@KEY@", "0");
+            gp_@KEY@_log("switch_dvar", "geo_@KEY@ created (0); the Blackwing menu sets it to 1 when this map was picked");
+        }
         level.gp_@KEY@_ip_t = int("0");
         level.gp_@KEY@_ip_file = int("0");
         level.gp_@KEY@_ip_pd = int("0");

@@ -1,0 +1,1359 @@
+r"""import_sources.py - Map Maker: read what the public game-asset tools export, and hand the importer ONE mesh.
+
+main pc helper SOURCE TOOLS, 11-30. Our own code: no tool is bundled, run or linked from here (except Blender,
+headless, for the closed formats, and our own swbf_level_to_obj.py). The format notes come from each tool's public
+README / source (see docs\SOURCE_TOOLS.md for links and licences).
+
+  any tool's export (file or folder)
+    -> detect()   which tool wrote it (folder layout, file headers)
+    -> convert()  every mesh placed in GAME units (inches, Z up) -> <out>\<name>.obj  (header says "z-up", units in)
+                  + <out>\<name>_markers.json (player start, zombie spots, perks / box / PaP / wall-buys, doors, area)
+                  + <out>\<name>_source.json  (what was read, counts, warnings)
+    -> map_import.py import <name>.obj --units in --up z --markers <name>_markers.json   (the Map Maker does this)
+
+Readers (no third-party Python packages):
+  glTF / GLB      node transforms, EXT_mesh_gpu_instancing; GrayWolf map .glb ("cod_to_gltf" root, prop_N nodes are
+                  named after their model so vending / door / box names still work)
+  Cast (.cast)    Model / Mesh nodes and Instance nodes (scene files referencing other .cast files)
+  SEModel         dtzxporter's SEModel (Greyhound / Saluki / GrayWolf / atlas)
+  xmodel_export   CoD text export (GrayWolf, Greyhound, Blender-CoD)
+  OBJ             passthrough (Husky / C2M geometry, Z up)
+  PSK / PSKX      ActorX meshes (FModel, UE Viewer)
+  Radiant .map    misc_model placements (Husky, C2M, GrayWolf --map-radiant), meshes from --models folders
+  .map_ents       CoD entity string (GrayWolf) -> markers (best effort; numbered keys guessed by their values)
+  FModel .json    umap Properties dump: StaticMeshComponent / InstancedStaticMeshComponent placements (EXPERIMENTAL)
+  Blender bridge  .fbx .usd .usda .usdc .usdz .abc .ply .stl .dae (+ .uemodel / .cast / .psk when their add-on is on)
+                  -> .glb with `blender -b` (Blender's own importers; no game is touched)
+
+Commands (E:\bw_tools_build\venv\Scripts\python.exe -I or py -3.12):
+  import_sources.py tools [--json]
+  import_sources.py detect <file or folder> [--json]
+  import_sources.py convert <file or folder> [--source auto|<key>] [--name N] [--out DIR] [--models DIR ...]
+                    [--units auto|m|cm|in] [--up auto|y|z] [--scale S] [--keep-sky] [--min-prop 8]
+                    [--no-markers] [--no-crop] [--mirror-y] [--blender EXE]
+  Prints RESULT_OBJ=..., RESULT_MARKERS=..., RESULT_UNITS=in, RESULT_UP=z for the Map Maker.
+"""
+import argparse
+import base64
+import json
+import math
+import mmap
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.parse import unquote
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+TO_INCH = {"m": 39.3701, "cm": 0.393701, "mm": 0.0393701, "in": 1.0}
+MESH_EXTS = (".obj", ".glb", ".gltf", ".cast", ".semodel", ".xmodel_export", ".psk", ".pskx")
+BLENDER_EXTS = (".fbx", ".usd", ".usda", ".usdc", ".usdz", ".abc", ".ply", ".stl", ".dae", ".uemodel", ".3ds")
+NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+class SourceError(Exception):
+    pass
+
+
+# ===================================================================================================== tool catalogue
+# key -> (label in the picker, engine, what to do in the tool, what to pick in the Map Maker)
+SOURCES = {
+    "auto": ("Auto-detect (pick a file or folder)", "-",
+             "Pick the file or the folder the tool wrote. The Map Maker looks at the folder layout and file headers "
+             "and says which tool it was.", "file or folder"),
+    "graywolf_map": (
+        "GrayWolf map (Call of Duty 1 .. Black Ops 7, offline)", "IW / CoD",
+        "GrayWolf (github.com/Kenshin9977/GrayWolf, GPL-3.0) reads the game's own files; no game runs.\n"
+        "1. GrayWolf > Load Game > pick the game folder.\n2. Maps tab: tick the map, export (format: the default "
+        ".glb; Images optional).\n   Command line: GrayWolf.exe disk-export --game bo7 --install <game dir> --out "
+        "<dir> --type map\n3. Here: pick the exported map FOLDER (it holds <map>.glb, <map>_import.py and "
+        "<map>.map_ents).\nBO6 / BO7 / MWIII / MW2019 maps carry no collision: walls come from the visible geometry.",
+        "folder with <map>.glb"),
+    "cod_radiant": (
+        "Husky / C2M / Radiant .map (CoD geometry .obj + model placements)", "IW / CoD",
+        "Husky (BO3 and older) and C2M / C2Mv3 write the map geometry as .obj and the static models as a Radiant "
+        ".map. Both read a RUNNING game (Husky 0.8 does not support the current BO3 exe): the owner decides.\n"
+        "GrayWolf can write the same .map offline (--map-radiant).\nExport the models the .map names (GrayWolf / "
+        "Saluki / Greyhound: Cast, SEModel, OBJ or xmodel_export) and give that folder as 'Models folder'.",
+        "folder with <map>.obj + <map>.map"),
+    "cast": (
+        "Cast / SEModel / xmodel_export model or scene (GrayWolf, Saluki, Greyhound, atlas)", "IW / CoD",
+        "One model or a Cast scene (GrayWolf --map-cast writes the map as a Cast scene with Instance nodes).\n"
+        "Cast is written in centimetres by GrayWolf (Settings: unit). Leave Units on auto (= cm for Cast / SEModel).",
+        ".cast / .semodel / .xmodel_export"),
+    "fmodel_world": (
+        "FModel world export (.usda) - Unreal Engine", "Unreal",
+        "FModel (github.com/4sval/FModel, GPL-3.0; release nov-2026). It reads the game's .pak files; set the AES "
+        "key for encrypted games (Jedi: Fallen Order / Survivor).\n1. Open the game, find the level (.umap).\n"
+        "2. Views > Export Session > World, format USD (.usda).\n3. Here: pick the exported .usda. Blender (headless) "
+        "turns it into .glb; nothing else is needed.",
+        ".usda / .usd"),
+    "fmodel_umap": (
+        "FModel umap JSON + meshes (.psk / .glb) - Unreal (EXPERIMENTAL)", "Unreal",
+        "Older route if World export is missing: right-click the .umap > Save Properties (.json), and export its "
+        "static meshes (Save Models, format ActorX .psk or glTF). Pick the .json; give the export root as "
+        "'Models folder'. Placements are read from StaticMeshComponent / InstancedStaticMeshComponent.",
+        ".json + models folder"),
+    "umodel": (
+        "UE Viewer / UModel (.psk / .pskx / .gltf meshes)", "Unreal",
+        "UE Viewer (gildor.org, last Windows build 2023-07) exports single meshes (no level placements). Use it for "
+        "one building; for whole levels use FModel World export.",
+        ".psk / .pskx / .gltf"),
+    "frosty": (
+        "Frosty Editor (.fbx meshes) - Frostbite (Battlefront II 2017, Kyber)", "Frostbite",
+        "Frosty Editor 1.0.6.3 (github.com/CadeEvs/FrostyToolsuite): right-click a mesh asset > Export > FBX. "
+        "Frosty has no level-placement export, so this gives one building / piece at a time.\nFBX is read through "
+        "Blender (headless). A Frosty FBX often comes in at 1/100 scale: auto fixes a map smaller than 3 m.",
+        ".fbx"),
+    "unity": (
+        "AssetRipper / AssetStudio (Unity)", "Unity",
+        "AssetRipper 2.0.0 (github.com/AssetRipper/AssetRipper): Export > Primary content writes scenes as .glb - "
+        "pick that .glb. AssetStudio(Mod) writes .fbx (read through Blender).",
+        ".glb / .fbx"),
+    "swbf": (
+        "Star Wars Battlefront 2004/2005 (swbf_tools unmunge)", "Zero",
+        "Unmunge the level with swbf_tools, then pick the level folder (with the .wld). Our "
+        "tools\\swbf_level_to_obj.py places every object. Use Units m, Up y, Ground plane off.",
+        "level folder (.wld)"),
+    "mesh": (
+        "Any mesh file (.obj .glb .gltf .fbx .usd .ply .stl .dae)", "-",
+        "OBJ / glTF are read directly. FBX / USD / PLY / STL / DAE / ABC go through Blender (headless). "
+        "Export the whole placed level when the tool can.",
+        "mesh file"),
+}
+
+
+# ===================================================================================================== small maths
+IDENT = ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.0, 0.0, 0.0, 1.0))
+
+
+def mm(a, b):
+    return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)) for i in range(4))
+
+
+def trs(t=(0, 0, 0), q=(0, 0, 0, 1), s=(1, 1, 1)):
+    x, y, z, w = q
+    n = math.sqrt(x * x + y * y + z * z + w * w) or 1.0
+    x, y, z, w = x / n, y / n, z / n, w / n
+    r = ((1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)),
+         (2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)),
+         (2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)))
+    return tuple(tuple(r[i][j] * s[j] for j in range(3)) + (t[i],) for i in range(3)) + ((0.0, 0.0, 0.0, 1.0),)
+
+
+def axes_matrix(fwd, left, up, origin, scale=1.0):
+    """columns = the model's X / Y / Z axes in the world"""
+    return ((fwd[0] * scale, left[0] * scale, up[0] * scale, origin[0]),
+            (fwd[1] * scale, left[1] * scale, up[1] * scale, origin[1]),
+            (fwd[2] * scale, left[2] * scale, up[2] * scale, origin[2]), (0.0, 0.0, 0.0, 1.0))
+
+
+def cod_angles(pitch, yaw, roll):
+    """CoD AnglesToAxis: forward, left, up (degrees)"""
+    p, y, r = math.radians(pitch), math.radians(yaw), math.radians(roll)
+    sp, cp, sy, cy, sr, cr = math.sin(p), math.cos(p), math.sin(y), math.cos(y), math.sin(r), math.cos(r)
+    fwd = (cp * cy, cp * sy, -sp)
+    left = (sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, sr * cp)
+    up = (cr * sp * cy + sr * sy, cr * sp * sy - sr * cy, cr * cp)
+    return fwd, left, up
+
+
+def ue_rotator(pitch, yaw, roll):
+    """Unreal FRotationMatrix: X / Y / Z axes (left-handed UE space, degrees)"""
+    p, y, r = math.radians(pitch), math.radians(yaw), math.radians(roll)
+    sp, cp, sy, cy, sr, cr = math.sin(p), math.cos(p), math.sin(y), math.cos(y), math.sin(r), math.cos(r)
+    ax = (cp * cy, cp * sy, sp)
+    ay = (sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, -sr * cp)
+    az = (-(cr * sp * cy + sr * sy), cy * sr - cr * sp * sy, cr * cp)
+    return ax, ay, az
+
+
+class Mesh:
+    __slots__ = ("name", "v", "f", "kind")
+
+    def __init__(self, name, v, f, kind="world"):
+        self.name, self.v, self.f, self.kind = name, v, f, kind
+
+    def placed(self, m, name=None, kind=None):
+        a = m
+        v = [(a[0][0] * x + a[0][1] * y + a[0][2] * z + a[0][3],
+              a[1][0] * x + a[1][1] * y + a[1][2] * z + a[1][3],
+              a[2][0] * x + a[2][1] * y + a[2][2] * z + a[2][3]) for x, y, z in self.v]
+        return Mesh(name or self.name, v, self.f, kind or self.kind)
+
+    def bbox(self):
+        if not self.v:
+            return (0, 0, 0), (0, 0, 0)
+        xs, ys, zs = zip(*self.v)
+        return (min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs))
+
+
+# ===================================================================================================== glTF / GLB
+UNSUPPORTED_GLTF = ("KHR_draco_mesh_compression", "EXT_meshopt_compression", "KHR_meshopt_compression")
+
+
+def _gltf_load(path):
+    base = os.path.dirname(path)
+    fh = open(path, "rb")
+    try:     # a map .glb with embedded textures can be gigabytes: map it instead of reading it in
+        raw = memoryview(mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ))
+    except (ValueError, OSError):
+        raw = memoryview(fh.read())
+    if bytes(raw[:4]) == b"glTF":
+        off, js, binc = 12, None, b""
+        while off + 8 <= len(raw):
+            ln, typ = struct.unpack_from("<I4s", raw, off)
+            chunk = raw[off + 8: off + 8 + ln]
+            if typ == b"JSON":
+                js = json.loads(bytes(chunk).decode("utf-8"))
+            elif typ == b"BIN\x00":
+                binc = chunk
+            off += 8 + ln
+        if js is None:
+            raise SourceError("%s: no JSON chunk" % path)
+        bufs = []
+        for i, b in enumerate(js.get("buffers", [])):
+            bufs.append(binc if "uri" not in b and i == 0 else _uri_bytes(b.get("uri", ""), base))
+        return js, bufs or [binc]
+    js = json.loads(bytes(raw).decode("utf-8-sig"))
+    return js, [_uri_bytes(b.get("uri", ""), base) for b in js.get("buffers", [])]
+
+
+def _uri_bytes(uri, base):
+    if uri.startswith("data:"):
+        return base64.b64decode(uri.split(",", 1)[1])
+    return open(os.path.join(base, unquote(uri)), "rb").read()
+
+
+def read_gltf(path, log=print, skip_sky=True):
+    """-> [Mesh] in glTF space (Y up, metres), every node transform applied; instance nodes named after their model"""
+    js, bufs = _gltf_load(path)
+    bad = [e for e in js.get("extensionsRequired", []) if e in UNSUPPORTED_GLTF]
+    if bad:
+        raise SourceError("%s uses %s (compressed glTF): run it through Blender (Source: Any mesh file) or export "
+                          "it uncompressed" % (os.path.basename(path), ", ".join(bad)))
+    CT = {5120: ("b", 1), 5121: ("B", 1), 5122: ("h", 2), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+    NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+    NORM = {5120: 127.0, 5121: 255.0, 5122: 32767.0, 5123: 65535.0}
+    cache = {}
+
+    def acc(i):
+        if i in cache:
+            return cache[i]
+        a = js["accessors"][i]
+        fmt, sz = CT[a["componentType"]]
+        nc = NC[a["type"]]
+        cnt = a["count"]
+        if "bufferView" not in a:
+            out = [(0,) * nc] * cnt
+        else:
+            bv = js["bufferViews"][a["bufferView"]]
+            buf = bufs[bv.get("buffer", 0)]
+            base = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+            stride = bv.get("byteStride") or sz * nc
+            if stride == sz * nc:
+                flat = struct.unpack_from("<%d%s" % (cnt * nc, fmt), buf, base)
+                out = [flat[k:k + nc] for k in range(0, cnt * nc, nc)] if nc > 1 else list(flat)
+            else:
+                out = [struct.unpack_from("<%d%s" % (nc, fmt), buf, base + k * stride) for k in range(cnt)]
+                if nc == 1:
+                    out = [t[0] for t in out]
+            if a.get("normalized") and a["componentType"] in NORM:
+                d = NORM[a["componentType"]]
+                out = [tuple(max(-1.0, c / d) for c in t) for t in out] if nc > 1 else [max(-1.0, c / d) for c in out]
+        cache[i] = out
+        return out
+
+    meshes = {}
+
+    def mesh_of(mi):
+        if mi in meshes:
+            return meshes[mi]
+        m = js["meshes"][mi]
+        v, f = [], []
+        for pr in m.get("primitives", []):
+            if pr.get("mode", 4) != 4 or "POSITION" not in pr.get("attributes", {}):
+                continue
+            pos = acc(pr["attributes"]["POSITION"])
+            idx = acc(pr["indices"]) if "indices" in pr else list(range(len(pos)))
+            o = len(v)
+            v.extend(tuple(float(c) for c in p) for p in pos)
+            f.extend((o + idx[k], o + idx[k + 1], o + idx[k + 2]) for k in range(0, len(idx) - 2, 3))
+        meshes[mi] = Mesh(m.get("name") or "mesh%d" % mi, v, f)
+        return meshes[mi]
+
+    def node_mat(n):
+        if "matrix" in n:
+            c = n["matrix"]   # column major
+            return ((c[0], c[4], c[8], c[12]), (c[1], c[5], c[9], c[13]), (c[2], c[6], c[10], c[14]), (0, 0, 0, 1))
+        return trs(n.get("translation", (0, 0, 0)), n.get("rotation", (0, 0, 0, 1)), n.get("scale", (1, 1, 1)))
+
+    out, skipped = [], {"sky": 0, "empty": 0}
+    generic = re.compile(r"^(prop|node|instance|inst|object|mesh)?[_ ]?\d*$", re.I)
+
+    def walk(ni, parent, depth=0):
+        n = js["nodes"][ni]
+        m = mm(parent, node_mat(n))
+        if "mesh" in n:
+            me = mesh_of(n["mesh"])
+            nm = n.get("name") or ""
+            name = me.name if (not nm or generic.match(nm)) else nm
+            if skip_sky and re.search(r"(^|[_/])sky(box|dome|_\d+|$)|^sky_", name, re.I):
+                skipped["sky"] += 1
+            elif me.f:
+                inst = n.get("extensions", {}).get("EXT_mesh_gpu_instancing")
+                if inst:
+                    at = inst.get("attributes", {})
+                    cnt = js["accessors"][next(iter(at.values()))]["count"] if at else 0
+                    T = acc(at["TRANSLATION"]) if "TRANSLATION" in at else [(0, 0, 0)] * cnt
+                    R = acc(at["ROTATION"]) if "ROTATION" in at else [(0, 0, 0, 1)] * cnt
+                    S = acc(at["SCALE"]) if "SCALE" in at else [(1, 1, 1)] * cnt
+                    for k in range(cnt):
+                        out.append(me.placed(mm(m, trs(T[k], R[k], S[k])), name, "prop"))
+                else:
+                    out.append(me.placed(m, name, "prop" if name == me.name and nm != me.name else "world"))
+            else:
+                skipped["empty"] += 1
+        for c in n.get("children", []):
+            walk(c, m, depth + 1)
+
+    scenes = js.get("scenes") or []
+    roots = scenes[js.get("scene", 0)].get("nodes", []) if scenes else list(range(len(js.get("nodes", []))))
+    for ni in roots:
+        walk(ni, IDENT)
+    if skipped["sky"]:
+        log("glTF: %d sky meshes left out (--keep-sky keeps them)" % skipped["sky"])
+    return out
+
+
+# ===================================================================================================== Cast
+CAST_ROOT, CAST_MODEL, CAST_MESH, CAST_FILE, CAST_INSTANCE, CAST_META = (
+    0x746F6F72, 0x6C646F6D, 0x6873656D, 0x656C6966, 0x74736E69, 0x6174656D)
+CAST_ELEM = {b"b": (1, "B"), b"h": (2, "H"), b"i": (4, "I"), b"l": (8, "Q"), b"f": (4, "f"),
+             b"d": (8, "d"), b"v2": (8, "2f"), b"v3": (12, "3f"), b"v4": (16, "4f")}
+
+
+def _cast_node(b, pos):
+    nid, size, nhash, nprops, nchild = struct.unpack_from("<IIQII", b, pos)
+    p = pos + 24
+    props = {}
+    for _ in range(nprops):
+        ptype, nlen, count = struct.unpack_from("<HHI", b, p)
+        p += 8
+        name = b[p:p + nlen].decode("utf-8", "replace")
+        p += nlen
+        tcode = struct.pack(">H", ptype).lstrip(b"\0") if ptype > 0xFF else bytes([ptype])
+        if tcode == b"s":
+            z = b.index(b"\0", p)
+            props[name] = ("s", b[p:z].decode("utf-8", "replace"))
+            p = z + 1
+            continue
+        if tcode not in CAST_ELEM:
+            raise SourceError("unknown Cast property type %r" % tcode)
+        esize, fmt = CAST_ELEM[tcode]
+        props[name] = (tcode.decode(), (p, count, fmt, esize))
+        p += esize * count
+    kids = []
+    for _ in range(nchild):
+        c, p = _cast_node(b, p)
+        kids.append(c)
+    return {"id": nid, "hash": nhash, "props": props, "kids": kids}, pos + size
+
+
+def _cast_val(b, prop, flat=False):
+    if prop is None:
+        return None
+    t, d = prop
+    if t == "s":
+        return d
+    p, count, fmt, esize = d
+    n = len(fmt) == 2 and int(fmt[0]) or 1
+    vals = struct.unpack_from("<%d%s" % (count * n, fmt[-1]), b, p)
+    if flat or n == 1:
+        return list(vals)
+    return [vals[k:k + n] for k in range(0, len(vals), n)]
+
+
+def read_cast(path, log=print, _cache=None, depth=0):
+    """-> ([Mesh] in the file's own units, up axis or None). Instances resolve their File paths (scene root, the
+    file's folder) and are read once each."""
+    _cache = {} if _cache is None else _cache
+    b = open(path, "rb").read()
+    if b[:4] != b"cast":
+        raise SourceError("%s is not a Cast file" % path)
+    nroots = struct.unpack_from("<I", b, 8)[0]     # header: magic, version, root count, flags
+    pos, roots = 16, []
+    while pos < len(b) and len(roots) < max(1, nroots):
+        n, pos = _cast_node(b, pos)
+        roots.append(n)
+    out, up, scene_root = [], None, os.path.dirname(path)
+    for r in roots:
+        for meta in (k for k in r["kids"] if k["id"] == CAST_META):
+            up = (_cast_val(b, meta["props"].get("up")) or up)
+            sr = _cast_val(b, meta["props"].get("sr"))
+            if sr:
+                scene_root = sr if os.path.isabs(sr) else os.path.join(os.path.dirname(path), sr)
+    for r in roots:
+        for mdl in (k for k in r["kids"] if k["id"] == CAST_MODEL):
+            mname = _cast_val(b, mdl["props"].get("n")) or os.path.splitext(os.path.basename(path))[0]
+            pp = _cast_val(b, mdl["props"].get("p")) or [(0, 0, 0)]
+            rr = _cast_val(b, mdl["props"].get("r")) or [(0, 0, 0, 1)]
+            ss = _cast_val(b, mdl["props"].get("s")) or [(1, 1, 1)]
+            m = trs(pp[0], rr[0], ss[0])
+            for me in (k for k in mdl["kids"] if k["id"] == CAST_MESH):
+                vp = _cast_val(b, me["props"].get("vp"))
+                fb = _cast_val(b, me["props"].get("f"), flat=True)
+                if not vp or not fb:
+                    continue
+                f = [(fb[k], fb[k + 1], fb[k + 2]) for k in range(0, len(fb) - 2, 3)
+                     if fb[k] != fb[k + 1] and fb[k + 1] != fb[k + 2] and fb[k] != fb[k + 2]]
+                out.append(Mesh(mname, [tuple(v) for v in vp], f).placed(m) if m != IDENT else Mesh(mname, [tuple(v) for v in vp], f))
+        for ins in (k for k in r["kids"] if k["id"] == CAST_INSTANCE):
+            files = {k["hash"]: _cast_val(b, k["props"].get("p")) for k in ins["kids"] if k["id"] == CAST_FILE}
+            ref = _cast_val(b, ins["props"].get("rf"))
+            fp = files.get(ref[0]) if ref else None
+            fp = fp or next(iter(files.values()), None)
+            if not fp:
+                continue
+            full = fp if os.path.isabs(fp) else os.path.join(scene_root, fp)
+            if not os.path.isfile(full):
+                full = os.path.join(os.path.dirname(path), fp)
+            if not os.path.isfile(full):
+                log("cast: instance file missing: %s" % fp)
+                continue
+            if full not in _cache:
+                _cache[full] = read_cast(full, log, _cache, depth + 1)[0] if depth < 4 else []
+            pp = (_cast_val(b, ins["props"].get("p")) or [(0, 0, 0)])[0]
+            rr = (_cast_val(b, ins["props"].get("r")) or [(0, 0, 0, 1)])[0]
+            ss = (_cast_val(b, ins["props"].get("s")) or [(1, 1, 1)])[0]
+            nm = _cast_val(b, ins["props"].get("n"))
+            m = trs(pp, rr, ss)
+            for me in _cache[full]:
+                out.append(me.placed(m, me.name if not nm or re.match(r"^\w*?\d+$", nm) else nm, "prop"))
+    return out, (up.lower() if isinstance(up, str) else None)
+
+
+# ===================================================================================================== SEModel
+def read_semodel(path, log=print):
+    b = open(path, "rb").read()
+    if b[:7] != b"SEModel":
+        raise SourceError("%s is not an SEModel" % path)
+    p = 9
+    hsize = struct.unpack_from("<h", b, p)[0]
+    dflags, bflags, mflags, nbones, nmesh, nmat = struct.unpack_from("<3BIII", b, p + 2)
+    p += hsize
+    bone_sz = 1 if nbones <= 0xFF else 2 if nbones <= 0xFFFF else 4
+    if dflags & 1:
+        for _ in range(nbones):
+            p = b.index(b"\0", p) + 1
+        per = 5 + (28 if bflags & 1 else 0) + (28 if bflags & 2 else 0) + (12 if bflags & 4 else 0)
+        p += per * nbones
+    out = []
+    name = os.path.splitext(os.path.basename(path))[0]
+    if dflags & 2:
+        for mi in range(nmesh):
+            _fl, nuv, maxinf, nv, nf = struct.unpack_from("<3BII", b, p)
+            p += 11
+            if not mflags & 1:
+                nuv = 0
+            if not mflags & 8:
+                maxinf = 0
+            flat = struct.unpack_from("<%df" % (nv * 3), b, p)
+            p += 12 * nv
+            p += 8 * nuv * nv
+            if mflags & 2:
+                p += 12 * nv
+            if mflags & 4:
+                p += 4 * nv
+            p += (4 + bone_sz) * maxinf * nv
+            fc, fs = ("B", 1) if nv <= 0xFF else ("H", 2) if nv <= 0xFFFF else ("I", 4)
+            fi = struct.unpack_from("<%d%s" % (nf * 3, fc), b, p)
+            p += fs * 3 * nf
+            p += 4 * nuv
+            out.append(Mesh(name if nmesh == 1 else "%s_%d" % (name, mi),
+                            [flat[k:k + 3] for k in range(0, len(flat), 3)],
+                            [fi[k:k + 3] for k in range(0, len(fi), 3)]))
+    return out
+
+
+# ===================================================================================================== xmodel_export
+def read_xmodel_export(path, log=print):
+    """CoD text model export (versions 6 / 7): OFFSET under VERT/VERT32, TRI/TRI16 followed by 3 VERT lines"""
+    verts, faces, objects = [], {}, {}
+    in_faces, cur_obj, tri = False, 0, []
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            t = line.strip()
+            if not t:
+                continue
+            k = t.split(None, 1)[0].upper()
+            if k in ("NUMFACES",):
+                in_faces = True
+            elif k == "OFFSET" and not in_faces:
+                xyz = [float(c) for c in re.split(r"[,\s]+", t.split(None, 1)[1].strip()) if c][:3]
+                verts.append(tuple(xyz))
+            elif k in ("TRI", "TRI16") and in_faces:
+                parts = t.split()
+                cur_obj = int(parts[1])
+                tri = []
+            elif k in ("VERT", "VERT32") and in_faces:
+                tri.append(int(t.split()[1]))
+                if len(tri) == 3:
+                    faces.setdefault(cur_obj, []).append(tuple(tri))
+                    tri = []
+            elif k == "OBJECT":
+                m = re.match(r'OBJECT\s+(\d+)\s+"([^"]*)"', t, re.I)
+                if m:
+                    objects[int(m.group(1))] = m.group(2)
+            elif k == "NUMOBJECTS":
+                in_faces = False
+    name = os.path.splitext(os.path.basename(path))[0]
+    return [Mesh(objects.get(o, name) if len(faces) > 1 else name, verts, f) for o, f in faces.items()]
+
+
+# ===================================================================================================== OBJ
+def read_obj(path, log=print):
+    verts, groups, cur = [], {}, "mesh"
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if line.startswith("v "):
+                p = line.split()
+                verts.append((float(p[1]), float(p[2]), float(p[3])))
+            elif line.startswith(("o ", "g ")):
+                cur = line[2:].strip() or "mesh"
+            elif line.startswith("f "):
+                idx = []
+                for tk in line.split()[1:]:
+                    i = int(tk.split("/")[0])
+                    idx.append(i - 1 if i > 0 else len(verts) + i)
+                g = groups.setdefault(cur, [])
+                for k in range(1, len(idx) - 1):
+                    g.append((idx[0], idx[k], idx[k + 1]))
+    out = []
+    for n, fs in groups.items():   # re-index per group so each mesh is self-contained
+        remap, v, f = {}, [], []
+        for tr in fs:
+            t2 = []
+            for i in tr:
+                if i not in remap:
+                    remap[i] = len(v)
+                    v.append(verts[i])
+                t2.append(remap[i])
+            f.append(tuple(t2))
+        out.append(Mesh(n, v, f))
+    return out
+
+
+def obj_up(path):
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        head = "".join(fh.readline() for _ in range(12)).lower()
+    return "z" if re.search(r"z[ -]?up|up[_ ]axis[: ]+z|husky|c2m", head) else None
+
+
+# ===================================================================================================== PSK / PSKX
+def read_psk(path, log=print):
+    b = open(path, "rb").read()
+    p, pts, wedges, faces = 0, [], [], []
+    while p + 32 <= len(b):
+        cid = b[p:p + 20].split(b"\0")[0].decode("ascii", "replace")
+        _flag, dsize, dcount = struct.unpack_from("<iii", b, p + 20)
+        p += 32
+        data = p
+        p += dsize * dcount
+        if cid == "PNTS0000":
+            flat = struct.unpack_from("<%df" % (dcount * 3), b, data)
+            pts = [flat[k:k + 3] for k in range(0, len(flat), 3)]
+        elif cid == "VTXW0000":
+            big = dcount > 65536
+            for k in range(dcount):
+                o = data + k * dsize
+                wedges.append(struct.unpack_from("<I", b, o)[0] if big else struct.unpack_from("<H", b, o)[0])
+        elif cid == "FACE0000":
+            for k in range(dcount):
+                a, c, d = struct.unpack_from("<3H", b, data + k * dsize)
+                faces.append((wedges[a], wedges[c], wedges[d]))
+        elif cid == "FACE3200":
+            for k in range(dcount):
+                a, c, d = struct.unpack_from("<3I", b, data + k * dsize)
+                faces.append((wedges[a], wedges[c], wedges[d]))
+    if not pts or not faces:
+        raise SourceError("%s: no PNTS / FACE chunks" % path)
+    return [Mesh(os.path.splitext(os.path.basename(path))[0], pts, faces)]
+
+
+# ===================================================================================================== Radiant .map / entity strings
+def parse_entities(text):
+    """{ "key" "value" ... } blocks; nested brush / patch blocks are skipped. -> [dict]"""
+    ents, i, n = [], 0, len(text)
+    tok = re.compile(r'"((?:[^"\\]|\\.)*)"|(\{)|(\})|(//[^\n]*)|(\S+)')
+    depth, cur, key = 0, None, None
+    for m in tok.finditer(text):
+        s, ob, cb, cm, other = m.groups()
+        if cm is not None:
+            continue
+        if ob:
+            depth += 1
+            if depth == 1:
+                cur, key = {}, None
+            continue
+        if cb:
+            if depth == 1 and cur is not None:
+                ents.append(cur)
+                cur = None
+            depth = max(0, depth - 1)
+            continue
+        if depth == 1 and s is not None:
+            if key is None:
+                key = s
+            else:
+                cur[key] = s
+                key = None
+    return ents
+
+
+def nums(s, n=3):
+    try:
+        v = [float(c) for c in str(s).replace(",", " ").split()]
+    except ValueError:
+        return None
+    return v if len(v) == n else None
+
+
+def resolve_numbered_keys(ents):
+    """entity strings with numbered keys (newer CoD): guess classname / origin / angles / model by the values"""
+    if not ents or any(k in ("classname", "origin") for e in ents[:50] for k in e):
+        return ents
+    stats = {}
+    for e in ents:
+        for k, v in e.items():
+            st = stats.setdefault(k, {"n": 0, "v3": 0, "mag": 0.0, "small": 0, "word": 0, "model": 0})
+            st["n"] += 1
+            t = nums(v)
+            if t:
+                st["v3"] += 1
+                st["mag"] += sum(abs(c) for c in t)
+                st["small"] += all(abs(c) <= 360 for c in t)
+            elif re.match(r"^[a-z][a-z0-9_]*$", v):
+                st["word"] += 1
+            if re.search(r"^(p\d|p7|p8|p9|veh|mil|ind|com|zm_)\w+", v or ""):
+                st["model"] += 1
+    v3 = sorted((k for k, s in stats.items() if s["v3"] >= 0.5 * s["n"]), key=lambda k: -stats[k]["mag"] / max(1, stats[k]["v3"]))
+    names = {}
+    if v3:
+        names[v3[0]] = "origin"
+        ang = [k for k in v3[1:] if stats[k]["small"] >= 0.9 * stats[k]["v3"]]
+        if ang:
+            names[ang[0]] = "angles"
+    words = sorted((k for k, s in stats.items() if s["word"] >= 0.8 * s["n"] and k not in names), key=lambda k: -stats[k]["n"])
+    if words:
+        names[words[0]] = "classname"
+    mdl = sorted((k for k, s in stats.items() if s["model"] and k not in names), key=lambda k: -stats[k]["model"])
+    if mdl:
+        names[mdl[0]] = "model"
+    return [{names.get(k, k): v for k, v in e.items()} for e in ents]
+
+
+START_RX = re.compile(r"initial_spawn|player_start|info_player|playerspawn|player_spawn|zm_player_start", re.I)
+ZSPAWN_RX = re.compile(r"zombie_spawn|spawn_location|riser_location|zm_spawner|zombie_location|zombie_riser", re.I)
+PERK_RX = re.compile(r"vending|perk_machine|zm_perk|perk_random|wunderfizz", re.I)
+BOX_RX = re.compile(r"magic_box|mystery_box|treasure_chest|magicbox", re.I)
+PAP_RX = re.compile(r"packapunch|pack_a_punch|pap_machine", re.I)
+DOOR_RX = re.compile(r"^zombie_(door|debris|airlock)", re.I)
+# the mesh-group names map_import.MACHINE_KINDS turns into machines (kept in step by hand)
+MACHINE_MESH_RX = re.compile(r"pack_?a_?punch|packapunch|weapon_upgrade|magic_?box|mystery_?box|treasure_chest|"
+                             r"vending|perk_?machine|perkacola", re.I)
+
+
+def markers_from_entities(ents, log=print, crop=True):
+    """CoD entity dicts (game units) -> Map Maker markers dict"""
+    mk = {"units": "game"}
+    starts, zs, props, doors = [], [], [], []
+    for e in ents:
+        o = nums(e.get("origin"))
+        if not o:
+            continue
+        vals = " ".join(str(v) for v in e.values())
+        ang = nums(e.get("angles")) or [0, 0, 0]
+        tn = (e.get("targetname") or "")
+        if START_RX.search(vals):
+            starts.append(o)
+        elif ZSPAWN_RX.search(vals):
+            zs.append(o)
+        elif DOOR_RX.search(tn):
+            cost = e.get("zombie_cost")
+            d = {"pos": o, "along": "x" if abs(math.cos(math.radians(ang[1]))) < 0.5 else "y", "name": tn}
+            if cost and cost.isdigit():
+                d["cost"] = int(cost)
+            doors.append(d)
+        elif tn == "weapon_upgrade" or re.search(r"wallbuy|weapon_wall", vals, re.I):
+            props.append({"pos": o, "yaw": ang[1], "kind": "wallbuy", "what": e.get("zombie_weapon_upgrade", "")})
+        elif PAP_RX.search(vals):
+            props.append({"pos": o, "yaw": ang[1], "kind": "pap"})
+        elif BOX_RX.search(vals):
+            props.append({"pos": o, "yaw": ang[1], "kind": "box"})
+        elif PERK_RX.search(vals) and (e.get("model") or e.get("script_noteworthy")):
+            props.append({"pos": o, "yaw": ang[1], "kind": "perk",
+                          "what": e.get("script_noteworthy") or e.get("model") or "perk"})
+    seen = set()   # the same machine is often several entities (trigger + model + struct): one per 64 units
+    uniq = []
+    for p in props:
+        k = (p["kind"], round(p["pos"][0] / 64), round(p["pos"][1] / 64))
+        if k not in seen:
+            seen.add(k)
+            uniq.append(p)
+    if starts:
+        mk["player_start"] = starts[0]
+    if zs:
+        mk["zombie_spawns"] = zs
+    if uniq:
+        mk["props"] = uniq[:30]
+    if doors:
+        mk["doors"] = doors
+    pts = starts + zs + [p["pos"] for p in uniq]
+    if crop and len(pts) >= 8:
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        pad = 2048.0
+        mk["area"] = [round(min(xs) - pad), round(min(ys) - pad), round(max(xs) + pad), round(max(ys) + pad)]
+    log("entities: %d -> start %s, %d zombie spots, %d machines / wall-buys, %d doors%s" % (
+        len(ents), "yes" if starts else "no", len(zs), len(uniq), len(doors),
+        ", play area cropped to the spawns + 2048" if "area" in mk else ""))
+    return mk
+
+
+# ===================================================================================================== model index (placements)
+def model_index(dirs):
+    """name (lower, no _LOD0 / extension) -> best file. Cast > SEModel > xmodel_export > OBJ > glTF > PSK"""
+    rank = {".cast": 0, ".semodel": 1, ".xmodel_export": 2, ".obj": 3, ".glb": 4, ".gltf": 5, ".psk": 6, ".pskx": 6}
+    idx = {}
+    for d in dirs or []:
+        for root, _ds, fs in os.walk(d):
+            for f in fs:
+                stem, ext = os.path.splitext(f)
+                ext = ext.lower()
+                if ext not in rank:
+                    continue
+                lod = re.search(r"_lod(\d+)$", stem, re.I)
+                if lod and lod.group(1) != "0":
+                    continue
+                key = re.sub(r"_lod0$", "", stem, flags=re.I).lower()
+                cur = idx.get(key)
+                if cur is None or rank[ext] < rank[os.path.splitext(cur)[1].lower()]:
+                    idx[key] = os.path.join(root, f)
+    return idx
+
+
+def load_model_game(path, model_units="auto", log=print):
+    """one model file -> [Mesh] in game inches, Z up (model space)"""
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".cast":
+        ms, up = read_cast(path, log)
+        units, up = ("cm" if model_units == "auto" else model_units), (up or "z")
+    elif ext == ".semodel":
+        ms, units, up = read_semodel(path, log), ("cm" if model_units == "auto" else model_units), "z"
+    elif ext == ".xmodel_export":
+        ms, units, up = read_xmodel_export(path, log), ("in" if model_units == "auto" else model_units), "z"
+    elif ext == ".obj":
+        ms, units, up = read_obj(path, log), ("in" if model_units == "auto" else model_units), "z"
+    elif ext in (".glb", ".gltf"):
+        ms, units, up = read_gltf(path, log, skip_sky=False), ("m" if model_units == "auto" else model_units), "y"
+    else:
+        ms, units, up = read_psk(path, log), ("cm" if model_units == "auto" else model_units), "ue"
+    return to_game(ms, up, units)
+
+
+# ===================================================================================================== unit / axis conversion
+def to_game(meshes, up, units, mirror_y=False, scale=1.0):
+    s = TO_INCH[units] * scale
+    if up == "y":
+        conv = (lambda x, y, z: (x * s, -z * s, y * s))
+    elif up == "ue":          # Unreal: Z up, left-handed (Y right) -> CoD Y left
+        conv = (lambda x, y, z: (x * s, -y * s, z * s))
+    else:
+        conv = (lambda x, y, z: (x * s, y * s, z * s))
+    rewind = bool(mirror_y) != (up == "ue")     # each mirror turns the winding round once
+    out = []
+    for m in meshes:
+        v = [conv(*p) for p in m.v]
+        if mirror_y:
+            v = [(x, -y, z) for x, y, z in v]
+        f = [(a, c, b) for a, b, c in m.f] if rewind else m.f
+        out.append(Mesh(m.name, v, f, m.kind))
+    return out
+
+
+def diag_of(meshes):
+    lo, hi = [math.inf] * 3, [-math.inf] * 3
+    for m in meshes:
+        for p in m.v:
+            for i in range(3):
+                if p[i] < lo[i]:
+                    lo[i] = p[i]
+                if p[i] > hi[i]:
+                    hi[i] = p[i]
+    return math.sqrt(sum((hi[i] - lo[i]) ** 2 for i in range(3))) if lo[0] != math.inf else 0.0
+
+
+# ===================================================================================================== Blender bridge
+BRIDGE = r'''
+import bpy, sys, os
+a = sys.argv[sys.argv.index("--") + 1:]
+src, dst = a[0], a[1]
+ext = os.path.splitext(src)[1].lower()
+try:
+    bpy.ops.wm.read_homefile(use_empty=True)
+except Exception:
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+def op(path):
+    m, n = path.split(".")
+    return getattr(getattr(bpy.ops, m), n, None)
+CANDS = {".fbx": ["import_scene.fbx"], ".usd": ["wm.usd_import"], ".usda": ["wm.usd_import"], ".usdc": ["wm.usd_import"],
+         ".usdz": ["wm.usd_import"], ".abc": ["wm.alembic_import"], ".ply": ["wm.ply_import", "import_mesh.ply"],
+         ".stl": ["wm.stl_import", "import_mesh.stl"], ".dae": ["wm.collada_import"], ".3ds": ["import_scene.max3ds"],
+         ".cast": ["import_scene.cast"], ".psk": ["import_scene.psk", "psk.import_file"], ".pskx": ["import_scene.psk", "psk.import_file"],
+         ".uemodel": ["uf.import_uemodel", "import_scene.uemodel", "uf.import_ueformat"], ".obj": ["wm.obj_import"]}
+done = False
+for c in CANDS.get(ext, []):
+    f = op(c)
+    if f is None:
+        continue
+    try:
+        f(filepath=src)
+        done = True
+        break
+    except Exception as e:
+        print("BRIDGE_TRY %s: %s" % (c, e))
+if not done:
+    print("BRIDGE_FAIL no importer for %s in this Blender (add-on missing or disabled)" % ext)
+    sys.exit(3)
+n = len([o for o in bpy.data.objects if o.type == "MESH"])
+kw = dict(filepath=dst, export_format="GLB", export_apply=True, export_animations=False, export_materials="NONE",
+          export_texcoords=False, export_normals=False, export_skins=False, export_morph=False)
+try:
+    bpy.ops.export_scene.gltf(**kw)
+except TypeError:
+    bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB")
+print("BRIDGE_OK %d mesh objects" % n)
+'''
+
+
+def find_blender(explicit=""):
+    if explicit and os.path.isfile(explicit):
+        return explicit
+    env = os.environ.get("BLENDER")
+    if env and os.path.isfile(env):
+        return env
+    root = r"C:\Program Files\Blender Foundation"
+    if os.path.isdir(root):
+        vers = sorted(os.listdir(root), key=lambda s: [int(x) if x.isdigit() else 0 for x in re.findall(r"\d+", s)], reverse=True)
+        for v in vers:
+            p = os.path.join(root, v, "blender.exe")
+            if os.path.isfile(p):
+                return p
+    w = shutil.which("blender")
+    return w or ""
+
+
+def blender_to_glb(src, work, blender="", log=print):
+    exe = find_blender(blender)
+    if not exe:
+        raise SourceError("Blender not found (needed for %s). Install Blender or set BLENDER=<blender.exe>."
+                          % os.path.splitext(src)[1])
+    os.makedirs(work, exist_ok=True)
+    script = os.path.join(work, "_bridge_to_glb.py")
+    with open(script, "w", encoding="utf-8") as fh:
+        fh.write(BRIDGE)
+    dst = os.path.join(work, os.path.splitext(os.path.basename(src))[0] + "_bridge.glb")
+    log("Blender bridge: %s -> %s" % (os.path.basename(src), dst))
+    r = subprocess.run([exe, "-b", "--python", script, "--", src, dst], capture_output=True, text=True,
+                       errors="replace", timeout=3600, creationflags=NOWIN)
+    lines = [ln for ln in (r.stdout + r.stderr).splitlines() if ln.startswith("BRIDGE_")]
+    for ln in lines:
+        log("  " + ln)
+    if r.returncode != 0 or not os.path.isfile(dst):
+        raise SourceError("Blender could not convert %s (exit %d). %s" % (os.path.basename(src), r.returncode,
+                          (lines[-1] if lines else (r.stderr or r.stdout)[-400:])))
+    return dst
+
+
+# ===================================================================================================== FModel umap JSON (experimental)
+def read_umap_json(path, models_dirs, log=print, model_units="auto"):
+    data = json.load(open(path, encoding="utf-8-sig"))
+    exports = data if isinstance(data, list) else data.get("Exports") or data.get("exports") or []
+    idx = model_index(models_dirs or [os.path.dirname(path)])
+    by_name = {}
+    for e in exports:
+        if isinstance(e, dict) and e.get("Name"):
+            by_name[e["Name"]] = e
+            if e.get("Outer"):
+                by_name["%s.%s" % (e["Outer"], e["Name"])] = e
+
+    def ref_name(r):
+        if not isinstance(r, dict):
+            return None
+        s = r.get("ObjectName") or r.get("ObjectPath") or ""
+        s = s.split("'")[-2] if "'" in s else s
+        s = re.split(r"[:]", s)[-1]
+        parts = s.split(".")
+        for k in (".".join(parts[-2:]), parts[-1]):
+            if k in by_name:
+                return k
+        return None
+
+    def vec(d, keys=("X", "Y", "Z"), dflt=0.0):
+        return tuple(float((d or {}).get(k, dflt)) for k in keys)
+
+    def local(e):
+        pr = e.get("Properties", {})
+        t = vec(pr.get("RelativeLocation"))
+        r = pr.get("RelativeRotation") or {}
+        s = vec(pr.get("RelativeScale3D"), dflt=1.0) if pr.get("RelativeScale3D") else (1.0, 1.0, 1.0)
+        ax, ay, az = ue_rotator(float(r.get("Pitch", 0)), float(r.get("Yaw", 0)), float(r.get("Roll", 0)))
+        return ((ax[0] * s[0], ay[0] * s[1], az[0] * s[2], t[0]), (ax[1] * s[0], ay[1] * s[1], az[1] * s[2], t[1]),
+                (ax[2] * s[0], ay[2] * s[1], az[2] * s[2], t[2]), (0, 0, 0, 1))
+
+    def world(e, depth=0):
+        m = local(e)
+        par = ref_name(e.get("Properties", {}).get("AttachParent"))
+        if par and depth < 32 and by_name.get(par) is not e:
+            m = mm(world(by_name[par], depth + 1), m)
+        return m
+
+    cache, out, missing = {}, [], {}
+    for e in exports:
+        if not isinstance(e, dict) or "StaticMeshComponent" not in str(e.get("Type", "")):
+            continue
+        sm = e.get("Properties", {}).get("StaticMesh")
+        if not isinstance(sm, dict):
+            continue
+        mname = asset_name(sm.get("ObjectPath") or sm.get("ObjectName") or "")
+        f = idx.get(mname.lower())
+        if not f:
+            missing[mname] = missing.get(mname, 0) + 1
+            continue
+        if f not in cache:
+            cache[f] = read_psk(f, log) if f.lower().endswith((".psk", ".pskx")) else \
+                to_ue(read_gltf(f, log, skip_sky=False)) if f.lower().endswith((".glb", ".gltf")) else []
+        base = world(e)
+        inst = e.get("PerInstanceSMData") or e.get("Properties", {}).get("PerInstanceSMData")
+        mats = [base]
+        if isinstance(inst, list) and inst:
+            mats = []
+            for it in inst:
+                td = it.get("TransformData", it)
+                q = td.get("Rotation", {})
+                mats.append(mm(base, trs(vec(td.get("Translation")), (float(q.get("X", 0)), float(q.get("Y", 0)),
+                                                                       float(q.get("Z", 0)), float(q.get("W", 1))),
+                                         vec(td.get("Scale3D"), dflt=1.0))))
+        for m in mats:
+            for me in cache[f]:
+                out.append(me.placed(m, mname, "prop"))
+    if missing:
+        log("umap: %d meshes not found in the models folder (first: %s)" % (
+            len(missing), ", ".join(sorted(missing, key=lambda k: -missing[k])[:8])))
+    return out
+
+
+def asset_name(ref):
+    """'StaticMesh'/Game/Art/SM_Rock.SM_Rock'' / 'Game/Art/SM_Rock.0' -> 'SM_Rock'"""
+    r = ref.split("'")[1] if ref.count("'") >= 2 else ref
+    r = r.replace("\\", "/").split("/")[-1]
+    return r.split(".")[0].split(":")[0]
+
+
+def to_ue(meshes):
+    """glTF (Y up, metres, right-handed) model -> UE space (cm, Z up, Y right): the inverse of a CUE4Parse glTF export"""
+    return [Mesh(m.name, [(x * 100.0, z * 100.0, y * 100.0) for x, y, z in m.v], [(a, c, b) for a, b, c in m.f], m.kind)
+            for m in meshes]
+
+
+# ===================================================================================================== detection
+def _files(folder, depth=2):
+    out = []
+    base = folder.rstrip("\\/").count(os.sep)
+    for root, ds, fs in os.walk(folder):
+        if root.count(os.sep) - base >= depth:
+            ds[:] = []
+        out.extend(os.path.join(root, f) for f in fs)
+    return out
+
+
+def detect(path):
+    """-> dict(source, main, extra, notes)"""
+    path = os.path.abspath(path)
+    r = {"source": None, "main": None, "geometry": None, "placements": None, "entities": None, "notes": []}
+    if os.path.isfile(path):
+        ext = os.path.splitext(path)[1].lower()
+        folder = os.path.dirname(path)
+        stem = os.path.splitext(os.path.basename(path))[0]
+        sib = lambda e: os.path.join(folder, stem + e)
+        if ext in (".glb", ".gltf"):
+            gw = os.path.isfile(sib("_import.py")) or os.path.isfile(sib(".map_ents"))
+            r.update(source="graywolf_map" if gw else ("unity" if "assetripper" in path.lower() else "mesh"),
+                     main=path, entities=sib(".map_ents") if os.path.isfile(sib(".map_ents")) else None)
+        elif ext == ".map":
+            geo = next((sib(e) for e in (".obj", ".glb") if os.path.isfile(sib(e))), None)
+            r.update(source="cod_radiant", main=path, geometry=geo, placements=path)
+        elif ext == ".obj":
+            mp = sib(".map") if os.path.isfile(sib(".map")) else None
+            r.update(source="cod_radiant" if mp else "mesh", main=path, geometry=path, placements=mp)
+        elif ext in (".cast", ".semodel", ".xmodel_export"):
+            r.update(source="cast", main=path)
+        elif ext in (".psk", ".pskx"):
+            r.update(source="umodel", main=path)
+        elif ext in (".usda", ".usd", ".usdc", ".usdz"):
+            r.update(source="fmodel_world", main=path)
+        elif ext == ".json":
+            try:
+                head = open(path, encoding="utf-8-sig").read(200000)
+            except OSError:
+                head = ""
+            r.update(source="fmodel_umap" if "StaticMeshComponent" in head else None, main=path)
+            if not r["source"]:
+                r["notes"].append("JSON without StaticMeshComponent entries: not a umap Properties dump")
+        elif ext == ".fbx":
+            r.update(source="frosty" if "frosty" in path.lower() or "_mesh" in stem.lower() else "mesh", main=path)
+        elif ext == ".wld":
+            r.update(source="swbf", main=os.path.dirname(folder) if os.path.basename(folder).lower() == "world" else folder)
+        elif ext in BLENDER_EXTS:
+            r.update(source="mesh", main=path)
+        if ext in (".map", ".obj") and os.path.isfile(sib("_mapEnts.txt")):
+            r["entities"] = sib("_mapEnts.txt")
+        return r
+    if not os.path.isdir(path):
+        r["notes"].append("not found")
+        return r
+    fs = _files(path, 6)
+    low = {os.path.basename(f).lower(): f for f in fs}
+    glbs = [f for f in fs if f.lower().endswith(".glb")]
+    for g in glbs:
+        stem = os.path.splitext(g)[0]
+        if os.path.isfile(stem + "_import.py") or os.path.isfile(stem + ".map_ents"):
+            r.update(source="graywolf_map", main=g, entities=stem + ".map_ents" if os.path.isfile(stem + ".map_ents") else None)
+            return r
+    maps = [f for f in fs if f.lower().endswith(".map")]
+    for mp in maps:
+        stem = os.path.splitext(mp)[0]
+        geo = next((stem + e for e in (".obj", ".glb") if os.path.isfile(stem + e)), None)
+        if geo:
+            r.update(source="cod_radiant", main=mp, geometry=geo, placements=mp)
+            if os.path.isfile(stem + "_mapEnts.txt"):
+                r["entities"] = stem + "_mapEnts.txt"
+            if any(f.lower().endswith(".c2m") for f in fs):
+                r["notes"].append("C2M export (the .c2m file itself is not read; its .obj + .map are)")
+            return r
+    if any(n.endswith(".wld") for n in low):
+        r.update(source="swbf", main=path)     # swbf_level_to_obj.py takes the level folder (the .wld sits in world\)
+        return r
+    usd = [f for f in fs if f.lower().endswith((".usda", ".usd", ".usdc"))]
+    if usd:
+        r.update(source="fmodel_world", main=max(usd, key=os.path.getsize))
+        r["notes"].append("largest USD file picked: %s" % os.path.basename(r["main"]))
+        return r
+    if os.path.isdir(os.path.join(path, "ExportedProject")) or "assetripper" in path.lower():
+        g = max(glbs, key=os.path.getsize) if glbs else None
+        r.update(source="unity", main=g)
+        if not g:
+            r["notes"].append("AssetRipper project without .glb: use Export > Primary content")
+        return r
+    if glbs:
+        r.update(source="mesh", main=max(glbs, key=os.path.getsize))
+        r["notes"].append("largest .glb picked")
+        return r
+    casts = [f for f in fs if f.lower().endswith((".cast", ".semodel", ".xmodel_export"))]
+    if casts:
+        r.update(source="cast", main=max(casts, key=os.path.getsize))
+        r["notes"].append("a model folder: largest model picked; for a whole map use a GrayWolf map export")
+        return r
+    psk = [f for f in fs if f.lower().endswith((".psk", ".pskx"))]
+    if psk:
+        r.update(source="umodel", main=max(psk, key=os.path.getsize))
+        return r
+    objs = [f for f in fs if f.lower().endswith(".obj")]
+    if objs:
+        r.update(source="mesh", main=max(objs, key=os.path.getsize))
+        return r
+    fbx = [f for f in fs if f.lower().endswith(".fbx")]
+    if fbx:
+        r.update(source="frosty", main=max(fbx, key=os.path.getsize))
+        return r
+    r["notes"].append("no known export found in this folder")
+    return r
+
+
+# ===================================================================================================== convert
+def write_obj(meshes, path, header):
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        for ln in header:
+            fh.write("# %s\n" % ln)
+        base, seen = 1, {}
+        for m in meshes:
+            nm = re.sub(r"\s+", "_", m.name or "mesh")
+            seen[nm] = seen.get(nm, 0) + 1     # one OBJ group per placement: the importer groups by name
+            fh.write("o %s\n" % (nm if seen[nm] == 1 else "%s__%d" % (nm, seen[nm])))
+            fh.write("".join("v %.3f %.3f %.3f\n" % p for p in m.v))
+            fh.write("".join("f %d %d %d\n" % (a + base, b + base, c + base) for a, b, c in m.f))
+            base += len(m.v)
+
+
+def convert(path, source="auto", name=None, out=None, models=None, units="auto", up="auto", scale=1.0,
+            keep_sky=False, min_prop=8.0, markers=True, crop=True, mirror_y=False, blender="", model_units="auto",
+            log=print):
+    t0 = time.time()
+    det = detect(path)
+    src = det["source"] if source == "auto" else source
+    if not src:
+        raise SourceError("Could not tell which tool wrote %s. Pick the Source game by hand. %s" % (
+            path, " ".join(det["notes"])))
+    main = det["main"] or path
+    if source != "auto" and det["source"] != source:
+        main = path if os.path.isfile(path) else (det["main"] or path)
+    for n in det["notes"]:
+        log("detect: " + n)
+    log("source: %s (%s) - %s" % (src, SOURCES.get(src, ("?",))[0], main))
+    name = re.sub(r"[^A-Za-z0-9_]+", "_", name or os.path.splitext(os.path.basename(main.rstrip("\\/")))[0]).strip("_").lower() or "map"
+    if not out:
+        try:
+            import bw_paths
+            out = os.path.join(bw_paths.map_export(), "_sources", name)
+        except Exception:   # noqa: BLE001
+            out = os.path.join(tempfile.gettempdir(), "bw_sources", name)
+    os.makedirs(out, exist_ok=True)
+    warn, ents, meshes = [], [], []
+    s_units, s_up = units, up
+
+    if src == "swbf":
+        folder = main if os.path.isdir(main) else os.path.dirname(main)
+        obj = os.path.join(out, name + ".obj")
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "swbf_level_to_obj.py"), folder, obj],
+                           capture_output=True, text=True, errors="replace", creationflags=NOWIN)
+        log(r.stdout.strip()[-800:])
+        if r.returncode != 0 or not os.path.isfile(obj):
+            raise SourceError("swbf_level_to_obj.py failed: %s" % (r.stderr or r.stdout)[-400:])
+        res = {"obj": obj, "markers": None, "units": "m", "up": "y", "ground_plane": "off", "source": src}
+        _save_summary(out, name, res, det, warn, t0)
+        return res
+
+    ext = os.path.splitext(main)[1].lower()
+    if src == "fmodel_umap":
+        mu = "cm" if model_units == "auto" else model_units
+        meshes = to_game(read_umap_json(main, models, log, model_units), "ue", mu, mirror_y, scale)
+        s_units, s_up = mu, "ue"
+    elif src == "cod_radiant":
+        geo = det.get("geometry")
+        if geo:
+            gu = obj_up(geo) or "z"
+            g = read_obj(geo, log) if geo.lower().endswith(".obj") else read_gltf(geo, log, not keep_sky)
+            gunits = units if units != "auto" else ("in" if geo.lower().endswith(".obj") else "m")
+            meshes = to_game(g, up if up != "auto" else ("y" if geo.lower().endswith((".glb", ".gltf")) else gu),
+                             gunits, mirror_y, scale)
+            log("geometry %s: %d meshes" % (os.path.basename(geo), len(g)))
+        else:
+            warn.append("no world geometry (.obj) next to the .map: only the placed models are imported")
+        mtext = open(det.get("placements") or main, encoding="utf-8", errors="replace").read()
+        ents = parse_entities(mtext)
+        dirs = list(models or []) + [os.path.dirname(main)]
+        idx = model_index(dirs)
+        cache, placed, miss = {}, 0, {}
+        for e in ents:
+            if e.get("classname") not in ("misc_model", "script_model", "misc_prefab") or not e.get("model"):
+                continue
+            mname = os.path.splitext(os.path.basename(e["model"].replace("\\", "/")))[0]
+            f = idx.get(mname.lower())
+            if not f:
+                miss[mname] = miss.get(mname, 0) + 1
+                continue
+            if f not in cache:
+                try:
+                    cache[f] = load_model_game(f, model_units, log)
+                except (SourceError, OSError, struct.error, ValueError) as ex:
+                    log("model %s: %s" % (os.path.basename(f), ex))
+                    cache[f] = []
+            o = nums(e.get("origin")) or [0, 0, 0]
+            a = nums(e.get("angles")) or [0, 0, 0]
+            sc = float(e.get("modelscale") or e.get("scale") or 1.0)
+            fw, lf, upv = cod_angles(*a)
+            m = axes_matrix(fw, lf, upv, [c * scale for c in o], sc * scale)
+            for me in cache[f]:
+                meshes.append(me.placed(m, mname, "prop"))
+            placed += 1
+        log("placements: %d models placed from %s" % (placed, os.path.basename(det.get("placements") or main)))
+        if miss:
+            warn.append("%d placed models have no exported mesh (first: %s); export them and add the folder as "
+                        "Models folder" % (len(miss), ", ".join(sorted(miss, key=lambda k: -miss[k])[:6])))
+        s_units, s_up = "in", "z"
+    else:
+        if ext in BLENDER_EXTS:
+            main = blender_to_glb(main, os.path.join(out, "_bridge"), blender, log)
+            ext = ".glb"
+        if ext in (".glb", ".gltf"):
+            g = read_gltf(main, log, not keep_sky)
+            s_up = "y" if up == "auto" else up
+            s_units = "m" if units == "auto" else units
+        elif ext == ".cast":
+            g, cu = read_cast(main, log)
+            s_up = (cu or "z") if up == "auto" else up
+            s_units = "cm" if units == "auto" else units
+        elif ext == ".semodel":
+            g, s_up, s_units = read_semodel(main, log), ("z" if up == "auto" else up), ("cm" if units == "auto" else units)
+        elif ext == ".xmodel_export":
+            g, s_up, s_units = read_xmodel_export(main, log), ("z" if up == "auto" else up), ("in" if units == "auto" else units)
+        elif ext in (".psk", ".pskx"):
+            g, s_up, s_units = read_psk(main, log), ("ue" if up == "auto" else up), ("cm" if units == "auto" else units)
+        elif ext == ".obj":
+            g = read_obj(main, log)
+            s_up = (obj_up(main) or "y") if up == "auto" else up
+            s_units = units
+            if units == "auto":
+                d = diag_of(g)
+                s_units = "m" if d < 600 else "in"
+        else:
+            raise SourceError("%s: no reader for %s" % (os.path.basename(main), ext))
+        meshes = to_game(g, s_up, s_units, mirror_y, scale)
+    if not meshes:
+        raise SourceError("nothing to import: no triangles were read from %s" % main)
+    d = diag_of(meshes)
+    if d and d < 120 and scale == 1.0 and src in ("frosty", "mesh", "unity", "umodel"):
+        log("size check: the whole export is %.0f units (%.1f m) across: x100 (a 1/100-scale FBX); --scale 1 keeps it" % (d, d / 39.37))
+        meshes = [Mesh(m.name, [(x * 100, y * 100, z * 100) for x, y, z in m.v], m.f, m.kind) for m in meshes]
+    # tiny clutter (cans, decals) only slows the importer: left out
+    kept, small = [], 0
+    for m in meshes:
+        lo, hi = m.bbox()
+        if min_prop and m.kind == "prop" and max(hi[i] - lo[i] for i in range(3)) < min_prop:
+            small += 1
+            continue
+        kept.append(m)
+    if small:
+        log("left out %d placed models smaller than %g units (--min-prop 0 keeps them)" % (small, min_prop))
+    meshes = kept
+    # entities -> markers
+    mk = None
+    if markers:
+        if det.get("entities") and os.path.isfile(det["entities"]):
+            ents2 = parse_entities(open(det["entities"], encoding="utf-8", errors="replace").read())
+            ents2 = resolve_numbered_keys(ents2)
+            ents = ents + ents2
+        if ents:
+            mk = markers_from_entities(ents, log, crop)
+            # a machine the mesh already holds (vending_* / magic_box / packapunch groups become use points in
+            # map_import by their name): the marker would make a second one at the same spot
+            mach = []
+            for m in meshes:
+                if MACHINE_MESH_RX.search(m.name or ""):
+                    lo, hi = m.bbox()
+                    mach.append(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2))
+            if mach and mk.get("props"):
+                keep = [p for p in mk["props"] if p.get("kind") == "wallbuy" or not any(
+                    math.hypot(p["pos"][0] - x, p["pos"][1] - y) < 96 for x, y in mach)]
+                if len(keep) < len(mk["props"]):
+                    log("markers: %d machines left out (the mesh already has them)" % (len(mk["props"]) - len(keep)))
+                mk["props"] = keep
+                if not keep:
+                    del mk["props"]
+            if len(mk) <= 1:
+                mk = None
+    obj = os.path.join(out, name + ".obj")
+    ntri = sum(len(m.f) for m in meshes)
+    write_obj(meshes, obj, ["import_sources.py: %s" % SOURCES.get(src, (src,))[0],
+                            "from %s" % main, "z-up, units in (game units), %d meshes, %d triangles" % (len(meshes), ntri)])
+    mpath = None
+    if mk:
+        mk["_about"] = "import_sources.py markers from %s (%s). Game units. Review before building." % (
+            os.path.basename(det.get("entities") or main), src)
+        mpath = os.path.join(out, name + "_markers.json")
+        json.dump(mk, open(mpath, "w", encoding="utf-8"), indent=1)
+    log("wrote %s: %d meshes, %d triangles, %.0f units across (%.1f s)" % (obj, len(meshes), ntri, diag_of(meshes), time.time() - t0))
+    for w in warn:
+        log("WARNING: " + w)
+    res = {"obj": obj, "markers": mpath, "units": "in", "up": "z", "ground_plane": "auto", "source": src,
+           "read_units": s_units, "read_up": s_up}
+    _save_summary(out, name, res, det, warn, t0)
+    return res
+
+
+def _save_summary(out, name, res, det, warn, t0):
+    js = dict(res, detect=det, warnings=warn, seconds=round(time.time() - t0, 1), when=time.strftime("%Y-%m-%d %H:%M"))
+    json.dump(js, open(os.path.join(out, name + "_source.json"), "w", encoding="utf-8"), indent=1)
+
+
+# ===================================================================================================== map_import hook
+# formats map_import.load_mesh does not read itself; see docs\SOURCE_TOOLS.md "Hook proposal"
+NATIVE_EXTS = (".cast", ".semodel", ".xmodel_export", ".psk", ".pskx") + BLENDER_EXTS
+
+
+def load_groups(path, log=print):
+    """-> [{"name", "tris"}] in GAME units (inches, Z up) for map_import.load_mesh; the caller must use units 'in'"""
+    work = tempfile.mkdtemp(prefix="bw_src_")
+    try:
+        r = convert(path, "auto", "mesh", work, markers=False, log=log)
+        out = []
+        for m in read_obj(r["obj"]):
+            v = m.v
+            out.append({"name": m.name, "tris": [(v[a], v[b], v[c]) for a, b, c in m.f]})
+        return out
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+# ===================================================================================================== CLI
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Map Maker: read the exports of public game-asset tools")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    t = sub.add_parser("tools")
+    t.add_argument("--json", action="store_true")
+    d = sub.add_parser("detect")
+    d.add_argument("path")
+    d.add_argument("--json", action="store_true")
+    c = sub.add_parser("convert")
+    c.add_argument("path")
+    c.add_argument("--source", default="auto", choices=sorted(SOURCES))
+    c.add_argument("--name")
+    c.add_argument("--out")
+    c.add_argument("--models", action="append", default=[], help="folder of exported models (repeatable)")
+    c.add_argument("--units", default="auto", choices=["auto", "m", "cm", "mm", "in"])
+    c.add_argument("--model-units", default="auto", choices=["auto", "m", "cm", "mm", "in"])
+    c.add_argument("--up", default="auto", choices=["auto", "y", "z", "ue"])
+    c.add_argument("--scale", type=float, default=1.0)
+    c.add_argument("--keep-sky", action="store_true")
+    c.add_argument("--min-prop", type=float, default=8.0)
+    c.add_argument("--no-markers", action="store_true")
+    c.add_argument("--no-crop", action="store_true")
+    c.add_argument("--mirror-y", action="store_true")
+    c.add_argument("--blender", default="")
+    a = ap.parse_args(argv)
+    if a.cmd == "tools":
+        if a.json:
+            print(json.dumps({k: {"label": v[0], "engine": v[1], "how": v[2], "pick": v[3]} for k, v in SOURCES.items()}, indent=1))
+        else:
+            for k, v in SOURCES.items():
+                print("%-13s %-10s %s" % (k, v[1], v[0]))
+        return 0
+    if a.cmd == "detect":
+        r = detect(a.path)
+        print(json.dumps(r, indent=1) if a.json else "source=%s main=%s %s" % (r["source"], r["main"], " ".join(r["notes"])))
+        return 0 if r["source"] else 2
+    try:
+        r = convert(a.path, a.source, a.name, a.out, a.models, a.units, a.up, a.scale, a.keep_sky, a.min_prop,
+                    not a.no_markers, not a.no_crop, a.mirror_y, a.blender, a.model_units)
+    except (SourceError, OSError, ValueError, struct.error, KeyError) as e:
+        print("ERROR: %s" % e)
+        return 1
+    print("RESULT_OBJ=%s" % r["obj"])
+    print("RESULT_MARKERS=%s" % (r["markers"] or ""))
+    print("RESULT_UNITS=%s" % r["units"])
+    print("RESULT_UP=%s" % r["up"])
+    print("RESULT_GROUND=%s" % r.get("ground_plane", "auto"))
+    print("RESULT_SOURCE=%s" % r["source"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -21,8 +21,8 @@ pack (blackwing_visual_<key>): run one or the other, not both (they share the sa
   lookalike.py switch  <project.json> on|off|status
 
 Runtime (the visible-walls loader, renamed bwl_ / bw_look_): one step per second, at most ONE action per 1.5 s, whole
-units only, hysteresis (in at 300, out at 800 after 10 s), live cap bw_look_<key>_cap 120, no builds above
-bw_look_<key>_entstop 700 map entities, pressure release above 760, yields to the collision layer. Status: dvar
+units only, walls before props (props within 150), hysteresis (in at 300, out at 800 after 10 s), live cap bw_look_<key>_cap 120, no builds above
+bw_look_<key>_entstop 760 map entities, pressure release above 800, yields to the collision layer; replaces the import pack's stand-in props and sets its stream radius to 450 while on. Status: dvar
 geo_look_<key>_st. ON with dvar bw_look_<key> 1 or kronos\geo_look_cfg\settings.json values.run / <key>_run = 1.
 """
 import argparse
@@ -46,12 +46,18 @@ PROTO = os.path.dirname(HERE)
 STAGING = VW.STAGING
 PROP_DIR = VW.PROP_DIR
 LIVE_CAP = 120
-ENT_STOP = 700
-ROOM_PROPS = 30          # most kitbash props per room (biggest first)
+ENT_STOP = 760
+ROOM_PROPS = 20          # most kitbash props per room (biggest first); 11-30 budget: the start room walls + props fit under 760
 ROOM_PILLARS = 12
+# 11-30 in-game test (Kowakujo): the collision pack's 66 stand-in props + 29 machines + 2 rooms left the map at 765
+# entities, so nothing fit under the old 700 stop. Now:
+TAKE_PROPS = True        # the look-alike deletes the import pack's stand-in props (machines stay) and shows its own
+ENT_STOP_DEFAULT = 760   # builds stop here (hard cap 820); pressure release above stop + 40 = 800
+PROP_RADIUS = 150        # prop units stream only this close (walls / pillars at the full radius, and always first)
+COLL_RADIUS = 450        # the collision pack's stream radius while the look-alike is on (0 = leave it)
 MIN_SCORE = 0.50
 # never a kitbash piece: scripted / animated execution and emote props, damage states, pool toys, modern furniture
-LOOK_JUNK = re.compile(r"execution|emote|default|axis_guide|createfx|_s\d+_f\d+|inflatable|airport|golden|_dmg|_dest|loot|_phys|_ghost|_relic")
+LOOK_JUNK = re.compile(r"execution|emote|crafting|default|axis_guide|createfx|_s\d+_f\d+|inflatable|airport|golden|_dmg|_dest|loot|_phys|_ghost|_relic")
 PROP_MAX = 400.0         # source models bigger than this are building shells (the walls stand in for them)
 
 # Per-map palettes. walls[kind] = wall models in preference order (widest that fits first, the rest as fillers);
@@ -353,7 +359,7 @@ def kitbash_props(proj, host, pal, log=print):
         if max(size) > PROP_MAX:
             skipped["building shell"] += 1
             continue
-        if any(math.hypot(h["pos"][0] - sp["pos"][0], h["pos"][1] - sp["pos"][1]) < 32 for h in have):
+        if not TAKE_PROPS and any(math.hypot(h["pos"][0] - sp["pos"][0], h["pos"][1] - sp["pos"][1]) < 32 for h in have):
             skipped["import pack spawns it"] += 1
             continue
         ck = (name, round(sc, 3))
@@ -453,10 +459,10 @@ def make_units(proj, pieces, unit_max):
     ax, ay, az = proj["anchor_bo3"]
     by_room = collections.defaultdict(list)
     for p in pieces:
-        by_room[p["room"]].append(p)
+        by_room[(p["room"], 1 if p["kind"] == "prop" else 0)].append(p)
     units = []
-    for rid in sorted(by_room, key=lambda r: (rooms[r].get("level", 0), r)):
-        ps = by_room[rid]
+    for rid, tier in sorted(by_room, key=lambda r: (rooms[r[0]].get("level", 0), r[0], r[1])):
+        ps = by_room[(rid, tier)]
         b = rooms[rid]["bounds"]
         groups = {(): ps}
         if len(ps) > unit_max:
@@ -471,13 +477,15 @@ def make_units(proj, pieces, unit_max):
             else:
                 x0, x1, y0, y1 = b["x0"], b["x1"], b["y0"], b["y1"]
                 name = rid
+            if tier:
+                name += "_p"
             xs = [p["at"][0] for p in gp] + [x0, x1]
             ys = [p["at"][1] for p in gp] + [y0, y1]
             x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
             # a split that is still over the cap is cut by count (never more than the live cap per unit)
             for ci in range(0, len(gp), unit_max):
                 part = gp[ci:ci + unit_max]
-                units.append({"name": name + ("" if ci == 0 else "_%d" % (ci // unit_max)), "room": rid,
+                units.append({"name": name + ("" if ci == 0 else "_%d" % (ci // unit_max)), "room": rid, "tier": tier,
                               "cx": (x0 + x1) / 2 - ax, "cy": (y0 + y1) / 2 - ay, "hx": (x1 - x0) / 2,
                               "hy": (y1 - y0) / 2, "floor": b["floor_z"] - az, "panels": part})
     return units
@@ -504,6 +512,106 @@ def report(proj, host, pl, log=print):
 
 
 # ------------------------------------------------------------------------------------------------ GSC + pack
+def _tsub(t, old, new, n=1):
+    if t.count(old) != n:
+        raise SystemExit("visible_walls GSC template changed (%r found %d times) - update lookalike.py" % (old[:70], t.count(old)))
+    return t.replace(old, new)
+
+
+TAKEOVER = r'''
+// 11-30: the look-alike shows its OWN versions of the collision pack's stand-in props, so it deletes that pack's copies
+// (matched by position; machine models stay) and tells it so with dvar geo_imp_@KEY@_props 0 (a future import template
+// can skip spawning them). While on it also sets the collision stream radius geo_imp_@KEY@_radius to
+// bw_look_@KEY@_collrad (@COLLRAD@; 0 = leave it); off restores @CRAD0@ and props 1.
+// Dvar bw_look_@KEY@_takeprops 1 (0 = leave the import props alone)
+bwl_@KEY@_takeover()
+{
+    level.bwl_@KEY@_tk = level.bwl_@KEY@_tk + 1;
+    if (level.bwl_@KEY@_tk % 5 != 1)
+    {
+        return;
+    }
+    level.bwl_@KEY@_cr = getdvarint(@"bw_look_@KEY@_collrad", @COLLRAD@);
+    if (level.bwl_@KEY@_cr >= 128 && getdvar(@"geo_imp_@KEY@_radius", "") != "" + level.bwl_@KEY@_cr)
+    {
+        setdvar(@"geo_imp_@KEY@_radius", "" + level.bwl_@KEY@_cr);
+        level.bwl_@KEY@_tkon = int("1");
+        bwl_@KEY@_log("collrad", "collision stream radius set to " + level.bwl_@KEY@_cr);
+    }
+    if (getdvarint(@"bw_look_@KEY@_takeprops", 1) != 1)
+    {
+        return;
+    }
+    if (getdvar(@"geo_imp_@KEY@_props", "") != "0")
+    {
+        setdvar(@"geo_imp_@KEY@_props", "0");
+        level.bwl_@KEY@_tkon = int("1");
+    }
+    if (!isdefined(level.gp_imp_@KEY@_ip_props) || !isdefined(level.bwl_@KEY@_takers))
+    {
+        return;
+    }
+    if (!isdefined(level.bwl_@KEY@_tkw) || !isdefined(level.bwl_@KEY@_tkb) || distance(level.bwl_@KEY@_tkb, level.bwl_@KEY@_base) > 1)
+    {
+        level.bwl_@KEY@_tkw = [];
+        level.bwl_@KEY@_tkb = level.bwl_@KEY@_base;
+        for (level.bwl_@KEY@_ti = int("0"); level.bwl_@KEY@_ti < level.bwl_@KEY@_takers.size; level.bwl_@KEY@_ti++)
+        {
+            level.bwl_@KEY@_tf = strtok(level.bwl_@KEY@_takers[level.bwl_@KEY@_ti], "|");
+            level.bwl_@KEY@_dx = float(level.bwl_@KEY@_tf[int("0")]);
+            level.bwl_@KEY@_dy = float(level.bwl_@KEY@_tf[1]);
+            level.bwl_@KEY@_dz = float("0");
+            bwl_@KEY@_world();
+            level.bwl_@KEY@_tkw[level.bwl_@KEY@_tkw.size] = level.bwl_@KEY@_w;
+        }
+    }
+    level.bwl_@KEY@_ipl = level.gp_imp_@KEY@_ip_props;
+    level.bwl_@KEY@_tn = int("0");
+    for (level.bwl_@KEY@_ti = int("0"); level.bwl_@KEY@_ti < level.bwl_@KEY@_ipl.size; level.bwl_@KEY@_ti++)
+    {
+        level.bwl_@KEY@_te = level.bwl_@KEY@_ipl[level.bwl_@KEY@_ti];
+        if (!isdefined(level.bwl_@KEY@_te))
+        {
+            continue;
+        }
+        for (level.bwl_@KEY@_tj = int("0"); level.bwl_@KEY@_tj < level.bwl_@KEY@_tkw.size; level.bwl_@KEY@_tj++)
+        {
+            if (distance2d(level.bwl_@KEY@_te.origin, level.bwl_@KEY@_tkw[level.bwl_@KEY@_tj]) < 12)
+            {
+                level.bwl_@KEY@_te delete();
+                level.bwl_@KEY@_tn = level.bwl_@KEY@_tn + 1;
+                break;
+            }
+        }
+        if (level.bwl_@KEY@_ti % 16 == 15)
+        {
+            wait 0.05;
+        }
+    }
+    if (level.bwl_@KEY@_tn > int("0"))
+    {
+        level.bwl_@KEY@_taken = level.bwl_@KEY@_taken + level.bwl_@KEY@_tn;
+        bwl_@KEY@_log("takeover", "" + level.bwl_@KEY@_tn + " import stand-in props removed (" + level.bwl_@KEY@_taken + " in all); the look-alike shows its own");
+    }
+}
+
+bwl_@KEY@_restore()
+{
+    if (!isdefined(level.bwl_@KEY@_tkon) || level.bwl_@KEY@_tkon != 1)
+    {
+        return;
+    }
+    level.bwl_@KEY@_tkon = int("0");
+    setdvar(@"geo_imp_@KEY@_props", "1");
+    if (getdvarint(@"bw_look_@KEY@_collrad", @COLLRAD@) >= 128)
+    {
+        setdvar(@"geo_imp_@KEY@_radius", "@CRAD0@");
+    }
+    bwl_@KEY@_log("takeover", "look-alike off: collision radius @CRAD0@ and import props flag 1 restored (the props it removed come back when the import pack restarts)");
+}
+'''
+
+
 def template():
     t = VW.GSC_TEMPLATE
     for a, b in (("geo_vis_cfg", "geo_look_cfg"), ("geo_vis_", "geo_look_"), ("bw_vis_", "bw_look_"), ("bwv_", "bwl_"),
@@ -512,16 +620,111 @@ def template():
                  ("// VISIBLE WALLS for", "// LOOK-ALIKE (BO7 parts) for"), ('"vis @KEY@', '"look @KEY@'),
                  ("BO7 stand-in props (palette", "BO7 kitbash pieces - walls, pillars, props - (palette")):
         t = t.replace(a, b)
-    return t
+    K = "level.bwl_@KEY@_"
+    t = _tsub(t, 'getdvarint(@"bw_look_@KEY@_entstop", 700);', 'getdvarint(@"bw_look_@KEY@_entstop", %d);' % ENT_STOP_DEFAULT)
+    t = _tsub(t, K + "stop = 700;", K + "stop = %d;" % ENT_STOP_DEFAULT)
+    t = _tsub(t, K + "stop + 60", K + "stop + 40", 2)
+    t = _tsub(t, "//   bw_look_@KEY@_entstop 700  no builds when the map would pass this many entities; above entstop + 60 the",
+              "//   bw_look_@KEY@_entstop %d  no builds when the map would pass this many entities; above entstop + 40 the" % ENT_STOP_DEFAULT)
+    t = _tsub(t, "//   bw_look_@KEY@_cap 120      most visible props live",
+              "//   bw_look_@KEY@_cap 120      most visible props live\n"
+              "//   bw_look_@KEY@_proprad %d   prop units (tier 1) stream only this close; walls / pillars (tier 0) always first\n"
+              "//   bw_look_@KEY@_collrad %d   collision stream radius while on (0 = leave it)\n"
+              "//   bw_look_@KEY@_takeprops 1  the import pack's stand-in props are replaced by the look-alike's" % (PROP_RADIUS, COLL_RADIUS))
+    t = _tsub(t, """    if (gettime() - level.bwl_@KEY@_lastact < 1500)
+    {
+        return;
+    }""", """    level.bwl_@KEY@_prad = getdvarint(@"bw_look_@KEY@_proprad", %d);
+    if (level.bwl_@KEY@_prad < int("0") || level.bwl_@KEY@_prad > level.bwl_@KEY@_rad)
+    {
+        level.bwl_@KEY@_prad = level.bwl_@KEY@_rad;
+    }
+    if (gettime() - level.bwl_@KEY@_lastact < 1500)
+    {
+        return;
+    }""" % PROP_RADIUS)
+    t = _tsub(t, """        if (level.bwl_@KEY@_near <= level.bwl_@KEY@_rad && level.bwl_@KEY@_near < level.bwl_@KEY@_bestd)
+        {
+            level.bwl_@KEY@_best = level.bwl_@KEY@_ui;
+            level.bwl_@KEY@_bestd = level.bwl_@KEY@_near;
+        }""", """        // walls / pillars (tier 0) of every near room before any props (tier 1); props only within proprad
+        level.bwl_@KEY@_lim = level.bwl_@KEY@_rad;
+        level.bwl_@KEY@_sc = level.bwl_@KEY@_near;
+        if (level.bwl_@KEY@_uf.size > 9 && level.bwl_@KEY@_uf[9] == "1")
+        {
+            level.bwl_@KEY@_lim = level.bwl_@KEY@_prad;
+            level.bwl_@KEY@_sc = level.bwl_@KEY@_near + 100000;
+        }
+        if (level.bwl_@KEY@_near <= level.bwl_@KEY@_lim && level.bwl_@KEY@_sc < level.bwl_@KEY@_bestd)
+        {
+            level.bwl_@KEY@_best = level.bwl_@KEY@_ui;
+            level.bwl_@KEY@_bestd = level.bwl_@KEY@_sc;
+        }""")
+    t = _tsub(t, """        bwl_@KEY@_doors();
+        bwl_@KEY@_stream();""", """        bwl_@KEY@_doors();
+        bwl_@KEY@_takeover();
+        bwl_@KEY@_stream();""")
+    t = _tsub(t, """            level.bwl_@KEY@_anchored = int("0");
+            level.bwl_@KEY@_state = "off";""", """            level.bwl_@KEY@_anchored = int("0");
+            bwl_@KEY@_restore();
+            level.bwl_@KEY@_state = "off";""")
+    t = _tsub(t, """    level.bwl_@KEY@_ok = int("1");""", """    level.bwl_@KEY@_ok = int("1");
+    level.bwl_@KEY@_tk = int("0");
+    level.bwl_@KEY@_taken = int("0");
+    if (!isdefined(level.bwl_@KEY@_tkon))
+    {
+        level.bwl_@KEY@_tkon = int("0");
+    }
+    level.bwl_@KEY@_takers = bwl_@KEY@_takerows();""")
+    t = _tsub(t, '", evictions " + level.bwl_@KEY@_evicts', '", import props replaced " + level.bwl_@KEY@_taken + ", evictions " + level.bwl_@KEY@_evicts')
+    return t + TAKEOVER
+
+
+def takers(proj):
+    """the import pack's stand-in props (offsets from the BO3 anchor): the look-alike replaces them"""
+    a3 = proj["anchor_bo3"]
+    return ["%s|%s" % (VW.fmt(p["pos"][0] - a3[0]), VW.fmt(p["pos"][1] - a3[1]))
+            for p in proj.get("props", []) if p.get("bo7_model")] if TAKE_PROPS else []
 
 
 def gen_gsc(proj, host, pl):
-    old = VW.GSC_TEMPLATE
-    VW.GSC_TEMPLATE = template()
-    try:
-        return VW.gen_gsc(proj, host, pl).replace("bwv_", "bwl_")      # its row / unit function names too
-    finally:
-        VW.GSC_TEMPLATE = old
+    """visible_walls.gen_gsc with a 10th unit field (tier: 0 walls / pillars, 1 props) and the taker rows"""
+    key = key_of(proj)
+    ax, ay, az = pl["anchor_bo3"]
+    rows, units = [], []
+    for u in pl["units"]:
+        first = len(rows)
+        for p in u["panels"]:
+            x, y, z = p["pos"]
+            rows.append("%s|%s|%s|%s|%s|%s" % (p["model"], VW.fmt(x - ax), VW.fmt(y - ay), VW.fmt(z - az),
+                                               VW.fmt(p["yaw"]), p["door"] or "-"))
+        units.append("%s|%s|%s|%s|%d|%d|%s|%s|%s|%d" % (u["name"], VW.fmt(u["cx"]), VW.fmt(u["cy"]), VW.fmt(u["floor"]),
+                                                       first, len(u["panels"]), VW.fmt(u["hx"]), VW.fmt(u["hy"]), u["room"],
+                                                       u.get("tier", 0)))
+    fns, appends = [], []
+    n = VW.ROWS_PER_FN
+    for i in range(0, len(rows), n):
+        body = "\n".join('    r[r.size] = "%s";' % r for r in rows[i:i + n])
+        fns.append("bwl_%s_rows_%d()\n{\n    r = [];\n%s\n    return r;\n}\n" % (key, i // n + 1, body))
+        appends.append("    bwl_%s_append(bwl_%s_rows_%d());" % (key, key, i // n + 1))
+    for i in range(0, len(units), n):
+        body = "\n".join('    r[r.size] = "%s";' % r for r in units[i:i + n])
+        fns.append("bwl_%s_unitrows_%d()\n{\n    r = [];\n%s\n    return r;\n}\n" % (key, i // n + 1, body))
+        appends.append("    bwl_%s_append_units(bwl_%s_unitrows_%d());" % (key, key, i // n + 1))
+    tk = takers(proj)
+    fns.append("bwl_%s_takerows()\n{\n    r = [];\n%s\n    return r;\n}\n" % (
+        key, "\n".join('    r[r.size] = "%s";' % r for r in tk)))
+    a7 = proj["anchor_bo7"]
+    crad = int(proj.get("budget", {}).get("radius", 600) or 600)
+    rep_ = {"@KEY@": key, "@MAP@": proj["map"], "@TITLE@": proj.get("title", ""), "@HOST@": host,
+            "@NPANELS@": str(len(rows)), "@PALETTE@": pl["palette"], "@NUNITS@": str(len(units)),
+            "@ANCHOR@": "%g %g %g" % tuple(a7), "@ANCHOR3@": "%g %g %g" % (ax, ay, az), "@APPENDS@": "\n".join(appends),
+            "@COLLRAD@": str(COLL_RADIUS), "@CRAD0@": str(crad)}
+    g = template()
+    for k, v in rep_.items():
+        g = g.replace(k, v)
+    g = g.replace("Unit: name|cx|cy|floor|first|count|hx|hy|room ", "Unit: name|cx|cy|floor|first|count|hx|hy|room|tier ")
+    return g + "\n" + "\n".join(fns)
 
 
 def plan_json_path(proj):
