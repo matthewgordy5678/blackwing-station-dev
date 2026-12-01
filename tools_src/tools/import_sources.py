@@ -19,7 +19,7 @@ Readers (no third-party Python packages):
   xmodel_export   CoD text export (GrayWolf, Greyhound, Blender-CoD)
   OBJ             passthrough (Husky / C2M geometry, Z up)
   PSK / PSKX      ActorX meshes (FModel, UE Viewer)
-  Radiant .map    misc_model placements (Husky, C2M, GrayWolf --map-radiant), meshes from --models folders
+  Radiant .map    BO3 convex world brushes or paired export geometry, plus entities and placements
   .map_ents       CoD entity string (GrayWolf) -> markers (best effort; numbered keys guessed by their values)
   FModel .json    umap Properties dump: StaticMeshComponent / InstancedStaticMeshComponent placements (EXPERIMENTAL)
   Blender bridge  .fbx .usd .usda .usdc .usdz .abc .ply .stl .dae (+ .uemodel / .cast / .psk when their add-on is on)
@@ -77,12 +77,11 @@ SOURCES = {
         "<map>.map_ents).\nBO6 / BO7 / MWIII / MW2019 maps carry no collision: walls come from the visible geometry.",
         "folder with <map>.glb"),
     "cod_radiant": (
-        "Husky / C2M / Radiant .map (CoD geometry .obj + model placements)", "IW / CoD",
-        "Husky (BO3 and older) and C2M / C2Mv3 write the map geometry as .obj and the static models as a Radiant "
-        ".map. Both read a RUNNING game (Husky 0.8 does not support the current BO3 exe): the owner decides.\n"
-        "GrayWolf can write the same .map offline (--map-radiant).\nExport the models the .map names (GrayWolf / "
-        "Saluki / Greyhound: Cast, SEModel, OBJ or xmodel_export) and give that folder as 'Models folder'.",
-        "folder with <map>.obj + <map>.map"),
+        "BO3 Radiant .map / Husky / C2M (CoD)", "IW / CoD",
+        "Choose the native BO3 Radiant .map to reconstruct convex world brushes and read gameplay markers.\n"
+        "For C2M, Husky or GrayWolf, a paired OBJ/GLB supplies geometry and the .map supplies placements.\n"
+        "Optional Models folder resolves placed meshes. Curved patches, prefabs and original materials need separate exports.",
+        "Radiant .map or paired .obj/.map folder"),
     "cast": (
         "Cast / SEModel / xmodel_export model or scene (GrayWolf, Saluki, Greyhound, atlas)", "IW / CoD",
         "One model or a Cast scene (GrayWolf --map-cast writes the map as a Cast scene with Instance nodes).\n"
@@ -618,6 +617,88 @@ def parse_entities(text):
     return ents
 
 
+def read_radiant_world(path, log):
+    """Convert static IW map brushes to outward-wound mesh faces and collect entity keys."""
+    from bo3_room_to_bo7_geo import brush_solid, face_area, mat_kind, parse_map
+
+    entities = parse_map(path)
+    meshes, invalid = [], 0
+    for entity in entities:
+        if entity["keys"].get("classname") not in ("worldspawn", "func_group"):
+            continue
+        for brush_index, faces in enumerate(entity["brushes"]):
+            kinds = {mat_kind(face[3].strip('"')) for face in faces}
+            if not kinds.intersection(("vis", "caulk")):
+                continue
+            solid = brush_solid(faces)
+            if solid is None:
+                invalid += 1
+                continue
+            verts = solid["verts"]
+            vertex_index = {v: i for i, v in enumerate(verts)}
+            triangles, seen = [], set()
+            for normal, distance, _material in solid["planes"]:
+                area, points = face_area(normal, distance, verts)
+                indices = [vertex_index[point] for point in points]
+                key = frozenset(indices)
+                if area <= 0 or key in seen:
+                    continue
+                seen.add(key)
+                triangles.extend((indices[0], indices[i], indices[i + 1]) for i in range(1, len(indices) - 1))
+            if len(seen) >= 4:
+                meshes.append(Mesh(f"radiant_brush_{entity['index']}_{brush_index}", verts, triangles))
+            else:
+                invalid += 1
+    log(f"Radiant source: {len(meshes)} solid world brushes, {invalid} degenerate brushes skipped")
+    mark_radiant_doors(entities)
+    return meshes, [entity["keys"] for entity in entities]
+
+
+def mark_radiant_doors(entities):
+    """Use closed door brush bounds for buy triggers whose .map entity has no origin."""
+    from bo3_room_to_bo7_geo import brush_solid
+
+    def bounds(solids):
+        if not solids:
+            return None
+        return (tuple(min(s["lo"][i] for s in solids) for i in range(3)),
+                tuple(max(s["hi"][i] for s in solids) for i in range(3)))
+
+    linked = {}
+    for entity in entities:
+        keys = entity["keys"]
+        name = keys.get("targetname")
+        if keys.get("classname") == "script_brushmodel" and name:
+            for faces in entity["brushes"]:
+                solid = brush_solid(faces)
+                if solid:
+                    linked.setdefault(name, []).append(solid)
+
+    for entity in entities:
+        keys = entity["keys"]
+        if not (keys.get("classname", "").startswith("trigger") and DOOR_RX.search(keys.get("targetname", ""))):
+            continue
+        trigger = bounds([solid for faces in entity["brushes"] if (solid := brush_solid(faces))])
+        targets = linked.get(keys.get("target"), ())
+        if trigger:
+            a, b = trigger
+            targets = [solid for solid in targets if all(
+                solid["hi"][i] >= a[i] - 32 and solid["lo"][i] <= b[i] + 32 for i in range(3))]
+        door = bounds(targets) or trigger
+        if not door:
+            continue
+        low, high = door
+        width_x, width_y = high[0] - low[0], high[1] - low[1]
+        marker = {"pos": [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, low[2]],
+                  "along": "x" if width_x >= width_y else "y",
+                  "width": max(width_x, width_y),
+                  "name": keys.get("target") or keys["targetname"]}
+        price = keys.get("zombie_cost", "")
+        if price.isdecimal():
+            marker["cost"] = int(price)
+        keys["_radiant_door"] = marker
+
+
 def nums(s, n=3):
     try:
         v = [float(c) for c in str(s).replace(",", " ").split()]
@@ -675,7 +756,15 @@ def markers_from_entities(ents, log=print, crop=True):
     """CoD entity dicts (game units) -> Map Maker markers dict"""
     mk = {"units": "game"}
     starts, zs, props, doors = [], [], [], []
+    seen_radiant_doors = set()
     for e in ents:
+        radiant_door = e.get("_radiant_door")
+        if radiant_door:
+            key = (radiant_door["name"], *radiant_door["pos"])
+            if key not in seen_radiant_doors:
+                doors.append(radiant_door)
+                seen_radiant_doors.add(key)
+            continue
         o = nums(e.get("origin"))
         if not o:
             continue
@@ -1128,6 +1217,7 @@ def convert(path, source="auto", name=None, out=None, models=None, units="auto",
     os.makedirs(out, exist_ok=True)
     warn, ents, meshes = [], [], []
     s_units, s_up = units, up
+    visual_scene = None
 
     if src == "swbf":
         folder = main if os.path.isdir(main) else os.path.dirname(main)
@@ -1155,10 +1245,16 @@ def convert(path, source="auto", name=None, out=None, models=None, units="auto",
             meshes = to_game(g, up if up != "auto" else ("y" if geo.lower().endswith((".glb", ".gltf")) else gu),
                              gunits, mirror_y, scale)
             log("geometry %s: %d meshes" % (os.path.basename(geo), len(g)))
+            with open(det.get("placements") or main, encoding="utf-8", errors="replace") as stream:
+                ents = parse_entities(stream.read())
         else:
-            warn.append("no world geometry (.obj) next to the .map: only the placed models are imported")
-        mtext = open(det.get("placements") or main, encoding="utf-8", errors="replace").read()
-        ents = parse_entities(mtext)
+            world, ents = read_radiant_world(det.get("placements") or main, log)
+            meshes = to_game(world, "z", "in", mirror_y, scale)
+            if not world:
+                warn.append("no native world brushes found; supply the paired OBJ/GLB for an exporter placement map")
+            else:
+                warn.append("native Radiant import uses convex world brushes. Buyable doors use placement markers. "
+                            "Curved patches, clip volumes and material data are omitted.")
         dirs = list(models or []) + [os.path.dirname(main)]
         idx = model_index(dirs)
         cache, placed, miss = {}, 0, {}
@@ -1197,6 +1293,9 @@ def convert(path, source="auto", name=None, out=None, models=None, units="auto",
             g = read_gltf(main, log, not keep_sky)
             s_up = "y" if up == "auto" else up
             s_units = "m" if units == "auto" else units
+            if math.isfinite(scale) and scale > 0:
+                visual_scene = {"path": os.path.abspath(main), "units": s_units, "up": s_up,
+                                "scale": scale, "mirror_y": mirror_y, "keep_sky": keep_sky}
         elif ext == ".cast":
             g, cu = read_cast(main, log)
             s_up = (cu or "z") if up == "auto" else up
@@ -1223,6 +1322,8 @@ def convert(path, source="auto", name=None, out=None, models=None, units="auto",
     if d and d < 120 and scale == 1.0 and src in ("frosty", "mesh", "unity", "umodel"):
         log("size check: the whole export is %.0f units (%.1f m) across: x100 (a 1/100-scale FBX); --scale 1 keeps it" % (d, d / 39.37))
         meshes = [Mesh(m.name, [(x * 100, y * 100, z * 100) for x, y, z in m.v], m.f, m.kind) for m in meshes]
+        if visual_scene:
+            visual_scene["scale"] *= 100
     # tiny clutter (cans, decals) only slows the importer: left out
     kept, small = [], 0
     for m in meshes:
@@ -1275,6 +1376,8 @@ def convert(path, source="auto", name=None, out=None, models=None, units="auto",
         log("WARNING: " + w)
     res = {"obj": obj, "markers": mpath, "units": "in", "up": "z", "ground_plane": "auto", "source": src,
            "read_units": s_units, "read_up": s_up}
+    if visual_scene:
+        res["visual_scene"] = {**visual_scene, "layout_obj": os.path.abspath(obj)}
     _save_summary(out, name, res, det, warn, t0)
     return res
 

@@ -23,6 +23,9 @@ Usage (py -3.12; Pillow needed for the colours and PNGs):
   py -3.12 tools\\prop_match.py match    --map harvest --bo7map zm_sat_firefly --theme harvest
   py -3.12 tools\\prop_match.py render   --map harvest --bo7map zm_sat_firefly
   py -3.12 tools\\prop_match.py all      --map harvest --bo7map zm_sat_firefly --theme harvest   # bo7cat..render
+  py -3.12 tools\\prop_match.py lookalike [--md <file.md>]   # 11-30: top BO3 models of Giant / Harvest / Mustafar /
+        Blackwing -> BO7 stand-in + scale / yaw / confidence, gameplay landmarks, lights -> data\\prop_match\\
+        lookalike_matches.json (+ lookalike_gameplay.json). Read with lookalike_match(bo3_name, host, min_conf).
 Then:  py -3.12 tools\\bo3_map_to_bo7.py --map harvest_feast --prop-map data\\prop_match\\harvest_on_zm_sat_firefly.json
 """
 import argparse, collections, colorsys, glob, json, math, os, re, struct, subprocess, sys, time
@@ -1257,10 +1260,809 @@ def surface_sheet(a, res, cast_of):
     return p
 
 
+# --------------------------------------------------------------------------------------------- look-alike match data
+# 11-30 (owner priority: the BO3 LOOK-ALIKE, BO7 props placed to look like our BO3 maps). For the most used / most
+# visible BO3 models of our 4 maps: the BO7 model that best stands in, a scale (bounding sizes), a yaw fix, a confidence
+# (high / med / low) and how safe the BO7 model is to spawn, or "none: skip". Written to data\prop_match\
+# lookalike_matches.json; other tools read it through lookalike_match() (read-only, no side effects).
+#   py -3.12 tools\prop_match.py lookalike [--top 150]
+LOOK_FILE = os.path.join(OUT, "lookalike_matches.json")
+LOOK_MAPS = ("giant", "harvest", "mustafar", "blackwing")
+LOOK_QUOTA = {"giant": 58, "blackwing": 45, "harvest": 30, "mustafar": 24}     # top-N per map before the union (~150)
+GIANT_GLB = os.path.join(EXPORT_ROOT, "giant", "graywolf", "bo3", "maps", "zm_factory.glb")
+GIANT_ENTS = os.path.join(EXPORT_ROOT, "giant", "graywolf", "bo3", "maps", "zm_factory.map_ents")
+# gameplay landmarks first (always kept), then the look landmarks (x1.5 in the ranking)
+LOOK_LANDMARKS = [
+    ("perk", r"vending|^@perk"), ("pap", r"pack_?a_?punch|^@pap"), ("box", r"magic_box|mystery_box|^@box"),
+    ("power", r"power_switch|switch_box|^@power"), ("gum", r"bubblegum|gum_stand|gumball|^@gum|^@wunderfizz"),
+    ("workbench", r"workbench|^@workbench"), ("door", r"door_buy|door_track_buy|door_frame_buy|^@door|teleporter_mainframe_door"),
+    ("barrier", r"barricade|barbed_wire|^@barricade"), ("teleporter", r"_teleporter(_base|_floor|_pad_glass)?$|^@teleporter"),
+    ("teleporter_part", r"teleporter_"),
+    ("light", r"light|lamp|lantern|bulb|cookfire|torch|candle"), ("fence", r"fence|chainlink|palisade|railing"),
+    ("crate", r"crate|box_wood|cargo|container|ammo_crate"), ("barrel", r"barrel|drum(?!_)|keg|watertank"),
+    ("vehicle", r"veh_|truck|jeep|ship_|arc170|laat|tie_fighter|transporter|_cart|canoe|boxcar"),
+    ("tree", r"tree|pine|(^|_)corn$|foliage_tree"), ("structure", r"bldg|building|arch_tower|reactor|machinelarge|ibeam")]
+LOOK_LANDMARKS = [(k, re.compile(r)) for k, r in LOOK_LANDMARKS]
+GAMEPLAY_LM = {"perk", "pap", "box", "power", "gum", "workbench", "door", "barrier", "teleporter"}
+# too small / flat / scripted to be worth an entity in the look-alike (skipped before the ranking)
+LOOK_CLUTTER = re.compile(r"newspaper|paper|decal|trash|cardboard|grass|_bolt|bracket|clamp|coupling|tension_band|socket|"
+                          r"screw|strap|_cap(_|$)|_lid$|_lid_|spine|icicle|chain_metal|wire_|wires_|fxanim|skybox|^wpn_|"
+                          r"^t6_wpn|^viewmodel|^c_zom|^zombie_|test_|^\?|_world$|_view$|cleaning|clock_card|glass_shard|"
+                          r"teddybear|_handle$|outlet|meter\d|tie_rod|angle_plate|rockychunks|_shade$|glass_cover|"
+                          r"spot_base_plate|bulb_small")
+# Treyarch models placed by script (no mesh in the export): typical sizes in inches (x, y, z)
+LOOK_NOMINAL = {
+    "@perk_machine": (44, 36, 96), "p7_zm_vending": (44, 36, 96), "p6_anim_zm_magic_box": (64, 26, 24),
+    "@mystery_box": (64, 26, 24), "@pap": (60, 40, 64), "@power_switch": (14, 28, 56), "@workbench": (40, 80, 40),
+    "@gum_machine": (30, 30, 80), "@wunderfizz": (40, 40, 110), "@door_buy": (8, 96, 112), "p7_zm_der_door_buy": (8, 56, 112),
+    "@barricade": (8, 64, 72), "p7_zm_der_barricade_wall_main": (8, 64, 72), "p7_zm_der_teleporter_mainframe_door": (8, 96, 120),
+    "p7_cai_sign_inteactive_kiosk": (30, 20, 80), "west_ammo_crate_model": (40, 20, 16), "p7_crate_plastic_tech_01": (44, 30, 24),
+    "p7_crate_plastic_tech_02": (32, 24, 20), "p7_computer_mobile_military_open": (24, 18, 16),
+    "p7_zm_der_handheld_radio": (8, 4, 12), "p7_bunkbed": (40, 82, 64), "p7_bunkbed_cubicle": (48, 90, 72),
+    "custom_x_sw_firstorder_stardestroyer_controlpanelwall_02": (12, 96, 96)}
+# Hand picks (checked by eye against names + sizes; scale / yaw are still fitted). conf None = keep the fitted confidence.
+# "" = none: skip.  Values: (bo7 model or "", confidence, why)
+LOOK_HAND = {
+    # gameplay landmarks: the import pack's use points stay; these are the look of the machine at that point
+    "p7_zm_vending_jugg": ("t10_zm_machine_juggernog", "high", "BO7 Juggernog machine, same perk"),
+    "p7_zm_vending_revive": ("t10_zm_machine_quick_revive", "high", "BO7 Quick Revive machine, same perk"),
+    "p7_zm_vending_marathon": ("t10_zm_machine_staminup", "high", "BO7 Stamin-Up machine, same perk"),
+    "p7_zm_vending_ads": ("t10_zm_machine_deadshot", "high", "BO7 Deadshot machine, same perk"),
+    "p7_zm_vending_sleight": ("t10_zm_machine_elemental_pop", "med", "no BO7 Speed Cola: a perk machine of the same size"),
+    "p7_zm_vending_doubletap2": ("t10_zm_machine_death_perception", "med", "no BO7 Double Tap: a perk machine of the same size"),
+    "p7_zm_vending_three_gun": ("t10_zm_machine_phd_flopper", "low", "no BO7 Mule Kick: slim perk machine (wrong logo)"),
+    "@perk_machine": ("t10_zm_machine_juggernog", "med", "our perks have no BO7 machine: a generic perk machine body"),
+    "p6_anim_zm_magic_box": ("sat_zm_mystery_box_base", "high", "BO7 Mystery Box (base, all 6 hosts); full box on 4"),
+    "@mystery_box": ("sat_zm_mystery_box_base", "high", "BO7 Mystery Box (base, all 6 hosts); full box on 4"),
+    "@pap": ("t10_zm_pap_fxanim", "high", "BO7 Pack-a-Punch, spawned by our installed mods"),
+    "@power_switch": ("t10_zm_power_switch", "high", "BO7 power switch, spawned by our mods"),
+    "@workbench": ("t10_zm_machine_crafting", "high", "BO7 crafting table, spawned by the Blackwing import"),
+    "@gum_machine": ("t10_zm_bgb_machine_fxanim", "high", "BO7 GobbleGum machine, spawned by our installed mods"),
+    "p7_zm_zod_bubblegum_machine": ("t10_zm_bgb_machine_fxanim", "high", "BO7 GobbleGum machine, spawned by our mods"),
+    "zm_harvest_gum_stand": ("t10_zm_bgb_machine_fxanim", "med", "village gum stand -> BO7 GobbleGum machine (modern look)"),
+    "@wunderfizz": ("t10_zm_machine_a_mod", "med", "no BO7 Wunderfizz: the tall ammo-mod machine"),
+    "@door_buy": ("t10_zm_door_metal_gate_01", "high", "BO7 zombies buy gate, spawned by our mods"),
+    "p7_zm_der_door_buy_std_left": ("t10_zm_door_metal_gate_01", "high", "BO7 zombies buy gate"),
+    "p7_zm_der_door_buy_std_right": ("t10_zm_door_metal_gate_01", "high", "BO7 zombies buy gate"),
+    "p7_zm_der_door_buy_med": ("t10_zm_door_metal_gate_01", "high", "BO7 zombies buy gate"),
+    "p7_zm_der_door_buy_lrg_left": ("door_metal_roller_01_closed_large_03", "med", "large Giant door -> roller door"),
+    "p7_zm_der_door_buy_lrg_right": ("door_metal_roller_01_closed_large_03", "med", "large Giant door -> roller door"),
+    "p7_zm_der_door_buy_std_lrg_left": ("door_metal_roller_01_closed_large_03", "med", "large Giant door -> roller door"),
+    "p7_zm_der_door_buy_std_lrg_right": ("door_metal_roller_01_closed_large_03", "med", "large Giant door -> roller door"),
+    "p7_zm_der_door_buy_std_onepiece": ("t10_zm_door_metal_gate_01", "high", "BO7 zombies buy gate"),
+    "p7_zm_der_teleporter_mainframe_door": ("door_metal_roller_01_closed_large_03", "med", "mainframe shutter -> roller door"),
+    "@barricade": ("barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01", "med", "boarded window -> wooden slats"),
+    "p7_zm_der_barricade_wall_main": ("barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01", "med", "boarded window -> wooden slats"),
+    "p7_barbed_wire_snow": ("decor_barbed_wire_razor_64_01", "high", "razor wire coil"),
+    "p7_zm_der_teleporter": ("sat_zm_jumppads_machine_main", "low", "teleporter pad -> BO7 jump-pad machine"),
+    "p7_zm_der_teleporter_floor": ("sat_zm_jumppads_machine_sub", "low", "teleporter floor disc -> jump-pad base"),
+    # big / unique things with no BO7 twin
+    "veh_t7_tu1_train_boxcar": ("sat_zm_shipping_container", "med", "boxcar -> long shipping container"),
+    "zm_outbreak_ship_arc170": ("", None, "starfighter: no BO7 stand-in"),
+    "zm_outbreak_ship_tie_fighter": ("", None, "starfighter: no BO7 stand-in"),
+    "zm_outbreak_ship_laat_p1": ("", None, "gunship part: no BO7 stand-in"),
+    "zm_outbreak_ship_laat_p2": ("", None, "gunship part: no BO7 stand-in"),
+    "zm_outbreak_ship_laat_p3": ("", None, "gunship part: no BO7 stand-in"),
+    "custom_rancor_sw": ("", None, "creature statue: no BO7 stand-in"),
+    "swbf2_tat_skeletonbody_01": ("", None, "creature skeleton: no BO7 stand-in"),
+    "swbf2_tat_skeletonbody_02": ("", None, "creature skeleton: no BO7 stand-in"),
+    "custom_gonk_sw": ("sat_zm_power_switch_main_small", "low", "GONK droid -> boxy power unit"),
+    "zm_outbreak_autumn_corn": ("", None, "corn stalks: no loadable BO7 crop; the farm look comes from walls + hay"),
+    "zm_outbreak_autumn_scarecrow": ("", None, "no BO7 scarecrow (a post reads as junk)"),
+    "zm_outbreak_autumn_canoe": ("jup_accessory_boat_paddle_01", "low", "no BO7 canoe: a paddle at least says 'boat'"),
+    "zm_outbreak_autumn_barrel": ("decor_barrel_wood_01", "high", "wooden barrel (import pack already uses it)"),
+    "zm_outbreak_autumn_bucket": ("ee_decor_sauna_bucket", "high", "wooden bucket (import pack already uses it)"),
+    "zm_outbreak_autumn_table": ("ee_furniture_table_plastic_folding_open", "low", "import pack's pick; a wooden table would be better"),
+    "zm_outbreak_autumn_pumpkin": ("sat_usa_decor_pumpkin_carved_scary_02_s1_f1", "med", "carved pumpkin (import pack uses it)"),
+}
+# review pass 11-30: fitted picks that looked wrong by name / size, replaced or skipped
+LOOK_HAND.update({
+    "p7_zm_der_switch_box": ("t10_zm_power_switch", "high", "the Giant's power switch box -> BO7 power switch"),
+    "p7_zm_der_teleporter_base": ("sat_zm_teleporter_cap", "med", "teleporter base disc -> BO7 teleporter cap"),
+    "p7_zm_der_teleporter": ("", None, "teleporter pad core: use the teleporter FX (gameplay_landmarks)"),
+    "p7_zm_der_teleporter_main_ring": ("", None, "thin ring: no stand-in"),
+    "p7_zm_der_teleporter_top": ("", None, "teleporter top: no stand-in"),
+    "p7_zm_der_teleporter_tesla_rod": ("", None, "tesla rod: use the shock FX instead"),
+    "p7_zm_der_teleporter_outerwall": ("", None, "teleporter shell: walls stand in"),
+    "p7_zm_der_teleporter_pad_glass": ("", None, "glass disc: no stand-in"),
+    "p7_zm_der_teleporter_interior_vent_top": ("", None, "small vent: no stand-in"),
+    "p7_zm_der_teleporter_floor": ("floor_grate_catwalk_metal_02", "low", "teleporter floor -> metal grate"),
+    "custom_container_02_sw": ("sat_storage_crate_commercial_tech_03", "low", "tall sci-fi container -> tech crate (half height)"),
+    "custom_container_04_sw": ("sat_storage_crate_commercial_tech_03", "med", "long sci-fi container -> tech crate"),
+    "custom_container_05_sw": ("sat_storage_crate_commercial_tech_03", "med", "long sci-fi container -> tech crate"),
+    "custom_container_03__tas4_sw": ("sat_storage_crate_commercial_tech_03", "med", "sci-fi container -> tech crate"),
+    "custom_cargo_sw": ("t10_storage_crate_wood_shipping_01_large_squ_01", "med", "cargo cube -> square shipping crate"),
+    "zm_mus_prop_crate": ("sat_storage_crate_commercial_tech_03", "med", "Mustafar crate -> tech crate (same box)"),
+    "p7_crate_plastic_tech_02": ("crate_plastic_sml_01", "med", "small plastic tech crate -> small plastic crate"),
+    "p7_cai_sign_inteactive_kiosk": ("un_electronics_atm_machine", "med", "interactive kiosk -> ATM-style kiosk"),
+    "p7_grating_metal_01_panel": ("drainage_sewer_grate_01", "med", "floor grate panel -> metal floor grate"),
+    "p7_pipe_metal_hp_12_straight_128_white": ("", None, "long pipe: no loadable BO7 pipe"),
+    "p7_pipe_metal_hp_12_straight_128_grey_dk": ("", None, "long pipe: no loadable BO7 pipe"),
+    "p7_pipe_metal_hp_12_straight_64_white": ("", None, "pipe: no loadable BO7 pipe"),
+    "p7_pipe_metal_hp_4_straight_64_white": ("", None, "thin pipe: no loadable BO7 pipe"),
+    "p7_duct_metal_rectangle_straight_128_rust": ("", None, "duct: no loadable BO7 duct"),
+    "p7_duct_metal_circular_straight_128_rust": ("", None, "duct: no loadable BO7 duct"),
+    "p7_bunkbed": ("", None, "no loadable BO7 bed / bunk"),
+    "p7_bunkbed_cubicle": ("", None, "no loadable BO7 bed / bunk"),
+    "p7_zm_der_door_track_buy_pole": ("", None, "door track: no stand-in (the buy gate carries it)"),
+    "p7_zm_der_door_track_buy_med": ("", None, "door track rail: no stand-in"),
+    "p7_zm_der_door_track_buy_242": ("", None, "door track rail: no stand-in"),
+    "p7_zm_der2_brick_dirty_breakout_05_wet": ("", None, "brick breakout detail: the walls stand in"),
+    "p7_brick_dirty_breakout_05_snow": ("", None, "brick breakout detail: the walls stand in"),
+    "p7_brick_dirty_breakout_11_wet": ("", None, "brick breakout detail: the walls stand in"),
+    "p7_sandbag_stack_44_middle_snow": ("", None, "no loadable BO7 sandbags"),
+    "p7_sandbag_01": ("", None, "no loadable BO7 sandbags (the armour pickup would confuse)"),
+    "custom_littlereactor_sw": ("sat_zm_aether_energy_generator_main_fxanim", "med", "small reactor -> aether generator (our mods spawn it)"),
+    "p7_debris_wood_plywood_2x8_cracked": ("sat_zm_floorboard_wood", "low", "plywood board -> wooden floorboard"),
+    "p7_debris_wood_plywood_4x4_flat": ("", None, "flat plywood: no stand-in"),
+    "p7_debris_wood_plywood_2x4_flat": ("", None, "flat plywood: no stand-in"),
+    "p7_grating_metal_01_support_32x16": ("", None, "grate support: clutter"),
+    "p7_snow_chunk_floor_02": ("", None, "snow chunk: no stand-in"),
+    "p7_zm_der_utility_pole_arm": ("", None, "pole arm: no stand-in"),
+    "swbf2_tat_hosefolding_02": ("", None, "folded hose: no stand-in"),
+    "custom_transporter_sw": ("", None, "transporter vehicle: no stand-in"),
+    "zm_mus_prop_holotable": ("sat_furniture_meeting_room_table_01", "med", "holotable -> long meeting table (all 6 hosts)"),
+    "zm_mus_prop_holotable_damaged": ("sat_furniture_meeting_room_table_01", "med", "holotable -> long meeting table"),
+    "p7_cai_hallway_vent_ceiling": ("", None, "ceiling vent run: no stand-in"),
+    "zm_outbreak_autumn_post": ("", None, "short wooden post: no loadable stand-in"),
+    "custom_commandpost_sw": ("construction_hatch_metal_80x80", "low", "flat command post -> metal hatch"),
+    "swbf2_tat_watertank": ("ee_electrical_turbinecp_a", "low", "tall water tank -> tall turbine cabinet"),
+    "zm_outbreak_autumn_sacks": ("military_luggage_army_bag_brown_green_01", "low", "grain sacks -> canvas army bag"),
+    "zm_outbreak_autumn_table": ("sat_zm_wood_crafting_table", "med", "farm table -> wooden crafting table"),
+    "zm_outbreak_autumn_fence": ("barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01", "low", "rail fence -> wooden slats"),
+    "@barricade": ("sat_zm_window_wood_group", "med", "boarded window -> BO7 boarded window group"),
+    "p7_zm_der_barricade_wall_main": ("sat_zm_window_wood_group", "med", "boarded window -> BO7 boarded window group"),
+    "zm_outbreak_autumn_cookfire": ("decor_barrel_wood_01", "low", "cook fire -> wooden barrel + fire FX (gameplay_landmarks lights)"),
+})
+LOOK_EXTRA_JUNK = re.compile(r"execution|emote|crafting_crate|default|axis_guide|createfx|_s\d+_f\d+(?!$)|inflatable|airport|golden|"
+                             r"_dmg|_dest|loot|_phys|_ghost|_relic|fxp|accessory_ui|_vm$|_noplayercoll|power_up|ammo_mod|"
+                             r"essence_container_crystal|sign_alphabet|powerline|^civ_|_male_|_female_|^body_|^head_|"
+                             r"parachute|carepackage|gargoyle|sushi|cat_roll|mushroom|spider_web|cocoon|treasure_chest|"
+                             r"purchase_kiosk|trafficcone|domination_point|ammo_box_")
+# gameplay-looking BO7 models (machines, buy gates, the import pack's use-point markers): hand picks only, never decor
+LOOK_GAMEPLAY_BO7 = {"t10_zm_door_metal_gate_01", "t10_zm_power_switch", "sat_zm_large_ammo_crate", "military_loot_crate_01_br",
+                     "military_dom_flag_neutral", "sat_storage_steel_drum_rusted_01", "t10_zm_machine_crafting",
+                     "sat_zm_power_switch_main", "sat_zm_mystery_box_base", "sat_zm_mystery_box"}
+CONF_RANK = {"high": 3, "med": 2, "low": 1, "none": 0}
+
+# ---- gameplay landmarks (owner scope 11-30): the native BO7 look for each use point, so the maps read right now.
+# FX names: only effects our installed mods already load (loadfxasset / playfx literals in cod25\kronos\mods).
+# Perks: BO7 has 10 perk / ammo-mod machine bodies; each of our perks gets the one that READS like it.
+PERK_BO7 = [  # (our perk name regex, BO7 machine, why)
+    (r"jugg|bulwark|force_barrier|imperial_readiness|cold_blood", "t10_zm_machine_juggernog", "toughness / armour"),
+    (r"revive|bacta|last_gasp|last_stand|second_self|midi_chlorian|grogu", "t10_zm_machine_quick_revive", "revive / healing"),
+    (r"stamin|marathon|slide|force_leap|jedi_reflex|time_dilation|speed_cola|hyperdrive", "t10_zm_machine_staminup",
+     "speed / movement / fast hands"),
+    (r"deadshot|kyber_precision|bounty_hunter|vibro_edge", "t10_zm_machine_deadshot", "aim / precision / crits"),
+    (r"phd|flopper|blast_dampener|force_push|mule", "t10_zm_machine_phd_flopper", "explosions / extra gun"),
+    (r"double_tap|carrion|sensor|cloak|rear_guard|salvage|scavenger|deep_pockets|black_box|requisition|supply_drop",
+     "t10_zm_machine_death_perception", "detection / loot / economy"),
+    (r"arc_|shock|cryo|lightning|element|stasis|overcharge|power_synergy|sith_rage|wisp|squad_link",
+     "t10_zm_machine_elemental_pop", "elemental / power effects"),
+]
+LOOK_GAMEPLAY = {
+    # kind: (bo7 model, other parts, fx, scale, yaw, confidence, why)
+    "perk_machine": ("per perk (perks{})", [], None, 1.0, 0, "high",
+                     "BO7 perk machine bodies at the use point; '_on' variants after power. Yaw: machines face +x in BO7 "
+                     "(unverified in game: check one machine's front first)"),
+    "mystery_box": ("sat_zm_mystery_box_base", ["sat_zm_mystery_box (lid + base, 4 hosts)"], None, 1.0, 0, "high",
+                    "the real BO7 box at BO7 size (players read it at once); base loads on all 6 hosts"),
+    "pack_a_punch": ("t10_zm_pap_fxanim", ["sat_zm_pap_clean_fxanim (alt, also spawned by our mods)"],
+                     "vfx_t10_gameplay_zm_field_trap_light_yellow", 1.0, 0, "high",
+                     "BO7 Pack-a-Punch; yellow light FX as blackwater_lake.gsc uses (bwl_pap_light_fx)"),
+    "power_switch": ("t10_zm_power_switch", ["t10_zm_power_switch_handle"], "vfx_jup_ob_gameplay_zm_tesla_shock_zmb", 1.0, 0,
+                     "high", "BO7 power switch + handle; tesla shock FX on the throw"),
+    "wall_buy": ("sat_zm_chalk_buy_<bo7 weapon>", ["t10_zm_chalk_buy_<weapon> (older set)"], "vfx_wallbuy_upgrade", 1.0, 0,
+                 "high", "BO7 chalk outline of the BO7 gun the buy sells (301 chalk models listed; the Giant import "
+                         "already maps world_t7_zm_chalk_buy_* -> sat/t10 chalk). Flat on the wall: yaw = wall normal"),
+    "barrier_window": ("sat_zm_window_wood_group", ["barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01",
+                                                    "ee_window_wood_painted_shutter_left_small"], None, 0.75, 0, "med",
+                       "boarded window group (see hosts); where it does not load, the wooden slats, else leave the window open"),
+    "door_buy": ("t10_zm_door_metal_gate_01", ["door_metal_roller_01_closed_large_03 (wide doors)"], None, 1.0, 0, "high",
+                 "BO7 zombies buy gate (spawned by our mods, all 6 hosts); the price shows on the use-point hint"),
+    "debris_buy": ("rubble_pile_large_04_c", ["rubble_pile_large_01_tan (3 hosts)"], None, 0.6, 0, "med",
+                   "rubble pile for the Giant's 2 debris blockers (zbarrier_zm_factory_debris); price on the hint"),
+    "teleporter": ("sat_zm_teleporter_base", ["sat_zm_teleporter_cap", "sat_zm_jumppads_machine_main"],
+                   "vfx_sat_levels_zm_firefly_phone_booth_spawn", 0.55, 0, "med",
+                   "BO7 teleporter base + cap (see hosts); elsewhere the jump-pad machine or FX only. "
+                   "vfx_sat_levels_zm_locust_tube_teleport_in_screen for the screen flash"),
+    "zombie_spawn": (None, ["terrain_dirt_pile_03 (dirt mound, optional)"], "vfx_t10_gameplay_zm_ai_aether_shroud_quickmove",
+                     1.0, 0, "low", "BO7 zombies climb out of the ground: no model (saves entities); optional aether puff "
+                                    "FX at a riser while it is used"),
+    "gum_machine": ("t10_zm_bgb_machine_fxanim", [], None, 1.0, 0, "high", "BO7 GobbleGum machine (spawned by our mods)"),
+    "workbench": ("t10_zm_machine_crafting", ["sat_zm_machine_crafting_table"], None, 1.0, 0, "high",
+                  "BO7 crafting table (the Blackwing import spawns it)"),
+    "wunderfizz": ("t10_zm_machine_a_mod", [], None, 1.0, 0, "med", "no BO7 Wunderfizz: the tall ammo-mod machine"),
+}
+# ---- lights / ambience: BO3 lights are baked (no light entities in the export); what is placed is light PROPS and
+# FX entities. BO3 fxdef / light prop -> BO7 prop and / or an FX our mods already load. Snow / dust / fog: host ambience.
+LOOK_LIGHTS = [  # (BO3 regex on fxdef or model, BO7 prop or None, BO7 fx or None, confidence, why)
+    (r"fx_fire_line|fx_fire_barrel|fx_fire_furnace|fx_fire_lamp_hurricane|fx_fire_ground_rubble|fx_fire_window|cookfire",
+     None, "vfx_t10_core_strk_napalm_fire_ground_med_1", "low", "fire: the only ground fire FX our mods load (strong: few, small)"),
+    (r"light_lantern|hurricane_lamp|lantern", "me_gas_lantern_01", None, "med", "lantern -> BO7 gas lantern"),
+    (r"light_barrel_fire|fx_smk_barrel|embers", None, "vfx_t10_core_strk_napalm_fire_ground_med_1", "low", "barrel fire glow"),
+    (r"punchapunch|pap", None, "vfx_t10_gameplay_zm_field_trap_light_yellow", "med", "Pack-a-Punch tube light -> yellow trap light"),
+    (r"teleporter_prong|elec_gen|teleporter_elec|elec_strike|tesla", None, "vfx_jup_ob_gameplay_zm_tesla_shock_zmb", "med",
+     "electric arcs -> tesla shock FX"),
+    (r"light_wall_mount|light_socket|light_shade", "t10_lighting_lamp_wall_02", None, "low", "wall lamp"),
+    (r"light_cage", "ee_lighting_string_light_caged_01_tm", None, "low", "caged bulb"),
+    (r"light_spot", "lm_lighting_floodlight_studio", None, "low", "spot lamp -> floodlight"),
+    (r"lava|magma", None, "vfx_t10_core_strk_napalm_fire_ground_med_1", "low", "Mustafar lava glow"),
+    (r"snow|dust|fog|smk_window|steam|water_drip", None, None, "none", "weather / dust / steam: the host map's own ambience"),
+]
+LOOK_FX_USED = {"vfx_t10_gameplay_zm_field_trap_light_yellow", "vfx_jup_ob_gameplay_zm_tesla_shock_zmb", "vfx_wallbuy_upgrade",
+                "vfx_sat_levels_zm_firefly_phone_booth_spawn", "vfx_t10_gameplay_zm_ai_aether_shroud_quickmove",
+                "vfx_t10_core_strk_napalm_fire_ground_med_1", "vfx_sat_levels_zm_locust_tube_teleport_in_screen"}
+
+
+def look_fx_in_mods():
+    """vfx_* names our installed Kronos mods load (string literals in their GSC)."""
+    out = collections.Counter()
+    for f in glob.glob(os.path.join(bw_paths.kronos_mods(), "**", "*.gsc"), recursive=True):
+        try:
+            out.update(re.findall(r'"(vfx_[a-z0-9_]+)"', open(f, encoding="utf-8", errors="replace").read()))
+        except OSError:
+            pass
+    return out
+
+
+def look_gameplay(hosts, proven, used, map_hosts):
+    """gameplay_landmarks{} + lights{} for lookalike_matches.json: per kind the BO7 look, FX, scale, yaw, confidence,
+    where it loads, and the per-map counts / per-perk machines."""
+    fxm = look_fx_in_mods()
+
+    def info(model):
+        if not model or "<" in model or "per perk" in model:
+            return dict(hosts=None, safe=None)
+        return dict(hosts=hosts.get(model, []), safe="proven" if model in proven else "used" if model in used else
+                    "listed" if model in hosts else "unknown")
+    counts = {}
+    for m in LOOK_MAPS:
+        cands = [os.path.join(PROTO, "data", "maps", "imp_%s%s.json" % (m, s)) for s in ("", "_lf", "_m_lf", "_m")]
+        best_n, path, pj = -1, None, {}
+        for q in cands:                      # the project with the most gameplay rows (perks + buys + doors)
+            if os.path.isfile(q):
+                d = json.load(open(q, encoding="utf-8"))
+                k = len(d.get("perks", [])) + len(d.get("buys", [])) + len(d.get("doors", []))
+                if k > best_n:
+                    best_n, path, pj = k, q, d
+        c = collections.Counter()
+        c["perk_machine"] = len(pj.get("perks", []))
+        for b in pj.get("buys", []):
+            c[{"mystery box": "mystery_box", "box": "mystery_box", "pap": "pack_a_punch", "wall-buy": "wall_buy",
+               "wallbuy": "wall_buy"}.get(b.get("kind"), "other_buy")] += 1
+        c["door_buy"] = len(pj.get("doors", []))
+        c["zombie_spawn"] = len(pj.get("zombie_spawns", []))
+        for p in pj.get("props", []):
+            k = {"power_switch": "power_switch", "workbench": "workbench", "gumball_dispenser": "gum_machine",
+                 "wunderfizz_cabinet": "wunderfizz"}.get(str(p.get("bo3_model", "")))
+            if k:
+                c[k] += 1
+        counts[m] = dict(project=os.path.basename(path) if path else None, **{k: v for k, v in c.items() if v})
+    ents = open(GIANT_ENTS, encoding="utf-8", errors="replace").read()
+    cls = collections.Counter(re.findall(r'"classname" "([^"]+)"', ents))
+    counts["giant"].update(barrier_window=sum(v for k, v in cls.items() if k.startswith("zbarrier_zmcore_basicwoodbarrier")),
+                           debris_buy=cls.get("zbarrier_zm_factory_debris", 0), teleporter=4, power_switch=1)
+    gp = {}
+    for k, (model, parts, fx, sc, yaw, conf, why) in LOOK_GAMEPLAY.items():
+        gp[k] = dict(bo7_model=model, parts=parts, fx=fx, fx_in_our_mods=fxm.get(fx, 0) if fx else None, scale=sc, yaw=yaw,
+                     confidence=conf, why=why, per_map={m: counts[m].get(k, 0) for m in LOOK_MAPS}, **info(model))
+    perks = {}
+    names = set()
+    for m in LOOK_MAPS:
+        path = os.path.join(PROTO, "data", "maps", counts[m]["project"] or "")
+        if os.path.isfile(path):
+            names |= {p.get("perk") for p in json.load(open(path, encoding="utf-8")).get("perks", []) if p.get("perk")}
+    for n in sorted(names):
+        hit = next(((mdl, why) for rx, mdl, why in PERK_BO7 if re.search(rx, n)), ("t10_zm_machine_juggernog", "default body"))
+        same = any(re.search(x, n) for x in (r"jugg", r"revive", r"stamin", r"deadshot", r"phd"))
+        perks[n] = dict(bo7_model=hit[0], bo7_model_on=hit[0] + "_on", reads_as=hit[1],
+                        confidence="high" if same else "med", **info(hit[0]))
+    gp["perk_machine"]["perks"] = perks
+    # lights: Giant FX entities + light props, Harvest cook fires, Mustafar lava
+    fxdefs = collections.Counter(re.findall(r'"fxdef" "([^"]+)"', ents))
+    js = _glb_json(GIANT_GLB)
+    lp = collections.Counter(js["meshes"][n["mesh"]]["name"] for n in js["nodes"] if "mesh" in n and re.search(
+        r"light|lamp|lantern", js["meshes"][n["mesh"]].get("name", "")) and not re.search(
+        r"socket|shade|base_plate|bulb|glass_cover|_frame$", js["meshes"][n["mesh"]].get("name", "")))
+    lights = {}
+    for src, c in list(fxdefs.items()) + list(lp.items()) + [("zm_outbreak_autumn_cookfire", 8), ("@mustafar_lava", 1)]:
+        rule = next((r for r in LOOK_LIGHTS if re.search(r[0], src)), None)
+        if not rule:
+            continue
+        _rx, prop, fx, conf, why = rule
+        lights[src] = dict(count=c, kind="fx entity" if "/" in src else "model", bo7_model=prop, fx=fx,
+                           fx_in_our_mods=fxm.get(fx, 0) if fx else None, confidence=conf, why=why,
+                           map="giant" if src in fxdefs or src in lp else ("harvest" if "autumn" in src else "mustafar"),
+                           **info(prop))
+    return gp, dict(sorted(lights.items(), key=lambda kv: -kv[1]["count"])), dict(fx_used_by_our_mods=dict(fxm.most_common()))
+
+
+def _glb_json(path):
+    with open(path, "rb") as f:
+        f.read(12)
+        ln, _t = struct.unpack("<II", f.read(8))
+        return json.loads(f.read(ln))
+
+
+def look_giant_usage():
+    """The Giant from the real GrayWolf export: every placed prop in zm_factory.glb (name, count, bounds x median
+    placement scale) + the script models in zm_factory.map_ents (perks, box, doors, barricades ...)."""
+    js = _glb_json(GIANT_GLB)
+    bnd, scales, cnt = {}, collections.defaultdict(list), collections.Counter()
+    for n in js["nodes"]:
+        if "mesh" not in n or str(n.get("name", "")).startswith("world/"):
+            continue
+        me = js["meshes"][n["mesh"]]
+        nm = me.get("name") or ""
+        if nm not in bnd:
+            lo, hi = [1e9] * 3, [-1e9] * 3
+            for pr in me.get("primitives", []):
+                acc = js["accessors"][pr["attributes"]["POSITION"]]
+                if "min" in acc:
+                    lo = [min(x, y) for x, y in zip(lo, acc["min"])]; hi = [max(x, y) for x, y in zip(hi, acc["max"])]
+            bnd[nm] = (lo, hi) if lo[0] < 1e8 else None
+        inst = n.get("extensions", {}).get("EXT_mesh_gpu_instancing")
+        k = js["accessors"][next(iter(inst["attributes"].values()))]["count"] if inst else 1
+        cnt[nm] += k
+        m = n.get("matrix")
+        scales[nm].append(math.sqrt(m[0] ** 2 + m[1] ** 2 + m[2] ** 2) if m else 1.0)
+    out = {}
+    for nm, c in cnt.items():
+        b = bnd.get(nm)
+        if not b:
+            continue
+        s = sorted(scales[nm])[len(scales[nm]) // 2]
+        lo, hi = [v * s for v in b[0]], [v * s for v in b[1]]
+        out[nm] = dict(count=c, size=[round(hi[k] - lo[k], 2) for k in range(3)], lo=[round(v, 2) for v in lo],
+                       hi=[round(v, 2) for v in hi], size_from="GrayWolf glb bounds x median scale %.2f" % s)
+    # script models + gameplay entities from the map's entity list
+    ents = open(GIANT_ENTS, encoding="utf-8", errors="replace").read()
+    models = collections.Counter(re.findall(r'"model" "([^"]+)"', ents))
+    classes = collections.Counter(re.findall(r'"classname" "([^"]+)"', ents))
+    for nm, c in models.items():
+        if nm in out:
+            out[nm]["count"] += c
+            continue
+        nom = next((v for k, v in LOOK_NOMINAL.items() if nm.startswith(k)), None)
+        if nom:
+            out[nm] = dict(count=c, size=list(nom), lo=[-nom[0] / 2, -nom[1] / 2, 0], hi=[nom[0] / 2, nom[1] / 2, nom[2]],
+                           size_from="typical size (script model, no mesh in the export)")
+    box = classes.get("zbarrier_zmcore_MagicBox", 0)
+    if box and "p6_anim_zm_magic_box" in out:
+        out["p6_anim_zm_magic_box"]["count"] = box
+    bar = sum(v for k, v in classes.items() if k.startswith("zbarrier_zmcore_basicwoodbarrier"))
+    if bar:
+        out["@barricade"] = dict(count=bar, size=list(LOOK_NOMINAL["@barricade"]), lo=[-4, -32, 0], hi=[4, 32, 72],
+                                 size_from="typical size (zbarrier window boards x%d)" % bar)
+    return out
+
+
+def look_project_landmarks(key):
+    """Gameplay landmarks of an import project (perks, box, PaP, doors, power, workbench, gum) -> virtual @ names."""
+    cands = [os.path.join(PROTO, "data", "maps", "imp_%s%s.json" % (key, s)) for s in ("_lf", "", "_m_lf", "_m")]
+    best_n, path, pj = -1, None, None
+    for q in cands:                          # the project with the most gameplay rows (perks + buys + doors)
+        if os.path.isfile(q):
+            d = json.load(open(q, encoding="utf-8"))
+            k = len(d.get("perks", [])) + len(d.get("buys", [])) + len(d.get("doors", []))
+            if k > best_n:
+                best_n, path, pj = k, q, d
+    if not path:
+        return {}, None
+    out = collections.Counter()
+    out["@perk_machine"] += len(pj.get("perks", []))
+    for b in pj.get("buys", []):
+        k = {"mystery box": "@mystery_box", "box": "@mystery_box", "pap": "@pap"}.get(b.get("kind"))
+        if k:
+            out[k] += 1
+    out["@door_buy"] += len(pj.get("doors", []))
+    for p in pj.get("props", []):
+        n = str(p.get("bo3_model", ""))
+        k = {"power_switch": "@power_switch", "workbench": "@workbench", "gumball_dispenser": "@gum_machine",
+             "wunderfizz_cabinet": "@wunderfizz"}.get(n)
+        if k:
+            out[k] += 1
+    return {k: v for k, v in out.items() if v}, os.path.basename(path)
+
+
+def look_hosts():
+    """BO3 map -> BO7 host maps its import projects use (data\\maps\\imp_<map>*.json)."""
+    out = collections.defaultdict(set)
+    for f in glob.glob(os.path.join(PROTO, "data", "maps", "imp_*.json")):
+        b = os.path.basename(f)
+        if b.endswith("_plan.json") or "markers" in b:
+            continue
+        k = next((m for m in LOOK_MAPS if b.startswith("imp_" + m)), None)
+        if not k:
+            continue
+        try:
+            with open(f, encoding="utf-8") as fh:
+                head = fh.read(4000)
+            m = re.search(r'"bo7map"\s*:\s*"([^"]+)"', head)
+            if m:
+                out[k].add(m.group(1))
+        except OSError:
+            pass
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def look_safe_sets():
+    """BO7 models we already spawn: proven = setmodel literals in the installed Kronos mods + the import pack's machine
+    markers + the geo probe; used = bo7_model / model in our import projects and look-alike / visual plans."""
+    proven = set()
+    for f in glob.glob(os.path.join(bw_paths.kronos_mods(), "**", "*.gsc"), recursive=True):
+        try:
+            proven |= set(re.findall(r'setmodel\(\s*"([a-z0-9_]+)"', open(f, encoding="utf-8", errors="replace").read()))
+        except OSError:
+            pass
+    proven |= {"sat_zm_large_ammo_crate", "military_dom_flag_neutral", "military_loot_crate_01_br",
+               "sat_storage_steel_drum_rusted_01"}           # map_import.MACHINE_MARK: spawned by every passing import
+    try:
+        import visible_walls as _vw
+        for v in _vw.PROBE_OK.values():
+            proven |= set(v)
+    except Exception:  # noqa: BLE001
+        pass
+    used = set()
+
+    def walk(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k in ("bo7_model", "model", "bo7_model_spare") and isinstance(v, str) and v:
+                    used.add(v)
+                else:
+                    walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    for f in glob.glob(os.path.join(PROTO, "data", "maps", "imp_*.json")):
+        b = os.path.basename(f)
+        if "markers" in b or b.endswith("_preview.png") or ".bak" in b:
+            continue
+        if b.endswith("_plan.json") and "lookalike" not in b and "visual" not in b:
+            continue
+        try:
+            walk(json.load(open(f, encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    proven.discard("tag_origin")
+    return proven, used - proven
+
+
+def look_pool():
+    """Every BO7 prop with a descriptor, merged over the 6 host catalogs, with the hosts it loads on."""
+    allc = json.load(open(os.path.join(OUT, "bo7_props_all.json"), encoding="utf-8"))
+    hosts = collections.defaultdict(list)
+    for f in sorted(glob.glob(os.path.join(OUT, "bo7_candidates_*.json"))):
+        h = os.path.basename(f)[len("bo7_candidates_"):-5]
+        for n in json.load(open(f, encoding="utf-8")):
+            hosts[n].append(h)
+    try:
+        import visible_walls as _vw
+        for h, names in _vw.PROBE_OK.items():
+            for n in names:
+                if h not in hosts[n]:
+                    hosts[n].append(h)
+    except Exception:  # noqa: BLE001
+        pass
+    pool = {}
+    for f in sorted(glob.glob(os.path.join(OUT, "bo7_catalog_*.json"))):
+        for p in json.load(open(f, encoding="utf-8"))["props"]:
+            if p["name"] in pool or p["name"] not in allc:
+                continue
+            d = allc[p["name"]]
+            q = dict(p, lab=d["lab"], sil=d["sil"], lo=d["lo"], hi=d["hi"], rgb_from=d.get("rgb_from"))
+            if q["category"] in MODERN_CATS and "farm" not in q["themes"]:
+                q["themes"] = sorted(set(q["themes"]) | {"modern"})
+            pool[p["name"]] = q
+    for n, d in allc.items():          # hand-pick targets missing from the catalogs (machines, gates ...)
+        if n not in pool and n in hosts:
+            pool[n] = dict(name=n, size=d["size"], lo=d["lo"], hi=d["hi"], lab=d["lab"], sil=d["sil"], rgb=d.get("rgb"),
+                           rgb_from=d.get("rgb_from"), kind=d.get("kind", "other"), category=category(n), themes=themes(n),
+                           mats=d.get("mats", []))
+    return pool, {k: sorted(v) for k, v in hosts.items()}
+
+
+def _face_sqft(size):
+    x, y, z = size
+    return max(x * z, y * z, x * y) / 144.0
+
+
+def cmd_lookalike(a):
+    MAP_THEMES.setdefault("giant", {"military": 0.6, "modern": 0.3, "scifi": 0.2, "farm": -0.3, "starwars": None})
+    map_hosts = look_hosts()
+    proven, used = look_safe_sets()
+    pool, hosts = look_pool()
+    print("BO7 pool: %d props with descriptors, %d loadable names, %d proven, %d used" % (len(pool), len(hosts), len(proven), len(used)))
+    # ---- 1. BO3 usage per map
+    usage, desc, lm_src = {}, {}, {}
+    g = look_giant_usage()
+    usage["giant"] = {n: v["count"] for n, v in g.items()}
+    for n, v in g.items():
+        desc.setdefault(n, dict(size=v["size"], lo=v["lo"], hi=v["hi"], size_from=v["size_from"], lab=None, sil=None,
+                                kind=material_kind(n), category=bo3_category(n)))
+    for m in ("harvest", "mustafar", "blackwing"):
+        cat = json.load(open(os.path.join(OUT, "bo3_catalog_%s.json" % m), encoding="utf-8"))["models"]
+        usage[m] = {n: d["placements"] for n, d in cat.items()}
+        for n, d in cat.items():
+            if n in desc:
+                continue
+            src = d.get("source", "")
+            nom = LOOK_NOMINAL.get(n)
+            if src.startswith("stock (no source") and nom:
+                d = dict(d, size=list(nom), lo=[-nom[0] / 2, -nom[1] / 2, 0], hi=[nom[0] / 2, nom[1] / 2, nom[2]])
+                src = "typical size (stock model, no source)"
+            desc[n] = dict(d, size_from=src or "catalog")
+    for m in LOOK_MAPS:
+        lms, src = look_project_landmarks(m)
+        lm_src[m] = src
+        for n, c in lms.items():
+            if m == "giant" and n in ("@perk_machine", "@mystery_box", "@door_buy"):
+                continue      # the Giant's real perk / box / door models are counted from its own entity list
+            usage[m][n] = usage[m].get(n, 0) + c
+            nom = LOOK_NOMINAL[n]
+            desc.setdefault(n, dict(size=list(nom), lo=[-nom[0] / 2, -nom[1] / 2, 0], hi=[nom[0] / 2, nom[1] / 2, nom[2]],
+                                    size_from="typical size (gameplay landmark)", lab=None, sil=None, kind="metal",
+                                    category="machine"))
+
+    def landmark(n):
+        return next((k for k, rx in LOOK_LANDMARKS if rx.search(n)), None)
+
+    # ---- 2. rank per map: count x visible face (sq ft, capped) + landmark weight
+    chosen, ranks = {}, {}
+    for m in LOOK_MAPS:
+        rows = []
+        for n, c in usage[m].items():
+            if n not in desc or (LOOK_CLUTTER.search(n) and n not in LOOK_HAND):
+                continue
+            lm = landmark(n)
+            vis = min(_face_sqft(desc[n]["size"]), 60.0)
+            r = c * vis
+            if lm in GAMEPLAY_LM:
+                r = r * 3 + 400
+            elif lm:
+                r *= 1.5
+            rows.append((r, n, c, lm))
+        rows.sort(reverse=True)
+        keep = rows[:LOOK_QUOTA[m]] + [x for x in rows[LOOK_QUOTA[m]:] if x[3] in GAMEPLAY_LM]
+        ranks[m] = keep
+        for r, n, c, lm in keep:
+            e = chosen.setdefault(n, dict(maps={}, rank=0.0, landmark=lm))
+            e["maps"][m] = c
+            e["rank"] = round(max(e["rank"], r), 1)
+    # ---- 3. match
+    rank_of_tier = {"proven": 0.05, "used": 0.025, "listed": 0.0}
+    out = {}
+    for n, e in sorted(chosen.items(), key=lambda kv: -kv[1]["rank"]):
+        d3 = dict(desc[n]); d3.setdefault("category", bo3_category(n)); d3.setdefault("kind", material_kind(n))
+        home = sorted({h for m in e["maps"] for h in map_hosts.get(m, [])})
+        theme = max(e["maps"], key=lambda m: e["maps"][m])
+        tok3 = tokens(n.replace("zm_outbreak_autumn_", "").replace("zm_harvest_", ""))
+        big = max(d3["size"]) > 400
+        rows = []
+        for p in pool.values():
+            if (MATCH_JUNK.search(p["name"]) or LOOK_EXTRA_JUNK.search(p["name"]) or p["name"] not in hosts
+                    or p["name"] in LOOK_GAMEPLAY_BO7 or re.search(r"^t10_zm_machine|^sat_zm_machine", p["name"])):
+                continue
+            ratio = max(d3["size"]) / max(max(p["size"]), 0.5)
+            if not 1 / 3.0 <= ratio <= 3.0:
+                continue
+            r = score_pair(d3, tok3, p, theme)
+            if not r:
+                continue
+            tier = "proven" if p["name"] in proven else "used" if p["name"] in used else "listed"
+            on_home = bool(set(hosts[p["name"]]) & set(home))
+            adj = r["score"] + rank_of_tier[tier] + (0.03 if on_home else -0.05) + 0.02 * len(hosts[p["name"]]) / 6.0
+            if d3["category"] == "misc" and p.get("category") == "misc":
+                adj -= 0.5 * W["cat"]           # "misc" = "misc" says nothing about the shape: half the category weight
+            rows.append((round(adj, 4), r, p, tier, on_home))
+        rows.sort(key=lambda x: -x[0])
+        hand = LOOK_HAND.get(n)
+        why, conf, best = "", None, None
+        if hand is not None:
+            target, hconf, why = hand
+            if target:
+                hit = [x for x in rows if x[2]["name"] == target]
+                if hit:
+                    best = hit[0]
+                elif target in pool or target in proven:
+                    p = pool.get(target) or dict(name=target, size=d3["size"], lo=d3["lo"], hi=d3["hi"], lab=None, sil=None,
+                                                 kind="metal", category=d3["category"], themes=[], mats=[])
+                    r = score_pair(d3, tok3, p, theme) or dict(bo7_model=target, score=0.0, scale=1.0, yaw=0, parts={}, dE=None)
+                    tier = "proven" if target in proven else "used" if target in used else "listed"
+                    best = (r["score"], r, p, tier, bool(set(hosts.get(target, [])) & set(home)) or target in proven)
+                else:
+                    why += " [hand pick %s not loadable: fitted pick used]" % target
+                    hconf = None
+                conf = hconf
+            else:
+                conf = "none"
+        if best is None and conf != "none":
+            best = rows[0] if rows else None
+            if best:
+                s, r = best[0], best[1]
+                catok = r["parts"].get("cat", 0) >= 1.0
+                catok = catok and d3["category"] != "misc"
+                conf = ("high" if s >= 0.74 and catok else "med" if s >= 0.64 and r["parts"].get("cat", 0) >= 0.6 else
+                        "low" if s >= 0.56 else "none")
+                why = why or ("fitted: %s %s -> %s %s" % (d3["category"], d3["kind"], best[2]["category"], best[2]["kind"]))
+            else:
+                conf = "none"
+                why = why or "no BO7 prop within 3x the size"
+        if big and hand is None:
+            conf, why = "none", "big structure (%d in): the look-alike walls stand in" % max(d3["size"])
+        if conf in (None, "") and best:
+            conf = "med"
+        if conf not in ("none", None) and best and n not in LOOK_HAND:     # a fit that needs a big setscale is weaker
+            sc = best[1].get("scale", 1.0)
+            if not 0.67 <= sc <= 1.5:
+                conf = "low"
+            elif not 0.8 <= sc <= 1.25 and conf == "high":
+                conf = "med"
+        if conf != "none" and best and "typical size" in d3.get("size_from", "") and conf == "high" and n not in LOOK_HAND:
+            conf = "med"                      # the BO3 size is a guess: never high unless checked by hand
+        row = dict(maps=e["maps"], rank=e["rank"], landmark=e["landmark"], confidence=conf, why=why,
+                   bo3=dict(size=[round(v, 1) for v in d3["size"]], category=d3["category"], kind=d3["kind"],
+                            size_from=d3.get("size_from", "")))
+        if conf == "none" or not best:
+            row.update(bo7_model=None, skip=why or "no fit")
+        else:
+            s, r, p, tier, on_home = best
+            yaw = r.get("yaw", 0)
+            row.update(bo7_model=p["name"], scale=r.get("scale", 1.0), yaw=yaw,
+                       offset=offset_for(d3, p, r.get("scale", 1.0), yaw) if p.get("lo") else [0, 0, 0],
+                       fits_scale1=bool(0.8 <= r.get("scale", 1.0) <= 1.25), score=round(s, 4), safe=tier,
+                       hosts=hosts.get(p["name"], []), on_map_host=on_home,
+                       bo7=dict(size=[round(v, 1) for v in p["size"]], category=p.get("category"), kind=p.get("kind")),
+                       alternates=[dict(bo7_model=x[2]["name"], score=x[0], scale=x[1]["scale"], yaw=x[1]["yaw"], safe=x[3],
+                                        hosts=hosts.get(x[2]["name"], [])) for x in rows if x[2]["name"] != p["name"]][:3])
+        out[n] = row
+    # ---- 4. landmark coverage per map
+    cover = {}
+    for m in LOOK_MAPS:
+        c = collections.defaultdict(lambda: dict(models=0, placements=0, matched=0, matched_placements=0))
+        for r, n, cnt, lm in ranks[m]:
+            if not lm:
+                continue
+            c[lm]["models"] += 1; c[lm]["placements"] += cnt
+            if out[n].get("bo7_model") and CONF_RANK[out[n]["confidence"]] >= 2:
+                c[lm]["matched"] += 1; c[lm]["matched_placements"] += cnt
+        cover[m] = dict(sorted(c.items()))
+    confs = collections.Counter(v["confidence"] for v in out.values())
+    res = dict(version=1, made=time.strftime("%Y-%m-%d %H:%M"),
+               note="BO3 model -> BO7 stand-in for the look-alike. Read with prop_match.lookalike_match(bo3_name, host, "
+                    "min_conf). bo7_model None = skip. scale = uniform fit from the bounding boxes (lookalike.py spawns "
+                    "at 1: use fits_scale1, or setscale), yaw = degrees ADDED to the BO3 placement yaw, offset = model-space "
+                    "x,y,z (turned by the placement yaw) that puts the BO7 box where the BO3 one was. safe: proven = "
+                    "spawned by our installed mods / every import, used = in our import / look-alike plans, listed = in "
+                    "Forge's loadable list only. hosts = BO7 maps it loads on. @names = gameplay landmarks of the import "
+                    "projects (perks, box, PaP, doors, power, workbench, gum).",
+               sources=dict(giant=dict(glb=GIANT_GLB, map_ents=GIANT_ENTS, placed_models=sum(usage["giant"].values())),
+                            catalogs={m: "bo3_catalog_%s.json" % m for m in ("harvest", "mustafar", "blackwing")},
+                            landmark_projects=lm_src),
+               map_hosts=map_hosts, counts=dict(models=len(out), **{k: confs.get(k, 0) for k in ("high", "med", "low", "none")}),
+               landmark_coverage=cover, models=out)
+    gp, lights, fxu = look_gameplay(hosts, proven, used, map_hosts)
+    res.update(gameplay_landmarks=gp, lights=lights, fx=fxu)
+    json.dump(res, open(LOOK_FILE, "w", encoding="utf-8"), indent=1)
+    json.dump(dict(version=1, made=res["made"], note="the gameplay_landmarks / lights / fx parts of lookalike_matches.json, "
+                   "for tools that only place use-point looks", gameplay_landmarks=gp, lights=lights, fx=fxu),
+              open(os.path.join(OUT, "lookalike_gameplay.json"), "w", encoding="utf-8"), indent=1)
+    print("wrote %s: %d BO3 models (high %d, med %d, low %d, none %d)" % (
+        LOOK_FILE, len(out), confs["high"], confs["med"], confs["low"], confs["none"]))
+    if a.md:
+        look_markdown(res, a.md)
+    for n, v in sorted(out.items(), key=lambda kv: -kv[1]["rank"])[:a.top]:
+        print("  %-48s %-9s %-5s %-46s s%-5s y%-3s %s" % (n[:48], ",".join("%s%d" % (k[0], c) for k, c in v["maps"].items()),
+                                                      v["confidence"], v.get("bo7_model") or "-", v.get("scale", ""),
+                                                      v.get("yaw", ""), v.get("safe", "")))
+
+
+def look_markdown(res, path):
+    L = ["# Look-alike matches: BO3 model -> BO7 stand-in", "",
+         "Made %s by `tools\\prop_match.py lookalike` (data: `data\\prop_match\\lookalike_matches.json`)." % res["made"],
+         "Ranked per map by placements x visible size, landmarks first. **scale** = fit from bounding boxes (the look-alike "
+         "spawns at 1; `ok@1` = within 0.8-1.25). **yaw** = degrees added to the BO3 yaw. **safe**: proven = our mods "
+         "already spawn it, used = in our import plans, listed = Forge list only. Maps: G Giant, H Harvest, M Mustafar, "
+         "B Blackwing.", "",
+         "Totals: %(models)d models, high %(high)d, med %(med)d, low %(low)d, none (skip) %(none)d." % res["counts"], "",
+         "## Landmark coverage (matched = med or high)", "", "| Map | Landmark | Models | Placements | Matched models | Matched placements |",
+         "|---|---|---|---|---|---|"]
+    for m, c in res["landmark_coverage"].items():
+        for k, v in c.items():
+            L.append("| %s | %s | %d | %d | %d | %d |" % (m, k, v["models"], v["placements"], v["matched"], v["matched_placements"]))
+    L += ["", "## Matches (by rank)", "", "| # | BO3 model | Maps | Landmark | BO3 size | BO7 stand-in | Scale | Yaw | Conf | Safe | Hosts | Note |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    ab = {"zm_sat_firefly": "Ash", "zm_sat_hornet": "Kow", "zm_sat_mantis": "Par", "zm_sat_ruby": "Rub",
+          "zm_sat_locust": "Loc", "zm_sat_scarab": "Sca"}
+    for i, (n, v) in enumerate(sorted(res["models"].items(), key=lambda kv: -kv[1]["rank"]), 1):
+        maps = " ".join("%s%d" % (k[0].upper(), c) for k, c in v["maps"].items())
+        sz = "x".join("%g" % round(x) for x in v["bo3"]["size"])
+        if v.get("bo7_model"):
+            sc = "%.2f%s" % (v["scale"], " ok@1" if v["fits_scale1"] else "")
+            hs = "all 6" if len(v["hosts"]) >= 6 else ",".join(ab.get(h, h) for h in v["hosts"]) or "mods"
+            L.append("| %d | `%s` | %s | %s | %s | `%s` | %s | %s | %s | %s | %s | %s |" % (
+                i, n, maps, v["landmark"] or "", sz, v["bo7_model"], sc, v["yaw"], v["confidence"], v["safe"], hs,
+                v["why"].replace("|", "/")))
+        else:
+            L.append("| %d | `%s` | %s | %s | %s | none: skip | | | none | | | %s |" % (
+                i, n, maps, v["landmark"] or "", sz, (v.get("skip") or "").replace("|", "/")))
+    gp = res.get("gameplay_landmarks", {})
+    if gp:
+        L += ["", "## Gameplay landmarks", "",
+              "The native BO7 look for each use point, so the maps play and read right now. FX = an effect our installed "
+              "mods already load (count = literal uses in their GSC). Counts: G Giant, H Harvest, M Mustafar, B Blackwing.", "",
+              "| Landmark | BO7 model | Other parts / fallbacks | FX | Scale | Yaw | Conf | Safe | Hosts | Count G/H/M/B | Note |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
+        for k, v in gp.items():
+            hs = "" if v.get("hosts") is None else ("all 6" if len(v["hosts"]) >= 6 else ",".join(ab.get(h, h) for h in v["hosts"]) or "mods")
+            pm = v["per_map"]
+            L.append("| %s | `%s` | %s | %s | %s | %s | %s | %s | %s | %d/%d/%d/%d | %s |" % (
+                k, v["bo7_model"] or "none", "; ".join("`%s`" % p for p in v["parts"]),
+                ("`%s` (x%d)" % (v["fx"], v["fx_in_our_mods"])) if v["fx"] else "", v["scale"], v["yaw"], v["confidence"],
+                v.get("safe") or "", hs, pm["giant"], pm["harvest"], pm["mustafar"], pm["blackwing"], v["why"].replace("|", "/")))
+        L += ["", "### Perk machines (per perk)", "", "| Perk | BO7 machine | Reads as | Conf |", "|---|---|---|---|"]
+        for n, v in gp["perk_machine"]["perks"].items():
+            L.append("| %s | `%s` (`_on` after power) | %s | %s |" % (n, v["bo7_model"], v["reads_as"], v["confidence"]))
+        L += ["", "### Lights and ambience", "",
+              "BO3 lights are baked into the map (the export has no light entities or colours to copy); the placed parts "
+              "are light props and FX entities. Snow, dust, fog and steam stay the host map's own.", "",
+              "| BO3 source | Kind | Count | BO7 prop | BO7 FX | Conf | Note |", "|---|---|---|---|---|---|---|"]
+        for n, v in res.get("lights", {}).items():
+            L.append("| `%s` | %s | %d | %s | %s | %s | %s |" % (n, v["kind"], v["count"], ("`%s`" % v["bo7_model"]) if v["bo7_model"] else "",
+                                                             ("`%s`" % v["fx"]) if v["fx"] else "", v["confidence"], v["why"]))
+    L += ["", "## Hook for lookalike.py (not wired yet)", "",
+          "```python", "hit = PM.lookalike_match(name, host)            # None = unknown / skip / weak / not on host",
+          "if hit:  # bo7_model, scale, yaw, offset, confidence, safe", "    p = <BO7 prop by hit['bo7_model']>; myaw = hit['yaw']; o = hit['offset']",
+          "```", ""]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w", encoding="utf-8").write("\n".join(L))
+    print("wrote", path)
+
+
+_LOOK_CACHE = {}
+
+
+def lookalike_matches(path=None):
+    """The look-alike match table (lookalike_matches.json) as a dict, or {} when it is missing. Cached."""
+    p = path or LOOK_FILE
+    if p not in _LOOK_CACHE:
+        try:
+            _LOOK_CACHE[p] = json.load(open(p, encoding="utf-8"))
+        except (OSError, ValueError):
+            _LOOK_CACHE[p] = {}
+    return _LOOK_CACHE[p]
+
+
+def lookalike_match(bo3_name, host=None, min_conf="med", path=None):
+    """Hook for lookalike.py: the checked BO7 stand-in for a BO3 model name (or an @landmark), or None.
+    host = BO7 map (e.g. zm_sat_firefly): when the pick does not load there, the best loadable alternate is returned
+    (its confidence one step lower). Returns dict(bo7_model, scale, yaw, offset, confidence, safe, fits_scale1, why)."""
+    m = lookalike_matches(path).get("models", {}).get(bo3_name)
+    if not m or not m.get("bo7_model") or CONF_RANK.get(m["confidence"], 0) < CONF_RANK.get(min_conf, 2):
+        return None
+    pick = dict(bo7_model=m["bo7_model"], scale=m["scale"], yaw=m["yaw"], offset=m["offset"], confidence=m["confidence"],
+                safe=m["safe"], fits_scale1=m["fits_scale1"], why=m.get("why", ""))
+    if host is None or host in m.get("hosts", []) or (m["safe"] == "proven" and not m.get("hosts")):
+        return pick
+    down = {"high": "med", "med": "low", "low": "none"}
+    for alt in m.get("alternates", []):
+        if host in alt.get("hosts", []) and alt.get("score", 0) >= 0.62:
+            c = down[m["confidence"]]
+            if CONF_RANK[c] < CONF_RANK.get(min_conf, 2):
+                return None
+            return dict(bo7_model=alt["bo7_model"], scale=alt["scale"], yaw=alt["yaw"], offset=None, confidence=c,
+                        safe=alt["safe"], fits_scale1=0.8 <= alt["scale"] <= 1.25, why="alternate (pick not on %s)" % host)
+    return None
+
+
 # --------------------------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["names", "export", "bo3stock", "bo7cat", "bo3cat", "match", "render", "all"])
+    ap.add_argument("cmd", choices=["names", "export", "bo3stock", "bo7cat", "bo3cat", "match", "render", "all", "lookalike"])
+    ap.add_argument("--top", type=int, default=160, help="lookalike: rows printed")
+    ap.add_argument("--md", help="lookalike: also write the human-readable table here")
     ap.add_argument("--bo7map", default="zm_sat_firefly")
     ap.add_argument("--map", default="harvest", help="BO3 export folder name under the map export folder (Settings > Paths)")
     ap.add_argument("--theme", help="harvest | blackwing | mustafar (default: --map)")

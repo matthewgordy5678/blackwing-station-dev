@@ -42,7 +42,8 @@ You need the map as one mesh file: **.obj**, **.glb** or **.gltf**.
    - an `area` (x0 y0 x1 y1) that cuts away big backdrops and terrain.
 
    Example: `data\maps\imp_mustafar_markers.json`.
-5. Click **Import**. A big map takes about a minute.
+5. Optional: turn on **Use play-area crop** and enter `x0, y0, x1, y1` in converted game units. Everything outside that rectangle is discarded before room generation. If a marker file is selected, Map Maker writes a separate derived marker JSON with this `area`; your original marker file is unchanged.
+6. Click **Import**. A big map takes about a minute.
 
 The Map Maker then shows the map from above: rooms, walls, doors with prices, pads (cyan), spawns and props. It also picks the **best BO7 host map** by itself: the one whose walking area fits your map best.
 
@@ -71,23 +72,59 @@ For a better host fit, the command line has `map_import.py build <project> --lev
 ## Step 5: Test in BO7
 
 1. Click **Test in BO7** to switch on the test pack. Say **Yes** to the self-test question if you want the automatic check.
-2. For an imported map using the **Our Maps** selector, choose the import in **F7**, then start the matching host through **Select Match > Standard > Solo**. Do not start the match directly from F7; that route can hang. If you are testing a non-import project, follow that project's host-map instructions.
-3. The matching host map is:
+2. **Pick the map IN THE MATCH, not in the lobby.** (Changed 11-30.)
+   1. In the Zombies lobby, go to **Select Match** and start the host map and mode that your map needs (see the table below). Play solo.
+   2. Wait until you are standing in the match.
+   3. Press **F7** to open the Blackwing menu, go to the **PLAY** tab and highlight **Our Maps**.
+   4. Press **Left / Right** until your map's name shows.
+   5. Press **Enter**. The status line says "Loading ... here". Within about 2-30 seconds the map switches on and you are moved to its start.
 
-   | Host map | Name in Select Match |
-   |---|---|
-   | zm_sat_firefly | Ashes of the Damned |
-   | zm_sat_ruby | Astra Malorum |
-   | zm_sat_mantis | Paradox Junction |
-   | zm_sat_locust | Totenreich |
-   | zm_sat_hornet | Kowakujo |
-
-4. If selector v4 is active, the imported layout should switch on only when that matching host starts. Confirm the status says the pack is on and the starting room appears. Rooms stream in around you as you walk.
+   Picking in the lobby does **not** work: BO7 forgets the choice when the match loads. If you pick there, the menu only tells you which match to start; you still have to pick again in the match.
+   Do not start a match from inside F7 either; that hangs on the loading screen.
+3. A map only builds on its own host map. If you press Enter on the wrong host, nothing happens.
+4. Rooms then load around you as you walk (see "Rooms load as you walk" below). The first room appears at your start; the rest appear when you get close.
 5. The self-test (about 1-2 minutes) ends with one line, also in the log as `geo_imp_<name>_st`:
 
    `selftest: walls B/N blocked, door OK, pad OK, nav rooms R/T`
 
 6. Click **Test in BO7** again afterwards to switch it off. Start an unrelated map once to confirm the import remains off there.
+
+### The 6 maps in F7 > PLAY > Our Maps
+
+In this order (Left / Right goes through them):
+
+| # | Name in F7 | Host map (Select Match) | Mode to start |
+|---|---|---|---|
+| 1 | Blackwing Station (on Ashes) | Ashes of the Damned | Standard > Solo |
+| 2 | Mustafar (on Paradox Junction) | Paradox Junction | Standard > Solo |
+| 3 | Harvest Feast (on Kowakujo) | Kowakujo | Standard > Solo |
+| 4 | The Giant (on Ashes) | Ashes of the Damned | Standard > Solo |
+| 5 | The Giant (Ashes Farm, Survival) | Ashes of the Damned, Vandorn Farm | Survival > Solo > Vandorn Farm |
+| 6 | Harvest Feast (Kowakujo Castle, Survival) | Kowakujo, Tenshu (the castle) | Survival > Solo > Tenshu |
+
+Numbers 1-4 are the "full map" versions: they spread out over the whole host map. Numbers 5 and 6 are squeezed into the one small play area that Survival uses, so they are tighter (see the room budget below).
+
+### All host maps
+
+| Host map (internal name) | Name in Select Match |
+|---|---|
+| zm_sat_firefly | Ashes of the Damned |
+| zm_sat_ruby | Astra Malorum |
+| zm_sat_mantis | Paradox Junction |
+| zm_sat_locust | Totenreich |
+| zm_sat_hornet | Kowakujo |
+
+### Rooms load as you walk (the room budget)
+
+BO7 can only hold a limited number of objects ("entities") in a match at once, about 900. Every invisible wall piece of an imported map is one of those objects, and so is every prop, machine and zombie. So the whole imported map can never be there at the same time. Instead:
+
+- **The map is cut into rooms.** Only the rooms near you are built. When you walk towards a room, it is built; when you walk away, a far room is taken down to make space. This is the "streaming".
+- **Nearest first.** If space is short, the room nearest to you wins, and a far room nobody is standing in gives way (after it has been up for at least 10 seconds, so rooms don't flicker).
+- **How much space is left over.** The host map already uses most of the objects for its own things. The loader stops at 740 objects (820 minus 80 kept spare), which leaves:
+  - **Standard matches: about 330 free** for our rooms.
+  - **Survival matches: about 225 free.** Survival keeps more of its own things in the arena, so there is less room.
+- **What that means for Survival maps.** In Survival every room is kept to at most half of the free space (about 110 wall pieces), so two rooms always fit side by side. Rooms there load when you are within about 300 units (600 in Standard). The Giant (Farm) is cut into 41 small rooms and Harvest Castle into 43.
+- **What you see.** Walls can pop in a second or two after you enter a new area, and a wall near a doorway may be missing until the room behind you is taken down. That is normal. If a room never appears, the log says why (for example "needs 77, 30 free").
 
 ## Example: a whole level from another game (Tantive IV, Battlefront II 2005)
 
@@ -106,11 +143,12 @@ For a better host fit, the command line has `map_import.py build <project> --lev
 - For our own BO3 maps, `map_import.py markers-from-export D:\zm_bo7_map_export\<map> --markers <in> --out <out>` adds every perk, wall-buy, box and PaP.
 - Entity budget: props give way so that a room of 150 wall pieces fits next to them and the machine models (at most 30; wall-buys have no model), under the loader's work cap (820 - 80) with 40 spare for zombies. Bigger rooms are split.
 
-## Known limits (11-30)
+## Known limits (11-30 afternoon)
 
 - **Nav fit.** Zombies only reach rooms that sit on the host's walking area. The best so far is Mustafar on Paradox Junction: 90 of 135 rooms in the game's self-test.
 - **Narrow walkways.** BO7's blocking pieces are 70-130 units thick, so very narrow walkways can close up. The Checks tab lists those rooms.
-- **Entity budget.** BO7 has only about 300 entities free for walls. Rooms load one or two at a time around you, so expect walls to appear as you walk.
+- **Entity budget.** About 330 objects are free for walls in a Standard match and about 225 in Survival. Rooms load one or two at a time around you, so expect walls to appear as you walk (see "Rooms load as you walk" above).
+- **Lobby pick.** Choosing Our Maps in the lobby does not carry into the match. Always pick in the match (F7 > PLAY > Our Maps > Enter).
 - **Rex Infernus (zm_sat_scarab)** cannot be used: none of its brush pieces block players reliably. The host search skips it.
 - **Totenreich** walls are 98-129 thick and seal narrow corridors, so the host search counts its fit at 60%.
 - **Props** appear only where the host map has a matching BO7 prop catalog: Ashes, Astra Malorum, Kowakujo, Paradox Junction.

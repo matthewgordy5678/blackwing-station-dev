@@ -352,7 +352,7 @@
    "level": 0
   },
   {
-   "id": "palisade_1",
+   "id": "palisade_1_d2",
    "name": "Palisade Walkb",
    "zone": "zone_palisade_1",
    "bounds": {
@@ -10594,7 +10594,7 @@
    ],
    "yaw": 90.0,
    "scale": 1.0,
-   "room": "palisade_1",
+   "room": "palisade_1_d2",
    "bo7_model": "",
    "match_score": 0,
    "src_size": []
@@ -10609,7 +10609,7 @@
    ],
    "yaw": 0.0,
    "scale": 1.0,
-   "room": "palisade_1",
+   "room": "palisade_1_d2",
    "bo7_model": "",
    "match_score": 0,
    "src_size": []
@@ -10699,7 +10699,7 @@
    ],
    "yaw": 180.0,
    "scale": 1.0,
-   "room": "palisade_1",
+   "room": "palisade_1_d2",
    "bo7_model": "",
    "match_score": 0,
    "src_size": []
@@ -10782,7 +10782,7 @@
    ],
    "yaw": 0.0,
    "scale": 1.259,
-   "room": "palisade_1",
+   "room": "palisade_1_d2",
    "bo7_model": "",
    "match_score": 0.6281,
    "src_size": [
@@ -10861,7 +10861,7 @@
    ],
    "yaw": 90.0,
    "scale": 0.709,
-   "room": "palisade_1",
+   "room": "palisade_1_d2",
    "bo7_model": "",
    "match_score": 0.6122,
    "src_size": [
@@ -11291,7 +11291,7 @@
    ],
    "yaw": 90.0,
    "scale": 1.345,
-   "room": "palisade_1",
+   "room": "palisade_1_d2",
    "bo7_model": "",
    "match_score": 0.625,
    "src_size": [
@@ -11311,7 +11311,7 @@
    ],
    "yaw": 270.0,
    "scale": 1.345,
-   "room": "palisade_1",
+   "room": "palisade_1_d2",
    "bo7_model": "",
    "match_score": 0.625,
    "src_size": [
@@ -11409,7 +11409,7 @@
    ],
    "yaw": 0.0,
    "scale": 1.576,
-   "room": "palisade_1",
+   "room": "palisade_1_d2",
    "bo7_model": "",
    "match_score": 0.7935,
    "src_size": [
@@ -11429,7 +11429,7 @@
    ],
    "yaw": 180.0,
    "scale": 1.576,
-   "room": "palisade_1",
+   "room": "palisade_1_d2",
    "bo7_model": "",
    "match_score": 0.7935,
    "src_size": [
@@ -13286,7 +13286,9 @@
   }
  ],
  "asset_overrides": {},
- "log": [],
+ "log": [
+  "dedupe_room_ids: 1 duplicate id(s) fixed: palisade_1"
+ ],
  "pads": [],
  "import": {
   "source": "data/maps/harvest.json",

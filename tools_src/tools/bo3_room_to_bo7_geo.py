@@ -1693,6 +1693,8 @@ gp_@KEY@_stream()
     level.gp_@KEY@_out = int("-1");
     level.gp_@KEY@_anyfar = int("-1");
     level.gp_@KEY@_anyfard = int("-1");
+    level.gp_@KEY@_ofar = int("-1");
+    level.gp_@KEY@_ofard = int("-1");
     if (!isdefined(level.gp_@KEY@_force))
     {
         level.gp_@KEY@_force = int("-1");
@@ -1721,6 +1723,12 @@ gp_@KEY@_stream()
             {
                 level.gp_@KEY@_anyfar = level.gp_@KEY@_ri;
                 level.gp_@KEY@_anyfard = level.gp_@KEY@_near;
+            }
+            // import packs: a loaded room the players are NOT in (held 10 s+) may give way to the room they ARE in
+            if (level.gp_@KEY@_near > 64 && level.gp_@KEY@_held >= 10000 && level.gp_@KEY@_near > level.gp_@KEY@_ofard)
+            {
+                level.gp_@KEY@_ofar = level.gp_@KEY@_ri;
+                level.gp_@KEY@_ofard = level.gp_@KEY@_near;
             }
             if (level.gp_@KEY@_near > level.gp_@KEY@_rad && level.gp_@KEY@_held >= 10000 && level.gp_@KEY@_near > level.gp_@KEY@_fard)
             {
@@ -1814,9 +1822,22 @@ gp_@KEY@_stream()
     level.gp_@KEY@_rf = strtok(level.gp_@KEY@_rooms[level.gp_@KEY@_best], "|");
     level.gp_@KEY@_need = int(level.gp_@KEY@_rf[5]);
     level.gp_@KEY@_free = level.gp_@KEY@_wcap - getentarray().size;
+    // import packs: a running self-test keeps room for its own clones (level.gp_@KEY@_streserve)
+    if (isdefined(level.gp_@KEY@_streserve))
+    {
+        level.gp_@KEY@_free = level.gp_@KEY@_free - level.gp_@KEY@_streserve;
+    }
     if (level.gp_@KEY@_need > level.gp_@KEY@_free)
     {
-        // 3. make space: only a room outside the stream radius (held 10 s+) may go
+        // 3. make space: only a room outside the stream radius (held 10 s+) may go; import packs (start room set):
+        // when a player stands IN the missing room, the farthest loaded room he is not in may go too (11-30 Giant in
+        // the Ashes Farm stalled with 3 near rooms loaded and the 4th, 112 away, waiting with 30 free)
+        // and (11-30 retest: a room 112 away waited forever behind 3 nearer ones) the farthest loaded room no player
+        // is in gives way whenever it is farther than the waiting room, so loading follows the nearest rooms
+        if (level.gp_@KEY@_far < int("0") && int("@STARTROOM@") >= int("0") && level.gp_@KEY@_ofar >= int("0") && (level.gp_@KEY@_bestd < 32 || level.gp_@KEY@_ofard > level.gp_@KEY@_bestd + 32))
+        {
+            level.gp_@KEY@_far = level.gp_@KEY@_ofar;
+        }
         if (level.gp_@KEY@_far >= int("0"))
         {
             level.gp_@KEY@_ri = level.gp_@KEY@_far;
@@ -2538,6 +2559,13 @@ gpp_main()
             gpp_nav();
             gpp_save();
         }
+        if (level.gpp_cmd == "zones")
+        {
+            gpp_vs(level.gpp_host.origin);
+            gpp_say("spawn_" + getdvar("g_gametype"), level.gpp_vt);
+            gpp_zones();
+            gpp_save();
+        }
         if (level.gpp_cmd == "fullmap")
         {
             level.gpp_spots = [];
@@ -2667,6 +2695,10 @@ gpp_tour()
     level.gpp_full = int("1");
     gpp_vs(level.gpp_host.origin);
     gpp_say("s1_origin", level.gpp_vt);
+    // v1.1: where THIS mode spawns the host (a Survival match spawns in its arena) + the map's zone volumes
+    gpp_say("spawn_" + getdvar("g_gametype"), level.gpp_vt);
+    gpp_zones();
+    gpp_save();
     gpp_census();
     gpp_save();
     gpp_clone_tests();
@@ -3646,6 +3678,48 @@ gpp_nav()
     level.gpp_r_nav = level.gpp_r_nav + level.gpp_cov;
 }
 
+// v1.1 ZONES: every info_volume / trigger_multiple / script_origin with a name (zone volumes, survival arenas):
+// rows z<N> = "classname|targetname|script_noteworthy|x y z" (at most 400), count in zones. Entities only read.
+gpp_zones()
+{
+    level.gpp_zall = getentarray();
+    level.gpp_zn = int("0");
+    for (level.gpp_zi = int("0"); level.gpp_zi < level.gpp_zall.size && level.gpp_zn < 400; level.gpp_zi++)
+    {
+        level.gpp_ze = level.gpp_zall[level.gpp_zi];
+        if (!isdefined(level.gpp_ze) || !isdefined(level.gpp_ze.origin) || !isdefined(level.gpp_ze.classname) || isplayer(level.gpp_ze))
+        {
+            continue;
+        }
+        if (level.gpp_ze.classname != "info_volume" && level.gpp_ze.classname != "trigger_multiple" && level.gpp_ze.classname != "script_origin")
+        {
+            continue;
+        }
+        level.gpp_ztn = "";
+        if (isdefined(level.gpp_ze.targetname))
+        {
+            level.gpp_ztn = "" + level.gpp_ze.targetname;
+        }
+        level.gpp_zsn = "";
+        if (isdefined(level.gpp_ze.script_noteworthy))
+        {
+            level.gpp_zsn = "" + level.gpp_ze.script_noteworthy;
+        }
+        if (level.gpp_ztn == "" && level.gpp_zsn == "" && level.gpp_ze.classname != "info_volume")
+        {
+            continue;
+        }
+        gpp_vs(level.gpp_ze.origin);
+        nengine_store_set("geo_port_probe_@SHORT@", "z" + level.gpp_zn, level.gpp_ze.classname + "|" + level.gpp_ztn + "|" + level.gpp_zsn + "|" + level.gpp_vt);
+        level.gpp_zn++;
+        if (level.gpp_zn % 40 == int("0"))
+        {
+            wait 0.05;
+        }
+    }
+    gpp_say("zones", level.gpp_zn);
+}
+
 // v1.0 FULL MAP: the host navmesh over a big square around each seed (the host's spawn, then tour spots farther than
 // 3/4 of the radius from every earlier seed), no entities spawned, the host does not move. Radius geo_probe_fr
 // (16384), step geo_probe_s (128), time cap geo_probe_fcap seconds (360). Keys f<k>_nav_origin / _nav_step /
@@ -3762,7 +3836,7 @@ gpp_fullmap()
         }
     }
     gpp_say("fullmap", "seeds " + level.gpp_fk + ", navmesh cells " + level.gpp_fcov_all + ", radius " + level.gpp_fr + ", step " + level.gpp_fs + ", " + int((gettime() - level.gpp_ft0) / 1000) + " s" + level.gpp_fstop);
-    gpp_say("probe_version", "1.0");
+    gpp_say("probe_version", "1.1");
 }
 
 '''
@@ -3935,7 +4009,7 @@ end
 GEOPROBE_MODJSON = {
     "name": "Blackwing Map Port Probe (test)",
     "author": "Blackwing Station",
-    "version": "1.0",
+    "version": "1.1",
     "type": "script",
     "description": "Measures Astra Malorum / Ashes of the Damned / Kowakujo for our BO3 map port (brush sizes, clone "
                    "collision, navmesh). OFF unless Settings > BLACKWING STATION: GEO PROBE > Map Port Probe is ON (dvar geo_probe auto). "

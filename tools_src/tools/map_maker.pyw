@@ -16,11 +16,13 @@ proven port tools (bo3_room_to_bo7_geo.py tiler, harvest_pack.py builder + switc
 import copy
 import csv
 import io
+import json
 import os
 import queue
 import subprocess
 import sys
 import threading
+import uuid
 import tkinter as tk
 from contextlib import redirect_stdout
 from tkinter import filedialog, messagebox, ttk
@@ -29,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE) if HERE not in sys.path else None
 import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
 sys.path.insert(0, HERE)
+import map_asset_names
 import map_maker_core as M  # noqa: E402
 
 APP = "Blackwing Map Maker"
@@ -145,6 +148,7 @@ class App:
         self.q = queue.Queue()
         self.busy = False
         self.source_asset_index = {}
+        self.source_asset_names = {}
         self.source_asset_root = ""
         self.style()
         self.build_ui()
@@ -262,6 +266,13 @@ class App:
         self.b_full_check.pack(fill="x", padx=4, pady=4)
         self.full_check_note = ttk.Label(self.t_checks, style="Dim.TLabel", wraplength=380, justify="left")
         self.full_check_note.pack(fill="x", padx=8, pady=(0, 6))
+        ttk.Button(self.t_checks, text="Save preflight report...", command=self.save_preflight_report).pack(fill="x", padx=4, pady=(0, 4))
+        ttk.Button(self.t_checks, text="Export portable handoff bundle...", command=self.export_handoff_bundle).pack(
+            fill="x", padx=4, pady=(0, 4))
+        ttk.Button(self.t_checks, text="Inspect map package...", command=self.inspect_map_package).pack(
+            fill="x", padx=4, pady=(0, 4))
+        ttk.Button(self.t_checks, text="Check 3D model bundle...", command=self.check_model_bundle).pack(
+            fill="x", padx=4, pady=(0, 4))
         self.log = tk.Text(self.t_log, bg=PANEL, fg=FG, wrap="none", font=("Consolas", 9), relief="flat")
         self.log.pack(fill="both", expand=True, padx=4, pady=4)
         self.build_assets_tab()
@@ -308,9 +319,78 @@ class App:
         scan_row = ttk.Frame(f)
         scan_row.pack(fill="x", padx=4, pady=(0, 3))
         ttk.Button(scan_row, text="Scan source asset folder...", command=self.scan_source_asset_folder).pack(fill="x")
+        ttk.Button(scan_row, text="Scan source folder with hash name tables...",
+                   command=lambda: self.scan_source_asset_folder(with_names=True)).pack(fill="x", pady=(3, 0))
         report_row = ttk.Frame(f)
         report_row.pack(fill="x", padx=4, pady=(0, 4))
         ttk.Button(report_row, text="Export asset dependency CSV...", command=self.export_asset_dependencies).pack(fill="x")
+        ttk.Button(f, text="Convert matched BO3 props to GLB previews...", command=self.export_real_art_previews).pack(
+            fill="x", padx=4, pady=(0, 4))
+        ttk.Button(f, text="Export directional sprites from model...", command=self.export_sprites).pack(
+            fill="x", padx=4, pady=(0, 4))
+        ttk.Button(f, text="Render GLB preview with GrayWolf...", command=self.export_graywolf_preview).pack(
+            fill="x", padx=4, pady=(0, 4))
+        ttk.Button(f, text="Export experimental Ashes fence test...", command=self.export_fence_probe).pack(
+            fill="x", padx=4, pady=(0, 4))
+
+        ttk.Button(f, text="Export experimental Ashes fence test by hash...",
+                   command=lambda: self.export_fence_probe(by_hash=True)).pack(fill="x", padx=4, pady=(0, 4))
+
+    def export_sprites(self):
+        source = filedialog.askopenfilename(parent=self.root, title="Choose a model to render",
+                                            filetypes=[("Model", "*.glb *.gltf *.cast")])
+        if not source:
+            return
+        parent = filedialog.askdirectory(parent=self.root, title="Choose where to save the sprite folder")
+        if not parent:
+            return
+        output = os.path.join(parent, os.path.splitext(os.path.basename(source))[0] + "_sprites")
+        views = messagebox.askyesnocancel(APP, "Render 16 directions? Choose No for 8.\n\n"
+                                        "Requires Blender. This exports transparent PNGs for offline use. "
+                                        "Displaying them in the BO7 world is unverified.", parent=self.root)
+        if views is None:
+            return
+        cmd = py_cmd() + [os.path.join(HERE, "sprite_export.py"), source, output,
+                          "--views", "16" if views else "8"]
+        self.run_cmd(cmd, "Export directional sprites")
+
+    def export_graywolf_preview(self):
+        source = filedialog.askopenfilename(parent=self.root, title="Choose a GLB to preview",
+                                            filetypes=[("GLB model", "*.glb")])
+        if not source:
+            return
+        exe = bw_paths.graywolf()
+        if not os.path.isfile(exe):
+            exe = filedialog.askopenfilename(parent=self.root, title="Choose GrayWolf.exe",
+                                             filetypes=[("GrayWolf", "GrayWolf.exe")])
+        if not exe:
+            return
+        output = filedialog.asksaveasfilename(parent=self.root, title="Save GrayWolf preview",
+                                             initialfile=os.path.splitext(os.path.basename(source))[0] + "_preview.png",
+                                             defaultextension=".png", filetypes=[("PNG image", "*.png")])
+        if output:
+            cmd = py_cmd() + [os.path.join(HERE, "sprite_export.py"), source, output, "--graywolf", exe]
+            self.run_cmd(cmd, "Render GrayWolf preview")
+
+    def export_fence_probe(self, *, by_hash=False):
+        status = "The hash filename is awaiting an in-game result.\n" if by_hash else ""
+        messagebox.showinfo(APP, "The named PNG loaded on Kronos v1.42. The Ashes fence looked unchanged.\n"
+                            + status + "\nThis option exports a test ZIP using your PNG.",
+                            parent=self.root)
+        source = filedialog.askopenfilename(parent=self.root, title="Choose an original PNG",
+                                            filetypes=[("PNG image", "*.png")])
+        if not source:
+            return
+        output = filedialog.asksaveasfilename(parent=self.root, title="Save experimental fence test ZIP",
+                                             initialfile=("bw_ashes_fence_hash_probe.zip" if by_hash
+                                                          else "bw_ashes_fence_probe.zip"),
+                                             defaultextension=".zip",
+                                             filetypes=[("ZIP archive", "*.zip")])
+        if output:
+            cmd = py_cmd() + [os.path.join(HERE, "world_texture_probe.py"), source, output]
+            if by_hash:
+                cmd.append("--by-hash")
+            self.run_cmd(cmd, "Export experimental fence test")
 
     # ------------------------------------------------------------------ worker
     def pump(self):
@@ -401,6 +481,10 @@ class App:
 
     def set_project(self, proj, path):
         self.proj, self.path, self.undo, self.sel, self.dirty = proj, path, [], None, False
+        # A source-folder scan is map-specific; never carry it across projects into a handoff report.
+        self.source_asset_index = {}
+        self.source_asset_names = {}
+        self.source_asset_root = ""
         self.root.title("%s - %s on %s" % (APP, proj["title"], proj.get("bo7_title", proj["bo7map"])))
         imported = proj.get("builder") == "import_pack"
         self.b_full_check.configure(state="disabled" if imported else "normal")
@@ -508,6 +592,136 @@ class App:
                                "bad" if (un or zs) else ("warn" if nav["lost_cut_off"] else "ok"))
         self.nb.select(self.t_checks)
         self.set_status("Full check done.")
+
+    def save_preflight_report(self):
+        """Save the current offline checks as a handoff; this is not a build or runtime pass."""
+        if not self.proj or not self.res:
+            messagebox.showinfo(APP, "Open a project and wait for its Checks summary before saving a report.")
+            return
+        project = self.proj
+        result = self.res
+        lines = result.get("lines", [])
+        bad = sum(1 for level, _ in lines if level == "bad")
+        warn = sum(1 for level, _ in lines if level == "warn")
+        room_tiles = result.get("room_tiles", {})
+        biggest = max(room_tiles.items(), key=lambda item: item[1]) if room_tiles else ("none", 0)
+        budget = project.get("budget", {})
+        build_type = project.get("builder", "unknown")
+        state = "BLOCKED: %d check error(s)" % bad if bad else (
+            "REVIEW: %d warning(s); runtime validation still required" % warn if warn else
+            "NO STATIC CHECK ERRORS; build and in-game validation still required")
+        report = [
+            "BLACKWING MAP MAKER — PREFLIGHT REPORT",
+            "Generated: %s" % M.now(),
+            "",
+            "Status: %s" % state,
+            "Project: %s (%s)" % (project.get("title", "untitled"), project.get("map", "unknown")),
+            "Host: %s (%s)" % (project.get("bo7_title") or project.get("bo7map", "unknown"), project.get("bo7map", "unknown")),
+            "Builder: %s" % build_type,
+            "Source: %s" % project.get("import", {}).get("source", "project data / BO3 map"),
+            "Rooms: %d | doors: %d | zombie spawns: %d | player spawns: %d" % (
+                len(project.get("rooms", [])), len(project.get("doors", [])),
+                len(project.get("zombie_spawns", [])), len(project.get("player_spawns", []))),
+            "Buy spots: %d | perks: %d | props: %d" % (
+                len(project.get("buys", [])), len(project.get("perks", [])), len(project.get("props", []))),
+            "Tiles: %s | entity budget per room: %s free (cap %s - base %s - visible %s)" % (
+                result.get("total_tiles", "unknown"), result.get("free", "unknown"),
+                budget.get("cap", "unknown"), budget.get("base", "unknown"), budget.get("visible", "unknown")),
+            "Largest room: %s (%s tiles)" % biggest,
+            "",
+            "OFFLINE CHECK RESULTS (these do not prove BO7 runtime success):",
+        ]
+        for level, message in lines:
+            report.append("[%s] %s" % (level.upper(), message))
+        report.extend((
+            "",
+            "Runtime gate: build/compile the pack, test it on its matching BO7 host, then test an unrelated map.",
+            "Imported maps are host-map overlays. This report does not validate native geometry, source materials, or BO7 loading.",
+        ))
+        default_name = "%s_preflight.txt" % (project.get("map") or "map")
+        path = filedialog.asksaveasfilename(
+            title="Save map preflight report", initialdir=M.MAPS_DIR, initialfile=default_name,
+            defaultextension=".txt", filetypes=[("Text report", "*.txt"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(report) + "\n")
+        except OSError as e:
+            messagebox.showerror(APP, "Could not save the preflight report:\n%s" % e)
+            return
+        self.set_status("Preflight report saved: %s" % path)
+        messagebox.showinfo(APP, "Saved preflight report:\n%s" % path)
+
+    def inspect_map_package(self):
+        path = filedialog.askopenfilename(
+            title="Inspect map package", filetypes=[("Map packages", "*.zip *.rar *.7z *.ff"),
+                                                    ("Fastfiles", "*.ff")])
+        if path:
+            cmd = py_cmd() + [os.path.join(HERE, "map_package_inspect.py"), path]
+            self.run_cmd(cmd, "Inspect map package")
+
+    def export_handoff_bundle(self):
+        if not self.proj:
+            return
+        default_name = "%s_handoff.zip" % (self.proj.get("map") or "map")
+        path = filedialog.asksaveasfilename(
+            title="Export portable map handoff bundle", initialfile=default_name,
+            defaultextension=".zip", filetypes=[("Map handoff ZIP", "*.zip"), ("All files", "*.*")])
+        if not path:
+            return
+        if not self.save():
+            return
+
+        def done(code, lines):
+            if code == 0:
+                messagebox.showinfo(APP, "Portable handoff bundle saved:\n%s\n\nSee the Log tab for included/missing source and visual files." % path)
+            else:
+                messagebox.showerror(APP, "Could not create the handoff bundle. See the Log tab.")
+
+        cmd = py_cmd() + [os.path.join(HERE, "map_handoff_package.py"), self.path, "--out", path]
+        if self.source_asset_root and os.path.isdir(self.source_asset_root):
+            cmd += ["--asset-root", self.source_asset_root]
+            if messagebox.askyesno(
+                    APP, "Include the matched source model, texture and material files in the ZIP?\n\n"
+                         "Only filename matches for this map's placed BO3 asset list are copied. The entire scanned folder "
+                         "is never copied. This may increase the ZIP size."):
+                cmd.append("--include-source-assets")
+        self.run_cmd(cmd, "Export handoff bundle", done)
+
+    def check_model_bundle(self):
+        """Run tools/model_bundle_check.py on the current project's bw_models output (offline only)."""
+        if not self.proj:
+            return
+        if not self.save():
+            return
+        try:
+            import visual_bundle as VB
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, "Could not load visual_bundle: %s" % e)
+            return
+        try:
+            source = VB.source_mesh(self.proj, project_path=self.path)
+            bundle_dir = VB.default_out(self.proj, source)
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, "Could not locate visual bundle output: %s" % e)
+            return
+        bw_models_dir = os.path.join(bundle_dir, "bw_models")
+        index_path = os.path.join(bw_models_dir, "index.json")
+        if not os.path.isfile(index_path):
+            messagebox.showinfo(APP, "No bw_models output found yet.\n\nRun 3D export first (it creates %s)." % bw_models_dir)
+            return
+
+        def done(code, lines):
+            text = "\n".join(lines) if lines else "(no output)"
+            if code == 0:
+                messagebox.showinfo(APP, "3D model bundle check passed.\n\n%s" % text)
+            else:
+                messagebox.showwarning(APP, "3D model bundle check found problems.\n\n%s" % text)
+            self.nb.select(self.t_checks)
+
+        self.run_cmd(py_cmd() + [os.path.join(HERE, "model_bundle_check.py"), "check", bw_models_dir],
+                     "Check 3D model bundle", done)
 
     # ------------------------------------------------------------------ view
     def w2s(self, x, y):
@@ -1074,18 +1288,27 @@ class App:
             self.lv["props"].set(True)
             self.redraw()
 
-    def scan_source_asset_folder(self):
+    def scan_source_asset_folder(self, *, with_names=False):
         """Index candidate source files by model/texture stem; never parses or installs them."""
         if not self.proj:
             return
         root = filedialog.askdirectory(parent=self.root, title="Choose an extracted source asset folder")
         if not root:
             return
+        tables = ()
+        if with_names:
+            tables = filedialog.askopenfilenames(parent=self.root, title="Choose hash,name CSV tables",
+                                                 filetypes=[("Hash name CSV", "*.csv")])
+            if not tables:
+                return
+        project = self.proj
+        assets = [asset.get("bo3", "") for asset in M.bo3_assets(project)]
         self.set_status("Indexing source model and texture filenames ...")
 
         def work():
             formats = {
                 ".xmodel_export": ("model", "CoD text model export"),
+                ".cast": ("model", "Cast model export"),
                 ".obj": ("model", "Wavefront OBJ"),
                 ".glb": ("model", "glTF binary"),
                 ".gltf": ("model", "glTF JSON"),
@@ -1108,27 +1331,33 @@ class App:
                             "kind": formats[ext][0],
                             "format": formats[ext][1],
                         })
+                file_count = sum(map(len, index.values()))
+                names = map_asset_names.load_names(tables, [*index, *assets]) if tables else {}
+                resolved = map_asset_names.apply_aliases(index, names)
                 for items in index.values():
                     items.sort(key=lambda item: (item["format"], item["path"].casefold()))
-                self.q.put((self._source_asset_scan_done, (root, index)))
-            except OSError as exc:
+                self.q.put((self._source_asset_scan_done, (project, root, index, names, file_count, resolved)))
+            except (OSError, UnicodeError, csv.Error) as exc:
                 self.q.put((self._source_asset_scan_failed, (str(exc),)))
 
         threading.Thread(target=work, daemon=True).start()
 
-    def _source_asset_scan_done(self, root, index):
+    def _source_asset_scan_done(self, project, root, index, names, file_count, resolved):
+        if self.proj is not project:
+            return
         self.source_asset_root = root
         self.source_asset_index = index
-        assets = M.bo3_assets(self.proj) if self.proj else []
-        matches = [index.get(asset.get("bo3", "").casefold(), []) for asset in assets]
+        self.source_asset_names = names
+        assets = M.bo3_assets(project)
+        matches = [map_asset_names.matched_files(index, asset.get("bo3", ""), names) for asset in assets]
         model_matches = sum(any(item["kind"] == "model" for item in items) for items in matches)
         texture_matches = sum(any(item["kind"] == "texture" for item in items) for items in matches)
         material_matches = sum(any(item["kind"] == "material" for item in items) for items in matches)
         self.asset_src.configure(text=(
             "Stand-ins from %s. Source folder indexed: %s (%d filenames; model stems %d/%d, texture stems %d, "
-            "material stems %d). Report scope: placed BO3 prop models only." %
-            (M.asset_port_source(), root, sum(map(len, index.values())), model_matches, len(assets),
-             texture_matches, material_matches)))
+            "material stems %d; hashed filenames resolved %d). Report scope: placed BO3 prop models only." %
+            (M.asset_port_source(), root, file_count, model_matches, len(assets),
+             texture_matches, material_matches, resolved)))
         self.set_status("Source filenames indexed: %d model, %d texture, %d material stem matches." %
                         (model_matches, texture_matches, material_matches))
 
@@ -1149,7 +1378,7 @@ class App:
         )
         if not path:
             return
-        fields = ("map", "host_map", "dependency_scope", "source_model", "placements", "route_now", "bo7_standin",
+        fields = ("map", "host_map", "dependency_scope", "source_model", "source_model_resolved_name", "placements", "route_now", "bo7_standin",
                   "match_score", "match_reason", "match_source", "override", "source_file_formats",
                   "source_model_status", "source_model_paths", "source_texture_count", "source_texture_paths",
                   "source_material_paths", "limitation")
@@ -1160,7 +1389,12 @@ class App:
                 for asset in M.bo3_assets(self.proj):
                     route = asset.get("path", "future")
                     override = asset.get("override", "")
-                    source_files = self.source_asset_index.get(asset.get("bo3", "").casefold(), [])
+                    source_model = asset.get("bo3", "")
+                    source_files = map_asset_names.matched_files(
+                        self.source_asset_index, source_model, self.source_asset_names)
+                    resolved = self.source_asset_names.get(map_asset_names.asset_hash(source_model), "")
+                    if resolved.startswith(("=", "+", "-", "@")):
+                        resolved = "'" + resolved
                     source_models = [item for item in source_files if item["kind"] == "model"]
                     source_textures = [item for item in source_files if item["kind"] == "texture"]
                     source_materials = [item for item in source_files if item["kind"] == "material"]
@@ -1168,7 +1402,8 @@ class App:
                         "map": self.proj.get("title") or self.proj.get("map", ""),
                         "host_map": self.proj.get("bo7_title") or self.proj.get("bo7map", ""),
                         "dependency_scope": "placed BO3 prop models from Map Maker asset list",
-                        "source_model": asset.get("bo3", ""),
+                        "source_model": source_model,
+                        "source_model_resolved_name": resolved,
                         "placements": asset.get("count", 0),
                         "route_now": route,
                         "bo7_standin": override or asset.get("bo7_name", ""),
@@ -1192,6 +1427,32 @@ class App:
                          if self.source_asset_index else "No source folder scan has been run.")
         messagebox.showinfo(APP, "Asset dependency CSV saved:\n%s\n\n%s\nFile matches are filename-based; this does not validate or load those assets." %
                             (path, source_status))
+
+    def export_real_art_previews(self):
+        """Convert exact-name source model matches to offline GLBs; does not install or load them in BO7."""
+        if not self.proj or not self.path:
+            return
+        if not self.source_asset_root or not os.path.isdir(self.source_asset_root):
+            messagebox.showinfo(APP, "Run Scan source asset folder... first and choose the folder containing extracted BO3 model exports.")
+            return
+        if not messagebox.askyesno(
+                APP,
+                "Convert exact-name matches for the placed BO3 props to GLB previews?\n\n"
+                "This reads the selected source folder and writes previews plus a manifest under the map-export workspace. "
+                "It does not modify the source files, install assets, or make BO7 load them. Existing previews with the "
+                "same model names will be replaced."):
+            return
+        self.save()
+        cmd = py_cmd() + [os.path.join(HERE, "bo3_real_art_preview.py"), self.path,
+                          "--source-root", self.source_asset_root]
+
+        def done(code, lines):
+            summary = next((line for line in reversed(lines) if line.startswith("SUMMARY:")), "See the Log tab for the report.")
+            if code == 0:
+                messagebox.showinfo(APP, "Offline real-art previews finished.\n\n%s\n\nThese GLBs are for visual review and handoff; BO7 still needs a supported model loader/linker to show them in a match." % summary)
+            else:
+                messagebox.showerror(APP, "Real-art preview conversion failed. See the Log tab.\n\n%s" % summary)
+        self.run_cmd(cmd, "Convert placed BO3 source models to GLB previews", done)
 
     # ------------------------------------------------------------------ settings
     def settings(self):
@@ -1280,19 +1541,45 @@ class App:
         if not self.proj:
             return
         self.save()
+        project_path = self.path
+        barn_preview = (self.proj.get("map") == "imp_harvest_lf" and self.proj.get("yaw", 0) == 0
+                        and sum(r.get("id") == "barn" for r in self.proj.get("rooms", [])) == 1)
+        colour_summary = ""
+        manifest_path = ""
+
+        def open_barn():
+            def previewed(code, _lines):
+                if code != 0:
+                    messagebox.showwarning(APP, "The 3D export is intact, but the Barn preview could not open. See Log for details.")
+
+            self.run_cmd(py_cmd() + [os.path.join(HERE, "harvest_barn_preview", "build_and_open.py"),
+                                     os.path.dirname(HERE), project_path, manifest_path],
+                         "3D export: offline Barn preview", previewed)
 
         def converted(code, lines):
             last = next((ln for ln in reversed(lines) if ln.startswith("bw_models")), "")
-            messagebox.showinfo(APP, ("3D export done (offline data, not loaded by BO7 yet).\n\n%s" % last) if code == 0
-                                else "3D export: the model conversion FAILED - see the Log tab.")
+            if code == 0:
+                summary = "3D export done (offline data, not loaded by BO7 yet).\n\n%s\n%s" % (last, colour_summary)
+                if barn_preview and manifest_path and os.path.isfile(os.path.join(HERE, "harvest_barn_preview", "build_and_open.py")):
+                    if messagebox.askyesno(APP, summary + "\n\nOpen the textured Barn preview now?"):
+                        open_barn()
+                else:
+                    messagebox.showinfo(APP, summary)
+            else:
+                messagebox.showinfo(APP, "3D export: the model conversion FAILED - see the Log tab.\n%s" % colour_summary)
 
         def exported(code, lines):
+            nonlocal colour_summary, manifest_path
             if code != 0:
                 messagebox.showinfo(APP, "3D export FAILED - see the Log tab.")
                 return
-            self.run_cmd(py_cmd() + [os.path.join(HERE, "model_convert.py"), "convert-project", self.path],
+            colour_summary = next((ln for ln in reversed(lines) if ln.startswith("base-colour check:")),
+                                  "Base-colour check unavailable.") + " (See Log for details.)"
+            prefix = "visual bundle manifest: "
+            manifest_path = next((ln[len(prefix):] for ln in reversed(lines) if ln.startswith(prefix)), "")
+            self.run_cmd(py_cmd() + [os.path.join(HERE, "model_convert.py"), "convert-project", project_path],
                          "3D export: models (LODs, collision, textures)", converted)
-        self.run_cmd(py_cmd() + [os.path.join(HERE, "visual_bundle.py"), "export", self.path],
+        self.run_cmd(py_cmd() + [os.path.join(HERE, "visual_bundle.py"), "export", project_path],
                      "3D export: visual bundle (rooms in BO7 coordinates)", exported)
 
     def show_port_pathways(self):
@@ -1309,7 +1596,7 @@ class App:
             "• Those exports are offline assets. Current Kronos does not load custom map meshes, "
             "materials, world zones, or a custom navmesh, so exporting them does not make them appear in game.\n\n"
             "PUBLIC TOOL CHECK\n"
-            "• Hina's public ZoneTool fork has no published releases and targets older CoDs (CoD4–MW3).\n"
+            "• Hina's older public GitHub fork targets CoD4–MW3. Separate BO7 ZoneTool progress posts show a T7/BOIII → BO7 SAT ZM conversion PoC, but I found no public BO7 build/release.\n"
             "• Public x64 ZoneTool supports BO3/T7 dumping only; it is not a BO7 linker.\n"
             "• Atian's BO7 support lists selected script/operator/audio pools, not map geometry.\n\n"
             "SUGGESTED WORKFLOW\n"
@@ -1318,7 +1605,7 @@ class App:
             "3. Build pack, then test one room/section on its BO7 host map.\n"
             "4. In BO3 assets, scan an extracted source folder and export the dependency CSV.\n"
             "5. Run 3D export to preserve the source visuals for a future supported loader.\n\n"
-            "See docs/bo7_map_asset_pathways.md for sources, the full guide and current loader boundary."
+            "See docs/bo7_map_asset_pathways.md for public sources, Hina's BO7 progress links, the handoff bundle, and the current loader boundary."
         )
         messagebox.showinfo(APP + " — BO7 paths", text)
 
@@ -1329,10 +1616,14 @@ class App:
         if path is None and not self.confirm_discard():
             return
         p = path or filedialog.askopenfilename(
-            title="Map mesh to import (.obj / .glb / .gltf / .cast / .semodel / .xmodel_export / .psk / .fbx / .usd ...)",
-            filetypes=[("Map mesh", "*.obj *.glb *.gltf *.cast *.semodel *.xmodel_export *.psk *.pskx *.fbx *.usda *.usd "
-                                    "*.usdc *.usdz *.ply *.stl *.dae *.abc *.uemodel"), ("All files", "*.*")])
+            title="Choose a map mesh or BO3 Radiant source",
+            filetypes=[("Map files", "*.map *.obj *.glb *.gltf *.cast *.semodel *.xmodel_export *.psk *.pskx *.fbx "
+                                     "*.usda *.usd *.usdc *.usdz *.ply *.stl *.dae *.abc *.uemodel"),
+                       ("All files", "*.*")])
         if not p:
+            return
+        if os.path.splitext(p)[1].lower() == ".map":
+            self.import_from_source(p)
             return
         w = tk.Toplevel(self.root)
         w.title("Import map")
@@ -1342,6 +1633,8 @@ class App:
              "units": tk.StringVar(value=preset.get("units", "auto")), "up": tk.StringVar(value=preset.get("up", "auto")),
              "floor_facing": tk.StringVar(value="auto"), "markers": tk.StringVar(value=preset.get("markers", "")),
              "margin": tk.StringVar(value="384"), "ground": tk.StringVar(value=preset.get("ground", "auto"))}
+        crop_on = tk.BooleanVar(value=False)
+        crop_values = [tk.StringVar(value="") for _ in range(4)]
         rows = (("Title", "title", None), ("Units (auto: metres if small)", "units", ["auto", "m", "cm", "in"]),
                 ("Up axis (auto: Y for obj / glb)", "up", ["auto", "y", "z"]),
                 ("Floor face direction (auto detects export winding)", "floor_facing", ["auto", "up", "down"]),
@@ -1356,30 +1649,87 @@ class App:
                 ttk.Entry(w, textvariable=v[k], width=34).grid(row=i, column=1, padx=8)
         ttk.Button(w, text="...", command=lambda: v["markers"].set(filedialog.askopenfilename(
             parent=w, filetypes=[("Markers", "*.json")]) or v["markers"].get())).grid(row=4, column=2, padx=4)
+        crop_row = len(rows)
+        ttk.Checkbutton(w, text="Use play-area crop (game units)", variable=crop_on).grid(
+            row=crop_row, column=0, sticky="w", padx=8, pady=3)
+        crop_frame = ttk.Frame(w)
+        crop_frame.grid(row=crop_row, column=1, sticky="w", padx=8, pady=3)
+        crop_entries = []
+        for idx, var in enumerate(crop_values):
+            entry = ttk.Entry(crop_frame, textvariable=var, width=9, state="disabled")
+            entry.grid(row=0, column=idx, padx=(0, 4))
+            crop_entries.append(entry)
+        ttk.Label(w, style="Dim.TLabel", text="x0   y0   x1   y1; source outside the box is discarded").grid(
+            row=crop_row + 1, column=1, sticky="w", padx=8)
+
+        def set_crop_state(*_args):
+            state = "normal" if crop_on.get() else "disabled"
+            for entry in crop_entries:
+                entry.configure(state=state)
+
+        crop_on.trace_add("write", set_crop_state)
         ttk.Label(w, style="Dim.TLabel", wraplength=520, justify="left", text=(
             "What you get in BO7: invisible collision walls (BO7 brush clones) where the map's walls are, BO7 "
             "look-alike props, zombies on the host map's own ground and navmesh. The map's own look (models, "
-            "textures, lighting) can't be loaded into BO7 yet.")).grid(row=len(rows), column=0, columnspan=3, padx=8, pady=6)
+            "textures, lighting) can't be loaded into BO7 yet. Crop bounds are in converted game units; using them "
+            "with markers creates a separate cropped marker copy and leaves your original file unchanged.")).grid(
+                row=crop_row + 2, column=0, columnspan=3, padx=8, pady=6)
 
         def go():
             key = map_key(v["title"].get())
             out = os.path.join(M.MAPS_DIR, key + ".json")
+            area = None
+            if crop_on.get():
+                raw_area = [item.get().strip() for item in crop_values]
+                if not all(raw_area):
+                    messagebox.showerror(APP, "Enter all four crop bounds: x0, y0, x1, y1.", parent=w)
+                    return
+                try:
+                    area = [float(item) for item in raw_area]
+                except ValueError:
+                    messagebox.showerror(APP, "Crop bounds must be numbers.", parent=w)
+                    return
+                if area[2] <= area[0] or area[3] <= area[1]:
+                    messagebox.showerror(APP, "Crop bounds need x1 > x0 and y1 > y0.", parent=w)
+                    return
             cmd = py_cmd() + [os.path.join(HERE, "map_import.py"), "import", p, "--name", key, "--title", v["title"].get(),
                               "--units", v["units"].get(), "--up", v["up"].get(), "--margin", v["margin"].get() or "384",
                               "--floor-facing", v["floor_facing"].get(), "--ground-plane", v["ground"].get(),
                               "--out", out]
             if v["markers"].get():
-                cmd += ["--markers", v["markers"].get()]
+                markers_path = v["markers"].get()
+                if area is not None:
+                    try:
+                        with open(markers_path, encoding="utf-8") as f:
+                            markers_data = json.load(f)
+                    except (OSError, ValueError) as e:
+                        messagebox.showerror(APP, "Could not read the marker JSON to apply the crop:\n%s" % e, parent=w)
+                        return
+                    if not isinstance(markers_data, dict):
+                        messagebox.showerror(APP, "Marker JSON must contain an object at its top level.", parent=w)
+                        return
+                    markers_data["area"] = area
+                    os.makedirs(M.MAPS_DIR, exist_ok=True)
+                    markers_path = os.path.join(M.MAPS_DIR, "%s_markers_crop_%s.json" % (key, uuid.uuid4().hex[:8]))
+                    try:
+                        with open(markers_path, "w", encoding="utf-8", newline="\n") as f:
+                            json.dump(markers_data, f, ensure_ascii=False, indent=2)
+                            f.write("\n")
+                    except OSError as e:
+                        messagebox.showerror(APP, "Could not save the cropped marker copy:\n%s" % e, parent=w)
+                        return
+                cmd += ["--markers", markers_path]
+            elif area is not None:
+                cmd += ["--area"] + [str(value) for value in area]
             w.destroy()
             self.run_cmd(cmd, "Import map", lambda code, lines: self.open_path(out) if code == 0 else
                          messagebox.showerror(APP, "Import failed - see the Log tab."))
-        ttk.Button(w, text="Import", style="Go.TButton", command=go).grid(row=len(rows) + 1, column=1, sticky="e", padx=8, pady=8)
+        ttk.Button(w, text="Import", style="Go.TButton", command=go).grid(
+            row=crop_row + 3, column=1, sticky="e", padx=8, pady=8)
 
-    def import_from_source(self):
-        """11-30: 'From game tool...' - pick what GrayWolf / FModel / Frosty / Husky / AssetRipper ... exported, see which
-        tool it was, turn it into one placed mesh (tools\\import_sources.py) and open the normal import dialog with the
-        right units / up axis / markers already filled in."""
-        if not self.confirm_discard():
+    def import_from_source(self, path=None):
+        """Read a source map or tool export, then open Import map with its units and markers."""
+        if path is None and not self.confirm_discard():
             return
         try:
             import import_sources as S
@@ -1392,7 +1742,7 @@ class App:
         w.title("Import from a game tool")
         w.configure(bg=BG)
         w.transient(self.root)
-        v = {"src": tk.StringVar(value=labels[0]), "path": tk.StringVar(), "models": tk.StringVar(),
+        v = {"src": tk.StringVar(value=labels[0]), "path": tk.StringVar(value=path or ""), "models": tk.StringVar(),
              "units": tk.StringVar(value="auto"), "sky": tk.BooleanVar(value=False),
              "ents": tk.BooleanVar(value=True), "crop": tk.BooleanVar(value=True), "found": tk.StringVar(value="")}
         ttk.Label(w, text="Source game / tool").grid(row=0, column=0, sticky="w", padx=8, pady=4)
@@ -1491,8 +1841,10 @@ class App:
                                                     "up": res.get("RESULT_UP", "z"), "markers": res.get("RESULT_MARKERS", ""),
                                                     "ground": res.get("RESULT_GROUND", "auto")})
             self.run_cmd(cmd, "Read game-tool export", converted)
-        ttk.Button(w, text="Read export, then Import...", style="Go.TButton", command=go).grid(
+        ttk.Button(w, text="Read source, then Import...", style="Go.TButton", command=go).grid(
             row=8, column=3, sticky="e", padx=8, pady=8)
+        if path:
+            detect()
 
     def retile_all(self):
         if not self.proj:

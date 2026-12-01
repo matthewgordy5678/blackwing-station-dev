@@ -557,6 +557,193 @@ def tile_wall(w, catalog, catfull, room_tiles):
     return rec, tiles
 
 
+# 11-30 ENTITY BUDGET (main pc helper): every tile is one cloned host brush = one map entity, and the host has no wider
+# brush class (Ashes: all 4 player-tested classes are ~70 wide on x and cannot turn; Kowakujo: 46-58 x 41-44), so
+# tiles cannot be swapped for bigger ones. What CAN go: the import makes one box per run of blocked 32-cells, so a
+# straight wall is often 2-4 short boxes in a line, each tiled on its own (a 96 box needs 2 tiles across where the
+# 288 line needs 4 for 3 boxes). Imported maps (THIN_WALLS on) merge such neighbours when the merged box needs FEWER
+# tiles than its parts; the merged box is the union (never less collision), its extra width across the line <= 8.
+# A union may also take in a one-cell (32) step between two pieces of a staircase edge, but only when it does NOT
+# narrow any passage: every gap of 48+ to another wall box / door slab stays 48+, no door trigger, pad end, spawn,
+# buy or perk spot comes inside it.
+IMPORT_MERGE = True
+MERGE_ALIGN = 32.0     # the two boxes' faces across the line may differ this much (one import cell)
+MERGE_GAP = 16.0       # a gap along the line up to this is closed by the merge (player capsule ~30)
+MERGE_PASS = 48.0      # a passage at least this wide between boxes must stay at least this wide
+MERGE_SPOT = 24.0      # gameplay spots keep this much room from a merged box
+# ONE ROW: an import wall is floor-8 .. floor+256 (264), one unit more than two rows of the tallest Ashes class
+# (69x86x197, 69x123x204), so every wall took TWO rows. A wall whose band is 208..272 tall is cut to IMPORT_ROW_TOP
+# above its band bottom + 8 (= floor+200 for a normal wall) when that saves tiles: one row of 197 (+6 inset at each
+# end) covers it. 200 is far above a BO7 jump + mantle. Only hosts with a class 196+ tall gain (Ashes); on Kowakujo
+# (tallest 158) nothing changes. 0 = off.
+IMPORT_ROW_TOP = 200.0
+
+
+def _wall_key(w, cat_name, catfull):
+    return (w["id"], tuple(w["center"][:2]), tuple(w["half"][:2]), tuple(w["band"]), w["purpose"],
+            w.get("targetname", ""), w.get("yaw", 0.0), cat_name, tuple(sorted(catfull)), geo.THIN_WALLS,
+            tuple(w.get("floor_side") or ()), w.get("back_free", 0.0))
+
+
+_COUNT_CACHE = {}
+
+
+def _fit_count(w, catalog):
+    """tiles the best (strict or relaxed) fit of a wall needs; None = no fit (forced / neighbour path: never merged)"""
+    zlo, zhi = w["band"]
+    key = (tuple(round(v, 2) for v in w["center"][:2]), tuple(round(v, 2) for v in w["half"][:2]),
+           round(zlo, 2), round(zhi, 2), w["purpose"], tuple(w.get("floor_side") or ()),
+           round(float(w.get("back_free", 0.0) or 0.0), 2), tuple(c["key"] for c in catalog), geo.THIN_WALLS)
+    if key in _COUNT_CACHE:
+        return _COUNT_CACHE[key]
+    c = [w["center"][0], w["center"][1], (zlo + zhi) / 2.0]
+    h = [w["half"][0], w["half"][1], max(4.0, (zhi - zlo) / 2.0)]
+    t = geo.tile_box(c, h, w.get("yaw", 0.0), w["purpose"], catalog, False, floor_side=w.get("floor_side"),
+                     back_free=float(w.get("back_free", 0.0) or 0.0))
+    n = None if t is None else t["count"]
+    if len(_COUNT_CACHE) > 200000:
+        _COUNT_CACHE.clear()
+    _COUNT_CACHE[key] = n
+    return n
+
+
+def _merge_pair(a, b):
+    """two import boxes in one line (same purpose / floor side, faces across the line within MERGE_ALIGN, gap along
+    it <= MERGE_GAP) -> their union as a wall dict (id of a), else None"""
+    if a["purpose"] != b["purpose"] or tuple(a.get("floor_side") or ()) != tuple(b.get("floor_side") or ()):
+        return None
+    la = [a["center"][i] - a["half"][i] for i in (0, 1)]
+    ha = [a["center"][i] + a["half"][i] for i in (0, 1)]
+    lb = [b["center"][i] - b["half"][i] for i in (0, 1)]
+    hb = [b["center"][i] + b["half"][i] for i in (0, 1)]
+    for k in (0, 1):
+        o = 1 - k
+        if abs(la[o] - lb[o]) > MERGE_ALIGN or abs(ha[o] - hb[o]) > MERGE_ALIGN:
+            continue
+        if max(lb[k] - ha[k], la[k] - hb[k]) > MERGE_GAP:
+            continue
+        lo = [min(la[i], lb[i]) for i in (0, 1)]
+        hi = [max(ha[i], hb[i]) for i in (0, 1)]
+        z0, z1 = min(a["band"][0], b["band"][0]), max(a["band"][1], b["band"][1])
+        m = copy.deepcopy(a)
+        m["center"] = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, (z0 + z1) / 2.0]
+        m["half"] = [(hi[0] - lo[0]) / 2.0, (hi[1] - lo[1]) / 2.0, (z1 - z0) / 2.0]
+        m["band"] = [z0, z1]
+        if m.get("floor_side"):
+            m["back_free"] = min(float(a.get("back_free", 0.0) or 0.0), float(b.get("back_free", 0.0) or 0.0))
+        return m
+    return None
+
+
+def _box_gap(a, b):
+    """2D distance between two wall boxes (0 when they touch / overlap); None when their height bands do not overlap"""
+    if a["band"][1] <= b["band"][0] or b["band"][1] <= a["band"][0]:
+        return None
+    d = [max(0.0, abs(a["center"][i] - b["center"][i]) - a["half"][i] - b["half"][i]) for i in (0, 1)]
+    return (d[0] ** 2 + d[1] ** 2) ** 0.5
+
+
+def _in_box(p, w, pad):
+    return (abs(p[0] - w["center"][0]) <= w["half"][0] + pad and abs(p[1] - w["center"][1]) <= w["half"][1] + pad
+            and w["band"][0] - 64 <= p[2] <= w["band"][1] + 16)
+
+
+def _merge_safe(m, pa, pb, others, spots, triggers):
+    """the union m of boxes pa + pb takes no passage, spot or door trigger away (see MERGE_PASS / MERGE_SPOT)"""
+    for o in others:
+        g = _box_gap(m, o)
+        if g is None or g >= MERGE_PASS:
+            continue
+        ga, gb = _box_gap(pa, o), _box_gap(pb, o)
+        if min(x for x in (ga, gb, 1e9) if x is not None) >= MERGE_PASS:
+            return False                       # a passage of 48+ next to the parts would get narrower than 48
+    for p in spots:
+        if _in_box(p, m, MERGE_SPOT) and not (_in_box(p, pa, MERGE_SPOT) or _in_box(p, pb, MERGE_SPOT)):
+            return False
+    for t in triggers:
+        if _box_gap(m, t) == 0.0 and _box_gap(pa, t) != 0.0 and _box_gap(pb, t) != 0.0:
+            return False
+    return True
+
+
+def merge_import_walls(walls, catalog, catfull, rooms_by, proj):
+    """imported maps: merge wall / block boxes of one room that lie in a line when the union needs fewer tiles than the
+    parts and narrows nothing (best gain first, repeated). -> (new wall list, {merged id: [part walls]})"""
+    spots = [list(o["pos"]) for lay in ("player_spawns", "zombie_spawns", "buys", "perks") for o in proj.get(lay, [])
+             if o.get("pos")]
+    for pd in proj.get("pads", []):
+        for e in ("a", "b"):
+            if pd.get(e):
+                spots.append(list(pd[e]))
+    triggers = []
+    for d in proj.get("doors", []):
+        tr = d.get("trigger") or {}
+        if tr.get("center") and tr.get("half"):
+            c, h = tr["center"], tr["half"]
+            triggers.append({"center": c, "half": h, "band": [c[2] - h[2] - 64, c[2] + h[2] + 64]})
+    out, by_room = [], {}
+    for w in walls:
+        if (w["purpose"] in ("wall", "block") and not w.get("targetname") and abs(float(w.get("yaw", 0.0) or 0.0)) < 0.01
+                and w.get("room") in rooms_by):
+            by_room.setdefault(w["room"], []).append(w)
+        else:
+            out.append(w)
+    if IMPORT_ROW_TOP > 0:
+        for rid, ws in by_room.items():
+            for n, w in enumerate(ws):
+                z0, z1 = w["band"]
+                if IMPORT_ROW_TOP + 8.0 < z1 - z0 <= 272.0:
+                    t = copy.deepcopy(w)
+                    t["band"] = [z0, z0 + IMPORT_ROW_TOP + 8.0]
+                    t["center"] = [w["center"][0], w["center"][1], z0 + (IMPORT_ROW_TOP + 8.0) / 2.0]
+                    t["half"] = [w["half"][0], w["half"][1], (IMPORT_ROW_TOP + 8.0) / 2.0]
+                    ct, cw = _fit_count(t, catalog), _fit_count(w, catalog)
+                    if ct is not None and cw is not None and ct < cw:
+                        t["row_cut"] = [z0, z1]
+                        ws[n] = t
+    parts = {}
+    for rid in sorted(by_room):
+        items = [[w, [w], _fit_count(w, catalog)] for w in by_room[rid]]
+        ids = set(w["id"] for w in by_room[rid])
+        rb = rooms_by[rid]["bounds"]
+        fixed = [w for w in walls if w["id"] not in ids
+                 and rb["x0"] - 400 <= w["center"][0] <= rb["x1"] + 400 and rb["y0"] - 400 <= w["center"][1] <= rb["y1"] + 400]
+        while True:
+            best = None
+            for i in range(len(items)):
+                ca = items[i][2]
+                if ca is None:
+                    continue
+                for j in range(i + 1, len(items)):
+                    cb = items[j][2]
+                    if cb is None:
+                        continue
+                    m = _merge_pair(items[i][0], items[j][0])
+                    if m is None:
+                        continue
+                    cm = _fit_count(m, catalog)
+                    if cm is None or cm >= ca + cb:
+                        continue
+                    if best is not None and ca + cb - cm <= best[0]:
+                        continue
+                    others = [x[0] for k, x in enumerate(items) if k != i and k != j] + fixed
+                    if not _merge_safe(m, items[i][0], items[j][0], others, spots, triggers):
+                        continue
+                    if best is None or ca + cb - cm > best[0]:
+                        best = (ca + cb - cm, i, j, m, cm)
+            if best is None:
+                break
+            _g, i, j, m, cm = best
+            items[i] = [m, items[i][1] + items[j][1], cm]
+            del items[j]
+        for w, ps, _c in items:
+            if len(ps) > 1:
+                w = dict(w, id=ps[0]["id"])
+                parts[w["id"]] = ps
+            out.append(w)
+    return out, parts
+
+
 def _same(a, b, tol=0.05):
     return all(abs(float(x) - float(y)) <= tol for x, y in zip(a, b))
 
@@ -638,11 +825,36 @@ def derive_plan(proj):
         if w["id"] not in base_box:
             retile.append(w)
             plan["map_maker"]["added"].append(w["id"])
+    # 11-30 entity budget: imported maps merge neighbouring wall boxes in a line (fewer, longer boxes -> fewer tiles)
+    merged_parts = {}
+    if geo.THIN_WALLS and IMPORT_MERGE:
+        retile, merged_parts = merge_import_walls(retile, catalog, catfull, rooms_by, proj)
     for w in retile:
         rid = w["room"] if w["room"] in rooms_by else nearest_room(proj["rooms"], w["center"][0], w["center"][1])
         if rid not in rooms_by or rid not in proj_rooms:
             continue
         nr = rooms_by[rid]
+        if w["id"] in merged_parts:
+            # a merged box: one plan record (tiled) + one record per part it replaced (count 0, merged_into)
+            hit = _TILE_CACHE.get(("merged",) + _wall_key(w, cat_name, catfull))
+            if hit is None:
+                hit = tile_wall(w, catalog, catfull, nr["tiles"])
+                _TILE_CACHE[("merged",) + _wall_key(w, cat_name, catfull)] = hit
+            rec, tiles = hit
+            rec = copy.deepcopy(rec)
+            rec["merged"] = [p["id"] for p in merged_parts[w["id"]]]
+            nr["boxes"].append(rec)
+            nr["tiles"].extend(dict(t) for t in tiles)
+            for p in merged_parts[w["id"]]:
+                if p["id"] == w["id"]:
+                    continue
+                nr["boxes"].append({"id": p["id"], "kind": p.get("kind") or "drawn", "purpose": p["purpose"],
+                                    "targetname": p.get("targetname", ""), "materials": [], "center": rd(p["center"]),
+                                    "half": rd(p["half"]), "yaw": p.get("yaw", 0.0), "fill": 1.0, "slope": 0.0,
+                                    "collision": True, "band": rd(p["band"]), "map_maker": p.get("src", "edited"),
+                                    "merged_into": w["id"],
+                                    "tiling": {"count": 0, "cls": "-", "coverage": 1.0, "merged_into": w["id"]}})
+            continue
         # imported maps re-tile every wall on every live check: cache by the wall's shape + the catalog in use
         ck = (w["id"], tuple(w["center"][:2]), tuple(w["half"][:2]), tuple(w["band"]), w["purpose"],
               w.get("targetname", ""), w.get("yaw", 0.0), cat_name, tuple(sorted(catfull)), geo.THIN_WALLS,
@@ -908,6 +1120,53 @@ def dead_cells(bg, bo7map, boxes=None):
                 out.add((i, j))
     return out
 
+# ===================================================================================================== survival arenas
+# 11-30: BO7 Survival plays in one arena (zone) of a map. data\maps\host_arenas.json lists them per host with a centre
+# + radius; the centre comes from the file, else from a v1.1 probe run IN that Survival match (spawn_<gametype>) or
+# its zone rows (z<N> whose targetname / script_noteworthy is the zone). An import can put its start level there.
+ARENA_FILE = os.path.join(MAPS_DIR, "host_arenas.json")
+
+
+def load_arenas():
+    try:
+        return load_json(ARENA_FILE)
+    except Exception:  # noqa: BLE001
+        return {"hosts": {}}
+
+
+def arena_info(name, bo7map=None):
+    """-> (host, arena dict with "center" [x, y, z] or None, "radius") for an arena name ("farm", "castle", ...)"""
+    d = load_arenas()
+    for host, arenas in d.get("hosts", {}).items():
+        if bo7map and host != bo7map:
+            continue
+        a = arenas.get(name)
+        if a is None:
+            continue
+        a = dict(a)
+        if not a.get("center"):
+            vals = probe_values(host) if os.path.isfile(probe_path(host)) else {}
+            sp = vals.get("spawn_" + a.get("mode", "zm_rb_survival"))
+            if sp and a.get("single_arena", False):
+                a["center"] = [float(t) for t in str(sp).split()][:3]
+                a["center_from"] = "probe spawn_" + a.get("mode", "zm_rb_survival")
+            else:
+                pts = []
+                for k, v in vals.items():
+                    if k[:1] == "z" and k[1:].isdigit() and isinstance(v, str):
+                        parts = v.split("|")
+                        if len(parts) >= 4 and a.get("zone") and a["zone"].lower() in (parts[1].lower(), parts[2].lower()):
+                            try:
+                                pts.append([float(t) for t in parts[3].split()][:3])
+                            except ValueError:
+                                pass
+                if pts:
+                    a["center"] = [sum(p[i] for p in pts) / len(pts) for i in range(3)]
+                    a["center_from"] = "probe zone rows (%d)" % len(pts)
+        return host, a
+    return None, None
+
+
 # ===================================================================================================== auto anchor
 def _room_samples(proj, sample=64.0):
     """(dx, dy from the BO3 anchor, room index) over every room floor; start room = the one holding the anchor"""
@@ -969,7 +1228,7 @@ def fit_score(proj, anchor7, yaw, flat_tol=None, pts=None):
             "dead": round(ndead / float(max(1, tot)), 4)}
 
 
-def auto_anchor(proj, flat_tol=None):
+def auto_anchor(proj, flat_tol=None, region=None):
     """try every probe navmesh cell as the landing spot of the BO3 anchor, at yaw 0 / 90 / 180 / 270 (whole layout
     turned; walls stay axis-aligned). Best = start room on navmesh first (5% buckets), then the most room floor.
     Pure Python (no numpy in the tools venv / exes): start room scored for every cell, the full map only for the
@@ -988,6 +1247,12 @@ def auto_anchor(proj, flat_tol=None):
     step = bg["step"]
     zmap = bg["zmap"]
     cands = list(zmap.items())
+    if region:      # survival arena: the anchor (the start) must land within region = (x, y, radius)
+        rx, ry, rr = region
+        cands = [((i, j), z) for (i, j), z in cands
+                 if math.hypot(bg["corner"][0] + i * step - rx, bg["corner"][1] + j * step - ry) <= rr]
+        if not cands:
+            return None
     per_yaw = {}
     for yaw in (0, 90, 180, 270):
         offs_all, offs_start = {}, {}
@@ -1100,6 +1365,13 @@ def run_checks(proj, plan=None, catfull=None):
     L = []
     bud = proj["budget"]
     free = bud["cap"] - bud["base"] - bud["visible"]
+    unit = None
+    if proj.get("builder") != "harvest_pack":
+        try:   # imports: the loader's real budget (work cap, zombie margin, measured host base, props + machines)
+            import map_import as _MI
+            free, unit = _MI.room_free(proj), _MI.unit_cap(proj)
+        except Exception:  # noqa: BLE001
+            pass
     room_tiles = {r["room"]: len(r["tiles"]) for r in plan["rooms"]}
     note = plan.get("map_maker", {}).get("note")
     if note:
@@ -1107,9 +1379,18 @@ def run_checks(proj, plan=None, catfull=None):
     # 1. entity budget per room
     over = [(n, t) for n, t in room_tiles.items() if t > free]
     tight = [(n, t) for n, t in room_tiles.items() if free * 0.9 < t <= free]
-    L.append(("bad" if over else "ok", "Entities: %d free per room (cap %d - map %d - visible %d); biggest room %s %d%s"
-              % (free, bud["cap"], bud["base"], bud["visible"], *max(room_tiles.items(), key=lambda kv: kv[1]),
-                 ("; OVER: " + ", ".join("%s %d" % kv for kv in over)) if over else "")))
+    if unit is not None:      # imports: one streamed room must fit a THIRD of the free budget (map_import.ROOM_SHARE)
+        over = [(n, t) for n, t in room_tiles.items() if t > unit]
+        tight = [(n, t) for n, t in room_tiles.items() if unit * 0.9 < t <= unit]
+        L.append(("bad" if over else "ok", "Entities: %d free per room under the loader's work cap (map %d measured / "
+                  "probe), each room at most %d (a third); biggest room %s %d%s"
+                  % (free, (_MI.host_base(proj) if unit is not None else bud["base"]), unit,
+                     *max(room_tiles.items(), key=lambda kv: kv[1]),
+                     ("; OVER: " + ", ".join("%s %d" % kv for kv in over)) if over else "")))
+    else:
+        L.append(("bad" if over else "ok", "Entities: %d free per room (cap %d - map %d - visible %d); biggest room %s %d%s"
+                  % (free, bud["cap"], bud["base"], bud["visible"], *max(room_tiles.items(), key=lambda kv: kv[1]),
+                     ("; OVER: " + ", ".join("%s %d" % kv for kv in over)) if over else "")))
     if tight:
         L.append(("warn", "Nearly full (over 90%%): %s" % ", ".join("%s %d" % kv for kv in tight)))
     # 2. doorways
@@ -1297,8 +1578,8 @@ def full_nav_check(proj):
 # ===================================================================================================== editing helpers
 def new_id(proj, prefix):
     used = set()
-    for k in ("walls", "doors", "buys", "perks", "zombie_spawns", "player_spawns", "props"):
-        used |= {o["id"] for o in proj.get(k, [])}
+    for k in ("rooms", "walls", "doors", "buys", "perks", "zombie_spawns", "player_spawns", "props", "pads"):
+        used |= {o["id"] for o in proj.get(k, []) if isinstance(o, dict) and "id" in o}
     i = 1
     while "%s%d" % (prefix, i) in used:
         i += 1

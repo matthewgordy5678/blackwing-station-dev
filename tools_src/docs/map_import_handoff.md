@@ -1,6 +1,80 @@
-# Map Maker / map import: handoff (11-30 ~09:20)
+# Map Maker / map import: handoff (11-30 ~14:45)
 
 The owner's main goal: **any game's map, playable in BO7**, edited in the Map Maker window. This note gives the state, the test results, the open issues and the next steps, so a fresh agent can carry on. Read `docs\own_map_port_tool.md` sections 3b-3g first, and `docs\map_import_howto.md` for the owner's view.
+
+## 11-30 ~14:45 update (lobby route via kronos_bo6_var)
+
+- **The channel:** `kronos_bo6_var`. Kronos registers it, so it exists in the lobby and survives the map load; mp_bo6_store saves it to `kronos\bo6\picks.json`. Format `key=value;`; our hero picks (bwhero=) and custom_perks (bo7cp=) already use it.
+- **Lobby side** (native modes DoPlaylistId hook): on EVERY start it writes `bwmap=<pack key or ->` by read-modify-write, keeping the other entries, and logs `our maps: handoff bwmap=<v> (read back ok/FAIL)`.
+- **Match side** (import gate, once at match start): the pack whose key matches, on its host map, sets `bw_import_live` (the gate then switches on), rewrites the entry to `bwmap=-` (consumed) and logs `switch_handoff`.
+- **Menu settings:** `bwset=<maxZombies>.<zombTeam>` is written when Max Zombies / Zombie Teammates change (log `handoff bwset=...`) and read back into the menu at load and before the first in-match push, so a lobby choice no longer turns into 0.
+- Bundle rebuilt + installed (compile OK, GetZero 0). Backups: `D:\zm_bo7_backups\1130_1430_handoff`.
+
+## 11-30 ~12:05 update (selector v6: carrying the pick into the match)
+
+- v5 test: the Lua tables (native modes + menu memory) are rebuilt when the match loads ("live pick '' (native modes table missing)"), and the front-end `geo_<key>` was gone in the match.
+- **Fix (two channels):**
+  - **Dvar `bw_import_live` = the pack key.** The native modes hook sets it at the start ("-" on every other start). The bundle's GSC creates it at match start when it is missing, so it exists from the first bundle match on and keeps the front end's value across later map loads, like the bw_* settings.
+  - The gate turns on when `getdvar("bw_import_live") == key` (or `geo_<key>` is 1) and logs `switch_live` with the value it sees at match start.
+  - The menu's in-match push reads `bw_import_live` first.
+  - The hook keeps an applied map when the same row's start comes through a second time within 60 s with the pick used up.
+- Bundle: 6 packs, adding `imp_harvest_castle` (Kowakujo Castle arena, built by the arena agent; centre -33 -19662 from the Tenshu probe). 2.76 MB, compile OK, GetZero 0, installed.
+- F7 has "Harvest Feast (Kowakujo Castle, Survival)".
+- Backups: `D:\zm_bo7_backups\1130_1200_livepick2`.
+
+## 11-30 ~11:10 update (Survival arenas as host targets)
+
+- `data\maps\host_arenas.json` lists the BO7 Survival arenas per host (names from a community tool's list, read only):
+  - Ashes: farm, exit115, cosmodrome, ashwood;
+  - Astra: mars; Paradox: nuked; Totenreich: lighthouse; Kowakujo: castle.
+- Centres: only Ashes farm is set, and it is an ESTIMATE (the Harvest pack's farm anchor 13519 -5359). The rest come from probe v1.1.
+- **Probe v1.1** (staging `blackwing_geo_probe`, compile OK, GetZero 0):
+  - saves `spawn_<g_gametype>` (a Survival match spawns in its arena);
+  - dumps zone entities as `z<N>` = classname|targetname|script_noteworthy|x y z (info_volume, trigger_multiple, script_origin; max 400);
+  - manual command: `geo_probe zones`.
+  - `map_maker_core.arena_info()` takes the centre from the file, else from `spawn_zm_rb_survival` (single-arena hosts), else from the zone rows.
+- `build --arena NAME [--out-name KEY]`: the auto anchor and the start level are kept within the arena radius (2500); other levels go anywhere. `auto_anchor(region=)` and `level_fit(region=)` do this.
+- **Built:** The Giant in the Ashes Farm arena, `imp_giant_farm`:
+  - anchor 14031 -3173 (2245 from the farm centre); fit 82% -> 91%;
+  - 37 rooms, 1828 tiles (largest 106), 4 props, 12 machine models;
+  - compile OK, GetZero 0.
+- **Harvest in the Kowakujo Castle arena: not built yet.** No castle position is known. Run probe v1.1 in Survival on Kowakujo, then `build data\maps\imp_harvest.json --arena castle --level-fit --out-name harvest_castle`.
+- **Selector:**
+  - the bundle (staging) now holds 5 packs, including `imp_giant_farm`: 2.46 MB, compile OK, GetZero 0;
+  - F7 Our Maps has "The Giant (Ashes Farm, Survival)", which says to start Select Match > Survival > Solo > Ashes - Farm;
+  - the hook also applies a pick on a row whose map it does not know (Survival arena rows may not be in SRC); the pack itself only builds on its own host.
+- Status log keys: `geo_imp_giant_farm_*`, `geo_imp_harvest_castle_*`.
+
+## 11-30 ~10:45 update (map selector v4: the pick reaches the match)
+
+- A front-end dvar does not survive the map load (v3 test: "geo_imp_harvest_lf is off" in the match), and Lua cannot create dvars. Fix, the same route the Max Zombies / Zombie Teammates options use:
+  - the import gate creates `geo_<key>` = 0 at match start (log `switch_dvar`);
+  - the native modes hook keeps the map it switched on in Lua memory (`catalogue.bw_native_modes.import_live`);
+  - the Blackwing menu's in-match 250 ms loop (`refreshComputersHud`) sets `geo_<key>` 1 for it and 0 for the others. It skips dvars that do not exist yet.
+- The bundle `blackwing_import_maps` is rebuilt (compile OK, GetZero 0) and installed with `bundle-switch on`. Backups: `D:\zm_bo7_backups\1130_1040_selector4`.
+
+## 11-30 ~10:15 update (map selector v3: pick in F7, start from Select Match)
+
+- Any start fired from the F7 menu hangs on the lobby screen (tested twice), while Select Match starts work.
+- F7 > PLAY > Our Maps now only CHOOSES a map. It sets field `import_pick` on the native modes table (`catalogue.bw_native_modes`) and the dvar `bw_import_pick`, then tells the player: "Now open Select Match > Standard (or Classic) > Solo > <host map>".
+- The native modes `DoPlaylistId` hook:
+  - applies the pick (geo_<key> 1, the others 0, then clears the pick) when the started row's map (`ROW_MAP` from the SRC table, or our row's map) is the pick's host (`IMPORT_HOST`);
+  - on any other map the pick waits, and the log says so;
+  - our own Select Match map tiles (old rows 1000000300.. and the BLACKWING STATION section) start their imported map on the host's Classic row;
+  - every other start switches all imported maps off.
+- Backups: `D:\zm_bo7_backups\1130_1010_selector3`.
+
+## 11-30 ~09:50 update (map selector launch fix)
+
+- **The problem:** `DoPlaylistId(58)` from the F7 menu hung on the lobby transition. Plain BO7 rows need the Select Match flow, which the native modes hook does for OUR rows (`select_pl`, then the launch row).
+- **The fix:**
+  - Our Maps now starts our **Classic** mode rows on the host: Ashes 1000000602, Paradox 1000000604, Kowakujo 1000000608 (base 1000000600 + map slot * 2).
+  - Before the start, the menu sets `bw_import_pick = <pack key>` with a console `set`, so the dvar exists in the match.
+  - The native modes `DoPlaylistId` hook (`blackwing_native_modes_post.lua`):
+    - reads `bw_import_pick` and sets `geo_<key>` 1 for it and 0 for the other imported maps, then clears the pick;
+    - when no pick is set, an old or new Select Match row of our maps (OLD_ROWS 1000000300..311 / 320..325 and the BLACKWING STATION section rows) starts its imported map on the host's Classic row (blackwing -> Ashes, mustafar -> Paradox, harvest_feast -> Kowakujo);
+    - every other start switches all imported maps off.
+  - Both Lua files parse OK. Backups: `D:\zm_bo7_backups\1130_0945_selector2`.
 
 ## 11-30 ~09:20 update (chunked level fit, map selector bundle)
 

@@ -28,6 +28,7 @@ BO7 facts used (read-only, from our GrayWolf exports of 1,158 BO7 surfaces in 60
     A/G, occlusion B, gloss R), optional others (0x4A ...). LOD0 is what GrayWolf exports; stock models carry 2-4 LODs.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -132,23 +133,102 @@ def tangents(pos, uv, nrm, idx):
     return np.hstack([t, w[:, None]])
 
 
-def uv_check(uv, idx):
+UV_AREA_EPS = 1e-10      # a triangle with less UV area than this has "no" texture space
+POS_AREA_EPS = 1e-6      # ... while it still has real 3D area (square inches) -> its texture is smeared
+
+
+def tri_areas(pos, uv, idx):
+    """-> (3D area, UV area) per triangle"""
+    a, b, c = pos[idx[:, 0]], pos[idx[:, 1]], pos[idx[:, 2]]
+    a3 = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2.0
+    p, q, r = uv[idx[:, 0]], uv[idx[:, 1]], uv[idx[:, 2]]
+    a2 = np.abs((q[:, 0] - p[:, 0]) * (r[:, 1] - p[:, 1]) - (r[:, 0] - p[:, 0]) * (q[:, 1] - p[:, 1])) / 2.0
+    return a3, a2
+
+
+def flat_uv_count(pos, uv, idx):
+    """triangles with real 3D area but (almost) no UV area: the texture is smeared across them"""
+    if not len(idx):
+        return 0
+    a3, a2 = tri_areas(pos, uv, idx)
+    return int(((a3 > POS_AREA_EPS) & (a2 < UV_AREA_EPS)).sum())
+
+
+def uv_check(uv, idx, pos=None):
     fin = np.isfinite(uv).all(axis=1)
     a, b, c = uv[idx[:, 0]], uv[idx[:, 1]], uv[idx[:, 2]]
     area = np.abs((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])) / 2.0
     out = {"non_finite": int((~fin).sum()), "zero_area_tris": int((area < 1e-10).sum()),
            "range": [round(float(uv[fin].min()), 3), round(float(uv[fin].max()), 3)] if fin.any() else None,
-           "outside_pm16": int((np.abs(uv[fin]) > 16).any(axis=1).sum()) if fin.any() else 0}
-    out["ok"] = out["non_finite"] == 0 and out["outside_pm16"] == 0
+           # advisory only (11-30): tiling UVs beyond +-16 come straight from the source OBJ; no BO7 limit is verified
+           "outside_pm16": int((np.abs(uv[fin]) > 16).any(axis=1).sum()) if fin.any() else 0,
+           "outside_pm16_advisory": True}
+    if pos is not None:
+        out["uv_flattened"] = flat_uv_count(pos, uv, idx)
+    out["ok"] = out["non_finite"] == 0 and out.get("uv_flattened", 0) == 0
     return out
 
 
+def uv_islands(pos, uv, idx):
+    """island id per vertex: vertices joined by a triangle edge, or sitting at the same position with the SAME UV,
+    belong together. unify() splits vertices at UV seams (and at hard normals); the second rule re-joins the
+    normal-only splits, so islands follow the real UV seams. numpy union-find (no scipy), min-label + pointer jumps."""
+    nv = len(pos)
+    lab = np.arange(nv, dtype=np.int64)
+    if not len(idx):
+        return lab
+    e = [idx[:, [0, 1]], idx[:, [1, 2]], idx[:, [0, 2]]]
+    key = np.round(np.hstack([pos, uv * 4096.0]), 3)
+    _uk, grp = np.unique(key, axis=0, return_inverse=True)
+    grp = grp.reshape(-1)
+    order = np.arange(nv, dtype=np.int64)
+    first = np.full(grp.max() + 1, nv, dtype=np.int64)
+    np.minimum.at(first, grp, order)                  # lowest vertex index of each (pos, uv) group
+    same = first[grp] != order
+    if same.any():
+        e.append(np.column_stack([order[same], first[grp][same]]))
+    e = np.vstack(e)
+    for _ in range(100):
+        m = np.minimum(lab[e[:, 0]], lab[e[:, 1]])
+        new = lab.copy()
+        np.minimum.at(new, e[:, 0], m)
+        np.minimum.at(new, e[:, 1], m)
+        new = new[new]
+        if np.array_equal(new, lab):
+            break
+        lab = new
+    return np.unique(lab, return_inverse=True)[1].reshape(-1)
+
+
+def uv_density(pos, uv, idx):
+    """median UV units per inch along the triangle edges (0 when there is no usable UV)"""
+    if not len(idx):
+        return 0.0
+    a, b = idx[:, 0], idx[:, 1]
+    dp = np.linalg.norm(pos[b] - pos[a], axis=1)
+    du = np.linalg.norm(uv[b] - uv[a], axis=1)
+    ok = (dp > 1e-9) & np.isfinite(du)
+    return float(np.median(du[ok] / dp[ok])) if ok.any() else 0.0
+
+
 # ------------------------------------------------------------------------------------------------ LOD (vertex clustering)
-def cluster(pos, uv, nrm, idx, cell):
-    """vertex clustering on a cell grid, split by normal octant + UV island (rough) so sharp edges survive"""
+UV_CELL_K = 1.0          # UV cell = position cell x UV density x this: vertices whose UVs differ by more than ~one
+                         # cell's worth of texture are never merged (11-30: LOD1-3 had 4,394 UV-flattened triangles)
+
+
+def cluster(pos, uv, nrm, idx, cell, island=None, dens=0.0):
+    """vertex clustering on a cell grid, split by normal octant + UV island + UV cell, so sharp edges AND
+    UV seams survive and a cluster never averages far-apart UVs (that flattened LOD textures before 11-30)"""
     q = np.floor(pos / cell).astype(np.int64)
     oct_ = (nrm > 0).astype(np.int64) @ np.array([1, 2, 4])
-    keys = np.column_stack([q, oct_])
+    cols = [q, oct_]
+    if island is not None:
+        cols.append(island)
+    if dens > 0.0:
+        uvc = cell * dens * UV_CELL_K
+        if uvc > 0.0:
+            cols.append(np.floor(np.nan_to_num(uv) / uvc).astype(np.int64))
+    keys = np.column_stack(cols)
     uk, lab = np.unique(keys, axis=0, return_inverse=True)
     lab = lab.reshape(-1)
     n = len(uk)
@@ -173,11 +253,13 @@ def simplify(pos, uv, nrm, idx, ratio):
         return pos, uv, nrm, idx, 0.0
     target = max(16, int(len(idx) * ratio))
     ext = float(np.max(pos.max(axis=0) - pos.min(axis=0))) or 1.0
+    island = uv_islands(pos, uv, idx)
+    dens = uv_density(pos, uv, idx)
     lo, hi = ext / 4096.0, ext / 2.0
     best = None
     for _ in range(14):
         mid = math.sqrt(lo * hi)
-        r = cluster(pos, uv, nrm, idx, mid)
+        r = cluster(pos, uv, nrm, idx, mid, island, dens)
         if len(r[3]) > target:
             lo = mid
         else:
@@ -186,8 +268,19 @@ def simplify(pos, uv, nrm, idx, ratio):
         if best and abs(len(best[3]) - target) < 0.08 * target:
             break
     if best is None:
-        r = cluster(pos, uv, nrm, idx, hi)
+        r = cluster(pos, uv, nrm, idx, hi, island, dens)
         best = r + (hi,)
+    # reject cell sizes whose collapses flatten UVs: refine (more triangles) until no triangle that is flat in UV
+    # but not in 3D is left beyond what the source already had
+    base = flat_uv_count(pos, uv, idx)
+    cell = best[4]
+    for _ in range(8):
+        if flat_uv_count(best[0], best[1], best[3]) <= base:
+            break
+        cell *= 0.7
+        if cell < ext / 4096.0:
+            break
+        best = cluster(pos, uv, nrm, idx, cell, island, dens) + (cell,)
     return best
 
 
@@ -272,6 +365,10 @@ def convert_textures(mat, tex_src_dir, tex_out, max_tex, dds, log):
         return _TEX_DONE[key]
     base = os.path.splitext(col_name or nrm_name or mat["name"])[0]
     base = base[:-2] if base.endswith("_c") else base
+    # Materials can share a colour map while using different normal maps.
+    # Include both source names so exporting one material cannot overwrite another.
+    texture_id = hashlib.blake2s(json.dumps(key).encode("utf-8"), digest_size=6).hexdigest()
+    base = "%s_%s" % (base[:48], texture_id)
     size = None
     if col_name and os.path.isfile(os.path.join(tex_src_dir, col_name)):
         im = Image.open(os.path.join(tex_src_dir, col_name))
@@ -421,7 +518,7 @@ def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log):
             for part in split_surface(p2, u2, n2, tan, i2):
                 sp, su, sn, st, si = part
                 rec = {"material": mname, "verts": len(sp), "tris": len(si),
-                       "index_type": "u16" if len(sp) <= 65535 else "u32", "uv_check": uv_check(su, si)}
+                       "index_type": "u16" if len(sp) <= 65535 else "u32", "uv_check": uv_check(su, si, sp)}
                 for nm_, arr, dt in (("position", sp, np.float32), ("normal", sn, np.float32), ("tangent", st, np.float32),
                                      ("uv0", su, np.float32),
                                      ("index", si.reshape(-1), np.uint16 if len(sp) <= 65535 else np.uint32)):
@@ -516,7 +613,7 @@ def main():
     if a.cmd == "convert-project":
         import visual_bundle as VB
         proj = json.load(open(path, encoding="utf-8"))
-        path = VB.default_out(proj, VB.source_mesh(proj))
+        path = VB.default_out(proj, VB.source_mesh(proj, project_path=path))
         if not os.path.isfile(os.path.join(path, "manifest.json")):
             print("no visual bundle yet - run visual_bundle.py export first (%s)" % path)
             return 1

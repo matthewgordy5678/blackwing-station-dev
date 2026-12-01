@@ -541,7 +541,19 @@ def zone_prices(nz, borders, doors_between, start_zone):
     return dist
 
 
-def build_levels(lv, occ, start_node, room, log, named_doors=(), min_level=MIN_LEVEL):
+def _holds_marker(cells, feats):
+    """a level (cells: {cell: z}) holds a BO3 gameplay marker point (x, y, z) within 2 cells and 96 in height"""
+    for p in feats:
+        k = (int(math.floor(p[0] / C)), int(math.floor(p[1] / C)))
+        for dx in (-2, -1, 0, 1, 2):
+            for dy in (-2, -1, 0, 1, 2):
+                z = cells.get((k[0] + dx, k[1] + dy))
+                if z is not None and abs(z - p[2]) < 96:
+                    return True
+    return False
+
+
+def build_levels(lv, occ, start_node, room, log, named_doors=(), min_level=MIN_LEVEL, feats=()):
     """-> list of levels to keep: {cells, zid, nz, offset (dx, dy, dz), why}, pads, doors (world positions after the
     offsets), rooms seeds. The start level stays in place; every other level is moved onto the host ground beside it
     (BO7 has only the host's ground and navmesh) and joined by teleport pads at its ramps / stairs."""
@@ -565,6 +577,10 @@ def build_levels(lv, occ, start_node, room, log, named_doors=(), min_level=MIN_L
             continue
         if len(cells) >= ASSUME_MIN and indoor_share(cells, occ) >= 0.6:
             keep[ci] = "assumed (no stairs found)"
+        elif feats and _holds_marker(cells, feats):
+            # 11-30 (Origins / Kino lost their PaP + Double Tap): a level holding a BO3 gameplay marker (door / perk /
+            # box / PaP / wall-buy) is kept even outdoors or without stairs; it gets an assumed pad
+            keep[ci] = "assumed (holds a marker)"
         else:
             skipped.append(len(cells))
     log("levels: %d kept (%s), %d skipped as roofs / outside, %d tiny" % (
@@ -1068,7 +1084,7 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
     mconv = (lambda p: [float(v) for v in p]) if mk.get("units", "game") == "game" else \
         (lambda p: list(to_game([{"name": "m", "tris": [(tuple(p), tuple(p), tuple(p))]}], up, mk["units"])[0][0]["tris"][0][0]))
     # play area (game units x0 y0 x1 y1): only triangles whose middle is inside (big backdrops / terrain cut away)
-    area = mk.get("area") or area
+    area = area or mk.get("area")       # 11-30: the command line's --area beats the markers file
     if area:
         x0a, y0a, x1a, y1a = [float(v) for v in area]
         for g in groups:
@@ -1180,7 +1196,20 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
         sk = min(cand, key=lambda k: (k[0] * C - mid[0]) ** 2 + (k[1] * C - mid[1]) ** 2)
         sp = [(sk[0] + 0.5) * C, (sk[1] + 0.5) * C, lv[sk][0]]
     sz0 = min(lv[sk], key=lambda z: abs(z - sp[2]))
-    levels, pads, nskip = build_levels(lv, occ, (sk, sz0), room, log)
+    # BO3 gameplay markers (doors, machines): the levels holding them are kept (build_levels feats)
+    feats = []
+    for md in mk.get("doors", []):
+        try:
+            feats.append(mconv(md["pos"]))
+        except (KeyError, TypeError, ValueError):
+            pass
+    for mp in mk.get("props", []):
+        if (mp.get("kind") or "").lower().replace("-", "") in ("perk", "box", "pap", "wallbuy"):
+            try:
+                feats.append(mconv(mp["pos"]))
+            except (KeyError, TypeError, ValueError):
+                pass
+    levels, pads, nskip = build_levels(lv, occ, (sk, sz0), room, log, feats=feats)
     big = max(levels, key=lambda L: len(L["cells"]))
     if marker_start is None and len(levels[0]["cells"]) < 0.2 * len(big["cells"]):
         # the automatic start landed on a small floor (a lower deck / a pit): start in the middle of the BIGGEST level
@@ -1194,7 +1223,7 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
         sz0 = cells[sk]
         sp = [(sk[0] + 0.5) * C, (sk[1] + 0.5) * C, sz0]
         log("start moved to the biggest level (%d cells) at %d %d" % (len(cells), sp[0], sp[1]))
-        levels, pads, nskip = build_levels(lv, occ, (sk, sz0), room, log)
+        levels, pads, nskip = build_levels(lv, occ, (sk, sz0), room, log, feats=feats)
     main = levels[0]["cells"]
     key = name or key_of(path)
     proj = {"format": "blackwing_map_maker", "version": 1, "map": key, "title": title or key, "bo7map": "",
@@ -1674,34 +1703,96 @@ def machine_models(proj):
     return sum(1 for m in machine_rows(proj) if m.split(",")[7] != "-")
 
 
+SURVIVAL_RADIUS = 300   # arena builds: Survival hosts keep ~515 entities busy, so stream only the rooms close by
+
+
+def stream_radius(proj):
+    """the loader's stream radius: the project's (600); arena (Survival) builds 300 when two rooms do not fit side
+    by side (11-30 Giant in the Ashes Farm: 3 rooms near the player held 195 tiles, the 4th waited with 30 free)"""
+    rad = int(proj.get("budget", {}).get("radius", 600) or 600)
+    if proj.get("import", {}).get("arena") and rad > SURVIVAL_RADIUS:
+        try:
+            plan = M.derive_plan(proj)[0]
+            biggest = max([len(r["tiles"]) for r in plan["rooms"]] or [0])
+        except Exception:  # noqa: BLE001
+            biggest = 0
+        if room_free(proj) < 2 * biggest + 40:
+            rad = SURVIVAL_RADIUS
+    return rad
+
+
 def plan_props(proj):
     """props that fit beside the machines and a ROOM_MIN room under the loader's work cap (11-30 Harvest on Kowakujo:
     455 host + 56 props + 50 machine models left 178 free, so the 235-tile start room never loaded)"""
     have = sum(1 for p in proj["props"] if p.get("bo7_model"))
-    room = proj["budget"]["cap"] - WORK_MARGIN - proj["budget"]["base"] - machine_models(proj)
+    room = proj["budget"]["cap"] - WORK_MARGIN - host_base(proj) - machine_models(proj)
     return max(0, min(have, room - ROOM_MIN))
+
+
+ROOM_SHARE = 3     # 11-30 entity budget: a third (was half). In game on Ashes 4 rooms stood side by side at
+                   # 700-732 entities and the 5th (r22, 76 tiles) waited with 21-25 free: smaller rooms stream in
+                   # finer steps, so the room the player walks into fits next to the ones he just left
+
+
+def unit_cap(proj):
+    """the biggest streamed room: room_free / ROOM_SHARE, so three rooms always fit side by side (11-30: Ashes Farm left
+    about 225 entities; then every import build, which retires tools/half_rooms_split.py)"""
+    return room_free(proj) // ROOM_SHARE
+
+
+HOST_MEASURED_FILE = os.path.join(M.MAPS_DIR, "host_measured.json")
+
+
+def host_base(proj):
+    """host entities at match start: the MEASURED value (data/maps/host_measured.json, from in-game logs) when there is
+    one and it is higher, else the probe's (11-30 Kowakujo: probe v1.1 355, measured in game 455)"""
+    base = int(proj["budget"]["base"])
+    try:
+        meas = json.load(open(HOST_MEASURED_FILE, encoding="utf-8")).get("hosts", {}).get(proj.get("bo7map"), {})
+        if int(meas.get("base", 0) or 0) > base:
+            return int(meas["base"])
+    except (OSError, ValueError, TypeError):
+        pass
+    return base
 
 
 def room_free(proj):
     """tiles one streamed room may have: work cap - host - props - machine models - zombie margin"""
-    return proj["budget"]["cap"] - WORK_MARGIN - proj["budget"]["base"] - plan_props(proj) - machine_models(proj)
+    return proj["budget"]["cap"] - WORK_MARGIN - host_base(proj) - plan_props(proj) - machine_models(proj)
 
 
 def fit_rooms(proj, log=print):
     """split rooms whose tiles exceed the free entities (rooms stream one at a time) - halves the room cell size"""
-    for _round in range(3):
+    for _round in range(10):
         plan, cf = M.derive_plan(proj)
-        free = room_free(proj)
+        free = unit_cap(proj)
         over = [r for r in plan["rooms"] if len(r["tiles"]) > free]
         if not over:
             return plan
-        if free < 100:      # splitting cannot help: the props (or the host) take the budget
+        if room_free(proj) < 100:      # splitting cannot help: the props (or the host) take the budget
             log("only %d entities free per room (cap %d - host %d - props %d): NOT splitting rooms; cut the props" % (
                 free, proj["budget"]["cap"], proj["budget"]["base"], proj["budget"]["visible"]))
             return plan
         log("rooms over the %d free entities: %s -> splitting" % (free, ", ".join("%s %d" % (r["room"], len(r["tiles"])) for r in over)))
         for r in over:
             pr = M.room_by_id(proj, r["room"])
+            # 11-30 Harvest Castle: a room's tiles can sit on one long wall box that a room split cannot divide (it
+            # goes whole to the nearer half): halve this room's long wall / block boxes first (by position)
+            for w in [w for w in proj["walls"] if w["room"] == r["room"] and w["purpose"] in ("wall", "block")
+                      and not w.get("targetname")]:
+                ax = 0 if w["half"][0] >= w["half"][1] else 1
+                if w["half"][ax] < 160:
+                    continue
+                h = w["half"][ax] / 2.0
+                w2 = json.loads(json.dumps(w))
+                w2["id"] = w["id"] + "s"
+                while any(x["id"] == w2["id"] for x in proj["walls"]):
+                    w2["id"] += "s"
+                w["half"][ax] = h
+                w2["half"][ax] = h
+                w["center"][ax] -= h
+                w2["center"][ax] += h
+                proj["walls"].append(w2)
             b = pr["bounds"]
             alongx = (b["x1"] - b["x0"]) >= (b["y1"] - b["y0"])
             mid = round(((b["x0"] + b["x1"]) if alongx else (b["y0"] + b["y1"])) / 2.0 / C) * C
@@ -1755,10 +1846,61 @@ gp_@KEY@_ip_gate()
     {
         // 11-30: front-end dvars do not survive the map load and Lua cannot create dvars, so the switch dvar is
         // created here; the Blackwing menu's in-match loop sets it to 1 for the map picked in Select Match (~250 ms)
-        if (getdvar(@"geo_@KEY@", "") == "")
+        // created by NAME (the way zm_blackwing_qol.gsc creates bw_perk_scale, which the menu Lua can see and set;
+        // 11-30 v4: the @-hash form alone was never seen by the menu's in-match push)
+        if (getdvar("geo_@KEY@") == "")
         {
-            setdvar(@"geo_@KEY@", "0");
+            setdvar("geo_@KEY@", "0");
             gp_@KEY@_log("switch_dvar", "geo_@KEY@ created (0); the Blackwing menu sets it to 1 when this map was picked");
+        }
+        // bw_import_live = the imported map the Select Match start switched on (front end: native modes hook). Made
+        // here when missing, so it exists from the first match on and keeps the front end's value across map loads
+        if (getdvar("bw_import_live") == "")
+        {
+            setdvar("bw_import_live", "-");
+        }
+        gp_@KEY@_log("switch_live", "bw_import_live '" + getdvar("bw_import_live") + "' at match start");
+        // 11-30 LOBBY HANDOFF: kronos_bo6_var (Kronos registers it, so it exists in the lobby and survives the map load;
+        // mp_bo6_store.gsc saves it) holds bwmap=<pack key> from the Select Match start. This pack takes it when the key
+        // is ITS key and this is its host map, switches itself on through bw_import_live and CONSUMES it (bwmap=-),
+        // so a later restart cannot replay it.
+        level.gp_@KEY@_hv = getdvar("kronos_bo6_var", "");
+        level.gp_@KEY@_hp = strtok(level.gp_@KEY@_hv, ";");
+        level.gp_@KEY@_hmap = "";
+        for (level.gp_@KEY@_hi = int("0"); level.gp_@KEY@_hi < level.gp_@KEY@_hp.size; level.gp_@KEY@_hi++)
+        {
+            level.gp_@KEY@_hkv = strtok(level.gp_@KEY@_hp[level.gp_@KEY@_hi], "=");
+            if (level.gp_@KEY@_hkv.size == 2 && level.gp_@KEY@_hkv[int("0")] == "bwmap")
+            {
+                level.gp_@KEY@_hmap = level.gp_@KEY@_hkv[1];
+            }
+        }
+        if (level.gp_@KEY@_hmap == "@KEY@")
+        {
+            gp_@KEY@_map_ok();
+            if (level.gp_@KEY@_mapok == 1)
+            {
+                setdvar("bw_import_live", "@KEY@");
+                level.gp_@KEY@_hnew = "";
+                for (level.gp_@KEY@_hi = int("0"); level.gp_@KEY@_hi < level.gp_@KEY@_hp.size; level.gp_@KEY@_hi++)
+                {
+                    level.gp_@KEY@_hkv = strtok(level.gp_@KEY@_hp[level.gp_@KEY@_hi], "=");
+                    if (level.gp_@KEY@_hkv.size == 2 && level.gp_@KEY@_hkv[int("0")] == "bwmap")
+                    {
+                        level.gp_@KEY@_hnew = level.gp_@KEY@_hnew + "bwmap=-;";
+                    }
+                    else
+                    {
+                        level.gp_@KEY@_hnew = level.gp_@KEY@_hnew + level.gp_@KEY@_hp[level.gp_@KEY@_hi] + ";";
+                    }
+                }
+                setdvar("kronos_bo6_var", level.gp_@KEY@_hnew);
+                gp_@KEY@_log("switch_handoff", "kronos_bo6_var bwmap=@KEY@ taken: bw_import_live set, entry consumed (bwmap=-)");
+            }
+            else
+            {
+                gp_@KEY@_log("switch_handoff", "kronos_bo6_var bwmap=@KEY@ but this is not this pack's host map (" + level.gp_@KEY@_mn + ")");
+            }
         }
         level.gp_@KEY@_ip_t = int("0");
         level.gp_@KEY@_ip_file = int("0");
@@ -1816,7 +1958,15 @@ gp_@KEY@_ip_gate()
     }
     level.gp_@KEY@_ip_t = level.gp_@KEY@_ip_t + 1;
     level.gp_@KEY@_want = getdvarint(@"geo_@KEY@", int("0"));
-    if (level.gp_@KEY@_want != 1 && level.gp_@KEY@_ip_file == 1)
+    if (level.gp_@KEY@_want != 1 && (getdvar("geo_@KEY@") == "1" || getdvar("bw_import_live") == "@KEY@"))
+    {
+        level.gp_@KEY@_want = int("1");
+    }
+    if (level.gp_@KEY@_want == 1 && !isdefined(level.gp_@KEY@_ip_wantlog))
+    {
+        level.gp_@KEY@_ip_wantlog = gettime();
+        gp_@KEY@_log("switch_on", "geo_@KEY@ is 1 (" + int(gettime() / 1000) + " s into the match)");
+    }    if (level.gp_@KEY@_want != 1 && level.gp_@KEY@_ip_file == 1)
     {
         level.gp_@KEY@_want = int("1");
     }
@@ -1871,8 +2021,8 @@ gp_@KEY@_ip_gate()
             if (!isdefined(level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i]) || level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i] != 1 || distance2d(level.gp_@KEY@_ip_p.origin, level.gp_@KEY@_base) > @TELER@)
             {
                 level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i] = int("1");
-                level.gp_@KEY@_ip_p setorigin(level.gp_@KEY@_base + (level.gp_@KEY@_ip_i * 40, int("0"), 16));
-                gp_@KEY@_log("start", "player " + level.gp_@KEY@_ip_i + " moved to the imported map's start " + int(level.gp_@KEY@_base[int("0")]) + " " + int(level.gp_@KEY@_base[1]) + " " + int(level.gp_@KEY@_base[2]));
+                level.gp_@KEY@_ip_p setorigin(level.gp_@KEY@_base + (float("@SPAWNX@") + level.gp_@KEY@_ip_i * 40, float("@SPAWNY@"), 16));
+                gp_@KEY@_log("start_move", "player " + level.gp_@KEY@_ip_i + " moved to the imported map's start " + int(level.gp_@KEY@_base[int("0")]) + " " + int(level.gp_@KEY@_base[1]) + " " + int(level.gp_@KEY@_base[2]));
             }
         }
     }
@@ -2044,6 +2194,14 @@ gp_@KEY@_ip_use()
             gp_@KEY@_ip_buy();
         }
     }
+}
+
+// connection rows "door|<id>|<room a>|<room b>|dx|dy|dz" / "gap|<n>|<room a>|<room b>|dx|dy|dz" (from the anchor)
+gp_@KEY@_ip_connrows()
+{
+    r = [];
+@CONNROWS@
+    return r;
 }
 
 gp_@KEY@_ip_machrows()
@@ -2302,6 +2460,13 @@ gp_@KEY@_st_centre()
 // level.gp_@KEY@_sg -> level.gp_@KEY@_spm = how far he got along it
 gp_@KEY@_st_push()
 {
+    if (!isdefined(level.gp_@KEY@_sh) || !isalive(level.gp_@KEY@_sh))
+    {
+        level.gp_@KEY@_spm = float("0");
+        level.gp_@KEY@_sp0 = level.gp_@KEY@_sg;
+        level.gp_@KEY@_sp1 = level.gp_@KEY@_sg;
+        return;
+    }
     level.gp_@KEY@_sh setorigin(level.gp_@KEY@_sg);
     wait 0.3;
     level.gp_@KEY@_sp0 = level.gp_@KEY@_sh.origin;
@@ -2312,6 +2477,12 @@ gp_@KEY@_st_push()
             level.gp_@KEY@_sh setvelocity(level.gp_@KEY@_sfw * 260);
         }
         wait 0.05;
+    }
+    if (!isdefined(level.gp_@KEY@_sh))
+    {
+        level.gp_@KEY@_spm = float("0");
+        level.gp_@KEY@_sp1 = level.gp_@KEY@_sp0;
+        return;
     }
     level.gp_@KEY@_sp1 = level.gp_@KEY@_sh.origin;
     level.gp_@KEY@_sdv = level.gp_@KEY@_sh.origin - level.gp_@KEY@_sp0;
@@ -2324,6 +2495,11 @@ gp_@KEY@_st_push()
 // kronos\geo_port_dbg\@KEY@.json, keys @KEY@.selftest*).
 gp_@KEY@_ip_selftest()
 {
+    // 11-30: the self-test's own clones (reference + tile pushes, ~16) are reserved in the stream budget, and a
+    // WATCHDOG starts the room tour after 6 minutes even if a stage hangs or this thread dies (Giant Farm: stuck at
+    // "walls, stop 1 of 5, tested 0" for 5+ minutes while rooms were being evicted under it)
+    level.gp_@KEY@_streserve = 16;
+    level thread gp_@KEY@_st_watchdog();
     gp_@KEY@_log("selftest", "armed: waiting for rooms to stream in and settle (max 60 s)");
     setdvar(@"geo_@KEY@_st", "selftest: armed, waiting for rooms");
     // rooms in (20+ live tiles) and calm (no build / removal for 4 s); give up after 60 s
@@ -2353,6 +2529,8 @@ gp_@KEY@_ip_selftest()
         return;
     }
     level.gp_@KEY@_shome = level.gp_@KEY@_sh.origin;
+    level.gp_@KEY@_sabort = int("0");
+    level.gp_@KEY@_sdone = int("1");
     gp_@KEY@_st_reference();
     // (a) walls: the geo probe's PLAYER push (traces do not see player collision in BO7). SAFE sampling (11-30: a
     // force-load sweep over every room crashed BO7): at most 5 stops (home + 4 rooms spread over the map), the host
@@ -2428,6 +2606,8 @@ gp_@KEY@_ip_selftest()
             level.gp_@KEY@_snp = getclosestpointonnavmesh(level.gp_@KEY@_w);
             if (!isdefined(level.gp_@KEY@_snp))
             {
+                level.gp_@KEY@_smsg = "no host navmesh at room " + level.gp_@KEY@_rf[int("0")];
+                gp_@KEY@_st_skip();
                 continue;
             }
             level.gp_@KEY@_sh setorigin(level.gp_@KEY@_snp + (float("0"), float("0"), float("8")));
@@ -2439,43 +2619,45 @@ gp_@KEY@_ip_selftest()
         {
             gp_@KEY@_st_calm();
         }
-        if (level.gp_@KEY@_scalm != 1 || getentarray().size > 760)
+        // 11-30 entity budget: every skip says why in the status dvar + log (a silent skip left the status on
+        // "stop 1 of 5, tested 0"); a stop with under 16 entities free under the work cap is not tested at all
+        level.gp_@KEY@_sfree = level.gp_@KEY@_cap - 80 - getentarray().size;
+        if (level.gp_@KEY@_scalm != 1)
         {
-            level.gp_@KEY@_stx = level.gp_@KEY@_stx + " (stop " + (level.gp_@KEY@_sstop + 1) + " skipped: rooms busy or " + getentarray().size + " entities)";
+            level.gp_@KEY@_smsg = "rooms busy (" + level.gp_@KEY@_sfree + " free)";
+            gp_@KEY@_st_skip();
             continue;
         }
-        setdvar(@"geo_@KEY@_st", "selftest: walls, stop " + (level.gp_@KEY@_sstop + 1) + " of 5, tested " + level.gp_@KEY@_sn);
-        level.gp_@KEY@_shere = level.gp_@KEY@_sh.origin;
-        level.gp_@KEY@_sat = int("0");
-        for (level.gp_@KEY@_sri = int("0"); level.gp_@KEY@_sri < level.gp_@KEY@_rooms.size && level.gp_@KEY@_sat < 4; level.gp_@KEY@_sri++)
+        if (level.gp_@KEY@_sfree < 16)
         {
-            if (level.gp_@KEY@_spawned[level.gp_@KEY@_sri] == int("0"))
+            level.gp_@KEY@_smsg = "no budget (" + level.gp_@KEY@_sfree + " free)";
+            gp_@KEY@_st_skip();
+            continue;
+        }
+        setdvar(@"geo_@KEY@_st", "selftest: walls, stop " + (level.gp_@KEY@_sstop + 1) + " of 5, tested " + level.gp_@KEY@_sn + ", " + level.gp_@KEY@_sfree + " free");
+        level.gp_@KEY@_shere = level.gp_@KEY@_sh.origin;
+        // the stop's tile tests run in their OWN thread; this one waits at most 60 s for it. A test thread that hangs
+        // or dies (a tile streamed out under a push) can no longer stop the self-test (11-30 Giant Farm)
+        level.gp_@KEY@_sdone = int("0");
+        level.gp_@KEY@_sabort = int("0");
+        level thread gp_@KEY@_st_stop();
+        for (level.gp_@KEY@_swait = int("0"); level.gp_@KEY@_swait < 60 && level.gp_@KEY@_sdone != 1; level.gp_@KEY@_swait++)
+        {
+            wait 1;
+        }
+        if (level.gp_@KEY@_sdone != 1)
+        {
+            level.gp_@KEY@_sabort = int("1");
+            level.gp_@KEY@_smsg = "no answer in 60 s, test thread stopped (" + (level.gp_@KEY@_cap - 80 - getentarray().size) + " free)";
+            gp_@KEY@_st_skip();
+            // a live test thread sees the abort within one push (~4 s); a dead one never answers: go on after 20 s
+            for (level.gp_@KEY@_swait = int("0"); level.gp_@KEY@_swait < 20 && level.gp_@KEY@_sdone != 1; level.gp_@KEY@_swait++)
             {
-                continue;
-            }
-            level.gp_@KEY@_sl = level.gp_@KEY@_ents[level.gp_@KEY@_sri];
-            level.gp_@KEY@_stried = int("0");
-            for (level.gp_@KEY@_sj = int("0"); level.gp_@KEY@_sj < level.gp_@KEY@_sl.size && level.gp_@KEY@_stried < 6 && level.gp_@KEY@_sat < 4; level.gp_@KEY@_sj = level.gp_@KEY@_sj + 5)
-            {
-                if (gettime() - level.gp_@KEY@_swt0 > 180000 || getentarray().size > 760)
-                {
-                    break;
-                }
-                level.gp_@KEY@_te = level.gp_@KEY@_sl[level.gp_@KEY@_sj];
-                if (!isdefined(level.gp_@KEY@_te) || !isdefined(level.gp_@KEY@_te.gp_flag) || level.gp_@KEY@_te.gp_flag != "w" || distance2d(level.gp_@KEY@_te.origin, level.gp_@KEY@_shere) > 1500)
-                {
-                    continue;
-                }
-                level.gp_@KEY@_stried++;
-                gp_@KEY@_st_tile();
-                if (level.gp_@KEY@_sres == 1)
-                {
-                    level.gp_@KEY@_sat++;
-                    break;
-                }
+                wait 1;
             }
         }
     }
+    level.gp_@KEY@_sabort = int("1");
     level.gp_@KEY@_sh setorigin(level.gp_@KEY@_shome);
     gp_@KEY@_log("selftest_walls", "" + level.gp_@KEY@_sb + " of " + level.gp_@KEY@_sn + " wall tiles stop a player push, one per room (" + level.gp_@KEY@_snoload + " rooms did not load; " + level.gp_@KEY@_ssk + " tiles without a usable push spot; " + level.gp_@KEY@_supper + " upper-row tiles not judged):" + level.gp_@KEY@_stx);
     gp_@KEY@_log("selftest_badspots", "tiles that let the player through at:" + level.gp_@KEY@_sbad);
@@ -2755,6 +2937,268 @@ gp_@KEY@_ip_selftest()
     gp_@KEY@_log("selftest", level.gp_@KEY@_ssum);
     setdvar(@"geo_@KEY@_st", "selftest: " + level.gp_@KEY@_ssum);
     iprintlnbold("IMPORT SELFTEST: " + level.gp_@KEY@_ssum);
+    // room TOUR (store key <key>_tour 1 or dvar geo_<key>_tour 1): every room in turn, through the normal streaming
+    nengine_store_load("geo_imp_cfg", "settings");
+    level.gp_@KEY@_stv = nengine_store_get("geo_imp_cfg", "@KEY@_tour");
+    if (getdvar("geo_@KEY@_tour") == "1" || (isdefined(level.gp_@KEY@_stv) && ("" + level.gp_@KEY@_stv) == "1"))
+    {
+        gp_@KEY@_st_tour();
+    }
+}
+
+gp_@KEY@_st_watchdog()
+{
+    level.gp_@KEY@_wdt = int("0");
+    while (level.gp_@KEY@_wdt < 360 && !isdefined(level.gp_@KEY@_tour_started))
+    {
+        wait 1;
+        level.gp_@KEY@_wdt++;
+    }
+    if (isdefined(level.gp_@KEY@_tour_started))
+    {
+        return;
+    }
+    gp_@KEY@_log("selftest_watchdog", "self-test did not reach the tour in 6 minutes (last status: " + getdvar(@"geo_@KEY@_st", "") + "): tour starts now");
+    level.gp_@KEY@_streserve = undefined;
+    nengine_store_load("geo_imp_cfg", "settings");
+    level.gp_@KEY@_stv = nengine_store_get("geo_imp_cfg", "@KEY@_tour");
+    if (getdvar("geo_@KEY@_tour") == "1" || (isdefined(level.gp_@KEY@_stv) && ("" + level.gp_@KEY@_stv) == "1"))
+    {
+        if (!isdefined(level.gp_@KEY@_shome) && isdefined(level.players) && level.players.size > int("0"))
+        {
+            level.gp_@KEY@_shome = level.players[int("0")].origin;
+        }
+        gp_@KEY@_st_tour();
+    }
+}
+
+// TOUR: the host is taken to every room (nearest unvisited next) and waits there up to 20 s until the streamer has
+// built it (the player stands IN it, so far rooms give way: the evict path). One line per room (tour_<room>): loaded
+// after N s, tiles, map entities, navmesh at the room middle. Stops after 8 minutes or above 760 map entities.
+gp_@KEY@_st_tour()
+{
+    if (isdefined(level.gp_@KEY@_tour_started))
+    {
+        return;
+    }
+    level.gp_@KEY@_tour_started = int("1");
+    level.gp_@KEY@_streserve = undefined;
+    level.gp_@KEY@_th = level.players[int("0")];
+    if (!isdefined(level.gp_@KEY@_th) || !isalive(level.gp_@KEY@_th))
+    {
+        gp_@KEY@_log("tour", "FAIL: no live host");
+        return;
+    }
+    level.gp_@KEY@_th.ignoreme = 1;
+    level.gp_@KEY@_tt0 = gettime();
+    level.gp_@KEY@_tvis = [];
+    level.gp_@KEY@_tok = int("0");
+    level.gp_@KEY@_tn = int("0");
+    level.gp_@KEY@_tnav = int("0");
+    level.gp_@KEY@_tstop = "";
+    level.gp_@KEY@_tpos = level.gp_@KEY@_th.origin;
+    for (;;)
+    {
+        if (gettime() - level.gp_@KEY@_tt0 > 480000)
+        {
+            level.gp_@KEY@_tstop = " (8-minute cap)";
+            break;
+        }
+        if (getentarray().size > 760)
+        {
+            level.gp_@KEY@_tstop = " (stopped: " + getentarray().size + " map entities)";
+            break;
+        }
+        // nearest unvisited room with tiles
+        level.gp_@KEY@_tnext = int("-1");
+        level.gp_@KEY@_tbd = 999999999;
+        for (level.gp_@KEY@_tri = int("0"); level.gp_@KEY@_tri < level.gp_@KEY@_rooms.size; level.gp_@KEY@_tri++)
+        {
+            if (isdefined(level.gp_@KEY@_tvis[level.gp_@KEY@_tri]))
+            {
+                continue;
+            }
+            level.gp_@KEY@_rf = strtok(level.gp_@KEY@_rooms[level.gp_@KEY@_tri], "|");
+            if (int(level.gp_@KEY@_rf[5]) < 1)
+            {
+                level.gp_@KEY@_tvis[level.gp_@KEY@_tri] = int("1");
+                continue;
+            }
+            level.gp_@KEY@_dx = float(level.gp_@KEY@_rf[1]);
+            level.gp_@KEY@_dy = float(level.gp_@KEY@_rf[2]);
+            level.gp_@KEY@_dz = float(level.gp_@KEY@_rf[3]);
+            gp_@KEY@_world();
+            level.gp_@KEY@_td = distance2d(level.gp_@KEY@_w, level.gp_@KEY@_tpos);
+            if (level.gp_@KEY@_td < level.gp_@KEY@_tbd)
+            {
+                level.gp_@KEY@_tbd = level.gp_@KEY@_td;
+                level.gp_@KEY@_tnext = level.gp_@KEY@_tri;
+            }
+        }
+        if (level.gp_@KEY@_tnext < int("0"))
+        {
+            break;
+        }
+        level.gp_@KEY@_tvis[level.gp_@KEY@_tnext] = int("1");
+        level.gp_@KEY@_tn++;
+        level.gp_@KEY@_rf = strtok(level.gp_@KEY@_rooms[level.gp_@KEY@_tnext], "|");
+        level.gp_@KEY@_tid = level.gp_@KEY@_rf[int("0")];
+        level.gp_@KEY@_dx = float(level.gp_@KEY@_rf[1]);
+        level.gp_@KEY@_dy = float(level.gp_@KEY@_rf[2]);
+        level.gp_@KEY@_dz = float(level.gp_@KEY@_rf[3]);
+        gp_@KEY@_world();
+        level.gp_@KEY@_tpos = level.gp_@KEY@_w;
+        // SAFE LANDING (11-30 J9: Giant Farm Survival dropped to the front end at tour room r28): land only on host
+        // navmesh within 256 XY AND 96 Z of the room middle. Otherwise: arena (Survival) builds SKIP the room (never
+        // the raw middle); Standard hosts keep the old raw middle +16 Z. The landing is logged BEFORE setorigin
+        // (store key tour_land_<room> in geo_port_dbg, saved at once) so a crash still shows where the host went.
+        level.gp_@KEY@_tnp = getclosestpointonnavmesh(level.gp_@KEY@_w);
+        level.gp_@KEY@_tnv = "no";
+        level.gp_@KEY@_txy = int("-1");
+        level.gp_@KEY@_tdz = int("-1");
+        level.gp_@KEY@_tgo = "skip";
+        level.gp_@KEY@_twhy = "no host navmesh";
+        if (isdefined(level.gp_@KEY@_tnp))
+        {
+            level.gp_@KEY@_txy = int(distance2d(level.gp_@KEY@_tnp, level.gp_@KEY@_w));
+            level.gp_@KEY@_tdz = int(level.gp_@KEY@_tnp[2] - level.gp_@KEY@_w[2]);
+            if (level.gp_@KEY@_txy >= 256)
+            {
+                level.gp_@KEY@_twhy = "navmesh " + level.gp_@KEY@_txy + " XY away (max 255)";
+            }
+            else if (level.gp_@KEY@_tdz > 96 || level.gp_@KEY@_tdz < int("-96"))
+            {
+                level.gp_@KEY@_twhy = "navmesh Z delta " + level.gp_@KEY@_tdz + " (max 96)";
+            }
+            else
+            {
+                level.gp_@KEY@_tnv = "yes";
+                level.gp_@KEY@_tgo = "nav";
+                level.gp_@KEY@_twhy = "";
+            }
+        }
+        if (level.gp_@KEY@_tgo == "nav")
+        {
+            level.gp_@KEY@_tland = level.gp_@KEY@_tnp + (float("0"), float("0"), float("8"));
+        }
+        else if (int("@ARENA@") != int("0"))
+        {
+            level.gp_@KEY@_tland = undefined;
+        }
+        else
+        {
+            level.gp_@KEY@_tgo = "raw";
+            level.gp_@KEY@_tland = level.gp_@KEY@_w + (float("0"), float("0"), float("16"));
+        }
+        level.gp_@KEY@_tlm = "room " + level.gp_@KEY@_tn + " raw " + int(level.gp_@KEY@_w[int("0")]) + " " + int(level.gp_@KEY@_w[1]) + " " + int(level.gp_@KEY@_w[2]) + ", navmesh " + level.gp_@KEY@_tnv + ", XY delta " + level.gp_@KEY@_txy + ", Z delta " + level.gp_@KEY@_tdz;
+        if (int("@ARENA@") != int("0"))
+        {
+            level.gp_@KEY@_tlm = level.gp_@KEY@_tlm + ", arena centre " + int(distance2d(level.gp_@KEY@_w, (float("@ARX@"), float("@ARY@"), level.gp_@KEY@_w[2]))) + " away (radius @ARR@)";
+        }
+        if (isdefined(level.gp_@KEY@_tland))
+        {
+            level.gp_@KEY@_tlm = level.gp_@KEY@_tlm + ", chosen " + int(level.gp_@KEY@_tland[int("0")]) + " " + int(level.gp_@KEY@_tland[1]) + " " + int(level.gp_@KEY@_tland[2]) + " (" + level.gp_@KEY@_tgo + ")";
+            if (level.gp_@KEY@_twhy != "")
+            {
+                level.gp_@KEY@_tlm = level.gp_@KEY@_tlm + " [raw middle fallback: " + level.gp_@KEY@_twhy + "]";
+            }
+        }
+        else
+        {
+            level.gp_@KEY@_tlm = level.gp_@KEY@_tlm + ", chosen none";
+        }
+        setdvar(@"geo_@KEY@_st", "selftest: tour landing " + level.gp_@KEY@_tid + ": " + level.gp_@KEY@_tlm);
+        gp_@KEY@_log("tour_land_" + level.gp_@KEY@_tid, level.gp_@KEY@_tlm);
+        if (!isdefined(level.gp_@KEY@_tland))
+        {
+            gp_@KEY@_log("tour_" + level.gp_@KEY@_tid, "skipped: no safe landing (" + level.gp_@KEY@_twhy + ")");
+            wait 0.05;
+            continue;
+        }
+        if (level.gp_@KEY@_tgo == "nav")
+        {
+            level.gp_@KEY@_tnav++;
+        }
+        level.gp_@KEY@_th setorigin(level.gp_@KEY@_tland);
+        setdvar(@"geo_@KEY@_st", "selftest: tour room " + level.gp_@KEY@_tn + " (" + level.gp_@KEY@_tid + ")");
+        // the first second after landing: host dead / gone or fell more than 256 -> log it and stop the tour
+        level.gp_@KEY@_tz0 = level.gp_@KEY@_tland[2];
+        level.gp_@KEY@_tchk = int("0");
+        level.gp_@KEY@_tbad = "";
+        while (level.gp_@KEY@_tchk < 4 && level.gp_@KEY@_tbad == "")
+        {
+            wait 0.25;
+            level.gp_@KEY@_tchk++;
+            if (!isdefined(level.gp_@KEY@_th) || !isalive(level.gp_@KEY@_th))
+            {
+                level.gp_@KEY@_tbad = "host not alive";
+            }
+            else if (level.gp_@KEY@_tz0 - level.gp_@KEY@_th.origin[2] > 256)
+            {
+                level.gp_@KEY@_tbad = "host fell " + int(level.gp_@KEY@_tz0 - level.gp_@KEY@_th.origin[2]);
+            }
+        }
+        if (level.gp_@KEY@_tbad != "")
+        {
+            gp_@KEY@_log("tour_" + level.gp_@KEY@_tid, "BAD LANDING: " + level.gp_@KEY@_tbad + " within 1 s (" + level.gp_@KEY@_tlm + "): tour stopped");
+            level.gp_@KEY@_tstop = " (stopped: bad landing in " + level.gp_@KEY@_tid + ", " + level.gp_@KEY@_tbad + ")";
+            break;
+        }
+        level.gp_@KEY@_twt = int("0");
+        while (level.gp_@KEY@_twt < 20 && level.gp_@KEY@_spawned[level.gp_@KEY@_tnext] == int("0"))
+        {
+            wait 1;
+            level.gp_@KEY@_twt++;
+        }
+        if (level.gp_@KEY@_spawned[level.gp_@KEY@_tnext] != int("0"))
+        {
+            level.gp_@KEY@_tok++;
+            gp_@KEY@_log("tour_" + level.gp_@KEY@_tid, "loaded after " + level.gp_@KEY@_twt + " s, " + level.gp_@KEY@_rf[5] + " tiles, map entities " + getentarray().size + ", live tiles " + level.gp_@KEY@_live + ", navmesh " + level.gp_@KEY@_tnv);
+        }
+        else
+        {
+            gp_@KEY@_log("tour_" + level.gp_@KEY@_tid, "NOT loaded in 20 s (needs " + level.gp_@KEY@_rf[5] + ", map entities " + getentarray().size + ", live tiles " + level.gp_@KEY@_live + "), navmesh " + level.gp_@KEY@_tnv);
+        }
+        wait 1;
+    }
+    // connections: every buyable door (trigger centre) and every open connection (touching rooms, middle of the
+    // shared edge): is there host navmesh at the doorway (getclosestpointonnavmesh, < 256 like the room middles)?
+    level.gp_@KEY@_crows = gp_@KEY@_ip_connrows();
+    level.gp_@KEY@_cnav = int("0");
+    for (level.gp_@KEY@_ci = int("0"); level.gp_@KEY@_ci < level.gp_@KEY@_crows.size; level.gp_@KEY@_ci++)
+    {
+        level.gp_@KEY@_cf = strtok(level.gp_@KEY@_crows[level.gp_@KEY@_ci], "|");
+        level.gp_@KEY@_dx = float(level.gp_@KEY@_cf[4]);
+        level.gp_@KEY@_dy = float(level.gp_@KEY@_cf[5]);
+        level.gp_@KEY@_dz = float(level.gp_@KEY@_cf[6]);
+        gp_@KEY@_world();
+        level.gp_@KEY@_cnp = getclosestpointonnavmesh(level.gp_@KEY@_w);
+        level.gp_@KEY@_cnv = "no";
+        level.gp_@KEY@_cdd = int("-1");
+        if (isdefined(level.gp_@KEY@_cnp))
+        {
+            level.gp_@KEY@_cdd = int(distance2d(level.gp_@KEY@_cnp, level.gp_@KEY@_w));
+            if (level.gp_@KEY@_cdd < 256)
+            {
+                level.gp_@KEY@_cnv = "yes";
+                level.gp_@KEY@_cnav++;
+            }
+        }
+        gp_@KEY@_log("tour_" + level.gp_@KEY@_cf[int("0")] + "_" + level.gp_@KEY@_cf[1], level.gp_@KEY@_cf[2] + "-" + level.gp_@KEY@_cf[3] + " nav " + level.gp_@KEY@_cnv + " (navmesh " + level.gp_@KEY@_cdd + " from the doorway point " + int(level.gp_@KEY@_w[int("0")]) + " " + int(level.gp_@KEY@_w[1]) + " " + int(level.gp_@KEY@_w[2]) + ")");
+        if (level.gp_@KEY@_ci % 20 == 19)
+        {
+            wait 0.05;
+        }
+    }
+    gp_@KEY@_log("tour_connections", "" + level.gp_@KEY@_cnav + " of " + level.gp_@KEY@_crows.size + " doorways / open connections on host navmesh");
+    if (isdefined(level.gp_@KEY@_th) && isalive(level.gp_@KEY@_th))
+    {
+        level.gp_@KEY@_th.ignoreme = int("0");
+        level.gp_@KEY@_th setorigin(level.gp_@KEY@_shome);
+    }
+    gp_@KEY@_log("tour", "" + level.gp_@KEY@_tok + " of " + level.gp_@KEY@_tn + " rooms loaded when the host stood in them, navmesh at " + level.gp_@KEY@_tnav + ", " + int((gettime() - level.gp_@KEY@_tt0) / 1000) + " s" + level.gp_@KEY@_tstop);
+    setdvar(@"geo_@KEY@_st", "selftest: tour " + level.gp_@KEY@_tok + "/" + level.gp_@KEY@_tn + " rooms loaded" + level.gp_@KEY@_tstop);
+    iprintlnbold("IMPORT TOUR: " + level.gp_@KEY@_tok + "/" + level.gp_@KEY@_tn + " rooms loaded" + level.gp_@KEY@_tstop);
 }
 
 // one wall tile test (level.gp_@KEY@_te) -> level.gp_@KEY@_sres 1 when it was tested (blocked or not), 0 = no
@@ -2771,8 +3215,13 @@ gp_@KEY@_st_tile()
     // (tile notsolid, 150+); at most 3 pushes per tile
     level.gp_@KEY@_sok = int("0");
     level.gp_@KEY@_spu = int("0");
-    for (level.gp_@KEY@_sax = int("0"); level.gp_@KEY@_sax < 12 && level.gp_@KEY@_sok == int("0") && level.gp_@KEY@_spu < 3; level.gp_@KEY@_sax++)
+    for (level.gp_@KEY@_sax = int("0"); level.gp_@KEY@_sax < 12 && level.gp_@KEY@_sok == int("0") && level.gp_@KEY@_spu < 3 && level.gp_@KEY@_sabort != 1; level.gp_@KEY@_sax++)
     {
+        // 11-30: the tile can stream out during a push (rooms evicted at the entity cap): never touch a removed tile
+        if (!isdefined(level.gp_@KEY@_te))
+        {
+            break;
+        }
         level.gp_@KEY@_sdir = level.gp_@KEY@_sax % 4;
         if (level.gp_@KEY@_sdir == int("0"))
         {
@@ -2818,10 +3267,18 @@ gp_@KEY@_st_tile()
         level.gp_@KEY@_sm1 = level.gp_@KEY@_spm;
         level.gp_@KEY@_sa0 = level.gp_@KEY@_sp0;
         level.gp_@KEY@_sa1 = level.gp_@KEY@_sp1;
+        if (!isdefined(level.gp_@KEY@_te))
+        {
+            break;
+        }
         level.gp_@KEY@_te notsolid();
         wait 0.1;
         gp_@KEY@_st_push();
         level.gp_@KEY@_sm2 = level.gp_@KEY@_spm;
+        if (!isdefined(level.gp_@KEY@_te))
+        {
+            break;
+        }
         level.gp_@KEY@_te solid();
         // the CONTROL push (tile off) must travel well past the tile (150+ beyond its middle), else something
         // else is in the way and this spot says nothing (11-30 Paradox: 'unblocked' tiles at ~200/200)
@@ -2908,6 +3365,10 @@ gp_@KEY@_st_tile()
         {
             return;
         }
+        if (!isdefined(level.gp_@KEY@_te))
+        {
+            return;
+        }
         level.gp_@KEY@_te solid();
         wait 0.1;
         gp_@KEY@_st_push();
@@ -2959,6 +3420,17 @@ gp_@KEY@_st_reference()
         for (level.gp_@KEY@_sai = int("0"); level.gp_@KEY@_sai < level.gp_@KEY@_salts.size && level.gp_@KEY@_sai < 4; level.gp_@KEY@_sai++)
         {
             level.gp_@KEY@_salt = level.gp_@KEY@_salts[level.gp_@KEY@_sai];
+            // 11-30 entity budget: no clone spawn with under 16 entities free under the work cap
+            level.gp_@KEY@_sfree = level.gp_@KEY@_cap - 80 - getentarray().size;
+            if (level.gp_@KEY@_sfree < 16)
+            {
+                level.gp_@KEY@_srt = level.gp_@KEY@_srt + " [skipped: no budget (" + level.gp_@KEY@_sfree + " free)]";
+                break;
+            }
+            if (!isdefined(level.gp_@KEY@_salt))
+            {
+                continue;
+            }
             level.gp_@KEY@_st2 = spawn("script_model", level.gp_@KEY@_sref);
             if (!isdefined(level.gp_@KEY@_st2))
             {
@@ -3005,7 +3477,7 @@ gp_@KEY@_st_reference()
 // the same class blocked on Mustafar - the census may have picked a brush whose clones have no player collision).
 gp_@KEY@_st_altsrc()
 {
-    if (!isdefined(level.gp_@KEY@_clsall) || !isdefined(level.gp_@KEY@_clsall[level.gp_@KEY@_te.gp_cls]))
+    if (!isdefined(level.gp_@KEY@_te) || !isdefined(level.gp_@KEY@_clsall) || !isdefined(level.gp_@KEY@_clsall[level.gp_@KEY@_te.gp_cls]))
     {
         return;
     }
@@ -3013,6 +3485,10 @@ gp_@KEY@_st_altsrc()
     for (level.gp_@KEY@_sai = int("0"); level.gp_@KEY@_sai < level.gp_@KEY@_salts.size; level.gp_@KEY@_sai++)
     {
         level.gp_@KEY@_salt = level.gp_@KEY@_salts[level.gp_@KEY@_sai];
+        if (!isdefined(level.gp_@KEY@_te) || level.gp_@KEY@_sabort == 1 || level.gp_@KEY@_cap - 80 - getentarray().size < 16)
+        {
+            return;
+        }
         if (!isdefined(level.gp_@KEY@_salt) || (isdefined(level.gp_@KEY@_te.gp_src) && level.gp_@KEY@_salt == level.gp_@KEY@_te.gp_src))
         {
             continue;
@@ -3040,8 +3516,15 @@ gp_@KEY@_st_altsrc()
         wait 0.1;
         gp_@KEY@_st_push();
         level.gp_@KEY@_sm3 = level.gp_@KEY@_spm;
-        level.gp_@KEY@_te solid();
+        if (isdefined(level.gp_@KEY@_te))
+        {
+            level.gp_@KEY@_te solid();
+        }
         level.gp_@KEY@_st2 delete();
+        if (!isdefined(level.gp_@KEY@_te))
+        {
+            return;
+        }
         level.gp_@KEY@_stx = level.gp_@KEY@_stx + "(alt " + level.gp_@KEY@_sai + " at " + int(level.gp_@KEY@_salt.origin[int("0")]) + " " + int(level.gp_@KEY@_salt.origin[1]) + ": " + int(level.gp_@KEY@_sm3) + ")";
         if (level.gp_@KEY@_sm3 + 40 < level.gp_@KEY@_sm2)
         {
@@ -3057,6 +3540,66 @@ gp_@KEY@_st_altsrc()
             return;
         }
     }
+}
+
+// a walls stop that is not (fully) tested: level.gp_@KEY@_smsg says why -> summary text, status dvar, log line
+gp_@KEY@_st_skip()
+{
+    level.gp_@KEY@_smsg = "stop " + (level.gp_@KEY@_sstop + 1) + " of 5 skipped: " + level.gp_@KEY@_smsg;
+    level.gp_@KEY@_stx = level.gp_@KEY@_stx + " (" + level.gp_@KEY@_smsg + ")";
+    setdvar(@"geo_@KEY@_st", "selftest: walls, " + level.gp_@KEY@_smsg + ", tested " + level.gp_@KEY@_sn);
+    gp_@KEY@_log("selftest_stop", level.gp_@KEY@_smsg);
+}
+
+// the tile tests of ONE walls stop (own thread, see the stop loop): up to 4 loaded rooms, one tested tile each, 45 s
+// cap; stops early on level.gp_@KEY@_sabort or when under 16 entities are free. -> level.gp_@KEY@_sdone 1
+gp_@KEY@_st_stop()
+{
+    level.gp_@KEY@_sat = int("0");
+    level.gp_@KEY@_sst0 = gettime();
+    level.gp_@KEY@_snobud = int("0");
+    for (level.gp_@KEY@_sri = int("0"); level.gp_@KEY@_sri < level.gp_@KEY@_rooms.size && level.gp_@KEY@_sat < 4 && level.gp_@KEY@_sabort != 1 && level.gp_@KEY@_snobud != 1; level.gp_@KEY@_sri++)
+    {
+        if (level.gp_@KEY@_spawned[level.gp_@KEY@_sri] == int("0") || !isdefined(level.gp_@KEY@_ents[level.gp_@KEY@_sri]))
+        {
+            continue;
+        }
+        if (gettime() - level.gp_@KEY@_sst0 > 45000)
+        {
+            level.gp_@KEY@_stx = level.gp_@KEY@_stx + " (stop " + (level.gp_@KEY@_sstop + 1) + " ended: 45 s cap)";
+            break;
+        }
+        level.gp_@KEY@_sl = level.gp_@KEY@_ents[level.gp_@KEY@_sri];
+        level.gp_@KEY@_stried = int("0");
+        for (level.gp_@KEY@_sj = int("0"); level.gp_@KEY@_sj < level.gp_@KEY@_sl.size && level.gp_@KEY@_stried < 6 && level.gp_@KEY@_sat < 4; level.gp_@KEY@_sj = level.gp_@KEY@_sj + 5)
+        {
+            if (level.gp_@KEY@_sabort == 1 || gettime() - level.gp_@KEY@_swt0 > 180000 || gettime() - level.gp_@KEY@_sst0 > 45000)
+            {
+                break;
+            }
+            level.gp_@KEY@_sfree = level.gp_@KEY@_cap - 80 - getentarray().size;
+            if (level.gp_@KEY@_sfree < 16)
+            {
+                level.gp_@KEY@_snobud = int("1");
+                level.gp_@KEY@_smsg = "no budget (" + level.gp_@KEY@_sfree + " free) after " + level.gp_@KEY@_sat + " tiles";
+                gp_@KEY@_st_skip();
+                break;
+            }
+            level.gp_@KEY@_te = level.gp_@KEY@_sl[level.gp_@KEY@_sj];
+            if (!isdefined(level.gp_@KEY@_te) || !isdefined(level.gp_@KEY@_te.gp_flag) || level.gp_@KEY@_te.gp_flag != "w" || distance2d(level.gp_@KEY@_te.origin, level.gp_@KEY@_shere) > 1500)
+            {
+                continue;
+            }
+            level.gp_@KEY@_stried++;
+            gp_@KEY@_st_tile();
+            if (level.gp_@KEY@_sres == 1)
+            {
+                level.gp_@KEY@_sat++;
+                break;
+            }
+        }
+    }
+    level.gp_@KEY@_sdone = int("1");
 }
 
 // wait up to 15 s for 4 s without a room build / removal -> level.gp_@KEY@_scalm 1 (0 = still busy)
@@ -3098,7 +3641,7 @@ def gen_import_gsc(proj, plan, max_props):
     s = geo.gen_loader_gsc(key, plan, proj["bo7map"], snap=True)
     # stream radius: the project's (600 like the Harvest pack; the loader's 1500 kept every room near the start loaded
     # and left nothing to evict - 11-30 self-test v4: the door room waited forever)
-    rad = int(proj.get("budget", {}).get("radius", 600) or 600)
+    rad = stream_radius(proj)
     if rad != 1500:
         for old, new in (('getdvarint(@"geo_%s_radius", 1500);' % key, 'getdvarint(@"geo_%s_radius", %d);' % (key, rad)),
                          ('        level.gp_%s_rad = 1500;\n' % key, '        level.gp_%s_rad = %d;\n' % (key, rad))):
@@ -3163,10 +3706,19 @@ def gen_import_gsc(proj, plan, max_props):
     if nos:
         print("  WARNING doors without slab tiles (nothing blocks them before they are bought): " + ", ".join(nos))
     mach = ['    r[r.size] = "%s";' % m for m in machine_rows(proj)]
+    conn = ['    r[r.size] = "%s";' % c for c in connection_rows(proj)]
     gate = GATE.replace("@PADROWS@", "\n".join(pads)).replace("@DOORROWS@", "\n".join(doors))
+    gate = gate.replace("@CONNROWS@", "\n".join(conn))
+    so = proj.get("import", {}).get("start_offset") or [0.0, 0.0]
+    gate = gate.replace("@SPAWNX@", "%.1f" % so[0]).replace("@SPAWNY@", "%.1f" % so[1])
     gate = gate.replace("@MACHROWS@", "\n".join(mach)).replace("@BOXW@", " ".join(box_weapons()))
     gate = gate.replace("@PROPROWS@", "\n".join(rows)).replace("@KEY@", key).replace("@ANCHOR@", a7) \
         .replace("@TELER@", "%d" % int(ext + 1500))
+    # tour safe landing: arena (Survival) builds never fall back to the raw room middle; the arena centre is logged
+    arena = proj.get("import", {}).get("arena") or {}
+    ac = arena.get("center") or [0.0, 0.0]
+    gate = gate.replace("@ARENA@", "1" if arena else "0").replace("@ARX@", "%.1f" % ac[0]) \
+        .replace("@ARY@", "%.1f" % ac[1]).replace("@ARR@", "%d" % int(arena.get("radius", 0) or 0))
     head = ("// zm_blackwing_import_%s.gsc (GENERATED by blackwing_bo7_prototype/tools/map_import.py - do not hand edit)\n"
             "// IMPORTED MAP %s from %s on %s: invisible collision walls (BO7 brush clones) + %d BO7 stand-in props.\n"
             "// OFF unless dvar geo_%s 1 or kronos\\geo_%s_cfg\\settings.json values.run = 1.\n"
@@ -3236,6 +3788,39 @@ def machine_rows(proj):
     return out
 
 
+def connection_rows(proj, max_gaps=300):
+    """tour doorway checks: every buyable door (trigger centre, the rooms it opens) and every open connection (two
+    rooms of one level whose boxes touch: middle of the shared edge, at room a's floor) -> rows for @CONNROWS@"""
+    a3 = proj["anchor_bo3"]
+    out = []
+
+    def clean(t):
+        return re.sub(r"[^A-Za-z0-9_]", "_", str(t or "")) or "x"
+    for d in proj.get("doors", []):
+        c = d["trigger"]["center"]
+        o = [x for x in d.get("opens", []) if x] + ["none", "none"]
+        out.append("door|%s|%s|%s|%.1f|%.1f|%.1f" % (clean(d["id"]), clean(o[0]), clean(o[1]),
+                                                     c[0] - a3[0], c[1] - a3[1], c[2] - a3[2]))
+    rooms = proj["rooms"]
+    n = 0
+    for i, ra in enumerate(rooms):
+        for rb in rooms[i + 1:]:
+            if ra.get("level", 0) != rb.get("level", 0):
+                continue
+            t = _touch(ra["bounds"], rb["bounds"], gap=1.0)
+            if not t:
+                continue
+            ax, coord, lo, hi = t
+            mid = (lo + hi) / 2.0
+            x, y = (coord, mid) if ax == 0 else (mid, coord)
+            z = ra["bounds"]["floor_z"] + 8
+            n += 1
+            out.append("gap|%d|%s|%s|%.1f|%.1f|%.1f" % (n, clean(ra["id"]), clean(rb["id"]), x - a3[0], y - a3[1], z - a3[2]))
+            if n >= max_gaps:
+                return out
+    return out
+
+
 def play_usings():
     """#using lines of the visible play layer (it buys doors with BO7's points functions; read only)"""
     p = os.path.join(M.KRONOS, "mods", "blackwing_rooms", "scripts", "zm_blackwing_harvest_feast.gsc")
@@ -3285,7 +3870,49 @@ def pads_off_tiles(proj, plan, catfull, clear=40.0, log=print):
     return moved
 
 
+def clear_start(proj, log=print, clutter=40.0, near=160.0):
+    """11-30 (real-Giant builds: the player start sat next to a wall tile every time): small clutter boxes (both
+    half sides under `clutter`) within `near` of the start are dropped, then the start spot is moved to the nearest
+    point of the start room that is 24+ clear of every tile footprint. -> (dx, dy) from the BO3 anchor"""
+    a3 = proj["anchor_bo3"]
+    drop = [w for w in proj["walls"] if w["purpose"] in ("block", "wall") and not w.get("targetname")
+            and w["half"][0] < clutter and w["half"][1] < clutter
+            and math.hypot(w["center"][0] - a3[0], w["center"][1] - a3[1]) < near]
+    if drop:
+        ids = set(w["id"] for w in drop)
+        proj["walls"] = [w for w in proj["walls"] if w["id"] not in ids]
+        log("start: %d small clutter boxes near the start dropped" % len(drop))
+    plan, cf = M.derive_plan(proj)
+    rects = M._tile_rects(plan, cf)
+    fz = a3[2]
+    near_r = [q for q in rects if q[4] <= fz + 56 and q[5] >= fz + 30
+              and abs(q[0] - a3[0]) < q[2] + 600 and abs(q[1] - a3[1]) < q[3] + 600]
+
+    def ok(x, y):
+        return all(abs(x - q[0]) > q[2] + 24 or abs(y - q[1]) > q[3] + 24 for q in near_r)
+    if ok(a3[0], a3[1]) and ok(a3[0] + 40, a3[1]):
+        return (0.0, 0.0)
+    rid = M.room_at(proj["rooms"], a3[0], a3[1]) or M.nearest_room(proj["rooms"], a3[0], a3[1])
+    bb = M.room_by_id(proj, rid)["bounds"]
+    best = None
+    x = bb["x0"] + 16.0
+    while x < bb["x1"]:
+        y = bb["y0"] + 16.0
+        while y < bb["y1"]:
+            d = (x - a3[0]) ** 2 + (y - a3[1]) ** 2
+            if (best is None or d < best[0]) and ok(x, y) and ok(x + 40, y):
+                best = (d, x, y)
+            y += 16.0
+        x += 16.0
+    if best is None:
+        return (0.0, 0.0)
+    off = (round(best[1] - a3[0], 1), round(best[2] - a3[1], 1))
+    log("start: spot moved %d units off the wall tiles (offset %s)" % (int(best[0] ** 0.5), off))
+    return off
+
+
 def build_pack(proj, no_compile=False, mod=None):
+    proj.setdefault("import", {})["start_offset"] = list(clear_start(proj))
     plan = fit_rooms(proj)
     _pl, _cf = M.derive_plan(proj)
     if pads_off_tiles(proj, plan, _cf):
@@ -3296,6 +3923,9 @@ def build_pack(proj, no_compile=False, mod=None):
     max_props = plan_props(proj)
     if biggest > room_free(proj):
         print("  WARNING room of %d tiles > %d free under the work cap: it will never stream in" % (biggest, room_free(proj)))
+    elif biggest > unit_cap(proj):
+        print("  WARNING room of %d tiles > %d (free budget / ROOM_SHARE): rooms will not stream in fine steps" % (
+            biggest, unit_cap(proj)))
     mod = mod or mod_dir(proj)
     os.makedirs(os.path.join(mod, "scripts"), exist_ok=True)
     gsc, nprops = gen_import_gsc(proj, plan, max_props)
@@ -3312,7 +3942,7 @@ def build_pack(proj, no_compile=False, mod=None):
         json.dump(plan, f, indent=1)
     print("plan  %s: %d tiles in %d rooms (largest %d), free per room %d (cap %d - %d work/zombie margin - host %d - "
           "props %d - machine models %d)" % (pp, plan["total_tiles"], len(plan["rooms"]), biggest, room_free(proj),
-                                             proj["budget"]["cap"], WORK_MARGIN, proj["budget"]["base"], nprops, nmach))
+                                             proj["budget"]["cap"], WORK_MARGIN, host_base(proj), nprops, nmach))
     print("mod   %s\n  gsc %s (%d bytes, %d props)" % (mod, gp, os.path.getsize(gp), nprops))
     ok = True
     if not no_compile:
@@ -3376,7 +4006,7 @@ IMPORT_FLAT_TOL = 300.0
 LF_MAX_CANDS = 15000    # level fit: spots tried per level (full-map probes have far more navmesh cells)
 
 
-def level_fit(proj, flat_tol=IMPORT_FLAT_TOL, gap_cells=2, log=print, place_start=None):
+def level_fit(proj, flat_tol=IMPORT_FLAT_TOL, gap_cells=2, log=print, place_start=None, region=None):
     """Every level of an imported map is joined to the others only by teleport pads, so each one may sit on its OWN
     patch of the host navmesh. Level 0 keeps the project's anchor; every other level (largest first) is moved to the
     navmesh spot that covers most of its floor at one height, away from the levels already placed.
@@ -3461,6 +4091,8 @@ def level_fit(proj, flat_tol=IMPORT_FLAT_TOL, gap_cells=2, log=print, place_star
     s0 = samples.get(0, [])
     if place_start is None:      # chunked maps: the start chunk also looks for its own best patch
         place_start = bool(proj.get("import", {}).get("chunks", {}).get("chunks"))
+    if region:                   # survival arena: the start level goes inside it
+        place_start = True
     if s0 and (place_start or (forbidden and any(to_cell(x, y) in forbidden for x, y, _z in s0))):
         start_id = M.room_at(proj["rooms"], a3[0], a3[1])
         rel0, relst = {}, {}
@@ -3482,7 +4114,12 @@ def level_fit(proj, flat_tol=IMPORT_FLAT_TOL, gap_cells=2, log=print, place_star
               max(c[0] for c in forbidden), max(c[1] for c in forbidden)) if forbidden else (1, 1, -1, -1)
         ob = (min(k[0] for k in rel0), min(k[1] for k in rel0), max(k[0] for k in rel0), max(k[1] for k in rel0))
         best0 = None
-        for (ci, cj), cz in lf_cands:
+        cands0 = lf_cands
+        if region:
+            rx, ry, rr = region
+            cands0 = [((i, j), z) for (i, j), z in zmap.items()
+                      if math.hypot(bg["corner"][0] + i * step - rx, bg["corner"][1] + j * step - ry) <= rr]
+        for (ci, cj), cz in cands0:
             if not (ci + ob[2] < fb[0] or ci + ob[0] > fb[2] or cj + ob[3] < fb[1] or cj + ob[1] > fb[3]):
                 if any((ci + dx, cj + dy) in forbidden for dx, dy in rel0):
                     continue
@@ -3645,10 +4282,17 @@ def bundle_dir(name=BUNDLE_NAME):
     return os.path.join(STAGING, "blackwing_import_" + name)
 
 
-def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print):
+BUNDLE_PART_MAX = 2400000   # bytes of GSC source per bundle script: Kronos compiles each script from source at load
+                            # and silently dropped a 3.75 MB one (11-30 maps_v2); 2.83 MB loaded
+
+
+def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, part_max=BUNDLE_PART_MAX):
+    """several packs -> as FEW scripts as fit under part_max bytes each (zm_blackwing_import_<name>.gsc, or
+    _<name>_1.gsc, _2.gsc ... when it must split). Each script carries its own #using lines."""
     import tempfile
     import shutil
     usings, bodies, keys = [], [], []
+    pack_usings = []
     for pp in project_paths:
         proj = M.load_project(pp)
         tmp = tempfile.mkdtemp(prefix="bwimp_")
@@ -3659,8 +4303,10 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print):
             text = open(gp, encoding="utf-8").read()
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
-        for line in text.splitlines():
-            if line.startswith("#using") and line not in usings:
+        pu = [line for line in text.splitlines() if line.startswith("#using")]
+        pack_usings.append(pu)
+        for line in pu:
+            if line not in usings:
                 usings.append(line)
         bodies.append("\n".join(l for l in text.splitlines() if not l.startswith("#using")))
         keys.append({"key": proj["map"], "title": proj.get("title", proj["map"]), "bo7map": proj["bo7map"],
@@ -3671,22 +4317,80 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print):
     for old in os.listdir(os.path.join(d, "scripts")):
         if old.endswith(".gsc"):
             os.remove(os.path.join(d, "scripts", old))
-    gp = os.path.join(d, "scripts", "zm_blackwing_import_%s.gsc" % name)
-    with open(gp, "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(usings) + "\n// import bundle (tools/map_import.py bundle): " +
-                ", ".join("%s on %s" % (k["key"], k["bo7map"]) for k in keys) + "\n" + "\n\n".join(bodies) + "\n")
+    # parts: biggest packs first into the first part with room (first-fit decreasing), at most part_max each
+    order = sorted(range(len(bodies)), key=lambda i: -len(bodies[i]))
+    parts = []
+    for i in order:
+        for pt in parts:
+            if pt["size"] + len(bodies[i]) <= part_max:
+                pt["idx"].append(i)
+                pt["size"] += len(bodies[i])
+                break
+        else:
+            parts.append({"idx": [i], "size": len(bodies[i])})
+    for pt in parts:
+        pt["idx"].sort()
+    gps = []
+    for n, pt in enumerate(parts):
+        fn = ("zm_blackwing_import_%s.gsc" % name) if len(parts) == 1 else ("zm_blackwing_import_%s_%d.gsc" % (name, n + 1))
+        gp = os.path.join(d, "scripts", fn)
+        us = []
+        for i in pt["idx"]:
+            for line in pack_usings[i]:
+                if line not in us:
+                    us.append(line)
+            keys[i]["script"] = fn
+        with open(gp, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(us) + "\n// import bundle (tools/map_import.py bundle) part %d of %d: " % (n + 1, len(parts)) +
+                    ", ".join("%s on %s" % (keys[i]["key"], keys[i]["bo7map"]) for i in pt["idx"]) + "\n" +
+                    "\n\n".join(bodies[i] for i in pt["idx"]) + "\n")
+        gps.append(gp)
     with open(os.path.join(d, "mod.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"name": "Blackwing Imported Maps", "author": "Blackwing Station", "version": "0.1", "type": "script",
                    "description": "Our imported maps in one script: " + ", ".join(k["title"] for k in keys) +
                    ". Each one is OFF unless dvar geo_<key> is 1 (the Blackwing menu's Our Maps sets it)."}, f, indent=4)
     with open(os.path.join(d, "bundle.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"made": M.now(), "packs": keys}, f, indent=1)
-    log("bundle %s: %d packs, %d bytes" % (gp, len(keys), os.path.getsize(gp)))
     ok = True
+    for gp in gps:
+        log("bundle %s: %d bytes" % (gp, os.path.getsize(gp)))
+    log("bundle %s: %d packs in %d script(s) (max %d bytes each)" % (d, len(keys), len(gps), part_max))
     if not no_compile:
-        ok = geo.compile_check(gp) is not False
+        for gp in gps:
+            ok = (geo.compile_check(gp) is not False) and ok
     log("BUNDLE %s" % ("OK" if ok else "FAILED"))
     return ok
+
+
+def bundle_selftest(key, tour=True, name=BUNDLE_NAME, log=print):
+    """one pack of the installed bundle switches ITSELF on at match start (its stores: run 1, selftest 1, tour 1) - no
+    F7 pick needed; it still only builds on its own host map. Every other bundle pack: run 0. Undo: bundle-switch on."""
+    d = bundle_dir(name)
+    info = json.load(open(os.path.join(d, "bundle.json"), encoding="utf-8"))
+    keys = [k["key"] for k in info["packs"]]
+    if key not in keys:
+        raise SystemExit("%s is not in the bundle (%s)" % (key, ", ".join(keys)))
+    sp = os.path.join(M.KRONOS, "geo_imp_cfg", "settings.json")
+    try:
+        shared = json.load(open(sp, encoding="utf-8"))
+    except (OSError, ValueError):
+        shared = {"dvars": {}, "values": {}, "version": 1}
+    shared.setdefault("values", {})
+    for k in keys:
+        on = 1 if k == key else 0
+        shared["values"][k + "_run"] = on
+        shared["values"][k + "_selftest"] = on
+        shared["values"][k + "_tour"] = 1 if (on and tour) else 0
+        own = os.path.join(M.KRONOS, "geo_%s_cfg" % k, "settings.json")
+        os.makedirs(os.path.dirname(own), exist_ok=True)
+        with open(own, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"dvars": {}, "values": {"run": on, "selftest": on}, "version": 1}, f, indent=4)
+    with open(sp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(shared, f, indent=4)
+    host = next(k for k in info["packs"] if k["key"] == key)
+    log("%s will switch itself on with the self-test%s at the next match on %s (%s). Undo: bundle-switch on" % (
+        key, " + room tour" if tour else "", host["bo7_title"], host["bo7map"]))
+    return 0
 
 
 def bundle_switch(cmd, name=BUNDLE_NAME, log=print):
@@ -4088,6 +4792,8 @@ def main():
                    help="with --level-fit: cut levels bigger than CELLS 128-unit cells (default %d) into chunks joined "
                    "by pads, each fitted on its own host patch" % CHUNK_CELLS)
     b.add_argument("--host", help="build on this host map (auto anchor there first)")
+    b.add_argument("--arena", help="survival arena (data/maps/host_arenas.json: farm, castle, ...): the start goes there")
+    b.add_argument("--out-name", help="project / pack key of the level-fit result (default <map>_lf)")
     b.add_argument("--anchor", help='BO7 "x y z" where the BO3 start lands (after --host)')
     s = sp.add_parser("switch")
     s.add_argument("project")
@@ -4109,8 +4815,11 @@ def main():
     bu.add_argument("projects", nargs="+")
     bu.add_argument("--name", default=BUNDLE_NAME)
     bu.add_argument("--no-compile", action="store_true")
+    bu.add_argument("--part-max", type=int, default=BUNDLE_PART_MAX, help="bytes of GSC per script (split above)")
     bs = sp.add_parser("bundle-switch", help="install / park the bundle (stores run 0: the menu's dvar switches a map on)")
-    bs.add_argument("what", choices=["on", "off"])
+    bs.add_argument("what", choices=["on", "off", "selftest"])
+    bs.add_argument("--key", help="with selftest: the pack (e.g. imp_giant_farm)")
+    bs.add_argument("--no-tour", action="store_true")
     bs.add_argument("--name", default=BUNDLE_NAME)
     hf = sp.add_parser("hostfit", help="per-host table: whole-map fit and per-level fit (dead zones avoided)")
     hf.add_argument("project")
@@ -4133,8 +4842,12 @@ def main():
         print(M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json")))
         return 0
     if a.cmd == "bundle":
-        return 0 if build_bundle(a.projects, a.name, a.no_compile) else 1
+        return 0 if build_bundle(a.projects, a.name, a.no_compile, part_max=a.part_max) else 1
     if a.cmd == "bundle-switch":
+        if a.what == "selftest":
+            if not a.key:
+                raise SystemExit("bundle-switch selftest --key <pack key>")
+            return bundle_selftest(a.key, not a.no_tour, a.name)
         return bundle_switch(a.what, a.name)
     if a.cmd == "markers-from-export":
         markers_from_export(a.export_dir, a.markers, a.out)
@@ -4157,9 +4870,19 @@ def main():
         return 0
     proj = M.load_project(a.project)
     if a.cmd == "build":
-        if a.host and a.host != proj.get("bo7map"):
+        region = None
+        if a.arena:
+            ahost, ar = M.arena_info(a.arena, a.host)
+            if not ar or not ar.get("center"):
+                raise SystemExit("arena %s: no centre yet (run the v1.1 geo probe in that Survival match, or set it in "
+                                 "data/maps/host_arenas.json)" % a.arena)
+            a.host = a.host or ahost
+            region = (ar["center"][0], ar["center"][1], float(ar.get("radius", 2000)))
+            print("arena %s on %s: centre %s, radius %d (%s)" % (a.arena, ahost, [int(v) for v in ar["center"]],
+                                                                 region[2], ar.get("center_from", "file")))
+        if a.host and (a.host != proj.get("bo7map") or region):
             proj["bo7map"] = a.host
-            res = M.auto_anchor(proj, flat_tol=IMPORT_FLAT_TOL)
+            res = M.auto_anchor(proj, flat_tol=IMPORT_FLAT_TOL, region=region)
             if res is None:
                 raise SystemExit("no probe navmesh for %s" % a.host)
             set_host(proj, a.host, res)
@@ -4184,8 +4907,10 @@ def main():
             proj = _copy.deepcopy(proj)
             if a.chunk:
                 chunk_levels(proj, a.chunk)
-            level_fit(proj)
-            proj["map"] = proj["map"] + "_lf"
+            level_fit(proj, region=region)
+            if region:
+                proj.setdefault("import", {})["arena"] = {"name": a.arena, "center": list(region[:2]), "radius": region[2]}
+            proj["map"] = key_of(a.out_name) if a.out_name else proj["map"] + "_lf"
             proj["title"] = proj["title"] + " (per-level host fit)"
             print(M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json")))
         return 0 if build_pack(proj, a.no_compile, a.mod_dir) else 1

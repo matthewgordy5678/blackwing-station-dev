@@ -74,6 +74,27 @@ The makers (Perk, Weapon, Character, and the others) write into `cod25\kronos\mo
 2. Open Map Maker (from Blackwing Studio, or `Blackwing Map Maker.exe`) and import the file.
 3. Edit the rooms, doors, prices, buy spots and spawns over the host map's navmesh, then build. Staged mods go to `<staging>\mods` before they are copied into Kronos.
 
+### Playing one of our maps in BO7
+
+You choose our maps **during the match**, not in the lobby:
+
+1. In the Zombies lobby, start the right host map and mode from **Select Match** (solo).
+2. Once you are in the match, press **F7**, open the **PLAY** tab and highlight **Our Maps**.
+3. Press **Left / Right** to pick the map, then **Enter**. It loads where you are within about half a minute and moves you to its start.
+
+A pick made in the lobby is forgotten when the match loads, so it does nothing.
+
+| Name in F7 > Our Maps | Start this match first |
+|---|---|
+| Blackwing Station (on Ashes) | Standard > Solo > Ashes of the Damned |
+| Mustafar (on Paradox Junction) | Standard > Solo > Paradox Junction |
+| Harvest Feast (on Kowakujo) | Standard > Solo > Kowakujo |
+| The Giant (on Ashes) | Standard > Solo > Ashes of the Damned |
+| The Giant (Ashes Farm, Survival) | Survival > Solo > Vandorn Farm (Ashes) |
+| Harvest Feast (Kowakujo Castle, Survival) | Survival > Solo > Tenshu (Kowakujo) |
+
+Only the walls and layout of our maps come across, on top of the BO7 map's own scenery. The walls are built a few rooms at a time around you, because BO7 only has space for about 330 extra objects in a Standard match and about 225 in Survival. Expect walls to appear as you walk.
+
 The full step-by-step guide, including what works in BO7 today and what does not, is in [map_import_howto.md](map_import_howto.md).
 
 ## Troubleshooting

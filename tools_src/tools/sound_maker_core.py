@@ -36,10 +36,11 @@ import sys
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
+from asset_codecs import decoded_audio
 import voice_maker_core as V  # noqa: E402  (fnv64, kronos_name, bo7_running, ffmpeg_exe, Player, load_json, write_text)
 
 TOOL_ID = "sound_maker"
-AUDIO_EXT = (".wav", ".ogg", ".mp3", ".flac", ".opus")
+AUDIO_EXT = (".wav", ".ogg", ".mp3", ".flac", ".opus", ".wem")
 NOWIN = V.NOWIN
 GSC_NAME = "zm_blackwing_sounds.gsc"
 STORE = "blackwing_sounds"
@@ -479,7 +480,12 @@ def ffprobe_exe():
 
 
 def probe(path):
-    """{codec, rate, channels, duration} of any audio file (ffprobe; WAV without it)"""
+    """Return codec, sample rate, channel count and duration."""
+    with decoded_audio(path) as source:
+        return _probe(source)
+
+
+def _probe(path):
     fp = ffprobe_exe()
     if fp:
         r = subprocess.run([fp, "-v", "error", "-select_streams", "a:0", "-show_entries",
@@ -542,9 +548,11 @@ def _ff_cmd(src, edit, duration):
 
 
 def encode(src, dst, want, edit, duration=None):
-    cmd = _ff_cmd(src, edit, duration) + ["-c:a", "libopus", "-frame_duration", str(want["frame_ms"]), "-ac", str(want["channels"]),
-                                          "-ar", str(want["rate"]), "-b:a", "%dk" % want["kbps"], dst]
-    r = subprocess.run(cmd, capture_output=True, text=True, creationflags=NOWIN)
+    with decoded_audio(src) as source:
+        cmd = _ff_cmd(source, edit, duration) + ["-c:a", "libopus", "-frame_duration", str(want["frame_ms"]),
+                                                 "-ac", str(want["channels"]), "-ar", str(want["rate"]),
+                                                 "-b:a", "%dk" % want["kbps"], dst]
+        r = subprocess.run(cmd, capture_output=True, text=True, creationflags=NOWIN)
     if r.returncode != 0 or not os.path.isfile(dst):
         raise RuntimeError("ffmpeg could not convert %s: %s" % (src, r.stderr.strip()[:300]))
     return dst
@@ -553,17 +561,18 @@ def encode(src, dst, want, edit, duration=None):
 def render_preview(paths, src, edit=None, max_s=45.0):
     """a temp 16-bit WAV of the source (with the slot's edits) that winsound can play"""
     edit = dict(edit or {})
-    info = probe(src)
     key = hashlib.sha1(json.dumps([os.path.abspath(src), os.path.getsize(src), os.path.getmtime(src), edit, max_s],
                                   sort_keys=True).encode()).hexdigest()[:16]
     d = os.path.join(paths.cache, "preview")
     os.makedirs(d, exist_ok=True)
     dst = os.path.join(d, key + ".wav")
     if not os.path.isfile(dst):
-        if not edit.get("trim_len") or float(edit["trim_len"]) > max_s:
-            edit["trim_len"] = max_s if (info.get("duration") or 0) - float(edit.get("trim_start") or 0) > max_s else edit.get("trim_len", 0)
-        cmd = _ff_cmd(src, edit, info.get("duration")) + ["-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", dst]
-        r = subprocess.run(cmd, capture_output=True, text=True, creationflags=NOWIN)
+        with decoded_audio(src) as source:
+            info = _probe(source)
+            if not edit.get("trim_len") or float(edit["trim_len"]) > max_s:
+                edit["trim_len"] = max_s if (info.get("duration") or 0) - float(edit.get("trim_start") or 0) > max_s else edit.get("trim_len", 0)
+            cmd = _ff_cmd(source, edit, info.get("duration")) + ["-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", dst]
+            r = subprocess.run(cmd, capture_output=True, text=True, creationflags=NOWIN)
         if r.returncode != 0:
             raise RuntimeError("ffmpeg could not read %s: %s" % (src, r.stderr.strip()[:200]))
     return dst
