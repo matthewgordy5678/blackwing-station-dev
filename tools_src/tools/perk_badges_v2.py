@@ -22,7 +22,7 @@ import make_augment_icons as mai  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE = r"C:\BO7 Kronos\cod25\kronos\mods\blackwing_menu\images"
-BO3_TEX = r"%USERPROFILE%\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\texture_assets\zm_battlefront_outbreak"
+BO3_TEX = os.environ.get("BW_BO3_TEX", os.path.join(os.path.expanduser("~"), "Desktop", "zm_battlefront_outbreak", "zm_battlefront_outbreak", "texture_assets", "zm_battlefront_outbreak"))
 ICONS_JSON = os.path.join(ROOT, "data", "research", "icons.json")
 PERKS_JSON = os.path.join(ROOT, "data", "perks", "perks.json")
 
