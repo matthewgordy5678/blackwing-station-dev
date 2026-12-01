@@ -5,7 +5,7 @@ regenerates the marked blocks of the BO7 hero Lua files, checks them with lupa a
 BO3: data only (era picks, signature perks); the Mod Tools build is done separately.
 The data side is character_maker_core.py (tested by tests\\test_character_maker.py).
 Needs Python 3.12 (Pillow + lupa); started with another Python it starts itself again with py -3.12."""
-import copy, os, queue, subprocess, sys, threading, traceback
+import collections, copy, os, queue, subprocess, sys, threading, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 try:
@@ -27,6 +27,7 @@ from tkinter import ttk, messagebox, filedialog, simpledialog
 
 sys.path.insert(0, HERE)
 import character_maker_core as C  # noqa: E402
+import character_roster as R  # noqa: E402  roster / validation / voice coverage / batch / contact sheet (12-01)
 try:  # the 101 real BO7 operator skin refs (route A), 11-29 CHARACTERS LOAD
     from match_heroes_to_bo7_skins import SKINS as BO7_SKINS  # noqa: E402
 except Exception:  # noqa: BLE001
@@ -134,6 +135,15 @@ class App:
         self.button(bar, "Help", self.help).pack(side="left", padx=6)
         self.state_lab = tk.Label(bar, text="", bg=BG, fg=AMB, font=F(11, True))
         self.state_lab.pack(side="right")
+        bar2 = tk.Frame(r, bg=BG)
+        bar2.pack(fill="x", padx=14, pady=(0, 8))
+        self.button(bar2, "Roster + problems", self.roster_window, "#2d5a88", 10).pack(side="left", padx=(0, 6))
+        self.button(bar2, "Voice coverage", self.voice_window, "#2d5a88", 10).pack(side="left", padx=6)
+        self.button(bar2, "Batch fixes", self.batch_window, "#2d5a88", 10).pack(side="left", padx=6)
+        self.button(bar2, "Contact sheet (all pictures)", self.make_sheet, "#2d5a88", 10).pack(side="left", padx=6)
+        self.button(bar2, "Export roster (CSV + MD)", self.export_roster, "#2d5a88", 10).pack(side="left", padx=6)
+        tk.Label(bar2, text="   every character: look, maps, picture, voice lines, outfits - with click-to-fix",
+                 bg=BG, fg=DIM, font=F(10)).pack(side="left")
 
         pw = tk.PanedWindow(r, orient="horizontal", bg=BG, sashwidth=6, bd=0)
         pw.pack(fill="both", expand=True, padx=14)
@@ -318,6 +328,7 @@ class App:
         self.c_voice = ttk.Combobox(g, state="readonly", width=60)
         self.c_voice.grid(row=1, column=1, columnspan=2, sticky="w", padx=8)
         self.c_voice.bind("<<ComboboxSelected>>", lambda e: self.apply_voice())
+        self.button(g, "Voice coverage...", lambda: self.voice_window(), size=9).grid(row=1, column=3, sticky="w", padx=4)
         self.voice_note = self.wrap(self.label(g, "", size=9, wraplength=600))
         self.voice_note.grid(row=2, column=0, columnspan=3, sticky="w")
 
@@ -551,9 +562,10 @@ class App:
                                                     m.voice_packs[op].get("lines") or 0) for op in self.voice_ops]
         self.c_voice.configure(values=vals)
         self.c_voice.current(self.voice_ops.index(h["voice"]) + 1 if h.get("voice") in self.voice_ops else 0)
-        self.voice_note.configure(text="A voice pack swaps the lines of one BO7 operator. Picking it here records which hero it "
-                                       "voices (export + sheet). Changing what a pack says needs tools\\bo3_vo_pack.py "
-                                       "build --slots real and <voices>\\install_pack.ps1 (game closed).")
+        self.voice_note.configure(text=self.voice_summary(h) + "A voice pack swaps the lines of one BO7 operator. Picking it "
+                                       "here records which hero it voices (export + sheet). Changing what a pack says needs "
+                                       "tools\\bo3_vo_pack.py build --slots real and <voices>\\install_pack.ps1 (game closed, "
+                                       "sound budget checked first: Voice coverage... > Check sound budget).")
         # body
         self.c_body.configure(values=m.bodies_known)
         self.c_body.set(h.get("body") or "")
@@ -645,6 +657,29 @@ class App:
             self.log("nothing to undo")
             return
         desc, kind, idx, snap = self.undo.pop()
+        if kind == "batch":
+            for i, (old, pend, pic) in snap:
+                h = self.m.hero(i)
+                if h is None:
+                    continue
+                h.clear()
+                h.update(copy.deepcopy(old))
+                if pend is None:
+                    self.m.bo3_pending.pop(i, None)
+                else:
+                    self.m.bo3_pending[i] = pend
+                if pic is None:
+                    self.m.portrait_pending.pop(i, None)
+                else:
+                    self.m.portrait_pending[i] = pic
+            self.m._auto_cache.clear()
+            self.refresh_problems()
+            self.fill_list()
+            if self.cur is not None:
+                self.show(self.cur)
+            self.log("undone - " + desc, "warn")
+            self.set_dirty()
+            return
         if kind == "new":
             if self.m.heroes and self.m.heroes[-1]["idx"] == idx:
                 self.m.heroes.pop()
@@ -1079,7 +1114,411 @@ class App:
             "'Restore last backup' puts the files back.\n\n"
             "BO7 limits: a hero can only wear the closest BO7 body (look-alike), outfits are names only, and a voice pack "
             "belongs to a BO7 operator.\n\n"
-            "BO3: only data is written (era picks, signature perks). Building the menu mod is done separately."))
+            "BO3: only data is written (era picks, signature perks). Building the menu mod is done separately.\n\n"
+            "ROSTER + PROBLEMS: every character with its look, the maps it loads on, picture, voice (unique lines vs slots) "
+            "and outfits; pick a problem and press Fix (or Fix for ALL). VOICE COVERAGE: per BO7 voice event, real line / "
+            "repeat / empty, and the sound budget verdict. BATCH FIXES, CONTACT SHEET and EXPORT ROSTER are on the second "
+            "row. Headless: py -3.12 -I tools\\character_roster.py validate"))
+
+    # ------------------------------------------------------------------ roster / validation / voice / batch (12-01)
+    def roster(self, fresh=False):
+        """character_roster.Roster on the hero data in memory (voice packs, map table and pictures read once)"""
+        ro = getattr(self, "_roster", None)
+        if ro is None or ro.m is not self.m or fresh:
+            self.root.config(cursor="watch")
+            self.root.update_idletasks()
+            try:
+                ro = self._roster = R.Roster(self.m)
+            finally:
+                self.root.config(cursor="")
+        return ro
+
+    def voice_summary(self, h):
+        try:
+            vi = self.roster().voice_info(h)
+        except Exception:  # noqa: BLE001
+            return ""
+        if vi["kind"] == "own pack":
+            c = vi["cov"]
+            return ("THIS PACK: %d unique lines fill %d of %d BO7 voice slots (%d repeats, %d left to BO7's own voice); "
+                    "%s; operator %s%s.\n" % (c["unique"], c["files"], c["slots"], c["repeat"], c["empty"],
+                                              vi.get("installed", "?"), c["op_name"] or vi["op"],
+                                              "" if c["selectable"] else " is NOT selectable in this install - never heard"))
+        if vi["kind"] == "sibling pack":
+            return "No own pack: the %s voice pack (%s) belongs to %s.\n" % (
+                vi["key"], vi["op_sib"], vi["sibling"]["row"].get("name") if vi["sibling"] else "?")
+        if vi["kind"] == "lines, no pack":
+            return "Voice lines of %s exist in the project but no pack is built yet (Voice Maker).\n" % vi["key"]
+        return "No voice lines from this character's own game in the project yet.\n"
+
+    def open_hero(self, idx):
+        h = self.m.hero(idx)
+        if h is None:
+            return
+        self.search.delete(0, "end")
+        self.era_f.current(0)
+        self.side_f.current(0)
+        self.only_prob.set(False)
+        self.cur = h
+        self.fill_list()
+        self.show(h)
+
+    def fix_one(self, h, code):
+        ro = self.roster()
+        self.change(R.FIX_LABEL.get(code, code), lambda hh: ro.apply_fix(hh, code), h=h)
+
+    def batch_change(self, code, heroes=None):
+        """one fix on many characters as ONE undo step"""
+        ro = self.roster()
+        heroes = ro.candidates(code) if heroes is None else heroes
+        snaps, n = [], 0
+        for h in heroes:
+            snap = (copy.deepcopy(h), copy.deepcopy(self.m.bo3_pending.get(h["idx"])), self.m.portrait_pending.get(h["idx"]))
+            if ro.apply_fix(h, code):
+                snaps.append((h["idx"], snap))
+                n += 1
+        if not n:
+            self.log("batch %s: nothing to change" % code)
+            return 0
+        desc = "batch: %s (%d characters)" % (R.FIX_LABEL.get(code, code), n)
+        self.undo.append((desc, "batch", None, snaps))
+        self.m._auto_cache.clear()
+        self.set_dirty(True)
+        self.refresh_problems()
+        self.fill_list()
+        if self.cur is not None:
+            self.show(self.cur)
+        self.log("changed - " + desc + " (one Undo puts all of them back)", "ok")
+        return n
+
+    def roster_window(self):
+        ro = self.roster()
+        w = tk.Toplevel(self.root, bg=BG)
+        w.title("Roster + problems")
+        w.geometry("1400x820")
+        head = tk.Label(w, text="", bg=BG, fg=FG, font=F(10), justify="left", anchor="w", wraplength=1350)
+        head.pack(fill="x", padx=10, pady=(8, 4))
+        bar = tk.Frame(w, bg=BG)
+        bar.pack(fill="x", padx=10)
+        tk.Label(bar, text="Search", bg=BG, fg=DIM, font=F(10)).pack(side="left")
+        q = tk.Entry(bar, width=22, bg=FIELD, fg=FG, insertbackground=FG, relief="flat", font=F(11))
+        q.pack(side="left", padx=(4, 10))
+        tk.Label(bar, text="Show", bg=BG, fg=DIM, font=F(10)).pack(side="left")
+        show = ttk.Combobox(bar, state="readonly", width=48)
+        show.pack(side="left", padx=4)
+        cnt = tk.Label(bar, text="", bg=BG, fg=DIM, font=F(10))
+        cnt.pack(side="right")
+        cols = (("name", 250, "Name"), ("look", 60, "Look"), ("maps", 120, "Maps"), ("pic", 60, "Picture"),
+                ("voice", 170, "Voice"), ("lines", 110, "Unique / slots"), ("out", 60, "Outfits"), ("prob", 420, "Problems"))
+        tf = tk.Frame(w, bg=BG)
+        tf.pack(fill="both", expand=True, padx=10, pady=6)
+        tv = ttk.Treeview(tf, columns=[c[0] for c in cols], show="tree headings", selectmode="browse")
+        tv.heading("#0", text="#")
+        tv.column("#0", width=60, stretch=False)
+        for c, wd, t in cols:
+            tv.heading(c, text=t)
+            tv.column(c, width=wd, stretch=(c in ("name", "prob")))
+        sb = ttk.Scrollbar(tf, orient="vertical", command=tv.yview)
+        tv.configure(yscrollcommand=sb.set)
+        tv.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        for lv, col in (("ERROR", RED), ("WARN", AMB), ("TODO", BLUE), ("INFO", DIM), ("OK", GREEN)):
+            tv.tag_configure(lv, foreground=col)
+        low = tk.Frame(w, bg=CARD, padx=8, pady=6)
+        low.pack(fill="x", padx=10, pady=(0, 10))
+        pl = tk.Listbox(low, height=6, bg=FIELD, fg=FG, selectbackground="#2d3650", relief="flat", font=F(10))
+        pl.pack(side="left", fill="both", expand=True)
+        bf = tk.Frame(low, bg=CARD)
+        bf.pack(side="left", fill="y", padx=(8, 0))
+        st = {"rows": [], "by": {}, "cur": None}
+
+        def load(fresh=False):
+            nonlocal ro
+            if fresh:
+                ro = self.roster(fresh=True)
+            w.config(cursor="watch")
+            w.update_idletasks()
+            st["rows"] = ro.rows()
+            st["by"] = {r["idx"]: r for r in st["rows"]}
+            s = ro.summary(st["rows"])
+            head.configure(text=(
+                "%d characters | look: %s | on every Zombies map: %d | pictures ok: %d\n"
+                "voice: %s | heard in game: %d | %d packs: %d unique lines fill %d slots\n"
+                "outfits on %d | locked: %d (owner: nothing locked) | problems: %s | %d can be fixed with a click"
+                % (s["characters"], ", ".join("%s %d" % kv for kv in s["look"].items()), s["on every ZM map"],
+                   s["pictures ok"], ", ".join("%s %d" % kv for kv in s["voice"].items()), s["voice heard in game"],
+                   s["voice packs"], s["unique lines in packs"], s["voice slots filled"], s["with outfits"], s["locked"],
+                   ", ".join("%s %d" % kv for kv in s["problems"].items()), s["fixable"])))
+            codes = collections.Counter(p[1] for r in st["rows"] for p in r["problems"])
+            vals = ["all characters", "with an ERROR or WARN", "with a fix button", "with any problem"] + \
+                   ["problem: %s (%d)" % (c, n) for c, n in codes.most_common()]
+            old = show.get()
+            show.configure(values=vals)
+            show.set(old if old in vals else vals[1])
+            w.config(cursor="")
+            fill()
+
+        def fill():
+            tv.delete(*tv.get_children())
+            t = q.get().strip().upper()
+            mode = show.get()
+            n = 0
+            for r in st["rows"]:
+                pr = r["problems"]
+                if t and t not in r["name"].upper() and t != str(r["idx"]):
+                    continue
+                if mode.startswith("with an ERROR") and not any(p[0] in ("ERROR", "WARN") for p in pr):
+                    continue
+                if mode.startswith("with a fix") and not any(p[3] for p in pr):
+                    continue
+                if mode.startswith("with any") and not pr:
+                    continue
+                if mode.startswith("problem: ") and not any(p[1] == mode[9:].rsplit(" (", 1)[0] for p in pr):
+                    continue
+                worst = next((lv for lv in R.LEVELS if any(p[0] == lv for p in pr)), "OK")
+                voice = r["voice"] + (" " + r["voice op"] if r["voice op"] else "") + (" (heard)" if r["voice heard"] else "")
+                tv.insert("", "end", iid=str(r["idx"]), text=str(r["idx"]), tags=(worst,), values=(
+                    r["name"], r["look"], r["maps"], "ok" if r["picture ok"] else "MISSING", voice,
+                    "%d / %d" % (r["voice unique"], r["voice slots"]) if r["voice slots"] else "",
+                    r["outfits"] or "", "; ".join("%s %s" % (p[0], p[1]) for p in pr if p[0] != "INFO") or
+                    ("; ".join("INFO " + p[1] for p in pr) if pr else "ok")))
+                n += 1
+            cnt.configure(text="%d shown of %d" % (n, len(st["rows"])))
+
+        def pick(_e=None):
+            sel = tv.selection()
+            pl.delete(0, "end")
+            if not sel:
+                return
+            r = st["by"].get(int(sel[0]))
+            st["cur"] = r
+            for p in r["problems"]:
+                pl.insert("end", "%-5s %s%s" % (p[0], p[2], "   [FIX: %s]" % R.FIX_LABEL[p[3]] if p[3] else ""))
+            if not r["problems"]:
+                pl.insert("end", "no problems")
+
+        def chosen():
+            r = st["cur"]
+            i = pl.curselection()
+            if not r or not i or i[0] >= len(r["problems"]):
+                return r, None
+            return r, r["problems"][i[0]]
+
+        def fix_sel():
+            r, p = chosen()
+            if not p or not p[3]:
+                messagebox.showinfo("Fix", "Pick a problem that has [FIX: ...] in the list below first.", parent=w)
+                return
+            self.fix_one(self.m.hero(r["idx"]), p[3])
+            reload_one(r["idx"])
+
+        def fix_all():
+            r, p = chosen()
+            if not p or not p[3]:
+                messagebox.showinfo("Fix for all", "Pick a problem that has [FIX: ...] first.", parent=w)
+                return
+            heroes = [self.m.hero(x["idx"]) for x in st["rows"] if any(pp[1] == p[1] and pp[3] == p[3] for pp in x["problems"])]
+            if not messagebox.askyesno("Fix for all", "%s\n\nfor %d characters with '%s'? One Undo puts them all back. "
+                                                      "Nothing is written until SAVE & BUILD." % (R.FIX_LABEL[p[3]], len(heroes), p[1]),
+                                       parent=w):
+                return
+            self.batch_change(p[3], heroes)
+            load()
+
+        def reload_one(idx):
+            core = self.m.check(lua=False)
+            h = self.m.hero(idx)
+            new = [x for x in ro.rows() if x["idx"] == idx] if h else []
+            if new:
+                new[0]["problems"] = ro.problems(h, core)
+                st["by"][idx].update(new[0])
+            fill()
+            if tv.exists(str(idx)):
+                tv.selection_set(str(idx))
+                tv.see(str(idx))
+            pick()
+
+        tv.bind("<<TreeviewSelect>>", pick)
+        tv.bind("<Double-1>", lambda e: tv.selection() and self.open_hero(int(tv.selection()[0])))
+        q.bind("<KeyRelease>", lambda e: fill())
+        show.bind("<<ComboboxSelected>>", lambda e: fill())
+        for t, fn, c in (("Fix selected problem", fix_sel, "#2f7d4f"), ("Fix this for ALL characters", fix_all, "#2f7d4f"),
+                         ("Open in editor", lambda: st["cur"] and self.open_hero(st["cur"]["idx"]), BTN),
+                         ("Voice coverage", lambda: st["cur"] and self.voice_window(self.m.hero(st["cur"]["idx"])), BTN),
+                         ("Refresh", lambda: load(True), BTN), ("Export CSV + MD", self.export_roster, BTN)):
+            self.button(bf, t, fn, c, 9).pack(fill="x", pady=1)
+        load()
+        return w
+
+    def voice_window(self, h=None):
+        ro = self.roster()
+        v = ro.voice
+        ops = sorted(v.packs, key=lambda o: (not v.coverage(o)["selectable"], o))
+        if not ops:
+            messagebox.showinfo("Voice coverage", "No built voice packs found in %s" % v.packs_dir)
+            return None
+        h = h or self.cur
+        start = None
+        if h is not None:
+            vi = ro.voice_info(h)
+            start = vi.get("op") if vi["kind"] == "own pack" else vi.get("op_sib")
+        w = tk.Toplevel(self.root, bg=BG)
+        w.title("Voice coverage")
+        w.geometry("1300x820")
+        bar = tk.Frame(w, bg=BG)
+        bar.pack(fill="x", padx=10, pady=8)
+        tk.Label(bar, text="Voice pack", bg=BG, fg=FG, font=F(11, True)).pack(side="left")
+        labels = ["%s - %s (%s, %s)" % (o, v.coverage(o)["hero_display"], ("operator " + v.coverage(o)["op_name"]) if
+                                        v.coverage(o)["selectable"] else "operator NOT selectable", v.install_state(o)) for o in ops]
+        cb = ttk.Combobox(bar, state="readonly", width=80, values=labels)
+        cb.pack(side="left", padx=8)
+        cb.current(ops.index(start) if start in ops else 0)
+        info = tk.Label(w, text="", bg=BG, fg=FG, font=F(10), justify="left", anchor="w", wraplength=1250)
+        info.pack(fill="x", padx=10)
+        bud = tk.Label(w, text="Sound budget: press 'Check sound budget' (reads the installed audio, writes nothing).",
+                       bg=BG, fg=DIM, font=F(10, True), justify="left", anchor="w", wraplength=1250)
+        bud.pack(fill="x", padx=10, pady=(4, 0))
+        mid = tk.PanedWindow(w, orient="horizontal", bg=BG, sashwidth=6, bd=0)
+        mid.pack(fill="both", expand=True, padx=10, pady=6)
+        gt = ttk.Treeview(mid, columns=("slots", "real", "rep", "empty"), show="tree headings")
+        gt.heading("#0", text="Event group")
+        gt.column("#0", width=170)
+        for c, t in (("slots", "Slots"), ("real", "Real line"), ("rep", "Repeat"), ("empty", "Empty")):
+            gt.heading(c, text=t)
+            gt.column(c, width=60, anchor="e")
+        mid.add(gt, width=430)
+        ef = tk.Frame(mid, bg=BG)
+        et = ttk.Treeview(ef, columns=("group", "event", "st", "uses", "q", "text"), show="headings")
+        for c, t, wd in (("group", "Group", 110), ("event", "BO7 event", 220), ("st", "Status", 70), ("uses", "Line used", 70),
+                         ("q", "Fit", 60), ("text", "Line", 420)):
+            et.heading(c, text=t)
+            et.column(c, width=wd, stretch=(c == "text"))
+        esb = ttk.Scrollbar(ef, orient="vertical", command=et.yview)
+        et.configure(yscrollcommand=esb.set)
+        et.pack(side="left", fill="both", expand=True)
+        esb.pack(side="right", fill="y")
+        mid.add(ef)
+        et.tag_configure("real", foreground=GREEN)
+        et.tag_configure("repeat", foreground=AMB)
+        et.tag_configure("empty", foreground=DIM)
+
+        def op():
+            return ops[max(0, cb.current())]
+
+        def fill(_e=None):
+            c = v.coverage(op())
+            linked = [x["row"].get("name") for x in self.m.heroes if x.get("voice") == op()]
+            info.configure(text=(
+                "%s voices %s (%s). %d BO7 voice slots: %d filled with %d UNIQUE lines (%d repeats of a line used before), "
+                "%d empty (BO7's own operator line plays there). The project has %d lines for this voice. %s.\n"
+                "Character: %s. A repeat is the same recording in another slot - every copy costs sound memory "
+                "(sound memory is FULL: deleting a copy makes BO7's own voice play in that slot)." % (
+                    op(), c["hero_display"], ("operator %s, selectable" % c["op_name"]) if c["selectable"] else
+                    "operator NOT selectable in this install: never heard", c["slots"], c["files"], c["unique"], c["repeat"],
+                    c["empty"], c["hero_lines"], v.install_state(op()).capitalize(), ", ".join(linked) or "none linked")))
+            gt.delete(*gt.get_children())
+            for g, d in c["groups"].items():
+                gt.insert("", "end", text=g, values=(d["slots"], d["real"], d["repeat"], d["empty"]))
+            et.delete(*et.get_children())
+            for k, r in enumerate(c["rows"]):
+                et.insert("", "end", iid=str(k), tags=(r["status"],), values=(
+                    r["group"], r["event"], r["status"], r["uses"] or "", r["quality"], r["text"]))
+            bud.configure(text="Sound budget: press 'Check sound budget' (reads the installed audio, writes nothing).", fg=DIM)
+
+        def budget():
+            o = op()
+            bud.configure(text="Sound budget: measuring %s ..." % o, fg=DIM)
+
+            def work():
+                try:
+                    b = ro.pack_budget(o)
+                    sec = lambda n: n / float(b["rate"])  # noqa: E731
+                    t = ("Sound budget for %s: built pack %d files = %.1f s mono-eq (%d unique recordings = %.1f s); %s. "
+                         "Installing it %s total %+.2f s -> VERDICT %s (now %s).  %s" % (
+                             o, b["files"], sec(b["built_samples"]), b["unique_files"], sec(b["built_unique_samples"]),
+                             "installed now %.1f s" % sec(b["installed_samples"]) if b["installed"] else "not installed",
+                             "changes the" if b["installed"] else "adds to the", sec(b["delta"]), b["verdict"],
+                             b["verdict_now"], b["meter"]))
+                    col = GREEN if b["verdict"] == "SAFE" else (AMB if b["verdict"] == "RISKY" else RED)
+                except Exception as e:  # noqa: BLE001
+                    t, col = "Sound budget check failed: %s" % e, RED
+                self.q.put(("call", lambda: bud.winfo_exists() and bud.configure(text=t, fg=col)))
+            threading.Thread(target=work, daemon=True).start()
+
+        cb.bind("<<ComboboxSelected>>", fill)
+        bb = tk.Frame(w, bg=BG)
+        bb.pack(fill="x", padx=10, pady=(0, 10))
+        self.button(bb, "Check sound budget", budget, "#2d5a88", 10).pack(side="left")
+        tk.Label(bb, text="   The Character Maker never writes voice packs. Before any pack is built or installed (Voice Maker, "
+                          "install_pack.ps1) check here that the verdict is SAFE.", bg=BG, fg=DIM, font=F(9)).pack(side="left")
+        fill()
+        return w
+
+    def batch_window(self):
+        ro = self.roster()
+        rows = ro.rows()
+        counts = collections.Counter(p[3] for r in rows for p in r["problems"] if p[3])
+        w = tk.Toplevel(self.root, bg=BG)
+        w.title("Batch fixes")
+        w.geometry("900x430")
+        tk.Label(w, text="Batch fixes - each is ONE undo step; nothing is written until SAVE & BUILD", bg=BG, fg=FG,
+                 font=F(13, True)).pack(anchor="w", padx=10, pady=(10, 6))
+        g = tk.Frame(w, bg=CARD, padx=10, pady=8)
+        g.pack(fill="x", padx=10)
+
+        def run(code, n):
+            if not messagebox.askyesno("Batch fix", "%s\n\nfor %d characters?" % (R.FIX_LABEL[code], n), parent=w):
+                return
+            k = self.batch_change(code)
+            messagebox.showinfo("Batch fix", "%d characters changed. Undo puts them all back." % k, parent=w)
+            w.destroy()
+
+        for i, code in enumerate(["skin_auto", "body_auto", "body_mapsafe", "pic_sibling", "outfits_bo3", "cap_short"]):
+            n = counts.get(code, 0)
+            b = self.button(g, "%s  (%d)" % (code, n), (lambda c=code, n=n: run(c, n)), "#2f7d4f" if n else BTN, 10, 18)
+            b.grid(row=i, column=0, sticky="w", pady=2)
+            if not n:
+                b.configure(state="disabled")
+            self.label(g, R.FIX_LABEL[code], FG, 10).grid(row=i, column=1, sticky="w", padx=10)
+        g2 = tk.Frame(w, bg=BG)
+        g2.pack(fill="x", padx=10, pady=8)
+        self.button(g2, "Export roster (CSV + MD)", self.export_roster, size=10).pack(side="left")
+        self.button(g2, "Contact sheet", self.make_sheet, size=10).pack(side="left", padx=8)
+        return w
+
+    def export_roster(self):
+        try:
+            cp, mp, pp = self.roster().export()
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("Export roster", str(e))
+            return
+        self.log("roster exported: %s, %s, %s" % (cp, mp, pp), "ok")
+        if messagebox.askyesno("Export roster", "Written:\n%s\n%s\n%s\n\nOpen the folder?" % (cp, mp, pp)):
+            os.startfile(os.path.dirname(cp))
+
+    def make_sheet(self):
+        if self.busy:
+            return
+        ro = self.roster()
+        rows = ro.rows()
+        self.busy = True
+        self.log("making the contact sheet of %d characters ..." % len(rows))
+
+        def work():
+            try:
+                pages = R.contact_sheet(ro, rows=rows, log=lambda s: self.q.put(("log", s)))
+                self.q.put(("call", lambda: self.sheet_done(pages)))
+            except Exception as e:  # noqa: BLE001
+                self.q.put(("log", "contact sheet FAILED: %s" % e))
+            finally:
+                self.q.put(("call", lambda: setattr(self, "busy", False)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def sheet_done(self, pages):
+        self.log("contact sheet: %d pages in %s" % (len(pages), os.path.dirname(pages[0]) if pages else "-"), "ok")
+        if pages and messagebox.askyesno("Contact sheet", "%d pages made in\n%s\n\nOpen the first page?" % (
+                len(pages), os.path.dirname(pages[0]))):
+            os.startfile(pages[0])
 
     def on_close(self):
         if self.busy:

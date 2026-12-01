@@ -3,6 +3,9 @@ Double-click (or: py -3 auto_tester.pyw). main pc helper AUTO TESTER, 11-29. The
 the scripts are data\\autotest\\*.json, the click points data\\autotest\\points.json.
 
 Pick a script, (optionally) change its vars, press RUN. Hands off mouse and keyboard while it runs.
+MAP PACK TEST (12-01, the old one-button bo7_test_runner merged in): script map_pack_test - fill project OR
+bundle + key in its vars; dry_run 1 only prints the plan + preflight, 0 runs the whole install / launch / watch /
+restore test. Its screenshots show in the gallery; report.md + results.json land in its own folder (see the log).
 STOP: the big red button, or hold Esc for 2 seconds (works while BO7 is in front).
 It stops by itself when any window other than BO7 is in front, or a Windows Security / firewall prompt shows (it never
 touches those). Results: <logs>\\autotest\\<time>_<script>\\. Dry run only lists the steps and draws the click
@@ -68,7 +71,8 @@ class App:
         top = tk.Frame(self.root, bg=BG)
         top.pack(fill="x", padx=12, pady=(10, 4))
         tk.Label(top, text=APP, bg=BG, fg=FG, font=("Segoe UI", 18, "bold")).pack(side="left")
-        tk.Label(top, text="   STOP = red button or hold Esc 2 s.  It stops itself if anything but BO7 is in front.",
+        tk.Label(top, text="   STOP = red button or hold Esc 2 s.  It stops itself if anything but BO7 is in front.  "
+                           "Map pack test = script map_pack_test.",
                  bg=BG, fg=DIM, font=("Segoe UI", 10)).pack(side="left")
 
         body = tk.Frame(self.root, bg=BG)
@@ -235,8 +239,13 @@ class App:
             return
         if not messagebox.askokcancel(APP, "RUN %s?\n\nThe Auto Tester will click and press keys in BO7.\n"
                                       "Hands off mouse and keyboard. To stop: red STOP or hold Esc 2 s.\n"
-                                      "It stops by itself if any other window comes to the front."
-                                      % self.script.get("name")):
+                                      "It stops by itself if any other window comes to the front.%s"
+                                      % (self.script.get("name"),
+                                         "\n\nMAP PACK TEST (unless dry_run is 1): needs BO7 closed; backs up and "
+                                         "installs the pack, minimizes other windows, launches BO7, watches the match, "
+                                         "stops BO7 and restores (about 10 min)."
+                                         if any(s.get("type") == "pack_test" for s in self.script.get("steps") or [])
+                                         else "")):
             return
         self.clear_gallery()
         self.logtxt.delete("1.0", "end")

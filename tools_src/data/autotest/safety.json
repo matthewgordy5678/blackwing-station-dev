@@ -1,0 +1,6 @@
+{
+  "_about": "THE security-prompt list for every BO7 tester (tools\\auto_tester_core.py Safety, tools\\bo7_test_runner.py, tools\\test_runner\\prep_desktop.ps1). A visible window of block_processes or with a title matching block_title_regex, or a running block_running process (UAC sits on the secure desktop), STOPS the test. Such prompts are never clicked, closed or minimized: the owner answers them.",
+  "block_processes": ["consent", "CredentialUIBroker", "SecHealthUI", "SecurityHealthHost", "SecurityHealthSystray", "FirewallControlPanel"],
+  "block_running": ["consent", "CredentialUIBroker"],
+  "block_title_regex": "Windows Security|Windows Defender|Security Alert|Firewall|User Account Control|Windows-Sicherheit"
+}

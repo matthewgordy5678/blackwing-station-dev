@@ -1,0 +1,7 @@
+{
+  "id": "harvest_barn_comparison",
+  "name": "Harvest Barn Comparison",
+  "script": "tools\\harvest_barn_preview\\build_and_open.py",
+  "category": "maps",
+  "description": "Open the original textured Harvest Barn alongside sampled BO7 host navigation. Use the unrotated Harvest Map Maker project and its visual bundle. Offline only; creates no BO7 assets or new navigation."
+}

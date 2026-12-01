@@ -2,6 +2,7 @@
   "_about": "Auto Tester click points in SCREEN pixels (primary screen 2560x1440; a 1400-wide shot.ps1 picture x 1.829 = screen). A point with \"calibrate\": true is a guess and is never clicked: use Calibrate point in tools\\auto_tester.pyw (hover the real spot, it records the cursor) or edit xy here and remove the flag.",
   "screen": [2560, 1440],
   "launcher_play_offset": [357, 643],
+  "launcher_tab_offset": [75, 132],
   "allowed_overlay_processes": [],
   "points": {
     "zombies_tile": {"xy": [384, 1189], "note": "Zombies tile on the BO7 title / mode screen"},

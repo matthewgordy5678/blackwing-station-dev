@@ -2,12 +2,23 @@
   "id": "character_maker",
   "name": "Blackwing Character Maker",
   "script": "tools\\character_maker.pyw",
-  "description": "Heroes: names, eras, portraits, signature perks, outfits; matched to BO7 bodies and skins; Write to mod with backup and checks.",
+  "description": "Heroes: names, eras, portraits, signature perks, outfits; matched to BO7 bodies and skins; Write to mod with backup and checks. Roster + problems (click-to-fix), voice coverage per BO7 event with the sound-budget verdict, batch fixes, roster CSV/MD export, contact sheet.",
   "category": "content",
   "exe_name": "Blackwing Character Maker",
   "icon": "tools\\character_maker.ico",
   "core": "tools\\character_maker_core.py",
-  "helpers": ["character_maker_core.py", "bw_paths.py"],
+  "helpers": [
+    "character_maker_core.py",
+    "bw_paths.py",
+    "character_roster.py",
+    "sound_budget.py",
+    "match_heroes_to_bo7_bodies.py",
+    "match_heroes_to_bo7_skins.py"
+  ],
   "tests": "tools\\tests\\test_character_maker.py",
-  "needs": "Python 3.12 + Pillow + lupa (the exe carries them)"
+  "needs": "Python 3.12 + Pillow + lupa (the exe carries them)",
+  "roster_cli": "py -3.12 -I tools\\character_roster.py validate | export | sheet | voice <op> | budget <op>",
+  "tests_more": [
+    "tools\\tests\\test_character_roster.py"
+  ]
 }

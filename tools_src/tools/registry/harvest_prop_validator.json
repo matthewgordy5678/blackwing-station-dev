@@ -1,0 +1,7 @@
+{
+  "id": "harvest_prop_validator",
+  "name": "Harvest Barrel Package Validator",
+  "script": "tools\\barrel_validate_studio.pyw",
+  "category": "maps",
+  "description": "Check the writer manifest against the verified Harvest barrel handoff: stream checksums, lengths, index bounds and original textures. Read-only and offline; does not validate or load native BO7 packages."
+}

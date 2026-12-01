@@ -156,6 +156,7 @@ class App:
         self.button(bar, "Build all packs", self.build_all).pack(side="left", padx=4)
         self.button(bar, "Build & install all 12", self.install_all).pack(side="left", padx=4)
         self.button(bar, "Uninstall", self.uninstall).pack(side="left", padx=4)
+        self.button(bar, "Sound budget", self.sound_budget).pack(side="left", padx=4)   # 12-01 sound_budget.scan
         self.button(bar, "Export coverage", self.export).pack(side="left", padx=4)
         self.button(bar, "Reload", self.reload).pack(side="left", padx=4)
         self.button(bar, "Restore last backup", self.restore).pack(side="left", padx=4)
@@ -850,6 +851,11 @@ class App:
             r = m.build(ops, log=self.qlog)
             if not r["ok"] or not install:
                 return r
+            r["budget"] = self.budget_check(ops)   # 12-01: what the new packs cost in Assets\Audio, before installing
+            return r
+
+        def work_install():
+            r = {"ok": True}
             for op in ops:
                 ri = m.install(op, log=self.qlog)
                 if not ri["ok"]:
@@ -858,6 +864,21 @@ class App:
                     r.setdefault("notes", []).append(ri["note"])
             r["installed"] = True
             return r
+
+        def built(r):
+            if not r.get("ok") or not install:
+                return done(r)
+            b = r.get("budget") or {}
+            v = b.get("verdict", "UNKNOWN")
+            self.log("SOUND BUDGET before install: %s  %s" % (v, b.get("meter", b.get("error", ""))),
+                     "ok" if v == "SAFE" else "err")
+            if v != "SAFE" and not messagebox.askyesno(
+                    APP, "Sound budget after installing %s: %s\n\n%s\n\nToo much decoded audio in kronos\\Assets\\Audio "
+                         "crashes BO7 at load. Install anyway?" % (", ".join(ops), v, b.get("meter", b.get("error", ""))),
+                    icon="warning"):
+                r["budget_stop"] = True
+                return done(r)
+            self.bg(work_install, done, "installing")
 
         def done(r):
             self.inst = m.installed()
@@ -868,7 +889,9 @@ class App:
                 messagebox.showerror(APP, r.get("error") or "stopped")
                 return
             msg = "Built %s." % ", ".join(ops)
-            if r.get("installed"):
+            if r.get("budget_stop"):
+                msg += " NOT installed: stopped at the sound budget check (%s)." % r["budget"].get("verdict")
+            elif r.get("installed"):
                 msg += " Installed in Kronos. Start BO7, play Zombies as that operator and listen (poi_reg.log shows " \
                        "'audio: hash_... ->' lines for the files Kronos took)."
             else:
@@ -877,7 +900,53 @@ class App:
                 msg += "\n" + n
             self.log(msg, "ok")
             messagebox.showinfo(APP, msg)
-        self.bg(work, done, "building")
+        self.bg(work, built, "building")
+
+    # ------------------------------------------------------------------ 12-01 sound budget (sound_budget.py)
+    def budget_check(self, ops):
+        """worker thread: sound_budget.check on the built pack folders of ops. A folder that replaces an installed one
+        is netted out (the old copy leaves Assets\\Audio). -> check() dict with the net verdict + meter."""
+        try:
+            import sound_budget as SB
+            m = self.m
+            new, old = set(), set()
+            for op in ops:
+                pk = m.pack_json(op) or {}
+                folder = pk.get("folder")
+                if folder:
+                    new.add(os.path.join(m.p.packs, op, folder))
+                    here = os.path.join(m.p.kronos_audio, folder)
+                    if os.path.isdir(here):
+                        old.add(here)
+                for f, i in m.installed_for(op).items():
+                    old.add(i.get("path") or os.path.join(m.p.kronos_audio, f))
+            self.qlog("sound budget check of %d pack folder(s) (replaces %d installed):" % (len(new), len(old)))
+            base = SB.scan(log=None)
+            r = SB.check(sorted(new), log=self.qlog, base=base)
+            if old:
+                freed = SB.check(sorted(old), log=None, base=base)["added_samples"]
+                r["new_total"] -= freed
+                r["headroom_after"] += freed
+                r["verdict"] = SB.verdict_for(r["new_total"])
+                r["meter"] = SB.meter_text(r)
+                self.qlog("net of the replaced installed copies (-%d samples): %s" % (freed, r["verdict"]))
+            return r
+        except Exception as e:  # noqa: BLE001  (a failed check must not hide the install question)
+            self.qlog(traceback.format_exc())
+            return {"verdict": "UNKNOWN", "error": "sound budget check failed: %s" % e}
+
+    def sound_budget(self):
+        def work():
+            import sound_budget as SB
+            return SB.scan(log=self.qlog)
+
+        def done(r):
+            if not r or "meter" not in r:
+                self.log("Sound budget: FAILED %s" % (r or {}).get("error", ""), "err")
+                return
+            self.log("SOUND BUDGET: %s  %s" % (r.get("verdict", "?"), r["meter"]), "ok" if r.get("verdict") == "SAFE" else "err")
+            messagebox.showinfo(APP, "Installed audio in kronos\\Assets\\Audio: %s\n\n%s" % (r.get("verdict", "?"), r["meter"]))
+        self.bg(work, done, "sound budget")
 
     def build_install(self):
         self.build_ops(install=True)

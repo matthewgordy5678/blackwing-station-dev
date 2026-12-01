@@ -1,0 +1,7 @@
+{
+  "id": "harvest_prop_writer",
+  "name": "Harvest Barrel Writer (Offline)",
+  "script": "tools\\barrel_writer_studio.pyw",
+  "category": "maps",
+  "description": "Convert the Harvest barrel handoff ZIP into a new offline prop-stream folder. Open its manifest.json with Harvest Barrel Preview. Does not write a native BO7 package or change game files."
+}

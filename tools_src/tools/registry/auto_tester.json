@@ -2,9 +2,10 @@
   "id": "auto_tester",
   "name": "Auto Tester",
   "script": "tools\\auto_tester.pyw",
-  "description": "Runs test scripts against BO7: launch, menu clicks, log waits, screenshots, test switches. STOP button or hold Esc 2 s; stops itself if anything but BO7 is in front. Scripts in data\\autotest.",
+  "description": "THE BO7 tester (12-01: Auto Tester + bo7_test_runner merged). Runs test scripts against BO7: launch, menu clicks, log waits, screenshots, test switches, and MAP PACK TEST (script map_pack_test / step pack_test: backup, install an import pack or bundle pack, desktop prep, launch + menu clicks to its host map, watch, collect self-test + status lines + geo_port_dbg, stop BO7, restore, report.md + AbacusAI results.json). STOP button or hold Esc 2 s; stops itself if anything but BO7 (or the launcher while launching) is in front, or on any Windows Security / firewall / UAC prompt (never touched; list data\\autotest\\safety.json). Scripts in data\\autotest. Same engine from the command line: tools\\bo7_test_runner.py (Map Test Tools 'Test in BO7' uses its make_plan / run).",
   "category": "test",
   "exe_name": "Blackwing Auto Tester",
   "core": "tools\\auto_tester_core.py",
-  "cli": "py -3 tools\\auto_tester_core.py --list | --validate | --dry-run <script> | --run <script>"
+  "helpers": ["tools\\bo7_test_runner.py", "tools\\test_runner\\prep_desktop.ps1", "data\\autotest\\pack_match.json", "data\\autotest\\map_pack_test.json", "data\\autotest\\safety.json"],
+  "cli": "py -3 tools\\auto_tester_core.py --list | --validate | --dry-run <script> [--var k=v] | --run <script>; py -3.12 tools\\bo7_test_runner.py --project <json> | --bundle <name> --key <key> [--row N] [--dry-run]"
 }

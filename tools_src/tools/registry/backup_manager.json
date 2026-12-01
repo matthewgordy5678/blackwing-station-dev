@@ -2,10 +2,14 @@
   "id": "backup_manager",
   "name": "Blackwing Backup Manager",
   "script": "tools\\backup_manager.pyw",
-  "description": "See every backup in D:\\zm_bo7_backups, what changed since (text diff), and undo: restore selected files (the current versions are backed up first, so a restore can be undone too). Old hand-made backups show GUESSED places that you pick or accept before restoring. Clean-up of old backups only after you confirm twice; never automatic.",
+  "description": "See every backup in the backups folder (Settings > Paths), what changed since (text diff), and undo: restore selected files (the current versions are backed up first, so a restore can be undone too). Old hand-made backups show GUESSED places that you pick or accept before restoring. Clean-up of old backups only after you confirm twice; never automatic. What is live now (12-01): Kronos mods/Assets\\Audio items, mods.json state, matching backups; restore dry run; a real restore only after typing RESTORE (live copy backed up first).",
   "category": "release",
   "exe_name": "Blackwing Backup Manager",
-  "helpers": ["bw_backup.py", "bw_paths.py"],
+  "helpers": [
+    "bw_backup.py",
+    "bw_paths.py",
+    "bo7_live_view.py"
+  ],
   "tests": "tools\\tests\\test_backup_manager.py",
   "needs": "Python 3.12, standard library only"
 }

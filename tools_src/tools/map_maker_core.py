@@ -1481,7 +1481,8 @@ def run_checks(proj, plan=None, catfull=None):
     L.append(("info", "Tiles %d (edited boxes: %d moved/changed, %d new, %d deleted); catalog now: %s" % (
         plan["total_tiles"], len(mm.get("changed", [])), len(mm.get("added", [])), len(mm.get("deleted", [])),
         mm.get("catalog_now", "?"))))
-    return {"lines": L, "room_tiles": room_tiles, "free": free, "reach": reach,
+    return {"lines": L, "room_tiles": room_tiles, "free": free, "room_cap": unit if unit is not None else free,
+            "reach": reach,
             "nav": per_room_nav if bg is not None else {}, "total_tiles": plan["total_tiles"]}
 
 
@@ -1671,6 +1672,509 @@ def delete_obj(proj, layer, obj):
     proj[layer].remove(obj)
 
 
+# ===================================================================================================== 12-01 validation
+VALIDATE_OVERLAP = 0.25      # two walls overlap when the shared floor area is over this share of the smaller one
+POS_LAYERS = ("buys", "perks", "zombie_spawns", "player_spawns", "props")
+ALL_ID_LAYERS = ("rooms", "walls", "doors", "buys", "perks", "zombie_spawns", "player_spawns", "props", "pads")
+
+
+def _wall_aabb(w):
+    """2D axis-aligned footprint of a (possibly turned) wall box: (x0, y0, x1, y1)"""
+    cx, cy = w["center"][0], w["center"][1]
+    hx, hy = w["half"][0], w["half"][1]
+    a = math.radians(float(w.get("yaw", 0) or 0))
+    ex = abs(math.cos(a)) * hx + abs(math.sin(a)) * hy
+    ey = abs(math.sin(a)) * hx + abs(math.cos(a)) * hy
+    return cx - ex, cy - ey, cx + ex, cy + ey
+
+
+def _wall_band(w):
+    b = w.get("band")
+    if isinstance(b, (list, tuple)) and len(b) == 2:
+        return float(b[0]), float(b[1])
+    return w["center"][2] - w["half"][2], w["center"][2] + w["half"][2]
+
+
+def overlapping_walls(proj, share=VALIDATE_OVERLAP, cell=256.0):
+    """-> [(id_a, id_b, share of the smaller, share of the bigger)] for walls whose footprints AND height bands overlap; spatial hash, so a
+    1,700-wall import is a few ms. Door slabs are skipped (they sit in a doorway on purpose)."""
+    walls = [w for w in proj.get("walls", []) if w.get("purpose") != "door"]
+    grid = {}
+    boxes = []
+    for i, w in enumerate(walls):
+        bx = _wall_aabb(w)
+        boxes.append((bx, _wall_band(w)))
+        for gx in range(int(math.floor(bx[0] / cell)), int(math.floor(bx[2] / cell)) + 1):
+            for gy in range(int(math.floor(bx[1] / cell)), int(math.floor(bx[3] / cell)) + 1):
+                grid.setdefault((gx, gy), []).append(i)
+    seen, out = set(), []
+    for members in grid.values():
+        for ai in range(len(members)):
+            for bi in range(ai + 1, len(members)):
+                i, j = members[ai], members[bi]
+                if (i, j) in seen:
+                    continue
+                seen.add((i, j))
+                (a, az), (b, bz) = boxes[i], boxes[j]
+                ix = min(a[2], b[2]) - max(a[0], b[0])
+                iy = min(a[3], b[3]) - max(a[1], b[1])
+                iz = min(az[1], bz[1]) - max(az[0], bz[0])
+                if ix <= 0.5 or iy <= 0.5 or iz <= 0.5:
+                    continue
+                aa, ab = (a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])
+                f = ix * iy / (min(aa, ab) or 1.0)
+                if f >= share:
+                    out.append((walls[i]["id"], walls[j]["id"], round(f, 2), round(ix * iy / (max(aa, ab) or 1.0), 2)))
+    return out
+
+
+def validate(proj, res=None):
+    """the Validation panel: -> [{"level": bad|warn|info, "kind", "text", "layer", "id"}]; layer/id = what a click selects.
+    res = run_checks() result (for tiles per room); computed when not given."""
+    out = []
+
+    def add(level, kind, text, layer=None, oid=None):
+        out.append({"level": level, "kind": kind, "text": text, "layer": layer, "id": oid})
+
+    # 1. duplicate ids (rooms: tools\dedupe_room_ids.py fixes them; other layers: any id used twice)
+    for layer in ALL_ID_LAYERS:
+        cnt = {}
+        for o in proj.get(layer, []) or []:
+            if isinstance(o, dict) and o.get("id") is not None:
+                cnt[o["id"]] = cnt.get(o["id"], 0) + 1
+        for oid, n in sorted(cnt.items()):
+            if n > 1:
+                add("bad", "duplicate id", "%s id %s used %d times%s" % (
+                    layer, oid, n, " (Fix: dedupe_room_ids.py fix)" if layer == "rooms" else ""), layer, oid)
+    room_ids = {r["id"] for r in proj.get("rooms", [])}
+    # 2. rooms over the per-room tile budget
+    if res is None:
+        try:
+            res = run_checks(proj)
+        except Exception as e:  # noqa: BLE001
+            add("warn", "budget", "tile budget not checked: %s" % e)
+            res = {}
+    cap = res.get("room_cap", res.get("free"))
+    if cap:
+        for rid, n in sorted((res.get("room_tiles") or {}).items(), key=lambda kv: -kv[1]):
+            if n > cap:
+                add("bad", "over budget", "room %s: %d tiles, over the %d per-room budget" % (rid, n, cap), "rooms", rid)
+    # 3. rooms with no zombie spawns (corridors way_* are fine)
+    zs = {}
+    for s in proj.get("zombie_spawns", []):
+        zs[s.get("room")] = zs.get(s.get("room"), 0) + 1
+    for r in proj.get("rooms", []):
+        if not r["id"].startswith("way_") and not zs.get(r["id"]):
+            add("warn", "no spawns", "room %s (%s) has no zombie spawns" % (r["id"], r.get("name", "")), "rooms", r["id"])
+    if not proj.get("player_spawns"):
+        add("bad", "no spawns", "the map has no player spawn")
+    # 4. doors not between two rooms
+    for d in proj.get("doors", []):
+        op = [x for x in dict.fromkeys(d.get("opens") or [])]
+        missing = [x for x in op if x not in room_ids]
+        if missing:
+            add("bad", "door", "door %s opens unknown room(s) %s" % (d["id"], ", ".join(missing)), "doors", d["id"])
+        elif len(op) < 2:
+            add("warn", "door", "door %s opens %d room(s), not two (%s)" % (d["id"], len(op), ", ".join(op) or "none"),
+                "doors", d["id"])
+        elif d.get("zone_a") and d.get("zone_a") == d.get("zone_b"):
+            add("warn", "door", "door %s: both sides are zone %s" % (d["id"], d["zone_a"]), "doors", d["id"])
+    # 5. overlapping walls. Machine-made walls (BO3 / imported / fence layers) meet in L-corners and stack fence
+    # layers on purpose, and a wall on a room edge is copied into both rooms (each streams alone): those are one info
+    # line each. Listed one by one: any drawn / pasted / moved wall that overlaps another.
+    W = {w["id"]: w for w in proj.get("walls", [])}
+    machine = ("bo3", "imported", "fence", "chunk fence")
+    shared = same = 0
+    for a, b, fs, fl in overlapping_walls(proj):
+        wa, wb = W.get(a, {}), W.get(b, {})
+        ma, mb = str(wa.get("src", "")) in machine, str(wb.get("src", "")) in machine
+        if ma and mb:
+            if fl >= 0.9 and wa.get("room") != wb.get("room"):
+                shared += 1
+            elif fl >= 0.9:
+                same += 1
+            continue
+        edited = b if ma else a
+        add("warn", "overlap", "walls %s and %s overlap (%d%% of the smaller one%s)" % (
+            a, b, 100 * fs, ", same box twice" if fl >= 0.9 else ""), "walls", edited)
+    if same:
+        add("info", "overlap", "%d imported wall boxes repeat another box of the same room (fence layer over a wall); "
+                               "the importer made them" % same)
+    if shared:
+        add("info", "overlap", "%d wall boxes sit in two rooms at once (room edges; fine: each room streams alone)" % shared)
+    # 6. things that name a room that does not exist
+    for layer in ("walls",) + POS_LAYERS:
+        for o in proj.get(layer, []):
+            if o.get("room") and o["room"] not in room_ids:
+                add("warn", "room ref", "%s %s names room %s, which does not exist" % (layer, o["id"], o["room"]),
+                    layer, o["id"])
+    # 7. (12-01 r3) rooms no route reaches: map_import._room_doors (open edges, door pairs, pads), with the likely
+    # reason (tools\map_reach.py). The reach map is kept in res["reach_map"] for the Map Maker's reachability view.
+    if proj.get("rooms"):
+        try:
+            import map_reach as _MR
+            rm = _MR.reach_map(proj)
+            if isinstance(res, dict):
+                res["reach_map"] = rm
+            for rid, ws in _MR.unreachable_reasons(proj, rm).items():
+                add("bad", "unreachable", "room %s unreachable: %s%s" % (
+                    rid, ws[0], (" (+%d more reason(s))" % (len(ws) - 1)) if len(ws) > 1 else ""), "rooms", rid)
+        except Exception as e:  # noqa: BLE001
+            add("info", "unreachable", "route check skipped: %s" % e)
+    order = {"bad": 0, "warn": 1, "info": 2}
+    out.sort(key=lambda p: order.get(p["level"], 3))
+    return out
+
+
+# ===================================================================================================== 12-01 room clipboard
+CLIP_SCHEMA = "blackwing.room-clipboard/1"
+CLIP_LAYERS = ("walls", "props", "buys", "perks", "player_spawns", "zombie_spawns")
+CLIPBOARD_FILE = os.path.join(MAPS_DIR, "_room_clipboard.json")
+
+
+def _room_center(room):
+    b = room["bounds"]
+    return [(b["x0"] + b["x1"]) / 2.0, (b["y0"] + b["y1"]) / 2.0, float(b.get("floor_z", 0.0))]
+
+
+def copy_room(proj, rid, save=True):
+    """one room + everything in it (walls without door slabs, props, buys, perks, spawns) -> clipboard packet.
+    Layout data only: no meshes, textures, compiled collision or navmesh."""
+    rooms = [r for r in proj["rooms"] if r["id"] == rid]
+    if len(rooms) != 1:
+        raise ValueError("room %s: %d rooms have that id (fix duplicates first)" % (rid, len(rooms)))
+    pk = {"schema": CLIP_SCHEMA, "source": proj["map"], "source_title": proj.get("title", ""), "made": now(),
+          "room": copy.deepcopy(rooms[0]),
+          "layers": {k: copy.deepcopy([o for o in proj.get(k, []) if o.get("room") == rid]) for k in CLIP_LAYERS},
+          "doors_skipped": [d["id"] for d in proj.get("doors", []) if rid in (d.get("opens") or [])]}
+    if save:
+        os.makedirs(MAPS_DIR, exist_ok=True)
+        with open(CLIPBOARD_FILE, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(pk, f, indent=1)
+    return pk
+
+
+def load_clipboard():
+    try:
+        pk = load_json(CLIPBOARD_FILE)
+    except (OSError, ValueError):
+        return None
+    return pk if isinstance(pk, dict) and pk.get("schema") == CLIP_SCHEMA else None
+
+
+def _bounds_clash(a, b, zpad=0.0):
+    za0, za1 = a.get("floor_z", 0.0), a.get("ceiling_z", a.get("floor_z", 0.0) + CAP)
+    zb0, zb1 = b.get("floor_z", 0.0), b.get("ceiling_z", b.get("floor_z", 0.0) + CAP)
+    return (a["x0"] < b["x1"] and b["x0"] < a["x1"] and a["y0"] < b["y1"] and b["y0"] < a["y1"]
+            and za0 - zpad < zb1 and zb0 - zpad < za1)
+
+
+def paste_room(dest, packet, at, allow_overlap=False):
+    """-> (draft, report). draft = a deep COPY of dest with the clipboard room centred (floor) on at = [x, y, z] in dest's
+    BO3 units. Ids are made unique (<newroom>_<oldid>) and tools\\dedupe_room_ids.py runs over the draft; doors
+    and door slabs are not pasted (they need two rooms). report: room, counts, tiles, cap, over_budget, notes."""
+    if not isinstance(packet, dict) or packet.get("schema") != CLIP_SCHEMA:
+        raise ValueError("not a room clipboard")
+    if len(at) < 3 or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in at[:3]):
+        raise ValueError("paste spot needs finite x y z")
+    src = packet["room"]
+    c = _room_center(src)
+    sh = [at[0] - c[0], at[1] - c[1], at[2] - c[2]]
+    draft = copy.deepcopy(dest)
+    used = set()
+    for k in ALL_ID_LAYERS:
+        used |= {o["id"] for o in draft.get(k, []) if isinstance(o, dict) and "id" in o}
+    zones = {r.get("zone") for r in draft["rooms"]}
+
+    def unique(base):
+        base = re.sub(r"[^A-Za-z0-9_-]", "_", str(base))[:96] or "x"
+        k, n = base, 2
+        while k in used:
+            k = "%s_%d" % (base, n)
+            n += 1
+        used.add(k)
+        return k
+
+    room = copy.deepcopy(src)
+    room["id"] = unique(src["id"] if src["id"] not in used else "%s_p" % src["id"])
+    z = room.get("zone") or room["id"]
+    zk, n = z, 2
+    while zk in zones:
+        zk = "%s_p%d" % (z, n)
+        n += 1
+    room["zone"] = zk
+    room["name"] = "%s (pasted)" % src.get("name", src["id"])
+    b = room["bounds"]
+    for keys, d in ((("x0", "x1"), sh[0]), (("y0", "y1"), sh[1]), (("floor_z", "ceiling_z"), sh[2])):
+        for k in keys:
+            if k in b:
+                b[k] = round(b[k] + d, 2)
+    clash = [r["id"] for r in draft["rooms"] if _bounds_clash(b, r["bounds"])]
+    if clash and not allow_overlap:
+        raise ValueError("the pasted room would overlap room(s) %s - pick another spot" % ", ".join(clash[:8]))
+    counts, notes = {}, []
+    draft["rooms"].append(room)
+    for k in CLIP_LAYERS:
+        draft.setdefault(k, [])
+        counts[k] = 0
+        for o in packet["layers"].get(k, []):
+            if k == "walls" and o.get("purpose") == "door":
+                notes.append("door slab %s not pasted" % o["id"])
+                continue
+            v = copy.deepcopy(o)
+            fld = "center" if k == "walls" else "pos"
+            p = v[fld]
+            v[fld] = rd([p[0] + sh[0], p[1] + sh[1], (p[2] if len(p) > 2 else c[2]) + sh[2]])
+            if k == "walls":
+                if "band" in v:
+                    v["band"] = rd([v["band"][0] + sh[2], v["band"][1] + sh[2]])
+                v["src"] = "pasted"
+            v["room"] = room["id"]
+            v["id"] = unique("%s_%s" % (room["id"], o["id"]))
+            draft[k].append(v)
+            counts[k] += 1
+    if packet.get("doors_skipped"):
+        notes.append("doors not pasted (they need two rooms; add one with Add > door): %s" % ", ".join(packet["doors_skipped"]))
+    # safety net: the shared dedupe tool (re-assigns by position when a room id still clashes)
+    try:
+        import dedupe_room_ids as _dd
+        if _dd.duplicates(draft):
+            notes += _dd.fix_project(draft)
+    except ImportError:
+        notes.append("dedupe_room_ids.py not found: duplicate check skipped")
+    key = re.sub(r"[^a-z0-9_]", "_", str(dest["map"]).lower())
+    draft["map"] = (key[:32] + "_paste")
+    draft["title"] = "%s (room paste draft)" % dest.get("title", dest["map"])
+    draft.setdefault("log", []).append("%s room paste: %s/%s -> %s at %s (draft of %s)" % (
+        now(), packet.get("source"), src["id"], room["id"], rd(at[:3]), dest["map"]))
+    # budget: tile the draft and compare the new room against the per-room cap
+    tiles, cap = None, None
+    try:
+        plan, catfull = derive_plan(draft)
+        rr = run_checks(draft, plan, catfull)
+        tiles = rr["room_tiles"].get(room["id"], 0)
+        cap = rr.get("room_cap", rr.get("free"))
+    except Exception as e:  # noqa: BLE001
+        notes.append("budget not checked: %s" % e)
+    rep = {"room": room["id"], "source": "%s/%s" % (packet.get("source"), src["id"]), "counts": counts, "tiles": tiles,
+           "cap": cap, "over_budget": bool(tiles is not None and cap and tiles > cap), "overlaps": clash, "notes": notes}
+    return draft, rep
+
+
+# ===================================================================================================== 12-01 room tests
+TEST_SCHEMA = "blackwing.room-test/1"
+DBG_DIR = os.path.join(KRONOS, "geo_port_dbg")
+SELFTEST_RX = re.compile(r"walls (\d+)/(\d+) blocked(?:[^,]*)?, door ([^,]*), pad ([^,]*), nav rooms (\d+)/(\d+)")
+FAILWALL_RX = re.compile(r"walls (\d+)/(\d+) blocked \(fail:([^)]*)\)")
+BADSPOT_RX = re.compile(r"([A-Za-z0-9_\-]+) @ (-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?);")
+
+
+def _sha(path=None, data=None):
+    import hashlib
+    h = hashlib.sha256()
+    if data is not None:
+        h.update(data)
+    else:
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+    return h.hexdigest()
+
+
+def _safe_key(v):
+    if not isinstance(v, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", v):
+        raise ValueError("id %r can not be used in a folder name" % (v,))
+    return v
+
+
+def prepare_room_test(proj_path, room_id, build_file, out_dir, max_walls=40):
+    """AbacusAI's room test handoff (reviewed + adapted 12-01): <out>/<map>/<room>/<build sha>/handoff.json +
+    results.template.json. Reads the SAVED project; never builds, installs or starts anything. Checks: floor walk,
+    block:<wall> and mantle:<wall> per room wall (first max_walls by length). Positions are BO7 world units."""
+    raw = open(proj_path, "rb").read()
+    proj = json.loads(raw)
+    rooms = [r for r in proj["rooms"] if r["id"] == room_id]
+    if len(rooms) != 1:
+        raise ValueError("room %s: %d rooms have that id" % (room_id, len(rooms)))
+    b = rooms[0]["bounds"]
+    plan, catfull = derive_plan(proj)
+    tiles = sum(len(r["tiles"]) for r in plan["rooms"] if r["room"] == room_id)
+    checks = run_checks(proj, plan, catfull)
+    z = b.get("floor_z", 0.0)
+
+    def pt(x, y, zz=z):
+        return [round(v, 1) for v in to_bo7(proj, x, y, zz)]
+    sp = [s for s in proj.get("player_spawns", []) if s.get("room") == room_id]
+    route = None
+    if sp:
+        sx, sy = sp[0]["pos"][0], sp[0]["pos"][1]
+        end = min(sx + 384, b["x1"] - 64)
+        if end <= sx:
+            end = max(sx - 384, b["x0"] + 64)
+        if b["x0"] <= end <= b["x1"] and end != sx and b["y0"] <= sy <= b["y1"]:
+            route = [pt(sx, sy), pt(end, sy)]
+    cy = (b["y0"] + b["y1"]) / 2.0
+    route = route or [pt(b["x0"] + 0.25 * (b["x1"] - b["x0"]), cy), pt(b["x0"] + 0.75 * (b["x1"] - b["x0"]), cy)]
+    items = [{"id": "floor", "positions": route,
+              "instruction": "Walk both ways, pause at endpoints, and record settled Z and any falls or repositioning."}]
+    walls = [w for w in proj["walls"] if w.get("room") == room_id and w.get("purpose") == "wall"]
+    walls.sort(key=lambda w: -max(w["half"][0], w["half"][1]))
+    for prefix, text in (("block", "Walk and sprint into the loaded wall; test its seams."),
+                         ("mantle", "Try a standing jump and a sprint-jump; record any crossing.")):
+        for w in walls[:max_walls]:
+            items.append({"id": "%s:%s" % (prefix, _safe_key(w["id"])), "positions": [pt(w["center"][0], w["center"][1])],
+                          "instruction": text})
+    if len({c["id"] for c in items}) != len(items):
+        raise ValueError("duplicate wall ids in room %s (fix duplicates first)" % room_id)
+    bsha = _sha(build_file)
+    folder = os.path.join(out_dir, _safe_key(proj["map"]), _safe_key(room_id), bsha)
+    os.makedirs(folder, exist_ok=False)
+    ho = {"schema": TEST_SCHEMA, "map": proj["map"], "room": room_id, "host": proj["bo7map"],
+          "draft_sha256": _sha(data=raw), "draft_file": os.path.abspath(proj_path), "build_sha256": bsha,
+          "build_file": os.path.basename(build_file), "made": now(),
+          "build_identity_scope": "SHA-256 of the existing file selected by the operator; not proof it was built from "
+                                  "this draft or loaded in game.",
+          "wall_tiles": tiles, "walls_listed": min(len(walls), max_walls), "walls_in_room": len(walls),
+          "map_maker_checks": checks["lines"], "spawn_positions": [pt(*s["pos"][:3]) for s in sp],
+          "scope": "BO7 runtime test of stock overlay; not original-asset registration. Planned coordinates are before "
+                   "runtime snap.",
+          "control": "Stock only -> fully streamed overlay -> stock only. Stock obstruction, unloaded sections or no "
+                     "movement make a result Inconclusive.",
+          "checks": items}
+    tpl = {"build_sha256": bsha, "date": None,
+           "checks": [{"id": c["id"], "status": "Inconclusive", "position": None, "note": "Not tested"} for c in items]}
+    for name, data in (("handoff.json", ho), ("results.template.json", tpl)):
+        with open(os.path.join(folder, name), "x", encoding="utf-8", newline="\n") as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+    return folder
+
+
+def import_room_results(proj, results_file, proj_path=None):
+    """results.json (Pass / Fail / Inconclusive per check, next to its handoff.json) -> report:
+    {room, date, build_sha256, rows, fails: [(wall_id, check_id, bo7 [x, y] or None)], warnings}.
+    Hard errors: wrong schema / map / build checksum, unknown or missing check ids, bad status. A draft changed since
+    the handoff (any save changes it) is only a warning."""
+    folder = os.path.dirname(os.path.abspath(results_file))
+    res = load_json(results_file)
+    ho = load_json(os.path.join(folder, "handoff.json"))
+    warn = []
+    if ho.get("schema") != TEST_SCHEMA:
+        raise ValueError("handoff.json is not a %s handoff" % TEST_SCHEMA)
+    if ho.get("map") != proj.get("map"):
+        raise ValueError("these results are for map %s, the open project is %s" % (ho.get("map"), proj.get("map")))
+    bsha = ho.get("build_sha256", "")
+    if not re.fullmatch(r"[0-9a-f]{64}", bsha or "") or res.get("build_sha256") != bsha:
+        raise ValueError("results build checksum differs from the handoff")
+    if os.path.basename(folder) != bsha:
+        warn.append("folder name is not the build checksum (moved?)")
+    if proj_path and os.path.isfile(proj_path) and _sha(proj_path) != ho.get("draft_sha256"):
+        warn.append("the saved project changed since the handoff was made: wall ids may have moved")
+    if res.get("date") and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(res["date"])):
+        warn.append("date %r is not YYYY-MM-DD" % res["date"])
+    exp = [c["id"] for c in ho.get("checks", [])]
+    rows = res.get("checks") or []
+    got = [c.get("id") for c in rows]
+    if len(got) != len(set(got)) or set(got) != set(exp):
+        raise ValueError("missing, duplicate or unknown check ids (expected %d, got %d)" % (len(exp), len(got)))
+    wall_ids = {w["id"] for w in proj.get("walls", [])}
+    fails = []
+    for r in rows:
+        if r.get("status") not in ("Pass", "Fail", "Inconclusive"):
+            raise ValueError("check %s: status must be Pass, Fail or Inconclusive" % r.get("id"))
+        p = r.get("position")
+        if p is not None and not (isinstance(p, list) and 2 <= len(p) <= 3 and all(
+                isinstance(v, (int, float)) and math.isfinite(v) for v in p[:2])):
+            raise ValueError("check %s: position must be [x, y, z] or null" % r["id"])
+        kind, _, wid = r["id"].partition(":")
+        if r["status"] == "Fail" and kind in ("block", "mantle"):
+            if wid not in wall_ids:
+                warn.append("failing wall %s is not in the open project" % wid)
+                continue
+            fails.append((wid, r["id"], [float(p[0]), float(p[1])] if p else None))
+    return {"room": ho.get("room"), "date": res.get("date"), "build_sha256": bsha, "rows": rows, "fails": fails,
+            "warnings": warn, "folder": folder}
+
+
+def parse_selftest(text):
+    """the import pack self-test summary 'walls B/N blocked, door .., pad .., nav rooms R/T; walls B/N blocked
+    (fail: e0_b37 x3, iw12 x1); ...' -> dict (None when it is not one)"""
+    m = SELFTEST_RX.search(text or "")
+    if not m:
+        return None
+    out = {"walls_blocked": int(m.group(1)), "walls_tested": int(m.group(2)), "door": m.group(3).strip(),
+           "pad": m.group(4).strip(), "nav_ok": int(m.group(5)), "nav_rooms": int(m.group(6)), "fail_walls": {}}
+    f = FAILWALL_RX.search(text)
+    if f:
+        for part in f.group(3).split(","):
+            mm = re.match(r"\s*([A-Za-z0-9_\-]+)(?: x(\d+))?", part)
+            if mm:
+                out["fail_walls"][mm.group(1)] = int(mm.group(2) or 1)
+    return out
+
+
+def selftest_dbg(key):
+    """kronos\\geo_port_dbg\\<key>.json -> {selftest text, parsed, badspots [(wall id, bo7 x, bo7 y)]}"""
+    p = os.path.join(DBG_DIR, key + ".json")
+    try:
+        vals = load_json(p).get("values", {})
+    except (OSError, ValueError):
+        return {"path": p, "found": False, "selftest": "", "parsed": None, "badspots": []}
+    st = vals.get(key + ".selftest", "") or ""
+    raw = vals.get(key + ".selftest_badspots", "") or ""
+    bad = [(m.group(1), float(m.group(2)), float(m.group(3))) for m in BADSPOT_RX.finditer(raw)]
+    if not bad:   # older packs logged plain "x y;" spots without the wall id
+        bad = [(None, float(a), float(b)) for a, b in re.findall(r"(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?);", raw)]
+    return {"path": p, "found": True, "selftest": st, "parsed": parse_selftest(st), "badspots": bad}
+
+
+def selftest_fail_marks(proj, text=None):
+    """failing walls from a self-test summary (pasted text, or the dbg json of this map) + its bad spots ->
+    [(wall_id, label, bo7 [x, y] or None)] for walls that exist in proj; plus the summary dict."""
+    d = selftest_dbg(proj["map"])
+    parsed = parse_selftest(text) if text else d["parsed"]
+    ids = {w["id"] for w in proj.get("walls", [])}
+    marks, seen = [], set()
+    for wid, x, y in d["badspots"]:
+        if wid is None:     # plain spot: the nearest wall within 160 units
+            b3 = from_bo7(proj, x, y)
+            best = min(proj.get("walls", []), default=None, key=lambda w: math.hypot(w["center"][0] - b3[0],
+                                                                                    w["center"][1] - b3[1]))
+            if best is not None and math.hypot(best["center"][0] - b3[0], best["center"][1] - b3[1]) <= 160:
+                wid = best["id"]
+        if wid in ids and wid not in seen:
+            marks.append((wid, "self-test: %s" % wid, [x, y]))
+            seen.add(wid)
+    for wid, n in ((parsed or {}).get("fail_walls") or {}).items():
+        if wid in ids and wid not in seen:
+            marks.append((wid, "self-test: %s x%d" % (wid, n), None))
+            seen.add(wid)
+    return marks, parsed, d
+
+
+# ===================================================================================================== 12-01 prefs
+PREFS = os.path.join(os.path.expanduser("~"), ".blackwing_map_maker.json")
+
+
+def load_prefs():
+    try:
+        d = load_json(PREFS)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_prefs(**kw):
+    d = load_prefs()
+    d.update(kw)
+    try:
+        with open(PREFS, "w", encoding="utf-8") as f:
+            json.dump(d, f, indent=1)
+    except OSError:
+        pass
+    return d
+
+
 # ===================================================================================================== build + switch
 def play_overrides(proj):
     """what the visible play layer (bo3_map_to_bo7.py, blackwing_rooms owner) needs to follow our edits"""
@@ -1743,6 +2247,11 @@ def main():
     aa = sp.add_parser("auto-anchor", help="search the probe navmesh for the best anchor (yaw 0/90/180/270)")
     aa.add_argument("project")
     aa.add_argument("--write", action="store_true", help="use the best yaw-0 result: project + harvest_pack anchor file")
+    v = sp.add_parser("validate", help="the Validation panel's problem list (12-01)")
+    v.add_argument("project")
+    st = sp.add_parser("selftest", help="failing walls from kronos/geo_port_dbg/<map>.json (12-01)")
+    st.add_argument("project")
+    st.add_argument("--text", default=None, help="a pasted self-test summary line instead of the dbg json")
     s = sp.add_parser("switch")
     s.add_argument("what", choices=["on", "off", "status"])
     s.add_argument("--debug", action="store_true")
@@ -1775,6 +2284,21 @@ def main():
             p, out = apply_auto_anchor(proj, res)
             save_project(proj, a.project)
             print("wrote %s and %s (yaw 0: %s, %.1f%%)" % (p, a.project, out["anchor_bo7"], 100 * out["score"]))
+        return 0
+    if a.cmd == "validate":
+        probs = validate(load_project(a.project))
+        for pr in probs:
+            print("%-4s %-14s %s" % (pr["level"].upper(), pr["kind"], pr["text"]))
+        print("%d problem(s): %d bad, %d warn" % (len(probs), sum(p["level"] == "bad" for p in probs),
+                                                  sum(p["level"] == "warn" for p in probs)))
+        return 1 if any(p["level"] == "bad" for p in probs) else 0
+    if a.cmd == "selftest":
+        marks, parsed, d = selftest_fail_marks(load_project(a.project), a.text)
+        print("dbg json: %s (%s)" % (d["path"], "found" if d["found"] else "missing"))
+        print("summary: %s" % (a.text or d["selftest"] or "-"))
+        print("parsed: %s" % json.dumps(parsed))
+        for wid, lab, pos in marks:
+            print("FAIL %s %s" % (wid, pos or ""))
         return 0
     if a.cmd == "build":
         return 0 if build(load_project(a.project), a.no_compile) else 1

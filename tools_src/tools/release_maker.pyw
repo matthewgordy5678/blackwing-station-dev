@@ -123,6 +123,8 @@ class App:
         self.b_do.pack(side="left")
         self.b_stop = ttk.Button(bar, text="Cancel", command=self.cancel, state="disabled")
         self.b_stop.pack(side="left", padx=12)
+        # 12-01: BO7 Kronos mods release (zip + publish safety scan + upload PLAN only; never uploads)
+        ttk.Button(bar, text="BO7 mods release plan...", command=self.open_bo7_release).pack(side="right")
         self.status = ttk.Label(bar, text="Press Dry run first. It changes nothing.", style="Dim.TLabel")
         self.status.pack(side="left", padx=12)
 
@@ -206,6 +208,10 @@ class App:
         self.b_do.configure(state="normal" if armed else "disabled")
         if self.v_arm.get() and not self.dry_done and not busy:
             self.status.configure(text="Run a dry run first (this window), then Do it unlocks.")
+
+    def open_bo7_release(self):
+        import bo7_release
+        bo7_release.open_window(self.root)
 
     def start_dry(self):
         self.launch(False, False)

@@ -87,6 +87,8 @@ class App:
         ttk.Entry(top, textvariable=self.days, width=5).pack(side="right", padx=4)
         ttk.Label(top, text="older than (days):").pack(side="right")
         ttk.Button(top, text="Refresh", command=self.refresh).pack(side="right", padx=12)
+        # 12-01: BO7 Kronos live view + restore dry run (read only; real restore needs typed RESTORE)
+        ttk.Button(top, text="What is live now...", command=self.open_live_view).pack(side="right")
 
         pw = ttk.PanedWindow(self.root, orient="horizontal")
         pw.pack(fill="both", expand=True, padx=10, pady=4)
@@ -170,6 +172,10 @@ class App:
             except Exception as ex:  # noqa: BLE001 - shown to the user
                 self.q.put((done, (None, ex)))
         threading.Thread(target=run, daemon=True).start()
+
+    def open_live_view(self):
+        import bo7_live_view
+        bo7_live_view.open_window(self.root)
 
     def say(self, text, colour=DIM):
         self.msg.configure(text=text, foreground=colour)

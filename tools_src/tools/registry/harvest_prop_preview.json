@@ -1,0 +1,7 @@
+{
+  "id": "harvest_prop_preview",
+  "name": "Harvest Barrel Preview",
+  "script": "tools\\prop_preview.pyw",
+  "category": "maps",
+  "description": "Open an experimental Harvest barrel stream manifest, verify its files, and inspect the original iron and wood textures in a standalone browser. Does not launch BO7 or load anything into the game."
+}

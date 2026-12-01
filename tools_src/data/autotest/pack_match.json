@@ -1,0 +1,35 @@
+{
+  "name": "pack_match",
+  "description": "Launcher -> BO7 -> a solo / survival match on a map row (the old tools\\test_runner\\restart_match.ps1 clicks, now with the Auto Tester's safety). Used by the map pack test (bo7_test_runner); can run alone.",
+  "vars": {
+    "mode": "solo",
+    "row": 3,
+    "row_y": 272,
+    "list_y": 165
+  },
+  "vars_note": "bo7_test_runner fills row_y / list_y from mode + row (solo rows 1 Astra 167, 2 Ashes 219, 3 Paradox 272, 4 Totenreich 324, 5 Kowakujo 377, 6 Rex 430; survival 167 + 52.5 x (row-1); list_y solo 165, survival 270). Coordinates: 1400-wide space on BO7's monitor. BO7 must not be running.",
+  "steps": [
+    {"type": "launch", "tab": true, "timeout": 240, "if_running": "fail", "label": "launcher: Play tab, Play"},
+    {"type": "wait_log", "regex": "lobby:", "from": "start", "timeout": 240, "label": "BO7 reached the lobby line"},
+    {"type": "wait", "s": 35},
+    {"type": "focus_game"},
+    {"type": "screenshot", "name": "home"},
+    {"type": "click", "at": [373, 531], "space": "bo7_1400", "hover": true, "label": "home screen (373,531)"},
+    {"type": "wait", "s": 30},
+    {"type": "focus_game"},
+    {"type": "click", "at": [700, 710], "space": "bo7_1400", "hover": true, "label": "zombies menu (700,710)"},
+    {"type": "wait", "s": 60},
+    {"type": "click", "at": [187, 668], "space": "bo7_1400", "hover": true, "label": "select match (187,668)"},
+    {"type": "wait", "s": 10},
+    {"type": "click", "at": [103, "${list_y}"], "space": "bo7_1400", "hover": true, "label": "match list (103,${list_y})"},
+    {"type": "wait", "s": 8},
+    {"type": "click", "at": [122, 219], "space": "bo7_1400", "hover": true, "label": "play solo (122,219)"},
+    {"type": "wait", "s": 9},
+    {"type": "click", "at": [219, "${row_y}"], "space": "bo7_1400", "hover": true, "clicks": 2, "interval": 3, "label": "map row ${row} (219,${row_y}) x2"},
+    {"type": "wait", "s": 10},
+    {"type": "screenshot", "name": "lobby"},
+    {"type": "click", "at": [120, 313], "space": "bo7_1400", "hover": true, "label": "Ready Up (120,313)"},
+    {"type": "wait", "s": 3},
+    {"type": "screenshot", "name": "ready_up"}
+  ]
+}

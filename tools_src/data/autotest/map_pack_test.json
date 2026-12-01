@@ -1,0 +1,22 @@
+{
+  "name": "map_pack_test",
+  "description": "MAP PACK TEST: install an import pack (project json) or one pack of a bundle, start a match on its host map, watch it, collect the self-test + status lines, stop BO7, restore, write report.md (+ AbacusAI results.json with a handoff folder). = tools\\bo7_test_runner.py, under the Auto Tester's STOP / Esc / safety checks.",
+  "vars": {
+    "project": "",
+    "bundle": "maps_v10",
+    "key": "",
+    "row": 0,
+    "mode": "solo",
+    "minutes": 6,
+    "match_timeout": 6,
+    "handoff": "",
+    "after": "restore",
+    "dry_run": 1
+  },
+  "vars_note": "Fill project (import project .json) OR bundle + key. row 0 = from the pack's host map (solo: 1 Astra .. 6 Rex; survival needs a row). after: restore | off | keep. dry_run 1 = only print the plan + read-only preflight; set 0 for the real test (closes BO7, installs, launches, clicks).",
+  "steps": [
+    {"type": "pack_test", "project": "${project}", "bundle": "${bundle}", "key": "${key}", "row": "${row}",
+     "mode": "${mode}", "minutes": "${minutes}", "match_timeout": "${match_timeout}", "handoff": "${handoff}",
+     "after": "${after}", "dry_run": "${dry_run}", "label": "map pack test ${key}${project}"}
+  ]
+}

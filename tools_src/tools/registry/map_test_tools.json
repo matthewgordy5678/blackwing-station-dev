@@ -1,0 +1,10 @@
+{
+  "id": "map_test_tools",
+  "name": "Map Test Tools",
+  "script": "tools\map_test_tools.pyw",
+  "description": "12-01 map tools in one window: one-button Test in BO7 (dry run first), wall piece checker, navmesh survey + fit, sound budget meter, imported map picker.",
+  "category": "test",
+  "exe_name": "Blackwing Map Test Tools",
+  "helpers": ["tools\bo7_test_runner.py", "tools\wall_piece_check.py", "tools\nav_survey.py", "tools\sound_budget.py", "tools\map_pick.py", "tools\test_runner\prep_desktop.ps1", "tools\auto_tester_core.py", "data\autotest\pack_match.json", "data\autotest\safety.json"],
+  "needs": "Python 3.12 (stdlib + Tk); BO7 + Kronos only for a real test run"
+}

@@ -4,6 +4,9 @@ Each imported map project (data\\maps\\imp_*.json, not *_plan.json) -> clean 2D 
 blackwing_minimap UI mod, plus the transform that puts the player's dot on them.
 
   py -3.12 minimap_build.py build [key ...] [--out DIR]     pictures + data (default: the 9 packs of the live bundle)
+  py -3.12 minimap_build.py build --v2 [key ...]            v2 (12-01): + room names, no-navmesh rooms hatched (nav_survey
+                                                            data), bw_mm_legend.png, Lua room table -> staging
+                                                            blackwing_minimap_v2 (its main Lua is hand-written there)
   py -3.12 minimap_build.py patch-bundle [--src DIR] [--out DIR]
                                                             copy a BUILT import bundle and add the minimap thread to
                                                             every pack (same text map_import.py now generates), then
@@ -61,6 +64,11 @@ PAP = (190, 90, 255, 255)
 WALLBUY = (255, 170, 90, 255)
 PADC = (255, 80, 220, 255)
 SPAWN = (90, 255, 120, 255)
+NONAV = (255, 70, 60)    # v2: hatch over rooms with no host navmesh (zombies can't path there)
+
+# v2 (build --v2): room names on the pictures, no-navmesh rooms hatched, one legend picture, a room table in the Lua
+MOD_NAME_V2 = "blackwing_minimap_v2"
+GENERIC_ROOM = re.compile(r"^Level (\d+) zone (\d+)b?$")
 
 
 def image_name(key, n):
@@ -146,7 +154,8 @@ def build_sheets(proj):
 
 
 # ------------------------------------------------------------------------------------------------ drawing
-def draw_sheet(proj, sheet, path):
+def draw_sheet(proj, sheet, path, extra=None):
+    """extra (v2): {"names": [per room (lua name, map label)], "nonav": set of room indices}"""
     from PIL import Image, ImageDraw
     a3 = proj["anchor_bo3"]
     px = sheet["px"]
@@ -177,6 +186,21 @@ def draw_sheet(proj, sheet, path):
         fill = tuple(int(BG[j] + (c[j] - BG[j]) * 0.42) for j in range(3)) + (BG[3],)   # opaque mix: same look on any HUD
         d.rectangle([p0[0], p0[1], p1[0], p1[1]], fill=fill)
         outlines.append(([p0[0], p0[1], p1[0], p1[1]], c + (230,)))
+    if extra and extra.get("nonav"):    # v2: red hatch over rooms with no host navmesh
+        hatch = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+        hd = ImageDraw.Draw(hatch)
+        step = 7 * k
+        for o in range(-W, W, step):
+            hd.line([(o, W), (o + W, 0)], fill=NONAV + (150,), width=max(1, int(1.5 * k)))
+        mask = Image.new("L", (W, W), 0)
+        md = ImageDraw.Draw(mask)
+        for i in sheet["rooms"]:
+            if i in extra["nonav"]:
+                b = rooms[i]["bounds"]
+                p0, p1 = P(b["x0"], b["y1"]), P(b["x1"], b["y0"])
+                md.rectangle([p0[0], p0[1], p1[0], p1[1]], fill=255)
+        img.alpha_composite(Image.composite(hatch, Image.new("RGBA", (W, W), (0, 0, 0, 0)), mask))
+        d = ImageDraw.Draw(img, "RGBA")
     for box, c in outlines:             # outlines after all fills: overlapping levels stay readable
         d.rectangle(box, outline=c, width=max(1, k))
     # walls (rotated boxes)
@@ -200,6 +224,60 @@ def draw_sheet(proj, sheet, path):
 
     def text(xy, t, fill, font):
         d.text(xy, t, font=font, fill=fill, anchor="mm", stroke_width=2 * k, stroke_fill=(0, 0, 0, 230))
+
+    if extra and extra.get("names"):    # v2: one label per room name on this sheet (biggest room with space for it)
+        by_lab = {}
+        for i in sheet["rooms"]:
+            full, lab = extra["names"][i]
+            b = rooms[i]["bounds"]
+            if lab:     # grouped by the full name: "Z1" of level 0 and "Z1" of level 2 both get a label
+                by_lab.setdefault((full, lab), []).append(((b["x1"] - b["x0"]) * (b["y1"] - b["y0"]), i))
+        marks = [P(o["pos"][0], o["pos"][1]) for grp in ("perks", "buys", "player_spawns") for o in proj.get(grp, [])]
+        marks += [P(dr["trigger"]["center"][0], dr["trigger"]["center"][1]) for dr in proj.get("doors", [])]
+        marks += [P(pd[e][0], pd[e][1]) for pd in proj.get("pads", []) for e in ("a", "b")]
+        placed = []                         # label boxes already drawn
+
+        def clear(cx, cy, tw, th):          # no icon / door price / pad tag / other label under the label
+            m = 9 * k
+            bx = (cx - tw / 2, cy - th / 2, cx + tw / 2, cy + th / 2)
+            if any(bx[0] - m <= q[0] <= bx[2] + m and bx[1] - m - 8 * k <= q[1] <= bx[3] + m for q in marks):
+                return False
+            return not any(bx[0] < o[2] + 3 * k and o[0] < bx[2] + 3 * k and bx[1] < o[3] and o[1] < bx[3] for o in placed)
+        for (_full, lab), cands in sorted(by_lab.items(), key=lambda kv: -max(a for a, _ in kv[1])):
+            words = lab.split(" ")
+            lines = [lab]
+            if len(words) > 2:      # long names: two lines
+                h = (len(words) + 1) // 2
+                lines = [" ".join(words[:h]), " ".join(words[h:])]
+            done = False
+            for _a, i in sorted(cands, reverse=True):
+                b = rooms[i]["bounds"]
+                p0, p1 = P(b["x0"], b["y1"]), P(b["x1"], b["y0"])
+                rw, rh = p1[0] - p0[0], p1[1] - p0[1]
+                c = LEVEL_COLOURS[rooms[i].get("level", 0) % len(LEVEL_COLOURS)]
+                col = tuple(min(255, int(v * 0.35 + 255 * 0.65)) for v in c) + (255,)
+                for size in ((12, 10, 9) if px == 512 else (15, 13, 11)):
+                    fnt = _font(int(size * k))
+                    tw = max(d.textlength(t, font=fnt) for t in lines)
+                    th = size * k * 1.15 * len(lines)
+                    if tw > rw * 1.05 or th > rh * 0.9:
+                        continue
+                    cx, cy = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
+                    ys = [cy + fy * (rh - th) / 2 for fy in (0, -0.5, 0.5, -0.9, 0.9)]
+                    xs = [cx + fx * max(0, rw - tw) / 2 for fx in (0, -0.6, 0.6)]
+                    spot = next(((x_, y_) for y_ in ys for x_ in xs if clear(x_, y_, tw, th)), None)
+                    if spot is None:
+                        continue        # crowded: smaller font, then the next room of that name, else no label
+                    cx, cy = spot
+                    for n, t in enumerate(lines):
+                        yy = cy + (n - (len(lines) - 1) / 2.0) * size * k * 1.15
+                        d.text((cx, yy), t, font=fnt, fill=col, anchor="mm", stroke_width=max(1, int(1.5 * k)),
+                               stroke_fill=(0, 0, 0, 220))
+                    placed.append((cx - tw / 2, cy - th / 2, cx + tw / 2, cy + th / 2))
+                    done = True
+                    break
+                if done:
+                    break
 
     # doors (+ price)
     for door in proj.get("doors", []):
@@ -302,12 +380,104 @@ def make_icons(img_dir):
     im.resize((64, 64), Image.LANCZOS).save(os.path.join(img_dir, "bw_mm_arrow.png"))
 
 
-def build(keys, out, log=print):
+def room_names(proj):
+    """v2: per room (name the Lua shows, label on the picture). Split rooms ("The Docksb") take their base name;
+    generic import names "Level 2 zone 3" -> Lua "Level 2 - Zone 3" (+ " (start)" for the player-start zone),
+    picture "Z3" (the fill colour gives the level)."""
+    rooms = proj["rooms"]
+    real = set(r.get("name", "") for r in rooms)
+    start_rooms = set(sp.get("room") for sp in proj.get("player_spawns", []))
+    start_zones = set()
+    for r in rooms:
+        m = GENERIC_ROOM.match(r.get("name", ""))
+        if m and r["id"] in start_rooms:
+            start_zones.add((m.group(1), m.group(2)))
+    out = []
+    for r in rooms:
+        nm = (r.get("name") or r["id"]).strip()
+        m = GENERIC_ROOM.match(nm)
+        if m:
+            z = (m.group(1), m.group(2))
+            out.append(("Level %s - Zone %s%s" % (z[0], z[1], " (start)" if z in start_zones else ""), "Z" + z[1]))
+            continue
+        while nm.endswith("b") and nm[:-1] in real:      # "Palisade Walkbb" -> "Palisade Walk"
+            nm = nm[:-1]
+        out.append((nm, nm))
+    return out
+
+
+def nav_states(proj, log=print):
+    """v2: per room 'nav' / 'none' / 'unknown' from the host navmesh data (nav_survey.py, same 5-point rule as fit());
+    None when there is no data. Rooms 'none' are hatched (zombies have no path there)."""
+    try:
+        sys.path.insert(0, HERE) if HERE not in sys.path else None
+        import nav_survey as N
+        nm = N.load_navmap(proj["bo7map"], log=lambda s: None)
+        if not nm.points:
+            return None
+        rooms = [{"id": r["id"], "name": r.get("name"), "bounds": r["bounds"], "level": r.get("level", 0)}
+                 for r in proj["rooms"]]
+        _on, _unk, st = N.score(nm, N._rot(N.room_points(proj, rooms), float(proj.get("yaw", 0) or 0)),
+                                [float(v) for v in proj["anchor_bo7"]], 96.0, 300.0, True)
+        return st
+    except Exception as e:     # navmesh data is optional
+        log("  navmesh data not used: %s" % e)
+        return None
+
+
+def make_legend(img_dir):
+    """v2: bw_mm_legend.png (512 x 64): the icon key shown under the map in the Lua panel"""
+    from PIL import Image, ImageDraw
+    k = 2
+    W, H = 512 * k, 64 * k
+    im = Image.new("RGBA", (W, H), BG)
+    d = ImageDraw.Draw(im, "RGBA")
+    f = _font(13 * k)
+    items = ["door", "perk", "box", "pap", "gun", "pad", "start", "nonav"]
+    words = {"door": "door + price", "perk": "perk", "box": "mystery box", "pap": "Pack-a-Punch",
+             "gun": "wall-buy", "pad": "teleport pad", "start": "player start", "nonav": "no zombie path"}
+    for n, it in enumerate(items):
+        cx = (8 + (n % 4) * 126) * k
+        cy = (17 + (n // 4) * 30) * k
+        x = cx + 8 * k
+        if it == "door":
+            d.rectangle([x - 8 * k, cy - 2 * k, x + 8 * k, cy + 2 * k], fill=DOOR)
+        elif it == "perk":
+            d.ellipse([x - 5 * k, cy - 5 * k, x + 5 * k, cy + 5 * k], fill=PERK, outline=(0, 0, 0, 255), width=k)
+        elif it == "box":
+            d.rectangle([x - 6 * k, cy - 6 * k, x + 6 * k, cy + 6 * k], fill=BOX, outline=(0, 0, 0, 255), width=k)
+            d.text((x, cy), "?", font=_font(9 * k), fill=(20, 20, 20, 255), anchor="mm")
+        elif it == "pap":
+            r = 8 * k
+            d.polygon([(x, cy - r), (x + r, cy), (x, cy + r), (x - r, cy)], fill=PAP, outline=(0, 0, 0, 255))
+            d.text((x, cy), "P", font=_font(9 * k), fill=(255, 255, 255, 255), anchor="mm")
+        elif it == "gun":
+            d.ellipse([x - 3 * k, cy - 3 * k, x + 3 * k, cy + 3 * k], fill=WALLBUY)
+        elif it == "pad":
+            d.ellipse([x - 5 * k, cy - 5 * k, x + 5 * k, cy + 5 * k], outline=PADC, width=2 * k)
+        elif it == "start":
+            r = 5 * k
+            d.polygon([(x, cy - r), (x + r, cy + r), (x - r, cy + r)], fill=SPAWN)
+        elif it == "nonav":
+            pw, ph = 16 * k, 12 * k
+            patch = Image.new("RGBA", (pw, ph), (52, 80, 116, 255))
+            pd_ = ImageDraw.Draw(patch)
+            for o in range(-ph, pw, 5 * k):
+                pd_.line([(o, ph), (o + ph, 0)], fill=NONAV + (255,), width=max(1, int(1.5 * k)))
+            im.paste(patch, (int(x - pw / 2), int(cy - ph / 2)))
+        d.text((cx + 20 * k, cy), words[it], font=f, fill=(225, 232, 240, 255), anchor="lm",
+               stroke_width=k, stroke_fill=(0, 0, 0, 220))
+    im.resize((512, 64), Image.LANCZOS).save(os.path.join(img_dir, "bw_mm_legend.png"), optimize=True)
+
+
+def build(keys, out, log=print, v2=False):
     img_dir = os.path.join(out, "images")
     lua_dir = os.path.join(out, "lua")
     os.makedirs(img_dir, exist_ok=True)
     os.makedirs(lua_dir, exist_ok=True)
     make_icons(img_dir)
+    if v2:
+        make_legend(img_dir)
     data = {"made_by": "tools/minimap_build.py", "frame": "offset d = project point - anchor_bo3 (BO3 frame); "
             "pixel u = (dx - x0) * scale, v = (y1 - dy) * scale; BO7 world w = anchor_bo7 + R(yaw) * d",
             "packs": {}}
@@ -315,10 +485,28 @@ def build(keys, out, log=print):
         proj, path = load(key)
         sheets = build_sheets(proj)
         a3, a7, yaw = proj["anchor_bo3"], proj["anchor_bo7"], float(proj.get("yaw", 0) or 0)
+        extra, room_rows, name_list = None, None, None
+        if v2:
+            names = room_names(proj)
+            st = nav_states(proj, log)
+            nonav = set(i for i, s in enumerate(st or []) if s == "none")
+            extra = {"names": names, "nonav": nonav}
+            # room table for the Lua (offset frame, whole units): x0 y0 x1 y1 floor_z name-index
+            name_list, idx, room_rows = [], {}, []
+            for r, (lua_name, _lab) in zip(proj["rooms"], names):
+                if lua_name not in idx:
+                    idx[lua_name] = len(name_list) + 1
+                    name_list.append(lua_name)
+                b = r["bounds"]
+                room_rows.append((int(round(b["x0"] - a3[0])), int(round(b["y0"] - a3[1])), int(round(b["x1"] - a3[0])),
+                                  int(round(b["y1"] - a3[1])), int(round(b.get("floor_z", a3[2]) - a3[2])),
+                                  idx[lua_name]))
+            log("  %s: %d rooms, %d names, navmesh %s" % (key, len(room_rows), len(name_list),
+                                                          "none" if st is None else "%d rooms hatched" % len(nonav)))
         out_sheets = []
         for sh in sheets:
             name = image_name(key, sh["n"])
-            draw_sheet(proj, sh, os.path.join(img_dir, name + ".png"))
+            draw_sheet(proj, sh, os.path.join(img_dir, name + ".png"), extra)
             b = sh["bounds"]
             out_sheets.append({
                 "image": name, "px": sh["px"], "x0": round(sh["x0"], 1), "y1": round(sh["y1"], 1),
@@ -332,10 +520,14 @@ def build(keys, out, log=print):
         data["packs"][key] = {"title": title, "bo7map": proj.get("bo7map"),
                               "anchor_bo3": a3, "anchor_bo7": a7, "yaw": yaw, "project": path,
                               "local_only": any(t in key for t in TREYARCH), "sheets": out_sheets}
+        if v2:
+            data["packs"][key]["room_names"] = name_list
+            data["packs"][key]["room_rows"] = room_rows
         log("%-24s %d sheet(s): %s" % (key, len(out_sheets), ", ".join(
             "%s %dpx L%s" % (s["image"], s["px"], ",".join(str(v) for v in s["levels"][:6]) +
                              ("..." if len(s["levels"]) > 6 else "")) for s in out_sheets)))
-    dj = os.path.join(os.path.dirname(os.path.abspath(out)), "minimap_data.json")   # next to the mod, not in it
+    dj = os.path.join(os.path.dirname(os.path.abspath(out)),                       # next to the mod, not in it
+                      "minimap_data_v2.json" if v2 else "minimap_data.json")
     with open(dj, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1)
     write_lua_data(data, os.path.join(lua_dir, "blackwing_minimap_data_post.lua"))
@@ -361,7 +553,13 @@ def write_lua_data(data, path):
             L.append("    { img = %s, px = %d, x0 = %.1f, y1 = %.1f, s = %.6f, b = { %.1f, %.1f, %.1f, %.1f }, lv = %s },"
                      % (_lstr(s["image"]), s["px"], s["x0"], s["y1"], s["scale"], b[0], b[1], b[2], b[3],
                         _lstr(",".join(str(v) for v in s["levels"]))))
-        L.append("  } }")
+        if p.get("room_rows") is not None:
+            # v2 room table as ONE string per pack (one Lua constant, parsed on first use: no constant-limit risk):
+            # "x0 y0 x1 y1 floor_z nameIndex;..." in the offset frame; names = { "Harvest Barn", ... }
+            L.append("  }, names = { %s }," % ", ".join(_lstr(n) for n in p["room_names"]))
+            L.append("  rooms = %s }" % _lstr(";".join(" ".join(str(v) for v in row) for row in p["room_rows"])))
+        else:
+            L.append("  } }")
     L += ["  rawset(_G, \"BLACKWING_MINIMAP_DATA\", { packs = packs })", "end", ""]
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(L))
@@ -441,7 +639,8 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("keys", nargs="*")
-    b.add_argument("--out", default=os.path.join(STAGE, MOD_NAME))
+    b.add_argument("--out", default=None, help="default: staging blackwing_minimap (v1) / blackwing_minimap_v2")
+    b.add_argument("--v2", action="store_true", help="room names, no-navmesh hatch, legend picture, Lua room table")
     pb = sub.add_parser("patch-bundle")
     pb.add_argument("--src", default=LIVE_BUNDLE)
     pb.add_argument("--out", default=os.path.join(STAGE, "blackwing_import_maps_v4_tour"))
@@ -449,7 +648,7 @@ def main(argv=None):
     cl.add_argument("dir", nargs="?", default=os.path.join(STAGE, MOD_NAME))
     a = ap.parse_args(argv)
     if a.cmd == "build":
-        build(a.keys or LIVE_KEYS, a.out)
+        build(a.keys or LIVE_KEYS, a.out or os.path.join(STAGE, MOD_NAME_V2 if a.v2 else MOD_NAME), v2=a.v2)
     elif a.cmd == "patch-bundle":
         return 0 if patch_bundle(a.src, a.out) else 1
     elif a.cmd == "check-lua":

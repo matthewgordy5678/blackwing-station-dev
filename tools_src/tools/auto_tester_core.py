@@ -12,25 +12,35 @@ Results:  <logs>\\autotest\\<YYYYMMDD_HHMMSS>_<script>\\   run.txt, steps.json, 
 
 Step types (every step may have "label", "optional": true = a failure does not stop the script, and
 "when": "${var}" = skipped when the var is 0 / false / empty). "${var}" anywhere = the script's vars (window: Vars).
-  launch        {"timeout":120, "if_running":"ok"|"fail"}  front the non-admin Kronos launcher, click Play
-                (window.L+357, T+643), wait for cod25-cod
+  launch        {"timeout":120, "if_running":"ok"|"fail", "tab":false}  front the non-admin Kronos launcher,
+                ("tab": true = click its Play tab first, L+75,T+132) click Play (L+357, T+643), wait for cod25-cod
   focus_game    {}                                       Alt-tap + SetForegroundWindow on the BO7 window, verified
   wait_log      {"regex", "timeout", "from":"mark"|"start", "fail_on":"Com_ERROR"}   wait for a poi_reg.log line
   check_log     {"regex", "expect":"present"|"absent", "from":"mark"|"start"}
   mark          {}                                       log mark = end of poi_reg.log now (wait_log/check_log
                                                          "from":"mark" only see newer lines)
-  click         {"at":"<point name>" | [x,y], "clicks":1, "interval":0.4}
+  click         {"at":"<point name>" | [x,y], "clicks":1, "interval":0.4, "hover":false, "space":"screen"}
+                "space":"bo7_1400" = [x,y] in 1400-wide screenshot space on BO7's monitor (the old restart_match.ps1
+                coordinates); "hover": true = slide the mouse onto the spot first (absolute moves, as the .ps1 did)
   key           {"name":"esc"|"enter"|..., "hold":0.06, "times":1}
   wait          {"s":2}
   screenshot    {"name":"lobby"}
   check_pixel   {"at", "rgb":[r,g,b], "tol":30, "expect":true, "timeout":0}
   switch        {"name":"selftest"|"geoprobe"|"perktest"|..., "state":"on"|"off", "args":[]}  runs tools\\<name>_switch.py
   close_game    {"timeout":30, "force":true}             WM_CLOSE to BO7, then end the process if still running
+  pack_test     {"project":"<import project json>" | "bundle":"maps_v10","key":"imp_x", "row":0, "mode":"solo",
+                 "minutes":6, "match_timeout":6, "shots_every":60, "handoff":"", "tour":false, "after":"restore",
+                 "dry_run":false}
+                MAP PACK TEST = the whole tools\\bo7_test_runner.py plan (preflight, backup, install, desktop prep,
+                data\\autotest\\pack_match.json clicks, match wait, watch, collect, stop BO7, restore, report.md /
+                results.json). Runs under this script's STOP / Esc / foreground / security checks.
+                Script data\\autotest\\map_pack_test.json wraps it (fill its vars).
 
-Safety (checked before EVERY click and key):
+Safety (class Safety, shared with bo7_test_runner; checked before EVERY click and key):
   - the window in front must be BO7 (cod25-cod.exe); during launch only the Kronos launcher. Anything else = STOP.
   - the window under the click point must belong to that same process (no clicking through to other windows).
-  - a visible Windows Security / firewall / UAC window = STOP at once; it is never touched.
+  - a visible Windows Security / firewall / UAC window, or a running consent.exe / CredentialUIBroker.exe = STOP at
+    once; it is never touched. The list is data\\autotest\\safety.json (prep_desktop.ps1 reads the same file).
   - only points named in the script (or written as [x,y] in it) are clicked; "calibrate" points are refused.
   - STOP button or Esc held for 2 s stops the run. "finally" steps (switch off) still run; they may not click or press.
 
@@ -71,12 +81,33 @@ RESULTS_ROOT = os.environ.get("BW_AUTOTEST_RESULTS") or (
 LOG_DOCTOR = os.path.join(HERE, "log_doctor.pyw")
 GAME_EXE = "cod25-cod.exe"
 LAUNCHER_RE = re.compile(r"kronos.*launcher", re.I)
-SECURITY_TITLE_RE = re.compile(r"windows security|security alert|windows defender|firewall|user account control",
-                               re.I)
-SECURITY_EXES = {"consent.exe", "securityhealthhost.exe", "securityhealthsystray.exe"}
+SAFETY_FILE = os.path.join(SCRIPTS_DIR, "safety.json")
+NOT_SCRIPTS = ("points.json", "safety.json")
+
+
+def _load_safety():
+    """security prompt list: data\\autotest\\safety.json (also read by tools\\test_runner\\prep_desktop.ps1).
+    Built-in fallback only if the file is missing or broken, so the check is never lost."""
+    d = {"block_processes": ["consent", "CredentialUIBroker", "SecHealthUI", "SecurityHealthHost",
+                             "SecurityHealthSystray", "FirewallControlPanel"],
+         "block_running": ["consent", "CredentialUIBroker"],
+         "block_title_regex": "Windows Security|Windows Defender|Security Alert|Firewall|User Account Control|"
+                              "Windows-Sicherheit"}
+    try:
+        with open(SAFETY_FILE, encoding="utf-8") as fh:
+            d.update({k: v for k, v in json.load(fh).items() if k in d and v})
+    except (OSError, ValueError):
+        pass
+    return d
+
+
+SAFETY = _load_safety()
+SECURITY_TITLE_RE = re.compile(SAFETY["block_title_regex"], re.I)
+SECURITY_EXES = {p.lower() + ".exe" for p in SAFETY["block_processes"]}
+SECURITY_RUNNING = {p.lower() + ".exe" for p in SAFETY["block_running"]}
 STEP_TYPES = ("launch", "focus_game", "wait_log", "check_log", "mark", "click", "key", "wait", "screenshot",
-              "check_pixel", "switch", "close_game")
-INPUT_STEPS = ("launch", "focus_game", "click", "key", "close_game")
+              "check_pixel", "switch", "close_game", "pack_test")
+INPUT_STEPS = ("launch", "focus_game", "click", "key", "close_game", "pack_test")
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 # test switches: tools\<name>_switch.py, what 'on' gets, which log line means "result is in", how long to wait
@@ -121,6 +152,13 @@ if IS_WIN:
     user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
     user32.GetAsyncKeyState.restype = ctypes.c_short
     user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+    user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+    user32.MonitorFromWindow.restype = wintypes.HANDLE
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                    ("dwFlags", wintypes.DWORD)]
+    user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MONITORINFO)]
     kernel32.OpenProcess.restype = wintypes.HANDLE
     kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
     kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
@@ -291,6 +329,61 @@ def security_windows():
     return hits
 
 
+def security_processes():
+    """running prompt processes (UAC consent.exe lives on the secure desktop: no window we can see)"""
+    try:
+        out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, timeout=20,
+                             creationflags=NOWIN).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    names = {ln.split('","')[0].strip('"').lower() for ln in out.splitlines() if ln.startswith('"')}
+    return sorted(names & SECURITY_RUNNING)
+
+
+def security_report():
+    """'' when clear, else a text naming every prompt window / process (nothing is touched)"""
+    parts = ["%r (%s)" % (w[3], w[2]) for w in security_windows()] + ["%s running" % p for p in security_processes()]
+    return "; ".join(parts)
+
+
+def crash_window():
+    """title of a visible 'Crash handler' window (codCrashHandler also runs with a healthy game: only its window
+    counts) or None"""
+    if not IS_WIN:
+        return None
+    for w in top_windows():
+        if w[3] and "crash handler" in w[3].lower():
+            return w[3]
+    return None
+
+
+def game_monitor_rect():
+    """(l, t, r, b) of the monitor BO7 is on; the primary screen when BO7 has no window"""
+    if not IS_WIN:
+        return 0, 0, 2560, 1440
+    w = main_game_window()
+    if w:
+        mi = MONITORINFO()
+        mi.cbSize = ctypes.sizeof(MONITORINFO)
+        if user32.GetMonitorInfoW(user32.MonitorFromWindow(w[0], 2), ctypes.byref(mi)):  # MONITOR_DEFAULTTONEAREST
+            r = mi.rcMonitor
+            return r.left, r.top, r.right, r.bottom
+    sw, sh = screen_size()
+    return 0, 0, sw, sh
+
+
+def from_1400(x, y):
+    """1400-wide screenshot coordinates on BO7's monitor -> screen pixels"""
+    l, t, r, _b = game_monitor_rect()
+    s = (r - l) / 1400.0
+    return int(round(l + float(x) * s)), int(round(t + float(y) * s))
+
+
+def screen_portrait():
+    w, h = screen_size()
+    return h > w
+
+
 def foreground():
     hwnd = user32.GetForegroundWindow()
     if not hwnd:
@@ -323,12 +416,27 @@ def bring_to_front(hwnd):
     return user32.GetForegroundWindow() == hwnd
 
 
-def do_click(x, y):
-    user32.SetCursorPos(int(x), int(y))
-    time.sleep(0.08)
-    user32.mouse_event(0x0002, 0, 0, 0, 0)  # LEFTDOWN
-    time.sleep(0.05)
-    user32.mouse_event(0x0004, 0, 0, 0, 0)  # LEFTUP
+def do_click(x, y, hover=False):
+    """left click at screen (x, y). hover=True: the old restart_match.ps1 way - absolute moves on the virtual desktop
+    (multi-monitor), a short slide onto the spot so BO7 sees the hover, then down/up with the same absolute spot."""
+    if not hover:
+        user32.SetCursorPos(int(x), int(y))
+        time.sleep(0.08)
+        user32.mouse_event(0x0002, 0, 0, 0, 0)  # LEFTDOWN
+        time.sleep(0.05)
+        user32.mouse_event(0x0004, 0, 0, 0, 0)  # LEFTUP
+        return
+    vx, vy, vw, vh = (user32.GetSystemMetrics(i) for i in (76, 77, 78, 79))  # SM_X/YVIRTUALSCREEN, SM_CX/CYVIRTUAL
+    ax = int((float(x) - vx) * 65535 / max(1, vw - 1))
+    ay = int((float(y) - vy) * 65535 / max(1, vh - 1))
+    for i in range(4):
+        user32.mouse_event(0xC001, ax + i * 6, ay, 0, 0)  # MOVE | ABSOLUTE | VIRTUALDESK
+        time.sleep(0.11)
+    user32.mouse_event(0xC001, ax, ay, 0, 0)
+    time.sleep(0.3)
+    user32.mouse_event(0xC002, ax, ay, 0, 0)  # + LEFTDOWN
+    time.sleep(0.15)
+    user32.mouse_event(0xC004, ax, ay, 0, 0)  # + LEFTUP
 
 
 def do_key(vk, hold=0.06):
@@ -372,15 +480,16 @@ def _png_bytes(w, h, rgb):
         chunk(b"IEND", b"")
 
 
-def grab_screen():
-    """(w, h, rgb bytes) of the primary screen, top-down"""
-    w, h = screen_size()
+def grab_screen(rect=None):
+    """(w, h, rgb bytes), top-down, of rect (l, t, r, b screen pixels; default the primary screen)"""
+    l, t, r, b = rect or (0, 0) + tuple(screen_size())
+    w, h = r - l, b - t
     sdc = user32.GetDC(None)
     mdc = gdi32.CreateCompatibleDC(sdc)
     bmp = gdi32.CreateCompatibleBitmap(sdc, w, h)
     old = gdi32.SelectObject(mdc, bmp)
     try:
-        gdi32.BitBlt(mdc, 0, 0, w, h, sdc, 0, 0, 0x00CC0020 | 0x40000000)  # SRCCOPY | CAPTUREBLT
+        gdi32.BitBlt(mdc, 0, 0, w, h, sdc, l, t, 0x00CC0020 | 0x40000000)  # SRCCOPY | CAPTUREBLT
 
         class BIH(ctypes.Structure):
             _fields_ = [("biSize", wintypes.DWORD), ("biWidth", ctypes.c_long), ("biHeight", ctypes.c_long),
@@ -404,12 +513,14 @@ def grab_screen():
     return w, h, rgb
 
 
-def save_screenshot(path, small_width=1400):
-    """full-size PNG at path + a <name>_small.png (small_width wide, like shot.ps1 -W 1400). Returns both paths."""
-    w, h, rgb = grab_screen()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "wb") as fh:
-        fh.write(_png_bytes(w, h, rgb))
+def save_screenshot(path, small_width=1400, rect=None, small_only=False):
+    """full-size PNG at path + a <name>_small.png (small_width wide). rect = screen area (default: the monitor BO7
+    is on, else the primary screen). small_only: only the small picture, saved at path. Returns (full, small)."""
+    w, h, rgb = grab_screen(rect or game_monitor_rect())
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    if not small_only:
+        with open(path, "wb") as fh:
+            fh.write(_png_bytes(w, h, rgb))
     step = max(1, round(w / small_width))
     sw, sh = w // step, h // step
     small = bytearray(sw * sh * 3)
@@ -420,10 +531,10 @@ def save_screenshot(path, small_width=1400):
         line[1::3] = row[1::3 * step][:sw]
         line[2::3] = row[2::3 * step][:sw]
         small[y * sw * 3:(y + 1) * sw * 3] = line
-    spath = os.path.splitext(path)[0] + "_small.png"
+    spath = path if small_only else os.path.splitext(path)[0] + "_small.png"
     with open(spath, "wb") as fh:
         fh.write(_png_bytes(sw, sh, small))
-    return path, spath
+    return (spath if small_only else path), spath
 
 
 # --------------------------------------------------------------------------------------------- data -------------
@@ -463,7 +574,7 @@ def list_scripts():
     out = []
     if os.path.isdir(SCRIPTS_DIR):
         for f in sorted(os.listdir(SCRIPTS_DIR)):
-            if f.endswith(".json") and f != "points.json":
+            if f.endswith(".json") and f not in NOT_SCRIPTS:
                 out.append(os.path.splitext(f)[0])
     return out
 
@@ -533,6 +644,15 @@ def validate_script(script, points=None):
                 probs.append(where + ": unknown key %r" % st.get("name"))
             if t == "switch" and not re.fullmatch(r"[a-z0-9]+|\$\{\w+\}", str(st.get("name", ""))):
                 probs.append(where + ": bad switch name")
+            if t == "click" and st.get("space", "screen") not in ("screen", "bo7_1400"):
+                probs.append(where + ": space must be screen or bo7_1400")
+            if t == "pack_test":
+                if "project" not in st and not ("bundle" in st and "key" in st):
+                    probs.append(where + ": needs project, or bundle + key")
+                if str(st.get("mode", "solo")) not in ("solo", "survival") and "${" not in str(st.get("mode")):
+                    probs.append(where + ": mode must be solo or survival")
+                if str(st.get("after", "restore")) not in ("restore", "off", "keep") and "${" not in str(st.get("after")):
+                    probs.append(where + ": after must be restore, off or keep")
     return probs
 
 
@@ -545,19 +665,112 @@ class StepFail(Exception):
     pass
 
 
+class Safety:
+    """the ONE copy of the run safety, shared by a Runner, the click sub-run of a map pack test and
+    bo7_test_runner.run(): one STOP flag (STOP button / Esc held 2 s / a check), the security-prompt check
+    (detect + stop, never touch), the front-window check and the window-under-the-click check."""
+
+    def __init__(self, overlays=None):
+        self.event = threading.Event()
+        self.reason = ""
+        if overlays is None:
+            try:
+                overlays = load_points().get("allowed_overlay_processes", [])
+            except (OSError, ValueError):
+                overlays = []
+        self.overlays = {o.lower() for o in overlays}
+        self._watching = False
+
+    def stop(self, reason="STOP pressed"):
+        if not self.event.is_set():
+            self.reason = reason
+            self.event.set()
+
+    def stopped(self):
+        return self.event.is_set()
+
+    def check(self):
+        if self.event.is_set():
+            raise StopRun(self.reason)
+
+    def sleep(self, s):
+        """sleep that ends with StopRun as soon as STOP is set"""
+        end = time.time() + float(s)
+        while time.time() < end:
+            self.check()
+            time.sleep(min(0.1, max(0.0, end - time.time())))
+        self.check()
+
+    def check_security(self):
+        rep = security_report() if IS_WIN else ""
+        if rep:
+            self.stop("security / firewall / UAC prompt: " + rep + " - NOT touched. Owner must answer it.")
+            raise StopRun(self.reason)
+
+    def guard_front(self, allowed_exes, allowed_pid=None):
+        self.check_security()
+        hwnd, pid, exe, title = foreground()
+        if exe not in allowed_exes or (allowed_pid and pid != allowed_pid):
+            self.stop("window in front is not %s: %r (%s) - stopped, nothing pressed" % (
+                "/".join(allowed_exes), title, exe or "unknown"))
+            raise StopRun(self.reason)
+        return hwnd, pid
+
+    def guard_click(self, x, y, allowed_exes, allowed_pid=None):
+        hwnd, pid = self.guard_front(allowed_exes, allowed_pid)
+        l, t, r, b = window_rect(hwnd)
+        if not (l <= x < r and t <= y < b):
+            self.stop("click (%d,%d) is outside the front window (%d,%d)-(%d,%d)" % (x, y, l, t, r, b))
+            raise StopRun(self.reason)
+        root, rpid = root_window_at(x, y)
+        if rpid != pid and pid_exe(rpid) not in self.overlays:
+            self.stop("another window (%r, %s) covers the click point (%d,%d) - stopped" % (
+                window_title(root) if root else "", pid_exe(rpid), x, y))
+            raise StopRun(self.reason)
+
+    def watch_esc(self):
+        """start the Esc-held-2-s watcher; False when one already runs (shared safety)"""
+        if self._watching or not IS_WIN:
+            return False
+        self._watching = True
+        threading.Thread(target=self._esc_loop, daemon=True).start()
+        return True
+
+    def end_watch(self):
+        self._watching = False
+
+    def _esc_loop(self):
+        held = None
+        while self._watching and not self.event.is_set():
+            if esc_down():
+                held = held or time.time()
+                if time.time() - held >= 2.0:
+                    self.stop("Esc held for 2 s")
+                    return
+            else:
+                held = None
+            time.sleep(0.05)
+
+
 class Runner:
     """runs one script. emit(kind, **kw) is called from the runner thread:
        ('begin', steps=[(i, label)]), ('step', i=, status='run'|'ok'|'fail'|'skip', detail=), ('shot', path=, small=),
-       ('log', text=), ('done', result=, folder=)"""
+       ('log', text=), ('done', result=, folder=)
+       safety = a shared Safety (sub-runs); folder = results folder (default <logs>\\autotest\\<time>_<name>);
+       report = False skips the poi_reg.log copy + Log Doctor at the end (sub-runs)."""
 
-    def __init__(self, script, overrides=None, emit=None, dry=False, close_at_end=False):
+    def __init__(self, script, overrides=None, emit=None, dry=False, close_at_end=False, safety=None, folder=None,
+                 report=True):
         self.script = script
         self.vars = script_vars(script, overrides)
         self.points = load_points()
         self.emit = emit or (lambda kind, **kw: None)
         self.dry = dry
-        self.stop_event = threading.Event()
-        self.stop_reason = ""
+        self.safety = safety or Safety(self.points.get("allowed_overlay_processes", []))
+        self._own_safety = safety is None
+        self._folder_wanted = folder
+        self.report = report
+        self.pack_results = []
         self.steps = [expand(s, self.vars) for s in script.get("steps") or []]
         if close_at_end and not any(s.get("type") == "close_game" for s in self.steps[-2:]):
             self.steps.append({"type": "close_game", "label": "close BO7 (window option)"})
@@ -576,10 +789,16 @@ class Runner:
         self._log_lines.append(line)
         self.emit("log", text=line)
 
+    @property
+    def stop_event(self):
+        return self.safety.event
+
+    @property
+    def stop_reason(self):
+        return self.safety.reason
+
     def stop(self, reason="STOP pressed"):
-        if not self.stop_event.is_set():
-            self.stop_reason = reason
-            self.stop_event.set()
+        self.safety.stop(reason)
 
     def sleep(self, s):
         end = time.time() + float(s)
@@ -588,8 +807,11 @@ class Runner:
                 raise StopRun(self.stop_reason)
             time.sleep(min(0.1, max(0.0, end - time.time())))
 
-    def point(self, at):
+    def point(self, at, space=None):
         if isinstance(at, (list, tuple)) and len(at) == 2:
+            if space == "bo7_1400":
+                x, y = from_1400(at[0], at[1])
+                return x, y, "1400:[%s,%s]" % (at[0], at[1]), False
             return int(at[0]), int(at[1]), "[%d,%d]" % (int(at[0]), int(at[1])), False
         p = self.points["points"].get(at)
         if not p:
@@ -615,37 +837,19 @@ class Runner:
             return "screenshot %s" % st.get("name", "")
         if t == "switch":
             return "switch %s %s" % (st.get("name"), st.get("state"))
+        if t == "pack_test":
+            return "map pack test %s" % (st.get("key") or os.path.basename(str(st.get("project", ""))))
         return t
 
-    # ---------------------------------------------------------------- safety
+    # ---------------------------------------------------------------- safety (class Safety)
     def check_security(self):
-        hits = security_windows()
-        if hits:
-            names = "; ".join("%r (%s)" % (w[3], w[2]) for w in hits)
-            self.stop("security / firewall prompt on screen: " + names + " - NOT touched. Owner must answer it.")
-            raise StopRun(self.stop_reason)
+        self.safety.check_security()
 
     def guard_front(self, allowed_exes, allowed_pid=None):
-        self.check_security()
-        hwnd, pid, exe, title = foreground()
-        if exe not in allowed_exes or (allowed_pid and pid != allowed_pid):
-            self.stop("window in front is not %s: %r (%s) - stopped, nothing pressed" % (
-                "/".join(allowed_exes), title, exe or "unknown"))
-            raise StopRun(self.stop_reason)
-        return hwnd, pid
+        return self.safety.guard_front(allowed_exes, allowed_pid)
 
     def guard_click(self, x, y, allowed_exes, allowed_pid=None):
-        hwnd, pid = self.guard_front(allowed_exes, allowed_pid)
-        l, t, r, b = window_rect(hwnd)
-        if not (l <= x < r and t <= y < b):
-            self.stop("click (%d,%d) is outside the front window (%d,%d)-(%d,%d)" % (x, y, l, t, r, b))
-            raise StopRun(self.stop_reason)
-        root, rpid = root_window_at(x, y)
-        ok_over = set(x.lower() for x in self.points.get("allowed_overlay_processes", []))
-        if rpid != pid and pid_exe(rpid) not in ok_over:
-            self.stop("another window (%r, %s) covers the click point (%d,%d) - stopped" % (
-                window_title(root) if root else "", pid_exe(rpid), x, y))
-            raise StopRun(self.stop_reason)
+        self.safety.guard_click(x, y, allowed_exes, allowed_pid)
 
     # ---------------------------------------------------------------- log
     def log_size(self):
@@ -690,6 +894,13 @@ class Runner:
             raise StopRun(self.stop_reason)
         off = self.points.get("launcher_play_offset", [357, 643])
         l, t, r, b = window_rect(hwnd)
+        if st.get("tab"):
+            toff = self.points.get("launcher_tab_offset", [75, 132])
+            tx, ty = l + int(toff[0]), t + int(toff[1])
+            self.guard_click(tx, ty, (exe,), pid)
+            do_click(tx, ty)
+            self.log("clicked the launcher's Play tab at (%d,%d)" % (tx, ty))
+            self.sleep(2)
         x, y = l + int(off[0]), t + int(off[1])
         self.guard_click(x, y, (exe,), pid)
         t0 = time.time()
@@ -769,14 +980,14 @@ class Runner:
         return "log mark at byte %d" % self.mark
 
     def st_click(self, st):
-        x, y, name, cal = self.point(st["at"])
+        x, y, name, cal = self.point(st["at"], st.get("space"))
         if cal:
             raise StepFail("point %r is not calibrated yet (a guess). Use Calibrate point in the window, or set it "
                            "in data\\autotest\\points.json and remove \"calibrate\"" % name)
         n = int(st.get("clicks", 1))
         for k in range(n):
             self.guard_click(x, y, (GAME_EXE,))
-            do_click(x, y)
+            do_click(x, y, hover=bool(st.get("hover")))
             if k + 1 < n:
                 self.sleep(float(st.get("interval", 0.4)))
         return "clicked %s at (%d,%d)%s" % (name, x, y, " x%d" % n if n > 1 else "")
@@ -802,6 +1013,26 @@ class Runner:
         self.shots.append(full)
         self.emit("shot", path=full, small=small)
         return "saved %s" % os.path.basename(full)
+
+    def st_pack_test(self, st):
+        """MAP PACK TEST: tools\\bo7_test_runner.py's whole plan, under this run's Safety"""
+        import bo7_test_runner as TR
+        plan = TR.make_plan(**TR.plan_args(st))
+        dry = str(st.get("dry_run", "")).strip().lower() in ("1", "true", "yes", "on")
+        self.log("map pack test %s on %s (%s row %s)%s -> %s" % (plan["key"], plan["host"], plan["mode"], plan["row"],
+                                                                  " DRY RUN" if dry else "", plan["out"]))
+        res = TR.run(plan, dry_run=dry, log=self.log, safety=self.safety,
+                     on_shot=lambda full, small=None: self.emit("shot", path=full, small=small))
+        self.pack_results.append({"key": plan["key"], "verdict": res.get("verdict"), "out": plan["out"],
+                                  "report": res.get("report"), "results_json": res.get("results_json")})
+        if self.safety.stopped():
+            raise StopRun(self.safety.reason)
+        detail = "verdict %s; match %s; end %s; self-test %s%s" % (
+            res.get("verdict"), res.get("match"), res.get("end") or "-", res.get("selftest") or "none",
+            "; report " + res["report"] if res.get("report") else "")
+        if str(res.get("verdict", "")).startswith(("PASS", "DRY-RUN")) and "would stop" not in res.get("verdict", ""):
+            return detail
+        raise StepFail(detail + ("; error: " + res["error"] if res.get("error") else ""))
 
     def st_check_pixel(self, st):
         x, y, name, cal = self.point(st["at"])
@@ -864,21 +1095,34 @@ class Runner:
     def describe(self, st):
         """(text, point or None, calibrate flag) - no input, no waiting"""
         t = st["type"]
+        if t == "pack_test":
+            try:
+                import bo7_test_runner as TR
+                p = TR.make_plan(**TR.plan_args(st))
+                return ("map pack test: %s %s key %s on %s (%s row %s), watch %.1f min, after=%s%s -> %s" % (
+                    p["kind"], p.get("bundle") or p.get("project"), p["key"], p["host"], p["mode"], p["row"],
+                    p["minutes"], p["after"], ", handoff " + p["handoff"] if p.get("handoff") else "", p["out"]),
+                    None, False)
+            except (Exception, SystemExit) as e:  # noqa: BLE001
+                return "map pack test (plan not ready: %s)" % e, None, False
         if t in ("click", "check_pixel"):
-            x, y, name, cal = self.point(st["at"])
+            x, y, name, cal = self.point(st["at"], st.get("space"))
             extra = " x%d" % int(st.get("clicks", 1)) if int(st.get("clicks", 1)) > 1 else ""
+            extra += " (hover)" if st.get("hover") else ""
             txt = "%s %s at screen (%d,%d)%s%s" % (t, name, x, y, extra, "  [NOT CALIBRATED: will refuse]" if cal else "")
             return txt, (x, y, name), cal
         if t == "launch":
             off = self.points.get("launcher_play_offset", [357, 643])
+            tab = ("Play tab at L+%d,T+%d, then " % tuple(self.points.get("launcher_tab_offset", [75, 132]))
+                   if st.get("tab") else "")
             ls = launcher_windows() if IS_WIN else []
             if ls:
                 l, tp = ls[0][4][0], ls[0][4][1]
-                return ("launch: front %r (%s pid %d), click Play at (%d,%d) = L+%d,T+%d" % (
-                    ls[0][3], ls[0][2], ls[0][1], l + off[0], tp + off[1], off[0], off[1]),
+                return ("launch: front %r (%s pid %d), click %sPlay at (%d,%d) = L+%d,T+%d" % (
+                    ls[0][3], ls[0][2], ls[0][1], tab, l + off[0], tp + off[1], off[0], off[1]),
                     (l + off[0], tp + off[1], "launcher Play"), False)
-            return "launch: front the Kronos launcher, click Play at window L+%d,T+%d (no launcher window now)" % tuple(
-                off), None, False
+            return ("launch: front the Kronos launcher, click %sPlay at window L+%d,T+%d (no launcher window now)" % (
+                (tab,) + tuple(off)), None, False)
         return self.label(st) + ("" if t in ("click",) else "  " + json.dumps(
             {k: v for k, v in st.items() if k not in ("type", "label")})), None, False
 
@@ -898,15 +1142,15 @@ class Runner:
     def run(self):
         name = self.script.get("name", "script")
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        self.folder = os.path.join(RESULTS_ROOT, "%s_%s" % (stamp, re.sub(r"[^\w\-]+", "_", name)))
+        self.folder = self._folder_wanted or os.path.join(RESULTS_ROOT, "%s_%s" % (
+            stamp, re.sub(r"[^\w\-]+", "_", name)))
         os.makedirs(self.folder, exist_ok=True)
         self.mark = self.log_size()
         allsteps = [(i, self.label(s)) for i, s in enumerate(self.steps)] + \
                    [(len(self.steps) + i, "finally: " + self.label(s)) for i, s in enumerate(self.final)]
         self.emit("begin", steps=allsteps, folder=self.folder)
         self.log("script %s  vars %s  -> %s" % (name, json.dumps(self.vars), self.folder))
-        watcher = threading.Thread(target=self._esc_watch, daemon=True)
-        watcher.start()
+        watching = self._own_safety and self.safety.watch_esc()
         result = "PASS"
         t_start = time.time()
         idx = 0
@@ -930,6 +1174,8 @@ class Runner:
             self.log("STOPPED: %s" % e)
         # finally: always (switch off etc.); never input
         self._phase_final = True
+        if watching:
+            self.safety.end_watch()
         for k, st in enumerate(self.final):
             self._one(len(self.steps) + k, st, final=True)
         for k in range(idx + 1, len(self.steps)):
@@ -969,31 +1215,20 @@ class Runner:
                 pass
         return status == "ok"
 
-    def _esc_watch(self):
-        held = None
-        while not self.stop_event.is_set() and not self._phase_final:
-            if esc_down():
-                held = held or time.time()
-                if time.time() - held >= 2.0:
-                    self.stop("Esc held for 2 s")
-                    return
-            else:
-                held = None
-            time.sleep(0.05)
-
     def _finish(self, result, t_start):
-        if os.path.isfile(LOG_FILE):
+        if self.report and os.path.isfile(LOG_FILE):
             try:
                 shutil.copy2(LOG_FILE, os.path.join(self.folder, "poi_reg.log"))
             except OSError as e:
                 self.log("could not copy poi_reg.log: %s" % e)
-        doctor = run_log_doctor(self.folder)
+        doctor = run_log_doctor(self.folder) if self.report else None
         if doctor:
             self.log(doctor)
         summary = {"script": self.script.get("name"), "vars": self.vars, "result": result,
                    "stop_reason": self.stop_reason, "seconds": round(time.time() - t_start),
                    "started": datetime.datetime.fromtimestamp(t_start).isoformat(timespec="seconds"),
-                   "steps": self.records, "screenshots": [os.path.basename(s) for s in self.shots]}
+                   "steps": self.records, "screenshots": [os.path.basename(s) for s in self.shots],
+                   "pack_tests": self.pack_results}
         with open(os.path.join(self.folder, "steps.json"), "w", encoding="utf-8") as fh:
             json.dump(summary, fh, indent=2)
         self.log("RESULT %s (%ds) - %s" % (result, time.time() - t_start, self.folder))
@@ -1110,6 +1345,17 @@ def main(argv):
         rows = r.dry_run()
         for part, i, txt, pt, cal in rows:
             print("  %s %2d. %s" % ("F" if part == "finally" else " ", i + 1, txt))
+        for st in r.steps:
+            if st.get("type") != "pack_test" or ("when" in st and str(st["when"]).strip().lower() in (
+                    "", "0", "false", "no", "off", "none")):
+                continue
+            import bo7_test_runner as TR
+            print("--- map pack test %s: bo7_test_runner dry run (read-only preflight, nothing changed) ---" % (
+                st.get("key") or st.get("project")))
+            try:
+                TR.run(TR.make_plan(**TR.plan_args(st)), dry_run=True, log=lambda s: print("    " + s))
+            except (Exception, SystemExit) as e:  # noqa: BLE001
+                probs.append("pack_test plan: %s" % e)
         for p in probs:
             print("PROBLEM: " + p)
         img = _arg(argv, "--image") or latest_screenshot()

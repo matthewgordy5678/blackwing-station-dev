@@ -19,6 +19,17 @@ pack (blackwing_visual_<key>): run one or the other, not both (they share the sa
   lookalike.py stats   <project.json> ...       (plan only: counts per room, budget)
   lookalike.py preview <project.json> ...       (top-down PNG: data\maps\<map>_lookalike_preview.png)
   lookalike.py switch  <project.json> on|off|status
+  lookalike.py score   <project.json>           (12-01 LOOK SCORE per room + map -> data\maps\<map>_look_score.json)
+  lookalike.py score-all [bundle.json]          (every project of an import bundle -> data\maps\look_scores.json)
+  lookalike.py preview3d <project.json> --room barn   (Blender: BO3 room vs BO7 plan, same camera -> data\maps\previews)
+  Module: score(project, log=print) -> dict; score_all(bundle=None, log=print) -> list; preview3d(project, room, log=print) -> paths
+12-01: walls are chosen PER SEGMENT from the real BO3 materials along each wall (kind + colour, see seg_walls);
+--wall-choice room gives the 11-30 per-room choice.
+12-01 (2): panels overlap 4% (no seams); extra ROWS up to the real BO3 wall top, FLOOR tiles where the BO3 room has a
+built floor, ROOF only with --roof on - all inside each room's entity budget (fill_rooms); Harvest props follow the farm
+theme (PROP_PICKS / THEME_BAN); the score weighs wall AREA against the real wall height and adds floor / roof terms.
+  lookalike.py props-sheet <project.json> --room barn   (before / after props contact sheet, theme rules off vs on)
+  [--floor on|off] [--roof on|off] on build / stats / score / preview3d
 
 Runtime (the visible-walls loader, renamed bwl_ / bw_look_): one step per second, at most ONE action per 1.5 s, whole
 units only, walls before props (props within 150), hysteresis (in at 300, out at 800 after 10 s), live cap bw_look_<key>_cap 120, no builds above
@@ -184,10 +195,18 @@ def loadable_set(host):
 
 # ------------------------------------------------------------------------------------------------ room colour category
 def bundle_dir(proj):
+    """the project's visual bundle; 12-01: a re-fit project (imp_x_lf_v2 ...) without its own bundle uses the bundle of
+    the project it was made from (the longest bundle name that starts its map name: imp_harvest_lf for imp_harvest_lf_v2)"""
     try:
-        return VB.default_out(proj, VB.source_mesh(proj))
+        d = VB.default_out(proj, VB.source_mesh(proj))
     except Exception:  # noqa: BLE001
         return None
+    if os.path.isfile(os.path.join(d, "manifest.json")):
+        return d
+    root = os.path.dirname(d)
+    hits = [os.path.dirname(m) for m in glob.glob(os.path.join(root, "*", "manifest.json"))
+            if proj["map"].startswith(os.path.basename(os.path.dirname(m)))]
+    return max(hits, key=lambda h: len(os.path.basename(h))) if hits else d
 
 
 def room_kinds(proj, default, log=print):
@@ -470,7 +489,37 @@ PROP_PICKS = {
               (r"crate_wood_01(_short)?(_open)?$", ["p7_crate_wood_01_short", "p7_crate_wood_01_short_open"]),
               (r"box_wood_01_long|box_wood_wine", ["military_crate_large_stackable_02", "storage_wooden_crate_slot_01"]),
               (r"pallet_wood", ["un_industrial_wooden_pallet_01"])],
+    # 12-01 Harvest (1621 farm): the closest FARM object the host can load (no hay / pumpkin / cart model exists in BO7's
+    # loadable sets: grass tufts, vegetables, wicker, wooden tables stand in). First loadable wins.
+    "harvest": [(r"haystack", ["ee_foliage_grass_lm_med_01_green", "ee_foliage_grass_short_01_green",
+                               "foliage_clutter_berry_needles_large_01", "un_foliage_shrub_lilyturf_large_01"]),
+                (r"autumn_hay$|hay_bale|_hay_", ["sat_as_industrial_rice_molding_basket_03", "foliage_clutter_berry_needles_large_01",
+                                                 "as_decor_wicker_basket_02"]),
+                (r"pumpkin|gourd|squash", ["food_vegetable_cabbage_bunch_rotten_01", "t10_food_fruit_watermelon_01",
+                                           "as_decor_wicker_basket_03"]),
+                (r"autumn_cart|wagon|wheelbarrow", ["sat_zm_wood_crafting_table", "furniture_medieval_bench_01"]),
+                (r"autumn_table", ["sat_zm_wood_crafting_table", "furniture_medieval_bench_01", "as_furniture_low_dining_table"]),
+                (r"scarecrow", ["tool_broom_wood_01", "building_support_wood_beam_05"]),
+                (r"autumn_corn|cornstalk|wheat", ["un_foliage_shrub_burdock_large_01", "un_foliage_bush_caramina_flowers_medium_01"]),
+                (r"sacks?$|sack_|grain", ["decor_decor_wicker_basket_04", "rolled_tarp_resized_01"]),
+                (r"woodpile|firewood|log_pile", ["ee_construction_woodstack_01", "decor_int_rustic_wood_beam_broken_01"]),
+                (r"barrel", ["decor_barrel_wood_01", "jpn_barrel_wood_01_open", "s4_jpn_barrel_wood_02"]),
+                (r"bucket", ["sat_furniture_bucket_farm_wood_01", "ee_decor_sauna_bucket"]),
+                (r"basket", ["as_decor_wicker_basket_01", "as_decor_wicker_basket_02", "decor_decor_wicker_basket_04"]),
+                (r"crate_wood|box_wood", ["t10_storage_crate_wood_shipping_01_large_squ_01", "t10_storage_chest_wood_01"]),
+                (r"stool|bench", ["ee_stool_wood_01", "furniture_medieval_bench_01"]),
+                (r"autumn_fence", ["sat_zm_volcano_wall_float_01"])],
 }
+THEMED = True            # 12-01 theme rules on (False = the morning's matching, for before / after sheets)
+# 12-01: themes whose auto matches never use these BO7 models while a farm-like candidate exists (Harvest = 1621 farm:
+# no military crates, barricades, sandbags, statues, marble, tech). FARM_LIKE = the names that count as farm-like.
+THEME_BAN = {"harvest": re.compile(r"military|loot|ammo|killstreak|barricade|barrier|punji|sandbag|statue|lion_dog|marble|"
+                                   r"tech|server|electr|commercial|jugg|plastic|modern|inflatable|koi|sushi|cash|money|"
+                                   r"crater|fxp|tarped|chest_world|meeting_room|leather|janitor|mop|tablet|chalk|t10_zm|"
+                                   r"stone_lantern|bamboo")}
+FARM_LIKE = re.compile(r"hay|straw|grass|pumpkin|cabbage|vegetable|fruit|melon|wicker|basket|barrel_wood|wood_01|wooden|"
+                       r"bucket_farm|crafting_table|medieval|woodstack|wood_beam|broom|stool_wood|crate_wood|chest_wood|"
+                       r"shrub|bush|tarp|rustic|farm")
 
 
 def loadable_pick(picks, ok):
@@ -1034,26 +1083,38 @@ def gw_source_props(proj, pls, used, log=print):
     return out
 
 
-def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None):
+def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None, src_count=None):
+    """src_count (12-01, optional Counter): filled with the source props per room that could be matched (score input)"""
     room_cap = ROOM_PROPS if room_cap is None else room_cap
     cat3 = {}
     cp = os.path.join(PROP_DIR, "bo3_catalog_%s.json" % map_key(proj))
     if os.path.isfile(cp):
         cat3 = json.load(open(cp, encoding="utf-8")).get("models", {})
-    bo7 = [p for p in PM.load_bo7(host) if not PM.MATCH_JUNK.search(p["name"])]
+    full7 = {p["name"]: p for p in PM.load_bo7(host)}
+    bo7 = [p for p in full7.values() if not PM.MATCH_JUNK.search(p["name"])]
     ok = loadable_set(host)
     bo7 = [p for p in bo7 if p["name"] in ok and not LOOK_JUNK.search(p["name"])]
     if sprops is not None:          # auto-matched GrayWolf props: no body parts, kiosks, Zombies treasure, ship plates
         bo7 = [p for p in bo7 if not GW_MATCH_JUNK.search(p["name"])]
-    by7 = {p["name"]: p for p in bo7}
-    picks = [(re.compile(rx), [n for n in names if n in by7]) for rx, names in PROP_PICKS.get(pal, [])]
     theme = PALETTES[pal]["theme"]
+    ban = THEME_BAN.get(theme) if THEMED else None
+    if ban:                                  # 12-01: never a military / sci-fi / barricade pick on a themed map
+        bo7_ok = [p for p in bo7 if not ban.search(p["name"])]
+        if any(FARM_LIKE.search(p["name"]) for p in bo7_ok):
+            bo7 = bo7_ok
+    by7 = {p["name"]: p for p in bo7}
+    hand7 = dict(by7)                        # hand picks may name a model the auto filters drop (still loadable, not junk)
+    hand7.update({n: p for n, p in full7.items() if n in ok and n not in by7 and not LOOK_JUNK.search(n)})
+    picks = [(re.compile(rx), [n for n in names if n in hand7])
+             for rx, names in PROP_PICKS.get(pal, []) if THEMED or pal != "harvest"]
     have = [p for p in proj.get("props", []) if p.get("bo7_model")]          # spawned by the import pack already
     cache, out, skipped = {}, [], collections.Counter()
     stats_hook = collections.Counter()
     models = {}
     for sp in (source_props(proj, log) if sprops is None else sprops):
         name = sp["bo3_model"]
+        if src_count is not None:
+            src_count[sp["room"]] += 1
         d = cat3.get(name)
         if not d and sp.get("lo"):       # GrayWolf placement: a descriptor from its model box (no colour / silhouette)
             d = {"size": [sp["hi"][k] - sp["lo"][k] for k in range(3)], "lo": sp["lo"], "hi": sp["hi"],
@@ -1086,15 +1147,23 @@ def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None):
                     hand = [hit["bo7_model"]]
                     stats_hook["table"] += 1
             if hand:                        # hand pick (PROP_PICKS): the right kind of object beats the best shape score
-                p = by7[hand[0]]
+                p = hand7[hand[0]]
                 r = score1(d3, tok, p, theme) or {"bo7_model": p["name"], "score": 0.0, "yaw": 0, "aspect": 0.0}
                 best = dict(r, p=p, d3=d3, score=max(r["score"], MIN_SCORE))
+            farm = None
             for p in ([] if hand else bo7):
                 if not 0.6 <= max(size) / max(max(p["size"]), 0.5) <= 1.6:
                     continue
                 r = score1(d3, tok, p, theme)
                 if r and r["aspect"] >= 0.3 and (best is None or r["score"] > best["score"]):
                     best = dict(r, p=p, d3=d3)
+                if ban and r and r["aspect"] >= 0.3 and FARM_LIKE.search(p["name"]) and (farm is None or r["score"] > farm["score"]):
+                    farm = dict(r, p=p, d3=d3)
+            # 12-01: on a themed map a farm-like object beats a slightly better-shaped generic one
+            if farm and best and farm is not best and not FARM_LIKE.search(best["p"]["name"]) \
+                    and farm["score"] >= max(MIN_SCORE, best["score"] - 0.10):
+                best = farm
+                stats_hook["farm"] += 1
             cache[ck] = best if best and best["score"] >= MIN_SCORE else None
         best = cache[ck]
         if not best:
@@ -1118,6 +1187,12 @@ def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None):
     kept = []
     for rid, qs in by_room.items():
         qs.sort(key=lambda q: -q["vol"])
+        # 12-01: one of every source object first (the barn keeps a pumpkin), then the biggest
+        first, seen_src = [], set()
+        for q in qs:
+            if q["src"] not in seen_src:
+                seen_src.add(q["src"]); first.append(q)
+        qs = first + [q for q in qs if q not in first]
         kept += qs[:room_cap]
         skipped["over the room cap %d" % room_cap] += max(0, len(qs) - room_cap)
     log("  props: %d kitbash props (%d source models matched, %d from the checked match table); skipped %s"
@@ -1126,7 +1201,7 @@ def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None):
 
 
 # ------------------------------------------------------------------------------------------------ plan
-def plan(proj, host, pal=None, unit_max=60, log=print, budget=None):
+def plan(proj, host, pal=None, unit_max=60, log=print, budget=None, wall_choice=None):
     pal = pal or palette_of(proj)
     P = PALETTES[pal]
     budget = budget or budget_for(proj, host)
@@ -1145,12 +1220,36 @@ def plan(proj, host, pal=None, unit_max=60, log=print, budget=None):
         k = (kinds.get(rid) or (None,))[0]
         return k if k in usable else default
     room_kind = {r["id"]: kind_for(r["id"]) for r in proj["rooms"]}
-    plans = wall_plans(proj, host, pal, sorted(set(room_kind.values())), unit_max, log)
-    walls = []
-    for kind, pl in plans.items():
-        walls += [dict(q, kind="wall", long_y=pl["models"][q["model"]]["long_y"]) for q in pl["panels"]
-                  if room_kind.get(q["room"]) == kind]
+    forced = {rid for rid in names if any(re.search(rx, names[rid]) and kk in usable for rx, kk in P.get("room_rules", []))}
+    walls, segs, seg_choice = seg_walls(proj, host, pal, room_kind, usable, forced, unit_max, log, wall_choice)
+    # BO3 landmarks (GrayWolf export): tier 2, before walls and props
+    lms, cov, used, pls = landmarks(proj, host, pal, log)
+    skins, mcov = machine_skins(proj, host, log)
+    cov = mcov + cov
+    # doors / debris (rank 6 landmarks): scaled barricades that fill each blocker volume replace the plain door panels
+    dfill, dcov = door_fills(proj, host, pls, log)
+    cov += dcov
+    filled = {q["door"] for q in dfill}
+    lms = lms + dfill
+    src_count = collections.Counter()
+    if pls:
+        props, matched, skipped = kitbash_props(proj, host, pal, log, gw_source_props(proj, pls, used, log), budget["props"],
+                                                src_count)
+    else:
+        props, matched, skipped = kitbash_props(proj, host, pal, log, None, min(ROOM_PROPS, budget["props"]) if budget["mode"] == "survival" else ROOM_PROPS,
+                                                src_count)
+    for q in props:
+        q.setdefault("rank", 8)
+    # 12-01: a prop's collision block (haystack, cart, scarecrow) shows its matched prop, not a stone pillar / wall panels
+    props_by = collections.defaultdict(list)
+    for q in props:
+        props_by[q["room"]].append(q["at"])
+
+    def prop_in(room, x0, y0, x1, y1):
+        return any(x0 <= x <= x1 and y0 <= y <= y1 for x, y in props_by.get(room, ()))
     pil, pnames = pillars(proj, host, pal)
+    pil_drop = [q for q in pil if prop_in(q["room"], q["box"][0] - 24, q["box"][1] - 24, q["box"][2] + 24, q["box"][3] + 24)]
+    pil = [q for q in pil if q not in pil_drop]
     pil_by = collections.defaultdict(list)
     for q in pil:
         pil_by[q["room"]].append(q)
@@ -1162,36 +1261,37 @@ def plan(proj, host, pal=None, unit_max=60, log=print, budget=None):
             kept_p.append(q)
     covered = 0
     w2 = []
+    pillar_w = collections.Counter()    # segment -> wall width the pillars stand in for (score: still covered)
+    block_drop = 0
     for q in walls:                     # the pillar model stands in for the block's own face panels
         hit = any(b["box"][0] - 40 <= q["at"][0] <= b["box"][2] + 40 and b["box"][1] - 40 <= q["at"][1] <= b["box"][3] + 40
                   for b in pil_by.get(q["room"], ()) if b in kept_p)
+        c = seg_choice.get(q.get("seg")) or {}
+        s = segs.get(q.get("seg")) or {}
         if hit:
             covered += 1
+            pillar_w[q.get("seg")] += q["w"]
+        elif (not q.get("door") and c.get("from") == "placed model" and s and s["z1"] - s["z0"] <= 128
+              and prop_in(q["room"], q["at"][0] - 96, q["at"][1] - 96, q["at"][0] + 96, q["at"][1] + 96)):
+            block_drop += 1               # the matched prop stands in (score: the prop counts, the block face not)
+            pillar_w[q.get("seg")] += q["w"]
         else:
             w2.append(q)
-    # BO3 landmarks (GrayWolf export): tier 2, before walls and props
-    lms, cov, used, pls = landmarks(proj, host, pal, log)
-    skins, mcov = machine_skins(proj, host, log)
-    cov = mcov + cov
-    # doors / debris (rank 6 landmarks): scaled barricades that fill each blocker volume replace the plain door panels
-    dfill, dcov = door_fills(proj, host, pls, log)
-    cov += dcov
-    filled = {q["door"] for q in dfill}
     w3 = [q for q in w2 if not (q.get("door") and q["door"] in filled)]
-    lms = lms + dfill
-    if pls:
-        props, matched, skipped = kitbash_props(proj, host, pal, log, gw_source_props(proj, pls, used, log), budget["props"])
-    else:
-        props, matched, skipped = kitbash_props(proj, host, pal, log, None, min(ROOM_PROPS, budget["props"]) if budget["mode"] == "survival" else ROOM_PROPS)
-    for q in props:
-        q.setdefault("rank", 8)
     pieces = w3 + kept_p + props + lms
+    extra, fill = fill_rooms(proj, host, pal, pieces, budget, segs, seg_choice, log)
+    pieces += extra
+    if pil_drop or block_drop:
+        log("  prop collision blocks: %d stone pillars + %d wall panels left out (their matched prop stands there)"
+            % (len(pil_drop), block_drop))
     units = make_units(proj, pieces, unit_max)
     cov.sort(key=lambda c: (c["rank"], c["bo7"] is None, c["label"]))
     return {"palette": pal, "units": units, "panels": pieces, "anchor_bo3": proj["anchor_bo3"], "room_kind": room_kind,
             "room_kind_measured": kinds, "pillar_models": pnames, "matched": matched, "skipped": dict(skipped),
             "walls_replaced_by_pillars": covered, "coverage": cov, "skins": skins, "budget": budget,
-            "placements": len(pls)}
+            "placements": len(pls), "segs": segs, "seg_choice": seg_choice, "pillar_w": dict(pillar_w),
+            "src_props": dict(src_count), "room_cap_props": budget["props"] if pls or budget["mode"] == "survival" else ROOM_PROPS,
+            "fill": fill}
 
 
 def make_units(proj, pieces, unit_max):
@@ -1244,6 +1344,9 @@ def report(proj, host, pl, log=print):
         % (proj["map"], host, pl["palette"], len(pl["panels"]), sum(c["landmark"] for c in pr.values()),
            sum(c["wall"] for c in pr.values()), sum(c["pillar"] for c in pr.values()), sum(c["prop"] for c in pr.values()),
            len(pr), len(pl["units"])))
+    log("  12-01 extras: stacked wall rows %d, floor tiles %d, roof tiles %d (all tier 0, inside each room's budget)"
+        % (sum(1 for q in pl["panels"] if q.get("row", 1) > 1), sum(c["floor"] for c in pr.values()),
+           sum(c["roof"] for c in pr.values())))
     if us:
         log("  per unit: median %d, p90 %d, max %d (live cap = slice %d, entity stop %d)" % (
             us[len(us) // 2], us[int(len(us) * 0.9)], us[-1], b["slice"], ENT_STOP_DEFAULT))
@@ -1968,11 +2071,1108 @@ def switch(proj, cmd, log=print):
     return 0
 
 
+# ------------------------------------------------------------------------------------------------ 12-01 per-segment walls
+# Each exposed wall SEGMENT (visible_walls' merged face run) gets its own BO7 wall models, chosen from the real BO3
+# materials on that stretch of wall (visual bundle room OBJs: wall-facing triangles of the 'world' object within a
+# strip along the segment). Kind (wood / stone / metal / rock / fence) comes first, then colour (CIE Lab distance of the
+# BO3 texture mean vs the BO7 model's albedo mean), then height fit. Candidates: the palette's wall lists + every thin,
+# flat, theme-safe prop the host can load (doors, shutters, panels). Room rules (palisade -> fence) still win.
+# Without a visual bundle every segment uses its room's kind list (the old per-room choice).
+WALL_CHOICE = "segment"          # "segment" (12-01) or "room" (11-30 behaviour)
+SEG_STRIP = 48.0                 # BO3 wall triangles this close to the segment line count for it
+AUTO_WALL_JUNK = re.compile(r"portal|clip|test|forcefield|banner|webbed|shield|spawn|warp|doorbuy|trial|cradle|xmodel|"
+                            r"scriptable|gate|_proj$|sandbag")    # gates: see-through, never a wall
+KIND_NEAR = {("wood", "fence"): 0.6, ("fence", "wood"): 0.6, ("stone", "rock"): 0.6, ("rock", "stone"): 0.6,
+             ("stone", "metal"): 0.3, ("metal", "stone"): 0.3}
+EXTRA_TEX_DIRS = [p for p in os.environ.get("BW_EXTRA_TEX_DIRS", "").split(";") if p]  # local texture folders (never published)
+_ALLP = {}
+_BIDX = {}
+_TEXLAB = {}
+
+
+def all_props():
+    if not _ALLP:
+        _ALLP.update(json.load(open(os.path.join(PROP_DIR, "bo7_props_all.json"), encoding="utf-8")))
+    return _ALLP
+
+
+def de(a, b):
+    return math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(3))) if a and b else None
+
+
+def mat_kind(mat, cat):
+    n = mat.lower()
+    for k, rx in KIND_RX:
+        if re.search(rx, n):
+            return k
+    ck = (cat.get(mat) or cat.get(re.sub(r"^mdl_", "", mat)) or {}).get("kind")
+    return {"wood": "wood", "stone": "stone", "metal": "metal", "plant": "wood"}.get(ck)
+
+
+def tex_lab(path):
+    if path not in _TEXLAB:
+        try:
+            from PIL import Image
+            im = Image.open(path).convert("RGB").resize((32, 32))
+            from PIL import ImageStat
+            _TEXLAB[path] = PM.lab(tuple(ImageStat.Stat(im).mean[:3]))
+        except Exception:  # noqa: BLE001
+            _TEXLAB[path] = None
+    return _TEXLAB[path]
+
+
+def find_texture(mat, dirs):
+    base = re.sub(r"^mdl_", "", mat).lower()
+    for d in dirs:
+        if not os.path.isdir(d):
+            continue
+        fs = sorted(f for f in os.listdir(d) if f.lower().startswith(base) and re.search(r"\.(png|tif|tga|jpg|dds)$", f, re.I))
+        fs.sort(key=lambda f: ("_c." not in f.lower(), len(f)))
+        if fs:
+            return os.path.join(d, fs[0])
+    return None
+
+
+def bundle_index(proj, log=print):
+    """the visual bundle in the PROJECT frame: wall / floor triangles of each room's 'world' object, per 64 cell.
+    -> {"dir", "manifest", "cells": {(lvl, ix, iy): [(cx, cy, cz, nx, ny, area, mat)]}, "floor": room -> Counter,
+        "wall": room -> Counter, "mats": mat -> {"kind", "lab", "tex"}, "rooms": room -> manifest row} or None"""
+    bd = bundle_dir(proj)
+    mf = os.path.join(bd, "manifest.json") if bd else None
+    if not mf or not os.path.isfile(mf):
+        return None
+    if bd in _BIDX:
+        return _BIDX[bd]
+    man = json.load(open(mf, encoding="utf-8"))
+    cat = {}
+    cp = os.path.join(PROP_DIR, "bo3_catalog_%s.json" % map_key(proj))
+    if os.path.isfile(cp):
+        cat = json.load(open(cp, encoding="utf-8")).get("materials", {})
+    cells = collections.defaultdict(list)
+    floor, wall, mtex = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter), {}
+    roof = collections.defaultdict(collections.Counter)
+    fcells, rcells = collections.defaultdict(set), collections.defaultdict(dict)    # 12-01 floor / roof 64-cells per room
+    pfloor = {r["id"]: r["bounds"]["floor_z"] for r in proj["rooms"]}
+
+    def raster(dst, A, B, C, val=None):
+        xs, ys = (A[0], B[0], C[0]), (A[1], B[1], C[1])
+        # triangle bbox in 64-cells; a cell counts when its centre is inside the triangle (2D)
+        for ix in range(int(min(xs) // 64), int(max(xs) // 64) + 1):
+            for iy in range(int(min(ys) // 64), int(max(ys) // 64) + 1):
+                px, py = ix * 64 + 32, iy * 64 + 32
+                d1 = (px - B[0]) * (A[1] - B[1]) - (A[0] - B[0]) * (py - B[1])
+                d2 = (px - C[0]) * (B[1] - C[1]) - (B[0] - C[0]) * (py - C[1])
+                d3 = (px - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (py - A[1])
+                if (d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0):
+                    continue
+                if val is None:
+                    dst.add((ix, iy))
+                else:
+                    dst[(ix, iy)] = min(dst.get((ix, iy), 1e9), val)
+    for r in man["rooms"]:
+        p = os.path.join(bd, r["mesh"]["file"])
+        if not os.path.isfile(p):
+            continue
+        tr = r.get("transform") or {}
+        a3 = tr.get("anchor_bo3") or man.get("anchor_bo3") or proj["anchor_bo3"]
+        a7 = tr.get("anchor_bo7") or man.get("anchor_bo7") or proj["anchor_bo7"]
+        ya = -math.radians(float(tr.get("yaw", man.get("yaw", 0)) or 0))
+        c, s = math.cos(ya), math.sin(ya)
+        lvl = r.get("level", 0)
+        mtl = os.path.join(bd, r["mesh"].get("mtl", "")) if r["mesh"].get("mtl") else None
+        if mtl and os.path.isfile(mtl):
+            cur = None
+            for line in open(mtl, encoding="utf-8"):
+                if line.startswith("newmtl"):
+                    cur = line[7:].strip()
+                elif line.startswith("map_Kd") and cur:
+                    mtex.setdefault(cur, os.path.normpath(os.path.join(os.path.dirname(mtl), line[7:].strip())))
+        V, mat, world = [], "", False          # world brushes first; placed models (hay, carts ...) when no brush is there
+        for line in open(p, encoding="utf-8"):
+            if line.startswith("v "):
+                a = line.split()
+                x, y, z = float(a[1]) - a7[0], float(a[2]) - a7[1], float(a[3]) - a7[2]
+                V.append((x * c - y * s + a3[0], x * s + y * c + a3[1], z + a3[2]))
+            elif line.startswith("o "):
+                world = line[2:].strip() == "world"
+            elif line.startswith("usemtl"):
+                mat = line[7:].strip()
+            elif line.startswith("f "):
+                ids = [int(t.split("/")[0]) - 1 for t in line.split()[1:4]]
+                A, B, C = (V[i] for i in ids)
+                u = (B[0] - A[0], B[1] - A[1], B[2] - A[2]); v = (C[0] - A[0], C[1] - A[1], C[2] - A[2])
+                n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+                ln = math.sqrt(n[0] ** 2 + n[1] ** 2 + n[2] ** 2)
+                if ln < 1e-6:
+                    continue
+                ar = ln / 2.0
+                nz = n[2] / ln
+                cx, cy, cz = (A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3, (A[2] + B[2] + C[2]) / 3
+                if abs(nz) < 0.5:
+                    cells[(lvl, int(cx // 64), int(cy // 64))].append((cx, cy, cz, n[0] / ln, n[1] / ln, ar, mat, world,
+                                                                       max(A[2], B[2], C[2])))
+                    if world:
+                        wall[r["room"]][mat] += ar
+                elif abs(nz) > 0.7 and world:
+                    fz = pfloor.get(r["room"])
+                    if fz is not None and cz > fz + 120:          # 12-01: a roof / ceiling (either side of it)
+                        roof[r["room"]][mat] += ar / 2.0
+                        raster(rcells[r["room"]], A, B, C, cz)
+                    elif nz > 0.7 and (fz is None or cz < fz + 48):
+                        floor[r["room"]][mat] += ar
+                        raster(fcells[r["room"]], A, B, C)
+    mats = {}
+    dirs = [os.path.join(bd, "textures")] + EXTRA_TEX_DIRS
+    for m in set(mtex) | {k for cc in wall.values() for k in cc} | {k for cc in floor.values() for k in cc} | \
+            {k for cc in roof.values() for k in cc}:
+        ce = cat.get(m) or cat.get(re.sub(r"^mdl_", "", m)) or {}
+        tex = mtex.get(m) if mtex.get(m) and os.path.isfile(mtex[m]) else find_texture(m, dirs)
+        lab = ce.get("lab") or (tex_lab(tex) if tex else None)
+        mats[m] = {"kind": mat_kind(m, cat), "lab": lab, "tex": tex, "rgb": ce.get("rgb")}
+    out = {"dir": bd, "manifest": man, "cells": cells, "floor": floor, "wall": wall, "mats": mats,
+           "roof": roof, "fcells": fcells, "rcells": rcells, "rooms": {r["room"]: r for r in man["rooms"]}}
+    _BIDX[bd] = out
+    log("  visual bundle %s: %d rooms, %d wall triangles, %d materials" % (
+        bd, len(man["rooms"]), sum(len(v) for v in cells.values()), len(mats)))
+    return out
+
+
+def mix(counter, mats):
+    """area-weighted (kind, share, lab, top materials) of a material Counter"""
+    ka, la, lw = collections.Counter(), [0.0, 0.0, 0.0], 0.0
+    for m, a in counter.items():
+        mi = mats.get(m) or {}
+        if mi.get("kind"):
+            ka[mi["kind"]] += a
+        if mi.get("lab"):
+            for i in range(3):
+                la[i] += mi["lab"][i] * a
+            lw += a
+    tot = sum(ka.values())
+    if not tot and not lw:
+        return None
+    k, a = ka.most_common(1)[0] if tot else (None, 0.0)       # generic names (zm_outbreak_wall_15): colour only
+    return {"kind": k, "share": round(a / tot, 2) if tot else 0.0, "lab": [round(v / lw, 1) for v in la] if lw else None,
+            "mats": [m for m, _ in counter.most_common(3)]}
+
+
+def seg_measure(proj, segs, log=print):
+    """segment id -> {kind, share, lab, mats} from the BO3 wall triangles along it"""
+    bi = bundle_index(proj, log)
+    if not bi:
+        return {}, None
+    out = {}
+    for sid, s in segs.items():
+        if s["door"]:
+            continue
+        ax = s["axis"]                                  # "x": the line is x = const, the run goes along y
+        lo, hi = s["s0"] - 8, s["s1"] + 8
+        if ax == "x":
+            xr, yr = (s["line"] - SEG_STRIP, s["line"] + SEG_STRIP), (lo, hi)
+        else:
+            xr, yr = (lo, hi), (s["line"] - SEG_STRIP, s["line"] + SEG_STRIP)
+        cnt, cntp = collections.Counter(), collections.Counter()
+        top, zlim = s["z1"], s["z0"] + WALL_TOP_MAX
+        for ix in range(int(xr[0] // 64), int(xr[1] // 64) + 1):
+            for iy in range(int(yr[0] // 64), int(yr[1] // 64) + 1):
+                for cx, cy, cz, nx, ny, ar, mat, world, zt in bi["cells"].get((s["level"], ix, iy), ()):
+                    if not (xr[0] <= cx <= xr[1] and yr[0] <= cy <= yr[1] and s["z0"] - 16 <= cz <= zlim):
+                        continue
+                    if world and abs(nx if ax == "x" else ny) < 0.7:
+                        continue
+                    if world and ar >= 64:       # 12-01: the real wall's top (the collision band can be lower)
+                        top = max(top, min(zt, zlim))
+                    if cz > s["z1"] + 16:
+                        continue
+                    (cnt if world else cntp)[mat] += ar
+        m = mix(cnt, bi["mats"])
+        if not m:                        # a prop's collision block (haystack, cart, fence): the model's own materials
+            m = mix(cntp, bi["mats"])
+            if m:
+                m["from"] = "placed model"
+                top = s["z1"]
+        if m:
+            m["top"] = round(top, 1)
+            out[sid] = m
+    return out, bi
+
+
+def wall_pool(host, pal):
+    """name -> {name, kinds, kind, lab, w, h, auto}: the palette's wall models + thin flat theme-safe host props"""
+    ok, allp = loadable_set(host), all_props()
+    P = PALETTES[pal]
+    pool = {}
+
+    def mk(n):
+        d = allp[n]
+        return {"name": n, "kinds": set(), "kind": d.get("kind"), "lab": d.get("lab"), "w": max(d["size"][:2]),
+                "h": d["size"][2], "auto": False}
+    for kind, names in P["walls"].items():
+        for n in names:
+            if n in ok and n in allp:
+                pool.setdefault(n, mk(n))["kinds"].add(kind)
+    try:
+        cat = PM.load_bo7(host)
+    except Exception:  # noqa: BLE001
+        cat = []
+    for p in cat:
+        n = p["name"]
+        if n in pool or n not in ok or n not in allp:
+            continue
+        x, y, z = p["size"]
+        w, t = max(x, y), min(x, y)
+        if not (w >= 60 and 72 <= z <= 260 and t <= 0.25 * w):
+            continue
+        if AUTO_WALL_JUNK.search(n) or LOOK_JUNK.search(n) or PM.MATCH_JUNK.search(n):
+            continue
+        ts = PM.theme_score(p.get("themes", []), P["theme"])
+        if ts is None or ts < 0.5:
+            continue
+        k = p.get("kind")
+        if k not in ("wood", "stone", "metal"):
+            k = PM.material_kind(n + " " + " ".join(p.get("mats", [])))
+        e = mk(n)
+        e["kinds"].add(k if k in ("wood", "stone", "metal", "rock", "fence") else "other")
+        e["auto"] = True
+        pool[n] = e
+    return pool
+
+
+def model_kind(e):
+    return sorted(e["kinds"])[0] if len(e["kinds"]) == 1 else ("+".join(sorted(e["kinds"])) if e["kinds"] else e.get("kind"))
+
+
+def kind_match(kind, e):
+    if kind in e["kinds"]:
+        return 1.0
+    return max([KIND_NEAR.get((kind, k), 0.0) for k in e["kinds"]] + [0.15])
+
+
+def seg_family(kind, lab, height, pool, lists):
+    """-> (family tuple of model names, info). The best-scoring model first, then NARROWER same-kind palette models whose
+    colour is no further off than it (+12), then the kind's narrow filler so the segment is still fully tiled."""
+    best, bs = None, -1.0
+    # visible_walls' tiler only lays models whose height fits the wall (h <= wall + 24, else the lowest one): same rule
+    cands = [e for e in pool.values() if e["h"] <= height + 24] or [min(pool.values(), key=lambda e: e["h"])]
+    for e in cands:
+        km = kind_match(kind, e)
+        d = de(lab, e["lab"])
+        cs = 0.5 if d is None else max(0.0, 1.0 - d / 50.0)
+        fit = min(1.0, e["h"] / max(height, 1.0)) if e["h"] <= height + 24 else 0.4   # taller = more of the wall shown
+        wide = min(1.0, e["w"] / 150.0)                 # entity cost: a 72-wide door costs 2-3x the pieces of a 200 panel
+        s = 0.42 * km + 0.30 * cs + 0.14 * fit + 0.14 * wide
+        if s > bs:
+            best, bs = dict(e, km=km, cs=cs), s
+    fam = [best["name"]]
+    d0 = de(lab, best["lab"])
+    for n in lists.get(kind, []):         # fillers only: narrower than the pick (the tiler lays the widest first)
+        e = pool.get(n)
+        if not e or n in fam or e["w"] >= best["w"] or e["h"] > max(height + 24, best["h"]):
+            continue
+        d = de(lab, e["lab"])
+        if d is None or d0 is None or d <= d0 + 12:
+            fam.append(n)
+    filler = (lists.get(kind) or [None])[-1]
+    if filler and filler not in fam:
+        fam.append(filler)
+    return tuple(fam), {"primary": best["name"], "primary_kind": model_kind(best), "km": round(best["km"], 2),
+                        "cs": round(best["cs"], 2), "de": round(d0, 1) if d0 is not None else None, "auto": best["auto"]}
+
+
+def seg_walls(proj, host, pal, room_kind, usable, forced, unit_max, log=print, wall_choice=None):
+    """-> (wall panels, segs, seg_choice). Every segment's panels come from the visible_walls plan of its family."""
+    P = PALETTES[pal]
+    ok = loadable_set(host)
+    lists = {k: [n for n in P["walls"].get(k, []) if n in ok] for k in usable}
+    plans = {}
+
+    def run(fam):
+        if fam not in plans:
+            pname = "look_%s_%d" % (pal, len(plans))
+            VW.PALETTES[pname] = list(fam)
+            plans[fam] = VW.plan(proj, host, pname, 1, unit_max, WALL_OVERLAP)
+        return plans[fam]
+    base = run(tuple(lists[sorted(lists)[0]]))
+    segs = base["segs"]
+    mode = wall_choice or WALL_CHOICE
+    meas, bi = seg_measure(proj, segs, log)            # measured in both modes (the score reads it)
+    pool = wall_pool(host, pal) if meas and mode == "segment" else {}
+    room_mix = {rid: mix(c, bi["mats"]) for rid, c in bi["wall"].items()} if bi else {}
+    choice = {}
+    for sid, s in segs.items():
+        if s["door"]:
+            continue
+        rk = room_kind.get(s["room"]) or sorted(lists)[0]
+        m = meas.get(sid)
+        if not m and s["room"] in room_mix and room_mix[s["room"]]:
+            m = dict(room_mix[s["room"]], from_room=True)
+        if m and s["room"] not in forced and pool:
+            kind = m["kind"] if m["kind"] in usable else rk
+            fam, info = seg_family(kind, m.get("lab"), s["z1"] - s["z0"], pool, lists)
+            choice[sid] = dict(m, use_kind=kind, family=fam, measured=not m.get("from_room"), **info)
+        else:
+            choice[sid] = {"use_kind": rk, "family": tuple(lists[rk]), "measured": bool(m and not m.get("from_room")),
+                           "kind": m["kind"] if m else None, "lab": m.get("lab") if m else None,
+                           "mats": m.get("mats") if m else None, "top": m.get("top") if m else None,
+                           "from": m.get("from") if m else None,
+                           "primary": lists[rk][0], "primary_kind": rk, "km": 1.0 if (not m or m["kind"] == rk) else
+                           KIND_NEAR.get((m["kind"], rk), 0.15), "cs": None, "forced": s["room"] in forced}
+    walls = [dict(q, kind="wall", long_y=base["models"][q["model"]]["long_y"]) for q in base["panels"] if q["door"]]
+    for fam in sorted({c["family"] for c in choice.values()}):
+        pl = run(fam)
+        walls += [dict(q, kind="wall", long_y=pl["models"][q["model"]]["long_y"]) for q in pl["panels"]
+                  if not q["door"] and choice.get(q["seg"], {}).get("family") == fam]
+    nm = sum(1 for c in choice.values() if c.get("measured"))
+    prim = collections.Counter(c["primary"] for c in choice.values())
+    log("  walls per segment (%s): %d segments, %d measured from the BO3 materials, %d model families; primaries %s"
+        % (mode, len(choice), nm, len(plans), ", ".join("%s %d" % kv for kv in prim.most_common(8))))
+    return walls, segs, choice
+
+
+# ------------------------------------------------------------------------------------------------ 12-01 (2) rows, floor, roof
+# The tiler lays ONE row of panels at the collision band's height; BO3 walls are often taller (the Harvest barn: collision
+# 264, real wall 384, barn door 193). fill_rooms stacks extra rows up to the REAL wall top (visual bundle, capped at the
+# room ceiling), lays a floor where the BO3 room has a built floor (wood / stone / metal planks, not terrain) and,
+# only with ROOF_ON, a roof. Everything is budgeted per room (big rooms: per 1024 chunk): a room stops taking extras
+# at ROOM_FILL x the live cap (bw_look_<key>_cap), order row 2 > floor > row 3 > roof. Extras are tier 0 (wall dvar).
+WALL_OVERLAP = 0.04      # panels overlap their neighbour by 4% of the width (no light seams between barn doors)
+WALL_TOP_MAX = 448.0     # the real wall top is looked for up to this far above the collision band's bottom
+WALL_ROWS_MAX = 3        # stacked panel rows per wall (row 1 = the tiler's own)
+ROW_OVERLAP = 2.0        # stacked rows overlap by this much (no seam)
+ROW_MIN_SHOW = 0.25      # a top row that would show less than this share of its height is left out
+ROOM_FILL = 0.85         # extras stop once a room / chunk holds this share of the live cap
+FILL_CHUNK = 1024.0      # rooms bigger than 1536 are budgeted per 1024 chunk
+FLOOR_ON = True
+ROOF_ON = False          # a roof costs 20-60 pieces per building and the host sky shows anyway: off unless --roof on
+FLOOR_SCALES = (1.0, 1.5, 2.0, 2.5, 3.0)   # uniform setscale steps for floor / roof tiles: the smallest that fits wins
+FLOOR_MIN_COV = 0.6      # a floor that would cover less of the BO3 floor than this is left out (patches look worse)
+FLOOR_KINDS = ("wood", "stone", "metal")
+FLOOR_JUNK = re.compile(r"fxp|fx_|portal|crater|lava|snow|ring|foliage|grass|root|moss|river|terrain|ground|rock|cliff|"
+                        r"bush|shrub|tree|burn|splinter|broken|_dmg|_dest|cash|money|food|pizza|chalk")
+
+
+_TOPFILL = {}
+
+
+def top_fill(name):
+    """share of a model's footprint box that its mesh really covers seen from above (slatted planks ~0.5): the floor /
+    roof score counts only what is solid, so gaps between planks are not '100% floor'"""
+    if name in _TOPFILL:
+        return _TOPFILL[name]
+    v = 1.0
+    try:
+        from PIL import Image, ImageDraw
+        d = all_props().get(name) or {}
+        ms = PM.meshes_of(d["cast"]) if d.get("cast") and os.path.isfile(d["cast"]) else []
+        lo, hi = d["lo"], d["hi"]
+        N = 200
+        sx, sy = max(hi[0] - lo[0], 1e-3), max(hi[1] - lo[1], 1e-3)
+        im = Image.new("L", (N, N), 0)
+        dr = ImageDraw.Draw(im)
+        n = 0
+        for m in ms:
+            for t in m["tris"]:
+                try:
+                    P = [m["pos"][j] for j in t]
+                except IndexError:
+                    continue
+                if min(p[2] for p in P) < lo[2] + 0.6 * (hi[2] - lo[2]):
+                    continue              # only the walking surface: beams under the planks sink below the host ground
+                dr.polygon([((p[0] - lo[0]) / sx * (N - 1), (p[1] - lo[1]) / sy * (N - 1)) for p in P], fill=255)
+                n += 1
+        if n:
+            v = (N * N - im.histogram()[0]) / float(N * N)
+    except Exception:  # noqa: BLE001
+        v = 1.0
+    _TOPFILL[name] = round(v, 2)
+    return _TOPFILL[name]
+
+
+def built_floor(bi, rid):
+    """the BO3 room's floor kind when it is a BUILT floor (wood / stone / metal covering half its floor area), else None"""
+    mc = (bi or {}).get("floor", {}).get(rid)
+    if not mc:
+        return None
+    mx = mix(mc, bi["mats"]) or {}
+    k = mx.get("kind")
+    tot = float(sum(mc.values()) or 1)
+    if sum(a for m, a in mc.items() if TERRAIN_RX.search(m.lower())) / tot >= 0.4:
+        return None                  # grass / mud / dirt (the catalog calls grass 'plant' = wood: not a plank floor)
+    if k in FLOOR_KINDS and sum(a for m, a in mc.items() if (bi["mats"].get(m) or {}).get("kind") == k) / tot >= 0.5:
+        return k
+    return None
+
+
+TERRAIN_RX = re.compile(r"grass|crab|weed|moss|leaf|leaves|soil|sand|mud|dirt|ground|terrain|gravel|field|crop|hay|straw")
+
+
+def floor_pool(host, kind):
+    """flat loadable models of a material kind (floor / roof tiles): [{name, sx, sy, sz, lo, hi, lab}] biggest first"""
+    ok, allp = loadable_set(host), all_props()
+    out = []
+    for n in ok:
+        d = allp.get(n)
+        if not d or FLOOR_JUNK.search(n) or LOOK_JUNK.search(n) or AUTO_WALL_JUNK.search(n):
+            continue
+        sx, sy, sz = d["size"]
+        if sz > 20 or min(sx, sy) < 40 or sx * sy < 5000:
+            continue
+        k = d.get("kind") if d.get("kind") in FLOOR_KINDS else PM.material_kind(n)
+        if k != kind:
+            continue
+        out.append({"name": n, "sx": sx, "sy": sy, "sz": sz, "lo": d["lo"], "hi": d["hi"], "lab": d.get("lab")})
+    return sorted(out, key=lambda m: -m["sx"] * m["sy"])
+
+
+def tile_cells(fc, b, m, s):
+    """tiles of model m at scale s over the 64-cell set fc (room bounds b) -> (tiles [(cx, cy, yaw)], covered cells)"""
+    best = None
+    for yaw in (0.0, 90.0):
+        w, d = (m["sx"], m["sy"]) if yaw == 0.0 else (m["sy"], m["sx"])
+        w, d = w * s * 0.98, d * s * 0.98
+        ixs = [c[0] for c in fc]; iys = [c[1] for c in fc]
+        X0, X1 = max(min(ixs) * 64.0, b["x0"]), min((max(ixs) + 1) * 64.0, b["x1"])
+        Y0, Y1 = max(min(iys) * 64.0, b["y0"]), min((max(iys) + 1) * 64.0, b["y1"])
+        nx, ny = max(1, int(math.ceil((X1 - X0) / w - 0.15))), max(1, int(math.ceil((Y1 - Y0) / d - 0.15)))
+        sx0, sy0 = X0 + ((X1 - X0) - nx * w) / 2.0, Y0 + ((Y1 - Y0) - ny * d) / 2.0
+        tiles, cov = [], set()
+        for i in range(nx):
+            for j in range(ny):
+                x0, y0 = sx0 + i * w, sy0 + j * d
+                inside = [(ix, iy) for ix in range(int(x0 // 64), int((x0 + w) // 64) + 1)
+                          for iy in range(int(y0 // 64), int((y0 + d) // 64) + 1)
+                          if x0 <= ix * 64 + 32 <= x0 + w and y0 <= iy * 64 + 32 <= y0 + d]
+                hit = [c for c in inside if c in fc]
+                if hit and len(hit) >= 0.5 * len(inside):
+                    tiles.append((x0 + w / 2.0, y0 + d / 2.0, yaw))
+                    cov.update(hit)
+        if best is None or (len(cov) / len(fc) - 0.004 * len(tiles)) > (len(best[1]) / len(fc) - 0.004 * len(best[0])):
+            best = (tiles, cov)
+    return best
+
+
+def _tile_piece(m, s, cx, cy, yaw, z, rid, lvl, kind, top):
+    mx, my = (m["lo"][0] + m["hi"][0]) / 2.0 * s, (m["lo"][1] + m["hi"][1]) / 2.0 * s
+    a = math.radians(yaw)
+    c, si = math.cos(a), math.sin(a)
+    oz = z - (m["hi"][2] if top else m["lo"][2]) * s
+    return {"model": m["name"], "room": rid, "level": lvl, "pos": [cx - (mx * c - my * si), cy - (mx * si + my * c), oz],
+            "yaw": yaw, "at": [cx, cy], "door": "", "w": max(m["sx"], m["sy"]) * s, "kind": kind, "scale": s,
+            "tile": [m["sx"] * s, m["sy"] * s]}
+
+
+def fill_rooms(proj, host, pal, pieces, budget, segs, choice, log=print):
+    """-> (extra pieces, info room -> dict): stacked wall rows, floors, roofs within each room's entity budget"""
+    rooms = {r["id"]: r for r in proj["rooms"]}
+    allp = all_props()
+    info = collections.defaultdict(lambda: collections.defaultdict(int))
+    lim = int(ROOM_FILL * budget["slice"])
+
+    def scope(q):
+        b = rooms[q["room"]]["bounds"]
+        if b["x1"] - b["x0"] <= 1536 and b["y1"] - b["y0"] <= 1536:
+            return (q["room"],)
+        return (q["room"], int(q["at"][0] // FILL_CHUNK), int(q["at"][1] // FILL_CHUNK))
+    cnt = collections.Counter(scope(q) for q in pieces)
+    extra = []
+    bi = bundle_index(proj, lambda *a: None)
+    # ---- stacked rows (candidates; placed in priority order below)
+    rows = {2: [], 3: []}
+    for q in pieces:
+        if q["kind"] != "wall" or q.get("door") or q.get("seg") not in segs:
+            continue
+        s = segs[q["seg"]]
+        c = choice.get(q["seg"]) or {}
+        if c.get("from") == "placed model":
+            continue
+        ceil = rooms[s["room"]]["bounds"].get("ceiling_z")
+        top = c.get("top") or s["z1"]
+        if ceil and ceil > s["z0"] + 64:
+            top = min(top, ceil)
+        need = top - s["z0"]
+        h = (allp.get(q["model"]) or {"size": [0, 0, 96]})["size"][2] * q.get("scale", 1.0)
+        info[s["room"]]["wall_top"] = max(info[s["room"]]["wall_top"], int(top))
+        for k in range(1, WALL_ROWS_MAX):
+            zoff = k * (h - ROW_OVERLAP)
+            if need - zoff < ROW_MIN_SHOW * h:
+                break
+            rows[k + 1].append((-s["length"], q["seg"], dict(q, pos=[q["pos"][0], q["pos"][1], q["pos"][2] + zoff],
+                                                            row=k + 1, zoff=zoff)))
+
+    def add_rows(lst, tag):
+        for _l, _sid, e in sorted(lst, key=lambda t: (t[0], t[1])):
+            sc = scope(e)
+            if cnt[sc] < lim:
+                cnt[sc] += 1
+                extra.append(e)
+                info[e["room"]][tag] += 1
+            else:
+                info[e["room"]][tag + "_over_budget"] += 1
+
+    def surface(rid, which):
+        """floor / roof tiles for one room within the budget -> pieces or None (info says why)"""
+        rm = rooms[rid]
+        b = rm["bounds"]
+        I = info[rid]
+        src = bi["fcells"].get(rid) if which == "floor" else bi["rcells"].get(rid)
+        if not src:
+            return None
+        fc = {c for c in src if b["x0"] <= c[0] * 64 + 32 <= b["x1"] and b["y0"] <= c[1] * 64 + 32 <= b["y1"]}
+        if len(fc) < 4:
+            return None
+        mc = (bi["floor"] if which == "floor" else bi["roof"]).get(rid, collections.Counter())
+        mx = mix(mc, bi["mats"]) or {}
+        kind = mx.get("kind")
+        I[which + "_bo3"] = (mx.get("mats") or ["?"])[0]
+        if which == "floor" and not built_floor(bi, rid):
+            I["floor_note"] = "BO3 floor is %s (terrain): host ground stays" % (
+                kind if kind not in FLOOR_KINDS else "mostly %s" % I["floor_bo3"])
+            return None
+        I[which + "_cells"] = len(fc)
+        pool = floor_pool(host, kind) if kind in FLOOR_KINDS else []
+        note = ""
+        if not pool and which == "roof":
+            pool = floor_pool(host, info[rid].get("floor_kind") or "wood")
+            note = "no flat %s model on %s: %s stands in" % (kind, host, "wood planks")
+        if not pool:
+            I[which + "_note"] = "no loadable flat %s model on %s" % (kind or "floor / roof", host)
+            return None
+        lab = mx.get("lab")
+        m = min(pool, key=lambda e: (de(lab, e["lab"]) if de(lab, e["lab"]) is not None else 50) - e["sx"] * e["sy"] / 2000.0)
+        z = b["floor_z"] + 1.0 if which == "floor" else sorted(src[c] for c in fc)[len(fc) // 2] - 1.0
+        best_need = None
+        for s in FLOOR_SCALES:
+            tiles, cov = tile_cells(fc, b, m, s)
+            share = len(cov) / float(len(fc))
+            ps = [_tile_piece(m, s, cx, cy, yw, z, rid, rm.get("level", 0), which, which == "floor") for cx, cy, yw in tiles]
+            need = collections.Counter(scope(p) for p in ps)
+            best_need = (len(ps), s, round(share, 2))
+            if share >= FLOOR_MIN_COV and all(cnt[k] + v <= lim for k, v in need.items()):
+                tf = top_fill(m["name"])
+                I.update({which + "_model": m["name"], which + "_scale": s, which + "_pieces": len(ps),
+                          which + "_cov": round(share * tf, 2), which + "_tiled": round(share, 2),
+                          which + "_solid": tf, which + "_kind": kind})
+                if tf < 0.8:
+                    note = (note + "; " if note else "") + "%s is slatted: %d%% solid seen from above, host ground shows " \
+                        "between the planks" % (m["name"], 100 * tf)
+                if note:
+                    I[which + "_note"] = note
+                return ps, need
+        I[which + "_need"] = best_need[0]
+        I[which + "_note"] = ("%s needs %d pieces of %s at scale %.1f (%d%% of the BO3 %s); room budget left %d of %d"
+                              % (which, best_need[0], m["name"], best_need[1], 100 * best_need[2], which,
+                                 max(0, lim - max(cnt[k] for k in {scope({"room": rid, "at": [cx, cy]}) for cx, cy, _ in tiles} or [(rid,)])), lim))
+        I[which + "_model_try"] = m["name"]
+        return None
+
+    def add_surface(which, place):
+        for rid in sorted(rooms):
+            got = surface(rid, which) if bi else None
+            if got and place:
+                ps, need = got
+                for k, v in need.items():
+                    cnt[k] += v
+                extra.extend(ps)
+            elif got:
+                info[rid][which + "_need"] = info[rid].pop(which + "_pieces")
+                info[rid].pop(which + "_model", None)
+                info[rid][which + "_note"] = "%s OFF (--roof on): would cost %d pieces at scale %.1f" % (
+                    which, info[rid][which + "_need"], info[rid].pop(which + "_scale"))
+                info[rid].pop(which + "_cov", None)
+    if not budget["walls"]:
+        log("  rows / floor / roof: none (tier-0 wall pieces OFF in the %s budget)" % budget["mode"])
+        return [], {}
+    add_rows(rows[2], "row2")
+    if FLOOR_ON:
+        add_surface("floor", True)
+    add_rows(rows[3], "row3")
+    add_surface("roof", ROOF_ON)
+    tot = collections.Counter(e["kind"] if e["kind"] != "wall" else "row%d" % e["row"] for e in extra)
+    log("  12-01 fill (room budget %d = %.0f%% of the live cap %d): +%d pieces (%s); floors in %d rooms, roofs %s"
+        % (lim, 100 * ROOM_FILL, budget["slice"], len(extra), ", ".join("%s %d" % kv for kv in sorted(tot.items())) or "-",
+           len({e["room"] for e in extra if e["kind"] == "floor"}), "ON" if ROOF_ON else "OFF"))
+    return extra, {r: dict(v) for r, v in info.items()}
+
+
+# ------------------------------------------------------------------------------------------------ 12-01 LOOK SCORE
+# 12-01 (2): wall AREA against the REAL wall height (visual bundle), floor and roof coverage terms (rooms whose BO3 room
+# has a built floor / a roof only), so a one-row, roofless, floorless room cannot score 85 any more.
+SCORE_W = {"walls": 0.28, "material": 0.13, "colour": 0.08, "props": 0.17, "entities": 0.10, "floor": 0.12, "roof": 0.12}
+HARD_CAP = 820
+
+
+def _proj(project):
+    if isinstance(project, dict):
+        return project
+    return json.load(open(project, encoding="utf-8"))
+
+
+def score_path(proj):
+    return os.path.join(PROTO, "data", "maps", proj["map"] + "_look_score.json")
+
+
+def score(project, log=print, host=None, mode=None, write=True, pl=None):
+    """LOOK SCORE per room + per map (0..100): walls covered, wall material + colour match, props, entity cost.
+    -> {"map", "host", "score", "rooms": [{room, score, parts, reason, ...}] (lowest first), "budget", "path"}"""
+    proj = _proj(project)
+    host = host or proj["bo7map"]
+    bud = budget_for(proj, host, mode)
+    if pl is None:
+        quiet = []
+        pl = plan(proj, host, None, 60, quiet.append, bud)
+    segs, choice = pl.get("segs") or {}, pl.get("seg_choice") or {}
+    fillinfo = pl.get("fill") or {}
+    bi = bundle_index(proj, lambda *a: None)
+    walls_on = bool(bud["walls"])
+    seg_w = collections.Counter()
+    pieces_room = collections.Counter()
+    props_room = collections.defaultdict(list)
+    floor_pieces = collections.defaultdict(list)
+    allp = all_props()
+    seg_a = collections.Counter()          # covered wall AREA (width x model height, capped at the wall's height)
+    pool = wall_pool(host, pl["palette"])
+    seg_km, seg_cs, seg_mw, seg_kw = collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
+    seg_miss = collections.defaultdict(collections.Counter)
+    rooms_b = {r["id"]: r["bounds"] for r in proj["rooms"]}
+
+    def seg_h(sid):
+        """the height the BO7 wall should reach: the real BO3 wall top (visual bundle), capped at the room ceiling"""
+        s, c = segs[sid], choice.get(sid) or {}
+        top = c.get("top") or s["z1"]
+        ceil = rooms_b.get(s["room"], {}).get("ceiling_z")
+        if ceil and ceil > s["z0"] + 64:
+            top = min(top, ceil)
+        return max(1.0, max(top, s["z1"]) - s["z0"]) if c.get("from") != "placed model" else max(1.0, s["z1"] - s["z0"])
+    for q in pl["panels"]:
+        pieces_room[q["room"]] += 1
+        if q["kind"] == "wall" and q.get("seg") in segs:
+            s = segs[q["seg"]]
+            h = (allp.get(q["model"]) or {"size": [0, 0, 96]})["size"][2] * q.get("scale", 1.0)
+            seg_a[q["seg"]] += q["w"] * max(0.0, min(h, seg_h(q["seg"]) - q.get("zoff", 0.0)))
+            if q.get("row", 1) > 1:
+                continue                  # stacked rows add area only (length, material and colour come from row 1)
+            seg_w[q["seg"]] += q["w"]
+            c = choice.get(q["seg"]) or {}
+            if (c.get("kind") or c.get("lab")) and not s["door"]:   # material / colour of what is really placed here
+                e = pool.get(q["model"]) or {"kinds": {(allp.get(q["model"]) or {}).get("kind")},
+                                             "lab": (allp.get(q["model"]) or {}).get("lab")}
+                km = kind_match(c["kind"], e) if c.get("kind") else None
+                if km is not None:
+                    seg_km[q["seg"]] += km * q["w"]
+                    seg_kw[q["seg"]] += q["w"]
+                seg_mw[q["seg"]] += q["w"]
+                d = de(c.get("lab"), e.get("lab"))
+                seg_cs[q["seg"]] += (0.5 if d is None else max(0.0, 1 - d / 50.0)) * q["w"]
+                if km is not None and km < 0.9:
+                    seg_miss[q["seg"]]["BO3 %s -> BO7 %s" % (c["kind"], q["model"])] += q["w"]
+        elif q["kind"] == "prop":
+            props_room[q["room"]].append(q.get("score", 0.0))
+        if q["kind"] == "floor" or re.search(r"floor|rug|carpet|mat_", q["model"]):
+            floor_pieces[q["room"]].append(q["model"])
+    for sid, w in (pl.get("pillar_w") or {}).items():
+        seg_w[sid] += w
+        if sid in segs:
+            seg_a[sid] += w * min(seg_h(sid), segs[sid]["z1"] - segs[sid]["z0"])
+    R = collections.defaultdict(lambda: {"exp": 0.0, "cov": 0.0, "area": 0.0, "acov": 0.0, "km": 0.0, "cs": 0.0, "mlen": 0.0, "clen": 0.0,
+                                         "miss": collections.Counter()})
+    for sid, s in segs.items():
+        if s["door"]:
+            continue
+        r = R[s["room"]]
+        r["exp"] += s["length"]
+        r["cov"] += min(s["length"], seg_w.get(sid, 0.0))
+        hh = seg_h(sid)
+        r["area"] += s["length"] * hh
+        r["acov"] += min(s["length"] * hh, seg_a.get(sid, 0.0))
+        if seg_kw.get(sid):
+            r["km"] += seg_km[sid] / seg_kw[sid] * s["length"]
+            r["mlen"] += s["length"]
+            r["miss"].update(seg_miss.get(sid, {}))
+        if seg_mw.get(sid):
+            r["cs"] += seg_cs[sid] / seg_mw[sid] * s["length"]
+            r["clen"] += s["length"]
+    slice_ = bud["slice"]
+    cap = pl.get("room_cap_props") or ROOM_PROPS
+    rows = []
+    for rm in proj["rooms"]:
+        rid = rm["id"]
+        r = R.get(rid)
+        parts, why = {}, []
+        if r and r["exp"] > 0:
+            cv = r["cov"] / r["exp"]
+            ca = r["acov"] / r["area"] if r["area"] else cv
+            parts["walls"] = (0.25 * cv + 0.75 * ca) if walls_on else 0.0
+            if not walls_on:
+                why.append("wall panels OFF in the %s budget" % bud["mode"])
+            elif parts["walls"] < 0.8:
+                why.append("walls %d%% of the length (%d of %d in), %d%% of the area (real wall %d in tall)"
+                           % (100 * cv, r["cov"], r["exp"], 100 * ca, r["area"] / r["exp"]))
+            if r["mlen"]:
+                parts["material"] = r["km"] / r["mlen"]
+                if parts["material"] < 0.8 and r["miss"]:
+                    why.append("material: " + r["miss"].most_common(1)[0][0])
+            if r["clen"]:
+                parts["colour"] = r["cs"] / r["clen"]
+                if parts["colour"] < 0.6:
+                    why.append("wall colour off (%d%%)" % (100 * parts["colour"]))
+        src = (pl.get("src_props") or {}).get(rid, 0)
+        got = props_room.get(rid, [])
+        if src:
+            ms = sum(got) / len(got) if got else 0.0
+            parts["props"] = 0.5 * min(1.0, len(got) / float(src)) + 0.5 * ms
+            if parts["props"] < 0.6:
+                why.append("props %d of %d placed (room cap %d), mean match %.2f" % (len(got), src, cap, ms))
+        n = pieces_room.get(rid, 0)
+        parts["entities"] = min(1.0, slice_ / float(max(n, 1)))
+        if n > slice_:
+            why.append("%d pieces > look-alike live cap %d (part never shows)" % (n, slice_))
+        fl = mix(bi["floor"].get(rid, collections.Counter()), bi["mats"]) if bi else None
+        if fl and floor_pieces.get(rid):
+            labs = [allp[m]["lab"] for m in floor_pieces[rid] if m in allp and allp[m].get("lab")]
+            if labs and fl.get("lab"):
+                fs = max(0.0, 1 - de(fl["lab"], labs[0]) / 50.0)
+                parts["colour"] = (parts.get("colour", fs) + fs) / 2
+        fi = fillinfo.get(rid, {})
+        b = rm["bounds"]
+        for which in ("floor", "roof"):
+            fsrc = (bi or {}).get("fcells" if which == "floor" else "rcells", {}).get(rid) or ()
+            n_src = sum(1 for c in fsrc if b["x0"] <= c[0] * 64 + 32 <= b["x1"] and b["y0"] <= c[1] * 64 + 32 <= b["y1"])
+            if n_src < 4:
+                continue
+            if which == "floor" and not built_floor(bi, rid):
+                continue                   # terrain floors: the host ground stands in, no term
+            parts[which] = float(fi.get(which + "_cov", 0.0)) if walls_on else 0.0
+            if parts[which] < 0.6:
+                why.append("%s: %s" % (which, fi.get(which + "_note") or "no BO7 %s (%d%% covered)" % (which, 100 * parts[which])))
+        tw = sum(SCORE_W[k] for k in parts)
+        sc = sum(SCORE_W[k] * v for k, v in parts.items()) / tw if tw else 0.0
+        worst = min(parts, key=parts.get) if parts else None
+        rows.append({"room": rid, "name": rm.get("name", ""), "level": rm.get("level", 0), "score": round(100 * sc, 1),
+                     "parts": {k: round(100 * v, 1) for k, v in parts.items()}, "worst": worst,
+                     "reason": "; ".join(why) or (("ok (lowest: %s %d)" % (worst, 100 * parts[worst])) if parts else "nothing to show"),
+                     "wall_len": round(r["exp"]) if r else 0, "wall_cov": round(r["cov"]) if r else 0,
+                     "wall_area_cov": round(100 * r["acov"] / r["area"], 1) if r and r["area"] else None,
+                     "props_src": src, "props_placed": len(got), "pieces": n,
+                     "floor_bo3": (fl or {}).get("mats", [None])[0] if fl else None,
+                     "floor_note": "BO7 floor pieces: %s" % ", ".join(sorted(set(floor_pieces[rid]))) if floor_pieces.get(rid)
+                     else (fi.get("floor_note") or "host ground stays (no BO7 floor piece)"),
+                     "roof_note": fi.get("roof_note") or ("BO7 roof: %s" % fi["roof_model"] if fi.get("roof_model") else None),
+                     "fill": fi})
+    wsum = sum(1 + r["wall_len"] / 512.0 + r["props_src"] / 10.0 for r in rows) or 1
+    msc = sum(r["score"] * (1 + r["wall_len"] / 512.0 + r["props_src"] / 10.0) for r in rows) / wsum
+    tot = collections.Counter(q["kind"] for q in pl["panels"])
+    units = sorted(len(u["panels"]) for u in pl["units"])
+    ent = {"pieces": len(pl["panels"]), "by_kind": dict(tot), "units": len(units), "max_unit": units[-1] if units else 0,
+           "stacked_rows": sum(1 for q in pl["panels"] if q.get("row", 1) > 1),
+           "peak_room": max(pieces_room.items(), key=lambda kv: kv[1]) if pieces_room else None,
+           "live_cap": slice_, "host_free": bud["free"], "entity_stop": ENT_STOP_DEFAULT, "hard_cap": HARD_CAP,
+           "peak_live_est": min(slice_, max(pieces_room.values() or [0])),
+           "note": "host map ~400-500 entities + collision; look-alike capped at the slice, stops at %d, hard cap %d"
+                   % (ENT_STOP_DEFAULT, HARD_CAP)}
+    segn = [c for c in choice.values()]
+    out = {"map": proj["map"], "title": proj.get("title", ""), "host": host, "palette": pl["palette"],
+           "mode": bud["mode"], "score": round(msc, 1), "wall_choice": WALL_CHOICE,
+           "segments": len(segn), "segments_measured": sum(1 for c in segn if c.get("measured")),
+           "bundle": bi["dir"] if bi else None, "budget": {k: v for k, v in bud.items()}, "entities": ent,
+           "weights": SCORE_W, "rooms": sorted(rows, key=lambda r: r["score"])}
+    if write:
+        out["path"] = score_path(proj)
+        with open(out["path"], "w", encoding="utf-8") as f:
+            json.dump(out, f, indent=1)
+    score_table(out, log)
+    return out
+
+
+def score_table(sc, log=print, worst=None):
+    log("LOOK SCORE %s on %s (%s, palette %s): %.1f / 100   segments %d (%d measured from BO3 materials)%s"
+        % (sc["map"], sc["host"], sc["mode"], sc["palette"], sc["score"], sc["segments"], sc["segments_measured"],
+           "" if sc["bundle"] else "  [no visual bundle: material / colour unknown]"))
+    e = sc["entities"]
+    log("  entities: %d pieces in %d units (max unit %d; %s; stacked rows %d); live cap %d, host free ~%d, stop %d, hard cap %d"
+        % (e["pieces"], e["units"], e["max_unit"], ", ".join("%s %d" % kv for kv in sorted(e["by_kind"].items())),
+           e.get("stacked_rows", 0), e["live_cap"], e["host_free"], e["entity_stop"], e["hard_cap"]))
+    log("  %-14s %5s %5s %5s %5s %5s %5s %5s %5s  %s" % ("room", "SCORE", "walls", "mat", "col", "props", "ents", "floor",
+                                                       "roof", "reason (lowest first)"))
+    for r in sc["rooms"][:worst] if worst else sc["rooms"]:
+        p = r["parts"]
+        f = lambda k: ("%5.0f" % p[k]) if k in p else "    -"
+        log("  %-14s %5.0f %s %s %s %s %s %s %s  %s" % (r["room"][:14], r["score"], f("walls"), f("material"), f("colour"),
+                                                       f("props"), f("entities"), f("floor"), f("roof"), r["reason"][:120]))
+    if sc.get("path"):
+        log("  -> %s" % sc["path"])
+
+
+def score_all(bundle=None, log=print):
+    """LOOK SCORE of every project in an import bundle.json (default: the newest blackwing_import_maps_v* in staging)"""
+    if not bundle:
+        hits = sorted(glob.glob(os.path.join(STAGING, "blackwing_import_maps_v*", "bundle.json")),
+                      key=lambda p: int((re.search(r"_v(\d+)", p) or [0, 0])[1]))
+        bundle = hits[-1] if hits else None
+    if not bundle or not os.path.isfile(bundle):
+        log("no bundle.json")
+        return []
+    packs = json.load(open(bundle, encoding="utf-8")).get("packs", [])
+    out, seen = [], set()
+    for p in packs:
+        pp = p.get("project")
+        if not pp or pp in seen or not os.path.isfile(pp):
+            continue
+        seen.add(pp)
+        try:
+            s = score(pp, log=lambda *a: None, host=p.get("bo7map"))
+        except Exception as ex:  # noqa: BLE001  (one bad project never stops the rest)
+            log("  %s: FAILED %s" % (p.get("key"), ex))
+            continue
+        out.append(s)
+        log("%-26s %-15s %5.1f  worst: %s" % (s["map"], s["host"], s["score"], "; ".join(
+            "%s %.0f (%s)" % (r["room"], r["score"], r["reason"][:60]) for r in s["rooms"][:2])))
+    allrooms = sorted(((r["score"], s["map"], r) for s in out for r in s["rooms"]
+                       if r["wall_len"] >= 512 or r["props_src"] >= 5), key=lambda t: t[0])
+    log("WORST ROOMS over %d maps (rooms with 512+ in of wall or 5+ source props; one line per map + cause):" % len(out))
+    seen_c, shown = collections.Counter(), 0
+    for scv, m, r in allrooms:
+        cause = (m, re.sub(r"[\d.]+", "#", r["reason"].split(";")[0])[:40])
+        seen_c[cause] += 1
+        if seen_c[cause] == 1 and shown < 10:
+            shown += 1
+            log("  %5.1f %-26s %-14s %s" % (scv, m, r["room"], r["reason"][:110]))
+    sp = os.path.join(PROTO, "data", "maps", "look_scores.json")
+    with open(sp, "w", encoding="utf-8") as f:
+        json.dump({"bundle": bundle, "maps": [{k: s[k] for k in ("map", "host", "score", "mode", "palette", "path")}
+                                              | {"worst": s["rooms"][:5]} for s in out]}, f, indent=1)
+    log("  -> %s" % sp)
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ 12-01 3D side-by-side
+# Renders one room twice from the SAME camera with Blender (background): A = the real BO3 room (visual bundle OBJ,
+# textures), B = the look-alike plan's BO7 pieces in that room (GrayWolf model exports converted to OBJ, cached in
+# data\lookalike\preview_obj; a model with no export is its bounding box in a flat colour). Local only (Treyarch /
+# Activision art): data\maps\previews\.
+PREV_DIR = os.path.join(PROTO, "data", "maps", "previews")
+OBJ_CACHE = os.path.join(LM_DIR, "preview_obj")
+BLENDER_SCRIPT = os.path.join(HERE, "blender_lookalike_room.py")
+
+
+def blender_exe():
+    try:
+        from import_sources import find_blender
+        b = find_blender()
+        if b:
+            return b
+    except Exception:  # noqa: BLE001
+        pass
+    p = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+    return p if os.path.isfile(p) else None
+
+
+def model_obj(name, log=print):
+    """BO7 model -> cached OBJ (+ MTL with the export's albedo, or the catalog colour when the albedo is noise)"""
+    d = all_props().get(name) or {}
+    cast = d.get("cast")
+    if not cast or not os.path.isfile(cast):
+        return None
+    od = os.path.join(OBJ_CACHE, name)
+    op = os.path.join(od, name + ".obj")
+    if os.path.isfile(op) and os.path.getmtime(op) >= os.path.getmtime(cast):
+        return op
+    try:
+        meshes = PM.read_cast(cast)
+    except Exception as ex:  # noqa: BLE001
+        log("  cast unreadable %s: %s" % (name, ex))
+        return None
+    os.makedirs(od, exist_ok=True)
+    rgb = d.get("rgb") or (128, 128, 128)
+    with open(op, "w", encoding="utf-8") as f, open(op[:-4] + ".mtl", "w", encoding="utf-8") as fm:
+        f.write("# %s (BO7 GrayWolf export, local preview only)\nmtllib %s.mtl\n" % (name, name))
+        base = 1
+        for i, m in enumerate(meshes):
+            mn = "m%d" % i
+            tex = m.get("tex")
+            good = bool(tex and os.path.isfile(tex) and PM._texture(tex) is not None)
+            fm.write("newmtl %s\nKd %.3f %.3f %.3f\n" % ((mn,) + tuple(c / 255.0 for c in rgb)))
+            if good:
+                fm.write("map_Kd %s\n" % tex.replace("\\", "/"))
+            if m.get("alpha", "opaque") != "opaque" and good:
+                fm.write("map_d %s\n" % tex.replace("\\", "/"))
+            f.write("o %s_%d\nusemtl %s\n" % (name, i, mn))
+            for x, y, z in m["pos"]:
+                f.write("v %.3f %.3f %.3f\n" % (x, y, z))
+            uv = m["uv"] if len(m["uv"]) == len(m["pos"]) else [(0.5, 0.5)] * len(m["pos"])
+            for u, v in uv:
+                f.write("vt %.5f %.5f\n" % (u, 1.0 - v))
+            for a, b, c in m["tris"]:
+                f.write("f %d/%d %d/%d %d/%d\n" % (a + base, a + base, b + base, b + base, c + base, c + base))
+            base += len(m["pos"])
+    return op
+
+
+def preview3d(project, room, log=print, host=None, res=(960, 600), pl=None):
+    """-> {"bo3": png, "bo7": png, "pair": png, "inside_bo3", "inside_bo7", "scene": json} (data\\maps\\previews)"""
+    proj = _proj(project)
+    host = host or proj["bo7map"]
+    rooms = {r["id"]: r for r in proj["rooms"]}
+    if room not in rooms:
+        raise SystemExit("no room %r in %s (rooms: %s)" % (room, proj["map"], ", ".join(sorted(rooms))))
+    if pl is None:
+        quiet = []
+        pl = plan(proj, host, None, 60, quiet.append, budget_for(proj, host))
+    bi = bundle_index(proj, log)
+    br = (bi or {}).get("rooms", {}).get(room)
+    if br:
+        tr = br.get("transform") or {}
+        a3, a7 = tr.get("anchor_bo3", proj["anchor_bo3"]), tr.get("anchor_bo7", proj["anchor_bo7"])
+        yaw = float(tr.get("yaw", 0) or 0)
+        bo3_obj = os.path.join(bi["dir"], br["mesh"]["file"])
+    else:
+        a3, a7, yaw, bo3_obj = proj["anchor_bo3"], proj["anchor_bo7"], float(proj.get("yaw", 0) or 0), None
+        log("  no visual bundle room for %s: the BO3 side stays empty" % room)
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+
+    def to7(p):
+        x, y, z = p[0] - a3[0], p[1] - a3[1], p[2] - a3[2]
+        return [a7[0] + x * c - y * s, a7[1] + x * s + y * c, a7[2] + z]
+    rm = rooms[room]
+    b = rm["bounds"]
+    lvl = rm.get("level", 0)
+    allp = all_props()
+    pieces, objs, miss = [], {}, collections.Counter()
+    for q in pl["panels"]:
+        if rooms.get(q["room"], {}).get("level", 0) != lvl:
+            continue
+        x, y = q["at"]
+        if not (b["x0"] - 24 <= x <= b["x1"] + 24 and b["y0"] - 24 <= y <= b["y1"] + 24):
+            continue
+        n = q["model"]
+        if n not in objs:
+            objs[n] = model_obj(n, log)
+        d = allp.get(n) or {}
+        if not objs[n]:
+            miss[n] += 1
+        pieces.append({"name": n, "obj": objs[n], "pos": to7(q["pos"]), "yaw": (q["yaw"] + yaw) % 360.0,
+                       "scale": q.get("scale", 1.0), "lo": d.get("lo", [-16, -16, 0]), "hi": d.get("hi", [16, 16, 64]),
+                       "rgb": d.get("rgb") or [200, 60, 200], "kind": q["kind"]})
+    corners = [to7((xx, yy, b["floor_z"])) for xx in (b["x0"], b["x1"]) for yy in (b["y0"], b["y1"])]
+    bb = [min(p[0] for p in corners), min(p[1] for p in corners), max(p[0] for p in corners), max(p[1] for p in corners),
+          to7((0, 0, b["floor_z"]))[2], to7((0, 0, b["ceiling_z"]))[2]]
+    os.makedirs(PREV_DIR, exist_ok=True)
+    stem = os.path.join(PREV_DIR, "%s_%s" % (proj["map"], room))
+    mtex = {m: v["tex"] for m, v in (bi or {}).get("mats", {}).items() if v.get("tex")}
+    mrgb = {m: v["rgb"] for m, v in (bi or {}).get("mats", {}).items() if v.get("rgb")}
+    scene = {"bo3_obj": bo3_obj, "mat_tex": mtex, "mat_rgb": mrgb, "pieces": pieces, "bounds": bb,
+             "res": list(res), "out": stem, "label": "%s / %s on %s" % (proj["map"], room, host)}
+    sp = stem + "_scene.json"
+    with open(sp, "w", encoding="utf-8") as f:
+        json.dump(scene, f, indent=0)
+    blender = blender_exe()
+    if not blender:
+        raise SystemExit("Blender not found (set BLENDER)")
+    log("  preview3d %s: %d BO7 pieces (%d models, %d without export -> boxes: %s); rendering with %s"
+        % (room, len(pieces), len(objs), len(miss), ", ".join(miss) or "-", blender))
+    import subprocess
+    r = subprocess.run([blender, "-b", "--factory-startup", "-P", BLENDER_SCRIPT, "--", sp], capture_output=True,
+                       text=True, timeout=1800)
+    names = {k: "%s_%s.png" % (stem, k) for k in ("bo3", "bo7", "inside_bo3", "inside_bo7")}
+    if not all(os.path.isfile(v) for v in names.values()):
+        log((r.stdout or "")[-3000:] + (r.stderr or "")[-2000:])
+        raise SystemExit("Blender render failed (see above)")
+    out = dict(names, scene=sp)
+    try:
+        from PIL import Image, ImageDraw
+        rows = []
+        for a, bk, t in (("bo3", "bo7", "cutaway 3/4"), ("inside_bo3", "inside_bo7", "eye level")):
+            A, B = Image.open(names[a]).convert("RGB"), Image.open(names[bk]).convert("RGB")
+            im = Image.new("RGB", (A.width + B.width + 8, A.height + 26), (20, 22, 26))
+            im.paste(A, (0, 26)); im.paste(B, (A.width + 8, 26))
+            dr = ImageDraw.Draw(im)
+            dr.text((6, 6), "ORIGINAL BO3 (%s)  %s" % (t, scene["label"]), fill=(235, 235, 235))
+            dr.text((A.width + 14, 6), "BO7 LOOK-ALIKE PLAN (%d pieces; boxes = no export)" % len(pieces), fill=(235, 235, 235))
+            rows.append(im)
+        pair = Image.new("RGB", (rows[0].width, sum(r_.height for r_ in rows)), (20, 22, 26))
+        y = 0
+        for r_ in rows:
+            pair.paste(r_, (0, y)); y += r_.height
+        out["pair"] = stem + "_look3d_pair.png"
+        pair.save(out["pair"])
+    except ImportError:
+        pass
+    log("  -> %s" % out.get("pair", names["bo3"]))
+    return out
+
+
+def prop_sheet(project, room, log=print, host=None, px=210):
+    """12-01: before / after contact sheet of one room's props (theme rules off vs on): BO3 model | before | after.
+    -> png path (data\\maps\\previews\\<map>_<room>_props_before_after.png, local only)"""
+    global THEMED
+    from PIL import Image, ImageDraw
+    proj = _proj(project)
+    host = host or proj["bo7map"]
+    res = {}
+    old = THEMED
+    try:
+        for tag, on in (("before", False), ("after", True)):
+            THEMED = on
+            pl = plan(proj, host, None, 60, lambda *a: None, budget_for(proj, host))
+            c = collections.defaultdict(collections.Counter)
+            for q in pl["panels"]:
+                if q["kind"] == "prop" and q["room"] == room:
+                    c[q["src"]][(q["model"], round(q.get("score", 0), 2))] += 1
+            res[tag] = c
+    finally:
+        THEMED = old
+    cat3 = {}
+    cp = os.path.join(PROP_DIR, "bo3_catalog_%s.json" % map_key(proj))
+    if os.path.isfile(cp):
+        cat3 = json.load(open(cp, encoding="utf-8")).get("models", {})
+    allp = all_props()
+    srcs = sorted(set(res["before"]) | set(res["after"]))
+    font = PM._font(13)
+    W, H = 3 * (px + 10) + 10, 34 + len(srcs) * (px + 44)
+    im = Image.new("RGB", (W, H), (24, 26, 30))
+    d = ImageDraw.Draw(im)
+    d.text((10, 8), "%s / %s props: BO3 | BEFORE (no theme rules) | AFTER (harvest theme rules)  [local preview]"
+           % (proj["map"], room), fill=(235, 235, 235), font=font)
+    for i, s in enumerate(srcs):
+        y = 34 + i * (px + 44)
+        o3 = os.path.join(bw_paths.map_export(), map_key(proj), "models", s + ".obj")
+        cells = [(s, (cat3.get(s) or {}).get("cast") or (o3 if os.path.isfile(o3) else None), (cat3.get(s) or {}).get("rgb"), "")]
+        for tag in ("before", "after"):
+            mm = res[tag].get(s)
+            if mm:
+                (n, scv), k = mm.most_common(1)[0]
+                cells.append((n, (allp.get(n) or {}).get("cast"), (allp.get(n) or {}).get("rgb"), "x%d  match %.2f" % (sum(mm.values()), scv)))
+            else:
+                cells.append(("(none)", None, None, ""))
+        for j, (n, cast, rgb, note) in enumerate(cells):
+            x = 10 + j * (px + 10)
+            try:
+                t = PM.thumb(cast, px, rgb=rgb) if cast and os.path.isfile(cast) else Image.new("RGB", (px, px), (46, 48, 52))
+            except Exception:  # noqa: BLE001
+                t = Image.new("RGB", (px, px), (46, 48, 52))
+            im.paste(t, (x, y))
+            d.text((x, y + px + 2), n[:30], fill=(230, 230, 230), font=font)
+            d.text((x, y + px + 18), (n[30:52] + "  " + note).strip()[:34], fill=(170, 200, 170), font=font)
+    out = os.path.join(PREV_DIR, "%s_%s_props_before_after.png" % (proj["map"], room))
+    os.makedirs(PREV_DIR, exist_ok=True)
+    im.save(out)
+    for s in srcs:
+        b = res["before"].get(s); a = res["after"].get(s)
+        log("  %-34s before %-44s after %s" % (s, b.most_common(1)[0][0][0] if b else "-", a.most_common(1)[0][0][0] if a else "-"))
+    log("  -> %s" % out)
+    return out
+
+
 def main():
+    global FLOOR_ON, ROOF_ON
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["build", "stats", "preview", "switch"])
-    ap.add_argument("project")
+    ap.add_argument("cmd", choices=["build", "stats", "preview", "switch", "score", "score-all", "preview3d", "props-sheet"])
+    ap.add_argument("--floor", choices=["on", "off"], help="12-01: BO7 floor tiles where the BO3 room has a built floor (default on)")
+    ap.add_argument("--roof", choices=["on", "off"], help="12-01: BO7 roof tiles where the BO3 room has a roof (default off: costly)")
+    ap.add_argument("project", nargs="?", help="project json (score-all: an import bundle.json, default the newest)")
     ap.add_argument("state", nargs="?", default="status")
+    ap.add_argument("--room", help="preview3d: the room id (e.g. barn)")
+    ap.add_argument("--wall-choice", choices=["segment", "room"], help="walls per segment from the BO3 materials (default) "
+                    "or one kind per room (11-30)")
     ap.add_argument("--host")
     ap.add_argument("--palette", choices=sorted(PALETTES))
     ap.add_argument("--unit-max", type=int, default=60)
@@ -1984,8 +3184,33 @@ def main():
     ap.add_argument("--wall-reserve", type=int, help="entities kept free for collision rooms (default from the mode)")
     ap.add_argument("--walls", choices=["on", "off"], help="tier-0 wall panels stream by default (dvar bw_look_<key>_walls)")
     a = ap.parse_args()
+    global WALL_CHOICE
+    if a.wall_choice:
+        WALL_CHOICE = a.wall_choice
+    if a.floor:
+        FLOOR_ON = a.floor == "on"
+    if a.roof:
+        ROOF_ON = a.roof == "on"
+    if a.cmd == "score-all":
+        score_all(a.project)
+        return 0
+    if not a.project:
+        ap.error("project json needed")
     proj = json.load(open(a.project, encoding="utf-8"))
     host = a.host or proj["bo7map"]
+    if a.cmd == "score":
+        score(proj, host=host, mode=None if a.mode == "auto" else a.mode)
+        return 0
+    if a.cmd == "preview3d":
+        if not a.room:
+            ap.error("--room needed")
+        preview3d(proj, a.room, host=host)
+        return 0
+    if a.cmd == "props-sheet":
+        if not a.room:
+            ap.error("--room needed")
+        prop_sheet(proj, a.room, host=host)
+        return 0
     if a.cmd == "switch":
         return switch(proj, a.state)
     bud = budget_for(proj, host, a.mode, a.slice, a.wall_reserve, a.walls)

@@ -1915,6 +1915,17 @@ gp_@KEY@_ip_gate()
         // own store's run = 1 in a long game session). Either one switches the pack on.
         level.gp_@KEY@_ip_file = int("0");
         level.gp_@KEY@_ip_stf = int("0");
+        // 12-01: every pack whose host map this is registers its key (level.bw_imp_hosted, shared by all bundle parts),
+        // so a pack can tell whether the F7 pick in bw_import_live is another pack on THIS map (see the step-aside)
+        gp_@KEY@_map_ok();
+        if (level.gp_@KEY@_mapok == 1)
+        {
+            if (!isdefined(level.bw_imp_hosted))
+            {
+                level.bw_imp_hosted = [];
+            }
+            level.bw_imp_hosted["@KEY@"] = int("1");
+        }
         level.gp_@KEY@_ip_ld = nengine_store_load("geo_@KEY@_cfg", "settings");
         level.gp_@KEY@_ip_v = nengine_store_get("geo_@KEY@_cfg", "run");
         level.gp_@KEY@_ip_why = "own store load " + isdefined(level.gp_@KEY@_ip_ld) + "/";
@@ -1970,6 +1981,20 @@ gp_@KEY@_ip_gate()
     {
         level.gp_@KEY@_want = int("1");
     }
+    // 12-01 F7 + PICKER CONFLICT: tools/map_pick.py switches packs on through store run flags; an F7 in-match pick
+    // (blackwing_menu_post.lua: geo_<key> 1 for its pick, 0 for the rest, and bw_import_live = its key) of ANOTHER
+    // map on the same host could leave two packs on. A pack steps aside while bw_import_live names a different key
+    // that is registered on this host map (a stale bw_import_live of a pack hosted elsewhere changes nothing).
+    level.gp_@KEY@_ipl = getdvar("bw_import_live");
+    if (level.gp_@KEY@_want == 1 && level.gp_@KEY@_ipl != "" && level.gp_@KEY@_ipl != "-" && level.gp_@KEY@_ipl != "@KEY@" && isdefined(level.bw_imp_hosted) && isdefined(level.bw_imp_hosted[level.gp_@KEY@_ipl]))
+    {
+        level.gp_@KEY@_want = int("0");
+        if (!isdefined(level.gp_@KEY@_ip_aside) || level.gp_@KEY@_ip_aside != level.gp_@KEY@_ipl)
+        {
+            level.gp_@KEY@_ip_aside = level.gp_@KEY@_ipl;
+            gp_@KEY@_log("switch_aside", "bw_import_live names " + level.gp_@KEY@_ipl + " (F7 pick on this host map): this pack stays off although its run flag / dvar is on");
+        }
+    }
     if (level.gp_@KEY@_want != 1)
     {
         if (level.gp_@KEY@_ip_pd == 1)
@@ -1999,6 +2024,16 @@ gp_@KEY@_ip_gate()
     {
         level.gp_@KEY@_mm_th = int("1");
         level thread gp_@KEY@_mm();
+    }
+    if (!isdefined(level.gp_@KEY@_zs_th))
+    {
+        level.gp_@KEY@_zs_th = int("1");
+        level thread gp_@KEY@_zs();
+    }
+    if (!isdefined(level.gp_@KEY@_zsp_th))
+    {
+        level.gp_@KEY@_zsp_th = int("1");
+        level thread gp_@KEY@_zsp();
     }
     if (!isdefined(level.gp_@KEY@_st_th) && (getdvarint(@"geo_@KEY@_selftest", int("0")) == 1 || (isdefined(level.gp_@KEY@_ip_stf) && level.gp_@KEY@_ip_stf == 1)))
     {
@@ -2102,6 +2137,8 @@ gp_@KEY@_ip_use()
     level.gp_@KEY@_ip_mach = gp_@KEY@_ip_machrows();
     level.gp_@KEY@_ip_onpad = [];
     level.gp_@KEY@_ip_hint = [];
+    level.gp_@KEY@_ip_padok = [];
+    level.gp_@KEY@_ip_padhint = [];
     level.gp_@KEY@_ip_bought = "";
     for (;;)
     {
@@ -2121,12 +2158,38 @@ gp_@KEY@_ip_use()
             {
                 level.gp_@KEY@_ip_onpad[level.gp_@KEY@_ui] = int("-1");
                 level.gp_@KEY@_ip_hint[level.gp_@KEY@_ui] = int("-1");
+                level.gp_@KEY@_ip_padhint[level.gp_@KEY@_ui] = int("-1");
             }
             // pads: rows "ax,ay,az,bx,by,bz,door" (offsets from the anchor; door "-" or the door that must be bought first)
             level.gp_@KEY@_uon = int("-1");
+            level.gp_@KEY@_uoff = int("-1");
             for (level.gp_@KEY@_uj = int("0"); level.gp_@KEY@_uj < level.gp_@KEY@_ip_pads.size; level.gp_@KEY@_uj++)
             {
                 level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_pads[level.gp_@KEY@_uj], ",");
+                // 12-01 SURVIVAL PADS: arena builds disable a pad with an end outside the arena (radius - 150); a
+                // Survival match ENDS ~20 s after a player is moved 18,000+ out (Giant Farm pad B ends)
+                if (int("@ARENA@") != int("0"))
+                {
+                    if (!isdefined(level.gp_@KEY@_ip_padok[level.gp_@KEY@_uj]))
+                    {
+                        gp_@KEY@_ip_padcheck();
+                    }
+                    if (level.gp_@KEY@_ip_padok[level.gp_@KEY@_uj] == int("0"))
+                    {
+                        for (level.gp_@KEY@_us = int("0"); level.gp_@KEY@_us < 2; level.gp_@KEY@_us++)
+                        {
+                            level.gp_@KEY@_dx = float(level.gp_@KEY@_uf[level.gp_@KEY@_us * 3]);
+                            level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[level.gp_@KEY@_us * 3 + 1]);
+                            level.gp_@KEY@_dz = float(level.gp_@KEY@_uf[level.gp_@KEY@_us * 3 + 2]);
+                            gp_@KEY@_world();
+                            if (distance2d(level.gp_@KEY@_up.origin, level.gp_@KEY@_w) < 40 && (level.gp_@KEY@_up.origin[2] - level.gp_@KEY@_w[2]) * (level.gp_@KEY@_up.origin[2] - level.gp_@KEY@_w[2]) < 9216)
+                            {
+                                level.gp_@KEY@_uoff = level.gp_@KEY@_uj;
+                            }
+                        }
+                        continue;
+                    }
+                }
                 if (level.gp_@KEY@_uf.size > 6 && level.gp_@KEY@_uf[6] != "-" && !issubstr(level.gp_@KEY@_ip_bought + " ", " " + level.gp_@KEY@_uf[6] + " "))
                 {
                     continue;
@@ -2158,6 +2221,12 @@ gp_@KEY@_ip_use()
                 continue;
             }
             level.gp_@KEY@_ip_onpad[level.gp_@KEY@_ui] = level.gp_@KEY@_uon;
+            // standing on a disabled (Survival) pad: say so once per pad visit
+            if (level.gp_@KEY@_uoff >= int("0") && level.gp_@KEY@_uoff != level.gp_@KEY@_ip_padhint[level.gp_@KEY@_ui])
+            {
+                level.gp_@KEY@_up iprintlnbold("Pad out of the Survival area");
+            }
+            level.gp_@KEY@_ip_padhint[level.gp_@KEY@_ui] = level.gp_@KEY@_uoff;
             // doors: rows "name,dx,dy,dz,price"; hold USE within 96 to buy (Essence, like BO3 doors)
             level.gp_@KEY@_unear = int("-1");
             for (level.gp_@KEY@_uj = int("0"); level.gp_@KEY@_uj < level.gp_@KEY@_ip_doors.size; level.gp_@KEY@_uj++)
@@ -2408,6 +2477,31 @@ gp_@KEY@_ip_pap()
     self iprintlnbold("Pack-a-Punch " + self.gp_@KEY@_pt);
 }
 
+// 12-01 SURVIVAL PADS (arena builds): pad row level.gp_@KEY@_uj (fields in level.gp_@KEY@_uf) -> level.gp_@KEY@_ip_padok[uj]
+// 1 when both ends are within the arena radius - 150 of its centre, else 0 (logged once). Uses the real anchor base.
+gp_@KEY@_ip_padcheck()
+{
+    level.gp_@KEY@_ip_padok[level.gp_@KEY@_uj] = int("1");
+    for (level.gp_@KEY@_pcs = int("0"); level.gp_@KEY@_pcs < 2; level.gp_@KEY@_pcs++)
+    {
+        level.gp_@KEY@_dx = float(level.gp_@KEY@_uf[level.gp_@KEY@_pcs * 3]);
+        level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[level.gp_@KEY@_pcs * 3 + 1]);
+        level.gp_@KEY@_dz = float(level.gp_@KEY@_uf[level.gp_@KEY@_pcs * 3 + 2]);
+        gp_@KEY@_world();
+        level.gp_@KEY@_pcd = int(distance2d(level.gp_@KEY@_w, (float("@ARX@"), float("@ARY@"), level.gp_@KEY@_w[2])));
+        if (int("@ARR@") > int("0") && level.gp_@KEY@_pcd > int("@ARR@") - 150 && level.gp_@KEY@_ip_padok[level.gp_@KEY@_uj] == int("1"))
+        {
+            level.gp_@KEY@_ip_padok[level.gp_@KEY@_uj] = int("0");
+            level.gp_@KEY@_pce = "A";
+            if (level.gp_@KEY@_pcs == 1)
+            {
+                level.gp_@KEY@_pce = "B";
+            }
+            gp_@KEY@_log("pad", "pad " + (level.gp_@KEY@_uj + 1) + " disabled on Survival: " + level.gp_@KEY@_pce + " end " + level.gp_@KEY@_pcd + " from centre (radius @ARR@ - 150)");
+        }
+    }
+}
+
 gp_@KEY@_ip_padrows()
 {
     r = [];
@@ -2441,6 +2535,68 @@ gp_@KEY@_ip_buy()
     iprintlnbold("Door opened");
     gp_@KEY@_log("door", "bought " + level.gp_@KEY@_bf[int("0")] + " for " + level.gp_@KEY@_bc);
     level.gp_@KEY@_bok = int("1");
+}
+
+// 12-01: arena (Survival) builds only. Is level.gp_@KEY@_w outside the Survival arena? -> level.gp_@KEY@_sout 1 / 0
+// and level.gp_@KEY@_sard = its 2D distance to the arena centre. Standard builds: always inside. (Survival matches
+// ENDED ~20 s after the self-test's pad test moved the host to a pad B end 18,000+ units from the arena.)
+gp_@KEY@_st_arena()
+{
+    level.gp_@KEY@_sout = int("0");
+    level.gp_@KEY@_sard = int("0");
+    if (int("@ARENA@") == int("0"))
+    {
+        return;
+    }
+    level.gp_@KEY@_sard = int(distance2d(level.gp_@KEY@_w, (float("@ARX@"), float("@ARY@"), level.gp_@KEY@_w[2])));
+    if (int("@ARR@") > int("0") && level.gp_@KEY@_sard > int("@ARR@"))
+    {
+        level.gp_@KEY@_sout = int("1");
+    }
+}
+
+// census source preference for class level.gp_@KEY@_pc (12-01, called from the census once per class):
+// level.gp_@KEY@_pv = the shared store's saved pick "x y z" (an earlier self-test's alternate-source winner or
+// wall_piece_check apply) - it wins alone; else level.gp_@KEY@_pb = "x y;x y" the brushes wall_piece_check proved
+// (baked by map_import.py). The matches become the class's source AND its whole round-robin list (geo_@KEY@_rr).
+gp_@KEY@_src_pref()
+{
+    if (!isdefined(level.gp_@KEY@_clsall) || !isdefined(level.gp_@KEY@_clsall[level.gp_@KEY@_pc]))
+    {
+        return;
+    }
+    level.gp_@KEY@_pnew = [];
+    level.gp_@KEY@_pwhy = "proven by the wall piece check";
+    level.gp_@KEY@_pl = strtok(level.gp_@KEY@_pb, ";");
+    if (isdefined(level.gp_@KEY@_pv) && ("" + level.gp_@KEY@_pv) != "")
+    {
+        level.gp_@KEY@_pl = [];
+        level.gp_@KEY@_pl[level.gp_@KEY@_pl.size] = "" + level.gp_@KEY@_pv;
+        level.gp_@KEY@_pwhy = "saved pick";
+    }
+    for (level.gp_@KEY@_ppi = int("0"); level.gp_@KEY@_ppi < level.gp_@KEY@_pl.size; level.gp_@KEY@_ppi++)
+    {
+        level.gp_@KEY@_spf = strtok(level.gp_@KEY@_pl[level.gp_@KEY@_ppi], " ");
+        if (level.gp_@KEY@_spf.size < 2)
+        {
+            continue;
+        }
+        for (level.gp_@KEY@_spi = int("0"); level.gp_@KEY@_spi < level.gp_@KEY@_clsall[level.gp_@KEY@_pc].size; level.gp_@KEY@_spi++)
+        {
+            level.gp_@KEY@_spe = level.gp_@KEY@_clsall[level.gp_@KEY@_pc][level.gp_@KEY@_spi];
+            if (isdefined(level.gp_@KEY@_spe) && distance2d(level.gp_@KEY@_spe.origin, (float(level.gp_@KEY@_spf[int("0")]), float(level.gp_@KEY@_spf[1]), float("0"))) < 4)
+            {
+                level.gp_@KEY@_pnew[level.gp_@KEY@_pnew.size] = level.gp_@KEY@_spe;
+                break;
+            }
+        }
+    }
+    if (level.gp_@KEY@_pnew.size > int("0"))
+    {
+        level.gp_@KEY@_cls[level.gp_@KEY@_pc] = level.gp_@KEY@_pnew[int("0")];
+        level.gp_@KEY@_clsall[level.gp_@KEY@_pc] = level.gp_@KEY@_pnew;
+        gp_@KEY@_log("census_src_" + level.gp_@KEY@_pc, "class " + level.gp_@KEY@_pc + " cloned from " + level.gp_@KEY@_pnew.size + " brush(es) " + level.gp_@KEY@_pwhy + ", first at " + int(level.gp_@KEY@_pnew[int("0")].origin[int("0")]) + " " + int(level.gp_@KEY@_pnew[int("0")].origin[1]));
+    }
 }
 
 // tile entity level.gp_@KEY@_te -> its planned centre level.gp_@KEY@_tc (the loader moved its bounds middle there)
@@ -2551,6 +2707,16 @@ gp_@KEY@_ip_selftest()
     level.gp_@KEY@_sbadn = int("0");
     level.gp_@KEY@_sbadp = [];
     level.gp_@KEY@_snoload = int("0");
+    // 12-01: wall box ids (tile gp_box): boxes tried (one tested tile per distinct box), fail count per box (+ order),
+    // the named bad spots, the jump check and the doorway pass check
+    level.gp_@KEY@_sbox = [];
+    level.gp_@KEY@_sfb = [];
+    level.gp_@KEY@_sfbk = [];
+    level.gp_@KEY@_sbadx = "";
+    level.gp_@KEY@_sjn = int("0");
+    level.gp_@KEY@_sjp = int("0");
+    level.gp_@KEY@_sjf = "";
+    level.gp_@KEY@_sdp = "none";
     level.gp_@KEY@_swt0 = gettime();
     // stops: home, then rooms at 1/4, 2/4, 3/4 and the end of the list ordered by distance from home
     level.gp_@KEY@_sord = [];
@@ -2615,6 +2781,19 @@ gp_@KEY@_ip_selftest()
                 gp_@KEY@_st_skip();
                 continue;
             }
+            // 12-01 SURVIVAL-SAFE: arena builds never stop outside the arena radius (room middle or its navmesh point)
+            gp_@KEY@_st_arena();
+            if (level.gp_@KEY@_sout != 1)
+            {
+                level.gp_@KEY@_w = level.gp_@KEY@_snp;
+                gp_@KEY@_st_arena();
+            }
+            if (level.gp_@KEY@_sout == 1)
+            {
+                level.gp_@KEY@_smsg = "skipped on Survival: room " + level.gp_@KEY@_rf[int("0")] + " is " + level.gp_@KEY@_sard + " from the arena centre, radius @ARR@";
+                gp_@KEY@_st_skip();
+                continue;
+            }
             level.gp_@KEY@_sh setorigin(level.gp_@KEY@_snp + (float("0"), float("0"), float("8")));
             wait 3;
         }
@@ -2664,8 +2843,8 @@ gp_@KEY@_ip_selftest()
     }
     level.gp_@KEY@_sabort = int("1");
     level.gp_@KEY@_sh setorigin(level.gp_@KEY@_shome);
-    gp_@KEY@_log("selftest_walls", "" + level.gp_@KEY@_sb + " of " + level.gp_@KEY@_sn + " wall tiles stop a player push, one per room (" + level.gp_@KEY@_snoload + " rooms did not load; " + level.gp_@KEY@_ssk + " tiles without a usable push spot; " + level.gp_@KEY@_supper + " upper-row tiles not judged):" + level.gp_@KEY@_stx);
-    gp_@KEY@_log("selftest_badspots", "tiles that let the player through at:" + level.gp_@KEY@_sbad);
+    gp_@KEY@_log("selftest_walls", "" + level.gp_@KEY@_sb + " of " + level.gp_@KEY@_sn + " wall tiles stop a player push, one per wall box (" + level.gp_@KEY@_snoload + " rooms did not load; " + level.gp_@KEY@_ssk + " tiles without a usable push spot; " + level.gp_@KEY@_supper + " upper-row tiles not judged; jump check " + level.gp_@KEY@_sjp + "/" + level.gp_@KEY@_sjn + " held" + level.gp_@KEY@_sjf + "):" + level.gp_@KEY@_stx);
+    gp_@KEY@_log("selftest_badspots", "tiles that let the player through at:" + level.gp_@KEY@_sbadx);
     // the host entities within 400 of the first 3 failing tiles (not our own tiles / players)
     level.gp_@KEY@_snear = "";
     if (level.gp_@KEY@_sbadn > int("0"))
@@ -2708,6 +2887,7 @@ gp_@KEY@_ip_selftest()
     // (b) door: the door nearest the host; go there, wait (up to 20 s) until its slab tiles have streamed in, give the
     // price, buy it like the USE path, check the slab tiles are gone
     level.gp_@KEY@_sdoor = "none";
+    level.gp_@KEY@_sskip = "";
     setdvar(@"geo_@KEY@_st", "selftest: running (door)");
     level.gp_@KEY@_scalm = int("0");
     for (level.gp_@KEY@_spt = int("0"); level.gp_@KEY@_spt < 3 && level.gp_@KEY@_scalm != 1; level.gp_@KEY@_spt++)
@@ -2744,6 +2924,19 @@ gp_@KEY@_ip_selftest()
         for (level.gp_@KEY@_sdq = int("0"); level.gp_@KEY@_sdq < level.gp_@KEY@_ip_doors.size; level.gp_@KEY@_sdq++)
         {
             level.gp_@KEY@_bf = strtok(level.gp_@KEY@_ip_doors[level.gp_@KEY@_sdq], ",");
+            if (int("@ARENA@") != int("0"))
+            {
+                // arena builds: a door outside the arena is never picked (12-01)
+                level.gp_@KEY@_dx = float(level.gp_@KEY@_bf[1]);
+                level.gp_@KEY@_dy = float(level.gp_@KEY@_bf[2]);
+                level.gp_@KEY@_dz = float(level.gp_@KEY@_bf[3]);
+                gp_@KEY@_world();
+                gp_@KEY@_st_arena();
+                if (level.gp_@KEY@_sout == 1)
+                {
+                    continue;
+                }
+            }
             level.gp_@KEY@_sflag = "d:" + level.gp_@KEY@_bf[int("0")];
             gp_@KEY@_st_count();
             if (level.gp_@KEY@_scount > int("0"))
@@ -2759,6 +2952,64 @@ gp_@KEY@_ip_selftest()
         gp_@KEY@_world();
         level.gp_@KEY@_sflag = "d:" + level.gp_@KEY@_bf[int("0")];
         gp_@KEY@_st_count();
+        // 12-01 SURVIVAL-SAFE: dvar geo_<key>_st_door 0 skips the door test (any build); arena (Survival) builds move
+        // the host only to a spot inside the arena radius AND on host navmesh (never the raw room middle)
+        level.gp_@KEY@_sskip = "";
+        if (getdvar(@"geo_@KEY@_st_door", "1") == "0")
+        {
+            level.gp_@KEY@_sskip = "dvar geo_@KEY@_st_door 0";
+        }
+        else if (int("@ARENA@") != int("0"))
+        {
+            gp_@KEY@_st_arena();
+            if (level.gp_@KEY@_sout == 1)
+            {
+                level.gp_@KEY@_sskip = "door " + level.gp_@KEY@_bf[int("0")] + " is " + level.gp_@KEY@_sard + " from the arena centre, radius @ARR@";
+            }
+            else if (level.gp_@KEY@_scount == int("0"))
+            {
+                if (level.gp_@KEY@_bf.size > 5 && int(level.gp_@KEY@_bf[5]) >= int("0"))
+                {
+                    level.gp_@KEY@_rf = strtok(level.gp_@KEY@_rooms[int(level.gp_@KEY@_bf[5])], "|");
+                    level.gp_@KEY@_dx = float(level.gp_@KEY@_rf[1]);
+                    level.gp_@KEY@_dy = float(level.gp_@KEY@_rf[2]);
+                    level.gp_@KEY@_dz = float(level.gp_@KEY@_rf[3]);
+                    gp_@KEY@_world();
+                }
+                gp_@KEY@_st_arena();
+                level.gp_@KEY@_snp = getclosestpointonnavmesh(level.gp_@KEY@_w);
+                if (level.gp_@KEY@_sout == 1)
+                {
+                    level.gp_@KEY@_sskip = "door " + level.gp_@KEY@_bf[int("0")] + " room is " + level.gp_@KEY@_sard + " from the arena centre, radius @ARR@";
+                }
+                else if (!isdefined(level.gp_@KEY@_snp) || distance2d(level.gp_@KEY@_snp, level.gp_@KEY@_w) >= 256 || (level.gp_@KEY@_snp[2] - level.gp_@KEY@_w[2]) * (level.gp_@KEY@_snp[2] - level.gp_@KEY@_w[2]) > 9216)
+                {
+                    level.gp_@KEY@_sskip = "door " + level.gp_@KEY@_bf[int("0")] + " room has no host navmesh within 256 / 96";
+                }
+            }
+            // back to the door point for the normal path below
+            level.gp_@KEY@_dx = float(level.gp_@KEY@_bf[1]);
+            level.gp_@KEY@_dy = float(level.gp_@KEY@_bf[2]);
+            level.gp_@KEY@_dz = float(level.gp_@KEY@_bf[3]);
+            gp_@KEY@_world();
+        }
+    }
+    if (level.gp_@KEY@_scalm == 1 && level.gp_@KEY@_ip_doors.size > int("0") && level.gp_@KEY@_sskip != "")
+    {
+        if (int("@ARENA@") != int("0"))
+        {
+            level.gp_@KEY@_sdoor = "skipped on Survival";
+            gp_@KEY@_log("selftest_door", "door/pad test skipped on Survival (" + level.gp_@KEY@_sskip + ")");
+        }
+        else
+        {
+            level.gp_@KEY@_sdoor = "skipped";
+            gp_@KEY@_log("selftest_door", "door test skipped (" + level.gp_@KEY@_sskip + ")");
+        }
+        setdvar(@"geo_@KEY@_st", "selftest: door test skipped (" + level.gp_@KEY@_sskip + ")");
+    }
+    else if (level.gp_@KEY@_scalm == 1 && level.gp_@KEY@_ip_doors.size > int("0"))
+    {
         if (level.gp_@KEY@_scount == int("0"))
         {
             // the slab's room: stand in its middle, so it is the nearest room and streams in first
@@ -2817,10 +3068,23 @@ gp_@KEY@_ip_selftest()
             level.gp_@KEY@_sdoor = "FAIL";
         }
         gp_@KEY@_log("selftest_door", level.gp_@KEY@_bf[int("0")] + " (" + int(level.gp_@KEY@_sbdd) + " from the start, streamed after " + level.gp_@KEY@_swt + " s): bought " + level.gp_@KEY@_bok + ", slab tiles before " + level.gp_@KEY@_sbefore + " after " + level.gp_@KEY@_scount);
+        // 12-01 DOORWAY PASS: the bought door's opening must let the player through (our walls next to it must not
+        // close it)
+        if (level.gp_@KEY@_sdoor == "OK")
+        {
+            gp_@KEY@_st_doorpass();
+            gp_@KEY@_log("selftest_doorway", level.gp_@KEY@_bf[int("0")] + ": " + level.gp_@KEY@_sdp);
+        }
+        else
+        {
+            level.gp_@KEY@_sdp = "n/a (door test " + level.gp_@KEY@_sdoor + ")";
+        }
     }
     // (c) pad: the first pad whose A end is 120+ from every other pad end; host on its A end; the pad thread (4 checks
     // a second) must move him to ITS B end
     level.gp_@KEY@_spad = "none";
+    level.gp_@KEY@_spk = int("-1");
+    level.gp_@KEY@_sskip = "";
     setdvar(@"geo_@KEY@_st", "selftest: running (pad)");
     level.gp_@KEY@_scalm = int("0");
     for (level.gp_@KEY@_spt = int("0"); level.gp_@KEY@_spt < 3 && level.gp_@KEY@_scalm != 1; level.gp_@KEY@_spt++)
@@ -2860,15 +3124,42 @@ gp_@KEY@_ip_selftest()
                     }
                 }
             }
+            // 12-01 SURVIVAL-SAFE: arena builds only test a pad whose A AND B ends are inside the arena radius (the pad
+            // thread moves the host to B; Giant Farm's B ends are 18,000+ away and the Survival match ended after it)
+            if (level.gp_@KEY@_sok == 1 && int("@ARENA@") != int("0"))
+            {
+                for (level.gp_@KEY@_ss2 = int("0"); level.gp_@KEY@_ss2 < 2; level.gp_@KEY@_ss2++)
+                {
+                    level.gp_@KEY@_dx = float(level.gp_@KEY@_uf[level.gp_@KEY@_ss2 * 3]);
+                    level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[level.gp_@KEY@_ss2 * 3 + 1]);
+                    level.gp_@KEY@_dz = float(level.gp_@KEY@_uf[level.gp_@KEY@_ss2 * 3 + 2]);
+                    gp_@KEY@_world();
+                    gp_@KEY@_st_arena();
+                    if (level.gp_@KEY@_sout == 1)
+                    {
+                        level.gp_@KEY@_sok = int("0");
+                        level.gp_@KEY@_sskip = "pad " + (level.gp_@KEY@_sq + 1) + " end is " + level.gp_@KEY@_sard + " from the arena centre, radius @ARR@";
+                    }
+                }
+            }
             if (level.gp_@KEY@_sok == 1)
             {
                 level.gp_@KEY@_spk = level.gp_@KEY@_sq;
             }
         }
-        if (level.gp_@KEY@_spk < int("0"))
+        if (level.gp_@KEY@_spk < int("0") && int("@ARENA@") == int("0"))
         {
             level.gp_@KEY@_spk = int("0");
         }
+    }
+    if (level.gp_@KEY@_scalm == 1 && level.gp_@KEY@_ip_pads.size > int("0") && level.gp_@KEY@_spk < int("0"))
+    {
+        level.gp_@KEY@_spad = "skipped on Survival";
+        gp_@KEY@_log("selftest_pad", "door/pad test skipped on Survival (no pad with both ends inside the arena; last: " + level.gp_@KEY@_sskip + ")");
+        setdvar(@"geo_@KEY@_st", "selftest: pad test skipped on Survival (" + level.gp_@KEY@_sskip + ")");
+    }
+    else if (level.gp_@KEY@_scalm == 1 && level.gp_@KEY@_ip_pads.size > int("0"))
+    {
         level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_pads[level.gp_@KEY@_spk], ",");
         level.gp_@KEY@_dx = float(level.gp_@KEY@_uf[3]);
         level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[4]);
@@ -2939,6 +3230,31 @@ gp_@KEY@_ip_selftest()
         level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + " (source brush switched: rerun the self-test)";
     }
     level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + ", door " + level.gp_@KEY@_sdoor + ", pad " + level.gp_@KEY@_spad + ", nav rooms " + level.gp_@KEY@_snr + "/" + level.gp_@KEY@_rooms.size;
+    // 12-01 named walls + the optional checks go AFTER the fixed part (tour_report.py / bo7_test_runner.py parse
+    // "walls B/N blocked, door .., pad .., nav rooms R/T" as one run): "; walls (fail: e0_b37 x3, iw12 x1); jump 2/3
+    // held (over: e0_b4); doorway Pass"
+    if (level.gp_@KEY@_sfbk.size > int("0"))
+    {
+        level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + "; walls " + level.gp_@KEY@_sb + "/" + level.gp_@KEY@_sn + " blocked (fail:";
+        for (level.gp_@KEY@_sq = int("0"); level.gp_@KEY@_sq < level.gp_@KEY@_sfbk.size && level.gp_@KEY@_sq < 8; level.gp_@KEY@_sq++)
+        {
+            if (level.gp_@KEY@_sq > int("0"))
+            {
+                level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + ",";
+            }
+            level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + " " + level.gp_@KEY@_sfbk[level.gp_@KEY@_sq] + " x" + level.gp_@KEY@_sfb[level.gp_@KEY@_sfbk[level.gp_@KEY@_sq]];
+        }
+        if (level.gp_@KEY@_sfbk.size > 8)
+        {
+            level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + ", +" + (level.gp_@KEY@_sfbk.size - 8) + " more";
+        }
+        level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + ")";
+    }
+    if (level.gp_@KEY@_sjn > int("0"))
+    {
+        level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + "; jump " + level.gp_@KEY@_sjp + "/" + level.gp_@KEY@_sjn + " held" + level.gp_@KEY@_sjf;
+    }
+    level.gp_@KEY@_ssum = level.gp_@KEY@_ssum + "; doorway " + level.gp_@KEY@_sdp;
     gp_@KEY@_log("selftest", level.gp_@KEY@_ssum);
     setdvar(@"geo_@KEY@_st", "selftest: " + level.gp_@KEY@_ssum);
     iprintlnbold("IMPORT SELFTEST: " + level.gp_@KEY@_ssum);
@@ -3082,6 +3398,14 @@ gp_@KEY@_st_tour()
                 level.gp_@KEY@_twhy = "";
             }
         }
+        // 12-01 SURVIVAL-SAFE: arena builds never move the host outside the arena radius (the self-test's pad move
+        // 18,000+ away ended the Survival match ~20 s later)
+        gp_@KEY@_st_arena();
+        if (level.gp_@KEY@_sout == 1)
+        {
+            level.gp_@KEY@_tgo = "skip";
+            level.gp_@KEY@_twhy = "outside the Survival arena (" + level.gp_@KEY@_sard + " from the centre, radius @ARR@)";
+        }
         if (level.gp_@KEY@_tgo == "nav")
         {
             level.gp_@KEY@_tland = level.gp_@KEY@_tnp + (float("0"), float("0"), float("8"));
@@ -3215,6 +3539,12 @@ gp_@KEY@_st_tile()
     {
         return;
     }
+    // 12-01: the tile's source wall box (plan box id, row field 9); "?" for packs built before box ids
+    level.gp_@KEY@_sbid = "?";
+    if (isdefined(level.gp_@KEY@_te.gp_box))
+    {
+        level.gp_@KEY@_sbid = level.gp_@KEY@_te.gp_box;
+    }
     gp_@KEY@_st_centre();
     // 12 spots: 4 sides x 100 / 160 / 220 out; a spot needs the host navmesh within 32 and a free control push
     // (tile notsolid, 150+); at most 3 pushes per tile
@@ -3299,7 +3629,7 @@ gp_@KEY@_st_tile()
     }
     level.gp_@KEY@_sn++;
     level.gp_@KEY@_sres = int("1");
-    level.gp_@KEY@_stx = level.gp_@KEY@_stx + " [" + level.gp_@KEY@_te.gp_cls + " yaw " + int(level.gp_@KEY@_te.angles[1]) + " mid-ground " + int(level.gp_@KEY@_tc[2] - level.gp_@KEY@_sg[2]) + " push " + int(level.gp_@KEY@_sm1) + "/" + int(level.gp_@KEY@_sm2) + "]";
+    level.gp_@KEY@_stx = level.gp_@KEY@_stx + " [" + level.gp_@KEY@_sbid + " " + level.gp_@KEY@_te.gp_cls + " yaw " + int(level.gp_@KEY@_te.angles[1]) + " mid-ground " + int(level.gp_@KEY@_tc[2] - level.gp_@KEY@_sg[2]) + " push " + int(level.gp_@KEY@_sm1) + "/" + int(level.gp_@KEY@_sm2) + "]";
     level.gp_@KEY@_sbx = level.gp_@KEY@_sa1[int("0")] - level.gp_@KEY@_sa0[int("0")];
     level.gp_@KEY@_sby = level.gp_@KEY@_sa1[1] - level.gp_@KEY@_sa0[1];
     level.gp_@KEY@_sl2 = level.gp_@KEY@_sbx * level.gp_@KEY@_sbx + level.gp_@KEY@_sby * level.gp_@KEY@_sby;
@@ -3356,17 +3686,33 @@ gp_@KEY@_st_tile()
     {
         level.gp_@KEY@_sb++;
         level.gp_@KEY@_stx = level.gp_@KEY@_stx + "=BLOCKS";
+        // 12-01 JUMP CHECK (at most 6 per self-test, blocked tiles only)
+        if (level.gp_@KEY@_sjn < 6 && getdvar(@"geo_@KEY@_jumpchk", "1") != "0")
+        {
+            gp_@KEY@_st_jump();
+        }
     }
     else
     {
         level.gp_@KEY@_stx = level.gp_@KEY@_stx + "=FAILS";
+        // the store heat map keeps plain "x y;" (map_maker_core / level fit parse it); the log names the box
         level.gp_@KEY@_sbad = level.gp_@KEY@_sbad + " " + int(level.gp_@KEY@_tc[int("0")]) + " " + int(level.gp_@KEY@_tc[1]) + ";";
+        level.gp_@KEY@_sbadx = level.gp_@KEY@_sbadx + " " + level.gp_@KEY@_sbid + " @ " + int(level.gp_@KEY@_tc[int("0")]) + " " + int(level.gp_@KEY@_tc[1]) + ";";
+        if (!isdefined(level.gp_@KEY@_sfb[level.gp_@KEY@_sbid]))
+        {
+            level.gp_@KEY@_sfb[level.gp_@KEY@_sbid] = int("0");
+            level.gp_@KEY@_sfbk[level.gp_@KEY@_sfbk.size] = level.gp_@KEY@_sbid;
+        }
+        level.gp_@KEY@_sfb[level.gp_@KEY@_sbid] = level.gp_@KEY@_sfb[level.gp_@KEY@_sbid] + 1;
         if (level.gp_@KEY@_sbadn < 3)
         {
             level.gp_@KEY@_sbadp[level.gp_@KEY@_sbadn] = level.gp_@KEY@_tc;
             level.gp_@KEY@_sbadn++;
         }
-        if (getdvar(@"geo_@KEY@_rr", "1") == "1")
+        // 12-01: the alternate-source search runs by DEFAULT in the self-test (it used to need geo_<key>_rr 0, and rr
+        // is 1 on every import pack, so it never ran). Opt out: dvar geo_<key>_altsrc 0. Never in normal play: only
+        // the self-test calls this.
+        if (getdvar(@"geo_@KEY@_altsrc", "1") == "0")
         {
             return;
         }
@@ -3494,6 +3840,12 @@ gp_@KEY@_st_altsrc()
         {
             return;
         }
+        // 12-01: on by default now, so it keeps to the stop's 45 s cap
+        if (isdefined(level.gp_@KEY@_sst0) && gettime() - level.gp_@KEY@_sst0 > 45000)
+        {
+            level.gp_@KEY@_stx = level.gp_@KEY@_stx + "(alt search cut: 45 s cap)";
+            return;
+        }
         if (!isdefined(level.gp_@KEY@_salt) || (isdefined(level.gp_@KEY@_te.gp_src) && level.gp_@KEY@_salt == level.gp_@KEY@_te.gp_src))
         {
             continue;
@@ -3534,6 +3886,9 @@ gp_@KEY@_st_altsrc()
         if (level.gp_@KEY@_sm3 + 40 < level.gp_@KEY@_sm2)
         {
             level.gp_@KEY@_cls[level.gp_@KEY@_te.gp_cls] = level.gp_@KEY@_salt;
+            // 12-01: round-robin packs (geo_<key>_rr 1) clone from clsall: the winner becomes the class's only source
+            level.gp_@KEY@_clsall[level.gp_@KEY@_te.gp_cls] = [];
+            level.gp_@KEY@_clsall[level.gp_@KEY@_te.gp_cls][level.gp_@KEY@_clsall[level.gp_@KEY@_te.gp_cls].size] = level.gp_@KEY@_salt;
             nengine_store_load("geo_imp_cfg", "settings");
             nengine_store_set("geo_imp_cfg", "@KEY@_src_" + level.gp_@KEY@_te.gp_cls, "" + int(level.gp_@KEY@_salt.origin[int("0")]) + " " + int(level.gp_@KEY@_salt.origin[1]) + " " + int(level.gp_@KEY@_salt.origin[2]));
             nengine_store_save("geo_imp_cfg", "settings");
@@ -3556,14 +3911,18 @@ gp_@KEY@_st_skip()
     gp_@KEY@_log("selftest_stop", level.gp_@KEY@_smsg);
 }
 
-// the tile tests of ONE walls stop (own thread, see the stop loop): up to 4 loaded rooms, one tested tile each, 45 s
-// cap; stops early on level.gp_@KEY@_sabort or when under 16 entities are free. -> level.gp_@KEY@_sdone 1
+// the tile tests of ONE walls stop (own thread, see the stop loop): 12-01 ONE tile per distinct WALL BOX (tile
+// gp_box) of the loaded rooms within 1500 of the host - up to 10 tested tiles and 16 tries a stop, a box gets at
+// most 2 tries (no usable push spot on the first tile) and is never tested twice in one self-test; tiles without a
+// box id (older packs) keep one per room. 45 s cap; stops early on level.gp_@KEY@_sabort or when under 16 entities
+// are free. -> level.gp_@KEY@_sdone 1
 gp_@KEY@_st_stop()
 {
     level.gp_@KEY@_sat = int("0");
     level.gp_@KEY@_sst0 = gettime();
     level.gp_@KEY@_snobud = int("0");
-    for (level.gp_@KEY@_sri = int("0"); level.gp_@KEY@_sri < level.gp_@KEY@_rooms.size && level.gp_@KEY@_sat < 4 && level.gp_@KEY@_sabort != 1 && level.gp_@KEY@_snobud != 1; level.gp_@KEY@_sri++)
+    level.gp_@KEY@_stried = int("0");
+    for (level.gp_@KEY@_sri = int("0"); level.gp_@KEY@_sri < level.gp_@KEY@_rooms.size && level.gp_@KEY@_sat < 10 && level.gp_@KEY@_stried < 16 && level.gp_@KEY@_sabort != 1 && level.gp_@KEY@_snobud != 1; level.gp_@KEY@_sri++)
     {
         if (level.gp_@KEY@_spawned[level.gp_@KEY@_sri] == int("0") || !isdefined(level.gp_@KEY@_ents[level.gp_@KEY@_sri]))
         {
@@ -3575,12 +3934,32 @@ gp_@KEY@_st_stop()
             break;
         }
         level.gp_@KEY@_sl = level.gp_@KEY@_ents[level.gp_@KEY@_sri];
-        level.gp_@KEY@_stried = int("0");
-        for (level.gp_@KEY@_sj = int("0"); level.gp_@KEY@_sj < level.gp_@KEY@_sl.size && level.gp_@KEY@_stried < 6 && level.gp_@KEY@_sat < 4; level.gp_@KEY@_sj = level.gp_@KEY@_sj + 5)
+        level.gp_@KEY@_sroom = int("0");
+        for (level.gp_@KEY@_sj = int("0"); level.gp_@KEY@_sj < level.gp_@KEY@_sl.size && level.gp_@KEY@_stried < 16 && level.gp_@KEY@_sat < 10; level.gp_@KEY@_sj++)
         {
             if (level.gp_@KEY@_sabort == 1 || gettime() - level.gp_@KEY@_swt0 > 180000 || gettime() - level.gp_@KEY@_sst0 > 45000)
             {
                 break;
+            }
+            if (level.gp_@KEY@_sj % 64 == 63)
+            {
+                wait 0.05;
+            }
+            level.gp_@KEY@_te = level.gp_@KEY@_sl[level.gp_@KEY@_sj];
+            if (!isdefined(level.gp_@KEY@_te) || !isdefined(level.gp_@KEY@_te.gp_flag) || level.gp_@KEY@_te.gp_flag != "w" || distance2d(level.gp_@KEY@_te.origin, level.gp_@KEY@_shere) > 1500)
+            {
+                continue;
+            }
+            if (isdefined(level.gp_@KEY@_te.gp_box))
+            {
+                if (isdefined(level.gp_@KEY@_sbox[level.gp_@KEY@_te.gp_box]) && level.gp_@KEY@_sbox[level.gp_@KEY@_te.gp_box] >= 2)
+                {
+                    continue;
+                }
+            }
+            else if (level.gp_@KEY@_sroom == 1)
+            {
+                continue;
             }
             level.gp_@KEY@_sfree = level.gp_@KEY@_cap - 80 - getentarray().size;
             if (level.gp_@KEY@_sfree < 16)
@@ -3590,21 +3969,196 @@ gp_@KEY@_st_stop()
                 gp_@KEY@_st_skip();
                 break;
             }
-            level.gp_@KEY@_te = level.gp_@KEY@_sl[level.gp_@KEY@_sj];
-            if (!isdefined(level.gp_@KEY@_te) || !isdefined(level.gp_@KEY@_te.gp_flag) || level.gp_@KEY@_te.gp_flag != "w" || distance2d(level.gp_@KEY@_te.origin, level.gp_@KEY@_shere) > 1500)
+            level.gp_@KEY@_sbk = undefined;
+            if (isdefined(level.gp_@KEY@_te.gp_box))
             {
-                continue;
+                level.gp_@KEY@_sbk = level.gp_@KEY@_te.gp_box;
+                if (!isdefined(level.gp_@KEY@_sbox[level.gp_@KEY@_sbk]))
+                {
+                    level.gp_@KEY@_sbox[level.gp_@KEY@_sbk] = int("0");
+                }
+                level.gp_@KEY@_sbox[level.gp_@KEY@_sbk] = level.gp_@KEY@_sbox[level.gp_@KEY@_sbk] + 1;
             }
             level.gp_@KEY@_stried++;
             gp_@KEY@_st_tile();
             if (level.gp_@KEY@_sres == 1)
             {
                 level.gp_@KEY@_sat++;
-                break;
+                if (isdefined(level.gp_@KEY@_sbk))
+                {
+                    level.gp_@KEY@_sbox[level.gp_@KEY@_sbk] = int("9");
+                }
+                else
+                {
+                    level.gp_@KEY@_sroom = int("1");
+                }
             }
         }
     }
     level.gp_@KEY@_sdone = int("1");
+}
+
+// 12-01 JUMP CHECK (a BLOCKED tile, level.gp_@KEY@_te at _tc, pushed from _sg along _sfw): the host stands on the
+// navmesh 40 in front of the tile's near face (else at the push spot), gets a stock jump's take-off speed (up 250) plus
+// the push speed, and is pushed on for 1.2 s (vertical speed carried from his own z change, so gravity still acts).
+// Pass = he stays on the near side (the tile top is not jumpable); Fail = his feet end past the far face. The peak
+// feet height over the tile top is logged. Reliable only for ground-row tiles (upper rows are never tested).
+gp_@KEY@_st_jump()
+{
+    if (!isdefined(level.gp_@KEY@_sh) || !isalive(level.gp_@KEY@_sh) || !isdefined(level.gp_@KEY@_te))
+    {
+        return;
+    }
+    level.gp_@KEY@_sjh = level.gp_@KEY@_smiss - 16;
+    level.gp_@KEY@_sjtop = level.gp_@KEY@_tc[2] + 72;
+    if (level.gp_@KEY@_sgz.size >= 3 && getsubstr("" + level.gp_@KEY@_te.gp_cls, int("0"), 2) != "m:")
+    {
+        level.gp_@KEY@_sjtop = level.gp_@KEY@_tc[2] + float(level.gp_@KEY@_sgz[2]) / 2;
+    }
+    level.gp_@KEY@_sjs = level.gp_@KEY@_sg;
+    level.gp_@KEY@_snp = getclosestpointonnavmesh(level.gp_@KEY@_tc - level.gp_@KEY@_sfw * (level.gp_@KEY@_sjh + 40));
+    if (isdefined(level.gp_@KEY@_snp) && distance2d(level.gp_@KEY@_snp, level.gp_@KEY@_tc - level.gp_@KEY@_sfw * (level.gp_@KEY@_sjh + 40)) < 24)
+    {
+        level.gp_@KEY@_sjs = level.gp_@KEY@_snp + (float("0"), float("0"), float("8"));
+    }
+    level.gp_@KEY@_sh setorigin(level.gp_@KEY@_sjs);
+    wait 0.3;
+    if (!isdefined(level.gp_@KEY@_sh) || !isalive(level.gp_@KEY@_sh))
+    {
+        return;
+    }
+    level.gp_@KEY@_sjpk = level.gp_@KEY@_sh.origin[2];
+    level.gp_@KEY@_sjz = level.gp_@KEY@_sh.origin[2];
+    level.gp_@KEY@_sjv = float("250");
+    for (level.gp_@KEY@_sjk = int("0"); level.gp_@KEY@_sjk < 24; level.gp_@KEY@_sjk++)
+    {
+        if (!isdefined(level.gp_@KEY@_sh) || !isalive(level.gp_@KEY@_sh))
+        {
+            return;
+        }
+        level.gp_@KEY@_sh setvelocity(level.gp_@KEY@_sfw * 260 + (float("0"), float("0"), level.gp_@KEY@_sjv));
+        wait 0.05;
+        if (!isdefined(level.gp_@KEY@_sh))
+        {
+            return;
+        }
+        level.gp_@KEY@_sjv = (level.gp_@KEY@_sh.origin[2] - level.gp_@KEY@_sjz) / 0.05;
+        level.gp_@KEY@_sjz = level.gp_@KEY@_sh.origin[2];
+        if (level.gp_@KEY@_sjz > level.gp_@KEY@_sjpk)
+        {
+            level.gp_@KEY@_sjpk = level.gp_@KEY@_sjz;
+        }
+    }
+    level.gp_@KEY@_sjd = level.gp_@KEY@_sh.origin - level.gp_@KEY@_tc;
+    level.gp_@KEY@_sjx = level.gp_@KEY@_sjd[int("0")] * level.gp_@KEY@_sfw[int("0")] + level.gp_@KEY@_sjd[1] * level.gp_@KEY@_sfw[1];
+    level.gp_@KEY@_sjn++;
+    if (level.gp_@KEY@_sjx > level.gp_@KEY@_sjh + 8)
+    {
+        level.gp_@KEY@_stx = level.gp_@KEY@_stx + "(jump Fail: over, peak " + int(level.gp_@KEY@_sjpk - level.gp_@KEY@_sjtop) + " vs top)";
+        if (!isdefined(level.gp_@KEY@_sjfl))
+        {
+            level.gp_@KEY@_sjfl = "";
+        }
+        level.gp_@KEY@_sjfl = level.gp_@KEY@_sjfl + " " + level.gp_@KEY@_sbid;
+        level.gp_@KEY@_sjf = " (over:" + level.gp_@KEY@_sjfl + ")";
+    }
+    else
+    {
+        level.gp_@KEY@_sjp++;
+        level.gp_@KEY@_stx = level.gp_@KEY@_stx + "(jump Pass: peak " + int(level.gp_@KEY@_sjpk - level.gp_@KEY@_sjtop) + " vs top, " + int(level.gp_@KEY@_sjx) + " from the middle)";
+    }
+}
+
+// 12-01 DOORWAY PASS CHECK (after the door test bought door level.gp_@KEY@_bf): the host is pushed through the
+// doorway along the door row's pass axis (field 6: the thin side of its trigger) from 110 before its middle (the other
+// side when that has no navmesh). Pass = his feet get 60+ past the middle. Else the push is repeated with OUR wall
+// tiles within 200 of the doorway notsolid: then passing = those tiles close the doorway (Fail + their box ids), still
+// stuck = the host map itself is in the way (n/a). -> level.gp_@KEY@_sdp
+gp_@KEY@_st_doorpass()
+{
+    level.gp_@KEY@_sdp = "n/a (door row has no pass axis: rebuild the pack)";
+    if (level.gp_@KEY@_bf.size < 7)
+    {
+        return;
+    }
+    level.gp_@KEY@_dx = float(level.gp_@KEY@_bf[1]);
+    level.gp_@KEY@_dy = float(level.gp_@KEY@_bf[2]);
+    level.gp_@KEY@_dz = float(level.gp_@KEY@_bf[3]);
+    gp_@KEY@_world();
+    level.gp_@KEY@_sdw = level.gp_@KEY@_w;
+    level.gp_@KEY@_sdn = (float("1"), float("0"), float("0"));
+    if (int(level.gp_@KEY@_bf[6]) == 1)
+    {
+        level.gp_@KEY@_sdn = (float("0"), float("1"), float("0"));
+    }
+    level.gp_@KEY@_sdg = undefined;
+    for (level.gp_@KEY@_sdk = int("0"); level.gp_@KEY@_sdk < 2 && !isdefined(level.gp_@KEY@_sdg); level.gp_@KEY@_sdk++)
+    {
+        level.gp_@KEY@_snp = getclosestpointonnavmesh(level.gp_@KEY@_sdw - level.gp_@KEY@_sdn * 110);
+        if (isdefined(level.gp_@KEY@_snp) && distance2d(level.gp_@KEY@_snp, level.gp_@KEY@_sdw - level.gp_@KEY@_sdn * 110) < 40)
+        {
+            level.gp_@KEY@_sdg = level.gp_@KEY@_snp + (float("0"), float("0"), float("8"));
+        }
+        else
+        {
+            level.gp_@KEY@_sdn = level.gp_@KEY@_sdn * -1;
+        }
+    }
+    if (!isdefined(level.gp_@KEY@_sdg))
+    {
+        level.gp_@KEY@_sdp = "n/a (no host navmesh on either side of the doorway)";
+        return;
+    }
+    level.gp_@KEY@_sg = level.gp_@KEY@_sdg;
+    level.gp_@KEY@_sfw = level.gp_@KEY@_sdn;
+    gp_@KEY@_st_push();
+    level.gp_@KEY@_sdd1 = level.gp_@KEY@_sp1 - level.gp_@KEY@_sdw;
+    level.gp_@KEY@_sdx1 = level.gp_@KEY@_sdd1[int("0")] * level.gp_@KEY@_sdn[int("0")] + level.gp_@KEY@_sdd1[1] * level.gp_@KEY@_sdn[1];
+    if (level.gp_@KEY@_sdx1 >= 60)
+    {
+        level.gp_@KEY@_sdp = "Pass (" + int(level.gp_@KEY@_sdx1) + " past the middle)";
+        return;
+    }
+    // control: our wall tiles near the doorway off
+    level.gp_@KEY@_sdpl = [];
+    level.gp_@KEY@_sdpn = "";
+    for (level.gp_@KEY@_sq = int("0"); level.gp_@KEY@_sq < level.gp_@KEY@_rooms.size; level.gp_@KEY@_sq++)
+    {
+        level.gp_@KEY@_sql = level.gp_@KEY@_ents[level.gp_@KEY@_sq];
+        for (level.gp_@KEY@_sqj = int("0"); level.gp_@KEY@_sqj < level.gp_@KEY@_sql.size; level.gp_@KEY@_sqj++)
+        {
+            level.gp_@KEY@_se = level.gp_@KEY@_sql[level.gp_@KEY@_sqj];
+            if (!isdefined(level.gp_@KEY@_se) || !isdefined(level.gp_@KEY@_se.gp_flag) || level.gp_@KEY@_se.gp_flag != "w" || distance2d(level.gp_@KEY@_se.origin, level.gp_@KEY@_sdw) > 200)
+            {
+                continue;
+            }
+            level.gp_@KEY@_se notsolid();
+            level.gp_@KEY@_sdpl[level.gp_@KEY@_sdpl.size] = level.gp_@KEY@_se;
+            if (isdefined(level.gp_@KEY@_se.gp_box) && !issubstr(level.gp_@KEY@_sdpn, " " + level.gp_@KEY@_se.gp_box + " ") && level.gp_@KEY@_sdpl.size < 40)
+            {
+                level.gp_@KEY@_sdpn = level.gp_@KEY@_sdpn + " " + level.gp_@KEY@_se.gp_box + " ";
+            }
+        }
+    }
+    wait 0.1;
+    gp_@KEY@_st_push();
+    for (level.gp_@KEY@_sq = int("0"); level.gp_@KEY@_sq < level.gp_@KEY@_sdpl.size; level.gp_@KEY@_sq++)
+    {
+        if (isdefined(level.gp_@KEY@_sdpl[level.gp_@KEY@_sq]))
+        {
+            level.gp_@KEY@_sdpl[level.gp_@KEY@_sq] solid();
+        }
+    }
+    level.gp_@KEY@_sdd1 = level.gp_@KEY@_sp1 - level.gp_@KEY@_sdw;
+    level.gp_@KEY@_sdx2 = level.gp_@KEY@_sdd1[int("0")] * level.gp_@KEY@_sdn[int("0")] + level.gp_@KEY@_sdd1[1] * level.gp_@KEY@_sdn[1];
+    if (level.gp_@KEY@_sdx2 >= 60 && level.gp_@KEY@_sdpl.size > int("0"))
+    {
+        level.gp_@KEY@_sdp = "Fail (closed by our walls:" + level.gp_@KEY@_sdpn + "; " + int(level.gp_@KEY@_sdx1) + "/" + int(level.gp_@KEY@_sdx2) + ")";
+    }
+    else
+    {
+        level.gp_@KEY@_sdp = "n/a (host map blocks the doorway: " + int(level.gp_@KEY@_sdx1) + "/" + int(level.gp_@KEY@_sdx2) + ", " + level.gp_@KEY@_sdpl.size + " of our tiles near)";
+    }
 }
 
 // wait up to 15 s for 4 s without a room build / removal -> level.gp_@KEY@_scalm 1 (0 = still busy)
@@ -3680,15 +4234,555 @@ gp_@KEY@_mm()
 }
 '''
 GATE = GATE + MINIMAP_GSC
+
+# 12-01 STUCK ZOMBIES (replaces Kilo's tools/zombie_paths.gsc idea): BO7's own AI still does all the chasing on the
+# host navmesh; this only rescues a zombie that has not moved 50 units in 8 s while no player is within 400 units
+# (snagged on an imported wall) by moving it to a host-navmesh spot 350-700 units from its nearest living player, at
+# about that player's height. Bosses (health > 20000) and the players' own team are left alone. Dvar
+# bw_zombie_paths "0" turns it off. Every rescue is counted on geo_<key>_dbg ("unstuck N").
+ZS_GSC = r'''
+gp_@KEY@_zs()
+{
+    if (getdvar("bw_zombie_paths") == "")
+    {
+        setdvar("bw_zombie_paths", "1");
+    }
+    level.gp_@KEY@_zs_n = int("0");
+    level.gp_@KEY@_zs_z = int("0");
+    for (;;)
+    {
+        wait 2;
+        if (getdvar("bw_zombie_paths") != "1" || !isdefined(level.gp_@KEY@_want) || level.gp_@KEY@_want != 1 || !isdefined(level.gp_@KEY@_anchored) || level.gp_@KEY@_anchored != 1)
+        {
+            continue;
+        }
+        if (!isdefined(level.players) || level.players.size < 1 || !isdefined(level.players[int("0")]))
+        {
+            continue;
+        }
+        level.gp_@KEY@_zs_team = level.players[int("0")].team;
+        level.gp_@KEY@_zs_ai = getaiarray();
+        level.gp_@KEY@_zs_tick = int("0");
+        for (level.gp_@KEY@_zs_i = int("0"); level.gp_@KEY@_zs_i < level.gp_@KEY@_zs_ai.size; level.gp_@KEY@_zs_i++)
+        {
+            level.gp_@KEY@_zs_e = level.gp_@KEY@_zs_ai[level.gp_@KEY@_zs_i];
+            if (!isdefined(level.gp_@KEY@_zs_e) || !isalive(level.gp_@KEY@_zs_e) || isplayer(level.gp_@KEY@_zs_e) || !isdefined(level.gp_@KEY@_zs_e.origin))
+            {
+                continue;
+            }
+            if (isdefined(level.gp_@KEY@_zs_e.team) && isdefined(level.gp_@KEY@_zs_team) && level.gp_@KEY@_zs_e.team == level.gp_@KEY@_zs_team)
+            {
+                continue;
+            }
+            if (isdefined(level.gp_@KEY@_zs_e.health) && level.gp_@KEY@_zs_e.health > 20000)
+            {
+                continue;
+            }
+            // nearest living, standing player
+            level.gp_@KEY@_zs_np = undefined;
+            level.gp_@KEY@_zs_nd = undefined;
+            for (level.gp_@KEY@_zs_j = int("0"); level.gp_@KEY@_zs_j < level.players.size; level.gp_@KEY@_zs_j++)
+            {
+                level.gp_@KEY@_zs_q = level.players[level.gp_@KEY@_zs_j];
+                if (!isdefined(level.gp_@KEY@_zs_q) || !isalive(level.gp_@KEY@_zs_q) || istrue(level.gp_@KEY@_zs_q.inlaststand))
+                {
+                    continue;
+                }
+                level.gp_@KEY@_zs_qd = distancesquared(level.gp_@KEY@_zs_q.origin, level.gp_@KEY@_zs_e.origin);
+                if (!isdefined(level.gp_@KEY@_zs_nd) || level.gp_@KEY@_zs_qd < level.gp_@KEY@_zs_nd)
+                {
+                    level.gp_@KEY@_zs_nd = level.gp_@KEY@_zs_qd;
+                    level.gp_@KEY@_zs_np = level.gp_@KEY@_zs_q;
+                }
+            }
+            if (!isdefined(level.gp_@KEY@_zs_np))
+            {
+                continue;
+            }
+            if (!isdefined(level.gp_@KEY@_zs_e.gpzs_o))
+            {
+                level.gp_@KEY@_zs_e.gpzs_o = level.gp_@KEY@_zs_e.origin;
+                level.gp_@KEY@_zs_e.gpzs_s = int("0");
+                continue;
+            }
+            // 12-01: a zombie gp_@KEY@_zsp() moved to a room spawn in the last 8 s is left alone (no fight between them)
+            if (isdefined(level.gp_@KEY@_zs_e.gpzsp_m) && gettime() - level.gp_@KEY@_zs_e.gpzsp_m < 8000)
+            {
+                level.gp_@KEY@_zs_e.gpzs_o = level.gp_@KEY@_zs_e.origin;
+                level.gp_@KEY@_zs_e.gpzs_s = int("0");
+                continue;
+            }
+            level.gp_@KEY@_zs_mv = distancesquared(level.gp_@KEY@_zs_e.origin, level.gp_@KEY@_zs_e.gpzs_o);
+            level.gp_@KEY@_zs_e.gpzs_o = level.gp_@KEY@_zs_e.origin;
+            if (level.gp_@KEY@_zs_mv > 2500 || level.gp_@KEY@_zs_nd < 160000)
+            {
+                level.gp_@KEY@_zs_e.gpzs_s = int("0");
+                continue;
+            }
+            level.gp_@KEY@_zs_e.gpzs_s = level.gp_@KEY@_zs_e.gpzs_s + 1;
+            if (level.gp_@KEY@_zs_e.gpzs_s < 4)
+            {
+                continue;
+            }
+            level.gp_@KEY@_zs_e.gpzs_s = int("0");
+            // v2 (12-01 test: 223 rescues in 7 min, spots ~2400 away, same zombies again and again): at most 3 rescues
+            // per zombie, at most 2 per 2 s tick, and only to a spot within 900 units of the player
+            if (!isdefined(level.gp_@KEY@_zs_e.gpzs_n))
+            {
+                level.gp_@KEY@_zs_e.gpzs_n = int("0");
+            }
+            if (level.gp_@KEY@_zs_e.gpzs_n >= 3 || level.gp_@KEY@_zs_tick >= 2)
+            {
+                continue;
+            }
+            // a host-navmesh spot 350-700 units from the player, within 120 units of the player's height
+            level.gp_@KEY@_zs_g = undefined;
+            for (level.gp_@KEY@_zs_k = int("0"); level.gp_@KEY@_zs_k < 8 && !isdefined(level.gp_@KEY@_zs_g); level.gp_@KEY@_zs_k++)
+            {
+                level.gp_@KEY@_zs_p = level.gp_@KEY@_zs_np.origin + anglestoforward((level.gp_@KEY@_zs_z, randomint(360), level.gp_@KEY@_zs_z)) * (350 + randomint(350));
+                level.gp_@KEY@_zs_c = getclosestpointonnavmesh(level.gp_@KEY@_zs_p);
+                if (isdefined(level.gp_@KEY@_zs_c) && abs(level.gp_@KEY@_zs_c[2] - level.gp_@KEY@_zs_np.origin[2]) < 120 && distance2d(level.gp_@KEY@_zs_c, level.gp_@KEY@_zs_np.origin) < 900 && distance2d(level.gp_@KEY@_zs_c, level.gp_@KEY@_zs_np.origin) > 250)
+                {
+                    level.gp_@KEY@_zs_g = level.gp_@KEY@_zs_c;
+                }
+            }
+            if (!isdefined(level.gp_@KEY@_zs_g))
+            {
+                continue;
+            }
+            level.gp_@KEY@_zs_e forceteleport(level.gp_@KEY@_zs_g + (level.gp_@KEY@_zs_z, level.gp_@KEY@_zs_z, 4), level.gp_@KEY@_zs_e.angles);
+            level.gp_@KEY@_zs_e.gpzs_o = level.gp_@KEY@_zs_e.origin;
+            level.gp_@KEY@_zs_n = level.gp_@KEY@_zs_n + 1;
+            level.gp_@KEY@_zs_e.gpzs_n = level.gp_@KEY@_zs_e.gpzs_n + 1;
+            level.gp_@KEY@_zs_tick = level.gp_@KEY@_zs_tick + 1;
+            setdvar(@"geo_@KEY@_dbg", "unstuck " + level.gp_@KEY@_zs_n + ": zombie (rescue " + level.gp_@KEY@_zs_e.gpzs_n + " of 3) from " + int(sqrt(level.gp_@KEY@_zs_nd)) + " to " + int(distance2d(level.gp_@KEY@_zs_g, level.gp_@KEY@_zs_np.origin)) + " from the nearest player");
+        }
+    }
+}
+'''
+GATE = GATE + ZS_GSC
+
+# 12-01 ROOM SPAWNS: the packs have no spawners of their own (zombies come from the HOST map's stock spawners, often
+# far outside the imported map). gp_<key>_zsp() moves each NEW enemy AI once (field gpzsp_d), 1 s after it is first
+# seen, to a spawn of the imported map (table @ZSPROWS@ from zspawn_rows(): per room up to ZSP_PER_ROOM spawns on
+# the host navmesh) in a room that is open (start area, or every door on the way bought), 400-1500 from the nearest
+# living player, best behind his view and out of sight (sighttracepassed, at most 4 checks per pick). At most one
+# move per 0.5 s (2 a second); bosses (health > 20000) and the players' team are skipped; a zombie first seen more
+# than 15 s ago (a backlog) and a zombie with no valid spawn are left alone. A spot with no host navmesh within 96
+# at run time is dropped for the match. Dvar bw_zombie_spawns "0" turns it off. Counted on geo_<key>_dbg
+# ("zspawn N"); the stuck rescue gp_<key>_zs() skips a zombie moved here in the last 8 s.
+ZSP_GSC = r'''
+// rows "dx,dy,dz,v,doors": offsets from the anchor; v 1 = on the host navmesh at build time, 0 = unverified; doors
+// "-" = start area, else "d1+d2" = the doors on the way from the start that must all be bought
+gp_@KEY@_zsp_rowsf()
+{
+    r = [];
+@ZSPROWS@
+    return r;
+}
+
+gp_@KEY@_zsp()
+{
+    if (getdvar("bw_zombie_spawns") == "")
+    {
+        setdvar("bw_zombie_spawns", "1");
+    }
+    level.gp_@KEY@_zsp_rows = gp_@KEY@_zsp_rowsf();
+    level.gp_@KEY@_zsp_n = int("0");
+    level.gp_@KEY@_zsp_none = int("0");
+    level.gp_@KEY@_zsp_z = int("0");
+    level.gp_@KEY@_zsp_bad = [];
+    level.gp_@KEY@_zsp_pos = [];
+    level.gp_@KEY@_zsp_need = [];
+    level.gp_@KEY@_zsp_bb = undefined;
+    if (level.gp_@KEY@_zsp_rows.size < 1)
+    {
+        gp_@KEY@_log("zspawn", "no room spawns in this pack: zombies keep the host's own spawners");
+        return;
+    }
+    for (;;)
+    {
+        wait 0.5;
+        if (getdvar("bw_zombie_spawns") == "0" || !isdefined(level.gp_@KEY@_want) || level.gp_@KEY@_want != 1 || !isdefined(level.gp_@KEY@_anchored) || level.gp_@KEY@_anchored != 1 || !isdefined(level.gp_@KEY@_base))
+        {
+            continue;
+        }
+        if (!isdefined(level.players) || level.players.size < 1 || !isdefined(level.players[int("0")]))
+        {
+            continue;
+        }
+        // world spots (again whenever the anchor moves)
+        if (!isdefined(level.gp_@KEY@_zsp_bb) || distancesquared(level.gp_@KEY@_zsp_bb, level.gp_@KEY@_base) > 1)
+        {
+            level.gp_@KEY@_zsp_bb = level.gp_@KEY@_base;
+            for (level.gp_@KEY@_zsp_i = int("0"); level.gp_@KEY@_zsp_i < level.gp_@KEY@_zsp_rows.size; level.gp_@KEY@_zsp_i++)
+            {
+                level.gp_@KEY@_zsp_f = strtok(level.gp_@KEY@_zsp_rows[level.gp_@KEY@_zsp_i], ",");
+                level.gp_@KEY@_dx = float(level.gp_@KEY@_zsp_f[int("0")]);
+                level.gp_@KEY@_dy = float(level.gp_@KEY@_zsp_f[1]);
+                level.gp_@KEY@_dz = float(level.gp_@KEY@_zsp_f[2]);
+                gp_@KEY@_world();
+                level.gp_@KEY@_zsp_pos[level.gp_@KEY@_zsp_i] = level.gp_@KEY@_w;
+                level.gp_@KEY@_zsp_need[level.gp_@KEY@_zsp_i] = level.gp_@KEY@_zsp_f[4];
+                level.gp_@KEY@_zsp_bad[level.gp_@KEY@_zsp_i] = int("0");
+            }
+            gp_@KEY@_log("zspawn", "" + level.gp_@KEY@_zsp_rows.size + " room spawns placed at the anchor " + int(level.gp_@KEY@_base[int("0")]) + " " + int(level.gp_@KEY@_base[1]) + " " + int(level.gp_@KEY@_base[2]));
+        }
+        // doors bought so far (gp_@KEY@_ip_buy keeps them in one string)
+        level.gp_@KEY@_zsp_open = [];
+        if (isdefined(level.gp_@KEY@_ip_bought))
+        {
+            level.gp_@KEY@_zsp_t = strtok(level.gp_@KEY@_ip_bought, " ");
+            for (level.gp_@KEY@_zsp_j = int("0"); level.gp_@KEY@_zsp_j < level.gp_@KEY@_zsp_t.size; level.gp_@KEY@_zsp_j++)
+            {
+                level.gp_@KEY@_zsp_open[level.gp_@KEY@_zsp_t[level.gp_@KEY@_zsp_j]] = int("1");
+            }
+        }
+        level.gp_@KEY@_zsp_team = level.players[int("0")].team;
+        level.gp_@KEY@_zsp_ai = getaiarray();
+        level.gp_@KEY@_zsp_did = int("0");
+        for (level.gp_@KEY@_zsp_i = int("0"); level.gp_@KEY@_zsp_i < level.gp_@KEY@_zsp_ai.size && level.gp_@KEY@_zsp_did < 1; level.gp_@KEY@_zsp_i++)
+        {
+            level.gp_@KEY@_zsp_e = level.gp_@KEY@_zsp_ai[level.gp_@KEY@_zsp_i];
+            if (!isdefined(level.gp_@KEY@_zsp_e) || !isalive(level.gp_@KEY@_zsp_e) || isplayer(level.gp_@KEY@_zsp_e) || !isdefined(level.gp_@KEY@_zsp_e.origin) || isdefined(level.gp_@KEY@_zsp_e.gpzsp_d))
+            {
+                continue;
+            }
+            if ((isdefined(level.gp_@KEY@_zsp_e.team) && isdefined(level.gp_@KEY@_zsp_team) && level.gp_@KEY@_zsp_e.team == level.gp_@KEY@_zsp_team) || (isdefined(level.gp_@KEY@_zsp_e.health) && level.gp_@KEY@_zsp_e.health > 20000))
+            {
+                level.gp_@KEY@_zsp_e.gpzsp_d = int("1");
+                continue;
+            }
+            if (!isdefined(level.gp_@KEY@_zsp_e.gpzsp_s))
+            {
+                level.gp_@KEY@_zsp_e.gpzsp_s = gettime();
+                continue;
+            }
+            if (gettime() - level.gp_@KEY@_zsp_e.gpzsp_s < 1000)
+            {
+                continue;
+            }
+            level.gp_@KEY@_zsp_e.gpzsp_d = int("1");
+            if (gettime() - level.gp_@KEY@_zsp_e.gpzsp_s > 15000)
+            {
+                continue;
+            }
+            level.gp_@KEY@_zsp_did = level.gp_@KEY@_zsp_did + 1;
+            level.gp_@KEY@_zsp_g = undefined;
+            for (level.gp_@KEY@_zsp_try = int("0"); level.gp_@KEY@_zsp_try < 3 && !isdefined(level.gp_@KEY@_zsp_g); level.gp_@KEY@_zsp_try++)
+            {
+                gp_@KEY@_zsp_pick();
+            }
+            if (!isdefined(level.gp_@KEY@_zsp_g) || !isdefined(level.gp_@KEY@_zsp_e) || !isalive(level.gp_@KEY@_zsp_e))
+            {
+                level.gp_@KEY@_zsp_none = level.gp_@KEY@_zsp_none + 1;
+                continue;
+            }
+            level.gp_@KEY@_zsp_e forceteleport(level.gp_@KEY@_zsp_g + (level.gp_@KEY@_zsp_z, level.gp_@KEY@_zsp_z, 4), level.gp_@KEY@_zsp_e.angles);
+            level.gp_@KEY@_zsp_e.gpzsp_m = gettime();
+            level.gp_@KEY@_zsp_e.gpzs_o = level.gp_@KEY@_zsp_e.origin;
+            level.gp_@KEY@_zsp_e.gpzs_s = int("0");
+            level.gp_@KEY@_zsp_n = level.gp_@KEY@_zsp_n + 1;
+            setdvar(@"geo_@KEY@_dbg", "zspawn " + level.gp_@KEY@_zsp_n + ": room spawn " + level.gp_@KEY@_zsp_best + " (" + int(sqrt(level.gp_@KEY@_zsp_bd)) + " from the nearest player, quality " + level.gp_@KEY@_zsp_bq + " of 3), " + level.gp_@KEY@_zsp_none + " left alone");
+        }
+    }
+}
+
+// one pick for gp_@KEY@_zsp(): -> level.gp_@KEY@_zsp_g (host navmesh point) or undefined; quality
+// level.gp_@KEY@_zsp_bq: +2 behind the nearest player's view, +1 out of his sight
+gp_@KEY@_zsp_pick()
+{
+    level.gp_@KEY@_zsp_g = undefined;
+    level.gp_@KEY@_zsp_bq = int("0") - 1;
+    level.gp_@KEY@_zsp_best = int("0") - 1;
+    level.gp_@KEY@_zsp_vis = int("0");
+    level.gp_@KEY@_zsp_o = randomint(level.gp_@KEY@_zsp_rows.size);
+    for (level.gp_@KEY@_zsp_c = int("0"); level.gp_@KEY@_zsp_c < level.gp_@KEY@_zsp_rows.size && level.gp_@KEY@_zsp_bq < 3; level.gp_@KEY@_zsp_c++)
+    {
+        level.gp_@KEY@_zsp_r = (level.gp_@KEY@_zsp_o + level.gp_@KEY@_zsp_c) % level.gp_@KEY@_zsp_rows.size;
+        if (level.gp_@KEY@_zsp_bad[level.gp_@KEY@_zsp_r] != int("0"))
+        {
+            continue;
+        }
+        if (level.gp_@KEY@_zsp_need[level.gp_@KEY@_zsp_r] != "-")
+        {
+            level.gp_@KEY@_zsp_t = strtok(level.gp_@KEY@_zsp_need[level.gp_@KEY@_zsp_r], "+");
+            level.gp_@KEY@_zsp_ok = int("1");
+            for (level.gp_@KEY@_zsp_k = int("0"); level.gp_@KEY@_zsp_k < level.gp_@KEY@_zsp_t.size; level.gp_@KEY@_zsp_k++)
+            {
+                if (!isdefined(level.gp_@KEY@_zsp_open[level.gp_@KEY@_zsp_t[level.gp_@KEY@_zsp_k]]))
+                {
+                    level.gp_@KEY@_zsp_ok = int("0");
+                }
+            }
+            if (level.gp_@KEY@_zsp_ok != 1)
+            {
+                continue;
+            }
+        }
+        level.gp_@KEY@_zsp_p = level.gp_@KEY@_zsp_pos[level.gp_@KEY@_zsp_r];
+        // nearest living, standing player
+        level.gp_@KEY@_zsp_np = undefined;
+        level.gp_@KEY@_zsp_nd = undefined;
+        for (level.gp_@KEY@_zsp_j = int("0"); level.gp_@KEY@_zsp_j < level.players.size; level.gp_@KEY@_zsp_j++)
+        {
+            level.gp_@KEY@_zsp_q = level.players[level.gp_@KEY@_zsp_j];
+            if (!isdefined(level.gp_@KEY@_zsp_q) || !isalive(level.gp_@KEY@_zsp_q) || istrue(level.gp_@KEY@_zsp_q.inlaststand))
+            {
+                continue;
+            }
+            level.gp_@KEY@_zsp_qd = distancesquared(level.gp_@KEY@_zsp_q.origin, level.gp_@KEY@_zsp_p);
+            if (!isdefined(level.gp_@KEY@_zsp_nd) || level.gp_@KEY@_zsp_qd < level.gp_@KEY@_zsp_nd)
+            {
+                level.gp_@KEY@_zsp_nd = level.gp_@KEY@_zsp_qd;
+                level.gp_@KEY@_zsp_np = level.gp_@KEY@_zsp_q;
+            }
+        }
+        if (!isdefined(level.gp_@KEY@_zsp_np) || level.gp_@KEY@_zsp_nd < 160000 || level.gp_@KEY@_zsp_nd > 2250000)
+        {
+            continue;
+        }
+        level.gp_@KEY@_zsp_qq = int("0");
+        level.gp_@KEY@_zsp_fw = anglestoforward(level.gp_@KEY@_zsp_np getplayerangles());
+        level.gp_@KEY@_zsp_d2 = distance2d(level.gp_@KEY@_zsp_np.origin, level.gp_@KEY@_zsp_p);
+        if (level.gp_@KEY@_zsp_d2 > 1 && (level.gp_@KEY@_zsp_fw[int("0")] * (level.gp_@KEY@_zsp_p[int("0")] - level.gp_@KEY@_zsp_np.origin[int("0")]) + level.gp_@KEY@_zsp_fw[1] * (level.gp_@KEY@_zsp_p[1] - level.gp_@KEY@_zsp_np.origin[1])) / level.gp_@KEY@_zsp_d2 < 0.2)
+        {
+            level.gp_@KEY@_zsp_qq = 2;
+        }
+        if (level.gp_@KEY@_zsp_vis < 4)
+        {
+            level.gp_@KEY@_zsp_vis = level.gp_@KEY@_zsp_vis + 1;
+            if (!sighttracepassed(level.gp_@KEY@_zsp_np.origin + (level.gp_@KEY@_zsp_z, level.gp_@KEY@_zsp_z, 60), level.gp_@KEY@_zsp_p + (level.gp_@KEY@_zsp_z, level.gp_@KEY@_zsp_z, 48), int("0"), level.gp_@KEY@_zsp_np))
+            {
+                level.gp_@KEY@_zsp_qq = level.gp_@KEY@_zsp_qq + 1;
+            }
+        }
+        if (level.gp_@KEY@_zsp_qq > level.gp_@KEY@_zsp_bq)
+        {
+            level.gp_@KEY@_zsp_bq = level.gp_@KEY@_zsp_qq;
+            level.gp_@KEY@_zsp_best = level.gp_@KEY@_zsp_r;
+            level.gp_@KEY@_zsp_bd = level.gp_@KEY@_zsp_nd;
+        }
+    }
+    if (level.gp_@KEY@_zsp_best < int("0"))
+    {
+        return;
+    }
+    // host navmesh at the spot now; a spot without it is dropped for the rest of the match
+    level.gp_@KEY@_zsp_p = level.gp_@KEY@_zsp_pos[level.gp_@KEY@_zsp_best];
+    level.gp_@KEY@_zsp_cn = getclosestpointonnavmesh(level.gp_@KEY@_zsp_p);
+    if (!isdefined(level.gp_@KEY@_zsp_cn) || distance2d(level.gp_@KEY@_zsp_cn, level.gp_@KEY@_zsp_p) > 96 || abs(level.gp_@KEY@_zsp_cn[2] - level.gp_@KEY@_zsp_p[2]) > 150)
+    {
+        level.gp_@KEY@_zsp_bad[level.gp_@KEY@_zsp_best] = int("1");
+        gp_@KEY@_log("zspawn_off", "room spawn " + level.gp_@KEY@_zsp_best + " has no host navmesh within 96 / 150: dropped");
+        return;
+    }
+    level.gp_@KEY@_zsp_g = level.gp_@KEY@_zsp_cn;
+}
+'''
+GATE = GATE + ZSP_GSC
+ZSP_PER_ROOM = 4        # room spawns kept per room (navmesh-checked ones first)
+ZSP_MAX = 240           # rows per pack (~40 bytes each)
 # the lines gp_<key>_ip_gate() uses to start it (minimap_build.py patch-bundle adds the same to an already built bundle)
 MINIMAP_GATE_AFTER = '        level thread gp_@KEY@_ip_use();\n    }\n'
 MINIMAP_GATE_START = ('    if (!isdefined(level.gp_@KEY@_mm_th))\n    {\n        level.gp_@KEY@_mm_th = int("1");\n'
                       '        level thread gp_@KEY@_mm();\n    }\n')
 
 
+def wall_sources(bo7map):
+    """12-01: tools/wall_piece_check.py results for a host (data/wall_sources/<bo7map>.json) -> {class: [ "x y", ...]}
+    = the census brushes PROVEN to block the player when cloned, its 'best' first (empty when never checked)"""
+    p = os.path.join(M.PROTO, "data", "wall_sources", bo7map + ".json")
+    try:
+        j = json.load(open(p, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for cls, c in (j.get("classes") or {}).items():
+        good = ["%d %d" % (s["origin"][0], s["origin"][1]) for s in c.get("sources", [])
+                if s.get("blocks") and s.get("origin") and len(s["origin"]) >= 2]
+        best = c.get("best")
+        if best:
+            b2 = " ".join(best.split()[:2])
+            good = [b2] + [g for g in good if g != b2]
+        if good:
+            out[cls] = good
+    return out
+
+
+def _boxed_plan(plan):
+    """12-01 self-test names the wall: a copy of the plan whose WALL tiles carry their source wall box id as a 10th row
+    field (flag 'w' -> 'w|e0_b37'; the loader's strtok(row, '|') still reads the flag as f[8], the box is f[9])"""
+    rooms = []
+    for r in plan["rooms"]:
+        tiles = []
+        for t in r["tiles"]:
+            if t.get("flag") == "w" and t.get("box"):
+                t = dict(t, flag="w|" + re.sub(r"[^A-Za-z0-9_]", "_", str(t["box"])))
+            tiles.append(t)
+        rooms.append(dict(r, tiles=tiles))
+    return dict(plan, rooms=rooms)
+
+
+def _room_doors(proj):
+    """12-01 room spawns: which doors must be bought to reach each room from the start -> {room id: [door ids]}
+    ([] = start area; rooms missing = unreachable). 0-1 BFS (fewest doors) over: rooms of one level whose boxes touch
+    along an edge no wall closes (free), door 'opens' pairs (that door), pads (free, or their door)."""
+    import spawn_placer as SP
+    rooms = proj["rooms"]
+    walls = proj.get("walls", [])
+    by_id = {r["id"]: r for r in rooms}
+    edges = {r["id"]: [] for r in rooms}
+    door_pair = {}
+    for d in proj.get("doors", []):
+        o = [x for x in d.get("opens", []) if x in by_id]
+        if len(o) >= 2 and o[0] != o[1]:
+            door_pair.setdefault(frozenset(o[:2]), d["id"])
+            edges[o[0]].append((o[1], d["id"]))
+            edges[o[1]].append((o[0], d["id"]))
+    for i, ra in enumerate(rooms):
+        for rb in rooms[i + 1:]:
+            if ra.get("level", 0) != rb.get("level", 0) or frozenset((ra["id"], rb["id"])) in door_pair:
+                continue
+            t = _touch(ra["bounds"], rb["bounds"], gap=8.0)
+            if not t:
+                continue
+            ax, coord, lo, hi = t
+            fz = float(ra["bounds"].get("floor_z", 0.0))
+            near = SP._walls_near(walls, {"x0": min(ra["bounds"]["x0"], rb["bounds"]["x0"]),
+                                          "x1": max(ra["bounds"]["x1"], rb["bounds"]["x1"]),
+                                          "y0": min(ra["bounds"]["y0"], rb["bounds"]["y0"]),
+                                          "y1": max(ra["bounds"]["y1"], rb["bounds"]["y1"])}, fz, 64.0)
+            n = max(1, int((hi - lo) / 32.0))
+            pts = [(coord, lo + (hi - lo) * k / n) if ax == 0 else (lo + (hi - lo) * k / n, coord) for k in range(n + 1)]
+            if any(all(SP._wall_dist(w, x, y) > 24.0 for w in near) for x, y in pts):
+                edges[ra["id"]].append((rb["id"], None))
+                edges[rb["id"]].append((ra["id"], None))
+    for pd in proj.get("pads", []):
+        ra = M.room_at(rooms, pd["a"][0], pd["a"][1])
+        rb = M.room_at(rooms, pd["b"][0], pd["b"][1])
+        if ra and rb and ra != rb:
+            dr = pd.get("door") or None
+            edges[ra].append((rb, dr))
+            edges[rb].append((ra, dr))
+    a3 = proj["anchor_bo3"]
+    so = proj.get("import", {}).get("start_offset") or [0.0, 0.0]
+    start = M.room_at(rooms, a3[0] + so[0], a3[1] + so[1]) or M.nearest_room(rooms, a3[0], a3[1])
+    if not start:
+        return {}
+    best = {start: []}
+    dq = [start]
+    import collections
+    dq = collections.deque(dq)
+    while dq:
+        u = dq.popleft()
+        for v, dr in edges[u]:
+            need = best[u] + ([dr] if dr and dr not in best[u] else [])
+            if v not in best or len(need) < len(best[v]):
+                best[v] = need
+                if len(need) == len(best[u]):
+                    dq.appendleft(v)
+                else:
+                    dq.append(v)
+    return best
+
+
+def zspawn_rows(proj, per_room=ZSP_PER_ROOM, max_rows=ZSP_MAX, log=print):
+    """12-01 room spawns for gp_<key>_zsp(): per reachable room up to per_room spawns -> (rows "dx,dy,dz,v,doors",
+    report). Spawns checked against the host navmesh (spawn_placer / nav_survey data): on it -> kept at the navmesh
+    height (v 1), surveyed and off it -> dropped; rooms short of per_room get spawn_placer's door-side spots; where
+    no navmesh data exists the project spawns are kept unverified (v 0, checked again in game)."""
+    import spawn_placer as SP
+    import nav_survey as NS
+    quiet = (lambda *a, **k: None)
+    a3 = proj["anchor_bo3"]
+    need = _room_doors(proj)
+    try:
+        nm = NS.load_navmap(proj["bo7map"], quiet)
+    except Exception:  # noqa: BLE001
+        nm = None
+    have_nav = bool(nm and nm.nav)
+    arena = proj.get("import", {}).get("arena") or {}
+    arr = float(arena.get("radius", 0) or 0) - 150.0
+    ac = arena.get("center") or [0.0, 0.0]
+    per = {}
+    st = {"on": 0, "off": 0, "unknown": 0, "placer": 0, "unreachable": 0, "arena": 0}
+
+    def add(rid, x, y, z, v, sid):
+        if rid not in need:
+            st["unreachable"] += 1
+            return
+        if arena and arr > 0:
+            p7 = M.to_bo7(proj, x, y, z)
+            if math.hypot(p7[0] - ac[0], p7[1] - ac[1]) > arr:
+                st["arena"] += 1
+                return
+        lst = per.setdefault(rid, [])
+        if any(math.hypot(x - q[0], y - q[1]) < 96 for q in lst):
+            return
+        lst.append((x, y, z, v, sid))
+
+    unver = []
+    for z in proj.get("zombie_spawns", []):
+        p = z["pos"]
+        rid = z.get("room") or M.room_at(proj["rooms"], p[0], p[1])
+        if not have_nav:
+            unver.append((rid, p))
+            continue
+        p7 = M.to_bo7(proj, p[0], p[1], p[2] if len(p) > 2 else a3[2])
+        n = SP._nearest_nav(nm, p7[0], p7[1], p7[2], 96.0, 300.0)
+        if n:
+            st["on"] += 1
+            add(rid, p[0], p[1], M.from_bo7(proj, n[0], n[1], n[2])[2], 1, z.get("id"))
+        elif SP._surveyed(nm, p7[0], p7[1], 96.0):
+            st["off"] += 1
+        else:
+            st["unknown"] += 1
+            unver.append((rid, p))
+    if have_nav and any(len(per.get(r["id"], [])) < per_room for r in proj["rooms"] if r["id"] in need):
+        try:
+            res = SP.place(proj, per_room=per_room, dry_run=True, log=quiet, count_off_nav=False)
+            for o in res.get("added", []):
+                if len(per.get(o["room"], [])) >= per_room:
+                    continue
+                st["placer"] += 1
+                add(o["room"], o["pos"][0], o["pos"][1], o["pos"][2], 1, o["id"])
+        except Exception as ex:  # noqa: BLE001
+            log("  zspawn: spawn_placer failed (%s) - project spawns only" % ex)
+    for rid, p in unver:      # no navmesh data here: the project's own spawns, unverified (the game checks them)
+        if len([q for q in per.get(rid, []) if q[3] == 1]) == 0 and len(per.get(rid, [])) < per_room:
+            add(rid, p[0], p[1], p[2] if len(p) > 2 else a3[2], 0, None)
+    rows = []
+    # round-robin over rooms so the cap keeps every room's first spawns
+    lists = [(rid, sorted(v, key=lambda q: -q[3])[:per_room]) for rid, v in sorted(per.items())]
+    k = 0
+    while len(rows) < max_rows and any(k < len(v) for _r, v in lists):
+        for rid, v in lists:
+            if k < len(v) and len(rows) < max_rows:
+                x, y, z, vv, _sid = v[k]
+                rows.append("%.0f,%.0f,%.0f,%d,%s" % (x - a3[0], y - a3[1], z - a3[2], vv,
+                                                     "+".join(re.sub(r"[,+ |\"]", "_", str(d)) for d in need[rid]) or "-"))
+        k += 1
+    rep = dict(st, rows=len(rows), rooms=len(per), rooms_total=len(proj["rooms"]),
+               verified=sum(1 for r in rows if r.split(",")[3] == "1"), navdata=have_nav,
+               start_rooms=sum(1 for rid in per if not need[rid]))
+    log("  zspawn: %d room spawns in %d of %d rooms (%d on host navmesh, %d unverified; %d start-area rooms) - project "
+        "spawns on navmesh %d, off %d, unknown %d, spawn_placer added %d, unreachable %d, outside arena %d%s" % (
+            rep["rows"], rep["rooms"], rep["rooms_total"], rep["verified"], rep["rows"] - rep["verified"],
+            rep["start_rooms"], st["on"], st["off"], st["unknown"], st["placer"], st["unreachable"], st["arena"],
+            "" if have_nav else " (NO navmesh data for %s: all unverified)" % proj["bo7map"]))
+    return rows, rep
+
+
 def gen_import_gsc(proj, plan, max_props):
     key = proj["map"]
-    s = geo.gen_loader_gsc(key, plan, proj["bo7map"], snap=True)
+    s = geo.gen_loader_gsc(key, _boxed_plan(plan), proj["bo7map"], snap=True)
+    # 12-01: the wall box id (row field 9) on every wall tile entity (gp_box), for the self-test texts
+    fl = '    level.gp_%s_m.gp_flag = level.gp_%s_f[8];\n' % (key, key)
+    if s.count(fl) != 1:
+        raise SystemExit("loader template changed (gp_flag line) - update map_import.py")
+    s = s.replace(fl, fl + '    if (level.gp_%s_f.size > 9)\n    {\n        level.gp_%s_m.gp_box = level.gp_%s_f[9];\n    }\n'
+                  % (key, key, key))
     # stream radius: the project's (600 like the Harvest pack; the loader's 1500 kept every room near the start loaded
     # and left nothing to evict - 11-30 self-test v4: the door room waited forever)
     rad = stream_radius(proj)
@@ -3708,22 +4802,23 @@ def gen_import_gsc(proj, plan, max_props):
     if s.count(olda) != 1:
         raise SystemExit("loader template changed (anchor line) - update map_import.py")
     s = s.replace(olda, olda + '    if (!isdefined(%s_a) || %s_a == "")\n    {\n        %s_a = "%s";\n    }\n' % (L, L, L, a7))
-    # census: a source brush an earlier self-test switched to (shared store key <key>_src_<class>) wins
+    # census: a source brush an earlier self-test switched to (shared store key <key>_src_<class>) wins; else (12-01)
+    # the census brushes tools/wall_piece_check.py PROVED to block on this host (data/wall_sources/<bo7map>.json),
+    # baked in here. Either one also narrows the class's round-robin list (geo_<key>_rr) to the proven brush(es).
     cd = '    level.gp_%s_census_done = int("1");\n' % key
     if s.count(cd) != 1:
         raise SystemExit("loader template changed (census_done) - update map_import.py")
+    ws = wall_sources(proj["bo7map"])
     pick = ['    nengine_store_load("geo_imp_cfg", "settings");\n']
+    nbaked = 0
     for cls in sorted(set(t["cls"] for r in plan["rooms"] for t in r["tiles"] if not t["cls"].startswith("m:"))):
-        pick.append(
-            '    %(L)s_spv = nengine_store_get("geo_imp_cfg", "%(k)s_src_%(c)s");\n'
-            '    if (isdefined(%(L)s_spv) && isdefined(%(L)s_clsall["%(c)s"]))\n    {\n'
-            '        %(L)s_spf = strtok("" + %(L)s_spv, " ");\n'
-            '        for (%(L)s_spi = int("0"); %(L)s_spi < %(L)s_clsall["%(c)s"].size; %(L)s_spi++)\n        {\n'
-            '            %(L)s_spe = %(L)s_clsall["%(c)s"][%(L)s_spi];\n'
-            '            if (%(L)s_spf.size >= 2 && isdefined(%(L)s_spe) && distance2d(%(L)s_spe.origin, (float(%(L)s_spf[int("0")]), float(%(L)s_spf[1]), float("0"))) < 4)\n'
-            '            {\n                %(L)s_cls["%(c)s"] = %(L)s_spe;\n'
-            '                gp_%(k)s_log("census_src", "class %(c)s cloned from the saved brush at " + %(L)s_spv);\n            }\n'
-            '        }\n    }\n' % {"L": L, "k": key, "c": cls})
+        baked = ";".join(ws.get(cls, [])[:8])
+        nbaked += 1 if baked else 0
+        pick.append('    %(L)s_pc = "%(c)s";\n    %(L)s_pv = nengine_store_get("geo_imp_cfg", "%(k)s_src_%(c)s");\n'
+                    '    %(L)s_pb = "%(b)s";\n    gp_%(k)s_src_pref();\n' % {"L": L, "k": key, "c": cls, "b": baked})
+    if nbaked:
+        print("  wall sources: %d class(es) get a proven-blocking source baked in (data/wall_sources/%s.json)"
+              % (nbaked, proj["bo7map"]))
     s = s.replace(cd, cd + "".join(pick))
     a3 = proj["anchor_bo3"]
     rows = []
@@ -3748,9 +4843,12 @@ def gen_import_gsc(proj, plan, max_props):
             if t["flag"].startswith("d:"):
                 slab_room.setdefault(t["flag"][2:], {}).setdefault(ri, 0)
                 slab_room[t["flag"][2:]][ri] += 1
-    doors = ['    r[r.size] = "%s,%.1f,%.1f,%.1f,%d,%d";' % (
+    # door rows: id, x, y, z, price, slab room, pass axis (12-01 doorway check: 1 = through it along y, i.e. the
+    # trigger is thinner in y; 0 = along x)
+    doors = ['    r[r.size] = "%s,%.1f,%.1f,%.1f,%d,%d,%d";' % (
         d["id"], d["trigger"]["center"][0] - a3[0], d["trigger"]["center"][1] - a3[1], d["trigger"]["center"][2] - a3[2],
-        int(d["price"]), max(slab_room[d["id"]], key=slab_room[d["id"]].get) if d["id"] in slab_room else -1)
+        int(d["price"]), max(slab_room[d["id"]], key=slab_room[d["id"]].get) if d["id"] in slab_room else -1,
+        1 if (d["trigger"].get("half") or [1, 1])[1] < (d["trigger"].get("half") or [1, 1])[0] else 0)
         for d in proj.get("doors", [])]
     nos = [d["id"] for d in proj.get("doors", []) if d["id"] not in slab_room]
     if nos:
@@ -3759,6 +4857,8 @@ def gen_import_gsc(proj, plan, max_props):
     conn = ['    r[r.size] = "%s";' % c for c in connection_rows(proj)]
     gate = GATE.replace("@PADROWS@", "\n".join(pads)).replace("@DOORROWS@", "\n".join(doors))
     gate = gate.replace("@CONNROWS@", "\n".join(conn))
+    zrows, _zrep = zspawn_rows(proj)
+    gate = gate.replace("@ZSPROWS@", "\n".join('    r[r.size] = "%s";' % z for z in zrows))
     so = proj.get("import", {}).get("start_offset") or [0.0, 0.0]
     gate = gate.replace("@SPAWNX@", "%.1f" % so[0]).replace("@SPAWNY@", "%.1f" % so[1])
     gate = gate.replace("@MACHROWS@", "\n".join(mach)).replace("@BOXW@", " ".join(box_weapons()))
@@ -3767,6 +4867,12 @@ def gen_import_gsc(proj, plan, max_props):
     # tour safe landing: arena (Survival) builds never fall back to the raw room middle; the arena centre is logged
     arena = proj.get("import", {}).get("arena") or {}
     ac = arena.get("center") or [0.0, 0.0]
+    if arena and proj.get("pads"):
+        a7v, rr = proj["anchor_bo7"], float(arena.get("radius", 0) or 0) - 150.0
+        for i, pd in enumerate(proj["pads"]):
+            ds = [math.hypot(a7v[0] + pd[e][0] - a3[0] - ac[0], a7v[1] + pd[e][1] - a3[1] - ac[1]) for e in ("a", "b")]
+            print("  survival pad %d: A %d, B %d from the arena centre -> %s" % (
+                i + 1, ds[0], ds[1], "DISABLED in game" if max(ds) > rr else "kept"))
     gate = gate.replace("@ARENA@", "1" if arena else "0").replace("@ARX@", "%.1f" % ac[0]) \
         .replace("@ARY@", "%.1f" % ac[1]).replace("@ARR@", "%d" % int(arena.get("radius", 0) or 0))
     head = ("// zm_blackwing_import_%s.gsc (GENERATED by blackwing_bo7_prototype/tools/map_import.py - do not hand edit)\n"
@@ -4367,21 +5473,34 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, p
     for old in os.listdir(os.path.join(d, "scripts")):
         if old.endswith(".gsc"):
             os.remove(os.path.join(d, "scripts", old))
-    # parts: biggest packs first into the first part with room (first-fit decreasing), at most part_max each
-    order = sorted(range(len(bodies)), key=lambda i: -len(bodies[i]))
+    # parts: biggest packs first into the first part with room (first-fit decreasing), at most part_max BYTES each
+    # (12-01: sizes are UTF-8 bytes, and the part's own #using lines + header are reserved, so 3, 4 ... parts come out
+    # clean; Kino / Origins need 3+). A pack is never split across scripts (its functions call each other), so one
+    # pack over the limit fails the bundle.
+    sizes = [len(b.encode("utf-8")) + 2 for b in bodies]
+    head_res = len(("\n".join(usings) + "\n").encode("utf-8")) + 600 + 64 * len(keys)
+    budget = part_max - head_res
+    big = [keys[i]["key"] for i in range(len(bodies)) if sizes[i] > budget]
+    if big:
+        log("BUNDLE FAILED: pack(s) %s alone exceed %d bytes per script (--part-max %d minus %d header); a pack cannot "
+            "be split across scripts - shrink it (fewer props / tiles) or raise --part-max" % (", ".join(big), budget,
+                                                                                               part_max, head_res))
+        return False
+    order = sorted(range(len(bodies)), key=lambda i: -sizes[i])
     parts = []
     for i in order:
         for pt in parts:
-            if pt["size"] + len(bodies[i]) <= part_max:
+            if pt["size"] + sizes[i] <= budget:
                 pt["idx"].append(i)
-                pt["size"] += len(bodies[i])
+                pt["size"] += sizes[i]
                 break
         else:
-            parts.append({"idx": [i], "size": len(bodies[i])})
+            parts.append({"idx": [i], "size": sizes[i]})
     for pt in parts:
         pt["idx"].sort()
     # MAP AUDIO (main pc helper 11-30): tools/map_audio.py's music + ambience block goes into the SMALLEST part (no new
-    # script slot). Needs its built audio (map_audio.py build); without map_audio.py the bundle is unchanged.
+    # script slot) - 12-01: only when it fits there, else it gets a part of its own. Needs its built audio
+    # (map_audio.py build); without map_audio.py the bundle is unchanged.
     audio, audio_part = "", -1
     try:
         import map_audio
@@ -4389,8 +5508,13 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, p
     except ImportError:
         pass
     if audio:
+        asz = len(audio.encode("utf-8"))
         audio_part = min(range(len(parts)), key=lambda n: parts[n]["size"])
-        log("map audio block (%d bytes) -> part %d" % (len(audio), audio_part + 1))
+        if parts[audio_part]["size"] + asz > budget:
+            parts.append({"idx": [], "size": 0})
+            audio_part = len(parts) - 1
+        parts[audio_part]["size"] += asz
+        log("map audio block (%d bytes) -> part %d" % (asz, audio_part + 1))
     gps = []
     for n, pt in enumerate(parts):
         fn = ("zm_blackwing_import_%s.gsc" % name) if len(parts) == 1 else ("zm_blackwing_import_%s_%d.gsc" % (name, n + 1))
@@ -4401,6 +5525,8 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, p
                 if line not in us:
                     us.append(line)
             keys[i]["script"] = fn
+        if not pt["idx"]:
+            us = list(usings)      # an audio-only part
         with open(gp, "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(us) + "\n// import bundle (tools/map_import.py bundle) part %d of %d: " % (n + 1, len(parts)) +
                     ", ".join("%s on %s" % (keys[i]["key"], keys[i]["bo7map"]) for i in pt["idx"]) + "\n" +
@@ -4415,12 +5541,69 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, p
     ok = True
     for gp in gps:
         log("bundle %s: %d bytes" % (gp, os.path.getsize(gp)))
+        if os.path.getsize(gp) > part_max:
+            log("  ERROR: %s is over --part-max %d" % (os.path.basename(gp), part_max))
+            ok = False
     log("bundle %s: %d packs in %d script(s) (max %d bytes each)" % (d, len(keys), len(gps), part_max))
+    # Kronos links only 64 GSC scripts per match: every part is one separate script. Count the scripts of the mods
+    # installed now (read only) + this bundle's parts, minus an installed copy of this same bundle.
+    # The slot count is gsc_bundle.py's own (load order: custom_scripts, then enabled mods, *.gscc / *.gsc of each
+    # scripts folder); other import packs / bundles are counted apart (installing this bundle replaces them).
+    try:
+        import gsc_bundle
+        rows = gsc_bundle.load_order()
+        live = sum(1 for src, _f, _p in rows if not src.startswith("blackwing_import_"))
+        imp = sorted(set(src for src, _f, _p in rows if src.startswith("blackwing_import_")))
+        log("Kronos script cap: %d part(s) + %d scripts of the other enabled mods = %d of 64%s%s" % (
+            len(gps), live, len(gps) + live, "  ** OVER THE CAP: park a mod before installing **" if len(gps) + live > 64
+            else "", ("  (installed import packs, replace them with this bundle: %s)" % ", ".join(imp)) if imp else ""))
+    except Exception:
+        log("Kronos script cap: %d part(s) of the 64 scripts a match links" % len(gps))
     if not no_compile:
         for gp in gps:
             ok = (geo.compile_check(gp) is not False) and ok
     log("BUNDLE %s" % ("OK" if ok else "FAILED"))
     return ok
+
+
+def bundle_stores(keys, on_key=None, selftest=False, tour=None, kronos=None, dry_run=False, log=None):
+    """THE store writer for bundle packs (12-01; shared by bundle_switch, bundle_selftest and tools/map_pick.py).
+    Pack on_key gets run 1 (None = every pack off), every other key run 0, in BOTH stores the pack gate reads at match
+    start and every 10 s: kronos/geo_<key>_cfg/settings.json values run/selftest, and kronos/geo_imp_cfg/settings.json
+    values <key>_run / <key>_selftest (/ <key>_tour). selftest: the on pack also gets selftest 1. tour: None = leave
+    <key>_tour alone, else the on pack 1 if tour, the rest 0. Every other shared-store value is kept.
+    kronos: another root (tests). dry_run: nothing is written, log() gets what would be. Returns [(path, data)]."""
+    root = kronos or M.KRONOS
+    sp = os.path.join(root, "geo_imp_cfg", "settings.json")
+    try:
+        shared = json.load(open(sp, encoding="utf-8"))
+    except (OSError, ValueError):
+        shared = {"dvars": {}, "values": {}, "version": 1}
+    shared.setdefault("values", {})
+    writes = []
+    for k in keys:
+        on = 1 if k == on_key else 0
+        st = 1 if (on and selftest) else 0
+        shared["values"][k + "_run"] = on
+        shared["values"][k + "_selftest"] = st
+        if tour is not None:
+            shared["values"][k + "_tour"] = 1 if (on and tour) else 0
+        writes.append((os.path.join(root, "geo_%s_cfg" % k, "settings.json"),
+                       {"dvars": {}, "values": {"run": on, "selftest": st}, "version": 1}))
+    writes.append((sp, shared))
+    for path, data in writes:
+        if dry_run:
+            if log:
+                vals = data["values"]
+                if path == sp:   # only the values this call sets (the shared store holds badspots etc. too)
+                    vals = dict((n, v) for n, v in vals.items()
+                                if any(n in (k + "_run", k + "_selftest", k + "_tour") for k in keys))
+                log("DRY RUN would write %s: %s" % (path, json.dumps(vals, sort_keys=True)))
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(data, f, indent=4)
+    return writes
 
 
 def bundle_selftest(key, tour=True, name=BUNDLE_NAME, log=print):
@@ -4431,23 +5614,7 @@ def bundle_selftest(key, tour=True, name=BUNDLE_NAME, log=print):
     keys = [k["key"] for k in info["packs"]]
     if key not in keys:
         raise SystemExit("%s is not in the bundle (%s)" % (key, ", ".join(keys)))
-    sp = os.path.join(M.KRONOS, "geo_imp_cfg", "settings.json")
-    try:
-        shared = json.load(open(sp, encoding="utf-8"))
-    except (OSError, ValueError):
-        shared = {"dvars": {}, "values": {}, "version": 1}
-    shared.setdefault("values", {})
-    for k in keys:
-        on = 1 if k == key else 0
-        shared["values"][k + "_run"] = on
-        shared["values"][k + "_selftest"] = on
-        shared["values"][k + "_tour"] = 1 if (on and tour) else 0
-        own = os.path.join(M.KRONOS, "geo_%s_cfg" % k, "settings.json")
-        os.makedirs(os.path.dirname(own), exist_ok=True)
-        with open(own, "w", encoding="utf-8", newline="\n") as f:
-            json.dump({"dvars": {}, "values": {"run": on, "selftest": on}, "version": 1}, f, indent=4)
-    with open(sp, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(shared, f, indent=4)
+    bundle_stores(keys, on_key=key, selftest=True, tour=tour)
     host = next(k for k in info["packs"] if k["key"] == key)
     log("%s will switch itself on with the self-test%s at the next match on %s (%s). Undo: bundle-switch on" % (
         key, " + room tour" if tour else "", host["bo7_title"], host["bo7map"]))
@@ -4466,25 +5633,12 @@ def bundle_switch(cmd, name=BUNDLE_NAME, log=print):
             shutil.rmtree(live)
         shutil.copytree(d, live)
         log("installed %s (1 GSC script for %d maps)" % (live, len(info["packs"])))
-        sp = os.path.join(M.KRONOS, "geo_imp_cfg", "settings.json")
-        try:
-            shared = json.load(open(sp, encoding="utf-8"))
-        except (OSError, ValueError):
-            shared = {"dvars": {}, "values": {}, "version": 1}
-        shared.setdefault("values", {})
         for k in info["packs"]:
             single = os.path.join(M.KRONOS, "mods", "blackwing_import_" + k["key"].replace("imp_", "", 1))
             if os.path.isdir(single):
                 shutil.rmtree(single)
                 log("  single pack %s taken out of mods (the bundle has it)" % os.path.basename(single))
-            shared["values"][k["key"] + "_run"] = 0
-            shared["values"][k["key"] + "_selftest"] = 0
-            own = os.path.join(M.KRONOS, "geo_%s_cfg" % k["key"], "settings.json")
-            os.makedirs(os.path.dirname(own), exist_ok=True)
-            with open(own, "w", encoding="utf-8", newline="\n") as f:
-                json.dump({"dvars": {}, "values": {"run": 0, "selftest": 0}, "version": 1}, f, indent=4)
-        with open(sp, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(shared, f, indent=4)
+        bundle_stores([k["key"] for k in info["packs"]], on_key=None, selftest=False, tour=None)
     elif os.path.isdir(live):
         shutil.rmtree(live)
         log("parked: removed %s" % live)

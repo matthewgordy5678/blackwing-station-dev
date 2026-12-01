@@ -401,8 +401,15 @@ class Model:
                     raise ValueError("BODIES row not in the expected format: " + l[:100])
                 h = self._ensure(int(m.group(1)))
                 h["body"] = unescape(m.group(2))
-                sm = re.search(r"\(([^()]*)\)$", m.group(3) or "")
-                h["body_score"] = sm.group(1) if sm else ""
+                # comment = "<name> (<score>)"; a score can hold brackets itself ("map-safe creature (skins tool)"),
+                # so cut the known name off first (12-01: the old last-bracket rule lost those scores)
+                com = m.group(3) or ""
+                nm = str(h["row"].get("name", "")).replace("\n", " ")
+                if nm and com.startswith(nm + " (") and com.endswith(")"):
+                    h["body_score"] = com[len(nm) + 2:-1]
+                else:
+                    sm = re.search(r"\(([^()]*)\)$", com)
+                    h["body_score"] = sm.group(1) if sm else ""
         elif table in ("era_picks", "bo3_era_picks"):
             key = "era_pick" if table == "era_picks" else "bo3_era_pick"
             byname = {}
@@ -779,7 +786,7 @@ class Model:
         byname = {c["name"]: c for c in chars}
         for idx in sorted(self.bo3_pending):
             h = self.hero(idx)
-            r = self.bo3_rows.get(h.get("bo3_id") or "")
+            r = self.bo3_rows.get(h.get("bo3_id") or "") if h else None
             if not h or not r or not h.get("sig"):
                 continue
             key = base_name(r["shown_name"])

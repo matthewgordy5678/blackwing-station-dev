@@ -1,0 +1,10 @@
+{
+  "id": "bo3_to_bo7_offline_converter",
+  "name": "BO3 to BO7 Offline Converter",
+  "script": "tools\\bo3_to_bo7_offline_converter.pyw",
+  "description": "Convert a saved Map Maker project into a validated offline geometry, texture, material, collision-estimate and Cast handoff. Does not create a native BO7 package or load assets.",
+  "category": "maps",
+  "exe_name": "BO3 to BO7 Offline Converter",
+  "helpers": ["visual_bundle.py", "model_convert.py", "model_bundle_check.py"],
+  "needs": "Python 3.12 with Map Maker dependencies; saved map project; source assets remain private"
+}

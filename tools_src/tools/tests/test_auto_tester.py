@@ -39,6 +39,34 @@ class AutoTesterTests(unittest.TestCase):
         with self.assertRaises(C.StepFail):
             r.st_click({"type": "click", "at": "hero_tile"})  # refused before any input
 
+    def test_merged_scripts(self):
+        names = C.list_scripts()
+        for want in ("pack_match", "map_pack_test"):
+            self.assertIn(want, names)
+        self.assertNotIn("safety", names)
+        self.assertIn("pack_test", C.INPUT_STEPS)
+        self.assertTrue(C.SECURITY_RUNNING and C.SECURITY_TITLE_RE.search("Windows Security Alert"))
+
+    def test_pack_match_row_vars(self):
+        import bo7_test_runner as TR
+        v = TR.click_vars({"mode": "solo", "row": 5})
+        self.assertEqual((v["row_y"], v["list_y"]), (377, 165))
+        r = C.Runner(C.load_script("pack_match"), v, dry=True)
+        rows = [s for s in r.steps if s["type"] == "click" and s.get("clicks") == 2]
+        self.assertEqual(rows[0]["at"], [219, 377])
+        self.assertEqual(TR.plan_args({"project": "", "bundle": "b", "key": "k", "row": 0}),
+                         {"bundle": "b", "key": "k"})
+
+    def test_shared_safety_stop(self):
+        s = C.Safety([])
+        a = C.Runner({"name": "a", "steps": []}, dry=True, safety=s)
+        b = C.Runner({"name": "b", "steps": []}, dry=True, safety=s)
+        a.stop("x")
+        self.assertTrue(b.stop_event.is_set())
+        self.assertEqual(b.stop_reason, "x")
+        with self.assertRaises(C.StopRun):
+            s.sleep(0.2)
+
     def test_png_writer(self):
         png = C._png_bytes(2, 1, bytearray(b"\xff\x00\x00\x00\xff\x00"))
         self.assertTrue(png.startswith(b"\x89PNG"))

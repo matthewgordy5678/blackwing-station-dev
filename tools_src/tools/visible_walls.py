@@ -106,9 +106,10 @@ def pick(models, length, height):
     return sorted(fit, key=lambda m: -m["w"])
 
 
-def tile_segment(models, length, height):
+def tile_segment(models, length, height, overlap=0.0):
     """[(model, start, width)] along a segment: widest-first pieces, then fillers; the last piece may overhang
-    a little (at most a quarter of its width) rather than leave a gap."""
+    a little (at most a quarter of its width) rather than leave a gap. overlap (12-01, lookalike.py: 0.04) = share of
+    each model's width that overlaps its neighbour (the pitch is width * (1 - overlap)): no light seams between panels."""
     fit = pick(models, length, height)
     out, pos = [], 0.0
     while length - pos > MIN_SEG * 0.5:
@@ -122,8 +123,9 @@ def tile_segment(models, length, height):
             m = fit[-1]                                 # narrowest; the overhang is unavoidable
             if out and rest < 0.2 * m["w"]:
                 break                                   # a sliver: the previous piece already nearly covers it
-        out.append((m, pos, m["w"]))
-        pos += m["w"]
+        pitch = m["w"] * (1.0 - overlap)
+        out.append((m, pos, pitch))
+        pos += pitch
     if out and pos > length:                            # centre the run: share the overhang at both ends
         sh = (pos - length) / 2.0
         out = [(m, s - sh, w) for m, s, w in out]
@@ -144,7 +146,7 @@ def place(m, cx, cy, bottom, nx, ny):
 
 
 # ------------------------------------------------------------------------------------------------ planning
-def plan(proj, host, palette="metal", rows=1, unit_max=60):
+def plan(proj, host, palette="metal", rows=1, unit_max=60, overlap=0.0):
     names = list(dict.fromkeys(PALETTES[palette] + DOOR_MODELS))
     models = load_models(host, names)
     wall_models = [models[n] for n in PALETTES[palette]]
@@ -246,6 +248,7 @@ def plan(proj, host, palette="metal", rows=1, unit_max=60):
     # 3. merge into segments + 4. tile
     panels = []
     seg_n = 0
+    segs = {}                                           # 12-01: segment id -> geometry (lookalike.py score / per-segment choice)
     for (lvl, axis, line, dx, dy, mode, room, door), cells in edges.items():
         cells.sort()
         runs, cur = [], None
@@ -262,7 +265,10 @@ def plan(proj, host, palette="metal", rows=1, unit_max=60):
             if length < MIN_SEG:
                 continue
             height = z1 - z0
-            pieces = tile_segment(door_models if door else wall_models, length, height)
+            sid = "%d|%s|%g|%d|%d|%s|%s|%d" % (lvl, axis, line, dx, dy, room, door, i0)
+            segs[sid] = {"room": room, "level": lvl, "axis": axis, "line": line, "n": [dx, dy], "s0": s0, "s1": s1,
+                         "z0": z0, "z1": z1, "door": door, "mode": mode, "length": length}
+            pieces = tile_segment(door_models if door else wall_models, length, height, 0.0 if door else overlap)
             nx, ny = float(dx), float(dy)
             for pi, (m, st, wd) in enumerate(pieces):
                 along = s0 + st + wd / 2.0
@@ -280,7 +286,7 @@ def plan(proj, host, palette="metal", rows=1, unit_max=60):
                     bottom = z0 + rw * m["h"]
                     ox, oy, oz, yaw = place(m, cx, cy, bottom, nx, ny)
                     panels.append({"model": m["name"], "room": room, "level": lvl, "pos": [ox, oy, oz], "yaw": yaw,
-                                   "at": [cx, cy], "door": door, "w": wd})
+                                   "at": [cx, cy], "door": door, "w": wd, "seg": sid})
     # 5. units
     floor = {r["id"]: r["bounds"]["floor_z"] for r in proj["rooms"]}
     by_room = collections.defaultdict(list)
@@ -311,7 +317,7 @@ def plan(proj, host, palette="metal", rows=1, unit_max=60):
             units.append({"name": name, "room": rid, "cx": (x0 + x1) / 2 - ax, "cy": (y0 + y1) / 2 - ay,
                           "hx": (x1 - x0) / 2, "hy": (y1 - y0) / 2, "floor": floor[rid] - az, "panels": gp})
     return {"palette": palette, "models": models, "units": units, "panels": panels, "stats": stats,
-            "segments": seg_n, "anchor_bo3": [ax, ay, az]}
+            "segments": seg_n, "segs": segs, "anchor_bo3": [ax, ay, az]}
 
 
 def report(proj, pl, cap=120):
