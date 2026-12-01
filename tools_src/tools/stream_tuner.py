@@ -52,6 +52,32 @@ STARVED_MAX = 0.05               # a radius is OK when at most 5 % of the map's 
 LOOK_MAX = 200                   # lookalike.budget_for clamps the slice to 1..200
 COPY_SUFFIX = "_st"
 
+# Host base reference per BO7 host (host entities at match start, nothing imported), with HOW each number is known.
+# Folded in from Muse's host_budgets_measured (12-01) - but the measured numbers win: a host's calibration from real
+# logs (data\stream_calibration\<host>.json host_cal.base) always beats this table, and data\maps\host_measured.json
+# (map_import.host_base) beats a probe. Status: measured = in-game count; probe_estimate = the geo probe's count from
+# the project files (Muse: probe vs in game was 11-16 LOW on Ashes, 0 on Kowakujo - but our Paradox logs show the
+# real base 421 BELOW the probe's 437, so no correction is applied either way; a probe base is a label, not a fix).
+# Survival: no host has a measured Survival base (lookalike BUDGETS default free 225 is unmeasured).
+HOST_REFERENCE = {
+    "zm_sat_firefly": {"title": "Ashes of the Damned", "base": 515, "status": "measured",
+                       "from": "host_measured.json (11-30 Ashes Farm, stream start); logs 12-01 cal 514; Muse ~519"},
+    "zm_sat_hornet": {"title": "Kowakujo", "base": 455, "status": "measured",
+                      "from": "host_measured.json (11-30 Harvest on Kowakujo in game; probe v1.1 said 355)"},
+    "zm_sat_mantis": {"title": "Paradox Junction", "base": 437, "status": "probe_estimate",
+                      "from": "probe base in 4 projects (Muse 12-01); 12-01 logs calibrate 421 - the calibration wins"},
+    "zm_sat_ruby": {"title": "Astra Malorum", "base": 497, "status": "probe_estimate",
+                    "from": "probe base in 5 projects (Muse 12-01); an old probe quote said 449 - needs one in-game log"},
+    "zm_sat_locust": {"title": "Totenreich", "base": 393, "status": "probe_estimate",
+                      "from": "probe base in 4 projects (Muse 12-01) - needs one in-game log"},
+}
+
+
+def host_reference(host):
+    """reference host base + how it is known (HOST_REFERENCE) or None. Never overrides a log calibration."""
+    r = HOST_REFERENCE.get(host)
+    return dict(r, host=host) if r else None
+
 
 def _bh():
     import budget_heatmap as BH
@@ -442,6 +468,8 @@ def calibrate(project, parsed, save=True, est=None):
     if entry["samples"] or key not in cal["packs"]:
         cal["packs"][key] = entry
     cal["host_cal"] = _host_from_packs(cal)
+    if host_reference(host):
+        cal["reference"] = host_reference(host)     # label only: host_cal (from the logs) is what recommend() uses
     cal["updated"] = entry["updated"]
     if save:
         os.makedirs(CAL_DIR, exist_ok=True)
@@ -488,6 +516,9 @@ def recommend(project, calibration=None, radii=RADII, apply=False, split=False, 
     else:
         base_cal, swing, ratio = base_res["fixed"]["host"], 0, 1.0
         source = "NO calibration for %s yet - budget_heatmap estimate only" % host
+        ref = host_reference(host)
+        if ref:
+            source += " (host base reference %d, %s: %s)" % (ref["base"], ref["status"].replace("_", " "), ref["from"])
     margin = max(MI.WORK_MARGIN - 80, _ceil10(swing))
     fixed_cal = base_cal + mach + props + swing
     rows = []
@@ -514,6 +545,7 @@ def recommend(project, calibration=None, radii=RADII, apply=False, split=False, 
     look_now = int((lp.get("budget") or {}).get("slice", 0)) if lp else None
     rec = {
         "map": proj["map"], "title": proj.get("title"), "host": host, "source": source,
+        "host_reference": host_reference(host),
         "now": {"radius": int(base_res["radius"]), "room_limit": int(MI.unit_cap(proj)), "work_margin": MI.WORK_MARGIN - 80,
                 "look_cap": look_now, "max_room_tiles": base_res["max_room_tiles"], "est_fixed": base_res["fixed"]["total"]},
         "calibrated": {"host_base": base_cal, "machines": mach, "props": props, "swing": swing, "fixed": fixed_cal,

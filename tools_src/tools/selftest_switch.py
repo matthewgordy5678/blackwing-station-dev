@@ -66,6 +66,11 @@ def main(argv):
         return 2
     cmd = argv[0]
     if cmd == "on":
+        mod_dir = os.path.dirname(os.path.dirname(TRIGGER))  # kronos/mods/blackwing_menu
+        if not os.path.isdir(mod_dir):
+            print("no %s - install blackwing_menu first (One-Click Release / Write to mod), then try again" % mod_dir)
+            return 1
+        os.makedirs(os.path.dirname(TRIGGER), exist_ok=True)
         with open(TRIGGER, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(lua_text("--open" in argv, "--no-pass-claim" in argv, "--keep-perks" in argv))
         os.makedirs(STORE_DIR, exist_ok=True)

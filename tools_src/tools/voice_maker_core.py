@@ -944,6 +944,25 @@ class Model:
 
 
 # ------------------------------------------------------------------ playback (Windows' own player, no downloads)
+def _play_fingerprint(path):
+    """sha1 of a file's bytes (streamed, 1 MiB at a time); None if it cannot be read.
+    The preview cache key is path + CONTENT hash (was: path + size + mtime): a
+    file re-encoded to the same size with its mtime kept reused the old preview
+    wav, so the Maker played the wrong line. Same 16-hex-char layout as before.
+    (12-01 Muse voice_play_cache_fix, merged f1)"""
+    h = hashlib.sha1()
+    try:
+        with open(path, "rb") as fh:
+            while True:
+                chunk = fh.read(1 << 20)
+                if not chunk:
+                    break
+                h.update(chunk)
+    except OSError:
+        return None
+    return hashlib.sha1((os.path.abspath(path) + "|" + h.hexdigest()).encode()).hexdigest()[:16]
+
+
 class Player:
     def __init__(self, cache):
         self.dir = os.path.join(cache, "play")
@@ -966,12 +985,18 @@ class Player:
         ff = ffmpeg_exe()
         if not ff:
             raise RuntimeError("ffmpeg is not on PATH, so only our source WAV files can be played")
-        key = hashlib.sha1((os.path.abspath(path) + str(os.path.getsize(path)) + str(os.path.getmtime(path))).encode()).hexdigest()[:16]
+        key = _play_fingerprint(path)
+        if key is None:
+            raise RuntimeError("cannot read %s" % path)
         dst = os.path.join(self.dir, key + ".wav")
         if not os.path.isfile(dst):
             r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-y", "-i", path, "-ac", "1", "-ar", "48000",
                                 "-c:a", "pcm_s16le", dst], capture_output=True, text=True, creationflags=NOWIN)
             if r.returncode != 0:
+                try:
+                    os.remove(dst)  # a failed encode must not leave a partial file the next call trusts
+                except OSError:
+                    pass
                 raise RuntimeError("ffmpeg could not read %s: %s" % (path, r.stderr.strip()[:200]))
         return dst
 

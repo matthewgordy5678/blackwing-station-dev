@@ -12,6 +12,8 @@ CLI:
   py -3.12 map_script_budget.py --bundle-log bundle_output.txt          N of 64 from map_import's bundle output
   py -3.12 map_script_budget.py --log poi_reg.log [--json]              real per-match count from a match log
 Exit 0 = under/at the cap, 1 = over the cap (or nothing to count).
+12-01: also the GSC BYTE POOL (tools/gsc_pool_check.py): Kronos skips every script that does not fit its 4 MB custom
+region ("does not fit"); that limit is hit long before 64 slots. Any predicted / logged refusal = exit 1 too.
 """
 import os
 import re
@@ -201,7 +203,15 @@ def main(argv=None):
     if a.log:
         r = match_log(a.log)
         print(json.dumps(r, indent=1) if a.json else format_match_log(r))
-        return 0 if r['status'] in ('OK', 'AT CAP') else 1
+        pool_bad = False
+        try:   # 12-01: the 4 MB byte pool ('does not fit') is the limit we hit first, not the 64 slots
+            import gsc_pool_check
+            if not a.json:
+                print(gsc_pool_check.format_log(a.log))
+            pool_bad = any(x[3] != 'placed' for p in gsc_pool_check.read_log(a.log) for x in p['items'])
+        except Exception:  # noqa: BLE001
+            pass
+        return 0 if r['status'] in ('OK', 'AT CAP') and not pool_bad else 1
     if a.bundle_log:
         r = bundle_count_from_text(open(a.bundle_log, encoding='utf-8', errors='replace').read())
         print(json.dumps(r, indent=1) if a.json else (
@@ -216,7 +226,28 @@ def main(argv=None):
         real = real_count(None, a.candidate)
         print(json.dumps(real, indent=1) if a.json else
               f'REAL SLOT COUNT: {real["total"]} of {real["cap"]} - {real["status"]}; last placed {real["last_placed"]}')
-    return 0 if (real is None or real['status'] in ('OK', 'AT CAP')) else 1
+    pool = pool_prediction(a.kronos, a.candidate)
+    if pool and not a.json:
+        print(pool['line'])
+    return 0 if (real is None or real['status'] in ('OK', 'AT CAP')) and not (pool and pool['refused']) else 1
+
+
+def pool_prediction(kronos=None, candidate=None):
+    """12-01 GSC BYTE POOL (tools/gsc_pool_check.py): {'line', 'refused', 'free', 'demand'} or None. The 64 slots are
+    not the first limit any more: Kronos skips every script that does not fit its 4 MB custom region."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import gsc_pool_check
+        r = gsc_pool_check.predict(str(kronos) if kronos else None, [str(candidate)] if candidate else [])
+    except Exception:  # noqa: BLE001
+        return None
+    line = (f'GSC BYTE POOL: {r["status"]} - demand {r["demand"]:,} of {r["pool"]:,} bytes, free {r["free"]:,}, '
+            f'{len(r["refused"])} script(s) would NOT load' +
+            (': ' + ', '.join(f'{x["source"]}\\{x["file"]}' for x in r['refused'][:10]) if r['refused'] else '') +
+            (f' ({r["estimates"]} sizes estimated)' if r['estimates'] else ''))
+    return dict(line=line, refused=len(r['refused']), free=r['free'], demand=r['demand'])
 
 
 if __name__ == '__main__':

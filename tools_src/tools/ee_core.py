@@ -84,6 +84,72 @@ DEFAULT_BOSS_FALLBACKS = ["sat_spawner_zombie_abom_zm", "sat_spawner_zombie_mang
                           "sat_spawner_zombie_amalgam_zm", "sat_spawner_zombie_base_armored_heavy_zm"]
 
 
+class EEDataError(ValueError):
+    """A named, human-readable EE data error: file + field, never a raw
+    traceback.  Subclasses ValueError on purpose: ee_maker.pyw open_map()
+    already catches (OSError, ValueError) around E.load(m) and shows it in
+    its "Cannot read" dialog, so a bad file shows that dialog instead of
+    crashing the Maker."""
+
+
+def _structure_problems(d, source):
+    """[str] structural problems in an EE dict: wrong-type values that
+    load()/normalize() cannot safely use.  Never raises.  ``source`` is the
+    file name (or map key) used in the messages.  JSON null counts as
+    missing (ee_core already treats it that way: boss null = no boss,
+    (reward or {}) = no reward, (phases or []) = no phases); only non-null
+    wrong types are listed, so load() can raise them as one EEDataError
+    and normalize() can leave them for problems() to report."""
+    out = []
+    if not isinstance(d, dict):
+        return ["%s: Easter egg data must be an object (map / steps / boss), got %s"
+                % (source, type(d).__name__)]
+    if "map" in d and d["map"] is not None and not isinstance(d["map"], str):
+        out.append("%s: map must be a string (the BO7 map name), got %s"
+                   % (source, type(d["map"]).__name__))
+    fr = d.get("frame")
+    if fr is not None and not isinstance(fr, dict):
+        out.append("%s: frame: not an object (must hold mode / anchor / yaw / follow), got %s"
+                   % (source, type(fr).__name__))
+    steps = d.get("steps")
+    if steps is not None and not isinstance(steps, list):
+        out.append("%s: steps must be a list of steps, got %s" % (source, type(steps).__name__))
+    elif isinstance(steps, list):
+        for i, s in enumerate(steps):
+            if not isinstance(s, dict):
+                out.append("%s: step %d: not a step (must be an object with id / trigger / pos), got %s"
+                           % (source, i + 1, type(s).__name__))
+            elif s.get("reward") is not None and not isinstance(s.get("reward"), dict):
+                out.append("%s: step %d (%s): reward: not an object (must hold kind / value), got %s"
+                           % (source, i + 1, s.get("id"), type(s.get("reward")).__name__))
+    rw = d.get("reward")
+    if rw is not None and not isinstance(rw, dict):
+        out.append("%s: reward: not an object (must hold kind / value), got %s"
+                   % (source, type(rw).__name__))
+    b = d.get("boss")
+    if b is not None and not isinstance(b, dict):
+        out.append("%s: boss: not an object (must hold ai_type / health / arena / phases), got %s"
+                   % (source, type(b).__name__))
+    elif isinstance(b, dict):
+        brw = b.get("reward")
+        if brw is not None and not isinstance(brw, dict):
+            out.append("%s: boss reward: not an object (must hold kind / value), got %s"
+                       % (source, type(brw).__name__))
+        arena = b.get("arena")
+        if arena is not None and not isinstance(arena, dict):
+            out.append("%s: boss arena: not an object (needs pos + radius), got %s"
+                       % (source, type(arena).__name__))
+        phs = b.get("phases")
+        if phs is not None and not isinstance(phs, list):
+            out.append("%s: boss phases must be a list of phases, got %s" % (source, type(phs).__name__))
+        elif isinstance(phs, list):
+            for k, ph in enumerate(phs):
+                if not isinstance(ph, dict):
+                    out.append("%s: boss phase %d: not a phase (must be an object with health_pct / ability), got %s"
+                               % (source, k + 1, type(ph).__name__))
+    return out
+
+
 # ===================================================================================================== data
 def new_step(n=1):
     return {"id": "s%02d" % n, "name": "New step", "hint": "", "trigger": "interact", "pos": [0.0, 0.0, 0.0],
@@ -118,8 +184,22 @@ def list_maps():
 
 
 def load(map_key):
-    with open(path_of(map_key), encoding="utf-8-sig") as fh:
-        d = json.load(fh)
+    """Load + normalize one EE file.  Malformed JSON raises EEDataError
+    naming the file and the JSON line/column; a structurally wrong file
+    (non-dict top level, non-list steps, non-dict step / boss / reward /
+    phase) raises EEDataError listing every structural problem, never a
+    raw AttributeError.  (EEDataError is a ValueError, so ee_maker.pyw
+    open_map() shows it in its "Cannot read" dialog.)"""
+    p = path_of(map_key)
+    try:
+        with open(p, encoding="utf-8-sig") as fh:
+            d = json.load(fh)
+    except json.JSONDecodeError as e:
+        raise EEDataError("%s: invalid JSON: %s (line %d, column %d)"
+                          % (p, e.msg, e.lineno, e.colno)) from None
+    probs = _structure_problems(d, p)
+    if probs:
+        raise EEDataError("; ".join(probs))
     return normalize(d)
 
 
@@ -134,24 +214,99 @@ def save(d):
     return p
 
 
-def normalize(d):
-    """fill missing keys with defaults (older / hand-made files)"""
-    base = new_ee(d.get("map") or "unknown_map")
+def normalize(d, _notes=None):
+    """fill missing keys with defaults (older / hand-made files).  Never
+    raises on malformed data.  Per field: a null frame / steps / phases
+    is coerced to the default (default frame / [] / []) and recorded;
+    a non-null wrong-type value (non-dict step / boss / reward / phase,
+    non-list steps) is left in place and recorded, so problems() can
+    report it (load() raises for it first); a non-dict step reward is
+    replaced with {"kind": "none", "value": ""} as before, and recorded.
+    ``_notes`` (optional list) collects the recorded problems.  Valid
+    data passes through exactly as before (no new keys, no changed
+    values: the load -> normalize -> save round trip stays byte-identical
+    for the real firefly / ruby files)."""
+    notes = _notes if _notes is not None else []
+    if not isinstance(d, dict):
+        notes.append("top-level Easter egg data must be an object (map / steps / boss)")
+        return new_ee("unknown_map")
+    if "map" in d and d["map"] is not None and not isinstance(d["map"], str):
+        notes.append("map must be a string (the BO7 map name)")
+        d["map"] = "unknown_map"
+    base = new_ee(d.get("map") if isinstance(d.get("map"), str) and d.get("map") else "unknown_map")
     for k, v in base.items():
         if k not in d:
             d[k] = copy.deepcopy(v) if k != "steps" else []
-    for k, v in base["frame"].items():
-        d["frame"].setdefault(k, v)
-    for i, s in enumerate(d["steps"]):
-        for k, v in new_step(i + 1).items():
-            s.setdefault(k, copy.deepcopy(v))
-        if not isinstance(s.get("reward"), dict):
-            s["reward"] = {"kind": "none", "value": ""}
-    if d.get("boss"):
+    fr = d.get("frame")
+    if fr is None:
+        notes.append("frame: missing (default world frame used)")
+        d["frame"] = copy.deepcopy(base["frame"])
+    elif isinstance(fr, dict):
+        for k, v in base["frame"].items():
+            fr.setdefault(k, v)
+    else:
+        notes.append("frame: not an object (must hold mode / anchor / yaw / follow)")
+    steps = d.get("steps")
+    if steps is None:
+        notes.append("steps: missing (no steps)")
+        d["steps"] = []
+    elif isinstance(steps, list):
+        for i, s in enumerate(steps):
+            if not isinstance(s, dict):
+                notes.append("step %d: not a step (must be an object with id / trigger / pos)" % (i + 1))
+                continue
+            for k, v in new_step(i + 1).items():
+                s.setdefault(k, copy.deepcopy(v))
+            if not isinstance(s.get("reward"), dict):
+                notes.append("step %d (%s): reward: not an object (must hold kind / value)"
+                             % (i + 1, s.get("id")))
+                s["reward"] = {"kind": "none", "value": ""}
+    else:
+        notes.append("steps must be a list of steps")
+    if "reward" in d and d.get("reward") is not None and not isinstance(d.get("reward"), dict):
+        notes.append("reward: not an object (must hold kind / value)")
+    b = d.get("boss")
+    if isinstance(b, dict) and b:
         nb = new_boss()
         for k, v in nb.items():
-            d["boss"].setdefault(k, copy.deepcopy(v) if k != "phases" else [])
+            b.setdefault(k, copy.deepcopy(v) if k != "phases" else [])
+        if b.get("reward") is not None and not isinstance(b.get("reward"), dict):
+            notes.append("boss reward: not an object (must hold kind / value)")
+        if b.get("arena") is not None and not isinstance(b.get("arena"), dict):
+            notes.append("boss arena: not an object (needs pos + radius)")
+        phs = b.get("phases")
+        if phs is None:
+            notes.append("boss phases: missing (no phases)")
+            b["phases"] = []
+        elif isinstance(phs, list):
+            for k, ph in enumerate(phs):
+                if not isinstance(ph, dict):
+                    notes.append("boss phase %d: not a phase (must be an object with health_pct / ability)"
+                                 % (k + 1))
+        else:
+            notes.append("boss phases must be a list of phases")
+    elif isinstance(b, dict):
+        pass  # {} means "no boss", exactly as before (problems() skips it)
+    elif b is not None:
+        notes.append("boss: not an object (must hold ai_type / health / arena / phases)")
     return d
+
+
+def _reward_problems(rw, tag):
+    """[(level, text)] for one reward dict: kind must be in REWARDS, and
+    a points reward needs a whole number.  Mirrors the step-reward checks
+    in problems().  ``tag`` is "reward" (top-level) or "boss reward".
+    A non-dict / null reward is a structural problem, not one of these
+    checks, so it is skipped here (never raises)."""
+    out = []
+    if not isinstance(rw, dict):
+        return out
+    kind = rw.get("kind", "none")
+    if kind not in REWARDS:
+        out.append(("error", "%s: unknown reward kind '%s'" % (tag, kind)))
+    elif kind == "points" and not str(rw.get("value", "")).strip().isdigit():
+        out.append(("error", "%s: points reward needs a whole number" % tag))
+    return out
 
 
 # ===================================================================================================== AI types
@@ -283,16 +438,28 @@ def nav_test(grids, x, y):
 
 # ===================================================================================================== checks
 def problems(d, grids=None):
-    """[(level, text)] level = 'error' (blocks Write to mod) or 'warn'"""
+    """[(level, text)] level = 'error' (blocks Write to mod) or 'warn'.
+    Never raises on malformed data: a bad field is reported as an error, so
+    the Maker's Check can list what is wrong instead of dying with a
+    traceback (the gate for Write to mod must not crash on the data it gates)."""
     out = []
     add = lambda lv, t: out.append((lv, t))  # noqa: E731
+    if not isinstance(d, dict):
+        add("error", "Easter egg data must be an object (map / steps / boss)")
+        return out
     if not re.fullmatch(r"[a-z0-9_]+", d.get("map") or ""):
         add("error", "map key must be the BO7 map name (level.script), letters / digits / _ only")
     steps = d.get("steps") or []
+    if not isinstance(steps, list):
+        add("error", "steps must be a list of steps")
+        steps = []
     if not steps:
         add("error", "no steps")
-    ids = [s.get("id") for s in steps]
+    ids = [s.get("id") if isinstance(s, dict) else None for s in steps]
     for i, s in enumerate(steps):
+        if not isinstance(s, dict):
+            add("error", "step %d: not a step (must be an object with id / trigger / pos)" % (i + 1))
+            continue
         tag = "step %d (%s)" % (i + 1, s.get("id"))
         if not re.fullmatch(r"[A-Za-z0-9_.-]+", s.get("id") or ""):
             add("error", tag + ": id must be letters / digits / _ . -")
@@ -330,14 +497,17 @@ def problems(d, grids=None):
             add("error", tag + ": boss step but the Boss tab is empty")
         if tr in ("collect", "interact", "shoot") and rad > 600:
             add("warn", tag + ": radius %d is very large for this trigger" % rad)
-        if s.get("needs"):
-            if s["needs"] not in [p.get("item") for p in steps[:i]]:
-                add("warn", tag + ": needs item '%s' that no earlier step gives" % s["needs"])
+        # needs is NOT checked here: it is checked below, in PLAY order (the
+        # reachability walk), not list order -- a step's `next` can jump
+        # ahead, so a giver listed after the needer may still play first
+        # (and a giver listed before it may play after it). See
+        # ee_item_chain.py.
         for k in ("name", "hint"):
             if len(str(s.get(k, ""))) > 200:
                 add("warn", tag + ": %s is long (over 200 letters)" % k)
-    # reachability: follow the chain from step 1
-    if steps:
+    # reachability: follow the chain from step 1 (skipped when a step is not a
+    # dict: that is already reported above, and the walk indexes step fields)
+    if steps and all(isinstance(s, dict) for s in steps):
         seen, i, guard = [], 0, 0
         while 0 <= i < len(steps) and guard < 1000:
             guard += 1
@@ -352,25 +522,87 @@ def problems(d, grids=None):
         for k, s in enumerate(steps):
             if k not in seen:
                 add("error", "step %d (%s) can never be reached from step 1 (check the 'next' fields)" % (k + 1, s["id"]))
+    # needs / item chain, in PLAY order (not list order). The runner NEVER
+    # enforces `needs`: zm_blackwing_ee_runner.gsc never reads
+    # level.bwe_items (set at :135, appended at :483-485) and the word
+    # `needs` never appears in it; ee_core.rows_of() drops the field, so
+    # the runner never sees it. Warn, not error: existing EEs must still
+    # write, and a step with needs still completes in game without the
+    # item. (The walk below re-follows the `next` chain instead of reusing
+    # `seen`, so this block also works on the ee_problems_crash version,
+    # where the reachability walk is skipped for malformed steps.)
+    if steps:
+        _needs = [(k, s) for k, s in enumerate(steps)
+                  if isinstance(s, dict) and s.get("needs")]
+        if _needs:
+            add("warn", "needs is not enforced by the runner: "
+                        "zm_blackwing_ee_runner.gsc never reads level.bwe_items "
+                        "(set at :135, appended at :483-485) and the word 'needs' never "
+                        "appears in it; ee_core.rows_of() drops the field, so the runner "
+                        "never sees it -- a step with needs still completes in game "
+                        "without the item")
+            _order, _i, _guard = [], 0, 0
+            while 0 <= _i < len(steps) and _guard < 1000:
+                _guard += 1
+                if _i in _order:
+                    break
+                _order.append(_i)
+                _nx = (steps[_i].get("next") or "") if isinstance(steps[_i], dict) else ""
+                if not isinstance(_nx, str):
+                    _nx = ""
+                if _nx == "end":
+                    break
+                _i = ids.index(_nx) if _nx in ids else _i + 1
+            _pos = {k: p for p, k in enumerate(_order)}
+            _given = {}
+            for _p, _k in enumerate(_order):
+                _it = steps[_k].get("item") if isinstance(steps[_k], dict) else ""
+                if _it and _it not in _given:
+                    _given[_it] = _k
+            for _k, _s in _needs:
+                if _k not in _pos:
+                    continue  # unreachable: already reported as an error above
+                _tag = "step %d (%s)" % (_k + 1, _s.get("id"))
+                _nd = _s.get("needs")
+                if not isinstance(_nd, str):
+                    add("error", _tag + ": needs must be an item name (text)")
+                    continue
+                if _nd not in _given:
+                    add("warn", _tag + ": needs item '%s' that no earlier step gives" % _nd)
+                elif _given[_nd] == _k:
+                    add("warn", _tag + ": needs item '%s' that this step itself gives" % _nd)
+                elif _pos[_given[_nd]] > _pos[_k]:
+                    _g = _given[_nd]
+                    add("warn", _tag + ": needs item '%s' that step %d (%s) gives, but that step plays after this one"
+                        % (_nd, _g + 1, steps[_g].get("id")))
     b = d.get("boss")
+    if b and not isinstance(b, dict):
+        add("error", "boss: not an object (must hold ai_type / health / arena / phases)")
+        b = None
     if b:
         if not b.get("ai_type"):
             add("error", "boss: no AI type")
         elif b["ai_type"] not in ai_types():
             add("warn", "boss: AI type '%s' not seen in any working script (it may not exist)" % b["ai_type"])
-        if not any(s.get("trigger") == "boss" for s in steps):
+        if not any(s.get("trigger") == "boss" for s in steps if isinstance(s, dict)):
             add("warn", "boss: no step has the 'boss' trigger, so the fight never starts")
+        arena = b.get("arena") if isinstance(b.get("arena"), dict) else None
         try:
             if int(b.get("health_base", 0)) < 100:
                 add("error", "boss: base health must be 100 or more")
             int(b.get("health_per_player", 0))
-            if float(b["arena"].get("radius", 0)) < 64 and b.get("lockdown"):
+            if arena is None:
+                add("error", "boss: arena is missing (needs pos + radius)")
+            elif float(arena.get("radius", 0)) < 64 and b.get("lockdown"):
                 add("error", "boss: lockdown needs an arena radius of 64 or more")
         except (TypeError, ValueError, KeyError):
             add("error", "boss: health / radius must be numbers")
         last = 101
         for k, ph in enumerate(b.get("phases") or []):
             tag = "boss phase %d" % (k + 1)
+            if not isinstance(ph, dict):
+                add("error", tag + ": not a phase (must be an object with health_pct / ability)")
+                continue
             try:
                 pct = float(ph.get("health_pct", 0))
             except (TypeError, ValueError):
@@ -383,33 +615,89 @@ def problems(d, grids=None):
             last = pct
             if ph.get("ability") not in ABILITIES:
                 add("error", tag + ": unknown ability '%s'" % ph.get("ability"))
-            if int(ph.get("adds_count", 0) or 0) > 12:
+            # rows_of() does float() on every_s and value: a non-number
+            # passes problems() silently today, then crashes rows_of().
+            try:
+                float(ph.get("every_s", 10))
+            except (TypeError, ValueError):
+                add("error", tag + ": every_s must be a number")
+            try:
+                float(ph.get("value", 0))
+            except (TypeError, ValueError):
+                add("error", tag + ": value must be a number")
+            try:
+                adds = int(ph.get("adds_count", 0) or 0)
+            except (TypeError, ValueError):
+                add("error", tag + ": adds count must be a whole number")
+                adds = 0
+            if adds > 12:
                 add("warn", tag + ": more than 12 adds at once is heavy at 30 Hz")
             if ph.get("adds_type") and ph["adds_type"] not in ai_types():
                 add("warn", tag + ": adds type '%s' not seen in any working script" % ph["adds_type"])
+        # rows_of() does float() on scale: a non-number passes problems()
+        # silently today, then crashes rows_of().
+        try:
+            float(b.get("scale", 1))
+        except (TypeError, ValueError):
+            add("error", "boss: scale must be a number")
+        # The runner pays the boss reward on boss defeat (bwe_reward at
+        # runner.gsc:1090): an unknown kind falls through bwe_reward()
+        # silently (nothing happens), a non-numeric points value pays 0.
+        # Mirrors the step-reward checks above.
+        brw = b.get("reward")
+        if brw is not None and not isinstance(brw, dict):
+            add("error", "boss reward: not an object (must hold kind / value)")
+        else:
+            for lv, t in _reward_problems(brw, "boss reward"):
+                add(lv, t)
         if not b.get("phases"):
             add("warn", "boss: no phases (it only stands there)")
-    fr = d.get("frame") or {}
+    fr = d.get("frame") if isinstance(d.get("frame"), dict) else {}
     if fr.get("mode") not in FRAMES:
         add("error", "frame mode must be world or anchor")
     if fr.get("follow", "-") not in FOLLOWS:
         add("error", "frame follow must be -, harvest or host")
+    # The runner pays the top-level reward on EE complete (bwe_reward at
+    # runner.gsc:166): same silent fall-through / pays-0 as the boss
+    # reward.  Mirrors the step-reward checks above.
+    trw = d.get("reward")
+    if trw is not None and not isinstance(trw, dict):
+        add("error", "reward: not an object (must hold kind / value)")
+    else:
+        for lv, t in _reward_problems(trw, "reward"):
+            add(lv, t)
     # navmesh (preview anchor)
     if grids is None:
         grids = nav_grids(d.get("map", ""))
     if grids and not (fr.get("mode") == "anchor" and fr.get("follow") == "host"):
         bad = []
         for i, s in enumerate(steps):
-            if s.get("trigger") in ("round", "auto", "boss") or (s.get("trigger") in ("kill", "survive") and float(s.get("radius", 0)) < 8):
+            if not isinstance(s, dict):
+                continue  # already reported above
+            try:
+                rad = float(s.get("radius", 0))
+            except (TypeError, ValueError):
+                continue  # the step loop above already reported the bad radius
+            if s.get("trigger") in ("round", "auto", "boss") or (s.get("trigger") in ("kill", "survive") and rad < 8):
                 continue
-            x, y, _z = world_xy(d, s["pos"])
+            try:
+                x, y, _z = world_xy(d, s["pos"])
+            except (TypeError, ValueError, IndexError, KeyError):
+                add("error", "step %d (%s): position must be three numbers" % (i + 1, s.get("id")))
+                continue
             r = nav_test(grids, x, y)
             if r in ("off", "nodata"):
                 bad.append("%d %s (%s)" % (i + 1, s["id"], "off the navmesh" if r == "off" else "outside the probed area"))
         if b:
-            x, y, _z = world_xy(d, b["arena"]["pos"])
-            if nav_test(grids, x, y) in ("off", "nodata"):
-                bad.append("boss arena centre")
+            arena = b.get("arena") if isinstance(b.get("arena"), dict) else None
+            if arena is not None:
+                try:
+                    x, y, _z = world_xy(d, arena["pos"])
+                except (TypeError, ValueError, IndexError, KeyError):
+                    add("error", "boss: arena position must be three numbers")
+                else:
+                    if nav_test(grids, x, y) in ("off", "nodata"):
+                        bad.append("boss arena centre")
         for t in bad:
             add("warn", "navmesh: step " + t + " (at the preview anchor; the in-game anchor may differ)")
     elif not grids:
@@ -609,13 +897,22 @@ def stage_files(ees):
 
 
 def run_checks(ees, log=print):
-    """returns (ok, staged gsc, staged stores, lines)"""
+    """returns (ok, staged gsc, staged stores, lines). When the checks find an
+    error nothing is staged: stage_files() would crash on the same malformed
+    data instead of showing the error list, and nothing staged is ever written
+    when ok is False (write_to_mod refuses, and the compile command only uses
+    ok)."""
     lines, ok = [], True
     for d in ees:
         for lv, t in problems(d):
             if lv == "error":
                 ok = False
-            lines.append("%s %s: %s" % ("ERROR" if lv == "error" else "warn ", d["map"], t))
+            lines.append("%s %s: %s" % ("ERROR" if lv == "error" else "warn ", d.get("map", "?") if isinstance(d, dict) else "?", t))
+    if not ok:
+        for ln in lines:
+            log(ln)
+        log("NOT STAGED: fix the errors above first (nothing was staged)")
+        return False, None, {}, lines
     gsc, stores = stage_files(ees)
     for path in (gsc, RUNNER):
         for good, t in compile_check(path):
@@ -883,12 +1180,28 @@ def main(argv):
         maps = argv[1:] or list_maps()
         bad = 0
         for m in maps:
-            d = load(m)
+            try:
+                d = load(m)
+            except EEDataError as e:
+                print("== %s: cannot load (%s)" % (m, e))
+                bad += 1
+                continue
             g = nav_grids(m)
             pr = problems(d, g)
-            onmesh = sum(1 for s in d["steps"] if g and nav_test(g, *world_xy(d, s["pos"])[:2]) in ("on", "near"))
+            steps = d.get("steps") or []
+            onmesh = 0
+            for s in steps:
+                if not g or not isinstance(s, dict):
+                    continue
+                try:
+                    xy = world_xy(d, s["pos"])[:2]
+                except (TypeError, ValueError, IndexError, KeyError):
+                    continue  # problems() above already reported the bad position
+                if nav_test(g, *xy) in ("on", "near"):
+                    onmesh += 1
+            boss = d.get("boss") if isinstance(d.get("boss"), dict) else {}
             print("== %s: %d steps, boss %s, navmesh grids %d, steps on/near navmesh %d" %
-                  (m, len(d["steps"]), (d.get("boss") or {}).get("name", "-"), len(g), onmesh))
+                  (m, len(steps), boss.get("name", "-"), len(g), onmesh))
             for lv, t in pr:
                 print("  %s %s" % ("ERROR" if lv == "error" else "warn ", t))
                 bad += lv == "error"

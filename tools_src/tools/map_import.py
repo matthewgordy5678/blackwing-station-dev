@@ -37,9 +37,43 @@ from urllib.parse import unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+# 12-01 Muse merge d2: the pack build cache (map_build_cache.py) records every data file this process reads from here
+# on (audit hook), BEFORE the other tools modules load their data, so a cached pack is re-checked against all of it.
+try:
+    import map_build_cache as _MBC  # noqa: E402
+    _MBC.install_tracker()
+except Exception:  # noqa: BLE001 - the cache is optional, never break a build
+    _MBC = None
 import bo3_room_to_bo7_geo as geo  # noqa: E402
 import map_maker_core as M  # noqa: E402
 import import_sources as IS  # noqa: E402   11-30 SOURCE TOOLS: Cast / SEModel / xmodel_export / PSK / FBX / USD readers
+import map_import_marker_checks as MIC  # noqa: E402   # 12-01 crash hardening: marker pos + door-group + gap cap
+
+# map_build_timing (Muse 12-01, merge d2): per-stage build timing (stage <name>: <s>s + build report json).
+# The build works exactly as before when the module is absent.
+try:
+    from map_build_timing import timed, write_build_report, reset_timings  # noqa: E402
+except ImportError:  # noqa: BLE001 - timing is optional, never break a build
+    class timed(object):  # noqa: N801 - matches map_build_timing.timed
+        """No-op stand-in: usable as both decorator and context manager."""
+
+        def __init__(self, _stage, _report=None, log=None):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def __call__(self, fn):
+            return fn
+
+    def write_build_report(_path, _stages=None, _counts=None):
+        return None
+
+    def reset_timings():
+        return None
 
 C = 32.0          # grid cell (units)
 STEP = 18.0       # walkable step
@@ -1092,10 +1126,11 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
                          and y0a <= (t[0][1] + t[1][1] + t[2][1]) / 3.0 <= y1a]
         groups[:] = [g for g in groups if g["tris"]]
         log("area %s: %d triangles left" % (area, sum(len(g["tris"]) for g in groups)))
-    # door meshes by name (Radiant script_brushmodel door_*, Unreal BP_Door*, Frostbite *door*): thin upright slabs
+    # door meshes by name (Radiant script_brushmodel door_*, Unreal BP_Door*, Frostbite *door*): thin upright slabs.
+    # Token match only (MIC.is_door_group): "outdoor" / "indoor" ground groups are NOT doors.
     named_doors = []
     for g in list(groups):
-        if not re.search(r"door", g["name"], re.I):
+        if not MIC.is_door_group(g["name"]):
             continue
         pts = [q for t in g["tris"] for q in t]
         lo_, hi_ = [min(q[i] for q in pts) for i in range(3)], [max(q[i] for q in pts) for i in range(3)]
@@ -1117,7 +1152,9 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
         g["lo"], g["hi"] = lo, hi
         (prop_g if len(groups) > 1 and max(hi[i] - lo[i] for i in range(3)) < prop_max else struct_g).append(g)
     mk_points = []        # marker props with no mesh: {"pos", "yaw", "bo7_model" and / or "kind" (perk|box|pap|wallbuy), ...}
-    for mp in mk.get("props", []):
+    for _pi, mp in enumerate(mk.get("props", [])):
+        if not isinstance(mp, dict):
+            raise SystemExit("Invalid markers props[%d]: marker is not an object (got %s)" % (_pi, str(mp)[:80]))
         if not mp.get("mesh"):
             mk_points.append(mp)
             continue
@@ -1126,7 +1163,7 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
         tris = [t for g in gs for t in g["tris"]]
         lo, hi = bbox(tris)
         c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]
-        at = mconv(mp["pos"])
+        at = MIC.marker_pos(mconv, mp, MIC.marker_label(mp, "prop", _pi))
         yaw = float(mp.get("yaw", 0))
         moved = []
         for t in tris:
@@ -1198,17 +1235,14 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
     sz0 = min(lv[sk], key=lambda z: abs(z - sp[2]))
     # BO3 gameplay markers (doors, machines): the levels holding them are kept (build_levels feats)
     feats = []
-    for md in mk.get("doors", []):
-        try:
-            feats.append(mconv(md["pos"]))
-        except (KeyError, TypeError, ValueError):
-            pass
-    for mp in mk.get("props", []):
+    # Fail fast on a bad marker pos (was: silently skipped here, then a raw KeyError / TypeError /
+    # IndexError at the doors / props loops below, after the expensive room + wall build). Same clear
+    # error as player_start, naming the marker.
+    for _di, md in enumerate(mk.get("doors", [])):
+        feats.append(MIC.marker_pos(mconv, md, MIC.marker_label(md, "door", _di)))
+    for _fi, mp in enumerate(mk.get("props", [])):
         if (mp.get("kind") or "").lower().replace("-", "") in ("perk", "box", "pap", "wallbuy"):
-            try:
-                feats.append(mconv(mp["pos"]))
-            except (KeyError, TypeError, ValueError):
-                pass
+            feats.append(MIC.marker_pos(mconv, mp, MIC.marker_label(mp, "prop", _fi)))
     levels, pads, nskip = build_levels(lv, occ, (sk, sz0), room, log, feats=feats)
     big = max(levels, key=lambda L: len(L["cells"]))
     if marker_start is None and len(levels[0]["cells"]) < 0.2 * len(big["cells"]):
@@ -1365,8 +1399,8 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
             za, zb, ka, kb = sides(d["center"][0], d["center"][1], d["along"], d["lo_z"], w)
             cand.append(((d["center"][0], d["center"][1]), d["along"], d["width"], za, zb, "named " + d["name"], ka, kb,
                          None, {}))
-        for md in mk.get("doors", []):
-            p = mconv(md["pos"])
+        for _di, md in enumerate(mk.get("doors", [])):
+            p = MIC.marker_pos(mconv, md, MIC.marker_label(md, "door", _di))
             w = where(p, 96.0)
             if not w or w[0] != li:
                 continue
@@ -1410,7 +1444,7 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
     proj["player_spawns"].append({"id": "ps1", "pos": [round(v, 1) for v in sp[:2]] + [round(sp[2] + 8, 1)], "yaw": 0.0,
                                   "room": room_of.get((0, sk)) or M.nearest_room(proj["rooms"], sp[0], sp[1])})
     for i, z in enumerate(mk.get("zombie_spawns", [])):
-        p = mconv(z)
+        p = MIC.spawn_pos(mconv, z, "zombie spawn #%d" % (i + 1))
         w = where(p, 96.0)
         if not w:
             continue
@@ -1455,7 +1489,7 @@ def import_mesh(path, name=None, title=None, units="auto", up="auto", markers=No
                               "room": M.nearest_room(proj["rooms"], c[0], c[1]),
                               "src_size": [round(v, 1) for v in (r.get("size") or [])]})
     for j, mp in enumerate(mk_points):
-        c = mconv(mp["pos"])
+        c = MIC.marker_pos(mconv, mp, MIC.marker_label(mp, "prop", j))
         w = where(c, 96.0)
         if not w:
             dropped += 1
@@ -4789,6 +4823,35 @@ def zspawn_rows(proj, per_room=ZSP_PER_ROOM, max_rows=ZSP_MAX, log=print):
     return rows, rep
 
 
+def _clear_replace_gate(gate, key, proj, log=print):
+    """clear/replace (tools/map_clear_replace.py, Muse 12-01, merge d2): when the project carries a "clear_replace"
+    section (proj["import"]["clear_replace"], written by map_clear_replace.py apply-to-project), append the clear
+    function and call it from the pack gate right after the machines log line (inside the props-spawn-once block).
+    map_clear_replace stays a PLANNER: the in-game delete runs only with dvar bw_clear_replace "1" (default off),
+    only on script_model entities, and refuses referenced (targetname / script_noteworthy) and stock-owned entities
+    (gsc_block raises on them). No section, or the module missing -> the build is byte-identical."""
+    sec = (proj.get("import") or {}).get("clear_replace") or proj.get("clear_replace")
+    if not sec:
+        return gate
+    try:
+        import map_clear_replace as _CR
+    except Exception as e:  # noqa: BLE001
+        log("  clear/replace skipped (module missing: %s)" % e)
+        return gate
+    plan = {"host": proj.get("bo7map"), "title": proj.get("bo7_title") or proj.get("bo7map"),
+            "mode": sec.get("mode", "standard"), "key": key,
+            "erase": sec.get("erase", []), "replace": sec.get("replace", [])}
+    block = _CR.gsc_block(key, plan)
+    call = _CR.clear_gate_call(key)
+    anchor = ('        gp_%s_log("machines", "" + level.gp_%s_ip_rows.size + " machines (perks / box / '
+              'Pack-a-Punch / wall-buys), " + level.gp_%s_ip_nm + " models");') % (key, key, key)
+    if gate.count(anchor) != 1:
+        raise SystemExit("loader template changed (machines log line) - update map_import.py _clear_replace_gate")
+    log("  clear/replace: %d erase / %d replace row(s) (in game only with dvar bw_clear_replace 1)" % (
+        len(plan["erase"]), len(plan["replace"])))
+    return gate.replace(anchor, anchor + "\n" + call) + "\n" + block
+
+
 def gen_import_gsc(proj, plan, max_props):
     key = proj["map"]
     s = geo.gen_loader_gsc(key, _boxed_plan(plan), proj["bo7map"], snap=True)
@@ -4869,7 +4932,8 @@ def gen_import_gsc(proj, plan, max_props):
     if nos:
         print("  WARNING doors without slab tiles (nothing blocks them before they are bought): " + ", ".join(nos))
     mach = ['    r[r.size] = "%s";' % m for m in machine_rows(proj)]
-    conn = ['    r[r.size] = "%s";' % c for c in connection_rows(proj)]
+    conn_rows, _conn_rep = connection_rows(proj)   # (rows, report): overflow past max_gaps is logged there
+    conn = ['    r[r.size] = "%s";' % c for c in conn_rows]
     gate = GATE.replace("@PADROWS@", "\n".join(pads)).replace("@DOORROWS@", "\n".join(doors))
     gate = gate.replace("@CONNROWS@", "\n".join(conn))
     zrows, _zrep = zspawn_rows(proj)
@@ -4881,6 +4945,7 @@ def gen_import_gsc(proj, plan, max_props):
     gate = gate.replace("@MOODZS@", mz_calls) + mz_blocks
     gate = gate.replace("@PROPROWS@", "\n".join(rows)).replace("@KEY@", key).replace("@ANCHOR@", a7) \
         .replace("@TELER@", "%d" % int(ext + 1500))
+    gate = _clear_replace_gate(gate, key, proj)
     # tour safe landing: arena (Survival) builds never fall back to the raw room middle; the arena centre is logged
     arena = proj.get("import", {}).get("arena") or {}
     ac = arena.get("center") or [0.0, 0.0]
@@ -5041,9 +5106,12 @@ def machine_rows(proj):
     return out
 
 
-def connection_rows(proj, max_gaps=300):
+def connection_rows(proj, max_gaps=300, log=print):
     """tour doorway checks: every buyable door (trigger centre, the rooms it opens) and every open connection (two
-    rooms of one level whose boxes touch: middle of the shared edge, at room a's floor) -> rows for @CONNROWS@"""
+    rooms of one level whose boxes touch: middle of the shared edge, at room a's floor) -> (rows for @CONNROWS@,
+    report). The GSC tour table keeps at most max_gaps gap rows (a generated-GSC size cap); open connections
+    beyond that are NOT silently dropped: they are counted and listed in the report (and in proj["import"] when
+    the project dict has one) and logged, so a map with > max_gaps open connections says so at build time."""
     a3 = proj["anchor_bo3"]
     out = []
 
@@ -5055,7 +5123,7 @@ def connection_rows(proj, max_gaps=300):
         out.append("door|%s|%s|%s|%.1f|%.1f|%.1f" % (clean(d["id"]), clean(o[0]), clean(o[1]),
                                                      c[0] - a3[0], c[1] - a3[1], c[2] - a3[2]))
     rooms = proj["rooms"]
-    n = 0
+    gaps = []
     for i, ra in enumerate(rooms):
         for rb in rooms[i + 1:]:
             if ra.get("level", 0) != rb.get("level", 0):
@@ -5067,11 +5135,15 @@ def connection_rows(proj, max_gaps=300):
             mid = (lo + hi) / 2.0
             x, y = (coord, mid) if ax == 0 else (mid, coord)
             z = ra["bounds"]["floor_z"] + 8
-            n += 1
-            out.append("gap|%d|%s|%s|%.1f|%.1f|%.1f" % (n, clean(ra["id"]), clean(rb["id"]), x - a3[0], y - a3[1], z - a3[2]))
-            if n >= max_gaps:
-                return out
-    return out
+            gaps.append((ra["id"], rb["id"],
+                         "gap|%d|%s|%s|%.1f|%.1f|%.1f" % (len(gaps) + 1, clean(ra["id"]), clean(rb["id"]),
+                                                          x - a3[0], y - a3[1], z - a3[2])))
+    kept, rep = MIC.cap_connection_gaps(gaps, max_gaps)
+    out.extend(kept)
+    if rep["dropped"]:
+        proj.setdefault("import", {})["connection_overflow"] = rep
+        log("  " + MIC.overflow_log_line(rep))
+    return out, rep
 
 
 def play_usings():
@@ -5164,9 +5236,36 @@ def clear_start(proj, log=print, clutter=40.0, near=160.0):
     return off
 
 
-def build_pack(proj, no_compile=False, mod=None):
+BUILD_REPORTS = os.path.join(os.path.dirname(STAGING), "build_reports")   # merge d2: never inside a mod folder
+
+
+def _preflight_pack(proj, project_path):
+    """FAIL-FAST PREFLIGHT (tools/map_build_preflight.py, Muse 12-01, merge d2): refuse to generate any GSC when a
+    check FAILs; WARNs only print. Script size: gsc_pool_check rules (4,194,304-byte pool, one pack at a time).
+    -> True when the build may go on."""
+    try:
+        import map_build_preflight as _PF
+    except ImportError:
+        return True
+    pre = _PF.preflight_project(proj, project_path)
+    for c in pre:
+        if c["status"] != "PASS" or c["id"] in ("gsc_pool", "script_cap"):
+            print("  preflight %s %s: %s" % (c["status"], c["id"], c["message"]))
+    if _PF.any_fail(pre):
+        print("BUILD FAILED (preflight)")
+        return False
+    return True
+
+
+@timed("map_import.build_pack")
+def build_pack(proj, no_compile=False, mod=None, project_path=None, preflight=True, report=True):
+    if preflight:
+        with timed("map_import.preflight"):
+            if not _preflight_pack(proj, project_path):
+                return False
     proj.setdefault("import", {})["start_offset"] = list(clear_start(proj))
-    plan = fit_rooms(proj)
+    with timed("map_import.fit_rooms"):
+        plan = fit_rooms(proj)
     _pl, _cf = M.derive_plan(proj)
     if pads_off_tiles(proj, plan, _cf):
         M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json"))
@@ -5181,7 +5280,8 @@ def build_pack(proj, no_compile=False, mod=None):
             biggest, unit_cap(proj)))
     mod = mod or mod_dir(proj)
     os.makedirs(os.path.join(mod, "scripts"), exist_ok=True)
-    gsc, nprops = gen_import_gsc(proj, plan, max_props)
+    with timed("map_import.gen_import_gsc"):
+        gsc, nprops = gen_import_gsc(proj, plan, max_props)
     gp = os.path.join(mod, "scripts", "zm_blackwing_import_%s.gsc" % proj["map"])
     with open(gp, "w", encoding="utf-8", newline="\n") as f:
         f.write(gsc)
@@ -5199,9 +5299,19 @@ def build_pack(proj, no_compile=False, mod=None):
     print("mod   %s\n  gsc %s (%d bytes, %d props)" % (mod, gp, os.path.getsize(gp), nprops))
     ok = True
     if not no_compile:
-        ok = geo.compile_check(gp) is not False
+        with timed("map_import.compile_check"):
+            ok = geo.compile_check(gp) is not False
     print("switch: %s (build never changes it)" % switch_state(proj))
     print("BUILD %s" % ("OK" if ok else "FAILED"))
+    if report:
+        try:  # timing must never break a build
+            os.makedirs(BUILD_REPORTS, exist_ok=True)
+            write_build_report(os.path.join(BUILD_REPORTS, "pack_%s.json" % proj["map"]),
+                               counts={"tiles": plan["total_tiles"], "rooms": len(plan["rooms"]),
+                                       "props": nprops, "gsc_bytes": os.path.getsize(gp)})
+            reset_timings()
+        except Exception:  # noqa: BLE001
+            pass
     return ok
 
 
@@ -5259,6 +5369,7 @@ IMPORT_FLAT_TOL = 300.0
 LF_MAX_CANDS = 15000    # level fit: spots tried per level (full-map probes have far more navmesh cells)
 
 
+@timed("map_import.level_fit")
 def level_fit(proj, flat_tol=IMPORT_FLAT_TOL, gap_cells=2, log=print, place_start=None, region=None):
     """Every level of an imported map is joined to the others only by teleport pads, so each one may sit on its OWN
     patch of the host navmesh. Level 0 keeps the project's anchor; every other level (largest first) is moved to the
@@ -5372,23 +5483,48 @@ def level_fit(proj, flat_tol=IMPORT_FLAT_TOL, gap_cells=2, log=print, place_star
             rx, ry, rr = region
             cands0 = [((i, j), z) for (i, j), z in zmap.items()
                       if math.hypot(bg["corner"][0] + i * step - rx, bg["corner"][1] + j * step - ry) <= rr]
+        # level_fit speed (Muse map_build_timing 12-01, merge d2): ONE merged pass over rel0 (start-room weight
+        # carried alongside: relst is filled in the same loop as rel0 above, so its keys are a subset of rel0's and
+        # the merged sums equal the old two passes), heaviest first, plus an upper-bound prune: (bucket(hs + rem_st),
+        # h0 + rem_0) bounds the final key from above, a candidate wins only when its key is STRICTLY greater than
+        # the best, so a candidate whose bound is <= the best can never win. Ties keep the earliest candidate.
+        # Proof + equivalence tests: map_build_timing.scan_start_candidates, tools/tests/test_map_build_timing.py.
+        _lf0_merged = sorted(
+            ((dx, dy, w, relst.get((dx, dy), 0)) for (dx, dy), w in rel0.items()),
+            key=lambda t: -t[2])
+        _lf0_tot0 = sum(rel0.values())
+        _lf0_totst = sum(relst.values())
+        _lf0_max_key = (min(int(_lf0_totst / nst * 10 + 1e-9), 9), _lf0_tot0)
+        _lf0_zget = zmap.get
         for (ci, cj), cz in cands0:
             if not (ci + ob[2] < fb[0] or ci + ob[0] > fb[2] or cj + ob[3] < fb[1] or cj + ob[1] > fb[3]):
                 if any((ci + dx, cj + dy) in forbidden for dx, dy in rel0):
                     continue
             hs = 0
-            for (dx, dy), w in relst.items():
-                z = zmap.get((ci + dx, cj + dy))
-                if z is not None and abs(z - cz) <= flat_tol:
-                    hs += w
             h0 = 0
-            for (dx, dy), w in rel0.items():
-                z = zmap.get((ci + dx, cj + dy))
+            _lf0_rem_st = _lf0_totst
+            _lf0_rem_0 = _lf0_tot0
+            _lf0_best_key = best0[0] if best0 is not None else None
+            _lf0_pruned = False
+            for dx, dy, w, wst in _lf0_merged:
+                z = _lf0_zget((ci + dx, cj + dy))
                 if z is not None and abs(z - cz) <= flat_tol:
                     h0 += w
+                    hs += wst
+                _lf0_rem_st -= wst
+                _lf0_rem_0 -= w
+                if _lf0_best_key is not None:
+                    _lf0_bk = min(int((hs + _lf0_rem_st) / nst * 10 + 1e-9), 9)
+                    if (_lf0_bk, h0 + _lf0_rem_0) <= _lf0_best_key:
+                        _lf0_pruned = True
+                        break
+            if _lf0_pruned:
+                continue
             key = (min(int(hs / nst * 10 + 1e-9), 9), h0)     # start room in 10% steps, 90%+ counts as full
             if best0 is None or key > best0[0]:
                 best0 = (key, ci, cj, cz)
+                if best0[0] == _lf0_max_key:
+                    break
         if best0 is None:
             log("level fit: WARNING no clear spot for the start level; anchor kept")
         else:
@@ -5425,24 +5561,39 @@ def level_fit(proj, flat_tol=IMPORT_FLAT_TOL, gap_cells=2, log=print, place_star
         # its current spot does not count when it touches a dead zone / bad spot / a placed level
         if any((c0[0] + dx, c0[1] + dy) in occupied for dx, dy in rel):
             cur = -1.0
+        # level_fit speed (merge d2): rel as a list once, heaviest first, plus the upper-bound prune: hit + rem
+        # bounds the final hit, a candidate wins only when STRICTLY greater, so hit + rem <= best can never win (a
+        # pruned candidate loses either way, clash or not). Ties keep the earliest. map_build_timing.scan_level_candidates.
+        _lf_rel_list = sorted(rel.items(), key=lambda kv: -kv[1])
+        _lf_rel_total = sum(rel.values())
+        _lf_zget = zmap.get
         best = None
         for (ci, cj), cz in cands:
             if (ci, cj) in occupied:
                 continue
             hit = 0
             clash = False
-            for (dx, dy), w in rel.items():
+            _lf_rem = _lf_rel_total
+            _lf_best_hit = best[0] if best is not None else -1
+            for (dx, dy), w in _lf_rel_list:
                 k = (ci + dx, cj + dy)
                 if k in occupied:
                     clash = True
                     break
-                z = zmap.get(k)
+                z = _lf_zget(k)
                 if z is not None and abs(z - cz) <= flat_tol:
                     hit += w
+                _lf_rem -= w
+                if hit + _lf_rem <= _lf_best_hit:
+                    break
             if clash:
                 continue
+            if _lf_rem and hit + _lf_rem <= _lf_best_hit:
+                continue  # pruned above: this candidate cannot beat best
             if best is None or hit > best[0]:
                 best = (hit, ci, cj, cz)
+                if best[0] == _lf_rel_total:
+                    break
         if best is None and cur < 0:
             # no clear spot on the host navmesh and the current one touches a dead zone / bad spot / placed level:
             # move it off the navmesh to the nearest clear spot (it is reached by its pad anyway; no zombies there)
@@ -5539,23 +5690,93 @@ BUNDLE_PART_MAX = 2400000   # bytes of GSC source per bundle script: Kronos comp
                             # and silently dropped a 3.75 MB one (11-30 maps_v2); 2.83 MB loaded
 
 
-def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, part_max=BUNDLE_PART_MAX):
-    """several packs -> as FEW scripts as fit under part_max bytes each (zm_blackwing_import_<name>.gsc, or
-    _<name>_1.gsc, _2.gsc ... when it must split). Each script carries its own #using lines."""
+def build_cache_dir(name=BUNDLE_NAME):
+    """pack cache of bundle <name> (merge d2): OUTSIDE the bundle folder, which bundle-switch copies into kronos."""
+    return os.path.join(os.path.dirname(STAGING), "build_cache", "bundle_" + name)
+
+
+def _cached_pack_text(pp, proj, name, use_cache, log):
+    """build one pack for a bundle -> GSC text. With the cache (map_build_cache.py; off with use_cache False or env
+    BW_BUILD_CACHE=0) a pack is reused ONLY when its project bytes, every tools code / template file (code_version)
+    and every data file / folder the build process read or probed are unchanged AND the cached GSC re-hashes OK.
+    Any miss, error or missing module -> a full build_pack."""
     import tempfile
     import shutil
+    cache = None
+    if use_cache and _MBC is not None and _MBC.cache_enabled():
+        try:
+            cdir = build_cache_dir(name)
+            os.makedirs(cdir, exist_ok=True)
+            cache = _MBC.CacheManifest(_MBC.manifest_path_for(cdir))
+            pkey = proj["map"]
+            fp = _MBC.pack_fingerprint(pp, {"builder": "build_bundle", "no_compile": True}, HERE)
+            hit, why, ent = _MBC.check_pack_full(cache, pkey, fp)
+            if hit:
+                log("pack %s SKIPPED (cache: project, tools code and %d recorded inputs unchanged, cached GSC verified)"
+                    % (pkey, len(ent.get("inputs") or {})))
+                return open(ent["gsc_path"], encoding="utf-8").read()
+            log("pack %s REBUILT (cache: %s)" % (pkey, why))
+        except Exception as e:  # noqa: BLE001 - the cache must never break a build
+            log("pack cache disabled (%s)" % e)
+            cache = None
+    tmp = tempfile.mkdtemp(prefix="bwimp_")
+    try:
+        if cache is not None:
+            with _MBC.track_stats():
+                ok = build_pack(proj, True, tmp, project_path=pp, preflight=False, report=False)
+        else:
+            ok = build_pack(proj, True, tmp, project_path=pp, preflight=False, report=False)
+        if not ok:
+            raise SystemExit("build failed: %s" % pp)
+        gp = os.path.join(tmp, "scripts", "zm_blackwing_import_%s.gsc" % proj["map"])
+        text = open(gp, encoding="utf-8").read()
+        if cache is not None:
+            try:
+                cgp = os.path.join(build_cache_dir(name), "zm_blackwing_import_%s.gsc" % proj["map"])
+                with open(cgp, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(text)
+                # fingerprint AFTER the build: build_pack may save the project (pads off tiles)
+                fp = _MBC.pack_fingerprint(pp, {"builder": "build_bundle", "no_compile": True}, HERE)
+                ins = _MBC.snapshot_inputs(exclude=(tmp, build_cache_dir(name), bundle_dir(name),
+                                                    tempfile.gettempdir(), BUILD_REPORTS))
+                cache.record_pack(proj["map"], fp, cgp, inputs=ins)
+                cache.save()
+            except Exception as e:  # noqa: BLE001
+                log("pack cache not written (%s)" % e)
+        return text
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@timed("map_import.build_bundle")
+def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, part_max=BUNDLE_PART_MAX,
+                 use_cache=True):
+    """several packs -> as FEW scripts as fit under part_max bytes each (zm_blackwing_import_<name>.gsc, or
+    _<name>_1.gsc, _2.gsc ... when it must split). Each script carries its own #using lines.
+    merge d2: fail-fast preflight of every pack first (map_build_preflight.preflight_bundle); unchanged packs come
+    from the stale-proof pack cache (use_cache False / --no-cache / BW_BUILD_CACHE=0 = always rebuild)."""
+    try:
+        import map_build_preflight as _PF
+    except ImportError:
+        _PF = None
+    if _PF is not None:
+        with timed("map_import.preflight", log=log):
+            _rep = _PF.preflight_bundle(project_paths, part_max=part_max)
+        for _c in _rep["checks"]:
+            if _c["status"] == "WARN" or _c["id"] in ("gsc_pool", "script_cap", "bundle_part_budget"):
+                log("  preflight %s %s: %s" % (_c["status"], _c["id"], _c["message"]))
+        _bad = [c for c in _rep["checks"] if c["status"] == "FAIL"]
+        if _bad:
+            for _c in _bad:
+                log("  preflight FAIL %s: %s" % (_c["id"], _c["message"]))
+            log("BUNDLE FAILED (preflight)")
+            return False
     usings, bodies, keys = [], [], []
     pack_usings = []
     for pp in project_paths:
         proj = M.load_project(pp)
-        tmp = tempfile.mkdtemp(prefix="bwimp_")
-        try:
-            if not build_pack(proj, True, tmp):
-                raise SystemExit("build failed: %s" % pp)
-            gp = os.path.join(tmp, "scripts", "zm_blackwing_import_%s.gsc" % proj["map"])
-            text = open(gp, encoding="utf-8").read()
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+        with timed("map_import.bundle_pack", log=log):
+            text = _cached_pack_text(pp, proj, name, use_cache, log)
         pu = [line for line in text.splitlines() if line.startswith("#using")]
         pack_usings.append(pu)
         for line in pu:
@@ -5582,6 +5803,7 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, p
         log("BUNDLE FAILED: pack(s) %s alone exceed %d bytes per script (--part-max %d minus %d header); a pack cannot "
             "be split across scripts - shrink it (fewer props / tiles) or raise --part-max" % (", ".join(big), budget,
                                                                                                part_max, head_res))
+        reset_timings()
         return False
     order = sorted(range(len(bodies)), key=lambda i: -sizes[i])
     parts = []
@@ -5635,6 +5857,10 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, p
                    ". Each one is OFF unless dvar geo_<key> is 1 (the Blackwing menu's Our Maps sets it)."}, f, indent=4)
     with open(os.path.join(d, "bundle.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"made": M.now(), "packs": keys}, f, indent=1)
+    # 12-01: the F7 Our Maps list shows only installed keys (BLACKWING_IMPORT_INSTALLED, see one_map_install)
+    os.makedirs(os.path.join(d, "lua"), exist_ok=True)
+    with open(os.path.join(d, "lua", "blackwing_import_installed_post.lua"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(_installed_lua([k["key"] for k in keys], "", ""))
     ok = True
     for gp in gps:
         log("bundle %s: %d bytes" % (gp, os.path.getsize(gp)))
@@ -5657,9 +5883,17 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, p
     except Exception:
         log("Kronos script cap: %d part(s) of the 64 scripts a match links" % len(gps))
     if not no_compile:
-        for gp in gps:
-            ok = (geo.compile_check(gp) is not False) and ok
+        with timed("map_import.bundle_compile", log=log):
+            for gp in gps:
+                ok = (geo.compile_check(gp) is not False) and ok
     log("BUNDLE %s" % ("OK" if ok else "FAILED"))
+    try:  # timing must never break a build (report outside the bundle folder: bundle-switch copies that folder)
+        os.makedirs(BUILD_REPORTS, exist_ok=True)
+        write_build_report(os.path.join(BUILD_REPORTS, "bundle_%s.json" % name),
+                           counts={"packs": len(keys), "scripts": len(gps), "part_max": part_max})
+    except Exception:  # noqa: BLE001
+        pass
+    reset_timings()
     return ok
 
 
@@ -5739,6 +5973,226 @@ def bundle_switch(cmd, name=BUNDLE_NAME, log=print):
     elif os.path.isdir(live):
         shutil.rmtree(live)
         log("parked: removed %s" % live)
+    return 0
+
+
+# ===================================================================================================== one map at a time
+# 12-01 GSC BYTE POOL: Kronos places every custom script into ONE 4 MB region per match (tools/gsc_pool_check.py,
+# data/gsc_pool_report.md). The whole bundle (11 packs, 3.6+ MB compiled) starved the menu / perk / forge / rex mods:
+# 16-29 scripts "does not fit" in every 12-01 match. Kronos cannot load a mod on some maps only, so the imported maps
+# are installed ONE AT A TIME: only the picked pack goes into kronos\mods as its own mod ONE_MOD (its own #using lines,
+# its own pack gate, the bundle's audio block for that key), every other blackwing_import_* mod is backed up and
+# taken out. The compiled size is measured (acts.exe, the Kronos compile line) and kept in the mod's pack.json and in
+# the bundle's bundle.json (packs[].compiled_bytes); the Kronos-style .gscc goes into scripts\compiled\ (no compile
+# at load). lua\blackwing_import_installed_post.lua tells the F7 menu which map is installed (BLACKWING_IMPORT_INSTALLED).
+ONE_MOD = "blackwing_import_pick"
+_PACK_HEAD = re.compile(r"^// zm_blackwing_import_(\S+)\.gsc \(GENERATED")
+_AUDIO_HEAD = "MAP AUDIO (tools/map_audio.py"
+
+
+def bundle_pack_texts(d):
+    """{key: full .gsc text of that one pack (its part's #using lines + its body)}, audio block text ('' if none),
+    split out of an existing bundle folder's parts (the bodies are the packs' own scripts, see build_bundle)."""
+    packs, audio = {}, ""
+    sd = os.path.join(d, "scripts")
+    for fn in sorted(os.listdir(sd)):
+        if not fn.endswith(".gsc"):
+            continue
+        lines = open(os.path.join(sd, fn), encoding="utf-8").read().split("\n")
+        us = [l for l in lines if l.startswith("#using")]
+        starts = [(i, _PACK_HEAD.match(l).group(1)) for i, l in enumerate(lines) if _PACK_HEAD.match(l)]
+        aud = [i for i, l in enumerate(lines) if _AUDIO_HEAD in l and l.startswith("//")]
+        ends = [s for s, _k in starts[1:]] + [aud[0] if aud else len(lines)]
+        for (s, k), e in zip(starts, ends):
+            packs[k] = "\n".join(us) + "\n" + "\n".join(lines[s:e]).rstrip("\n") + "\n"
+        if aud:
+            audio = "\n".join(lines[aud[0]:]).rstrip("\n") + "\n"
+    return packs, audio
+
+
+def _installed_lua(key, title, bo7map):
+    """key: one pack key (one-map install) or a list of keys (a whole bundle). Merges into an existing table, so
+    several import mods add up."""
+    keys = list(key) if isinstance(key, (list, tuple)) else [key]
+    return ("-- blackwing_import_installed_post.lua (GENERATED by tools/map_import.py - do not hand edit)\n"
+            "-- 12-01 one map at a time (Kronos 4 MB GSC pool): the F7 Our Maps list (blackwing_menu_post.lua) shows only\n"
+            "-- the keys in BLACKWING_IMPORT_INSTALLED.by. Only global: that table.\n"
+            "do\n"
+            "  local P = rawget(_G, \"BLACKWING_IMPORT_INSTALLED\")\n"
+            "  if type(P) ~= \"table\" then P = { keys = {}, by = {} } end\n"
+            "  for _, k in ipairs({ %s }) do\n"
+            "    if not P.by[k] then P.keys[#P.keys + 1] = k end\n"
+            "    P.by[k] = true\n"
+            "  end\n"
+            "  if %s ~= \"\" then P.title = %s; P.host = %s end\n"
+            "  rawset(_G, \"BLACKWING_IMPORT_INSTALLED\", P)\n"
+            "end\n") % (", ".join(json.dumps(k) for k in keys), json.dumps(title), json.dumps(title), json.dumps(bo7map))
+
+
+def one_map_stage(key, name=BUNDLE_NAME, log=print, compile_size=True):
+    """build the one-map mod for pack key from bundle <name> into STAGING\\ONE_MOD. Returns (dir, pack_info) or
+    (None, reason). compile_size: compile with acts.exe (Kronos line) -> scripts\\compiled\\*.gscc + compiled_bytes."""
+    import hashlib
+    import shutil
+    d = bundle_dir(name)
+    bj = os.path.join(d, "bundle.json")
+    try:
+        info = json.load(open(bj, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return None, "bundle %s unreadable: %s" % (bj, e)
+    pk = next((p for p in info.get("packs", []) if p.get("key") == key), None)
+    if pk is None:
+        return None, "%s is not in bundle %s (%s)" % (key, name, ", ".join(p.get("key", "?") for p in info.get("packs", [])))
+    texts, audio = bundle_pack_texts(d)
+    if key not in texts:
+        return None, "pack %s not found in the scripts of %s" % (key, d)
+    try:
+        import map_audio
+        audio = map_audio.gsc_block([key]) or ""
+    except Exception:  # noqa: BLE001 - keep the bundle's own audio block (its isdefined guards skip absent packs)
+        pass
+    text = texts[key] + (("\n" + audio) if audio else "")
+    out = os.path.join(STAGING, ONE_MOD)
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    os.makedirs(os.path.join(out, "scripts"))
+    os.makedirs(os.path.join(out, "lua"))
+    fn = "zm_blackwing_import_%s.gsc" % key
+    gp = os.path.join(out, "scripts", fn)
+    with open(gp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    title = pk.get("title", key)
+    with open(os.path.join(out, "lua", "blackwing_import_installed_post.lua"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(_installed_lua(key, title, HOST_TITLES.get(pk.get("bo7map", ""), pk.get("bo7_title") or "")))
+    with open(os.path.join(out, "mod.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"name": "Blackwing Imported Map: " + title, "author": "Blackwing Station", "version": "0.1",
+                   "type": "script", "description": "ONE imported map (%s on %s). Kronos has one 4 MB GSC pool per match, so "
+                   "only the picked map is installed (tools/map_pick.py install <key>)." % (title, pk.get("bo7_title", ""))},
+                  f, indent=4)
+    sha = hashlib.sha1(open(gp, "rb").read()).hexdigest()
+    compiled = None
+    if compile_size:
+        import gsc_pool_check
+        cdir = os.path.join(out, "scripts", "compiled")
+        os.makedirs(cdir, exist_ok=True)
+        compiled = gsc_pool_check.acts_compile(gp, keep=os.path.join(cdir, fn[:-4] + ".gscc"))
+        if not compiled:
+            shutil.rmtree(cdir, ignore_errors=True)
+            return None, "acts.exe could not compile %s (pack not staged as installable)" % gp
+        gsc_pool_check._db_put(sha, compiled, fn)
+    pj = {"key": key, "title": title, "bo7map": pk.get("bo7map"), "bo7_title": pk.get("bo7_title"), "bundle": name,
+          "script": fn, "source_bytes": os.path.getsize(gp), "source_sha1": sha, "compiled_bytes": compiled,
+          "made": M.now()}
+    with open(os.path.join(out, "pack.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(pj, f, indent=1)
+    if compiled:   # per-pack compiled size in the bundle info too
+        pk["compiled_bytes"] = compiled
+        pk["compiled_sha1"] = sha
+        with open(bj, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(info, f, indent=1)
+    log("staged %s: %s (%s source bytes, %s compiled)" % (out, fn, "{:,}".format(pj["source_bytes"]),
+                                                         "{:,}".format(compiled) if compiled else "not measured"))
+    return out, pj
+
+
+def bundle_sizes(name=BUNDLE_NAME, log=print, workers=4):
+    """compiled size of EVERY pack of bundle <name> as its own one-map script (acts.exe, Kronos compile line), written
+    into bundle.json packs[].compiled_bytes / source_bytes. Nothing under kronos. Returns {key: bytes}."""
+    import concurrent.futures
+    import hashlib
+    import shutil
+    import tempfile
+    import gsc_pool_check
+    d = bundle_dir(name)
+    bj = os.path.join(d, "bundle.json")
+    info = json.load(open(bj, encoding="utf-8"))
+    texts, audio = bundle_pack_texts(d)
+    work = tempfile.mkdtemp(prefix="bw_bsizes_")
+    jobs = {}
+    try:
+        for p in info["packs"]:
+            k = p["key"]
+            if k not in texts:
+                continue
+            a = audio
+            try:
+                import map_audio
+                a = map_audio.gsc_block([k]) or ""
+            except Exception:  # noqa: BLE001
+                pass
+            gp = os.path.join(work, "zm_blackwing_import_%s.gsc" % k)
+            with open(gp, "w", encoding="utf-8", newline="\n") as f:
+                f.write(texts[k] + (("\n" + a) if a else ""))
+            jobs[k] = gp
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            res = dict(zip(jobs, ex.map(gsc_pool_check.acts_compile, jobs.values())))
+        out = {}
+        for p in info["packs"]:
+            k = p["key"]
+            if res.get(k):
+                sha = hashlib.sha1(open(jobs[k], "rb").read()).hexdigest()
+                p["compiled_bytes"], p["compiled_sha1"], p["source_bytes"] = res[k], sha, os.path.getsize(jobs[k])
+                gsc_pool_check._db_put(sha, res[k], os.path.basename(jobs[k]))
+                out[k] = res[k]
+            log("  %-28s %10s compiled bytes" % (k, "{:,}".format(res[k]) if res.get(k) else "COMPILE FAILED"))
+        with open(bj, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(info, f, indent=1)
+        return out
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def one_map_install(key, name=BUNDLE_NAME, kronos=None, dry_run=False, force=False, log=print):
+    """install ONLY pack key (or None / 'none' = no imported map) into kronos\\mods as ONE_MOD; every other
+    blackwing_import_* mod is backed up (tools/bw_backup.py, label map_pick) and removed. The pool check runs first:
+    a predicted 'does not fit' stops the install unless force. Stores: key run 1, every other bundle key run 0.
+    dry_run: stage + check + print, nothing under kronos changes. Returns 0 ok / 1 refused."""
+    import shutil
+    root = kronos or M.KRONOS
+    mods = os.path.join(root, "mods")
+    keys = []
+    try:
+        keys = [p["key"] for p in json.load(open(os.path.join(bundle_dir(name), "bundle.json"), encoding="utf-8"))["packs"]]
+    except (OSError, ValueError, KeyError):
+        pass
+    if key in (None, "", "none", "-"):
+        key, staged = None, None
+    else:
+        staged, pj = one_map_stage(key, name, log)
+        if staged is None:
+            log("ONE MAP INSTALL FAILED: " + pj)
+            return 1
+    import gsc_pool_check
+    old = sorted(m for m in (os.listdir(mods) if os.path.isdir(mods) else []) if m.startswith("blackwing_import_"))
+    cands = [staged] if staged else []
+    r = gsc_pool_check.predict(root, cands, park=[] if staged else old)
+    log(gsc_pool_check.format_report(r, verbose=False).split("\n")[0])
+    for w in gsc_pool_check.warnings(root, cands, park=[] if staged else old):
+        log(w)
+    if r["refused"] and not force:
+        log("NOT INSTALLED: the GSC pool would refuse %d script(s) (--force to install anyway)" % len(r["refused"]))
+        return 1
+    if dry_run:
+        log("DRY RUN: would remove %s and install %s" % (", ".join("mods\\" + m for m in old) or "nothing",
+                                                         staged or "nothing"))
+        return 0
+    if old:
+        files = [os.path.join(dp, f) for m in old for dp, _dn, fs in os.walk(os.path.join(mods, m)) for f in fs]
+        try:
+            import bw_backup
+            bid = bw_backup.backup(files, "map_pick", tool="map_import one_map_install")
+            log("backed up %d files of %s (bw_backup %s)" % (len(files), ", ".join(old), bid))
+        except Exception as e:  # noqa: BLE001 - never remove without a backup
+            log("NOT INSTALLED: backup failed (%s)" % e)
+            return 1
+        for m in old:
+            shutil.rmtree(os.path.join(mods, m))
+            log("  removed mods\\%s" % m)
+    if staged:
+        shutil.copytree(staged, os.path.join(mods, ONE_MOD))
+        log("installed mods\\%s = %s" % (ONE_MOD, key))
+    if keys:
+        bundle_stores(keys, on_key=key, selftest=False, tour=False, kronos=root)
     return 0
 
 
@@ -6128,9 +6582,14 @@ def main():
     bu.add_argument("--name", default=BUNDLE_NAME)
     bu.add_argument("--no-compile", action="store_true")
     bu.add_argument("--part-max", type=int, default=BUNDLE_PART_MAX, help="bytes of GSC per script (split above)")
+    bu.add_argument("--no-cache", action="store_true", help="rebuild every pack (ignore the stale-proof pack cache)")
     bs = sp.add_parser("bundle-switch", help="install / park the bundle (stores run 0: the menu's dvar switches a map on)")
-    bs.add_argument("what", choices=["on", "off", "selftest"])
-    bs.add_argument("--key", help="with selftest: the pack (e.g. imp_giant_farm)")
+    bs.add_argument("what", choices=["on", "off", "selftest", "one", "sizes"],
+                    help="one = install ONLY --key as its own mod (GSC pool, 12-01); --key none = no imported map. "
+                         "sizes = compiled bytes of every pack -> bundle.json")
+    bs.add_argument("--key", help="with selftest / one: the pack (e.g. imp_giant_farm)")
+    bs.add_argument("--dry-run", action="store_true", help="with one: stage + pool check only")
+    bs.add_argument("--force", action="store_true", help="with one: install even if the pool check refuses")
     bs.add_argument("--no-tour", action="store_true")
     bs.add_argument("--name", default=BUNDLE_NAME)
     hf = sp.add_parser("hostfit", help="per-host table: whole-map fit and per-level fit (dead zones avoided)")
@@ -6154,12 +6613,21 @@ def main():
         print(M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json")))
         return 0
     if a.cmd == "bundle":
-        return 0 if build_bundle(a.projects, a.name, a.no_compile, part_max=a.part_max) else 1
+        return 0 if build_bundle(a.projects, a.name, a.no_compile, part_max=a.part_max, use_cache=not a.no_cache) else 1
     if a.cmd == "bundle-switch":
         if a.what == "selftest":
             if not a.key:
                 raise SystemExit("bundle-switch selftest --key <pack key>")
             return bundle_selftest(a.key, not a.no_tour, a.name)
+        if a.what == "sizes":
+            return 0 if bundle_sizes(a.name) else 1
+        if a.what == "one":
+            if not a.key:
+                raise SystemExit("bundle-switch one --key <pack key | none>")
+            return one_map_install(a.key, a.name, dry_run=a.dry_run, force=a.force)
+        if a.what == "on":
+            print("NOTE 12-01: the whole bundle overfills the Kronos 4 MB GSC pool (menu / perks / forge refused). "
+                  "Prefer: bundle-switch one --key <pack>  (tools\\gsc_pool_check.py shows the prediction)")
         return bundle_switch(a.what, a.name)
     if a.cmd == "markers-from-export":
         markers_from_export(a.export_dir, a.markers, a.out)
@@ -6224,8 +6692,9 @@ def main():
                 proj.setdefault("import", {})["arena"] = {"name": a.arena, "center": list(region[:2]), "radius": region[2]}
             proj["map"] = key_of(a.out_name) if a.out_name else proj["map"] + "_lf"
             proj["title"] = proj["title"] + " (per-level host fit)"
-            print(M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json")))
-        return 0 if build_pack(proj, a.no_compile, a.mod_dir) else 1
+            a.project = M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json"))
+            print(a.project)
+        return 0 if build_pack(proj, a.no_compile, a.mod_dir, project_path=a.project) else 1
     return switch(proj, a.what, getattr(a, "selftest", False))
 
 

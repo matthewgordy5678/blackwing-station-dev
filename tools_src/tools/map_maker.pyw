@@ -63,7 +63,15 @@ import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the share
 sys.path.insert(0, HERE)
 import map_asset_names
 import map_maker_core as M  # noqa: E402
+try:
+    import validate_harden as _VH  # noqa: E402  12-01 validate harden (Muse, merged by Claude): safe_res, never free=0
+except Exception:  # noqa: BLE001  without it _recheck falls back to the old fake res
+    _VH = None
 import map_reach as MR  # noqa: E402  12-01 r3 reachability / link fixes / room split / nav survey overlay
+try:
+    import validate_stale as VS  # noqa: E402  12-01 stale cached Validate rows
+except Exception:  # noqa: BLE001  module ships beside map_maker.pyw; without it rows show unmarked (old behaviour)
+    VS = None
 
 APP = "Blackwing Map Maker"
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -1816,6 +1824,7 @@ class W3Mixin:
     # ------------------------------------------------------------------ helpers
     def _copy_path(self, suffix):
         base = self.path or os.path.join(M.MAPS_DIR, self.proj["map"] + ".json")
+        suffix = re.sub(r"[^A-Za-z0-9_.-]", "_", suffix)   # 12-01: per-object fix ids carry ':' (not legal in a name)
         return os.path.splitext(base)[0] + suffix + ".json"
 
     def _offer_open(self, path, text):
@@ -3961,12 +3970,14 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         self.problems_lw = []
         self._lw_results_path = None
         self._lw_result = None
+        self.problems_sw = []             # 12-01 Validate rows: swap this prop (cached, refreshed by its button)
         self.clip = M.load_clipboard()    # 12-01 room clipboard (also in data\\maps\\_room_clipboard.json)
         self.paste_mode = False
         self.last_handoff = ""
         self._redraw_job = None
         self._geo_cache = {}
         self._rev = 0                     # r3: bumped by every check run (overlay caches key on it)
+        self._edit_rev = 0                # 12-01 stale rows: bumped by every edit(); cached Validate rows stamp on it
         self.ready_win = None
         self.sel = None                   # (layer, id)
         self.scale, self.vx, self.vy = 0.12, -2600.0, 3200.0
@@ -4665,12 +4676,26 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
 
     def edit(self, note):
         """call BEFORE changing self.proj"""
+        self._edit_rev += 1               # 12-01 stale rows: cached Validate rows are now older than the project
         self.problems_build = []          # 12-01 h2: the build preview rows are stale after any edit
         self.undo.append(copy.deepcopy(self.proj))
         del self.undo[:-60]
         self.redo = []
         self.dirty = True
         self.proj.setdefault("log", []).append("%s %s" % (M.now(), note))
+
+    def _failed_res(self, err):
+        """12-01 validate harden: run_checks failed. Keep the last good checks of THIS project (marked stale) or a
+        'checks unavailable' res with free=None (canvas shows n/?, never every room red). Another project's
+        checks are never reused (self.res is not reset when a different map is opened)."""
+        if _VH is None:
+            return {"lines": [("bad", "check failed: %s" % err)], "room_tiles": {}, "free": 0}
+        same = getattr(self, "_res_key", None) == (self.path, (self.proj or {}).get("map"))
+        return _VH.safe_res(self.res if same else None, err)
+
+    def _stamp(self, rows):
+        """stamp a cached Validate row set with the current edit revision (plain copies if validate_stale is missing)."""
+        return VS.stamp_rows(rows, self._edit_rev) if VS is not None else list(rows or [])
 
     def _restore(self, proj, what):
         self.proj = proj
@@ -4714,13 +4739,15 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         try:
             self.plan, self.catfull = M.derive_plan(self.proj)
             self.res = M.run_checks(self.proj, self.plan, self.catfull)
+            self._res_key = (self.path, self.proj.get("map"))
         except Exception as e:  # noqa: BLE001
-            self.res = {"lines": [("bad", "check failed: %s" % e)], "room_tiles": {}, "free": 0}
+            self.res = self._failed_res(e)  # 12-01 validate harden: keep last good, never free=0
         if self.maybe_auto_anchor():      # 12-01 h2: blank map off the navmesh -> auto anchor (one undo step)
             try:
                 self.res = M.run_checks(self.proj, self.plan, self.catfull)
+                self._res_key = (self.path, self.proj.get("map"))
             except Exception as e:  # noqa: BLE001
-                self.res = {"lines": [("bad", "check failed: %s" % e)], "room_tiles": {}, "free": 0}
+                self.res = self._failed_res(e)  # 12-01 validate harden: keep last good, never free=0
         try:                              # 12-01 h2: one budget light per room (canvas, room panel, Validate)
             self.budget = M.room_budget(self.proj, self.res, self.mm)
         except Exception:  # noqa: BLE001
@@ -5110,9 +5137,9 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             source = VB.source_mesh(self.proj, project_path=self.path)
             bundle_dir = VB.default_out(self.proj, source)
         except Exception as e:  # noqa: BLE001
-            self.problems_3d = [{"level": "warn", "kind": "3d bundle",
-                                 "text": "Could not locate visual bundle output: %s" % e,
-                                 "layer": None, "id": None}]
+            self.problems_3d = self._stamp([{"level": "warn", "kind": "3d bundle",
+                                            "text": "Could not locate visual bundle output: %s" % e,
+                                            "layer": None, "id": None}])
             self._3d_result = None
             self.run_validate()
             return
@@ -5122,7 +5149,7 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                              manifest_path=manifest_path if os.path.isfile(manifest_path) else None,
                              project_path=self.path, bundle_dir=bundle_dir)
         self._3d_result = result
-        self.problems_3d = list(result["rows"])
+        self.problems_3d = self._stamp(result["rows"])
         self.run_validate()
         self.set_status("3D bundle: %s" % result["summary"])
 
@@ -5167,7 +5194,7 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         except Exception as e:
             rows = [{"level": "warn", "kind": "live wall",
                      "text": "Look-alike / live-wall check failed: %s" % e, "layer": None, "id": None}]
-        self.problems_lw = rows
+        self.problems_lw = self._stamp(rows)
         self.run_validate()
 
     def load_live_results(self):
@@ -5190,6 +5217,29 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                         r.get("map", "?"), float(r.get("score", 0) or 0))),
                         self.refresh_look_walls_rows()))
 
+
+    # --------------------------------------------------- 12-01 swap this prop (tools/swap_this_prop.py, Muse)
+    def refresh_swap_rows(self):
+        """Re-read the cached look score + swap cache into Validate (cached rows)."""
+        if not self.proj:
+            return
+        try:
+            rows = M.validate_swap_rows(self.proj, project_path=self.path)
+        except Exception as e:  # noqa: BLE001
+            rows = [{"level": "warn", "kind": "swap prop",
+                     "text": "Swap-this-prop check failed: %s" % e, "layer": None, "id": None}]
+        self.problems_sw = self._stamp(rows)
+        self.run_validate()
+
+    def compute_swap_rows_tab(self):
+        """Fresh swap scoring (one lookalike.plan() + score1() over the BO7 pool; writes <map>_swap_props.json)."""
+        proj = self.need_proj()
+        if proj is None:
+            return
+        self.run_fn("Swap this prop", lambda log: self.tmod("swap_this_prop").compute_swaps(
+            proj, project_path=self.path, log=log),
+            lambda r: (self.set_status("Swap this prop: %s" % (str((r or {}).get("summary", ""))[:160])),
+                       self.refresh_swap_rows()))
 
     def write_mesh_stream_prototype(self):
         """Encode a single GLB into verified, explicitly non-loadable BO7-style mesh streams."""
@@ -5405,6 +5455,9 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                 if bl:
                     col = {"red": BAD, "yellow": WARN}.get(bl["light"], "#64748b")
                     lim = bl["limit"]
+                elif free is None:  # 12-01 validate harden: checks unavailable - unknown, never red
+                    col = "#64748b"
+                    lim = "?"
                 else:
                     col = BAD if n > free else (WARN if n > 0.9 * free else "#64748b")
                     lim = free
@@ -5421,7 +5474,7 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                 # 12-01: labels only where they fit (a zoomed-out import was a pile of overlapping "n/free" texts)
                 if s or ((x1 - x0) > 70 and (not r["id"].startswith("way_") or self.scale > 0.3)):
                     cv.create_text(x0 + 4, y0 + 3, anchor="nw", fill=col, font=("Segoe UI", 9, "bold"),
-                                   text="%s  %d/%d%s" % (r["name"] if self.scale > 0.15 else r["id"], n, lim, extra),
+                                   text="%s  %d/%s%s" % (r["name"] if self.scale > 0.15 else r["id"], n, lim, extra),
                                    tags=tag)
         if on["tiles"] and self.plan and self.catfull:
             tiny = 2.5 / sc        # 12-01 level of detail: a tile under 2.5 px is hidden (the wall box shows there)
@@ -6154,6 +6207,7 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         ttk.Button(row2, text="Check look score", command=self.check_look_score_tab).pack(side="left", padx=4)
         ttk.Button(row2, text="Load live results...", command=self.load_live_results).pack(side="left", padx=4)
         ttk.Button(row2, text="Look + live walls", command=self.refresh_look_walls_rows).pack(side="left", padx=4)
+        ttk.Button(row2, text="Swap this prop", command=self.compute_swap_rows_tab).pack(side="left", padx=4)
         self.v_sum = ttk.Label(f, style="Dim.TLabel", wraplength=400, justify="left")
         self.v_sum.pack(fill="x", padx=6)
         self.vt = ttk.Treeview(f, columns=("lv", "kind", "text", "fix"), show="headings", height=22)
@@ -6163,6 +6217,7 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             self.vt.column(c, width=w, stretch=(c == "text"))
         for lv, col in (("bad", BAD), ("warn", WARN), ("info", DIM), ("ok", GOOD)):
             self.vt.tag_configure(lv, foreground=col)
+        self.vt.tag_configure("stale", foreground=DIM)  # 12-01 stale rows: grey/dim; text already carries the re-run note
         self.vt.pack(fill="both", expand=True, padx=4, pady=4)
         self.vt.bind("<<TreeviewSelect>>", lambda e: self.on_problem())
         self.vt.bind("<ButtonRelease-1>", self.on_problem_click)
@@ -6170,7 +6225,8 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             "Problems first (X bad, ! warning), then notes and OK lines. Check ALL adds buyables, co-op spawns, wall "
             "pieces, look score and what the build would change on its own. A row with a Fix: click [Fix ...] (or "
             "select it + Fix selected) - the fix changes this map as ONE undo step (Ctrl+Z); tick 'save as copy' to "
-            "write a copy instead. 3D rows come from Check 3D; look + live wall rows are cached until refreshed.")).pack(
+            "write a copy instead. 3D rows come from Check 3D; look + live wall rows are cached until refreshed. "
+            "Cached rows go grey with a re-run note after any edit until you refresh them.")).pack(
             fill="x", padx=6, pady=(0, 6))
 
     def run_validate(self):
@@ -6195,10 +6251,23 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         # 12-01 3D health check: cached rows only. The check itself reads the
         # lod bins and is too slow to run on every edit; refresh_3d_rows()
         # (button "Check 3D", or the end of a 3D export) fills this cache.
-        self.problems += list(getattr(self, "problems_3d", []))
-        self.problems += list(getattr(self, "problems_lw", []))
-        self.problems += list(getattr(self, "problems_all", []))      # 12-01 h2: Check ALL (wall pieces, look)
-        self.problems += list(getattr(self, "problems_build", []))    # 12-01 h2: what the build will change
+        # 12-01 stale rows (Muse, merged by Claude): cached sets are MARKED stale after an edit, not dropped - a
+        # stale 3D row is still useful, just not current. Each set is stamped with the edit revision it was
+        # computed at (_stamp); without validate_stale.py the old behaviour applies (rows shown unmarked).
+        cached = [
+            ("3D health", "Check 3D", getattr(self, "problems_3d", [])),
+            ("look + live walls", "Look + live walls", getattr(self, "problems_lw", [])),
+            ("swap this prop", "Swap this prop", getattr(self, "problems_sw", [])),   # 12-01 cached swap rows
+            ("wall pieces + look score", "Check ALL", getattr(self, "problems_all", [])),  # 12-01 h2: Check ALL
+            ("build preview", "Check ALL", getattr(self, "problems_build", [])),   # 12-01 h2: what the build changes
+        ]
+        if VS is None:
+            for _name, _rerun, _rows in cached:
+                self.problems += list(_rows)
+        else:
+            self.problems += VS.stale_summary(cached, self._edit_rev)
+            for _name, rerun, _rows in cached:
+                self.problems += VS.mark_stale(_rows, VS.computed_rev(_rows), self._edit_rev, rerun=rerun)
         self.problems.sort(key=lambda p: M.LEVEL_ORDER.get(p.get("level"), 4))   # problems above OK lines
         kinds = sorted({p["kind"] for p in self.problems})
         self.v_combo.configure(values=["all", "bad only", "fixable"] + kinds)
@@ -6222,7 +6291,8 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                 break
             self.vt.insert("", "end", iid=str(i), values=(
                 {"bad": "X", "warn": "!", "info": "-", "ok": "OK"}.get(p["level"], ""), p["kind"], p["text"],
-                ("[Fix: %s]" % M.fix_label(p["fix"])) if p.get("fix") else ""), tags=(p["level"],))
+                ("[Fix: %s]" % M.fix_label(p["fix"])) if p.get("fix") else ""),
+                tags=(p["level"],) + (("stale",) if p.get("stale") else ()))
         nb = sum(1 for p in self.problems if p["level"] == "bad")
         nw = sum(1 for p in self.problems if p["level"] == "warn")
         nf = sum(1 for p in self.problems if p.get("fix") and p["level"] in ("bad", "warn"))
@@ -6353,8 +6423,8 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
 
         def done(r):
             self.coop_rows = r["coop"]
-            self.problems_all = r["all"]
-            self.problems_build = r["build"]
+            self.problems_all = self._stamp(r["all"])
+            self.problems_build = self._stamp(r["build"])
             self.recheck(now=True)
             self.v_filter.set("all")
             self.fill_problems()
@@ -6625,8 +6695,9 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             row("Name", "name", o.get("name", ""))
             row("Floor (level 0, 1, 2...)", "level", int(o.get("level", 0) or 0))
             row("Floor height z", "floor_z", o["bounds"].get("floor_z", 0.0))
-            for lab, val in (("Zone", o["zone"]), ("Tiles", "%d of %d (room budget)" % (
-                    n, bl["limit"] if bl else self.res["free"])),
+            for lab, val in (("Zone", o["zone"]), ("Tiles", "%s of %s (room budget)" % (
+                    n, bl["limit"] if bl else ((self.res or {}).get("free")
+                        if (self.res or {}).get("free") is not None else "?"))),
                              ("Host navmesh", "%s on, %s off, %s not surveyed" % (nav.get("nav", "?"), nav.get("none", "?"),
                                                                                   nav.get("unknown", "?"))),
                              ("Size", "%s x %s at z %s" % (o["bounds"]["x1"] - o["bounds"]["x0"],
@@ -7171,7 +7242,7 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             pre = [p for p in M.build_preview(self.proj, slow=False) if p["level"] != "ok"]
         except Exception as e:  # noqa: BLE001
             pre = [{"level": "info", "kind": "build", "text": "build preview failed: %s" % e, "layer": None, "id": None}]
-        self.problems_build = pre
+        self.problems_build = self._stamp(pre)
         self.run_validate()
         if confirm and pre and not messagebox.askyesno(APP, "The build changes these things on its own (your project "
                                                             "file keeps your version):\n\n- %s\n\nRows with a Fix in "
@@ -7190,8 +7261,8 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             ch = M.build_changes(lines)
             self.build_changed = ch
             if ch:                         # 12-01 h2: what the build really did on its own (from its log)
-                self.problems_build = [{"level": "info", "kind": "build", "text": "build changed: " + t,
-                                        "layer": None, "id": None} for t in ch]
+                self.problems_build = self._stamp([{"level": "info", "kind": "build", "text": "build changed: " + t,
+                                                   "layer": None, "id": None} for t in ch])
                 self.run_validate()
             msg = ("Pack built and checked (compile, GetZero 0). Next: Test in BO7." if code == 0
                    else "Build FAILED - see the Log tab.")
@@ -7290,7 +7361,7 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                     _res = _V3.check_3d(self.proj, bw_models_dir=_bw, manifest_path=manifest_path,
                                         project_path=project_path, bundle_dir=os.path.dirname(manifest_path))
                     self._3d_result = _res
-                    self.problems_3d = list(_res["rows"])
+                    self.problems_3d = self._stamp(_res["rows"])
                     self.run_validate()
                 except Exception:  # noqa: BLE001
                     pass

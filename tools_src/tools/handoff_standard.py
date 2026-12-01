@@ -12,15 +12,23 @@ loader (a Kronos model loader, Hina's BO7 ZoneTool, or any other supported linke
   geometry\          world geometry per room: rooms\<room>\<room>.gltf + .bin AND <room>.obj + .mtl, textures\,
                      geometry\manifest.json (blackwing_visual_bundle v1 made by tools\visual_bundle.py)
   rigs\              LEGO character rigs as glTF with skeleton + skin (hard links into D:\zm_bo7_handoff\_shared\rigs),
-                     rigs\index.json with bone counts against BO3's 384-bone limit
+                     rigs\index.json with bone counts against BO3's 384-bone limit (BO7 bone limit: UNKNOWN)
   validation.json    result of the last "validate"
 
 Commands:
-  py -3.12 -I tools\handoff_standard.py build <giant|harvest|mustafar|blackwing|all> [--skip-geometry] [--skip-rigs]
+  py -3.12 -I tools\handoff_standard.py build <map|all> [--skip-geometry] [--skip-rigs]
                                             [--bw-models] [--out D:\zm_bo7_handoff]
+                                            [--maps-config maps.json] [--export D:\zm_bo7_map_export]
+                                            [--bo3-tools DIR ...] [--lego-work DIR ...]
   py -3.12 -I tools\handoff_standard.py rigs [--limit N]     (export / refresh the shared LEGO rig cache)
   py -3.12 -I tools\handoff_standard.py validate <map|all> [--no-hash]
   py -3.12 -I tools\handoff_standard.py list
+
+Maps: the built-in maps are giant, harvest, mustafar, blackwing. Add more (e.g. kino, origins) with a JSON
+config file (--maps-config, or env BW_HANDOFF_MAPS_CONFIG) instead of editing this file; see load_maps().
+Paths: --export / BW_HANDOFF_EXPORT, --bo3-tools / BW_BO3_TOOLS, --lego-work / BW_HANDOFF_LEGO_WORK,
+--bo3-project / BW_BO3_PROJECT. A missing EXPORT (or an explicitly set path that does not exist) is a
+named HandoffPathError, not a raw crash.
 
 Frame of EVERYTHING in the folder: the BO3 source world (Radiant / GrayWolf world coordinates), 1 unit = 1 inch,
 Z up, right handed, angles = pitch yaw roll in degrees (Radiant order). The host-map placement our Map Maker uses
@@ -53,44 +61,179 @@ if HERE not in sys.path:
 
 SCHEMA = "blackwing_handoff_standard"
 SCHEMA_VERSION = "1.0"
-OUT_ROOT = r"D:\zm_bo7_handoff"
-EXPORT = r"D:\zm_bo7_map_export"
-BO3_PROJECT = os.environ.get("BW_BO3_PROJECT", os.path.join(os.path.expanduser("~"), "Desktop", "zm_battlefront_outbreak", "zm_battlefront_outbreak"))
-BO3_TOOLS = [r"D:\SteamLibrary\steamapps\common\Call of Duty Black Ops III 455130",
-             r"D:\SteamLibrary\steamapps\common\Call of Duty Black Ops III 455130_old_move"]
-LEGO_WORK = [r"D:\zm_wt\lego2_work", r"D:\zm_wt\lego3_work", r"D:\zm_wt\lego4_work"]
+class HandoffError(Exception):
+    """Named handoff_standard error: raised instead of a raw crash so the message names the problem."""
+
+
+class HandoffPathError(HandoffError):
+    """A configured path does not exist. The message names the env var / CLI flag that set it."""
+
+
+# Built-in defaults (the D: paths the tool shipped with). CLI flags win over env vars win over these.
+DEFAULT_OUT_ROOT = r"D:\zm_bo7_handoff"
+DEFAULT_EXPORT = r"D:\zm_bo7_map_export"
+DEFAULT_BO3_PROJECT = os.path.join(os.path.expanduser("~"), "Desktop", "zm_battlefront_outbreak",
+                                   "zm_battlefront_outbreak")
+DEFAULT_BO3_TOOLS = [r"D:\SteamLibrary\steamapps\common\Call of Duty Black Ops III 455130",
+                     r"D:\SteamLibrary\steamapps\common\Call of Duty Black Ops III 455130_old_move"]
+DEFAULT_LEGO_WORK = [r"D:\zm_wt\lego2_work", r"D:\zm_wt\lego3_work", r"D:\zm_wt\lego4_work"]
+
+
+def _split_paths(value):
+    if not value:
+        return []
+    if isinstance(value, (list, tuple)):
+        out = []
+        for v in value:
+            out.extend(_split_paths(v))
+        return out
+    return [p for p in str(value).split(os.pathsep) if p]
+
+
+def resolve_paths(export=None, bo3_tools=None, lego_work=None, bo3_project=None, check_exists=False):
+    """Resolve EXPORT / BO3_PROJECT / BO3_TOOLS / LEGO_WORK. Precedence: explicit argument (CLI) > env var >
+    built-in default. Env vars: BW_HANDOFF_EXPORT, BW_BO3_PROJECT, BW_BO3_TOOLS, BW_HANDOFF_LEGO_WORK
+    (the two lists are os.pathsep-separated). Returns (export, bo3_project, bo3_tools, lego_work).
+    With check_exists=True a missing EXPORT raises HandoffPathError naming BW_HANDOFF_EXPORT / --export, and
+    an explicitly set (env or CLI) BO3_TOOLS / LEGO_WORK entry that does not exist raises too. Built-in
+    defaults that do not exist are dropped with a warning, so a machine without a BO3 install can still
+    work from BO3_PROJECT alone. With check_exists=False (import time) nothing is validated."""
+    env_export = os.environ.get("BW_HANDOFF_EXPORT")
+    exp, exp_explicit = (export, True) if export else ((env_export, True) if env_export else (DEFAULT_EXPORT, False))
+    env_proj = os.environ.get("BW_BO3_PROJECT")
+    proj = bo3_project or env_proj or DEFAULT_BO3_PROJECT
+    env_tools = os.environ.get("BW_BO3_TOOLS")
+    tools, tools_explicit = (list(_split_paths(bo3_tools)), True) if bo3_tools else \
+        ((list(_split_paths(env_tools)), True) if env_tools else (list(DEFAULT_BO3_TOOLS), False))
+    env_lego = os.environ.get("BW_HANDOFF_LEGO_WORK")
+    lego, lego_explicit = (list(_split_paths(lego_work)), True) if lego_work else \
+        ((list(_split_paths(env_lego)), True) if env_lego else (list(DEFAULT_LEGO_WORK), False))
+    if check_exists:
+        if not os.path.isdir(exp):
+            raise HandoffPathError(
+                "EXPORT path does not exist: %s (set BW_HANDOFF_EXPORT or --export to the map-export folder)"
+                % exp)
+        for label, entries, explicit, env_name, flag in (
+                ("BO3_TOOLS", tools, tools_explicit, "BW_BO3_TOOLS", "--bo3-tools"),
+                ("LEGO_WORK", lego, lego_explicit, "BW_HANDOFF_LEGO_WORK", "--lego-work")):
+            if explicit:
+                for p in entries:
+                    if not os.path.isdir(p):
+                        raise HandoffPathError(
+                            "%s path does not exist: %s (set %s or %s to an existing folder)"
+                            % (label, p, env_name, flag))
+            else:
+                missing = [p for p in entries if not os.path.isdir(p)]
+                if missing:
+                    log("warning: %s default path(s) do not exist, skipped: %s" % (label, ", ".join(missing)))
+        tools = [p for p in tools if os.path.isdir(p)]
+        lego = [p for p in lego if os.path.isdir(p)]
+    return exp, proj, tools, lego
+
+
+def _sub_placeholders(value, subs):
+    if isinstance(value, str):
+        for k, v in subs.items():
+            value = value.replace("{%s}" % k, v)
+        return value
+    if isinstance(value, list):
+        return [_sub_placeholders(v, subs) for v in value]
+    if isinstance(value, dict):
+        return {k: _sub_placeholders(v, subs) for k, v in value.items()}
+    return value
+
+
+def _default_maps():
+    """The four built-in maps (giant, harvest, mustafar, blackwing), as shipped. Read from the resolved
+    EXPORT / BO3_PROJECT / PROTO / GW globals at call time so a re-resolved path set is honoured."""
+    return collections.OrderedDict([
+        ("giant", {"title": "The Giant", "bo3_name": "zm_factory", "kind": "graywolf",
+                   "map_ents": os.path.join(GW, r"maps\zm_factory.map_ents"),
+                   "glb": os.path.join(GW, r"maps\zm_factory.glb"),
+                   "materials": os.path.join(GW, r"maps\zm_factory.materials.json"),
+                   "markers": os.path.join(EXPORT, r"giant\graywolf\crop\giant_crop_markers.json"),
+                   "project": os.path.join(PROTO, r"data\maps\imp_giant_lf.json"),
+                   "weapons_csv": ["zm_levelcommon_weapons.csv"]}),
+        ("harvest", {"title": "Harvest Feast (Thanksgiving)", "bo3_name": "zm_harvest_feast", "kind": "radiant",
+                     "map": os.path.join(BO3_PROJECT, r"map_source\zm\zm_harvest_feast.map"),
+                     "export": os.path.join(EXPORT, "harvest"),
+                     "project": os.path.join(PROTO, r"data\maps\imp_harvest_lf.json"),
+                     "weapons_csv": ["zm_harvest_feast_weapons.csv", "zm_levelcommon_weapons.csv"]}),
+        ("mustafar", {"title": "Mustafar", "bo3_name": "zm_battlefront_mustafar", "kind": "radiant",
+                      "map": os.path.join(BO3_PROJECT, r"map_source\zm\zm_battlefront_mustafar.map"),
+                      "export": os.path.join(EXPORT, "mustafar"),
+                      "project": os.path.join(PROTO, r"data\maps\imp_mustafar_m_lf.json"),
+                      "weapons_csv": ["zm_battlefront_mustafar_weapons.csv", "zm_battlefront_outbreak_weapons.csv",
+                                      "zm_levelcommon_weapons.csv"]}),
+        ("blackwing", {"title": "Blackwing Station", "bo3_name": "zm_battlefront_outbreak", "kind": "radiant",
+                       "map": os.path.join(BO3_PROJECT, r"map_source\zm\zm_battlefront_outbreak.map"),
+                       "export": os.path.join(EXPORT, "blackwing"),
+                       "project": os.path.join(PROTO, r"data\maps\imp_blackwing_lf.json"),
+                       "weapons_csv": ["zm_battlefront_outbreak_weapons.csv", "zm_levelcommon_weapons.csv"]}),
+    ])
+
+
+def load_maps(config_path=None):
+    """Map list: the built-in defaults plus/overriding entries from a JSON config file (--maps-config or env
+    BW_HANDOFF_MAPS_CONFIG). Config shape:
+        {"maps": {"kino": {"title": "Kino der Toten", "bo3_name": "zm_theater", "kind": "radiant",
+                           "map": "{BO3_PROJECT}/map_source/zm/zm_theater.map",
+                           "export": "{EXPORT}/kino", "project": "{PROTO}/data/maps/imp_kino_lf.json",
+                           "weapons_csv": ["zm_theater_weapons.csv", "zm_levelcommon_weapons.csv"]}}}
+    Placeholders {EXPORT}, {BO3_PROJECT}, {PROTO}, {GW} are substituted. A config entry with the same key
+    as a built-in replaces it; new keys are added. Returns an OrderedDict (defaults first)."""
+    maps = _default_maps()
+    path = config_path or os.environ.get("BW_HANDOFF_MAPS_CONFIG")
+    if not path:
+        return maps
+    if not os.path.isfile(path):
+        raise HandoffError("maps config not found: %s (set BW_HANDOFF_MAPS_CONFIG or --maps-config)" % path)
+    with open(path, encoding="utf-8") as f:
+        cfg = json.load(f)
+    entries = cfg.get("maps", cfg) if isinstance(cfg, dict) else None
+    if not isinstance(entries, dict):
+        raise HandoffError('maps config %s: expected an object with a "maps" object' % path)
+    subs = {"EXPORT": EXPORT, "BO3_PROJECT": BO3_PROJECT, "PROTO": PROTO, "GW": GW}
+    for key, entry in entries.items():
+        if not isinstance(entry, dict):
+            raise HandoffError("maps config %s: map %r is not an object" % (path, key))
+        maps[key] = _sub_placeholders(entry, subs)
+    return maps
+
+
+def collect_texture_paths(gwm, maps_dir, room_mats):
+    """GrayWolf material table + the materials actually used per room -> (tex_path, missing).
+    tex_path[(material, slot)] = existing file on disk; missing = [{"material", "slot", "path",
+    "resolved"}] for every declared texture that is not on disk. (glb_rooms_bundle() used to report
+    textures_missing: 0 / [] unconditionally.)"""
+    tex_path, missing, seen = {}, [], set()
+    for mname in sorted({m for ms in room_mats.values() for m in ms}):
+        d = gwm.get(mname, {})
+        for slot, k in (("colour", "albedo"), ("normal", "normal")):
+            rel = (d.get(k) or {}).get("path")
+            if not rel or os.path.basename(rel).startswith("$"):
+                continue
+            pth = os.path.normpath(os.path.join(maps_dir, rel))
+            if os.path.isfile(pth):
+                tex_path[(mname, slot)] = pth
+            elif (mname, slot) not in seen:
+                seen.add((mname, slot))
+                missing.append({"material": mname, "slot": slot, "path": rel, "resolved": pth})
+    return tex_path, missing
+
+
+OUT_ROOT = DEFAULT_OUT_ROOT
+EXPORT, BO3_PROJECT, BO3_TOOLS, LEGO_WORK = resolve_paths()
 GW = os.path.join(EXPORT, r"giant\graywolf\bo3")
 PY = sys.executable
 BO3_BONE_LIMIT = 384
+BO7_BONE_LIMIT = None            # UNKNOWN: BO7's bone limit has never been confirmed. Never guess a number.
+BO7_BONE_LIMIT_LABEL = "UNKNOWN"
 INTERACT_SLACK = 24.0          # validator: interact_origin may be at most this far outside the footprint
 # glTF wrapper: data stays inches / Z up; this node shows it as metres / Y up in any glTF viewer
 COD_TO_GLTF = [0.0254, 0, 0, 0, 0, 0, -0.0254, 0, 0, 0.0254, 0, 0, 0, 0, 0, 1]
 
-MAPS = collections.OrderedDict([
-    ("giant", {"title": "The Giant", "bo3_name": "zm_factory", "kind": "graywolf",
-               "map_ents": os.path.join(GW, r"maps\zm_factory.map_ents"),
-               "glb": os.path.join(GW, r"maps\zm_factory.glb"),
-               "materials": os.path.join(GW, r"maps\zm_factory.materials.json"),
-               "markers": os.path.join(EXPORT, r"giant\graywolf\crop\giant_crop_markers.json"),
-               "project": os.path.join(PROTO, r"data\maps\imp_giant_lf.json"),
-               "weapons_csv": ["zm_levelcommon_weapons.csv"]}),
-    ("harvest", {"title": "Harvest Feast (Thanksgiving)", "bo3_name": "zm_harvest_feast", "kind": "radiant",
-                 "map": os.path.join(BO3_PROJECT, r"map_source\zm\zm_harvest_feast.map"),
-                 "export": os.path.join(EXPORT, "harvest"),
-                 "project": os.path.join(PROTO, r"data\maps\imp_harvest_lf.json"),
-                 "weapons_csv": ["zm_harvest_feast_weapons.csv", "zm_levelcommon_weapons.csv"]}),
-    ("mustafar", {"title": "Mustafar", "bo3_name": "zm_battlefront_mustafar", "kind": "radiant",
-                  "map": os.path.join(BO3_PROJECT, r"map_source\zm\zm_battlefront_mustafar.map"),
-                  "export": os.path.join(EXPORT, "mustafar"),
-                  "project": os.path.join(PROTO, r"data\maps\imp_mustafar_m_lf.json"),
-                  "weapons_csv": ["zm_battlefront_mustafar_weapons.csv", "zm_battlefront_outbreak_weapons.csv",
-                                  "zm_levelcommon_weapons.csv"]}),
-    ("blackwing", {"title": "Blackwing Station", "bo3_name": "zm_battlefront_outbreak", "kind": "radiant",
-                   "map": os.path.join(BO3_PROJECT, r"map_source\zm\zm_battlefront_outbreak.map"),
-                   "export": os.path.join(EXPORT, "blackwing"),
-                   "project": os.path.join(PROTO, r"data\maps\imp_blackwing_lf.json"),
-                   "weapons_csv": ["zm_battlefront_outbreak_weapons.csv", "zm_levelcommon_weapons.csv"]}),
-])
+MAPS = load_maps()
 
 PERKS = {"specialty_armorvest": "Juggernog", "specialty_quickrevive": "Quick Revive",
          "specialty_fastreload": "Speed Cola", "specialty_doubletap2": "Double Tap Root Beer",
@@ -159,6 +302,20 @@ def euler_matrix(angles):
     ry = np.array([[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]])
     rx = np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]])
     return rz @ ry @ rx
+
+
+def euler_from_matrix(R):
+    """3x3 rotation -> Radiant angles [pitch, yaw, roll] degrees, the inverse of euler_matrix()
+    (R = Rz(yaw) @ Ry(pitch) @ Rx(roll)). Returns (angles, gimbal_locked): gimbal_locked is True when
+    |pitch| is within 0.5 degrees of +/-90, where yaw/roll are not separately representable - the caller
+    should warn and keep yaw with roll 0 rather than silently dropping the rotation."""
+    R = np.asarray(R, dtype=float)
+    sp = max(-1.0, min(1.0, -R[2, 0]))
+    pitch = math.degrees(math.asin(sp))
+    locked = abs(abs(pitch) - 90.0) < 0.5
+    yaw = math.degrees(math.atan2(R[1, 0], R[0, 0]))
+    roll = 0.0 if locked else math.degrees(math.atan2(R[2, 1], R[2, 2]))
+    return [pitch, yaw, roll], locked
 
 
 def world_aabb(lmins, lmaxs, origin, angles, scale=1.0):
@@ -297,8 +454,21 @@ def expand_prefabs(ents, depth=0, notes=None):
             if ko is not None:
                 c["kv"]["origin"] = " ".join("%g" % v for v in (R @ np.array(ko) + np.array(o)))
             ka = vec(k["kv"].get("angles")) or [0, 0, 0]
-            if ang[0] == 0 and ang[2] == 0 and ka[0] == 0 and ka[2] == 0:
-                c["kv"]["angles"] = "0 %g 0" % ((ka[1] + ang[1]) % 360)
+            # full euler composition: the parent's pitch/roll rotate the child too. (The old code only
+            # added yaw when every pitch/roll was zero, so a pitched/rolled prefab silently left its
+            # children with their unrotated angles even though their brushes WERE rotated.) The handoff
+            # format carries [pitch, yaw, roll], so nothing is lost here; only a gimbal-locked
+            # (|pitch| ~ 90 deg) child is ambiguous, and that is warned about, not dropped silently.
+            composed, locked = euler_from_matrix(R @ euler_matrix(ka))
+            # merge (claude-muse-b1): yaw in [0, 360) and rounded, so a pure-yaw prefab writes exactly what the
+            # old "0 <yaw> 0" path wrote (no -90 for 270, no 1e-15 float noise)
+            composed = [round(composed[0], 4) + 0.0, round(composed[1] % 360.0, 4) % 360.0 + 0.0,
+                        round(composed[2], 4) + 0.0]
+            c["kv"]["angles"] = " ".join("%g" % v for v in composed)
+            if locked and notes is not None:
+                notes.append("prefab %s: child %s angles near gimbal lock (pitch %.1f); roll not "
+                             "representable, yaw kept, roll set to 0"
+                             % (kv.get("model"), k["kv"].get("classname"), composed[0]))
             for mn, mx in k["brushes"]:
                 c["brushes"].append(world_aabb(mn, mx, o, ang))
             out.append(c)
@@ -664,15 +834,11 @@ def glb_rooms_bundle(cfg, rooms, area, geo):
     log("  GLB read + room split: %.0f s, %d rooms with geometry, %d triangles dropped outside the area"
         % (time.time() - t0, len(handles), dropped))
     del g, doc
-    tex_path = {}
-    for mname in {m for ms in room_mats.values() for m in ms}:
-        d = gwm.get(mname, {})
-        for slot, k in (("colour", "albedo"), ("normal", "normal")):
-            rel = (d.get(k) or {}).get("path")
-            if rel and not os.path.basename(rel).startswith("$"):
-                pth = os.path.normpath(os.path.join(maps_dir, rel))
-                if os.path.isfile(pth):
-                    tex_path[(mname, slot)] = pth
+    tex_path, textures_missing = collect_texture_paths(gwm, maps_dir, room_mats)
+    if textures_missing:
+        log("  WARNING: %d declared room textures missing on disk (first: %s)"
+            % (len(textures_missing), ", ".join("%s/%s" % (m["material"], m["slot"])
+                                                for m in textures_missing[:5])))
     aliases = VB.texture_aliases(set(tex_path.values()))
     if os.path.isdir(geo):
         shutil.rmtree(geo)
@@ -763,8 +929,8 @@ def glb_rooms_bundle(cfg, rooms, area, geo):
            "runtime": "reference_only_not_loaded_by_bo7",
            "totals": {"rooms": len(man_rooms), "triangles": sum(r["triangles"] for r in man_rooms),
                       "verts": sum(r["verts"] for r in man_rooms), "dropped_outside_area": dropped,
-                      "textures": len(aliases), "textures_missing": 0},
-           "textures": sorted(aliases.values()), "textures_missing": [], "rooms": man_rooms}
+                      "textures": len(aliases), "textures_missing": len(textures_missing)},
+           "textures": sorted(aliases.values()), "textures_missing": textures_missing, "rooms": man_rooms}
     shutil.rmtree(split, ignore_errors=True)
     with open(os.path.join(geo, "manifest.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(man, f, indent=1)
@@ -1444,7 +1610,10 @@ def texture_rows(paths_slots):
     return rows
 
 
-def build_models(key, cfg, ents, mdb, geo):
+def build_models(key, cfg, ents, mdb, geo, out_root=None):
+    """out_root is the handoff root build() was given; it is threaded through here (never the module-global
+    OUT_ROOT) so build() with a non-default --out reads that root's geometry manifest."""
+    out_root = out_root or OUT_ROOT
     counts = collections.Counter(e["model"] for e in ents if e["model"] and not e["model"].startswith(("*", "?")))
     machine_models = set()
     for e in ents:
@@ -1493,7 +1662,7 @@ def build_models(key, cfg, ents, mdb, geo):
         models.append(rec)
     # world geometry materials -> textures
     if geo:
-        gman_p = os.path.join(OUT_ROOT, key, "geometry", "manifest.json")
+        gman_p = os.path.join(out_root, key, "geometry", "manifest.json")
         if os.path.isfile(gman_p):
             with open(gman_p, encoding="utf-8") as f:
                 gman = json.load(f)
@@ -1501,7 +1670,7 @@ def build_models(key, cfg, ents, mdb, geo):
                 for m in room["materials"]:
                     for slot, k in (("colour", "colour_map"), ("normal", "normal_map")):
                         if m.get(k):
-                            tex_users[(os.path.join(OUT_ROOT, key, "geometry", "textures", m[k]), slot)].add(m["name"])
+                            tex_users[(os.path.join(out_root, key, "geometry", "textures", m[k]), slot)].add(m["name"])
     tex = texture_rows([(p, s, u) for (p, s), u in sorted(tex_users.items())])
     dds = collections.Counter(t.get("dds_target", "missing") for t in tex)
     layouts = collections.Counter((t.get("normal_layout") or {}).get("layout") for t in tex if t.get("semantic") == "normal")
@@ -1518,9 +1687,10 @@ def build_models(key, cfg, ents, mdb, geo):
 
 
 # ================================================================================================ rigs
-def rig_jobs():
+def rig_jobs(lego_work=None):
+    """lego_work defaults to the resolved LEGO_WORK global; callers pass the resolved list explicitly."""
     found = {}
-    for root in LEGO_WORK:
+    for root in (lego_work if lego_work is not None else LEGO_WORK):
         if not os.path.isdir(root):
             continue
         for d in sorted(os.listdir(root)):
@@ -1531,12 +1701,14 @@ def rig_jobs():
     return found
 
 
-def build_rig_cache(limit=None, force=False):
+def build_rig_cache(limit=None, force=False, out_root=None):
+    """out_root is threaded through from build()/main(); the shared rig cache lives under it."""
+    out_root = out_root or OUT_ROOT
     from import_sources import find_blender
     blender = find_blender()
     if not blender:
         raise SystemExit("Blender not found (set BLENDER)")
-    shared = os.path.join(OUT_ROOT, "_shared", "rigs")
+    shared = os.path.join(out_root, "_shared", "rigs")
     os.makedirs(shared, exist_ok=True)
     jobs = []
     for k, p in sorted(rig_jobs().items()):
@@ -1549,7 +1721,7 @@ def build_rig_cache(limit=None, force=False):
         jobs = jobs[:limit]
     log("rigs: %d to export with %s" % (len(jobs), blender))
     if jobs:
-        work = os.path.join(OUT_ROOT, "_work")
+        work = os.path.join(out_root, "_work")
         os.makedirs(work, exist_ok=True)
         jp = os.path.join(work, "rig_jobs.json")
         with open(jp, "w", encoding="utf-8") as f:
@@ -1579,9 +1751,11 @@ def build_rig_cache(limit=None, force=False):
     return shared
 
 
-def link_rigs(out):
-    """rigs/ in the map folder = hard links to the shared cache (same drive, no extra space) + index.json"""
-    shared = os.path.join(OUT_ROOT, "_shared", "rigs")
+def link_rigs(out, out_root=None):
+    """rigs/ in the map folder = hard links to the shared cache (same drive, no extra space) + index.json.
+    out_root is threaded through from build(); when omitted it defaults to the parent of `out`
+    (out is <out_root>/<map>), never the module-global OUT_ROOT."""
+    shared = os.path.join(out_root or os.path.dirname(os.path.abspath(out)), "_shared", "rigs")
     rd = os.path.join(out, "rigs")
     if os.path.isdir(rd):
         shutil.rmtree(rd)
@@ -1608,6 +1782,7 @@ def link_rigs(out):
         rows.append({"key": k, "character": "lego_sw_" + k if not k.startswith("lego_") else k,
                      "gltf": "rigs/%s/%s.gltf" % (k, k), "bones": rec.get("bones"),
                      "bo3_bone_limit": BO3_BONE_LIMIT, "within_bo3_bone_limit": rec.get("within_bo3_bone_limit"),
+                     "bo7_bone_limit": BO7_BONE_LIMIT_LABEL, "within_bo7_bone_limit": None,
                      "meshes": len(rec.get("meshes", [])), "verts": sum(m["verts"] for m in rec.get("meshes", [])),
                      "tris": sum(m["tris"] for m in rec.get("meshes", [])),
                      "max_influences": max([m["max_influences"] for m in rec.get("meshes", [])] or [0]),
@@ -1617,8 +1792,10 @@ def link_rigs(out):
     idx = {"schema": SCHEMA, "version": SCHEMA_VERSION, "kind": "rig_index",
            "skeleton": "zm_player_rig (BO3 player skeleton, 117 bones; LEGO parts rigid per bone, tools/lego_fit.py)",
            "bo3_bone_limit": BO3_BONE_LIMIT,
-           "bone_limit_note": "BO3 crashes loading a body over 384 bones (docs: 384 bone limit, 11-19). BO7's limit "
-                              "is unknown; every rig here is checked against 384.",
+           "bo7_bone_limit": BO7_BONE_LIMIT_LABEL,
+           "bone_limit_note": "BO3 crashes loading a body over 384 bones (docs: 384 bone limit, 11-19). BO7's bone "
+                              "limit is UNKNOWN - it has never been confirmed, so no BO7 number is assumed or "
+                              "checked here; every rig is checked against BO3's 384 only.",
            "units": "inches", "up": "z", "faces": "+X", "count": len(rows),
            "over_limit": [r["key"] for r in rows if not r["within_bo3_bone_limit"]], "rigs": rows}
     with open(os.path.join(rd, "index.json"), "w", encoding="utf-8") as f:
@@ -1676,7 +1853,8 @@ materials.
 
 ## Rigs
 Skeleton `zm_player_rig` (117 bones). BO3 refuses bodies over **384 bones**; `rigs/index.json` lists each rig's bone
-count and `within_bo3_bone_limit`. BO7's limit is unknown.
+count and `within_bo3_bone_limit`. BO7 bone limit: **UNKNOWN** - never confirmed, do not assume 384 (that is BO3's
+limit only); `within_bo7_bone_limit` is null (unknown) for every rig.
 
 ## Counts
 {counts}
@@ -1717,14 +1895,22 @@ def build(key, out_root, skip_geometry=False, skip_rigs=False, bw_models=False):
     t0 = time.time()
     log("=== %s (%s)" % (cfg["title"], cfg["bo3_name"]))
     glb = Glb(cfg["glb"]) if cfg["kind"] == "graywolf" else None
+    if not os.path.isdir(EXPORT):
+        raise HandoffPathError("EXPORT path does not exist: %s (set BW_HANDOFF_EXPORT or --export)" % EXPORT)
     geo = None
+    summary_p = os.path.join(work, "geometry_summary.json")
     if not skip_geometry:
         geo = build_geometry(key, cfg, out, work, bw_models)
-        with open(os.path.join(work, "geometry_summary.json"), "w", encoding="utf-8") as f:
+        with open(summary_p, "w", encoding="utf-8") as f:
             json.dump(geo, f, indent=1)
-    elif os.path.isfile(os.path.join(work, "geometry_summary.json")):
-        with open(os.path.join(work, "geometry_summary.json"), encoding="utf-8") as f:
+    elif os.path.isfile(summary_p):
+        with open(summary_p, encoding="utf-8") as f:
             geo = json.load(f)
+    else:
+        # --skip-geometry with no prior build used to silently write a 0-room handoff. Refuse instead.
+        raise HandoffError(
+            "build --skip-geometry refused for %s: no prior geometry summary at %s. Run build without "
+            "--skip-geometry first (or drop the flag) so the rooms are actually built." % (key, summary_p))
     mdb = ModelDb(cfg, glb)
     ents, roles, notes = build_entities(key, cfg, mdb, glb)
     edoc = {"schema": SCHEMA, "version": SCHEMA_VERSION, "map": key, "bo3_name": cfg["bo3_name"],
@@ -1734,18 +1920,20 @@ def build(key, out_root, skip_geometry=False, skip_rigs=False, bw_models=False):
     with open(os.path.join(out, "entities.json"), "w", encoding="utf-8") as f:
         json.dump(edoc, f, indent=1)
     log("entities: %d (%s)" % (len(ents), ", ".join("%s %d" % kv for kv in roles.most_common())))
-    mdoc = build_models(key, cfg, ents, mdb, geo)
+    mdoc = build_models(key, cfg, ents, mdb, geo, out_root)
     with open(os.path.join(out, "models.json"), "w", encoding="utf-8") as f:
         json.dump(mdoc, f, indent=1)
     log("models: %d (%d with source), textures %d, dds %s" % (mdoc["totals"]["models"], mdoc["totals"]["with_source"],
                                                               mdoc["totals"]["textures"], mdoc["totals"]["dds_targets"]))
     rigs = []
     if not skip_rigs:
-        rigs = link_rigs(out)
+        rigs = link_rigs(out, out_root)
         log("rigs: %d linked" % len(rigs))
     elif os.path.isfile(os.path.join(out, "rigs", "index.json")):
         with open(os.path.join(out, "rigs", "index.json"), encoding="utf-8") as f:
             rigs = json.load(f)["rigs"]
+    else:
+        log("warning: --skip-rigs with no prior rigs/index.json for %s; this handoff will list 0 rigs" % key)
     counts = {"rooms": len(geo["rooms"]) if geo else 0,
               "room_triangles": geo["totals"]["triangles"] if geo else 0,
               "geometry_textures": len(geo["textures"]) if geo else 0,
@@ -1769,7 +1957,8 @@ def build(key, out_root, skip_geometry=False, skip_rigs=False, bw_models=False):
            "angles": "pitch yaw roll, degrees",
            "runtime": "offline handoff data; not loaded by BO7 today",
            "texture_targets": "expected, unverified (see README)",
-           "bo3_bone_limit": BO3_BONE_LIMIT, "counts": counts, "sources": sources,
+           "bo3_bone_limit": BO3_BONE_LIMIT, "bo7_bone_limit": BO7_BONE_LIMIT_LABEL, "counts": counts,
+           "sources": sources,
            "bo7_placement": bo7_placement(cfg),
            "entry_points": {"entities": "entities.json", "models": "models.json", "geometry": "geometry/manifest.json",
                             "rigs": "rigs/index.json", "readme": "README.md"},
@@ -1856,13 +2045,23 @@ def validate(key, out_root, check_hash=True):
                     if nan <= 20:
                         errors.append("entity %s: %s not 3 finite numbers: %r" % (e.get("id"), k, v))
             fp = e.get("footprint")
-            if fp and not (finite(fp["mins"]) and finite(fp["maxs"])):
-                nan += 1
-                errors.append("entity %s: footprint not finite" % e.get("id"))
+            fp_ok = False
+            if fp is not None:
+                mins, maxs = fp.get("mins"), fp.get("maxs")
+                if mins is None or maxs is None:
+                    # was a raw KeyError on fp["mins"]/fp["maxs"]; name the entity and the missing key instead
+                    nan += 1
+                    errors.append("entity %s: footprint missing %s (footprint=%r)"
+                                  % (e.get("id"), "mins" if mins is None else "maxs", fp))
+                elif not (finite(mins) and finite(maxs)):
+                    nan += 1
+                    errors.append("entity %s: footprint not finite" % e.get("id"))
+                else:
+                    fp_ok = True
             if e.get("role") in INTERACTABLE and e.get("origin") and e.get("interactable"):
                 if not (e.get("interact_origin") and e.get("footprint") and e.get("interact_radius")):
                     errors.append("interactable %s (%s) lacks interact/footprint data" % (e["id"], e["role"]))
-                else:
+                elif fp_ok:
                     d = point_box_distance(e["interact_origin"], fp["mins"], fp["maxs"])
                     if d > INTERACT_SLACK:
                         far.append({"id": e["id"], "role": e["role"], "targetname": e.get("targetname"),
@@ -1884,8 +2083,12 @@ def validate(key, out_root, check_hash=True):
     if md:
         for m in md.get("models", []):
             b = m.get("bounds")
-            if b and not (finite(b["mins"]) and finite(b["maxs"])):
-                errors.append("model %s bounds not finite" % m["name"])
+            if b:
+                if b.get("mins") is None or b.get("maxs") is None:
+                    errors.append("model %s: bounds missing %s"
+                                  % (m["name"], "mins" if b.get("mins") is None else "maxs"))
+                elif not (finite(b["mins"]) and finite(b["maxs"])):
+                    errors.append("model %s bounds not finite" % m["name"])
         res["models"] = len(md.get("models", []))
         miss = [t["name"] for t in md.get("textures", []) if t.get("missing")]
         if miss:
@@ -1930,8 +2133,10 @@ def validate(key, out_root, check_hash=True):
             if not os.path.isfile(os.path.join(out, r["gltf"])):
                 errors.append("rig %s: glTF missing" % r["key"])
         if over:
-            errors.append("rigs over BO3's %d-bone limit: %s" % (BO3_BONE_LIMIT, ", ".join(over)))
+            errors.append("rigs over BO3's %d-bone limit (BO7 limit UNKNOWN; this check is BO3-only): %s"
+                          % (BO3_BONE_LIMIT, ", ".join(over)))
         res["rigs"] = len(rd.get("rigs", []))
+        res["bo7_bone_limit"] = BO7_BONE_LIMIT_LABEL
         res["rig_bones"] = dict(collections.Counter(r.get("bones") for r in rd.get("rigs", [])))
     else:
         warnings.append("no rigs/index.json")
@@ -1952,7 +2157,7 @@ def validate(key, out_root, check_hash=True):
 
 # ================================================================================================ main
 def main():
-    global OUT_ROOT
+    global OUT_ROOT, EXPORT, BO3_PROJECT, BO3_TOOLS, LEGO_WORK, GW, MAPS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["build", "validate", "rigs", "list"])
     ap.add_argument("map", nargs="?", default="all")
@@ -1963,8 +2168,28 @@ def main():
     ap.add_argument("--no-hash", action="store_true")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--maps-config", default=None,
+                    help="JSON map config file (env BW_HANDOFF_MAPS_CONFIG); adds maps without editing this file")
+    ap.add_argument("--export", default=None, help="map-export root (env BW_HANDOFF_EXPORT)")
+    ap.add_argument("--bo3-project", default=None, help="BO3 project root (env BW_BO3_PROJECT)")
+    ap.add_argument("--bo3-tools", default=None, action="append",
+                    help="BO3 install root(s), repeatable or os.pathsep-separated (env BW_BO3_TOOLS)")
+    ap.add_argument("--lego-work", default=None, action="append",
+                    help="LEGO .blend work root(s), repeatable or os.pathsep-separated (env BW_HANDOFF_LEGO_WORK)")
     a = ap.parse_args()
     OUT_ROOT = a.out
+    try:
+        # merge (claude-muse-b1): only build / rigs need the folders; list / validate keep working without them
+        EXPORT, BO3_PROJECT, BO3_TOOLS, LEGO_WORK = resolve_paths(
+            export=a.export, bo3_tools=a.bo3_tools, lego_work=a.lego_work, bo3_project=a.bo3_project,
+            check_exists=a.cmd in ("build", "rigs"))
+    except HandoffError as exc:
+        raise SystemExit(str(exc))
+    GW = os.path.join(EXPORT, r"giant\graywolf\bo3")
+    try:
+        MAPS = load_maps(a.maps_config)
+    except HandoffError as exc:
+        raise SystemExit(str(exc))
     keys = list(MAPS) if a.map == "all" else [a.map]
     for k in keys:
         if a.cmd in ("build", "validate") and k not in MAPS:
@@ -1974,13 +2199,16 @@ def main():
             log("%-10s %-28s %s" % (k, c["bo3_name"], c.get("map") or c.get("map_ents")))
         return 0
     if a.cmd == "rigs":
-        build_rig_cache(a.limit, a.force)
+        build_rig_cache(a.limit, a.force, a.out)
         return 0
     if a.cmd == "build":
         if not a.skip_rigs:
-            build_rig_cache(a.limit, a.force)
-        for k in keys:
-            build(k, a.out, a.skip_geometry, a.skip_rigs, a.bw_models)
+            build_rig_cache(a.limit, a.force, a.out)
+        try:
+            for k in keys:
+                build(k, a.out, a.skip_geometry, a.skip_rigs, a.bw_models)
+        except HandoffError as exc:
+            raise SystemExit(str(exc))
         for k in keys:
             validate(k, a.out, not a.no_hash)
         return 0

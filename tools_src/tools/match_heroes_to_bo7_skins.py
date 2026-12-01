@@ -5,7 +5,7 @@ zombie, Dempsey = a zombie diner cook), forces third person, keeps BO7's own fir
 no head. Many of those models are also only loaded on ONE map (e.g. c_sat_zmb_hornet_* = zm_sat_hornet only).
 Route A uses the game's own operator call: body + head + first-person arms from a real BO7 skin, any map, first person.
 
-Skin list: the 105 loot refs ending in _skin from BO7's own stringtables (read offline with GrayWolf):
+Skin list: the 101 loot refs ending in _skin from BO7's own stringtables (read offline with GrayWolf):
   <bo7_dump>\\data\\bo7\\data\\stringtables\\stringtable_c603012af2037eb.csv (+ stringtable_906204ff0989596.csv).
 Tags below come from the skin NAMES only (nobody has looked at each skin in game yet): check a pick in game with the
 Phantom menu look page or by picking the hero; fix a row in the Character Maker ("BO7 operator skin" picker).
@@ -78,10 +78,10 @@ WANT = {
 }
 # hero name rules -> want (first hit wins); creatures not listed keep their route-B creature body
 NAME_RULES = [
-    ("wookiee", r"wookiee|chewbacca|chewie|krrsantan|tarfful|zaalbar|lowbacca"),
+    ("wookiee", r"wookiee|chewbacca|chewie|krrsantan|tarfful|zaalbar|lowbacca|hanharr|bowdaar"),
     ("robot", r"droid|droideka|\br2-|c-3po|3po|bb-8|bb8|k-2so|ig-\d|ig88|hk-\d|hk-47|magnaguard|\bb1\b|\bb2\b|astromech|"
               r"grievous|bt-1|0-0-0|chopper|\bl3-|bd-1|huyang|robot|\bt3-|kx-|\bgnk|dark trooper|tc-\d|\br4-|\br5-|z0-0m|"
-              r"scorpio|treadwell|\bm-ox|\bc2-|\b2-1b|ev-9d9|probe"),
+              r"scorpio|treadwell|\bm-ox|\bc2-|\b2-1b|ev-9d9|probe|\bproxy\b"),
     ("heavy_black", r"darth vader|\bvader\b|death trooper|purge trooper|shadow trooper|juggernaut|sith trooper"),
     ("heavy", r"praetorian|royal guard|gamorrean|heavy|wrecker|\bbattery\b|\bruin\b"),
     ("trooper_white", r"stormtrooper|storm trooper|scout trooper|clone|\barc\b|captain rex|commander cody|\bfives\b|"
@@ -91,30 +91,35 @@ NAME_RULES = [
     ("mando", r"mandalor|boba fett|jango fett|\bfett\b|bo-katan|sabine|din djarin|paz vizsla|beskar|death watch|"
               r"\bgar saxon|pre vizsla|torian|mandalore|\bkoska|axe woves"),
     ("bounty", r"bounty|cad bane|aurra|bossk|dengar|zuckuss|4-lom|embo|\bhunter\b|greedo|\bmerc|hondo|fennec|"
-               r"\bmako\b|\bcadera"),
+               r"\bmako\b|\bcadera|\bmira\b|qyzen"),
     ("pilot", r"pilot|x-wing|tie fighter|gunner|wedge|biggs|poe dameron|\bpoe\b|snap|jessika|hera|iden|del meeko|"
-              r"at-at driver|at-st|\bace\b"),
+              r"at-at driver|at-st|\bace\b|jan ors \(dark forces|juno eclipse"),
     ("sith", r"darth|sith|inquisitor|palpatine|sidious|emperor|kylo|knights of ren|\bren\b|\bmaul\b|dooku|tyranus|"
              r"ventress|malak|nihilus|\bsion\b|traya|kreia|vitiate|valkorion|marr\b|\bsister\b|\bbrother\b|reva|baylan|"
              r"shin hati|snoke|nightsister|talzin|savage opress|kallig|praven|tremel|dread master|zakuul|tenebrae|"
-             r"arcann|vaylin|thexan|\bscourge\b|\bmalgus\b|\bbane\b|zannah|\bplagueis|\bjaesa|\bkhem val"),
+             r"arcann|vaylin|thexan|\bscourge\b|\bmalgus\b|\bbane\b|zannah|\bplagueis|\bjaesa|\bkhem val|"
+             r"jerec|\bboc\b|sariss|\byun\b|\bpic\b|\bgorc\b|starkiller|maris brood|uthar|yuthura|jorak|ashara|"
+             r"\blord\b|acina|broonmark"),   # 12-01 Muse skins fix: Dark Forces II / Force Unleashed / KOTOR / SWTOR
     ("hooded_small", r"jawa|ewok|wicket|treek|yoda|grogu|yaddle|babu frik|\bteebo|\bpaploo"),
     ("jedi", r"jedi|obi-wan|kenobi|skywalker|anakin|\bluke\b|mace windu|windu|qui-gon|plo koon|ki-adi|kit fisto|aayla|"
              r"ahsoka|luminara|barriss|shaak ti|cal kestis|\bcere\b|revan|bastila|satele|padawan|\brey\b|ezra|kanan|"
              r"chirrut|baze|consular|jocasta|depa|ima-gun|quinlan|pong krell|oppo|saesee|even piell|agen kolar|eeth koth|"
-             r"knight\b|master\b|\bmonk|orgus|\bnomi|\bmalak\b|\bbela kiwiiks|\bvar suthra|temple guard|guardian"),
+             r"knight\b|master\b|\bmonk|orgus|\bnomi|\bmalak\b|\bbela kiwiiks|\bvar suthra|temple guard|guardian|"
+             r"kyle katarn(?! \(empire at war)|katarn(?! \(empire at war)|rahm kota|disciple|zez-kai|kira carsen|nadia grell|tol braga|nomen karr|syo bakarn|"
+             r"yuon par|atris"),   # 12-01 (Empire at War Kyle Katarn is the pre-Jedi commando: not jedi)
     ("desert", r"tusken|sand people|\bjakku|scavenger|\bunkar|\bnien nunb|\bweequay"),
     ("forest", r"endor|commando|pathfinder|forest|kashyyyk"),
     ("officer", r"officer|admiral|general|\bmoff\b|tarkin|krennic|grand|thrawn|pryde|\bhux\b|ozzel|piett|veers|"
-                r"governor|director|\bcommander\b|\bcaptain\b|kallus|\bagent\b|\btavus|\bjorgan|\bvette"),
+                r"governor|director|\bcommander\b|\bcaptain\b|kallus|\bagent\b|\btavus|\bjorgan|\bvette|malavai quinn|shara jenn"),
     ("noble", r"senator|queen|padme|amidala|\bleia\b|princess|mon mothma|bail|organa|duchess|satine|\bcount\b|"
               r"\bdiplomat|\bqi'ra|\bqira|\blady\b"),
     ("smuggler", r"han solo|\bhan\b|lando|smuggler|scoundrel|\bthief|pirate|\bhondo|\bnikto|\bdj\b|\bbeckett|"
-                 r"\bval\b|\bmaz\b|\bunkar"),
-    ("scientist", r"doctor|\bdr\.|scientist|surgeon|medic|richtofen|evazan|\bkix\b"),
+                 r"\bval\b|\bmaz\b|\bunkar|corso|risha|andronikos|akaavi|kai zykken|darmas|skavak|nok drayen|atton|rogun"),
+    ("scientist", r"doctor|\bdr\.|scientist|surgeon|medic|richtofen|evazan|\bkix\b|\bdoc\b|tharan cedrax"),
     ("soldier", r"trooper|soldier|guard|marine|sniper|rebel|resistance|vanguard|engineer|marksman|scout|spy|"
                 r"havoc|\bfinn\b|cassian|\bjyn\b|bodhi|rose tico|\bdempsey|\bnikolai|\btakeo|\bprice\b|mason|woods|"
-                r"\bsoap\b|\bghost\b|\bprophet\b|\bnero\b|\bjack\b|\bjessica\b|\bfloyd\b|campaign"),
+                r"\bsoap\b|\bghost\b|\bprophet\b|\bnero\b|\bjack\b|\bjessica\b|\bfloyd\b|campaign|felix iresso|"
+                r"lieutenant pierce|bao-dur"),
 ]
 # creatures that stay on their creature body (no humanoid skin fits): giant / non-humanoid monsters
 KEEP_CREATURE = r"rancor|\bwampa\b|acklay|rakghoul|reek|nexu|dewback|tauntaun|bantha|sarlacc|\bhutt\b|jabba|zombie|" \
@@ -202,7 +207,7 @@ def main(argv):
         rows.append((h["idx"], r.get("name"), pick, want + " (" + why + ")", h.get("body")))
 
     md = ["# Hero -> BO7 operator skin (route A) review, 11-29", "",
-          "Made by tools/match_heroes_to_bo7_skins.py from the 105 real BO7 skin refs (game stringtables). Tags are from the",
+          "Made by tools/match_heroes_to_bo7_skins.py from the 101 real BO7 skin refs (game stringtables). Tags are from the",
           "skin NAMES; check in game (pick the hero, or Phantom menu look). Fix a row in the Character Maker: BO7 operator skin.",
           "The route-B body stays as the fallback when the game refuses a skin.", "",
           "%d heroes: %d with a skin, %d creatures on their creature body, %d skins used" %

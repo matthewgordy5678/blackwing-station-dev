@@ -20,7 +20,7 @@ It ONLY writes files under the bundle folder. It never injects into a running ga
 binaries or memory and never builds or edits BO7 fastfiles (docs/3d_models_plan.md).
 
   model_convert.py convert <bundle dir or manifest.json> [--rooms r1,r2] [--lods 1,0.5,0.25,0.1] [--max-tex 2048]
-                           [--no-dds] [--no-cast] [--out DIR]
+                           [--no-dds] [--no-cast] [--out DIR] [--pow2 nearest|floor] [--mips] [--map-d-composite]
   model_convert.py convert-project <project.json>      (the bundle visual_bundle.py writes for that project)
 
 BO7 facts used (read-only, from our GrayWolf exports of 1,158 BO7 surfaces in 604 models, docs/3d_models_plan.md):
@@ -49,6 +49,74 @@ try:
     import model_convert_fix as MCF
 except ImportError:
     MCF = None
+
+# texture_pow2_mips (upgrade #4): optional companion -- the converter
+# still works exactly as before when it is not present.
+try:
+    import texture_pow2_mips as TPM
+except ImportError:
+    TPM = None
+
+# lod0_dedup (follow-up #5): optional companion -- the converter
+# still works exactly as before when it is not present.
+try:
+    import lod0_dedup as L0D
+except ImportError:
+    L0D = None
+
+# normal_fidelity (Muse 12-01): optional companion -- legacy LANCZOS NOG when absent.
+try:
+    import normal_fidelity as NF
+except ImportError:
+    NF = None
+
+# cast_colour (Muse 12-01): optional companion -- no c0 colour layer when absent.
+try:
+    import cast_colour as _CC
+except ImportError:
+    _CC = None
+
+# map_d_composite (Muse 12-01 audit item #10, merge d2): optional companion -- records map_d and, only with
+# --map-d-composite, writes a NEW *_dissolved.png next to the colour PNG (the source PNG is never overwritten).
+# Default off; the converter behaves exactly as before when the module is not present.
+try:
+    import map_d_composite as MDC
+except ImportError:
+    MDC = None
+
+# map_build_cache (Muse 12-01, merge d2): per-room convert cache. A room is reused only when its manifest row, OBJ,
+# MTL, every texture it names, the convert options and every tools code file (code_version) are unchanged AND every
+# recorded output re-hashes OK. BW_BUILD_CACHE=0 or the module missing = convert every room as before.
+try:
+    import map_build_cache as _MBC
+except ImportError:
+    _MBC = None
+
+# map_build_timing (Muse 12-01, merge d2): per-stage build timing (stage <name>: <s>s + build_report.json).
+# The build works exactly as before when the module is absent.
+try:
+    from map_build_timing import timed, write_build_report, reset_timings
+except ImportError:  # noqa: BLE001 - timing is optional, never break a build
+    class timed(object):  # noqa: N801 - matches map_build_timing.timed
+        """No-op stand-in: usable as both decorator and context manager."""
+
+        def __init__(self, _stage, _report=None, log=None):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def __call__(self, fn):
+            return fn
+
+    def write_build_report(_path, _stages=None, _counts=None):
+        return None
+
+    def reset_timings():
+        return None
 
 MAX_SURF_VERTS = 32000
 _BC7_JOBS = []  # model_convert_fix: texconv jobs for textures that fell back
@@ -83,6 +151,72 @@ def read_room_obj(path):
                 cur = line[7:].strip()
     return (np.array(V, dtype=np.float64).reshape(-1, 3), np.array(T, dtype=np.float64).reshape(-1, 2),
             np.array(N, dtype=np.float64).reshape(-1, 3), surf)
+
+
+# winding-check patch: what read_room_obj silently drops, and whether the
+# winding agrees with the vertex normals. REPORT ONLY -- nothing here is
+# preserved into the bundle: the lod<N>.bin layout has one UV view (uv0
+# f32x2) and no colour view, so a third vt component, a second UV set or
+# vertex colours cannot be carried without a format-version bump.
+def _source_obj_audit(path):
+    """-> counts of OBJ data read_room_obj drops (see winding_check.py)."""
+    out = {"vt_lines": 0, "vt_with_w": 0, "v_lines": 0, "v_vertex_colours": 0,
+           "v_homogeneous_w": 0, "faces": 0, "faces_no_vn": 0,
+           "four_part_faces": 0, "quad_or_more_faces": 0, "dropped_corners": 0}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            c = line[:2]
+            if c == "v ":
+                a = line.split()
+                out["v_lines"] += 1
+                if len(a) == 5:
+                    out["v_homogeneous_w"] += 1
+                elif len(a) >= 7:
+                    out["v_vertex_colours"] += 1
+            elif c == "vt":
+                a = line.split()
+                out["vt_lines"] += 1
+                if len(a) >= 4:
+                    out["vt_with_w"] += 1
+            elif c == "f ":
+                toks = line.split()[1:]
+                out["faces"] += 1
+                if len(toks) > 3:
+                    out["quad_or_more_faces"] += 1
+                    out["dropped_corners"] += len(toks) - 3
+                # counted per corner token, like winding_check.py
+                out["four_part_faces"] += sum(
+                    1 for t in toks[:3] if len(t.split("/")) == 4)
+                if any(len(t.split("/")) < 3 or not t.split("/")[2] for t in toks[:3]):
+                    out["faces_no_vn"] += 1
+    return out
+
+
+def _winding_summary(pos, nrm, idx):
+    """-> {tris, decidable, agree, disagree, undecided, pct_disagree, verdict}.
+
+    Must be called on the RAW normals, before fix_normals() (which
+    synthesises missing normals from the winding itself). Geometric face
+    normal dotted with the mean vertex normal: agree dot > 0, disagree
+    dot < 0; zero-area / zero / perpendicular normals are undecidable.
+    """
+    if not len(idx) or (np.linalg.norm(nrm, axis=1) < 1e-6).all():
+        return {"tris": int(len(idx)), "decidable": 0, "agree": 0, "disagree": 0,
+                "undecided": int(len(idx)), "pct_disagree": 0.0,
+                "verdict": "no_normals" if len(idx) else "undecided"}
+    p = pos[idx]
+    cross = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    area3 = np.linalg.norm(cross, axis=1) / 2.0
+    ref = (cross * nrm[idx].mean(axis=1)).sum(axis=1)
+    mag = np.linalg.norm(cross, axis=1) * np.linalg.norm(nrm[idx].mean(axis=1), axis=1)
+    dec = (area3 > 1e-6) & (mag > 1e-12) & (np.abs(ref) > 0)
+    n_dec, n_dis = int(dec.sum()), int(((ref < 0) & dec).sum())
+    pct = round(100.0 * n_dis / n_dec, 1) if n_dec else 0.0
+    verdict = ("consistent" if n_dis == 0 else
+               "inverted" if pct >= 90.0 else "mixed") if n_dec else "undecided"
+    return {"tris": int(len(idx)), "decidable": n_dec, "agree": int(((ref > 0) & dec).sum()),
+            "disagree": n_dis, "undecided": int(len(idx) - n_dec),
+            "pct_disagree": pct, "verdict": verdict}
 
 
 def unify(V, T, N, tris):
@@ -363,14 +497,25 @@ def pow2_floor(n):
     return 1 << max(2, int(math.floor(math.log2(max(4, n)))))
 
 
-def convert_textures(mat, tex_src_dir, tex_out, max_tex, dds, log):
+def pow2_nearest(n):
+    # texture_pow2_mips: nearest power of two in log space (see
+    # texture_pow2_mips.pow2_nearest, the canonical implementation).
+    n = max(4, int(n))
+    _lo = 1 << int(math.floor(math.log2(n)))
+    _hi = _lo << 1
+    return _hi if n * n >= _lo * _hi else _lo
+
+
+def convert_textures(mat, tex_src_dir, tex_out, max_tex, dds, log, pow2="floor", mips=False, flip_y=False):
     """one source material -> colour + NOG texture set (cached per source file)"""
     from PIL import Image
+    if pow2 not in ("nearest", "floor"):
+        raise ValueError("pow2 mode must be 'nearest' or 'floor', got %r" % (pow2,))
     res = {"colour": None, "nog": None, "notes": []}
     col_name = mat.get("colour_map")
     nrm_name = mat.get("normal_map")
     gloss = 0.25                                    # source mtl Ks 0.1 -> a matte default; documented assumption
-    key = (col_name, nrm_name)
+    key = (col_name, nrm_name, pow2, mips, flip_y)  # texture_pow2_mips / normal_fidelity: these change the output
     if key in _TEX_DONE:
         return _TEX_DONE[key]
     base = os.path.splitext(col_name or nrm_name or mat["name"])[0]
@@ -385,17 +530,35 @@ def convert_textures(mat, tex_src_dir, tex_out, max_tex, dds, log):
         has_a = im.mode in ("RGBA", "LA", "PA") and im.convert("RGBA").getextrema()[3][0] < 250
         im = im.convert("RGBA" if has_a else "RGB")
         w, h = im.size
-        size = (min(max_tex, pow2_floor(w)), min(max_tex, pow2_floor(h)))
+        if TPM is not None:
+            size, _psz = TPM.pow2_size(w, h, pow2, max_tex)
+        else:  # no companion module: same rule, local functions only
+            _fn = pow2_nearest if pow2 == "nearest" else pow2_floor
+            size = (min(max_tex, _fn(w)), min(max_tex, _fn(h)))
         if size != (w, h):
             im = im.resize(size, Image.LANCZOS)
-            res["notes"].append("colour resized %dx%d -> %dx%d (power of two, max %d)" % (w, h, size[0], size[1], max_tex))
+            res["notes"].append("colour resized %dx%d -> %dx%d (power of two, %s, max %d)" % (w, h, size[0], size[1], pow2, max_tex))
         p = os.path.join(tex_out, base + "_col.png")
         im.save(p)
         res["colour"] = {"png": "textures/" + os.path.basename(p), "size": list(size), "srgb": True, "alpha": has_a,
                          "semantic": "0x47 albedo", "target_format": "BC7 sRGB (BC1 when opaque is enough)"}
+        if mips and TPM is not None:
+            # texture_pow2_mips: PNG sidecar mip levels (level 0 is the file above)
+            res["colour"]["mips"] = TPM.write_png_mips(im, p, kind="colour", url_prefix="textures/")
+            res["notes"].append("colour PNG mips: %d levels" % res["colour"]["mips"]["levels"])
         if dds:
             dp = p[:-4] + ".dds"
-            if MCF is not None:
+            if mips and TPM is not None:
+                # texture_pow2_mips: texconv -m 0 (full mip chain) when an
+                # encoder exists; honest fallback + mip job otherwise.
+                enc = TPM.encode_dds_with_mips(im, dp, srgb=True, kind="colour")
+                res["colour"]["dds"] = "textures/" + os.path.basename(dp)
+                res["colour"]["dds_format"] = enc["dds_format"]
+                res["colour"]["bc7_status"] = enc["bc7_status"]
+                res["colour"]["dds_mip_levels"] = enc["dds_mip_levels"]
+                if enc.get("mip_job") is not None:
+                    _BC7_JOBS.append(enc["mip_job"])
+            elif MCF is not None:
                 # model_convert_fix: real BC7 when an encoder exists,
                 # verified by header; honest fallback otherwise.
                 enc = MCF.encode_dds(im, dp, srgb=True, kind="colour")
@@ -408,30 +571,78 @@ def convert_textures(mat, tex_src_dir, tex_out, max_tex, dds, log):
                 im.convert("RGBA").save(dp, pixel_format="DXT5" if has_a else "DXT1")
                 res["colour"]["dds"] = "textures/" + os.path.basename(dp)
                 res["colour"]["dds_format"] = "BC3/DXT5" if has_a else "BC1/DXT1"
+        if mips and TPM is None:
+            res["notes"].append("mips requested but texture_pow2_mips.py is not present - written without mips")
     else:
         res["notes"].append("no colour map (stock BO3 material: re-skin in BO7)")
     # NOG: normal X -> A, normal Y -> G, occlusion -> B, gloss -> R
     nsize = size or (256, 256)
     if nrm_name and os.path.isfile(os.path.join(tex_src_dir, nrm_name)):
-        nm = Image.open(os.path.join(tex_src_dir, nrm_name)).convert("RGB").resize(nsize, Image.LANCZOS)
-        arr = np.asarray(nm).astype(np.uint8)
-        nx, ny = arr[:, :, 0], arr[:, :, 1]
-        res["notes"].append("normal map from source (tangent space, +Y as authored)")
+        _nm_src = Image.open(os.path.join(tex_src_dir, nrm_name))
+        if size is None:
+            # no colour map: size the NOG from the normal map itself,
+            # with the same --pow2 rule (was: flat 256x256 default)
+            if TPM is not None:
+                nsize, _npsz = TPM.pow2_size(_nm_src.size[0], _nm_src.size[1], pow2, max_tex)
+            else:
+                _fn = pow2_nearest if pow2 == "nearest" else pow2_floor
+                nsize = (min(max_tex, _fn(_nm_src.size[0])), min(max_tex, _fn(_nm_src.size[1])))
+            res["notes"].append("NOG sized %dx%d -> %dx%d from normal map (power of two, %s)"
+                                % (_nm_src.size[0], _nm_src.size[1], nsize[0], nsize[1], pow2))
+    if NF is not None:
+        # normal_fidelity (Muse 12-01): BOX area-average + 3D renormalise
+        # instead of LANCZOS on raw X/Y bytes (which tilted detailed normals
+        # towards +Z); optional map_ao / map_gloss into B / R.
+        _textures = mat.get("textures") or {}
+
+        def _src(name):
+            return os.path.join(tex_src_dir, name) if name and os.path.isfile(os.path.join(tex_src_dir, name)) else None
+
+        _arr, _rep = NF.build_nog(_src(nrm_name), nsize, gloss=gloss,
+                                  occlusion_path=_src(_textures.get("map_ao") or _textures.get("map_occlusion")),
+                                  gloss_path=_src(_textures.get("map_gloss")), flip_y=flip_y)
+        nog = Image.fromarray(_arr, "RGBA")
+        res["notes"].extend([_rep["note"], _rep["occlusion_note"], _rep["gloss_note"]])
+        _nog_extra = {"renormalized": True, "normal_y_flipped": bool(flip_y), "resample": "BOX + renormalize",
+                      "legacy_vs_renorm_deg": _rep["legacy_vs_renorm_deg"]}
     else:
-        nx = np.full((nsize[1], nsize[0]), 128, np.uint8); ny = nx.copy()
-        res["notes"].append("flat normal (no source normal map)")
-    occ = np.full_like(nx, 255)
-    gl = np.full_like(nx, int(round(gloss * 255)))
-    nog = Image.fromarray(np.dstack([gl, ny, occ, nx]), "RGBA")
+        if nrm_name and os.path.isfile(os.path.join(tex_src_dir, nrm_name)):
+            nm = _nm_src.convert("RGB").resize(nsize, Image.LANCZOS)
+            arr = np.asarray(nm).astype(np.uint8)
+            nx, ny = arr[:, :, 0], arr[:, :, 1]
+            res["notes"].append("normal map from source (tangent space, +Y as authored)")
+        else:
+            nx = np.full((nsize[1], nsize[0]), 128, np.uint8); ny = nx.copy()
+            res["notes"].append("flat normal (no source normal map)")
+        if flip_y:
+            ny = (255 - ny.astype(np.int32)).astype(np.uint8)
+        occ = np.full_like(nx, 255)
+        gl = np.full_like(nx, int(round(gloss * 255)))
+        nog = Image.fromarray(np.dstack([gl, ny, occ, nx]), "RGBA")
+        _nog_extra = {"renormalized": False, "normal_y_flipped": bool(flip_y), "resample": "LANCZOS (legacy)"}
     p = os.path.join(tex_out, base + "_nog.png")
     nog.save(p)
     res["nog"] = {"png": "textures/" + os.path.basename(p), "size": list(nsize), "srgb": False,
                   "layout": {"R": "gloss", "G": "normal_y", "B": "occlusion", "A": "normal_x"},
                   "semantic": "0x48 normal/occlusion/gloss", "gloss_default": gloss,
                   "target_format": "BC7 linear (or BC5 for normal XY + separate gloss/occlusion)"}
+    res["nog"].update(_nog_extra)
+    if mips and TPM is not None:
+        # texture_pow2_mips: PNG sidecar mip levels, normals renormalised per level
+        res["nog"]["mips"] = TPM.write_png_mips(nog, p, kind="nog", url_prefix="textures/")
+        res["notes"].append("NOG PNG mips: %d levels (normals renormalised: %s)"
+                            % (res["nog"]["mips"]["levels"], res["nog"]["mips"]["renormalized"]))
     if dds:
         dp = p[:-4] + ".dds"
-        if MCF is not None:
+        if mips and TPM is not None:
+            enc = TPM.encode_dds_with_mips(nog, dp, srgb=False, kind="nog")
+            res["nog"]["dds"] = "textures/" + os.path.basename(dp)
+            res["nog"]["dds_format"] = enc["dds_format"]
+            res["nog"]["bc7_status"] = enc["bc7_status"]
+            res["nog"]["dds_mip_levels"] = enc["dds_mip_levels"]
+            if enc.get("mip_job") is not None:
+                _BC7_JOBS.append(enc["mip_job"])
+        elif MCF is not None:
             # model_convert_fix: BC7 for the packed NOG when an
             # encoder exists (verified); uncompressed otherwise.
             enc = MCF.encode_dds(nog, dp, srgb=False, kind="nog")
@@ -478,6 +689,7 @@ def write_cast(path, model_name, surfaces, mats):
     def nh():
         h[0] += 1
         return h[0]
+    _mats_by = {m["name"]: m for m in mats} if _CC is not None else {}  # cast_colour
     mat_nodes, mat_hash = [], {}
     for m in mats:
         files, props = [], [_cast_prop("n", "s", m["name"]), _cast_prop("t", "s", "pbr")]
@@ -496,6 +708,11 @@ def write_cast(path, model_name, surfaces, mats):
                  _cast_prop("vp", "v3", pos * CM), _cast_prop("vn", "v3", nrm), _cast_prop("vt", "v3", tan[:, :3]),
                  _cast_prop("u0", "v2", np.column_stack([uv[:, 0], 1.0 - uv[:, 1]])), _cast_prop("ul", "b", [1]),
                  _cast_prop("f", "i" if len(pos) > 65535 else "h", idx.reshape(-1))]
+        if _CC is not None:  # cast_colour: c0/cl after ul, before f (GrayWolf order); scalar-only materials
+            _c0 = _CC.decide_colour(_mats_by.get(mname, {}))
+            if _c0["present"]:
+                props.insert(-1, _cast_prop("c0", "v4", _CC.colour_layer(len(pos), _c0)))
+                props.insert(-1, _cast_prop("cl", "b", [1]))
         if mname in mat_hash:
             props.append(_cast_prop("m", "l", [mat_hash[mname]]))
         meshes.append(_cast_node(CAST["mesh"], nh(), props))
@@ -506,10 +723,11 @@ def write_cast(path, model_name, surfaces, mats):
 
 
 # ------------------------------------------------------------------------------------------------ one model
-def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log):
+def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log, pow2="floor", mips=False, flip_y=False):
     rid = room["room"]
     objp = os.path.join(bundle, room["mesh"]["file"])
     V, T, N, surf = read_room_obj(objp)
+    src_audit = _source_obj_audit(objp)  # winding-check patch: report dropped OBJ data
     if not len(V):
         return None
     model = "bw_%s_%s" % (os.path.basename(os.path.normpath(bundle)), rid)
@@ -520,14 +738,21 @@ def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log):
     lo, hi = V.min(axis=0), V.max(axis=0)
     pivot = np.array([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, lo[2]])
     mats_by = {m["name"]: m for m in room["materials"]}
+    try:  # material_scalars (Muse 12-01): MTL scalars (Kd/Ks/Ns/d/Tr/illum) for this room
+        import material_scalars as _MS
+        _scalars = _MS.scalars_for_room(bundle, room)
+    except Exception:  # noqa: BLE001 - optional companion; old behaviour when absent
+        _MS, _scalars = None, {}
     material_rows, surfaces_lod0 = [], []
+    winding_by_mname = {}  # winding-check patch: per-material LOD0 winding
     for mname, tris in surf.items():
         pos, uv, nrm, idx = unify(V, T, N, tris)
+        winding_by_mname[mname] = _winding_summary(pos, nrm, idx)  # BEFORE fix_normals
         pos = pos - pivot
         nrm = fix_normals(pos, nrm, idx)
         surfaces_lod0.append((mname, pos, uv, nrm, idx))
         m = mats_by.get(mname, {"name": mname})
-        tx = convert_textures(m, os.path.join(bundle, "textures"), tex_out, max_tex, dds, log)
+        tx = convert_textures(m, os.path.join(bundle, "textures"), tex_out, max_tex, dds, log, pow2, mips, flip_y)
         # model_convert_fix: carry emissive / detail / thermal /
         # specular / roughness maps the converter used to drop.
         extra = (MCF.carry_extra_slots(m, os.path.join(bundle, "textures"), tex_out, max_tex, dds)
@@ -538,6 +763,34 @@ def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log):
                               "extra_slots": extra["slots"],
                               "alpha": "blend" if (tx["colour"] or {}).get("alpha") else "opaque",
                               "source": {"colour_map": m.get("colour_map"), "normal_map": m.get("normal_map")}})
+        if _MS is not None and _scalars.get(mname):
+            # material_scalars: record Kd/Ks/Ns/d in material.json and write a
+            # solid-colour PNG when there is a Kd but no colour map. Gloss from
+            # Ns is recorded in the row only (the shared NOG texture is cached
+            # per source file, so it keeps the flat default).
+            try:
+                material_rows[-1]["notes"].extend(_MS.enrich_material_row(
+                    material_rows[-1], _scalars[mname], os.path.join(bundle, "textures"), tex_out))
+            except Exception as _e:  # noqa: BLE001 - never break a convert on scalar enrichment
+                material_rows[-1]["notes"].append("scalar enrichment skipped (%s)" % _e)
+        if _CC is not None:  # cast_colour: record the c0 decision for this material
+            material_rows[-1]["cast_c0"] = _CC.cast_c0_report(material_rows[-1])
+        if MDC is not None:  # map_d_composite (item #10): record map_d; composite only with --map-d-composite
+            try:
+                material_rows[-1]["notes"].extend(
+                    MDC.maybe_composite(material_rows[-1], m, os.path.join(bundle, "textures"), tex_out,
+                                        bundle_dir=bundle, room=room))
+            except Exception as _e:  # noqa: BLE001 - never break a convert on map_d work
+                material_rows[-1]["notes"].append("map_d work skipped (%s)" % _e)
+    # lod0_dedup: drop degenerate + exact-duplicate triangles from
+    # LOD0 at convert time (simplify() only dedupes LOD>0). Runs before
+    # the UV repair, the collision build and the LOD loop, so the
+    # derived LODs, the .cast files and the collision boxes all inherit
+    # the cleaned LOD0. Guarded: without lod0_dedup.py installed the
+    # converter behaves exactly as before.
+    _lod0_dedup = None
+    if L0D is not None:
+        surfaces_lod0, _lod0_dedup = L0D.clean_surfaces(surfaces_lod0, log=log)
     # model_convert_fix: repair collapsed / non-finite UVs on LOD0
     # once, so the derived LODs inherit fixed UVs. Vertices shared
     # with healthy triangles are left alone and reported, never moved.
@@ -571,6 +824,8 @@ def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log):
                 sp, su, sn, st, si = part
                 rec = {"material": mname, "verts": len(sp), "tris": len(si),
                        "index_type": "u16" if len(sp) <= 65535 else "u32", "uv_check": uv_check(su, si, sp)}
+                if li == 0:  # winding-check patch: LOD0 winding (simplify keeps winding for LOD>0)
+                    rec["winding"] = winding_by_mname.get(mname)
                 for nm_, arr, dt in (("position", sp, np.float32), ("normal", sn, np.float32), ("tangent", st, np.float32),
                                      ("uv0", su, np.float32),
                                      ("index", si.reshape(-1), np.uint16 if len(sp) <= 65535 else np.uint32)):
@@ -609,7 +864,10 @@ def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log):
             "bounds_model": {"lo": [round(float(v), 2) for v in lo - pivot], "hi": [round(float(v), 2) for v in hi - pivot],
                              "radius": round(radius, 2)},
             "source_transform": a, "limits": {"max_surface_verts": MAX_SURF_VERTS, "max_surface_tris": MAX_SURF_TRIS},
+            "source_obj_audit": src_audit,  # winding-check patch: OBJ data read_room_obj drops
             "lods": lod_rows}
+    if _lod0_dedup is not None:
+        mesh["lod0_dedup"] = _lod0_dedup
     with open(os.path.join(mdir, "mesh.json"), "w", encoding="utf-8") as f:
         json.dump(mesh, f, indent=1)
     with open(os.path.join(mdir, "material.json"), "w", encoding="utf-8") as f:
@@ -620,10 +878,41 @@ def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log):
                    "box_layout": "x0 y0 z0 x1 y1 z1", "data": [[round(v, 1) for v in bx] for bx in boxes]}, f)
     return {"model": model, "room": rid, "lods": [(r["tris"], r["verts"]) for r in lod_rows], "surfaces": len(lod_rows[0]["surfaces"]),
             "materials": len(material_rows), "collision_boxes": len(boxes),
-            "uv_problems": sum(1 for s in lod_rows[0]["surfaces"] if not s["uv_check"]["ok"])}
+            "lod0_dedup": _lod0_dedup,
+            "uv_problems": sum(1 for s in lod_rows[0]["surfaces"] if not s["uv_check"]["ok"]),
+            "winding_disagree": sum(w["disagree"] for w in winding_by_mname.values())}
 
 
-def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, out=None, log=print):
+def _room_output_paths(out_root, rid):
+    """All files convert_room wrote for one room (room dir + the textures its material.json names)."""
+    paths = []
+    room_dir = os.path.join(out_root, rid)
+    if os.path.isdir(room_dir):
+        for dp, _dn, fs in os.walk(room_dir):
+            paths.extend(os.path.join(dp, fn) for fn in sorted(fs))
+    try:
+        with open(os.path.join(room_dir, "material.json"), encoding="utf-8") as _f:
+            mat = json.load(_f)
+    except (OSError, ValueError):
+        mat = {}
+    rels = []
+    for m in mat.get("materials", []):
+        for slot in ("colour", "nog"):
+            tex = (m.get("textures") or {}).get(slot) or {}
+            rels.extend(tex.get(k) for k in ("png", "dds") if tex.get(k))
+        for slot in (m.get("extra_slots") or {}).values():
+            if isinstance(slot, dict):
+                rels.extend(slot.get(k) for k in ("png", "dds") if slot.get(k))
+    for rel in rels:
+        p = os.path.join(out_root, rel)
+        if os.path.isfile(p) and p not in paths:
+            paths.append(p)
+    return paths
+
+
+@timed("model_convert.convert")
+def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, out=None, log=print,
+            pow2="floor", mips=False, flip_y=False):
     if bundle.lower().endswith(".json"):
         bundle = os.path.dirname(bundle)
     man = json.load(open(os.path.join(bundle, "manifest.json"), encoding="utf-8"))
@@ -634,19 +923,63 @@ def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, ou
     _BC7_JOBS.clear()
     t0 = time.time()
     rows = []
+    _cache = _copts = None
+    if _MBC is not None and _MBC.cache_enabled():
+        try:
+            _cache = _MBC.CacheManifest(_MBC.manifest_path_for(out))
+            _copts = {"lods": [float(x) for x in lods], "max_tex": max_tex, "dds": bool(dds), "cast": bool(cast),
+                      "pow2": pow2, "mips": bool(mips), "flip_y": bool(flip_y),
+                      "map_d_composite": bool(MDC is not None and MDC.OPT_IN),
+                      "model_prefix": os.path.basename(os.path.normpath(bundle))}
+        except Exception as _cache_err:  # noqa: BLE001 - the cache must never break a convert
+            _cache = None
+            log("room cache disabled (%s)" % _cache_err)
     for room in man["rooms"]:
         if rooms and room["room"] not in rooms:
             continue
-        r = convert_room(bundle, room, out, lods, max_tex, dds, cast, log)
+        _rkey = _rfp = None
+        if _cache is not None:
+            try:
+                _rkey = "%s:%s" % (man.get("project") or os.path.basename(os.path.normpath(bundle)), room["room"])
+                _rfp = _MBC.room_fingerprint_full(bundle, room, _copts, HERE)
+                _rhit, _rwhy, _rent = _cache.check_room(_rkey, _rfp)
+            except Exception as _exc:  # noqa: BLE001
+                _rhit, _rwhy, _rent = False, "fingerprint failed (%s)" % _exc, None
+            if _rhit and isinstance((_rent or {}).get("row"), dict):
+                rows.append(_rent["row"])
+                _BC7_JOBS.extend(_rent.get("bc7_jobs") or [])
+                log("  %-22s SKIPPED (cache: inputs + options + tools code unchanged, outputs verified)" % room["room"])
+                continue
+            log("  %-22s REBUILT (cache: %s)" % (room["room"], _rwhy if not _rhit else "entry has no summary row"))
+        _nj = len(_BC7_JOBS)
+        r = convert_room(bundle, room, out, lods, max_tex, dds, cast, log, pow2, mips, flip_y)
         if r:
             rows.append(r)
-            log("  %-22s LOD tris %s  surfaces %d  materials %d  collision boxes %d%s" % (
+            if _cache is not None and _rfp is not None:
+                try:
+                    _ent = _cache.record_room(_rkey, _rfp, _room_output_paths(out, room["room"]))
+                    _ent["row"] = json.loads(json.dumps(r))
+                    _ent["bc7_jobs"] = json.loads(json.dumps(_BC7_JOBS[_nj:]))
+                except Exception as _exc:  # noqa: BLE001
+                    log("  room cache entry not written (%s)" % _exc)
+            _dd = r.get("lod0_dedup") or {}
+            log("  %-22s LOD tris %s  surfaces %d  materials %d  collision boxes %d%s%s%s" % (
                 r["room"], "/".join(str(t) for t, _v in r["lods"]), r["surfaces"], r["materials"], r["collision_boxes"],
-                "  UV problems %d" % r["uv_problems"] if r["uv_problems"] else ""))
+                "  UV problems %d" % r["uv_problems"] if r["uv_problems"] else "",
+                "  WINDING disagrees %d" % r["winding_disagree"] if r["winding_disagree"] else "",
+                "  LOD0 dropped %d (%d degenerate, %d duplicate)" % (
+                    _dd.get("dropped", 0), _dd.get("degenerate", 0), _dd.get("duplicate", 0))
+                if _dd.get("dropped") else ""))
+    if _cache is not None:
+        try:
+            _cache.save()
+        except OSError as _exc:
+            log("room cache not saved (%s)" % _exc)
     size = sum(os.path.getsize(os.path.join(dp, fn)) for dp, _d, fs in os.walk(out) for fn in fs)
     tot = [sum(r["lods"][i][0] for r in rows) for i in range(len(lods))]
     idx = {"format": "bw_model_index", "version": 1, "made": time.strftime("%Y-%m-%d %H:%M"), "bundle": bundle,
            "project": man.get("project"), "host": man.get("host"), "lod_ratios": lods, "models": rows,
+           "pow2_mode": pow2, "mips": mips,
            "totals": {"models": len(rows), "tris_per_lod": tot, "bytes": size,
                       "textures": len(os.listdir(os.path.join(out, "textures"))) if os.path.isdir(os.path.join(out, "textures")) else 0},
            "runtime": "offline data only - not loaded by BO7; see docs/3d_models_plan.md"}
@@ -657,6 +990,13 @@ def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, ou
         json.dump(idx, f, indent=1)
     log("bw_models %s: %d models, triangles per LOD %s, %d texture files, %.1f MB (%.0f s)" % (
         out, len(rows), "/".join(str(t) for t in tot), idx["totals"]["textures"], size / 1048576.0, time.time() - t0))
+    try:  # timing must never break a build
+        write_build_report(os.path.join(out, "build_report.json"),
+                           counts={"models": idx["totals"]["models"], "tris_per_lod": idx["totals"]["tris_per_lod"],
+                                   "bytes": idx["totals"]["bytes"], "textures": idx["totals"]["textures"]})
+    except Exception:  # noqa: BLE001
+        pass
+    reset_timings()
     return out, idx
 
 
@@ -667,10 +1007,24 @@ def main():
     ap.add_argument("--rooms")
     ap.add_argument("--lods", default=",".join(str(x) for x in DEFAULT_LODS))
     ap.add_argument("--max-tex", type=int, default=2048)
+    ap.add_argument("--pow2", choices=["nearest", "floor"], default="floor",
+                    help="power-of-two texture sizing: floor (default, legacy sizes) or nearest (1920->2048, less detail loss)")
+    ap.add_argument("--mips", action="store_true",
+                    help="also write mip chains: PNG sidecar levels + texconv -m 0 for DDS (see texture_pow2_mips.py)")
     ap.add_argument("--no-dds", action="store_true")
+    ap.add_argument("--normal-flip-y", action="store_true",
+                    help="negate normal-map Y in the NOG slot (DirectX-style); recorded in material.json, convention unverified")
     ap.add_argument("--no-cast", action="store_true")
+    ap.add_argument("--map-d-composite", action="store_true",
+                    help="opt-in (item #10): composite each material's MTL map_d onto its converted colour PNG and "
+                         "write a NEW *_dissolved.png next to it; the source PNG is never overwritten")
     ap.add_argument("--out")
     a = ap.parse_args()
+    if a.map_d_composite:  # map_d_composite (item #10): opt-in only, default off
+        if MDC is None:
+            print("map_d_composite.py not found next to model_convert.py; --map-d-composite ignored")
+        else:
+            MDC.OPT_IN = True
     path = a.path
     if a.cmd == "convert-project":
         import visual_bundle as VB
@@ -680,7 +1034,7 @@ def main():
             print("no visual bundle yet - run visual_bundle.py export first (%s)" % path)
             return 1
     convert(path, set(a.rooms.split(",")) if a.rooms else None, [float(x) for x in a.lods.split(",")], a.max_tex,
-            not a.no_dds, not a.no_cast, a.out)
+            not a.no_dds, not a.no_cast, a.out, pow2=a.pow2, mips=a.mips, flip_y=a.normal_flip_y)
     return 0
 
 

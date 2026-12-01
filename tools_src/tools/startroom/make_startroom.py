@@ -16,6 +16,12 @@ tools or the loader template.
     options: --maps blackwing,mustafar,harvest,giant  --hosts firefly,ruby,locust,hornet  --tiles 150  --half 1000
              --no-compile
 
+12-01 round 2 (Mustafar): anchors scored for FLAT OPEN ground (MAPS flat_tol; houses = no navmesh), quarter turns
+(each variant sets dvar geo_imp_startroom_yaw), per-host anchor_r, Paradox Junction back as a host (open ground north
+of the Cul-de-sac, outside the dead zone), MAPS mood (map_mood preset in the merged loader) and clear_host (plain host
+script_models inside the cut hidden at match start; dvar bw_clear_host 0 = show again; status bw_clear_host_st).
+Build with --hosts locust,mantis for Mustafar (mantis is not in DEFAULT_HOSTS).
+
 Output (STAGING only, never kronos\\mods):
     D:\\zm_bo7_staging\\mods\\blackwing_startroom\\scripts\\zm_blackwing_startroom_rooms.gsc   (all start rooms, 1 script)
     D:\\zm_bo7_staging\\mods\\blackwing_startroom_mode\\scripts\\zm_blackwing_startroom_mode.gsc (mode hook, 1 script)
@@ -49,9 +55,31 @@ HOOK_NAME = "zm_blackwing_startroom_mode"
 
 # our maps: pick name (bw_startroom_pick value) -> source project (level-fit projects: their _plan.json tile counts
 # match the room ids)
+# 12-01 per-map options (all optional; a CLI --half / --yaws given explicitly wins):
+#   half   rooms inside this box round the start spawn (default HALF)
+#   yaws   layout turns tried by place() (default [0]: the 11-30 behaviour). NOTE 12-01: the importer loader does
+#          not bake proj["yaw"] (only the runtime dvar geo_imp_startroom_yaw turns a layout), so a non-zero yaw
+#          needs that dvar set by the mode hook first - keep [0] until then
+#   hosts  only these hosts for this map (default: every --hosts host)
+#   bo3    data\maps\<file>: BO3 truth from the real .map (player spawns, start-zone zombie spawns, door / box prices),
+#          see apply_bo3()
+#   dist_w place() distance penalty weight (default 0.0003; small = navmesh fit first)   anchor_r search radius
+#   zsp    zombie spawns per room added by tools\spawn_placer.py on the HOST navmesh after placement (0 = off)
 MAPS = {
     "blackwing": {"src": "imp_blackwing_lf", "title": "Blackwing Station", "start": "Arrival Bay"},
-    "mustafar": {"src": "imp_mustafar_m_lf", "title": "Mustafar", "start": "landing pad"},
+    # 12-01 (mustafar start room = BO3): the whole BO3 start_zone (landing pad r04-r10, its east strip r12-r14, the ramp
+    # r07 / r11 / r15) needs half 1800; Totenreich only (the one host whose tile + entity budget fits all 12 rooms)
+    # 12-01 round 2 (in game: Totenreich's village houses stood inside the round-1 room): the anchor search now scores
+    # FLAT OPEN ground (flat_tol 48: host navmesh within 48 of each room floor; houses = no navmesh, slopes / steps =
+    # off by > 48), every quarter turn (the merged loader now sets geo_imp_startroom_yaw per variant), and Paradox
+    # Junction (mantis) is a host again: its open ground north of the Cul-de-sac is outside the host dead zone
+    # (anchor_r per host). mood = map_mood preset run by the merged loader for this map's variants (lava glow: the
+    # lighting bank only exists on mantis; elsewhere only the sun tint).
+    "mustafar": {"src": "imp_mustafar_m_lf", "title": "Mustafar", "start": "landing pad", "half": 1800.0,
+                 "yaws": [0, 90, 180, 270],
+                 "hosts": ["locust", "mantis"], "bo3": "startroom_bo3_mustafar.json", "zsp": 2,
+                 "dist_w": 0.00002, "flat_tol": 48.0, "anchor_r": {"locust": 2000.0, "mantis": 3000.0},
+                 "mood": "mustafar_lava_glow", "clear_host": True},
     "harvest": {"src": "imp_harvest_lf", "title": "Harvest Feast", "start": "village square"},
     "giant": {"src": "imp_giant_fb_lf", "title": "The Giant", "start": "teleporter courtyard"},
 }
@@ -107,6 +135,11 @@ def host_start(h):
             ents = 520      # same rule as map_import.set_host (probe run with other packs live)
     except (TypeError, ValueError):
         ents = 500
+    try:                    # 12-01: the in-game measured base wins when higher (data\maps\host_measured.json)
+        hm = load(os.path.join(MAPS_DIR, "host_measured.json")).get("hosts", {}).get(HOSTS[h][0], {})
+        ents = max(ents, int(hm.get("base", 0)))
+    except (OSError, ValueError, TypeError):
+        pass
     return o, ents
 
 
@@ -458,10 +491,15 @@ def select(src, key, title, host, host_title, base_ents, tile_cap, half, keep_pr
 
 
 # ===================================================================================================== host placement
-def place(proj, h):
+def place(proj, h, yaws=(0,), dist_w=0.0003, anchor_r=ANCHOR_R, flat_tol=None):
     """anchor = where our start spawn lands: the host navmesh cell near the host's player start with the most room
     floor on navmesh (300 height tolerance, as the importer), the spawn itself on navmesh, no dead-zone floor; a small
-    distance penalty keeps it on the host start (Starting Room keeps players in the start zone)."""
+    distance penalty keeps it on the host start (Starting Room keeps players in the start zone).
+    12-01: yaws = layout turns tried (multiples of 90, like map_maker_core.auto_anchor); the best sets proj["yaw"].
+    dist_w = weight of the distance penalty (default 0.0003 per unit of the cut's middle from the host start, 0.0001
+    of the spawn); a small value lets the navmesh fit win inside anchor_r.
+    12-01 round 2: flat_tol (e.g. 48) = only host navmesh within that height of each room floor counts: houses (no
+    navmesh) AND slopes / steps / porches then count against a spot (the open flat ground wins)."""
     host = HOSTS[h][0]
     st, _ents = host_start(h)
     bg = M.host_background(host)
@@ -473,35 +511,126 @@ def place(proj, h):
     a3 = proj["anchor_bo3"]
     ar = [((r["bounds"]["x1"] - r["bounds"]["x0"]) * (r["bounds"]["y1"] - r["bounds"]["y0"]), r["bounds"]) for r in proj["rooms"]]
     tot = sum(a for a, _b in ar) or 1.0
-    ox = sum(a * (b["x0"] + b["x1"]) / 2.0 for a, b in ar) / tot - a3[0]
-    oy = sum(a * (b["y0"] + b["y1"]) / 2.0 for a, b in ar) / tot - a3[1]
-    for (i, j), z in bg["zmap"].items():
-        x = bg["corner"][0] + i * bg["step"]
-        y = bg["corner"][1] + j * bg["step"]
-        d = math.hypot(x - st[0], y - st[1])
-        dc = math.hypot(x + ox - st[0], y + oy - st[1])
-        if min(d, dc) > ANCHOR_R or abs(z - st[2]) > 300:
-            continue
-        sc = M.fit_score(proj, [x, y, z], 0, None, pts)
-        if sc is None or sc["dead"] > 0:
-            continue
-        val = sc["total"] + 0.5 * sc["start"] - 0.0003 * dc - 0.0001 * d
-        if best is None or val > best[0]:
-            best = (val, [round(x, 1), round(y, 1), round(z, 1)], sc, d, dc)
+    ox0 = sum(a * (b["x0"] + b["x1"]) / 2.0 for a, b in ar) / tot - a3[0]
+    oy0 = sum(a * (b["y0"] + b["y1"]) / 2.0 for a, b in ar) / tot - a3[1]
+    per_yaw = {}
+    for yaw in yaws:
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        ox, oy = ox0 * c - oy0 * s, ox0 * s + oy0 * c
+        for (i, j), z in bg["zmap"].items():
+            x = bg["corner"][0] + i * bg["step"]
+            y = bg["corner"][1] + j * bg["step"]
+            d = math.hypot(x - st[0], y - st[1])
+            dc = math.hypot(x + ox - st[0], y + oy - st[1])
+            if min(d, dc) > anchor_r or abs(z - st[2]) > 300:
+                continue
+            sc = M.fit_score(proj, [x, y, z], yaw, flat_tol, pts)
+            if sc is None or sc["dead"] > 0:
+                continue
+            val = sc["total"] + 0.5 * sc["start"] - dist_w * dc - dist_w / 3.0 * d
+            if yaw not in per_yaw or val > per_yaw[yaw][0]:
+                per_yaw[yaw] = (val, round(sc["total"], 3), round(sc["start"], 3))
+            if best is None or val > best[0]:
+                best = (val, [round(x, 1), round(y, 1), round(z, 1)], sc, d, dc, yaw)
     if best is None:
         return None
-    _v, a7, sc, d, dc = best
+    _v, a7, sc, d, dc, yaw = best
     proj["anchor_bo7"] = a7
-    proj["anchor_note"] = ("startroom %s: host start %s, anchor %.0f away; %.0f%% of floor on host navmesh (start room "
-                           "%.0f%%), no dead-zone floor" % (M.now(), " ".join("%d" % v for v in st), d, 100 * sc["total"],
-                                                            100 * sc["start"]))
-    return {"anchor": a7, "host_start": st, "dist": round(d), "centre_dist": round(dc), "fit": sc["total"],
-            "start_fit": sc["start"],
-            "rooms_on": sc["rooms_on"], "rooms": sc["rooms"]}
+    proj["yaw"] = yaw
+    proj["anchor_note"] = ("startroom %s: host start %s, anchor %.0f away, yaw %d; %.0f%% of floor on host navmesh (start "
+                           "room %.0f%%), no dead-zone floor%s" % (M.now(), " ".join("%d" % v for v in st), d, yaw,
+                                                                 100 * sc["total"], 100 * sc["start"],
+                                                                 ", flat within %g" % flat_tol if flat_tol else ""))
+    return {"anchor": a7, "yaw": yaw, "host_start": st, "dist": round(d), "centre_dist": round(dc), "fit": sc["total"],
+            "flat_tol": flat_tol, "obstruction": round(1.0 - sc["total"], 4),
+            "start_fit": sc["start"], "rooms_on": sc["rooms_on"], "rooms": sc["rooms"], "per_room": sc.get("per_room"),
+            "per_yaw": {str(k): {"fit": v[1], "start_fit": v[2]} for k, v in sorted(per_yaw.items())}}
+
+
+# ===================================================================================================== BO3 truth
+def apply_bo3(proj, path, log=print):
+    """12-01: the BO3 map's own gameplay spots (data\\maps\\<bo3 file>, made from the real .map by the start-room work):
+        player_spawns  [[x, y, z, yaw], ...]  first = info_player_start (= the anchor: players are moved to it)
+        zombie_spawns  [[x, y, z, "riser"], ...]  the start zone's spawner structs
+        door_prices    {door id: cost}   buy_prices {kind: cost}
+    Only spots inside the kept rooms are used. -> summary dict"""
+    if not path:
+        return None
+    fp = path if os.path.isabs(path) else os.path.join(MAPS_DIR, path)
+    if not os.path.isfile(fp):
+        log("  bo3 file %s missing: source project spawns kept" % fp)
+        return {"missing": fp}
+    b3 = load(fp)
+    kr = proj["rooms"]
+
+    def room_at(x, y, z, pad=8.0):
+        for r in kr:
+            b = r["bounds"]
+            if inside(b, x, y, pad) and b["floor_z"] - 160 <= z <= b["floor_z"] + 220:
+                return r["id"]
+        return None
+    out = {"player_spawns": 0, "zombie_spawns": 0, "doors": {}, "buys": {}}
+    ps = []
+    for i, p in enumerate(b3.get("player_spawns", [])):
+        rid = room_at(p[0], p[1], p[2])
+        if rid:
+            fz = next(r for r in kr if r["id"] == rid)["bounds"]["floor_z"]
+            ps.append({"id": "ps%d" % (len(ps) + 1), "pos": [float(p[0]), float(p[1]), float(fz) + 8.0],
+                       "yaw": float(p[3]) if len(p) > 3 else 0.0, "room": rid, "from": "bo3"})
+    if ps:
+        proj["player_spawns"] = ps
+        proj["anchor_bo3"] = [ps[0]["pos"][0], ps[0]["pos"][1], proj["anchor_bo3"][2]]
+        out["player_spawns"] = len(ps)
+    zs = [z for z in proj["zombie_spawns"] if z.get("from") != "bo3"]
+    for i, z in enumerate(b3.get("zombie_spawns", [])):
+        rid = room_at(z[0], z[1], z[2])
+        if rid:
+            zs.append({"id": "zbo3_%d" % (i + 1), "pos": [float(z[0]), float(z[1]), float(z[2])], "room": rid,
+                       "kind": z[3] if len(z) > 3 else "riser", "from": "bo3"})
+            out["zombie_spawns"] += 1
+    proj["zombie_spawns"] = zs
+    for d in proj["doors"]:
+        if d["id"] in b3.get("door_prices", {}):
+            d["price"] = int(b3["door_prices"][d["id"]])
+            out["doors"][d["id"]] = d["price"]
+    for bu in proj["buys"]:
+        k = bu.get("kind")
+        if k in b3.get("buy_prices", {}):
+            bu["price"] = int(b3["buy_prices"][k])
+            out["buys"][k] = bu["price"]
+    proj["import"]["startroom"]["bo3"] = dict(out, file=fp)
+    return out
+
+
+def add_room_spawns(proj, per_room, log=print):
+    """12-01: tools\\spawn_placer.py on the placed project (host navmesh, away from walls / player spawns, near openings);
+    the importer's room-spawn table (zspawn_rows) moves host zombies to these. -> spawn_placer result (short)"""
+    if not per_room:
+        return None
+    try:
+        import spawn_placer as SP
+    except ImportError as e:
+        return {"error": "spawn_placer not importable: %s" % e}
+    res = SP.place(proj, per_room=per_room, dry_run=True, log=lambda *a: None)
+    have = {z["id"] for z in proj["zombie_spawns"]}
+    for z in res["added"]:
+        if z["id"] in have:
+            z = dict(z, id=z["id"] + "_sp")
+        proj["zombie_spawns"].append(z)
+    return {"added": len(res["added"]), "skipped": [(s["room"], s["reason"]) for s in res["skipped"]]}
 
 
 # ===================================================================================================== importer CLI
 def run_build(proj_path, mod_dir, compile_it):
+    # 12-01: the importer's preflight (map_build_preflight) reads <map>_plan.json next to the project for the real
+    # tile counts, else it estimates from room AREA (a 1024 x 1024 landing pad = "1024 tiles": false FAIL). Write the
+    # derived plan there first.
+    try:
+        pj = load(proj_path)
+        plan, _cf = M.derive_plan(pj)
+        dump(plan, os.path.join(os.path.dirname(proj_path), pj["map"] + "_plan.json"))
+    except Exception as e:  # noqa: BLE001
+        log("  plan for the preflight not written: %s" % e)
     args = [PY, "-I", os.path.join(TOOLS, "map_import.py"), "build", proj_path, "--mod-dir", mod_dir]
     if not compile_it:
         args.append("--no-compile")
@@ -517,8 +646,15 @@ def run_build(proj_path, mod_dir, compile_it):
 # bw_startroom_key (set by the mode hook). Safety: after the known data spots are cut out, all variants must be
 # byte-identical, else the merge stops.
 GKEY = "imp_startroom"
-DATA_FN = re.compile(r"\n(gp_%s_(rows_\d+|roomrows_\d+|doorrows_\d+|ip_machrows|ip_proprows|ip_padrows|ip_doorrows))\(\)\n\{\n(.*?)\n\}\n"
+DATA_FN = re.compile(r"\n(gp_%s_(rows_\d+|roomrows_\d+|doorrows_\d+|ip_machrows|ip_proprows|ip_padrows|ip_doorrows|ip_connrows|zsp_rowsf))\(\)\n\{\n(.*?)\n\}\n"
                      % GKEY, re.S)
+
+
+def dispatched(name):
+    """data functions the loader calls itself (one dispatcher per name picks the variant copy); tile / room / door rows
+    are only called by init (replaced by the variant loader). 12-01: + ip_connrows (room gaps / doors), zsp_rowsf (room
+    spawns)"""
+    return name.startswith("ip_") or name == "zsp_rowsf"
 
 
 def skeleton(text):
@@ -533,7 +669,7 @@ def skeleton(text):
 
     def fn(m):
         d["fns"][m.group(2)] = m.group(3)
-        if not m.group(2).startswith("ip_"):
+        if not dispatched(m.group(2)):
             return "\n"         # tile / room / door rows: only init calls them (replaced by the variant loader)
         return "\n@@FN:%s@@\n" % m.group(2)
     t = DATA_FN.sub(fn, t)
@@ -563,16 +699,26 @@ def skeleton(text):
          '    if ((%s_vhost != "" && (%s_mn == %s_vhost || %s_ls == %s_vhost)) || ' % (L, L, L, L, L), "host")
     once(r'is on, but this is not zm_[a-z_]+ \(', 'is on, but this is not the start room host " + %s_vhost + " (' % L, "hostmsg")
     once(r'        %s_a = "(?P<a>-?\d+ -?\d+ -?\d+)";' % re.escape(L), '        %s_a = %s_vanchor;' % (L, L), "anchor")
-    once(r'%s_base\) > (?P<r>\d+)\)' % re.escape(L), '%s_base) > %s_vteler)' % (L, L), "teler")
+    # 12-01: the loader now also has "distancesquared(..._zsp_bb, ..._base) > 1": the teleport radius is the one after
+    # the player's origin
+    once(r'(?P<p>_ip_p\.origin, )%s_base\) > (?P<r>\d+)\)' % re.escape(L), '_ip_p.origin, %s_base) > %s_vteler)' % (L, L),
+         "teler")
     once(r'", start room " \+ int\("(?P<n>-?\d+)"\) \+', '", start room " + %s_vsr +' % L, "srlog")
     once(r'    %s_sr = int\("(?P<n>-?\d+)"\);' % re.escape(L), '    %s_sr = %s_vsr;' % (L, L), "sr")
+    # 12-01: the far-room rescue tests the start room index too (@STARTROOM@)
+    once(r'int\("(?P<n>-?\d+)"\) >= int\("0"\) && %s_ofar >= ' % re.escape(L), '%s_vsr >= int("0") && %s_ofar >= ' % (L, L),
+         "sr2")
     once(r'(?P<b>    level\.gp_%s_census_done = int\("1"\);\n).*?(?=    gp_%s_log\("census", )' % (GKEY, GKEY),
          '    level.gp_%s_census_done = int("1");\n    level.gp_%s_missing = "";\n' % (GKEY, GKEY), "census")
     return t, d
 
 
-def merge(variants, out_text_path):
-    """variants: [(real key, host map, generated loader text)] -> one loader text (key GKEY) holding every variant"""
+def merge(variants, out_text_path, extras=None):
+    """variants: [(real key, host map, generated loader text)] -> one loader text (key GKEY) holding every variant.
+    12-01 extras {key: {"yaw": quarter turn, "mood": map_mood preset}}: each variant sets dvar geo_imp_startroom_yaw
+    (the loader + look-alike turn the layout by it) and level.gp_imp_startroom_vmood; one mood block (the first preset
+    named) runs while a mood variant is live."""
+    extras = extras or {}
     K = "gp_" + GKEY
     L = "level." + K
     sk, datas = None, []
@@ -586,7 +732,7 @@ def merge(variants, out_text_path):
             raise SystemExit("merge: %s differs from the first variant outside the data spots:\n%s" % (key, diff))
         datas.append((key, host, d))
     # every data function: one dispatcher + one copy per variant
-    fn_names = sorted(set(n for _k, _h, d in datas for n in d["fns"] if n.startswith("ip_")))
+    fn_names = sorted(set(n for _k, _h, d in datas for n in d["fns"] if dispatched(n)))
     parts = []
     for name in fn_names:
         disp = ["%s_%s()\n{" % (K, name)]
@@ -604,7 +750,7 @@ def merge(variants, out_text_path):
     vfn, load = [], ["%s_sr_load()\n{" % K,
                      '    %s_v = getdvar(@"bw_startroom_key", "");' % L,
                      '    %s_vhost = "";' % L, '    %s_vanchor = "";' % L, "    %s_vteler = 4000;" % L,
-                     '    %s_vsr = int("-1");' % L]
+                     '    %s_vsr = int("-1");' % L, '    %s_vmood = int("0");' % L, '    %s_vclr = int("0");' % L]
     for i, (key, host, d) in enumerate(datas):
         for name, body in sorted(d["fns"].items()):
             vfn.append("%s_v%d_%s()\n{\n%s\n}\n" % (K, i, name, body))
@@ -612,9 +758,18 @@ def merge(variants, out_text_path):
         load.append('        %s_vhost = "%s";' % (L, d["host"]["h"]))
         load.append('        %s_vanchor = "%s";' % (L, d["anchor"]["a"]))
         load.append("        %s_vteler = %d;" % (L, int(d["teler"]["r"])))
-        if d["sr"]["n"] != d["srlog"]["n"]:
+        if d["sr"]["n"] != d["srlog"]["n"] or d["sr"]["n"] != d["sr2"]["n"]:
             raise SystemExit("merge: %s start room index differs between its two spots" % key)
         load.append('        %s_vsr = int("%s");' % (L, d["sr"]["n"]))
+        ex = extras.get(key) or {}
+        load.append('        setdvar(@"geo_%s_yaw", "%d");' % (GKEY, int(ex.get("yaw", 0) or 0)))
+        if ex.get("mood"):
+            load.append('        %s_vmood = int("1");' % L)
+        if ex.get("clear"):
+            cb = ex["clear"]
+            load.append('        %s_vclr = int("1");' % L)
+            for nm, v in zip(("vcx0", "vcy0", "vcx1", "vcy1"), cb):
+                load.append('        %s_%s = float("%d");' % (L, nm, int(round(v))))
         for l in d["init"]:
             load.append("        " + re.sub(r"%s_(rows|roomrows|doorrows)_(\d+)\(\)" % K,
                                             lambda m: "%s_v%d_%s_%s()" % (K, i, m.group(1), m.group(2)), l))
@@ -626,6 +781,27 @@ def merge(variants, out_text_path):
             "            %s_clear_all();\n            %s_init();\n"
             '            %s_log("variant", "start room " + %s_v + ": " + %s_rows.size + " tile rows in " + %s_rooms.size + " rooms");\n'
             "        }\n") % (L, K, K, K, L, L, L)
+    clear_on = any((extras.get(k) or {}).get("clear") for k, _h, _d in datas)
+    if clear_on:
+        hook += "        %s_clr_tick();\n" % K
+        snap_at = '    %s_log("start", "waiting for level.gamemodebundle (max 20 s)");\n' % K
+        if sk_out.count(snap_at) != 1:
+            raise SystemExit("merge: main start line not found once (clear snapshot)")
+        sk_out = sk_out.replace(snap_at, "    %s_clr_snap();\n" % K + snap_at)
+        sk_out = sk_out.rstrip("\n") + "\n" + CLEAR_GSC.replace("@G@", GKEY).replace(
+            "@WORDS@", "\n".join('        level.%s_clr_bw[level.%s_clr_bw.size] = "%s";' % (K, K, w) for w in CLEAR_BLOCK)).rstrip("\n")
+    moods = [e.get("mood") for k, _h, _d in datas for e in [extras.get(k) or {}] if e.get("mood")]
+    mood_txt = ""
+    if moods:
+        import map_mood
+        mood_txt = map_mood.gsc_for(moods[0], GKEY)
+        # map_mood's bank number is level.gp_<key>_mn, the loader's mapname is the same name: renamed here
+        mood_txt = re.sub(r"(gp_%s)_mn\b" % GKEY, r"\1_mbank", mood_txt)
+        hook += ("        if (isdefined(%s_want) && isdefined(%s_vmood))\n        {\n"
+                 '            %s_moodon = int("0");\n'
+                 "            if (%s_want == 1 && %s_vmood == 1)\n            {\n"
+                 '                %s_moodon = int("1");\n            }\n'
+                 "            %s_mood(%s_moodon);\n        }\n") % (L, L, L, L, L, L, K, L)
     old = "    for (;;)\n    {\n        wait 1;\n        if (!isdefined(%s_ok)" % L
     if sk_out.count(old) != 1:
         raise SystemExit("merge: main loop not found once")
@@ -634,10 +810,138 @@ def merge(variants, out_text_path):
             "// (our map, host)). ONE copy of the importer loader; the variant is dvar bw_startroom_key (set by the\n"
             "// Starting Room hook), switched on by dvar geo_%s 1. Variants: %s\n"
             % (GKEY, len(datas), GKEY, ", ".join(k for k, _h, _d in datas)))
+    if mood_txt:
+        import map_mood
+        uses = "".join("#using %s;\n" % u for u in map_mood.gsc_usings(moods[0]))
+        head += uses
+        sk_out = sk_out.rstrip("\n") + "\n\n" + mood_txt.rstrip("\n")
     text = head + sk_out.rstrip("\n") + "\n\n" + "\n".join(load) + "\n" + "\n".join(vfn)
     with open(out_text_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     return text
+
+
+# 12-01 round 2 CLEAR HOST CLUTTER (owner: "remove all ... so it has a blank map"; in game 12-01: hide() / show() on host
+# script_models works on Totenreich, no crash). At script start (before any pack of ours spawns anything) the loader
+# lists every plain host script_model: no targetname, no script_noteworthy, no bw_ours field, model not in the gameplay
+# blocklist. Once a variant with "clear" is live and anchored, the ones inside the cut's rooms rectangle (+ margin,
+# turned by geo_imp_startroom_yaw) are hidden (reversible: dvar bw_clear_host "0" shows them again). Houses / terrain
+# are world geometry: not entities, they stay. Status: dvar bw_clear_host_st + geo_imp_startroom_dbg "clear".
+CLEAR_BLOCK = ["mystery_box", "ammo_crate", "perk", "pap", "packapunch", "crafting", "wunderfizz", "exfil", "armor",
+               "wallbuy", "weapon", "spawner", "door", "gate", "trap", "quest", "power", "elevator", "zipline",
+               "teleport"]
+CLEAR_MARGIN = 256.0
+CLEAR_GSC = r"""
+gp_@G@_clr_block(m)
+{
+    if (!isdefined(level.gp_@G@_clr_bw))
+    {
+        level.gp_@G@_clr_bw = [];
+@WORDS@
+    }
+    for (level.gp_@G@_clr_bi = int("0"); level.gp_@G@_clr_bi < level.gp_@G@_clr_bw.size; level.gp_@G@_clr_bi++)
+    {
+        if (issubstr(m, level.gp_@G@_clr_bw[level.gp_@G@_clr_bi]))
+        {
+            return int("1");
+        }
+    }
+    return int("0");
+}
+
+gp_@G@_clr_snap()
+{
+    level.gp_@G@_clr_l = [];
+    level.gp_@G@_clr_h = [];
+    level.gp_@G@_clr_done = int("0");
+    level.gp_@G@_clr_a = getentarray("script_model", "classname");
+    for (level.gp_@G@_clr_i = int("0"); level.gp_@G@_clr_i < level.gp_@G@_clr_a.size; level.gp_@G@_clr_i++)
+    {
+        level.gp_@G@_clr_e = level.gp_@G@_clr_a[level.gp_@G@_clr_i];
+        if (!isdefined(level.gp_@G@_clr_e) || !isdefined(level.gp_@G@_clr_e.model) || isdefined(level.gp_@G@_clr_e.bw_ours))
+        {
+            continue;
+        }
+        if (isdefined(level.gp_@G@_clr_e.targetname) && level.gp_@G@_clr_e.targetname != "")
+        {
+            continue;
+        }
+        if (isdefined(level.gp_@G@_clr_e.script_noteworthy) && level.gp_@G@_clr_e.script_noteworthy != "")
+        {
+            continue;
+        }
+        level.gp_@G@_clr_m = "" + level.gp_@G@_clr_e.model;
+        if (level.gp_@G@_clr_m == "" || gp_@G@_clr_block(level.gp_@G@_clr_m) == 1)
+        {
+            continue;
+        }
+        level.gp_@G@_clr_l[level.gp_@G@_clr_l.size] = level.gp_@G@_clr_e;
+    }
+}
+
+gp_@G@_clr_tick()
+{
+    if (!isdefined(level.gp_@G@_clr_l) || !isdefined(level.gp_@G@_vclr))
+    {
+        return;
+    }
+    level.gp_@G@_clr_on = int("0");
+    if (level.gp_@G@_vclr == 1 && isdefined(level.gp_@G@_want) && level.gp_@G@_want == 1 && isdefined(level.gp_@G@_anchored) && level.gp_@G@_anchored == 1 && isdefined(level.gp_@G@_base) && getdvar(@"bw_clear_host", "1") != "0")
+    {
+        level.gp_@G@_clr_on = int("1");
+    }
+    if (level.gp_@G@_clr_on == 1 && level.gp_@G@_clr_done != 1)
+    {
+        level.gp_@G@_clr_done = int("1");
+        level.gp_@G@_clr_h = [];
+        level.gp_@G@_clr_ry = float(getdvar(@"geo_@G@_yaw", "0"));
+        level.gp_@G@_clr_c = cos(level.gp_@G@_clr_ry);
+        level.gp_@G@_clr_s = sin(level.gp_@G@_clr_ry);
+        for (level.gp_@G@_clr_i = int("0"); level.gp_@G@_clr_i < level.gp_@G@_clr_l.size; level.gp_@G@_clr_i++)
+        {
+            level.gp_@G@_clr_e = level.gp_@G@_clr_l[level.gp_@G@_clr_i];
+            if (!isdefined(level.gp_@G@_clr_e) || isdefined(level.gp_@G@_clr_e.bw_ours))
+            {
+                continue;
+            }
+            level.gp_@G@_clr_d = level.gp_@G@_clr_e.origin - level.gp_@G@_base;
+            level.gp_@G@_clr_x = level.gp_@G@_clr_d[int("0")] * level.gp_@G@_clr_c + level.gp_@G@_clr_d[1] * level.gp_@G@_clr_s;
+            level.gp_@G@_clr_y = level.gp_@G@_clr_d[1] * level.gp_@G@_clr_c - level.gp_@G@_clr_d[int("0")] * level.gp_@G@_clr_s;
+            if (level.gp_@G@_clr_x < level.gp_@G@_vcx0 || level.gp_@G@_clr_x > level.gp_@G@_vcx1 || level.gp_@G@_clr_y < level.gp_@G@_vcy0 || level.gp_@G@_clr_y > level.gp_@G@_vcy1 || abs(level.gp_@G@_clr_d[2]) > 700)
+            {
+                continue;
+            }
+            level.gp_@G@_clr_e hide();
+            level.gp_@G@_clr_h[level.gp_@G@_clr_h.size] = level.gp_@G@_clr_e;
+        }
+        setdvar("bw_clear_host_st", "cleared " + level.gp_@G@_clr_h.size + " host props (of " + level.gp_@G@_clr_l.size + " plain host script_models; bw_clear_host 0 = show)");
+        gp_@G@_log("clear", "cleared " + level.gp_@G@_clr_h.size + " host props in the start room area (of " + level.gp_@G@_clr_l.size + " plain host script_models)");
+    }
+    else if (level.gp_@G@_clr_on != 1 && level.gp_@G@_clr_done == 1)
+    {
+        level.gp_@G@_clr_done = int("0");
+        for (level.gp_@G@_clr_i = int("0"); level.gp_@G@_clr_i < level.gp_@G@_clr_h.size; level.gp_@G@_clr_i++)
+        {
+            if (isdefined(level.gp_@G@_clr_h[level.gp_@G@_clr_i]))
+            {
+                level.gp_@G@_clr_h[level.gp_@G@_clr_i] show();
+            }
+        }
+        setdvar("bw_clear_host_st", "host props shown again (" + level.gp_@G@_clr_h.size + ")");
+        gp_@G@_log("clear", "shown again: " + level.gp_@G@_clr_h.size + " host props");
+        level.gp_@G@_clr_h = [];
+    }
+}
+"""
+
+
+def clear_box(proj_path, margin=CLEAR_MARGIN):
+    """the cut's rooms rectangle relative to its player start (BO3 frame offsets = the loader's dx / dy) + margin"""
+    pj = load(proj_path)
+    a3 = pj["anchor_bo3"]
+    b = [r["bounds"] for r in pj["rooms"]]
+    return [min(v["x0"] for v in b) - a3[0] - margin, min(v["y0"] for v in b) - a3[1] - margin,
+            max(v["x1"] for v in b) - a3[0] + margin, max(v["y1"] for v in b) - a3[1] + margin]
 
 
 # ===================================================================================================== bundle
@@ -873,8 +1177,12 @@ def main():
     ap.add_argument("--maps", default=",".join(MAPS))
     ap.add_argument("--hosts", default=",".join(DEFAULT_HOSTS))
     ap.add_argument("--tiles", type=int, default=TILE_CAP)
-    ap.add_argument("--half", type=float, default=HALF)
+    ap.add_argument("--half", type=float, default=None, help="default: the map's own 'half' (MAPS), else %g" % HALF)
+    ap.add_argument("--yaws", default=None, help="layout turns tried, e.g. 0,90,180,270 (default: the map's 'yaws', else 0)")
     ap.add_argument("--no-compile", action="store_true")
+    ap.add_argument("--keep-built", action="store_true",
+                    help="12-01: build only --maps / --hosts but keep every OTHER variant of the last report in the bundle "
+                         "(re-built from its saved work project with the current importer, same anchor / rooms)")
     a = ap.parse_args()
     maps = [m for m in a.maps.split(",") if m]
     hosts = [h for h in a.hosts.split(",") if h]
@@ -886,28 +1194,44 @@ def main():
         write_hook([p["key"] for p in rep["packs"] if p.get("built")], rep["maps"], rep["hosts"], not a.no_compile)
         return 0
     t0 = time.time()
-    report = {"made": M.now(), "maps": maps, "hosts": hosts, "tile_cap": a.tiles, "half": a.half, "packs": [],
+    old_report = None
+    if a.keep_built:
+        try:
+            old_report = load(os.path.join(MAPS_DIR, "startroom_report.json"))
+        except (OSError, ValueError):
+            old_report = None
+    report = {"made": M.now(), "maps": maps, "hosts": hosts, "tile_cap": a.tiles, "half": a.half or HALF, "packs": [],
               "base": []}
     sections = []
+    extras = {}             # 12-01: key -> {"yaw", "mood"} for the merged loader
     for m in maps:
         info = MAPS[m]
+        half = a.half if a.half is not None else float(info.get("half", HALF))
+        yaws = [int(v) for v in a.yaws.split(",")] if a.yaws else list(info.get("yaws", [0]))
+        mhosts = [h for h in hosts if h in info.get("hosts", hosts)]
         src = M.load_project(os.path.join(MAPS_DIR, info["src"] + ".json"))
         # the host-free start room project (selection on the source's own host): imp_<map>_start
         ents0 = int((src.get("budget") or {}).get("base", 500))
         base, tiles0, cap0 = select(src, "imp_%s_start" % m, "%s start room" % info["title"], src["bo7map"],
-                                    src.get("bo7_title", ""), ents0, a.tiles, a.half, True)
+                                    src.get("bo7_title", ""), ents0, a.tiles, half, True)
         base["anchor_bo7"] = list(src["anchor_bo7"])
         bp = M.save_project(base, os.path.join(MAPS_DIR, base["map"] + ".json"))
         report["base"].append({"map": m, "project": bp, "rooms": len(base["rooms"]), "tiles": tiles0})
-        log("%s: start room project %s (%d rooms, %d tiles on %s)" % (m, bp, len(base["rooms"]), tiles0, src["bo7map"]))
-        for h in hosts:
+        log("%s: start room project %s (%d rooms, %d tiles on %s; half %g, yaws %s, hosts %s)" % (
+            m, bp, len(base["rooms"]), tiles0, src["bo7map"], half, yaws, ",".join(mhosts)))
+        for h in mhosts:
             host, htitle = HOSTS[h]
             _st, ents = host_start(h)
             key = "imp_%s_start_%s" % (m, host)
             proj, tiles, cap = select(src, key, "%s start room on %s" % (info["title"], htitle), host, htitle, ents,
-                                      a.tiles, a.half, host == src["bo7map"])
-            pl = place(proj, h)
+                                      a.tiles, half, host == src["bo7map"])
+            b3 = apply_bo3(proj, info.get("bo3"), log)
+            ar = info.get("anchor_r", ANCHOR_R)
+            ar = float(ar.get(h, ANCHOR_R) if isinstance(ar, dict) else ar)
+            pl = place(proj, h, yaws, float(info.get("dist_w", 0.0003)), ar, info.get("flat_tol"))
+            zsp = add_room_spawns(proj, int(info.get("zsp", 0)), log) if pl else None
             rec = {"key": key, "map": m, "host": host, "host_title": htitle, "rooms": [r["id"] for r in proj["rooms"]],
+                   "bo3": b3, "room_spawns": zsp, "half": half, "yaws": yaws,
                    "room_names": sorted(set(r["name"] for r in proj["rooms"])), "zones": proj["import"]["startroom"]["zones"],
                    "tiles_est": tiles, "tile_cap": cap, "walls": len(proj["walls"]),
                    "fences": proj["import"]["startroom"]["fences"], "doors": [d["id"] for d in proj["doors"]],
@@ -917,7 +1241,7 @@ def main():
                    "buys": ["%s %s" % (b.get("kind"), b.get("what", "")) for b in proj["buys"]],
                    "zombie_spawns": len(proj["zombie_spawns"]), "props": len(proj["props"]), "placement": pl}
             if pl is None:
-                rec["error"] = "no clear anchor within %d of the host start (dead zone / no navmesh)" % ANCHOR_R
+                rec["error"] = "no clear anchor within %d of the host start (dead zone / no navmesh)" % ar
                 log("  %s: SKIPPED - %s" % (key, rec["error"]))
                 report["packs"].append(rec)
                 continue
@@ -951,16 +1275,51 @@ def main():
                     gp = os.path.join(md, "mod", "scripts", "zm_blackwing_import_%s.gsc" % GKEY)
                     with open(gp, encoding="utf-8") as f:
                         sections.append((key, host, f.read()))
+                    extras[key] = {"yaw": int(pl.get("yaw", 0) or 0), "mood": info.get("mood"),
+                                   "clear": clear_box(tp) if info.get("clear_host") else None}
             log("  %s: %d rooms, %s tiles (cap %d), %d doors (+%d sealed), %d perks, %d buys, anchor %s (spawn %.0f / middle %.0f "
                 "from host start, fit %.0f%%)%s" % (key, len(proj["rooms"]), rec.get("tiles", tiles), cap, len(proj["doors"]),
                                               len(rec["sealed_doors"]), len(proj["perks"]), len(proj["buys"]),
-                                              pl["anchor"], pl["dist"], pl["centre_dist"], 100 * pl["fit"],
+                                              "%s yaw %d" % (pl["anchor"], pl.get("yaw", 0)), pl["dist"],
+                                              pl["centre_dist"], 100 * pl["fit"],
                                               "" if rec.get("built", True) else "  BUILD FAILED"))
             report["packs"].append(rec)
+    # 12-01 --keep-built: every other variant of the last report stays in the bundle (its saved work project re-built
+    # with the current importer, so the merged loader code is the same for all; anchors / rooms unchanged)
+    if a.cmd == "build" and old_report:
+        done = {p["key"] for p in report["packs"]}
+        for p in old_report.get("packs", []):
+            if p["key"] in done or not p.get("built"):
+                continue
+            md = os.path.join(WORK, p["key"])
+            tp = os.path.join(md, "project_%s.json" % GKEY)
+            if not os.path.isfile(tp):
+                log("  keep %s: no saved work project - left out" % p["key"])
+                continue
+            ok, out = run_build(tp, os.path.join(md, "mod"), False)
+            pl_src = os.path.join(MAPS_DIR, GKEY + "_plan.json")
+            if os.path.isfile(pl_src):
+                import shutil
+                shutil.move(pl_src, os.path.join(md, "plan.json"))
+            rec = dict(p, kept_from=old_report.get("made"), built=ok)
+            if ok:
+                gp = os.path.join(md, "mod", "scripts", "zm_blackwing_import_%s.gsc" % GKEY)
+                with open(gp, encoding="utf-8") as f:
+                    sections.append((p["key"], p["host"], f.read()))
+                extras[p["key"]] = {"yaw": int((p.get("placement") or {}).get("yaw", 0) or 0),
+                                    "mood": MAPS.get(p["map"], {}).get("mood"),
+                                    "clear": clear_box(tp) if MAPS.get(p["map"], {}).get("clear_host") else None}
+            else:
+                rec["build_log"] = out[-1500:]
+            report["packs"].append(rec)
+            log("  kept %s (re-built %s)" % (p["key"], "OK" if ok else "FAILED"))
+        report["maps"] = [m for m in MAPS if m in set(maps) | set(old_report.get("maps", []))]
+        report["hosts"] = [h for h in HOSTS if h in set(hosts) | set(old_report.get("hosts", []))]
+        report["base"] += [b for b in old_report.get("base", []) if b["map"] not in maps]
     if a.cmd == "build" and sections:
         os.makedirs(os.path.join(BUNDLE_MOD, "scripts"), exist_ok=True)
         merged = os.path.join(WORK, "zm_blackwing_import_%s.gsc" % GKEY)
-        merge(sections, merged)
+        merge(sections, merged, extras)
         gp = os.path.join(BUNDLE_MOD, "scripts", BUNDLE_NAME + ".gsc")
         with open(merged, encoding="utf-8") as f:
             bundle([("zm_blackwing_import_" + GKEY, f.read())], gp)
@@ -981,7 +1340,8 @@ def main():
         report["bundle"] = {"path": gp, "bytes": os.path.getsize(gp), "variants": len(sections),
                             "compile": {k: v for k, v in res.items() if k != "gscc"}}
         log("bundle %s: %d variants, %d bytes: %s" % (gp, len(sections), os.path.getsize(gp), res.get("detail")))
-        hp, hres = write_hook([p["key"] for p in report["packs"] if p.get("built")], maps, hosts, not a.no_compile)
+        hp, hres = write_hook([p["key"] for p in report["packs"] if p.get("built")], report["maps"], report["hosts"],
+                              not a.no_compile)
         report["hook"] = {"path": hp, "compile": {k: v for k, v in hres.items() if k != "gscc"}}
     report["seconds"] = round(time.time() - t0)
     dump(report, os.path.join(MAPS_DIR, "startroom_report.json"))

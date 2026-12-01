@@ -653,11 +653,17 @@ class Model:
                 uses = Counter(o.get("body") for o in self.heroes if o is not h and o.get("body"))
                 hc = mb.classify_hero(dict(h["row"]))
                 best = None
-                for b in usable:
-                    s, _why = mb.score(hc, bcls[b], b in zm, b)
-                    s2 = s - mb.REUSE_PENALTY * uses[b]
-                    if best is None or s2 > best[0]:
-                        best = (s2, s, b)
+                elig = getattr(mb, "eligible_body", None)   # 12-01 bodies fix: never guess zombie / headless / junk /
+                for strict in ((True, False) if elig else (False,)):   # not-in-Zombies bodies unless none is left
+                    for b in usable:
+                        if strict and not elig(b, hc["cat"], b in zm)[0]:
+                            continue
+                        s, _why = mb.score(hc, bcls[b], b in zm, b)
+                        s2 = s - mb.REUSE_PENALTY * uses[b]
+                        if best is None or s2 > best[0]:
+                            best = (s2, s, b)
+                    if best:
+                        break
                 if best:
                     conf = max(0, min(100, round(100 * best[1] / mb.MAX_RAW)))
                     return best[2], str(min(conf, 60) if not hc["explicit"] else conf)

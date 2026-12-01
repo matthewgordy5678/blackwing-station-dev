@@ -462,6 +462,8 @@ def main():
     ap.add_argument("path", help="bw_models directory or index.json")
     ap.add_argument("--rooms", default=None, help="comma-separated room filter")
     ap.add_argument("--quiet", action="store_true", help="print only summary line")
+    ap.add_argument("--deep", action="store_true",
+                    help="also run model_bundle_deep_check (decodes the bins, checks DDS/PNG headers)")
     a = ap.parse_args()
 
     path = a.path
@@ -477,6 +479,15 @@ def main():
     rooms = set(a.rooms.split(",")) if a.rooms else None
     report = {"ok": [], "warn": [], "bad": [], "info": []}
     check_index(bw_models_dir, index_path, rooms, report)
+    if a.deep:  # deep-check patch: decode the bins and the texture headers too
+        try:
+            import model_bundle_deep_check as _DC
+            _deep = _DC.check_dir(bw_models_dir, rooms)
+            report["bad"].extend("deep: " + b for b in _deep["bad"])
+            report["warn"].extend("deep: " + w for w in _deep["warn"])
+            report["info"].extend("deep: " + i for i in _deep["info"])
+        except Exception as _e:  # noqa: BLE001 - the shallow result still stands
+            report["warn"].append("deep check unavailable (%s)" % _e)
 
     if not a.quiet:
         for line in report["ok"]:

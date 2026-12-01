@@ -26,6 +26,8 @@ Warns about test-only switches that must not be on (or shipped) in a release:
                            "dvars" or in players\\*.cfg
   - TEST DEFINES           #define ANY_TEST / *_TEST* / *_DEBUG* non-zero in blackwing_menu GSC sources, in the zip's
                            .gsc files and in the BO3 companion mod (owner rule: ANY_TEST must be 0 for upload)
+  - GSC BYTE POOL          a script of the installed mods would get "does not fit" (Kronos 4 MB custom region,
+                           tools\\gsc_pool_check.py), or less than 256 KB of the pool is left
   - any of the above (or a .gscc in a scripts\\compiled folder) inside <publish>\\blackwing_menu_mod.zip
 Exit code: 0 = clean, 1 = at least one warning (a release must not go out with exit 1).
 """
@@ -254,6 +256,17 @@ def gsc_slot_warnings():
     return out
 
 
+def gsc_pool_warnings():
+    """GSC BYTE POOL (12-01): Kronos places every custom script into one 4 MB region per match and silently skips what
+    does not fit ("gsc: X does not fit"); the imported-maps bundle starved the menu / perks / forge. tools\\gsc_pool_check.py
+    predicts placed / refused in load order from the installed mods (read only)."""
+    try:
+        import gsc_pool_check
+    except Exception as e:  # noqa: BLE001
+        return ["WARNING: GSC byte pool not checked (tools\\gsc_pool_check.py: %s)" % e]
+    return gsc_pool_check.warnings()
+
+
 def main():
     warns = []
     for what, path, how, fix in CHECKS:
@@ -261,6 +274,7 @@ def main():
         if on:
             warns.append("WARNING: %s: %s%s  (fix: %s)" % (what, path, extra, fix))
     warns += gsc_slot_warnings()
+    warns += gsc_pool_warnings()
     warns += import_test_warnings()
     warns += debug_dvar_warnings()
     warns += define_warnings()

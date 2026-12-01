@@ -559,6 +559,37 @@ def _bo3_textures(name, mapkey=None):
 _TEXIDX = None
 
 
+def _bo3_texture_slots(name, mapkey=None):
+    """Like _bo3_textures, but slot-aware: {material: {"colour": path|None, "normal": path|None}}.
+
+    Colour is map_Kd; normal is map_Bump / map_bump / norm -- the same
+    keywords _bo3_textures already collects, kept separate here so path_c
+    can hand the normal to write_glb as normalTexture (audit item 8).
+    Paths are resolved against the .mtl directory; a missing file stays in
+    the dict as a path and the caller checks os.path.isfile before use.
+    """
+    slots = {}
+    for mk in ([mapkey] if mapkey else list(MAPS)):
+        mtl = os.path.join(EXPORT, mk, "models", name + ".mtl")
+        if os.path.isfile(mtl):
+            cur = None
+            for line in open(mtl, encoding="utf-8", errors="replace"):
+                parts = line.split(None, 1)
+                if not parts:
+                    continue
+                if parts[0] == "newmtl" and len(parts) == 2:
+                    cur = parts[1].strip()
+                    slots.setdefault(cur, {"colour": None, "normal": None})
+                elif cur is not None and len(parts) == 2:
+                    p = os.path.join(os.path.dirname(mtl), parts[1].strip())
+                    if parts[0] == "map_Kd" and slots[cur]["colour"] is None:
+                        slots[cur]["colour"] = p
+                    elif parts[0] in ("map_Bump", "map_bump", "norm") and slots[cur]["normal"] is None:
+                        slots[cur]["normal"] = p
+            break
+    return slots
+
+
 def _find_texture(fname):
     global _TEXIDX
     if _TEXIDX is None:
@@ -674,6 +705,18 @@ def write_glb(meshes, path, embed_textures=True):
                 textures.append(dict(source=len(images) - 1))
                 img_index[tex] = len(textures) - 1
             mat["pbrMetallicRoughness"]["baseColorTexture"] = dict(index=img_index[tex])
+        # Audit item 8 (glb_normal_maps): carry the normal map as
+        # normalTexture on the same UV set as the base colour. PNG only,
+        # like the base colour above; supplied via mesh["normal_tex"] by
+        # prop_match.read_obj (map_Bump) or by path_c below. A missing /
+        # non-PNG normal simply leaves the slot off -- never invented.
+        ntex = m.get("normal_tex")
+        if embed_textures and ntex and os.path.isfile(ntex) and ntex.lower().endswith(".png"):
+            if ntex not in img_index:
+                images.append(dict(bufferView=add_view(open(ntex, "rb").read()), mimeType="image/png", name=os.path.basename(ntex)))
+                textures.append(dict(source=len(images) - 1))
+                img_index[ntex] = len(textures) - 1
+            mat["normalTexture"] = dict(index=img_index[ntex])
         materials.append(mat)
         prims.append(dict(attributes=dict(POSITION=pa, TEXCOORD_0=ua), indices=ia, material=len(materials) - 1))
     if not prims:
@@ -724,7 +767,21 @@ def path_c(name, mapkey=None, convert=False):
         out["missing"].append("colour map not found next to the source")
     if convert and not out["glb"]:
         try:
-            write_glb(reader(src), glb)
+            meshes = reader(src)
+            # Audit item 8 (glb_normal_maps): carry the .mtl normal map
+            # (map_Bump / map_bump / norm) into the GLB as normalTexture.
+            # prop_match.read_obj already sets mesh["normal_tex"] from the
+            # .mtl; this covers readers that do not (xmodel_export / cast).
+            slots = _bo3_texture_slots(name, mapkey)
+            normals = {m: s.get("normal") for m, s in slots.items() if s.get("normal")}
+            mats = {m.get("mat") for m in meshes}
+            single = next(iter(normals.values())) if len(normals) == 1 and len(mats) == 1 else None
+            for m in meshes:
+                if not m.get("normal_tex"):
+                    cand = normals.get(m.get("mat")) or single
+                    if cand and os.path.isfile(cand) and cand.lower().endswith(".png"):
+                        m["normal_tex"] = cand
+            write_glb(meshes, glb)
             out["glb"] = glb; out["status"] = "source_ready"
         except Exception as e:  # noqa: BLE001
             out["missing"].append("glb convert failed: %s" % e)

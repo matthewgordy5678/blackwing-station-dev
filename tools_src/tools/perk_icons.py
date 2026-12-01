@@ -32,9 +32,12 @@ def rgb(hexs):
 
 
 def art(symbol, mono=False):
+    """The vector art for a symbol. Raises on an unknown name: the old code
+    silently drew "sparkles" instead, so a typo shipped the wrong icon with
+    no error (12-01 perk_icon_check)."""
     a = augment_symbols.render(symbol, mono)
     if a is None:
-        a = augment_symbols.render("sparkles", mono)
+        raise ValueError("no vector symbol named %r (refused: would have silently used 'sparkles')" % symbol)
     return a
 
 

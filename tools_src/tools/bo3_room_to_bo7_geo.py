@@ -34,6 +34,13 @@ Read only: the BO3 .map sources, D:\zm_bo7_map_export, Forge's model list. Write
 Kronos GSC rules baked into the generated scripts: no literal 0 anywhere (int("0")), arrays built by append,
 state on level fields (locals do not survive a script call), no cross-file calls, #using lines, no physicstrace /
 vectortoangles / getdvarstring.
+
+FIXES (bo3_room_geo_fixes, 2026-12-01 -- see patches/bo3_room_to_bo7_geo_fixes.patch, for Claude to merge):
+  MAPS/hosts are configurable (--maps-config) and every host is labelled PROVISIONAL until the probe/survey
+  verifies it; fit_footprint() falls back to a pure-stdlib path without numpy; builtin_audit() is SKIPPED
+  (never a failure) when Forge/Phantom are not installed; forge_loadable() raises the named
+  ForgePoolMissingError (never a raw traceback) and probe has --no-forge. (Muse's FIX 5, a spec for a "missing"
+  prepare_hina_input.py, was not merged: tools\prepare_hina_input.py exists on the main PC.)
 """
 import argparse, glob, itertools, json, math, os, re, subprocess, sys
 
@@ -67,6 +74,53 @@ MAPS = {  # key -> (.map file, export folder, provisional BO7 host map; the prob
 }
 MAP_ALIASES = {"harvest_feast": "harvest", "outbreak": "blackwing", "zm_battlefront_outbreak": "blackwing",
                "zm_battlefront_mustafar": "mustafar", "zm_harvest_feast": "harvest"}
+
+# FIX 1 (bo3_room_geo_fixes): the map/host list is configurable and hosts are labelled provisional.
+# The 3 entries above stay as the defaults; a JSON config (--maps-config, see maps.example.json) can add
+# maps (e.g. kino, origins) or change a host without editing this file. A host is "provisional" until the
+# probe/survey verifies it -- never present a provisional host as verified in plans, GSC or console output.
+DEFAULT_MAPS = dict(MAPS)
+DEFAULT_MAP_ALIASES = dict(MAP_ALIASES)
+MAP_HOST_STATUS = {k: "provisional" for k in MAPS}
+PROVISIONAL_HOST_NOTE = "PROVISIONAL host -- not probe-verified; the probe/survey decides for real"
+
+
+def host_label(host, status="provisional"):
+    return "%s (verified by probe/survey)" % host if status == "verified" else "%s (%s)" % (host, PROVISIONAL_HOST_NOTE)
+
+
+def load_maps_config(path):
+    """Load a JSON maps config into MAPS / MAP_ALIASES / MAP_HOST_STATUS (in place, so resolve_map(),
+    map_source(), load_room() and run_geo() all see it). Shape: {"maps": {"kino": {"map_file": ...,
+    "export_dir": ..., "host": ..., "host_status": "provisional"|"verified", "aliases": [...]}, ...},
+    "aliases": {...}} -- or the original 3-item list form ["map_file", "export_dir", "host"]."""
+    with open(path, encoding="utf-8") as f:
+        raw = json.load(f)
+    if not isinstance(raw, dict):
+        raise ValueError("maps config must be a JSON object")
+    for key, entry in (raw.get("maps") or {}).items():
+        if isinstance(entry, (list, tuple)):
+            if len(entry) != 3 or not all(isinstance(x, str) and x for x in entry):
+                raise ValueError("map %r: list form must be [map_file, export_dir, host] strings" % key)
+            MAPS[key] = tuple(entry)
+            MAP_HOST_STATUS[key] = "provisional"
+        elif isinstance(entry, dict):
+            for field in ("map_file", "export_dir", "host"):
+                if not isinstance(entry.get(field), str) or not entry.get(field):
+                    raise ValueError("map %r: missing/non-string %r" % (key, field))
+            status = entry.get("host_status", "provisional")
+            if status not in ("provisional", "verified"):
+                raise ValueError("map %r: host_status must be 'provisional' or 'verified', got %r" % (key, status))
+            MAPS[key] = (entry["map_file"], entry["export_dir"], entry["host"])
+            MAP_HOST_STATUS[key] = status
+            for alias in entry.get("aliases") or []:
+                MAP_ALIASES[alias] = key
+        else:
+            raise ValueError("map %r: entry must be an object or a 3-item list" % key)
+    for alias, target in (raw.get("aliases") or {}).items():
+        if target not in MAPS:
+            raise ValueError("alias %r points at unknown map %r" % (alias, target))
+        MAP_ALIASES[alias] = target
 
 # ---------------------------------------------------------------- materials
 # BO3 clip variants that do NOT block players: not ported.
@@ -998,7 +1052,12 @@ def run_geo(a):
     brushes = map_brushes(src)
     print("  %d solid / clip / door brushes in the map" % len(brushes))
     plan = {"tool": "tools/bo3_room_to_bo7_geo.py", "version": 1, "map": key, "source": src, "catalog": cat_name,
-            "catalog_entries": catalog, "scale_ok": bool(a.scale_ok), "cap": a.cap, "rooms": []}
+            "catalog_entries": catalog, "scale_ok": bool(a.scale_ok), "cap": a.cap, "rooms": [],
+            "host_map": MAPS[key][2], "host_status": MAP_HOST_STATUS.get(key, "provisional"),
+            "host_label": host_label(MAPS[key][2], MAP_HOST_STATUS.get(key, "provisional")),
+            "host_note": PROVISIONAL_HOST_NOTE if MAP_HOST_STATUS.get(key, "provisional") != "verified"
+                         else "host verified by probe/survey"}
+    print("  host %s" % plan["host_label"])
     anchor, anchor_src = bo3_anchor(key, a.anchor_bo3)
     print("  BO3 anchor %s (%s)" % (" ".join("%g" % v for v in anchor), anchor_src))
     plan["anchor_source"] = anchor_src
@@ -3842,9 +3901,24 @@ gpp_fullmap()
 '''
 
 
+class ForgePoolMissingError(FileNotFoundError):
+    """FIX 4 (bo3_room_geo_fixes): raised instead of a raw FileNotFoundError traceback when Forge's pool
+    Lua is absent. The message names the missing file; fix by installing the Forge mod, or re-run the
+    probe with --no-forge to skip the Forge-dependent step."""
+
+
 def forge_loadable(bo7map):
+    if not os.path.isfile(POOL_LUA):
+        raise ForgePoolMissingError(
+            "Forge pool Lua not found: %s\n"
+            "The probe's Forge model list comes from that file (Forge mod install). Fix one of: install the "
+            "Forge mod under kronos/mods/forge_tool, or re-run with --no-forge to skip the Forge-dependent "
+            "step (model rows 0; navmesh/clone sections are still generated)." % POOL_LUA)
     t = open(POOL_LUA, encoding="utf-8").read()
-    pool = t.split("pool=[==[", 1)[1].split("]==]", 1)[0].strip("\n").split("\n")
+    try:
+        pool = t.split("pool=[==[", 1)[1].split("]==]", 1)[0].strip("\n").split("\n")
+    except IndexError:
+        raise ValueError("Forge pool Lua %s has no pool=[==[ ... ]==] block; not a Forge model list" % POOL_LUA)
     a = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
     b = {c: i for i, c in enumerate(a)}
     s, maps = set(), set()
@@ -4021,8 +4095,13 @@ def probe_short(bo7map):
     return re.sub(r"[^a-z0-9]", "", bo7map.lower().replace("zm_sat_", "").replace("zm_", "")) or "map"
 
 
-def gen_probe_gsc(bo7map, nmodels):
-    names = sorted(n for n in forge_loadable(bo7map) if WALLISH.search(n) and "_dst" not in n and "_dmg" not in n)
+def gen_probe_gsc(bo7map, nmodels, no_forge=False):
+    # FIX 4 (bo3_room_geo_fixes): --no-forge skips the Forge-dependent step (candidate prop models) and
+    # reports it, instead of crashing on the missing pool Lua. gstr_rows() emits one empty chunk function
+    # for an empty list, so the generated GSC stays structurally valid; navmesh/clone sections do not
+    # need Forge props. Model rows 0 in that case.
+    names = [] if no_forge else sorted(n for n in forge_loadable(bo7map)
+                                       if WALLISH.search(n) and "_dst" not in n and "_dmg" not in n)
     rows = names[:nmodels]
     short = probe_short(bo7map)
     nfun, body = gstr_rows(rows, "gpp_model_rows", per=150)
@@ -4034,7 +4113,9 @@ def gen_probe_gsc(bo7map, nmodels):
         "    return level.gpp_mlist;\n}\n\n"
     # one prefix per map: the three variants live in one mod; only the one for the running map gets past its guard,
     # and the level fields / function names of the others can never collide with it
-    return (s + lst + body).replace("gpp_", "gpb_%s_" % short), len(rows)
+    head = ("// NOTE --no-forge: Forge candidate-prop models SKIPPED (Forge pool Lua not installed); "
+            "model rows 0, navmesh/clone sections still generated.\n" if no_forge else "")
+    return (head + s + lst + body).replace("gpp_", "gpb_%s_" % short), len(rows)
 
 
 def run_probe(a):
@@ -4048,7 +4129,7 @@ def run_probe(a):
         # 11-29 map maker: one file, #using lines once; every map keeps its own gpb_<map>_ prefix and its map guard
         usings, bodies, counts = [], [], []
         for m in maps:
-            text, n = gen_probe_gsc(m, a.models)
+            text, n = gen_probe_gsc(m, a.models, no_forge=getattr(a, "no_forge", False))
             counts.append("%s %d" % (m, n))
             for line in text.splitlines():
                 if line.startswith("#using") and line not in usings:
@@ -4063,7 +4144,9 @@ def run_probe(a):
         maps_done = maps
         maps = []
     for m in maps:
-        text, n = gen_probe_gsc(m, a.models)
+        text, n = gen_probe_gsc(m, a.models, no_forge=getattr(a, "no_forge", False))
+        if getattr(a, "no_forge", False):
+            print("probe %s: Forge step SKIPPED (--no-forge; %s not present) -- model rows 0" % (m, POOL_LUA))
         p = a.out or os.path.join(out_dir, "zm_geo_port_probe_%s.gsc" % probe_short(m))
         with open(p, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
@@ -4086,16 +4169,23 @@ def run_probe(a):
 PROVEN_DIRS = [os.path.join(KRONOS, "mods", "forge_tool", "scripts"), os.path.join(KRONOS, "mods", "phantom_menu", "scripts")]
 PROVEN_EXTRA = {"playerphysicstrace": "rex_arena (zm_rex_arena.gsc, linked 11-29)"}
 _PROVEN = None
+_PROVEN_FILES = 0
 
 
 def builtin_audit(gsc):
     """every bare call in the file that it does not define itself must appear in Forge / Phantom (working BO7 mods):
-    an unknown builtin makes Kronos refuse the whole script."""
-    global _PROVEN
+    an unknown builtin makes Kronos refuse the whole script.
+    FIX 3 (bo3_room_geo_fixes): returns (unknown, banned, audit) where audit = {"status": "ok" | "skipped",
+    "reason": ..., "proven_files": n}. When NO Forge/Phantom .gsc is found (those mods are not installed),
+    the audit is SKIPPED with a reason naming the missing dirs -- unknown is [] and a valid script is never
+    failed for that. Banned builtins are still reported even when skipped."""
+    global _PROVEN, _PROVEN_FILES
     if _PROVEN is None:
         ref = ""
+        _PROVEN_FILES = 0
         for d in PROVEN_DIRS:
             for p in glob.glob(os.path.join(d, "*.gsc")):
+                _PROVEN_FILES += 1
                 with open(p, encoding="utf-8", errors="replace") as f:
                     ref += f.read()
         _PROVEN = set(re.findall(r"(?<![\w:.])([A-Za-z_]\w*)\s*\(", ref))
@@ -4105,12 +4195,19 @@ def builtin_audit(gsc):
     with open(gsc, encoding="utf-8") as f:
         code = f.read()
     code = re.sub(r'"[^"\n]*"', '""', re.sub(r"//[^\n]*", "", code))
+    banned = [w for w in ("physicstrace", "vectortoangles", "getdvarstring") if re.search(r"\b%s\b" % w, code)]
+    if _PROVEN_FILES == 0:
+        return [], banned, {"status": "skipped",
+                            "reason": ("Forge/Phantom reference scripts not found: no .gsc in %s "
+                                       "(Forge/Phantom mods are not installed here); builtin audit "
+                                       "SKIPPED, not failed" % ", ".join(PROVEN_DIRS)),
+                            "proven_files": 0}
     defs = set(re.findall(r"^(?:autoexec\s+)?([A-Za-z_]\w*)\s*\([^)]*\)\s*$", code, re.M))
     calls = set(re.findall(r"(?<![\w:.])([A-Za-z_]\w*)\s*\(", code))
     unknown = sorted(c for c in calls - defs - {"if", "for", "while", "return", "switch", "foreach", "int", "float"}
                      if c not in _PROVEN)
-    banned = [w for w in ("physicstrace", "vectortoangles", "getdvarstring") if re.search(r"\b%s\b" % w, code)]
-    return unknown, banned
+    return unknown, banned, {"status": "fail" if (unknown or banned) else "ok", "reason": "",
+                             "proven_files": _PROVEN_FILES}
 
 
 # ---------------------------------------------------------------- compile check
@@ -4137,11 +4234,17 @@ def compile_check(gsc):
         for fn in files:
             with open(os.path.join(root, fn), encoding="utf-8", errors="replace") as f:
                 zero += len(re.findall(r"\bGetZero\b", f.read()))
-    unknown, banned = builtin_audit(gsc)
-    print("  compile OK  %s (%d bytes)  disassembly GetZero=%d%s  builtins not seen in Forge/Phantom: %s%s"
-          % (gscc, os.path.getsize(gscc), zero, "" if r2.returncode == 0 else " (gscd exit %d)" % r2.returncode,
-             ", ".join(unknown) or "none", ("  BANNED: " + ", ".join(banned)) if banned else ""))
-    return zero == 0 and not unknown and not banned
+    unknown, banned, audit = builtin_audit(gsc)
+    if audit["status"] == "skipped":
+        print("  compile OK  %s (%d bytes)  disassembly GetZero=%d%s  builtins audit SKIPPED (%s)%s"
+              % (gscc, os.path.getsize(gscc), zero, "" if r2.returncode == 0 else " (gscd exit %d)" % r2.returncode,
+                 audit["reason"], ("  BANNED: " + ", ".join(banned)) if banned else ""))
+    else:
+        print("  compile OK  %s (%d bytes)  disassembly GetZero=%d%s  builtins not seen in Forge/Phantom: %s%s"
+              % (gscc, os.path.getsize(gscc), zero, "" if r2.returncode == 0 else " (gscd exit %d)" % r2.returncode,
+                 ", ".join(unknown) or "none", ("  BANNED: " + ", ".join(banned)) if banned else ""))
+    # FIX 3: a skipped audit never fails the compile; banned builtins still fail it.
+    return zero == 0 and not banned and (audit["status"] == "skipped" or not unknown)
 
 
 # ---------------------------------------------------------------- survey (navmesh grid analysis)
@@ -4249,9 +4352,8 @@ def survey_analyze(vals, footprint=None, flat_tol=24.0):
     return res
 
 
-def fit_footprint(sg, rooms, flat_tol):
-    """rooms: list of (x0,y0,x1,y1) in BO3 units relative to the BO3 anchor. Try 4 yaws x every navmesh cell as the
-    anchor; score = footprint samples that land on navmesh within flat_tol of the anchor cell's height (numpy)."""
+def _fit_footprint_numpy(sg, rooms, flat_tol):
+    """The original fit_footprint() body (numpy), unchanged -- see fit_footprint() for the fallback."""
     import importlib
     np = importlib.import_module("numpy")   # survey only; kept out of the tools-exe import scan (numpy is not bundled)
     grid, step, (cx0, cy0), zref = sg["grid"], sg["step"], sg["corner"], sg["zref"]
@@ -4294,6 +4396,75 @@ def fit_footprint(sg, rooms, flat_tol):
     ax, ay, az = cx0 + ci * step, cy0 + cj * step, zref + base
     return {"samples": len(pts), "on_flat_navmesh": int(hit), "fraction": round(hit / float(len(pts)), 4), "yaw": yaw,
             "anchor": [ax, ay, az], "dvars": 'set geo_<key>_anchor "%d %d %d"; set geo_<key>_yaw %d' % (ax, ay, az, yaw)}
+
+
+def fit_footprint_stdlib(sg, rooms, flat_tol):
+    """FIX 2 (bo3_room_geo_fixes): pure-stdlib fit_footprint(), same sampling, same 4 yaws, same scoring
+    (footprint samples landing on navmesh within flat_tol of the anchor cell's height), same return dict.
+    Tie-breaking matches numpy: np.argmax returns the FIRST maximum in row-major order, so this keeps the
+    first (row, col) with a strictly greater score. Slower than numpy on huge grids; same result."""
+    grid, step, (cx0, cy0), zref = sg["grid"], sg["step"], sg["corner"], sg["zref"]
+    pts = []
+    for (x0, y0, x1, y1) in rooms:
+        x = x0 + step / 2.0
+        while x < x1:
+            y = y0 + step / 2.0
+            while y < y1:
+                pts.append((x, y))
+                y += step
+            x += step
+    if not pts:
+        return None
+    H = len(grid)
+    W = len(grid[0]) if H else 0
+    best = None
+    for yaw in (0, 90, 180, 270):
+        offs = {}
+        for px, py in pts:
+            rx, ry, _ = rot_z((px, py, 0.0), yaw)
+            k = (int(round(rx / step)), int(round(ry / step)))
+            offs[k] = offs.get(k, 0) + 1
+        score = [[0.0] * W for _ in range(H)]
+        for (dx, dy), wgt in offs.items():
+            for j in range(H):
+                sj = j + dy
+                if not 0 <= sj < H:
+                    continue
+                for i in range(W):
+                    si = i + dx
+                    if not 0 <= si < W:
+                        continue
+                    base_v, shifted = grid[j][i], grid[sj][si]
+                    if base_v is None or shifted is None:
+                        continue
+                    if abs(shifted - base_v) <= flat_tol:
+                        score[j][i] += wgt
+        for j in range(H):
+            for i in range(W):
+                if grid[j][i] is None:
+                    score[j][i] = -1.0
+        bj, bi, bscore = 0, 0, score[0][0]
+        for j in range(H):
+            for i in range(W):
+                if score[j][i] > bscore:
+                    bj, bi, bscore = j, i, score[j][i]
+        if best is None or bscore > best[0]:
+            best = (bscore, yaw, bi, bj, float(grid[bj][bi]))
+    hit, yaw, ci, cj, base = best
+    ax, ay, az = cx0 + ci * step, cy0 + cj * step, zref + base
+    return {"samples": len(pts), "on_flat_navmesh": int(hit), "fraction": round(hit / float(len(pts)), 4), "yaw": yaw,
+            "anchor": [ax, ay, az], "dvars": 'set geo_<key>_anchor "%d %d %d"; set geo_<key>_yaw %d' % (ax, ay, az, yaw)}
+
+
+def fit_footprint(sg, rooms, flat_tol):
+    """rooms: list of (x0,y0,x1,y1) in BO3 units relative to the BO3 anchor. Try 4 yaws x every navmesh cell as the
+    anchor; score = footprint samples that land on navmesh within flat_tol of the anchor cell's height.
+    FIX 2: numpy first; on ImportError the stdlib path above runs instead (same result)."""
+    try:
+        return _fit_footprint_numpy(sg, rooms, flat_tol)
+    except ImportError:
+        print("fit: numpy unavailable -- stdlib fallback (same result, slower on huge grids)")
+        return fit_footprint_stdlib(sg, rooms, flat_tol)
 
 
 def bo3_footprint(key):
@@ -4452,6 +4623,7 @@ def main():
     g.add_argument("--sink", type=float, default=8.0, help="collision starts this far below the BO3 floor (default 8)")
     g.add_argument("--no-merge2", action="store_true", help="skip the 2nd merge (capped walls / slots, tile reduction)")
     g.add_argument("--no-compile", action="store_true")
+    g.add_argument("--maps-config", default=None, help="JSON maps/host config (adds maps, overrides hosts)")
     p = sp.add_parser("probe", help="write the in-game measuring GSC")
     p.add_argument("--bo7map", default="zm_sat_ruby", help="one map or a comma list")
     p.add_argument("--models", type=int, default=60)
@@ -4460,12 +4632,18 @@ def main():
     p.add_argument("--no-compile", action="store_true")
     p.add_argument("--bundle", action="store_true", help="with --mod-dir: ONE script for all maps (Kronos links only 64 "
                    "GSC scripts per match; each map's part still only runs on its own map)")
+    p.add_argument("--no-forge", action="store_true", help="skip the Forge-dependent step (candidate prop models); "
+                   "use when Forge is not installed -- reports what was skipped")
+    p.add_argument("--maps-config", default=None, help="JSON maps/host config (adds maps, overrides hosts)")
     s = sp.add_parser("survey", help="analyze a probe JSON (navmesh grid)")
     s.add_argument("json")
     s.add_argument("--map", default=None, help="BO3 map whose footprint to fit")
     s.add_argument("--out", default=None)
+    s.add_argument("--maps-config", default=None, help="JSON maps/host config (adds maps, overrides hosts)")
     sp.add_parser("selftest")
     a = ap.parse_args()
+    if getattr(a, "maps_config", None):
+        load_maps_config(a.maps_config)
     if a.cmd == "geo":
         run_geo(a)
     elif a.cmd == "probe":

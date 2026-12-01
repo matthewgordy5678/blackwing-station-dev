@@ -1,10 +1,10 @@
 {
   "id": "map_pick",
   "name": "Pick Imported Map",
-  "script": "tools\map_pick.pyw",
+  "script": "tools\\map_pick.pyw",
   "description": "Pick one of our imported maps before launching BO7 (no F7 needed); shows which BO7 map and mode to start. None = off.",
   "category": "maps",
   "exe_name": "Blackwing Map Pick",
-  "helpers": ["tools\map_pick.py"],
+  "helpers": ["tools\\map_pick.py"],
   "needs": "Python 3.12 (stdlib + Tk)"
 }

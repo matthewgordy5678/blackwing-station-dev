@@ -1,0 +1,10 @@
+{
+  "id": "bo7_model_loader_bridge",
+  "name": "BO7 Model Loader Bridge (Dry Run)",
+  "script": "tools\\bo7_model_loader_bridge.pyw",
+  "description": "Validate a private offline model handoff and check for a documented BO7 world-model loader contract. Writes a local report only; never installs or launches.",
+  "category": "maps",
+  "exe_name": "BO7 Model Loader Bridge",
+  "helpers": [],
+  "needs": "Python 3.12; read-only handoff ZIP; optional documented loader contract JSON"
+}

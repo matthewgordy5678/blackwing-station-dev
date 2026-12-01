@@ -11,14 +11,17 @@ import numpy as np
 def check(bundled, converted):
     rooms = [r['room'] for r in json.loads(bundled.read_text(encoding='utf-8'))['rooms']]
     assert len(set(rooms)) == len(rooms), 'Duplicate input room IDs'
-    totals = [Counter() for _ in range(4)]
+    totals = []  # deep-check patch: sized to each room's LOD count; any count is valid (was hardcoded 4)
     issues = []
     for room in rooms:
         folder = converted / room
         lods = json.loads((folder / 'mesh.json').read_text(encoding='utf-8'))['lods']
-        assert [r['lod'] for r in lods] == list(range(4)), room
+        assert [r['lod'] for r in lods] == list(range(len(lods))), room  # deep-check patch: was range(4)
         for l in lods:
-            n = l['lod']; data = (folder / l['buffer']).read_bytes(); c = totals[n]
+            n = l['lod']; data = (folder / l['buffer']).read_bytes()
+            while len(totals) <= n:  # deep-check patch: grow the per-LOD totals to fit
+                totals.append(Counter())
+            c = totals[n]
             c['rooms'] += 1
             views = {(v['surface'], v['attr']): v for v in l['views']}
             for i, surface in enumerate(l['surfaces']):
@@ -79,7 +82,7 @@ if __name__ == '__main__':
                   f"{row['collapsed']} collapsed UV triangles, {row['nonfinite']} non-finite UV vertices")
         count = len(result['flagged_surfaces'])
         verdict = f'REVIEW ({count} flagged surfaces)' if count else 'PASS (no collapse or non-finite UVs)'
-        print(f"LOD UV check: {verdict}; {result['room_count']} rooms, LOD0-3. Offline only.")
+        print(f"LOD UV check: {verdict}; {result['room_count']} rooms, {len(result['lods'])} LOD(s). Offline only.")
     else:
         print(json.dumps(result, indent=2))
     raise SystemExit(1 if result['flagged_surfaces'] else 0)

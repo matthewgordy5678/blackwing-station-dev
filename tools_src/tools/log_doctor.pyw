@@ -52,6 +52,10 @@ try:
     import perktest_report as PT
 except Exception:  # noqa: BLE001
     PT = None
+try:
+    import log_doctor_crash as LDC  # 12-01: crash-code table (rules.json "crash_codes")
+except Exception:  # noqa: BLE001
+    LDC = None
 
 APP = "Blackwing Log Doctor"
 VERSION = "1.0"
@@ -280,7 +284,7 @@ def norm_sig(s):
 
 
 # ================================================================================================ analysis
-def analyze(path, rules=None, prev_path="auto", session=-1, _depth=0):
+def analyze(path, rules=None, prev_path="auto", session=-1, _depth=0, crash_path=None):
     rules = rules or load_rules()
     if not os.path.isfile(path):
         raise FileNotFoundError(path)
@@ -289,7 +293,7 @@ def analyze(path, rules=None, prev_path="auto", session=-1, _depth=0):
         raise ValueError("empty log: %s" % path)
     pid, lines = sessions[session]
     fidx = FileIndex(rules)
-    crashes = crash_index()
+    crashes = crash_index(crash_path or CRASH_TXT)
     birth, mtime = file_times(path)
     is_live = os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(LIVE_LOG))
     res = {"tool": APP, "version": VERSION, "log": path, "pid": pid, "is_live": is_live,
@@ -692,6 +696,7 @@ def analyze(path, rules=None, prev_path="auto", session=-1, _depth=0):
     end = {"kind": "normal", "text": ""}
     if ce and ce["crash"]:
         m = re.search(r"CRASH code (\w+) at \S+ \(([^)]+)\)", ce["crash"][0])
+        cc = LDC.crash_diagnosis(m.group(1), rules) if (LDC and m) else None  # 12-01: code table, not one text
         tail = [t for _n, t, _c in lines[-400:] if t and not t.startswith(("images:", "audio:"))
                 and "input hook installed" not in t][-6:]
         suspect = ""
@@ -701,12 +706,19 @@ def analyze(path, rules=None, prev_path="auto", session=-1, _depth=0):
                 suspect = mf
                 break
         end = {"kind": "crash", "text": "CRASHED: %s" % ce["crash"][0]}
-        add("crash", "CRASH", 100, lines[-1][0], ce["crash"][0],
-            "The game crashed (exception %s in %s). Last things in the log: %s" % (
-                m.group(1) if m else "?", m.group(2) if m else "?", " | ".join(tail[-3:])),
-            "c0000005 = access violation. If the last lines are ours, start there; a crash right at match load is "
-            "often a script/asset the match could not handle. Compare with the previous session (Diff tab).",
-            suspect, "", "crash", ce["crash"], title="Game crashed: %s" % (m.group(1) if m else "CRASH"))
+        if cc:
+            crash_cause = cc["cause"] + " (exception %s in %s). Last things in the log: %s" % (
+                m.group(1), m.group(2), " | ".join(tail[-3:]))
+            crash_fix, crash_lesson = cc["fix"], cc["lesson"]
+        else:
+            crash_cause = "The game crashed (exception %s in %s). Last things in the log: %s" % (
+                m.group(1) if m else "?", m.group(2) if m else "?", " | ".join(tail[-3:]))
+            crash_fix = ("c0000005 = access violation. If the last lines are ours, start there; a crash right at "
+                         "match load is often a script/asset the match could not handle. Compare with the "
+                         "previous session (Diff tab).")
+            crash_lesson = ""
+        add("crash", "CRASH", 100, lines[-1][0], ce["crash"][0], crash_cause, crash_fix,
+            suspect, crash_lesson, "crash", ce["crash"], title="Game crashed: %s" % (m.group(1) if m else "CRASH"))
     elif any(p["id"] == "com_error" for p in probs.values()):
         end = {"kind": "error", "text": "ended with an engine error (Com_ERROR / fatal)"}
     elif is_live and pid_running(pid):

@@ -42,6 +42,32 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bw_paths  # noqa: E402
 
+# map_build_timing (Muse 12-01, merge d2): per-stage build timing (stage <name>: <s>s + build_report.json).
+# The build works exactly as before when the module is absent.
+try:
+    from map_build_timing import timed, write_build_report, reset_timings
+except ImportError:  # noqa: BLE001 - timing is optional, never break a build
+    class timed(object):  # noqa: N801 - matches map_build_timing.timed
+        """No-op stand-in: usable as both decorator and context manager."""
+
+        def __init__(self, _stage, _report=None, log=None):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def __call__(self, fn):
+            return fn
+
+    def write_build_report(_path, _stages=None, _counts=None):
+        return None
+
+    def reset_timings():
+        return None
+
 PROTO = os.path.dirname(HERE)
 INCH = {"m": 39.3701, "cm": 0.393701, "mm": 0.0393701, "in": 1.0}
 GRID = 256.0
@@ -297,6 +323,20 @@ def read_mtl(path):
     return mats
 
 
+def mtl_scalars(lines):
+    """One material's MTL scalar lines (Kd/Ka/Ks/Ns/d/Tr/illum/map_d) -> dict.
+
+    material_scalars patch: visual_bundle already kept these lines in the
+    room .mtl; this records them in the manifest so model_convert.py can
+    use them. Guarded: {} when material_scalars.py is not installed yet.
+    """
+    try:
+        import material_scalars as _MS
+        return _MS.mtl_scalars(lines or [])
+    except Exception:
+        return {}
+
+
 def texture_aliases(paths):
     aliases, used = {}, set()
     for path in sorted(paths, key=lambda item: (item.casefold(), item)):
@@ -490,6 +530,7 @@ def export(proj_path, source=None, out=None, textures=True, keep_outside=False, 
     return export_obj(proj, src, src, units, up, out, textures, keep_outside, log)
 
 
+@timed("visual_bundle.export")
 def export_obj(proj, src, obj, units, up, out, textures, keep_outside, log, *, scale=1.0, mirror_y=False):
     imp = proj.get("import") or {}
     offs = level_offsets(proj)
@@ -524,23 +565,80 @@ def export_obj(proj, src, obj, units, up, out, textures, keep_outside, log, *, s
     gdt_root = bw_paths.bo3_tools_root()
     # For native-frame OBJ sources, fill undeclared slots only; preserve authored map_Kd references.
     unresolved = {name for name in materials_used if name and not mtl_db.get(name, {}).get("maps", {}).get("map_kd")}
+    # --- GDT slot recovery (gdt_slots, tools_audit_3d.md item 9) --------------
+    # Resolves colour + normal / specular / emissive from the GDT, but ONLY
+    # for slots whose field names are confirmed. With no field-map file the
+    # resolver falls back to colour only (repo behaviour, unchanged).
+    # Field map: gdt_field_map.json next to the bundle output directory,
+    # e.g. {"normal": "normalMap"} -- write it ONLY from probe output on
+    # a real GDT file (see gdt_slots README); never guess a field name.
+    # Unverified slots stay unresolved and are reported, not guessed.
     recovered = {}
+    recovered_slots = {}
+    gdt_report = {}
     if textures and unresolved and gdt_root and os.path.isdir(gdt_root) and units == "in" and up == "z" and src.lower().endswith(".obj"):
-        from bo3_gdt_textures import resolve_colours
-        recovered = resolve_colours(gdt_root, unresolved)
-        for name, path in recovered.items():
+        from bo3_gdt_textures import load_field_map, resolve_slots
+        field_map = None
+        field_map_path = os.path.join(os.path.dirname(os.path.abspath(out)), "gdt_field_map.json")
+        if os.path.isfile(field_map_path):
+            field_map = load_field_map(field_map_path)
+            log("  GDT field map: %s" % field_map_path)
+        recovered, gdt_report = resolve_slots(gdt_root, unresolved, field_map)
+        mtl_line = {"colour": "map_Kd", "normal": "map_Bump",
+                    "emissive": "map_Ke", "specular": "map_Ks"}
+        mtl_key = {"colour": "map_kd", "normal": "map_bump",
+                   "emissive": "map_ke", "specular": "map_ks"}
+        for name, slots in recovered.items():
             mat = mtl_db.setdefault(name, {"lines": ["Kd 1.0 1.0 1.0"], "maps": {}, "map_refs": {}, "notes": []})
-            mat["lines"].append("map_Kd " + path)
-            mat["maps"]["map_kd"] = path
-            mat["map_refs"]["map_kd"] = ([], path)
+            for slot, path in slots.items():
+                mat["lines"].append(mtl_line[slot] + " " + path)
+                mat["maps"][mtl_key[slot]] = path
+                mat["map_refs"][mtl_key[slot]] = ([], path)
             mat["notes"] = [note for note in mat["notes"] if not note.startswith("no colour texture source")]
+        recovered_slots = {name: sorted(slots) for name, slots in recovered.items()}
+        n_colour = sum(1 for s in recovered.values() if "colour" in s)
         log("  BO3 GDT base colors: %d recovered; %d materials still lack a base-color reference" %
-            (len(recovered), len(unresolved) - len(recovered)))
-    if os.path.isdir(out):
-        shutil.rmtree(out)
-    os.makedirs(os.path.join(out, "rooms"))
+            (n_colour, len(unresolved) - n_colour))
+        log("  BO3 GDT slots recovered: %s" % {s: sum(1 for v in recovered.values() if s in v)
+                                               for s in ("colour", "normal", "specular", "emissive")})
     rooms_meta = {r["id"]: r for r in proj["rooms"]}
     aliases = texture_aliases({path for mat in materials_used if mat in mtl_db for path in mtl_db[mat]["maps"].values()})
+    # map_build_cache (Muse 12-01, merge d2): the old code deleted the whole bundle on every export, so unchanged
+    # textures were re-copied and model_convert's bw_models (inside the bundle) was lost. Now the bundle is kept,
+    # but everything the old wipe would have removed is still removed: room folders of rooms no longer exported,
+    # files in a kept room folder other than its .obj / .mtl, and textures no longer named. A texture is copied
+    # only when the destination is not byte-identical (sha256). Room OBJ / MTL are rewritten every export.
+    # Missing map_build_cache.py or BW_BUILD_CACHE=0 -> the old wipe-and-recopy.
+    try:
+        import map_build_cache as _MBC
+        if not _MBC.cache_enabled():
+            _MBC = None
+    except ImportError:
+        _MBC = None
+    if _MBC is None:
+        if os.path.isdir(out):
+            shutil.rmtree(out)
+        os.makedirs(os.path.join(out, "rooms"))
+    else:
+        os.makedirs(os.path.join(out, "rooms"), exist_ok=True)
+        for _old in os.listdir(os.path.join(out, "rooms")):
+            _oldp = os.path.join(out, "rooms", _old)
+            if os.path.isdir(_oldp) and _old not in by_room:
+                shutil.rmtree(_oldp)
+            elif os.path.isdir(_oldp):
+                for _fn in os.listdir(_oldp):
+                    if _fn not in (_old + ".obj", _old + ".mtl"):
+                        _fp = os.path.join(_oldp, _fn)
+                        shutil.rmtree(_fp) if os.path.isdir(_fp) else os.remove(_fp)
+            else:
+                os.remove(_oldp)
+        _keep_tex = set(aliases.values())
+        _tdir = os.path.join(out, "textures")
+        if os.path.isdir(_tdir):
+            for _fn in os.listdir(_tdir):
+                if _fn not in _keep_tex:
+                    _fp = os.path.join(_tdir, _fn)
+                    shutil.rmtree(_fp) if os.path.isdir(_fp) else os.remove(_fp)
     man_rooms = []
     for rid in sorted(by_room, key=lambda k: (k == "_outside", k)):
         faces = by_room[rid]
@@ -555,6 +653,10 @@ def export_obj(proj, src, obj, units, up, out, textures, keep_outside, log, *, s
             tx = {k: aliases[v] for k, v in d["maps"].items()}
             mlist.append({"name": m, "textures": tx, "colour_map": tx.get("map_kd"),
                           "normal_map": tx.get("map_bump") or tx.get("bump") or tx.get("norm"),
+                          "emissive_map": tx.get("map_ke"),
+                          "specular_map": tx.get("map_ks"),
+                          "gdt_slots": recovered_slots.get(m, []),
+                          "scalars": mtl_scalars(d.get("lines") or []),
                           "notes": d["notes"][:2]})
         a3, a7 = proj["anchor_bo3"], proj["anchor_bo7"]
         man_rooms.append({
@@ -570,14 +672,26 @@ def export_obj(proj, src, obj, units, up, out, textures, keep_outside, log, *, s
             "lods": [], "materials": mlist, **st})
         log("  %-22s %7d tris %6d verts %3d materials" % (rid, st["triangles"], st["verts"], len(mats)))
     copied, missing = [], []
+    skipped_tex = 0
     os.makedirs(os.path.join(out, "textures"), exist_ok=True)
     for path, alias in aliases.items():
         if os.path.isfile(path):
             if textures:
-                shutil.copy2(path, os.path.join(out, "textures", alias))
+                if _MBC is not None:
+                    if _MBC.copy_texture_if_changed(path, os.path.join(out, "textures", alias)) == "skipped":
+                        skipped_tex += 1
+                else:
+                    shutil.copy2(path, os.path.join(out, "textures", alias))
             copied.append(alias)
         else:
             missing.append(path)
+    if _MBC is not None and textures:
+        log("  textures: %d copied, %d skipped (byte-identical already)" % (len(copied) - skipped_tex, skipped_tex))
+    elif _MBC is not None:   # --no-textures: the old wipe left no textures behind either
+        for _fn in os.listdir(os.path.join(out, "textures")):
+            _fp = os.path.join(out, "textures", _fn)
+            if os.path.isfile(_fp):
+                os.remove(_fp)
     man = {"format": "blackwing_visual_bundle", "version": 1, "made": time.strftime("%Y-%m-%d %H:%M"),
            "project": proj["map"], "title": proj.get("title", ""), "host": proj.get("bo7map", ""),
            "source_mesh": src, "source_units": units, "source_up": up,
@@ -590,7 +704,9 @@ def export_obj(proj, src, obj, units, up, out, textures, keep_outside, log, *, s
            "runtime": "reference_only_not_loaded_by_bo7",
            "source_asset_manifest": (imp.get("source_asset_manifest") or {}).get("summary"),
             "material_libraries_missing": missing_materials,
-            "gdt_base_colours": {name: aliases[path] for name, path in sorted(recovered.items())},
+            "gdt_base_colours": {name: aliases[slots["colour"]] for name, slots in sorted(recovered.items()) if "colour" in slots},
+            "gdt_slots": {name: {slot: aliases[path] for slot, path in slots.items()} for name, slots in sorted(recovered.items())},
+            "gdt_slot_status": gdt_report.get("slot_status", {}),
            "totals": {"rooms": len(man_rooms), "triangles": sum(r["triangles"] for r in man_rooms),
                       "verts": sum(r["verts"] for r in man_rooms), "dropped_outside_area": dropped,
                       "textures": len(copied), "textures_missing": len(missing)},
@@ -602,6 +718,14 @@ def export_obj(proj, src, obj, units, up, out, textures, keep_outside, log, *, s
         % (out, len(man_rooms), man["totals"]["triangles"], len(copied), len(missing), dropped, size / 1048576.0))
     if textures:
         log_base_colour_check(out, man, log)
+    try:  # timing must never break a build
+        write_build_report(os.path.join(out, "build_report.json"),
+                           counts={"rooms": man["totals"]["rooms"], "triangles": man["totals"]["triangles"],
+                                   "textures": man["totals"]["textures"],
+                                   "textures_missing": man["totals"]["textures_missing"]})
+    except Exception:  # noqa: BLE001
+        pass
+    reset_timings()
     return out, man
 
 

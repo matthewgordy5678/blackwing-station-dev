@@ -11,9 +11,15 @@ BO7 does not need to be closed (the gate re-reads the stores), but pick before s
 
     map_pick.py list                     the maps (installed bundle), host map + Select Match path, current pick
     map_pick.py pick <key|none> [--dry-run]
+    map_pick.py install <key|none> [--dry-run] [--force] [--bundle NAME]
+                                         12-01 ONE MAP AT A TIME (Kronos 4 MB GSC pool, data\gsc_pool_report.md): puts
+                                         ONLY that pack into kronos\mods (mod blackwing_import_pick), backs up + removes
+                                         every other blackwing_import_* mod, then picks it (stores run 1). Pool check
+                                         first (tools\gsc_pool_check.py); refuses when a script would not fit. BO7 CLOSED.
     map_pick.py window                   the small picker window (= map_pick.pyw)
 
 From another tool:  import map_pick; map_pick.list_maps(); map_pick.pick(key, dry_run=True); map_pick.open_window(parent)
+                    map_pick.install(key, dry_run=True); map_pick.installed()
 """
 import json
 import os
@@ -25,6 +31,11 @@ if HERE not in sys.path:
 import map_import as MI  # noqa: E402   store writer (bundle_stores), M.KRONOS, STAGING, HOST_TITLES
 
 NONE_KEY = "none"
+
+# Warnings from the last list_maps() call (e.g. an unreadable bundle.json).
+# list_maps() never raises for a bad bundle; callers read this (or pass log=)
+# to surface the warning. Cleared on every list_maps() call.
+LAST_WARNINGS = []
 
 # key -> (title, Select Match path). Same 9 maps + order as the F7 menu's OUR_MAPS (mods\blackwing_menu\lua\
 # blackwing_menu_post.lua); a bundle pack missing here is still listed with its bundle.json title + Standard path.
@@ -73,11 +84,30 @@ def _store_run(path, name):
         return None
 
 
-def list_maps(kronos=None):
-    """[{key, title, bo7map, bo7_title, mode, on}] for every pack of the installed bundle (KNOWN order first)."""
+def list_maps(kronos=None, log=None):
+    """[{key, title, bo7map, bo7_title, mode, on}] for every pack of the installed bundle (KNOWN order first).
+
+    A corrupt / unreadable bundle.json is a named warning, never a crash:
+    the bundle is skipped (no maps listed) and the reason lands in
+    LAST_WARNINGS (and log(), if given). Same guard style as _store_run().
+    """
+    LAST_WARNINGS.clear()
     root = kronos_root(kronos)
     bp, _live = find_bundle(kronos)
-    packs = json.load(open(bp, encoding="utf-8"))["packs"] if bp else []
+    packs = []
+    if bp:
+        try:
+            with open(bp, encoding="utf-8") as fh:
+                data = json.load(fh)
+            packs = data["packs"]
+            if not isinstance(packs, list):
+                raise ValueError("top-level 'packs' is not a list")
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            packs = []
+            warn = "bundle %s is unreadable (%s): skipped" % (bp, e)
+            LAST_WARNINGS.append(warn)
+            if log:
+                log(warn)
     by_key = dict((p["key"], p) for p in packs)
     order = [k for k, _t, _m in KNOWN if k in by_key] + [p["key"] for p in packs if p["key"] not in dict((k, 1) for k, _t, _m in KNOWN)]
     known = dict((k, (t, m)) for k, t, m in KNOWN)
@@ -103,6 +133,8 @@ def pick(key, dry_run=True, kronos=None, log=print):
     (what to start in BO7), writes [(path, data)]. dry_run=True (default) writes nothing and logs the files."""
     maps = list_maps(kronos)
     if not maps:
+        if LAST_WARNINGS:
+            return {"ok": False, "message": "; ".join(LAST_WARNINGS), "writes": []}
         return {"ok": False, "message": "no imported-maps bundle found (kronos\\mods or staging)", "writes": []}
     keys = [m["key"] for m in maps]
     if key in (None, "", NONE_KEY, "-"):
@@ -124,6 +156,41 @@ def pick(key, dry_run=True, kronos=None, log=print):
     if log:
         log(msg)
     return {"ok": True, "message": msg, "writes": writes}
+
+
+def bundle_name(kronos=None):
+    """the name map_import uses for the bundle find_bundle() finds (folder blackwing_import_<name>), or None"""
+    bp, _live = find_bundle(kronos)
+    if not bp:
+        return None
+    return os.path.basename(os.path.dirname(bp))[len("blackwing_import_"):]
+
+
+def installed(kronos=None):
+    """the one-map pack in kronos\\mods (its pack.json dict), or None"""
+    p = os.path.join(kronos_root(kronos), "mods", MI.ONE_MOD, "pack.json")
+    try:
+        return json.load(open(p, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def install(key, dry_run=True, force=False, kronos=None, bundle=None, log=print):
+    """ONE MAP AT A TIME (12-01): map_import.one_map_install - only `key` in kronos\\mods (None / 'none' = no imported
+    map), the others backed up and removed, pool check first. dry_run=True (default) stages + checks only.
+    Returns {ok, message}. Close BO7 first (Kronos reads the mods folder at start)."""
+    name = bundle or bundle_name(kronos)
+    if not name:
+        return {"ok": False, "message": "no imported-maps bundle found (kronos\\mods or staging)"}
+    lines = []
+
+    def say(t):
+        lines.append(t)
+        if log:
+            log(t)
+    rc = MI.one_map_install(None if key in (None, "", NONE_KEY, "-") else key, name, kronos=kronos, dry_run=dry_run,
+                            force=force, log=say)
+    return {"ok": rc == 0, "message": "\n".join(lines)}
 
 
 # ================================================================================================= window (tkinter)
@@ -153,7 +220,8 @@ def open_window(parent=None, kronos=None):
         for m in maps:
             tv.insert("", "end", iid=m["key"], values=(m["title"], m["bo7_title"], m["mode"], "yes" if m["on"] else ""))
         on = [m for m in maps if m["on"]]
-        status.set("Now: " + (", ".join("%s (start %s)" % (m["title"], m["mode"]) for m in on) if on else "None"))
+        now = "Now: " + (", ".join("%s (start %s)" % (m["title"], m["mode"]) for m in on) if on else "None")
+        status.set((LAST_WARNINGS[0] + "\n" if LAST_WARNINGS else "") + now)
 
     def do(dry):
         sel = tv.selection()
@@ -170,6 +238,16 @@ def open_window(parent=None, kronos=None):
     row.pack(fill="x", padx=10, pady=(0, 10))
     tk.Button(row, text="Use this map", command=lambda: do(False)).pack(side="left")
     tk.Button(row, text="Dry run", command=lambda: do(True)).pack(side="left", padx=6)
+
+    def do_install():   # 12-01 one map at a time (GSC pool): only this map in kronos\mods
+        sel = tv.selection()
+        if not sel:
+            status.set("Select a row first.")
+            return
+        r = install(sel[0], dry_run=False, kronos=kronos, log=None)
+        refresh()
+        status.set(r["message"][-900:])
+    tk.Button(row, text="Install only this map (BO7 closed)", command=do_install).pack(side="left", padx=6)
     tk.Button(row, text="Refresh", command=refresh).pack(side="left")
     tv.bind("<Double-1>", lambda _e: do(False))
     refresh()
@@ -187,12 +265,26 @@ def main(argv=None):
     p = sp.add_parser("pick")
     p.add_argument("key", help="pack key or none")
     p.add_argument("--dry-run", action="store_true")
+    ins = sp.add_parser("install", help="ONE MAP AT A TIME: only this pack in kronos\\mods (GSC pool)")
+    ins.add_argument("key", help="pack key or none")
+    ins.add_argument("--dry-run", action="store_true")
+    ins.add_argument("--force", action="store_true", help="install even when the pool check predicts 'does not fit'")
+    ins.add_argument("--bundle", default=None, help="bundle name (default: the one find_bundle finds)")
     sp.add_parser("window")
     a = ap.parse_args(argv)
+    if a.cmd == "install":
+        r = install(a.key, dry_run=a.dry_run, force=a.force, kronos=a.kronos, bundle=a.bundle, log=print)
+        return 0 if r["ok"] else 1
     if a.cmd == "list":
         bp, live = find_bundle(a.kronos)
         print("bundle: %s (%s)" % (bp, "installed" if live else "staging only"))
-        for m in list_maps(a.kronos):
+        one = installed(a.kronos)
+        print("one-map install: %s" % (("%s (%s compiled bytes)" % (one.get("key"), one.get("compiled_bytes")))
+                                       if one else "none in kronos\\mods"))
+        maps = list_maps(a.kronos)
+        for w in LAST_WARNINGS:
+            print("WARNING: " + w)
+        for m in maps:
             print("%-24s %-34s %-20s %-46s %s" % (m["key"], m["title"], m["bo7_title"], m["mode"], "ON" if m["on"] else ""))
         return 0
     if a.cmd == "pick":

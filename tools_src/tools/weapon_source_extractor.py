@@ -349,9 +349,17 @@ def main():
         out_dir = a.out or os.path.join(a.folder, "bundles")
         os.makedirs(out_dir, exist_ok=True)
         n = 0
+        skipped = []
         for e in found:
-            w = extract_one(e, stems)
+            # one unreadable source must not kill the whole scan, and a skip is never silent (Muse 12-01 audit #3)
+            try:
+                w = extract_one(e, stems)
+                why = None if w else "no reader returned a mesh (%s)" % e["ext"]
+            except Exception as ex:  # noqa: BLE001 - reader ParseError / UnsupportedFormat / OSError / ValueError
+                w, why = None, "%s: %s" % (type(ex).__name__, ex)
             if not w:
+                skipped.append((e["stem_name"], why))
+                print("  SKIP %-38s %s" % (e["stem_name"], why))
                 continue
             safe = re.sub(r"[^a-z0-9_-]", "_", e["stem_name"].lower())
             out_path = os.path.join(out_dir, safe + ".json")
@@ -360,7 +368,7 @@ def main():
                 fh.write("\n")
             n += 1
             print("  %-38s class=%-4s stem=%s score=%.2f  -> %s" % (e["stem_name"], w["weapon"]["class"], w["weapon"]["bo7_stem"] or "-", w["annotations"]["match_score"], os.path.basename(out_path)))
-        print("wrote %d per-weapon manifests to %s" % (n, out_dir))
+        print("wrote %d per-weapon manifests to %s (%d skipped)" % (n, out_dir, len(skipped)))
         return 0
 
     if a.cmd == "match":

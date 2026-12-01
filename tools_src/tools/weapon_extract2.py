@@ -468,6 +468,11 @@ def read_fbx_binary(path):
     return _fbx_from_nodes(nodes, path, "fbx_binary", version)
 
 
+def _fbx_name(s):
+    """FBX object name -> plain name. Binary FBX 7.x stores "Name<NUL><SOH>Class"; ASCII uses "Class::Name"."""
+    return s.split("\x00\x01", 1)[0].split("::")[-1]
+
+
 def _fbx_from_nodes(nodes, path, fmt, version=None):
     out = empty_result(fmt, path)
     if version is not None:
@@ -477,26 +482,33 @@ def _fbx_from_nodes(nodes, path, fmt, version=None):
     mats = {}
     for props, _ch in _find_all(nodes, "Material"):
         if len(props) >= 2 and isinstance(props[1], str):
-            mats[props[0]] = props[1].split("::")[-1]
+            mats[props[0]] = _fbx_name(props[1])
     # connections: (src_id, dst_id) for material -> geometry and geometry -> model
+    # FBX 7.x binary writes each link as a "C" node under Connections ("OO", child, parent); older files use
+    # "Connection". Materials normally hang off the MODEL (Material -> Model, Geometry -> Model), so a geometry
+    # without a direct material link takes the first material of its parent model (Muse 12-01 review).
     conns = []
-    for props, _ch in _find_all(nodes, "Connection"):
-        if len(props) >= 3:
-            conns.append((props[1], props[2]))
+    for cname in ("C", "Connection", "Connect"):
+        for props, _ch in _find_all(nodes, cname):
+            if len(props) >= 3:
+                conns.append((props[1], props[2]))
     geom_material = {}
     for src, dst in conns:
-        if src in mats and dst is not None:
+        if src in mats and dst is not None and dst not in geom_material:
             geom_material[dst] = mats[src]
+    for src, dst in conns:
+        if src not in mats and src not in geom_material and dst in geom_material:
+            geom_material[src] = geom_material[dst]   # geometry -> model that carries the material
     model_names = {}
     for props, _ch in models:
         if len(props) >= 2 and isinstance(props[1], str):
-            model_names[props[0]] = props[1].split("::")[-1]
+            model_names[props[0]] = _fbx_name(props[1])
             if len(props) >= 3 and props[2] == "LimbNode":
                 out["skeleton"].append(model_names[props[0]])
     anims = []
     for props, _ch in _find_all(nodes, "AnimationStack"):
         if len(props) >= 2 and isinstance(props[1], str):
-            anims.append({"name": props[1].split("::")[-1],
+            anims.append({"name": _fbx_name(props[1]),
                           "note": "inventoried only; animation NOT converted"})
     out["animations"] = anims
     if anims:
@@ -507,7 +519,7 @@ def _fbx_from_nodes(nodes, path, fmt, version=None):
         if len(props) < 3 or props[2] != "Mesh":
             continue
         gid = props[0]
-        gname = props[1].split("::")[-1] if isinstance(props[1], str) else "geometry%d" % gid
+        gname = _fbx_name(props[1]) if isinstance(props[1], str) else "geometry%d" % gid
         vprops, _ = _child(children, "Vertices")
         iprops, _ = _child(children, "PolygonVertexIndex")
         verts = _num_list(vprops)

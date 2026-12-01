@@ -24,7 +24,7 @@ BO3_JSON = os.path.join(bw_paths.bo3_project(), "sheets", "player_characters.jso
 
 # ---------------------------------------------------------------- BO7 bodies
 PART_TOKENS = set("""head head1 arm arms forearm upperarm shoulder shoulderpad forearmpad thighpad thigh upperleg lowerleg leg
-foot shin wrist neck torso chest back gib gibs hitbox chunk chunks corpse dismembered fxanim prop gear armorpiece
+foot shin wrist neck torso chest back gib gibs hitbox chunk chunks corpse dismembered fxanim prop gear armorpiece viewlegs
 dmg dest vfx static pose tag bag shards hat cap mask_only hair hands hand glove gloves legs viewhands vm attach
 skull reveal spawn stage trap mid front top lod cin
 stomach knee elbow pelvis hip waist belt boot boots kneepad elbowpad le ri vest pouch holster backpack""".split())
@@ -104,6 +104,35 @@ def usable_body(name):
     return True
 
 
+# 12-01 (Muse character_bodies_fix): bodies that must never be a hero's stand-in, whatever the score says. 7 heroes wore
+# poodle_turd_gem test bodies and 6 first-person viewlegs models ("gem" alone is not junk).
+JUNK_BODY_TOKENS = {"poodle", "turd", "viewlegs", "invisible", "dst", "upleg"}  # + invisible / destroyed / leg-part
+
+
+def is_junk_body(name):
+    return bool(set((name or "").lower().split("_")) & JUNK_BODY_TOKENS)
+
+
+def is_headless_body(name):
+    b = (name or "").lower()
+    return "headless" in b or "nohead" in b or "no_head" in b
+
+
+def eligible_body(name, hero_cat, in_zm):
+    """-> (True, "") or (False, reason). Never a junk/test body; for a non-creature hero never a zombie-token or
+    headless body; never a body that does not load in Zombies. Creature heroes keep zombie bodies (right look)."""
+    if is_junk_body(name):
+        return False, "junk/test body"
+    if hero_cat != "creature":
+        if set((name or "").lower().split("_")) & {"zmb", "zombie"}:
+            return False, "zombie body on a human hero"
+        if is_headless_body(name):
+            return False, "headless body"
+    if in_zm is not True:
+        return False, "does not load in Zombies"
+    return True, ""
+
+
 # ---------------------------------------------------------------- heroes
 def load_heroes():
     src = open(HEROES_LUA, encoding="utf-8", errors="replace").read()
@@ -163,13 +192,13 @@ HERO_RULES = [  # (category, colour, keywords) first hit wins
                      r"dempsey|nikolai|richtofen|takeo|price|mason|woods|soap|ghost|nevermore"),
 ]
 FEMALE_NAMES = (r"leia|padme|amidala|rey\b|ahsoka|aayla|luminara|barriss|shaak ti|ventress|bo-katan|sabine|hera|"
-                r"jyn|rose tico|holdo|mon mothma|phasma|aurra|zam wesell|bastila|satele|kreia|traya|cere|merrin|"
-                r"trilla|reva|seventh sister|second sister|fifth|ninth sister|sister|talzin|queen|princess|"
-                r"qi'ra|qira|val\b|enfys|omega|fennec|cara dune|koska|elsbeth|shin hati|morgan|hondo-less|"
+                r"jyn|rose tico|holdo|mon mothma|phasma|aurra|zam wesell|bastila|satele|kreia|traya|\bcere\b|merrin|"
+                r"trilla|\breva\b|seventh sister|second sister|fifth|ninth sister|sister|talzin|queen|princess|"
+                r"qi'ra|qira|enfys|omega|fennec|cara dune|koska|elsbeth|shin hati|handmaiden|hondo-less|"
                 r"steela|riyo|ketsu|asajj|jocasta|depa|yaddle|adi gallia|stass|mother|lady|duchess|satine|"
                 r"\bshe\b|\bher\b|woman|girl|female|vette|kira|mira\b|visas|brianna|atton-less|lana|jaesa|"
                 r"senya|arcann-less|vaylin|shae vizla|lana beniko|theron-less|mara jade|jaina|ochi-less|zorii|"
-                r"jannah|rose\b|paige|kaydel|beaumont-less|tallie|iden|zay|del meeko-less|nightsister")
+                r"jannah|rose\b|paige|kaydel|beaumont-less|tallie|\biden\b|zay|del meeko-less|nightsister")
 
 PALETTE_HINT = {
     "white": r"stormtrooper|snow|clone|white|hoth|first order trooper|shoretrooper|scout trooper|phasma|ghost",
@@ -247,7 +276,8 @@ def score(hc, bc, in_zm, name):
     if name.startswith("body_"):
         s += 5
     if hc["cat"] != "creature" and ("zmb" in bc["tok"] or "zombie" in bc["tok"]) and bc["cat"] != "creature":
-        s -= 8  # rotting zombie variant of a human outfit
+        s -= 30  # rotting zombie variant of a human outfit: a wrong look (12-01: was -8, so a robed zombie at 77 beat a
+        #         clean operator body at 43 and 399 human heroes landed on zombie bodies)
     return s, why
 
 
@@ -267,11 +297,16 @@ def main():
     for h in order:
         hc = hcls[h["idx"]]
         best = None
-        for b in bodies:
-            s, why = score(hc, bcls[b], b in zm, b)
-            s2 = s - REUSE_PENALTY * uses[b]
-            if best is None or s2 > best[0]:
-                best = (s2, s, b, why)
+        for strict in (True, False):   # 12-01: eligible bodies only; the old pick rule only if NOTHING is eligible
+            for b in bodies:
+                if strict and not eligible_body(b, hc["cat"], b in zm)[0]:
+                    continue
+                s, why = score(hc, bcls[b], b in zm, b)
+                s2 = s - REUSE_PENALTY * uses[b]
+                if best is None or s2 > best[0]:
+                    best = (s2, s, b, why if strict else why + ["NO eligible body: old rule"])
+            if best is not None:
+                break
         _, raw, b, why = best
         uses[b] += 1
         conf = max(0, min(100, round(100 * raw / MAX_RAW)))

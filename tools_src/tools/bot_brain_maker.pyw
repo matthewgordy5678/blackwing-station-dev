@@ -904,7 +904,22 @@ class App:
         return self.d
 
     def save(self):
-        B.save(self.collect())
+        # bot_brain_validate (merged 12-01): save() used to write brain.json with
+        # NO validation -- invalid data only failed later at "Write to mod". Now
+        # error-level problems refuse the save (named in the log); warns are shown
+        # but still save. Needs the patched bot_brain_core.problems() (same merge).
+        d = copy.deepcopy(self.collect())
+        probs = B.problems(d)
+        errs = [t for lv, t in probs if lv == "error"]
+        if errs:
+            self.say("ERROR not saved: fix these first (%d):" % len(errs))
+            for t in errs:
+                self.say("ERROR " + t)
+            return
+        for lv, t in probs:
+            if lv == "warn":
+                self.say("warn  " + t)
+        B.save(d)
         self.dirty = False
         self.say("written " + B.DATA)
 

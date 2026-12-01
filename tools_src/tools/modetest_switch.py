@@ -54,7 +54,12 @@ def mode_dvars(data, m):
 
 
 def turn_on(mode_id, data_path=None):
-    if not os.path.isfile(GSC) or "blackwing_modetest" not in open(GSC, encoding="utf-8").read():
+    try:
+        with open(GSC, encoding="utf-8") as fh:
+            has_hook = "blackwing_modetest" in fh.read()
+    except OSError:
+        has_hook = False
+    if not has_hook:
         print("the mod has no %s yet: press Write to mod in the Mode Maker once" % os.path.basename(GSC))
         return 1
     data = read_json(data_path or DATA_JSON)

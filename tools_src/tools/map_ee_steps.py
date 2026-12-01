@@ -17,8 +17,11 @@ API for the GUI:
                                                                      trigger + reward kinds, item hand-offs
   order(steps) -> [ids]                                              topological play order (list order on ties)
   to_ee_maker(proj, steps, name=..) -> (ee dict, [(level, text)])    EE Maker format + ee_core.problems()
-  export(proj, steps, out, overwrite=False)                          writes the EE Maker file copy
-  from_ee_maker(ee, proj) -> steps                                   bring an EE Maker file back as steps
+  export(proj, steps, out, overwrite=False)                          writes the EE Maker file copy; refuses a
+                                                                     parallel-branch DAG unless allow_linearise=True
+  from_ee_maker(ee, proj) -> steps                                   bring an EE Maker file back as steps (the EE
+                                                                     Maker chain rebuilds requires as [previous step],
+                                                                     so parallel branches are lost on the way back)
   icons()                                                            canvas icons per trigger
 
 CLI:  py -3.12 tools\map_ee_steps.py check  <project.json> [steps.json]
@@ -126,10 +129,61 @@ def doc_for(proj, steps):
 
 
 # ============================================================================================ order / checks
+def _is_num(v):
+    """a real number for a coordinate (bool is not one: True would pass int()/float() but is not a position)"""
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _req_list(s):
+    """the step's requires as a list; malformed requires (a string, a number, ...) is [] here — validate()
+    reports it as an error instead of crashing on it"""
+    r = s.get("requires") or []
+    return list(r) if isinstance(r, (list, tuple)) else []
+
+
+def _linear_drift(steps, ordered=None):
+    """[(step id, expected requires, actual requires)] for every step the EE Maker chain cannot represent.
+    The EE Maker format is a single chain: each step plays after, and so waits for, its predecessor in the
+    chain. A step whose requires (followed transitively) do not already include that predecessor is a
+    parallel branch — an extra root, or s03 requiring only s01 while s02 sits between them — and it gains
+    a wait it did not have. A step that requires several earlier steps whose chain already covers its
+    predecessor (s03 requires [s01, s02] with s02 requiring s01) loses nothing and is NOT reported.
+    (12-01 merge f1: Muse's version compared requires literally, which flagged that case too.)"""
+    if ordered is None:
+        ordered, _cyc = order(steps)
+    by = {s["id"]: s for s in steps if isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("id")}
+    ids = set(by)
+    anc = {}
+
+    def _ancestors(sid, _stack=()):
+        if sid in anc:
+            return anc[sid]
+        out = set()
+        for r in _req_list(by[sid]):
+            if r in ids and r not in _stack and r != sid:
+                out.add(r)
+                out |= _ancestors(r, _stack + (sid,))
+        anc[sid] = out
+        return out
+
+    drift = []
+    for k, sid in enumerate(ordered):
+        if sid not in by:
+            continue
+        want = [] if k == 0 else [ordered[k - 1]]
+        got = [r for r in _req_list(by[sid]) if r in ids]
+        if k > 0 and ordered[k - 1] not in _ancestors(sid):
+            drift.append((sid, want, got))
+    return drift
+
+
 def order(steps):
-    """topological order of the step ids (Kahn; ties keep the list order) -> (ids, cycle ids or [])"""
-    ids = [s["id"] for s in steps]
-    deps = {s["id"]: [r for r in s.get("requires", []) if r in ids] for s in steps}
+    """topological order of the step ids (Kahn; ties keep the list order) -> (ids, cycle ids or []).
+    Steps that are not dicts, or have no usable (non-empty string) id, are skipped: they are reported
+    by validate() instead of crashing order() with KeyError 'id'."""
+    ids = [s.get("id") for s in steps if isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("id")]
+    deps = {s["id"]: [r for r in _req_list(s) if r in ids] for s in steps
+            if isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("id")}
     done, out = set(), []
     while len(out) < len(ids):
         nxt = next((i for i in ids if i not in done and all(d in done for d in deps[i])), None)
@@ -145,25 +199,67 @@ def _iss(out, level, code, sid, text):
 
 
 def validate(proj, steps, reach=None):
-    """-> [issue {level error|warn|info, code, id, text}]"""
+    """-> [issue {level error|warn|info, code, id, text}]. Never raises on malformed steps or a malformed
+    project: a non-dict step, a missing / non-string id, a malformed pos, a room without usable bounds, or
+    non-numeric radius / count / seconds each becomes one named error issue. Issue levels and texts for
+    valid data are unchanged."""
     out = []
+    if not isinstance(proj, dict):
+        _iss(out, "error", "project", None, "project is not a project {...} (got %r)" % (proj,))
+        return out
+    if not isinstance(steps, (list, tuple)):
+        _iss(out, "error", "steps", None, "steps is not a step list (got %r)" % (steps,))
+        return out
     if not steps:
         _iss(out, "error", "empty", None, "no steps")
         return out
     M = MB._M()
-    rooms = proj.get("rooms", [])
-    rb = MB.room_by_id(proj)
-    need = reach if reach is not None else MB.room_doors(proj)
-    ids = [s.get("id") for s in steps]
-    for s in steps:
+    rooms = proj.get("rooms") or []
+    if not isinstance(rooms, (list, tuple)):
+        _iss(out, "error", "rooms", None, "project has no usable room list")
+        rooms = []
+    usable_rooms = []
+    for r in rooms:
+        if not isinstance(r, dict):
+            _iss(out, "error", "room", None, "room %r is not a room {...}" % (r,))
+            continue
+        b = r.get("bounds")
+        rid = r.get("id")
+        if not isinstance(b, dict) or not all(_is_num(b.get(k)) for k in ("x0", "x1", "y0", "y1")):
+            _iss(out, "error", "room", rid if isinstance(rid, str) else None,
+                 "room %r has no usable bounds (needs x0 / x1 / y0 / y1 numbers)" % (rid,))
+            continue
+        usable_rooms.append(r)
+    rb = {r["id"]: r for r in usable_rooms if isinstance(r.get("id"), str)}
+    try:
+        # the room graph is built over the usable rooms only: a room without bounds used to raise
+        # KeyError 'bounds' inside room_doors() before any step was checked
+        need = reach if reach is not None else MB.room_doors({**proj, "rooms": usable_rooms})
+    except Exception as exc:  # noqa: BLE001
+        _iss(out, "error", "reach", None, "room graph could not be built (%s): reachability not checked" % exc)
+        need = {}
+    ids = [s.get("id") for s in steps if isinstance(s, dict) and isinstance(s.get("id"), str)]
+    for k, s in enumerate(steps):
+        if not isinstance(s, dict):
+            _iss(out, "error", "step", None, "step %d is not a step {...} (got %r)" % (k + 1, s))
+            continue
         sid = s.get("id")
+        if not isinstance(sid, str) or not sid:
+            _iss(out, "error", "id", None, "step %d has no usable id (needs a non-empty string)" % (k + 1))
+            continue
         if not re.fullmatch(r"[A-Za-z0-9_.-]+", str(sid or "")):
             _iss(out, "error", "id", sid, "step id %r: letters / digits / _ . - only" % sid)
         if ids.count(sid) > 1:
             _iss(out, "error", "dup_id", sid, "step id %s used twice" % sid)
         if not str(s.get("title", "")).strip():
             _iss(out, "warn", "title", sid, "%s has no title" % sid)
-        for r in s.get("requires", []):
+        req = s.get("requires", [])
+        if req is None:
+            req = []
+        elif not isinstance(req, (list, tuple)):
+            _iss(out, "error", "requires", sid, "%s: requires must be a list of step ids (got %r)" % (sid, req))
+            req = []
+        for r in req:
             if r == sid:
                 _iss(out, "error", "self_dep", sid, "%s requires itself" % sid)
             elif r not in ids:
@@ -178,16 +274,35 @@ def validate(proj, steps, reach=None):
             _iss(out, "error", "reward", sid, "%s: points reward needs a whole number" % sid)
         if s.get("colour", "yellow") not in COLOURS:
             _iss(out, "warn", "colour", sid, "%s: unknown marker colour" % sid)
+        # numeric radius / count / seconds — the same rules as ee_core.problems() (ee_core.py:317-330):
+        # without this the Map Maker gate said clean while the EE Maker gate errored on the same step.
+        try:
+            cnt = int(s.get("count", 1))
+            secs = float(s.get("seconds", 0))
+            rad = float(s.get("radius", 80))
+        except (TypeError, ValueError):
+            _iss(out, "error", "numbers", sid, "%s: count / seconds / radius must be numbers" % sid)
+            cnt = secs = rad = None
+        if cnt is not None:
+            if tr in ("kill", "shoot") and cnt < 1:
+                _iss(out, "error", "count", sid, "%s: count must be 1 or more" % sid)
+            if tr == "round" and cnt == 0:
+                _iss(out, "error", "count", sid, "%s: round needs a round number (or -N for N more rounds)" % sid)
+            if tr in ("survive", "auto") and secs <= 0:
+                _iss(out, "error", "seconds", sid, "%s: seconds must be more than 0" % sid)
         if tr == "boss":
             _iss(out, "info", "boss", sid, "%s: boss step - export with boss=<EE Maker boss dict> or fill the EE "
                                            "Maker's Boss tab" % sid)
         if tr in NO_SPOT:
             continue
         pos = s.get("pos")
-        if not pos or len(pos) < 2:
+        if not pos or not isinstance(pos, (list, tuple)) or len(pos) < 2:
             _iss(out, "error", "pos", sid, "%s (%s) needs a position" % (sid, tr))
             continue
-        rid = M.room_at(rooms, pos[0], pos[1])
+        if not all(_is_num(v) for v in pos[:2]) or (len(pos) > 2 and not _is_num(pos[2])):
+            _iss(out, "error", "pos", sid, "%s: position %r is not [x, y, z] numbers" % (sid, pos))
+            continue
+        rid = M.room_at(usable_rooms, pos[0], pos[1])
         if not rid:
             _iss(out, "error", "outside", sid, "%s: position %s is outside every room" % (sid, pos[:2]))
             continue
@@ -204,20 +319,30 @@ def validate(proj, steps, reach=None):
                     sid, ", ".join(need[rid]), MB.door_cost(proj, need[rid])))
         r = rb.get(rid)
         if r and len(pos) > 2:
-            fz, cz = float(r["bounds"].get("floor_z", 0)), float(r["bounds"].get("ceiling_z", 1e9))
-            if pos[2] < fz - 24 or pos[2] > cz:
+            try:
+                fz, cz = float(r["bounds"].get("floor_z", 0)), float(r["bounds"].get("ceiling_z", 1e9))
+            except (TypeError, ValueError):
+                fz = cz = None
+            if fz is not None and (pos[2] < fz - 24 or pos[2] > cz):
                 _iss(out, "warn", "height", sid, "%s: height %.0f off room %s (%.0f..%.0f)" % (sid, pos[2], rid, fz, cz))
     ordered, cyc = order(steps)
     if cyc:
         _iss(out, "error", "cycle", cyc[0], "requires form a loop (or wait on a loop): %s" % ", ".join(cyc))
     else:
-        roots = [s["id"] for s in steps if not [r for r in s.get("requires", []) if r in ids]]
+        roots = [s["id"] for s in steps if isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("id")
+                 and not [r for r in _req_list(s) if r in ids]]
         if len(roots) > 1:
             _iss(out, "info", "parallel", None, "%d steps have no requirement (%s): the EE Maker runs one chain, they "
                                                 "are played in list order" % (len(roots), ", ".join(roots)))
+        for _bid, _bwant, _bgot in _linear_drift(steps, ordered):
+            _prev = _bwant[0] if _bwant else "-"
+            _iss(out, "warn", "branch", _bid,
+                 "%s requires %s, but the EE Maker chain plays it after %s: it would wait for %s as well — "
+                 "parallel branches are lost on export (pass allow_linearise=True to export the linearised "
+                 "chain anyway)" % (_bid, ", ".join(_bgot) or "nothing", _prev, _prev))
         if ordered != ids:
             _iss(out, "info", "reorder", None, "export plays the steps as %s" % " > ".join(ordered))
-        pos_of = {s["id"]: s for s in steps}
+        pos_of = {s["id"]: s for s in steps if isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("id")}
         given = {}
         for sid in ordered:
             s = pos_of[sid]
@@ -243,11 +368,16 @@ def _anchors(proj):
     return a3, a7
 
 
-def to_ee_maker(proj, steps, name=None, start_text=None, end_text=None, reward=None, boss=None):
+def to_ee_maker(proj, steps, name=None, start_text=None, end_text=None, reward=None, boss=None,
+                allow_linearise=False):
     """-> (EE Maker dict for data\\ee\\<bo7map>.json, ee_core.problems() list). Frame 'anchor': positions = BO3
     layout point minus the project's BO3 anchor, placed at the project's BO7 anchor + yaw (the import pack's own
-    transform). Steps play in topological order; each points 'next' to the following one; 'needs' = the item of the
-    nearest required step that gives one."""
+    transform). Steps play in topological order; every step's 'next' is '' — the runner plays the list in order,
+    so 'next' never points at the following step. 'needs' = the item of the nearest required step that gives one.
+    WARNING: the EE Maker format is a single chain, so a requires-DAG with parallel branches is linearised on
+    export — a step that required an earlier step now follows, and waits for, its immediate predecessor in the
+    chain. Each affected step is reported as an error-level problem, and the loss is recorded in the frame note.
+    export() refuses to write such an EE unless allow_linearise=True is passed."""
     a3, a7 = _anchors(proj)
     bo7map = proj.get("bo7map") or "unknown_map"
     if EE:
@@ -270,17 +400,23 @@ def to_ee_maker(proj, steps, name=None, start_text=None, end_text=None, reward=N
         ee["reward"] = reward
     if boss:
         ee["boss"] = copy.deepcopy(boss)     # an EE Maker boss dict (ee_core.new_boss()), arena pos in anchor units
+    for _k, _s in enumerate(steps):
+        if not isinstance(_s, dict) or not isinstance(_s.get("id"), str) or not _s.get("id"):
+            raise ValueError("step %d has no usable id (export needs a non-empty string id)" % (_k + 1))
     ordered, cyc = order(steps)
     if cyc:
         ordered = ordered + cyc          # still exported; problems() and validate() report it
-    by = {s["id"]: s for s in steps}
+    by = {s["id"]: s for s in steps if isinstance(s, dict) and isinstance(s.get("id"), str) and s.get("id")}
     out_steps = []
     for k, sid in enumerate(ordered):
         s = by[sid]
-        p = list(s.get("pos") or [0.0, 0.0, 0.0]) + [0.0, 0.0, 0.0]
+        _p = s.get("pos") or [0.0, 0.0, 0.0]
+        if not isinstance(_p, (list, tuple)) or len(_p) < 2 or not all(_is_num(v) for v in _p[:2]):
+            raise ValueError("step %s: position %r is not [x, y, z] numbers" % (sid, _p))
+        p = list(_p) + [0.0, 0.0, 0.0]
         needs = s.get("needs") or ""
         if not needs:
-            for r in reversed(s.get("requires", [])):
+            for r in reversed(_req_list(s)):
                 if by.get(r, {}).get("item"):
                     needs = by[r]["item"]
                     break
@@ -296,13 +432,38 @@ def to_ee_maker(proj, steps, name=None, start_text=None, end_text=None, reward=N
         out_steps.append(es)
     ee["steps"] = out_steps
     probs = EE.problems(ee) if EE else []
+    drift = [] if cyc else _linear_drift(steps, ordered)   # a cycle is a cycle error, not a branch error
+    if drift:
+        ee["frame"]["note"] += (" LINEARISATION WARNING: the step list had parallel branches, which the EE Maker "
+                                "single chain cannot represent; played order %s; " % " > ".join(ordered)) + "; ".join(
+            "%s requires %s, chain plays it after %s" % (sid, ", ".join(got) or "nothing",
+                                                         want[0] if want else "-")
+            for sid, want, got in drift) + \
+            ". Importing this file back rebuilds requires as [previous step in the chain]."
+        for sid, want, got in drift:
+            prev = want[0] if want else "-"
+            probs.append(("error", "step %s requires %s, but the EE Maker chain plays it after %s — it will wait "
+                                   "for %s instead (parallel branches are lost; pass allow_linearise=True to "
+                                   "export anyway)" % (sid, ", ".join(got) or "nothing", prev, prev)))
     return ee, probs
 
 
-def export(proj, steps, out, overwrite=False, **kw):
+def export(proj, steps, out, overwrite=False, allow_linearise=False, **kw):
     """writes the EE Maker file to `out`; refuses data\\ee\\<map>.json (the live EE Maker data) and any existing
-    file unless overwrite=True. -> (path, problems)"""
-    ee, probs = to_ee_maker(proj, steps, **kw)
+    file unless overwrite=True. Refuses a parallel-branch DAG unless allow_linearise=True: the EE Maker format
+    is a single chain, so exporting would silently change what each step waits for (see _linear_drift). With
+    allow_linearise=True the file is written and the loss is recorded in its frame note — read it before using
+    the EE. -> (path, problems)"""
+    ee, probs = to_ee_maker(proj, steps, allow_linearise=allow_linearise, **kw)
+    _ordered, _cyc = order(steps)
+    drift = [] if _cyc else _linear_drift(steps, _ordered)
+    if drift and not allow_linearise:
+        raise ValueError("refusing to export: parallel branches cannot be represented as one EE Maker chain (%s). "
+                         "Fix: link each listed step to the step before it (Map Maker EE tab), or export the "
+                         "linearised chain anyway with map_ee_steps.py export ... --allow-linearise" % "; ".join(
+                             "%s requires %s, chain plays it after %s" % (sid, ", ".join(got) or "nothing",
+                                                                          want[0] if want else "-")
+                             for sid, want, got in drift))
     p = os.path.abspath(out)
     live = os.path.normcase(os.path.dirname(p)) == os.path.normcase(os.path.abspath(EE_LIVE_DIR))
     if live and not overwrite:
@@ -321,7 +482,12 @@ def export(proj, steps, out, overwrite=False, **kw):
 def from_ee_maker(ee, proj):
     """EE Maker dict -> step list in the project's BO3 layout units. Frame 'anchor' with a bo3_anchor: pos + that
     anchor (yaw ignored: the EE Maker's offsets are already in the layout's own axes); frame 'world': the BO7 point
-    is moved back through the project's anchors. The chain ('next', else the following step) becomes 'requires'."""
+    is moved back through the project's anchors. The chain ('next', else the following step) becomes 'requires'.
+    LOSS, stated plainly: the EE Maker format is a single chain, so requires is rebuilt as [previous step in the
+    chain]. A step that originally required an earlier step — parallel branches, e.g. s03 required s01 while s02
+    sat between them — comes back requiring its immediate predecessor (s03 requires s02), so the EE then waits
+    for s02 as well. A clean single chain round-trips exactly; anything else drifts (check it with
+    ee_steps_roundtrip.py roundtrip)."""
     fr = ee.get("frame") or {}
     a3p, a7p = _anchors(proj)
     st = ee.get("steps") or []
@@ -386,6 +552,9 @@ def main(argv=None):
     e.add_argument("steps", nargs="?")
     e.add_argument("--out", required=True)
     e.add_argument("--overwrite", action="store_true")
+    e.add_argument("--allow-linearise", action="store_true",
+                   help="export a parallel-branch DAG as one chain anyway (the loss is recorded in the file's "
+                        "frame note); without it export refuses")
     i = sp.add_parser("import")
     i.add_argument("project")
     i.add_argument("ee")
@@ -395,7 +564,12 @@ def main(argv=None):
     if a.cmd == "check":
         _print(validate(proj, _steps_from(proj, a.steps)), a.info)
     elif a.cmd == "export":
-        p, probs = export(proj, _steps_from(proj, a.steps), a.out, overwrite=a.overwrite)
+        try:
+            p, probs = export(proj, _steps_from(proj, a.steps), a.out, overwrite=a.overwrite,
+                              allow_linearise=a.allow_linearise)
+        except ValueError as exc:
+            print("error: %s" % exc, file=sys.stderr)
+            return 2
         for lv, t in probs:
             print("EE %-5s %s" % (lv.upper(), t))
         print("written:", p)

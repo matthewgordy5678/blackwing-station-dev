@@ -20,7 +20,9 @@ the door test is OK (or the pack has no doors) and every judged wall tile blocks
 Navmesh (from data\\maps\\<pack>.json zombie_spawns / doors / room bounds): a toured spawn room with nav=no FAILs
 ("zombies will idle", --allow-dead-spawns). Doorways: BUYABLE DOORS (door id + price) vs OPEN connections (touching
 rooms); only an open connection without navmesh is a "nav gap" warning (--strict-doorways makes it fail), a door
-without navmesh is INFO. Needs tour_door_<id> / tour_gap_<n> lines ("<a>-<b> nav yes|no ...") - not logged yet.
+without navmesh is INFO. Needs tour_door_<id> / tour_gap_<n> lines ("<a>-<b> nav yes|no ..."), which the map_import
+tour logs (connection_rows -> @CONNROWS@, tour loop after the room loop) plus a tour_connections summary. When a log
+has none of those lines, the report names that as GAP doorway-nav (see analyse_nav) instead of silently omitting it.
 
 Read-only on the game files; never launches BO7.  Run:  py -3.12 tools\\tour_report.py <pack> [<pack> ...] | --all
 """
@@ -41,11 +43,14 @@ RE_TOUR_OK = re.compile(r"loaded after (\d+) s, (\d+) tiles, map entities (\d+),
 RE_TOUR_NO = re.compile(r"NOT loaded in (\d+) s \(needs (\d+), map entities (\d+), live tiles (\d+)\), navmesh (\w+)")
 RE_TOUR_SUM = re.compile(r"(\d+) of (\d+) rooms loaded when the host stood in them, navmesh at (\d+), (\d+) s(.*)")
 RE_SWITCH = re.compile(r"on (\d+), selftest (\d+)")
-# doorway lines the GSC does NOT log yet (proposed): "<pack>.tour_door_<door id>" / "<pack>.tour_gap_<n>" =
+# doorway lines the GSC logs (map_import.py tour loop, map_import.connection_rows -> @CONNROWS@):
+# "<pack>.tour_door_<door id>" / "<pack>.tour_gap_<n>" =
 #   "<room a>-<room b> nav yes|no (navmesh <d> from the doorway point <x> <y> <z>)"
+# plus "<pack>.tour_connections" = "<n> of <m> doorways / open connections on host navmesh".
 RE_DOORWAY = re.compile(r"(\S+)-(\S+) nav (yes|no)")
+RE_CONN_SUM = re.compile(r"(\d+) of (\d+) doorways / open connections on host navmesh")
 DOORWAY_PREFIXES = ("tour_door_", "tour_gap_")
-DOORWAY_SPEC = ("for every buyable door and every open connection (touching rooms) the tour should log one line: "
+DOORWAY_SPEC = ("for every buyable door and every open connection (touching rooms) the tour logs one line: "
                 "`<pack>.tour_door_<door id>` for a door, `<pack>.tour_gap_<n>` for an open connection, value "
                 "`<room a>-<room b> nav yes|no (navmesh <d> from the doorway point <x> <y> <z>)`, from "
                 "getclosestpointonnavmesh(<doorway point>) with the same < 256 rule as the room middle. "
@@ -177,6 +182,16 @@ def analyse_nav(r, proj, plan, args):
             if m:
                 logged[tuple(sorted((m.group(1), m.group(2))))] = (k, m.group(3), v)
     n["door_logs"] = bool(logged)
+    summ = r.get("doorway_summary")
+    if summ:
+        on_nav, total = summ
+        if total != len(logged):
+            r["notes"].append("tour_connections says %d doorways but %d tour_door_/tour_gap_ lines are in the file "
+                              "(older lines from an earlier run, or lines lost)" % (total, len(logged)))
+        yes = sum(1 for _k, res, _v in logged.values() if res == "yes")
+        if on_nav != yes:
+            r["notes"].append("tour_connections says %d doorways on navmesh but %d logged lines say nav yes"
+                              % (on_nav, yes))
     for pair in sorted(set(conns) | set(logged)):
         a, b = pair
         both = nav.get(a) == "yes" and nav.get(b) == "yes"
@@ -192,10 +207,27 @@ def analyse_nav(r, proj, plan, args):
             else:
                 n["door_info"].append((a, b, c["label"], c["pt"], logged[pair][2]))
     if not logged:
+        # Named gap, never a silent omission: the GSC logs these lines now
+        # (map_import tour connections pass, after the room loop - it runs even
+        # when the tour stops early, so a log without them predates the logging
+        # or the game closed before the connections pass). Missing doorway
+        # lines do NOT fail the pack: packs built before the logging exist.
         nd = sum(1 for x in n["conns"] if x[2] == "door")
-        n["door_note"] = ("doorway navmesh is NOT in the logs (the tour only samples the room middle), so doorway gaps "
-                          "cannot be judged yet: %d open connection(s) and %d buyable door(s) join two rooms that both "
-                          "have navmesh. To judge them, %s" % (len(n["conns"]) - nd, nd, DOORWAY_SPEC))
+        n_open = len(n["conns"]) - nd
+        if n["conns"]:
+            n["door_note"] = ("doorway navmesh is NOT in the logs (GAP doorway-nav), so doorway gaps cannot be "
+                              "judged yet: %d open connection(s) and %d buyable door(s) join two rooms that both "
+                              "have navmesh. To judge them, %s" % (n_open, nd, DOORWAY_SPEC))
+        elif n["source"]:
+            n["door_note"] = ("doorway navmesh is NOT in the logs (GAP doorway-nav) and no two navmesh rooms are "
+                              "joined by a door or an open connection in %s, so there is nothing to judge. To judge "
+                              "them when they exist, %s" % (n["source"], DOORWAY_SPEC))
+        else:
+            n["door_note"] = ("doorway navmesh is NOT in the logs (GAP doorway-nav) and there is no project json "
+                              "in %s, so the expected connections are unknown and doorway gaps cannot be judged at "
+                              "all. To judge them, %s" % (args.maps_dir, DOORWAY_SPEC))
+        r["notes"].append("GAP doorway-nav: no tour_door_/tour_gap_ lines in this log "
+                          "(see Doorway gaps in the markdown report)")
 
     if r["rooms"] and n["source"]:
         names = ", ".join("%s (%d %s)" % d for d in n["dead"])
@@ -225,9 +257,16 @@ def analyse(pack, values, args):
     r["asked_on"] = m and m.group(1) == "1"
     r["asked_selftest"] = m and m.group(2) == "1"
 
-    # tour rooms
+    # tour rooms - but NOT the connections summary or the landing records:
+    # "tour_connections" is the GSC's doorway summary (parsed below) and
+    # "tour_land_<room>" is a per-room landing record; both used to be counted
+    # as rooms (a "connections" / "land_<room>" row with an unrecognised line),
+    # inflating the toured count and dragging the load %.
+    r["land_lines"] = sum(1 for k in own if k.startswith("tour_land_"))
     for k in sorted(own):
         if not k.startswith("tour_") or k.startswith(DOORWAY_PREFIXES):
+            continue
+        if k == "tour_connections" or k.startswith("tour_land_"):
             continue
         v = own[k]
         row = {"room": k[5:], "raw": v}
@@ -244,6 +283,10 @@ def analyse(pack, values, args):
         r["rooms"].append(row)
 
     # summaries
+    m = RE_CONN_SUM.search(own.get("tour_connections", ""))
+    r["doorway_summary"] = (int(m.group(1)), int(m.group(2))) if m else None
+    if "tour_connections" in own and not m:
+        r["notes"].append("tour_connections: unrecognised line: %s" % own["tour_connections"][:120])
     st = own.get("selftest", "")
     ms = RE_SELFTEST.search(st)
     tour = own.get("tour", "")
@@ -380,6 +423,8 @@ def print_report(r, path, stamp):
               "peak map entities %s" % (t["toured"], t["loaded"], t["not_loaded"], t["tiles"], t["nav"],
                                         "-" if t["avg_secs"] is None else "%.1f" % t["avg_secs"],
                                         fmt(t["max_secs"]), fmt(t["max_ents"])))
+        if r.get("land_lines"):
+            print("  (plus %d tour_land_ landing lines, not counted as rooms)" % r["land_lines"])
     else:
         print("  (no tour_ lines)")
     for name in ("selftest", "tour"):
@@ -393,9 +438,12 @@ def print_report(r, path, stamp):
         if n["door_logs"]:
             print("    connections: %d; open-connection nav gaps: %d; buyable doors without nav (info): %d" % (
                 len(n["conns"]), len(n["gaps"]), len(n["door_info"])))
-        elif n["source"]:
-            print("    doorways: not in the logs yet (%d connections to judge once the GSC logs tour_door_/tour_gap_)"
-                  % len(n["conns"]))
+            if r.get("doorway_summary"):
+                print("    tour_connections (GSC summary): %d of %d doorways / open connections on host navmesh"
+                      % r["doorway_summary"])
+        elif n.get("door_note"):
+            print("    doorways: GAP doorway-nav - no tour_door_/tour_gap_ lines in this log "
+                  "(%d connection(s) to judge once the tour runs the connections pass)" % len(n["conns"]))
     for name, ok, why in r["checks"]:
         print("  [%s] %-12s %s" % ("ok" if ok else "XX", name, why))
     for n in r["notes"]:
@@ -503,6 +551,9 @@ def write_md(r, path, stamp, args):
             L.append("- spawn rooms not toured, so not judged: " + ", ".join(n["unknown_spawn_rooms"]))
         L += ["", "### Doorway gaps (open connections)", ""]
         if n["door_logs"]:
+            if r.get("doorway_summary"):
+                L.append("- tour_connections (GSC summary): %d of %d doorways / open connections on host navmesh"
+                         % r["doorway_summary"])
             if n["gaps"]:
                 for a, b, label, pt, line in n["gaps"]:
                     L.append("- doorway %s-%s: nav gap (AI may detour) - `%s`" % (a, b, md_escape(line)))

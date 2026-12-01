@@ -34,6 +34,7 @@ try:
 except ImportError:  # pragma: no cover
     bw_paths = None
 import bw_backup  # noqa: E402
+import bot_switch_preserve  # noqa: E402  (switch merge + test_bots warning)
 
 WORKBENCH = bw_paths.workbench() if bw_paths else os.path.dirname(HERE)
 KRONOS = bw_paths.kronos() if bw_paths else os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
@@ -54,11 +55,21 @@ OWN_GSC = {"zm_blackwing_botbrain.gsc", "zm_blackwing_botlooks.gsc", MOVE_NAME, 
 PROBE_GSC = os.path.join(GSC_SRC, "zm_blackwing_botprobe.gsc")   # own bundle zm_bwb_botprobe: agent-limit builtins
 STORE = os.path.join(KRONOS, "blackwing_botbrain", "brain.json")
 CFG = os.path.join(KRONOS, "blackwing_botbrain_cfg", "settings.json")
+PROGRESSION = os.path.join(os.path.dirname(KRONOS), "players", "progression.cfg")
 RESULTS = os.path.join(KRONOS, "blackwing_botbrain_out", "results.json")
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingBotBrain")
 STAGE = os.path.join(CACHE, "stage")
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MAX_SLOTS = 250   # 11-29 owner: 71 -> 100 -> 250
+
+
+class BotBrainError(Exception):
+    """Named bot-brain error: bad brain.json, or a missing GSC / move source.
+
+    Raised instead of a raw traceback (JSONDecodeError, AttributeError,
+    FileNotFoundError) so the CLI / Maker can report the file and the fix.
+    Same name / message style as bot_brain_validate.BotBrainError.
+    """
 
 TARGETS = {1: "closest", 2: "most dangerous", 3: "protect host"}
 REVIVE_PRI = {1: "low", 2: "normal", 3: "high"}
@@ -239,12 +250,42 @@ def _bo3_chat():
 def load():
     if not os.path.isfile(DATA):
         return defaults()
-    with open(DATA, encoding="utf-8-sig") as fh:
-        d = json.load(fh)
+    try:
+        with open(DATA, encoding="utf-8-sig") as fh:
+            d = json.load(fh)
+    except json.JSONDecodeError as e:
+        raise BotBrainError("brain.json is not valid JSON: %s (line %d, column %d) -- fix that "
+                            "spot, or delete the file and run: py -3 bot_brain_core.py defaults"
+                            % (e.msg, e.lineno, e.colno))
+    except UnicodeDecodeError as e:
+        raise BotBrainError("brain.json is not valid UTF-8: %s -- re-save it as UTF-8" % e)
+    except OSError as e:
+        raise BotBrainError("brain.json cannot be read: %s (%s)" % (DATA, e))
     return normalize(d)
 
 
 def normalize(d):
+    # bot_brain_validate (merged 12-01): wrong shapes used to raise a raw
+    # AttributeError here ({"profiles": "nope"}). Missing keys are still fine
+    # -- defaults() fills them in below -- only wrong TYPES are an error.
+    if not isinstance(d, dict):
+        raise BotBrainError("brain.json: top level must be an object {...}, got %s"
+                            % type(d).__name__)
+    for _k, _t in (("profiles", list), ("globals", dict), ("assign", dict), ("chat", dict),
+                   ("perks", list), ("walls", list)):
+        if _k in d and not isinstance(d[_k], _t):
+            raise BotBrainError("brain.json: '%s' must be %s, got %s"
+                                % (_k, _t.__name__, type(d[_k]).__name__))
+    if isinstance(d.get("profiles"), list):
+        for _i, _p in enumerate(d["profiles"]):
+            if not isinstance(_p, dict):
+                raise BotBrainError("brain.json: profiles[%d] must be an object {...}" % _i)
+    if isinstance(d.get("assign"), dict):
+        for _k in ("era", "slots", "heroes"):
+            if _k in d["assign"] and not isinstance(d["assign"][_k], dict):
+                raise BotBrainError("brain.json: assign.%s must be an object {...}" % _k)
+        if "role" in d["assign"] and not isinstance(d["assign"]["role"], list):
+            raise BotBrainError("brain.json: assign.role must be a list of 4 profile names")
     base = defaults()
     for k, v in base.items():
         d.setdefault(k, copy.deepcopy(v))
@@ -274,12 +315,18 @@ def save(d, backup=True):
 
 
 # ===================================================================================================== heroes
+_HEROES_UNREADABLE = False  # set by heroes(): True when characters.json could not be read
+
+
 def heroes():
     """[(idx, name, era, body, skin)] from data\\characters\\characters.json (idx 0 = RANDOM left out)"""
     try:
         d = json.load(open(CHAR_JSON, encoding="utf-8-sig"))
     except (OSError, ValueError):
+        global _HEROES_UNREADABLE
+        _HEROES_UNREADABLE = True
         return []
+    _HEROES_UNREADABLE = False
     out = []
     for h in d.get("heroes", []):
         row = h.get("row") or {}
@@ -332,6 +379,19 @@ def pnames(d):
 def problems(d):
     """[(level, text)]"""
     out = []
+    # bot_brain_validate (merged 12-01): grossly wrong shapes used to crash
+    # here (AttributeError / TypeError). Report one error instead; the full
+    # shape report lives in bot_brain_validate.load_checked().
+    if not isinstance(d, dict):
+        return [("error", "brain data must be an object {...}")]
+    for _k in ("profiles", "perks", "walls"):
+        if _k in d and not isinstance(d[_k], list):
+            return [("error", "brain data: '%s' must be a list" % _k)]
+    for _k in ("globals", "assign", "chat"):
+        if _k in d and not isinstance(d[_k], dict):
+            return [("error", "brain data: '%s' must be an object {...}" % _k)]
+    if any(not isinstance(_p, dict) for _p in d["profiles"]):
+        return [("error", "brain data: every profile must be an object {...}")]
     names = pnames(d)
     if not d["profiles"]:
         out.append(("error", "no profiles"))
@@ -371,6 +431,9 @@ def problems(d):
     if len(set(ids)) != len(ids):
         out.append(("error", "two perks have the same id"))
     for x in d["perks"]:
+        if not isinstance(x, dict):
+            out.append(("error", "perk entry must be an object {...}"))
+            continue
         if not re.fullmatch(r"[a-z0-9_]{1,32}", str(x.get("id", ""))):
             out.append(("error", "perk id '%s': a-z 0-9 _ only" % x.get("id")))
         if x.get("effect") not in EFFECTS:
@@ -378,31 +441,89 @@ def problems(d):
         if not isinstance(x.get("cost"), int) or not isinstance(x.get("value"), int):
             out.append(("error", "perk %s: cost and value are whole numbers" % x.get("id")))
     for w in d["walls"]:
+        if not isinstance(w, dict):
+            out.append(("error", "wall gun entry must be an object {...}"))
+            continue
         if not all(isinstance(w.get(k), int) for k in ("cost", "dmg", "from")):
             out.append(("error", "wall gun %s: cost, dmg, from are whole numbers" % w.get("name")))
     a = d["assign"]
     if a.get("mode") not in ASSIGN_MODES:
         out.append(("error", "assign mode must be one of %s" % ", ".join(ASSIGN_MODES)))
-    for where, v in [("all", a.get("all"))] + [("era " + k, v) for k, v in a["era"].items()] + \
-            [("role %d" % (i + 1), v) for i, v in enumerate(a["role"])] + [("computer " + k, v) for k, v in a["slots"].items()]:
+    for where, v in [("all", a.get("all"))] + \
+            [("era " + k, v) for k, v in (a["era"] if isinstance(a.get("era"), dict) else {}).items()] + \
+            [("role %d" % (i + 1), v) for i, v in enumerate(a["role"] if isinstance(a.get("role"), list) else [])] + \
+            [("computer " + k, v) for k, v in (a["slots"] if isinstance(a.get("slots"), dict) else {}).items()]:
         if v not in names:
             out.append(("error", "assignment %s names unknown profile '%s'" % (where, v)))
-    for k in list(a["slots"]) + list(a["heroes"]):
+    for k in list(a["slots"] if isinstance(a.get("slots"), dict) else {}) + \
+            list(a["heroes"] if isinstance(a.get("heroes"), dict) else {}):
         if not str(k).isdigit() or not 1 <= int(k) <= MAX_SLOTS:
             out.append(("error", "computer number '%s' must be 1..%d" % (k, MAX_SLOTS)))
-    if a.get("mode") == "random" and not any(p.get("mix", 0) > 0 for p in d["profiles"]):
+    if a.get("mode") == "random" and not any(isinstance(p.get("mix"), int) and p.get("mix", 0) > 0
+                                              for p in d["profiles"]):
         out.append(("error", "random mix: every profile has weight 0"))
+    # --- extra checks (bot_brain_validate, merged 12-01): gaps problems() used to miss ---
+    for _k in ("era", "slots", "heroes"):
+        if _k in a and not isinstance(a.get(_k), dict):
+            out.append(("error", "assign.%s must be an object {...}, got %s"
+                                 % (_k, type(a.get(_k)).__name__)))
+    # Era keys must be the NUMBER "0".."8": the Maker writes str(i), store_values()
+    # passes the key through as as_era_<key>, and the GSC reads as_era_<hero era NUMBER>
+    # (bwbb_pick_profile). A name key is silently ignored by the GSC, so it is an error.
+    for _k in (a.get("era") if isinstance(a.get("era"), dict) else {}):
+        if str(_k) not in {str(_i) for _i in range(len(ERA_NAMES))}:
+            out.append(("error", "assign era key '%s': use the era number 0..%d (%s) -- the GSC "
+                                 "looks up as_era_<number>, so a name key is silently ignored"
+                                 % (_k, len(ERA_NAMES) - 1,
+                                    ", ".join("%d=%s" % (_i, _n) for _i, _n in enumerate(ERA_NAMES)))))
+    if not isinstance(a.get("role"), list) or len(a.get("role") or []) != 4:
+        out.append(("error", "assign role must be a list of exactly 4 profiles "
+                             "(one per squad position), got %r" % (a.get("role"),)))
+    for _p in d["profiles"]:
+        _mix = _p.get("mix")
+        if not isinstance(_mix, int) or isinstance(_mix, bool) or not 0 <= _mix <= 99:
+            out.append(("error", "%s: mix = %r (allowed 0..99; the store silently clamps "
+                                 "negatives to 0)" % (_p.get("name", "?"), _mix)))
+        _perks = _p.get("perks", [])
+        if isinstance(_perks, list):
+            _seen = set()
+            for _pid in _perks:
+                if _pid in _seen:
+                    out.append(("error", "%s: perk order lists '%s' twice" % (_p.get("name", "?"), _pid)))
+                _seen.add(_pid)
+    _po = d.get("personality_order")
+    if _po is not None:
+        if not isinstance(_po, list):
+            out.append(("error", "personality_order must be a list of personalities"))
+        else:
+            for _pers in _po:
+                if _pers not in PERSONALITIES:
+                    out.append(("error", "personality_order names unknown personality '%s' "
+                                         "(one of %s)" % (_pers, ", ".join(PERSONALITIES))))
+    for _w in d["walls"]:
+        if not isinstance(_w, dict):
+            continue
+        for _k in ("cost", "dmg"):
+            if isinstance(_w.get(_k), int) and not isinstance(_w.get(_k), bool) and _w[_k] < 0:
+                out.append(("error", "wall gun %s: %s = %s (must be >= 0)"
+                                     % (_w.get("name"), _k, _w[_k])))
+        if isinstance(_w.get("from"), int) and not isinstance(_w.get("from"), bool) \
+                and not 1 <= _w["from"] <= 100:
+            out.append(("error", "wall gun %s: from = %s (must be 1..100)"
+                                 % (_w.get("name"), _w["from"])))
     hid = {h[0] for h in heroes()}
-    for k, v in a["heroes"].items():
+    for k, v in (a["heroes"] if isinstance(a.get("heroes"), dict) else {}).items():
         if not isinstance(v, int) or (hid and v not in hid):
             out.append(("error", "computer %s: hero %r is not in characters.json" % (k, v)))
-    for ev, lines in d["chat"].items():
+    if _HEROES_UNREADABLE and a.get("heroes"):
+        out.append(("warn", "characters.json unreadable: hero assignments not checked"))
+    for ev, lines in (d["chat"] if isinstance(d.get("chat"), dict) else {}).items():
         if ev not in EVENTS:
             out.append(("warn", "chat event '%s' is never sent by the brain" % ev))
         for ln in lines:
             if len(ln) > 160:
                 out.append(("warn", "chat %s: a line is longer than 160 letters" % ev))
-    for ev, slot in d.get("chat_sounds", {}).items():
+    for ev, slot in (d.get("chat_sounds") if isinstance(d.get("chat_sounds"), dict) else {}).items():
         if slot and not re.fullmatch(r"[A-Za-z0-9_]{1,64}", slot):
             out.append(("error", "chat sound for %s: Sound Maker slot id letters/digits/_ only" % ev))
     return out
@@ -579,7 +700,14 @@ def vo_table():
 
 def write_vo_table(log=print):
     """rewrites the generated block at the end of the brain GSC (backup first). True when the file changed."""
-    t = open(BRAIN_GSC, encoding="utf-8").read()
+    if not os.path.isfile(BRAIN_GSC):
+        raise BotBrainError("brain GSC not found: %s -- run: py -3 gsc_bundle.py install / "
+                            "re-fetch the mod (the brain GSC must exist before the voice "
+                            "table can be written)" % BRAIN_GSC)
+    try:
+        t = open(BRAIN_GSC, encoding="utf-8").read()
+    except OSError as e:
+        raise BotBrainError("brain GSC cannot be read: %s (%s)" % (BRAIN_GSC, e))
     a, b = t.find("// BEGIN BWBB VO TABLE"), t.find("// END BWBB VO TABLE")
     if a < 0 or b < 0:
         log("warn  no generated VO block in the brain GSC")
@@ -860,22 +988,35 @@ def read_cfg():
         return {"run": "unreadable"}
 
 
-def switch_on(looks=False, move=False, debug=True, log=print, spawn=0, kinds="", kind="", risky=False, rig="", rig_body="host", ee_help=False, zcap=0, zfill=False, zomb_team=None, allperks=0):
+def switch_on(looks=None, move=None, debug=None, log=print, spawn=None, kinds=None, kind=None, risky=None, rig=None, rig_body=None, ee_help=None, zcap=None, zfill=None, zomb_team=None, allperks=None):
+    """Switch the Bot Brain on, MERGING with the existing settings file.
+
+    Only the arguments actually passed are overwritten; every other key
+    (prep, kind, player_risky, spawn, kinds, and any future keys) is kept
+    from the existing file (bot_switch_preserve.merge_switch_on).  None
+    means "not passed, preserve" -- so the Maker's toggle_test, which
+    passes only looks / move / spawn, no longer wipes a player-bots
+    experiment set by player_bots_switch.py.  With no existing file the
+    old defaults apply.  A corrupt existing file logs a named
+    BotSwitchError and returns False, leaving the file untouched.
+    """
+    try:
+        doc = bot_switch_preserve.merge_switch_on(
+            CFG, looks=looks, move=move, debug=debug, spawn=spawn, kinds=kinds, kind=kind,
+            risky=risky, rig=rig, rig_body=rig_body, ee_help=ee_help, zcap=zcap,
+            zfill=zfill, zomb_team=zomb_team, allperks=allperks)
+    except bot_switch_preserve.BotSwitchError as exc:
+        log("ERROR BotSwitchError: %s (settings file left unchanged)" % exc)
+        return False
     bw_backup.backup([CFG, MOVE_GSC], "botbrain_switch", tool="bot_brain_maker")
-    os.makedirs(os.path.dirname(CFG), exist_ok=True)
-    with open(CFG, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump({"dvars": {}, "values": {"run": "1", "debug": "1" if debug else "0", "looks": "1" if looks else "0",
-                                           "move": "1" if move else "0", "spawn": str(int(spawn)), "kinds": kinds,
-                                           "kind": kind, "player_risky": "1" if risky else "0",
-                                           "looks_rig": rig, "rig_body": rig_body,
-                                           "ee_help": "1" if ee_help else "0",
-                                           "zcap": str(int(zcap)), "zfill": "1" if zfill else "0",
-                                           "zomb_team": "" if zomb_team is None else str(int(zomb_team)),
-                                           "allperks": str(int(allperks))}, "version": 1}, fh, indent=4)
-        fh.write("\n")
-    set_move_file(move, log)
-    log("switch ON: brain%s%s%s -> %s" % (" + hero looks" if looks else "", " + move probe" if move else "",
-                                          (" + spawn %d computers" % spawn) if spawn else "", CFG))
+    bot_switch_preserve.write_settings(CFG, doc)
+    v = doc["values"]
+    set_move_file(v.get("move") == "1", log)
+    log("switch ON: brain%s%s%s -> %s" % (" + hero looks" if v.get("looks") == "1" else "",
+                                          " + move probe" if v.get("move") == "1" else "",
+                                          (" + spawn %s computers" % v.get("spawn"))
+                                          if v.get("spawn") not in (None, "", "0") else "", CFG))
+    return True
 
 
 def switch_off(log=print):
@@ -887,11 +1028,18 @@ def switch_off(log=print):
     except OSError:
         pass
     log("switch OFF (no %s)" % CFG)
+    # Footgun: deleting the settings file does NOT clear Kronos lobby bots.
+    # Warn only -- do NOT change test_bots here, so no behaviour is silently changed.
+    bot_switch_preserve.test_bots_warning(PROGRESSION, log=log)
 
 
 def set_move_file(on, log=print):
     """11-29 (bundler): the move probe sits in gsc_src as its own bundle zm_bwb_botmove and is switched by values.move"""
     if on and not os.path.isfile(MOVE_GSC):
+        if not os.path.isfile(MOVE_SRC):
+            raise BotBrainError("move probe source not found: %s -- the experimental move GSC "
+                                "is absent; turn the move probe off, or re-fetch "
+                                "data\\bots\\experimental\\%s" % (MOVE_SRC, MOVE_NAME))
         shutil.copyfile(MOVE_SRC, MOVE_GSC)
         log("move probe copied into gsc_src (run gsc_bundle.py install): " + MOVE_GSC)
 
@@ -971,28 +1119,31 @@ def main(argv):
             print("switch on|off|status [--looks] [--move] [--spawn N] [--kinds a,b] [--kind zombie|player|player_tc] [--player-risky] [--rig hero|hero_try|player|player_skin] [--rig-body host|<model>] [--ee-help] [--zcap N] [--zfill] [--zomb-team N] [--allperks 1|2] [--no-debug]")
             return 2
         if argv[1] == "on":
-            n = 0
+            # None = flag not given = keep whatever the settings file already
+            # has (bot_switch_preserve merge).  Passing the old defaults here
+            # would defeat the merge and wipe a player-bots experiment.
+            n = None
             if "--spawn" in argv:
                 i = argv.index("--spawn")
                 if i + 1 >= len(argv) or not argv[i + 1].isdigit() or not 0 <= int(argv[i + 1]) <= MAX_SLOTS:
                     print("--spawn needs a number 0..%d" % MAX_SLOTS)
                     return 2
                 n = int(argv[i + 1])
-            kinds = ""
+            kinds = None
             if "--kinds" in argv:
                 i = argv.index("--kinds")
                 kinds = argv[i + 1] if i + 1 < len(argv) else ""
                 if not re.fullmatch(r"[a-z0-9_,]*", kinds):
                     print("--kinds: comma list of Forge kinds / spawner names (a-z 0-9 _)")
                     return 2
-            kind = ""
+            kind = None
             if "--kind" in argv:
                 i = argv.index("--kind")
                 kind = argv[i + 1] if i + 1 < len(argv) else ""
                 if kind not in ("", "zombie", "player", "player_tc"):
                     print("--kind zombie|player|player_tc")
                     return 2
-            ap = 0
+            ap = None
             if "--allperks" in argv:
                 i = argv.index("--allperks")
                 ap = int(argv[i + 1]) if i + 1 < len(argv) and argv[i + 1].isdigit() else 1
@@ -1003,14 +1154,14 @@ def main(argv):
                     print("--zomb-team needs a number (0 = off)")
                     return 2
                 zt = int(argv[i + 1])
-            zc = 0
+            zc = None
             if "--zcap" in argv:
                 i = argv.index("--zcap")
                 if i + 1 >= len(argv) or not argv[i + 1].isdigit():
                     print("--zcap needs a number")
                     return 2
                 zc = int(argv[i + 1])
-            rig, rig_body = "", "host"
+            rig, rig_body = None, None
             if "--rig" in argv:
                 i = argv.index("--rig")
                 rig = argv[i + 1] if i + 1 < len(argv) else ""
@@ -1023,9 +1174,11 @@ def main(argv):
                 if not re.fullmatch(r"[a-z0-9_]+", rig_body):
                     print("--rig-body host | a model name")
                     return 2
-            switch_on("--looks" in argv, "--move" in argv, "--no-debug" not in argv, spawn=n, kinds=kinds, kind=kind,
-                      risky="--player-risky" in argv, rig=rig, rig_body=rig_body, ee_help="--ee-help" in argv,
-                      zcap=zc, zfill="--zfill" in argv, zomb_team=zt, allperks=ap)
+            switch_on("--looks" in argv or None, "--move" in argv or None,
+                      False if "--no-debug" in argv else None, spawn=n, kinds=kinds, kind=kind,
+                      risky=True if "--player-risky" in argv else None, rig=rig, rig_body=rig_body,
+                      ee_help=True if "--ee-help" in argv else None,
+                      zcap=zc, zfill=True if "--zfill" in argv else None, zomb_team=zt, allperks=ap)
         elif argv[1] == "off":
             switch_off()
         print(status_text())
@@ -1046,4 +1199,8 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except BotBrainError as e:
+        print("ERROR " + str(e))
+        sys.exit(1)

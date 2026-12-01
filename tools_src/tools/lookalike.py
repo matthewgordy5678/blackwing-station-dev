@@ -53,6 +53,7 @@ import visible_walls as VW  # noqa: E402  (planner, unit rows, GSC template: rea
 import prop_match as PM  # noqa: E402  (descriptors + scoring: read-only use)
 import visual_bundle as VB  # noqa: E402  (frames)
 import stop_silent_wrong_props as SSW  # noqa: E402
+import lookalike_other_maps as LKO  # noqa: E402  (12-01 Muse round 2: Kino / Origins / Naboo / Tantive palettes, landmarks, picks)
 import lookalike_coverage as LKC  # noqa: E402  (12-01 Muse: Mustafar + Blackwing landmarks / picks / theme bans)  (12-01 stop-silent-wrong-props: named errors, never a silent generic prop)
 
 PROTO = os.path.dirname(HERE)
@@ -64,7 +65,7 @@ ROOM_PROPS = 20          # most kitbash props per room (biggest first); 11-30 bu
 ROOM_PILLARS = 12
 # 11-30 in-game test (Kowakujo): the collision pack's 66 stand-in props + 29 machines + 2 rooms left the map at 765
 # entities, so nothing fit under the old 700 stop. Now:
-TAKE_PROPS = True        # the look-alike deletes the import pack's stand-in props (machines stay) and shows its own
+TAKE_PROPS = True        # DEFAULT for take_props (12-01: build/stats/preview --keep-import-props turn it off). True = the look-alike deletes the import pack's stand-in props (machines stay) and shows its own
 ENT_STOP_DEFAULT = 760   # builds stop here (hard cap 820); pressure release above stop + 40 = 800
 PROP_RADIUS = 150        # prop units stream only this close (walls / pillars at the full radius, and always first)
 COLL_RADIUS = 450        # the collision pack's stream radius while the look-alike is on (0 = leave it)
@@ -105,6 +106,12 @@ def budget_for(proj, host, mode=None, slice_=None, wallres=None, walls=None):
     m = mode_of(proj, mode)
     b = dict(BUDGETS[m], mode=m)
     b["free"] = HOST_FREE.get((host, m), b["free"])
+    prof = load_profile(proj)          # 12-01: a project look profile may set its own budget (start rooms: all at once)
+    for k, v in ((prof or {}).get("budget") or {}).items():
+        if k in b and k != "slice":
+            b[k] = v
+    if prof and (prof.get("budget") or {}).get("slice") is not None and slice_ is None:
+        slice_ = prof["budget"]["slice"]
     if slice_ is not None:
         b["slice"] = int(slice_)
     if wallres is not None:
@@ -153,6 +160,12 @@ PALETTES = {
                              "sat_electronics_server_console_resort_01"]},
 }
 PM.MAP_THEMES.setdefault("giant", {"military": 0.6, "modern": 0.3, "scifi": 0.2, "farm": -0.3, "starwars": None})
+# 12-01 (Muse lookalike_other_maps): Kino / Origins / Naboo / Tantive had no palette (palette_of fell back to mustafar /
+# blackwing). Kino + Origins rules are PROPOSED (BO3 zm_theater / zm_tomb features); Naboo + Tantive match real names.
+for _p, _v in LKO.PALETTES_ADD.items():
+    PALETTES.setdefault(_p, _v)
+for _p, _v in LKO.MAP_THEMES_ADD.items():
+    PM.MAP_THEMES.setdefault(_p, _v)
 
 KIND_RX = [("rock", r"lava|rock|cliff|cave|terrain|volcan|basalt|ground|dirt|mud|ash"),
            ("fence", r"fence|palisade|stake|picket"),
@@ -206,6 +219,10 @@ def bundle_dir(proj):
     if os.path.isfile(os.path.join(d, "manifest.json")):
         return d
     root = os.path.dirname(d)
+    # 12-01: a Starting Room cut (make_startroom: import.startroom.from = the source project) uses its source's bundle
+    sr_from = ((proj.get("import") or {}).get("startroom") or {}).get("from")
+    if sr_from and os.path.isfile(os.path.join(root, sr_from, "manifest.json")):
+        return os.path.join(root, sr_from)
     hits = [os.path.dirname(m) for m in glob.glob(os.path.join(root, "*", "manifest.json"))
             if proj["map"].startswith(os.path.basename(os.path.dirname(m)))]
     return max(hits, key=lambda h: len(os.path.basename(h))) if hits else d
@@ -483,6 +500,8 @@ CLUTTER = re.compile(r"debris|rubble|brick|ibeam|bracket|conduit|pipe|bolt|plate
                      r"crane|boxcar|vista|moon|plane|robot|wolf|^c_|veh_|burn_pile|drawer")
 # 12-01 (Muse lookalike_coverage, picks checked against data\prop_match candidates): Mustafar 9 + Blackwing 10 landmarks
 LANDMARKS.update(LKC.merged_landmarks(LANDMARKS))
+for _p, _rows in LKO.LANDMARKS_ADD.items():   # 12-01 Muse round 2: Kino 10, Origins 10, Naboo 3, Tantive 5
+    LANDMARKS.setdefault(_p, list(_rows))
 # auto matches for GrayWolf props never use these BO7 models (body parts, kiosks, Zombies treasure, ship plates)
 GW_MATCH_JUNK = re.compile(r"head|body|abom|corpse|kiosk|purchase|ztron|treasure|luggage|burnt|_ship_rust|t10_zm_|sat_zm_")
 # hand picks for signature props per palette: (BO3 name regex, BO7 models in preference order; first loadable wins)
@@ -515,6 +534,8 @@ PROP_PICKS = {
                 (r"autumn_fence", ["sat_zm_volcano_wall_float_01"])],
 }
 PROP_PICKS.update(LKC.merged_prop_picks(PROP_PICKS))   # 12-01: Mustafar 7 + Blackwing 12 hand picks (lookalike_coverage)
+for _p, _rows in LKO.PROP_PICKS_ADD.items():  # 12-01 Muse round 2: Kino 3, Origins 6, Naboo 6, Tantive 5
+    PROP_PICKS.setdefault(_p, list(_rows))
 THEMED = True            # 12-01 theme rules on (False = the morning's matching, for before / after sheets)
 # 12-01: themes whose auto matches never use these BO7 models while a farm-like candidate exists (Harvest = 1621 farm:
 # no military crates, barricades, sandbags, statues, marble, tech). FARM_LIKE = the names that count as farm-like.
@@ -1102,8 +1123,10 @@ def gw_source_props(proj, pls, used, log=print):
     return out
 
 
-def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None, src_count=None):
-    """src_count (12-01, optional Counter): filled with the source props per room that could be matched (score input)"""
+def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None, src_count=None, take_props=TAKE_PROPS):
+    """src_count (12-01, optional Counter): filled with the source props per room that could be matched (score input).
+    take_props False (12-01 Muse, --keep-import-props): the import pack's stand-ins stay, so kitbash props within 32 units
+    (XY) of one are skipped instead of doubling up."""
     room_cap = ROOM_PROPS if room_cap is None else room_cap
     cat3 = {}
     cp = os.path.join(PROP_DIR, "bo3_catalog_%s.json" % map_key(proj))
@@ -1160,7 +1183,7 @@ def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None, src_co
         if max(size) > PROP_MAX:
             skipped["building shell"] += 1
             continue
-        if not TAKE_PROPS and any(math.hypot(h["pos"][0] - sp["pos"][0], h["pos"][1] - sp["pos"][1]) < 32 for h in have):
+        if not take_props and any(math.hypot(h["pos"][0] - sp["pos"][0], h["pos"][1] - sp["pos"][1]) < 32 for h in have):
             skipped["import pack spawns it"] += 1
             continue
         ck = (name, round(sc, 3))
@@ -1238,7 +1261,7 @@ def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None, src_co
 
 
 # ------------------------------------------------------------------------------------------------ plan
-def plan(proj, host, pal=None, unit_max=60, log=print, budget=None, wall_choice=None):
+def plan(proj, host, pal=None, unit_max=60, log=print, budget=None, wall_choice=None, take_props=TAKE_PROPS):
     pal = pal or palette_of(proj)
     P = PALETTES[pal]
     budget = budget or budget_for(proj, host)
@@ -1273,10 +1296,10 @@ def plan(proj, host, pal=None, unit_max=60, log=print, budget=None, wall_choice=
     src_count = collections.Counter()
     if pls:
         props, matched, skipped = kitbash_props(proj, host, pal, log, gw_source_props(proj, pls, used, log), budget["props"],
-                                                src_count)
+                                                src_count, take_props)
     else:
         props, matched, skipped = kitbash_props(proj, host, pal, log, None, min(ROOM_PROPS, budget["props"]) if budget["mode"] == "survival" else ROOM_PROPS,
-                                                src_count)
+                                                src_count, take_props)
     for q in props:
         q.setdefault("rank", 8)
     # 12-01: a prop's collision block (haystack, cart, scarecrow) shows its matched prop, not a stone pillar / wall panels
@@ -1320,17 +1343,20 @@ def plan(proj, host, pal=None, unit_max=60, log=print, budget=None, wall_choice=
     pieces = w3 + kept_p + props + lms
     extra, fill = fill_rooms(proj, host, pal, pieces, budget, segs, seg_choice, log)
     pieces += extra
+    prof = load_profile(proj)
+    if prof:
+        pieces, fill, cov = apply_profile(proj, host, pieces, segs, seg_choice, fill, cov, prof, log, set(pillar_w))
     if pil_drop or block_drop:
         log("  prop collision blocks: %d stone pillars + %d wall panels left out (their matched prop stands there)"
             % (len(pil_drop), block_drop))
     units = make_units(proj, pieces, unit_max)
     cov.sort(key=lambda c: (c["rank"], c["bo7"] is None, c["label"]))
-    return {"palette": pal, "units": units, "panels": pieces, "anchor_bo3": proj["anchor_bo3"], "room_kind": room_kind,
+    return {"palette": pal, "take_props": take_props, "units": units, "panels": pieces, "anchor_bo3": proj["anchor_bo3"], "room_kind": room_kind,
             "room_kind_measured": kinds, "pillar_models": pnames, "matched": matched, "skipped": dict(skipped),
             "walls_replaced_by_pillars": covered, "coverage": cov, "skins": skins, "budget": budget,
             "placements": len(pls), "segs": segs, "seg_choice": seg_choice, "pillar_w": dict(pillar_w),
             "src_props": dict(src_count), "room_cap_props": budget["props"] if pls or budget["mode"] == "survival" else ROOM_PROPS,
-            "fill": fill}
+            "fill": fill, "profile": (prof or {}).get("_path")}
 
 
 def make_units(proj, pieces, unit_max):
@@ -1894,11 +1920,11 @@ def template():
     return t + TAKEOVER
 
 
-def takers(proj):
+def takers(proj, take_props=TAKE_PROPS):
     """the import pack's stand-in props (offsets from the BO3 anchor): the look-alike replaces them"""
     a3 = proj["anchor_bo3"]
     return ["%s|%s" % (VW.fmt(p["pos"][0] - a3[0]), VW.fmt(p["pos"][1] - a3[1]))
-            for p in proj.get("props", []) if p.get("bo7_model")] if TAKE_PROPS else []
+            for p in proj.get("props", []) if p.get("bo7_model")] if take_props else []
 
 
 def gz(v):
@@ -1931,7 +1957,7 @@ def gen_gsc(proj, host, pl):
         body = "\n".join('    r[r.size] = "%s";' % r for r in units[i:i + n])
         fns.append("bwl_%s_unitrows_%d()\n{\n    r = [];\n%s\n    return r;\n}\n" % (key, i // n + 1, body))
         appends.append("    bwl_%s_append_units(bwl_%s_unitrows_%d());" % (key, key, i // n + 1))
-    tk = takers(proj)
+    tk = takers(proj, pl.get("take_props", TAKE_PROPS))
     fns.append("bwl_%s_takerows()\n{\n    r = [];\n%s\n    return r;\n}\n" % (
         key, "\n".join('    r[r.size] = "%s";' % r for r in tk)))
     fns.append("bwl_%s_reskinrows()\n{\n    r = [];\n%s\n    return r;\n}\n" % (
@@ -1949,15 +1975,42 @@ def gen_gsc(proj, host, pl):
     for k, v in rep_.items():
         g = g.replace(k, v)
     g = g.replace("Unit: name|cx|cy|floor|first|count|hx|hy|room ", "Unit: name|cx|cy|floor|first|count|hx|hy|room|tier ")
+    g = startroom_gsc(proj, g, key)
     return g + "\n" + "\n".join(fns)
+
+
+def startroom_gsc(proj, g, key):
+    """12-01: a Starting Room cut (make_startroom, import.startroom) is loaded by the ONE merged start-room loader
+    (key imp_startroom, variant = dvar bw_startroom_key). The look-alike links to that loader's level fields / dvars
+    instead of its own import pack's, runs only while ITS variant is the match's start room (and then switches itself
+    on: bw_look_<key> 0 turns it off), and takes the look profile's stream radii."""
+    prof = load_profile(proj) or {}
+    for name, dflt in (("radius", 300), ("proprad", 150)):
+        s_old = 'getdvarint(@"bw_look_%s_%s", %d)' % (key, name, dflt)
+        if prof.get(name) and s_old in g:
+            g = g.replace(s_old, 'getdvarint(@"bw_look_%s_%s", %d)' % (key, name, int(prof[name])))
+    sr = (proj.get("import") or {}).get("startroom")
+    if not sr:
+        return g
+    link = "startroom"        # make_startroom.GKEY "imp_startroom" -> level.gp_imp_startroom_* / dvars geo_imp_startroom_*
+    g = g.replace("gp_imp_%s_" % key, "gp_imp_%s_" % link).replace("geo_imp_%s_" % key, "geo_imp_%s_" % link)
+    old = ('    if (level.bwl_%s_want != 1 && level.bwl_%s_file == 1)\n    {\n        level.bwl_%s_want = int("1");\n    }\n'
+           % (key, key, key))
+    new = old + ('    // Starting Room variant %s: on by itself while it is the start room of this match, off otherwise\n'
+                 '    if (getdvar(@"bw_startroom_key", "") == "%s")\n    {\n'
+                 '        if (getdvar(@"bw_look_%s", "") != "0")\n        {\n            level.bwl_%s_want = int("1");\n        }\n'
+                 '    }\n    else\n    {\n        level.bwl_%s_want = int("0");\n    }\n') % (proj["map"], proj["map"], key, key, key)
+    g = _tsub(g, old, new)
+    return ("// STARTING ROOM look-alike: variant %s of the merged loader imp_startroom (mod blackwing_startroom)\n"
+            % proj["map"]) + g
 
 
 def plan_json_path(proj):
     return os.path.join(PROTO, "data", "maps", proj["map"] + "_lookalike_plan.json")
 
 
-def build(proj, host, pal, mod_dir, no_compile, unit_max, log=print, budget=None):
-    pl = plan(proj, host, pal, unit_max, log, budget)
+def build(proj, host, pal, mod_dir, no_compile, unit_max, log=print, budget=None, take_props=TAKE_PROPS):
+    pl = plan(proj, host, pal, unit_max, log, budget, take_props=take_props)
     pr = report(proj, host, pl, log)
     gsc = gen_gsc(proj, host, pl)
     z = VW.literal_zero_check(gsc)
@@ -2123,7 +2176,25 @@ AUTO_WALL_JUNK = re.compile(r"portal|clip|test|forcefield|banner|webbed|shield|s
                             r"scriptable|gate|_proj$|sandbag")    # gates: see-through, never a wall
 KIND_NEAR = {("wood", "fence"): 0.6, ("fence", "wood"): 0.6, ("stone", "rock"): 0.6, ("rock", "stone"): 0.6,
              ("stone", "metal"): 0.3, ("metal", "stone"): 0.3}
-EXTRA_TEX_DIRS = [p for p in os.environ.get("BW_EXTRA_TEX_DIRS", os.path.join(os.path.expanduser("~"), ".abacusai-bot", "session-home", "harvest-gdt", "applied-harvest-check", "textures")).split(";") if p]  # local textures, never published
+# local textures, never published. 12-01 Muse review: the old default was a machine-specific AbacusAI session path. It is
+# kept only as a fallback when it exists on this PC (Harvest's measured materials use it); BW_EXTRA_TEX_DIRS (";"-separated)
+# or --extra-tex-dirs override it, and a CONFIGURED dir that is missing is named once instead of being skipped silently.
+_ABACUS_TEX = os.path.join(os.path.expanduser("~"), ".abacusai-bot", "session-home", "harvest-gdt", "applied-harvest-check",
+                           "textures")
+EXTRA_TEX_DIRS = [p for p in os.environ.get("BW_EXTRA_TEX_DIRS", "").split(";") if p.strip()] or     ([_ABACUS_TEX] if os.path.isdir(_ABACUS_TEX) else [])
+_TEX_DIR_WARNED = set()
+
+
+def extra_tex_dirs(log=print):
+    out = []
+    for d in EXTRA_TEX_DIRS:
+        if os.path.isdir(d):
+            out.append(d)
+        elif d not in _TEX_DIR_WARNED:
+            _TEX_DIR_WARNED.add(d)
+            log("lookalike: WARNING extra texture dir does not exist: %s (from BW_EXTRA_TEX_DIRS / --extra-tex-dirs; "
+                "ignoring it)" % d)
+    return out
 _ALLP = {}
 _BIDX = {}
 _TEXLAB = {}
@@ -2261,7 +2332,7 @@ def bundle_index(proj, log=print):
                         floor[r["room"]][mat] += ar
                         raster(fcells[r["room"]], A, B, C)
     mats = {}
-    dirs = [os.path.join(bd, "textures")] + EXTRA_TEX_DIRS
+    dirs = [os.path.join(bd, "textures")] + extra_tex_dirs()
     for m in set(mtex) | {k for cc in wall.values() for k in cc} | {k for cc in floor.values() for k in cc} | \
             {k for cc in roof.values() for k in cc}:
         ce = cat.get(m) or cat.get(re.sub(r"^mdl_", "", m)) or {}
@@ -2737,6 +2808,295 @@ def fill_rooms(proj, host, pal, pieces, budget, segs, choice, log=print):
     return extra, {r: dict(v) for r, v in info.items()}
 
 
+# ------------------------------------------------------------------------------------------------ 12-01 LOOK PROFILE
+# A per-project control file data\lookalike\<project map>_profile.json (made for the Starting Room cuts, usable by any
+# project) for maps where the HOST scenery must be hidden (owner 12-01: host grass + fog show through; BO7 world
+# scenery cannot be removed): every wall line one row of SCALED panels up to the full wall height (no stacked rows, no
+# gaps), every room floor covered with flat pieces (not only BO3 built floors), hand-placed landmarks, props capped
+# (walls and floors first), and the budget / stream radius of a room that is all loaded at once. Keys (all optional):
+#   budget       {"slice": 180, "wallres": 0, "lmres": 0, "collrad": 0, "props": 8}   (budget_for overrides)
+#   radius       look-alike stream radius default (dvar bw_look_<key>_radius; template default 300)
+#   proprad      prop stream radius default (bw_look_<key>_proprad; 150)
+#   walls        {"scale": true, "min_h": 256, "max_h": 320, "max_scale": 3.0, "models": [...], "overlap": 0.04,
+#                 "min_seg_h": 160, "tol": 64, "gap": 128, "extend": 0, "skip_boxes": [[x0, y0, x1, y1]]}   colinear segments merge into runs (wall_runs); per run
+#                 the model that reaches the height with the least overhang / fewest panels
+#                 12-01 round 2 OPEN PLATFORM: "rail_boxes": [[x0, y0, x1, y1]] runs whose middle lies in a box become a low
+#                 edge RAIL ("rail_h" visible height, default 48; "rail_models" default the wall models; "rail_scale" 3): one wide
+#                 panel row sunk into the floor so only rail_h shows (BO3 open landing-pad edge; collision unchanged)
+#   floor        {"cover": "rooms", "model": name, "scales": [..], "lift": 1, "rooms": {room id: model | null}}
+#   manual       [{"label", "model", "at": [x, y], "z": floor z (default the room floor), "yaw", "scale", "sink": units
+#                  pushed under the floor, "rank": 1}]   (BO3 frame, like the project)
+#   props_max    most kitbash props in all (best match first); pillars: false drops the block pillars
+PROFILE_DIR = os.path.join(PROTO, "data", "lookalike")
+
+
+def load_profile(proj):
+    """-> the project's look profile dict or None (cached per file)"""
+    if not isinstance(proj, dict) or not proj.get("map"):
+        return None
+    cache = load_profile.__dict__.setdefault("_c", {})
+    p = os.path.join(PROFILE_DIR, proj["map"] + "_profile.json")
+    if p not in cache:
+        try:
+            cache[p] = json.load(open(p, encoding="utf-8")) if os.path.isfile(p) else None
+        except ValueError as e:
+            raise SystemExit("look profile %s is not valid JSON: %s" % (p, e))
+        if cache[p] is not None:
+            cache[p]["_path"] = p
+    return cache[p]
+
+
+def _scaled_at(host, name, cx, cy, zfloor, yaw, s):
+    """origin of a model scaled by s whose box centre lands on (cx, cy) and whose bottom is on zfloor"""
+    lo, hi = bo7_box(host, name)
+    mx, my = (lo[0] + hi[0]) / 2 * s, (lo[1] + hi[1]) / 2 * s
+    a = math.radians(yaw)
+    c, si = math.cos(a), math.sin(a)
+    return [cx - (mx * c - my * si), cy - (mx * si + my * c), zfloor - lo[2] * s]
+
+
+def wall_runs(segs, skip=(), min_h=160.0, tol=64.0, gap=128.0, boxes=()):
+    """12-01: exposed wall segments -> merged RUNS: colinear segments (same axis, lines within tol of each other,
+    chained) whose spans touch or leave gaps <= gap become one run (a door slab cut into a comb of 64 faces = one wall
+    line). Segments lower than min_h (object blocks: tables, consoles - their props stand there), door segments and
+    the ids in skip (pillars / props stand in) and segments whose middle lies in one of boxes ([x0, y0, x1, y1]: a
+    profile's hand-marked object blocks) are left out. -> [{axis, line, s0, s1, z0, z1, room, n, length, segs}]"""
+    def in_box(s):
+        m = (s["s0"] + s["s1"]) / 2.0
+        x, y = (m, s["line"]) if s["axis"] == "y" else (s["line"], m)
+        return any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in boxes)
+    cand = [(k, s) for k, s in segs.items() if not s["door"] and k not in skip and s["z1"] - s["z0"] >= min_h
+            and not in_box(s)]
+    par = {k: k for k, _ in cand}
+
+    def find(k):
+        while par[k] != k:
+            par[k] = par[par[k]]
+            k = par[k]
+        return k
+    for i, (ka, a) in enumerate(cand):
+        for kb, b in cand[i + 1:]:
+            if a["axis"] != b["axis"] or a.get("level", 0) != b.get("level", 0) or abs(a["line"] - b["line"]) > tol:
+                continue
+            if max(a["s0"], b["s0"]) - min(a["s1"], b["s1"]) <= gap and abs(a["z0"] - b["z0"]) < 96:
+                par[find(ka)] = find(kb)
+    groups = collections.defaultdict(list)
+    for k, s in cand:
+        groups[find(k)].append((k, s))
+    runs = []
+    for g in groups.values():
+        L = sum(s["length"] for _k, s in g)
+        main = max(g, key=lambda kv: kv[1]["length"])[1]
+        nx = sum(s["n"][0] * s["length"] for _k, s in g)
+        ny = sum(s["n"][1] * s["length"] for _k, s in g)
+        n = [1 if nx > 0 else -1 if nx < 0 else 0, 1 if ny > 0 else -1 if ny < 0 else 0] if (nx or ny) else main["n"]
+        s0, s1 = min(s["s0"] for _k, s in g), max(s["s1"] for _k, s in g)
+        runs.append({"axis": main["axis"], "line": sum(s["line"] * s["length"] for _k, s in g) / L, "s0": s0, "s1": s1,
+                     "z0": min(s["z0"] for _k, s in g), "z1": max(s["z1"] for _k, s in g), "room": main["room"],
+                     "level": main.get("level", 0), "n": n, "length": s1 - s0, "segs": [k for k, _s in g]})
+    return runs
+
+
+def profile_walls(proj, host, pieces, segs, choice, prof, log=print, skip=()):
+    """every exposed wall line (merged runs) -> one row of uniformly scaled panels reaching the full wall height,
+    overlapping a little (no seams), replacing the tiler's rows; facing learned from the tiler's own panels.
+    -> (new pieces, info)"""
+    W = prof.get("walls") or {}
+    ok = loadable_set(host)
+    models = [n for n in W.get("models", ["door_metal_roller_01_closed_large_03", "me_corrugated_metal4x8"]) if n in ok]
+    if not models:
+        log("  profile walls: no loadable wall model on %s - tiler walls kept" % host)
+        return pieces, {}
+    dims = {}
+    for n in models:
+        lo, hi = bo7_box(host, n)
+        dims[n] = (max(hi[0] - lo[0], hi[1] - lo[1]), hi[2] - lo[2])
+    # facing: yaw = atan2(normal) + offset, the offset per model learned from the tiler's panels (visible_walls knows
+    # which side of each model is its face)
+    offs = collections.defaultdict(collections.Counter)
+    for q in pieces:
+        s = segs.get(q.get("seg"))
+        if q["kind"] == "wall" and s and q["model"] in dims:
+            offs[q["model"]][round((q["yaw"] - math.degrees(math.atan2(s["n"][1], s["n"][0]))) % 360.0)] += 1
+    off = {n: (offs[n].most_common(1)[0][0] if offs[n] else 90.0) for n in dims}
+    runs = wall_runs(segs, skip, float(W.get("min_seg_h", 160)), float(W.get("tol", 64)), float(W.get("gap", 128)),
+                     W.get("skip_boxes") or ())
+    used = {k for r in runs for k in r["segs"]}
+    keep = [q for q in pieces if not (q["kind"] == "wall" and q.get("seg") in segs and not segs[q["seg"]]["door"])]
+    out, info = [], {"runs": len(runs), "segments": len(used), "panels": 0, "length": 0.0, "facing_offset": off,
+                     "left_out": len([k for k, s in segs.items() if not s["door"] and k not in used])}
+    ov = float(W.get("overlap", 0.04))
+    ext = float(W.get("extend", 0.0))      # runs grow this much at both ends: corners close (no see-through slit)
+    rail_boxes = W.get("rail_boxes") or ()
+    rail_h = float(W.get("rail_h", 48))
+    rail_models = [n for n in W.get("rail_models", []) if n in ok] or models
+    for n in rail_models:
+        if n not in dims:
+            lo, hi = bo7_box(host, n)
+            dims[n] = (max(hi[0] - lo[0], hi[1] - lo[1]), hi[2] - lo[2])
+            off.setdefault(n, 90.0)
+    info["rails"] = 0
+    for ru in runs:
+        ru["s0"] -= ext
+        ru["s1"] += ext
+        ru["length"] = L = ru["s1"] - ru["s0"]
+        if L < float(W.get("skip_short", 24)) + 2 * ext:
+            continue
+        c = choice.get(ru["segs"][0]) or {}
+        top = max(c.get("top") or ru["z1"], ru["z1"], ru["z0"] + float(W.get("min_h", 256)))
+        need = min(top - ru["z0"], float(W.get("max_h", 320)))
+        mid = (ru["s0"] + ru["s1"]) / 2.0
+        mx, my = (mid, ru["line"]) if ru["axis"] == "y" else (ru["line"], mid)
+        rail = any(b[0] <= mx <= b[2] and b[1] <= my <= b[3] for b in rail_boxes)
+        if rail:
+            need = rail_h
+        best = None
+        for n in (rail_models if rail else models):
+            lw, h = dims[n]
+            sc = max(1.0, min(float(W.get("max_scale", 3.0)), need / h))
+            if rail:                          # rails: a wide panel (rail_scale) sunk, only rail_h shows
+                sc = float(W.get("rail_scale", 3.0))
+            pw = lw * sc
+            k = max(1, int(math.ceil((L - 2 * ext) / (pw * (1 - ov)) - 0.02)))   # extension: no extra panel
+            if k * pw < L:                     # the extended run must still be closed
+                k += 1
+            over = max(0.0, pw - L) if k == 1 else 0.0
+            short = max(0.0, need - h * sc)
+            cost = over * 2 + short * 4 + k * 20
+            if best is None or cost < best[0]:
+                best = (cost, n, sc, pw, k)
+        _c, n, sc, pw, k = best
+        sink = max(0.0, dims[n][1] * sc - rail_h) if rail else 0.0
+        if rail:
+            info["rails"] += k
+        yaw = (math.degrees(math.atan2(ru["n"][1], ru["n"][0])) + off[n]) % 360.0
+        step = L / k
+        for i in range(k):
+            t = ru["s0"] + step * (i + 0.5)
+            cx, cy = (t, ru["line"]) if ru["axis"] == "y" else (ru["line"], t)
+            rid = ru["room"]
+            for r in proj["rooms"]:          # the room the panel stands in / next to (units stream per room)
+                b = r["bounds"]
+                if b["x0"] - 48 <= cx <= b["x1"] + 48 and b["y0"] - 48 <= cy <= b["y1"] + 48 and r.get("level", 0) == ru["level"]:
+                    rid = r["id"]
+                    break
+            out.append({"model": n, "room": rid, "level": ru["level"],
+                        "pos": _scaled_at(host, n, cx, cy, ru["z0"] - sink, yaw, sc), "yaw": yaw, "at": [cx, cy], "door": "",
+                        "w": pw, "seg": ru["segs"][0], "run_segs": ru["segs"], "kind": "wall", "long_y": True,
+                        "scale": round(sc, 3), "row": 1})
+        info["panels"] += k
+        info["length"] += L
+    log("  profile walls: %d segments merged into %d runs (%.0f in) -> %d scaled panels (%s; %d as low edge rails); "
+        "%d low / covered segments left to their props" % (info["segments"], info["runs"], info["length"], info["panels"],
+                                                          ", ".join(models), info["rails"], info["left_out"]))
+    return keep + out, info
+
+
+def profile_floor(proj, host, prof, log=print):
+    """every room's floor rectangle tiled with flat pieces, top just over the floor -> (pieces, info room -> dict)"""
+    F = prof.get("floor") or {}
+    if F.get("cover") != "rooms":
+        return [], {}
+    ok = loadable_set(host)
+    allp = all_props()
+    scales = tuple(F.get("scales", FLOOR_SCALES))
+    pieces, info = [], {}
+    for r in proj["rooms"]:
+        rid, b = r["id"], r["bounds"]
+        name = (F.get("rooms") or {}).get(rid, F.get("model"))
+        if not name:
+            continue
+        d = allp.get(name)
+        if name not in ok or not d:
+            info[rid] = {"floor_note": "profile floor model %s not loadable on %s" % (name, host)}
+            continue
+        m = {"name": name, "sx": d["size"][0], "sy": d["size"][1], "sz": d["size"][2], "lo": d["lo"], "hi": d["hi"]}
+        fc = {(ix, iy) for ix in range(int(math.floor(b["x0"] / 64.0)), int(math.ceil(b["x1"] / 64.0)))
+              for iy in range(int(math.floor(b["y0"] / 64.0)), int(math.ceil(b["y1"] / 64.0)))
+              if b["x0"] <= ix * 64 + 32 <= b["x1"] and b["y0"] <= iy * 64 + 32 <= b["y1"]}
+        if not fc:
+            continue
+        best = None
+        for s in scales:
+            tiles, cov = tile_cells(fc, b, m, s)
+            share = len(cov) / float(len(fc))
+            key = (share >= 0.97, -len(tiles) if share >= 0.97 else share)
+            if best is None or key > best[0]:
+                best = (key, s, tiles, share)
+        _k, s, tiles, share = best
+        ps = [_tile_piece(m, s, cx, cy, yw, b["floor_z"] + float(F.get("lift", 1.0)), rid, r.get("level", 0), "floor", True)
+              for cx, cy, yw in tiles]
+        pieces += ps
+        tf = top_fill(name)
+        info[rid] = {"floor_model": name, "floor_scale": s, "floor_pieces": len(ps), "floor_tiled": round(share, 2),
+                     "floor_solid": tf, "floor_cov": round(share * tf, 2), "floor_kind": "profile"}
+    log("  profile floor: %d pieces over %d rooms" % (len(pieces), len(info)))
+    return pieces, info
+
+
+def profile_manual(proj, host, prof, log=print):
+    """hand-placed landmarks of the profile -> (pieces, coverage rows)"""
+    ok = loadable_set(host)
+    rooms = proj["rooms"]
+    out, cov = [], []
+    for m in prof.get("manual") or []:
+        n = m["model"]
+        x, y = m["at"]
+        rid = next((r["id"] for r in rooms if r["bounds"]["x0"] - 64 <= x <= r["bounds"]["x1"] + 64
+                    and r["bounds"]["y0"] - 64 <= y <= r["bounds"]["y1"] + 64), None)
+        row = {"rank": int(m.get("rank", 1)), "kind": "manual", "label": m.get("label", n), "where": rid or "-",
+               "bo3": "hand-placed (look profile)", "src": [x, y]}
+        if n not in ok or rid is None:
+            cov.append(dict(row, bo7=None, how="none", why="not loadable on %s" % host if n not in ok else "outside the rooms"))
+            continue
+        rm = next(r for r in rooms if r["id"] == rid)
+        z = float(m.get("z", rm["bounds"]["floor_z"])) - float(m.get("sink", 0.0))
+        s = float(m.get("scale", 1.0))
+        yaw = float(m.get("yaw", 0.0))
+        lo7, hi7 = bo7_box(host, n)
+        pc = {"model": n, "room": rid, "level": rm.get("level", 0), "pos": _scaled_at(host, n, x, y, z, yaw, s), "yaw": yaw,
+              "at": [x, y], "door": "", "w": max(hi7[0] - lo7[0], hi7[1] - lo7[1]) * s, "kind": "landmark",
+              "rank": int(m.get("rank", 1)), "src": m.get("label", n)}
+        if abs(s - 1.0) > 0.001:
+            pc["scale"] = s
+        out.append(pc)
+        cov.append(dict(row, bo7=n, how="spawned (tier 2, look profile)", why=""))
+    if out:
+        log("  profile manual landmarks: %d (%s)" % (len(out), ", ".join(q["src"] for q in out)))
+    return out, cov
+
+
+def apply_profile(proj, host, pieces, segs, choice, fill, cov, prof, log=print, skip=()):
+    """-> (pieces, fill, coverage) with the profile's walls / floor / landmarks / prop cap"""
+    log("  LOOK PROFILE %s" % prof.get("_path"))
+    pieces = [q for q in pieces if not (q["kind"] == "wall" and q.get("row", 1) > 1) and q["kind"] not in ("floor", "roof")]
+    if (prof.get("walls") or {}).get("scale"):
+        pieces, _wi = profile_walls(proj, host, pieces, segs, choice, prof, log, skip)
+    if prof.get("pillars") is False:
+        pieces = [q for q in pieces if q["kind"] != "pillar"]
+    if prof.get("props_max") is not None:
+        # best match first, one per room before any room gets a second (every room keeps its signature prop)
+        props = sorted([q for q in pieces if q["kind"] == "prop"], key=lambda q: -q.get("score", 0.0))
+        nth = collections.Counter()
+        order = []
+        for q in props:
+            nth[q["room"]] += 1
+            order.append((nth[q["room"]], -q.get("score", 0.0), len(order), q))
+        props = [o[3] for o in sorted(order, key=lambda o: o[:3])]
+        drop = {id(q) for q in props[int(prof["props_max"]):]}
+        if drop:
+            log("  profile props: %d kept, %d dropped (walls / floors first)" % (len(props) - len(drop), len(drop)))
+        pieces = [q for q in pieces if id(q) not in drop]
+    fl, finfo = profile_floor(proj, host, prof, log)
+    pieces += fl
+    fill = {r: dict(v) for r, v in (fill or {}).items()}
+    for r, v in finfo.items():
+        fill.setdefault(r, {}).update(v)
+    man, mcov = profile_manual(proj, host, prof, log)
+    pieces += man
+    return pieces, fill, (cov or []) + mcov
+
+
 # ------------------------------------------------------------------------------------------------ 12-01 LOOK SCORE
 # 12-01 (2): wall AREA against the REAL wall height (visual bundle), floor and roof coverage terms (rooms whose BO3 room
 # has a built floor / a roof only), so a one-row, roofless, floorless room cannot score 85 any more.
@@ -2788,6 +3148,30 @@ def score(project, log=print, host=None, mode=None, write=True, pl=None):
         return max(1.0, max(top, s["z1"]) - s["z0"]) if c.get("from") != "placed model" else max(1.0, s["z1"] - s["z0"])
     for q in pl["panels"]:
         pieces_room[q["room"]] += 1
+        if q["kind"] == "wall" and q.get("run_segs"):
+            # 12-01 look profile: one scaled panel of a merged run covers parts of several segments
+            h = (allp.get(q["model"]) or {"size": [0, 0, 96]})["size"][2] * q.get("scale", 1.0)
+            ax_ = 0 if segs[q["seg"]]["axis"] == "y" else 1
+            p0, p1 = q["at"][ax_] - q["w"] / 2.0, q["at"][ax_] + q["w"] / 2.0
+            for sid in q["run_segs"]:
+                s = segs[sid]
+                ow = max(0.0, min(p1, s["s1"]) - max(p0, s["s0"]))
+                if ow <= 0:
+                    continue
+                seg_a[sid] += ow * max(0.0, min(h, seg_h(sid)))
+                seg_w[sid] += ow
+                c = choice.get(sid) or {}
+                if (c.get("kind") or c.get("lab")) and not s["door"]:
+                    e = pool.get(q["model"]) or {"kinds": {(allp.get(q["model"]) or {}).get("kind")},
+                                                 "lab": (allp.get(q["model"]) or {}).get("lab")}
+                    km = kind_match(c["kind"], e) if c.get("kind") else None
+                    if km is not None:
+                        seg_km[sid] += km * ow
+                        seg_kw[sid] += ow
+                    seg_mw[sid] += ow
+                    d = de(c.get("lab"), e.get("lab"))
+                    seg_cs[sid] += (0.5 if d is None else max(0.0, 1 - d / 50.0)) * ow
+            continue
         if q["kind"] == "wall" and q.get("seg") in segs:
             s = segs[q["seg"]]
             h = (allp.get(q["model"]) or {"size": [0, 0, 96]})["size"][2] * q.get("scale", 1.0)
@@ -2878,6 +3262,11 @@ def score(project, log=print, host=None, mode=None, write=True, pl=None):
         fi = fillinfo.get(rid, {})
         b = rm["bounds"]
         for which in ("floor", "roof"):
+            if which == "floor" and fi.get("floor_kind") == "profile":
+                parts["floor"] = float(fi.get("floor_cov", 0.0))      # look profile: the whole room floor is the target
+                if parts["floor"] < 0.6:
+                    why.append("floor: profile cover %d%%" % (100 * parts["floor"]))
+                continue
             fsrc = (bi or {}).get("fcells" if which == "floor" else "rcells", {}).get(rid) or ()
             n_src = sum(1 for c in fsrc if b["x0"] <= c[0] * 64 + 32 <= b["x1"] and b["y0"] <= c[1] * 64 + 32 <= b["y1"])
             if n_src < 4:
@@ -3206,7 +3595,7 @@ def prop_sheet(project, room, log=print, host=None, px=210):
 
 
 def main():
-    global FLOOR_ON, ROOF_ON
+    global FLOOR_ON, ROOF_ON, EXTRA_TEX_DIRS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["build", "stats", "preview", "switch", "score", "score-all", "preview3d", "props-sheet"])
     ap.add_argument("--floor", choices=["on", "off"], help="12-01: BO7 floor tiles where the BO3 room has a built floor (default on)")
@@ -3226,7 +3615,13 @@ def main():
     ap.add_argument("--slice", type=int, help="look-alike live cap (default from the mode)")
     ap.add_argument("--wall-reserve", type=int, help="entities kept free for collision rooms (default from the mode)")
     ap.add_argument("--walls", choices=["on", "off"], help="tier-0 wall panels stream by default (dvar bw_look_<key>_walls)")
+    ap.add_argument("--extra-tex-dirs", help="';'-separated extra texture folders (overrides BW_EXTRA_TEX_DIRS)")
+    ap.add_argument("--keep-import-props", dest="take_props", action="store_false", default=TAKE_PROPS,
+                    help="build/stats/preview: keep the import pack's stand-in props (no taker rows) and skip kitbash "
+                         "props within 32 units of one")
     a = ap.parse_args()
+    if a.extra_tex_dirs is not None:
+        EXTRA_TEX_DIRS = [p for p in a.extra_tex_dirs.split(";") if p.strip()]
     global WALL_CHOICE
     if a.wall_choice:
         WALL_CHOICE = a.wall_choice
@@ -3258,8 +3653,8 @@ def main():
         return switch(proj, a.state)
     bud = budget_for(proj, host, a.mode, a.slice, a.wall_reserve, a.walls)
     if a.cmd == "build":
-        return build(proj, host, a.palette, a.mod_dir, a.no_compile, a.unit_max, budget=bud)
-    pl = plan(proj, host, a.palette, a.unit_max, budget=bud)
+        return build(proj, host, a.palette, a.mod_dir, a.no_compile, a.unit_max, budget=bud, take_props=a.take_props)
+    pl = plan(proj, host, a.palette, a.unit_max, budget=bud, take_props=a.take_props)
     report(proj, host, pl)
     if a.cmd == "preview":
         preview(proj, host, pl)

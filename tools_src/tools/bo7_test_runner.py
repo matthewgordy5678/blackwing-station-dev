@@ -245,6 +245,23 @@ def preflight(plan, log=print):
         add("ok" if ('"%s"' % dv) in lua else "warn",
             "statuslog lists %s" % dv if ('"%s"' % dv) in lua else
             "%s NOT in %s: its lines will not reach poi_reg.log (only the geo_port_dbg json)" % (dv, P["statuslog"]))
+    # 12-01 GSC BYTE POOL: Kronos skips any script that does not fit its 4 MB custom region ("does not fit");
+    # predict the match with this pack installed (it replaces the installed import packs). Our own pack refused = fail.
+    try:
+        import gsc_pool_check
+        cand = [plan["staging"]] if os.path.isdir(plan["staging"]) else []
+        pr = gsc_pool_check.predict(P["kronos"], cand)
+        own = [r for r in pr["refused"] if cand and r["source"] == os.path.basename(plan["staging"])]
+        if pr["refused"]:
+            add("fail" if own else "warn", "GSC pool: %d script(s) would NOT load (4 MB region, demand %s bytes): %s%s" % (
+                len(pr["refused"]), "{:,}".format(pr["demand"]),
+                ", ".join("%s\\%s" % (r["source"], r["file"]) for r in pr["refused"][:12]),
+                "  - fix: one map at a time (tools\\map_pick.py install <key>)" if own else ""))
+        else:
+            add("ok" if pr["status"] == "OK" else "warn", "GSC pool: all %d scripts fit, %s bytes free%s" % (
+                pr["scripts"], "{:,}".format(pr["free"]), (" (%d sizes estimated)" % pr["estimates"]) if pr["estimates"] else ""))
+    except Exception as e:  # noqa: BLE001 - the pool check never blocks on its own error
+        add("warn", "GSC pool not checked (tools\\gsc_pool_check.py: %s)" % e)
     ours = {os.path.basename(x) for x in plan["live"]}
     others = [d for d in sorted(os.listdir(P["mods"])) if d.startswith("blackwing_import_") and d not in ours] \
         if os.path.isdir(P["mods"]) else []
@@ -606,6 +623,18 @@ def write_report(plan, res, log=print):
 
 
 # ===================================================================================================== run
+def _testmode(on, log=print):
+    """12-01 owner rule: test mode (god + points, tools\\testmode_switch.py) is ON only during our test runs and
+    always switched OFF again afterwards, so the owner never plays with it on."""
+    import subprocess
+    tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "testmode_switch.py")
+    try:
+        r = subprocess.run([sys.executable, tool, "on" if on else "off"], capture_output=True, text=True, timeout=60)
+        log("test mode %s: %s" % ("ON" if on else "OFF", (r.stdout or r.stderr).strip().splitlines()[0] if (r.stdout or r.stderr) else "rc %d" % r.returncode))
+    except Exception as e:  # noqa: BLE001
+        log("test mode switch failed (%s) - check tools\\testmode_switch.py status" % e)
+
+
 def run(plan, dry_run=True, log=print, safety=None, on_shot=None):
     """the whole test -> result dict (verdict PASS / FAIL / INCONCLUSIVE / ERROR / STOPPED / DRY-RUN). dry_run:
     preflight only (read-only) and every other step printed, nothing changed. safety: a shared
@@ -678,6 +707,7 @@ def run(plan, dry_run=True, log=print, safety=None, on_shot=None):
         backed = backup(plan, log)
         safety.check()
         install(plan, log)
+        _testmode(True, log)        # 12-01 owner: test mode ON while we test, OFF again afterwards (finally below)
         prep_desktop(log, safety)
         res["match"], res["pid"], res["attempts"] = launch_and_wait(plan, log, safety, on_shot)
         if res["match"] == "match":
@@ -704,6 +734,7 @@ def run(plan, dry_run=True, log=print, safety=None, on_shot=None):
         except Exception as e:  # noqa: BLE001
             log("collect failed: %s" % e)
         stop_game(log)
+        _testmode(False, log)
         try:
             if plan["after"] == "restore" and backed:
                 restore(backed, log)

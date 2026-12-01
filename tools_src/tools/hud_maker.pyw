@@ -53,6 +53,13 @@ SMOKE = os.path.join(HERE, "hud_themes_smoke.py")
 APP = "Blackwing HUD Maker"
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 W1080, H1080 = 1920, 1080
+
+try:  # perk wall (12-01): the Lua maths lives in tools/perk_wall.py, one copy
+    from perk_wall import lua_wall as _perk_wall, live_perk_count as _live_perk_count
+except ImportError:
+    _perk_wall = None
+    _live_perk_count = None
+
 COLOR_RE = re.compile(r"^C\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)$")
 
 
@@ -345,30 +352,64 @@ def tag_box(vals):
     return (W1080 / 2 - w / 2, y, W1080 / 2 + w / 2, y + h)
 
 
-def perk_layout(vals, pct=100):
+def perk_layout(vals, pct=100, n=None):
     """(size, step, cols, lift) at PERK ICON SIZE pct %, the same maths as perkRowLayout in blackwing_menu_post.lua
     (11-29: Settings row bw_perk_scale 70 / 85 / 100 / 125 / 150; the row never gets wider than the 100 % row and
-    icons above 100 % grow upward so the bottom edge stays put)"""
+    icons above 100 % grow upward so the bottom edge stays put; past 40 perks the wall caps at 70 %, stops at
+    3 rows, and hides the rest behind one "+N more" tile - see tools/perk_wall.py). n defaults to the live
+    perk count: the cell size depends on how many perks there are, so a layout without n is meaningless."""
     pr = vals["perkrow"]
     step, size, cols = pr["step"], pr["size"], max(1, pr["cols"])
-    sc = (pct or 100) / 100.0
-    s2 = max(8, int(math.floor(size * sc + 0.5)))
-    st2 = max(s2 + 1, int(math.floor(step * sc + 0.5)))
-    c2 = max(1, (cols * step) // st2)
-    return s2, st2, c2, max(0, s2 - size)
+    if _perk_wall is None:  # perk_wall.py not installed yet: the old one-row maths
+        sc = (pct or 100) / 100.0
+        s2 = max(8, int(math.floor(size * sc + 0.5)))
+        st2 = max(s2 + 1, int(math.floor(step * sc + 0.5)))
+        c2 = max(1, (cols * step) // st2)
+        return s2, st2, c2, max(0, s2 - size)
+    if n is None:
+        n = live_perk_count()
+    w = _perk_wall(n, pct, step, size, cols, vals["perkrow_y"]["v"])
+    return w["size"], w["step"], w["cols"], max(0, w["size"] - size)
+
+
+def perk_wall(vals, n, pct=100):
+    """The full wall for n perks: {"size","step","cols","shown","more","boxes","more_box","rows","top","bottom"}
+    (boxes include the "+N more" tile when perks are hidden). Same maths as perkRowLayout; see perk_wall.py.
+    Falls back to the old one-row maths (no tile) when perk_wall.py is missing."""
+    pr = vals["perkrow"]
+    step, size, cols = pr["step"], pr["size"], max(1, pr["cols"])
+    if _perk_wall is None:  # old one-row maths, boxes built here (perk_boxes calls this)
+        s2, st2, c2, lift = perk_layout(vals, pct, n)
+        y = vals["perkrow_y"]["v"]
+        boxes = []
+        for i in range(n):
+            col, row = i % c2, i // c2
+            cnt = min(c2, n - row * c2)
+            ix = (W1080 - cnt * st2) // 2 + col * st2
+            iy = y - row * st2 - lift
+            boxes.append((ix, iy, ix + s2, iy + s2))
+        return {"size": s2, "step": st2, "cols": c2, "shown": n, "more": 0,
+                "boxes": boxes, "more_box": None,
+                "rows": (len(boxes) + c2 - 1) // c2 if boxes else 0,
+                "top": min((b[1] for b in boxes), default=y), "bottom": y + s2}
+    return _perk_wall(n, pct, step, size, cols, vals["perkrow_y"]["v"])
+
+
+def live_perk_count():
+    """How many perks the game has (data/research/icons.json counts.perk);
+    12 when the file is absent, so old behaviour is the fallback, not a guess."""
+    if _live_perk_count is not None:
+        n = _live_perk_count(os.path.dirname(HERE))
+        if n:
+            return n
+    return 12
 
 
 def perk_boxes(vals, n, pct=100):
-    y = vals["perkrow_y"]["v"]
-    size, step, cols, lift = perk_layout(vals, pct)
-    out = []
-    for i in range(n):
-        col, row = i % cols, i // cols
-        cnt = min(cols, n - row * cols)
-        ix = (W1080 - cnt * step) // 2 + col * step
-        iy = y - row * step - lift
-        out.append((ix, iy, ix + size, iy + size))
-    return out
+    """One box per drawn tile: the shown perk icons plus the "+N more" tile
+    when perks are hidden (the tile is the last box). Callers that count
+    icons should use perk_wall(vals, n, pct)["shown"] instead of len()."""
+    return perk_wall(vals, n, pct)["boxes"]
 
 
 def overlaps(a, b):
@@ -382,8 +423,9 @@ def union(boxes):
     return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
-def piece_boxes(spec, vals, theme_key="default", perk_n=12, turned=False, perk_pct=100):
+def piece_boxes(spec, vals, theme_key="default", perk_n=None, turned=False, perk_pct=100):
     """{piece id: box} for the warnings"""
+    perk_n = live_perk_count() if perk_n is None else perk_n
     out = {}
     rows = ("ZOMBIES", "HITS", "TURNED") if turned else ("ZOMBIES", "HITS")
     out["bo3"] = union([r[1] for r in bo3_rows(vals, theme_key, rows)] + [r[2] for r in bo3_rows(vals, theme_key, rows)])
@@ -395,7 +437,8 @@ def piece_boxes(spec, vals, theme_key="default", perk_n=12, turned=False, perk_p
     return out
 
 
-def warnings(spec, vals, theme_key="default", style=None, perk_n=12, turned=False, bo7_hud=True, perk_pct=100):
+def warnings(spec, vals, theme_key="default", style=None, perk_n=None, turned=False, bo7_hud=True, perk_pct=100):
+    perk_n = live_perk_count() if perk_n is None else perk_n
     w = []
     boxes = piece_boxes(spec, vals, theme_key, perk_n, turned, perk_pct)
     style = style or vals.get("zcount_style", {}).get("v", "bo3")
@@ -875,7 +918,7 @@ def gui():
             self.v_theme = tk.StringVar(value=self.spec["themes"][0]["name"])
             self.v_nogo = tk.BooleanVar(value=True)
             self.v_turned = tk.BooleanVar(value=False)
-            self.v_perkn = tk.IntVar(value=12)
+            self.v_perkn = tk.IntVar(value=live_perk_count())
             # 11-29 PERK ICON SIZE: preview the in-game Settings row (bw_perk_scale), hud.json "perk_scale"
             self.v_perkpct = tk.IntVar(value=int(self.spec.get("perk_scale", {}).get("default", 100)))
             self.v_drag_base = tk.BooleanVar(value=False)
@@ -1283,7 +1326,7 @@ def gui():
                 f2 = ttk.Frame(self.side, style="P.TFrame")
                 f2.pack(anchor="w", padx=10, pady=6)
                 ttk.Label(f2, text="Preview with this many perks:", style="P.TLabel").pack(side="left")
-                sp = ttk.Spinbox(f2, from_=1, to=90, width=5, textvariable=self.v_perkn, command=self.redraw)
+                sp = ttk.Spinbox(f2, from_=1, to=max(90, live_perk_count()), width=5, textvariable=self.v_perkn, command=self.redraw)
                 sp.pack(side="left", padx=6)
                 sp.bind("<Return>", lambda e: self.redraw())
                 ps = self.spec.get("perk_scale", {})

@@ -345,10 +345,11 @@ def main():
         (redrawn if there else added).append(p)
 
     def sym_art(name, mono=False):
+        # 12-01 perk_icon_check: an unknown name used to fall back to
+        # "sparkles" and ship the wrong icon; fail loudly instead.
         art = augment_symbols.render(name, mono)
         if art is None:
-            problems.append("no vector symbol named " + name)
-            art = augment_symbols.render("sparkles", mono)
+            raise ValueError("no vector symbol named " + name)
         return art
 
     for r in perks:
@@ -410,6 +411,13 @@ def main():
         print("contact sheet %s %s" % (opt["--contact"], contact_sheet(man, out_dir, opt["--contact"])))
     for p in sorted(set(problems)):
         print("PROBLEM:", p)
+    # 12-01 perk_icon_check: a perk / ammo / field item with no symbol chosen
+    # used to ship with "sparkles" art. Refuse to finish cleanly instead;
+    # research-slot picture problems stay warnings (printed above).
+    unpicked = [p for p in problems if p.startswith("no symbol chosen for")]
+    if unpicked:
+        print("REFUSED: %d item(s) have no symbol chosen: %s" % (len(unpicked), "; ".join(sorted(set(unpicked))[:5])))
+        sys.exit(1)
 
 
 if __name__ == "__main__":

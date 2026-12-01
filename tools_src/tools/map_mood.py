@@ -1,9 +1,10 @@
 """Blackwing BO7 - per-map MOOD (lighting look) presets for imported maps (12-01).
 
 Data: data\\map_moods.json (presets, which BO7 builtin each setting uses and how proven it is, map key -> preset).
-This tool only GENERATES a small GSC block; the map_import owner wires it into the import pack template later.
+This tool GENERATES a small GSC block, and map_import WIRES IT IN: map_import.mood_zs_gsc() emits the block into every
+pack and calls it from the pack tick.
 
-WIRING (for the map_import / map_maker owner, nothing is wired yet):
+WIRING (done by map_import.mood_zs_gsc; what it does, for the record):
     usings = map_mood.gsc_usings(preset)           # add to the pack file's #using lines (gsc_bundle moves them up anyway)
     block  = map_mood.gsc_for(preset, key)         # paste after the pack's own functions
     call   : gp_<key>_mood(level.gp_<key>_want);   # inside the pack tick, just BEFORE "if (level.gp_<key>_want != 1) return;"

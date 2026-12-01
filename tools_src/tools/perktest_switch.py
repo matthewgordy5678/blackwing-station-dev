@@ -56,8 +56,13 @@ def resolve_items(spec):
 def resolve_only(spec):
     """'lavaheart,12' -> [213, 12] (perk ids from blackwing_perks_data_post.lua, or idx numbers)"""
     import re
-    with open(PERKS_LUA, encoding="utf-8") as fh:
-        rows = {m.group(2): int(m.group(1)) for m in re.finditer(r'\{ idx=(\d+), id="([^"]+)"', fh.read())}
+    try:
+        with open(PERKS_LUA, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        raise SystemExit("cannot read %s - the perks Lua is not installed yet (Perk Maker Save & Build first)"
+                         % PERKS_LUA)
+    rows = {m.group(2): int(m.group(1)) for m in re.finditer(r'\{ idx=(\d+), id="([^"]+)"', text)}
     out, bad = [], []
     for tok in [t.strip() for t in spec.split(",") if t.strip()]:
         if tok.isdigit() and int(tok) in rows.values():
@@ -144,6 +149,11 @@ def main(argv):
               % (len(only), ",".join(map(str, only)) or "-", ",".join(map(str, only_a)) or "-", ",".join(map(str, only_f)) or "-"))
     elif cmd == "on":
         mode = "2" if "--quick" in argv else "1"
+        mod_dir = os.path.dirname(os.path.dirname(TRIGGER))  # kronos/mods/blackwing_menu
+        if not os.path.isdir(mod_dir):
+            print("no %s - install blackwing_menu first (One-Click Release / Write to mod), then try again" % mod_dir)
+            return 1
+        os.makedirs(os.path.dirname(TRIGGER), exist_ok=True)
         with open(TRIGGER, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(lua_text(mode))
         os.makedirs(STORE_DIR, exist_ok=True)

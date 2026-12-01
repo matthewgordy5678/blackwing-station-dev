@@ -430,9 +430,25 @@ def cmd_assign(a):
 
 
 # ---------------------------------------------------------------- step 4: build packs
+def _source_fingerprint(src):
+    """sha1 of a voice source's bytes (streamed 1 MiB at a time); None if it cannot be read."""
+    h = hashlib.sha1()
+    try:
+        with open(src, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+    except OSError:
+        return None
+    return h.hexdigest()
+
+
 def convert(ffmpeg, src):
     os.makedirs(CACHE, exist_ok=True)
-    key = hashlib.sha1((os.path.abspath(src) + str(os.path.getsize(src))).encode()).hexdigest()[:20]
+    fp = _source_fingerprint(src)
+    if fp is None:
+        return None, "cannot read voice source %s" % src
+    # cache key = path + CONTENT hash (was path + size: a same-size re-encode reused the old .ogg)
+    key = hashlib.sha1((os.path.abspath(src) + "|" + fp).encode()).hexdigest()[:20]
     dst = os.path.join(CACHE, key + ".ogg")
     if os.path.isfile(dst) and os.path.getsize(dst) > 0:
         return dst, None

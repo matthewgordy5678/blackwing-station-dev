@@ -1383,41 +1383,53 @@ def run_checks(proj, plan=None, catfull=None):
         plan, catfull = derive_plan(proj)
     L = []
     fs = None
-    bud = proj["budget"]
-    free = bud["cap"] - bud["base"] - bud["visible"]
-    unit = None
-    hb = bud["base"]
-    if proj.get("builder") != "harvest_pack":
-        try:   # imports: the loader's real budget (work cap, zombie margin, measured host base, props + machines)
-            import map_import as _MI
-            # 12-01 h2: the budget counts machine models, which runs build_pap: keep its "BUILD PaP" line out of
-            # the checks (the build preview / build log says it instead)
-            with contextlib.redirect_stdout(io.StringIO()):
-                free, unit = _MI.room_free(proj), _MI.unit_cap(proj)
-                hb = _MI.host_base(proj)
-        except Exception:  # noqa: BLE001
-            pass
-    room_tiles = {r["room"]: len(r["tiles"]) for r in plan["rooms"]}
-    note = plan.get("map_maker", {}).get("note")
-    if note:
-        L.append(("warn", note))
-    # 1. entity budget per room
-    over = [(n, t) for n, t in room_tiles.items() if t > free]
-    tight = [(n, t) for n, t in room_tiles.items() if free * 0.9 < t <= free]
-    if unit is not None:      # imports: one streamed room must fit a THIRD of the free budget (map_import.ROOM_SHARE)
-        over = [(n, t) for n, t in room_tiles.items() if t > unit]
-        tight = [(n, t) for n, t in room_tiles.items() if unit * 0.9 < t <= unit]
-        L.append(("bad" if over else "ok", "Entities: %d free per room under the loader's work cap (map %d measured / "
-                  "probe), each room at most %d (a third); biggest room %s %d%s"
-                  % (free, (hb if unit is not None else bud["base"]), unit,
-                     *max(room_tiles.items(), key=lambda kv: kv[1], default=("-", 0)),
-                     ("; OVER: " + ", ".join("%s %d" % kv for kv in over)) if over else "")))
-    else:
-        L.append(("bad" if over else "ok", "Entities: %d free per room (cap %d - map %d - visible %d); biggest room %s %d%s"
-                  % (free, bud["cap"], bud["base"], bud["visible"], *max(room_tiles.items(), key=lambda kv: kv[1], default=("-", 0)),
-                     ("; OVER: " + ", ".join("%s %d" % kv for kv in over)) if over else "")))
-    if tight:
-        L.append(("warn", "Nearly full (over 90%%): %s" % ", ".join("%s %d" % kv for kv in tight)))
+    # 12-01 validate harden: one bad budget field must not kill the whole check
+    # (free=None below means 'unknown' - never a synthesised 0, which would flag every room over budget)
+    free = unit = None
+    hb = 0
+    room_tiles = {}
+    try:
+        bud = proj["budget"]
+        free = bud["cap"] - bud["base"] - bud["visible"]
+        unit = None
+        hb = bud["base"]
+        if proj.get("builder") != "harvest_pack":
+            try:   # imports: the loader's real budget (work cap, zombie margin, measured host base, props + machines)
+                import map_import as _MI
+                # 12-01 h2: the budget counts machine models, which runs build_pap: keep its "BUILD PaP" line out of
+                # the checks (the build preview / build log says it instead)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    free, unit = _MI.room_free(proj), _MI.unit_cap(proj)
+                    hb = _MI.host_base(proj)
+            except Exception:  # noqa: BLE001
+                pass
+        room_tiles = {r["room"]: len(r["tiles"]) for r in plan["rooms"]}
+        note = plan.get("map_maker", {}).get("note")
+        if note:
+            L.append(("warn", note))
+        # 1. entity budget per room
+        over = [(n, t) for n, t in room_tiles.items() if t > free]
+        tight = [(n, t) for n, t in room_tiles.items() if free * 0.9 < t <= free]
+        if unit is not None:      # imports: one streamed room must fit a THIRD of the free budget (map_import.ROOM_SHARE)
+            over = [(n, t) for n, t in room_tiles.items() if t > unit]
+            tight = [(n, t) for n, t in room_tiles.items() if unit * 0.9 < t <= unit]
+            L.append(("bad" if over else "ok", "Entities: %d free per room under the loader's work cap (map %d measured / "
+                      "probe), each room at most %d (a third); biggest room %s %d%s"
+                      % (free, (hb if unit is not None else bud["base"]), unit,
+                         *max(room_tiles.items(), key=lambda kv: kv[1], default=("-", 0)),
+                         ("; OVER: " + ", ".join("%s %d" % kv for kv in over)) if over else "")))
+        else:
+            L.append(("bad" if over else "ok", "Entities: %d free per room (cap %d - map %d - visible %d); biggest room %s %d%s"
+                      % (free, bud["cap"], bud["base"], bud["visible"], *max(room_tiles.items(), key=lambda kv: kv[1], default=("-", 0)),
+                         ("; OVER: " + ", ".join("%s %d" % kv for kv in over)) if over else "")))
+        if tight:
+            L.append(("warn", "Nearly full (over 90%%): %s" % ", ".join("%s %d" % kv for kv in tight)))
+    except Exception as e:  # noqa: BLE001 - budget / entity lines failed; the other sections still run
+        L.append(("bad", "entity budget check failed: %s (budget unreadable?)" % e))
+        free = None
+        unit = None
+        hb = 0
+        room_tiles = {}
     # 2. doorways
     blocked = [b for r in plan["rooms"] for b in r["stats"].get("doorways_blocked", [])]
     L.append(("bad" if blocked else "ok", "Doorways: %s" % (
@@ -1427,36 +1439,85 @@ def run_checks(proj, plan=None, catfull=None):
         for t in r["tiles"]:
             if t["flag"].startswith("d:"):
                 slabs[t["flag"][2:]] = slabs.get(t["flag"][2:], 0) + 1
-    no_slab = [d["id"] for d in proj["doors"] if not slabs.get(d["id"])]
+    no_slab = []
+    nozone = []
+    unpriced = []
+    for _i, d in enumerate(proj.get("doors", []) or []):  # 12-01 validate harden: per door, not one comprehension
+        if not isinstance(d, dict) or d.get("id") is None:
+            L.append(("bad", "door #%d is malformed (no id): skipped" % _i))
+            continue
+        try:
+            if not slabs.get(d["id"]):
+                no_slab.append(d["id"])
+            if not d.get("zone_a") or not d.get("zone_b"):
+                nozone.append(d["id"])
+            if int(d.get("price", 0)) <= 0:
+                unpriced.append(d["id"])
+        except (TypeError, ValueError) as e:
+            L.append(("bad", "door %s: price %r is not a number (%s) - treated as unpriced" % (d["id"], d.get("price"), e)))
+            unpriced.append(d["id"])
     if no_slab:
         L.append(("warn", "Doors with no collision slab (open before you buy them): %s" % ", ".join(no_slab)))
-    nozone = [d["id"] for d in proj["doors"] if not d.get("zone_a") or not d.get("zone_b")]
     if nozone:
         L.append(("warn", "Doors without two rooms to open (the pack matches the play layer's door by its zone pair): %s"
                   % ", ".join(nozone)))
-    unpriced = [d["id"] for d in proj["doors"] if int(d.get("price", 0)) <= 0]
     if unpriced:
         L.append(("warn", "Doors with no price: %s" % ", ".join(unpriced)))
     # 3. reachability (2D grid over the room floors, doors open)
-    rects = _tile_rects(plan, catfull)
-    reach = reachability(proj, rects)
-    if reach["unreached"]:
-        L.append(("bad", "Rooms you can't reach (doors open): %s" % ", ".join(reach["unreached"])))
-    else:
-        L.append(("ok", "Every room reachable with the doors open (%d of %d floor cells free, %d cut off)"
-                  % (reach["reached"], reach["free"], reach["cut_off"])))
+    rects = []                        # 12-01 merge: section 4 still runs (no wall hits) if the tile rects failed
+    try:
+        rects = _tile_rects(plan, catfull)
+        reach = reachability(proj, rects)
+        if reach["unreached"]:
+            L.append(("bad", "Rooms you can't reach (doors open): %s" % ", ".join(reach["unreached"])))
+        else:
+            L.append(("ok", "Every room reachable with the doors open (%d of %d floor cells free, %d cut off)"
+                      % (reach["reached"], reach["free"], reach["cut_off"])))
+    except Exception as e:  # noqa: BLE001 - one bad room must not kill the rest of the checks
+        L.append(("warn", "reachability skipped: %s" % e))
+        for _r in proj.get("rooms", []) or []:  # name the room(s) whose bounds broke it, if that is why
+            if not isinstance(_r, dict) or not isinstance(_r.get("bounds"), dict):
+                L.append(("bad", "room %s has no usable bounds: reachability / navmesh cannot measure it" % (
+                    (_r.get("id") or "?") if isinstance(_r, dict) else "?")))
+        reach = {"unreached": [], "reached": 0, "free": 0, "cut_off": 0, "closed_reach": []}
     if reach["closed_reach"]:
         L.append(("info", "Doors closed, the start reaches: %s" % ", ".join(reach["closed_reach"])))
     # 4. spawns free
-    bad_z = [s["id"] for s in proj["zombie_spawns"] if _in_rects(rects, s["pos"])]
-    bad_p = [s["id"] for s in proj["player_spawns"] if _in_rects(rects, s["pos"])]
-    out_z = [s["id"] for s in proj["zombie_spawns"] if not room_at(proj["rooms"], s["pos"][0], s["pos"][1])]
+    # 12-01 validate harden: per spawn / per machine, not one comprehension (a spawn with no pos killed all of section 4)
+    bad_z, bad_p, out_z, bad_b = [], [], [], []
+    for _i, s in enumerate(proj.get("zombie_spawns", []) or []):
+        try:
+            if _in_rects(rects, s["pos"]):
+                bad_z.append(s["id"])
+        except (KeyError, TypeError, IndexError, AttributeError) as e:
+            L.append(("bad", "zombie spawn %s has no usable pos (%s): skipped" % (
+                s.get("id") if isinstance(s, dict) else "#%d" % _i, e)))
+            continue
+        try:  # a room with no bounds is the navmesh section's row, never the spawn's
+            if not room_at(proj["rooms"], s["pos"][0], s["pos"][1]):
+                out_z.append(s["id"])
+        except (KeyError, TypeError, IndexError, AttributeError):
+            pass
+    for _i, s in enumerate(proj.get("player_spawns", []) or []):
+        try:
+            if _in_rects(rects, s["pos"]):
+                bad_p.append(s["id"])
+        except (KeyError, TypeError, IndexError, AttributeError) as e:
+            L.append(("bad", "player spawn %s has no usable pos (%s): skipped" % (
+                s.get("id") if isinstance(s, dict) else "#%d" % _i, e)))
     L.append(("bad" if bad_z or bad_p else "ok", "Spawns: %d zombie, %d player; inside a wall: %s" % (
-        len(proj["zombie_spawns"]), len(proj["player_spawns"]), ", ".join(bad_z + bad_p) or "none")))
+        len(proj.get("zombie_spawns") or []), len(proj.get("player_spawns") or []), ", ".join(bad_z + bad_p) or "none")))
     if out_z:
         L.append(("warn", "Zombie spawns outside every room: %s" % ", ".join(out_z)))
     # wall-buys hang on walls by design; a machine / box whose spot is inside a tile is still usable from the side
-    bad_b = [b["id"] for b in proj["buys"] + proj["perks"] if b.get("kind") != "wall-buy" and _in_rects(rects, b["pos"], pad=0.0)]
+    for _i, b in enumerate((proj.get("buys", []) or []) + (proj.get("perks", []) or [])):
+        try:
+            if b.get("kind") != "wall-buy" and _in_rects(rects, b["pos"], pad=0.0):
+                bad_b.append(b["id"])
+        except (KeyError, TypeError, IndexError, AttributeError) as e:
+            L.append(("bad", "%s %s has no usable pos (%s): skipped" % (
+                b.get("kind") if isinstance(b, dict) else "machine",
+                b.get("id") if isinstance(b, dict) else "#%d" % _i, e)))
     if bad_b:
         L.append(("info", "Machines / boxes standing inside a wall tile (walls stick out up to 40; check you can reach "
                           "them): %d - %s" % (len(bad_b), ", ".join(bad_b[:12]) + (" ..." if len(bad_b) > 12 else ""))))
@@ -1466,18 +1527,23 @@ def run_checks(proj, plan=None, catfull=None):
         L.append(("warn", "No probe json for %s: navmesh checks skipped" % proj["bo7map"]))
     else:
         per = {}
-        for r in proj["rooms"]:
-            b = r["bounds"]
-            cnt = {"nav": 0, "none": 0, "unknown": 0}
-            x = b["x0"] + 32
-            while x < b["x1"]:
-                y = b["y0"] + 32
-                while y < b["y1"]:
-                    p7 = to_bo7(proj, x, y, b["floor_z"])
-                    cnt[nav_state(bg, p7[0], p7[1])] += 1
-                    y += 128
-                x += 128
-            per[r["id"]] = cnt
+        for r in proj.get("rooms", []) or []:  # 12-01 validate harden: per room (a room with no bounds killed the survey)
+            try:
+                b = r["bounds"]
+                cnt = {"nav": 0, "none": 0, "unknown": 0}
+                x = b["x0"] + 32
+                while x < b["x1"]:
+                    y = b["y0"] + 32
+                    while y < b["y1"]:
+                        p7 = to_bo7(proj, x, y, b["floor_z"])
+                        cnt[nav_state(bg, p7[0], p7[1])] += 1
+                        y += 128
+                    x += 128
+                per[r["id"]] = cnt
+            except (KeyError, TypeError, AttributeError) as e:
+                _rid = (r.get("id") or "?") if isinstance(r, dict) else "?"
+                if not any(lv == "bad" and "has no usable bounds" in t and str(_rid) in t for lv, t in L):
+                    L.append(("bad", "room %s has no usable bounds (%s): navmesh not surveyed for it" % (_rid, e)))
         off = [n for n, c in per.items() if c["none"] > c["nav"] and (c["nav"] + c["none"]) > 0]
         unk = [n for n, c in per.items() if c["nav"] + c["none"] == 0]
         L.append(("bad" if off else ("warn" if unk else "ok"),
@@ -1782,7 +1848,10 @@ def validate(proj, res=None, mm=None):
             if n > 1:
                 add("bad", "duplicate id", "%s id %s used %d times" % (layer, oid, n), layer, oid,
                     "dedupe" if layer == "rooms" else None)
-    room_ids = {r["id"] for r in proj.get("rooms", [])}
+    room_ids = set()
+    for _r in proj.get("rooms", []) or []:  # 12-01 validate harden: a room with no id must not kill Validate
+        if isinstance(_r, dict) and _r.get("id") is not None:
+            room_ids.add(_r["id"])
     # 2. rooms over the per-room tile budget
     if res is None:
         try:
@@ -1791,40 +1860,60 @@ def validate(proj, res=None, mm=None):
             add("warn", "budget", "tile budget not checked: %s" % e)
             res = {}
     # 12-01 h2: ONE budget light per room (room_budget: per-room tile budget + live cap), Fix = split
-    for rid, b in sorted(room_budget(proj, res, mm).items(), key=lambda kv: -kv[1]["n"]):
+    try:  # 12-01 validate harden: one bad room in room_budget must not kill Validate
+        _budget_rows = sorted(room_budget(proj, res, mm).items(), key=lambda kv: -kv[1]["n"])
+    except Exception as e:  # noqa: BLE001
+        add("warn", "budget", "room budget not checked: %s" % e)
+        _budget_rows = []
+    for rid, b in _budget_rows:
         if b["light"] != "green":
             add("bad" if b["light"] == "red" else "warn", "budget", "room %s: %s" % (rid, b["why"]), "rooms", rid,
                 ("split" if b["light"] == "red" else "tighten") if proj.get("builder") != "harvest_pack" else
                 ("tighten" if b["items"] else None))
-    # 3. rooms with no zombie spawns (corridors way_* are fine)
     zs = {}
     for s in proj.get("zombie_spawns", []):
         zs[s.get("room")] = zs.get(s.get("room"), 0) + 1
-    for r in proj.get("rooms", []):
-        if not r["id"].startswith("way_") and not zs.get(r["id"]):
+    for _i, r in enumerate(proj.get("rooms", []) or []):  # 12-01 validate harden: per room
+        if not isinstance(r, dict) or r.get("id") is None:
+            add("bad", "malformed", "room #%d has no id: skipped" % _i, "rooms", None)
+            continue
+        if not str(r["id"]).startswith("way_") and not zs.get(r["id"]):
             add("warn", "no spawns", "room %s (%s) has no zombie spawns" % (r["id"], r.get("name", "")), "rooms", r["id"],
                 "spawns")
     if not proj.get("player_spawns"):
         add("bad", "no spawns", "the map has no player spawn", fix="coop" if proj.get("rooms") else None)
     # 4. doors not between two rooms
-    for d in proj.get("doors", []):
-        op = [x for x in dict.fromkeys(d.get("opens") or [])]
-        missing = [x for x in op if x not in room_ids]
-        if missing:
-            add("bad", "door", "door %s opens unknown room(s) %s" % (d["id"], ", ".join(missing)), "doors", d["id"],
-                "doors")
-        elif len(op) < 2:
-            add("warn", "door", "door %s opens %d room(s), not two (%s)" % (d["id"], len(op), ", ".join(op) or "none"),
-                "doors", d["id"], "doors")
-        elif d.get("zone_a") and d.get("zone_a") == d.get("zone_b"):
-            add("warn", "door", "door %s: both sides are zone %s" % (d["id"], d["zone_a"]), "doors", d["id"])
-    # 5. overlapping walls. Machine-made walls (BO3 / imported / fence layers) meet in L-corners and stack fence
+    for _i, d in enumerate(proj.get("doors", []) or []):  # 12-01 validate harden: per door
+        try:
+            op = [x for x in dict.fromkeys(d.get("opens") or [])]
+            missing = [x for x in op if x not in room_ids]
+            if missing:
+                add("bad", "door", "door %s opens unknown room(s) %s" % (d["id"], ", ".join(missing)), "doors", d["id"],
+                    "doors")
+            elif len(op) < 2:
+                add("warn", "door", "door %s opens %d room(s), not two (%s)" % (d["id"], len(op), ", ".join(op) or "none"),
+                    "doors", d["id"], "doors")
+            elif d.get("zone_a") and d.get("zone_a") == d.get("zone_b"):
+                add("warn", "door", "door %s: both sides are zone %s" % (d["id"], d["zone_a"]), "doors", d["id"])
+        except (KeyError, TypeError, AttributeError) as e:
+            add("bad", "door", "door #%d is malformed (%s): skipped" % (_i, e), "doors",
+                d.get("id") if isinstance(d, dict) else None)
     # layers on purpose, and a wall on a room edge is copied into both rooms (each streams alone): those are one info
     # line each. Listed one by one: any drawn / pasted / moved wall that overlaps another.
-    W = {w["id"]: w for w in proj.get("walls", [])}
+    W = {}
+    for _i, w in enumerate(proj.get("walls", []) or []):  # 12-01 validate harden: a wall with no id must not kill Validate
+        if isinstance(w, dict) and w.get("id") is not None:
+            W[w["id"]] = w
+        else:
+            add("bad", "malformed", "wall #%d has no id: skipped" % _i, "walls", None)
     machine = ("bo3", "imported", "fence", "chunk fence")
     shared = same = 0
-    for a, b, fs, fl in overlapping_walls(proj):
+    try:  # 12-01 validate harden: the overlap scan must not kill Validate
+        _overlaps = list(overlapping_walls(proj))
+    except Exception as e:  # noqa: BLE001
+        add("warn", "overlap", "wall overlap check skipped: %s" % e)
+        _overlaps = []
+    for a, b, fs, fl in _overlaps:
         wa, wb = W.get(a, {}), W.get(b, {})
         ma, mb = str(wa.get("src", "")) in machine, str(wb.get("src", "")) in machine
         if ma and mb:
@@ -1843,10 +1932,24 @@ def validate(proj, res=None, mm=None):
         add("info", "overlap", "%d wall boxes sit in two rooms at once (room edges; fine: each room streams alone)" % shared)
     # 6. things that name a room that does not exist
     for layer in ("walls",) + POS_LAYERS:
-        for o in proj.get(layer, []):
-            if o.get("room") and o["room"] not in room_ids:
-                add("warn", "room ref", "%s %s names room %s, which does not exist" % (layer, o["id"], o["room"]),
-                    layer, o["id"])
+        for _i, o in enumerate(proj.get(layer, []) or []):  # 12-01 validate harden: per object
+            try:
+                if o.get("room") and o["room"] not in room_ids:
+                    add("warn", "room ref", "%s %s names room %s, which does not exist" % (layer, o["id"], o["room"]),
+                        layer, o["id"])
+            except (KeyError, TypeError, AttributeError) as e:
+                add("bad", "malformed", "%s #%d is malformed (%s): skipped" % (layer, _i, e), layer,
+                    o.get("id") if isinstance(o, dict) else None)
+    # 6b. (12-01, Muse spawn_pad_placement, merged by Claude) spawn + pad placement: a zombie spawn whose named room
+    # is not the room it stands in (z-aware: stacked levels share x / y), spawns / pad ends outside every room or
+    # inside a wall box, pads with both ends in one room or a missing end. The build uses the NAMED room
+    # (map_import: z.get("room") or room_at), so a wrong name wakes the spawn with the wrong room. Pure geometry,
+    # never mutates the project (fixes run on apply_fix's copy); a failure is a warn row, never a crash.
+    try:
+        import spawn_pad_placement as _SPP
+        out.extend(_SPP.placement_rows(proj))
+    except Exception as e:  # noqa: BLE001
+        add("warn", "placement", "spawn / pad placement check failed: %s" % e)
     # 7. (12-01 r3) rooms no route reaches: map_import._room_doors (open edges, door pairs, pads), with the likely
     # reason (tools\map_reach.py). The reach map is kept in res["reach_map"] for the Map Maker's reachability view.
     if proj.get("rooms"):
@@ -1878,8 +1981,16 @@ def validate(proj, res=None, mm=None):
     if proj.get("rooms"):
         a3 = proj.get("anchor_bo3") or [0, 0, 0]
         sr = room_at(proj["rooms"], a3[0], a3[1])
-        near = min((math.hypot(p["pos"][0] - a3[0], p["pos"][1] - a3[1]) for p in proj.get("player_spawns", [])),
-                   default=None)
+        try:  # 12-01 validate harden: one spawn with no pos must not kill Validate
+            near = min((math.hypot(p["pos"][0] - a3[0], p["pos"][1] - a3[1]) for p in proj.get("player_spawns", [])),
+                       default=None)
+        except (KeyError, TypeError, IndexError, AttributeError) as e:
+            for _i, _p in enumerate(proj.get("player_spawns", []) or []):
+                if not isinstance(_p, dict) or not isinstance(_p.get("pos"), (list, tuple)) or len(_p["pos"]) < 2:
+                    add("bad", "malformed", "player spawn %s has no usable pos: skipped" % (
+                        _p.get("id") if isinstance(_p, dict) else "#%d" % _i), "player_spawns",
+                        _p.get("id") if isinstance(_p, dict) else None)
+            near = None
         if not sr:
             add("bad", "start", "the START flag (%g %g) is outside every room: drag it into the start room" % (
                 a3[0], a3[1]), fix="start" if proj.get("player_spawns") else None)
@@ -2602,12 +2713,20 @@ BUY_FIX = {"need_pap": "buy_pap", "need_box": "buy_box", "need_wallbuy": "buy_wa
 FIX_LABELS = {"anchor": "Auto anchor", "doors": "Auto doors", "spawns": "Zombie spawns", "coop": "4 player spawns",
               "split": "Split rooms", "links": "Fix links", "dedupe": "Dedupe room ids", "start": "START to spawn",
               "perk_names": "Shop perk names", "buy_rooms": "Buyable rooms", "dedupe_buys": "Dedupe buyables",
-              "builder": "Make buildable", "buy_perk_fit": "Place allowed perks", "tighten": "Tighten / split"}
+              "builder": "Make buildable", "buy_perk_fit": "Place allowed perks", "tighten": "Tighten / split",
+              "spawn_room": "Reassign spawn room", "spawn_to_room": "Move spawn into room",
+              "spawn_off_wall": "Move spawn off wall", "pad_to_room": "Move pad end into room",
+              "pad_off_wall": "Move pad end off wall"}
 
 
 def fix_label(fix):
     if not fix:
         return ""
+    # 12-01 spawn + pad placement: per-object fixes carry "key:layer:id" (or "key:pad:end")
+    if ":" in fix:
+        base = fix.split(":", 1)[0]
+        if base in FIX_LABELS:
+            return FIX_LABELS[base]
     if fix.startswith("buy_") and fix not in FIX_LABELS:
         return "Auto place " + fix[4:]
     return FIX_LABELS.get(fix, fix)
@@ -2703,6 +2822,9 @@ def apply_fix(proj, fix, log=print):
         return r["project"], "auto place %s: %d placed%s" % (
             MB.KINDS.get(k, {}).get("label", k), len(r.get("proposals", [])),
             ("; skipped: %s" % "; ".join(str(w) for _k, w in r.get("skipped", [])[:3])) if r.get("skipped") else "")
+    if fix.startswith(("spawn_room:", "spawn_to_room:", "spawn_off_wall:", "pad_to_room:", "pad_off_wall:")):
+        import spawn_pad_placement as _SPP
+        return _SPP.apply_placement_fix(P, fix, log=log)
     raise ValueError("no auto-fix called %r" % fix)
 
 
@@ -2847,6 +2969,35 @@ def validate_lookalike_walls_result(proj, project_path=None, results_path=None, 
         return _VLW.check_all(proj, project_path=project_path,
                               results_path=results_path, score_path=score_path)
     except Exception:
+        return None
+
+
+# ------------------------------------------------------------------ 12-01 swap this prop (tools/swap_this_prop.py, Muse)
+def validate_swap_rows(proj, project_path=None, score_path=None, swap_cache_path=None):
+    """Validate rows naming the single prop swap per room that would raise that room's look-alike score most (info rows;
+    warn rows for rooms with no candidate data; never guessed). Cached: Map Maker's 'Swap this prop' button refreshes
+    them, run_validate() only appends the cache. A failure is a warn row, never a crash."""
+    try:
+        import swap_this_prop as _SW
+    except ImportError as e:
+        return [{"level": "info", "kind": "swap prop",
+                 "text": "Swap-this-prop check unavailable: swap_this_prop.py not found (%s)" % e,
+                 "layer": None, "id": None}]
+    try:
+        return _SW.validate_rows(proj, project_path=project_path,
+                                 score_path=score_path, swap_cache_path=swap_cache_path)
+    except Exception as e:  # noqa: BLE001
+        return [{"level": "warn", "kind": "swap prop",
+                 "text": "Swap-this-prop check failed: %s" % e, "layer": None, "id": None}]
+
+
+def validate_swap_result(proj, project_path=None, score_path=None, swap_cache_path=None):
+    """Full swap_this_prop.check_all() result, or None when the module is not available (no crash)."""
+    try:
+        import swap_this_prop as _SW
+        return _SW.check_all(proj, project_path=project_path,
+                             score_path=score_path, swap_cache_path=swap_cache_path)
+    except Exception:  # noqa: BLE001
         return None
 
 

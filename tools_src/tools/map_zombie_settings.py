@@ -2,9 +2,10 @@
 
 Data: data\\map_zombie_settings.json (per map key: max alive, spawn-delay %, health % (+ % per round), speed floor by
 round, specials allow / deny / %), linked to the Enemy Maker (data\\enemies\\enemies.json, read only).
-This tool only GENERATES a small GSC block; the map_import owner wires it into the import pack template later.
+This tool GENERATES a small GSC block, and map_import WIRES IT IN: map_import.mood_zs_gsc() emits the block (proven
+settings only - gsc_for(proven_only=True)) into every pack and calls it from the pack tick.
 
-WIRING (for the map_import owner, nothing is wired yet):
+WIRING (done by map_import.mood_zs_gsc; what it does, for the record):
     usings = map_zombie_settings.gsc_usings(key)
     block  = map_zombie_settings.gsc_for(key)           # or gsc_for(key, settings_dict)
     call   : gp_<key>_zset(level.gp_<key>_want);           # in the pack tick, BEFORE "if (level.gp_<key>_want != 1) return;"

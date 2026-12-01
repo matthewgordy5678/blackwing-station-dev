@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Harvest Barrel · Loader Preview</title><style>
+:root{color-scheme:dark;--bg:#111512;--card:#1c211d;--edge:#343d34;--ink:#f1f4ec;--muted:#b5bfb0;--accent:#dfedab}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:32px 20px}header{margin-bottom:24px}.eyebrow{color:var(--accent);font-size:13px;font-weight:650;letter-spacing:.09em;text-transform:uppercase}h1{font-size:clamp(28px,5vw,44px);line-height:1.12;margin:8px 0}h2{font-size:18px;margin:0 0 12px}p{margin:0;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:16px}.view,aside{border:1px solid var(--edge);border-radius:16px;background:var(--card);overflow:hidden}.stage{position:relative}canvas{display:block;width:100%;height:clamp(320px,58vh,620px);touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--edge)}button{font:inherit;padding:7px 12px;border:1px solid var(--edge);border-radius:8px;background:#252d25;color:var(--ink);cursor:pointer}button:hover:not(:disabled){border-color:var(--accent)}button:active:not(:disabled){background:#3a4734}button[aria-pressed=true]{background:var(--accent);color:#172014}button:disabled{opacity:.45;cursor:not-allowed}:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}aside{padding:20px}dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:16px 0 24px}dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums}.mat{display:flex;align-items:center;gap:12px;margin-top:12px}.mat img{width:40px;height:40px;border:1px solid var(--edge);border-radius:8px;object-fit:cover}.mat small{display:block;color:var(--muted)}.status{padding:12px 16px;border-top:1px solid var(--edge);overflow-wrap:anywhere}footer{margin-top:16px}code{color:var(--accent)}@media(max-width:760px){.layout{grid-template-columns:1fr}main{padding:24px 12px}}
+</style></head><body><main><header><div class="eyebrow">Blackwing / Offline asset lab</div><h1>Harvest barrel</h1><p>Standalone 3D preview of the packed prop streams. Does not connect to BO7.</p></header><div class="layout"><section class="view" aria-label="Barrel preview"><div class="stage"><canvas tabindex="0" aria-label="3D barrel. Drag or use arrow keys to orbit; plus and minus zoom."></canvas></div><div class="toolbar"><button id="left" disabled aria-label="Rotate left">↶</button><button id="right" disabled aria-label="Rotate right">↷</button><button id="closer" disabled aria-label="Zoom in">＋</button><button id="farther" disabled aria-label="Zoom out">−</button><button id="reset" disabled>Reset view</button><button id="iron" aria-pressed="true" disabled>Iron</button><button id="wood" aria-pressed="true" disabled>Wood</button></div><p id="status" class="status" role="status">Validating packed streams…</p></section><aside><h2>Registered prop</h2><code>bw_barrel</code><dl><dt>Surfaces</dt><dd id="surfaces">—</dd><dt>Vertices</dt><dd id="vertices">—</dd><dt>Triangles</dt><dd id="triangles">—</dd></dl><h2>Original textures</h2><div id="mats"></div></aside></div><footer><p>Drag to orbit; scroll to zoom. Toggle Iron or Wood to inspect each material binding separately.</p></footer></main>
+<script id="package" type="application/json">__EMBEDDED_PACKAGE__</script><script>
+'use strict';
+const canvas=document.querySelector('canvas'), status=document.querySelector('#status');
+const by=id=>document.getElementById(id), initial=[0.65,0.31,1];
+let [yaw,pitch,zoom]=initial, draw=()=>{}, drag=null;
+const change=(dy,dp,dz)=>{yaw+=dy;pitch=Math.max(-1.5,Math.min(1.5,pitch+dp));zoom=Math.max(.5,Math.min(2.25,zoom*dz));draw()};
+function requireThat(ok,label){if(!ok)throw Error(label)}
+async function register(name,pkg){
+ const {manifest:m,files}=pkg;
+ requireThat(m.format==='blackwing_experimental_prop_streams' && m.version===1 && m.runtime==='not_loadable_by_bo7','Unsupported package');
+ const bytes={};
+ await Promise.all(Object.entries(m.sha256).map(async ([file,hex])=>{const data=Uint8Array.from(atob(files[file]),c=>c.charCodeAt(0));const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');requireThat(hash===hex,`Checksum mismatch: ${file}`);bytes[file]=data}));
+ function half(x){const s=x&32768?-1:1,e=(x>>10)&31,f=x&1023;return e===31?(f?NaN:s*Infinity):s*(e?1+f/1024:f/1024)*2**(e?e-15:-14)}
+ const mask=2097151n;
+ const mesh=await Promise.all(m.surfaces.map(async s=>{
+  const view=k=>new DataView(bytes[s.files[k]].buffer), P=view('positions'),U=view('uv0'),I=view('triangle_list');
+  requireThat(P.byteLength===8*s.vertices && U.byteLength===4*s.vertices && I.byteLength===6*s.triangles,`Invalid stream lengths: ${s.material}`);
+  const pos=new Float32Array(3*s.vertices),uv=new Float32Array(2*s.vertices),idx=new Uint16Array(3*s.triangles);
+  for(let i=0;i<s.vertices;i++){const q=P.getBigUint64(8*i,true);for(let a=0;a<3;a++)pos[3*i+a]=(2*Number((q>>BigInt(21*a))&mask)/Number(mask)-1)*s.bounds.scale+s.bounds.mid[a];for(let a=0;a<2;a++)uv[2*i+a]=half(U.getUint16(4*i+2*a,true));}
+  for(let j=0;j<idx.length;j++){idx[j]=I.getUint16(2*j,true);requireThat(idx[j]<s.vertices,`Index out of bounds: ${s.material}`)}
+  requireThat(pos.every(Number.isFinite)&&uv.every(Number.isFinite),'Non-finite geometry');
+  const img=new Image();img.src='data:image/png;base64,'+files[s.files.base_colour];await img.decode();
+  return {s,pos,uv,idx,img,enabled:true};
+ }));
+ requireThat(mesh.length===2 && mesh[0].s.material.endsWith('_iron') && mesh[1].s.material.endsWith('_wood'),'Unexpected material bindings');
+ return new Map([[name,mesh]]);
+}
+async function start(){
+ const registry=await register('bw_barrel',JSON.parse(by('package').textContent)),mesh=registry.get('bw_barrel');
+ const gl=canvas.getContext('webgl2',{antialias:true});requireThat(gl,'WebGL 2 is unavailable in this browser');
+ const program=gl.createProgram();
+ const shader=(type,text)=>{const sh=gl.createShader(type);gl.shaderSource(sh,text);gl.compileShader(sh);requireThat(gl.getShaderParameter(sh,gl.COMPILE_STATUS),gl.getShaderInfoLog(sh));gl.attachShader(program,sh)};
+ shader(gl.VERTEX_SHADER,`#version 300 es
+ layout(location=0) in vec3 p;layout(location=1) in vec2 uv;
+ uniform vec4 orbit;uniform vec2 dims;out vec2 t;out vec3 eye;
+ void main(){vec3 q=p-vec3(0,0,15);float c=orbit.x,s=orbit.y,cp=orbit.z,sp=orbit.w;vec2 xy=vec2(c*q.x-s*q.y,s*q.x+c*q.y);eye=vec3(xy.x,cp*q.z-sp*xy.y,sp*q.z+cp*xy.y);float w=1.+eye.z/100.;gl_Position=vec4(eye.xy*dims,eye.z/100.,w);t=uv;}`);
+ shader(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;in vec2 t;in vec3 eye;uniform sampler2D albedo;out vec4 color;
+ void main(){vec3 n=normalize(cross(dFdx(eye),dFdy(eye)));float light=0.64+0.36*abs(dot(n,normalize(vec3(-.5,.7,.7))));vec4 px=texture(albedo,t);color=vec4(px.rgb*light,1.);}`);
+ gl.linkProgram(program);requireThat(gl.getProgramParameter(program,gl.LINK_STATUS),gl.getProgramInfoLog(program));gl.useProgram(program);
+ gl.enable(gl.DEPTH_TEST);gl.clearColor(.085,.105,.085,1);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+ for(const a of mesh){
+  a.vao=gl.createVertexArray();gl.bindVertexArray(a.vao);
+  for(const [slot,data,size] of [[0,a.pos,3],[1,a.uv,2]]){gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,size,gl.FLOAT,false,0,0)}
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);
+  a.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,a.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,a.img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  const row=document.createElement('div');row.className='mat';a.img.alt='';const label=document.createElement('span'),detail=document.createElement('small');label.textContent=a===mesh[0]?'Iron bands':'Wood staves';detail.textContent=`${a.s.triangles} triangles`;label.append(detail);row.append(a.img,label);by('mats').append(row);
+ }
+ requireThat(gl.getError()===gl.NO_ERROR,'Could not upload model to WebGL');
+ const orbit=gl.getUniformLocation(program,'orbit'),dims=gl.getUniformLocation(program,'dims');
+ draw=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const k=.049*zoom*Math.min(w,h);gl.uniform2f(dims,k/w,k/h);gl.uniform4f(orbit,Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch));for(const a of mesh){if(!a.enabled)continue;gl.bindVertexArray(a.vao);gl.bindTexture(gl.TEXTURE_2D,a.tex);gl.drawElements(gl.TRIANGLES,a.idx.length,gl.UNSIGNED_SHORT,0)}};
+ draw();requireThat(gl.getError()===gl.NO_ERROR,'Could not draw prop');
+ new ResizeObserver(draw).observe(canvas);
+ by('surfaces').textContent=mesh.length;by('vertices').textContent=mesh.reduce((n,a)=>n+a.s.vertices,0).toLocaleString();by('triangles').textContent=mesh.reduce((n,a)=>n+a.s.triangles,0).toLocaleString();
+ for(const [id,fn] of Object.entries({left:()=>change(-.25,0,1),right:()=>change(.25,0,1),closer:()=>change(0,0,1.15),farther:()=>change(0,0,1/1.15),reset:()=>{[yaw,pitch,zoom]=initial;draw()},iron:()=>toggle(0,'iron'),wood:()=>toggle(1,'wood')})){by(id).disabled=false;by(id).onclick=fn}
+ function toggle(i,id){mesh[i].enabled=!mesh[i].enabled;by(id).setAttribute('aria-pressed',String(mesh[i].enabled));status.textContent=mesh.some(a=>a.enabled)?'Ready · asset registered and streams verified.':'Both surfaces hidden. Select Iron or Wood to show the model.';draw()}
+ canvas.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;change((e.clientX-drag[0])*.008,(e.clientY-drag[1])*.008,1);drag=[e.clientX,e.clientY]});canvas.addEventListener('lostpointercapture',()=>{drag=null});
+ canvas.addEventListener('wheel',e=>{e.preventDefault();change(0,0,Math.exp(-e.deltaY*.001))},{passive:false});
+ canvas.addEventListener('keydown',e=>{const keys={ArrowLeft:[-.14,0,1],ArrowRight:[.14,0,1],ArrowUp:[0,-.14,1],ArrowDown:[0,.14,1],'+':[0,0,1.15],'=':[0,0,1.15],'-':[0,0,1/1.15]};if(keys[e.key]){e.preventDefault();change(...keys[e.key])}});
+ status.textContent='Ready · asset registered and streams verified.';
+}
+start().catch(e=>{status.textContent='Preview unavailable: '+e.message;document.title='Harvest Barrel · Preview unavailable'});
+</script></body></html>

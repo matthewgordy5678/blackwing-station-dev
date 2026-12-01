@@ -363,9 +363,9 @@ def read_cast(path):
 
 
 def read_obj(path):
-    """BO3 export OBJ (inches, Z up). One mesh per usemtl; texture from the .mtl (map_Kd)."""
+    """BO3 export OBJ (inches, Z up). One mesh per usemtl; texture from the .mtl (map_Kd, normal from map_Bump / map_bump / norm)."""
     v, vt, meshes, cur = [], [], {}, None
-    mtl, texs = None, {}
+    mtl, texs, ntexs = None, {}, {}
     for line in open(path, encoding="utf-8", errors="replace"):
         if line.startswith("v "):
             v.append(tuple(map(float, line.split()[1:4])))
@@ -392,8 +392,15 @@ def read_obj(path):
                 name = line.split(None, 1)[1].strip()
             elif line.startswith("map_Kd ") and name:
                 texs[name] = os.path.join(os.path.dirname(mtl), line.split(None, 1)[1].strip())
+            elif name and (line.startswith("map_Bump ") or line.startswith("map_bump ") or line.startswith("norm ")):
+                # Audit item 8 (glb_normal_maps): the normal map for
+                # write_glb's normalTexture. Same keywords _bo3_textures
+                # already collects. Only the first normal line per material.
+                if name not in ntexs:
+                    ntexs[name] = os.path.join(os.path.dirname(mtl), line.split(None, 1)[1].strip())
     for m in meshes.values():
         m["tex"] = texs.get(m["mat"])
+        m["normal_tex"] = ntexs.get(m["mat"])
     return list(meshes.values())
 
 
@@ -1771,8 +1778,8 @@ def look_hosts():
             continue
         try:
             with open(f, encoding="utf-8") as fh:
-                head = fh.read(4000)
-            m = re.search(r'"bo7map"\s*:\s*"([^"]+)"', head)
+                text = fh.read()   # 12-01 Muse: whole file; "bo7map" can sit after long rooms/props arrays
+            m = re.search(r'"bo7map"\s*:\s*"([^"]+)"', text)
             if m:
                 out[k].add(m.group(1))
         except OSError:
