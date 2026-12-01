@@ -1,0 +1,1292 @@
+{
+ "headhunter": {
+  "name": "Headhunter",
+  "symbol": "target",
+  "source": "new: target",
+  "badge_size": 64
+ },
+ "steady_hands": {
+  "name": "Steady Hands",
+  "symbol": "hand",
+  "source": "new: hand",
+  "badge_size": 64
+ },
+ "second_wind": {
+  "name": "Second Wind",
+  "symbol": "wind",
+  "source": "new: wind",
+  "badge_size": 64
+ },
+ "fat_wallet": {
+  "name": "Fat Wallet",
+  "symbol": "wallet",
+  "source": "new: wallet",
+  "badge_size": 64
+ },
+ "iron_skin": {
+  "name": "Iron Skin",
+  "symbol": "plate_armor",
+  "source": "new: plate_armor",
+  "badge_size": 64
+ },
+ "teleport_shock": {
+  "name": "Teleport Shock",
+  "symbol": "tesla",
+  "source": "new: tesla",
+  "badge_size": 256
+ },
+ "hound_hunter": {
+  "name": "Hound Hunter",
+  "symbol": "crosshair+wolf",
+  "source": "new: crosshair+wolf",
+  "badge_size": 256
+ },
+ "trap_master": {
+  "name": "Trap Master",
+  "symbol": "trap",
+  "source": "new: trap",
+  "badge_size": 64
+ },
+ "mainframe_surge": {
+  "name": "Mainframe Surge",
+  "symbol": "heal_aura",
+  "source": "new: heal_aura",
+  "badge_size": 256
+ },
+ "wunder_charge": {
+  "name": "Wunder Charge",
+  "symbol": "charge",
+  "source": "new: charge",
+  "badge_size": 64
+ },
+ "spotlight": {
+  "name": "Spotlight",
+  "symbol": "spotlight",
+  "source": "new: spotlight",
+  "badge_size": 64
+ },
+ "projectionist": {
+  "name": "Projectionist",
+  "symbol": "rift+coin",
+  "source": "new: rift+coin",
+  "badge_size": 256
+ },
+ "crawler_crusher": {
+  "name": "Crawler Crusher",
+  "symbol": "stomp",
+  "source": "new: stomp",
+  "badge_size": 64
+ },
+ "encore": {
+  "name": "Encore",
+  "symbol": "mask",
+  "source": "new: mask",
+  "badge_size": 64
+ },
+ "intermission": {
+  "name": "Intermission",
+  "symbol": "popcorn",
+  "source": "new: popcorn",
+  "badge_size": 64
+ },
+ "straitjacket": {
+  "name": "Straitjacket",
+  "symbol": "straps",
+  "source": "new: straps",
+  "badge_size": 64
+ },
+ "shock_collar": {
+  "name": "Shock Collar",
+  "symbol": "collar",
+  "source": "new: collar",
+  "badge_size": 64
+ },
+ "padded_cell": {
+  "name": "Padded Cell",
+  "symbol": "cushion",
+  "source": "new: cushion",
+  "badge_size": 64
+ },
+ "live_wire": {
+  "name": "Live Wire",
+  "symbol": "plug",
+  "source": "new: plug",
+  "badge_size": 64
+ },
+ "night_shift": {
+  "name": "Night Shift",
+  "symbol": "moon",
+  "source": "new: moon",
+  "badge_size": 64
+ },
+ "bus_fare": {
+  "name": "Bus Fare",
+  "symbol": "bus",
+  "source": "new: bus",
+  "badge_size": 64
+ },
+ "road_runner": {
+  "name": "Road Runner",
+  "symbol": "road",
+  "source": "new: road",
+  "badge_size": 64
+ },
+ "lava_boots": {
+  "name": "Lava Boots",
+  "symbol": "boot+flame",
+  "source": "new: boot+flame",
+  "badge_size": 256
+ },
+ "town_hero": {
+  "name": "Town Hero",
+  "symbol": "medal",
+  "source": "new: medal",
+  "badge_size": 64
+ },
+ "bank_job": {
+  "name": "Bank Job",
+  "symbol": "bank",
+  "source": "new: bank",
+  "badge_size": 64
+ },
+ "electric_cherry_cell": {
+  "name": "Cell Block",
+  "symbol": "bars",
+  "source": "new: bars",
+  "badge_size": 64
+ },
+ "afterlife": {
+  "name": "Afterlife",
+  "symbol": "ghost",
+  "source": "new: ghost",
+  "badge_size": 64
+ },
+ "warden_key": {
+  "name": "Warden's Key",
+  "symbol": "key",
+  "source": "new: key",
+  "badge_size": 64
+ },
+ "tommy_gun": {
+  "name": "Tommy Drum",
+  "symbol": "drum",
+  "source": "new: drum",
+  "badge_size": 64
+ },
+ "shank": {
+  "name": "Shank",
+  "symbol": "knife",
+  "source": "new: knife",
+  "badge_size": 64
+ },
+ "vertigo": {
+  "name": "Vertigo",
+  "symbol": "spiral",
+  "source": "new: spiral",
+  "badge_size": 64
+ },
+ "high_rise": {
+  "name": "High Rise",
+  "symbol": "tower",
+  "source": "new: tower",
+  "badge_size": 64
+ },
+ "lift_music": {
+  "name": "Lift Music",
+  "symbol": "note",
+  "source": "new: note",
+  "badge_size": 64
+ },
+ "climber": {
+  "name": "Climber",
+  "symbol": "peak",
+  "source": "new: peak",
+  "badge_size": 64
+ },
+ "penthouse": {
+  "name": "Penthouse",
+  "symbol": "glass",
+  "source": "new: glass",
+  "badge_size": 64
+ },
+ "sea_legs": {
+  "name": "Sea Legs",
+  "symbol": "anchor",
+  "source": "new: anchor",
+  "badge_size": 64
+ },
+ "ice_blood": {
+  "name": "Ice Blood",
+  "symbol": "icecube",
+  "source": "new: icecube",
+  "badge_size": 64
+ },
+ "harpoon": {
+  "name": "Harpoon",
+  "symbol": "trident",
+  "source": "new: trident",
+  "badge_size": 64
+ },
+ "shipwreck": {
+  "name": "Shipwreck",
+  "symbol": "ship",
+  "source": "new: ship",
+  "badge_size": 64
+ },
+ "beacon": {
+  "name": "Beacon",
+  "symbol": "lighthouse",
+  "source": "new: lighthouse",
+  "badge_size": 64
+ },
+ "wildcard_luck": {
+  "name": "Wildcard Luck",
+  "symbol": "card",
+  "source": "new: card",
+  "badge_size": 64
+ },
+ "tough_hide": {
+  "name": "Tough Hide",
+  "symbol": "scales",
+  "source": "new: scales",
+  "badge_size": 64
+ },
+ "quick_feet": {
+  "name": "Quick Feet",
+  "symbol": "sneaker",
+  "source": "new: sneaker",
+  "badge_size": 64
+ },
+ "hard_hitter": {
+  "name": "Hard Hitter",
+  "symbol": "fist",
+  "source": "new: fist",
+  "badge_size": 64
+ },
+ "second_helping": {
+  "name": "Second Helping",
+  "symbol": "plate",
+  "source": "new: plate",
+  "badge_size": 64
+ },
+ "mud_boots": {
+  "name": "Mud Boots",
+  "symbol": "mudboot",
+  "source": "new: mudboot",
+  "badge_size": 64
+ },
+ "leech": {
+  "name": "Leech",
+  "symbol": "worm",
+  "source": "new: worm",
+  "badge_size": 64
+ },
+ "hut_warden": {
+  "name": "Hut Warden",
+  "symbol": "hut",
+  "source": "new: hut",
+  "badge_size": 64
+ },
+ "firefly": {
+  "name": "Firefly",
+  "symbol": "lightstar",
+  "source": "new: lightstar",
+  "badge_size": 256
+ },
+ "hound_tamer": {
+  "name": "Hound Tamer",
+  "symbol": "heart+wolf",
+  "source": "new: heart+wolf",
+  "badge_size": 256
+ },
+ "low_gravity": {
+  "name": "Low Gravity",
+  "symbol": "balloon",
+  "source": "new: balloon",
+  "badge_size": 64
+ },
+ "launch_ready": {
+  "name": "Launch Ready",
+  "symbol": "rocket",
+  "source": "new: rocket",
+  "badge_size": 64
+ },
+ "monkey_business": {
+  "name": "Monkey Business",
+  "symbol": "monkey",
+  "source": "new: monkey",
+  "badge_size": 256
+ },
+ "cosmic_ray": {
+  "name": "Cosmic Ray",
+  "symbol": "comet",
+  "source": "new: comet",
+  "badge_size": 64
+ },
+ "countdown": {
+  "name": "Countdown",
+  "symbol": "stopwatch",
+  "source": "new: stopwatch",
+  "badge_size": 64
+ },
+ "monk_spirit": {
+  "name": "Monk's Spirit",
+  "symbol": "lotus",
+  "source": "new: lotus",
+  "badge_size": 64
+ },
+ "sure_footed": {
+  "name": "Sure-Footed",
+  "symbol": "footprints",
+  "source": "new: footprints",
+  "badge_size": 64
+ },
+ "spike_trap": {
+  "name": "Spike Trap",
+  "symbol": "spikes",
+  "source": "new: spikes",
+  "badge_size": 64
+ },
+ "napalm_skin": {
+  "name": "Napalm Skin",
+  "symbol": "burst",
+  "source": "new: burst",
+  "badge_size": 256
+ },
+ "shrine_gold": {
+  "name": "Shrine Gold",
+  "symbol": "gate",
+  "source": "new: gate",
+  "badge_size": 64
+ },
+ "thin_air": {
+  "name": "Thin Air",
+  "symbol": "cloud",
+  "source": "new: cloud",
+  "badge_size": 64
+ },
+ "hacker_kit": {
+  "name": "Hacker Kit",
+  "symbol": "terminal",
+  "source": "new: terminal",
+  "badge_size": 64
+ },
+ "airlock": {
+  "name": "Airlock",
+  "symbol": "hatch",
+  "source": "new: hatch",
+  "badge_size": 64
+ },
+ "moon_walker": {
+  "name": "Moon Walker",
+  "symbol": "cratermoon",
+  "source": "new: cratermoon",
+  "badge_size": 64
+ },
+ "dark_side": {
+  "name": "Dark Side",
+  "symbol": "eclipse",
+  "source": "new: eclipse",
+  "badge_size": 64
+ },
+ "trench_coat": {
+  "name": "Trench Coat",
+  "symbol": "coat",
+  "source": "new: coat",
+  "badge_size": 64
+ },
+ "mud_runner": {
+  "name": "Mud Runner",
+  "symbol": "runner",
+  "source": "new: runner",
+  "badge_size": 64
+ },
+ "crusader": {
+  "name": "Crusader",
+  "symbol": "swords",
+  "source": "new: swords",
+  "badge_size": 64
+ },
+ "dig_site": {
+  "name": "Dig Site",
+  "symbol": "pickaxe",
+  "source": "new: pickaxe",
+  "badge_size": 64
+ },
+ "shellshock": {
+  "name": "Shellshock",
+  "symbol": "shell",
+  "source": "new: shell",
+  "badge_size": 64
+ },
+ "barricade": {
+  "name": "Barricade",
+  "symbol": "barricade",
+  "source": "new: barricade",
+  "badge_size": 64
+ },
+ "first_night": {
+  "name": "First Night",
+  "symbol": "candle",
+  "source": "new: candle",
+  "badge_size": 64
+ },
+ "bunker_rat": {
+  "name": "Bunker Rat",
+  "symbol": "rat",
+  "source": "new: rat",
+  "badge_size": 64
+ },
+ "last_round": {
+  "name": "Last Round",
+  "symbol": "bullet",
+  "source": "new: bullet",
+  "badge_size": 64
+ },
+ "dawn": {
+  "name": "Dawn",
+  "symbol": "sunrise",
+  "source": "new: sunrise",
+  "badge_size": 64
+ },
+ "smoke_and_mirrors": {
+  "name": "Smoke and Mirrors",
+  "symbol": "mirror",
+  "source": "new: mirror",
+  "badge_size": 64
+ },
+ "night_fare": {
+  "name": "Night Fare",
+  "symbol": "taxi",
+  "source": "new: taxi",
+  "badge_size": 64
+ },
+ "back_alley": {
+  "name": "Back Alley",
+  "symbol": "cat",
+  "source": "new: cat",
+  "badge_size": 64
+ },
+ "racketeer": {
+  "name": "Racketeer",
+  "symbol": "chips",
+  "source": "new: chips",
+  "badge_size": 64
+ },
+ "street_runner": {
+  "name": "Street Runner",
+  "symbol": "skateboard",
+  "source": "new: skateboard",
+  "badge_size": 64
+ },
+ "dragon_scale": {
+  "name": "Dragon Scale",
+  "symbol": "diamond+flame",
+  "source": "new: diamond+flame",
+  "badge_size": 256
+ },
+ "castle_guard": {
+  "name": "Castle Guard",
+  "symbol": "castle",
+  "source": "new: castle",
+  "badge_size": 64
+ },
+ "bow_hand": {
+  "name": "Bow Hand",
+  "symbol": "bow",
+  "source": "new: bow",
+  "badge_size": 64
+ },
+ "rampart": {
+  "name": "Rampart",
+  "symbol": "rampart",
+  "source": "new: rampart",
+  "badge_size": 64
+ },
+ "knights_toll": {
+  "name": "Knight's Toll",
+  "symbol": "coins",
+  "source": "new: coins",
+  "badge_size": 64
+ },
+ "jungle_skin": {
+  "name": "Jungle Skin",
+  "symbol": "leaf",
+  "source": "new: leaf",
+  "badge_size": 64
+ },
+ "spore_eater": {
+  "name": "Spore Eater",
+  "symbol": "mushroom",
+  "source": "new: mushroom",
+  "badge_size": 64
+ },
+ "water_runner": {
+  "name": "Water Runner",
+  "symbol": "wave",
+  "source": "new: wave",
+  "badge_size": 64
+ },
+ "bug_zapper": {
+  "name": "Bug Zapper",
+  "symbol": "bug",
+  "source": "new: bug",
+  "badge_size": 64
+ },
+ "lab_rat": {
+  "name": "Lab Rat",
+  "symbol": "testtubes",
+  "source": "new: testtubes",
+  "badge_size": 64
+ },
+ "flak_vest": {
+  "name": "Flak Vest",
+  "symbol": "vest",
+  "source": "new: vest",
+  "badge_size": 256
+ },
+ "winter_coat": {
+  "name": "Winter Coat",
+  "symbol": "coat+snowflake",
+  "source": "new: coat+snowflake",
+  "badge_size": 64
+ },
+ "sniper_nest": {
+  "name": "Sniper Nest",
+  "symbol": "scope",
+  "source": "new: scope",
+  "badge_size": 64
+ },
+ "supply_line": {
+  "name": "Supply Line",
+  "symbol": "crate",
+  "source": "new: crate",
+  "badge_size": 64
+ },
+ "red_army": {
+  "name": "Red Army",
+  "symbol": "star",
+  "source": "new: star",
+  "badge_size": 64
+ },
+ "world_walker": {
+  "name": "World Walker",
+  "symbol": "globe",
+  "source": "new: globe",
+  "badge_size": 64
+ },
+ "rift_skin": {
+  "name": "Rift Skin",
+  "symbol": "planet",
+  "source": "new: planet",
+  "badge_size": 64
+ },
+ "shard_power": {
+  "name": "Shard Power",
+  "symbol": "crystal",
+  "source": "new: crystal",
+  "badge_size": 64
+ },
+ "keepers_gift": {
+  "name": "Keeper's Gift",
+  "symbol": "gift",
+  "source": "new: gift",
+  "badge_size": 64
+ },
+ "void_touch": {
+  "name": "Void Touch",
+  "symbol": "galaxy",
+  "source": "new: galaxy",
+  "badge_size": 64
+ },
+ "blast_dampener": {
+  "name": "Blast Dampener",
+  "symbol": "mute",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "rear_guard": {
+  "name": "Rear Guard",
+  "symbol": "helmet",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "midi_chlorian_tonic": {
+  "name": "Midi-Chlorian Tonic",
+  "symbol": "dna",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "sith_rage": {
+  "name": "Sith Rage",
+  "symbol": "demon",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "vibro_edge": {
+  "name": "Vibro Edge",
+  "symbol": "vibro",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "hyperdrive_cola": {
+  "name": "Hyperdrive Cola",
+  "symbol": "warp",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "deep_pockets": {
+  "name": "Deep Pockets",
+  "symbol": "pocket",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "leftovers_lager": {
+  "name": "Leftovers Lager",
+  "symbol": "mug",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "last_gasp": {
+  "name": "Last Gasp",
+  "symbol": "lungs",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "power_synergy": {
+  "name": "Power Synergy",
+  "symbol": "sparkles",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "carrion_sense": {
+  "name": "Carrion Sense",
+  "symbol": "bone",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "bulwark": {
+  "name": "Bulwark",
+  "symbol": "bricks",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "gravy_train": {
+  "name": "Gravy Train",
+  "symbol": "train",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "stuffing_stout": {
+  "name": "Stuffing Stout",
+  "symbol": "roast",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "imperial_readiness": {
+  "name": "Imperial Readiness",
+  "symbol": "gear",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "salvage_instinct": {
+  "name": "Salvage Instinct",
+  "symbol": "wrench",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "scavenger_protocol": {
+  "name": "Scavenger Protocol",
+  "symbol": "cycle3",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "bounty_hunter": {
+  "name": "Bounty Hunter",
+  "symbol": "moneybag",
+  "source": "new: moneybag",
+  "badge_size": 64
+ },
+ "spore_burst": {
+  "name": "Spore Burst",
+  "symbol": "burst_cells",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "jedi_reflex": {
+  "name": "Jedi Reflex",
+  "symbol": "sabers",
+  "source": "new: sabers",
+  "badge_size": 64
+ },
+ "secret_sauce": {
+  "name": "Secret Sauce",
+  "symbol": "jar",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "cranberry_cooler": {
+  "name": "Cranberry Cooler",
+  "symbol": "berries",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "blaster_overcharge": {
+  "name": "Blaster Overcharge",
+  "symbol": "blaster",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "rebel_supply_drop": {
+  "name": "Rebel Supply Drop",
+  "symbol": "parachute",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "wisp_drone": {
+  "name": "Wisp Drone",
+  "symbol": "wisp",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "shock_strike": {
+  "name": "Shock Strike",
+  "symbol": "fist+bolt",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "pumpkin_spice_brew": {
+  "name": "Pumpkin Spice Brew",
+  "symbol": "pumpkin",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "cryo_shock": {
+  "name": "Cryo Shock",
+  "symbol": "snowflake",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "stasis_web": {
+  "name": "Stasis Web",
+  "symbol": "web",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "force_barrier": {
+  "name": "Force Barrier",
+  "symbol": "dome",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "slide_charge": {
+  "name": "Slide Charge",
+  "symbol": "swoosh",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "phd_slider": {
+  "name": "PhD Slider",
+  "symbol": "swoosh+bomb",
+  "source": "new: swoosh+bomb",
+  "badge_size": 256
+ },
+ "ethereal_razor": {
+  "name": "Ethereal Razor",
+  "symbol": "saber+heart_plus",
+  "source": "new: saber+heart_plus",
+  "badge_size": 256
+ },
+ "sith_lightning": {
+  "name": "Sith Lightning",
+  "symbol": "forked",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "last_stand_protocol": {
+  "name": "Last Stand Protocol",
+  "symbol": "bandage",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "second_self": {
+  "name": "Second Self",
+  "symbol": "twin",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "wishbone_tonic": {
+  "name": "Wishbone Tonic",
+  "symbol": "wishbone",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "dying_wish": {
+  "name": "Dying Wish",
+  "symbol": "skull",
+  "source": "new: skull",
+  "badge_size": 256
+ },
+ "element_roulette": {
+  "name": "Element Roulette",
+  "symbol": "roulette",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "stone_cold": {
+  "name": "Stone Cold Stronghold",
+  "symbol": "guard",
+  "source": "new: guard",
+  "badge_size": 256
+ },
+ "overcharge": {
+  "name": "Overcharge",
+  "symbol": "battery",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "cloaking_device": {
+  "name": "Cloaking Device",
+  "symbol": "hood",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "force_push": {
+  "name": "Force Push",
+  "symbol": "push",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "force_leap": {
+  "name": "Force Leap",
+  "symbol": "leap",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "cold_blood": {
+  "name": "Cold Blood",
+  "symbol": "snake",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "black_box": {
+  "name": "Black Box",
+  "symbol": "datachip",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "bandolier_bandit": {
+  "name": "Bandolier Bandit",
+  "symbol": "bullets",
+  "source": "new: bullets",
+  "badge_size": 256
+ },
+ "arc_discharge": {
+  "name": "Arc Discharge",
+  "symbol": "discharge",
+  "source": "new: discharge",
+  "badge_size": 64
+ },
+ "kyber_precision": {
+  "name": "Kyber Precision",
+  "symbol": "kyber",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "squad_link": {
+  "name": "Squad Link",
+  "symbol": "chain",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "bacta_surge": {
+  "name": "Bacta Surge",
+  "symbol": "syringe",
+  "source": "new: syringe",
+  "badge_size": 64
+ },
+ "time_dilation": {
+  "name": "Time Dilation",
+  "symbol": "hourglass",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "droid_companion": {
+  "name": "Grogu Companion",
+  "symbol": "hoverbot",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "blaze_phase": {
+  "name": "Blaze Phase",
+  "symbol": "darkflare",
+  "source": "new: darkflare",
+  "badge_size": 256
+ },
+ "blood_wolf": {
+  "name": "Blood Wolf Bite",
+  "symbol": "wolf+droplet",
+  "source": "new: wolf+droplet",
+  "badge_size": 256
+ },
+ "death_perception": {
+  "name": "Death Perception",
+  "symbol": "eye",
+  "source": "new: eye",
+  "badge_size": 256
+ },
+ "winters_wail": {
+  "name": "Winter's Wail",
+  "symbol": "frostburst",
+  "source": "new: frostburst",
+  "badge_size": 256
+ },
+ "zombshell": {
+  "name": "Zombshell",
+  "symbol": "shatter",
+  "source": "new: shatter",
+  "badge_size": 256
+ },
+ "widows_wine": {
+  "name": "Widow's Wine",
+  "symbol": "spider",
+  "source": "new: spider",
+  "badge_size": 256
+ },
+ "tombstone": {
+  "name": "Tombstone Soda",
+  "symbol": "coffin",
+  "source": "new: coffin",
+  "badge_size": 256
+ },
+ "vulture_aid": {
+  "name": "Vulture Aid",
+  "symbol": "vulture",
+  "source": "new: vulture",
+  "badge_size": 256
+ },
+ "wisp_tea": {
+  "name": "Wisp Tea",
+  "symbol": "mist",
+  "source": "new: mist",
+  "badge_size": 256
+ },
+ "melee_macchiato": {
+  "name": "Melee Macchiato",
+  "symbol": "glove",
+  "source": "new: glove",
+  "badge_size": 256
+ },
+ "elemental_pop": {
+  "name": "Elemental Pop",
+  "symbol": "atom",
+  "source": "new: atom",
+  "badge_size": 256
+ },
+ "phd_flopper": {
+  "name": "PhD Flopper",
+  "symbol": "bomb",
+  "source": "new: bomb",
+  "badge_size": 256
+ },
+ "electric_cherry": {
+  "name": "Electric Cherry",
+  "symbol": "pulse",
+  "source": "new: pulse",
+  "badge_size": 256
+ },
+ "requisition_lottery": {
+  "name": "Requisition Lottery",
+  "symbol": "ticket",
+  "source": "new: ticket",
+  "badge_size": 64
+ },
+ "sensor_sweep": {
+  "name": "Sensor Sweep",
+  "symbol": "radar",
+  "source": "owner BO3 badge (kept)",
+  "badge_size": 64
+ },
+ "timeslip": {
+  "name": "Timeslip",
+  "symbol": "clock",
+  "source": "new: clock",
+  "badge_size": 256
+ },
+ "victorious_tortoise": {
+  "name": "Victorious Tortoise",
+  "symbol": "turtle",
+  "source": "new: turtle",
+  "badge_size": 256
+ },
+ "frostbite_rounds": {
+  "name": "Frostbite Rounds",
+  "symbol": "bullet_ice",
+  "source": "new: bullet_ice",
+  "badge_size": 64
+ },
+ "coolant_flask": {
+  "name": "Coolant Flask",
+  "symbol": "flask",
+  "source": "new: flask",
+  "badge_size": 64
+ },
+ "sith_blood": {
+  "name": "Sith Blood",
+  "symbol": "heart_plus",
+  "source": "new: heart_plus",
+  "badge_size": 64
+ },
+ "magma_ward": {
+  "name": "Magma Ward",
+  "symbol": "volcano",
+  "source": "new: volcano",
+  "badge_size": 64
+ },
+ "heat_shield": {
+  "name": "Heat Shield",
+  "symbol": "shield_flame",
+  "source": "new: shield_flame",
+  "badge_size": 64
+ },
+ "obsidian_skin": {
+  "name": "Obsidian Skin",
+  "symbol": "rocks",
+  "source": "new: rocks",
+  "badge_size": 256
+ },
+ "ember_rounds": {
+  "name": "Ember Rounds",
+  "symbol": "flame+bullet",
+  "source": "new: flame+bullet",
+  "badge_size": 256
+ },
+ "refinery_rush": {
+  "name": "Refinery Rush",
+  "symbol": "factory",
+  "source": "new: factory",
+  "badge_size": 64
+ },
+ "collectors_instinct": {
+  "name": "Collector's Instinct",
+  "symbol": "magnet",
+  "source": "new: magnet",
+  "badge_size": 64
+ },
+ "molten_overflow": {
+  "name": "Molten Overflow",
+  "symbol": "crucible",
+  "source": "new: crucible",
+  "badge_size": 64
+ },
+ "assembly_line": {
+  "name": "Assembly Line",
+  "symbol": "nut",
+  "source": "new: nut",
+  "badge_size": 64
+ },
+ "quick_cut": {
+  "name": "Quick Cut",
+  "symbol": "scissors",
+  "source": "new: scissors",
+  "badge_size": 64
+ },
+ "last_call": {
+  "name": "Last Call",
+  "symbol": "bell",
+  "source": "new: bell",
+  "badge_size": 64
+ },
+ "top_floor": {
+  "name": "Top Floor",
+  "symbol": "stairs",
+  "source": "new: stairs",
+  "badge_size": 64
+ },
+ "compound_interest": {
+  "name": "Compound Interest",
+  "symbol": "vault",
+  "source": "new: vault",
+  "badge_size": 64
+ },
+ "mule_munchies": {
+  "name": "Mule Munchies",
+  "symbol": "horseshoe",
+  "source": "new: horseshoe",
+  "badge_size": 256
+ },
+ "tactiquila": {
+  "name": "Tactiquila",
+  "symbol": "cocktail+flame",
+  "source": "new: cocktail+flame",
+  "badge_size": 256
+ },
+ "fighters_fizz": {
+  "name": "Fighter's Fizz",
+  "symbol": "refresh",
+  "source": "new: refresh",
+  "badge_size": 256
+ },
+ "bloodthirst": {
+  "name": "Bloodthirst",
+  "symbol": "bat",
+  "source": "new: bat",
+  "badge_size": 256
+ },
+ "deadeye_dewdrop": {
+  "name": "Deadeye Dewdrop",
+  "symbol": "dewdrop",
+  "source": "new: dewdrop",
+  "badge_size": 256
+ },
+ "slappy_taffy": {
+  "name": "Slappy Taffy",
+  "symbol": "stun",
+  "source": "new: stun",
+  "badge_size": 256
+ },
+ "trailblazer": {
+  "name": "Trailblazer",
+  "symbol": "trail",
+  "source": "new: trail",
+  "badge_size": 256
+ },
+ "bang_bangs": {
+  "name": "Bang Bangs",
+  "symbol": "dynamite",
+  "source": "new: dynamite",
+  "badge_size": 256
+ },
+ "point_cruncher": {
+  "name": "Point Cruncher",
+  "symbol": "abacus",
+  "source": "new: abacus",
+  "badge_size": 256
+ },
+ "cashback_cooler": {
+  "name": "Cashback Cooler",
+  "symbol": "banknote",
+  "source": "new: banknote",
+  "badge_size": 256
+ },
+ "paladin_porter": {
+  "name": "Paladin Porter",
+  "symbol": "mace",
+  "source": "new: mace",
+  "badge_size": 512
+ },
+ "triage_tonic": {
+  "name": "Triage Tonic",
+  "symbol": "medkit",
+  "source": "new: medkit",
+  "badge_size": 256
+ },
+ "sharpshot_sour": {
+  "name": "Sharpshot Sour",
+  "symbol": "lemon+crosshair",
+  "source": "new: lemon+crosshair",
+  "badge_size": 256
+ },
+ "double_draught": {
+  "name": "Double Draught",
+  "symbol": "mugs",
+  "source": "new: mugs",
+  "badge_size": 256
+ },
+ "powder_keg_punch": {
+  "name": "Powder Keg Punch",
+  "symbol": "keg",
+  "source": "new: keg",
+  "badge_size": 256
+ },
+ "long_stride_lemonade": {
+  "name": "Long Stride Lemonade",
+  "symbol": "soda+sneaker",
+  "source": "new: soda+sneaker",
+  "badge_size": 256
+ },
+ "kickback_kombucha": {
+  "name": "Kickback Kombucha",
+  "symbol": "teacup+fist",
+  "source": "new: teacup+fist",
+  "badge_size": 256
+ },
+ "fountain_fizz": {
+  "name": "Fountain Fizz",
+  "symbol": "fountain",
+  "source": "new: fountain",
+  "badge_size": 256
+ },
+ "frostline_float": {
+  "name": "Frostline Float",
+  "symbol": "float+bolt",
+  "source": "new: float+bolt",
+  "badge_size": 256
+ },
+ "halo_highball": {
+  "name": "Halo Highball",
+  "symbol": "halo",
+  "source": "new: halo",
+  "badge_size": 256
+ },
+ "brawn_shake": {
+  "name": "Brawn Shake",
+  "symbol": "dumbbell",
+  "source": "new: dumbbell",
+  "badge_size": 256
+ },
+ "crimson_clip_cola": {
+  "name": "Crimson Clip Cola",
+  "symbol": "can",
+  "source": "new: can",
+  "badge_size": 256
+ },
+ "shifting_sherbet": {
+  "name": "Shifting Sherbet",
+  "symbol": "crown",
+  "source": "new: crown",
+  "badge_size": 256
+ },
+ "box_buddy_brew": {
+  "name": "Box Buddy Brew",
+  "symbol": "mysterybox",
+  "source": "new: mysterybox",
+  "badge_size": 256
+ },
+ "full_tilt_tonic": {
+  "name": "Full Tilt Tonic",
+  "symbol": "gauge",
+  "source": "new: gauge",
+  "badge_size": 256
+ },
+ "ground_pound_grog": {
+  "name": "Ground Pound Grog",
+  "symbol": "hammer",
+  "source": "new: hammer",
+  "badge_size": 256
+ },
+ "slip_trail": {
+  "name": "Slip Trail",
+  "symbol": "wetfloor",
+  "source": "new: wetfloor",
+  "badge_size": 256
+ },
+ "astromechs_cache": {
+  "name": "Astromech's Cache",
+  "symbol": "robot+bullets",
+  "source": "new: robot+bullets",
+  "badge_size": 64
+ },
+ "lavaheart": {
+  "name": "Lavaheart",
+  "symbol": "heart_lava",
+  "source": "new: heart_lava",
+  "badge_size": 64
+ },
+ "cornucopia": {
+  "name": "Cornucopia",
+  "symbol": "cornucopia",
+  "source": "new: cornucopia",
+  "badge_size": 64
+ }
+}
