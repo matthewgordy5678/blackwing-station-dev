@@ -1,0 +1,9 @@
+{
+  "id": "map_import_wizard",
+  "name": "New Map Wizard",
+  "script": "tools\\map_import_wizard.py",
+  "category": "maps",
+  "description": "Guided 'New map' import (offline): mesh (.obj/.glb) or BO3 export folder -> detect units/axis/markers -> pick a BO7 host -> import to data\\maps\\<key>.json (never overwrites) -> dedupe, auto spawns, reach/look/wall checks -> what to fix next. Also in the Map Maker (More tab).",
+  "cli": "py -3.12 tools\\map_import_wizard.py [<path> --name K --host H --plan-only]",
+  "needs": "Python 3.12 (Tk)"
+}

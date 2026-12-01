@@ -2233,6 +2233,203 @@ def switch_state(proj=None):
     return hp.switch_state()
 
 
+# ===================================================================================================== 12-01 wave 2
+# Map Maker settings live in the shared bw_paths config file (Settings > Paths), under the key "map_maker", plus the
+# top-level "blender" path (find_blender reads env BLENDER, which the GUI sets from it). Nothing here writes a project.
+HOSTS_W2 = [("zm_sat_hornet", "Kowakujo"), ("zm_sat_firefly", "Ashes of the Damned"),
+            ("zm_sat_mantis", "Paradox Junction"), ("zm_sat_ruby", "Astra Malorum"), ("zm_sat_locust", "Totenreich")]
+MM_DEFAULTS = {"tile_budget": 50, "live_cap": 120, "default_host": {}}
+BUNDLE_CANDIDATES = [r"D:\zm_bo7_staging\mods\blackwing_import_maps_v13_test\bundle.json",
+                     r"D:\zm_bo7_staging\mods\blackwing_import_maps_v10\bundle.json"]
+
+
+def mm_settings():
+    """Map Maker settings: {"tile_budget", "live_cap", "default_host": {map key: host}} merged over the defaults"""
+    d = copy.deepcopy(MM_DEFAULTS)
+    try:
+        import bw_paths
+        got = bw_paths.load().get("map_maker")
+        if isinstance(got, dict):
+            for k in ("tile_budget", "live_cap"):
+                try:
+                    d[k] = int(got.get(k, d[k]))
+                except (TypeError, ValueError):
+                    pass
+            if isinstance(got.get("default_host"), dict):
+                d["default_host"] = {str(k): str(v) for k, v in got["default_host"].items() if v}
+    except Exception:  # noqa: BLE001
+        pass
+    return d
+
+
+def save_mm_settings(mm, paths=None):
+    """writes mm (map maker block) and paths ({bw_paths key: value, '' = unset}) into the bw_paths config -> file"""
+    import bw_paths
+    d = dict(bw_paths.load(refresh=True))
+    d["map_maker"] = {"tile_budget": int(mm.get("tile_budget", 50)), "live_cap": int(mm.get("live_cap", 120)),
+                      "default_host": dict(mm.get("default_host") or {})}
+    for k, v in (paths or {}).items():
+        v = (v or "").strip()
+        if v:
+            d[k] = bw_paths.normalize_kronos_root(v) if k == "kronos_root" else os.path.normpath(v)
+        else:
+            d.pop(k, None)
+    bw_paths.save(d)
+    return bw_paths.settings_file()
+
+
+def default_host(map_key):
+    return mm_settings()["default_host"].get(map_key or "")
+
+
+def blender_path():
+    """configured Blender (config 'blender', env BLENDER) or the installed one (import_sources.find_blender)"""
+    try:
+        import bw_paths
+        p = bw_paths.get("blender")
+        if p:
+            return p
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from import_sources import find_blender
+        return find_blender() or ""
+    except Exception:  # noqa: BLE001
+        return os.environ.get("BLENDER", "")
+
+
+def check_paths(paths):
+    """{key: path} -> [(key, path, ok, why)]; dirs must exist (kronos_root must hold cod25\\kronos), files / exes too.
+    Blank = default / off (ok)."""
+    import bw_paths
+    kinds = {k: kind for k, _lab, kind, _h in bw_paths.KEYS}
+    kinds["blender"] = "exe"
+    out = []
+    for k, p in paths.items():
+        p = (p or "").strip()
+        if not p:
+            out.append((k, p, True, "blank = default"))
+            continue
+        if k == "kronos_root":
+            ok = bw_paths.valid_kronos_root(bw_paths.normalize_kronos_root(p))
+            out.append((k, p, ok, "ok" if ok else "no cod25\\kronos inside"))
+        elif kinds.get(k) == "dir":
+            out.append((k, p, os.path.isdir(p), "ok" if os.path.isdir(p) else "folder not found"))
+        else:
+            ok = os.path.isfile(p)
+            if ok and kinds.get(k) == "exe" and not p.lower().endswith(".exe"):
+                out.append((k, p, False, "not an .exe"))
+            else:
+                out.append((k, p, ok, "ok" if ok else "file not found"))
+    return out
+
+
+def settings_problems(proj, res, mm=None):
+    """Validate-tab rows from the Settings budgets: rooms over the tile budget, rooms whose tiles + props + machines
+    pass the live cap (look-alike / streamed pieces per room)"""
+    mm = mm or mm_settings()
+    out = []
+    tb, lc = int(mm.get("tile_budget") or 0), int(mm.get("live_cap") or 0)
+    rt = (res or {}).get("room_tiles") or {}
+    per = {}
+    for lay in ("props", "buys", "perks"):
+        for o in proj.get(lay, []):
+            per[o.get("room")] = per.get(o.get("room"), 0) + 1
+    for rid, n in sorted(rt.items(), key=lambda kv: -kv[1]):
+        if tb and n > tb:
+            out.append({"level": "warn", "kind": "tile budget", "layer": "rooms", "id": rid,
+                        "text": "room %s: %d tiles, over the Settings tile budget %d" % (rid, n, tb)})
+        if lc and n + per.get(rid, 0) > lc:
+            out.append({"level": "warn", "kind": "live cap", "layer": "rooms", "id": rid,
+                        "text": "room %s: %d tiles + %d props/machines = %d, over the live cap %d" % (
+                            rid, n, per.get(rid, 0), n + per.get(rid, 0), lc)})
+    return out
+
+
+def buy_problems(proj, issues):
+    """map_buyables.validate issues -> Validate-tab rows (click selects the buy / perk)"""
+    where = {}
+    for lay in ("buys", "perks"):
+        for o in proj.get(lay, []):
+            where[o.get("id")] = lay
+    lv = {"error": "bad", "warn": "warn", "info": "info"}
+    return [{"level": lv.get(i.get("level"), "info"), "kind": "buy " + str(i.get("code", "")),
+             "text": i.get("text", ""), "layer": where.get(i.get("id")), "id": i.get("id") if where.get(i.get("id")) else None}
+            for i in issues]
+
+
+def ee_problems(issues):
+    lv = {"error": "bad", "warn": "warn", "info": "info"}
+    return [{"level": lv.get(i.get("level"), "info"), "kind": "ee " + str(i.get("code", "")),
+             "text": "%s: %s" % (i.get("id") or "-", i.get("text", "")), "layer": None, "id": None} for i in issues]
+
+
+def host_copy(proj, pick, base_path=None):
+    """a COPY of proj moved to the host_wizard pick (host, anchor_bo7, yaw 0) -> written path. Never the source."""
+    P = copy.deepcopy(proj)
+    h = pick["host"]
+    P["bo7map"] = h
+    P["bo7_title"] = pick.get("title") or HOST_TITLES.get(h, h)
+    P["anchor_bo7"] = [float(v) for v in pick["anchor_bo7"]]
+    P["yaw"] = 0
+    P["map"] = (proj["map"][:36] + "_hw")[:40]
+    P["title"] = "%s (on %s)" % (proj.get("title", proj["map"]), P["bo7_title"])
+    P["anchor_note"] = "host_wizard %s: %s %s, score %s" % (now(), h, pick.get("mode", ""), pick.get("score"))
+    P.setdefault("log", []).append(P["anchor_note"])
+    base = base_path or os.path.join(MAPS_DIR, proj["map"] + ".json")
+    dst = os.path.splitext(base)[0] + "_host_%s.json" % h
+    if base_path and os.path.abspath(dst) == os.path.abspath(base_path):
+        raise ValueError("refusing to overwrite the source project")
+    return save_project(P, dst)
+
+
+def current_bundle():
+    """(bundle.json path, [{key, title, bo7map, project}]) of the newest import-maps bundle (v13_test, else v10)"""
+    for b in BUNDLE_CANDIDATES:
+        if os.path.isfile(b):
+            d = load_json(b)
+            return b, [p for p in d.get("packs", []) if p.get("project")]
+    return None, []
+
+
+def batch_ready(projects, log=print, on_item=None, runner=None):
+    """map_ready.run on every project path, one by one (fixes declined, copies only, never installs).
+    on_item(index, row) after each. -> [{key, project, ok, status, step, text, copy}]"""
+    if runner is None:
+        import map_ready
+        runner = map_ready.run
+    rows = []
+    for i, p in enumerate(projects):
+        key = os.path.splitext(os.path.basename(p))[0]
+        log("===== batch %d/%d: %s" % (i + 1, len(projects), p))
+        last = {"i": None, "st": None, "t": ""}
+
+        def step(si, st, t, last=last):
+            if st != "run":
+                last.update(i=si, st=st, t=t)
+        row = {"key": key, "project": p, "ok": False, "status": "?", "step": "", "text": "", "copy": None}
+        if not os.path.isfile(p):
+            row.update(status="MISSING", text="project file not found")
+        else:
+            try:
+                r = runner(p, ask=None, log=lambda *a: log("  " + " ".join(map(str, a))), on_step=step)
+                row["ok"], row["copy"] = bool(r.get("ok")), r.get("copy")
+                bad = next((s for s in r.get("steps", []) if s[1] == "error"), None)
+                if row["ok"]:
+                    row.update(status="READY", text="built in staging, dry-run test passed")
+                elif bad:
+                    row.update(status="stopped at %s" % bad[0], step=bad[0], text=bad[2])
+                else:
+                    row.update(status="stopped", text=last["t"])
+            except (Exception, SystemExit) as e:  # noqa: BLE001
+                row.update(status="stopped (crash)", text="%s: %s" % (type(e).__name__, e))
+        log("  -> %s %s" % (row["status"], row["text"][:160]))
+        rows.append(row)
+        if on_item:
+            on_item(i, row)
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)

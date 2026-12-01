@@ -87,5 +87,66 @@ class AutoTesterTests(unittest.TestCase):
             C.RESULTS_ROOT = old
 
 
+class InputGateTests(unittest.TestCase):
+    """12-01 idle + foreground gate: pure decision logic + the wait loop with fakes (nothing real is read)"""
+    CFG = {"idle_seconds": 120, "wait_poll_seconds": 0.05, "wait_timeout_seconds": 0.4,
+           "require_landscape": True, "block_remote_session": True, "expected_screen": [2560, 1440]}
+    G = ("cod25-cod.exe",)
+
+    def gate(self, idle=300, front="cod25-cod.exe", wh=(2560, 1440), remote="", need=G, exp=(2560, 1440)):
+        return C.input_gate(idle, front, wh, remote, self.CFG, need, exp)
+
+    def test_ready(self):
+        self.assertTrue(self.gate()[0])
+
+    def test_user_active(self):
+        ok, why = self.gate(idle=30)
+        self.assertFalse(ok)
+        self.assertIn("idle", why)
+        self.assertFalse(self.gate(idle=None)[0])
+
+    def test_idle_zero_disables(self):
+        self.assertTrue(C.input_gate(0, "cod25-cod.exe", (2560, 1440), "", dict(self.CFG, idle_seconds=0),
+                                     self.G, None)[0])
+
+    def test_foreground(self):
+        self.assertFalse(self.gate(front="chrome.exe")[0])
+        self.assertTrue(self.gate(front="chrome.exe", need=None)[0])
+
+    def test_portrait_and_size(self):
+        ok, why = self.gate(wh=(900, 1600))
+        self.assertFalse(ok)
+        self.assertIn("portrait", why)
+        self.assertFalse(self.gate(wh=(1920, 1080))[0])
+        self.assertTrue(self.gate(wh=(1920, 1080), exp=None)[0])
+
+    def test_remote(self):
+        self.assertFalse(self.gate(remote="remote view running: remoting_desktop.exe")[0])
+
+    def test_tracker_ignores_our_input(self):
+        tr = C._InputTracker()
+        tr.user_tick = 1000                 # user last touched at t=1000
+        tr.windows.append((50000, 50100))   # we clicked at 50000..50100
+        self.assertEqual(tr.user_idle_ms(50080, 60000), 59000)   # hit inside our window: ignored
+        self.assertEqual(tr.user_idle_ms(55000, 60000), 5000)    # real user input after it
+        self.assertEqual(C._tick_diff(5, 2 ** 32 - 5), 10)       # 49.7-day wrap
+
+    def test_wait_then_open(self):
+        s = C.Safety([])
+        seq = iter([(10, "cod25-cod.exe", (2560, 1440), ""), (500, "cod25-cod.exe", (900, 1600), ""),
+                    (500, "cod25-cod.exe", (2560, 1440), "")])
+        s.probe = lambda need=None: next(seq)
+        lines = []
+        self.assertTrue(s.wait_input_ok(self.G, lines.append, cfg=self.CFG).startswith("ready"))
+        self.assertEqual(len([ln for ln in lines if ln.startswith("waiting")]), 2)
+
+    def test_wait_timeout_stops(self):
+        s = C.Safety([])
+        s.probe = lambda need=None: (5, "chrome.exe", (2560, 1440), "")
+        with self.assertRaises(C.StopRun):
+            s.wait_input_ok(self.G, None, cfg=self.CFG)
+        self.assertIn("input gate", s.reason)
+
+
 if __name__ == "__main__":
     unittest.main()

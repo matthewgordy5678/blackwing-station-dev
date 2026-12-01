@@ -1,0 +1,9 @@
+{
+  "id": "edit_lock",
+  "name": "Edit Locks (CLI)",
+  "script": "tools\\edit_lock.py",
+  "category": "release",
+  "description": "Cooperative edit locks (data\\locks) so several AIs / tools never edit one file at once: status, acquire, release, who, clear-stale. The Map Maker locks the open project as 'map_maker'. Protocol: docs\\EDIT_LOCKS.md.",
+  "cli": "py -3.12 tools\\edit_lock.py status | acquire <file> --owner X | release <file> --owner X | who <file> | clear-stale",
+  "needs": "Python 3.12 (standard library)"
+}

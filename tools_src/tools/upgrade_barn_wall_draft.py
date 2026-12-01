@@ -7,7 +7,7 @@ report. It never installs or launches a mod and never overwrites an output.
 
 Example:
   py -3 tools/upgrade_barn_wall_draft.py \
-    --project <your>/bw_barn_kowakujo_100clear_draft.json \
+    --project ~/.abacusai-bot/session-home/bo7-loader-handoff/barn-kowakujo-draft/bw_barn_kowakujo_100clear_draft.json \
     --plan C:/BO7_Kronos/blackwing_bo7_prototype/data/maps/bw_barn_kowakujo_100clear_draft_plan.json \
     --gsc D:/zm_bo7_staging/mods/blackwing_import_bw_barn_kowakujo_100clear_draft/scripts/zm_blackwing_import_bw_barn_kowakujo_100clear_draft.gsc \
     --out D:/zm_bo7_staging/mods/blackwing_import_bw_barn_kowakujo_diag_v2b

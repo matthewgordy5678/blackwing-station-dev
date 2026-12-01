@@ -1,0 +1,9 @@
+{
+  "id": "project_history",
+  "name": "Project History (CLI)",
+  "script": "tools\\project_history.py",
+  "category": "maps",
+  "description": "Versioned backups of Map Maker projects in data\\maps_history (gzip + index): snapshot, list, diff, restore (dry run first), prune, watch. The Map Maker snapshots on every save and has a History window.",
+  "cli": "py -3.12 tools\\project_history.py snapshot|list|diff|restore|prune|watch|projects ...",
+  "needs": "Python 3.12 (standard library)"
+}

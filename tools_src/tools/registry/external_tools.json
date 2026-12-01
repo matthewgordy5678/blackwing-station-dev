@@ -1,0 +1,8 @@
+{
+ "id": "external_tools",
+ "name": "External Tool Bridges",
+ "script": "tools\\external_tools.py",
+ "description": "Finds third-party tools on this PC (Greyhound, acts, Cordycep, Aperion, Blender 5.2, BO3 mod tools) and uses them as OUTSIDE programs only: status + versions + verified flags (data\\external_tools.json), open the Greyhound GUI, list Greyhound export folders, feed an export into the Prop Match catalog, and a BO3 port plan for a Map Maker project. CLI: py -3.12 tools\\external_tools.py status | plan <project> | exports | import <folder> <key>. Exported game art is PRIVATE use only (docs\\EXTERNAL_TOOLS.md).",
+ "category": "maps",
+ "cli_only": true
+}

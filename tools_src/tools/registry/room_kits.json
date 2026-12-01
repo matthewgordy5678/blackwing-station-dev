@@ -1,0 +1,9 @@
+{
+  "id": "room_kits",
+  "name": "Room Kits (CLI)",
+  "script": "tools\\room_kits.py",
+  "category": "maps",
+  "description": "Room kit library: save rooms of a project as a reusable kit (data\\room_kits + preview PNG), list, place a kit into a COPY of a project. The Map Maker More tab has the window version.",
+  "cli": "py -3.12 tools\\room_kits.py list | save <project> <rooms> <name> | place <project> <kit> <x> <y> <z> [--yaw 90] [--out x.json] | seed",
+  "needs": "Python 3.12 + Pillow"
+}

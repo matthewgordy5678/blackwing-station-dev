@@ -44,7 +44,7 @@ RANK = {OK: 0, INFO: 0, WARN: 1, BLOCK: 2}
 BAD_DIR_PARTS = [
     "zm_bo7_map_export", ".abacusai-bot", "greyhound", "graywolf", "gray_wolf", "exported files", "exported_files",
     "xmodels", "xmaterials", "ximages", "xsounds", "xanims", "visual_bundle", "bo3_pack", "bo7_dump", "cordycep",
-    "decoded", "raw_rips", "frosty_export", "community_assets",
+    "decoded", "raw_rips", "frosty_export", "community_assets", "aperion", "bo3_export",
 ]
 # extensions that are game/engine data or 3D exports: we never ship these
 BAD_EXT = {
@@ -57,6 +57,7 @@ BAD_EXT = {
     ".ma": "Maya scene export", ".dds": "texture (DDS)", ".tga": "texture (TGA)", ".tif": "texture (TIF)",
     ".tiff": "texture (TIF)", ".exr": "texture (EXR)", ".bin": "binary blob (decoded game data?)",
     ".gscbin": "compiled game script", ".gscc": "compiled game script", ".luac": "compiled Lua",
+    ".gdt": "BO3 asset definition (Aperion / APE output - references game art)",
 }
 BAD_NAME_PATTERNS = [
     ("t7_*", "BO3 asset name (t7_)"), ("p7_*", "BO3 prop name (p7_)"), ("c_t7_*", "BO3 character (c_t7_)"),

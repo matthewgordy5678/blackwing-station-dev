@@ -122,7 +122,127 @@ def perk_names():
         t = open(PERKS_GSC, encoding="utf-8", errors="replace").read()
     except OSError:
         return {}
-    return {re.sub(r"[^a-z]", "", n.lower()): int(i) for i, n in re.findall(r'bw_p_reg\((\d+), "([^"]+)"', t)}
+    # BUYFIX 12-01: Kronos GSC forbids a literal 0, so perk #0 (Headhunter) is registered as bw_p_reg(int("0"), ...)
+    return {re.sub(r"[^a-z]", "", n.lower()): gsc_int(i)
+            for i, n in re.findall(r'bw_p_reg\(\s*(int\(\s*"\d+"\s*\)|\d+)\s*,\s*"([^"]+)"', t)}
+
+
+def gsc_int(tok):
+    """'7' or 'int("0")' (Kronos GSC zero form) -> int"""
+    m = re.search(r"\d+", str(tok))
+    if not m:
+        raise ValueError("not a GSC integer: %r" % tok)
+    return int(m.group(0))
+
+
+# ---------------------------------------------------------------- perk name resolution (BUYFIX 12-01)
+PERKS_JSON = os.path.join(PROTO, "data", "perks", "perks.json")
+# Thanksgiving / village names -> perk id. Snapshot of PERK_VILLAGE in the BO3 project's tools\map3_harvest_rooms.py
+# (Harvest Feast renames the Star Wars perks; owner rule 11-18: every perk on every map). The live table is merged in
+# at run time when that file is present (village_perk_ids()).
+VILLAGE_PERKS = {
+    "Thunder Cider": "arc_discharge", "Bramble Snare": "stasis_web", "Drawing Lots": "requisition_lottery",
+    "Powder Guard": "blast_dampener", "Hawk Eye": "kyber_precision", "Healer's Brew": "bacta_surge",
+    "Hold Fast": "last_stand_protocol", "Kinfolk Bond": "squad_link", "Lantern Watch": "sensor_sweep",
+    "Gleaner's Knack": "salvage_instinct", "Flail Strike": "shock_strike", "Muster Call": "imperial_readiness",
+    "Horn of Plenty": "power_synergy", "Tracker": "bounty_hunter", "Common Pot": "overcharge",
+    "Forager's Way": "scavenger_protocol", "Whetstone Edge": "vibro_edge", "Sundial Draught": "time_dilation",
+    "Hoarfrost Grip": "cryo_shock", "Puffball Burst": "spore_burst", "Four Seasons": "element_roulette",
+    "Ox Charge": "slide_charge", "Firefly Jar": "wisp_drone", "Marrow Broth": "midi_chlorian_tonic",
+    "Wildfire Rage": "sith_rage", "First Frost Rounds": "frostbite_rounds", "Spring Water Flask": "coolant_flask",
+    "Bear's Blood": "sith_blood", "Hearth Ward": "magma_ward", "Hide Apron": "heat_shield", "Oak Bark": "obsidian_skin",
+    "Field Run": "refinery_rush", "Gleaner's Eye": "collectors_instinct", "Rowan Ward": "force_barrier",
+    "Double Charge": "blaster_overcharge", "Hayride Cider": "hyperdrive_cola", "Stag Leap": "force_leap",
+    "Woodsman's Cloak": "cloaking_device", "Pumpkin Companion": "droid_companion", "Hunter's Reflex": "jedi_reflex",
+    "Bellows Blast": "force_push", "Storm Lightning": "sith_lightning", "Harvest Basket": "rebel_supply_drop",
+    "Brimming Kettle": "molten_overflow", "Threshing Rhythm": "assembly_line", "Quick Hands": "quick_cut",
+    "Final Measure": "last_call", "Steeple Perch": "top_floor", "Seed Corn": "compound_interest",
+    "Harvest Hunger": "sith_bloodthirst", "Wagon Runner": "supply_runner", "Storm Cider": "elemental_surge",
+    "Oak Hide": "beskar_iron_hide", "Tithe Doubler": "point_doubler", "Hearth Stout": "magma_stout",
+    "Elder's Resolve": "vaders_resolve",
+}
+# stock BO3 perks the Blackwing shop has no twin for (BO7's own perk machines sell those): closest shop stand-in,
+# printed as a NOTE at build time
+STOCK_PERKS = {"Juggernog": "midi_chlorian_tonic", "Quick Revive": "second_wind", "Stamin-Up": "hyperdrive_cola",
+               "Speed Cola": "imperial_readiness", "Double Tap": "hard_hitter", "Mule Kick": "bandolier_bandit"}
+# an unknown perk name is NEVER silently hashed into a random shop perk: it gets one of these (core perks, by
+# perks.json id) chosen by crc32 of the name, and a WARNING line
+PERK_FALLBACK = ["headhunter", "steady_hands", "second_wind", "fat_wallet", "iron_skin"]
+_PERK_ROWS = None
+_VILLAGE = None
+
+
+def _pn(n):
+    return re.sub(r"[^a-z]", "", str(n or "").lower())
+
+
+def perk_rows():
+    global _PERK_ROWS
+    if _PERK_ROWS is None:
+        try:
+            with open(PERKS_JSON, encoding="utf-8-sig") as fh:
+                _PERK_ROWS = json.load(fh).get("perks", [])
+        except (OSError, ValueError):
+            _PERK_ROWS = []
+    return _PERK_ROWS
+
+
+def village_perk_ids():
+    """{normalised village name: perk id}: the snapshot above + the BO3 project's live PERK_VILLAGE when readable"""
+    global _VILLAGE
+    if _VILLAGE is None:
+        _VILLAGE = {_pn(k): v for k, v in VILLAGE_PERKS.items()}
+        try:
+            import ast
+            src = os.path.join(os.path.expanduser("~"), r"Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak",
+                               r"tools\map3_harvest_rooms.py")
+            for node in ast.parse(open(src, encoding="utf-8").read()).body:
+                if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "PERK_VILLAGE":
+                    for pid, v in ast.literal_eval(node.value).items():
+                        if isinstance(v, dict) and v.get("name"):
+                            _VILLAGE.setdefault(_pn(v["name"]), pid)
+        except Exception:  # noqa: BLE001  the snapshot is enough
+            pass
+    return _VILLAGE
+
+
+def _id_to_idx(pid, pn):
+    """perk id -> shop idx via perks.json (name in the shop first, then its idx), or the id spelled as a shop name"""
+    for p in perk_rows():
+        if p.get("id") == pid:
+            return pn.get(_pn(p.get("name")), int(p["idx"]))
+    return pn.get(_pn(pid))
+
+
+def resolve_perk(name, perk_id=None, pn=None, warn=None):
+    """display name (+ perks.json id) -> (shop idx, how). how: name | id | village | stock | FALLBACK. Unknown names get
+    PERK_FALLBACK and a WARNING through warn() (default print)."""
+    pn = perk_names() if pn is None else pn
+    n = _pn(name)
+    if n and n in pn:
+        return pn[n], "name"
+    if perk_id:
+        i = _id_to_idx(str(perk_id), pn)
+        if i is not None:
+            return i, "id"
+    vid = village_perk_ids().get(n)
+    if vid:
+        i = _id_to_idx(vid, pn)
+        if i is not None:
+            return i, "village"
+    sid = {_pn(k): v for k, v in STOCK_PERKS.items()}.get(n) or {_pn(v): v for v in STOCK_PERKS.values()}.get(n)
+    sid = sid or {_pn(k): v for k, v in STOCK_PERKS.items()}.get(_pn(perk_id))
+    if sid:
+        i = _id_to_idx(sid, pn)
+        if i is not None:
+            (warn or print)("  NOTE stock perk %r has no Blackwing shop twin: stand-in %s (shop #%d, STOCK_PERKS)" % (
+                name, sid, i))
+            return i, "stock"
+    fb = PERK_FALLBACK[zlib.crc32((n or str(perk_id or "perk")).encode()) % len(PERK_FALLBACK)]
+    i = _id_to_idx(fb, pn)
+    (warn or print)("  WARNING perk %r (id %r) is not a shop perk, a perks.json id or a village name: fallback %s "
+                    "(shop #%s) from PERK_FALLBACK %s" % (name, perk_id, fb, i, PERK_FALLBACK))
+    return (i if i is not None else 0), "FALLBACK"
 
 
 def load_rooms(folder):
@@ -341,8 +461,7 @@ def main():
             mdata.append("%s,%s,%s" % (kind, what, off(o[0], o[1], z)))
             boxes.append((kind, o[0] - 24, o[1] - 24, o[0] + 24, o[1] + 24))
             if kind == "perk":
-                n = re.sub(r"[^a-z]", "", str(what).lower())
-                idx = pnames.get(n, zlib.crc32(n.encode()) % 215)
+                idx, _how = resolve_perk(what, e.get("perk"), pnames)
                 mach.append("perk,%d,%d,%s,%s,%s,%s" % (idx, PERK_COST, zone, off(o[0], o[1], z), MARK["perk"], re.sub(r"[,|]", " ", str(what))))
             elif kind == "wallbuy":
                 w, c = weapon_for(str(what))

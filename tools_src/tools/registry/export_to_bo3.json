@@ -1,0 +1,9 @@
+{
+  "id": "export_to_bo3",
+  "name": "Export to BO3 Radiant (CLI)",
+  "script": "tools\\export_to_bo3.py",
+  "category": "maps",
+  "description": "A Map Maker project -> a Black Ops III Radiant .map (rooms, walls, doors + prices, zones, spawns, buys, props) + README + zone_links.gsc under D:\\zm_bo7_staging\\bo3_export\\<key>. Offline: never runs the BO3 linker or Radiant. Also a Map Maker More tab button.",
+  "cli": "py -3.12 tools\\export_to_bo3.py <map key> [--ceilings] [--imported-as clip]",
+  "needs": "Python 3.12 (standard library)"
+}

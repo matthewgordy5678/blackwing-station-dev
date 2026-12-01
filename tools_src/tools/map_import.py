@@ -1995,7 +1995,7 @@ gp_@KEY@_ip_gate()
             gp_@KEY@_log("switch_aside", "bw_import_live names " + level.gp_@KEY@_ipl + " (F7 pick on this host map): this pack stays off although its run flag / dvar is on");
         }
     }
-    if (level.gp_@KEY@_want != 1)
+@MOODZS@    if (level.gp_@KEY@_want != 1)
     {
         if (level.gp_@KEY@_ip_pd == 1)
         {
@@ -4634,6 +4634,7 @@ def _room_doors(proj):
     by_id = {r["id"]: r for r in rooms}
     edges = {r["id"]: [] for r in rooms}
     door_pair = {}
+    door_ids = set(d["id"] for d in proj.get("doors", []))
     for d in proj.get("doors", []):
         o = [x for x in d.get("opens", []) if x in by_id]
         if len(o) >= 2 and o[0] != o[1]:
@@ -4655,9 +4656,23 @@ def _room_doors(proj):
                                           "y1": max(ra["bounds"]["y1"], rb["bounds"]["y1"])}, fz, 64.0)
             n = max(1, int((hi - lo) / 32.0))
             pts = [(coord, lo + (hi - lo) * k / n) if ax == 0 else (lo + (hi - lo) * k / n, coord) for k in range(n + 1)]
-            if any(all(SP._wall_dist(w, x, y) > 24.0 for w in near) for x, y in pts):
-                edges[ra["id"]].append((rb["id"], None))
-                edges[rb["id"]].append((ra["id"], None))
+            # 12-01 Kino / Origins: a door's own slab (wall purpose 'door', targetname = door id) closes the border
+            # only until that door is bought - the border is a door link, not a wall (Origins r190 sat behind
+            # door_new32's slab while the door's 'opens' named its neighbours r191 / r203: never reachable)
+            solid = [w for w in near if w.get("purpose") != "door"]
+            slabs = [w for w in near if w.get("purpose") == "door" and w.get("targetname") in door_ids]
+            via = None
+            for x, y in pts:
+                if any(SP._wall_dist(w, x, y) <= 24.0 for w in solid):
+                    continue
+                hit = [w["targetname"] for w in slabs if SP._wall_dist(w, x, y) <= 24.0]
+                if not hit:
+                    via = ""
+                    break
+                via = via or hit[0]
+            if via is not None:
+                edges[ra["id"]].append((rb["id"], via or None))
+                edges[rb["id"]].append((ra["id"], via or None))
     for pd in proj.get("pads", []):
         ra = M.room_at(rooms, pd["a"][0], pd["a"][1])
         rb = M.room_at(rooms, pd["b"][0], pd["b"][1])
@@ -4862,6 +4877,8 @@ def gen_import_gsc(proj, plan, max_props):
     so = proj.get("import", {}).get("start_offset") or [0.0, 0.0]
     gate = gate.replace("@SPAWNX@", "%.1f" % so[0]).replace("@SPAWNY@", "%.1f" % so[1])
     gate = gate.replace("@MACHROWS@", "\n".join(mach)).replace("@BOXW@", " ".join(box_weapons()))
+    mz_calls, mz_blocks, mz_usings = mood_zs_gsc(key)      # 12-01 final wire: per-map mood + zombie settings
+    gate = gate.replace("@MOODZS@", mz_calls) + mz_blocks
     gate = gate.replace("@PROPROWS@", "\n".join(rows)).replace("@KEY@", key).replace("@ANCHOR@", a7) \
         .replace("@TELER@", "%d" % int(ext + 1500))
     # tour safe landing: arena (Survival) builds never fall back to the raw room middle; the arena centre is logged
@@ -4882,12 +4899,46 @@ def gen_import_gsc(proj, plan, max_props):
                len(rows), key, key))
     cut = s.index("\ngp_%s_rows_1()\n{" % key) + 1
     have = set(l.strip() for l in s.splitlines() if l.startswith("#using"))
-    extra = [u for u in play_usings() if u not in have]
+    extra = list(dict.fromkeys(u for u in play_usings() + mz_usings if u not in have))
     if extra:
         first = s.index("#using")
         s = s[:first] + "\n".join(extra) + "\n" + s[first:]
         cut = s.index("\ngp_%s_rows_1()\n{" % key) + 1
     return head + s[:cut] + gate.lstrip("\n") + "\n" + s[cut:], len(rows)
+
+
+def mood_zs_gsc(key, log=print):
+    """12-01 final wire: the per-map MOOD (tools/map_mood.py) + ZOMBIE settings (tools/map_zombie_settings.py) GSC of a
+    pack -> (tick calls, function blocks, ['#using ...;']). Called from the pack tick (gp_<key>_ip_gate) just BEFORE
+    'if (level.gp_<key>_want != 1)', as the module docs describe. Zombie settings: proven ones only (proven_only=True;
+    the spawn-delay hook + specials dvar are left out). Function names: gp_<key>_mood, gp_<key>_zset (gp_<key>_zs is
+    the stuck-zombie rescue thread). A map with no preset / settings, or a key the modules would rename, gets nothing."""
+    calls, blocks, us = "", "", []
+    try:
+        import map_mood
+        import map_zombie_settings as MZS
+    except Exception as e:  # noqa: BLE001
+        log("  mood / zombie settings skipped (modules missing: %s)" % e)
+        return calls, blocks, us
+    if map_mood.safe_key(key) != key:
+        log("  mood / zombie settings skipped: key %s is not GSC-safe" % key)
+        return calls, blocks, us
+    try:
+        pre = map_mood.preset_for_map(key)
+        if pre:
+            blocks += "\n" + map_mood.gsc_for(pre, key)
+            calls += "    gp_%s_mood(level.gp_%s_want);\n" % (key, key)
+            us += ["#using %s;" % u for u in map_mood.gsc_usings(pre)]
+    except Exception as e:  # noqa: BLE001
+        log("  mood skipped: %s" % e)
+    try:
+        if MZS.settings_for(key) is not None:
+            blocks += "\n" + MZS.gsc_for(key, proven_only=True)
+            calls += "    gp_%s_zset(level.gp_%s_want);\n" % (key, key)
+            us += ["#using %s;" % u for u in MZS.gsc_usings(key)]
+    except Exception as e:  # noqa: BLE001
+        log("  zombie settings skipped: %s" % e)
+    return calls, blocks, us
 
 
 def _play_mod():
@@ -4901,6 +4952,39 @@ def _play_mod():
 def box_weapons():
     B = _play_mod()
     return list(B.BOX_WEAPONS) if B else ["sat_ar_eagle", "sat_sm_otter", "sat_sh_husky", "sat_pi_timir"]
+
+
+_MACH_WARNED = {}
+_PAP_CACHE = {}
+
+
+def build_pap(proj, warn=print):
+    """BUYFIX 12-01: a project without a Pack-a-Punch gets one at BUILD time (the project file is not changed):
+    map_buyables.auto_place(project, ['pap'], dry_run=True) picks the spot. -> [buy record] (empty when the project
+    has its own PaP or no spot was found). Cached per project so every machine_rows() call agrees."""
+    if any(str(b.get("kind", "")).lower() == "pap" for b in proj.get("buys", [])):
+        return []
+    key = (proj.get("map") or proj.get("title") or "?", len(proj.get("buys", [])), len(proj.get("perks", [])),
+           len(proj.get("rooms", [])))
+    if key not in _PAP_CACHE:
+        rec = None
+        try:
+            import map_buyables as MB
+            res = MB.auto_place(proj, ["pap"], dry_run=True)
+            pr = [p for p in res["proposals"] if p.get("key") == "pap"]
+            if pr:
+                rec = {k: v for k, v in pr[0].items() if k != "key"}
+                rec["id"] = "build_pap"
+                warn("  BUILD PaP: %s had no Pack-a-Punch; added one at %s (room %s, yaw %g; %d rooms - after the room "
+                     "fit the spot is chosen again, the LAST line is the one built) - %s" % (
+                    key[0], rec["pos"], rec.get("room"), float(rec.get("yaw", 0)), key[3], rec.get("why", "")))
+            else:
+                warn("  WARNING BUILD PaP: %s has no Pack-a-Punch and auto_place found no spot (%s)" % (
+                    key[0], res["skipped"]))
+        except Exception as ex:  # noqa: BLE001
+            warn("  WARNING BUILD PaP: %s has no Pack-a-Punch; auto_place failed: %s" % (key[0], ex))
+        _PAP_CACHE[key] = rec
+    return [_PAP_CACHE[key]] if _PAP_CACHE[key] else []
 
 
 def machine_rows(proj):
@@ -4917,15 +5001,28 @@ def machine_rows(proj):
 
     def off(p):
         return "%.1f,%.1f,%.1f" % (p[0] - a3[0], p[1] - a3[1], p[2] - a3[2])
+    warned = _MACH_WARNED.setdefault(proj.get("map") or proj.get("title") or "?", set())
+
+    def warn(t):
+        if t not in warned:      # machine_rows runs several times per build: say each thing once
+            warned.add(t)
+            print(t)
     for pk in proj.get("perks", []):
         nm = pk.get("name") or pk.get("perk") or "perk"
-        n = re.sub(r"[^a-z]", "", nm.lower())
-        idx = pn.get(n, zlib.crc32(n.encode()) % 215)
+        if B and hasattr(B, "resolve_perk"):
+            # BUYFIX 12-01: shop name, else perks.json id, else Thanksgiving/village name, else explicit fallback
+            idx, how = B.resolve_perk(nm, pk.get("perk"), pn, warn=warn)
+            if how in ("id", "village"):
+                warn("  perk %s %r -> shop #%d (by %s)" % (pk.get("id"), nm, idx, how))
+        else:
+            n = re.sub(r"[^a-z]", "", nm.lower())
+            idx = pn.get(n, zlib.crc32(n.encode()) % 215)
+            warn("  WARNING bo3_map_to_bo7 not importable: perk %r -> crc shop #%d (may be wrong)" % (nm, idx))
         model = pk.get("bo7_model") or MACHINE_MARK["perk"]
         if len([o for o in out if o.split(",")[7] != "-"]) >= MACHINE_MODELS:
             model = "-"
         out.append("perk,%d,0,%s,%g,%s,%s" % (idx, off(pk["pos"]), float(pk.get("yaw", 0)), clean(model), clean(nm)))
-    for b in proj.get("buys", []):
+    for b in list(proj.get("buys", [])) + build_pap(proj, warn):
         k = {"mystery box": "box", "wall-buy": "wallbuy", "pap": "pap", "box": "box", "wallbuy": "wallbuy"}.get(b.get("kind"))
         if not k:
             continue

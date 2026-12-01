@@ -100,6 +100,36 @@ def wall_on_boundary(wall, shared, tol=WALL_TOL):
     return reaches and overlap > tol
 
 
+def authoritative_reachability(mdata, requested_start=None):
+    """Read Map Import's own room/door/pad reachability result when given a project.
+
+    The graph builder below remains useful for path sketches, but its geometric edge
+    inference is only an approximation. Map Import is the source of truth for which
+    rooms its generated zombie spawns can reach. Return None when the input is not a
+    Map Maker project or when a caller explicitly asks for a different start room.
+    """
+    if requested_start:
+        return None
+    if not mdata.get("anchor_bo3") or not mdata.get("rooms"):
+        return None
+    try:
+        import map_import
+        needs = map_import._room_doors(mdata)
+        anchor = mdata["anchor_bo3"]
+        offset = mdata.get("import", {}).get("start_offset") or [0.0, 0.0]
+        start = map_import.M.room_at(mdata["rooms"], anchor[0] + offset[0], anchor[1] + offset[1])
+        if not start:
+            start = map_import.M.nearest_room(mdata["rooms"], anchor[0], anchor[1])
+        return {
+            "provider": "map_import._room_doors",
+            "start_room": start,
+            "reachable_rooms": sorted(needs),
+            "door_requirements": {rid: list(doors) for rid, doors in sorted(needs.items())},
+        }
+    except Exception as exc:  # noqa: BLE001 - unavailable reference must not break legacy inputs
+        return {"provider": "map_import._room_doors", "error": "%s: %s" % (type(exc).__name__, exc)}
+
+
 def build_graph(mdata, source_path, start_room=None, door_tol=DOOR_TOL):
     rooms = mdata.get("rooms") or []
     doors = mdata.get("doors") or []
@@ -204,17 +234,30 @@ def build_graph(mdata, source_path, start_room=None, door_tol=DOOR_TOL):
             adj[a].append(edge)
             adj[b].append(rev)
 
-    start = start_room or (rooms[0]["id"] if rooms else None)
+    reference = authoritative_reachability(mdata, start_room)
+    start = start_room or (reference.get("start_room") if reference and not reference.get("error") else None) or (rooms[0]["id"] if rooms else None)
     graph = {
         "format": "zombie_waypoints",
         "version": 2,
         "map": mdata.get("map", "") or "",
         "source": os.path.abspath(source_path),
         "start_room": start,
+        "map_import_reachability": reference,
         "nodes": nodes,
         "edges": edges,
         "adjacency": {k: [{"id": e["id"], "to": e["dst"], "weight": e["weight"], "price": e["price"], "adjacent": bool(e.get("adjacent"))} for e in v] for k, v in adj.items()},
     }
+    if reference and not reference.get("error"):
+        inferred, _ = reachable({**graph, "start_room": start}, start)
+        reference_ids = set(reference["reachable_rooms"])
+        inferred_ids = set(inferred)
+        graph["reachability_audit"] = {
+            "reference": reference["provider"],
+            "reference_count": len(reference_ids),
+            "inferred_count": len(inferred_ids),
+            "false_positive_rooms": sorted(inferred_ids - reference_ids),
+            "false_negative_rooms": sorted(reference_ids - inferred_ids),
+        }
     return graph, by_id
 
 
@@ -285,8 +328,18 @@ def main():
             f.write("\n")
         n_nodes = len(graph["nodes"]); n_edges = len(graph["edges"])
         seen, doors = reachable(graph, graph["start_room"])
-        print("zombie_waypoints: %d nodes, %d edges, start=%s, reachable=%d/%d rooms (%d doors needed)" % (
+        print("zombie_waypoints: %d nodes, %d edges, start=%s, inferred reachable=%d/%d rooms (%d edges in spanning tree)" % (
             n_nodes, n_edges, graph["start_room"], len(seen), n_nodes, len(doors)))
+        audit = graph.get("reachability_audit")
+        if audit:
+            print("  Map Import reference: %d/%d rooms; graph mismatches: %d false-positive, %d false-negative" % (
+                audit["reference_count"], n_nodes, len(audit["false_positive_rooms"]), len(audit["false_negative_rooms"])))
+            if audit["false_positive_rooms"]:
+                print("  inferred-only rooms: %s" % ", ".join(audit["false_positive_rooms"]))
+            if audit["false_negative_rooms"]:
+                print("  reference-only rooms: %s" % ", ".join(audit["false_negative_rooms"]))
+        elif graph.get("map_import_reachability", {}).get("error"):
+            print("  Map Import reference unavailable: %s" % graph["map_import_reachability"]["error"])
         unreached = sorted(set(graph["nodes"]) - seen)
         if unreached:
             print("  unreached from start: %s" % ", ".join(unreached))
@@ -302,6 +355,11 @@ def main():
         if path is None:
             print("no path from %s to %s" % (a.from_room, a.to_room))
             return 1
+        audit = graph.get("reachability_audit") or {}
+        if a.to_room in (audit.get("false_positive_rooms") or []):
+            print("warning: this route reaches a room the Map Import reference marks unreachable")
+        if a.from_room in (audit.get("false_positive_rooms") or []) or a.to_room in (audit.get("false_negative_rooms") or []):
+            print("warning: route is only an inferred graph path; review Map Import door requirements")
         total = 0
         for i in range(len(path) - 1):
             a_, b_ = path[i], path[i + 1]
@@ -322,7 +380,20 @@ def main():
         start = a.start or graph["start_room"]
         seen, doors = reachable(graph, start)
         n_nodes = len(graph["nodes"])
-        print("check: start=%s, reachable=%d/%d rooms" % (start, len(seen), n_nodes))
+        audit = graph.get("reachability_audit")
+        if audit and start == graph.get("start_room"):
+            print("check: start=%s, inferred=%d/%d, Map Import reference=%d/%d rooms" % (
+                start, len(seen), n_nodes, audit["reference_count"], n_nodes))
+            if audit["false_positive_rooms"] or audit["false_negative_rooms"]:
+                print("  graph/reference mismatch: %d false-positive, %d false-negative rooms" % (
+                    len(audit["false_positive_rooms"]), len(audit["false_negative_rooms"])))
+                if audit["false_positive_rooms"]:
+                    print("  inferred-only: %s" % ", ".join(audit["false_positive_rooms"]))
+                if audit["false_negative_rooms"]:
+                    print("  reference-only: %s" % ", ".join(audit["false_negative_rooms"]))
+                return 2
+        else:
+            print("check: start=%s, inferred reachable=%d/%d rooms" % (start, len(seen), n_nodes))
         unreached = sorted(set(graph["nodes"]) - seen)
         if unreached:
             print("  unreached: %s" % ", ".join(unreached))

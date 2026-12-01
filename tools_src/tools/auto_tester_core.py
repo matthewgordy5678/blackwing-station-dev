@@ -37,6 +37,9 @@ Step types (every step may have "label", "optional": true = a failure does not s
                 Script data\\autotest\\map_pack_test.json wraps it (fill its vars).
 
 Safety (class Safety, shared with bo7_test_runner; checked before EVERY click and key):
+  - input gate (12-01, idea credited to rehan-remade/universal-modder, MIT; our own code): before the input session
+    and every input step WAIT (poll, log why) until the user is idle >= idle_seconds (our own input ignored), BO7 is
+    in front (click/key), the primary screen is landscape at the expected size, and no remote session is seen.
   - the window in front must be BO7 (cod25-cod.exe); during launch only the Kronos launcher. Anything else = STOP.
   - the window under the click point must belong to that same process (no clicking through to other windows).
   - a visible Windows Security / firewall / UAC window, or a running consent.exe / CredentialUIBroker.exe = STOP at
@@ -92,10 +95,18 @@ def _load_safety():
                              "SecurityHealthSystray", "FirewallControlPanel"],
          "block_running": ["consent", "CredentialUIBroker"],
          "block_title_regex": "Windows Security|Windows Defender|Security Alert|Firewall|User Account Control|"
-                              "Windows-Sicherheit"}
+                              "Windows-Sicherheit",
+         # idle + foreground gate (12-01): wait instead of clicking while the owner uses the PC
+         "idle_seconds": 120, "wait_poll_seconds": 10, "wait_timeout_seconds": 1800,
+         "expected_screen": None,  # [w, h]; None = points.json "screen"
+         "require_landscape": True,
+         "remote_processes": ["remoting_desktop"],  # Chrome Remote Desktop: runs only while someone is connected
+         "block_remote_session": True}
     try:
         with open(SAFETY_FILE, encoding="utf-8") as fh:
-            d.update({k: v for k, v in json.load(fh).items() if k in d and v})
+            d.update({k: v for k, v in json.load(fh).items()
+                      if k in d and (v or (isinstance(v, (int, float)) and k not in (
+                          "block_processes", "block_running", "block_title_regex")))})
     except (OSError, ValueError):
         pass
     return d
@@ -346,6 +357,141 @@ def security_report():
     return "; ".join(parts)
 
 
+# ------------------------------------------------------------------ idle + foreground gate (12-01) -------
+# Idea credited to rehan-remade/universal-modder (MIT): only drive input while the user is idle and the
+# target window is in front. Our own code, written for this project.
+# Before an input session and before every input burst: (a) the user idle >= idle_seconds (GetLastInputInfo; our
+# own synthetic input is ignored), (b) BO7 in front (click/key steps), (c) primary screen landscape + expected size,
+# (d) no remote-desktop session. Not ready = WAIT (poll), never click; security prompts still stop at once.
+
+class _InputTracker:
+    """tick windows (GetTickCount ms) in which WE sent input, so GetLastInputInfo hits inside them are ignored"""
+
+    SLACK_MS = 400
+
+    def __init__(self):
+        self.windows = []          # [(start_tick, end_tick)], newest last
+        self.user_tick = None      # last input tick we believe was the user's
+        self._lock = threading.Lock()
+
+    def begin(self):
+        return tick_now()
+
+    def end(self, start):
+        with self._lock:
+            self.windows.append((start, tick_now()))
+            del self.windows[:-64]
+
+    def ours(self, tick):
+        with self._lock:
+            return any(_tick_diff(tick, a) >= 0 and _tick_diff(b + self.SLACK_MS, tick) >= 0
+                       for a, b in self.windows)
+
+    def user_idle_ms(self, last_input_tick, now_tick):
+        """ms since the USER's last input; our own sent input does not count"""
+        if not self.ours(last_input_tick):
+            self.user_tick = last_input_tick
+        elif self.user_tick is None:  # only our input seen so far: idle since before our first window
+            with self._lock:
+                self.user_tick = self.windows[0][0] if self.windows else last_input_tick
+        return max(0, _tick_diff(now_tick, self.user_tick))
+
+
+def _tick_diff(a, b):
+    """a - b for 32-bit tick counts (wraps every 49.7 days)"""
+    return ((int(a) - int(b) + 2 ** 31) % 2 ** 32) - 2 ** 31
+
+
+def tick_now():
+    if not IS_WIN:
+        return int(time.monotonic() * 1000) & 0xFFFFFFFF
+    return kernel32.GetTickCount() & 0xFFFFFFFF
+
+
+INPUT_TRACKER = _InputTracker()
+
+
+def last_input_tick():
+    """GetLastInputInfo dwTime (any input on this session, ours included); None when unknown"""
+    if not IS_WIN:
+        return None
+
+    class LASTINPUTINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
+    li = LASTINPUTINFO()
+    li.cbSize = ctypes.sizeof(LASTINPUTINFO)
+    if not user32.GetLastInputInfo(ctypes.byref(li)):
+        return None
+    return li.dwTime & 0xFFFFFFFF
+
+
+def user_idle_seconds():
+    t = last_input_tick()
+    if t is None:
+        return None
+    return INPUT_TRACKER.user_idle_ms(t, tick_now()) / 1000.0
+
+
+def running_process_names():
+    try:
+        out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, timeout=20,
+                             creationflags=NOWIN).stdout
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {ln.split('","')[0].strip('"').lower() for ln in out.splitlines() if ln.startswith('"')}
+
+
+def remote_session_report(procs=None):
+    """'' when no remote session is seen, else why: RDP (SM_REMOTESESSION / not the console session) or a
+    remote-view process from safety.json remote_processes (Chrome Remote Desktop's remoting_desktop.exe)"""
+    parts = []
+    if IS_WIN:
+        try:
+            if user32.GetSystemMetrics(0x1000):  # SM_REMOTESESSION
+                parts.append("Remote Desktop session (SM_REMOTESESSION)")
+            sid = wintypes.DWORD(0)
+            if kernel32.ProcessIdToSessionId(os.getpid(), ctypes.byref(sid)):
+                console = kernel32.WTSGetActiveConsoleSessionId() & 0xFFFFFFFF
+                if console != 0xFFFFFFFF and console != sid.value:
+                    parts.append("this session (%d) is not the console session (%d)" % (sid.value, console))
+        except Exception:  # noqa: BLE001
+            pass
+    want = {p.lower() + ("" if p.lower().endswith(".exe") else ".exe") for p in SAFETY.get("remote_processes") or []}
+    if want:
+        hits = sorted((procs if procs is not None else running_process_names()) & want)
+        if hits:
+            parts.append("remote view running: " + ", ".join(hits))
+    return "; ".join(parts)
+
+
+def expected_screen():
+    es = SAFETY.get("expected_screen")
+    if not es:
+        try:
+            es = load_points().get("screen")
+        except (OSError, ValueError):
+            es = None
+    return tuple(int(v) for v in es) if es and len(es) == 2 else None
+
+
+def input_gate(idle_s, front_exe, screen_wh, remote, cfg, need_front=None, expected=None):
+    """PURE decision: (ok, reason). idle_s None = unknown (treated as not idle); need_front = exe names one of which
+    must be in front, or None to skip that check; expected = (w, h) or None; remote = '' or a reason."""
+    need = float(cfg.get("idle_seconds", 120) or 0)
+    if need > 0 and (idle_s is None or idle_s < need):
+        return False, "user active: idle %s s < %d s" % ("?" if idle_s is None else "%.0f" % idle_s, need)
+    if need_front and (front_exe or "").lower() not in {e.lower() for e in need_front}:
+        return False, "window in front is %s, not %s" % (front_exe or "unknown", "/".join(need_front))
+    w, h = screen_wh
+    if cfg.get("require_landscape", True) and h > w:
+        return False, "primary screen is portrait %dx%d (remote phone view?)" % (w, h)
+    if expected and (w, h) != tuple(expected):
+        return False, "primary screen is %dx%d, expected %dx%d" % (w, h, expected[0], expected[1])
+    if cfg.get("block_remote_session", True) and remote:
+        return False, "remote session: " + remote
+    return True, "ready (idle %s s, %dx%d)" % ("?" if idle_s is None else "%.0f" % idle_s, w, h)
+
+
 def crash_window():
     """title of a visible 'Crash handler' window (codCrashHandler also runs with a healthy game: only its window
     counts) or None"""
@@ -401,9 +547,11 @@ def root_window_at(x, y):
 
 
 def alt_tap():
+    t0 = INPUT_TRACKER.begin()
     user32.keybd_event(0x12, 0, 0, 0)
     time.sleep(0.05)
     user32.keybd_event(0x12, 0, 2, 0)
+    INPUT_TRACKER.end(t0)
 
 
 def bring_to_front(hwnd):
@@ -419,6 +567,14 @@ def bring_to_front(hwnd):
 def do_click(x, y, hover=False):
     """left click at screen (x, y). hover=True: the old restart_match.ps1 way - absolute moves on the virtual desktop
     (multi-monitor), a short slide onto the spot so BO7 sees the hover, then down/up with the same absolute spot."""
+    t0 = INPUT_TRACKER.begin()
+    try:
+        _do_click(x, y, hover)
+    finally:
+        INPUT_TRACKER.end(t0)
+
+
+def _do_click(x, y, hover):
     if not hover:
         user32.SetCursorPos(int(x), int(y))
         time.sleep(0.08)
@@ -440,11 +596,15 @@ def do_click(x, y, hover=False):
 
 
 def do_key(vk, hold=0.06):
+    t0 = INPUT_TRACKER.begin()
     scan = user32.MapVirtualKeyW(vk, 0)
     ext = 1 if vk in EXTENDED_VKS else 0
-    user32.keybd_event(vk, scan, ext, 0)
-    time.sleep(max(0.02, float(hold)))
-    user32.keybd_event(vk, scan, ext | 2, 0)
+    try:
+        user32.keybd_event(vk, scan, ext, 0)
+        time.sleep(max(0.02, float(hold)))
+        user32.keybd_event(vk, scan, ext | 2, 0)
+    finally:
+        INPUT_TRACKER.end(t0)
 
 
 def cursor_pos():
@@ -706,6 +866,40 @@ class Safety:
         if rep:
             self.stop("security / firewall / UAC prompt: " + rep + " - NOT touched. Owner must answer it.")
             raise StopRun(self.reason)
+
+    def probe(self, need_front=None):
+        """live readings for input_gate (tests replace this method with a fake)"""
+        idle = user_idle_seconds()
+        front = foreground()[2] if (need_front and IS_WIN) else ""
+        return idle, front, screen_size(), remote_session_report()
+
+    def wait_input_ok(self, need_front=None, log=None, cfg=None, clock=time.time):
+        """block until input_gate says ready: poll every wait_poll_seconds (STOP still works, security prompts still
+        stop at once), log each new reason; StopRun after wait_timeout_seconds. Returns the 'ready' text."""
+        cfg = cfg or SAFETY
+        poll = max(0.05, float(cfg.get("wait_poll_seconds", 10)))
+        limit = float(cfg.get("wait_timeout_seconds", 1800))
+        exp = expected_screen() if cfg is SAFETY else (tuple(cfg["expected_screen"]) if cfg.get(
+            "expected_screen") else None)
+        t0 = clock()
+        last = None
+        while True:
+            self.check()
+            if IS_WIN and cfg is SAFETY:
+                self.check_security()
+            idle, front, wh, remote = self.probe(need_front)
+            ok, why = input_gate(idle, front, wh, remote, cfg, need_front, exp)
+            if ok:
+                if last is not None and log:
+                    log("input gate open: " + why)
+                return why
+            if why != last and log:
+                log("waiting, not clicking: " + why)
+            last = why
+            if clock() - t0 >= limit:
+                self.stop("input gate still closed after %ds: %s - nothing pressed" % (limit, why))
+                raise StopRun(self.reason)
+            self.sleep(poll)
 
     def guard_front(self, allowed_exes, allowed_pid=None):
         self.check_security()
@@ -1155,6 +1349,8 @@ class Runner:
         t_start = time.time()
         idx = 0
         try:
+            if not self.dry and any(s.get("type") in INPUT_STEPS for s in self.steps):
+                self.safety.wait_input_ok(None, self.log)  # session gate: idle, screen, remote (game may be closed)
             for idx, st in enumerate(self.steps):
                 if "when" in st and str(st["when"]).strip().lower() in ("", "0", "false", "no", "off", "none"):
                     self.emit("step", i=idx, status="skip", detail="skipped (when = %s)" % st["when"])
@@ -1192,6 +1388,8 @@ class Runner:
                 raise StepFail("input steps are not allowed in finally")
             if not final and t in INPUT_STEPS:
                 self.check_security()
+                if not self.dry:  # burst gate; BO7 must be in front for click/key (launch/focus bring it there)
+                    self.safety.wait_input_ok((GAME_EXE,) if t in ("click", "key") else None, self.log)
             detail = getattr(self, "st_" + t)(st)
             status = "ok"
         except StepFail as e:

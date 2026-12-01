@@ -2084,7 +2084,7 @@ AUTO_WALL_JUNK = re.compile(r"portal|clip|test|forcefield|banner|webbed|shield|s
                             r"scriptable|gate|_proj$|sandbag")    # gates: see-through, never a wall
 KIND_NEAR = {("wood", "fence"): 0.6, ("fence", "wood"): 0.6, ("stone", "rock"): 0.6, ("rock", "stone"): 0.6,
              ("stone", "metal"): 0.3, ("metal", "stone"): 0.3}
-EXTRA_TEX_DIRS = [p for p in os.environ.get("BW_EXTRA_TEX_DIRS", "").split(";") if p]  # local texture folders (never published)
+EXTRA_TEX_DIRS = [p for p in os.environ.get("BW_EXTRA_TEX_DIRS", os.path.join(os.path.expanduser("~"), ".abacusai-bot", "session-home", "harvest-gdt", "applied-harvest-check", "textures")).split(";") if p]  # local textures, never published
 _ALLP = {}
 _BIDX = {}
 _TEXLAB = {}
