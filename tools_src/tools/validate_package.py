@@ -7,12 +7,20 @@ from pathlib import Path
 import struct
 
 from loader_contract import OfflineRegistry, load_handoff
-from prepare_handoff import EXPECTED
+from prepare_handoff import EXPECTED  # kept: validate_package_manifest.expected_triangles_from_prepare_handoff() uses it
+
+try:
+    import validate_package_manifest as _MAN
+except Exception:  # noqa: BLE001 - without it validate() refuses (it will not guess the barrel counts)
+    _MAN = None
 
 
 STREAMS = {'positions': ('p21', 8), 'uv0': ('uv16', 4),
            'triangle_list': ('tri16', 2), 'base_colour': ('png', None)}
-VERTICES = {'mdl_zm_outbreak_autumn_iron': 384, 'mdl_zm_outbreak_autumn_wood': 1152}
+# (upgrade #6) Expected vertex/triangle counts no longer live here: they come from
+# validate_package_manifest.expected_counts() - the handoff's own GLB, or an explicit
+# --expected counts file. The barrel literals (iron 384 / wood 1152 vertices, 512 triangles)
+# used to be hard-coded in VERTICES and in the return dict below; they are gone.
 
 
 def require(condition, reason):
@@ -20,24 +28,42 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def validate(folder, handoff):
-    prop = load_handoff(handoff, OfflineRegistry())
-    images = {slot: (name, digest) for slot, name, digest in prop.materials}
+def validate(folder, handoff, expected=None, expected_path=None):
+    if expected is None:
+        if _MAN is None:
+            raise ValueError('validate_package_manifest.py is missing next to validate_package.py: '
+                             'expected counts cannot be derived without it (no hard-coded fallback)')
+        expected = _MAN.expected_counts(handoff, expected_path)
+    try:
+        _prop = _MAN.load_prop_generic(handoff) if _MAN is not None else None
+        if _prop is None:
+            raise ValueError('manifest module missing')
+        prop_glb, prop_name = _prop['glb'], _prop['name']
+        images = {slot: (name, digest) for slot, name, digest in _prop['materials']}
+    except Exception:
+        # Legacy barrel path (loader_contract.load_handoff: bw_barrel / 512 only).
+        # A handoff the generic loader cannot read is re-tried here before failing.
+        prop = load_handoff(handoff, OfflineRegistry())
+        prop_glb, prop_name = prop.glb, prop.name
+        images = {slot: (name, digest) for slot, name, digest in prop.materials}
     folder = folder.resolve()
     m = json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))
     require((m['format'], m['version'], m['runtime']) ==
             ('blackwing_experimental_prop_streams', 1, 'not_loadable_by_bo7'),
             'Unsupported format or runtime claim; only experimental offline streams are accepted')
     require(m['units'] == 'inches; Z up; V=0 bottom', 'Unexpected stream coordinate convention')
-    require(m['source_glb_sha256'] == hashlib.sha256(prop.glb).hexdigest(), 'Source GLB hash does not match handoff')
-    require(len(m['surfaces']) == 2, 'Expected two surfaces')
+    require(m['source_glb_sha256'] == hashlib.sha256(prop_glb).hexdigest(), 'Source GLB hash does not match handoff')
+    require(len(m['surfaces']) == len(expected),
+            'Expected %d surface(s) (one per expected slot), got %d' % (len(expected), len(m['surfaces'])))
     used, slots = set(), set()
     for ordinal, surface in enumerate(m['surfaces']):
         slot = surface['material']
-        require(slot in EXPECTED and slot not in slots, f'Unexpected or duplicate material: {slot}')
+        require(slot in expected and slot not in slots, f'Unexpected or duplicate material: {slot}')
         slots.add(slot)
         vertices, triangles = surface['vertices'], surface['triangles']
-        require(vertices == VERTICES[slot] and triangles == EXPECTED[slot][1], f'Invalid counts: {slot}')
+        require(vertices == expected[slot]['vertices'] and triangles == expected[slot]['triangles'],
+                f"Invalid counts: {slot} (expected {expected[slot]['vertices']} vertices / "
+                f"{expected[slot]['triangles']} triangles)")
         img, digest = images[slot]
         require(surface['source_image'] == img, f'Wrong material-to-image reference: {slot}')
         b = surface['bounds']
@@ -68,8 +94,9 @@ def validate(folder, handoff):
                 require(actual_sha == digest, f'Texture bytes disagree with source material: {slot}')
     require(used == m['sha256'].keys(), 'Checksum table contains undeclared files')
     return {
-        'status': 'verified_offline_only', 'asset': prop.name,
-        'surfaces': len(slots), 'vertices': sum(VERTICES.values()), 'triangles': 512,
+        'status': 'verified_offline_only', 'asset': prop_name,
+        'surfaces': len(slots), 'vertices': sum(e['vertices'] for e in expected.values()),
+        'triangles': sum(e['triangles'] for e in expected.values()),
         'source_textures_verified': sorted(name for name, _ in images.values()),
         'native_bo7_validation': 'blocked',
         'blockers': ['No verified native package schema or reference package',
@@ -83,9 +110,10 @@ def main():
     p.add_argument('streams', type=Path)
     p.add_argument('handoff', type=Path)
     p.add_argument('--require-bo7', action='store_true', help='Fail even on valid offline input if native readiness is unverified')
+    p.add_argument('--expected', default=None, help='expected-counts JSON: {"slot": {"vertices": N, "triangles": N}}')
     a = p.parse_args()
     try:
-        result = validate(a.streams, a.handoff)
+        result = validate(a.streams, a.handoff, expected_path=a.expected)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, struct.error) as e:
         p.exit(1, f'Package validation failed: {e}\n')
     print(json.dumps(result, indent=2))

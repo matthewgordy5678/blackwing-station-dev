@@ -1,0 +1,19 @@
+{
+  "name": "wall_pieces_all_hosts",
+  "description": "WALL PIECES ON EVERY HOST: for each distinct host map of the bundle, tools\\wall_piece_check's test mod is built (staging), backed up + copied into kronos\\mods, one solo match on that host until its DONE, BO7 stopped, the mod removed again, read_results -> data\\wall_sources\\<map>.json, apply (DRY RUN unless apply 1). Report: data\\autotest\\reports\\overnight_<date>.md.",
+  "vars": {
+    "bundle": "",
+    "maps": "",
+    "match_timeout": 6,
+    "hours": 3,
+    "apply": 0,
+    "resume": 1,
+    "dry_run": 1
+  },
+  "vars_note": "bundle '' = installed bundle; maps = only the hosts of these pack keys. apply 1 = write the proven sources into kronos\\geo_imp_cfg\\settings.json. dry_run 1 = print every step only.",
+  "steps": [
+    {"type": "overnight", "plan": "walls", "bundle": "${bundle}", "maps": "${maps}", "match_timeout": "${match_timeout}",
+     "hours": "${hours}", "apply": "${apply}", "resume": "${resume}", "dry_run": "${dry_run}",
+     "label": "wall pieces on every host ${bundle}"}
+  ]
+}

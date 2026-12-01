@@ -22,6 +22,11 @@ CLI:  py -3.12 -I character_maker_core.py check | export | save   (save = regene
 """
 import copy, csv, datetime, hashlib, io, json, os, re, shutil, subprocess, sys
 
+try:  # upgrade #3: look-confidence + 3D body preview (optional; the core works without it)
+    import character_look_confidence as _CLC
+except Exception:  # noqa: BLE001
+    _CLC = None
+
 NOFLAGS = 0x08000000 if os.name == "nt" else 0
 
 
@@ -663,6 +668,31 @@ class Model:
             if o is not h and o.get("body") and self.kit_of(o) == kit and self.era_of(o) == era:
                 return o["body"], "owner pick"
         return None, ""
+
+    def look_confidence(self, h, body_maps=None):
+        """-> character_look_confidence assessment dict for one hero, or None.
+
+        Upgrade #3: Route B score + zombie/headless/single-map flags from
+        the data already in the repo (see character_look_confidence.py).
+        body_maps is character_roster.body_map_table() output; without it
+        the map-safety reads "unknown". The hero_bodies.json row is read
+        once and cached; a missing file just means no cross-check.
+        """
+        if _CLC is None:
+            return None
+        bodies = getattr(self, "_hero_bodies", None)
+        if bodies is None:
+            try:
+                bodies = _CLC.load_hero_bodies_json(self.p.hero_bodies_json)
+            except Exception:  # noqa: BLE001
+                bodies = {}
+            self._hero_bodies = bodies
+        hero = dict(h)
+        b = self.bo3_info(h)
+        if b and b.get("body"):
+            hero["bo3_body"] = b["body"]
+        return _CLC.assess_hero(hero, body_maps=body_maps,
+                                hero_bodies_entry=bodies.get(str(h.get("idx"))))
 
     # ---------------- BO3 info
     def bo3_info(self, h):

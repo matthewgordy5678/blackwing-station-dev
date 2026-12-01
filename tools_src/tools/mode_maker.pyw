@@ -25,6 +25,7 @@ sys.path.insert(0, HERE) if HERE not in sys.path else None
 import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
 sys.path.insert(0, HERE)
 import mode_build as MB  # noqa: E402
+import mode_maker_rulesets as MRS  # noqa: E402  12-01 RULE SETS tab (mode_blocks.py)
 
 APP = "Blackwing Mode Maker"
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingModeMaker")
@@ -371,6 +372,7 @@ class App:
         self.build_preview_tab()
         self.build_test_tab()
         self.build_log_tab()
+        self.rs_tab = MRS.RuleSetsTab(self, self.nb)  # 12-01: last tab, the indices above stay the same
 
         bar = ttk.Frame(self.root, padding=(12, 8))
         bar.pack(fill="x")
@@ -858,6 +860,9 @@ class App:
         messagebox.showinfo(APP, "Restored %d file(s) from %s." % (n, bdir))
 
     def on_close(self):
+        if self.rs_tab.changed() and not messagebox.askyesno(APP, "Rule sets have changes that are not saved "
+                                                                 "(Rule sets > Save rule sets). Close anyway?"):
+            return
         if self.changed() and not messagebox.askyesno(APP, "You have changes that are not written to the mod. "
                                                            "Close anyway (they are lost)?"):
             return

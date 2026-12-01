@@ -35,6 +35,12 @@ Step types (every step may have "label", "optional": true = a failure does not s
                 data\\autotest\\pack_match.json clicks, match wait, watch, collect, stop BO7, restore, report.md /
                 results.json). Runs under this script's STOP / Esc / foreground / security checks.
                 Script data\\autotest\\map_pack_test.json wraps it (fill its vars).
+  overnight     {"plan":"maps"|"walls"|"both", "bundle":"" (= installed), "maps":"k1,k2", "minutes":8,
+                 "match_timeout":6, "hours":9, "after":"off", "apply":0, "resume":1, "dry_run":1}
+                OVERNIGHT ALL-MAPS (tools\\overnight_tester.py): a pack_test per bundle pack (resume state file,
+                budgets, never two BO7s) and/or the wall piece check on every host; morning report
+                data\\autotest\\reports\\overnight_<date>.md/.json. Scripts overnight_all_maps.json,
+                wall_pieces_all_hosts.json.
 
 Safety (class Safety, shared with bo7_test_runner; checked before EVERY click and key):
   - input gate (12-01, idea credited to rehan-remade/universal-modder, MIT; our own code): before the input session
@@ -117,8 +123,8 @@ SECURITY_TITLE_RE = re.compile(SAFETY["block_title_regex"], re.I)
 SECURITY_EXES = {p.lower() + ".exe" for p in SAFETY["block_processes"]}
 SECURITY_RUNNING = {p.lower() + ".exe" for p in SAFETY["block_running"]}
 STEP_TYPES = ("launch", "focus_game", "wait_log", "check_log", "mark", "click", "key", "wait", "screenshot",
-              "check_pixel", "switch", "close_game", "pack_test")
-INPUT_STEPS = ("launch", "focus_game", "click", "key", "close_game", "pack_test")
+              "check_pixel", "switch", "close_game", "pack_test", "overnight")
+INPUT_STEPS = ("launch", "focus_game", "click", "key", "close_game", "pack_test", "overnight")
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 # test switches: tools\<name>_switch.py, what 'on' gets, which log line means "result is in", how long to wait
@@ -813,6 +819,11 @@ def validate_script(script, points=None):
                     probs.append(where + ": mode must be solo or survival")
                 if str(st.get("after", "restore")) not in ("restore", "off", "keep") and "${" not in str(st.get("after")):
                     probs.append(where + ": after must be restore, off or keep")
+            if t == "overnight":
+                if str(st.get("plan", "maps")) not in ("maps", "walls", "both") and "${" not in str(st.get("plan")):
+                    probs.append(where + ": plan must be maps, walls or both")
+                if str(st.get("after", "off")) not in ("restore", "off", "keep") and "${" not in str(st.get("after")):
+                    probs.append(where + ": after must be restore, off or keep")
     return probs
 
 
@@ -1033,6 +1044,8 @@ class Runner:
             return "switch %s %s" % (st.get("name"), st.get("state"))
         if t == "pack_test":
             return "map pack test %s" % (st.get("key") or os.path.basename(str(st.get("project", ""))))
+        if t == "overnight":
+            return "overnight %s (%s)" % (st.get("plan", "maps"), st.get("bundle") or "installed bundle")
         return t
 
     # ---------------------------------------------------------------- safety (class Safety)
@@ -1228,6 +1241,22 @@ class Runner:
             return detail
         raise StepFail(detail + ("; error: " + res["error"] if res.get("error") else ""))
 
+    def st_overnight(self, st):
+        """OVERNIGHT ALL-MAPS / wall pieces on every host: tools\\overnight_tester.py under this run's Safety"""
+        import overnight_tester as OT
+        cfg = OT.config(st)
+        dry = str(st.get("dry_run", "")).strip().lower() in ("1", "true", "yes", "on")
+        rep = OT.run(cfg, dry_run=dry, log=self.log, safety=self.safety,
+                     on_shot=lambda full, small=None: self.emit("shot", path=full, small=small))
+        self.pack_results.append({"overnight": rep.get("run_id"), "summary": rep.get("summary_line"),
+                                  "report": rep.get("report")})
+        if self.safety.stopped():
+            raise StopRun(self.safety.reason)
+        detail = rep.get("summary_line", "") + ("; report " + rep["report"] if rep.get("report") else "")
+        if dry or rep.get("finished"):
+            return detail
+        raise StepFail(detail)
+
     def st_check_pixel(self, st):
         x, y, name, cal = self.point(st["at"])
         want = st["rgb"]
@@ -1299,6 +1328,16 @@ class Runner:
                     None, False)
             except (Exception, SystemExit) as e:  # noqa: BLE001
                 return "map pack test (plan not ready: %s)" % e, None, False
+        if t == "overnight":
+            try:
+                import overnight_tester as OT
+                cfg = OT.config(st)
+                b = OT.pick_bundle(cfg, log=lambda s: None)
+                n = len(OT.map_entries(OT.bundle_info(b), cfg))
+                return ("overnight %s: bundle %s, %d map(s), %.0f min per map, %.1f h overall, after=%s, apply=%s" % (
+                    cfg["plan"], b, n, cfg["minutes"], cfg["hours"], cfg["after"], cfg["apply"]), None, False)
+            except (Exception, SystemExit) as e:  # noqa: BLE001
+                return "overnight (plan not ready: %s)" % e, None, False
         if t in ("click", "check_pixel"):
             x, y, name, cal = self.point(st["at"], st.get("space"))
             extra = " x%d" % int(st.get("clicks", 1)) if int(st.get("clicks", 1)) > 1 else ""
@@ -1544,6 +1583,15 @@ def main(argv):
         for part, i, txt, pt, cal in rows:
             print("  %s %2d. %s" % ("F" if part == "finally" else " ", i + 1, txt))
         for st in r.steps:
+            if st.get("type") == "overnight" and not ("when" in st and str(st["when"]).strip().lower() in (
+                    "", "0", "false", "no", "off", "none")):
+                import overnight_tester as OT
+                print("--- overnight %s: dry run (read-only preflight per map, nothing changed) ---" % st.get("plan"))
+                try:
+                    OT.run(OT.config(st), dry_run=True, log=lambda s: print("    " + s))
+                except (Exception, SystemExit) as e:  # noqa: BLE001
+                    probs.append("overnight plan: %s" % e)
+                continue
             if st.get("type") != "pack_test" or ("when" in st and str(st["when"]).strip().lower() in (
                     "", "0", "false", "no", "off", "none")):
                 continue

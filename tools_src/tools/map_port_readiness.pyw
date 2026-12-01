@@ -18,7 +18,45 @@ def local_file(root, name):
     return candidate.is_relative_to(root) and candidate.is_file()
 
 
-def inspect(project, manifest, folder, fit):
+def script_budget(kronos=None, candidate=None):
+    """12-01 (Muse's port_readiness_budgets idea): the REAL 64-script slot count (map_script_budget.real_count = what
+    map_import's bundle prints). Never raises: a meter that can't run is SKIPPED, never a pass."""
+    try:
+        import map_script_budget as msb
+        r = msb.real_count(kronos, candidate)
+    except Exception as exc:  # noqa: BLE001
+        return {'status': 'SKIPPED', 'failures': [], 'warnings': [], 'note': f'script budget not checked: {exc}'}
+    fails = [f"{r['total']} scripts would load, over the {r['cap']}-script cap; dropped: {', '.join(r['dropped'][:8])}"] \
+        if r['status'] == 'OVER' else []
+    warns = [f"script slots {r['total']}/{r['cap']}: only {r['headroom']} free; one more bundle part drops a script"] \
+        if not fails and r['headroom'] <= 2 else []
+    return dict(r, failures=fails, warnings=warns, note=r['source'])
+
+
+def entity_budget(project, cell=128.0):
+    """12-01: per-cell live entity load (budget_heatmap.compute). Peak over the work cap, or a room that alone exceeds
+    it next to the fixed load (never streams in), = readiness failure. SKIPPED when the meter can't run."""
+    try:
+        import budget_heatmap as bh
+        res = bh.compute(project, cell=cell)
+    except Exception as exc:  # noqa: BLE001
+        return {'status': 'SKIPPED', 'failures': [], 'warnings': [], 'note': f'entity budget not checked: {exc}'}
+    lim = res['limits']
+    fails, warns = [], []
+    if res['peak'] > lim['work_cap']:
+        fails.append(f"entity peak {res['peak']} over the work cap {lim['work_cap']} (hard cap {lim['hard_cap']}) "
+                     f"at {res['worst'][0]['room'] if res['worst'] else '?'}")
+    fails += [n for n in res.get('notes', []) if 'alone exceed' in n]
+    if res['counts'].get('yellow'):
+        warns.append(f"{res['counts']['yellow']} cell(s) yellow (over the green max {lim['green_max']}: zombie margin eaten)")
+    return {'status': 'OVER' if fails else 'OK', 'peak': res['peak'], 'work_cap': lim['work_cap'],
+            'hard_cap': lim['hard_cap'], 'fixed': res['fixed']['total'], 'counts': res['counts'],
+            'worst': [{'room': w['room'], 'live': w['live']} for w in res['worst'][:5]],
+            'failures': fails, 'warnings': warns, 'note': 'budget_heatmap.compute (fixed + streamed tiles + look-alike)'}
+
+
+def inspect(project, manifest, folder, fit, budgets=None):
+    """budgets: {'script': script_budget(), 'entity': entity_budget(project)} or None (reported as NOT checked)."""
     if manifest.get('format') != 'blackwing_visual_bundle' or manifest.get('version') != 1:
         raise ValueError('Choose a version 1 Map Maker visual bundle manifest.')
     if manifest.get('project') != project['map'] or manifest.get('host') != project['bo7map']:
@@ -59,8 +97,13 @@ def inspect(project, manifest, folder, fit):
                 missing_colours.append({'room': rid, 'material': m['name'], 'file': ref})
             if local_file(folder / 'textures', m.get('normal_map')):
                 normals += 1
+    sb, eb = (budgets or {}).get('script'), (budgets or {}).get('entity')
+    fails = [f for b in (sb, eb) if b for f in b.get('failures') or []]
+    warns = [w for b in (sb, eb) if b for w in b.get('warnings') or []]
     return {
         'project': project['map'], 'title': project.get('title', project['map']), 'host': project['bo7map'],
+        'script_budget': sb, 'entity_budget': eb, 'readiness_failures': fails, 'readiness_warnings': warns,
+        'ready': not fails and bool(sb) and bool(eb) and 'SKIPPED' not in (sb.get('status'), eb.get('status')),
         'source_art': {'rooms': len(rooms), 'triangles_reported_by_bundle': triangles,
                        'material_bindings': uses, 'distinct_base_colour_refs': len(declared),
                        'missing_room_meshes': missing_meshes, 'missing_base_colour_bindings': missing_colours,
@@ -83,7 +126,8 @@ def report(project_path, bundle_path, workbench):
         bundle = Path(bundle_path).resolve()
         manifest = json.loads(read_json(bundle))
         # Check alignment before spending time scoring the host probe.
-        result = inspect(project, manifest, bundle.parent, None)
+        budgets = {'script': script_budget(), 'entity': entity_budget(project)}
+        result = inspect(project, manifest, bundle.parent, None, budgets=budgets)
         result['host_navmesh_fit'] = core.fit_score(project, project['anchor_bo7'], project.get('yaw', 0))
         return result
     finally:
@@ -114,6 +158,21 @@ def text(r):
         else:
             lines.append(f"Rooms at or above 50% fit: {nav['rooms_on']}/{nav['rooms']}")
             lines += [f'  {room}: {score:.1%} fit' for room, score in sorted(nav['per_room'].items(), key=lambda t: (t[1], t[0]))]
+    lines += ['', 'SCRIPT + ENTITY BUDGETS']
+    sb, eb = r.get('script_budget'), r.get('entity_budget')
+    if sb is None and eb is None:
+        lines.append('Not checked (no budgets given) - this is NOT a pass.')
+    if sb is not None:
+        lines.append('Script slots: SKIPPED - ' + sb['note'] if sb['status'] == 'SKIPPED' else
+                     f"Script slots: {sb['total']} of {sb['cap']} (real slot count, headroom {sb['headroom']:+d}) [{sb['status']}]")
+    if eb is not None:
+        lines.append('Entity budget: SKIPPED - ' + eb['note'] if eb['status'] == 'SKIPPED' else
+                     f"Entity budget: peak {eb['peak']} / work cap {eb['work_cap']} / hard cap {eb['hard_cap']}, "
+                     f"fixed {eb['fixed']}, cells {eb['counts']} [{eb['status']}]")
+    lines += ['READINESS FAIL: ' + f for f in r.get('readiness_failures') or []]
+    lines += ['readiness warning: ' + w for w in r.get('readiness_warnings') or []]
+    if 'ready' in r:
+        lines.append('READY TO BUILD + LINK: ' + ('yes' if r['ready'] else 'NO'))
     return '\n'.join(lines + ['', 'BO7 RUNTIME', r['bo7_runtime']])
 
 

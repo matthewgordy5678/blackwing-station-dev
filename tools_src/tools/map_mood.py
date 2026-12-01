@@ -11,6 +11,15 @@ WIRING (for the map_import / map_maker owner, nothing is wired yet):
   Kronos rules kept: no literal 0 (int("0")), all state in level / player fields (locals die across wait / calls), no
   wait inside, only builtins the working Forge mod already calls.
 
+PROOF / A-B (12-01): every apply / restore writes one line through the pack's gp_<key>_log("mood", ...):
+    geo_<key>_dbg = "geo <key> mood: <preset> applied (bank N (was M) | bank none ..., vision V, sun r g b i, sundir p y, pfx P, host <map>)"
+    geo_<key>_dbg = "geo <key> mood: <preset> restored by <why> (bank back to M, ..., host <map>)"
+    geo_<key>_dbg = "geo <key> mood: <preset> held OFF by bw_mood_off 1 (A/B: no mood, host <map>)"
+  (also store file kronos\\geo_port_dbg, key <key>.mood). Switches, read on every tick:
+    bw_mood_off 1          mood off on every map (restores if it was applied)
+    bw_mood_<key> 0        mood off on this pack only; clear / any other value = on again
+  Screenshot pair -> tools\\mood_compare.py on.png off.png
+
 CLI (py -3.12 -I tools\\map_mood.py ...):
     list                         presets + which map keys use them
     show <map_key|preset>        the resolved preset and the GSC block
@@ -190,43 +199,97 @@ def gsc_usings(preset, data=None):
     return u
 
 
-def gsc_for(preset, key, data=None):
-    """the GSC block for one pack: function gp_<key>_mood(on). preset = name, map key or a preset dict."""
+def _fmt(v):
+    return ("%.3f" % float(v)).rstrip("0").rstrip(".") or "0"
+
+
+def gsc_for(preset, key, data=None, log_fn=None):
+    """the GSC block for one pack: function gp_<key>_mood(on). preset = name, map key or a preset dict.
+    Status lines (12-01 proof): one line on apply, on restore and when the A/B switch holds the mood off, through the
+    pack's own gp_<key>_log("mood", ...) -> dvar geo_<key>_dbg "geo <key> mood: <preset> applied (...)" + store file
+    kronos\\geo_port_dbg (key <key>.mood). log_fn = another log function name taking (gate, msg) (tests).
+    A/B switch, read every call: bw_mood_off "1" (all maps) or bw_mood_<key> "0" (this map) = mood off / restored."""
     name, p = resolve(preset, data) if isinstance(preset, str) else ("custom", preset)
-    k = "gp_%s_m" % safe_key(key)           # field prefix
-    fn = "gp_%s_mood" % safe_key(key)
+    sk = safe_key(key)
+    k = "gp_%s_m" % sk           # field prefix
+    fn = "gp_%s_mood" % sk
+    log = log_fn or "gp_%s_log" % sk
     z = k + "z"
-    L = ["// MOOD %s (tools\\map_mood.py, data\\map_moods.json): call %s(level.gp_%s_want) from the pack tick." % (name, fn, safe_key(key)),
+    sw = "bw_mood_%s" % sk
+    L = ["// MOOD %s (tools\\map_mood.py, data\\map_moods.json): call %s(level.gp_%s_want) from the pack tick." % (name, fn, sk),
          "// 1 = apply once + keep vision / screen fx on new players, 0 = restore once. Generated - do not edit by hand.",
+         "// A/B: dvar bw_mood_off 1 (all maps) or %s 0 = off. Logs geo_%s_dbg 'mood: ...' on every change." % (sw, sk),
          "%s(on)" % fn, "{",
+         "    level.%sw = on;" % k,
          "    if (!isdefined(level.%sd))" % k, "    {",
          "        level.%s = int(\"0\");" % z,
          "        level.%sd = level.%s;" % (k, z),
-         "        level.%sb = level.%s;" % (k, z), "    }"]
+         "        level.%so = level.%s;" % (k, z),
+         "        level.%sb = level.%s;" % (k, z), "    }",
+         # ---- A/B switch
+         "    level.%sx = \"\";" % k,
+         "    if (getdvar(@\"bw_mood_off\", \"\") == \"1\")", "    {", "        level.%sx = \"bw_mood_off 1\";" % k, "    }",
+         "    else if (getdvar(@\"%s\", \"\") == \"0\")" % sw, "    {", "        level.%sx = \"%s 0\";" % (k, sw), "    }",
+         "    if (level.%sx != \"\" && level.%sw == 1)" % (k, k), "    {",
+         "        level.%sw = level.%s;" % (k, z),
+         "        if (level.%sd != 1 && level.%so != 1)" % (k, k), "        {",
+         "            level.%so = 1;" % k,
+         "            %s(\"mood\", %s + \" held OFF by \" + level.%sx + \" (A/B: no mood, host \" + level.script + \")\");" % (log, gstr(name), k),
+         "        }", "    }",
+         "    else if (level.%sx == \"\")" % k, "    {", "        level.%so = level.%s;" % (k, z), "    }"]
     has_bank_call = "bank" in p or "sun" in p
     per_player = "vision" in p or "pfx" in p
     # ---- apply
-    L += ["    if (on == 1 && level.%sd != 1)" % k, "    {", "        level.%sd = 1;" % k]
+    L += ["    if (level.%sw == 1 && level.%sd != 1)" % (k, k), "    {", "        level.%sd = 1;" % k,
+          "        level.%so = level.%s;" % (k, z),
+          "        level.%st = \"\";" % k]
     if has_bank_call:
         L += ["        level.%sb = level.%s;" % (k, z),
               "        if (isdefined(level.lighting_pbg) && isdefined(level.lighting_pbg.var_615390b82c6a4a3a))", "        {",
               "            level.%sb = level.lighting_pbg.var_615390b82c6a4a3a + 1;" % k, "        }"]
     if "bank" in p:
+        L.append("        level.%sn = level.%s;" % (k, z))
         for i, (host, b) in enumerate(sorted(p["bank"].items())):
             L += ["        %sif (level.%sb >= 1 && (\"\" + level.script) == %s)" % ("else " if i else "", k, gstr(host)),
-                  "        {", "            lighting_pbg::function_eaa082ab7b0c93a8(%s, 2);" % gnum(b), "        }"]
+                  "        {", "            lighting_pbg::function_eaa082ab7b0c93a8(%s, 2);" % gnum(b),
+                  "            level.%sn = %s;" % (k, gnum(b)), "        }"]
+        L += ["        if (level.%sn >= 1)" % k, "        {",
+              "            level.%st = \"bank \" + level.%sn + \" (was \" + (level.%sb - 1) + \")\";" % (k, k, k), "        }",
+              "        else", "        {",
+              "            level.%st = \"bank none (host has no lighting_pbg bank for this preset)\";" % k, "        }"]
+    else:
+        L.append("        level.%st = \"bank -\";" % k)
+    L.append("        level.%st = level.%st + \", vision %s, sun %s, sundir %s, pfx %s\";" % (
+        k, k, p.get("vision", "-"),
+        " ".join(_fmt(x) for x in p["sun"]) if "sun" in p else "-",
+        " ".join(_fmt(x) for x in p["sundir"]) if "sundir" in p else "-",
+        p.get("pfx", "-")))
     if "sun" in p:
         L.append("        setsuncolorandintensity(%s);" % ", ".join(gnum(x) for x in p["sun"]))
     if "sundir" in p:
         L.append("        setsundirection(anglestoforward((%s, %s, level.%s)));" % (gnum(p["sundir"][0]), gnum(p["sundir"][1]), z))
+    L.append("        %s(\"mood\", %s + \" applied (\" + level.%st + \", host \" + level.script + \")\");" % (log, gstr(name), k))
     L.append("    }")
     # ---- restore
-    L += ["    else if (on != 1 && level.%sd == 1)" % k, "    {", "        level.%sd = level.%s;" % (k, z)]
+    L += ["    else if (level.%sw != 1 && level.%sd == 1)" % (k, k), "    {", "        level.%sd = level.%s;" % (k, z)]
     if "sundir" in p:
         L.append("        resetsundirection();")
     if has_bank_call:
         L += ["        if (level.%sb >= 1)" % k, "        {",
               "            lighting_pbg::function_eaa082ab7b0c93a8(level.%sb, 1);" % k, "        }"]
+    L.append("        level.%st = \"pack off\";" % k)
+    L += ["        if (level.%sx != \"\")" % k, "        {", "            level.%st = level.%sx;" % (k, k), "        }"]
+    if has_bank_call:
+        L += ["        level.%sr = \"no bank to restore\";" % k,
+              "        if (level.%sb >= 1)" % k, "        {",
+              "            level.%sr = \"bank back to \" + (level.%sb - 1);" % (k, k), "        }"]
+    L.append("        %s(\"mood\", %s + \" restored by \" + level.%st + \" (%s, host \" + level.script + \")\");" % (
+        log, gstr(name), k,
+        ", ".join(x for x in [
+            "\" + level.%sr + \"" % k if has_bank_call else "",
+            "vision cleared" if "vision" in p else "", "pfx ended" if "pfx" in p else "",
+            "sundir reset" if "sundir" in p else "",
+            "sun has no proven restore" if "sun" in p else ""] if x)))
     if per_player:
         L += ["        if (isdefined(level.players))", "        {",
               "            for (level.%si = level.%s; level.%si < level.players.size; level.%si++)" % (k, z, k, k), "            {",
@@ -257,7 +320,9 @@ def gsc_for(preset, key, data=None):
 def gsc_test_file(preset, key="test", data=None):
     """a standalone file that calls the block (for the compile check only, never installed)"""
     sk = safe_key(key)
-    return gsc_for(preset, key, data) + (
+    # stand-in for the pack's own gp_<key>_log (bo3_room_to_bo7_geo.py template), same dvar line
+    stub = ("\ngp_%s_log(gate, msg)\n{\n    setdvar(@\"geo_%s_dbg\", \"geo %s \" + gate + \": \" + msg);\n}\n" % (sk, sk, sk))
+    return gsc_for(preset, key, data) + stub + (
         "\ngp_%s_mood_testcall()\n{\n    gp_%s_mood(1);\n    gp_%s_mood(int(\"0\"));\n}\n" % (sk, sk, sk))
 
 

@@ -420,6 +420,43 @@ def md_escape(s):
     return str(s).replace("|", "\\|")
 
 
+RAW_CUT = 600        # the main report shows this many characters of a raw log line
+CONN_ROWS = 200      # and this many unlogged connections; the companion file has everything
+
+
+def write_connections_md(r, out_dir, stem):
+    """Full unlogged-connections table + the raw lines in full, as a companion file next to the main report
+    (12-01, Muse's tour_report_full idea; written only when the main report had to cut something).
+
+    The main report keeps its 200-row summary; this file is the whole table, so
+    on big maps (Mustafar 140 rooms, Origins) the truncated tail - exactly the
+    connections nobody has logged yet - is not lost. Returns the path, or ""
+    when there is nothing unlogged. The path is also stored on r["connections_file"].
+    """
+    todo = [x for x in (r.get("nav") or {}).get("conns", []) if x[5] == "not logged"]
+    long_raw = [(k, v) for k, v in sorted((r.get("own") or {}).items()) if isinstance(v, str) and len(v) >= RAW_CUT]
+    if len(todo) <= CONN_ROWS and not long_raw:
+        return ""
+    out = os.path.join(out_dir, "%s_connections.md" % stem)
+    L = ["# Unlogged connections: %s - %s" % (r["pack"], r["status"]), "",
+         "- companion to the main report `%s.md` (same tour log, same day)" % stem,
+         "- %d connection(s) join two rooms that both have navmesh but were never logged as "
+         "tour_door_/tour_gap_ lines." % len(todo),
+         "- The main report keeps the first 200 rows as its summary; this file is the full table.",
+         "", "| room a | room b | type | door id / price | point |", "|---|---|---|---|---|"]
+    for a, b, kind, label, pt, _ in todo:
+        L.append("| %s | %s | %s | %s | %s |" % (
+            a, b, "BUYABLE DOOR" if kind == "door" else "open", label if kind == "door" else "-",
+            " ".join(str(v) for v in pt) if pt else "-"))
+    if long_raw:
+        L += ["", "## Raw lines in full (cut at %d characters in the main report)" % RAW_CUT, ""]
+        L += ["- `%s`: %s" % (k, md_escape(v)) for k, v in long_raw]
+    L.append("")
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(L) + "\n")
+    return out
+
+
 def write_md(r, path, stamp, args):
     os.makedirs(args.out_dir, exist_ok=True)
     out = os.path.join(args.out_dir, "%s_%s.md" % (r["pack"], dt.date.today().isoformat()))
@@ -483,18 +520,23 @@ def write_md(r, path, stamp, args):
             if todo:
                 L += ["", "Connections to log (both rooms have navmesh):", "",
                       "| room a | room b | type | door id / price | point |", "|---|---|---|---|---|"]
-                for a, b, kind, label, pt, _ in todo[:200]:
+                for a, b, kind, label, pt, _ in todo[:CONN_ROWS]:
                     L.append("| %s | %s | %s | %s | %s |" % (
                         a, b, "BUYABLE DOOR" if kind == "door" else "open", label if kind == "door" else "-",
                         " ".join(str(v) for v in pt) if pt else "-"))
-                if len(todo) > 200:
-                    L.append("| ... | %d more | | | |" % (len(todo) - 200))
+                if len(todo) > CONN_ROWS:
+                    L.append("| ... | %d more (full table: `%s_%s_connections.md`) | | | |" % (
+                        len(todo) - CONN_ROWS, r["pack"], dt.date.today().isoformat()))
         L.append("")
+    comp = write_connections_md(r, args.out_dir, "%s_%s" % (r["pack"], dt.date.today().isoformat()))
+    if comp:
+        r["connections_file"] = comp
     L += ["## Raw lines", ""]
     for k in ("init", "selftest", "selftest_walls", "selftest_door", "selftest_pad", "selftest_badspots", "tour") + CONTEXT_KEYS:
         if k in r["own"]:
             v = r["own"][k]
-            L.append("- `%s`: %s" % (k, md_escape(v if len(v) < 600 else v[:600] + " ...")))
+            L.append("- `%s`: %s" % (k, md_escape(v if len(v) < RAW_CUT else v[:RAW_CUT] + " ... (full line in the "
+                                                                                      "_connections.md companion)")))
     if r["notes"]:
         L += ["", "## Notes", ""] + ["- " + md_escape(n) for n in r["notes"]]
     with open(out, "w", encoding="utf-8", newline="\n") as f:
@@ -562,6 +604,8 @@ def main(argv=None):
         md = "" if skip_md else write_md(r, path, stamp, args)
         if md:
             print("  markdown: " + md)
+        if md and r.get("connections_file"):
+            print("  connections: " + r["connections_file"])
         summary.append((pack, r["status"], "%d/%d rooms loaded" % (r["loaded"], r["toured"]) if r["rooms"] else ""))
 
     print("=" * 78)

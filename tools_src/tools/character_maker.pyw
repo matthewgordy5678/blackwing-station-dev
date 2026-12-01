@@ -28,6 +28,10 @@ from tkinter import ttk, messagebox, filedialog, simpledialog
 sys.path.insert(0, HERE)
 import character_maker_core as C  # noqa: E402
 import character_roster as R  # noqa: E402  roster / validation / voice coverage / batch / contact sheet (12-01)
+try:  # upgrade #3: look-confidence + 3D body preview (optional; the Maker works without it)
+    import character_look_confidence as CLC
+except Exception:  # noqa: BLE001
+    CLC = None
 try:  # the 101 real BO7 operator skin refs (route A), 11-29 CHARACTERS LOAD
     from match_heroes_to_bo7_skins import SKINS as BO7_SKINS  # noqa: E402
 except Exception:  # noqa: BLE001
@@ -174,11 +178,11 @@ class App:
         self.count_lab.pack(side="right")
         tf = tk.Frame(left, bg=BG)
         tf.pack(fill="both", expand=True)
-        self.tree = ttk.Treeview(tf, columns=("name", "era", "source", "side", "look"), show="tree headings", selectmode="browse")
+        self.tree = ttk.Treeview(tf, columns=("name", "era", "source", "side", "look", "conf"), show="tree headings", selectmode="browse")
         self.tree.heading("#0", text="  #")
         self.tree.column("#0", width=100, stretch=False)
         for c, w, t in (("name", 230, "Name"), ("era", 140, "Era"), ("source", 120, "Source game"), ("side", 60, "Side"),
-                        ("look", 230, "BO7 body")):
+                        ("look", 230, "BO7 body"), ("conf", 80, "Conf")):
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, stretch=(c == "name"))
         sb = ttk.Scrollbar(tf, orient="vertical", command=self.tree.yview)
@@ -358,6 +362,10 @@ class App:
         self.button(g, "No skin", self.clear_skin, size=10).grid(row=3, column=2)
         self.skin_note = self.label(g, "", size=9)
         self.skin_note.grid(row=4, column=0, columnspan=3, sticky="w")
+        # upgrade #3: look-confidence detail + 3D body preview (static mesh only)
+        self.conf_lab = self.wrap(self.label(g, "", size=9, wraplength=600))
+        self.conf_lab.grid(row=5, column=0, columnspan=3, sticky="w", pady=(6, 0))
+        self.button(g, "3D body preview...", self.preview_body, size=10).grid(row=6, column=0, sticky="w", pady=(4, 0))
 
         # BO3
         b = self.card(fm, "BO3 (Black Ops III project)", "Read from sheets\\player_characters.json and tools\\hero_bone_totals.json. "
@@ -437,7 +445,12 @@ class App:
         r = h["row"]
         era = C.ERA_NAMES[self.m.era_of(h) - 1] if h["idx"] else "RANDOM"
         look = ("skin " + r["bo7_skin"][:-5]) if r.get("bo7_skin") else (h.get("body") or "stock operator")
-        return (r.get("name", ""), era + (" *" if h.get("era_pick") else ""), C.source_game(h), r.get("side", ""), look)
+        try:
+            lc = self.m.look_confidence(h)
+            conf = lc["look_text"] if lc else ""
+        except Exception:  # noqa: BLE001
+            conf = ""
+        return (r.get("name", ""), era + (" *" if h.get("era_pick") else ""), C.source_game(h), r.get("side", ""), look, conf)
 
     def fill_list(self):
         q = self.search.get().strip().upper()
@@ -578,6 +591,11 @@ class App:
         self.skin_note.configure(text=("in game: the real BO7 operator skin %s (own head + arms, first person); if the game "
                                        "refuses it, the body above" % sk) if sk else
                                  "no skin: in game the body above is worn (third person, BO7 arms stay)")
+        try:
+            lc = self.m.look_confidence(h)
+            self.conf_lab.configure(text=lc["detail"] if lc else "")
+        except Exception:  # noqa: BLE001
+            self.conf_lab.configure(text="")
         self.show_bo3(h)
         self.show_checks(h)
 
@@ -904,6 +922,27 @@ class App:
             h["body"] = None
             h["body_score"] = ""
         self.change("no BO7 body", fn)
+
+    def preview_body(self):
+        """Upgrade #3: 3D preview of this hero's converted BO3 body (static mesh only, CAST has no skeleton)."""
+        h = self.cur
+        if h is None:
+            return
+        if CLC is None:
+            messagebox.showinfo("3D body preview", "character_look_confidence.py is not installed next to Character Maker.")
+            return
+        bw = getattr(self, "_bw_models_dir", "") or filedialog.askdirectory(
+            title="Pick the bw_models folder with the converted character models")
+        if not bw:
+            return
+        self._bw_models_dir = bw
+        res = CLC.resolve_body_source(h, bw)
+        if res["status"] != "found":
+            messagebox.showinfo("3D body preview", "No body source: %s" % res.get("reason", res["status"]))
+            return
+        r = CLC.open_in_model_viewer(res["path"])
+        if not r["ok"]:
+            messagebox.showinfo("3D body preview", r["reason"])
 
     def pick_picture(self):
         h = self.cur
@@ -1244,10 +1283,13 @@ class App:
             head.configure(text=(
                 "%d characters | look: %s | on every Zombies map: %d | pictures ok: %d\n"
                 "voice: %s | heard in game: %d | %d packs: %d unique lines fill %d slots\n"
+                "look confidence: %d below 50 | %d human heroes in zombie bodies | %d headless\n"
                 "outfits on %d | locked: %d (owner: nothing locked) | problems: %s | %d can be fixed with a click"
                 % (s["characters"], ", ".join("%s %d" % kv for kv in s["look"].items()), s["on every ZM map"],
                    s["pictures ok"], ", ".join("%s %d" % kv for kv in s["voice"].items()), s["voice heard in game"],
-                   s["voice packs"], s["unique lines in packs"], s["voice slots filled"], s["with outfits"], s["locked"],
+                   s["voice packs"], s["unique lines in packs"], s["voice slots filled"],
+                   s["below 50 confidence"], s["zombie-body humans"], s["headless bodies"],
+                   s["with outfits"], s["locked"],
                    ", ".join("%s %d" % kv for kv in s["problems"].items()), s["fixable"])))
             codes = collections.Counter(p[1] for r in st["rows"] for p in r["problems"])
             vals = ["all characters", "with an ERROR or WARN", "with a fix button", "with any problem"] + \

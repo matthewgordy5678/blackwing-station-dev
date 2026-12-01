@@ -26,6 +26,7 @@ Library:
 """
 import ast
 import fnmatch
+import io
 import json
 import os
 import re
@@ -106,6 +107,8 @@ EMAIL_OK = re.compile(r"(?i)(noreply|no-reply|example\.(com|org)|users\.noreply\
 PERSONAL_PATH = re.compile(r"(?i)([A-Z]:[\\/]+Users[\\/]+(?!Public\b|Default\b|<|%|\{)[^\\/\s\"']+|/home/[^/\s\"']+|"
                            r"/Users/(?!Shared\b)[^/\s\"']+|[\\/]OneDrive[\\/]|[\\/]Desktop[\\/])")
 MAX_TEXT = 8 << 20  # read at most 8 MB of a text file
+MAX_NESTED_ZIP_DEPTH = 1  # 12-01 (Muse idea): open one level of zip-in-zip; deeper archives stay WARN
+MAX_NESTED_ZIP_BYTES = 512 << 20  # a nested zip bigger than this is not loaded into memory (stays WARN)
 
 
 def _dyn_bad_dirs():
@@ -139,7 +142,8 @@ def _path_rules(path, real_path=None):
     """BLOCK reasons from the file's place and name (no reading)."""
     out = []
     low = path.replace("/", "\\").lower()
-    parts = [p for p in low.split("\\") if p]
+    # "outer.zip!inner.zip!dir\name": judge a zip member by its OWN name (12-01 nested-zip scan)
+    parts = [p for seg in low.split("!") for p in seg.split("\\") if p]
     name = parts[-1] if parts else low
     ext = os.path.splitext(name)[1]
     for bad in BAD_DIR_PARTS:
@@ -216,6 +220,43 @@ def _mask(line, m):
 
 
 # ----------------------------------------------------------------------------------------------- walk
+def _open_zip(src):
+    """ZipFile from a path or from bytes; None when it is not a readable zip."""
+    try:
+        return zipfile.ZipFile(src if isinstance(src, (str, os.PathLike)) else io.BytesIO(src))
+    except (OSError, zipfile.BadZipFile, ValueError, RuntimeError):
+        return None
+
+
+def _iter_zip_items(src, prefix, depth=0):
+    """Members of one zip (src: path or bytes) as (display, None, reader). A .zip member is opened too, up to
+    MAX_NESTED_ZIP_DEPTH levels, so it gets the same BLOCK/WARN rules (12-01: before, a zip-in-zip was only WARN
+    and never opened). A nested zip that is too deep, too big, encrypted or broken is yielded as a plain member
+    and stays WARN "archive inside the release" - never a silent pass."""
+    z = _open_zip(src)
+    if z is None:
+        return
+    with z:
+        for zi in z.infolist():
+            if zi.is_dir():
+                continue
+            disp = prefix + zi.filename
+            if zi.filename.lower().endswith(".zip") and depth < MAX_NESTED_ZIP_DEPTH                     and zi.file_size <= MAX_NESTED_ZIP_BYTES:
+                try:
+                    nested = z.read(zi.filename)
+                except (OSError, zipfile.BadZipFile, KeyError, RuntimeError, ValueError):
+                    nested = None
+                nz = _open_zip(nested) if nested is not None else None
+                if nz is not None:
+                    nz.close()
+                    yield from _iter_zip_items(nested, disp + "!", depth + 1)
+                    continue
+            if isinstance(src, (str, os.PathLike)):
+                yield disp, None, (lambda n=zi.filename, t=src: _zread(t, n))
+            else:
+                yield disp, None, (lambda n=zi.filename, d=src: _zread_bytes(d, n))
+
+
 def _iter_items(paths):
     """yield (display path, real path or None, bytes reader)"""
     for top in paths:
@@ -226,17 +267,29 @@ def _iter_items(paths):
                 dns[:] = [d for d in dns if d not in ("__pycache__", ".git")]
                 for fn in fns:
                     full = os.path.join(dp, fn)
-                    yield os.path.relpath(full, base), full, (lambda f=full: _read(f))
-        elif os.path.isfile(top) and top.lower().endswith(".zip"):
-            with zipfile.ZipFile(top) as z:
-                for zi in z.infolist():
-                    if zi.is_dir():
+                    rel = os.path.relpath(full, base)
+                    if fn.lower().endswith(".zip") and _zip_readable(full):
+                        # 12-01: a zip inside a scanned folder is opened (members get the normal rules)
+                        yield from _iter_zip_items(full, rel + "!", 0)
                         continue
-                    yield os.path.basename(top) + "!" + zi.filename, None, (lambda n=zi.filename, t=top: _zread(t, n))
+                    yield rel, full, (lambda f=full: _read(f))
+        elif os.path.isfile(top) and top.lower().endswith(".zip"):
+            if not _zip_readable(top):
+                yield os.path.basename(top), top, (lambda f=top: _read(f))  # broken zip: WARN archive
+                continue
+            yield from _iter_zip_items(top, os.path.basename(top) + "!", 0)
         elif os.path.isfile(top):
             yield os.path.basename(top), top, (lambda f=top: _read(f))
         else:
             yield top, None, None
+
+
+def _zip_readable(path):
+    z = _open_zip(path)
+    if z is None:
+        return False
+    z.close()
+    return True
 
 
 def _read(f):
@@ -246,6 +299,12 @@ def _read(f):
 
 def _zread(zpath, name):
     with zipfile.ZipFile(zpath) as z, z.open(name) as h:
+        return h.read(MAX_TEXT)
+
+
+def _zread_bytes(zdata, name):
+    """one member of a zip held in memory (a nested zip)"""
+    with zipfile.ZipFile(io.BytesIO(zdata)) as z, z.open(name) as h:
         return h.read(MAX_TEXT)
 
 

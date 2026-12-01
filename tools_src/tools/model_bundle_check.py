@@ -10,6 +10,7 @@ Checks:
   * lod<N>.bin (+ .cast) files exist for every declared lod
   * bin sizes match the declared verts/tris per surface (f32x3 pos + f32x3 nrm
     + f32x4 tan + f32x2 uv0 + u16 index)
+  * serialized LOD buffers decode cleanly and contain no collapsed UV triangles or non-finite UV vertices
   * material texture references (colour + nog) point at existing files
   * collision.json boxes count / layout matches index.json
   * placement / pivot / bounds sanity (finite numbers, non-degenerate bounds)
@@ -23,6 +24,7 @@ import argparse
 import json
 import math
 import os
+import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,6 +57,93 @@ def load_json(path, what):
             return json.load(f), None
     except (OSError, ValueError) as e:
         return None, "could not read %s %s: %s" % (what, path, e)
+
+
+def audit_serialized_uv(model_name, lod_index, mdir, lod, report):
+    """Decode positions, UVs and indices from the written LOD buffer; don't trust uv_check metadata alone."""
+    buffer_file = lod.get("buffer") or "lod%d.bin" % lod_index
+    path = os.path.join(mdir, buffer_file)
+    with open(path, "rb") as fh:
+        data = fh.read()
+    views = {}
+    for view in lod.get("views") or []:
+        if not isinstance(view, dict):
+            continue
+        key = (view.get("surface"), view.get("attr"))
+        if key in views:
+            raise ValueError("duplicate buffer view %r" % (key,))
+        views[key] = view
+
+    audit = report.setdefault("uv_audit", {"surfaces": 0, "triangles": 0, "collapsed_uv_triangles": 0,
+                                              "nonfinite_uv_vertices": 0, "invalid_indices": 0, "incomplete": 0})
+    for surface_index, surface in enumerate(lod.get("surfaces") or []):
+        verts = int(surface.get("verts") or 0)
+        tris = int(surface.get("tris") or 0)
+
+        def read_view(attr, components, code, count):
+            view = views.get((surface_index, attr))
+            if view is None:
+                raise ValueError("missing %s view" % attr)
+            item_size = struct.calcsize("<" + code)
+            expected = count * components * item_size
+            if view.get("components") != components or view.get("bytes") != expected:
+                raise ValueError("%s view size/components mismatch" % attr)
+            offset = view.get("offset")
+            if not isinstance(offset, int) or offset < 0 or offset + expected > len(data):
+                raise ValueError("%s view runs outside buffer" % attr)
+            fmt = "<" + code * components
+            return list(struct.iter_unpack(fmt, data[offset:offset + expected]))
+
+        try:
+            positions = read_view("position", 3, "f", verts)
+            uvs = read_view("uv0", 2, "f", verts)
+            index_code = {"u16": "H", "u32": "I"}.get(surface.get("index_type"))
+            if not index_code:
+                raise ValueError("unknown index type %r" % surface.get("index_type"))
+            indices = read_view("index", 1, index_code, tris * 3)
+        except (ValueError, struct.error) as exc:
+            audit["incomplete"] += 1
+            report["warn"].append("model %s: LOD%d surface %d serialized UV audit incomplete: %s" % (
+                model_name, lod_index, surface_index, exc))
+            continue
+
+        uv_bad = sum(1 for uv in uvs if not all(math.isfinite(v) for v in uv))
+        pos_bad = sum(1 for pos in positions if not all(math.isfinite(v) for v in pos))
+        invalid_indices = sum(1 for (idx,) in indices if idx >= verts)
+        if pos_bad or invalid_indices:
+            report["warn"].append("model %s: LOD%d surface %d has %d non-finite positions and %d out-of-range indices" % (
+                model_name, lod_index, surface_index, pos_bad, invalid_indices))
+
+        collapsed = 0
+        for i in range(0, len(indices), 3):
+            tri = [indices[i][0], indices[i + 1][0], indices[i + 2][0]]
+            if any(idx >= verts for idx in tri):
+                continue
+            p0, p1, p2 = (positions[idx] for idx in tri)
+            u0, u1, u2 = (uvs[idx] for idx in tri)
+            if not all(math.isfinite(v) for p in (p0, p1, p2) for v in p):
+                continue
+            e1 = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
+            e2 = (p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2])
+            cross = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2],
+                     e1[0] * e2[1] - e1[1] * e2[0])
+            area3 = math.sqrt(sum(v * v for v in cross)) * 0.5
+            if not all(math.isfinite(v) for uv in (u0, u1, u2) for v in uv):
+                continue
+            a = (u1[0] - u0[0], u1[1] - u0[1])
+            b = (u2[0] - u0[0], u2[1] - u0[1])
+            area2 = abs(a[0] * b[1] - a[1] * b[0]) * 0.5
+            if area3 > 1e-6 and area2 < 1e-10:
+                collapsed += 1
+
+        audit["surfaces"] += 1
+        audit["triangles"] += tris
+        audit["collapsed_uv_triangles"] += collapsed
+        audit["nonfinite_uv_vertices"] += uv_bad
+        audit["invalid_indices"] += invalid_indices
+        if collapsed or uv_bad:
+            report["warn"].append("model %s: LOD%d surface %d serialized data has %d collapsed UV triangles and %d non-finite UV vertices" % (
+                model_name, lod_index, surface_index, collapsed, uv_bad))
 
 
 def check_index(bw_models_dir, index_path, rooms, report):
@@ -345,6 +434,13 @@ def check_model(model_name, room, mdir, bw_models_dir, row, report):
             if v.get("offset", 0) + v.get("bytes", 0) > fsize:
                 report["bad"].append("model %s: LOD%d view %d runs past end of %s" % (model_name, li, vi, buffer_file))
                 problems += 1
+        try:
+            audit_serialized_uv(model_name, li, mdir, lod, report)
+        except (OSError, ValueError, TypeError, KeyError, struct.error) as exc:
+            report.setdefault("uv_audit", {"surfaces": 0, "triangles": 0, "collapsed_uv_triangles": 0,
+                                            "nonfinite_uv_vertices": 0, "invalid_indices": 0, "incomplete": 0})
+            report["uv_audit"]["incomplete"] += 1
+            report["warn"].append("model %s: LOD%d serialized UV audit incomplete: %s" % (model_name, li, exc))
 
     # --- cast files (optional, warn if declared missing) ---
     for li in range(len(lods)):
@@ -396,6 +492,10 @@ def main():
     n_bad = len(report["bad"])
     n_warn = len(report["warn"])
     print("model_bundle_check: %d model(s) checked (%d ok, %d bad), %d warning(s)" % (s.get("models_total", 0), s.get("models_ok", 0), s.get("models_bad", 0), n_warn))
+    uv = report.get("uv_audit")
+    if uv:
+        print("serialized UV audit: %d surface(s), %d triangle(s), %d collapsed UV triangle(s), %d non-finite UV vertex/vertices, %d incomplete surface/LOD audit(s)" % (
+            uv["surfaces"], uv["triangles"], uv["collapsed_uv_triangles"], uv["nonfinite_uv_vertices"], uv["incomplete"]))
     if n_bad:
         return 1
     return 0

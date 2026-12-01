@@ -1,0 +1,26 @@
+{
+  "name": "overnight_all_maps",
+  "description": "OVERNIGHT ALL-MAPS TEST: every pack of the installed bundle in turn (bundle-switch selftest --key K --no-tour, solo match on its host row / Survival row, watch, collect self-test + zspawn/unstuck, screenshots, stop BO7, bundle-switch on), resumes after a crash or reboot, morning report data\\autotest\\reports\\overnight_<date>.md/.json + a group-chat line. = tools\\overnight_tester.py (CLI: py -3.12 tools\\bo7_test_runner.py --overnight).",
+  "vars": {
+    "plan": "maps",
+    "bundle": "",
+    "maps": "",
+    "minutes": 8,
+    "match_timeout": 6,
+    "hours": 9,
+    "after": "off",
+    "apply": 0,
+    "resume": 1,
+    "dry_run": 1
+  },
+  "vars_note": "bundle '' = the bundle installed in kronos\\mods. maps = only these pack keys (k1,k2; '' = all). minutes = watch time per map (the self-test summary ends it sooner); match_timeout = minutes to reach the match; hours = overall budget (a map that would not fit is SKIPPED). plan: maps | walls (wall piece check on every host) | both. apply 1 = the wall plan really writes the proven sources (else dry run in the report). dry_run 1 = print every step only; 0 = the real overnight (installs, launches, clicks).",
+  "survival_rows": {
+    "_about": "Survival list row per '<bo7map>/<arena>' (arena = the project's import.arena name). Missing = that pack is SKIPPED. Row 3 = Vandorn Farm (restart_survival.ps1 -Row 3, 11-30 farm runs).",
+    "zm_sat_firefly/farm": 3
+  },
+  "steps": [
+    {"type": "overnight", "plan": "${plan}", "bundle": "${bundle}", "maps": "${maps}", "minutes": "${minutes}",
+     "match_timeout": "${match_timeout}", "hours": "${hours}", "after": "${after}", "apply": "${apply}",
+     "resume": "${resume}", "dry_run": "${dry_run}", "label": "overnight ${plan} ${bundle}"}
+  ]
+}

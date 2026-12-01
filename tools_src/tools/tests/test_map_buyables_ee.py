@@ -48,7 +48,7 @@ class Buyables(unittest.TestCase):
     def test_harvest_findings(self):
         iss = MB.validate(self.h)
         self.assertIn("need_pap", codes(iss, "error"))          # Harvest import has no Pack-a-Punch
-        self.assertIn("perk_name", codes(iss, "error"))         # renamed village perks miss the shop name lookup
+        self.assertNotIn("perk_name", codes(iss, "error"))      # 12-01 fixed: village perk names now resolve via the build's perk lookup
         self.assertNotIn("in_wall", codes(iss, "error"))        # the box's own clip is not a wall
         self.assertNotIn("unreachable", codes(iss, "error"))
         self.assertIn("perks_missing", codes(iss, "warn"))

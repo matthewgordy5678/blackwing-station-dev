@@ -1,0 +1,12 @@
+{
+  "id": "overnight_tester",
+  "name": "Overnight test (all maps)",
+  "script": "tools\\auto_tester.pyw",
+  "description": "12-01 OVERNIGHT ALL-MAPS TEST: runs the map pack self-test match for every pack of the installed bundle, one after the other (one BO7 at a time, idle / foreground / screen / remote gate, security prompts never touched, STOP / Esc 2 s), resumes after a crash or reboot, time budget per map + overall; plus 'wall pieces on every host' (wall_piece_check mod per host, read + dry-run apply). Morning report data\\autotest\\reports\\overnight_<date>.md/.json with PASS/WARN/FAIL per map and a group-chat line. Auto Tester scripts overnight_all_maps / wall_pieces_all_hosts.",
+  "category": "test",
+  "exe_name": "Blackwing Auto Tester",
+  "core": "tools\\overnight_tester.py",
+  "helpers": ["tools\\bo7_test_runner.py", "tools\\auto_tester_core.py", "tools\\map_live_results.py", "tools\\wall_piece_check.py", "data\\autotest\\overnight_all_maps.json", "data\\autotest\\wall_pieces_all_hosts.json", "data\\autotest\\pack_match.json", "data\\autotest\\safety.json"],
+  "cli": "py -3.12 tools\\bo7_test_runner.py --overnight [--dry-run] [--maps k1,k2] [--bundle B] [--plan maps|walls|both] [--hours 9] [--apply] [--no-resume]; py -3.12 tools\\overnight_tester.py --parse-log <poi_reg.log> (read-only report)",
+  "needs": "Python 3.12; BO7 + Kronos launcher only for the real run"
+}

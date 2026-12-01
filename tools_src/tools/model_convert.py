@@ -3,7 +3,9 @@ r"""model_convert.py - OFFLINE model converter: visual_bundle rooms -> BO7-ready
 Input  : a visual bundle made by tools/visual_bundle.py (manifest.json + rooms/<room>/<room>.obj/.mtl + textures/).
 Output : <bundle>\bw_models\  (one folder per model = per streaming room, plus shared textures):
            index.json                          every model, totals, the format notes
-           textures\<name>_col.png / .dds      colour (sRGB) power-of-two, max 2048; DDS = BC1 (opaque) / BC3 (alpha)
+           textures\<name>_col.png / .dds      colour (sRGB) power-of-two, max 2048; DDS = BC7 when a real
+                                                encoder is present (model_convert_fix.py verifies the
+                                                header), else BC1 (opaque) / BC3 (alpha)
            textures\<name>_nog.png / .dds      packed Normal-Occlusion-Gloss like BO7's 0x48 slot:
                                                R = gloss, G = normal Y, B = occlusion, A = normal X (DDS uncompressed)
            <model>\mesh.json                   bounds, pivot, placement, LOD chain, surfaces, buffer views (glTF-like)
@@ -41,7 +43,15 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+# model_convert_fix (upgrade #5): optional companion -- the converter
+# still works exactly as before when it is not present.
+try:
+    import model_convert_fix as MCF
+except ImportError:
+    MCF = None
+
 MAX_SURF_VERTS = 32000
+_BC7_JOBS = []  # model_convert_fix: texconv jobs for textures that fell back
 MAX_SURF_TRIS = 32000
 CM = 2.54
 VOXEL = 32.0
@@ -385,9 +395,19 @@ def convert_textures(mat, tex_src_dir, tex_out, max_tex, dds, log):
                          "semantic": "0x47 albedo", "target_format": "BC7 sRGB (BC1 when opaque is enough)"}
         if dds:
             dp = p[:-4] + ".dds"
-            im.convert("RGBA").save(dp, pixel_format="DXT5" if has_a else "DXT1")
-            res["colour"]["dds"] = "textures/" + os.path.basename(dp)
-            res["colour"]["dds_format"] = "BC3/DXT5" if has_a else "BC1/DXT1"
+            if MCF is not None:
+                # model_convert_fix: real BC7 when an encoder exists,
+                # verified by header; honest fallback otherwise.
+                enc = MCF.encode_dds(im, dp, srgb=True, kind="colour")
+                res["colour"]["dds"] = "textures/" + os.path.basename(dp)
+                res["colour"]["dds_format"] = enc["dds_format"]
+                res["colour"]["bc7_status"] = enc["bc7_status"]
+                if enc["bc7_status"] != "encoded":
+                    _BC7_JOBS.append(MCF.bc7_job(res["colour"]["png"], res["colour"]["dds"], True))
+            else:
+                im.convert("RGBA").save(dp, pixel_format="DXT5" if has_a else "DXT1")
+                res["colour"]["dds"] = "textures/" + os.path.basename(dp)
+                res["colour"]["dds_format"] = "BC3/DXT5" if has_a else "BC1/DXT1"
     else:
         res["notes"].append("no colour map (stock BO3 material: re-skin in BO7)")
     # NOG: normal X -> A, normal Y -> G, occlusion -> B, gloss -> R
@@ -411,9 +431,19 @@ def convert_textures(mat, tex_src_dir, tex_out, max_tex, dds, log):
                   "target_format": "BC7 linear (or BC5 for normal XY + separate gloss/occlusion)"}
     if dds:
         dp = p[:-4] + ".dds"
-        nog.save(dp)                              # uncompressed RGBA: lossless hand-off, compress in the builder
-        res["nog"]["dds"] = "textures/" + os.path.basename(dp)
-        res["nog"]["dds_format"] = "uncompressed A8R8G8B8"
+        if MCF is not None:
+            # model_convert_fix: BC7 for the packed NOG when an
+            # encoder exists (verified); uncompressed otherwise.
+            enc = MCF.encode_dds(nog, dp, srgb=False, kind="nog")
+            res["nog"]["dds"] = "textures/" + os.path.basename(dp)
+            res["nog"]["dds_format"] = enc["dds_format"]
+            res["nog"]["bc7_status"] = enc["bc7_status"]
+            if enc["bc7_status"] != "encoded":
+                _BC7_JOBS.append(MCF.bc7_job(res["nog"]["png"], res["nog"]["dds"], False))
+        else:
+            nog.save(dp)                          # uncompressed RGBA: lossless hand-off, compress in the builder
+            res["nog"]["dds"] = "textures/" + os.path.basename(dp)
+            res["nog"]["dds_format"] = "uncompressed A8R8G8B8"
     _TEX_DONE[key] = res
     return res
 
@@ -498,9 +528,26 @@ def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log):
         surfaces_lod0.append((mname, pos, uv, nrm, idx))
         m = mats_by.get(mname, {"name": mname})
         tx = convert_textures(m, os.path.join(bundle, "textures"), tex_out, max_tex, dds, log)
+        # model_convert_fix: carry emissive / detail / thermal /
+        # specular / roughness maps the converter used to drop.
+        extra = (MCF.carry_extra_slots(m, os.path.join(bundle, "textures"), tex_out, max_tex, dds)
+                 if MCF is not None else {"slots": {}, "notes": [], "bc7_jobs": []})
+        _BC7_JOBS.extend(extra["bc7_jobs"])
         material_rows.append({"name": mname, "textures": {"colour": tx["colour"], "nog": tx["nog"]},
-                              "notes": tx["notes"], "alpha": "blend" if (tx["colour"] or {}).get("alpha") else "opaque",
+                              "notes": tx["notes"] + extra["notes"],
+                              "extra_slots": extra["slots"],
+                              "alpha": "blend" if (tx["colour"] or {}).get("alpha") else "opaque",
                               "source": {"colour_map": m.get("colour_map"), "normal_map": m.get("normal_map")}})
+    # model_convert_fix: repair collapsed / non-finite UVs on LOD0
+    # once, so the derived LODs inherit fixed UVs. Vertices shared
+    # with healthy triangles are left alone and reported, never moved.
+    if MCF is not None:
+        for _i, (_m, _pos, _uv, _n, _idx) in enumerate(surfaces_lod0):
+            _uv2, _rep = MCF.repair_surface_uvs(_pos, _uv, _idx)
+            surfaces_lod0[_i] = (_m, _pos, _uv2, _n, _idx)
+            if _rep["unrepairable_tris"]:
+                log("  UV repair %s: %d collapsed tris unrepairable (shared verts) - see uv_repair.json"
+                    % (surfaces_lod0[_i][0], len(_rep["unrepairable_tris"])))
     # collision from LOD0 (model space)
     allt = np.vstack([pos[idx] for _m, pos, _u, _n, idx in surfaces_lod0])
     boxes, nvox = collision_boxes(allt)
@@ -510,8 +557,13 @@ def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log):
         buf = bytearray()
         views, surf_rows, cast_surfs = [], [], []
         ntri = nvert = 0
+        _lod_err = 0.0
         for mname, pos, uv, nrm, idx in surfaces_lod0:
             p2, u2, n2, i2 = (pos, uv, nrm, idx) if li == 0 else simplify(pos, uv, nrm, idx, ratio)[:4]
+            if MCF is not None and li:
+                # model_convert_fix: geometric error of this LOD
+                # against LOD0, for the measured switch distance.
+                _lod_err = max(_lod_err, MCF.lod_error(pos, p2))
             if not len(i2):
                 continue
             tan = tangents(p2, u2, n2, i2)
@@ -537,6 +589,12 @@ def convert_room(bundle, room, out_root, lods, max_tex, dds, cast, log):
             f.write(bytes(buf))
         row = {"lod": li, "ratio": ratio, "tris": ntri, "verts": nvert, "surfaces": surf_rows, "buffer": bn,
                "views": views, "switch_distance": round(radius * (0 if li == 0 else 2 ** (li + 1)), 1)}
+        if MCF is not None and li:
+            # model_convert_fix: measured switch distance from the
+            # real LOD error (the old radius formula stays in
+            # "switch_distance" for comparison).
+            row["switch_distance_measured"] = MCF.lod_switch_distance(_lod_err, radius)
+            row["switch_distance_error_in"] = round(_lod_err, 3)
         if cast:
             cn = "%s_LOD%d.cast" % (model, li)
             write_cast(os.path.join(mdir, cn), model, cast_surfs, material_rows)
@@ -573,6 +631,7 @@ def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, ou
     out = out or os.path.join(bundle, "bw_models")
     os.makedirs(out, exist_ok=True)
     _TEX_DONE.clear()
+    _BC7_JOBS.clear()
     t0 = time.time()
     rows = []
     for room in man["rooms"]:
@@ -591,6 +650,9 @@ def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, ou
            "totals": {"models": len(rows), "tris_per_lod": tot, "bytes": size,
                       "textures": len(os.listdir(os.path.join(out, "textures"))) if os.path.isdir(os.path.join(out, "textures")) else 0},
            "runtime": "offline data only - not loaded by BO7; see docs/3d_models_plan.md"}
+    if _BC7_JOBS:  # model_convert_fix: exact texconv commands for the fallback textures
+        with open(os.path.join(out, "textures", "bc7_jobs.json"), "w", encoding="utf-8") as f:
+            json.dump(_BC7_JOBS, f, indent=1)
     with open(os.path.join(out, "index.json"), "w", encoding="utf-8") as f:
         json.dump(idx, f, indent=1)
     log("bw_models %s: %d models, triangles per LOD %s, %d texture files, %.1f MB (%.0f s)" % (

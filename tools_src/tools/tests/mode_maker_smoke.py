@@ -18,6 +18,7 @@ Prints PASS / FAIL lines and "SMOKE OK" / "SMOKE FAILED".
 import datetime
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -76,7 +77,9 @@ def main():
     check("1 first Write to mod (markers in)", res.get("ok") and res.get("applied"),
           "%d changed" % len(res.get("changed") or []) if res.get("ok") else out[-600:])
     lua1 = open(lua_p, encoding="utf-8").read()
-    check("1 Lua has MODE MAKER markers + v1.4", MB.BEGIN in lua1 and MB.END in lua1 and 'version = "1.4"' in lua1)
+    # 12-01: the live Lua is v1.5 now (any version from 1.4 has the markers)
+    check("1 Lua has MODE MAKER markers + v1.4+", MB.BEGIN in lua1 and MB.END in lua1
+          and re.search(r'version = "1\.([4-9]|\d\d)', lua1) is not None)
 
     # 2 one real edit
     d = json.load(open(data_p, encoding="utf-8"))
@@ -128,7 +131,7 @@ def main():
     json.dump(d, open(edit_p, "w", encoding="utf-8"), indent=2)
     res, out = build(data=edit_p)
     lua5 = open(lua_p, encoding="utf-8").read()
-    gsc5 = open(os.path.join(mod, "scripts", MB.GSC_NAME), encoding="utf-8").read()
+    gsc5 = open(MB.GSC_PATH, encoding="utf-8").read()  # 12-01: gsc_src since the GSC 64 LIMIT change (11-30)
     check("5 Write to mod with a 10th mode", res.get("ok") and "bw_zm_category_purge_protocol" in lua5
           and "bw_bf_purge|0" in gsc5, out[-500:] if not res.get("ok") else "index %s rows %s" % (pm["index"], pm["row_base"]))
 

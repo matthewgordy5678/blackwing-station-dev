@@ -383,6 +383,20 @@ class Roster:
             elif self.maps and bm is None and body in self.m.bodies_known:
                 out.append(("INFO", "body_maps_unknown", "body %s is not in any Zombies section of the model pool" % body,
                             "body_mapsafe"))
+        # upgrade #3: look-confidence flags (Route B score + known bad matches).
+        # body_one_map above already covers the single-map case; these are the new ones.
+        # No auto-fix for zombie_body / headless_body / low_confidence: re-picking with the
+        # same scoring can return another zombie body, so the owner picks (or the skin covers it).
+        try:
+            lc = self.m.look_confidence(h, self.maps)
+        except Exception:  # noqa: BLE001
+            lc = None
+        if lc:
+            for lv, code, text in lc["flags"]:
+                if code in ("zombie_body", "headless_body", "low_confidence",
+                            "body_not_in_zm", "body_no_maps"):
+                    out.append((lv, code, text,
+                                "body_mapsafe" if code in ("body_not_in_zm", "body_no_maps") else None))
         cap = str(r.get("cap", ""))
         if len(cap) > 13:
             out.append(("WARN", "cap_long", "short name '%s' is %d letters (13 fit under the tile)" % (cap, len(cap)), "cap_short"))
@@ -440,6 +454,10 @@ class Roster:
             vi = self.voice_info(h)
             cov = vi.get("cov")
             pr = self.problems(h, core)
+            try:
+                lc = self.m.look_confidence(h, self.maps)
+            except Exception:  # noqa: BLE001
+                lc = None
             b = self.m.bo3_info(h)
             out.append({
                 "idx": h["idx"], "name": r.get("name", ""), "short": r.get("cap", ""),
@@ -456,6 +474,9 @@ class Roster:
                 "outfits": len(h.get("outfits") or []), "BO3 outfits": len(b["outfits"]) if b else 0,
                 "locked": "no" if not any(p[1] == "locked" for p in pr) else "YES",
                 "problems": pr,
+                "confidence": lc["score"] if lc and lc["score"] is not None else "",
+                "conf band": lc["band"] if lc else "",
+                "person": lc["person"] if lc else "",
             })
         return out
 
@@ -479,6 +500,9 @@ class Roster:
             "voice slots filled": sum(self.voice.coverage(op)["files"] for op in self.voice.packs),
             "with outfits": sum(1 for r in rows if r["outfits"]),
             "locked": sum(1 for r in rows if r["locked"] != "no"),
+            "below 50 confidence": sum(1 for r in rows if r.get("confidence") != "" and r["confidence"] < 50),
+            "zombie-body humans": sum(1 for r in rows if any(p[1] == "zombie_body" for p in r["problems"])),
+            "headless bodies": sum(1 for r in rows if any(p[1] == "headless_body" for p in r["problems"])),
             "problems": {k: lv.get(k, 0) for k in LEVELS},
             "fixable": sum(1 for r in rows for p in r["problems"] if p[3]),
             "top": [{"level": k[0], "code": k[1], "count": n, "example": ex[k]}
@@ -639,7 +663,8 @@ class Roster:
         return self.pack_budget(op)["verdict"] == "SAFE"
 
     # ---------------- export
-    COLS = ["idx", "name", "short", "era", "side", "source", "look", "skin", "body", "maps", "fallback maps", "picture",
+    COLS = ["idx", "name", "short", "era", "side", "source", "look", "skin", "body", "confidence", "conf band", "person",
+            "maps", "fallback maps", "picture",
             "picture ok", "voice", "voice op", "voice heard", "voice unique", "voice filled", "voice slots", "voice repeats",
             "voice empty", "own game %", "outfits", "BO3 outfits", "locked"]
 
@@ -664,6 +689,8 @@ class Roster:
         md = ["# Blackwing roster (%d characters)" % s["characters"], "",
               "Made by the Character Maker (character_roster.py) on %s." % datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "",
               "- look: %s; on every Zombies map: %d" % (", ".join("%s %d" % kv for kv in s["look"].items()), s["on every ZM map"]),
+              "- look confidence: %d below 50; %d human heroes in zombie bodies; %d headless bodies" % (
+                  s["below 50 confidence"], s["zombie-body humans"], s["headless bodies"]),
               "- pictures: %d ok" % s["pictures ok"],
               "- voice: %s; heard in game: %d; %d packs, %d unique lines in %d filled slots" % (
                   ", ".join("%s %d" % kv for kv in s["voice"].items()), s["voice heard in game"], s["voice packs"],

@@ -102,6 +102,9 @@ def C(dvar, label, group, choices, default="0", note=""):
 DEFAULT_CATALOGUE = [
     {"dvar": "bw_game_mode", "label": "Mode name for logs / HUD", "group": "Label", "kind": "text", "default": "0",
      "label_only": True, "note": "only a label: no script reads it"},
+    {"dvar": "bw_rs_mode", "label": "RULE SET (Mode Maker blocks): rule-set id", "group": "Mode switch", "kind": "text",
+     "default": "0", "runtime": True,
+     "note": "12-01: read by the rule-set runtime inside zm_blackwing_modemaker.gsc (tools mode_blocks.py)"},
     B("bw_bf_lockdown", "LOCKDOWN: no door can be bought", "Mode switch"),
     I("bw_bf_teams", "Lockdown teams: players a team (0 all together)", "Mode switch", 0, 18),
     B("bw_bf_holocron", "CAPTURE THE HOLOCRON (one-flag CTF)", "Mode switch"),
@@ -228,7 +231,25 @@ def json_text(data):
 
 
 def catalogue(data):
-    return {r["dvar"]: r for r in data.get("rules_catalogue") or DEFAULT_CATALOGUE}
+    out = {r["dvar"]: r for r in data.get("rules_catalogue") or DEFAULT_CATALOGUE}
+    for r in DEFAULT_CATALOGUE:  # 12-01: rules added after the data was extracted (bw_rs_mode)
+        out.setdefault(r["dvar"], r)
+    return out
+
+
+# 12-01 RULE SETS (tools\mode_blocks.py): the rule sets marked 'ship' in data\modes\rulesets.json go into Write to mod
+# (their Select Match card, the runtime in the GSC, lua\blackwing_modeshop_post.lua). None marked = the old output.
+SHIPPED = []
+SHOP_LUA = "blackwing_modeshop_post.lua"
+
+
+def with_shipped_rulesets(data):
+    """(modes data + the shipped rule-set cards, [shipped rule sets]); unchanged when mode_blocks / the file is missing"""
+    try:
+        import mode_blocks
+        return mode_blocks.merged_modes(data, mode_blocks.load_rulesets(), ship_only=True)
+    except (ImportError, OSError, ValueError, KeyError):
+        return data, []
 
 
 def effective(data, m):
@@ -483,7 +504,7 @@ def validate(data, support=None):
             e = check_value(r, v)
             if e:
                 probs.append(("ERROR", mid, "%s (%s): %s" % (r["label"], k, e)))
-            if not r.get("label_only") and k not in sup:
+            if not r.get("label_only") and not r.get("runtime") and k not in sup:
                 probs.append(("WARN", mid, "GSC CAN'T DO IT YET: %s (%s) - no script reads it, so it does nothing in "
                                            "the game" % (r["label"], k)))
     for i in CORE_INDICES:
@@ -670,8 +691,18 @@ def gen_gsc(data):
 
 # ===================================================================================================== stage + checks
 def targets():
-    return [(LUA_PATH, os.path.join("lua", LUA_NAME)), (GSC_PATH, os.path.join("scripts", GSC_NAME)),
-            (DATA_JSON, os.path.join("data", "modes.json"))]
+    out = [(LUA_PATH, os.path.join("lua", LUA_NAME)), (GSC_PATH, os.path.join("scripts", GSC_NAME)),
+           (DATA_JSON, os.path.join("data", "modes.json"))]
+    if SHIPPED:
+        out.append((os.path.join(MOD, "lua", SHOP_LUA), os.path.join("lua", SHOP_LUA)))
+    return out
+
+
+def modes_only(data):
+    """modes.json without the rule-set cards (they live in rulesets.json)"""
+    d = copy.deepcopy(data)
+    d["modes"] = [m for m in d.get("modes") or [] if m.get("made_by") != "ruleset"]
+    return d
 
 
 def stage(data, st):
@@ -680,8 +711,13 @@ def stage(data, st):
     os.makedirs(st)
     lua = patch_lua(read_text(LUA_PATH), gen_block(data))
     write_text(os.path.join(st, "lua", LUA_NAME), lua)
-    write_text(os.path.join(st, "scripts", GSC_NAME), gen_gsc(data))
-    write_text(os.path.join(st, "data", "modes.json"), json_text(normalize(data)))
+    if SHIPPED:
+        import mode_blocks
+        write_text(os.path.join(st, "scripts", GSC_NAME), mode_blocks.gen_gsc(data, SHIPPED))
+        write_text(os.path.join(st, "lua", SHOP_LUA), mode_blocks.gen_shop_lua(SHIPPED))
+    else:
+        write_text(os.path.join(st, "scripts", GSC_NAME), gen_gsc(data))
+    write_text(os.path.join(st, "data", "modes.json"), json_text(normalize(modes_only(data))))
 
 
 def check_data(data):
@@ -890,6 +926,10 @@ def build(argv):
         src = argv[argv.index("--data") + 1] if "--data" in argv else None
         say("1/4 reading " + (src or DATA_JSON))
         data = load_data(src)
+        data, SHIPPED[:] = with_shipped_rulesets(data)
+        if SHIPPED:
+            say("rule sets shipped with this write: " + ", ".join(r["id"] for r in SHIPPED))
+            seen = {d: mtime(d) for d, _r in targets()}
         say("2/4 checks")
         check_data(data)
         say("3/4 staging into " + st)

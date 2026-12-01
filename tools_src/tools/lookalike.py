@@ -52,6 +52,8 @@ import bw_paths  # noqa: E402
 import visible_walls as VW  # noqa: E402  (planner, unit rows, GSC template: read-only use)
 import prop_match as PM  # noqa: E402  (descriptors + scoring: read-only use)
 import visual_bundle as VB  # noqa: E402  (frames)
+import stop_silent_wrong_props as SSW  # noqa: E402
+import lookalike_coverage as LKC  # noqa: E402  (12-01 Muse: Mustafar + Blackwing landmarks / picks / theme bans)  (12-01 stop-silent-wrong-props: named errors, never a silent generic prop)
 
 PROTO = os.path.dirname(HERE)
 STAGING = VW.STAGING
@@ -479,6 +481,8 @@ CLUTTER = re.compile(r"debris|rubble|brick|ibeam|bracket|conduit|pipe|bolt|plate
                      r"rug|sink|cloth|drape|tarp|flag|skull|brain|spine|rat|radio|phonograph|lamp|frame|track|"
                      r"difference_engine|furnace|generator|dumpster|lab_cage|cabinet_lab|roof|desk|shelf|arch_tower|"
                      r"crane|boxcar|vista|moon|plane|robot|wolf|^c_|veh_|burn_pile|drawer")
+# 12-01 (Muse lookalike_coverage, picks checked against data\prop_match candidates): Mustafar 9 + Blackwing 10 landmarks
+LANDMARKS.update(LKC.merged_landmarks(LANDMARKS))
 # auto matches for GrayWolf props never use these BO7 models (body parts, kiosks, Zombies treasure, ship plates)
 GW_MATCH_JUNK = re.compile(r"head|body|abom|corpse|kiosk|purchase|ztron|treasure|luggage|burnt|_ship_rust|t10_zm_|sat_zm_")
 # hand picks for signature props per palette: (BO3 name regex, BO7 models in preference order; first loadable wins)
@@ -510,6 +514,7 @@ PROP_PICKS = {
                 (r"stool|bench", ["ee_stool_wood_01", "furniture_medieval_bench_01"]),
                 (r"autumn_fence", ["sat_zm_volcano_wall_float_01"])],
 }
+PROP_PICKS.update(LKC.merged_prop_picks(PROP_PICKS))   # 12-01: Mustafar 7 + Blackwing 12 hand picks (lookalike_coverage)
 THEMED = True            # 12-01 theme rules on (False = the morning's matching, for before / after sheets)
 # 12-01: themes whose auto matches never use these BO7 models while a farm-like candidate exists (Harvest = 1621 farm:
 # no military crates, barricades, sandbags, statues, marble, tech). FARM_LIKE = the names that count as farm-like.
@@ -520,6 +525,11 @@ THEME_BAN = {"harvest": re.compile(r"military|loot|ammo|killstreak|barricade|bar
 FARM_LIKE = re.compile(r"hay|straw|grass|pumpkin|cabbage|vegetable|fruit|melon|wicker|basket|barrel_wood|wood_01|wooden|"
                        r"bucket_farm|crafting_table|medieval|woodstack|wood_beam|broom|stool_wood|crate_wood|chest_wood|"
                        r"shrub|bush|tarp|rustic|farm")
+# 12-01 (lookalike_coverage): Mustafar + Blackwing bans (farm / domestic words; Blackwing also barricade clutter). The
+# Harvest ban above is unchanged. THEME_LIKE[theme] = names that count as on-theme for that map (FARM_LIKE for Harvest).
+for _t, _rx in LKC.THEME_BAN_ADD.items():
+    THEME_BAN.setdefault(_t, _rx)
+THEME_LIKE = dict(LKC.THEME_LIKE, harvest=FARM_LIKE)
 
 
 def loadable_pick(picks, ok):
@@ -766,22 +776,17 @@ HANDOFF = os.path.join(os.path.dirname(bw_paths.map_export()), "zm_bo7_handoff")
 
 
 def handoff_door_boxes(proj):
-    """targetname -> (mins, maxs) from D:\\zm_bo7_handoff\\<key>\\entities.json (clip_mins / clip_maxs, BO3 frame), if there"""
-    p = os.path.join(HANDOFF, map_key(proj), "entities.json")
-    out = {}
-    if not os.path.isfile(p):
-        return out
-    try:
-        d = json.load(open(p, encoding="utf-8"))
-    except (OSError, ValueError):
-        return out
-    ents = d if isinstance(d, list) else d.get("entities") or d.get("doors") or []
-    for e in ents if isinstance(ents, list) else []:
-        if isinstance(e, dict) and e.get("clip_mins") and e.get("clip_maxs"):
-            for k in ("targetname", "target", "name"):
-                if e.get(k):
-                    out[str(e[k])] = (e["clip_mins"], e["clip_maxs"])
-    return out
+    """targetname -> (mins, maxs) from D:\\zm_bo7_handoff\\<key>\\entities.json (clip_mins / clip_maxs, BO3 frame).
+
+    12-01 stop-silent-wrong-props: a missing or unreadable entities.json
+    now RAISES (SSW.HandoffEntitiesError) naming the file and the map
+    instead of silently returning {} — callers that can fall back to the
+    project door slab (door_fills) catch it, log the named warning and
+    use the slab; nothing may treat {} as "no doors". A file that exists
+    but lists no clip boxes still returns {} (a true empty)."""
+    k = map_key(proj)
+    p = os.path.join(HANDOFF, k, "entities.json")
+    return SSW.handoff_door_boxes(p, key=k)
 
 
 def debris_targetnames(proj):
@@ -810,14 +815,22 @@ def door_fills(proj, host, pls, log=print):
     ok = loadable_set(host)
     rooms = {r["id"]: r for r in proj["rooms"]}
     offs = VB.level_offsets(proj)
-    hb = handoff_door_boxes(proj)
+    try:
+        hb = handoff_door_boxes(proj)
+    except SSW.HandoffEntitiesError as e:
+        # 12-01 stop-silent-wrong-props: the handoff file is missing or
+        # unreadable — say so once, loudly, and fall back to the project
+        # door slabs (which is what {} used to mean, silently).
+        log("  door fills: WARNING %s (using project door slabs)" % e)
+        hb = {}
     deb = [p for p in pls if re.search(r"barricade_wall", p["m"])]
     deb_names = debris_targetnames(proj)
     slabs = {w.get("targetname"): w for w in proj.get("walls", []) if w.get("purpose") == "door"}
     pieces, cov = [], []
     for d in proj.get("doors", []):
         w = slabs.get(d["id"])
-        lvl = rooms.get(w["room"] if w else (d.get("opens") or ["?"])[0], {}).get("level", 0)
+        room = SSW.door_fill_room(d, w)   # raises DoorOpensMissingError naming the door (no slab room, no opens)
+        lvl = rooms.get(room, {}).get("level", 0)
         off = offs[lvl]
         src = "project door slab"
         mn = d.get("marker_name") or ""
@@ -869,7 +882,7 @@ def door_fills(proj, host, pls, log=print):
             for j in range(m):
                 pos = [px - (mx * math.cos(a) - my * math.sin(a)), py - (mx * math.sin(a) + my * math.cos(a)),
                        z0 + j * s7[2] * sc - lo7[2] * sc]
-                pieces.append({"model": model, "room": (w or {}).get("room") or d["opens"][0], "level": lvl, "pos": pos,
+                pieces.append({"model": model, "room": room, "level": lvl, "pos": pos,
                                "yaw": yaw, "at": [px, py], "door": d["id"], "w": w7 * sc, "kind": "landmark", "rank": 6,
                                "src": kind, "scale": round(sc, 3)})
         cov.append({"rank": 6, "kind": "door", "label": label, "where": "/".join(d.get("opens", [])), "bo3": src,
@@ -895,25 +908,22 @@ def yaw_offset(model):
 
 
 def import_machine_model(proj, kind, dx, dy):
-    """the model the import pack spawns for this machine (its staging GSC machine rows), for the un-skin on OFF"""
+    """the model the import pack spawns for this machine (its staging GSC machine rows), for the un-skin on OFF
+
+    12-01 stop-silent-wrong-props: when the staging GSC has no
+    _ip_machrows() rows, or no row near (dx, dy), this RAISES
+    SSW.NoMachineRowsError naming the map, the kind and the position
+    instead of silently substituting a generic crate / drum. Callers
+    that can leave the machine un-skinned (machine_skins) catch it and
+    record the named error in coverage; nothing substitutes."""
     if not hasattr(import_machine_model, "_rows"):
         import_machine_model._rows = {}
     key = key_of(proj)
     if key not in import_machine_model._rows:
-        rows = []
-        for g in glob.glob(os.path.join(STAGING, "blackwing_import_%s" % key, "scripts", "*.gsc")):
-            txt = open(g, encoding="utf-8", errors="replace").read()
-            m = re.search(r"_ip_machrows\(\)\s*\{(.*?)return r;", txt, re.S)
-            for row in re.findall(r'r\[r\.size\] = "([^"]+)";', m.group(1) if m else ""):
-                f = row.split(",")
-                if len(f) >= 9:
-                    rows.append((f[0], float(f[3]), float(f[4]), f[7]))
-        import_machine_model._rows[key] = rows
-    rows = import_machine_model._rows[key]
-    near = [r for r in rows if math.hypot(r[1] - dx, r[2] - dy) < 24]
-    if near:
-        return near[0][3]
-    return {"perk": "sat_zm_large_ammo_crate", "box": "military_loot_crate_01_br", "pap": "sat_storage_steel_drum_rusted_01"}[kind]
+        import_machine_model._rows[key] = SSW.load_machine_rows(STAGING, key)
+    rows, n_files, n_matched = import_machine_model._rows[key]
+    return SSW.machine_model_for(rows, kind, dx, dy, key=key, staging_dir=STAGING,
+                                 n_files=n_files, n_matched=n_matched)
 
 
 def machine_skins(proj, host, log=print):
@@ -966,7 +976,16 @@ def machine_skins(proj, host, log=print):
             continue
         n, px, py, sc = fit["model"], fit["x"], fit["y"], fit["scale"]
         lo, _hi = bo7_box(host, n)
-        orig = import_machine_model(proj, kind, q["pos"][0] - a3[0], q["pos"][1] - a3[1])
+        try:
+            orig = import_machine_model(proj, kind, q["pos"][0] - a3[0], q["pos"][1] - a3[1])
+        except SSW.NoMachineRowsError as e:
+            # 12-01 stop-silent-wrong-props: no staging machine row for
+            # this machine — never silently substitute the generic
+            # crate / drum. Leave it un-skinned (the import's small
+            # marker stays) and record the named error in coverage.
+            log("  machine skin skipped: %s" % e)
+            cov.append(dict(row, bo7=None, how="none", why=str(e)))
+            continue
         myaw = (yaw + yaw_offset(n)) % 360.0
         rows.append("%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % (VW.fmt(q["pos"][0] - a3[0]), VW.fmt(q["pos"][1] - a3[1]),
                                                        VW.fmt(q["pos"][2] - a3[2]), n, VW.fmt(myaw), VW.fmt(-lo[2] * sc),
@@ -1038,7 +1057,7 @@ def score1(d3, tok3, p, theme):
     best = None
     for swap in (False, True):
         _s, asp, sz, _res = PM.fit(d3, p, swap, 1.0, 1.0)
-        sil = PM.sil_score(d3.get("sil"), p.get("sil"), swap)
+        sil = PM.sil_best(d3, p, swap)        # 12-01: 32x32 coverage silhouettes when both sides have them
         if best is None or asp + sil > best[0] + best[2]:
             best = (asp, sz, sil, swap)
     asp, sz, sil, swap = best
@@ -1052,7 +1071,7 @@ def score1(d3, tok3, p, theme):
     kind = 1.0 if p["kind"] == d3["kind"] else 0.5 if "other" in (p["kind"], d3["kind"]) else 0.0
     nm = 1.0 if tok3 & (PM.tokens(p["name"]) | PM.tokens(" ".join(p.get("mats", [])))) else 0.0
     parts = dict(cat=cat, aspect=asp, size=sz, sil=sil, colour=col, kind=kind, theme=th, name=nm)
-    total = sum(PM.W[k] * v for k, v in parts.items())
+    total = sum(PM.weights_for(d3, p)[k] * v for k, v in parts.items())
     if asp < 0.35:
         total *= 0.75 + 0.7 * asp
     if th == 0.0:
@@ -1097,18 +1116,32 @@ def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None, src_co
     if sprops is not None:          # auto-matched GrayWolf props: no body parts, kiosks, Zombies treasure, ship plates
         bo7 = [p for p in bo7 if not GW_MATCH_JUNK.search(p["name"])]
     theme = PALETTES[pal]["theme"]
+    skipped = collections.Counter()
     ban = THEME_BAN.get(theme) if THEMED else None
+    like = THEME_LIKE.get(theme, FARM_LIKE)
     if ban:                                  # 12-01: never a military / sci-fi / barricade pick on a themed map
         bo7_ok = [p for p in bo7 if not ban.search(p["name"])]
-        if any(FARM_LIKE.search(p["name"]) for p in bo7_ok):
-            bo7 = bo7_ok
+        # 12-01 stop-silent-wrong-props: the ban ALWAYS holds now. Before, when no on-theme candidate survived it the
+        # whole ban was dropped without a word and banned props (military crates on the Harvest farm) came back.
+        if not any(like.search(p["name"]) for p in bo7_ok):
+            log("  props: WARNING theme '%s' on host %s: no on-theme BO7 prop loads; the theme ban still holds, so "
+                "some props stay unmatched (see 'skipped') instead of getting a banned stand-in" % (theme, host))
+        bo7 = bo7_ok
     by7 = {p["name"]: p for p in bo7}
     hand7 = dict(by7)                        # hand picks may name a model the auto filters drop (still loadable, not junk)
     hand7.update({n: p for n, p in full7.items() if n in ok and n not in by7 and not LOOK_JUNK.search(n)})
-    picks = [(re.compile(rx), [n for n in names if n in hand7])
-             for rx, names in PROP_PICKS.get(pal, []) if THEMED or pal != "harvest"]
+    picks = []
+    for rx, names in PROP_PICKS.get(pal, []):
+        if not (THEMED or pal != "harvest"):
+            continue
+        banned = [n for n in names if ban and ban.search(n)]
+        if banned:   # 12-01: a hand pick the map's own theme bans is a wrong prop: say so, never place it
+            log("  props: WARNING hand pick %r names theme-banned model(s) %s for theme '%s': not used"
+                % (rx, ", ".join(banned), theme))
+            skipped["hand pick theme-banned"] += 1
+        picks.append((re.compile(rx), [n for n in names if n in hand7 and n not in banned]))
     have = [p for p in proj.get("props", []) if p.get("bo7_model")]          # spawned by the import pack already
-    cache, out, skipped = {}, [], collections.Counter()
+    cache, out = {}, []
     stats_hook = collections.Counter()
     models = {}
     for sp in (source_props(proj, log) if sprops is None else sprops):
@@ -1141,8 +1174,12 @@ def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None, src_co
             if not hand and hasattr(PM, "lookalike_match"):
                 try:
                     hit = PM.lookalike_match(name, host, min_conf="med")
-                except Exception:  # noqa: BLE001  (the shared match table is another agent's file: never fatal)
+                except Exception as ex:  # noqa: BLE001  (the shared match table is another agent's file: never fatal)
                     hit = None
+                    if not stats_hook["table_error"]:   # 12-01: never fatal, but never silent either
+                        log("  props: WARNING checked match table failed (%s: %s); auto matching only"
+                            % (type(ex).__name__, ex))
+                    stats_hook["table_error"] += 1
                 if hit and hit["bo7_model"] in by7 and hit.get("fits_scale1", True):
                     hand = [hit["bo7_model"]]
                     stats_hook["table"] += 1
@@ -1157,10 +1194,10 @@ def kitbash_props(proj, host, pal, log=print, sprops=None, room_cap=None, src_co
                 r = score1(d3, tok, p, theme)
                 if r and r["aspect"] >= 0.3 and (best is None or r["score"] > best["score"]):
                     best = dict(r, p=p, d3=d3)
-                if ban and r and r["aspect"] >= 0.3 and FARM_LIKE.search(p["name"]) and (farm is None or r["score"] > farm["score"]):
+                if ban and r and r["aspect"] >= 0.3 and like.search(p["name"]) and (farm is None or r["score"] > farm["score"]):
                     farm = dict(r, p=p, d3=d3)
-            # 12-01: on a themed map a farm-like object beats a slightly better-shaped generic one
-            if farm and best and farm is not best and not FARM_LIKE.search(best["p"]["name"]) \
+            # 12-01: on a themed map an on-theme object beats a slightly better-shaped generic one (per theme now)
+            if farm and best and farm is not best and not like.search(best["p"]["name"]) \
                     and farm["score"] >= max(MIN_SCORE, best["score"] - 0.10):
                 best = farm
                 stats_hook["farm"] += 1
@@ -1209,7 +1246,9 @@ def plan(proj, host, pal=None, unit_max=60, log=print, budget=None, wall_choice=
     ok = loadable_set(host)
     kinds = room_kinds(proj, P["default"], log)
     usable = {k for k, names in P["walls"].items() if any(n in ok for n in names)}
-    default = P["default"] if P["default"] in usable else sorted(usable)[0]
+    # 12-01 stop-silent-wrong-props: no loadable palette wall at all used
+    # to pick sorted(usable)[0] -> raw IndexError. Fail with the named error.
+    default = SSW.require_palette_walls(pal, host, usable, P["walls"], P["default"])
 
     names = {r["id"]: (r["id"] + " " + r.get("name", "")).lower() for r in proj["rooms"]}
 
@@ -2384,6 +2423,9 @@ def seg_walls(proj, host, pal, room_kind, usable, forced, unit_max, log=print, w
     P = PALETTES[pal]
     ok = loadable_set(host)
     lists = {k: [n for n in P["walls"].get(k, []) if n in ok] for k in usable}
+    # 12-01 stop-silent-wrong-props: empty usable used to crash at
+    # sorted(lists)[0] with a raw IndexError. Fail with the named error.
+    SSW.require_seg_wall_lists(pal, host, lists)
     plans = {}
 
     def run(fam):
@@ -2403,6 +2445,7 @@ def seg_walls(proj, host, pal, room_kind, usable, forced, unit_max, log=print, w
         if s["door"]:
             continue
         rk = room_kind.get(s["room"]) or sorted(lists)[0]
+        rk = SSW.require_seg_wall_kind(pal, host, s["room"], proj.get("map", "?"), rk, lists)
         m = meas.get(sid)
         if not m and s["room"] in room_mix and room_mix[s["room"]]:
             m = dict(room_mix[s["room"]], from_room=True)
@@ -3224,4 +3267,10 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SSW.LookalikeError as e:
+        # 12-01 stop-silent-wrong-props: a named build failure, not a
+        # traceback — print it cleanly and exit non-zero.
+        print("lookalike: ERROR: %s" % e, file=sys.stderr)
+        sys.exit(2)

@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "rulesets": [
+    {
+      "id": "bullet_bank",
+      "name": "Bullet Bank",
+      "ship": false,
+      "card": {
+        "description": "Ammo is money: kills pay bullets, spend them on gun upgrades in F7 > MODE SHOP. A boss wave every 5th round: run dry and you go down.",
+        "image": "",
+        "template": "sat_zm_category_classic",
+        "plain": true,
+        "rules": {}
+      },
+      "blocks": {
+        "economy": {
+          "on": true,
+          "currency": "ammo",
+          "weapon": "spawn",
+          "take_spawn": false,
+          "label": "bullets",
+          "start": 48,
+          "per_kill": 3,
+          "per_kill_round": 1,
+          "per_headshot": 3,
+          "per_round": 10,
+          "round_grow": 2,
+          "per_boss": 40,
+          "cap": 240,
+          "stock_points": "off",
+          "points_hold": 0,
+          "convert_per": 10
+        },
+        "shop": {
+          "on": true,
+          "items": [
+            {
+              "id": "dmg",
+              "name": "Hollow Points",
+              "stat": "damage_pct",
+              "step": 15,
+              "max": 10,
+              "price": 40,
+              "curve": "exp",
+              "grow": 25
+            },
+            {
+              "id": "head",
+              "name": "Marksman",
+              "stat": "headshot_pct",
+              "step": 25,
+              "max": 5,
+              "price": 30,
+              "curve": "linear",
+              "grow": 20
+            },
+            {
+              "id": "mag",
+              "name": "Quick Mag",
+              "stat": "mag_topup",
+              "step": 2,
+              "max": 5,
+              "price": 35,
+              "curve": "linear",
+              "grow": 25
+            },
+            {
+              "id": "bank",
+              "name": "Bigger Bank",
+              "stat": "currency_cap",
+              "step": 60,
+              "max": 6,
+              "price": 25,
+              "curve": "linear",
+              "grow": 20
+            },
+            {
+              "id": "scav",
+              "name": "Scavenger",
+              "stat": "kill_bonus",
+              "step": 1,
+              "max": 5,
+              "price": 50,
+              "curve": "exp",
+              "grow": 40
+            },
+            {
+              "id": "kevlar",
+              "name": "Kevlar",
+              "stat": "max_health",
+              "step": 25,
+              "max": 4,
+              "price": 45,
+              "curve": "linear",
+              "grow": 30
+            },
+            {
+              "id": "reload",
+              "name": "Speed Loader",
+              "stat": "reload_perk",
+              "step": 1,
+              "max": 1,
+              "price": 80,
+              "curve": "linear",
+              "grow": 0
+            }
+          ]
+        },
+        "waves": {
+          "on": true,
+          "every": 5,
+          "first": 5,
+          "bosses": [
+            "mangler_elite",
+            "abomination"
+          ],
+          "boss_count": 1,
+          "boss_grow": 1,
+          "hp_pct": 100,
+          "no_pickups": true,
+          "no_wall_buys": true,
+          "no_box": true,
+          "hold_round": true,
+          "lose": "down_if_broke",
+          "reward": 60,
+          "text": "^1BOSS WAVE^7 - every bullet counts"
+        },
+        "pick3": {
+          "on": true,
+          "every": 5,
+          "first": 3,
+          "timeout": 30,
+          "pool": [
+            {
+              "id": "p_dmg",
+              "name": "Overpressure +10% damage",
+              "stat": "damage_pct",
+              "value": 10,
+              "weight": 100
+            },
+            {
+              "id": "p_head",
+              "name": "Steady Aim +20% headshot",
+              "stat": "headshot_pct",
+              "value": 20,
+              "weight": 100
+            },
+            {
+              "id": "p_boss",
+              "name": "Giant Slayer +20% boss dmg",
+              "stat": "boss_damage_pct",
+              "value": 20,
+              "weight": 70
+            },
+            {
+              "id": "p_kill",
+              "name": "Tithe +1 bullet a kill",
+              "stat": "kill_bonus",
+              "value": 1,
+              "weight": 60
+            },
+            {
+              "id": "p_mag",
+              "name": "Reflex +1 mag top-up",
+              "stat": "mag_topup",
+              "value": 1,
+              "weight": 80
+            },
+            {
+              "id": "p_cap",
+              "name": "Deep Pouch +40 cap",
+              "stat": "currency_cap",
+              "value": 40,
+              "weight": 80
+            }
+          ]
+        },
+        "meta": {
+          "on": true,
+          "per_boss": 2,
+          "per_wave": 3,
+          "every_rounds": 10,
+          "per_rounds": 1,
+          "reset_allowed": true,
+          "upgrades": [
+            {
+              "id": "breaker",
+              "name": "Boss Breaker",
+              "stat": "boss_damage_pct",
+              "step": 10,
+              "max": 5,
+              "price": 3,
+              "grow": 2
+            },
+            {
+              "id": "pockets",
+              "name": "Deep Pockets",
+              "stat": "start_bonus",
+              "step": 24,
+              "max": 5,
+              "price": 2,
+              "grow": 2
+            },
+            {
+              "id": "chest",
+              "name": "War Chest",
+              "stat": "wave_refund",
+              "step": 20,
+              "max": 5,
+              "price": 3,
+              "grow": 2
+            },
+            {
+              "id": "skin",
+              "name": "Thick Skin",
+              "stat": "max_health",
+              "step": 15,
+              "max": 3,
+              "price": 4,
+              "grow": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "note": "Blackwing Mode Maker RULE SETS (tools\\mode_blocks.py, Rule sets tab). Each = blocks economy / shop / waves / pick3 / meta + a Select Match card. ship=false: only the staged build includes it.",
+  "saved": "2026-12-01 12:24"
+}

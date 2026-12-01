@@ -2,6 +2,8 @@
 
     py -3.12 tools\\bo7_test_runner.py --project <project.json> [--row N] [options]
     py -3.12 tools\\bo7_test_runner.py --bundle maps_v10 --key imp_mustafar_m_lf_v2 [--row N] [options]
+    py -3.12 tools\\bo7_test_runner.py --overnight [--dry-run] [--maps k1,k2] [--bundle B] [--plan maps|walls|both]
+             [--minutes 8] [--hours 9] [--apply] [--no-resume]      (12-01 OVERNIGHT ALL-MAPS: tools\\overnight_tester.py)
 
     options: --mode solo|survival   --minutes 6   --match-timeout 6   --shots-every 60   --tour (bundle room tour)
              --handoff <AbacusAI room-test folder> (writes results.json there)   --after restore|off|keep
@@ -693,6 +695,10 @@ def run(plan, dry_run=True, log=print, safety=None, on_shot=None):
     finally:
         if watching:
             safety.end_watch()
+        if plan.get("final_shot") and game_pids():      # overnight: one last picture before BO7 is closed
+            s = _shot(plan, "final", on_shot)
+            if s:
+                res["shots"].append(s)
         try:
             res.update(collect(plan, t_start, log))
         except Exception as e:  # noqa: BLE001
@@ -718,9 +724,18 @@ def run(plan, dry_run=True, log=print, safety=None, on_shot=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    g = ap.add_mutually_exclusive_group(required=True)
+    g = ap.add_mutually_exclusive_group()
     g.add_argument("--project", help="import project json (map_import build output)")
-    g.add_argument("--bundle", help="bundle name, e.g. maps_v10 (with --key)")
+    g.add_argument("--bundle", help="bundle name, e.g. maps_v10 (with --key; with --overnight: default = installed)")
+    ap.add_argument("--overnight", action="store_true",
+                    help="OVERNIGHT ALL-MAPS TEST (tools\\overnight_tester.py): every pack of the bundle, report "
+                         "data\\autotest\\reports\\overnight_<date>.md")
+    ap.add_argument("--maps", default="", help="--overnight: only these pack keys (k1,k2)")
+    ap.add_argument("--plan", choices=["maps", "walls", "both"], default="maps",
+                    help="--overnight: maps = pack self-tests, walls = wall piece check on every host, both")
+    ap.add_argument("--hours", type=float, default=9.0, help="--overnight: overall time budget")
+    ap.add_argument("--apply", action="store_true", help="--overnight walls: really apply the proven sources")
+    ap.add_argument("--no-resume", action="store_true", help="--overnight: start fresh (ignore the state file)")
     ap.add_argument("--key", help="pack key inside the bundle")
     ap.add_argument("--row", type=int, help="map row (solo: 1 Astra .. 6 Rex; default from the pack's host map)")
     ap.add_argument("--mode", choices=["solo", "survival"], default="solo")
@@ -734,6 +749,16 @@ def main(argv=None):
     ap.add_argument("--out")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    if a.overnight:
+        import overnight_tester as OT
+        cfg = OT.config(bundle=a.bundle or "", maps=a.maps, plan=a.plan, minutes=a.minutes if a.minutes != 6.0 else
+                        None, match_timeout=a.match_timeout, hours=a.hours, shots_every=a.shots_every,
+                        after="off" if a.after == "restore" and "--after" not in (argv or sys.argv) else a.after,
+                        apply=a.apply, resume=not a.no_resume)
+        rep = OT.run(cfg, dry_run=a.dry_run, log=lambda s: print(s, flush=True))
+        return 0 if rep.get("finished") or a.dry_run else 1
+    if not (a.project or a.bundle):
+        ap.error("give --project, --bundle + --key, or --overnight")
     if a.bundle and not a.key:
         ap.error("--bundle needs --key")
     plan = make_plan(project=a.project, bundle=a.bundle, key=a.key, row=a.row, mode=a.mode, minutes=a.minutes,

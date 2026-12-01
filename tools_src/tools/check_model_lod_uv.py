@@ -1,5 +1,7 @@
 """Measure UV collapse directly from serialized Blackwing model buffers."""
 import argparse
+import os
+import sys
 from collections import Counter
 import json
 from pathlib import Path
@@ -49,7 +51,18 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('manifest', type=Path); p.add_argument('converted', type=Path)
     p.add_argument('--summary', action='store_true')
+    p.add_argument('--fix', action='store_true',
+                   help='repair collapsed/non-finite UVs in the converted folder first '
+                        '(model_convert_fix.repair_bundle), then re-check')
     a = p.parse_args()
+    if a.fix:
+        # model_convert_fix (upgrade #5): repair first, then check
+        # what is left. Unrepairable triangles are still reported.
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import model_convert_fix as _MCF
+        _rep = _MCF.repair_bundle(a.converted)
+        print('UV repair: %d tris repaired, %d unrepairable (see uv_repair.json)' % (
+            _rep['repaired'], _rep['unrepairable']))
     try:
         result = check(a.manifest, a.converted)
         if not result['room_count']:

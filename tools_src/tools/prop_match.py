@@ -102,6 +102,8 @@ THEME_WORDS = {
 THEME_WORDS = {k: re.compile(r"(?<![a-z])(?:%s)" % v) for k, v in THEME_WORDS.items()}
 # A BO3 map's theme: which BO7 themes it likes (+) and bans (None).
 MAP_THEMES = {
+    # 12-01: giant was only setdefault()ed by lookalike.py / cmd_lookalike, so `match --theme giant` had no bans
+    "giant": {"military": 0.6, "modern": 0.3, "scifi": 0.2, "farm": -0.3, "starwars": None},
     "harvest": {"farm": 1.0, "scifi": None, "starwars": None, "military": -1.0, "modern": -1.0},
     "blackwing": {"scifi": 1.0, "military": 0.4, "modern": 0.0, "farm": -0.6, "starwars": 0.5},
     "mustafar": {"scifi": 1.0, "military": 0.4, "starwars": 0.5, "farm": -0.5, "modern": -0.2},
@@ -509,8 +511,92 @@ def describe(meshes, name_hint=""):
         rgb, rgb_from = list(KIND_RGB[kind]), "kind"
     return dict(size=[round(s, 2) for s in size], lo=[round(x, 2) for x in lo], hi=[round(x, 2) for x in hi],
                 rgb=rgb, rgb_from=rgb_from, lab=[round(x, 1) for x in lab(rgb)], kind=kind, mats=mats[:6],
-                sil={k: "".join(map(str, v)) for k, v in sil.items()},
+                sil={k: "".join(map(str, v)) for k, v in sil.items()}, sil32=silhouettes32(meshes, lo, size),
                 area=round(tot, 1), tris=sum(len(m["tris"]) for m in meshes))
+
+
+# ------------------------------------------------------------------ 12-01 look-closer: 32x32 coverage silhouettes
+# (idea + evidence from Muse's lookalike_shape_colour: the 8x8 CENTROID silhouette moved 0.30 when only the
+# triangulation changed; marking every cell a triangle covers moves 0.002.) Stored as hex: bit i = cell i, row-major.
+SIL32 = 32
+
+
+def _cover(bits, G, a, b, c):
+    """mark every GxG cell whose centre is inside the 2D triangle a, b, c (grid units) + the centroid cell"""
+    (ax, ay), (bx, by), (cx, cy) = a, b, c
+    d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+    gx = min(G - 1, max(0, int((ax + bx + cx) / 3))); gy = min(G - 1, max(0, int((ay + by + cy) / 3)))
+    bits[gy * G + gx] = 1
+    if abs(d) < 1e-12:
+        return
+    for y in range(max(0, int(min(ay, by, cy))), min(G - 1, int(max(ay, by, cy))) + 1):
+        py = y + 0.5
+        for x in range(max(0, int(min(ax, bx, cx))), min(G - 1, int(max(ax, bx, cx))) + 1):
+            px = x + 0.5
+            l1 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / d
+            l2 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / d
+            if l1 >= -1e-9 and l2 >= -1e-9 and 1 - l1 - l2 >= -1e-9:
+                bits[y * G + x] = 1
+
+
+def silhouettes32(meshes, lo, size, G=SIL32):
+    """{top, front, side} 32x32 silhouettes (hex) from real per-triangle coverage; views as describe(): top=(x,y),
+    front=(y,z), side=(x,z). Same 6000-triangle sampling per mesh as describe()."""
+    views = {"top": (0, 1), "front": (1, 2), "side": (0, 2)}
+    bits = {k: [0] * G * G for k in views}
+    for m in meshes:
+        step = max(1, len(m["tris"]) // 6000)
+        for i in range(0, len(m["tris"]), step):
+            try:
+                tri = [m["pos"][j] for j in m["tris"][i]]
+            except IndexError:
+                continue
+            for k, (a, b) in views.items():
+                _cover(bits[k], G, *[((q[a] - lo[a]) / size[a] * G, (q[b] - lo[b]) / size[b] * G)
+                                                 for q in tri])
+    return {k: "%0*x" % (G * G // 4, int("".join(map(str, reversed(v))), 2)) for k, v in bits.items()}
+
+
+_S32 = {}
+
+
+def _s32(s):
+    """hex sil32 -> (top, front, side, top transposed) ints, cached (a catalogue has a few thousand)"""
+    key = (s["top"], s["front"], s["side"])
+    r = _S32.get(key)
+    if r is None:
+        t, f, sd = (int(x, 16) for x in key)
+        G = SIL32
+        tt = 0
+        for i in range(G * G):
+            if t >> i & 1:
+                y, x = divmod(i, G)
+                tt |= 1 << (x * G + y)
+        r = _S32[key] = (t, f, sd, tt)
+    return r
+
+
+def sil32_score(a, b, swap):
+    """mean IoU of the three 32x32 views; yaw 90 transposes top and trades front / side (as sil_score)"""
+    A, B = _s32(a), _s32(b)
+    pairs = ((A[0], B[3]), (A[1], B[2]), (A[2], B[1])) if swap else ((A[0], B[0]), (A[1], B[1]), (A[2], B[2]))
+    out = []
+    for x, y in pairs:
+        u = bin(x | y).count("1")
+        out.append(bin(x & y).count("1") / u if u else 1.0)
+    return sum(out) / 3.0
+
+
+def sil_best(d3, p, swap):
+    """32x32 coverage IoU when BOTH descriptors carry sil32 (re-made catalogues), else the old 8x8 score"""
+    if d3.get("sil32") and p.get("sil32"):
+        return sil32_score(d3["sil32"], p["sil32"], swap)
+    return sil_score(d3.get("sil"), p.get("sil"), swap)
+
+
+def weights_for(d3, p):
+    """W2 (shape + colour weigh more) only when both sides have 32x32 silhouettes; old catalogues keep W exactly"""
+    return W2 if d3.get("sil32") and p.get("sil32") else W
 
 
 KIND_RULES = [("plant", r"hay|straw|grass|leaf|leaves|foliage|corn|stem|plant|bush|vine|ivy|moss|flower|wheat"),
@@ -799,6 +885,8 @@ MATCH_JUNK = re.compile(r"fxp|_sphere|portal|alphabet|letter_|buzzsaw|lootdrone|
                         r"doorbuy|_emote|test|wonderfizz|bgb|gobble|ltgd_machine|_relic|_fx_|_vfx")
 MODERN_CATS = {"electronics", "machine", "vehicle", "container", "pipe", "trash"}
 W = dict(cat=0.26, aspect=0.16, size=0.08, sil=0.10, colour=0.14, kind=0.08, theme=0.12, name=0.06)
+# 12-01 look-closer (Muse): shape + colour are what the player sees; theme is a gate (bans already drop off-theme props)
+W2 = dict(cat=0.16, aspect=0.12, size=0.06, sil=0.22, colour=0.22, kind=0.14, theme=0.06, name=0.02)
 STOP = {"zm", "outbreak", "autumn", "harvest", "p7", "sat", "t10", "jup", "s4", "me", "uk", "ee", "as", "un", "lm", "mx",
         "decor", "prop", "props", "tm", "cp", "iw8", "iw9", "lrg", "sml", "small", "large", "med", "medium", "new", "old"}
 
@@ -860,7 +948,7 @@ def score_pair(d3, tok3, p, theme):
     best = None
     for swap in (False, True):
         s, asp, sz, res = fit(d3, p, swap)
-        sil = sil_score(d3.get("sil"), p.get("sil"), swap)
+        sil = sil_best(d3, p, swap)
         if best is None or asp + sil > best[1] + best[3]:
             best = (s, asp, sz, sil, swap)
     s, asp, sz, sil, swap = best
@@ -874,7 +962,7 @@ def score_pair(d3, tok3, p, theme):
     kind = 1.0 if p["kind"] == d3["kind"] else 0.5 if "other" in (p["kind"], d3["kind"]) else 0.0
     nm = 1.0 if tok3 & (tokens(p["name"]) | tokens(" ".join(p.get("mats", [])))) else 0.0
     parts = dict(cat=cat, aspect=asp, size=sz, sil=sil, colour=col, kind=kind, theme=th, name=nm)
-    total = sum(W[k] * v for k, v in parts.items())
+    total = sum(weights_for(d3, p)[k] * v for k, v in parts.items())
     if asp < 0.35:         # wrong proportions (a plank for a woodpile, a pole for a crate) look wrong at any scale
         total *= 0.75 + 0.7 * asp
     if th == 0.0:          # off-theme (modern / military on a 1621 farm): only when nothing else is close
@@ -888,7 +976,8 @@ def load_bo7(bo7map):
     allc = json.load(open(os.path.join(OUT, "bo7_props_all.json")))
     for p in cat:
         d = allc[p["name"]]
-        p.update(lab=d["lab"], sil=d["sil"], lo=d["lo"], hi=d["hi"], cast=d.get("cast"), rgb_from=d.get("rgb_from"))
+        p.update(lab=d["lab"], sil=d["sil"], sil32=d.get("sil32"), lo=d["lo"], hi=d["hi"], cast=d.get("cast"),
+                 rgb_from=d.get("rgb_from"))
         if p["category"] in MODERN_CATS and "farm" not in p["themes"]:
             p["themes"] = sorted(set(p["themes"]) | {"modern"})
     return cat
@@ -1588,6 +1677,10 @@ def _glb_json(path):
 def look_giant_usage():
     """The Giant from the real GrayWolf export: every placed prop in zm_factory.glb (name, count, bounds x median
     placement scale) + the script models in zm_factory.map_ents (perks, box, doors, barricades ...)."""
+    miss = ["%s not found: %s" % (w, f) for w, f in (("Giant GLB", GIANT_GLB), ("Giant .map_ents", GIANT_ENTS))
+            if not os.path.isfile(f)]
+    if miss:   # 12-01: a named error, not a FileNotFoundError traceback
+        raise SystemExit("look-alike: " + "; ".join(miss) + " -- export the Giant first (GrayWolf / prop_match.py export)")
     js = _glb_json(GIANT_GLB)
     bnd, scales, cnt = {}, collections.defaultdict(list), collections.Counter()
     for n in js["nodes"]:
@@ -1752,13 +1845,14 @@ def look_pool():
             if p["name"] in pool or p["name"] not in allc:
                 continue
             d = allc[p["name"]]
-            q = dict(p, lab=d["lab"], sil=d["sil"], lo=d["lo"], hi=d["hi"], rgb_from=d.get("rgb_from"))
+            q = dict(p, lab=d["lab"], sil=d["sil"], sil32=d.get("sil32"), lo=d["lo"], hi=d["hi"], rgb_from=d.get("rgb_from"))
             if q["category"] in MODERN_CATS and "farm" not in q["themes"]:
                 q["themes"] = sorted(set(q["themes"]) | {"modern"})
             pool[p["name"]] = q
     for n, d in allc.items():          # hand-pick targets missing from the catalogs (machines, gates ...)
         if n not in pool and n in hosts:
-            pool[n] = dict(name=n, size=d["size"], lo=d["lo"], hi=d["hi"], lab=d["lab"], sil=d["sil"], rgb=d.get("rgb"),
+            pool[n] = dict(name=n, size=d["size"], lo=d["lo"], hi=d["hi"], lab=d["lab"], sil=d["sil"], sil32=d.get("sil32"),
+                           rgb=d.get("rgb"),
                            rgb_from=d.get("rgb_from"), kind=d.get("kind", "other"), category=category(n), themes=themes(n),
                            mats=d.get("mats", []))
     return pool, {k: sorted(v) for k, v in hosts.items()}
@@ -1783,7 +1877,10 @@ def cmd_lookalike(a):
         desc.setdefault(n, dict(size=v["size"], lo=v["lo"], hi=v["hi"], size_from=v["size_from"], lab=None, sil=None,
                                 kind=material_kind(n), category=bo3_category(n)))
     for m in ("harvest", "mustafar", "blackwing"):
-        cat = json.load(open(os.path.join(OUT, "bo3_catalog_%s.json" % m), encoding="utf-8"))["models"]
+        cp = os.path.join(OUT, "bo3_catalog_%s.json" % m)
+        if not os.path.isfile(cp):   # 12-01: a named error, not a FileNotFoundError traceback
+            raise SystemExit("look-alike: BO3 catalog not found: %s -- run prop_match.py bo3cat first" % cp)
+        cat = json.load(open(cp, encoding="utf-8"))["models"]
         usage[m] = {n: d["placements"] for n, d in cat.items()}
         for n, d in cat.items():
             if n in desc:

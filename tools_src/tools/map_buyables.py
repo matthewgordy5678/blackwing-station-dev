@@ -143,8 +143,12 @@ def shop_index(perk_rec):
     """(idx, how): the perk shop number the import pack's GSC will send for this record. how = 'name' (display name
     found in the shop), 'id' (only the perk id matches: the GSC would NOT find it), 'crc' (neither: wrong perk)"""
     B = _play()
-    pn = B.perk_names() if B else {}
     nm = perk_rec.get("name") or perk_rec.get("perk") or "perk"
+    if B is not None and hasattr(B, "resolve_perk"):
+        # 12-01 h2: the SAME lookup the build uses (map_import.machine_rows -> bo3_map_to_bo7.resolve_perk)
+        idx, how = B.resolve_perk(nm, perk_rec.get("perk"), warn=lambda t: None)
+        return idx, {"name": "name", "id": "id", "village": "village", "stock": "stock"}.get(how, "crc")
+    pn = B.perk_names() if B else {}
     n = _norm(nm)
     if n in pn:
         return pn[n], "name"
@@ -301,7 +305,7 @@ def make_record(proj, kind, pos, yaw=0.0, what="", price=None, perk=None, name=N
     pos = [round(float(v), 1) for v in pos]
     rid = room if room is not None else (_M().nearest_room(proj.get("rooms", []), pos[0], pos[1]) or "")
     if kind == "perk":
-        row = next((p for p in all_perks() if p.get("id") == perk or _norm(p.get("name")) == _norm(perk)), None)
+        row = perk_row(perk)
         pid = row["id"] if row else re.sub(r"[^a-z0-9]+", "_", str(perk or "perk").lower()).strip("_")
         rec = {"id": _next_id(proj.setdefault("perks", []), "perk"), "perk": pid,
                "name": name or (row["name"] if row else pid), "pos": pos, "yaw": float(yaw), "room": rid}
@@ -315,6 +319,31 @@ def make_record(proj, kind, pos, yaw=0.0, what="", price=None, perk=None, name=N
     if extra:
         rec.update(extra)
     return rec
+
+
+def perk_row(perk):
+    """perks.json row for a perk id or display name (any spelling), None when unknown (12-01 h2)"""
+    return next((p for p in all_perks() if p.get("id") == perk or _norm(p.get("name")) == _norm(perk)), None)
+
+
+def perk_display_name(perk):
+    """the shop display name for a perk id / name - what make_record writes as "name" (12-01 h2)"""
+    row = perk_row(perk)
+    return row["name"] if row else str(perk or "")
+
+
+def fix_perk_names(proj):
+    """every perk record whose name is not its shop name gets the shop name from perks.json -> ids changed"""
+    changed = []
+    for p in proj.get("perks", []):
+        nm = p.get("name") or ""
+        if nm and _norm(nm) != _norm(p.get("perk")) and shop_index(p)[1] != "crc":
+            continue            # a real shop / village name (Thanksgiving names stay)
+        row = perk_row(p.get("perk")) or perk_row(nm)
+        if row and (p.get("perk") != row["id"] or nm != row["name"]):
+            p["perk"], p["name"] = row["id"], row["name"]
+            changed.append(p.get("id"))
+    return changed
 
 
 def add_item(proj, kind, pos, yaw=0.0, **kw):
@@ -519,9 +548,9 @@ def validate(proj, perks="all", reach=None):
             if all_perks() and it["perk"] not in ok:
                 _issue(out, "error", "perk_unknown", it, "%s: perk id %r is not in perks.json" % (it["id"], it["perk"]))
             if how == "id":
-                _issue(out, "error", "perk_name", it, "%s: display name %r is not a shop perk name; the GSC buys shop "
-                                                      "#%d (crc fallback) instead of %s (#%d)" % (
-                    it["id"], it["name"], zlib.crc32(_norm(it["name"] or it["perk"]).encode()) % 215, it["perk"], idx))
+                _issue(out, "info", "perk_name", it, "%s: name %r is not the shop name of %s; the build finds it by its "
+                                                     "id (shop #%d) - Fix sets the shop name" % (
+                    it["id"], it["name"], it["perk"], idx))
             elif how == "crc":
                 _issue(out, "error", "perk_name", it, "%s: %r is not a shop perk; the GSC buys shop #%d (crc)" % (
                     it["id"], it["name"], idx))

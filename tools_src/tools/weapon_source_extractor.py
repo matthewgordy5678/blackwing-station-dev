@@ -15,45 +15,86 @@ Usage (py -3.12):
     py -3.12 weapon_source_extractor.py match <bundle.json> [--bo7map zm_sat_firefly]
         # match each extracted weapon to BO7 stand-in stems via prop_match scoring
 """
-import argparse, json, os, re, sys
+import argparse, json, os, re, shlex, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+try:
+    import weapon_extract2 as X2
+except Exception:
+    X2 = None
 
 # ---------------------------------------------------------------------------------------------- readers
 def read_obj(path):
-    """Wavefront OBJ -> {positions, uvs, normals, tris, materials} (numpy-free, pure stdlib)."""
+    """Wavefront OBJ/MTL -> geometry, material names and referenced texture files (stdlib only)."""
     V, T, N = [], [], []
     tris, cur = [], None
     mats = {}
+    mtllibs = []
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
-            s = line.strip()
+            s = line.split("#", 1)[0].strip()
             if not s or s.startswith("#"):
                 continue
             a = s.split()
-            if a[0] == "v ":
+            tag = a[0]
+            if tag == "v" and len(a) >= 4:
                 V.append((float(a[1]), float(a[2]), float(a[3])))
-            elif a[0] == "vt":
+            elif tag == "vt" and len(a) >= 3:
                 T.append((float(a[1]), float(a[2])))
-            elif a[0] == "vn":
+            elif tag == "vn" and len(a) >= 4:
                 N.append((float(a[1]), float(a[2]), float(a[3])))
-            elif a[0] == "usemtl":
-                cur = a[1] if len(a) > 1 else None
-            elif a[0] == "f ":
-                tri = []
-                for tok in a[1:4]:
-                    p = tok.split("/")
-                    tri.append((int(p[0]) - 1 if p[0] else -1,
-                                int(p[1]) - 1 if len(p) > 1 and p[1] else -1,
-                                int(p[2]) - 1 if len(p) > 2 and p[2] else -1))
-                tris.append(tri)
-                if cur is not None:
-                    mats.setdefault(cur, []).append(tri)
-    return {"positions": V, "uvs": T, "normals": N, "tris": tris, "materials": mats}
+            elif tag == "usemtl":
+                cur = s[len(tag):].strip() or None
+            elif tag == "mtllib":
+                mtllibs.extend(shlex.split(s[len(tag):].strip()))
+            elif tag == "f" and len(a) >= 4:
+                face = []
+                for tok in a[1:]:
+                    parts = tok.split("/")
+                    corner = []
+                    for raw, count in zip(parts[:3], (len(V), len(T), len(N))):
+                        if not raw:
+                            corner.append(-1)
+                            continue
+                        idx = int(raw)
+                        idx = idx - 1 if idx > 0 else count + idx
+                        if idx < 0 or idx >= count:
+                            raise ValueError("OBJ face index %s is out of range" % raw)
+                        corner.append(idx)
+                    corner.extend([-1] * (3 - len(corner)))
+                    face.append(tuple(corner))
+                # OBJ permits n-gons. Fan triangulation preserves all face corners.
+                for i in range(1, len(face) - 1):
+                    tri = [face[0], face[i], face[i + 1]]
+                    tris.append(tri)
+                    if cur is not None:
+                        mats.setdefault(cur, []).append(tri)
+
+    # Preserve local MTL texture references for the bundle manifest; no image conversion occurs here.
+    base = os.path.dirname(os.path.abspath(path))
+    textures = []
+    for lib in mtllibs:
+        mtl_path = os.path.normpath(os.path.join(base, lib))
+        try:
+            with open(mtl_path, encoding="utf-8", errors="replace") as mf:
+                for line in mf:
+                    s = line.split("#", 1)[0].strip()
+                    if not s:
+                        continue
+                    a = shlex.split(s)
+                    if a and a[0].lower() in ("map_kd", "map_ks", "map_ns", "map_d", "map_bump", "bump", "norm") and len(a) > 1:
+                        tex_path = os.path.normpath(os.path.join(base, a[-1]))
+                        if tex_path not in textures:
+                            textures.append(tex_path)
+        except OSError:
+            # Missing MTLs remain visible through the empty texture list; extraction stays read-only.
+            continue
+    return {"positions": V, "uvs": T, "normals": N, "tris": tris,
+            "materials": mats, "textures": textures}
 
 
-def read_gltf(path):
+def read_gltf_legacy(path):
     """glTF/GLB stub -> {positions, uvs, normals, tris, materials, textures, images} (JSON chunk only; no binary decode)."""
     import struct
     with open(path, "rb") as f:
@@ -91,6 +132,20 @@ def read_gltf(path):
     return out
 
 
+def read_gltf(path):
+    """Decode geometry through the optional binary-capable glTF/GLB reader."""
+    if X2 is not None:
+        return X2.read_gltf(path)
+    return read_gltf_legacy(path)
+
+
+def read_fbx(path):
+    """Read FBX through the optional parser; fail explicitly when unavailable."""
+    if X2 is None:
+        raise ValueError("FBX support needs weapon_extract2.py")
+    return X2.read_fbx(path)
+
+
 def read_cast(path):
     """GrayWolf .cast stub -> mesh descriptor (pure header read; full reader lives in prop_match.read_cast)."""
     try:
@@ -112,10 +167,14 @@ def describe_mesh(d, name):
         hi = [max(xs), max(ys), max(zs)]
     else:
         size = [0, 0, 0]; lo = [0, 0, 0]; hi = [0, 0, 0]
-    ntris = sum(len(t) for t in tris) if tris else 0
+    # read_obj stores one 3-corner list per triangle; count triangle records, not corners.
+    # The glTF metadata-only reader emits empty placeholders, which contribute zero here.
+    ntris = sum(1 for t in tris if isinstance(t, (list, tuple)) and len(t) == 3)
     kind = weapon_kind(name, size, ntris)
+    mats = d.get("materials") or []
+    material_names = list(mats.keys()) if isinstance(mats, dict) else list(mats)
     return {"size": size, "lo": lo, "hi": hi, "tris": ntris, "kind": kind,
-            "materials": list((d.get("materials") or [])[:8])}
+            "materials": material_names[:8]}
 
 
 def weapon_kind(name, size, ntris):
@@ -184,18 +243,25 @@ def scan_folder(folder):
             stem = os.path.splitext(fn)[0]
             if not WEAPON_RX.search(stem):
                 continue
-            found.append({"path": p, "ext": ext, "stem_name": stem})
+            found.append({"path": p, "root": os.path.abspath(folder), "ext": ext, "stem_name": stem})
     return found
 
 
 def extract_one(entry, stems):
     """Read one asset file and produce a weapon_bundle-style entry."""
     p = entry["path"]; ext = entry["ext"]; name = entry["stem_name"]
+    root = entry.get("root") or os.path.dirname(os.path.abspath(p))
+
+    def rel_asset(path):
+        return os.path.relpath(path, root).replace(os.sep, "/")
+
     d = None
     if ext == ".obj":
         d = read_obj(p)
     elif ext in (".gltf", ".glb"):
         d = read_gltf(p)
+    elif ext == ".fbx":
+        d = read_fbx(p)
     elif ext == ".cast":
         d = read_cast(p)
     if not d:
@@ -203,6 +269,10 @@ def extract_one(entry, stems):
     desc = describe_mesh(d, name)
     desc["source_name"] = name
     stem, score = match_stem(desc, stems)
+    texture_paths = d.get("textures") or []
+    if ext == ".obj":
+        texture_paths = [rel_asset(t if os.path.isabs(t) else os.path.join(os.path.dirname(p), t))
+                         for t in texture_paths]
     entry_out = {
         "schema": "weapon_bundle.v1",
         "weapon": {
@@ -227,7 +297,7 @@ def extract_one(entry, stems):
             "socket_set": "unknown",
             "up_axis": "Z",
             "units": "inches",
-            "files": [{"path": os.path.relpath(p, os.path.dirname(entry["path"])) or p, "kind": "mesh"}],
+            "files": [{"path": rel_asset(p), "kind": "mesh"}],
         },
         "target": {
             "rig": "bo7_humanoid",
@@ -237,9 +307,9 @@ def extract_one(entry, stems):
             "unsupported": ["rig_sockets", "animations", "attachments", "stats"],
         },
         "assets": {
-            "model": [{"path": os.path.relpath(p), "kind": "mesh"}],
+            "model": [{"path": rel_asset(p), "kind": "mesh"}],
             "material": [{"path": m, "kind": "material"} for m in desc["materials"]],
-            "texture": [{"path": t, "kind": "texture"} for t in (d.get("textures") or [])],
+            "texture": [{"path": t, "kind": "texture"} for t in texture_paths],
             "animation": [],
             "attachment": [],
             "sound": [],

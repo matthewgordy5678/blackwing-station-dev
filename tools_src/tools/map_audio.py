@@ -14,6 +14,7 @@ is used, so the Giant packs are NOT local-only.
 
     py -3.12 map_audio.py build  [out_dir]          -> <out>\\bw_imp_audio\\*.ogg + manifest.json  (needs ffmpeg)
     py -3.12 map_audio.py gsc    [out.gsc]           -> the audio block alone (for a compile check)
+    py -3.12 map_audio.py gate   [folder]            -> sound budget check of the built .ogg (exit 2 = WILL CRASH)
     py -3.12 map_audio.py stage  [live bundle dir]   -> D:\\zm_bo7_staging\\mods\\blackwing_import_maps_v5_audio
                                                         (= live bundle sources + the audio block in its smallest part)
 map_import.py build_bundle() appends the same block automatically when this file is next to it.
@@ -31,6 +32,40 @@ STAGE_ROOT = r"D:\zm_bo7_staging"
 JUKE = os.path.join(os.path.expanduser("~"), "Desktop", "zm_battlefront_outbreak", "zm_battlefront_outbreak",
                     "community_assets", "wetegg_jukebox", "sound_assets", "jukeboxsongs")
 CREDIT = "Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0"
+
+
+def audio_gate(folder, log=print, warn_only=False, base=None):
+    """12-01 sound gate (idea from Muse's map_audio_gate): this pack crashed BO7 at startup (heap corruption,
+    12-01 01:15). build() and stage() now run sound_budget.check() on the built .ogg files: WILL CRASH = refuse
+    (SystemExit) unless warn_only, RISKY = loud warning, and sound_budget.plan() prints what would fit.
+    Returns the check dict (+ "fitting"); verdict UNKNOWN when sound_budget.py can't be loaded (never a silent pass)."""
+    try:
+        if TOOLS not in sys.path:
+            sys.path.insert(0, TOOLS)
+        import sound_budget
+    except Exception as ex:  # noqa: BLE001
+        log("SOUND GATE: UNKNOWN - tools/sound_budget.py could not be loaded (%s); budget NOT checked. "
+            "Do not install this audio until the meter says SAFE." % ex)
+        return {"verdict": "UNKNOWN", "refuse": False}
+    base = base or sound_budget.scan(None, log=None)
+    r = sound_budget.check([folder], log=log, base=base)
+    try:
+        r["fitting"] = sound_budget.plan(log=None, base=base)["options"]
+    except Exception:  # noqa: BLE001 - the plan is advice only
+        r["fitting"] = []
+    for o in r["fitting"][:4]:
+        log("SOUND GATE: %-46s -> fits %.1f s mono / %.1f s stereo" % (o["option"][:46], o["mono_seconds"],
+                                                                        o["stereo_seconds"]))
+    r["refuse"] = r["verdict"] == "WILL CRASH" and not warn_only
+    if r["verdict"] == "WILL CRASH":
+        log("SOUND GATE: WILL CRASH - over the known-crash point (BO7 heap corruption at startup). %s" % (
+            "warn-only: NOT refused" if warn_only else "REFUSED: shorten the clips or free audio first"))
+    elif r["verdict"] == "RISKY":
+        log("SOUND GATE: RISKY - between the known-OK and known-crash points; only a boot test settles it.")
+    if r["refuse"]:
+        raise SystemExit("SOUND GATE REFUSE: %s would take Kronos audio to %s samples (WILL CRASH); not staged."
+                         % (folder, "{:,}".format(r["new_total"])))
+    return r
 
 # theme: music (jukebox wav index, title, start s, length s or 0 = whole) + ambience synth (ffmpeg lavfi, mono)
 THEMES = {
@@ -137,6 +172,7 @@ def build(out_root=None, log=print):
             pa["rate"], pa["channels"], title, os.path.getsize(m), pm["ms"]))
     with open(os.path.join(out_root, "manifest.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(man, f, indent=1)
+    audio_gate(od, log=log)  # 12-01: refuse a pack that would crash BO7 at startup
     return man
 
 
@@ -306,6 +342,11 @@ def stage(live=None, name="maps_v5_audio", log=print):
     """live bundle sources + audio block (in its smallest part) -> <staging>\\mods\\blackwing_import_<name>"""
     live = live or r"C:\BO7 Kronos\cod25\kronos\mods\blackwing_import_maps_v4_tour"
     info = json.load(open(os.path.join(live, "bundle.json"), encoding="utf-8"))
+    ad = os.path.join(STAGE_ROOT, "map_audio", FOLDER)
+    if os.path.isdir(ad):
+        audio_gate(ad, log=log)  # 12-01: never stage the block for a pack that WILL CRASH
+    else:
+        log("SOUND GATE: no built audio at %s (run build first); staging the GSC block only" % ad)
     keys = [p["key"] for p in info["packs"]]
     src = sorted(f for f in os.listdir(os.path.join(live, "scripts")) if f.endswith(".gsc"))
     old = os.path.basename(live)[len("blackwing_import_"):]
@@ -358,6 +399,9 @@ if __name__ == "__main__":
             fh.write("#using scripts\\common\\utility;\n" + gsc_block(list(PACKS)))
         print(p)
         compile_check(p)
+    elif a[0] == "gate":
+        g = audio_gate(a[1] if len(a) > 1 else os.path.join(STAGE_ROOT, "map_audio", FOLDER), warn_only=True)
+        sys.exit({"SAFE": 0, "RISKY": 1, "WILL CRASH": 2}.get(g["verdict"], 2))
     elif a[0] == "stage":
         sys.exit(0 if stage(a[1] if len(a) > 1 else None) else 1)
     else:

@@ -20,7 +20,9 @@ Commands (py -3.12 or E:\bw_tools_build\venv\Scripts\python.exe, with -I):
   map_maker_core.py switch on|off|status                            the pack's Test-in-BO7 switch (never starts BO7)
 """
 import argparse
+import contextlib
 import copy
+import io
 import json
 import re
 import math
@@ -451,7 +453,24 @@ def load_project(path):
     proj = load_json(path)
     if proj.get("format") != "blackwing_map_maker":
         raise ValueError("%s is not a Map Maker project" % path)
+    default_builder(proj)
     return proj
+
+
+KNOWN_BUILDERS = ("harvest_pack", "import_pack")
+
+
+def default_builder(proj):
+    """12-01 h2 (friction #10): generic import projects (map_import.from_project / generators) carry builder None and
+    base_plan None; `map_import.py build` builds them with build_pack, so the Map Maker treats them as import_pack.
+    Changes the dict in memory only (saved on the next Save). -> True when it set the builder."""
+    if proj.get("builder") in KNOWN_BUILDERS:
+        return False
+    if proj.get("base_plan") is None and (proj.get("import") is not None or proj.get("rooms")):
+        proj["builder"] = "import_pack"
+        proj["builder_defaulted"] = now()
+        return True
+    return False
 
 
 # ===================================================================================================== tiling
@@ -1363,13 +1382,19 @@ def run_checks(proj, plan=None, catfull=None):
     if plan is None:
         plan, catfull = derive_plan(proj)
     L = []
+    fs = None
     bud = proj["budget"]
     free = bud["cap"] - bud["base"] - bud["visible"]
     unit = None
+    hb = bud["base"]
     if proj.get("builder") != "harvest_pack":
         try:   # imports: the loader's real budget (work cap, zombie margin, measured host base, props + machines)
             import map_import as _MI
-            free, unit = _MI.room_free(proj), _MI.unit_cap(proj)
+            # 12-01 h2: the budget counts machine models, which runs build_pap: keep its "BUILD PaP" line out of
+            # the checks (the build preview / build log says it instead)
+            with contextlib.redirect_stdout(io.StringIO()):
+                free, unit = _MI.room_free(proj), _MI.unit_cap(proj)
+                hb = _MI.host_base(proj)
         except Exception:  # noqa: BLE001
             pass
     room_tiles = {r["room"]: len(r["tiles"]) for r in plan["rooms"]}
@@ -1384,12 +1409,12 @@ def run_checks(proj, plan=None, catfull=None):
         tight = [(n, t) for n, t in room_tiles.items() if unit * 0.9 < t <= unit]
         L.append(("bad" if over else "ok", "Entities: %d free per room under the loader's work cap (map %d measured / "
                   "probe), each room at most %d (a third); biggest room %s %d%s"
-                  % (free, (_MI.host_base(proj) if unit is not None else bud["base"]), unit,
-                     *max(room_tiles.items(), key=lambda kv: kv[1]),
+                  % (free, (hb if unit is not None else bud["base"]), unit,
+                     *max(room_tiles.items(), key=lambda kv: kv[1], default=("-", 0)),
                      ("; OVER: " + ", ".join("%s %d" % kv for kv in over)) if over else "")))
     else:
         L.append(("bad" if over else "ok", "Entities: %d free per room (cap %d - map %d - visible %d); biggest room %s %d%s"
-                  % (free, bud["cap"], bud["base"], bud["visible"], *max(room_tiles.items(), key=lambda kv: kv[1]),
+                  % (free, bud["cap"], bud["base"], bud["visible"], *max(room_tiles.items(), key=lambda kv: kv[1], default=("-", 0)),
                      ("; OVER: " + ", ".join("%s %d" % kv for kv in over)) if over else "")))
     if tight:
         L.append(("warn", "Nearly full (over 90%%): %s" % ", ".join("%s %d" % kv for kv in tight)))
@@ -1481,9 +1506,19 @@ def run_checks(proj, plan=None, catfull=None):
     L.append(("info", "Tiles %d (edited boxes: %d moved/changed, %d new, %d deleted); catalog now: %s" % (
         plan["total_tiles"], len(mm.get("changed", [])), len(mm.get("added", [])), len(mm.get("deleted", [])),
         mm.get("catalog_now", "?"))))
+    L = sort_lines(L)
     return {"lines": L, "room_tiles": room_tiles, "free": free, "room_cap": unit if unit is not None else free,
             "reach": reach,
-            "nav": per_room_nav if bg is not None else {}, "total_tiles": plan["total_tiles"]}
+            "nav": per_room_nav if bg is not None else {}, "total_tiles": plan["total_tiles"], "fit": fs}
+
+
+LEVEL_ORDER = {"bad": 0, "warn": 1, "info": 2, "ok": 3}
+
+
+def sort_lines(lines):
+    """12-01 h2: errors, then warnings, then notes, then OK lines (stable inside each level) - the Checks box and
+    Validate put the problems on top"""
+    return sorted(lines, key=lambda lt: LEVEL_ORDER.get(lt[0], 4))
 
 
 def _in_rects(rects, p, pad=FLOOR_PAD):
@@ -1728,13 +1763,14 @@ def overlapping_walls(proj, share=VALIDATE_OVERLAP, cell=256.0):
     return out
 
 
-def validate(proj, res=None):
-    """the Validation panel: -> [{"level": bad|warn|info, "kind", "text", "layer", "id"}]; layer/id = what a click selects.
-    res = run_checks() result (for tiles per room); computed when not given."""
+def validate(proj, res=None, mm=None):
+    """the Validation panel: -> [{"level": bad|warn|info|ok, "kind", "text", "layer", "id", "fix"}]; layer/id = what a
+    click selects, fix = an apply_fix() key when an auto-fix exists (12-01 h2). res = run_checks() result (tiles per
+    room, navmesh fit); computed when not given. mm = Settings (tile budget, live cap) for the room budget lights."""
     out = []
 
-    def add(level, kind, text, layer=None, oid=None):
-        out.append({"level": level, "kind": kind, "text": text, "layer": layer, "id": oid})
+    def add(level, kind, text, layer=None, oid=None, fix=None):
+        out.append({"level": level, "kind": kind, "text": text, "layer": layer, "id": oid, "fix": fix})
 
     # 1. duplicate ids (rooms: tools\dedupe_room_ids.py fixes them; other layers: any id used twice)
     for layer in ALL_ID_LAYERS:
@@ -1744,8 +1780,8 @@ def validate(proj, res=None):
                 cnt[o["id"]] = cnt.get(o["id"], 0) + 1
         for oid, n in sorted(cnt.items()):
             if n > 1:
-                add("bad", "duplicate id", "%s id %s used %d times%s" % (
-                    layer, oid, n, " (Fix: dedupe_room_ids.py fix)" if layer == "rooms" else ""), layer, oid)
+                add("bad", "duplicate id", "%s id %s used %d times" % (layer, oid, n), layer, oid,
+                    "dedupe" if layer == "rooms" else None)
     room_ids = {r["id"] for r in proj.get("rooms", [])}
     # 2. rooms over the per-room tile budget
     if res is None:
@@ -1754,29 +1790,32 @@ def validate(proj, res=None):
         except Exception as e:  # noqa: BLE001
             add("warn", "budget", "tile budget not checked: %s" % e)
             res = {}
-    cap = res.get("room_cap", res.get("free"))
-    if cap:
-        for rid, n in sorted((res.get("room_tiles") or {}).items(), key=lambda kv: -kv[1]):
-            if n > cap:
-                add("bad", "over budget", "room %s: %d tiles, over the %d per-room budget" % (rid, n, cap), "rooms", rid)
+    # 12-01 h2: ONE budget light per room (room_budget: per-room tile budget + live cap), Fix = split
+    for rid, b in sorted(room_budget(proj, res, mm).items(), key=lambda kv: -kv[1]["n"]):
+        if b["light"] != "green":
+            add("bad" if b["light"] == "red" else "warn", "budget", "room %s: %s" % (rid, b["why"]), "rooms", rid,
+                ("split" if b["light"] == "red" else "tighten") if proj.get("builder") != "harvest_pack" else
+                ("tighten" if b["items"] else None))
     # 3. rooms with no zombie spawns (corridors way_* are fine)
     zs = {}
     for s in proj.get("zombie_spawns", []):
         zs[s.get("room")] = zs.get(s.get("room"), 0) + 1
     for r in proj.get("rooms", []):
         if not r["id"].startswith("way_") and not zs.get(r["id"]):
-            add("warn", "no spawns", "room %s (%s) has no zombie spawns" % (r["id"], r.get("name", "")), "rooms", r["id"])
+            add("warn", "no spawns", "room %s (%s) has no zombie spawns" % (r["id"], r.get("name", "")), "rooms", r["id"],
+                "spawns")
     if not proj.get("player_spawns"):
-        add("bad", "no spawns", "the map has no player spawn")
+        add("bad", "no spawns", "the map has no player spawn", fix="coop" if proj.get("rooms") else None)
     # 4. doors not between two rooms
     for d in proj.get("doors", []):
         op = [x for x in dict.fromkeys(d.get("opens") or [])]
         missing = [x for x in op if x not in room_ids]
         if missing:
-            add("bad", "door", "door %s opens unknown room(s) %s" % (d["id"], ", ".join(missing)), "doors", d["id"])
+            add("bad", "door", "door %s opens unknown room(s) %s" % (d["id"], ", ".join(missing)), "doors", d["id"],
+                "doors")
         elif len(op) < 2:
             add("warn", "door", "door %s opens %d room(s), not two (%s)" % (d["id"], len(op), ", ".join(op) or "none"),
-                "doors", d["id"])
+                "doors", d["id"], "doors")
         elif d.get("zone_a") and d.get("zone_a") == d.get("zone_b"):
             add("warn", "door", "door %s: both sides are zone %s" % (d["id"], d["zone_a"]), "doors", d["id"])
     # 5. overlapping walls. Machine-made walls (BO3 / imported / fence layers) meet in L-corners and stack fence
@@ -1818,11 +1857,86 @@ def validate(proj, res=None):
                 res["reach_map"] = rm
             for rid, ws in _MR.unreachable_reasons(proj, rm).items():
                 add("bad", "unreachable", "room %s unreachable: %s%s" % (
-                    rid, ws[0], (" (+%d more reason(s))" % (len(ws) - 1)) if len(ws) > 1 else ""), "rooms", rid)
+                    rid, ws[0], (" (+%d more reason(s))" % (len(ws) - 1)) if len(ws) > 1 else ""), "rooms", rid, "links")
         except Exception as e:  # noqa: BLE001
             add("info", "unreachable", "route check skipped: %s" % e)
-    order = {"bad": 0, "warn": 1, "info": 2}
-    out.sort(key=lambda p: order.get(p["level"], 3))
+    # 8. (12-01 h2) host navmesh under the rooms: the map fit, then every room under half on, worst first. Fix = auto
+    # anchor (the build places the map where the anchor says; off-navmesh floor = zombies cannot walk there)
+    fs = (res or {}).get("fit") if isinstance(res, dict) else None
+    if fs and proj.get("rooms"):
+        lv = "ok" if fs["total"] >= NAV_FIT_OK else ("warn" if fs["total"] >= 0.3 else "bad")
+        add(lv, "navmesh", "navmesh fit %.0f%%: room floor on the %s navmesh (start room %.0f%%, %d of %d rooms over "
+            "half on)%s" % (100 * fs["total"], proj.get("bo7_title") or proj.get("bo7map"), 100 * fs["start"],
+                            fs["rooms_on"], fs["rooms"], "" if lv == "ok" else " - Fix moves the map to the best spot"),
+            fix=None if lv == "ok" else "anchor")
+        for rid, v in sorted(fs["per_room"].items(), key=lambda kv: kv[1]):
+            if v >= 0.5:
+                continue
+            add("bad" if v < 0.2 else "warn", "navmesh", "room %s: only %.0f%% of its floor on host navmesh" % (
+                rid, 100 * v), "rooms", rid, "anchor")
+    # 9. (12-01 h2) where the match starts: the START flag (anchor_bo3), not the player spawns
+    if proj.get("rooms"):
+        a3 = proj.get("anchor_bo3") or [0, 0, 0]
+        sr = room_at(proj["rooms"], a3[0], a3[1])
+        near = min((math.hypot(p["pos"][0] - a3[0], p["pos"][1] - a3[1]) for p in proj.get("player_spawns", [])),
+                   default=None)
+        if not sr:
+            add("bad", "start", "the START flag (%g %g) is outside every room: drag it into the start room" % (
+                a3[0], a3[1]), fix="start" if proj.get("player_spawns") else None)
+        elif near is not None and near > 600:
+            add("warn", "start", "the START flag is in room %s but the nearest player spawn is %d units away "
+                "(players appear at the spawns, the build starts the map at the flag)" % (sr, near),
+                fix="start")
+        else:
+            add("ok", "start", "the match starts at the START flag in room %s (%g %g)%s" % (
+                sr, a3[0], a3[1], ("; nearest player spawn %d away" % near) if near is not None else ""))
+    out.sort(key=lambda p: LEVEL_ORDER.get(p["level"], 4))
+    return out
+
+
+NAV_FIT_OK = 0.6        # 12-01 h2: under this share of floor on the host navmesh, Validate warns + offers auto anchor
+
+
+def room_budget(proj, res=None, mm=None):
+    """12-01 h2 (friction #7): ONE budget rule for the canvas, the room panel and Validate.
+    limit = the per-room tile budget (room_tile_cap: the checks' room cap, imports map_import.unit_cap), lowered to the
+    Settings tile budget when that is set; live = tiles + props / machines of the room against the Settings live cap.
+    light: red = over either, yellow = over 90% of either, green = fits.
+    -> {room id: {"n", "limit", "items", "live", "live_cap", "light", "why"}}"""
+    res = res or {}
+    if mm is None:
+        try:
+            mm = mm_settings()
+        except Exception:  # noqa: BLE001
+            mm = {}
+    cap = room_tile_cap(proj, res)
+    tb, lc = int(mm.get("tile_budget") or 0), int(mm.get("live_cap") or 0)
+    limit = min(cap, tb) if tb and cap else (cap or tb)
+    per = {}
+    for lay in ("props", "buys", "perks"):
+        for o in proj.get(lay, []):
+            per[o.get("room")] = per.get(o.get("room"), 0) + 1
+    out = {}
+    rt = res.get("room_tiles") or {}
+    for r in proj.get("rooms", []):
+        rid = r["id"]
+        n, k = int(rt.get(rid, 0)), per.get(rid, 0)
+        live = n + k
+        why = []
+        light = "green"
+        if limit and n > limit:
+            light = "red"
+            why.append("%d tiles, over the %d per-room budget" % (n, limit))
+        if lc and live > lc:
+            light = "red"
+            why.append("%d tiles + %d props/machines = %d, over the live cap %d" % (n, k, live, lc))
+        if light == "green" and ((limit and n > 0.9 * limit) or (lc and live > 0.9 * lc)):
+            light = "yellow"
+            why.append("%d tiles of %d%s - nearly full" % (n, limit, (", live %d of %d" % (live, lc)) if lc else ""))
+        if light == "green":
+            why.append("%d tiles of %d%s - fits" % (n, limit, (", live %d of %d" % (live, lc)) if lc else ""))
+        out[rid] = {"n": n, "limit": limit, "items": k, "live": live, "live_cap": lc, "light": light,
+                    "why": "; ".join(why)}
     return out
 
 
@@ -2353,15 +2467,387 @@ def buy_problems(proj, issues):
         for o in proj.get(lay, []):
             where[o.get("id")] = lay
     lv = {"error": "bad", "warn": "warn", "info": "info"}
-    return [{"level": lv.get(i.get("level"), "info"), "kind": "buy " + str(i.get("code", "")),
-             "text": i.get("text", ""), "layer": where.get(i.get("id")), "id": i.get("id") if where.get(i.get("id")) else None}
-            for i in issues]
+    out = [{"level": lv.get(i.get("level"), "info"), "kind": "buy " + str(i.get("code", "")),
+            "text": i.get("text", ""), "layer": where.get(i.get("id")),
+            "id": i.get("id") if where.get(i.get("id")) else None, "fix": BUY_FIX.get(str(i.get("code", "")))}
+           for i in issues if str(i.get("code", "")) not in ("perks_missing", "model_cap")]
+    if any(str(i.get("code", "")) in ("perks_missing", "model_cap") for i in issues):
+        out.append(perk_fit_row(proj))
+    out.sort(key=lambda p: LEVEL_ORDER.get(p["level"], 4))
+    return out
+
+
+def perk_room(proj):
+    """12-01 h3: how many more perk machines fit the MACHINE_MODELS limit (perk / box / PaP models per match) ->
+    (allowed more, machines now, limit, perks with no machine)"""
+    import map_buyables as MB
+    lim = int(getattr(MB, "MACHINE_MODELS", 30))
+    models = sum(1 for it in MB.items(proj) if it["key"] in ("perk", "box", "pap"))
+    try:
+        miss = len(MB.missing_perks(proj))
+    except Exception:  # noqa: BLE001
+        miss = 0
+    return max(0, min(miss, lim - models)), models, lim, miss
+
+
+def perk_fit_row(proj):
+    """ONE row instead of '212 perks missing': machines are limited to MACHINE_MODELS a match; the F7 perk shop /
+    Wunderfizz sells every perk without a machine. Fix places only the allowed number."""
+    more, models, lim, miss = perk_room(proj)
+    wf = any(str(b.get("kind")) == "wunderfizz" for b in proj.get("buys", []))
+    if models > lim:
+        return {"level": "warn", "kind": "buy perks", "layer": None, "id": None, "fix": None,
+                "text": "%d perk / box / PaP machines, over the %d machine models a match has: the extra ones are "
+                        "invisible use points (remove some perk machines)" % (models, lim)}
+    shop = "Wunderfizz + the F7 perk shop sell" if wf else "the F7 perk shop sells (add a Wunderfizz too)"
+    if more <= 0:
+        return {"level": "info", "kind": "buy perks", "layer": None, "id": None, "fix": None,
+                "text": "%d perks have no machine: fine - %s them; machines are full (%d of %d)" % (miss, shop, models,
+                                                                                                    lim)}
+    return {"level": "warn", "kind": "buy perks", "layer": None, "id": None, "fix": "buy_perk_fit",
+            "text": "%d perks have no machine (%s them). %d more perk machines fit the %d-machine limit (now %d) - "
+                    "Fix places %d" % (miss, shop, more, lim, models, more)}
+
+
+def tighten_rooms(P, rooms=None, log=print):
+    """12-01 h3: yellow (nearly full) rooms -> green: drop visual-only props of the room first (the newest first) until
+    the live count is under 85% of the live cap; still tight (tiles) -> split those rooms with the build's own split
+    (map_import.fit_rooms) at 85% of the room budget. -> note"""
+    res = run_checks(P)
+    bud = room_budget(P, res)
+    want = [rid for rid, b in bud.items() if b["light"] in ("yellow", "red") and (not rooms or rid in rooms)]
+    dropped, split = 0, []
+    for rid in want:
+        b = bud[rid]
+        if b["live_cap"] and b["live"] > 0.85 * b["live_cap"]:
+            need = int(b["live"] - 0.85 * b["live_cap"]) + 1
+            mine = [o for o in P.get("props", []) if o.get("room") == rid][::-1][:need]
+            ids = {id(o) for o in mine}
+            P["props"] = [o for o in P.get("props", []) if id(o) not in ids]
+            dropped += len(mine)
+    res = run_checks(P)
+    bud = room_budget(P, res)
+    tight = [rid for rid in want if bud.get(rid, {}).get("light") in ("yellow", "red")]
+    if tight and P.get("builder") != "harvest_pack":
+        import map_import as MI
+        lim = min(b["limit"] for rid, b in bud.items() if rid in tight) or 1
+        old = MI.unit_cap
+        try:
+            MI.unit_cap = lambda proj, *a, **k: int(0.85 * lim)
+            n0 = len(P["rooms"])
+            MI.fit_rooms(P, log=log)
+            split = tight
+            log("tighten: split %s (cap %d)" % (", ".join(tight), int(0.85 * lim)))
+        finally:
+            MI.unit_cap = old
+        return "tighten: %d props dropped, %d tight room(s) split (%d -> %d rooms)" % (dropped, len(split), n0,
+                                                                                       len(P["rooms"]))
+    return "tighten: %d props dropped%s" % (dropped, ("; still tight: %s" % ", ".join(tight)) if tight else "")
+
+
+def set_room_floor(proj, rid, level=None, floor_z=None, name=None):
+    """12-01 h3 (friction #14): room panel edits - name, level (floor number) and floor height. A height change moves
+    the room's walls, spawns, buyables and props with it (ceiling keeps its height above the floor). -> changes"""
+    r = room_by_id(proj, rid)
+    if r is None:
+        raise ValueError("no room %s" % rid)
+    ch = []
+    if name is not None and name.strip() and name.strip() != r.get("name"):
+        r["name"] = name.strip()
+        ch.append("name")
+    if level is not None and int(level) != int(r.get("level", 0) or 0):
+        if int(level) < 0 or int(level) > 9:
+            raise ValueError("floor (level) must be 0 to 9")
+        r["level"] = int(level)
+        ch.append("level %d" % int(level))
+    b = r["bounds"]
+    if floor_z is not None and abs(float(floor_z) - float(b.get("floor_z", 0.0))) > 0.01:
+        dz = float(floor_z) - float(b.get("floor_z", 0.0))
+        b["floor_z"] = round(float(b.get("floor_z", 0.0)) + dz, 1)
+        if "ceiling_z" in b:
+            b["ceiling_z"] = round(float(b["ceiling_z"]) + dz, 1)
+        for w in proj.get("walls", []):
+            if w.get("room") == rid:
+                w["band"] = [round(w["band"][0] + dz, 1), round(w["band"][1] + dz, 1)]
+                if len(w.get("center", [])) > 2:
+                    w["center"][2] = round(w["center"][2] + dz, 1)
+        for lay in POS_LAYERS:
+            for o in proj.get(lay, []):
+                if o.get("room") == rid and len(o.get("pos", [])) > 2:
+                    o["pos"][2] = round(o["pos"][2] + dz, 1)
+        for pd in proj.get("pads", []):
+            for end in ("a", "b"):
+                if room_at(proj["rooms"], pd[end][0], pd[end][1]) == rid:
+                    pd[end][2] = b["floor_z"]
+        ch.append("floor z %+g" % dz)
+    return ch
+
+
+def pads_of_room(proj, rid):
+    """pads with an end in the room"""
+    out = []
+    for pd in proj.get("pads", []):
+        for end in ("a", "b"):
+            if room_at(proj["rooms"], pd[end][0], pd[end][1]) == rid:
+                out.append(pd)
+                break
+    return out
+
+
+# map_buyables.validate issue code -> apply_fix key (12-01 h2)
+BUY_FIX = {"need_pap": "buy_pap", "need_box": "buy_box", "need_wallbuy": "buy_wallbuy", "need_armor": "buy_armor",
+           "need_wunderfizz": "buy_wunderfizz", "need_crafting": "buy_crafting", "perks_missing": "buy_perk",
+           "perk_name": "perk_names", "dup_id": "dedupe_buys", "room_field": "buy_rooms"}
+
+FIX_LABELS = {"anchor": "Auto anchor", "doors": "Auto doors", "spawns": "Zombie spawns", "coop": "4 player spawns",
+              "split": "Split rooms", "links": "Fix links", "dedupe": "Dedupe room ids", "start": "START to spawn",
+              "perk_names": "Shop perk names", "buy_rooms": "Buyable rooms", "dedupe_buys": "Dedupe buyables",
+              "builder": "Make buildable", "buy_perk_fit": "Place allowed perks", "tighten": "Tighten / split"}
+
+
+def fix_label(fix):
+    if not fix:
+        return ""
+    if fix.startswith("buy_") and fix not in FIX_LABELS:
+        return "Auto place " + fix[4:]
+    return FIX_LABELS.get(fix, fix)
+
+
+def apply_fix(proj, fix, log=print):
+    """12-01 h2 (friction #5/#8): run the existing helper for a Validate row's fix ON A COPY of proj ->
+    (fixed copy, one-line note). The caller swaps it in as one undo step, or saves it as a copy. Helpers:
+    auto_anchor, map_doors_auto.propose, map_reach.spawns_for_rooms / split_over_budget / fix_links_all,
+    map_coop_check.fix_spawns, dedupe_room_ids.fix_project, map_buyables.auto_place / fix_perk_names / fix_rooms."""
+    P = copy.deepcopy(proj)
+    if fix == "anchor":
+        res = auto_anchor(P)
+        if res is None:
+            raise ValueError("no probe navmesh for %s yet" % P["bo7map"])
+        before = res["current"]["total"] if res.get("current") else 0.0
+        apply_auto_anchor(P, res)
+        return P, "auto anchor: navmesh fit %.0f%% -> %.0f%% (BO7 %s)" % (
+            100 * before, 100 * res["best_yaw0"]["score"]["total"], " ".join("%g" % v for v in P["anchor_bo7"]))
+    if fix == "doors":
+        import map_doors_auto as MD
+        r = MD.propose(P, dry_run=True, log=log)
+        return r["project"], "auto doors: %d -> %d doors (%d added, %d fixed, %d repriced)" % (
+            r["doors_before"], r["doors_after"], len(r["added"]), len(r["fixed"]), len(r["repriced"]))
+    if fix == "spawns":
+        import map_reach as MR
+        zs = {z.get("room") for z in P.get("zombie_spawns", [])}
+        want = [r["id"] for r in P["rooms"] if r["id"] not in zs and not r["id"].startswith("way_")]
+        added, skipped = MR.spawns_for_rooms(P, want, 2, log)
+        P.setdefault("zombie_spawns", []).extend(added)
+        return P, "zombie spawns: %d added in %d room(s)%s" % (
+            len(added), len({o["room"] for o in added}),
+            ("; skipped %s" % ", ".join("%s (%s)" % (s["room"], s["reason"]) for s in skipped[:4])) if skipped else "")
+    if fix == "coop":
+        import map_coop_check as MC
+        r = MC.fix_spawns(P, dry_run=True, log=log)
+        return r["project"], "co-op spawns: kept %d, added %d%s" % (
+            len(r["kept"]), len(r["added"]), (", %d short" % r["short"]) if r["short"] else "")
+    if fix == "split":
+        import map_reach as MR
+        Q, b, a = MR.split_over_budget(P, log=log)
+        return Q, "split: rooms %d -> %d, over budget %d -> %d" % (b["rooms"], a["rooms"], len(b["over"]),
+                                                                    len(a["over"]))
+    if fix == "links":
+        import map_reach as MR
+        Q, b, a, applied = MR.fix_links_all(P, log=log)
+        return Q, "link fixes: %d applied, unreachable rooms %d -> %d" % (len(applied), b["unreachable"],
+                                                                         a["unreachable"])
+    if fix == "dedupe":
+        import dedupe_room_ids as DD
+        notes = DD.fix_project(P)
+        return P, "room ids: %d change(s)" % len(notes)
+    if fix == "start":
+        ps = P.get("player_spawns") or []
+        if not ps:
+            raise ValueError("place a player spawn first (P)")
+        s0 = ps[0]
+        rid = room_at(P["rooms"], s0["pos"][0], s0["pos"][1]) or nearest_room(P["rooms"], s0["pos"][0], s0["pos"][1])
+        fz = room_by_id(P, rid)["bounds"]["floor_z"] if rid else s0["pos"][2]
+        P["anchor_bo3"] = rd([s0["pos"][0], s0["pos"][1], fz])
+        return P, "START flag moved to player spawn %s (room %s)" % (s0["id"], rid)
+    if fix == "builder":
+        P["builder"] = "import_pack"
+        return P, "builder set to import_pack"
+    if fix == "tighten":
+        return P, tighten_rooms(P, log=log)
+    import map_buyables as MB
+    if fix == "perk_names":
+        ch = MB.fix_perk_names(P)
+        return P, "perk names: %d set to the shop name (%s)" % (len(ch), ", ".join(map(str, ch[:6])))
+    if fix == "buy_rooms":
+        ch = MB.fix_rooms(P)
+        return P, "buyable rooms: %d fixed" % len(ch)
+    if fix == "dedupe_buys":
+        seen, n = set(), 0
+        for lst, pre in (("buys", "buy"), ("perks", "perk")):
+            for r in P.get(lst, []):
+                if r.get("id") in seen:
+                    r["id"] = MB._next_id(P[lst], pre)
+                    n += 1
+                seen.add(r.get("id"))
+        return P, "buyable ids: %d renamed" % n
+    if fix == "buy_perk_fit":
+        more, models, lim, _miss = perk_room(P)
+        if more <= 0:
+            return P, "perk machines: none more fit (%d of %d machine models used)" % (models, lim)
+        r = MB.auto_place(P, ["perk"], dry_run=True, counts={"perk": more}, perk_limit=more)
+        return r["project"], "perk machines: %d placed (%d of %d machine models now; the rest sell in the shop)" % (
+            len(r.get("proposals", [])), models + len(r.get("proposals", [])), lim)
+    if fix.startswith("buy_"):
+        k = fix[4:]
+        r = MB.auto_place(P, [k], dry_run=True)
+        return r["project"], "auto place %s: %d placed%s" % (
+            MB.KINDS.get(k, {}).get("label", k), len(r.get("proposals", [])),
+            ("; skipped: %s" % "; ".join(str(w) for _k, w in r.get("skipped", [])[:3])) if r.get("skipped") else "")
+    raise ValueError("no auto-fix called %r" % fix)
+
+
+def build_preview(proj, slow=True):
+    """12-01 h2 (friction #9): what map_import.build_pack will change on its own, run on a COPY with the build's own
+    functions (clear_start, fit_rooms, pads_off_tiles, build_pap, zspawn_rows) -> Validate rows (kind "build").
+    slow=False skips the zombie spawn row (spawn_placer)."""
+    if proj.get("builder") != "import_pack" or not proj.get("rooms"):
+        return []
+    import map_import as MI
+    P = copy.deepcopy(proj)
+    rows, said = [], []
+
+    def add(level, text, layer=None, oid=None, fix=None):
+        rows.append({"level": level, "kind": "build", "text": "the build will " + text, "layer": layer, "id": oid,
+                     "fix": fix})
+    quiet = io.StringIO()
+    with contextlib.redirect_stdout(quiet):
+        w0 = {w["id"] for w in P["walls"]}
+        off = MI.clear_start(P, log=said.append)
+        dropped = w0 - {w["id"] for w in P["walls"]}
+        if dropped:
+            add("warn", "drop %d small clutter box(es) near the START: %s" % (len(dropped), ", ".join(sorted(dropped)[:8])))
+        if off and (off[0] or off[1]):
+            add("warn", "move the start %d units (offset %g %g) off the wall tiles - drag the START flag to a clear "
+                "spot to keep it" % (int(math.hypot(off[0], off[1])), off[0], off[1]))
+        r0 = {r["id"] for r in P["rooms"]}
+        plan = MI.fit_rooms(P, log=said.append)
+        new = [r["id"] for r in P["rooms"] if r["id"] not in r0]
+        if new:
+            add("warn", "split over-budget rooms into %d more room(s) (%s) - Fix splits them now so you can see them"
+                % (len(new), ", ".join(new[:8])), fix="split")
+        try:
+            _pl, cf = derive_plan(P)
+            pads = [list(pd["a"]) + list(pd["b"]) for pd in P.get("pads", [])]
+            if MI.pads_off_tiles(P, plan, cf, log=said.append):
+                moved = sum(1 for a, pd in zip(pads, P.get("pads", [])) if a != list(pd["a"]) + list(pd["b"]))
+                add("info", "move %d pad end(s) off wall tiles" % moved)
+        except Exception:  # noqa: BLE001
+            pass
+        MI._PAP_CACHE.pop((P.get("map") or P.get("title") or "?", len(P.get("buys", [])), len(P.get("perks", [])),
+                           len(P.get("rooms", []))), None)
+        pap = MI.build_pap(P, warn=said.append)
+        if pap:
+            add("warn", "add a Pack-a-Punch at %g %g (room %s) - Fix places it in the map now" % (
+                pap[0]["pos"][0], pap[0]["pos"][1], pap[0].get("room")), fix="buy_pap")
+        elif not any(str(b.get("kind", "")).lower() == "pap" for b in P.get("buys", [])):
+            add("bad", "have NO Pack-a-Punch (no spot found) - place one with B")
+        if slow and hasattr(MI, "zspawn_rows"):
+            try:
+                lines = []
+                MI.zspawn_rows(P, log=lines.append)
+                for t in lines:
+                    if "zspawn:" in t:
+                        add("info", "place zombie spawns: " + t.split("zspawn:", 1)[1].strip())
+            except Exception as e:  # noqa: BLE001
+                add("info", "place zombie spawns (preview failed: %s)" % e)
+    if not rows:
+        add("ok", "not change the map (no clutter at the start, every room fits, PaP placed)")
+    return rows
+
+
+BUILD_CHANGE_MARKS = ("BUILD PaP", "start:", "rooms over the", "splitting", "zspawn", "pad end", "WARNING", "NOT splitting")
+
+
+def build_changes(lines):
+    """the lines of a build log that say the build changed the map on its own (Build changed these things)"""
+    out = []
+    for t in lines:
+        t = str(t).rstrip()
+        if t and any(m in t for m in BUILD_CHANGE_MARKS) and t not in out:
+            out.append(t.strip())
+    return out
 
 
 def ee_problems(issues):
     lv = {"error": "bad", "warn": "warn", "info": "info"}
     return [{"level": lv.get(i.get("level"), "info"), "kind": "ee " + str(i.get("code", "")),
              "text": "%s: %s" % (i.get("id") or "-", i.get("text", "")), "layer": None, "id": None} for i in issues]
+
+
+# ------------------------------------------------------------------ 12-01 3D-export health check (tools\validate_3d.py)
+def validate_3d_rows(proj, project_path=None, bundle_dir=None):
+    """Validate-tab rows from the 3D export health check (tools\\validate_3d.py).
+
+    Per-room PASS/WARN/FAIL for the project's bw_models/ (bundle check +
+    fresh UV-collapse decode), plus a stale-bundle row when the project
+    was saved after its last 3D export. Passing rooms get no individual
+    row (the tab lists problems); they are counted in the summary row.
+    This is deliberately NOT called from validate(): decoding the lod
+    bins is too slow for the after-every-edit check. Map Maker keeps
+    cached rows (see map_maker.pyw refresh_3d_rows) and run_validate()
+    only appends the cache. A check failure is a warn row, never a crash.
+    """
+    try:
+        import validate_3d as _V3
+    except ImportError as e:  # noqa: BLE001
+        return [{"level": "info", "kind": "3d bundle",
+                 "text": "3D bundle check unavailable: validate_3d.py not found (%s)" % e,
+                 "layer": None, "id": None}]
+    try:
+        return _V3.validate_rows(proj, project_path=project_path, bundle_dir=bundle_dir)
+    except Exception as e:  # noqa: BLE001
+        return [{"level": "warn", "kind": "3d bundle",
+                 "text": "3D bundle check failed: %s" % e, "layer": None, "id": None}]
+
+
+def validate_3d_result(proj, project_path=None, bundle_dir=None):
+    """Full validate_3d.check_3d() result (rooms dict + counts + stale),
+    or None when validate_3d.py is not available. Same no-crash rule."""
+    try:
+        import validate_3d as _V3
+        return _V3.check_3d(proj, project_path=project_path, bundle_dir=bundle_dir)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+# ------------------------------------------------------------------ 12-01 look-alike score + live wall results (tools\validate_lookalike_walls.py)
+def validate_lookalike_walls_rows(proj, project_path=None, results_path=None, score_path=None):
+    """Validate-tab rows from the look-alike score + the live wall results.
+
+    Failures are named only when the in-game results identify a wall; a
+    summary without wall ids stays an inconclusive summary row.
+    """
+    try:
+        import validate_lookalike_walls as _VLW
+    except ImportError as e:
+        return [{"level": "info", "kind": "look score",
+                 "text": "Look-alike / live-wall check unavailable: %s" % e,
+                 "layer": None, "id": None}]
+    try:
+        return _VLW.validate_rows(proj, project_path=project_path,
+                                  results_path=results_path, score_path=score_path)
+    except Exception as e:
+        return [{"level": "warn", "kind": "live wall",
+                 "text": "Look-alike / live-wall check failed: %s" % e,
+                 "layer": None, "id": None}]
+
+def validate_lookalike_walls_result(proj, project_path=None, results_path=None, score_path=None):
+    try:
+        import validate_lookalike_walls as _VLW
+        return _VLW.check_all(proj, project_path=project_path,
+                              results_path=results_path, score_path=score_path)
+    except Exception:
+        return None
 
 
 def host_copy(proj, pick, base_path=None):
@@ -2428,6 +2914,819 @@ def batch_ready(projects, log=print, on_item=None, runner=None):
         if on_item:
             on_item(i, row)
     return rows
+
+
+# ===================================================================================================== 12-01 drawing tools
+# Hand-drawn maps (tools\map_maker.pyw Room / Door / Stairs tools, selection transforms, quick place). Everything here
+# edits the project dict in place; the window takes the undo snapshot first. Walls follow the import format
+# (map_import.import_mesh): axis-aligned boxes, purpose wall, band floor-8 .. floor+h, a floor_side towards the room
+# so the tiler puts the BO7 tiles flush with the floor face (THIN_WALLS), grown to 3 cells (96) away from the floor.
+DRAW_GRID = 32.0
+AUTO_WALL_THICK = 96.0      # map_import.thicken grows thin walls to 3 cells away from the floor
+DIVIDER_THICK = 32.0        # a wall ON a shared room edge (floor on both sides): centred, no floor side
+DOOR_WIDTH = 128.0
+DOOR_SLAB_H = 192.0         # = add_door's slab height
+WALL_H = 256.0              # = import wall height cap
+DRAW_MIN = 64.0             # smallest room side
+DRAW_TOL = 8.0              # two room edges this close count as one shared edge
+_DRAW_CAT = {}
+
+
+def snap_grid(v, g):
+    return round(float(v) / g) * g if g and g > 1 else float(v)
+
+
+def levels_of(proj):
+    return sorted({int(r.get("level", 0) or 0) for r in proj.get("rooms", [])}) or [0]
+
+
+def _median(v):
+    v = sorted(v)
+    return v[len(v) // 2] if v else None
+
+
+def level_heights(proj, level):
+    """(floor_z, ceiling_z) a new room on `level` gets: the usual floor + height of that level's rooms; a new level
+    sits 256 above the highest one (blank map: the anchor's height)"""
+    rs = [r["bounds"] for r in proj.get("rooms", []) if int(r.get("level", 0) or 0) == int(level)]
+    if rs:
+        fz = _median([float(b.get("floor_z", 0.0)) for b in rs])
+        h = _median([float(b.get("ceiling_z", float(b.get("floor_z", 0.0)) + WALL_H)) - float(b.get("floor_z", 0.0))
+                     for b in rs]) or WALL_H
+        return fz, fz + max(96.0, h)
+    others = [r["bounds"] for r in proj.get("rooms", [])]
+    if others:
+        top = max(float(b.get("floor_z", 0.0)) for b in others)
+        fz = top + WALL_H * max(1, int(level) - max(levels_of(proj)))
+    else:
+        fz = float(proj.get("anchor_bo3", [0, 0, 0])[2]) + WALL_H * int(level)
+    return fz, fz + WALL_H
+
+
+def room_at_level(proj, x, y, level=None, exclude_level=None):
+    """room_at with a level filter (stacked levels share x / y): smallest room holding the point"""
+    best = None
+    for r in proj.get("rooms", []):
+        lv = int(r.get("level", 0) or 0)
+        if level is not None and lv != int(level):
+            continue
+        if exclude_level is not None and lv == int(exclude_level):
+            continue
+        b = r["bounds"]
+        if b["x0"] <= x <= b["x1"] and b["y0"] <= y <= b["y1"]:
+            a = (b["x1"] - b["x0"]) * (b["y1"] - b["y0"])
+            if best is None or a < best[0]:
+                best = (a, r["id"])
+    return best[1] if best else None
+
+
+def _same_level(r, level, fz=None):
+    if level is not None and "level" in r:
+        return int(r.get("level", 0) or 0) == int(level)
+    if fz is not None:
+        return abs(float(r["bounds"].get("floor_z", 0.0)) - fz) < 96.0
+    return True
+
+
+def norm_rect(x0, y0, x1, y1):
+    return min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)
+
+
+def rect_overlaps(proj, rect, level=None, fz=None, ignore=()):
+    """rooms of the same level whose floor overlaps the rectangle (more than a touch)"""
+    x0, y0, x1, y1 = rect
+    out = []
+    for r in proj.get("rooms", []):
+        if r["id"] in ignore or not _same_level(r, level, fz):
+            continue
+        b = r["bounds"]
+        if min(x1, b["x1"]) - max(x0, b["x0"]) > 0.5 and min(y1, b["y1"]) - max(y0, b["y0"]) > 0.5:
+            out.append(r["id"])
+    return out
+
+
+def _iv_sub(ivs, lo, hi):
+    out = []
+    for a, b in ivs:
+        if hi <= a or lo >= b:
+            out.append((a, b))
+            continue
+        if lo > a:
+            out.append((a, lo))
+        if hi < b:
+            out.append((hi, b))
+    return out
+
+
+def _blocks_floor(w, fz):
+    """the wall's height band stops a player standing on floor fz"""
+    z0, z1 = _wall_band(w)
+    return z0 <= fz + 56.0 and z1 >= fz + 30.0
+
+
+def make_wall(proj, rid, cx, cy, hx, hy, fz, cz=None, purpose="wall", targetname="", height=WALL_H,
+              floor_side=None, back_free=0.0, src="drawn", prefix="aw", extra=None):
+    """one wall box in the import format (axis-aligned, band floor-8 .. floor+h), appended to proj['walls']"""
+    h = height
+    if cz is not None and purpose != "door":
+        h = min(height, max(96.0, float(cz) - fz))
+    z0, z1 = fz - SINK, fz + h
+    w = {"id": new_id(proj, prefix), "room": rid, "purpose": purpose, "targetname": targetname,
+         "center": rd([cx, cy, (z0 + z1) / 2.0]), "half": rd([hx, hy, (z1 - z0) / 2.0]), "yaw": 0.0,
+         "band": rd([z0, z1]), "src": src, "kind": "drawn"}
+    if floor_side:
+        w["floor_side"], w["back_free"] = list(floor_side), float(back_free)
+    if extra:
+        w.update(extra)
+    proj["walls"].append(w)
+    return w
+
+
+def room_wall_boxes(proj, rect, level=None, fz=0.0, thick=AUTO_WALL_THICK, ignore_rooms=()):
+    """the auto walls round a room rectangle -> [(cx, cy, hx, hy, floor_side)]: a strip `thick` wide outside each side
+    (the x sides run past the corners), minus every stretch where another room of the level has floor (an open edge:
+    rooms drawn touching are joined) and every stretch an existing wall already closes"""
+    x0, y0, x1, y1 = rect
+    sides = [  # run axis (0 = along x), strip across, run lo / hi, floor side
+        (0, (y0 - thick, y0), (x0 - thick, x1 + thick), (1, 1)),
+        (0, (y1, y1 + thick), (x0 - thick, x1 + thick), (1, -1)),
+        (1, (x0 - thick, x0), (y0, y1), (0, 1)),
+        (1, (x1, x1 + thick), (y0, y1), (0, -1)),
+    ]
+    rooms = [r for r in proj.get("rooms", []) if r["id"] not in ignore_rooms and _same_level(r, level, fz)]
+    walls = [w for w in proj.get("walls", []) if w.get("purpose") != "door" and _blocks_floor(w, fz)]
+    out = []
+    for run, (a0, a1), (lo, hi), fs in sides:
+        ivs = [(lo, hi)]
+
+        def strip_hit(bx0, by0, bx1, by1):
+            if run == 0:
+                if min(a1, by1) - max(a0, by0) > 0.5:
+                    return bx0, bx1
+            elif min(a1, bx1) - max(a0, bx0) > 0.5:
+                return by0, by1
+            return None
+        for r in rooms:
+            b = r["bounds"]
+            s = strip_hit(b["x0"], b["y0"], b["x1"], b["y1"])
+            if s:
+                ivs = _iv_sub(ivs, s[0], s[1])
+        for w in walls:
+            s = strip_hit(*_wall_aabb(w))
+            if s:
+                ivs = _iv_sub(ivs, s[0], s[1])
+        for a, b in ivs:
+            if b - a < 16.0:
+                continue
+            if run == 0:
+                out.append(((a + b) / 2.0, (a0 + a1) / 2.0, (b - a) / 2.0, thick / 2.0, fs))
+            else:
+                out.append(((a0 + a1) / 2.0, (a + b) / 2.0, thick / 2.0, (b - a) / 2.0, fs))
+    return out
+
+
+def cut_walls_in_rect(proj, rect, fz=None, keep_doors=True):
+    """cut the part of every axis-aligned wall inside rect away (a room drawn there takes the floor; door slabs stay).
+    -> number of walls cut"""
+    x0, y0, x1, y1 = rect
+    n = 0
+    for w in list(proj.get("walls", [])):
+        if keep_doors and w.get("purpose") == "door":
+            continue
+        if abs(float(w.get("yaw", 0) or 0)) > 0.01 or (fz is not None and not _blocks_floor(w, fz)):
+            continue
+        a = _wall_aabb(w)
+        if min(a[2], x1) - max(a[0], x0) <= 0.5 or min(a[3], y1) - max(a[1], y0) <= 0.5:
+            continue
+        pieces = []
+        if a[0] < x0 - 0.5:
+            pieces.append((a[0], a[1], x0, a[3]))
+        if a[2] > x1 + 0.5:
+            pieces.append((x1, a[1], a[2], a[3]))
+        mx0, mx1 = max(a[0], x0), min(a[2], x1)
+        if a[1] < y0 - 0.5:
+            pieces.append((mx0, a[1], mx1, y0))
+        if a[3] > y1 + 0.5:
+            pieces.append((mx0, y1, mx1, a[3]))
+        i = proj["walls"].index(w)
+        proj["walls"].pop(i)
+        n += 1
+        for k, (px0, py0, px1, py1) in enumerate(pieces):
+            if px1 - px0 < 4.0 or py1 - py0 < 4.0:
+                continue
+            q = copy.deepcopy(w)
+            if k:
+                q["id"] = new_id(proj, "aw")
+            q["center"] = rd([(px0 + px1) / 2.0, (py0 + py1) / 2.0, w["center"][2]])
+            q["half"] = rd([(px1 - px0) / 2.0, (py1 - py0) / 2.0, w["half"][2]])
+            if q.get("src") == "bo3":
+                q["src"] = "bo3 edited"
+            proj["walls"].insert(i, q)
+            i += 1
+    return n
+
+
+def add_room(proj, rect, level=None, auto_walls=True, name=None, thick=AUTO_WALL_THICK):
+    """a new room on the rectangle (auto id / name / zone, floor + ceiling from its level) -> (room, walls added,
+    walls cut). auto_walls: the walls round it in the import format, open where it touches another room"""
+    x0, y0, x1, y1 = norm_rect(*rect)
+    if x1 - x0 < DRAW_MIN - 0.5 or y1 - y0 < DRAW_MIN - 0.5:
+        raise ValueError("a room needs at least %d x %d units" % (DRAW_MIN, DRAW_MIN))
+    if level is None:
+        level = 0
+    fz, cz = level_heights(proj, level)
+    rid = new_id(proj, "room")
+    zones = {r.get("zone") for r in proj["rooms"]}
+    zone, k = "zone_" + rid, 2
+    while zone in zones:
+        zone, k = "zone_%s_%d" % (rid, k), k + 1
+    room = {"id": rid, "name": name or "Room %s" % rid[4:], "zone": zone, "level": int(level),
+            "bounds": {"x0": x0, "y0": y0, "x1": x1, "y1": y1, "floor_z": fz, "ceiling_z": cz}, "drawn": True}
+    cut = cut_walls_in_rect(proj, (x0, y0, x1, y1), fz) if auto_walls else 0
+    proj["rooms"].append(room)
+    added = []
+    if auto_walls:
+        for cx, cy, hx, hy, fs in room_wall_boxes(proj, (x0, y0, x1, y1), level, fz, thick, ignore_rooms=(rid,)):
+            added.append(make_wall(proj, rid, cx, cy, hx, hy, fz, cz, floor_side=fs, extra={"auto_room": rid}))
+    return room, added, cut
+
+
+def resize_room(proj, rid, rect, thick=AUTO_WALL_THICK):
+    """resize handles: new floor rectangle; a room with auto walls gets them rebuilt round the new shape (other
+    rooms' walls inside the new floor are cut). -> (room, walls added)"""
+    r = room_by_id(proj, rid)
+    x0, y0, x1, y1 = norm_rect(*rect)
+    if x1 - x0 < DRAW_MIN - 0.5 or y1 - y0 < DRAW_MIN - 0.5:
+        raise ValueError("a room needs at least %d x %d units" % (DRAW_MIN, DRAW_MIN))
+    b = r["bounds"]
+    had_auto = any(w.get("auto_room") == rid for w in proj["walls"])
+    b.update(x0=x0, y0=y0, x1=x1, y1=y1)
+    added = []
+    if had_auto:
+        proj["walls"] = [w for w in proj["walls"] if w.get("auto_room") != rid]
+        fz, cz = float(b.get("floor_z", 0.0)), b.get("ceiling_z")
+        cut_walls_in_rect(proj, (x0, y0, x1, y1), fz)
+        lv = r.get("level")
+        for cx, cy, hx, hy, fs in room_wall_boxes(proj, (x0, y0, x1, y1), lv, fz, thick, ignore_rooms=(rid,)):
+            added.append(make_wall(proj, rid, cx, cy, hx, hy, fz, cz, floor_side=fs, extra={"auto_room": rid}))
+    return r, added
+
+
+_DRAW_CAT_KEY = {}
+
+
+def draw_catalog(proj):
+    """the tile catalog the live room estimate uses (fresh probe catalog, tiler configured like derive_plan)"""
+    p = probe_path(proj["bo7map"]) if proj.get("bo7map") else ""
+    key = (proj.get("bo7map"), p, os.path.getmtime(p) if p and os.path.isfile(p) else 0, proj.get("builder"))
+    if _DRAW_CAT.get("key") != key:
+        try:
+            cat = fresh_catalog(proj)[0]
+        except Exception:  # noqa: BLE001
+            cat = geo.ASSUMED_CATALOG
+        _DRAW_CAT.clear()
+        _DRAW_CAT.update(key=key, cat=cat)
+    cat = _DRAW_CAT["cat"]
+    configure_tiler(cat)
+    geo.THIN_WALLS = proj.get("builder") != "harvest_pack"
+    return cat
+
+
+def estimate_room(proj, rect, level=None, catalog=None, thick=AUTO_WALL_THICK, auto_walls=True):
+    """live readout while drawing: {w, h, area, walls, tiles, overlap: [room ids]}; tiles = what the auto walls would
+    need (best fit per box; the build may merge boxes in a line, so this is an upper estimate)"""
+    x0, y0, x1, y1 = norm_rect(*rect)
+    fz, cz = level_heights(proj, 0 if level is None else level)
+    out = {"w": x1 - x0, "h": y1 - y0, "area": (x1 - x0) * (y1 - y0), "walls": 0, "tiles": 0,
+           "overlap": rect_overlaps(proj, (x0, y0, x1, y1), level, fz), "floor_z": fz}
+    if not auto_walls or x1 - x0 < DRAW_MIN or y1 - y0 < DRAW_MIN:
+        return out
+    catalog = catalog if catalog is not None else draw_catalog(proj)
+    h = min(WALL_H, max(96.0, cz - fz))
+    for cx, cy, hx, hy, fs in room_wall_boxes(proj, (x0, y0, x1, y1), level, fz, thick):
+        w = {"center": [cx, cy, fz - SINK + (h + SINK) / 2.0], "half": [hx, hy, (h + SINK) / 2.0],
+             "band": [fz - SINK, fz + h], "purpose": "wall", "floor_side": fs, "back_free": 0.0, "yaw": 0.0}
+        n = _fit_count(w, catalog)
+        out["walls"] += 1
+        out["tiles"] += n if n is not None else int(math.ceil(max(hx, hy) * 2 / 64.0)) * 2
+    return out
+
+
+def room_tile_cap(proj, res=None):
+    """the per-room tile budget: the checks' room cap (imports: map_import.unit_cap) else free entities"""
+    if res and (res.get("room_cap") or res.get("free")):
+        return int(res.get("room_cap") or res.get("free"))
+    b = proj.get("budget", {})
+    return int(b.get("cap", 820)) - int(b.get("base", 500)) - int(b.get("visible", 0))
+
+
+# ------------------------------------------------------------------ doors on shared edges
+def shared_edge(a, b, tol=DRAW_TOL):
+    """(axis of the edge normal: 0 = edge runs along y at x = coord, coord, lo, hi) of two touching room boxes"""
+    for ax, (lo_k, hi_k, olo, ohi) in enumerate((("x0", "x1", "y0", "y1"), ("y0", "y1", "x0", "x1"))):
+        for c_a, c_b in ((a[hi_k], b[lo_k]), (b[hi_k], a[lo_k])):
+            if abs(c_b - c_a) <= tol:
+                lo, hi = max(a[olo], b[olo]), min(a[ohi], b[ohi])
+                if hi - lo >= 32.0:
+                    return ax, (c_a + c_b) / 2.0, lo, hi
+    return None
+
+
+def edge_at(proj, x, y, tol=48.0, level=None):
+    """the shared room edge nearest (x, y) within tol -> {"rooms": [a, b], "axis", "coord", "lo", "hi", "t"} or None"""
+    near = [r for r in proj.get("rooms", []) if (level is None or int(r.get("level", 0) or 0) == int(level))
+            and r["bounds"]["x0"] - tol <= x <= r["bounds"]["x1"] + tol
+            and r["bounds"]["y0"] - tol <= y <= r["bounds"]["y1"] + tol]
+    best = None
+    for i, ra in enumerate(near):
+        for rb in near[i + 1:]:
+            if int(ra.get("level", 0) or 0) != int(rb.get("level", 0) or 0):
+                continue
+            e = shared_edge(ra["bounds"], rb["bounds"])
+            if not e:
+                continue
+            ax, c, lo, hi = e
+            d_across, t = (abs(x - c), y) if ax == 0 else (abs(y - c), x)
+            if d_across > tol or not (lo - tol <= t <= hi + tol):
+                continue
+            if best is None or d_across < best[0]:
+                best = (d_across, {"rooms": [ra["id"], rb["id"]], "axis": ax, "coord": c, "lo": lo, "hi": hi,
+                                   "t": min(max(t, lo), hi)})
+    return best[1] if best else None
+
+
+def _door_span(d):
+    e = d.get("edge") or {}
+    c, h = d["trigger"]["center"], d["trigger"]["half"]
+    if e.get("axis") == 0:
+        return c[1] - h[1], c[1] + h[1]
+    return c[0] - h[0], c[0] + h[0]
+
+
+def cut_opening(proj, axis, coord, t0, t1, fz=None, depth=None):
+    """cut a gap [t0, t1] along the edge line (axis 0: line x = coord, runs along y) out of every wall crossing it"""
+    depth = depth if depth is not None else AUTO_WALL_THICK + 64.0
+    rect = ((coord - depth, t0, coord + depth, t1) if axis == 0 else (t0, coord - depth, t1, coord + depth))
+    return cut_walls_in_rect(proj, rect, fz)
+
+
+def close_edge(proj, ra, rb, axis, coord, lo, hi, fz, cz=None):
+    """divider walls over every open stretch of the shared edge [lo, hi] that no wall and no door covers
+    (a door on the edge then really gates the two rooms) -> walls added"""
+    ivs = [(lo, hi)]
+    for w in proj.get("walls", []):
+        if not _blocks_floor(w, fz):
+            continue
+        a = _wall_aabb(w)
+        if axis == 0 and a[0] - 1 <= coord <= a[2] + 1:
+            ivs = _iv_sub(ivs, a[1], a[3])
+        elif axis == 1 and a[1] - 1 <= coord <= a[3] + 1:
+            ivs = _iv_sub(ivs, a[0], a[2])
+    for d in proj.get("doors", []):
+        e = d.get("edge") or {}
+        if e.get("axis") == axis and abs(float(e.get("coord", 1e9)) - coord) <= 1.0:
+            ivs = _iv_sub(ivs, *_door_span(d))
+    out = []
+    for a, b in ivs:
+        if b - a < 8.0:
+            continue
+        if axis == 0:
+            cx, cy, hx, hy = coord, (a + b) / 2.0, DIVIDER_THICK / 2.0, (b - a) / 2.0
+        else:
+            cx, cy, hx, hy = (a + b) / 2.0, coord, (b - a) / 2.0, DIVIDER_THICK / 2.0
+        out.append(make_wall(proj, ra, cx, cy, hx, hy, fz, cz, extra={"divider": [ra, rb]}))
+    return out
+
+
+def door_depth_price(proj, did):
+    """BO3-style price by door depth from the start (tools\\map_doors_auto.door_depths / depth_price)"""
+    try:
+        import map_doors_auto as MD
+        dep = MD.door_depths(proj).get(did)
+        return MD.depth_price(dep or 1), dep
+    except Exception:  # noqa: BLE001
+        return 1000, None
+
+
+def _place_door(proj, d, width):
+    """(re)lay a door on its edge: trigger + slab span `width`, walls cut there, the rest of the edge closed"""
+    e = d["edge"]
+    ra, rb = e["rooms"]
+    A, B = room_by_id(proj, ra), room_by_id(proj, rb)
+    lo, hi = e["lo"], e["hi"]
+    width = max(48.0, min(float(width), hi - lo))
+    t = min(max(float(e["t"]), lo + width / 2.0), hi - width / 2.0)
+    e["t"] = t
+    fz = float(A["bounds"].get("floor_z", 0.0)) if A else 0.0
+    cz = A["bounds"].get("ceiling_z") if A else None
+    if e["axis"] == 0:
+        cx, cy, th, sh = e["coord"], t, [64.0, width / 2.0, 48.0], [8.0, width / 2.0]
+    else:
+        cx, cy, th, sh = t, e["coord"], [width / 2.0, 64.0, 48.0], [width / 2.0, 8.0]
+    d["trigger"] = {"center": rd([cx, cy, fz + 48.0]), "half": rd(th)}
+    slabs = door_slabs(proj, d["id"])
+    for w in slabs[1:]:
+        proj["walls"].remove(w)
+    cut_opening(proj, e["axis"], e["coord"], t - width / 2.0, t + width / 2.0, fz)
+    if slabs:
+        w = slabs[0]
+        w["center"][0], w["center"][1] = rd([cx, cy])
+        w["half"][0], w["half"][1] = rd(sh)
+    else:
+        make_wall(proj, ra, cx, cy, sh[0], sh[1], fz, None, purpose="door", targetname=d["id"], height=DOOR_SLAB_H,
+                  prefix="mm_w")
+    # dividers this door made / grew over: drop the ones now inside the door, then close what is open
+    close_edge(proj, ra, rb, e["axis"], e["coord"], lo, hi, fz, cz)
+    if B is None:
+        pass
+    return d
+
+
+def add_edge_door(proj, x, y, width=DOOR_WIDTH, tol=48.0, level=None, price=None):
+    """door tool: a door on the shared edge of two rooms at (x, y), linked to both rooms, its price by depth from the
+    start (map_doors_auto), the walls cut there and the rest of the edge closed. -> door; ValueError when no edge"""
+    e = edge_at(proj, x, y, tol, level)
+    if e is None:
+        raise ValueError("no shared edge between two rooms here: click where two rooms touch")
+    did = new_id(proj, "door_new")
+    d = {"id": did, "price": 1000, "zone_a": "", "zone_b": "", "opens": [], "flag": "enter_" + did,
+         "trigger": {"center": [0, 0, 0], "half": [64, 64, 48]}, "edge": e}
+    proj["doors"].append(d)
+    set_door_opens(proj, d, e["rooms"])
+    _place_door(proj, d, width)
+    if price is None:
+        price, dep = door_depth_price(proj, did)
+        d["price_from"] = "door tool: depth %s" % (dep if dep is not None else "?")
+    d["price"] = int(price)
+    return d
+
+
+def resize_door(proj, d, width, t=None):
+    """door tool drag: new width (and centre along the edge); doors without edge data get one from their rooms"""
+    if not d.get("edge"):
+        ops = [room_by_id(proj, r) for r in d.get("opens", [])[:2]]
+        e = shared_edge(ops[0]["bounds"], ops[1]["bounds"]) if len(ops) == 2 and all(ops) else None
+        if not e:
+            raise ValueError("door %s is not on a shared room edge (resize it in the Selected tab)" % d["id"])
+        ax, c, lo, hi = e
+        ctr = d["trigger"]["center"]
+        d["edge"] = {"rooms": [ops[0]["id"], ops[1]["id"]], "axis": ax, "coord": c, "lo": lo, "hi": hi,
+                     "t": ctr[1] if ax == 0 else ctr[0]}
+    if t is not None:
+        d["edge"]["t"] = float(t)
+    # the old span: drop dividers fully inside the new span happens through the cut in _place_door
+    return _place_door(proj, d, width)
+
+
+# ------------------------------------------------------------------ stairs / pads, spawns
+def add_pad(proj, a, b, level_a=None, level_b=None, why="stairs (drawn)"):
+    """a pad (teleport link, the import format) between two rooms -> pad; the floors come from the rooms"""
+    ra = room_at_level(proj, a[0], a[1], level_a) or nearest_room(proj["rooms"], a[0], a[1])
+    rb = room_at_level(proj, b[0], b[1], level_b) or nearest_room(proj["rooms"], b[0], b[1])
+    if not ra or not rb or ra == rb:
+        raise ValueError("stairs / pad need two different rooms")
+    A, B = room_by_id(proj, ra), room_by_id(proj, rb)
+    pd = {"id": new_id(proj, "pad"), "a": rd([a[0], a[1], A["bounds"].get("floor_z", 0.0)]),
+          "b": rd([b[0], b[1], B["bounds"].get("floor_z", 0.0)]), "level_a": int(A.get("level", 0) or 0),
+          "level_b": int(B.get("level", 0) or 0), "why": why}
+    proj.setdefault("pads", []).append(pd)
+    return pd
+
+
+def place_spot(proj, x, y, level=None, inset=24.0, grid=None):
+    """(room, x, y, floor) for quick place: snapped, then pulled inside the room under the cursor (or the nearest)"""
+    rid = room_at_level(proj, x, y, level) or nearest_room(proj["rooms"], x, y)
+    if grid:
+        x, y = snap_grid(x, grid), snap_grid(y, grid)
+    if not rid:
+        return None, x, y, 0.0
+    b = room_by_id(proj, rid)["bounds"]
+    ins = min(inset, (b["x1"] - b["x0"]) / 2.0, (b["y1"] - b["y0"]) / 2.0)
+    x = min(max(x, b["x0"] + ins), b["x1"] - ins)
+    y = min(max(y, b["y0"] + ins), b["y1"] - ins)
+    return rid, x, y, float(b.get("floor_z", 0.0))
+
+
+def add_spawn(proj, kind, x, y, level=None, grid=None):
+    """quick place P / Z: a player or zombie spawn inside the room under the cursor (same records as Add)"""
+    rid, x, y, fz = place_spot(proj, x, y, level, grid=grid)
+    if kind == "player":
+        o = {"id": new_id(proj, "ps"), "pos": rd([x, y, fz + 28.0]), "yaw": 90.0, "room": rid}
+        first = not proj["player_spawns"]
+        proj["player_spawns"].append(o)
+        # 12-01 h2 (friction #6): only a brand-new drawn map's FIRST player spawn sets the START flag; later spawns
+        # never move it (drag the flag, or Validate > start > Fix)
+        imp = proj.get("import") or {}
+        if first and imp.get("drawn") and not imp.get("start_set"):
+            proj["anchor_bo3"] = rd([x, y, fz])
+        return "player_spawns", o
+    o = {"id": new_id(proj, "zs"), "pos": rd([x, y, fz]), "room": rid, "kind": "riser_location"}
+    proj["zombie_spawns"].append(o)
+    return "zombie_spawns", o
+
+
+# ------------------------------------------------------------------ selection: contents, transforms, duplicate, delete
+PT_LAYERS = ("buys", "perks", "zombie_spawns", "player_spawns", "props")
+
+
+def _inside(b, x, y, pad=0.0):
+    return b["x0"] - pad <= x <= b["x1"] + pad and b["y0"] - pad <= y <= b["y1"] + pad
+
+
+def expand_selection(proj, items):
+    """selected (layer, id) list -> {layer: [ids]} incl. what a selected room carries: its walls, buys, perks, spawns,
+    props (room field), door slabs of carried doors, doors whose rooms all move or whose trigger is inside the room,
+    and pad ends ("pads": [(pad id, end)])"""
+    out = {k: [] for k in ("rooms", "walls", "doors", "pads") + PT_LAYERS}
+    seen = set()
+
+    def put(layer, oid):
+        if (layer, oid) not in seen:
+            seen.add((layer, oid))
+            out[layer].append(oid)
+    rooms = [oid for lay, oid in items if lay == "rooms"]
+    for lay, oid in items:
+        if lay in out:
+            put(lay, oid)
+    rs = set(rooms)
+    bb = [room_by_id(proj, r)["bounds"] for r in rooms if room_by_id(proj, r)]
+    if rs:
+        for w in proj.get("walls", []):
+            if w.get("room") in rs and w.get("purpose") != "door":
+                put("walls", w["id"])
+        for lay in PT_LAYERS:
+            for o in proj.get(lay, []):
+                if o.get("room") in rs:
+                    put(lay, o["id"])
+        for d in proj.get("doors", []):
+            op = [r for r in d.get("opens", []) if r]
+            c = d["trigger"]["center"]
+            if (op and all(r in rs for r in op)) or any(_inside(b, c[0], c[1], -1.0) for b in bb):
+                put("doors", d["id"])
+        for pd in proj.get("pads", []):
+            for end in ("a", "b"):
+                if any(_inside(b, pd[end][0], pd[end][1]) for b in bb):
+                    put("pads", (pd["id"], end))
+    for did in out["doors"]:
+        for w in door_slabs(proj, did):
+            put("walls", w["id"])
+    return out
+
+
+def selection_bbox(proj, exp):
+    xs, ys = [], []
+    for rid in exp["rooms"]:
+        b = room_by_id(proj, rid)["bounds"]
+        xs += [b["x0"], b["x1"]]
+        ys += [b["y0"], b["y1"]]
+    for wid in exp["walls"]:
+        w = _find_obj(proj, "walls", wid)
+        if w:
+            a = _wall_aabb(w)
+            xs += [a[0], a[2]]
+            ys += [a[1], a[3]]
+    for did in exp["doors"]:
+        d = _find_obj(proj, "doors", did)
+        if d:
+            xs.append(d["trigger"]["center"][0])
+            ys.append(d["trigger"]["center"][1])
+    for lay in PT_LAYERS:
+        for oid in exp[lay]:
+            o = _find_obj(proj, lay, oid)
+            if o:
+                xs.append(o["pos"][0])
+                ys.append(o["pos"][1])
+    if not xs:
+        return None
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _find_obj(proj, layer, oid):
+    for o in proj.get(layer, []):
+        if o.get("id") == oid:
+            return o
+    return None
+
+
+def _xf(op, px, py, dx=0.0, dy=0.0):
+    if op == "move":
+        return lambda x, y: (x + dx, y + dy)
+    if op == "rot90":            # counter-clockwise about the pivot
+        return lambda x, y: (px - (y - py), py + (x - px))
+    if op == "mirror_x":         # left <-> right
+        return lambda x, y: (2 * px - x, y)
+    return lambda x, y: (x, 2 * py - y)   # mirror_y: top <-> bottom
+
+
+def _yaw_xf(op, yaw):
+    yaw = float(yaw or 0.0)
+    if op == "rot90":
+        yaw += 90.0
+    elif op == "mirror_x":
+        yaw = 180.0 - yaw
+    elif op == "mirror_y":
+        yaw = -yaw
+    return round(yaw % 360.0, 3)
+
+
+def _fs_xf(op, fs):
+    if not fs:
+        return fs
+    ax, s = int(fs[0]), int(fs[1])
+    if op == "rot90":
+        return [1, s] if ax == 0 else [0, -s]
+    if op == "mirror_x" and ax == 0:
+        return [0, -s]
+    if op == "mirror_y" and ax == 1:
+        return [1, -s]
+    return [ax, s]
+
+
+def transform_items(proj, items, op, dx=0.0, dy=0.0, pivot=None, expand=True):
+    """move / rot90 / mirror_x / mirror_y the selection (rooms carry their contents) about the selection's centre
+    (snapped to 16 so a 32 grid stays on the grid). -> the expanded selection dict"""
+    exp = expand_selection(proj, items) if expand else items
+    if pivot is None:
+        bb = selection_bbox(proj, exp)
+        if bb is None:
+            return exp
+        pivot = (snap_grid((bb[0] + bb[2]) / 2.0, 16.0), snap_grid((bb[1] + bb[3]) / 2.0, 16.0))
+    f = _xf(op, pivot[0], pivot[1], dx, dy)
+    swap = op == "rot90"
+    for rid in exp["rooms"]:
+        r = room_by_id(proj, rid)
+        b = r["bounds"]
+        ax, ay = f(b["x0"], b["y0"])
+        bx, by = f(b["x1"], b["y1"])
+        b["x0"], b["x1"] = round(min(ax, bx), 2), round(max(ax, bx), 2)
+        b["y0"], b["y1"] = round(min(ay, by), 2), round(max(ay, by), 2)
+    for wid in exp["walls"]:
+        w = _find_obj(proj, "walls", wid)
+        if not w:
+            continue
+        w["center"][0], w["center"][1] = rd(f(w["center"][0], w["center"][1]))
+        if op != "move":
+            if swap and abs(float(w.get("yaw", 0) or 0)) < 0.01:
+                w["half"][0], w["half"][1] = w["half"][1], w["half"][0]
+            elif abs(float(w.get("yaw", 0) or 0)) >= 0.01:
+                w["yaw"] = _yaw_xf(op, w["yaw"])
+            if w.get("floor_side"):
+                w["floor_side"] = _fs_xf(op, w["floor_side"])
+        if w.get("src") == "bo3":
+            w["src"] = "bo3 moved"
+    for did in exp["doors"]:
+        d = _find_obj(proj, "doors", did)
+        if not d:
+            continue
+        c = d["trigger"]["center"]
+        c[0], c[1] = rd(f(c[0], c[1]))
+        if swap:
+            h = d["trigger"]["half"]
+            h[0], h[1] = h[1], h[0]
+        d.pop("edge", None)
+    for lay in PT_LAYERS:
+        for oid in exp[lay]:
+            o = _find_obj(proj, lay, oid)
+            if not o:
+                continue
+            o["pos"][0], o["pos"][1] = rd(f(o["pos"][0], o["pos"][1]))
+            if op != "move" and "yaw" in o:
+                o["yaw"] = _yaw_xf(op, o["yaw"])
+    for pid, end in exp["pads"]:
+        pd = _find_obj(proj, "pads", pid)
+        if pd:
+            pd[end][0], pd[end][1] = rd(f(pd[end][0], pd[end][1]))
+    # loose items (no room moved with them) take the room they now stand in
+    moved_rooms = set(exp["rooms"])
+    for lay in PT_LAYERS:
+        for oid in exp[lay]:
+            o = _find_obj(proj, lay, oid)
+            if o and o.get("room") not in moved_rooms:
+                o["room"] = nearest_room(proj["rooms"], o["pos"][0], o["pos"][1])
+    return exp
+
+
+def duplicate_items(proj, items, dx, dy):
+    """Ctrl+D: copies of the selection (rooms with their contents; doors only when both their rooms are copied) moved
+    by dx, dy, with fresh ids / zones -> the new top-level (layer, id) list"""
+    exp = expand_selection(proj, items)
+    remap = {}
+    new_top = []
+    top = set(items)
+    zones = {r.get("zone") for r in proj["rooms"]}
+    for rid in exp["rooms"]:
+        r = copy.deepcopy(room_by_id(proj, rid))
+        r["id"] = new_id(proj, "room")
+        z, k = "zone_" + r["id"], 2
+        while z in zones:
+            z, k = "zone_%s_%d" % (r["id"], k), k + 1
+        zones.add(z)
+        r["zone"], r["name"] = z, "%s (copy)" % r.get("name", rid)
+        b = r["bounds"]
+        b["x0"], b["x1"], b["y0"], b["y1"] = b["x0"] + dx, b["x1"] + dx, b["y0"] + dy, b["y1"] + dy
+        remap[rid] = r["id"]
+        proj["rooms"].append(r)
+        if ("rooms", rid) in top:
+            new_top.append(("rooms", r["id"]))
+    door_map = {}
+    for did in exp["doors"]:
+        d = _find_obj(proj, "doors", did)
+        op = d.get("opens", [])
+        if not (op and all(x in remap for x in op)) and ("doors", did) not in top:
+            continue
+        q = copy.deepcopy(d)
+        q["id"] = new_id(proj, "door_new")
+        q["flag"] = "enter_" + q["id"]
+        q["trigger"]["center"][0] += dx
+        q["trigger"]["center"][1] += dy
+        q.pop("edge", None)
+        proj["doors"].append(q)
+        door_map[did] = q["id"]
+        if op and all(x in remap for x in op):
+            set_door_opens(proj, q, [remap[x] for x in op])
+        if ("doors", did) in top:
+            new_top.append(("doors", q["id"]))
+    for wid in exp["walls"]:
+        w = _find_obj(proj, "walls", wid)
+        if w.get("purpose") == "door" and w.get("targetname") not in door_map:
+            continue
+        q = copy.deepcopy(w)
+        q["id"] = new_id(proj, "aw")
+        q["center"][0] += dx
+        q["center"][1] += dy
+        q["room"] = remap.get(w.get("room"), w.get("room"))
+        if q.get("auto_room"):
+            q["auto_room"] = remap.get(q["auto_room"], q["auto_room"])
+        if w.get("purpose") == "door":
+            q["targetname"] = door_map[w["targetname"]]
+        if q.get("src") in ("bo3", "imported", "fence", "chunk fence"):
+            q["src"] = "pasted"
+        proj["walls"].append(q)
+        if ("walls", wid) in top:
+            new_top.append(("walls", q["id"]))
+    prefix = {"buys": "buy", "perks": "perk", "zombie_spawns": "zs", "player_spawns": "ps", "props": "prop"}
+    for lay in PT_LAYERS:
+        for oid in exp[lay]:
+            q = copy.deepcopy(_find_obj(proj, lay, oid))
+            q["id"] = new_id(proj, prefix[lay])
+            q["pos"][0] += dx
+            q["pos"][1] += dy
+            q["room"] = remap.get(q.get("room"), nearest_room(proj["rooms"], q["pos"][0], q["pos"][1]))
+            proj[lay].append(q)
+            if (lay, oid) in top:
+                new_top.append((lay, q["id"]))
+    for pid, end in exp["pads"]:
+        pd = _find_obj(proj, "pads", pid)
+        other = "b" if end == "a" else "a"
+        if (pid, other) in exp["pads"] and end == "a":
+            q = copy.deepcopy(pd)
+            q["id"] = new_id(proj, "pad")
+            for e in ("a", "b"):
+                q[e][0] += dx
+                q[e][1] += dy
+            proj["pads"].append(q)
+    return new_top
+
+
+def delete_items(proj, items):
+    """delete the selection; a room goes with its contents, the doors that open it and pads ending in it"""
+    exp = expand_selection(proj, items)
+    rooms = set(exp["rooms"])
+    for d in list(proj.get("doors", [])):
+        if d["id"] in exp["doors"] or any(r in rooms for r in d.get("opens", [])):
+            delete_obj(proj, "doors", d)
+    gone = set(exp["walls"])
+    proj["walls"] = [w for w in proj["walls"] if w["id"] not in gone]
+    for lay in PT_LAYERS:
+        ids = set(exp[lay])
+        proj[lay] = [o for o in proj.get(lay, []) if o["id"] not in ids]
+    pad_ids = {pid for pid, _e in exp["pads"]}
+    if pad_ids:
+        proj["pads"] = [p for p in proj.get("pads", []) if p["id"] not in pad_ids]
+    proj["rooms"] = [r for r in proj["rooms"] if r["id"] not in rooms]
+    return exp
+
+
+def new_blank_project(title, bo7map="zm_sat_firefly", key=None):
+    """an empty import_pack project to draw by hand (Room / Door / Stairs tools); anchor = the probe's spawn"""
+    vals = probe_values(bo7map)
+    a7 = [0.0, 0.0, 0.0]
+    if vals.get("nav_origin"):
+        a7 = [float(t) for t in str(vals["nav_origin"]).split()][:3]
+    try:
+        base = int(vals.get("entities") or 500)
+    except (TypeError, ValueError):
+        base = 500
+    key = key or ("drawn_" + re.sub(r"[^a-z0-9_]+", "_", title.lower()).strip("_"))[:40]
+    names = dict(HOSTS_W2)
+    return {"format": "blackwing_map_maker", "version": 1, "map": key, "title": title, "bo7map": bo7map,
+            "bo7_title": names.get(bo7map, bo7map), "builder": "import_pack", "base_plan": None, "made": now(),
+            "saved": "", "import": {"source": "drawn in the Map Maker", "drawn": True},
+            "anchor_bo3": [0.0, 0.0, 0.0], "anchor_bo7": a7, "yaw": 0,
+            "anchor_note": "drawn map: the BO3 anchor follows the first player spawn",
+            "budget": {"cap": 820, "base": base, "visible": 0, "radius": 600, "layers": "props"},
+            "rooms": [], "walls": [], "doors": [], "pads": [], "buys": [], "perks": [], "zombie_spawns": [],
+            "player_spawns": [], "props": [], "asset_overrides": {}, "log": ["%s drawn map started" % now()]}
 
 
 def main():
