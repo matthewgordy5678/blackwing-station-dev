@@ -150,6 +150,7 @@ class App:
         self.source_asset_index = {}
         self.source_asset_names = {}
         self.source_asset_root = ""
+        self.port_bundle_path = ""
         self.style()
         self.build_ui()
         self.root.after(100, self.pump)
@@ -210,6 +211,7 @@ class App:
         self.b_test.pack(side="right")
         ttk.Button(top, text="Build pack", style="Go.TButton", command=self.build_pack).pack(side="right", padx=4)
         ttk.Button(top, text="Re-tile all", command=self.retile_all).pack(side="right")
+        ttk.Button(top, text="Port preflight", command=self.show_full_map_preflight).pack(side="right", padx=4)
         ttk.Button(top, text="BO7 paths", command=self.show_port_pathways).pack(side="right", padx=4)
         ttk.Button(top, text="3D export", command=self.export_3d).pack(side="right", padx=4)   # 11-30 visual bundle + bw_models
         self.status = ttk.Label(self.root, text="Open Harvest to start.", style="Dim.TLabel")
@@ -485,6 +487,7 @@ class App:
         self.source_asset_index = {}
         self.source_asset_names = {}
         self.source_asset_root = ""
+        self.port_bundle_path = ""
         self.root.title("%s - %s on %s" % (APP, proj["title"], proj.get("bo7_title", proj["bo7map"])))
         imported = proj.get("builder") == "import_pack"
         self.b_full_check.configure(state="disabled" if imported else "normal")
@@ -1534,6 +1537,52 @@ class App:
                                 else "Build FAILED - see the Log tab.")
         self.run_cmd(py_cmd() + [os.path.join(HERE, "map_maker_core.py"), "build", self.path], "Build pack", done)
 
+    def show_full_map_preflight(self, manifest_path="", from_export=False):
+        if not self.proj:
+            messagebox.showinfo(APP, "Open a map project first.", parent=self.root)
+            return
+        import full_map_preflight as port
+        from tkinter.scrolledtext import ScrolledText
+
+        path = manifest_path or self.port_bundle_path
+        lookup = (lambda name: map_asset_names.matched_files(self.source_asset_index, name, self.source_asset_names)) if self.source_asset_root else None
+        try:
+            if path:
+                report = port.audit_manifest(self.proj, path, asset_lookup=lookup)
+            else:
+                report = port.audit(self.proj, asset_lookup=lookup)
+            body = port.text(report)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            self.port_bundle_path = ""
+            body = "Bundle not checked: %s\n\n%s" % (exc, port.text(port.audit(self.proj, asset_lookup=lookup)))
+        else:
+            self.port_bundle_path = path
+        if from_export:
+            self.log.insert("end", "\n" + body + "\n")
+            self.log.see("end")
+            return
+
+        win = tk.Toplevel(self.root)
+        win.title("Full Map Port Preflight (Offline)")
+        win.geometry("900x650")
+        tools = ttk.Frame(win, padding=8)
+        tools.pack(fill="x")
+        def choose_bundle():
+            selected = filedialog.askopenfilename(parent=win, title="Choose the matching visual bundle manifest.json",
+                                                   filetypes=[("Bundle manifest", "manifest.json")])
+            if selected:
+                win.destroy()
+                self.show_full_map_preflight(selected)
+        ttk.Button(tools, text="Check a visual bundle…", command=choose_bundle).pack(side="left")
+        for label, filename in (("Barrel Writer", "barrel_writer_studio.pyw"), ("Barrel Preview", "prop_preview.pyw"),
+                                ("Barrel Validator", "barrel_validate_studio.pyw")):
+            ttk.Button(tools, text=label, command=lambda f=filename, t=label: self.run_cmd(
+                py_cmd() + [os.path.join(HERE, f)], t)).pack(side="left", padx=4)
+        display = ScrolledText(win, wrap="word", padx=12, pady=12, bg=PANEL, fg=FG)
+        display.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        display.insert("1.0", body)
+        display.configure(state="disabled")
+
     def export_3d(self):
         """11-30: OFFLINE 3D export - the real source meshes per room in BO7 world coordinates (visual_bundle.py), then
         BO7-ready model data with LODs, collision and texture sets (model_convert.py). Writes only under the map export
@@ -1542,6 +1591,7 @@ class App:
             return
         self.save()
         project_path = self.path
+        export_project = self.proj
         barn_preview = (self.proj.get("map") == "imp_harvest_lf" and self.proj.get("yaw", 0) == 0
                         and sum(r.get("id") == "barn" for r in self.proj.get("rooms", [])) == 1)
         colour_summary = ""
@@ -1556,17 +1606,38 @@ class App:
                                      os.path.dirname(HERE), project_path, manifest_path],
                          "3D export: offline Barn preview", previewed)
 
+        def finish_export(last, check_summary, check_ok):
+            if not check_ok:
+                messagebox.showwarning(APP, "3D export files were written. The model bundle check did not pass.\n\n%s\nSee Log for details." % check_summary)
+                return
+            if manifest_path and self.proj is export_project:
+                self.show_full_map_preflight(manifest_path, from_export=True)
+            summary = "3D export done (offline data, not loaded by BO7 yet).\n\n%s\n%s\n%s" % (last, colour_summary, check_summary)
+            if barn_preview and manifest_path and self.proj is export_project and os.path.isfile(os.path.join(HERE, "harvest_barn_preview", "build_and_open.py")):
+                if messagebox.askyesno(APP, summary + "\n\nOpen the textured Barn preview now?"):
+                    open_barn()
+            else:
+                messagebox.showinfo(APP, summary)
+
         def converted(code, lines):
             last = next((ln for ln in reversed(lines) if ln.startswith("bw_models")), "")
-            if code == 0:
-                summary = "3D export done (offline data, not loaded by BO7 yet).\n\n%s\n%s" % (last, colour_summary)
-                if barn_preview and manifest_path and os.path.isfile(os.path.join(HERE, "harvest_barn_preview", "build_and_open.py")):
-                    if messagebox.askyesno(APP, summary + "\n\nOpen the textured Barn preview now?"):
-                        open_barn()
-                else:
-                    messagebox.showinfo(APP, summary)
-            else:
+            if code != 0:
                 messagebox.showinfo(APP, "3D export: the model conversion FAILED - see the Log tab.\n%s" % colour_summary)
+                return
+
+            def checked(check_code, check_lines):
+                result = next((ln for ln in reversed(check_lines) if ln.startswith("model_bundle_check: ")), "")
+                uv_warnings = sum(ln.startswith("!") and "UVs damaged" in ln for ln in check_lines)
+                summary = result or "Model bundle check incomplete (no summary received)."
+                if uv_warnings:
+                    summary += "\nUV damage warnings: %d. See Log for rooms, LODs, and counts." % uv_warnings
+                else:
+                    summary += "\nSee Log for check details."
+                finish_export(last, summary, check_code == 0 and bool(result))
+
+            self.run_cmd(py_cmd() + [os.path.join(HERE, "model_bundle_check.py"), "check",
+                                     os.path.join(os.path.dirname(manifest_path), "bw_models")],
+                         "3D export: check model bundle", checked)
 
         def exported(code, lines):
             nonlocal colour_summary, manifest_path
@@ -1577,7 +1648,10 @@ class App:
                                   "Base-colour check unavailable.") + " (See Log for details.)"
             prefix = "visual bundle manifest: "
             manifest_path = next((ln[len(prefix):] for ln in reversed(lines) if ln.startswith(prefix)), "")
-            self.run_cmd(py_cmd() + [os.path.join(HERE, "model_convert.py"), "convert-project", project_path],
+            if not manifest_path or not os.path.isfile(manifest_path):
+                messagebox.showwarning(APP, "3D export did not return a readable visual bundle manifest. See Log.")
+                return
+            self.run_cmd(py_cmd() + [os.path.join(HERE, "model_convert.py"), "convert", manifest_path],
                          "3D export: models (LODs, collision, textures)", converted)
         self.run_cmd(py_cmd() + [os.path.join(HERE, "visual_bundle.py"), "export", project_path],
                      "3D export: visual bundle (rooms in BO7 coordinates)", exported)

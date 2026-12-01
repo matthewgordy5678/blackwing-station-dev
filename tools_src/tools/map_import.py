@@ -1995,6 +1995,11 @@ gp_@KEY@_ip_gate()
         level.gp_@KEY@_ip_th = int("1");
         level thread gp_@KEY@_ip_use();
     }
+    if (!isdefined(level.gp_@KEY@_mm_th))
+    {
+        level.gp_@KEY@_mm_th = int("1");
+        level thread gp_@KEY@_mm();
+    }
     if (!isdefined(level.gp_@KEY@_st_th) && (getdvarint(@"geo_@KEY@_selftest", int("0")) == 1 || (isdefined(level.gp_@KEY@_ip_stf) && level.gp_@KEY@_ip_stf == 1)))
     {
         level.gp_@KEY@_st_th = int("1");
@@ -3635,6 +3640,51 @@ gp_@KEY@_st_count()
 }
 '''
 
+# 11-30 MINIMAP (tools/minimap_build.py + the blackwing_minimap UI mod, F10): started from gp_<key>_ip_gate() once the
+# pack is live + anchored. Only while dvar bw_minimap is 1 it writes player 0's spot in the pack's OWN frame (offset
+# from the anchor, map yaw dvar taken out, so anchor / yaw dvar overrides need no new pictures) to dvar bw_mm_pos.
+MINIMAP_GSC = r'''
+// MINIMAP: while dvar bw_minimap is 1, every 0.5 s dvar bw_mm_pos = "@KEY@ <dx> <dy> <dz> <view yaw> <ms>" (player 0,
+// offsets from the anchor in the project frame). Lua cannot create dvars, so both are made here (tools/minimap_build.py)
+gp_@KEY@_mm()
+{
+    if (getdvar("bw_minimap") == "")
+    {
+        setdvar("bw_minimap", "0");
+    }
+    if (getdvar("bw_mm_pos") == "")
+    {
+        setdvar("bw_mm_pos", "-");
+    }
+    for (;;)
+    {
+        wait 0.5;
+        if (getdvar("bw_minimap") != "1" || !isdefined(level.gp_@KEY@_want) || level.gp_@KEY@_want != 1 || !isdefined(level.gp_@KEY@_anchored) || level.gp_@KEY@_anchored != 1 || !isdefined(level.gp_@KEY@_base))
+        {
+            continue;
+        }
+        if (!isdefined(level.players) || level.players.size < 1 || !isdefined(level.players[int("0")]))
+        {
+            continue;
+        }
+        level.gp_@KEY@_mm_p = level.players[int("0")];
+        level.gp_@KEY@_mm_ry = float(getdvar(@"geo_@KEY@_yaw", "0"));
+        level.gp_@KEY@_mm_c = cos(level.gp_@KEY@_mm_ry);
+        level.gp_@KEY@_mm_s = sin(level.gp_@KEY@_mm_ry);
+        level.gp_@KEY@_mm_d = level.gp_@KEY@_mm_p.origin - level.gp_@KEY@_base;
+        level.gp_@KEY@_mm_x = level.gp_@KEY@_mm_d[int("0")] * level.gp_@KEY@_mm_c + level.gp_@KEY@_mm_d[1] * level.gp_@KEY@_mm_s;
+        level.gp_@KEY@_mm_y = level.gp_@KEY@_mm_d[1] * level.gp_@KEY@_mm_c - level.gp_@KEY@_mm_d[int("0")] * level.gp_@KEY@_mm_s;
+        level.gp_@KEY@_mm_a = level.gp_@KEY@_mm_p getplayerangles();
+        setdvar("bw_mm_pos", "@KEY@ " + int(level.gp_@KEY@_mm_x) + " " + int(level.gp_@KEY@_mm_y) + " " + int(level.gp_@KEY@_mm_d[2]) + " " + int(level.gp_@KEY@_mm_a[1] - level.gp_@KEY@_mm_ry) + " " + gettime());
+    }
+}
+'''
+GATE = GATE + MINIMAP_GSC
+# the lines gp_<key>_ip_gate() uses to start it (minimap_build.py patch-bundle adds the same to an already built bundle)
+MINIMAP_GATE_AFTER = '        level thread gp_@KEY@_ip_use();\n    }\n'
+MINIMAP_GATE_START = ('    if (!isdefined(level.gp_@KEY@_mm_th))\n    {\n        level.gp_@KEY@_mm_th = int("1");\n'
+                      '        level thread gp_@KEY@_mm();\n    }\n')
+
 
 def gen_import_gsc(proj, plan, max_props):
     key = proj["map"]
@@ -4330,6 +4380,17 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, p
             parts.append({"idx": [i], "size": len(bodies[i])})
     for pt in parts:
         pt["idx"].sort()
+    # MAP AUDIO (main pc helper 11-30): tools/map_audio.py's music + ambience block goes into the SMALLEST part (no new
+    # script slot). Needs its built audio (map_audio.py build); without map_audio.py the bundle is unchanged.
+    audio, audio_part = "", -1
+    try:
+        import map_audio
+        audio = map_audio.gsc_block([k["key"] for k in keys])
+    except ImportError:
+        pass
+    if audio:
+        audio_part = min(range(len(parts)), key=lambda n: parts[n]["size"])
+        log("map audio block (%d bytes) -> part %d" % (len(audio), audio_part + 1))
     gps = []
     for n, pt in enumerate(parts):
         fn = ("zm_blackwing_import_%s.gsc" % name) if len(parts) == 1 else ("zm_blackwing_import_%s_%d.gsc" % (name, n + 1))
@@ -4343,7 +4404,7 @@ def build_bundle(project_paths, name=BUNDLE_NAME, no_compile=False, log=print, p
         with open(gp, "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(us) + "\n// import bundle (tools/map_import.py bundle) part %d of %d: " % (n + 1, len(parts)) +
                     ", ".join("%s on %s" % (keys[i]["key"], keys[i]["bo7map"]) for i in pt["idx"]) + "\n" +
-                    "\n\n".join(bodies[i] for i in pt["idx"]) + "\n")
+                    "\n\n".join(bodies[i] for i in pt["idx"]) + "\n" + (audio if n == audio_part else ""))
         gps.append(gp)
     with open(os.path.join(d, "mod.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"name": "Blackwing Imported Maps", "author": "Blackwing Station", "version": "0.1", "type": "script",
