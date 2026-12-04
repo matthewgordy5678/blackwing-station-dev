@@ -36,3 +36,10 @@ TESTED = seen working in game. UNTESTED = built and log-checked but not yet seen
 
 ## Credits
 Blackwing Station team, the Kronos and Forge Tool authors, and the BO3 community packs credited in the BO3 mods.
+
+## Blackwing Studio — Unified Workspaces (2026-12-04)
+- Added grouped workspaces in the existing Studio for map creation, assets/materials, cross-game transfer, build/runtime, content creation, and testing/recovery/release.
+- The Workspaces screen and sidebar keep all live-registry tools accessible. Existing editors and project files remain backward compatible; workflow routes open the relevant existing editor.
+- Scope note: specialist editors still run in their existing windows. This consolidates discovery and access now; full in-window editor embedding remains incremental work.
+- The new permanent release rule is recorded in `BLACKWING_DEVELOPMENT_RULES.md` and `AGENTS.md`: update source, Drive, and GitHub in the same upgrade cycle, after safety/licensing checks, with remote verification.
+- GUI test not run and Studio EXE not yet rebuilt. No BO7 launch or mod installation.
