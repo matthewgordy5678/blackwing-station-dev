@@ -437,6 +437,21 @@ def plan(seen, lo, log=print):
     return {'format': 'blackwing_solid_map', 'tiles': TILES, 'floors': [rd(r) for r in f], 'walls': [rd(r) for r in w], 'points': [[round(v) for v in p] for p in P], 'links': L}
 
 
+def guard(seen):
+    """the floor guard of the script: {(block x, block y): ["cell,height,how far below it is still fine,...", ...]}, 4 x 4 cells in a block. Heights are from the bottom of the box.
+    Stairs: a cell is as high as its highest step, so the lower neighbour counts"""
+    S, out = {}, {}
+    for x, y, z in seen:
+        S.setdefault((x, y), []).append(z)
+    for (x, y), zs in sorted(S.items()):
+        s = str(x % 4 * 4 + y % 4)
+        for z in sorted(zs):
+            d = [z - q for a in (-1, 0, 1) for b in (-1, 0, 1) for q in S.get((x + a, y + b), ()) if 0 <= z - q <= 4]
+            s += ',%d,%d' % ((z + .5) * VZ, 14 + max(d) * VZ)
+        out.setdefault((x // 4, y // 4), []).append(s)
+    return out
+
+
 def picture(seen, free, lo, path, marks=()):
     from PIL import Image, ImageDraw
     nx, ny, nz = free.shape

@@ -381,6 +381,8 @@ def step_solid(o):
     if not o.look_only:
         p = S.plan(s.seen, r['box'][:3], log=say)
         say('ways down between floors that are not joined:', join(p['points'], p['links']), '| parts now', sorted(map(len, parts(p['links'])), reverse=True)[:6])
+        p['guard'] = [[int(k[0]), int(k[1]), v] for k, v in S.guard(s.seen).items()]            # every floor of the map: the script holds a player there even where a solid piece is missing
+        p['guard_box'] = [float(v) for v in r['box'][:3]]
         with open(folder(o, 'solid.json'), 'w') as f:
             json.dump(p, f)
     c = np.array(sorted(s.seen), float)

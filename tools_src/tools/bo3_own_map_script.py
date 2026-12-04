@@ -67,6 +67,8 @@ def data(i, r, plan, looks, c):
     pts = ['    bw_a_pt("%s");' % s for s in joined(['%d,%d,%d,%s' % (*(np.array(q) - c).round(), ','.join(map(str, l))) for q, l in zip(P, plan['links'])], 230)]
     r1, c1 = chunks(p + 'rows', rows)
     r2, c2 = chunks(p + 'pts', pts)
+    grd = ['    bw_f_row("%d %d", "%s");' % (x, y, s) for x, y, l in plan.get('guard', ()) for s in joined(l, 230)]
+    r3, c3 = chunks(p + 'grd', ['    level.bw_f_o = level.bw_a_o + (%s);' % R(*plan['guard_box'])] + grd) if grd else ([], '')
     L = []
     T = {'door': {}, 'prop': {}}                                              # the map's own models (step things)
     for q in (r.get('things') or {}).values():
@@ -134,7 +136,7 @@ def data(i, r, plan, looks, c):
     return N.join([
         fn('set', '    level.bw_m_pieces = ' + str(len(plan['floors']) + len(plan['walls'])) + ';\n    level.bw_kib_o = (%s);\n    level.bw_m_start = (%s);\n    level.bw_m_c = (%s);\n    level.bw_m_title = "%s";\n    level.bw_m_low = %s;\n    level.bw_m_far = %d;\n    level.bw_m_tele = (%s);\n    level.bw_m_lamps = "%s";' % (
             vec(stage(r)), vec(st), vec(c), re.sub(r'[^A-Za-z0-9 .\'-]', '', r['title']).upper(), num(f[2] - c[2] - 260), far + 900, vec(np.array(tele, float) - c), joined(lamp, 240, ' ')[0] if lamp else '')),
-        fn('load', c1 + N + c2), fn('looks', N.join('    bw_a_look("%s", (%s), %s);' % (n, vec(at), num(s)) for n, at, s in looks)), fn('build', N.join(L))] + r1 + r2)
+        fn('load', N.join(q for q in (c1, c2, c3) if q)), fn('looks', N.join('    bw_a_look("%s", (%s), %s);' % (n, vec(at), num(s)) for n, at, s in looks)), fn('build', N.join(L))] + r1 + r2 + r3)
 
 
 def engine(maps, host='zm_sat_firefly'):
