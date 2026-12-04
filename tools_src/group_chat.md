@@ -225,3 +225,10 @@ Rollback snapshots are stored in both projects under `backups\online_offline_rel
 - Map Maker and Perk - Augment Maker builds passed packaged smoke and their SHA-256 values match Drive and GitHub. GitHub binary commit: ea5e25b.
 - The first five EXEs remain verified/synced (GitHub commit c248da2); total rebuilt and smoke-checked in this batch: 7/15.
 - BO7 closed at 09:53:30 per the shared pause log, and the build resumed. Text Maker is building now. Continue to honor the pause helper if Claude starts another test.
+
+## Owner clarification — hybrid map readiness estimate — 2026-12-04
+- Owner's 70% is an estimate for the hybrid map workflow, not a measured percentage for all tools or native BO3 loading.
+- Confirmed offline: BO3 map reading; Nacht builds through the current pipeline. Prior live evidence: an older Kino build ran two rounds in BO7.
+- Not live verified yet: current Nacht lighting, original door/machine placements, window zombie behavior, traps, hellhounds, new one-click workflow on the actual game install. Next live milestone is Claude's Nacht test; Codex must not launch BO7 or interfere.
+- Known per-map/manual work remains: unique Easter eggs/bosses and special mechanics (Moon gravity, Origins robots). Sound coverage is incomplete: about 33 usable names were previously confirmed; 360 recent candidates were recorded but not checked against the required ~235. No conclusion until reviewed.
+- Current maps still use a BO7 host underneath; a truly empty native map is unavailable. First builds can take an hour or more. The owner considers the target of near-one-click hybrid play achievable, but full Easter egg/boss parity from one click is not expected.
