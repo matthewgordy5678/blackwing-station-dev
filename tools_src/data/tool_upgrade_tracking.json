@@ -1,0 +1,735 @@
+{
+  "schema": "blackwing_tool_upgrade_tracking/1",
+  "description": "Per-tool notes are intentionally empty until an improvement, integration, test result, or bug is evidenced. The Studio Health tracker derives build and synchronization state from current artifacts.",
+  "default_responsible_agent": "Codex (integration owner; delegated ownership must be recorded per tool)",
+  "tools": {
+    "studio_health": {
+      "current_version": "source-2026.12.03-tracker-exe-dedupe",
+      "new_improvements": [
+        "Studio Health now reports per-tool GUI integration status and packaged GUI smoke evidence, plus aggregate counts for improvements, pending work, tests, smoke checks, rebuilds and synchronization.",
+        "Unique EXE registration counts now expose shared/duplicate registry entries instead of overstating the number of distinct packaged apps."
+      ],
+      "pending_integrations": [
+        "Exercise the Upgrade tracker + Drive SHA-256 button inside the GUI; the report function and packaged startup passed, but this button click remains unverified."
+      ],
+      "remaining_bugs": [
+        "Studio Health Tk controls were not exposed in the Windows UI Automation tree during the smoke check; the refresh button still needs a manual or alternate supported interaction test."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing Studio Health JSON report now includes per-tool GUI integration status, packaged startup evidence, and aggregate upgrade counters.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-03",
+        "summary": "Python 3.12 focused integration suite passed 68/68; Python syntax checks passed. Eight affected EXEs built and all eight displayed their expected primary windows. Feature-specific click-through remains pending; no BO7 runtime claim.",
+        "test_files": [
+          "tools.tests.test_prepare_hina_input",
+          "tools.tests.test_maintenance_recovery",
+          "tools.tests.test_studio_health",
+          "tools.tests.test_modular_room_adapter",
+          "tools.tests.test_xmodel_payload_adapter",
+          "tools.tests.test_map_maker_full_pipeline_entry",
+          "tools.tests.test_cross_porter"
+        ]
+      },
+      "last_packaged_gui_smoke": {
+        "status": "passed",
+        "at": "2026-12-03",
+        "summary": "Packaged EXE launched, displayed its expected primary window, and closed cleanly. Startup only; feature-specific controls were not exercised.",
+        "window_title": "Blackwing Studio Health"
+      }
+    },
+    "map_maker": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "last_packaged_gui_smoke": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "EXE built 04:28, standard start smoke ok, same SHA-256 on the Drive mount. New window not clicked in the packaged EXE."
+      },
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "file_ownership": "Claude edited 2026-12-04 04:20-04:40 (Codex owns the tool): see group_chat.md",
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "cod_clipboard": {
+      "current_version": "source-2026.12.04-bulk",
+      "new_improvements": [
+        "Added a one-action COPY → CONVERT → BUILD PACKAGE flow in the existing GUI and CLI, with source/output selection, progress, cancellation, source-format detection for supported files, and explicit offline/runtime status.",
+        "Editable Radiant projects use the existing batch converter and bounded BO3 asset roots; source projects remain read-only and output is kept outside the source tree.",
+        "Fixed nested compatibility-test isolation by removing inherited PYTHONPATH from the restricted test subprocess and added a regression that simulates the master runner's path pollution.",
+        "\"All of BO3...\": 4 gun packs (87 original guns, with magazines, one script for all) and whole Zombies maps one after the other, can be stopped.",
+        "Assets list of GrayWolf is read completely (was cut at 500 rows).",
+        "Metal guns are no longer black."
+      ],
+      "pending_integrations": [
+        "Feature-specific GUI click-through using a test project; this session verified packaged window startup only.",
+        "Cloud-backed, cross-device clipboard sync and browser workflow are not implemented; the clipboard remains local.",
+        "Direct target-native model/map conversion is unavailable for multiple source/target pairs; generic models are preserved as intermediates and BO7 original-world loading remains unverified.",
+        "Live test of the gun packs (v52_guns, v54_allguns)."
+      ],
+      "remaining_bugs": [
+        "A copied item references its source path until paste; moving the source before paste can make it unavailable.",
+        "Automatic folder classification is not implemented; use the explicit Map folder / Asset folder controls and choose the asset kind.",
+        "Conversion coverage varies by asset kind and game pair. Unsupported target formats are not converted by this one-action operation.",
+        "No verified native BO7 world/model registration interface; offline packages and host-map launches are not original-map runtime success.",
+        "Whole maps are look only: no solid walls, no zombie paths."
+      ],
+      "responsible_agent": "Codex",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "13 new tests + 17 older BO3 tests pass",
+        "test_files": [
+          "tools.tests.test_map_look_and_gun_packs",
+          "tools.tests.test_bo3_whole_map_and_characters",
+          "tools.tests.test_bo3_real_paste"
+        ]
+      },
+      "last_packaged_gui_smoke": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "EXE built 04:28, standard start smoke ok, same SHA-256 on the Drive mount. New window not clicked in the packaged EXE."
+      },
+      "gui_integration_status": "One-action flow is present in the existing GUI. Packaged window startup verified; full control click-through remains pending.",
+      "file_ownership": "Claude edited 2026-12-04 04:20-04:40 (Codex owns the tool): see group_chat.md"
+    },
+    "cross_porter": {
+      "current_version": "source-2026.12.03-p1000-connectivity",
+      "new_improvements": [
+        "Shared map audit now resolves source pads, jump pads, teleporters, bridges, traversal links, explicit one-way links, unreachable rooms, and spawn-room reachability; all results remain offline estimates."
+      ],
+      "pending_integrations": [
+        "Exercise the feature-specific GUI workflow end to end; startup and source regressions do not prove every control."
+      ],
+      "remaining_bugs": [
+        "Room reachability is an offline source-graph estimate; BO7 collision, navigation, door traversal, and live gameplay remain unverified.",
+        "Native BO7 collision, navigation, door traversal, and live gameplay remain unverified."
+      ],
+      "responsible_agent": "Codex",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-03",
+        "summary": "Python 3.12 focused integration suite passed 68/68; Python syntax checks passed. Eight affected EXEs built and all eight displayed their expected primary windows. Feature-specific click-through remains pending; no BO7 runtime claim.",
+        "test_files": [
+          "tools.tests.test_prepare_hina_input",
+          "tools.tests.test_maintenance_recovery",
+          "tools.tests.test_studio_health",
+          "tools.tests.test_modular_room_adapter",
+          "tools.tests.test_xmodel_payload_adapter",
+          "tools.tests.test_map_maker_full_pipeline_entry",
+          "tools.tests.test_cross_porter"
+        ]
+      },
+      "last_packaged_gui_smoke": {
+        "status": "passed",
+        "at": "2026-12-03",
+        "summary": "Packaged EXE launched, displayed its expected primary window, and closed cleanly. Startup only; feature-specific controls were not exercised.",
+        "window_title": "Blackwing Cross-Game Porter"
+      },
+      "gui_integration_status": "Shared room graph adapter is bundled and consumed by the tool pipeline; a dedicated GUI interaction for this feature remains unverified."
+    },
+    "bo7_world_compiler": {
+      "current_version": "source-2026.12.03-p1000-connectivity",
+      "new_improvements": [
+        "Shared map audit now resolves source pads, jump pads, teleporters, bridges, traversal links, explicit one-way links, unreachable rooms, and spawn-room reachability; all results remain offline estimates."
+      ],
+      "pending_integrations": [
+        "Exercise the feature-specific GUI workflow end to end; startup and source regressions do not prove every control."
+      ],
+      "remaining_bugs": [
+        "Room reachability is an offline source-graph estimate; BO7 collision, navigation, door traversal, and live gameplay remain unverified.",
+        "Native BO7 collision, navigation, door traversal, and live gameplay remain unverified."
+      ],
+      "responsible_agent": "Codex",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-03",
+        "summary": "Python 3.12 focused integration suite passed 68/68; Python syntax checks passed. Eight affected EXEs built and all eight displayed their expected primary windows. Feature-specific click-through remains pending; no BO7 runtime claim.",
+        "test_files": [
+          "tools.tests.test_prepare_hina_input",
+          "tools.tests.test_maintenance_recovery",
+          "tools.tests.test_studio_health",
+          "tools.tests.test_modular_room_adapter",
+          "tools.tests.test_xmodel_payload_adapter",
+          "tools.tests.test_map_maker_full_pipeline_entry",
+          "tools.tests.test_cross_porter"
+        ]
+      },
+      "last_packaged_gui_smoke": {
+        "status": "passed",
+        "at": "2026-12-03",
+        "summary": "Packaged EXE launched, displayed its expected primary window, and closed cleanly. Startup only; feature-specific controls were not exercised.",
+        "window_title": "Blackwing World Compiler (BO7 Native Pipeline)"
+      },
+      "gui_integration_status": "Shared room graph adapter is bundled and consumed by the tool pipeline; a dedicated GUI interaction for this feature remains unverified."
+    },
+    "blackwing_client_builder": {
+      "current_version": "source-2026.12.04-backend-security-gate",
+      "new_improvements": [
+        "Shared map audit now resolves source pads, jump pads, teleporters, bridges, traversal links, explicit one-way links, unreachable rooms, and spawn-room reachability; all results remain offline estimates.",
+        "Client Builder can create portable project snapshots with credential/path redaction, per-file SHA-256, local integrity verification, and restore into a separate project folder.",
+        "Client Builder includes an opt-in temporary LAN browser companion for sanitized map catalog access and validated map-package upload/download. Loopback tested; real phone/second-PC access remains unverified; HTTP is unencrypted.",
+        "Client Builder now surfaces shared backend security/offline/online compatibility fields and blocks selecting the reported signature-check-omitting DLL route."
+      ],
+      "pending_integrations": [
+        "Feature-specific packaged GUI controls have not been click-tested after this build.",
+        "Real phone/second-PC LAN access, public Internet accounts/collaboration, remote builds and online lobbies remain unverified or unimplemented.",
+        "Online BO7 compatibility and genuine native original-model registration remain unverified."
+      ],
+      "remaining_bugs": [
+        "Room reachability is an offline source-graph estimate; BO7 collision, navigation, door traversal, and live gameplay remain unverified.",
+        "Native BO7 collision, navigation, door traversal, and live gameplay remain unverified.",
+        "LAN browser transport is HTTP without TLS and must only be used on a trusted private network."
+      ],
+      "responsible_agent": "Codex",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "Focused Client Builder backend-catalog and package-feature suite passed 4/4, including safe rejection of the non-selectable reported DLL backend.",
+        "test_files": [
+          "tests.test_shared_backend_catalog",
+          "tests.test_packaged_feature_smoke"
+        ]
+      },
+      "last_packaged_gui_smoke": {
+        "status": "not_visually_tested_after_build",
+        "at": "2026-12-04",
+        "summary": "The EXE build reported smoke ok and focused source/package tests passed. GUI click-through after the latest backend change was not performed."
+      },
+      "gui_integration_status": "Project snapshot/restore and temporary private-LAN browser access are exposed in the existing overview GUI. Source API tests passed; packaged GUI click-through and physical phone access remain pending.",
+      "delivery_channels": {
+        "offline_workflow": "source_verified; existing offline project and map workflows preserved",
+        "browser_app": "implemented_inside_client_builder_local_lan_loopback_tested_phone_pending",
+        "local_lan_access": "temporary_access_code_private_peer_check_http_unencrypted_phone_pending",
+        "cloud_project_sync": "portable_snapshot_local_sha256_verified_remote_drive_sync_unverified",
+        "cross_device_copy": "validated_map_package_upload_download_loopback_tested_second_device_pending",
+        "user_accounts": "not_implemented",
+        "online_map_editing": "not_implemented",
+        "remote_build_queue": "not_implemented",
+        "shared_collaboration": "not_implemented",
+        "online_lobbies_or_server_browser": "not_implemented",
+        "dedicated_server": "not_implemented",
+        "automatic_updates": "not_implemented",
+        "live_bo7_runtime": "unverified"
+      },
+      "last_exe_build": {
+        "status": "built_smoke_passed",
+        "at": "2026-12-04T05:55:25-05:00",
+        "path": "D:\\zm_bo7_publish\\tools_v2\\exe\\Blackwing Client Builder.exe",
+        "sha256": "73789899f70e44ac3e53ddcf341e763dcb9cb15434ce83e6ac982325f6b4fba0",
+        "size": 38133633,
+        "smoke": "ok",
+        "scope": "build report smoke; no BO7 launch"
+      },
+      "last_drive_sync": {
+        "status": "sha256_verified",
+        "at": "2026-12-04T06:12:00-05:00",
+        "sha256": "73789899f70e44ac3e53ddcf341e763dcb9cb15434ce83e6ac982325f6b4fba0",
+        "drive_path": "G:\\My Drive\\Blackwing\\tools\\exe (new, 12-01)\\Blackwing Client Builder.exe"
+      }
+    },
+    "bo7_runtime_loader": {
+      "current_version": "source-2026.12.04-nebula-security-gate",
+      "new_improvements": [
+        "Shared map audit now resolves source pads, jump pads, teleporters, bridges, traversal links, explicit one-way links, unreachable rooms, and spawn-room reachability; all results remain offline estimates.",
+        "Shared backend catalog records the Nebula model/weapon rendering claim as agent-reported offline evidence only; the unsigned/signature-check-omitting route is non-selectable and blocked by security policy.",
+        "Backend status now exposes selectable, security, offline compatibility, and online compatibility fields so tools cannot confuse a reported offline result with an authorized online backend.",
+        "Runtime Loader GUI displays the security and online-status warning; BO7 online compatibility remains unverified."
+      ],
+      "pending_integrations": [
+        "Exercise the feature-specific GUI workflow end to end; startup and source regressions do not prove every control.",
+        "Obtain an authorized, signature-preserving runtime interface and verify a genuine original model offline before evaluating any permitted private-session mode."
+      ],
+      "remaining_bugs": [
+        "Room reachability is an offline source-graph estimate; BO7 collision, navigation, door traversal, and live gameplay remain unverified.",
+        "Native BO7 collision, navigation, door traversal, and live gameplay remain unverified.",
+        "Authorized original XModel/material registration and authorized online multiplayer compatibility remain unverified; reported DLL route is security-blocked."
+      ],
+      "responsible_agent": "Codex",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "Python 3.12 focused backend/registration suite passed 11/11. Runtime Loader EXE built and its embedded-Python smoke check passed; this is not a live BO7 test or GUI click-through.",
+        "test_files": [
+          "tools.tests.test_asset_loading_backends",
+          "tools.tests.test_runtime_registration_contract"
+        ]
+      },
+      "last_packaged_gui_smoke": {
+        "status": "not_performed",
+        "at": "2026-12-04",
+        "summary": "The EXE build smoke check passed, but the main GUI window and new warning were not visually click-tested."
+      },
+      "gui_integration_status": "Shared backend status is included in the Runtime Loader report; the source GUI has an explicit Nebula security/online warning. EXE startup smoke passed; visual control click-through not performed.",
+      "last_exe_build": {
+        "status": "built_smoke_passed",
+        "at": "2026-12-04T05:50:00-05:00",
+        "path": "D:\\zm_bo7_publish\\tools_v2\\exe\\Blackwing Runtime Loader.exe",
+        "sha256": "4eec62445e67fbfc28d27961ffee37bd8e0af2bfed221438102bc6dd746e2de3",
+        "size": 38123697,
+        "smoke": "ok",
+        "scope": "build report smoke; no BO7 launch"
+      },
+      "last_drive_sync": {
+        "status": "sha256_verified",
+        "at": "2026-12-04T06:12:00-05:00",
+        "sha256": "4eec62445e67fbfc28d27961ffee37bd8e0af2bfed221438102bc6dd746e2de3",
+        "drive_path": "G:\\My Drive\\Blackwing\\tools\\exe (new, 12-01)\\Blackwing Runtime Loader.exe"
+      }
+    },
+    "native_asset_bridge": {
+      "current_version": "source-2026.12.04-nebula-security-gate",
+      "new_improvements": [
+        "Shared map audit now resolves source pads, jump pads, teleporters, bridges, traversal links, explicit one-way links, unreachable rooms, and spawn-room reachability; all results remain offline estimates.",
+        "Shared backend catalog records the Nebula model/weapon rendering claim as agent-reported offline evidence only; the unsigned/signature-check-omitting route is non-selectable and blocked by security policy.",
+        "Backend status now exposes selectable, security, offline compatibility, and online compatibility fields so tools cannot confuse a reported offline result with an authorized online backend."
+      ],
+      "pending_integrations": [
+        "Exercise the feature-specific GUI workflow end to end; startup and source regressions do not prove every control.",
+        "Obtain an authorized, signature-preserving runtime interface and verify a genuine original model offline before evaluating any permitted private-session mode."
+      ],
+      "remaining_bugs": [
+        "Room reachability is an offline source-graph estimate; BO7 collision, navigation, door traversal, and live gameplay remain unverified.",
+        "Native BO7 collision, navigation, door traversal, and live gameplay remain unverified.",
+        "Authorized original XModel/material registration and authorized online multiplayer compatibility remain unverified; reported DLL route is security-blocked."
+      ],
+      "responsible_agent": "Codex",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "Python 3.12 focused backend/registration suite passed 11/11. Runtime Loader EXE built and its embedded-Python smoke check passed; this is not a live BO7 test or GUI click-through.",
+        "test_files": [
+          "tools.tests.test_asset_loading_backends",
+          "tools.tests.test_runtime_registration_contract"
+        ]
+      },
+      "last_packaged_gui_smoke": {
+        "status": "passed",
+        "at": "2026-12-03",
+        "summary": "Packaged EXE launched, displayed its expected primary window, and closed cleanly. Startup only; feature-specific controls were not exercised.",
+        "window_title": "Blackwing Native Asset Bridge"
+      },
+      "gui_integration_status": "Shared room graph adapter is bundled and consumed by the tool pipeline; a dedicated GUI interaction for this feature remains unverified.",
+      "last_drive_sync": {
+        "status": "sha256_verified",
+        "at": "2026-12-04T06:12:00-05:00",
+        "sha256": "654fa96d7bcb516ae90c6cb5b51e44199351ad627085ba8a16c5ab5a47ce9a03",
+        "drive_path": "G:\\My Drive\\Blackwing\\tools\\tools\\asset_loading_backends.py"
+      }
+    },
+    "blackwing_studio": {
+      "current_version": "source-2026.12.04-unified-workspaces",
+      "new_improvements": [
+        "Blackwing Studio now groups related tools into unified Maps & Rooms, Assets & Materials, Copy/Paste & Port, Build & Runtime, Creators & Gameplay, and Testing/Recovery/Release workspaces.",
+        "Sidebar tools are grouped by the same workspaces and all registered entries remain reachable.",
+        "Workspace route buttons launch the existing specialist editor; editor windows and project formats remain unchanged."
+      ],
+      "pending_integrations": [
+        "Feature-level GUI click-through and packaged behavior test remain pending.",
+        "Specialist editors still open in separate windows; embedding remains future work."
+      ],
+      "remaining_bugs": [
+        "Workspace routes centralize access but still open existing specialist editors in separate windows."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Unified workspaces implemented; EXE rebuilt; packaged GUI click-through not yet tested.",
+      "last_regression_test": {
+        "status": "not_run",
+        "at": "2026-12-04",
+        "summary": "No tests were run for this UI integration in this change."
+      },
+      "exe_build_status": "built_without_smoke",
+      "drive_sync_status": "verified_by_remote_md5_and_local_sha256",
+      "github_sync_status": "pushed_bedb8b3"
+    },
+    "asset_hub": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "bo7_gameplay_compiler": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "character_maker": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "ee_maker": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "hud_maker": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "perk_maker": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "sound_maker": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "text_maker": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "voice_maker": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "weapon_maker": {
+      "current_version": "source-2026.12.04-registry-targets",
+      "new_improvements": [
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+      ],
+      "pending_integrations": [
+        "Affected EXE build and packaged smoke are in progress.",
+        "Drive and GitHub source/EXE SHA verification pending.",
+        "Manual GUI click-through pending; no live game claim."
+      ],
+      "remaining_bugs": [
+        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      },
+      "exe_build_status": "in_progress",
+      "delivery_channels": {
+        "offline_workflow": "implemented_for_declared_target_backends",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "mode_maker": {
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      }
+    },
+    "bot_brain_maker": {
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      }
+    },
+    "round_maker": {
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      }
+    },
+    "texture_tool": {
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      }
+    }
+  }
+}
