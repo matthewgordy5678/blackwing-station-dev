@@ -14,7 +14,9 @@
     "tools\\asset_loading_backends.py",
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",
-    "tools\\game_targets.py"
+    "tools\\game_targets.py",
+    "t6_content_gen.py",
+    "t6iw_target.py"
   ],
   "data": "data\\bots\\brain.json",
   "gsc": "cod25\\kronos\\mods\\blackwing_menu\\scripts\\zm_blackwing_botbrain.gsc",

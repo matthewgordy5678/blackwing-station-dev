@@ -22,6 +22,28 @@ def save(path, arr, mode=None):
     return path
 
 
+def read_bytes(path):
+    with open(path, "rb") as stream:
+        return stream.read()
+
+
+def read_text(path, encoding="utf-8"):
+    with open(path, encoding=encoding) as stream:
+        return stream.read()
+
+
+def image_size(path):
+    with Image.open(path) as image:
+        return image.size
+
+
+def image_array(path, mode=None):
+    with Image.open(path) as image:
+        if mode:
+            image = image.convert(mode)
+        return np.asarray(image).copy()
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="bw_tex_")
@@ -264,7 +286,7 @@ class Batch(Base):
         for n in ("zm_t_metal_plate_c.png", "zm_t_metal_plate_n.png", "zm_t_metal_plate_g.png", "zm_t_fence_c.png",
                   "zm_t_tex.gdt", "texture_tool_report.json"):
             self.assertIn(n, names)
-        self.assertEqual(Image.open(os.path.join(out, "zm_t_metal_plate_c.png")).size, (1024, 512))
+        self.assertEqual(image_size(os.path.join(out, "zm_t_metal_plate_c.png")), (1024, 512))
         ents = {e["name"]: e for e in CHK.parse_gdt(r["gdt"])}
         self.assertEqual(ents["i_zm_t_metal_plate_n"]["keys"]["semantic"], "normalMap")
         self.assertEqual(ents["i_zm_t_metal_plate_c"]["keys"]["compressionmethod"], "compressed no alpha")
@@ -277,21 +299,55 @@ class Batch(Base):
         self.assertEqual(mat["cosinepowermap"], "i_zm_t_metal_plate_g")
         self.assertEqual(ents["zm_t_fence"]["keys"]["materialtype"], "lit_alphatest")
         self.assertEqual(ents["i_zm_t_fence_c"]["keys"]["compressionmethod"], "compressed")
-        text = open(r["gdt"], encoding="utf-8").read()
+        text = read_text(r["gdt"])
         self.assertIn('"mipBase" "1/1"', text)            # 10-17 lesson: never half size
+        # bo3_map_checker intentionally filters non-reference GDT keys, so
+        # assert the alpha shader flag in the generated source text itself.
+        self.assertIn('"alphaTexture" "1"', text)
         self.assertIn('"surfaceType" "metal"', text)
         self.assertNotIn("__NAME__", text)
-        gl = np.asarray(Image.open(os.path.join(out, "zm_t_metal_plate_g.png")).convert("L"), float)
+        gl = image_array(os.path.join(out, "zm_t_metal_plate_g.png"), "L").astype(float)
         self.assertGreater(gl.std(), 10)                  # real gloss from roughness, not flat
+
+    def test_alpha_flag_is_preserved_for_transparent_and_emissive_materials(self):
+        rgba = np.zeros((64, 64, 4), np.uint8)
+        rgba[..., :3] = (180, 80, 30)
+        rgba[..., 3] = 255
+        rgba[:32, :, 3] = 0
+        save(os.path.join(self.inp, "window_c.png"), rgba, "RGBA")
+        save(os.path.join(self.inp, "window_e.png"), rgba, "RGBA")
+
+        out = os.path.join(self.tmp, "alpha_flags")
+        result = TC.process([self.inp], out, {"target": "bo3", "generate_normal": False}, log=lambda _m: None)
+        self.assertEqual(result["errors"], [])
+        entries = {e["name"]: e for e in CHK.parse_gdt(result["gdt"])}
+
+        # Cutout keeps the material type and its image alpha enabled.
+        fence = entries["window"]["keys"]
+        self.assertEqual(fence["materialtype"], "lit_emissive")
+        gdt_text = read_text(result["gdt"])
+        self.assertIn('"alphaTexture" "1"', gdt_text)
+        self.assertIn('"colorMap00" "i_window_e"', gdt_text)
+
+        # Explicit blend mode also keeps the independently-authored alpha flag.
+        blend = TC.process_set(
+            {"name": "glass", "maps": {"colour": os.path.join(self.inp, "window_c.png")}},
+            os.path.join(self.tmp, "blend"),
+            {"target": "bo3", "generate_normal": False, "material_type": "lit_transparent"},
+            log=lambda _m: None,
+        )
+        blend_gdt = TC.bo3_entries([blend], "alpha_flags")
+        self.assertIn('"materialType" "lit_transparent"', blend_gdt)
+        self.assertIn('"alphaTexture" "1"', blend_gdt)
 
     def test_waw_packing(self):
         self.rgb("rock_c.png", 4096, 4096)
         out = os.path.join(self.tmp, "waw")
         r = TC.process([self.inp], out, {"target": "waw", "max_side": 1024}, log=lambda m: None)
-        spec = Image.open(os.path.join(out, "rock_s.tga"))
-        self.assertEqual(spec.mode, "RGBA")
-        self.assertEqual(spec.size, (1024, 1024))
-        text = open(r["gdt"], encoding="utf-8").read()
+        with Image.open(os.path.join(out, "rock_s.tga")) as spec:
+            self.assertEqual(spec.mode, "RGBA")
+            self.assertEqual(spec.size, (1024, 1024))
+        text = read_text(r["gdt"])
         self.assertIn('"materialType" "world phong"', text)
         self.assertIn("rock_c.tga", text)
         self.assertIn('"specColorMap" "texture_assets\\\\blackwing\\\\rock_s.tga"', text)
@@ -315,18 +371,18 @@ class Batch(Base):
 
     def test_never_overwrite_original(self):
         src = self.rgb("wall_c.png", 64, 64)
-        before = open(src, "rb").read()
+        before = read_bytes(src)
         r = TC.process([self.inp], self.inp, {"target": "bo3", "generate_normal": False}, log=lambda m: None)
         self.assertTrue(r["errors"] and "refusing to overwrite" in r["errors"][0]["error"])
-        self.assertEqual(open(src, "rb").read(), before)
+        self.assertEqual(read_bytes(src), before)
 
     def test_replace_makes_backup(self):
         src = self.rgb("wall_c.png", 100, 60)
-        before = open(src, "rb").read()
+        before = read_bytes(src)
         r = TC.process([self.inp], None, {"target": "bo3"}, mode="replace", log=lambda m: None)
         self.assertTrue(os.path.isdir(r["backup"]))
-        self.assertEqual(open(os.path.join(r["backup"], "wall_c.png"), "rb").read(), before)
-        self.assertEqual(Image.open(src).size, (128, 64))
+        self.assertEqual(read_bytes(os.path.join(r["backup"], "wall_c.png")), before)
+        self.assertEqual(image_size(src), (128, 64))
 
     def test_library_manifest(self):
         self.rgb("brick_c.png", 64, 64)
@@ -335,7 +391,8 @@ class Batch(Base):
         r = TC.process([self.inp], None, {"target": "bo3", "gdt_name": "bricks"}, mode="library",
                        meta={"source": "polyhaven", "licence": "CC0"}, lib_root=lib, log=lambda m: None,
                        hash_file=hf)
-        man = json.load(open(r["manifest"], encoding="utf-8"))
+        with open(r["manifest"], encoding="utf-8") as stream:
+            man = json.load(stream)
         self.assertEqual(man["format"], TC.HUB.MANIFEST_FORMAT)
         self.assertEqual(man["licence"]["id"], "CC0")
         self.assertTrue(any(o["file"].endswith("brick_c.png") for o in man["outputs"]))
@@ -369,7 +426,7 @@ class Batch(Base):
         save(os.path.join(self.inp, "p_normal_dx.png"), np.full((32, 32, 3), (128, 60, 240)))
         out = os.path.join(self.tmp, "flip")
         r = TC.process([self.inp], out, {"target": "bo3"}, log=lambda m: None)
-        n = np.asarray(Image.open(os.path.join(out, "p_n.png")))
+        n = image_array(os.path.join(out, "p_n.png"))
         self.assertGreater(int(n[0, 0, 1]), 128)
         self.assertTrue(any("flipped DX -> GL" in x for x in r["results"][0]["notes"]))
 
@@ -383,7 +440,8 @@ class Window(unittest.TestCase):
         self.assertTrue(hasattr(mod, "App"))
 
     def test_registry(self):
-        d = json.load(open(os.path.join(TOOLS, "registry", "texture_tool.json"), encoding="utf-8"))
+        with open(os.path.join(TOOLS, "registry", "texture_tool.json"), encoding="utf-8") as stream:
+            d = json.load(stream)
         self.assertEqual(d["exe_name"], "Blackwing Texture Tool")
         self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(TOOLS), d["icon"])))
         self.assertTrue(os.path.isfile(TC.TEMPLATE_FILE))

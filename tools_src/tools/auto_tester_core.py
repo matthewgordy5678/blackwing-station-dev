@@ -126,8 +126,8 @@ SECURITY_TITLE_RE = re.compile(SAFETY["block_title_regex"], re.I)
 SECURITY_EXES = {p.lower() + ".exe" for p in SAFETY["block_processes"]}
 SECURITY_RUNNING = {p.lower() + ".exe" for p in SAFETY["block_running"]}
 STEP_TYPES = ("launch", "focus_game", "wait_log", "check_log", "mark", "click", "key", "wait", "screenshot",
-              "check_pixel", "switch", "close_game", "pack_test", "overnight", "look")
-INPUT_STEPS = ("launch", "focus_game", "click", "key", "close_game", "pack_test", "overnight", "look")
+              "check_pixel", "switch", "close_game", "pack_test", "overnight", "look", "hand")
+INPUT_STEPS = ("launch", "focus_game", "click", "key", "close_game", "pack_test", "overnight", "look", "hand")
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 # test switches: tools\<name>_switch.py, what 'on' gets, which log line means "result is in", how long to wait
@@ -158,6 +158,7 @@ if IS_WIN:
     user32.IsWindowVisible.argtypes = [wintypes.HWND]
     user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
     user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]
     user32.GetForegroundWindow.restype = wintypes.HWND
     user32.WindowFromPoint.argtypes = [wintypes.POINT]
     user32.WindowFromPoint.restype = wintypes.HWND
@@ -251,6 +252,25 @@ def window_rect(hwnd):
     r = wintypes.RECT()
     user32.GetWindowRect(hwnd, ctypes.byref(r))
     return r.left, r.top, r.right, r.bottom
+
+
+def on_main(rect, size):
+    """is the middle of the window on the main monitor (it starts at 0,0)"""
+    x, y = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2
+    return 0 <= x < size[0] and 0 <= y < size[1]
+
+
+def to_main_monitor(hwnd):
+    """all click points are on the main monitor. BO7 sometimes opens on the second one -> None nothing to do, True moved, False not possible"""
+    size = screen_size()
+    if on_main(window_rect(hwnd), size):
+        return None
+    for _i in range(3):
+        user32.SetWindowPos(hwnd, None, 0, 0, size[0], size[1], 0x0014 | 0x0020)      # no z order, not activated, frame changed
+        time.sleep(4)
+        if on_main(window_rect(hwnd), size):
+            return True
+    return False
 
 
 def pid_exe(pid):
@@ -925,6 +945,8 @@ class Safety:
             if IS_WIN and cfg is SAFETY:
                 self.check_security()
             idle, front, wh, remote = self.probe(need_front)
+            if cfg is SAFETY:  # a monitor was switched off or on while waiting: the points are fitted to the new screen
+                exp = expected_screen()
             ok, why = input_gate(idle, front, wh, remote, cfg, need_front, exp)
             if ok:
                 if last is not None and log:
@@ -1045,6 +1067,8 @@ class Runner:
                 x, y = from_1400(at[0], at[1])
                 return x, y, "1400:[%s,%s]" % (at[0], at[1]), False
             return int(at[0]), int(at[1]), "[%d,%d]" % (int(at[0]), int(at[1])), False
+        if IS_WIN and list(screen_size()) != list(self.points.get("screen") or screen_size()):
+            self.points = load_points()  # another monitor than at the start
         p = self.points["points"].get(at)
         if not p:
             raise StepFail("no point named %r in points.json" % at)
@@ -1169,7 +1193,10 @@ class Runner:
             self.stop("BO7 did not come to the front (front: %r %s) - stopped" % (title, exe))
             raise StopRun(self.stop_reason)
         self.game_pid = w[1]
-        return "BO7 window in front: %r %s" % (w[3], w[4])
+        moved = to_main_monitor(w[0])
+        if moved is False:
+            raise StepFail("BO7 is on another monitor and can not be moved to the main one")
+        return "BO7 window in front: %r %s%s" % (w[3], w[4], " (moved to the main monitor)" if moved else "")
 
     def st_wait_log(self, st):
         rx = re.compile(st["regex"])
@@ -1252,6 +1279,68 @@ class Runner:
                 INPUT_TRACKER.end(t0)
             self.sleep(0.02)
         return "looked dx %d dy %d" % (dx, dy)
+
+    def st_hand(self, st):
+        """12-04 hand control: simple orders out of data\\autotest\\hand\\cmd.txt, one per line, for at most `timeout` s. Only
+        "click X Y", "move X Y", "wheel N", "key NAME", "shot NAME", "wait S", "done". Every order goes through the same checks as the other steps: only
+        inside the BO7 window, only while it is in front. Answers: hand\\out.txt"""
+        d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "autotest", "hand")
+        os.makedirs(d, exist_ok=True)
+        cmd, out = os.path.join(d, "cmd.txt"), os.path.join(d, "out.txt")
+        if os.path.exists(cmd):
+            os.remove(cmd)
+        with open(out, "w", encoding="utf-8") as fh:
+            fh.write("READY %s\n" % self.folder)
+        end, n = time.time() + min(1800.0, float(st.get("timeout", 600))), 0
+
+        def say(s):
+            with open(out, "a", encoding="utf-8") as fh:
+                fh.write(s + "\n")
+        while time.time() < end:
+            if not os.path.exists(cmd):
+                self.sleep(0.25)
+                continue
+            self.sleep(0.1)
+            with open(cmd, encoding="utf-8") as fh:
+                lines = fh.read().split("\n")
+            os.remove(cmd)
+            for ln in lines:
+                w = ln.split()
+                if not w:
+                    continue
+                n += 1
+                if w[0] == "done":
+                    say("DONE")
+                    return "%d orders" % n
+                try:
+                    if w[0] in ("click", "move"):
+                        x, y = int(w[1]), int(w[2])
+                        self.guard_click(x, y, (GAME_EXE,))
+                        if w[0] == "click":
+                            do_click(x, y, hover=True)
+                        else:
+                            user32.SetCursorPos(x, y)
+                    elif w[0] == "wheel":
+                        self.guard_front((GAME_EXE,))
+                        t0 = INPUT_TRACKER.begin()
+                        try:
+                            user32.mouse_event(0x0800, 0, 0, int(w[1]) * 120, 0)
+                        finally:
+                            INPUT_TRACKER.end(t0)
+                    elif w[0] == "key":
+                        self.st_key({"name": w[1]})
+                    elif w[0] == "wait":
+                        self.sleep(min(30.0, float(w[1])))
+                    elif w[0] == "shot":
+                        say("SHOT " + self.st_screenshot({"name": w[1]}) + " " + self.shots[-1])
+                        continue
+                    else:
+                        say("BAD " + ln)
+                        continue
+                    say("OK " + ln)
+                except (StepFail, ValueError, IndexError) as e:
+                    say("NO %s: %s" % (ln, e))
+        return "time is over, %d orders" % n
 
     def st_wait(self, st):
         self.sleep(float(st.get("s", 1)))

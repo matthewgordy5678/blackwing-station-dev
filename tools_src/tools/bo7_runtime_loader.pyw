@@ -36,6 +36,16 @@ class RuntimeLoaderApp(tk.Tk):
         style.configure("Header.TLabel", background="#111622", foreground="#6dd3ff", font=("Segoe UI", 13, "bold"))
 
         ttk.Label(self, text="BLACKWING RUNTIME LOADER (VALIDATION + INTERFACE PROBE)", style="Header.TLabel").pack(anchor="w", padx=12, pady=10)
+        ttk.Label(
+            self,
+            text=(
+                "Nebula model/weapon rendering is reported for offline BO7 only. "
+                "That DLL route is disabled here because the report says it does not preserve "
+                "publisher-signature checks. Online compatibility is not verified."
+            ),
+            wraplength=810,
+            justify="left",
+        ).pack(anchor="w", padx=12, pady=(0, 8))
         frm = ttk.Frame(self, padding=10)
         frm.pack(fill="x")
 

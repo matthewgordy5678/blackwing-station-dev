@@ -5,7 +5,7 @@
   "category": "maps",
   "exe_name": "Blackwing Texture Tool",
   "icon": "tools\\texture_tool.ico",
-  "description": "Batch textures for BO3 / WaW / BO1 (+ BO7 2D UI pictures only). Import PNG/TGA/TIF/DDS/JPG/BMP, roles from the owner's naming (_c colour, _n normal, _g gloss, _s spec, _o AO, _e emissive + albedo/rough/metal/height/opacity names), preview with channels, power-of-two resize per target (BO3 hard 8192 / max 4096 / recommended 2048; WaW + BO1 2048 / 1024 from data\\<game>_export\\model_map.json; BO7 UI 2048), normal maps (DX/GL green flip, renormalise, generate from height or colour), gloss from roughness / spec, metal -> spec colour, AO (generate, or bake into colour on WaW/BO1), WaW/BO1 spec RGB + gloss alpha packing, alpha auto/keep/cutout/drop, colour space, compression hint. AUTO-WRITES GDT entries: BO3 image + material entries from the owner's working APE entries (data\\texture_tool\\bo3_material_template.gdt: semantic / coreSemantic / compression / mipBase 1/1, materialType lit / lit_alphatest / lit_transparent / lit_emissive / lit_advanced_fullspec / 2d_blend, surfaceType, usage); WaW/BO1 Asset Manager materials. Batch rename (copies). Checks: missing pair maps, non power of 2, too big, wrong format, duplicate names (batch + BO3 project GDTs), HUD 512-material budget via the BO3 Map Checker. Output: folder, asset library (asset_hub manifest + credits) or replace (backup first). CLI: py -3.12 tools\\texture_core.py check|process|budget.",
+  "description": "Batch textures for BO3 / WaW / BO1 (+ BO7 2D UI pictures only). Import PNG/TGA/TIF/DDS/JPG/BMP, roles from the owner's naming (_c colour, _n normal, _g gloss, _s spec, _o AO, _e emissive + albedo/rough/metal/height/opacity names), preview with channels, power-of-two resize per target (BO3 hard 8192 / max 4096 / recommended 2048; WaW + BO1 2048 / 1024 from data\\<game>_export\\model_map.json; BO7 UI 2048), normal maps (DX/GL green flip, renormalise, generate from height or colour), gloss from roughness / spec, metal -> spec colour, AO (generate, or bake into colour on WaW/BO1), WaW/BO1 spec RGB + gloss alpha packing, alpha auto/keep/cutout/drop, colour space, compression hint. AUTO-WRITES GDT entries: BO3 image + material entries from the owner's working APE entries (data\\texture_tool\\bo3_material_template.gdt: semantic / coreSemantic / compression / mipBase 1/1, materialType lit / lit_alphatest / lit_transparent / lit_emissive / lit_advanced_fullspec / 2d_blend, surfaceType, usage); WaW/BO1 Asset Manager materials. Batch rename (copies). Checks: missing pair maps, non power of 2, too big, wrong format, duplicate names (batch + BO3 project GDTs), HUD 512-material budget via the BO3 Map Checker. Output: folder, asset library (asset_hub manifest + credits) or replace (backup first). CLI: py -3.12 tools\\texture_core.py check|process|budget. Existing Texture Tool includes a Camo Pack workflow with hash manifests, conflict checks, guarded install, backup and restoration; live behavior is not inferred from packaging.",
   "helpers": [
     "texture_core.py",
     "asset_hub_core.py",
@@ -45,5 +45,11 @@
   "data_files": [
     "data\\game_targets.json",
     "data\\hybrid_surface\\carrier_profiles.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_texture_processing_and_camo_pack_authoring",
+    "online": "cloud_or_browser_access_not_implemented",
+    "cloud_replication_verified": false,
+    "live_camo_runtime": "requires authorized in-game test"
+  }
 }

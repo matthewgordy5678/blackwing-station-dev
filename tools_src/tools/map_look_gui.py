@@ -85,7 +85,7 @@ def install(proj, kronos, on, out=None, backups=None, log=print):
     return b
 
 
-def build(proj, how, out=None, theme='station', pics=None, bo3='', pieces=2, tex=512, log=print):
+def build(proj, how, out=None, theme='station', pics=None, bo3='', pieces=2, tex=512, hd=0, log=print):
     """-> list of zone folders, with look.json and the script in the first one"""
     import map_look_to_ff as L
     out = out or out_dir()
@@ -105,7 +105,7 @@ def build(proj, how, out=None, theme='station', pics=None, bo3='', pieces=2, tex
                 glb = s.map(bo3.strip().lower())
             finally:
                 s.close()
-        mods, place, rep = L.real_look(proj, glb, out, most=pieces, cap=tex, log=log)
+        mods, place, rep = L.real_look(proj, glb, out, most=pieces, cap=tex, hd=hd, log=log)
         bad = [r for r in rep if 'skipped' in r]
         if bad:
             log('%d of %d parts keep the BO7 look: their original place is not known' % (len(bad), len(rep)))
@@ -114,7 +114,7 @@ def build(proj, how, out=None, theme='station', pics=None, bo3='', pieces=2, tex
     d = os.path.join(mods[0], 'scripts')
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, 'zm_blackwing_look_%s.gsc' % proj['map']), 'w', encoding='utf-8', newline='\n') as f:
-        f.write(L.script(proj, place))
+        f.write(L.script(proj, place, original=how == 'real'))
     for m in mods:
         with open(os.path.join(m, 'look.json'), 'w', encoding='utf-8') as f:
             json.dump({'map': proj['map'], 'how': how, 'theme': theme if how == 'own' else '', 'bo3': bo3 if how == 'real' else '', 'zones': [os.path.basename(x) for x in mods]}, f, indent=1)
@@ -157,6 +157,8 @@ class Window(tk.Toplevel):
                      ('Sharpest picture', lambda f: ttk.Combobox(f, textvariable=self.tex, values=[256, 512, 1024, 2048], width=6, state='readonly'))):
             ttk.Label(self.real, text=t).pack(anchor='w')
             w(self.real).pack(anchor='w', pady=(0, 4))
+        self.hd = tk.IntVar(value=0)
+        ttk.Checkbutton(self.real, text='Also a sharper version (F7 menu: Map Look)', variable=self.hd).pack(anchor='w')
         self.bf = ttk.Frame(left)
         self.bf.pack(side='bottom', fill='x')
         self.b = []
@@ -245,7 +247,7 @@ class Window(tk.Toplevel):
         self.pic.configure(image=self.img, text='')
 
     def build(self):
-        a = dict(how=self.how.get(), theme=self.theme.get(), pics=self.own_pics(), bo3=self.bo3.get().strip(), pieces=int(self.pieces.get()), tex=int(self.tex.get()))
+        a = dict(how=self.how.get(), theme=self.theme.get(), pics=self.own_pics(), bo3=self.bo3.get().strip(), pieces=int(self.pieces.get()), tex=int(self.tex.get()), hd=max(1024, min(2048, 2 * int(self.tex.get()))) if self.hd.get() else 0)
         if a['how'] == 'real' and not a['bo3']:
             messagebox.showinfo('Look', 'Type the name of the BO3 map, for example zm_theater.', parent=self)
             return

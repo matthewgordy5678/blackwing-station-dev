@@ -1,0 +1,2343 @@
+{
+  "_about": "BO7 -> BO3 weapon names for the Target BO3 switch (tools\\weapon_bo3_export.py, 12-01). guns: Weapon Maker key -> BO3 weapon (bo3 '' = unmapped). by_bo7_stem: BO7 gun stem -> BO3 weapons using it. overrides: edit by hand (gun key -> BO3 weapon name); kept on every refresh.",
+  "overrides": {},
+  "guns": {
+    "pistol_standard": {
+      "bo3": "pistol_standard",
+      "from": "bo3_id",
+      "our_name": "MR6",
+      "bo7_name": "1911",
+      "bo7_stems": [
+        "sat_pi_alcor"
+      ]
+    },
+    "knife": {
+      "bo3": "knife",
+      "from": "bo3_id",
+      "our_name": "Knife",
+      "bo7_name": "Knife",
+      "bo7_stems": [
+        "sat_me_knife",
+        "sat_me_knife_mp"
+      ]
+    },
+    "bowie_knife": {
+      "bo3": "bowie_knife",
+      "from": "bo3_id",
+      "our_name": "Bowie Knife",
+      "bo7_name": "Katana",
+      "bo7_stems": [
+        "sat_me_nashira_mp",
+        "sat_me_knife",
+        "sat_me_knife_mp"
+      ]
+    },
+    "ray_gun": {
+      "bo3": "ray_gun",
+      "from": "bo3_id",
+      "our_name": "Prototype Blaster",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ]
+    },
+    "tesla_gun": {
+      "bo3": "tesla_gun",
+      "from": "bo3_id",
+      "our_name": "Sith Lightning Cannon",
+      "bo7_name": "DG-2 (ztron4)",
+      "bo7_stems": [
+        "sat_ar_ztrondg2_mp",
+        "sat_ww_raygun_mp"
+      ]
+    },
+    "ar_accurate": {
+      "bo3": "ar_accurate",
+      "from": "bo3_id",
+      "our_name": "ICR-1",
+      "bo7_name": "MXR-17",
+      "bo7_stems": [
+        "sat_ar_eagle"
+      ]
+    },
+    "ar_cqb": {
+      "bo3": "ar_cqb",
+      "from": "bo3_id",
+      "our_name": "HVK-30",
+      "bo7_name": "VX Compact",
+      "bo7_stems": [
+        "sat_ar_kiwi"
+      ]
+    },
+    "ar_damage": {
+      "bo3": "ar_damage",
+      "from": "bo3_id",
+      "our_name": "Man-O-War",
+      "bo7_name": "Peacekeeper Mk1",
+      "bo7_stems": [
+        "sat_ar_condor"
+      ]
+    },
+    "ar_longburst": {
+      "bo3": "ar_longburst",
+      "from": "bo3_id",
+      "our_name": "M8A7",
+      "bo7_name": "Swordfish A1",
+      "bo7_stems": [
+        "sat_dm_solomon"
+      ]
+    },
+    "ar_marksman": {
+      "bo3": "ar_marksman",
+      "from": "bo3_id",
+      "our_name": "Sheiva",
+      "bo7_name": "M34 Novaline",
+      "bo7_stems": [
+        "sat_dm_kara"
+      ]
+    },
+    "ar_standard": {
+      "bo3": "ar_standard",
+      "from": "bo3_id",
+      "our_name": "KN-44",
+      "bo7_name": "AK-27",
+      "bo7_stems": [
+        "sat_ar_kite"
+      ]
+    },
+    "lmg_cqb": {
+      "bo3": "lmg_cqb",
+      "from": "bo3_id",
+      "our_name": "Dingo",
+      "bo7_name": "Sokol 545",
+      "bo7_stems": [
+        "sat_lm_typhon"
+      ]
+    },
+    "lmg_heavy": {
+      "bo3": "lmg_heavy",
+      "from": "bo3_id",
+      "our_name": "Gorgon",
+      "bo7_name": "XM325",
+      "bo7_stems": [
+        "sat_lm_zeus"
+      ]
+    },
+    "lmg_light": {
+      "bo3": "lmg_light",
+      "from": "bo3_id",
+      "our_name": "BRM",
+      "bo7_name": "MK.78",
+      "bo7_stems": [
+        "sat_lm_hades"
+      ]
+    },
+    "lmg_slowfire": {
+      "bo3": "lmg_slowfire",
+      "from": "bo3_id",
+      "our_name": "48 Dredge",
+      "bo7_name": "XM325",
+      "bo7_stems": [
+        "sat_lm_zeus"
+      ]
+    },
+    "pistol_burst": {
+      "bo3": "pistol_burst",
+      "from": "bo3_id",
+      "our_name": "RK5",
+      "bo7_name": "Velox 5.7",
+      "bo7_stems": [
+        "sat_pi_orion"
+      ]
+    },
+    "pistol_fullauto": {
+      "bo3": "pistol_fullauto",
+      "from": "bo3_id",
+      "our_name": "L-CAR 9",
+      "bo7_name": "Velox 5.7",
+      "bo7_stems": [
+        "sat_pi_orion"
+      ]
+    },
+    "shotgun_fullauto": {
+      "bo3": "shotgun_fullauto",
+      "from": "bo3_id",
+      "our_name": "Haymaker 12",
+      "bo7_name": "Akita",
+      "bo7_stems": [
+        "sat_sh_akita"
+      ]
+    },
+    "shotgun_precision": {
+      "bo3": "shotgun_precision",
+      "from": "bo3_id",
+      "our_name": "Argus",
+      "bo7_name": "Echo 12",
+      "bo7_stems": [
+        "sat_sh_husky"
+      ]
+    },
+    "shotgun_pump": {
+      "bo3": "shotgun_pump",
+      "from": "bo3_id",
+      "our_name": "KRM-262",
+      "bo7_name": "Echo 12",
+      "bo7_stems": [
+        "sat_sh_husky"
+      ]
+    },
+    "shotgun_semiauto": {
+      "bo3": "shotgun_semiauto",
+      "from": "bo3_id",
+      "our_name": "205 Brecci",
+      "bo7_name": "SG-12",
+      "bo7_stems": [
+        "sat_sh_shepherd"
+      ]
+    },
+    "launcher_standard": {
+      "bo3": "launcher_standard",
+      "from": "bo3_id",
+      "our_name": "XM-53",
+      "bo7_name": "AAROW 109",
+      "bo7_stems": [
+        "sat_la_fang"
+      ]
+    },
+    "smg_burst": {
+      "bo3": "smg_burst",
+      "from": "bo3_id",
+      "our_name": "Pharo",
+      "bo7_name": "VST",
+      "bo7_stems": [
+        "sat_sm_bear"
+      ]
+    },
+    "smg_capacity": {
+      "bo3": "smg_capacity",
+      "from": "bo3_id",
+      "our_name": "Weevil",
+      "bo7_name": "Carbon 57",
+      "bo7_stems": [
+        "sat_sm_puma"
+      ]
+    },
+    "smg_fastfire": {
+      "bo3": "smg_fastfire",
+      "from": "bo3_id",
+      "our_name": "Vesper",
+      "bo7_name": "Kogot-7",
+      "bo7_stems": [
+        "sat_sm_hyena"
+      ]
+    },
+    "smg_standard": {
+      "bo3": "smg_standard",
+      "from": "bo3_id",
+      "our_name": "Kuda",
+      "bo7_name": "MPC-25",
+      "bo7_stems": [
+        "sat_sm_cobra"
+      ]
+    },
+    "smg_versatile": {
+      "bo3": "smg_versatile",
+      "from": "bo3_id",
+      "our_name": "VMP",
+      "bo7_name": "VMP",
+      "bo7_stems": [
+        "sat_sm_civet",
+        "sat_sm_bear"
+      ]
+    },
+    "sniper_fastbolt": {
+      "bo3": "sniper_fastbolt",
+      "from": "bo3_id",
+      "our_name": "Locus",
+      "bo7_name": "Hawker HX",
+      "bo7_stems": [
+        "sat_sn_aden"
+      ]
+    },
+    "sniper_fastsemi": {
+      "bo3": "sniper_fastsemi",
+      "from": "bo3_id",
+      "our_name": "Drakon",
+      "bo7_name": "M34 Novaline",
+      "bo7_stems": [
+        "sat_dm_kara"
+      ]
+    },
+    "sniper_powerbolt": {
+      "bo3": "sniper_powerbolt",
+      "from": "bo3_id",
+      "our_name": "SVG-100",
+      "bo7_name": "VS Recon",
+      "bo7_stems": [
+        "sat_sn_drake"
+      ]
+    },
+    "pistol_revolver38": {
+      "bo3": "pistol_revolver38",
+      "from": "bo3_id",
+      "our_name": "Marshal 16",
+      "bo7_name": "Hand Cannon",
+      "bo7_stems": [
+        "sat_pi_handcannon",
+        "sat_pi_alcor"
+      ]
+    },
+    "smg_sten": {
+      "bo3": "smg_sten",
+      "from": "bo3_id",
+      "our_name": "Bootlegger",
+      "bo7_name": "MPC-25",
+      "bo7_stems": [
+        "sat_sm_cobra"
+      ]
+    },
+    "raygun_mark3": {
+      "bo3": "raygun_mark3",
+      "from": "bo3_id",
+      "our_name": "Kyber Disruptor",
+      "bo7_name": "Ray Gun Mark II",
+      "bo7_stems": [
+        "sat_ww_raygunmark2_mp"
+      ]
+    },
+    "ar_famas": {
+      "bo3": "ar_famas",
+      "from": "bo3_id",
+      "our_name": "FFAR",
+      "bo7_name": "Maddox RFB",
+      "bo7_stems": [
+        "sat_ar_macaw"
+      ]
+    },
+    "ar_garand": {
+      "bo3": "ar_garand",
+      "from": "bo3_id",
+      "our_name": "MX Garand",
+      "bo7_name": "KRS-7.62",
+      "bo7_stems": [
+        "sat_dm_samar"
+      ]
+    },
+    "smg_mp40": {
+      "bo3": "smg_mp40",
+      "from": "bo3_id",
+      "our_name": "MP40",
+      "bo7_name": "MPC-25",
+      "bo7_stems": [
+        "sat_sm_cobra"
+      ]
+    },
+    "smg_ppsh": {
+      "bo3": "smg_ppsh",
+      "from": "bo3_id",
+      "our_name": "PPSh",
+      "bo7_name": "Bloodthirsty Papasha",
+      "bo7_stems": [
+        "sat_sm_stoat"
+      ]
+    },
+    "special_crossbow_dw": {
+      "bo3": "special_crossbow_dw",
+      "from": "bo3_id",
+      "our_name": "NX ShadowClaw",
+      "bo7_name": "NX Ravager",
+      "bo7_stems": [
+        "sat_sl_crossbow"
+      ]
+    },
+    "ar_peacekeeper": {
+      "bo3": "ar_peacekeeper",
+      "from": "bo3_id",
+      "our_name": "Peacekeeper MK2",
+      "bo7_name": "Peacekeeper Mk1",
+      "bo7_stems": [
+        "sat_ar_condor"
+      ]
+    },
+    "pistol_energy": {
+      "bo3": "pistol_energy",
+      "from": "bo3_id",
+      "our_name": "Rift E9",
+      "bo7_name": "Velox 5.7",
+      "bo7_stems": [
+        "sat_pi_orion"
+      ]
+    },
+    "shotgun_energy": {
+      "bo3": "shotgun_energy",
+      "from": "bo3_id",
+      "our_name": "Banshii",
+      "bo7_name": "SG-12",
+      "bo7_stems": [
+        "sat_sh_shepherd"
+      ]
+    },
+    "smg_thompson": {
+      "bo3": "smg_thompson",
+      "from": "bo3_id",
+      "our_name": "M1927",
+      "bo7_name": "Sturmwolf 45",
+      "bo7_stems": [
+        "sat_sm_bengal",
+        "sat_sm_cobra"
+      ]
+    },
+    "thundergun": {
+      "bo3": "thundergun",
+      "from": "bo3_id",
+      "our_name": "Force Repulsor",
+      "bo7_name": "Jet Gun (ztron4)",
+      "bo7_stems": [
+        "sat_lm_ztronjetgun_mp",
+        "sat_ww_mantis_zm",
+        "sat_ww_raygunmark2_mp"
+      ]
+    },
+    "launcher_multi": {
+      "bo3": "launcher_multi",
+      "from": "bo3_id",
+      "our_name": "L4 Siege",
+      "bo7_name": "AAROW 109",
+      "bo7_stems": [
+        "sat_la_fang"
+      ]
+    },
+    "t4_ppsh": {
+      "bo3": "t4_ppsh",
+      "from": "bo3_id",
+      "our_name": "PPSh-41 drum",
+      "bo7_name": "Bloodthirsty Papasha",
+      "bo7_stems": [
+        "sat_sm_stoat"
+      ]
+    },
+    "t5_ak47": {
+      "bo3": "t5_ak47",
+      "from": "bo3_id",
+      "our_name": "AK-47",
+      "bo7_name": "AK-27",
+      "bo7_stems": [
+        "sat_ar_kite"
+      ]
+    },
+    "t5_commando": {
+      "bo3": "t5_commando",
+      "from": "bo3_id",
+      "our_name": "Commando",
+      "bo7_name": "Kogot-7",
+      "bo7_stems": [
+        "sat_sm_hyena"
+      ]
+    },
+    "t5_cz75": {
+      "bo3": "t5_cz75",
+      "from": "bo3_id",
+      "our_name": "CZ75",
+      "bo7_name": "CODA 9",
+      "bo7_stems": [
+        "sat_pi_atlas"
+      ]
+    },
+    "t5_cz75_rdw": {
+      "bo3": "t5_cz75_rdw",
+      "from": "bo3_id",
+      "our_name": "CZ75 Dual Wield",
+      "bo7_name": "CODA 9",
+      "bo7_stems": [
+        "sat_pi_atlas"
+      ]
+    },
+    "t5_galil": {
+      "bo3": "t5_galil",
+      "from": "bo3_id",
+      "our_name": "Galil",
+      "bo7_name": "X9 Maverick",
+      "bo7_stems": [
+        "sat_ar_falcon"
+      ]
+    },
+    "t5_hk21": {
+      "bo3": "t5_hk21",
+      "from": "bo3_id",
+      "our_name": "HK21",
+      "bo7_name": "MK.78",
+      "bo7_stems": [
+        "sat_lm_hades"
+      ]
+    },
+    "t5_mp5k": {
+      "bo3": "t5_mp5k",
+      "from": "bo3_id",
+      "our_name": "MP5K",
+      "bo7_name": "Razor 9mm",
+      "bo7_stems": [
+        "sat_sm_komodo"
+      ]
+    },
+    "t5_python": {
+      "bo3": "t5_python",
+      "from": "bo3_id",
+      "our_name": "Python",
+      "bo7_name": "Hand Cannon",
+      "bo7_stems": [
+        "sat_pi_handcannon",
+        "sat_pi_alcor"
+      ]
+    },
+    "t5_spas12": {
+      "bo3": "t5_spas12",
+      "from": "bo3_id",
+      "our_name": "SPAS-12",
+      "bo7_name": "SG-12",
+      "bo7_stems": [
+        "sat_sh_shepherd"
+      ]
+    },
+    "t6_an94": {
+      "bo3": "t6_an94",
+      "from": "bo3_id",
+      "our_name": "AN-94",
+      "bo7_name": "AN-94",
+      "bo7_stems": [
+        "sat_ar_albatross"
+      ]
+    },
+    "t6_blundergat": {
+      "bo3": "t6_blundergat",
+      "from": "bo3_id",
+      "our_name": "Mandalorian Scattergun",
+      "bo7_name": "Blundergat",
+      "bo7_stems": [
+        "sat_ww_mantis_zm",
+        "sat_sh_akita"
+      ]
+    },
+    "t6_dsr50": {
+      "bo3": "t6_dsr50",
+      "from": "bo3_id",
+      "our_name": "DSR 50",
+      "bo7_name": "VS Recon",
+      "bo7_stems": [
+        "sat_sn_drake"
+      ]
+    },
+    "t6_executioner": {
+      "bo3": "t6_executioner",
+      "from": "bo3_id",
+      "our_name": "Executioner",
+      "bo7_name": "Hand Cannon",
+      "bo7_stems": [
+        "sat_pi_handcannon",
+        "sat_pi_alcor"
+      ]
+    },
+    "t6_fiveseven": {
+      "bo3": "t6_fiveseven",
+      "from": "bo3_id",
+      "our_name": "Five-seven",
+      "bo7_name": "Velox 5.7",
+      "bo7_stems": [
+        "sat_pi_orion"
+      ]
+    },
+    "t6_fiveseven_rdw": {
+      "bo3": "t6_fiveseven_rdw",
+      "from": "bo3_id",
+      "our_name": "Five-seven Dual Wield",
+      "bo7_name": "1911",
+      "bo7_stems": [
+        "sat_pi_alcor"
+      ]
+    },
+    "t6_ksg": {
+      "bo3": "t6_ksg",
+      "from": "bo3_id",
+      "our_name": "KSG",
+      "bo7_name": "SG-12",
+      "bo7_stems": [
+        "sat_sh_shepherd"
+      ]
+    },
+    "t6_msmc": {
+      "bo3": "t6_msmc",
+      "from": "bo3_id",
+      "our_name": "MSMC",
+      "bo7_name": "Razor 9mm",
+      "bo7_stems": [
+        "sat_sm_komodo"
+      ]
+    },
+    "t6_pdw57": {
+      "bo3": "t6_pdw57",
+      "from": "bo3_id",
+      "our_name": "PDW-57",
+      "bo7_name": "Carbon 57",
+      "bo7_stems": [
+        "sat_sm_puma"
+      ]
+    },
+    "t6_scarh": {
+      "bo3": "t6_scarh",
+      "from": "bo3_id",
+      "our_name": "SCAR-H",
+      "bo7_name": "X9 Maverick",
+      "bo7_stems": [
+        "sat_ar_falcon"
+      ]
+    },
+    "t8_hades": {
+      "bo3": "t8_hades",
+      "from": "bo3_id",
+      "our_name": "Hades",
+      "bo7_name": "MK.78",
+      "bo7_stems": [
+        "sat_lm_hades"
+      ]
+    },
+    "t8_icr7": {
+      "bo3": "t8_icr7",
+      "from": "bo3_id",
+      "our_name": "ICR-7",
+      "bo7_name": "X9 Maverick",
+      "bo7_stems": [
+        "sat_ar_falcon"
+      ]
+    },
+    "t8_kn57": {
+      "bo3": "t8_kn57",
+      "from": "bo3_id",
+      "our_name": "KN-57",
+      "bo7_name": "X9 Maverick",
+      "bo7_stems": [
+        "sat_ar_falcon"
+      ]
+    },
+    "t8_maddox_rfb": {
+      "bo3": "t8_maddox_rfb",
+      "from": "bo3_id",
+      "our_name": "Maddox RFB",
+      "bo7_name": "Maddox RFB",
+      "bo7_stems": [
+        "sat_ar_macaw"
+      ]
+    },
+    "t8_mog12": {
+      "bo3": "t8_mog12",
+      "from": "bo3_id",
+      "our_name": "MOG 12",
+      "bo7_name": "SG-12",
+      "bo7_stems": [
+        "sat_sh_shepherd"
+      ]
+    },
+    "t8_paladin_hb50": {
+      "bo3": "t8_paladin_hb50",
+      "from": "bo3_id",
+      "our_name": "Paladin HB50",
+      "bo7_name": "Hawker HX",
+      "bo7_stems": [
+        "sat_sn_aden"
+      ]
+    },
+    "t8_saug9mm": {
+      "bo3": "t8_saug9mm",
+      "from": "bo3_id",
+      "our_name": "Saug 9mm",
+      "bo7_name": "Razor 9mm",
+      "bo7_stems": [
+        "sat_sm_komodo"
+      ]
+    },
+    "t8_spitfire": {
+      "bo3": "t8_spitfire",
+      "from": "bo3_id",
+      "our_name": "Spitfire",
+      "bo7_name": "Kogot-7",
+      "bo7_stems": [
+        "sat_sm_hyena"
+      ]
+    },
+    "t8_strife": {
+      "bo3": "t8_strife",
+      "from": "bo3_id",
+      "our_name": "Strife",
+      "bo7_name": "CODA 9",
+      "bo7_stems": [
+        "sat_pi_atlas"
+      ]
+    },
+    "t8_titan": {
+      "bo3": "t8_titan",
+      "from": "bo3_id",
+      "our_name": "Titan",
+      "bo7_name": "XM325",
+      "bo7_stems": [
+        "sat_lm_zeus"
+      ]
+    },
+    "t9_amp63": {
+      "bo3": "t9_amp63",
+      "from": "bo3_id",
+      "our_name": "AMP63",
+      "bo7_name": "1911",
+      "bo7_stems": [
+        "sat_pi_alcor"
+      ]
+    },
+    "t9_diamatti": {
+      "bo3": "t9_diamatti",
+      "from": "bo3_id",
+      "our_name": "Diamatti",
+      "bo7_name": "CODA 9",
+      "bo7_stems": [
+        "sat_pi_atlas"
+      ]
+    },
+    "t9_gallo_sa12": {
+      "bo3": "t9_gallo_sa12",
+      "from": "bo3_id",
+      "our_name": "Gallo SA12",
+      "bo7_name": "SG-12",
+      "bo7_stems": [
+        "sat_sh_shepherd"
+      ]
+    },
+    "t9_hauer77": {
+      "bo3": "t9_hauer77",
+      "from": "bo3_id",
+      "our_name": "Hauer 77",
+      "bo7_name": "SG-12",
+      "bo7_stems": [
+        "sat_sh_shepherd"
+      ]
+    },
+    "t9_krig6": {
+      "bo3": "t9_krig6",
+      "from": "bo3_id",
+      "our_name": "Krig 6",
+      "bo7_name": "MXR-17",
+      "bo7_stems": [
+        "sat_ar_eagle"
+      ]
+    },
+    "t9_mac10": {
+      "bo3": "t9_mac10",
+      "from": "bo3_id",
+      "our_name": "MAC-10",
+      "bo7_name": "Kogot-7",
+      "bo7_stems": [
+        "sat_sm_hyena"
+      ]
+    },
+    "t9_magnum": {
+      "bo3": "t9_magnum",
+      "from": "bo3_id",
+      "our_name": "Magnum",
+      "bo7_name": "Hand Cannon",
+      "bo7_stems": [
+        "sat_pi_handcannon",
+        "sat_pi_alcor"
+      ]
+    },
+    "t9_mp5": {
+      "bo3": "t9_mp5",
+      "from": "bo3_id",
+      "our_name": "MP5",
+      "bo7_name": "Razor 9mm",
+      "bo7_stems": [
+        "sat_sm_komodo"
+      ]
+    },
+    "t9_pelington703": {
+      "bo3": "t9_pelington703",
+      "from": "bo3_id",
+      "our_name": "Pelington 703",
+      "bo7_name": "Hawker HX",
+      "bo7_stems": [
+        "sat_sn_aden"
+      ]
+    },
+    "t9_stoner63": {
+      "bo3": "t9_stoner63",
+      "from": "bo3_id",
+      "our_name": "Stoner 63",
+      "bo7_name": "MK.78",
+      "bo7_stems": [
+        "sat_lm_hades"
+      ]
+    },
+    "t9_xm4": {
+      "bo3": "t9_xm4",
+      "from": "bo3_id",
+      "our_name": "XM4",
+      "bo7_name": "X9 Maverick",
+      "bo7_stems": [
+        "sat_ar_falcon"
+      ]
+    },
+    "t9_pi_1911": {
+      "bo3": "t9_pi_1911",
+      "from": "bo3_id",
+      "our_name": "1911",
+      "bo7_name": "CODA 9",
+      "bo7_stems": [
+        "sat_pi_atlas"
+      ]
+    },
+    "t9_pi_1911_classic": {
+      "bo3": "t9_pi_1911_classic",
+      "from": "bo3_id",
+      "our_name": "1911 Classic",
+      "bo7_name": "CODA 9",
+      "bo7_stems": [
+        "sat_pi_atlas"
+      ]
+    },
+    "t9_pi_1911_rdw": {
+      "bo3": "t9_pi_1911_rdw",
+      "from": "bo3_id",
+      "our_name": "1911 Dual Wield",
+      "bo7_name": "CODA 9",
+      "bo7_stems": [
+        "sat_pi_atlas"
+      ]
+    },
+    "t9_pi_burst": {
+      "bo3": "t9_pi_burst",
+      "from": "bo3_id",
+      "our_name": "Burst Pistol",
+      "bo7_name": "Velox 5.7",
+      "bo7_stems": [
+        "sat_pi_orion"
+      ]
+    },
+    "t9_pi_burst_rdw": {
+      "bo3": "t9_pi_burst_rdw",
+      "from": "bo3_id",
+      "our_name": "Burst Pistol Dual Wield",
+      "bo7_name": "Velox 5.7",
+      "bo7_stems": [
+        "sat_pi_orion"
+      ]
+    },
+    "sw_e11": {
+      "bo3": "sw_e11",
+      "from": "bo3_id",
+      "our_name": "E-11 Blaster",
+      "bo7_name": "AK-27",
+      "bo7_stems": [
+        "sat_ar_kite"
+      ]
+    },
+    "sw_dc15a": {
+      "bo3": "sw_dc15a",
+      "from": "bo3_id",
+      "our_name": "DC-15A",
+      "bo7_name": "MXR-17",
+      "bo7_stems": [
+        "sat_ar_eagle"
+      ]
+    },
+    "sw_a280": {
+      "bo3": "sw_a280",
+      "from": "bo3_id",
+      "our_name": "A280",
+      "bo7_name": "DS20 Mirage",
+      "bo7_stems": [
+        "sat_ar_vulture"
+      ]
+    },
+    "sw_e5": {
+      "bo3": "sw_e5",
+      "from": "bo3_id",
+      "our_name": "E-5 Blaster",
+      "bo7_name": "X9 Maverick",
+      "bo7_stems": [
+        "sat_ar_falcon"
+      ]
+    },
+    "sw_se14": {
+      "bo3": "sw_se14",
+      "from": "bo3_id",
+      "our_name": "SE-14 Pistol",
+      "bo7_name": "Velox 5.7",
+      "bo7_stems": [
+        "sat_pi_orion"
+      ]
+    },
+    "sw_dc17": {
+      "bo3": "sw_dc17",
+      "from": "bo3_id",
+      "our_name": "DC-17 Pistol",
+      "bo7_name": "CODA 9",
+      "bo7_stems": [
+        "sat_pi_atlas"
+      ]
+    },
+    "sw_dl44": {
+      "bo3": "sw_dl44",
+      "from": "bo3_id",
+      "our_name": "DL-44",
+      "bo7_name": "Hand Cannon",
+      "bo7_stems": [
+        "sat_pi_handcannon",
+        "sat_pi_alcor"
+      ]
+    },
+    "sw_rg4d": {
+      "bo3": "sw_rg4d",
+      "from": "bo3_id",
+      "our_name": "RG-4D Pistol",
+      "bo7_name": "CODA 9",
+      "bo7_stems": [
+        "sat_pi_atlas"
+      ]
+    },
+    "sw_e11s": {
+      "bo3": "sw_e11s",
+      "from": "bo3_id",
+      "our_name": "E-11S Sniper",
+      "bo7_name": "M34 Novaline",
+      "bo7_stems": [
+        "sat_dm_kara"
+      ]
+    },
+    "sw_dc15x": {
+      "bo3": "sw_dc15x",
+      "from": "bo3_id",
+      "our_name": "DC-15X Sniper",
+      "bo7_name": "Hawker HX",
+      "bo7_stems": [
+        "sat_sn_aden"
+      ]
+    },
+    "sw_a280s": {
+      "bo3": "sw_a280s",
+      "from": "bo3_id",
+      "our_name": "Rebel Sniper",
+      "bo7_name": "KRS-7.62",
+      "bo7_stems": [
+        "sat_dm_samar"
+      ]
+    },
+    "sw_e5s": {
+      "bo3": "sw_e5s",
+      "from": "bo3_id",
+      "our_name": "E-5S Sniper",
+      "bo7_name": "VS Recon",
+      "bo7_stems": [
+        "sat_sn_drake"
+      ]
+    },
+    "sw_z6": {
+      "bo3": "sw_z6",
+      "from": "bo3_id",
+      "our_name": "Z-6 Rotary Blaster",
+      "bo7_name": "Sokol 545",
+      "bo7_stems": [
+        "sat_lm_typhon"
+      ]
+    },
+    "sw_z6_ice": {
+      "bo3": "sw_z6_ice",
+      "from": "bo3_id",
+      "our_name": "Ice Rotary Cannon",
+      "bo7_name": "Death Machine (ztron4)",
+      "bo7_stems": [
+        "sat_lm_ztrondeathmachine_mp",
+        "sat_lm_zeus"
+      ]
+    },
+    "sw_bowcaster": {
+      "bo3": "sw_bowcaster",
+      "from": "bo3_id",
+      "our_name": "Bowcaster",
+      "bo7_name": "NX Ravager",
+      "bo7_stems": [
+        "sat_sl_crossbow"
+      ]
+    },
+    "sw_cycler": {
+      "bo3": "sw_cycler",
+      "from": "bo3_id",
+      "our_name": "Tusken Cycler",
+      "bo7_name": "VS Recon",
+      "bo7_stems": [
+        "sat_sn_drake"
+      ]
+    },
+    "food_corncob": {
+      "bo3": "food_corncob",
+      "from": "bo3_id",
+      "our_name": "Corn Cob Cannon",
+      "bo7_name": "MK.78",
+      "bo7_stems": [
+        "sat_lm_hades"
+      ]
+    },
+    "food_pie": {
+      "bo3": "food_pie",
+      "from": "bo3_id",
+      "our_name": "Pie Launcher",
+      "bo7_name": "Echo 12",
+      "bo7_stems": [
+        "sat_sh_husky"
+      ]
+    },
+    "food_drumstick": {
+      "bo3": "food_drumstick",
+      "from": "bo3_id",
+      "our_name": "Drumstick",
+      "bo7_name": "1911",
+      "bo7_stems": [
+        "sat_pi_alcor"
+      ]
+    },
+    "food_cranberry": {
+      "bo3": "food_cranberry",
+      "from": "bo3_id",
+      "our_name": "Cranberry Repeater",
+      "bo7_name": "M15 MOD 0",
+      "bo7_stems": [
+        "sat_ar_hawk",
+        "sat_ar_kite"
+      ]
+    },
+    "food_churner": {
+      "bo3": "food_churner",
+      "from": "bo3_id",
+      "our_name": "Butter Churner",
+      "bo7_name": "Echo 12",
+      "bo7_stems": [
+        "sat_sh_husky"
+      ]
+    },
+    "smg_longrange": {
+      "bo3": "smg_longrange",
+      "from": "bo3_id",
+      "our_name": "Razorback",
+      "bo7_name": "VST",
+      "bo7_stems": [
+        "sat_sm_bear"
+      ]
+    },
+    "box_e11": {
+      "bo3": "ar_standard",
+      "from": "bo3_id",
+      "our_name": "E-11",
+      "bo7_name": "AK-27",
+      "bo7_stems": [
+        "sat_ar_kite"
+      ]
+    },
+    "box_dl44": {
+      "bo3": "pistol_burst",
+      "from": "bo3_id",
+      "our_name": "DL-44",
+      "bo7_name": "Velox 5.7",
+      "bo7_stems": [
+        "sat_pi_orion"
+      ]
+    },
+    "box_bowcaster": {
+      "bo3": "sniper_powerbolt",
+      "from": "bo3_id",
+      "our_name": "Bowcaster (heavy bolt)",
+      "bo7_name": "VS Recon",
+      "bo7_stems": [
+        "sat_sn_drake"
+      ]
+    },
+    "box_bowcaster_dual": {
+      "bo3": "special_crossbow_dw",
+      "from": "bo3_id",
+      "our_name": "Twin Bowcasters",
+      "bo7_name": "NX Ravager",
+      "bo7_stems": [
+        "sat_sl_crossbow"
+      ]
+    },
+    "hv_force_repulsor": {
+      "bo3": "thundergun",
+      "from": "bo3_id",
+      "our_name": "Gravy Gun",
+      "bo7_name": "Jet Gun (ztron4)",
+      "bo7_stems": [
+        "sat_lm_ztronjetgun_mp",
+        "sat_ww_mantis_zm",
+        "sat_ww_raygunmark2_mp"
+      ]
+    },
+    "hv_sith_lightning_cannon": {
+      "bo3": "tesla_gun",
+      "from": "bo3_id",
+      "our_name": "Cranberry Cannon",
+      "bo7_name": "DG-2 (ztron4)",
+      "bo7_stems": [
+        "sat_ar_ztrondg2_mp",
+        "sat_ww_raygun_mp"
+      ]
+    },
+    "hv_prototype_blaster": {
+      "bo3": "ray_gun",
+      "from": "bo3_id",
+      "our_name": "Pie Launcher",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ]
+    },
+    "hv_kyber_disruptor": {
+      "bo3": "raygun_mark3",
+      "from": "bo3_id",
+      "our_name": "The Wishbone",
+      "bo7_name": "Ray Gun Mark II",
+      "bo7_stems": [
+        "sat_ww_raygunmark2_mp"
+      ]
+    },
+    "hv_mandalorian_scattergun": {
+      "bo3": "t6_blundergat",
+      "from": "bo3_id",
+      "our_name": "Corn-Cob Scattergun",
+      "bo7_name": "Blundergat",
+      "bo7_stems": [
+        "sat_ww_mantis_zm",
+        "sat_sh_akita"
+      ]
+    },
+    "yu_north_star": {
+      "bo3": "thundergun",
+      "from": "bo3_id",
+      "our_name": "The North Star",
+      "bo7_name": "LGM-1",
+      "bo7_stems": [
+        "sat_ww_ruby_zm",
+        "sat_ww_raygunmark2_mp"
+      ]
+    },
+    "yu_sith_lightning_cannon": {
+      "bo3": "tesla_gun",
+      "from": "bo3_id",
+      "our_name": "Twinkle Coil",
+      "bo7_name": "DG-2 (ztron4)",
+      "bo7_stems": [
+        "sat_ar_ztrondg2_mp",
+        "sat_ww_raygun_mp"
+      ]
+    },
+    "yu_prototype_blaster": {
+      "bo3": "ray_gun",
+      "from": "bo3_id",
+      "our_name": "Peppermint Ray",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ]
+    },
+    "yu_kyber_disruptor": {
+      "bo3": "raygun_mark3",
+      "from": "bo3_id",
+      "our_name": "Snow Globe",
+      "bo7_name": "Ray Gun Mark II",
+      "bo7_stems": [
+        "sat_ww_raygunmark2_mp"
+      ]
+    },
+    "yu_mandalorian_scattergun": {
+      "bo3": "t6_blundergat",
+      "from": "bo3_id",
+      "our_name": "The Nutcracker",
+      "bo7_name": "Blundergat",
+      "bo7_stems": [
+        "sat_ww_mantis_zm",
+        "sat_sh_akita"
+      ]
+    },
+    "hoth_m2_flamethrower": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Tauntaun Warmer",
+      "bo7_name": "Necrofluid Gauntlet",
+      "bo7_stems": [
+        "sat_ww_firefly_zm",
+        "sat_sh_akita"
+      ],
+      "wanted": "m2_flamethrower",
+      "why": "no BO3 weapon named 'm2_flamethrower' in the owner's table / GDTs / stock list"
+    },
+    "grudge_winch": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Grudge Winch",
+      "bo7_name": "NX Ravager",
+      "bo7_stems": [
+        "sat_sl_crossbow"
+      ],
+      "wanted": "ww_grudge_winch",
+      "why": "no BO3 weapon named 'ww_grudge_winch' in the owner's table / GDTs / stock list"
+    },
+    "smww_asylum": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Shock Therapy",
+      "bo7_name": "DG-2 (ztron4)",
+      "bo7_stems": [
+        "sat_ar_ztrondg2_mp",
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_asylum_ee",
+      "why": "no BO3 weapon named 'outbreak_asylum_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_castle": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Stormbrand",
+      "bo7_name": "DG-2 (ztron4)",
+      "bo7_stems": [
+        "sat_ar_ztrondg2_mp",
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "outbreak_castle_ee",
+      "why": "no BO3 weapon named 'outbreak_castle_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_coast": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Frost Lamp",
+      "bo7_name": "Ray Gun Mark II",
+      "bo7_stems": [
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "outbreak_coast_ee",
+      "why": "no BO3 weapon named 'outbreak_coast_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_cosmo": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Orbit Breaker",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_cosmo_ee",
+      "why": "no BO3 weapon named 'outbreak_cosmo_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_die": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Sky Slinger",
+      "bo7_name": "Ray Gun Mark II",
+      "bo7_stems": [
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "outbreak_die_ee",
+      "why": "no BO3 weapon named 'outbreak_die_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_generic": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Wildcard",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_generic_ee",
+      "why": "no BO3 weapon named 'outbreak_generic_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_genesis": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Rift Shard",
+      "bo7_name": "Ray Gun Mark II",
+      "bo7_stems": [
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "outbreak_genesis_ee",
+      "why": "no BO3 weapon named 'outbreak_genesis_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_giant": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Vril-Chrono Rift Cannon",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_giant_ee",
+      "why": "no BO3 weapon named 'outbreak_giant_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_island": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Venom Sprayer",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_island_ee",
+      "why": "no BO3 weapon named 'outbreak_island_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_kino": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Projector Beam",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_kino_ee",
+      "why": "no BO3 weapon named 'outbreak_kino_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_moon": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Lunar Lance",
+      "bo7_name": "Ray Gun Mark II",
+      "bo7_stems": [
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "outbreak_moon_ee",
+      "why": "no BO3 weapon named 'outbreak_moon_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_prison": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Blunderbuss",
+      "bo7_name": "Blundergat",
+      "bo7_stems": [
+        "sat_ww_mantis_zm",
+        "sat_sh_akita"
+      ],
+      "wanted": "outbreak_prison_ee",
+      "why": "no BO3 weapon named 'outbreak_prison_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_proto": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Last Light",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_proto_ee",
+      "why": "no BO3 weapon named 'outbreak_proto_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_stalin": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Flak Fist",
+      "bo7_name": "Ray Gun Mark II",
+      "bo7_stems": [
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "outbreak_stalin_ee",
+      "why": "no BO3 weapon named 'outbreak_stalin_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_sumpf": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Firefly Lantern",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_sumpf_ee",
+      "why": "no BO3 weapon named 'outbreak_sumpf_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_temple": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Sunstone",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_temple_ee",
+      "why": "no BO3 weapon named 'outbreak_temple_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_tomb": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Trench Torch",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_tomb_ee",
+      "why": "no BO3 weapon named 'outbreak_tomb_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_town": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Road Flare",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "outbreak_town_ee",
+      "why": "no BO3 weapon named 'outbreak_town_ee' in the owner's table / GDTs / stock list"
+    },
+    "smww_zod": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "The Night Ticket",
+      "bo7_name": "Ray Gun Mark II",
+      "bo7_stems": [
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "outbreak_zod_ee",
+      "why": "no BO3 weapon named 'outbreak_zod_ee' in the owner's table / GDTs / stock list"
+    },
+    "saber_frost": {
+      "bo3": "zm_outbreak_saber_held_frost",
+      "from": "bo3_id",
+      "our_name": "Frost Saber",
+      "bo7_name": "Katana",
+      "bo7_stems": [
+        "sat_me_nashira_mp",
+        "sat_me_knife_mp",
+        "sat_me_knife"
+      ]
+    },
+    "saber_ember": {
+      "bo3": "zm_outbreak_saber_held_ember",
+      "from": "bo3_id",
+      "our_name": "Ember Saber",
+      "bo7_name": "Katana",
+      "bo7_stems": [
+        "sat_me_nashira_mp",
+        "sat_me_knife_mp",
+        "sat_me_knife"
+      ]
+    },
+    "saber_storm": {
+      "bo3": "zm_outbreak_saber_held_storm",
+      "from": "bo3_id",
+      "our_name": "Storm Saber",
+      "bo7_name": "Arcblade",
+      "bo7_stems": [
+        "sat_me_wasat_mp",
+        "sat_me_nashira_mp",
+        "sat_me_knife_mp",
+        "sat_me_knife"
+      ]
+    },
+    "saber_gale": {
+      "bo3": "zm_outbreak_saber_held_gale",
+      "from": "bo3_id",
+      "our_name": "Gale Saber",
+      "bo7_name": "Path of Sorrows",
+      "bo7_stems": [
+        "sat_me_elnath_mp",
+        "sat_me_nashira_mp",
+        "sat_me_knife_mp",
+        "sat_me_knife"
+      ]
+    },
+    "bo7_akita": {
+      "bo3": "bo7_akita",
+      "from": "bo3_id",
+      "our_name": "Akita",
+      "bo7_name": "Akita",
+      "bo7_stems": [
+        "sat_sh_akita"
+      ]
+    },
+    "bo7_akita_dw": {
+      "bo3": "bo7_akita_dw",
+      "from": "bo3_id",
+      "our_name": "Dual Akitas",
+      "bo7_name": "Akita",
+      "bo7_stems": [
+        "sat_sh_akita"
+      ]
+    },
+    "bo7_raygunmark2": {
+      "bo3": "bo7_raygunmark2",
+      "from": "bo3_id",
+      "our_name": "Ray Gun Mark II (bo7)",
+      "bo7_name": "Ray Gun Mark II",
+      "bo7_stems": [
+        "sat_ww_raygunmark2_mp"
+      ]
+    },
+    "bo7_hornet": {
+      "bo3": "bo7_hornet",
+      "from": "bo3_id",
+      "our_name": "Hornet (bo7)",
+      "bo7_name": "Nekomancer",
+      "bo7_stems": [
+        "sat_ww_hornet_zm"
+      ]
+    },
+    "bo7_scarab": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Scarab Ww",
+      "bo7_name": "Warden's Blight",
+      "bo7_stems": [
+        "sat_ww_scarab_zm"
+      ],
+      "wanted": "bo7_scarab",
+      "why": "no BO3 weapon named 'bo7_scarab' in the owner's table / GDTs / stock list"
+    },
+    "bo7_ruby": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Ruby Ww",
+      "bo7_name": "LGM-1",
+      "bo7_stems": [
+        "sat_ww_ruby_zm"
+      ],
+      "wanted": "bo7_ruby",
+      "why": "no BO3 weapon named 'bo7_ruby' in the owner's table / GDTs / stock list"
+    },
+    "bo7_raygun": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Ray Gun (bo7)",
+      "bo7_name": "Ray Gun",
+      "bo7_stems": [
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "bo7_raygun",
+      "why": "no BO3 weapon named 'bo7_raygun' in the owner's table / GDTs / stock list"
+    },
+    "bo7_sundergat": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Sundergat Ww",
+      "bo7_name": "Blundergat",
+      "bo7_stems": [
+        "sat_ww_mantis_zm"
+      ],
+      "wanted": "bo7_sundergat",
+      "why": "no BO3 weapon named 'bo7_sundergat' in the owner's table / GDTs / stock list"
+    },
+    "bo7_crossbow": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Crossbow (bo7)",
+      "bo7_name": "NX Ravager",
+      "bo7_stems": [
+        "sat_sl_crossbow"
+      ],
+      "wanted": "bo7_crossbow",
+      "why": "no BO3 weapon named 'bo7_crossbow' in the owner's table / GDTs / stock list"
+    },
+    "bo7_stoat": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Stoat Ppsh",
+      "bo7_name": "Bloodthirsty Papasha",
+      "bo7_stems": [
+        "sat_sm_stoat"
+      ],
+      "wanted": "bo7_stoat",
+      "why": "no BO3 weapon named 'bo7_stoat' in the owner's table / GDTs / stock list"
+    },
+    "bo7_kite": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Kite Ar (bo7)",
+      "bo7_name": "AK-27",
+      "bo7_stems": [
+        "sat_ar_kite"
+      ],
+      "wanted": "bo7_kite",
+      "why": "no BO3 weapon named 'bo7_kite' in the owner's table / GDTs / stock list"
+    },
+    "bo7_komodo": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Komodo Smg",
+      "bo7_name": "Razor 9mm",
+      "bo7_stems": [
+        "sat_sm_komodo"
+      ],
+      "wanted": "bo7_komodo",
+      "why": "no BO3 weapon named 'bo7_komodo' in the owner's table / GDTs / stock list"
+    },
+    "bo7_orion": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Orion Pistol",
+      "bo7_name": "Velox 5.7",
+      "bo7_stems": [
+        "sat_pi_orion"
+      ],
+      "wanted": "bo7_orion",
+      "why": "no BO3 weapon named 'bo7_orion' in the owner's table / GDTs / stock list"
+    },
+    "bo7_shepherd": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Shepherd Sh",
+      "bo7_name": "SG-12",
+      "bo7_stems": [
+        "sat_sh_shepherd"
+      ],
+      "wanted": "bo7_shepherd",
+      "why": "no BO3 weapon named 'bo7_shepherd' in the owner's table / GDTs / stock list"
+    },
+    "bo7_typhon": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Typhon Lmg",
+      "bo7_name": "Sokol 545",
+      "bo7_stems": [
+        "sat_lm_typhon"
+      ],
+      "wanted": "bo7_typhon",
+      "why": "no BO3 weapon named 'bo7_typhon' in the owner's table / GDTs / stock list"
+    },
+    "bo7_drake": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Drake Sniper",
+      "bo7_name": "VS Recon",
+      "bo7_stems": [
+        "sat_sn_drake"
+      ],
+      "wanted": "bo7_drake",
+      "why": "no BO3 weapon named 'bo7_drake' in the owner's table / GDTs / stock list"
+    },
+    "eq_frag_grenade": {
+      "bo3": "frag_grenade",
+      "from": "bo3_id",
+      "our_name": "Frag Grenade",
+      "bo7_name": "sat_frag_grenade_zm",
+      "bo7_stems": [
+        "sat_frag_grenade_zm"
+      ]
+    },
+    "eq_cymbal_monkey": {
+      "bo3": "cymbal_monkey",
+      "from": "bo3_id",
+      "our_name": "Cymbal Monkey",
+      "bo7_name": "sat_monkey_bomb_zm",
+      "bo7_stems": [
+        "sat_monkey_bomb_zm"
+      ]
+    },
+    "eq_bouncingbetty": {
+      "bo3": "bouncingbetty",
+      "from": "bo3_id",
+      "our_name": "Bouncing Betty",
+      "bo7_name": "sat_claymore",
+      "bo7_stems": [
+        "sat_claymore"
+      ]
+    },
+    "eq_octobomb": {
+      "bo3": "octobomb",
+      "from": "bo3_id",
+      "our_name": "Li'l Arnie",
+      "bo7_name": "sat_blackhole_bomb_zm",
+      "bo7_stems": [
+        "sat_blackhole_bomb_zm"
+      ]
+    },
+    "eq_zod_riotshield": {
+      "bo3": "zod_riotshield",
+      "from": "bo3_id",
+      "our_name": "Rocket Shield",
+      "bo7_name": "",
+      "bo7_stems": []
+    },
+    "eq_hero_gravityspikes_melee": {
+      "bo3": "hero_gravityspikes_melee",
+      "from": "bo3_id",
+      "our_name": "Ragnarok DG-4",
+      "bo7_name": "",
+      "bo7_stems": []
+    },
+    "bo6_ice_staff": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Ice Staff",
+      "bo7_name": "BO6, else sat_ww_raygunmark2_mp",
+      "bo7_stems": [
+        "t10_ww_zmb_staff_ice",
+        "t10_ww_zmb_staffs_ice",
+        "t10_ww_zmb_staffs",
+        "t10_ww_staff_ice",
+        "t10_ww_icestaff",
+        "ww_staff_ice_t10",
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "bo6_ice_staff",
+      "why": "no BO3 weapon named 'bo6_ice_staff' in the owner's table / GDTs / stock list"
+    },
+    "bo6_dg2": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Wunderwaffe DG-2",
+      "bo7_name": "BO6, else sat_ar_ztrondg2_mp",
+      "bo7_stems": [
+        "t10_ww_zmb_dg2",
+        "t10_ww_dg2",
+        "t10_ar_zmb_dg2",
+        "ww_dg2_t10",
+        "ww_tesla_gun_t10",
+        "sat_ar_ztrondg2_mp",
+        "sat_ww_raygun_mp"
+      ],
+      "wanted": "bo6_dg2",
+      "why": "no BO3 weapon named 'bo6_dg2' in the owner's table / GDTs / stock list"
+    },
+    "bo6_jetgun": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Jet Gun",
+      "bo7_name": "BO6, else sat_lm_ztronjetgun_mp",
+      "bo7_stems": [
+        "t10_ww_zmb_jetgun",
+        "t10_ww_jetgun",
+        "t10_lm_jetgun",
+        "ww_jetgun_t10",
+        "sat_lm_ztronjetgun_mp",
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "bo6_jetgun",
+      "why": "no BO3 weapon named 'bo6_jetgun' in the owner's table / GDTs / stock list"
+    },
+    "bo6_beamsmasher": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Beamsmasher",
+      "bo7_name": "BO6, else sat_ww_raygunmark2_mp",
+      "bo7_stems": [
+        "t10_ww_zmb_drisaac11",
+        "t10_ww_drisaac11",
+        "t10_ww_zmb_beamsmasher",
+        "t10_ww_beamsmasher",
+        "ww_dri11_t10",
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "bo6_beamsmasher",
+      "why": "no BO3 weapon named 'bo6_beamsmasher' in the owner's table / GDTs / stock list"
+    },
+    "bo6_rgm2_p": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Ray Gun Mark II-P",
+      "bo7_name": "BO6, else sat_ww_raygunmark2_mp",
+      "bo7_stems": [
+        "t10_ww_zmb_smg_mercyking2_var_p",
+        "t10_ww_zmb_smg_mercyking2_p",
+        "t10_ww_zmb_mercyking2_p",
+        "t10_ww_raygunmark2_p",
+        "sat_ww_raygunmark2_p",
+        "sat_ww_raygunmark2p",
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "bo6_rgm2_p",
+      "why": "no BO3 weapon named 'bo6_rgm2_p' in the owner's table / GDTs / stock list"
+    },
+    "bo6_rgm2_r": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Ray Gun Mark II-R",
+      "bo7_name": "BO6, else sat_ww_raygunmark2_mp",
+      "bo7_stems": [
+        "t10_ww_zmb_smg_mercyking2_var_r",
+        "t10_ww_zmb_smg_mercyking2_r",
+        "t10_ww_zmb_mercyking2_r",
+        "t10_ww_raygunmark2_r",
+        "sat_ww_raygunmark2_r",
+        "sat_ww_raygunmark2r",
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "bo6_rgm2_r",
+      "why": "no BO3 weapon named 'bo6_rgm2_r' in the owner's table / GDTs / stock list"
+    },
+    "bo6_rgm2_w": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Ray Gun Mark II-W",
+      "bo7_name": "BO6, else sat_ww_raygunmark2_mp",
+      "bo7_stems": [
+        "t10_ww_zmb_smg_mercyking2_var_w",
+        "t10_ww_zmb_smg_mercyking2_w",
+        "t10_ww_zmb_mercyking2_w",
+        "t10_ww_raygunmark2_w",
+        "sat_ww_raygunmark2_w",
+        "sat_ww_raygunmark2w",
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "bo6_rgm2_w",
+      "why": "no BO3 weapon named 'bo6_rgm2_w' in the owner's table / GDTs / stock list"
+    },
+    "bo6_gorgofex": {
+      "bo3": "",
+      "from": "bo3_id",
+      "our_name": "Gorgofex",
+      "bo7_name": "BO6, else sat_ww_raygunmark2_mp",
+      "bo7_stems": [
+        "t10_ww_zmb_gorgofex",
+        "t10_ww_gorgofex",
+        "t10_ww_zmb_table23",
+        "ww_gorgofex_t10",
+        "sat_ww_raygunmark2_mp"
+      ],
+      "wanted": "bo6_gorgofex",
+      "why": "no BO3 weapon named 'bo6_gorgofex' in the owner's table / GDTs / stock list"
+    }
+  },
+  "by_bo7_stem": {
+    "sat_ar_albatross": [
+      "t6_an94"
+    ],
+    "sat_ar_condor": [
+      "ar_damage",
+      "ar_peacekeeper"
+    ],
+    "sat_ar_eagle": [
+      "ar_accurate",
+      "t9_krig6",
+      "sw_dc15a"
+    ],
+    "sat_ar_falcon": [
+      "t5_galil",
+      "t6_scarh",
+      "t8_icr7",
+      "t8_kn57",
+      "t9_xm4",
+      "sw_e5"
+    ],
+    "sat_ar_hawk": [
+      "food_cranberry"
+    ],
+    "sat_ar_kite": [
+      "ar_standard",
+      "t5_ak47",
+      "sw_e11",
+      "food_cranberry"
+    ],
+    "sat_ar_kiwi": [
+      "ar_cqb"
+    ],
+    "sat_ar_macaw": [
+      "ar_famas",
+      "t8_maddox_rfb"
+    ],
+    "sat_ar_vulture": [
+      "sw_a280"
+    ],
+    "sat_ar_ztrondg2_mp": [
+      "tesla_gun"
+    ],
+    "sat_blackhole_bomb_zm": [
+      "octobomb"
+    ],
+    "sat_claymore": [
+      "bouncingbetty"
+    ],
+    "sat_dm_kara": [
+      "ar_marksman",
+      "sniper_fastsemi",
+      "sw_e11s"
+    ],
+    "sat_dm_samar": [
+      "ar_garand",
+      "sw_a280s"
+    ],
+    "sat_dm_solomon": [
+      "ar_longburst"
+    ],
+    "sat_frag_grenade_zm": [
+      "frag_grenade"
+    ],
+    "sat_la_fang": [
+      "launcher_standard",
+      "launcher_multi"
+    ],
+    "sat_lm_hades": [
+      "lmg_light",
+      "t5_hk21",
+      "t8_hades",
+      "t9_stoner63",
+      "food_corncob"
+    ],
+    "sat_lm_typhon": [
+      "lmg_cqb",
+      "sw_z6"
+    ],
+    "sat_lm_zeus": [
+      "lmg_heavy",
+      "lmg_slowfire",
+      "t8_titan",
+      "sw_z6_ice"
+    ],
+    "sat_lm_ztrondeathmachine_mp": [
+      "sw_z6_ice"
+    ],
+    "sat_lm_ztronjetgun_mp": [
+      "thundergun"
+    ],
+    "sat_me_elnath_mp": [
+      "zm_outbreak_saber_held_gale"
+    ],
+    "sat_me_knife": [
+      "knife",
+      "bowie_knife",
+      "zm_outbreak_saber_held_frost",
+      "zm_outbreak_saber_held_ember",
+      "zm_outbreak_saber_held_storm",
+      "zm_outbreak_saber_held_gale"
+    ],
+    "sat_me_knife_mp": [
+      "knife",
+      "bowie_knife",
+      "zm_outbreak_saber_held_frost",
+      "zm_outbreak_saber_held_ember",
+      "zm_outbreak_saber_held_storm",
+      "zm_outbreak_saber_held_gale"
+    ],
+    "sat_me_nashira_mp": [
+      "bowie_knife",
+      "zm_outbreak_saber_held_frost",
+      "zm_outbreak_saber_held_ember",
+      "zm_outbreak_saber_held_storm",
+      "zm_outbreak_saber_held_gale"
+    ],
+    "sat_me_wasat_mp": [
+      "zm_outbreak_saber_held_storm"
+    ],
+    "sat_monkey_bomb_zm": [
+      "cymbal_monkey"
+    ],
+    "sat_pi_alcor": [
+      "pistol_standard",
+      "pistol_revolver38",
+      "t5_python",
+      "t6_executioner",
+      "t6_fiveseven_rdw",
+      "t9_amp63",
+      "t9_magnum",
+      "sw_dl44",
+      "food_drumstick"
+    ],
+    "sat_pi_atlas": [
+      "t5_cz75",
+      "t5_cz75_rdw",
+      "t8_strife",
+      "t9_diamatti",
+      "t9_pi_1911",
+      "t9_pi_1911_classic",
+      "t9_pi_1911_rdw",
+      "sw_dc17",
+      "sw_rg4d"
+    ],
+    "sat_pi_handcannon": [
+      "pistol_revolver38",
+      "t5_python",
+      "t6_executioner",
+      "t9_magnum",
+      "sw_dl44"
+    ],
+    "sat_pi_orion": [
+      "pistol_burst",
+      "pistol_fullauto",
+      "pistol_energy",
+      "t6_fiveseven",
+      "t9_pi_burst",
+      "t9_pi_burst_rdw",
+      "sw_se14"
+    ],
+    "sat_sh_akita": [
+      "shotgun_fullauto",
+      "t6_blundergat",
+      "bo7_akita",
+      "bo7_akita_dw"
+    ],
+    "sat_sh_husky": [
+      "shotgun_precision",
+      "shotgun_pump",
+      "food_pie",
+      "food_churner"
+    ],
+    "sat_sh_shepherd": [
+      "shotgun_semiauto",
+      "shotgun_energy",
+      "t5_spas12",
+      "t6_ksg",
+      "t8_mog12",
+      "t9_gallo_sa12",
+      "t9_hauer77"
+    ],
+    "sat_sl_crossbow": [
+      "special_crossbow_dw",
+      "sw_bowcaster"
+    ],
+    "sat_sm_bear": [
+      "smg_burst",
+      "smg_versatile",
+      "smg_longrange"
+    ],
+    "sat_sm_bengal": [
+      "smg_thompson"
+    ],
+    "sat_sm_civet": [
+      "smg_versatile"
+    ],
+    "sat_sm_cobra": [
+      "smg_standard",
+      "smg_sten",
+      "smg_mp40",
+      "smg_thompson"
+    ],
+    "sat_sm_hyena": [
+      "smg_fastfire",
+      "t5_commando",
+      "t8_spitfire",
+      "t9_mac10"
+    ],
+    "sat_sm_komodo": [
+      "t5_mp5k",
+      "t6_msmc",
+      "t8_saug9mm",
+      "t9_mp5"
+    ],
+    "sat_sm_puma": [
+      "smg_capacity",
+      "t6_pdw57"
+    ],
+    "sat_sm_stoat": [
+      "smg_ppsh",
+      "t4_ppsh"
+    ],
+    "sat_sn_aden": [
+      "sniper_fastbolt",
+      "t8_paladin_hb50",
+      "t9_pelington703",
+      "sw_dc15x"
+    ],
+    "sat_sn_drake": [
+      "sniper_powerbolt",
+      "t6_dsr50",
+      "sw_e5s",
+      "sw_cycler"
+    ],
+    "sat_ww_hornet_zm": [
+      "bo7_hornet"
+    ],
+    "sat_ww_mantis_zm": [
+      "thundergun",
+      "t6_blundergat"
+    ],
+    "sat_ww_raygun_mp": [
+      "ray_gun",
+      "tesla_gun"
+    ],
+    "sat_ww_raygunmark2_mp": [
+      "raygun_mark3",
+      "thundergun",
+      "bo7_raygunmark2"
+    ],
+    "sat_ww_ruby_zm": [
+      "thundergun"
+    ]
+  },
+  "unmapped": [
+    {
+      "key": "hoth_m2_flamethrower",
+      "our_name": "Tauntaun Warmer",
+      "wanted": "m2_flamethrower",
+      "why": "no BO3 weapon named 'm2_flamethrower' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "grudge_winch",
+      "our_name": "Grudge Winch",
+      "wanted": "ww_grudge_winch",
+      "why": "no BO3 weapon named 'ww_grudge_winch' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_asylum",
+      "our_name": "Shock Therapy",
+      "wanted": "outbreak_asylum_ee",
+      "why": "no BO3 weapon named 'outbreak_asylum_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_castle",
+      "our_name": "The Stormbrand",
+      "wanted": "outbreak_castle_ee",
+      "why": "no BO3 weapon named 'outbreak_castle_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_coast",
+      "our_name": "The Frost Lamp",
+      "wanted": "outbreak_coast_ee",
+      "why": "no BO3 weapon named 'outbreak_coast_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_cosmo",
+      "our_name": "The Orbit Breaker",
+      "wanted": "outbreak_cosmo_ee",
+      "why": "no BO3 weapon named 'outbreak_cosmo_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_die",
+      "our_name": "The Sky Slinger",
+      "wanted": "outbreak_die_ee",
+      "why": "no BO3 weapon named 'outbreak_die_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_generic",
+      "our_name": "The Wildcard",
+      "wanted": "outbreak_generic_ee",
+      "why": "no BO3 weapon named 'outbreak_generic_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_genesis",
+      "our_name": "The Rift Shard",
+      "wanted": "outbreak_genesis_ee",
+      "why": "no BO3 weapon named 'outbreak_genesis_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_giant",
+      "our_name": "Vril-Chrono Rift Cannon",
+      "wanted": "outbreak_giant_ee",
+      "why": "no BO3 weapon named 'outbreak_giant_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_island",
+      "our_name": "The Venom Sprayer",
+      "wanted": "outbreak_island_ee",
+      "why": "no BO3 weapon named 'outbreak_island_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_kino",
+      "our_name": "The Projector Beam",
+      "wanted": "outbreak_kino_ee",
+      "why": "no BO3 weapon named 'outbreak_kino_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_moon",
+      "our_name": "The Lunar Lance",
+      "wanted": "outbreak_moon_ee",
+      "why": "no BO3 weapon named 'outbreak_moon_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_prison",
+      "our_name": "The Blunderbuss",
+      "wanted": "outbreak_prison_ee",
+      "why": "no BO3 weapon named 'outbreak_prison_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_proto",
+      "our_name": "The Last Light",
+      "wanted": "outbreak_proto_ee",
+      "why": "no BO3 weapon named 'outbreak_proto_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_stalin",
+      "our_name": "The Flak Fist",
+      "wanted": "outbreak_stalin_ee",
+      "why": "no BO3 weapon named 'outbreak_stalin_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_sumpf",
+      "our_name": "The Firefly Lantern",
+      "wanted": "outbreak_sumpf_ee",
+      "why": "no BO3 weapon named 'outbreak_sumpf_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_temple",
+      "our_name": "The Sunstone",
+      "wanted": "outbreak_temple_ee",
+      "why": "no BO3 weapon named 'outbreak_temple_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_tomb",
+      "our_name": "The Trench Torch",
+      "wanted": "outbreak_tomb_ee",
+      "why": "no BO3 weapon named 'outbreak_tomb_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_town",
+      "our_name": "The Road Flare",
+      "wanted": "outbreak_town_ee",
+      "why": "no BO3 weapon named 'outbreak_town_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "smww_zod",
+      "our_name": "The Night Ticket",
+      "wanted": "outbreak_zod_ee",
+      "why": "no BO3 weapon named 'outbreak_zod_ee' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "bo7_scarab",
+      "our_name": "Scarab Ww",
+      "wanted": "bo7_scarab",
+      "why": "no BO3 weapon named 'bo7_scarab' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "bo7_ruby",
+      "our_name": "Ruby Ww",
+      "wanted": "bo7_ruby",
+      "why": "no BO3 weapon named 'bo7_ruby' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "bo7_raygun",
+      "our_name": "Ray Gun (bo7)",
+      "wanted": "bo7_raygun",
+      "why": "no BO3 weapon named 'bo7_raygun' in the owner's table / GDTs / stock list",
+      "suggest": "ray_gun"
+    },
+    {
+      "key": "bo7_sundergat",
+      "our_name": "Sundergat Ww",
+      "wanted": "bo7_sundergat",
+      "why": "no BO3 weapon named 'bo7_sundergat' in the owner's table / GDTs / stock list",
+      "suggest": "t6_blundergat"
+    },
+    {
+      "key": "bo7_crossbow",
+      "our_name": "Crossbow (bo7)",
+      "wanted": "bo7_crossbow",
+      "why": "no BO3 weapon named 'bo7_crossbow' in the owner's table / GDTs / stock list",
+      "suggest": "special_crossbow_dw"
+    },
+    {
+      "key": "bo7_stoat",
+      "our_name": "Stoat Ppsh",
+      "wanted": "bo7_stoat",
+      "why": "no BO3 weapon named 'bo7_stoat' in the owner's table / GDTs / stock list",
+      "suggest": "smg_ppsh"
+    },
+    {
+      "key": "bo7_kite",
+      "our_name": "Kite Ar (bo7)",
+      "wanted": "bo7_kite",
+      "why": "no BO3 weapon named 'bo7_kite' in the owner's table / GDTs / stock list",
+      "suggest": "ar_standard"
+    },
+    {
+      "key": "bo7_komodo",
+      "our_name": "Komodo Smg",
+      "wanted": "bo7_komodo",
+      "why": "no BO3 weapon named 'bo7_komodo' in the owner's table / GDTs / stock list",
+      "suggest": "smg_standard"
+    },
+    {
+      "key": "bo7_orion",
+      "our_name": "Orion Pistol",
+      "wanted": "bo7_orion",
+      "why": "no BO3 weapon named 'bo7_orion' in the owner's table / GDTs / stock list",
+      "suggest": "pistol_burst"
+    },
+    {
+      "key": "bo7_shepherd",
+      "our_name": "Shepherd Sh",
+      "wanted": "bo7_shepherd",
+      "why": "no BO3 weapon named 'bo7_shepherd' in the owner's table / GDTs / stock list",
+      "suggest": "shotgun_pump"
+    },
+    {
+      "key": "bo7_typhon",
+      "our_name": "Typhon Lmg",
+      "wanted": "bo7_typhon",
+      "why": "no BO3 weapon named 'bo7_typhon' in the owner's table / GDTs / stock list",
+      "suggest": "lmg_cqb"
+    },
+    {
+      "key": "bo7_drake",
+      "our_name": "Drake Sniper",
+      "wanted": "bo7_drake",
+      "why": "no BO3 weapon named 'bo7_drake' in the owner's table / GDTs / stock list",
+      "suggest": "sniper_fastbolt"
+    },
+    {
+      "key": "bo6_ice_staff",
+      "our_name": "Ice Staff",
+      "wanted": "bo6_ice_staff",
+      "why": "no BO3 weapon named 'bo6_ice_staff' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "bo6_dg2",
+      "our_name": "Wunderwaffe DG-2",
+      "wanted": "bo6_dg2",
+      "why": "no BO3 weapon named 'bo6_dg2' in the owner's table / GDTs / stock list",
+      "suggest": "tesla_gun"
+    },
+    {
+      "key": "bo6_jetgun",
+      "our_name": "Jet Gun",
+      "wanted": "bo6_jetgun",
+      "why": "no BO3 weapon named 'bo6_jetgun' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "bo6_beamsmasher",
+      "our_name": "Beamsmasher",
+      "wanted": "bo6_beamsmasher",
+      "why": "no BO3 weapon named 'bo6_beamsmasher' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "bo6_rgm2_p",
+      "our_name": "Ray Gun Mark II-P",
+      "wanted": "bo6_rgm2_p",
+      "why": "no BO3 weapon named 'bo6_rgm2_p' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "bo6_rgm2_r",
+      "our_name": "Ray Gun Mark II-R",
+      "wanted": "bo6_rgm2_r",
+      "why": "no BO3 weapon named 'bo6_rgm2_r' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "bo6_rgm2_w",
+      "our_name": "Ray Gun Mark II-W",
+      "wanted": "bo6_rgm2_w",
+      "why": "no BO3 weapon named 'bo6_rgm2_w' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    },
+    {
+      "key": "bo6_gorgofex",
+      "our_name": "Gorgofex",
+      "wanted": "bo6_gorgofex",
+      "why": "no BO3 weapon named 'bo6_gorgofex' in the owner's table / GDTs / stock list",
+      "suggest": ""
+    }
+  ],
+  "counts": {
+    "guns": 181,
+    "mapped": 140,
+    "unmapped": 41
+  }
+}

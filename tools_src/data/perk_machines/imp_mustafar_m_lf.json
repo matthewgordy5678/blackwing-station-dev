@@ -1,0 +1,352 @@
+{
+ "format": "blackwing_perk_machines",
+ "version": 1,
+ "project": "imp_mustafar_m_lf",
+ "title": "Mustafar on Paradox Junction (per-level host fit)",
+ "made": "2026-12-01 19:39",
+ "machines": [
+  {
+   "id": "m1",
+   "kind": "perk",
+   "perk": "kyber_precision",
+   "stock": "",
+   "pool": [],
+   "label": "Kyber Precision",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_deadshot_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -192.0,
+    2240.0,
+    94.0
+   ],
+   "facing": 90.0,
+   "room": "r31",
+   "src_id": "perk1",
+   "bo3": {
+    "model": "zm_outbreak_machine_kyber_precision",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_kyber_precision_jingle",
+    "sting": "zmb_outbreak_perk_kyber_precision_sting",
+    "light": "0.2 1 1",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m2",
+   "kind": "perk",
+   "perk": "bacta_surge",
+   "stock": "",
+   "pool": [],
+   "label": "Bacta Surge",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_quick_revive_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    192.0,
+    2240.0,
+    94.0
+   ],
+   "facing": 90.0,
+   "room": "r33",
+   "src_id": "perk2",
+   "bo3": {
+    "model": "zm_outbreak_machine_bacta_surge",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_bacta_surge_jingle",
+    "sting": "zmb_outbreak_perk_bacta_surge_sting",
+    "light": "0.2 1 0.35",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m3",
+   "kind": "perk",
+   "perk": "black_box",
+   "stock": "",
+   "pool": [],
+   "label": "Black Box",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_death_perception_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -352.0,
+    -64.0,
+    30.0
+   ],
+   "facing": 90.0,
+   "room": "r18",
+   "src_id": "perk3",
+   "bo3": {
+    "model": "zm_outbreak_machine_black_box",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_black_box_jingle",
+    "sting": "zmb_outbreak_perk_black_box_sting",
+    "light": "0.9 0.9 0.3",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m4",
+   "kind": "perk",
+   "perk": "second_self",
+   "stock": "",
+   "pool": [],
+   "label": "Second Self",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_quick_revive_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    352.0,
+    -64.0,
+    30.0
+   ],
+   "facing": 90.0,
+   "room": "r21",
+   "src_id": "perk4",
+   "bo3": {
+    "model": "zm_outbreak_machine_second_self",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_second_self_jingle",
+    "sting": "zmb_outbreak_perk_second_self_sting",
+    "light": "0.3 0.9 0.9",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m5",
+   "kind": "perk",
+   "perk": "carrion_sense",
+   "stock": "",
+   "pool": [],
+   "label": "Carrion Sense",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_death_perception_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -224.0,
+    1024.0,
+    30.0
+   ],
+   "facing": 90.0,
+   "room": "r20",
+   "src_id": "perk5",
+   "bo3": {
+    "model": "zm_outbreak_machine_carrion_sense",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_carrion_sense_jingle",
+    "sting": "zmb_outbreak_perk_carrion_sense_sting",
+    "light": "0.9 0.5 0.2",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m6",
+   "kind": "perk",
+   "perk": "arc_discharge",
+   "stock": "",
+   "pool": [],
+   "label": "Arc Discharge",
+   "hint": "",
+   "price": 2000,
+   "bo7_model": "t10_zm_machine_elemental_pop_on",
+   "glow": "cyan",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -1088.0,
+    -3264.0,
+    118.0
+   ],
+   "facing": 270.0,
+   "room": "r05",
+   "src_id": "perk6",
+   "bo3": {
+    "model": "zm_outbreak_machine_arc_discharge",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_arc_discharge_jingle",
+    "sting": "zmb_outbreak_perk_arc_discharge_sting",
+    "light": "0.3 0.6 1",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m7",
+   "kind": "perk",
+   "perk": "stasis_web",
+   "stock": "",
+   "pool": [],
+   "label": "Stasis Web",
+   "hint": "",
+   "price": 4000,
+   "bo7_model": "t10_zm_machine_staminup_on",
+   "glow": "blue",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -832.0,
+    -3264.0,
+    118.0
+   ],
+   "facing": 270.0,
+   "room": "r09",
+   "src_id": "perk7",
+   "bo3": {
+    "model": "zm_outbreak_machine_stasis_web",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_stasis_web_jingle",
+    "sting": "zmb_outbreak_perk_stasis_web_sting",
+    "light": "0.6 0.3 1",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m8",
+   "kind": "perk",
+   "perk": "requisition_lottery",
+   "stock": "",
+   "pool": [],
+   "label": "Requisition Lottery",
+   "hint": "",
+   "price": 1500,
+   "bo7_model": "t10_zm_machine_death_perception_on",
+   "glow": "yellow",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -448.0,
+    -3264.0,
+    118.0
+   ],
+   "facing": 270.0,
+   "room": "r09",
+   "src_id": "perk8",
+   "bo3": {
+    "model": "zm_outbreak_machine_requisition_lottery",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_requisition_lottery_jingle",
+    "sting": "zmb_outbreak_perk_requisition_lottery_sting",
+    "light": "1 1 1",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m9",
+   "kind": "perk",
+   "perk": "blast_dampener",
+   "stock": "",
+   "pool": [],
+   "label": "Blast Dampener",
+   "hint": "",
+   "price": 2000,
+   "bo7_model": "t10_zm_machine_phd_flopper_on",
+   "glow": "purple",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -192.0,
+    -3264.0,
+    118.0
+   ],
+   "facing": 270.0,
+   "room": "r09",
+   "src_id": "perk9",
+   "bo3": {
+    "model": "zm_outbreak_machine_blast_dampener",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_blast_dampener_jingle",
+    "sting": "zmb_outbreak_perk_blast_dampener_sting",
+    "light": "0.7 0.2 0.9",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m10",
+   "kind": "perk",
+   "perk": "salvage_instinct",
+   "stock": "",
+   "pool": [],
+   "label": "Salvage Instinct",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_death_perception_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -2048.0,
+    2368.0,
+    30.0
+   ],
+   "facing": 90.0,
+   "room": "r25",
+   "src_id": "perk10",
+   "bo3": {
+    "model": "zm_outbreak_machine_salvage_instinct",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_salvage_instinct_jingle",
+    "sting": "zmb_outbreak_perk_salvage_instinct_sting",
+    "light": "0.75 0.3 1",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m11",
+   "kind": "perk",
+   "perk": "shock_strike",
+   "stock": "",
+   "pool": [],
+   "label": "Shock Strike",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_elemental_pop_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -1664.0,
+    2368.0,
+    30.0
+   ],
+   "facing": 90.0,
+   "room": "r28",
+   "src_id": "perk11",
+   "bo3": {
+    "model": "zm_outbreak_machine_shock_strike",
+    "prefab": "",
+    "jingle": "zmb_outbreak_perk_shock_strike_jingle",
+    "sting": "zmb_outbreak_perk_shock_strike_sting",
+    "light": "1 0.9 0.2",
+    "light_radius": 110,
+    "fx": ""
+   }
+  }
+ ],
+ "removed_src": [],
+ "saved": "2026-12-01 19:39"
+}

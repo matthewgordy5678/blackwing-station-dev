@@ -155,5 +155,11 @@ class InputGateTests(unittest.TestCase):
         self.assertIn("input gate", s.reason)
 
 
+class MainMonitor(unittest.TestCase):
+    def test_second_monitor_is_seen(self):
+        self.assertFalse(C.on_main((-1920, 252, 0, 1332), (2560, 1440)))
+        self.assertTrue(C.on_main((-8, -8, 2568, 1448), (2560, 1440)))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -53,6 +53,10 @@ class Backend:
     evidence: str
     limitation: str = ""
     runtime_tested: bool = False
+    selectable: bool = True
+    security_status: str = "not_assessed"
+    offline_compatibility: str = "not_assessed"
+    online_compatibility: str = "not_tested"
 
 
 @runtime_checkable
@@ -106,6 +110,9 @@ def _backend_catalog() -> dict[str, Backend]:
                 "does not prove the row is visible or launchable in BO7; it does "
                 "not load custom BO3 assets."
             ),
+            security_status="documented_package_format_only",
+            offline_compatibility="source_packaging_only",
+            online_compatibility="not_tested",
         ),
         "bo7_native_assets": Backend(
             backend_id="bo7_native_assets",
@@ -121,6 +128,40 @@ def _backend_catalog() -> dict[str, Backend]:
             ),
             limitation=_NATIVE_BLOCKER,
             runtime_tested=False,
+            selectable=False,
+            security_status="no_runtime_adapter_loaded",
+            offline_compatibility="package_preparation_only",
+            online_compatibility="not_tested_no_runtime_interface",
+        ),
+        "nebula_reported_offline": Backend(
+            backend_id="nebula_reported_offline",
+            target="bo7",
+            mode="reported_external_runtime",
+            availability="blocked_security_policy",
+            capabilities={
+                **{name: "not_reported" for name in CAPABILITIES},
+                "custom_models": "reported_offline_render_not_independently_verified",
+                "weapons": "reported_offline_render_not_independently_verified",
+            },
+            accepted_inputs=(),
+            evidence=(
+                "docs/MORNING_REPORT_2026-12-04.md reports an original BO3 Thunder Gun "
+                "rendered and used in an offline BO7 test, with screenshots/logs referenced "
+                "in the report. This is agent-reported evidence, not an independent Blackwing "
+                "verification. The same report says the Nebula DLL loads files without checking "
+                "who signed them."
+            ),
+            limitation=(
+                "Disabled by Blackwing security policy because the reported loader does not "
+                "preserve publisher-signature verification. Blackwing will not load, install, "
+                "or invoke this DLL. It is not approved for online or protected sessions. "
+                "No authorized multiplayer test or signature-preserving interface is verified."
+            ),
+            runtime_tested=False,
+            selectable=False,
+            security_status="blocked_signature_verification_not_preserved",
+            offline_compatibility="reported_only_not_independently_verified",
+            online_compatibility="blocked_not_authorized_or_tested",
         ),
         "bo3_offline_package": Backend(
             backend_id="bo3_offline_package",
@@ -135,6 +176,9 @@ def _backend_catalog() -> dict[str, Backend]:
             ),
             limitation="Creates reusable offline packages; no BO7 runtime loading is implied.",
             runtime_tested=False,
+            security_status="not_applicable_offline_only",
+            offline_compatibility="available_offline",
+            online_compatibility="not_applicable",
         ),
     }
 
@@ -156,6 +200,10 @@ def list_backends(target: str | None = None) -> list[dict]:
             "evidence": backend.evidence,
             "limitation": backend.limitation,
             "runtime_tested": backend.runtime_tested,
+            "selectable": backend.selectable,
+            "security_status": backend.security_status,
+            "offline_compatibility": backend.offline_compatibility,
+            "online_compatibility": backend.online_compatibility,
         })
     return rows
 
@@ -169,6 +217,10 @@ def select_backend(backend_id: str, target: str = "bo7") -> Backend:
     if backend.target != target_spec.name:
         raise BackendUnavailableError(
             f"Backend {backend_id} targets {backend.target}, not {target_spec.name}."
+        )
+    if not backend.selectable:
+        raise BackendUnavailableError(
+            f"Backend {backend.backend_id} is not selectable ({backend.availability}): {backend.limitation}"
         )
     if backend.availability == "blocked":
         raise BackendUnavailableError(f"{backend.backend_id} is blocked: {backend.limitation}")
@@ -291,11 +343,17 @@ def build_runtime_registration_request(
     ready = (
         backend.availability == "available_native_verified"
         and backend.runtime_tested
+        and backend.selectable
         and not unsupported
     )
+    security_blocked = backend.security_status.startswith("blocked_")
     request = {
         "schema": "blackwing_runtime_registration_request/1",
-        "status": "ready_for_verified_adapter" if ready else "blocked_no_verified_native_backend",
+        "status": (
+            "ready_for_verified_adapter" if ready else
+            "blocked_security_policy" if security_blocked else
+            "blocked_no_verified_native_backend"
+        ),
         "target": target_spec.name,
         "backend_id": backend_id,
         "package": {
@@ -309,6 +367,10 @@ def build_runtime_registration_request(
         "required_capabilities": required,
         "unsupported_capabilities": unsupported,
         "backend_availability": backend.availability,
+        "backend_selectable": backend.selectable,
+        "security_status": backend.security_status,
+        "offline_compatibility": backend.offline_compatibility,
+        "online_compatibility": backend.online_compatibility,
         "runtime_tested": backend.runtime_tested,
         "native_loading_verified": ready,
         "registered": False,

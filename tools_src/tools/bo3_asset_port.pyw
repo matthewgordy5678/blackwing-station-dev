@@ -283,6 +283,13 @@ class App:
     # ------------------------------------------------------------------ tab 6: camo maker
     def tab_camo(self, nb):
         f = ttk.Frame(nb); nb.add(f, text="Camo maker")
+        sub = ttk.Notebook(f); sub.pack(fill="both", expand=True)
+        replacement = ttk.Frame(sub); sub.add(replacement, text="BO7 Camo Replacement")
+        self.tab_camo_replacement(replacement)
+        skins = ttk.Frame(sub); sub.add(skins, text="BO3 Gun Skin Library (offline)")
+        self.tab_bo3_weapon_skins(skins)
+
+    def tab_camo_replacement(self, f):
         top = ttk.Frame(f); top.pack(fill="x", padx=6, pady=6)
         ttk.Label(top, text="BO7 camo to change:").pack(side="left")
         self.c_camo = tk.StringVar()
@@ -305,6 +312,139 @@ class App:
         self.c_pic = self.scroll_picture(body)
         self.c_text = tk.Text(body, wrap="word", font=("Segoe UI", 10), width=40); self.c_text.pack(side="left", fill="both", expand=True)
         self.cm_refresh()
+
+    def tab_bo3_weapon_skins(self, f):
+        catalog = CM.bo3_weapon_catalog()
+        self.ws_catalog = {"%s — %s" % (item["display_name"], item["id"]): item for item in catalog}
+        box = ttk.LabelFrame(f, text="Existing BO3 weapon catalog (%d guns)" % len(catalog))
+        box.pack(fill="x", padx=8, pady=8)
+        ttk.Label(box, text="Gun:").grid(row=0, column=0, sticky="w", padx=5, pady=5)
+        self.ws_gun = tk.StringVar(value=next(iter(self.ws_catalog), ""))
+        ttk.Combobox(box, textvariable=self.ws_gun, values=list(self.ws_catalog), state="readonly", width=46).grid(
+            row=0, column=1, sticky="w", padx=5, pady=5)
+        ttk.Label(box, text="Skin name:").grid(row=0, column=2, sticky="w", padx=5, pady=5)
+        self.ws_name = tk.StringVar()
+        ttk.Entry(box, textvariable=self.ws_name, width=24).grid(row=0, column=3, sticky="w", padx=5, pady=5)
+
+        self.ws_normal = tk.StringVar()
+        self.ws_pap = tk.StringVar()
+        ttk.Label(box, text="Normal skin picture:").grid(row=1, column=0, sticky="w", padx=5, pady=4)
+        ttk.Entry(box, textvariable=self.ws_normal, width=70, state="readonly").grid(row=1, column=1, columnspan=2, sticky="ew", padx=5, pady=4)
+        ttk.Button(box, text="Choose picture…", command=self.ws_choose_normal).grid(row=1, column=3, sticky="w", padx=5, pady=4)
+        ttk.Label(box, text="Pack-a-Punch picture:").grid(row=2, column=0, sticky="w", padx=5, pady=4)
+        ttk.Entry(box, textvariable=self.ws_pap, width=70, state="readonly").grid(row=2, column=1, columnspan=2, sticky="ew", padx=5, pady=4)
+        ttk.Button(box, text="Choose picture…", command=self.ws_choose_pap).grid(row=2, column=3, sticky="w", padx=5, pady=4)
+        self.ws_same = tk.BooleanVar(value=False)
+        ttk.Checkbutton(box, text="Use the normal picture for Pack-a-Punch too", variable=self.ws_same,
+                        command=self.ws_preview).grid(row=3, column=1, columnspan=2, sticky="w", padx=5, pady=3)
+        ttk.Button(box, text="Create offline skin pair", command=self.ws_create).grid(row=3, column=3, sticky="w", padx=5, pady=3)
+        box.columnconfigure(1, weight=1)
+
+        saved = ttk.LabelFrame(f, text="Saved skin pairs")
+        saved.pack(fill="x", padx=8, pady=(0, 6))
+        self.ws_saved = tk.StringVar()
+        self.ws_saved_box = ttk.Combobox(saved, textvariable=self.ws_saved, state="readonly", width=82)
+        self.ws_saved_box.pack(side="left", padx=5, pady=5)
+        self.ws_saved_box.bind("<<ComboboxSelected>>", self.ws_select_saved)
+        ttk.Button(saved, text="Refresh", command=self.ws_refresh).pack(side="left", padx=4)
+
+        body = ttk.Frame(f); body.pack(fill="both", expand=True, padx=8, pady=6)
+        preview_box = ttk.LabelFrame(body, text="Preview — Normal / Pack-a-Punch")
+        preview_box.pack(side="left", fill="both", expand=True, padx=(0, 6))
+        self.ws_preview_label = ttk.Label(preview_box, text="Choose one or two pictures to preview.")
+        self.ws_preview_label.pack(fill="both", expand=True, padx=6, pady=6)
+        self.ws_info = tk.Text(body, wrap="word", font=("Segoe UI", 10), width=42, height=12)
+        self.ws_info.pack(side="left", fill="y")
+        self.show(self.ws_info, "Offline skin authoring for the full 87-gun catalog.\n\n" +
+                  "Each saved pair contains normal.png, pack_a_punch.png, skin.json and a preview.\n\n" +
+                  "This prepares original-image packages; it does not add a BO3/BO7 runtime skin or install files.\n" +
+                  "Project snapshot/Drive availability depends on the existing sync destination; remote cloud state is not assumed.")
+        self.ws_refresh()
+
+    def ws_choose_normal(self):
+        path = filedialog.askopenfilename(title="Choose the normal skin picture",
+            filetypes=[("Pictures", "*.png *.jpg *.jpeg *.tga *.bmp *.webp"), ("All files", "*.*")])
+        if path:
+            self.ws_normal.set(path)
+            self.ws_preview()
+
+    def ws_choose_pap(self):
+        path = filedialog.askopenfilename(title="Choose the Pack-a-Punch skin picture",
+            filetypes=[("Pictures", "*.png *.jpg *.jpeg *.tga *.bmp *.webp"), ("All files", "*.*")])
+        if path:
+            self.ws_pap.set(path)
+            self.ws_preview()
+
+    def ws_preview(self):
+        from PIL import Image, ImageDraw, ImageTk
+        normal_path = self.ws_normal.get()
+        pap_path = normal_path if self.ws_same.get() else self.ws_pap.get()
+        if not normal_path and not pap_path:
+            self.ws_preview_label.configure(image="", text="Choose one or two pictures to preview.")
+            return
+        w, h, gap, top = 300, 300, 18, 34
+        board = Image.new("RGB", (w * 2 + gap + 24, h + top + 18), (24, 26, 32))
+        draw = ImageDraw.Draw(board)
+        for index, (caption, path) in enumerate((("NORMAL", normal_path), ("PACK-A-PUNCH", pap_path))):
+            x = 8 + index * (w + gap)
+            draw.text((x, 8), caption, fill=(245, 245, 248))
+            if path and os.path.isfile(path):
+                with Image.open(path) as source:
+                    im = source.convert("RGBA")
+                    edge = min(im.size)
+                    left, y = (im.width - edge) // 2, (im.height - edge) // 2
+                    im = im.crop((left, y, left + edge, y + edge)).resize((w, h), Image.Resampling.LANCZOS)
+                    board.paste(im.convert("RGB"), (x, top))
+            else:
+                draw.rectangle((x, top, x + w - 1, top + h - 1), fill=(48, 50, 58), outline=(110, 112, 120))
+                draw.text((x + 10, top + 10), "No picture selected", fill=(210, 210, 215))
+        self.keep = getattr(self, "keep", {})
+        self.keep["bo3_skin_pair_live_preview"] = ImageTk.PhotoImage(board)
+        self.ws_preview_label.configure(image=self.keep["bo3_skin_pair_live_preview"], text="")
+
+    def ws_create(self):
+        item = self.ws_catalog.get(self.ws_gun.get())
+        if not item:
+            messagebox.showerror(TITLE, "Choose a gun from the catalog.")
+            return
+        name = self.ws_name.get().strip()
+        normal = self.ws_normal.get()
+        pap = None if self.ws_same.get() else self.ws_pap.get()
+        if not normal:
+            messagebox.showerror(TITLE, "Choose the normal skin picture.")
+            return
+        if not pap and not self.ws_same.get():
+            messagebox.showerror(TITLE, "Choose a Pack-a-Punch picture or select the same-picture option.")
+            return
+        self.run(lambda: CM.make_bo3_weapon_skin(item["id"], name, normal, pap), self.ws_created)
+
+    def ws_created(self, info):
+        self.ws_refresh("%s — %s [%s/%s]" % (info["gun_name"], info["skin_name"], info["gun_id"], info["skin_id"]))
+        self.picture(self.ws_preview_label, info["preview_path"], w=700)
+        self.show(self.ws_info, "Offline skin pair created.\n\nGun: %s (%s)\nSkin: %s\nFolder: %s\n\nRuntime status: unverified; no game files were installed.\nCloud replication: not verified." %
+                  (info["gun_name"], info["gun_id"], info["skin_name"], info["path"]))
+
+    def ws_refresh(self, pick=None):
+        packs = CM.bo3_weapon_skin_packs()
+        labels = ["%s — %s [%s/%s]" % (x.get("gun_name"), x.get("skin_name"), x.get("gun_id"), x.get("skin_id")) for x in packs]
+        self.ws_saved_lookup = dict(zip(labels, packs))
+        self.ws_saved_box.configure(values=labels)
+        if pick in labels:
+            self.ws_saved.set(pick)
+            self.ws_select_saved()
+        elif not self.ws_saved.get() and labels:
+            self.ws_saved.set(labels[0])
+            self.ws_select_saved()
+        elif not labels:
+            self.ws_saved.set("")
+
+    def ws_select_saved(self, _event=None):
+        info = self.ws_saved_lookup.get(self.ws_saved.get(), {})
+        preview = info.get("preview_path")
+        if preview:
+            self.picture(self.ws_preview_label, preview, w=700)
+            self.show(self.ws_info, "Saved offline skin pair.\n\nGun: %s (%s)\nSkin: %s\nPackage: %s\n\nRuntime status: unverified. Cloud replication is not asserted." %
+                      (info.get("gun_name"), info.get("gun_id"), info.get("skin_name"), info.get("path")))
 
     def cm_refresh(self, pick=None):
         ps = [p["name"] for p in CM.packs()]

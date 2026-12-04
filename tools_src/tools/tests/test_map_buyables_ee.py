@@ -130,7 +130,8 @@ class Buyables(unittest.TestCase):
             out = os.path.join(td, "copy.json")
             res = MB.auto_place(self.m, kinds=["armor"], dry_run=False, out=out)
             self.assertEqual(res["written"], os.path.abspath(out))
-            self.assertEqual(len(json.load(open(out, encoding="utf-8"))["buys"]), 13)
+            with open(out, encoding="utf-8") as fh:
+                self.assertEqual(len(json.load(fh)["buys"]), 13)
         with self.assertRaises(ValueError):
             MB.save_copy(self.m, MUSTAFAR)
         with self.assertRaises(ValueError):
@@ -182,7 +183,8 @@ class EESteps(unittest.TestCase):
         self.assertEqual(st[1]["requires"], ["s01"])
 
     def test_round_trip_harvest_ee(self):
-        ee = json.load(open(EE_FIREFLY, encoding="utf-8-sig"))
+        with open(EE_FIREFLY, encoding="utf-8-sig") as fh:
+            ee = json.load(fh)
         st = ES.from_ee_maker(ee, self.h)
         self.assertEqual(len(st), len(ee["steps"]))
         iss = ES.validate(self.h, st)
@@ -197,7 +199,8 @@ class EESteps(unittest.TestCase):
         st = self.chain(self.m, [[-944.0, -3504.0, 126.0]])
         with tempfile.TemporaryDirectory() as td:
             p, _ = ES.export(self.m, st, os.path.join(td, "ee.json"))
-            self.assertEqual(json.load(open(p, encoding="utf-8"))["steps"][0]["pos"], [0.0, 0.0, 8.0])
+            with open(p, encoding="utf-8") as fh:
+                self.assertEqual(json.load(fh)["steps"][0]["pos"], [0.0, 0.0, 8.0])
             with self.assertRaises(ValueError):
                 ES.export(self.m, st, p)                        # exists
         with self.assertRaises(ValueError):

@@ -45,6 +45,19 @@ class Look(unittest.TestCase):
         self.assertNotRegex(s, r'[(,] -\d')
         self.assertNotRegex(s, r'foreach \((level|self)\.')
 
+    def test_original_look_hides_stand_ins_only(self):
+        r = [('m1', [1, 2, 3], '', 100)]
+        a, b = L.script(PROJ, r), L.script(PROJ, r, original=True)
+        self.assertNotIn('bw_lk_props', a)
+        self.assertIn('level.gp_imp_t_ip_props.size - level.gp_imp_t_ip_nm', b)
+        self.assertNotRegex(b, r'[(, ]0[,);]')
+
+    def test_sharper_look_is_a_switch(self):
+        s = L.script(PROJ, [('bw_real_t_00_01', [1, 2, 3], '', 100)], original=True)
+        self.assertIn('getdvar("bw_look_hd", "0") != level.bw_lk_hd', s)
+        self.assertIn('level.bw_lk_hd = "0";', s)                            # a match starts with the original look
+        self.assertEqual(s.count('bw_lk_add("'), 1)
+
     def test_pictures_are_in_range(self):
         for name, th in L.THEMES.items():
             self.assertEqual(set(th), set(L.PARTS), name)
@@ -131,6 +144,17 @@ class Guns(unittest.TestCase):
         self.assertIn('bw_rg_add("kn44", "KN-44"', s)
         self.assertNotIn('//GUNS', s)
         self.assertNotIn('"galil"', s)
+
+
+class Start(unittest.TestCase):
+    def test_installed_packs_are_start_weapons(self):
+        import class_core as K
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(K.real_guns(d), [])
+            os.makedirs(os.path.join(d, 'bw_guns_wonder'))
+            with open(os.path.join(d, 'bw_guns_wonder', 'guns.json'), 'w') as f:
+                json.dump({'raygun': {'shown': 'Ray Gun'}, 'thundergun': {'shown': 'Thunder Gun'}}, f)
+            self.assertEqual(K.real_guns(d), [('Ray Gun (real BO3 model)', '', '@g:raygun')])
 
 
 class Maps(unittest.TestCase):

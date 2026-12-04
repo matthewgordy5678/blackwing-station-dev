@@ -1,0 +1,71 @@
+{
+ "version": 1,
+ "note": "12-01 owner: the BO6 wonder weapons BO7 ships (seen in the BO7 loadout, BO6 tab, Kronos 'BO6 weapons' switch) go into our maps' Mystery Box (rare, BO3-like odds) and are the Easter-egg reward. Read by tools/bo3_map_to_bo7.py (room maps + box_weapons_for(key) for tools/map_import.py packs / Map Maker / start room) and tools/bo3_weapons_to_bo7.py (menu mod: ARMORY 'ww' rows, real BO7 box roll on our maps, EE reward kind 'wonder' via dvar bw_wp_give_mapww). Each weapon: 'try' = names in order; in game the FIRST one weaponexists() accepts (plain, then _zm, then _mp) is used. 'verified' = names the game already gives (Kronos / Blackwing scripts that load); the t10_* BO6 names are NOT verified yet (built from the BO6 model names wpn_t10_wm_ww_zmb_* in forge_tool's model list) - the verified BO7 fallback keeps every roll working. In game dvar bw_box_ww_last / bw_wp_dbg shows which name won: write it into 'verified' after a test.",
+ "weapons": {
+  "bo6_ice_staff": {
+   "name": "Ice Staff", "pap": "Ull's Arrow", "rarity": 5, "fx": "freeze.1.25.120.40",
+   "bo6_model": "wpn_t10_wm_ww_zmb_staffs_nocol",
+   "try": ["t10_ww_zmb_staff_ice", "t10_ww_zmb_staffs_ice", "t10_ww_zmb_staffs", "t10_ww_staff_ice", "t10_ww_icestaff", "ww_staff_ice_t10"],
+   "fallback": ["sat_ww_raygunmark2_mp"],
+   "verified": ["sat_ww_raygunmark2_mp"]
+  },
+  "bo6_dg2": {
+   "name": "Wunderwaffe DG-2", "pap": "Wunderwaffe DG-3 JZ", "rarity": 5, "fx": "-",
+   "bo6_model": "wpn_t10_wm_ww_zmb_dg2",
+   "try": ["t10_ww_zmb_dg2", "t10_ww_dg2", "t10_ar_zmb_dg2", "ww_dg2_t10", "ww_tesla_gun_t10"],
+   "fallback": ["sat_ar_ztrondg2_mp", "sat_ww_raygun_mp"],
+   "verified": ["sat_ww_raygun_mp", "sat_ar_ztrondg2_mp (ztron4 / Dead Ops map only)"]
+  },
+  "bo6_jetgun": {
+   "name": "Jet Gun", "pap": "The Hurricane", "rarity": 5, "fx": "-",
+   "bo6_model": "wpn_t10_wm_rec_jetgun_celnoir (blueprint)",
+   "try": ["t10_ww_zmb_jetgun", "t10_ww_jetgun", "t10_lm_jetgun", "ww_jetgun_t10"],
+   "fallback": ["sat_lm_ztronjetgun_mp", "sat_ww_raygunmark2_mp"],
+   "verified": ["sat_ww_raygunmark2_mp", "sat_lm_ztronjetgun_mp (ztron4 / Dead Ops map only)"]
+  },
+  "bo6_beamsmasher": {
+   "name": "Beamsmasher", "pap": "Beamsmasher (Upgraded)", "rarity": 5, "fx": "-",
+   "bo6_model": "wpn_t10_wm_ww_zmb_drisaac11 (DRI-11 Beamsmasher)",
+   "try": ["t10_ww_zmb_drisaac11", "t10_ww_drisaac11", "t10_ww_zmb_beamsmasher", "t10_ww_beamsmasher", "ww_dri11_t10"],
+   "fallback": ["sat_ww_raygunmark2_mp"],
+   "verified": ["sat_ww_raygunmark2_mp"]
+  },
+  "bo6_rgm2_p": {
+   "name": "Ray Gun Mark II-P", "pap": "Ray Gun Mark II-P (Upgraded)", "rarity": 5, "fx": "-",
+   "bo6_model": "wpn_t10_vm_ww_zmb_smg_mercyking2_var_p",
+   "try": ["t10_ww_zmb_smg_mercyking2_var_p", "t10_ww_zmb_smg_mercyking2_p", "t10_ww_zmb_mercyking2_p", "t10_ww_raygunmark2_p", "sat_ww_raygunmark2_p", "sat_ww_raygunmark2p"],
+   "fallback": ["sat_ww_raygunmark2_mp"],
+   "verified": ["sat_ww_raygunmark2_mp"]
+  },
+  "bo6_rgm2_r": {
+   "name": "Ray Gun Mark II-R", "pap": "Ray Gun Mark II-R (Upgraded)", "rarity": 5, "fx": "-",
+   "bo6_model": "wpn_t10_wm_ww_zmb_smg_mercyking2 (base; no -R model listed)",
+   "try": ["t10_ww_zmb_smg_mercyking2_var_r", "t10_ww_zmb_smg_mercyking2_r", "t10_ww_zmb_mercyking2_r", "t10_ww_raygunmark2_r", "sat_ww_raygunmark2_r", "sat_ww_raygunmark2r"],
+   "fallback": ["sat_ww_raygunmark2_mp"],
+   "verified": ["sat_ww_raygunmark2_mp"]
+  },
+  "bo6_rgm2_w": {
+   "name": "Ray Gun Mark II-W", "pap": "Ray Gun Mark II-W (Upgraded)", "rarity": 5, "fx": "-",
+   "bo6_model": "wpn_t10_wm_ww_zmb_smg_mercyking2 (base; no -W model listed)",
+   "try": ["t10_ww_zmb_smg_mercyking2_var_w", "t10_ww_zmb_smg_mercyking2_w", "t10_ww_zmb_mercyking2_w", "t10_ww_raygunmark2_w", "sat_ww_raygunmark2_w", "sat_ww_raygunmark2w"],
+   "fallback": ["sat_ww_raygunmark2_mp"],
+   "verified": ["sat_ww_raygunmark2_mp"]
+  },
+  "bo6_gorgofex": {
+   "name": "Gorgofex", "pap": "Gorgofex (Upgraded)", "rarity": 5, "fx": "-",
+   "bo6_model": "unknown (wpn_t10_wm_ww_zmb_table23 is a guess)",
+   "try": ["t10_ww_zmb_gorgofex", "t10_ww_gorgofex", "t10_ww_zmb_table23", "ww_gorgofex_t10"],
+   "fallback": ["sat_ww_raygunmark2_mp"],
+   "verified": ["sat_ww_raygunmark2_mp"]
+  }
+ },
+ "maps_note": "First row whose 'match' text is part of the map key wins (Map Maker / import pack key, start-room key imp_<map>_start_<host>, room map key, or for the Easter egg only the BO7 host map). chance_permille = chance per box spin that the spin is a wonder weapon (BO3: one Ray Gun among ~25-30 box guns = ~3-4 %), then one of 'ww' at random. box 0 = Easter-egg reward only (no box roll).",
+ "maps": [
+  {"match": ["origins"], "ww": ["bo6_ice_staff"], "chance_permille": 40, "box": 1},
+  {"match": ["giant", "kino"], "ww": ["bo6_dg2"], "chance_permille": 40, "box": 1},
+  {"match": ["mustafar", "blackwing", "naboo", "tantive", "swbf_mus1", "swbf_tan1"], "ww": ["bo6_rgm2_p", "bo6_rgm2_r", "bo6_rgm2_w", "bo6_beamsmasher", "bo6_jetgun"], "chance_permille": 60, "box": 1},
+  {"match": ["harvest"], "ww": ["bo6_jetgun"], "chance_permille": 40, "box": 1},
+  {"match": ["zm_sat_firefly"], "ww": ["bo6_jetgun"], "chance_permille": 0, "box": 0},
+  {"match": ["zm_sat_ruby"], "ww": ["bo6_rgm2_p", "bo6_rgm2_r", "bo6_rgm2_w", "bo6_beamsmasher", "bo6_jetgun"], "chance_permille": 0, "box": 0}
+ ]
+}

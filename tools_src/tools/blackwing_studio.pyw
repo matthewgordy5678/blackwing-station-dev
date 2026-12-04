@@ -1,7 +1,7 @@
 """BLACKWING STUDIO - one window with every Blackwing BO7 tool (main pc helper BLACKWING STUDIO, 11-29).
 
 Double-click. tkinter only (standard library).
-- Left: every tool from tools\\registry\\*.json, grouped by category (maps / content / test / release). A new registry
+- Left: every tool from tools\\registry\\*.json, grouped into shared workspaces. A new registry
   file shows up by itself (the folder is re-read every few seconds); no code change needed.
   Click a tool = it opens as its OWN program (a crash there never closes the Studio):
     packaged:  the tool's own .exe next to this .exe (exe_name), else its .pyw from the workbench run by this exe
@@ -11,7 +11,8 @@ Double-click. tkinter only (standard library).
 - Switches page: the old Control Panel (options per switch, last test results, game log folder).
 Switch scripts are run as  py -3 -I <script> on|off|status  (the packaged exe runs them inside itself).
 
-    blackwing_studio.pyw [--page switches] [--list]     --list prints the registry as the Studio sees it
+    blackwing_studio.pyw [--page workspaces|switches|games] [--list]
+    --list prints the registry as the Studio sees it
 """
 import contextlib
 import io
@@ -41,6 +42,54 @@ NOFLAGS = 0x08000000 if os.name == "nt" else 0
 BO7_PROCESS = "cod25-cod"
 CATEGORIES = [("maps", "MAPS"), ("content", "CONTENT"), ("test", "TEST"), ("release", "RELEASE")]
 APP = "Blackwing Studio"
+
+# Similar tools are presented as one Studio workspace while keeping their existing
+# registry IDs, source files, and standalone launch paths intact.
+WORKSPACE_GROUPS = [
+    {
+        "id": "maps", "title": "Maps & Rooms",
+        "description": "Create or import a map, edit it in the shared map project, resolve props, inspect readiness, then prepare a test.",
+        "categories": ["maps"],
+        "ids": ["map_maker", "studio_2d3d", "map_import_wizard", "room_kits", "map_budget",
+                "map_port_readiness", "map_pick", "door_debris_maker", "bo3_map_checker",
+                "bo3_project_fixes", "harvest_barn_comparison", "harvest_prop_preview",
+                "harvest_prop_validator", "harvest_prop_writer"],
+        "flow": ["map_import_wizard", "map_maker", "asset_hub", "map_port_readiness", "map_test_tools"],
+    },
+    {
+        "id": "assets", "title": "Assets & Materials",
+        "description": "Find, import, inspect, prepare, and organize models, textures, materials, audio, and skin packages.",
+        "ids": ["asset_browser", "asset_hub", "texture_tool", "bo3_asset_port", "model_viewer", "bo3_model_emit"],
+        "flow": ["asset_browser", "asset_hub", "texture_tool", "model_viewer", "bo3_asset_port"],
+    },
+    {
+        "id": "transfer", "title": "Copy, Paste & Port",
+        "description": "Choose source and destination games, copy supported content, resolve dependencies, and prepare the destination package.",
+        "ids": ["cod_clipboard", "cross_porter", "bo3_to_bo7_offline_converter", "export_to_bo3"],
+        "flow": ["cod_clipboard", "cross_porter", "bo3_to_bo7_offline_converter", "export_to_bo3"],
+    },
+    {
+        "id": "build", "title": "Build & Runtime",
+        "description": "Use the existing asset, world, and gameplay build stages, then check backend capability before any launch action.",
+        "ids": ["blackwing_client_builder", "custom_ff_maker", "bo7_asset_compiler", "bo7_world_compiler",
+                "bo7_gameplay_compiler", "bo7_runtime_loader", "bo7_model_loader_bridge",
+                "native_asset_bridge", "loader_handoff"],
+        "flow": ["bo7_asset_compiler", "bo7_world_compiler", "bo7_gameplay_compiler",
+                 "bo7_runtime_loader", "blackwing_client_builder"],
+    },
+    {
+        "id": "create", "title": "Creators & Gameplay",
+        "description": "Open the existing focused editors for weapons, characters, enemies, perks, menus, sounds, and Zombies gameplay.",
+        "categories": ["content", "weapons"],
+        "flow": ["weapon_maker", "character_maker", "enemy_maker", "ee_maker", "round_maker"],
+    },
+    {
+        "id": "quality", "title": "Testing, Recovery & Release",
+        "description": "Run the existing checks, inspect logs, preserve backups, review project history, and prepare releases.",
+        "categories": ["test", "release"],
+        "flow": ["bo3_map_checker", "bo3_project_fixes", "test_everything", "log_doctor", "backup_manager"],
+    },
+]
 
 
 def tool_dirs():
@@ -501,6 +550,8 @@ def main(page=None):
     rel_btn.pack(side="right", padx=4, ipady=3)
     games_btn = tk.Button(top, text="Games (per CoD)", font=F(11, True), bd=0, bg="#2a5a8a", fg="white", padx=10)
     games_btn.pack(side="right", padx=4, ipady=3)
+    workspaces_btn = tk.Button(top, text="Workspaces", font=F(11, True), bd=0, bg="#465478", fg="white", padx=10)
+    workspaces_btn.pack(side="right", padx=4, ipady=3)
 
     def open_build_and_play():
         from tkinter import filedialog, messagebox
@@ -811,6 +862,104 @@ def main(page=None):
             show("%s: started (pid %s) as %s\nIt runs as its own program; closing it never closes the Studio."
                  % (e["name"], p.pid, how))
 
+    def workspace_catalog():
+        """Return workspace definitions with live registry entries; keep every tool reachable once."""
+        by_id = {e["id"]: e for e in st["entries"]}
+        assigned = set()
+        groups = [(definition, []) for definition in WORKSPACE_GROUPS]
+        # Reserve all explicitly assigned tools first so a broad category such as "maps"
+        # cannot capture a compiler that belongs to the Build & Runtime workspace.
+        for definition, rows in groups:
+            for tool_id in definition.get("ids", []):
+                entry = by_id.get(tool_id)
+                if entry and tool_id not in assigned:
+                    rows.append(entry)
+                    assigned.add(tool_id)
+        for definition, rows in groups:
+            categories = set(definition.get("categories", []))
+            if categories:
+                for entry in st["entries"]:
+                    if entry.get("category") in categories and entry["id"] not in assigned:
+                        rows.append(entry)
+                        assigned.add(entry["id"])
+        remaining = [e for e in st["entries"] if e["id"] not in assigned]
+        if remaining:
+            groups.append(({
+                "id": "more", "title": "More Tools",
+                "description": "Additional registered tools remain available here and from the sidebar.",
+                "flow": [],
+            }, remaining))
+        return groups, by_id
+
+    def build_workspaces_page():
+        f = page_frame("workspaces")
+        for w in f.winfo_children():
+            w.destroy()
+        tk.Label(f, text="BLACKWING WORKSPACES", bg=BG, fg=FG, font=F(18, True)).pack(anchor="w")
+        tk.Label(
+            f,
+            text="Related tools are grouped into one Studio workspace. Existing specialist editors and project formats are preserved; selecting a specialist opens its existing editor.",
+            bg=BG, fg=DIM, font=F(10), wraplength=920, justify="left",
+        ).pack(anchor="w", pady=(2, 8))
+        groups, by_id = workspace_catalog()
+        nb = ttk.Notebook(f)
+        nb.pack(fill="both", expand=True, pady=4)
+        for definition, entries in groups:
+            tab = tk.Frame(nb, bg=BG)
+            nb.add(tab, text=" %s " % definition["title"])
+            tk.Label(tab, text=definition["description"], bg=BG, fg=DIM, font=F(10),
+                     wraplength=900, justify="left").pack(anchor="w", padx=8, pady=(8, 6))
+
+            flow_ids = [tool_id for tool_id in definition.get("flow", []) if tool_id in by_id]
+            if flow_ids:
+                flow_box = tk.Frame(tab, bg=CARD)
+                flow_box.pack(fill="x", padx=6, pady=(0, 8))
+                tk.Label(flow_box, text="WORKFLOW", bg=CARD, fg=AMB, font=F(9, True)).pack(anchor="w", padx=8, pady=(6, 2))
+                row = tk.Frame(flow_box, bg=CARD)
+                row.pack(fill="x", padx=4, pady=(0, 6))
+                for index, tool_id in enumerate(flow_ids):
+                    entry = by_id[tool_id]
+                    tk.Button(
+                        row, text="%d. %s" % (index + 1, re.sub(r"^Blackwing ", "", entry["name"])),
+                        font=F(9, True), bd=0, bg=BTN, fg="white", padx=6, pady=5,
+                        wraplength=130, justify="center",
+                        command=lambda en=entry: open_tool(en, force=True),
+                    ).pack(side="left", fill="x", expand=True, padx=3)
+                    if index < len(flow_ids) - 1:
+                        tk.Label(row, text="›", bg=CARD, fg=AMB, font=F(16, True)).pack(side="left")
+
+            canvas_wrap = tk.Frame(tab, bg=BG)
+            canvas_wrap.pack(fill="both", expand=True, padx=4, pady=(0, 4))
+            canvas = tk.Canvas(canvas_wrap, bg=BG, highlightthickness=0)
+            scrollbar = tk.Scrollbar(canvas_wrap, orient="vertical", command=canvas.yview)
+            body = tk.Frame(canvas, bg=BG)
+            body.bind("<Configure>", lambda _event, c=canvas: c.configure(scrollregion=c.bbox("all")))
+            body_window = canvas.create_window((0, 0), window=body, anchor="nw")
+            canvas.bind("<Configure>", lambda event, c=canvas, win=body_window: c.itemconfigure(win, width=event.width))
+            canvas.configure(yscrollcommand=scrollbar.set)
+            canvas.pack(side="left", fill="both", expand=True)
+            scrollbar.pack(side="right", fill="y")
+            for col in range(2):
+                body.grid_columnconfigure(col, weight=1)
+            for index, entry in enumerate(entries):
+                card = tk.Frame(body, bg=CARD, padx=9, pady=7)
+                card.grid(row=index // 2, column=index % 2, sticky="nsew", padx=4, pady=4)
+                tk.Label(card, text=re.sub(r"^Blackwing ", "", entry["name"]), bg=CARD, fg=FG,
+                         font=F(11, True), anchor="w").pack(fill="x")
+                desc = re.sub(r"\s+", " ", str(entry.get("description") or ""))
+                if len(desc) > 210:
+                    desc = desc[:207].rsplit(" ", 1)[0] + "..."
+                tk.Label(card, text=desc or "No description recorded.", bg=CARD, fg=DIM,
+                         font=F(9), wraplength=390, justify="left", anchor="w").pack(fill="x", pady=(3, 5))
+                argv, _cwd, _how = launch_command(entry)
+                tk.Button(card, text="Open editor" if argv else "Source unavailable",
+                          state="normal" if argv else "disabled", font=F(9, True), bd=0,
+                          bg="#2a7a4b" if argv else BTN, fg="white", padx=8,
+                          command=lambda en=entry: open_tool(en, force=True)).pack(anchor="e")
+
+        show("Unified Studio workspace ready. Choose a workspace tab, then open the relevant specialist editor.\n"
+             "The existing tools, projects, and launch paths remain available; this update groups them without claiming their separate editors have been rewritten into one codebase.")
+
     # ---------------- sidebar
     item_entry = {}
 
@@ -821,14 +970,11 @@ def main(page=None):
             sel = item_entry[cur[0]]["id"]
         tree.delete(*tree.get_children())
         item_entry.clear()
-        cats = [c for c, _t in CATEGORIES] + sorted({e["category"] for e in st["entries"]}
-                                                    - {c for c, _t in CATEGORIES})
-        titles = dict(CATEGORIES)
-        for c in cats:
-            es = [e for e in st["entries"] if e["category"] == c]
+        groups, _by_id = workspace_catalog()
+        for definition, es in groups:
             if not es:
                 continue
-            cid = tree.insert("", "end", text=titles.get(c, c.upper()), open=True, tags=("cat",))
+            cid = tree.insert("", "end", text=definition["title"].upper(), open=True, tags=("cat",))
             for e in es:
                 ready = bool(launch_command(e)[0]) or e.get("studio_page")
                 iid = tree.insert(cid, "end", text="  " + re.sub(r"^Blackwing ", "", e["name"]) + ("" if ready else "  (not there yet)"),
@@ -968,6 +1114,7 @@ def main(page=None):
     bk_btn.config(command=lambda: startfile(backups_dir()))
     games_btn.config(command=build_games_page)
     sw_btn.config(command=build_switch_page)
+    workspaces_btn.config(command=build_workspaces_page)
 
     def rescan():
         s = registry_stamp()
@@ -992,9 +1139,11 @@ def main(page=None):
     build_chips()
     if page == "games":
         build_games_page()
-    elif page == "switches" or not page:
+    elif page == "switches":
         build_switch_page()
-    show("Blackwing Studio: click a tool on the left to open it (each tool runs as its own program).\n"
+    else:
+        build_workspaces_page()
+    show("Blackwing Studio workspaces group related tools in one place. Choose a workspace or a tool in the sidebar.\n"
          "Workbench: %s\nKronos: %s%s" % (WORKBENCH, KRONOS, "\n(packaged exe)" if FROZEN else ""))
     tick()
     from shared_asset_review import attach

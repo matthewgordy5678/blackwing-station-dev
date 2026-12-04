@@ -1,0 +1,508 @@
+{
+  "version": 1,
+  "about": "Per-map MOOD presets for imported maps (tools/map_mood.py, 12-01). Only settings with a BO7 builtin that a WORKING mod already calls are emitted to GSC. 'status' per setting: proven = builtin called by the Forge mod (forge_tool/scripts/modtools*.gsc) and by BO7's own scripts, and our snippet compiles; value_unverified = the call is proven but THIS name / number has not been seen in game on that host; not_available = no builtin or dvar found, kept as a wish only (never emitted). Nothing here has been seen in game by us yet.",
+  "ab_check": {
+    "about": "12-01 note for main PC Claude: how to prove the MOOD runs in game (needs a pack rebuilt with this map_mood.py; v14 bundle has the old silent block).",
+    "1_on": "Load the map normally (bw_mood_off empty). Expect dvar geo_<key>_dbg (statuslog already records it) = 'geo <key> mood: <preset> applied (bank N (was M) | bank none (host has no lighting_pbg bank...), vision V, sun r g b i, sundir p y, pfx P, host <script>)'. Also kronos\\geo_port_dbg store key <key>.mood. Take screenshot A.",
+    "2_off": "Same spot, console: set bw_mood_off 1 (all maps) or set bw_mood_<key> 0. Next pack tick logs 'geo <key> mood: <preset> restored by bw_mood_off 1 (bank back to M, ..., host <script>)'. Take screenshot B. If the dvar was set before the match: 'held OFF by bw_mood_off 1 (A/B: no mood ...)'.",
+    "3_back_on": "set bw_mood_off 0 (or clear bw_mood_<key>) -> 'applied' line again.",
+    "4_compare": "py -3.12 -I tools\\mood_compare.py A.png B.png -> side-by-side <A>_mood_ab.png + VERDICT changed / no visible change (exit 0 / 1).",
+    "caveats": "Sun has no proven restore (needs relaunch), so after OFF only bank/vision/pfx/sundir revert: for a clean B shot set bw_mood_off 1 BEFORE the match. 'bank none' on a non-mantis host (e.g. Paradox) means only sun/sundir/vision/pfx apply. geo_<key>_dbg shows only the newest pack line; the store file keeps <key>.mood. Mustafar v2 key = imp_mustafar_m_lf_v2 -> geo_imp_mustafar_m_lf_v2_dbg, bw_mood_imp_mustafar_m_lf_v2."
+  },
+  "settings": {
+    "bank": {
+      "status": "proven",
+      "gsc": "lighting_pbg::function_eaa082ab7b0c93a8(bank 1-8, fade s)",
+      "restore": "same call with the bank read at apply time (level.lighting_pbg.var_615390b82c6a4a3a + 1)",
+      "evidence": "Forge modtools.gsc 10068 / 10362 (Sky page 'map N'). Banks are per host map: only hosts with level.lighting_pbg have them. Known labels: 1 normal (not mantis), mantis 1 nuketown_day / 2 nuketown_storm, scarab 3 cleansed (Forge gsk_bank_label)."
+    },
+    "vision": {
+      "status": "proven",
+      "gsc": "zm_lighting_visionset::function_1fb92966f89cb47e(player, name)",
+      "restore": "same call with undefined",
+      "evidence": "Forge modtools_zm.gsc 19797-19801 (the Zombies route; plain visionsetnaked is overridden by the ZM vision system). Names: Forge preset list S.VISPRE; a name the host does not load just changes nothing (Forge text)."
+    },
+    "sun": {
+      "status": "proven",
+      "gsc": "setsuncolorandintensity(r, g, b, intensity)",
+      "restore": "NONE KNOWN - Forge says 'sun color needs a relaunch'; we re-apply the bank read at apply time (guess, unverified)",
+      "evidence": "Forge modtools.gsc 10242; BO7 scripts/common/lighting.gsc 10+ calls."
+    },
+    "sundir": {
+      "status": "proven",
+      "gsc": "setsundirection(anglestoforward((pitch, yaw, 0)))",
+      "restore": "resetsundirection()",
+      "evidence": "Forge modtools.gsc 10251 / 10346."
+    },
+    "pfx": {
+      "status": "proven",
+      "gsc": "pbgpostfxbundlestart(player, name)",
+      "restore": "pbgpostfxbundleend(player, name)",
+      "evidence": "Forge modtools.gsc 10553-10559, modtools_zm zmo_pfx; 41 BO7 scripts. Bundle names are host-specific (cer_zm_ruby_* = ruby)."
+    },
+    "sky_rotation": {
+      "status": "proven_not_used",
+      "gsc": "setskyrotation((x, y, z))",
+      "restore": "needs the original rotation, which no script can read",
+      "evidence": "Forge modtools.gsc 10115; not emitted (no safe restore)."
+    },
+    "fog": {
+      "status": "not_available",
+      "evidence": "setexpfog / setvolfog / setatmosfog / visionsetfog: 0 hits in 2,170 decompiled BO7 scripts and in every Kronos mod. Fog only changes as part of a vision set or lighting bank."
+    },
+    "exposure": {
+      "status": "not_available",
+      "evidence": "No exposure builtin; the only r_* dvars BO7 GSC sets are tessellation, motion-blur overrides and r_volumetricdepth (final_killcam). Brightness only through bank / vision / sun intensity."
+    }
+  },
+  "presets": {
+    "harvest_dusk": {
+      "title": "Harvest dusk (warm low sun)",
+      "sun": [
+        1.0,
+        0.55,
+        0.25,
+        0.3
+      ],
+      "sun_status": "value_unverified",
+      "sundir": [
+        12,
+        250
+      ],
+      "sundir_status": "value_unverified",
+      "wish": {
+        "fog": "thin warm ground haze",
+        "exposure": "-0.3"
+      }
+    },
+    "mustafar_lava_glow": {
+      "title": "Mustafar lava glow (red sun, storm bank on mantis)",
+      "bank": {
+        "zm_sat_mantis": 2
+      },
+      "bank_status": "value_unverified (mantis bank 2 = nuketown_storm per Forge label)",
+      "sun": [
+        1.0,
+        0.35,
+        0.12,
+        0.4
+      ],
+      "sun_status": "value_unverified",
+      "wish": {
+        "fog": "orange ash haze",
+        "exposure": "+0.2 for lava bloom"
+      },
+      "amb": {
+        "about": "12-01 BO3 Mustafar atmosphere for the Starting Room (merged loader key imp_startroom, emitted by map_mood.gsc_amb). Spots = BO3 frame of the Mustafar start room (data/maps/startroom_bo3_mustafar.json + data/lookalike/imp_mustafar_start_zm_sat_mantis_profile.json): open landing pad x -1824..544 y -4928..-2048, back building north (no lava), low rails on the lava sides W / S / E, ship stand-in at -64 -3660 with engine glows at -150 / 22 -3940, lava rocks. fx / sounds: only names already loaded by working mods (ours, custom_perks, phantom_menu) or Forge's ZM list marked 'all' (field upgrade / augment banks present on every ZM map); a name the host lacks gives undefined = skipped + reported 'MISSING' in the status. 12-01 round B (claude-sr-roundB): cap 12 -> 20 for 8 more looped fx (lava fall fire + glow, 2 refinery chimney fires, 4 lava pool glows) + 3 erupt / 2 spark burst spots round the new backdrop (look-alike profile RB pieces). 12-01 claude-sr-bounds (owner: 'remove some of the map stuff'): cap 20 -> 8 looped fx = 6 pad-edge fires (2 per lava side: W / S / E ends; the 3 middle ones dropped) + 2 lava-rock glows; dropped the lava-fall fire + glow + splash, both refinery chimney fires + their sparks, lava rock 4 and the 4 lava pool glows; bursts half as often (erupt 6-14 -> 12-28 s, spark 3-8 -> 6-16 s).",
+        "keys": [
+          "imp_startroom"
+        ],
+        "hosts": [
+          "zm_sat_mantis"
+        ],
+        "switch": "bw_sr_amb",
+        "status": "bw_sr_amb_st",
+        "anchor_bo3": [
+          -640,
+          -3456,
+          118
+        ],
+        "cap": 8,
+        "refresh": 10,
+        "fx": {
+          "fire": "vfx_t10_core_strk_napalm_fire_ground_med_1",
+          "glow": "vfx_sat_gameplay_zm_weapons_fld_wf_wild_fire_circle_base_ground_ch01",
+          "erupt": "vfx_sat_gameplay_zm_weapons_fld_wf_wild_fire_ball_explo",
+          "spark": "vfx_sat_zm_weapons_fireworks_burst_ch_yellow"
+        },
+        "fx_status": "fire: custom_perks perk_blaze_phase + our enemies / hero assault (looped form playfx(..., 1) + killfx = custom_perks); erupt: phantom_menu meteor hit; spark: our field upgrades; glow: Forge ZM list (field_upgrades_wiley_fox, all) - not yet seen by us",
+        "sound": {
+          "loop": "evt_mantis_boss_heart_death",
+          "loop_every": 1.0,
+          "erupt": [
+            "evt_mantis_boss_spirit_impact_heart"
+          ]
+        },
+        "sound_status": "12-01 claude-mus-audio: OWN Mustafar sounds as Kronos REPLACEMENTS of two mantis boss-fight aliases (zm_sat_mantis_boss_fight only, end of the main quest; not normal rounds, not weapons / grenades, not a voice slot): evt_mantis_boss_heart_death = 1.2 s lava rumble clip re-played every 1.0 s at the loop spot (crossfade; no unused stock *_lp alias on mantis), evt_mantis_boss_spirit_impact_heart = 0.9 s eruption. Files hash_76c6c659e47e4183.ogg / hash_5c33f3943c83ce5d.ogg from D:\\zm_bo7_staging\\mus_audio (make_mus_audio.py, ffmpeg synth, publishable). Without those files installed the boss's own sounds play here instead. Was: smoke_grenade_smoke_lp + eqp_fug_wf_fireball_shoot / evt_ammomod_brainrot_ai_explode (stock).",
+        "intervals": {
+          "erupt": [
+            12,
+            28
+          ],
+          "spark": [
+            6,
+            16
+          ]
+        },
+        "spots": [
+          {
+            "kind": "fire",
+            "at": [
+              -1900,
+              -4500
+            ],
+            "dz": -8,
+            "note": "west lava edge, below the rail"
+          },
+          {
+            "kind": "fire",
+            "at": [
+              -1900,
+              -2600
+            ],
+            "dz": -8
+          },
+          {
+            "kind": "fire",
+            "at": [
+              -1500,
+              -5000
+            ],
+            "dz": -8,
+            "note": "south lava edge"
+          },
+          {
+            "kind": "fire",
+            "at": [
+              100,
+              -5000
+            ],
+            "dz": -8
+          },
+          {
+            "kind": "fire",
+            "at": [
+              620,
+              -4400
+            ],
+            "dz": -8,
+            "note": "east lava edge"
+          },
+          {
+            "kind": "fire",
+            "at": [
+              620,
+              -2500
+            ],
+            "dz": -8
+          },
+          {
+            "kind": "glow",
+            "at": [
+              -900,
+              -4600
+            ],
+            "dz": 30,
+            "note": "lava rock 1"
+          },
+          {
+            "kind": "glow",
+            "at": [
+              -450,
+              -4750
+            ],
+            "dz": 30,
+            "note": "lava rock 2"
+          },
+          {
+            "kind": "erupt",
+            "at": [
+              -2300,
+              -4200
+            ],
+            "dz": -20,
+            "note": "lava field west"
+          },
+          {
+            "kind": "erupt",
+            "at": [
+              -2300,
+              -3000
+            ],
+            "dz": -20
+          },
+          {
+            "kind": "erupt",
+            "at": [
+              -1000,
+              -5450
+            ],
+            "dz": -20,
+            "note": "lava field south"
+          },
+          {
+            "kind": "erupt",
+            "at": [
+              300,
+              -5450
+            ],
+            "dz": -20
+          },
+          {
+            "kind": "erupt",
+            "at": [
+              1050,
+              -3800
+            ],
+            "dz": -20,
+            "note": "lava field east"
+          },
+          {
+            "kind": "erupt",
+            "at": [
+              1050,
+              -2700
+            ],
+            "dz": -20
+          },
+          {
+            "kind": "spark",
+            "at": [
+              -150,
+              -3940
+            ],
+            "dz": 60,
+            "note": "ship stand-in engine L"
+          },
+          {
+            "kind": "spark",
+            "at": [
+              22,
+              -3940
+            ],
+            "dz": 60,
+            "note": "ship stand-in engine R"
+          },
+          {
+            "kind": "spark",
+            "at": [
+              -64,
+              -3660
+            ],
+            "dz": 140,
+            "note": "ship stand-in hull"
+          },
+          {
+            "kind": "loop",
+            "at": [
+              -640,
+              -5000
+            ],
+            "dz": 0,
+            "note": "lava hiss bed, south edge middle"
+          },
+          {
+            "kind": "erupt",
+            "at": [
+              -700,
+              -6400
+            ],
+            "dz": -20,
+            "note": "round B: far lava field south"
+          },
+          {
+            "kind": "erupt",
+            "at": [
+              1900,
+              -4300
+            ],
+            "dz": -20,
+            "note": "round B: far lava field east"
+          }
+        ],
+        "lamps": {
+          "about": "12-01 claude-sr-front (owner: start-room north view like the BO3 card): LOOPED orange lamp glows at the BO3 lamp spots of the refinery front instead of lamp props (fx = no entity cost). Own cap (max 8, dvar bw_sr_amb_lamps), not counted in 'cap'. 4 on the gantry band face (BO3 wall_01 z 512-784, lamps at the card's 7 / 34 / 61 / 88 % of x -1472..192, ~z 650) + 4 on the lower front: 2 high at the BO3 orange light x (-1194.67 / -85.33, ~z 420) and 2 flanking the corridor door (~z 296). dz = z - 146 (anchor 118 + pad 28). fx: the yellow-orange light our Pack-a-Punch mods already play (blackwater_lake bwl_pap_light_fx). 12-01 claude-mus-standard: that light was lamp MISSING on mantis (live 19:04), so the lamps now use the amb glow fx (wild fire circle base, proven glow ok in the same amb line).",
+          "fx": "vfx_sat_gameplay_zm_weapons_fld_wf_wild_fire_circle_base_ground_ch01",
+          "cap": 8,
+          "spots": [
+            {
+              "at": [
+                -1360,
+                -2256
+              ],
+              "dz": 504,
+              "note": "band lamp 1"
+            },
+            {
+              "at": [
+                -911,
+                -2256
+              ],
+              "dz": 504,
+              "note": "band lamp 2"
+            },
+            {
+              "at": [
+                -454,
+                -2256
+              ],
+              "dz": 504,
+              "note": "band lamp 3"
+            },
+            {
+              "at": [
+                -4,
+                -2256
+              ],
+              "dz": 504,
+              "note": "band lamp 4"
+            },
+            {
+              "at": [
+                -1195,
+                -2086
+              ],
+              "dz": 274,
+              "note": "front wall lamp W (BO3 light -1194.67)"
+            },
+            {
+              "at": [
+                -85,
+                -2086
+              ],
+              "dz": 274,
+              "note": "front wall lamp E (BO3 light -85.33)"
+            },
+            {
+              "at": [
+                -900,
+                -2092
+              ],
+              "dz": 150,
+              "note": "corridor door lamp W"
+            },
+            {
+              "at": [
+                -380,
+                -2092
+              ],
+              "dz": 150,
+              "note": "corridor door lamp E"
+            }
+          ]
+        }
+      }
+    },
+    "blackwing_station_cold": {
+      "title": "Blackwing Station cold (icy blue sun)",
+      "sun": [
+        0.49,
+        0.87,
+        1.0,
+        0.25
+      ],
+      "sun_status": "value_unverified (Forge sky list preset 'sun 0.49 0.87 1 0.25')",
+      "wish": {
+        "fog": "cold blue interior haze"
+      }
+    },
+    "giant_night": {
+      "title": "The Giant night (dim blue moon, night vision set)",
+      "bank": {
+        "zm_sat_mantis": 2
+      },
+      "bank_status": "value_unverified",
+      "sun": [
+        0.35,
+        0.45,
+        0.8,
+        0.08
+      ],
+      "sun_status": "value_unverified",
+      "vision": "killcam_night",
+      "vision_status": "value_unverified (Forge S.VISPRE name; host support unknown)",
+      "wish": {
+        "fog": "dark blue night fog"
+      }
+    },
+    "kino_dark": {
+      "title": "Kino der Toten dark (desaturated, low sun)",
+      "sun": [
+        0.6,
+        0.6,
+        0.65,
+        0.06
+      ],
+      "sun_status": "value_unverified",
+      "vision": "accessibility_nosaturation",
+      "vision_status": "value_unverified (Forge S.VISPRE name)",
+      "wish": {
+        "exposure": "-0.5"
+      }
+    },
+    "origins_mist": {
+      "title": "Origins mist (grey sun, smoke vignette)",
+      "sun": [
+        0.75,
+        0.78,
+        0.8,
+        0.15
+      ],
+      "sun_status": "value_unverified",
+      "pfx": "cer_zm_hidden_smoke_vignette",
+      "pfx_status": "value_unverified (Forge S.PFXPRE 'Smoke vignette')",
+      "wish": {
+        "fog": "thick grey mud-field mist"
+      }
+    },
+    "naboo_day": {
+      "title": "Naboo day (bright warm sun, high)",
+      "sun": [
+        1.0,
+        0.95,
+        0.85,
+        0.45
+      ],
+      "sun_status": "value_unverified",
+      "sundir": [
+        50,
+        120
+      ],
+      "sundir_status": "value_unverified",
+      "wish": {
+        "fog": "light green valley haze"
+      }
+    },
+    "tantive_white": {
+      "title": "Tantive IV white corridors (neutral white sun)",
+      "sun": [
+        1.0,
+        0.98,
+        0.95,
+        0.35
+      ],
+      "sun_status": "value_unverified (Forge sky list preset 'sun 1 0.98 0.95 0.35')",
+      "wish": {
+        "exposure": "+0.3 white walls"
+      }
+    },
+    "deathstar_grey": {
+      "title": "Death Star grey (cold grey, dim)",
+      "sun": [
+        0.7,
+        0.75,
+        0.85,
+        0.12
+      ],
+      "sun_status": "value_unverified",
+      "wish": {
+        "fog": "none"
+      }
+    }
+  },
+  "maps": {
+    "_about": "map key prefix -> preset; the longest matching prefix wins (imp_swbf_mus1 before imp_swbf).",
+    "imp_harvest": "harvest_dusk",
+    "harvest": "harvest_dusk",
+    "imp_mustafar": "mustafar_lava_glow",
+    "imp_swbf_mus1": "mustafar_lava_glow",
+    "imp_blackwing": "blackwing_station_cold",
+    "imp_giant": "giant_night",
+    "imp_kino": "kino_dark",
+    "imp_origins": "origins_mist",
+    "imp_naboo": "naboo_day",
+    "imp_tantive": "tantive_white",
+    "imp_swbf_tan1": "tantive_white",
+    "imp_swbf_dea1": "deathstar_grey"
+  }
+}

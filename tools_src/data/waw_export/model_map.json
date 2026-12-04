@@ -1,0 +1,153 @@
+{
+ "_about": "World at War (T4) names the Blackwing WaW exporters use (tools/oldcod_target.py). UNVERIFIED: WaW + Mod Tools are not installed on this PC; edit here once they are (no code change). 'stock' names are WaW's own assets (referenced, never copied).",
+ "game": "waw",
+ "entities": {
+  "zombie_spawner_class": "actor_zombie_ger_ber_sshonor",
+  "zombie_spawner_keys": {
+   "spawnflags": "3",
+   "count": "9999",
+   "script_forcespawn": "1"
+  },
+  "riser_key": [
+   "script_string",
+   "riser"
+  ],
+  "dog_spawner_class": "actor_zombie_dog",
+  "dog_spawner_targetname": "zombie_dog_spawner",
+  "door_trigger_targetname": "zombie_door",
+  "debris_trigger_targetname": "zombie_debris",
+  "zone_volume_class": "info_volume",
+  "player_start_class": "info_player_start",
+  "player_spawn_class": "script_struct",
+  "player_spawn_targetname": "initial_spawn_points",
+  "box_trigger_targetname": "treasure_chest_use",
+  "box_lid_model": "zombie_treasure_box_lid",
+  "box_model": "zombie_treasure_box",
+  "box_prefab": "prefabs/zombiemode/treasure_chest.map",
+  "wallbuy_trigger_targetname": "weapon_upgrade",
+  "perk_trigger_targetname": "zombie_vending",
+  "pap_supported": false,
+  "zone_manager": "maps\\_zombiemode_zone_manager::add_adjacent_zone"
+ },
+ "perks": {
+  "juggernog": {
+   "specialty": "specialty_armorvest",
+   "machine": "vending_jugg",
+   "model": "zombie_vending_jugg",
+   "cost": 2500
+  },
+  "quick_revive": {
+   "specialty": "specialty_quickrevive",
+   "machine": "vending_revive",
+   "model": "zombie_vending_revive",
+   "cost": 1500
+  },
+  "speed_cola": {
+   "specialty": "specialty_fastreload",
+   "machine": "vending_sleight",
+   "model": "zombie_vending_sleight",
+   "cost": 3000
+  },
+  "double_tap": {
+   "specialty": "specialty_rof",
+   "machine": "vending_doubletap",
+   "model": "zombie_vending_doubletap",
+   "cost": 2000
+  }
+ },
+ "perk_aliases": {
+  "jugg": "juggernog",
+  "juggernaut": "juggernog",
+  "armorvest": "juggernog",
+  "revive": "quick_revive",
+  "quickrevive": "quick_revive",
+  "speedcola": "speed_cola",
+  "sleight": "speed_cola",
+  "fastreload": "speed_cola",
+  "doubletap": "double_tap",
+  "rof": "double_tap"
+ },
+ "weapons_by_bo3_id": {
+  "pistol_standard": "colt",
+  "pistol_burst": "walther",
+  "pistol_fullauto": "nambu",
+  "pistol_revolver38": "sw_357",
+  "smg_standard": "mp40",
+  "smg_fastfire": "type100_smg",
+  "smg_versatile": "thompson",
+  "smg_burst": "ppsh",
+  "smg_capacity": "ppsh",
+  "ar_standard": "stg44",
+  "ar_marksman": "m1garand",
+  "ar_accurate": "gewehr43",
+  "ar_cqb": "m1carbine",
+  "ar_longburst": "bar",
+  "ar_damage": "fg42",
+  "lmg_light": "30cal",
+  "lmg_cqb": "mg42",
+  "lmg_heavy": "dp28",
+  "lmg_slowfire": "mg42",
+  "shotgun_pump": "shotgun",
+  "shotgun_semiauto": "doublebarrel",
+  "shotgun_fullauto": "doublebarrel_sawed_grip",
+  "sniper_fastsemi": "kar98k_scoped_zombie",
+  "sniper_powerbolt": "ptrs41_zombie",
+  "sniper_boltaction": "kar98k_scoped_zombie",
+  "launcher_standard": "panzerschrek",
+  "ray_gun": "ray_gun",
+  "raygun_mark2": "ray_gun",
+  "tesla_gun": "tesla_gun",
+  "frag_grenade": "stielhandgranate",
+  "cymbal_monkey": "zombie_cymbal_monkey",
+  "bowie": "zombie_bowie"
+ },
+ "weapons_by_class": {
+  "pistol": "colt",
+  "smg": "mp40",
+  "ar": "stg44",
+  "lmg": "mg42",
+  "shotgun": "shotgun",
+  "sniper": "kar98k_scoped_zombie",
+  "launcher": "panzerschrek",
+  "special": "ray_gun",
+  "wonder": "ray_gun",
+  "melee": "zombie_bowie"
+ },
+ "box_note": "WaW's box draws evenly from every include_weapon(name, true) gun: weights cannot be kept.",
+ "materials": {
+  "_about": "BO3 (T7) material -> this game. Not listed: the owner's own materials (zm_outbreak_*, zm_mus_* ...) keep their name and go into materials_needed.txt (make each in Asset Manager from the PNG named there). Stock T7 materials that do not exist in the old game -> 'stock_t7_fallback'.",
+  "clip": "clip",
+  "clip_player": "clip_player",
+  "clip_ai": "clip_ai",
+  "caulk": "caulk",
+  "trigger": "trigger",
+  "volume": "trigger",
+  "sky": "sky",
+  "sun_volume": null,
+  "umbra_volume": null,
+  "volume_fpstool": null,
+  "exposure_volume": null,
+  "portal": "portal",
+  "portal_nodraw": "portal_nodraw",
+  "nodraw": "nodraw",
+  "stock_t7_fallback": "caulk"
+ },
+ "limits": {
+  "_about": "Rough asset limits of the T4 / T5 linker / converter (community-documented, UNVERIFIED here). The port's model check flags anything over them as 'must be simplified'.",
+  "max_bones": 128,
+  "max_verts_per_model": 65535,
+  "max_tris_per_model": 65535,
+  "max_tris_comfortable": 20000,
+  "max_materials_per_model": 32,
+  "max_texture_side": 2048,
+  "texture_power_of_two": true,
+  "max_ai_alive": 24,
+  "max_players": 4,
+  "xmodel_export_version": 6
+ },
+ "zone_file": "mod.csv (mods\\<map>\\mod.csv) / zone_source\\<map>.csv",
+ "model_dirs": {
+  "model_export": "model_export\\blackwing\\",
+  "texture": "texture_assets\\blackwing\\"
+ }
+}

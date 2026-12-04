@@ -1,0 +1,119 @@
+LANDMARKS COVERED 76 of 118 - imp_giant_fb_lf on zm_sat_firefly (standard budget: slice 110, wall reserve 60, walls on)
++ [1 Pack-a-Punch] Pack-a-Punch (pap) | r34 | BO3 p7_zm_vending_packapunch__15 | -> sat_zm_pap_clean_falloff | re-skin of the import machine (0 new entities); pullback 0 in, lane 74 scaled, scale 0.70; use spot unchanged
++ [2 perk machines] Perk (Deadshot) | r01 | BO3 p7_zm_vending_ads__18 | -> t10_zm_machine_deadshot_on | re-skin of the import machine (0 new entities); pullback 24 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Double Tap) | r21 | BO3 p7_zm_vending_doubletap2__12 | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 0 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Juggernog) | r06 | BO3 p7_zm_vending_jugg__13 | -> t10_zm_machine_juggernog_on | re-skin of the import machine (0 new entities); pullback 0 in, lane 90 ok; use spot unchanged
++ [2 perk machines] Perk (Mule Kick) | r08 | BO3 p7_zm_vending_three_gun__16 | -> t10_zm_machine_m_mod_on | re-skin of the import machine (0 new entities); pullback 0 in, lane 74 ok; use spot unchanged
++ [2 perk machines] Perk (Speed Cola) | r22 | BO3 p7_zm_vending_sleight__14 | -> t10_zm_machine_d_mod | re-skin of the import machine (0 new entities); pullback 0 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Stamin-Up) | r01 | BO3 p7_zm_vending_marathon__17 | -> t10_zm_machine_staminup_on | re-skin of the import machine (0 new entities); pullback 19.7 in, lane 200 ok; use spot unchanged
+- [2 perk machines] Perk (Quick Revive) | r15 | BO3 p7_zm_vending_revive__11 | -> NONE | pullback skipped: no model keeps a 72 lane (use trigger + the import's small marker stay)
++ [3 Mystery Box / wall-buys] Mystery Box (mystery box) | r08 | BO3 p7_zm_magic_box__0 | -> t10_zm_crate_chest_world_01_lrg_gold | re-skin of the import machine (0 new entities); pullback 0 in, lane 82 narrowed; use spot unchanged
++ [3 Mystery Box / wall-buys] Mystery Box (mystery box) | r08 | BO3 p7_zm_magic_box__1 | -> sat_zm_mystery_box | re-skin of the import machine (0 new entities); pullback 0 in, lane 200 ok; use spot unchanged
++ [3 Mystery Box / wall-buys] Mystery Box (mystery box) | r06 | BO3 p7_zm_magic_box__2 | -> t10_zm_crate_chest_world_01_lrg_gold | re-skin of the import machine (0 new entities); pullback 0 in, lane 78 narrowed; use spot unchanged
++ [3 Mystery Box / wall-buys] Mystery Box (mystery box) | r01 | BO3 p7_zm_magic_box__5 | -> sat_zm_mystery_box | re-skin of the import machine (0 new entities); pullback 0 in, lane 200 ok; use spot unchanged
+- [3 Mystery Box / wall-buys] Mystery Box () | not imported | BO3 marker | -> NONE | the import has no machine here (outside the fitted layout)
+- [3 Mystery Box / wall-buys] Mystery Box () | not imported | BO3 marker | -> NONE | the import has no machine here (outside the fitted layout)
+- [3 Mystery Box / wall-buys] Mystery Box () | not imported | BO3 marker | -> NONE | the import has no machine here (outside the fitted layout)
+- [3 Mystery Box / wall-buys] Mystery Box () | not imported | BO3 marker | -> NONE | the import has no machine here (outside the fitted layout)
+- [3 Mystery Box / wall-buys] Wall-buy (ar_cqb) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (ar_longburst) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (ar_marksman) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (ar_standard) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (frag_grenade) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (frag_grenade) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (frag_grenade) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (pistol_burst) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (pistol_fullauto) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (shotgun_pump) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (smg_fastfire) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (smg_standard) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
+- [3 Mystery Box / wall-buys] Wall-buy (smg_versatile) | not imported | BO3 marker | -> NONE | the import has no wall-buy machine to re-skin (chalk models sat_zm_chalk_buy_* are ready)
++ [4 teleporters / mainframe] Mainframe (teleporter core, Pack-a-Punch room) | r23 | BO3 78 parts (p7_zm_der_teleporter_mf_int_column, p7_zm_der_teleporter_mf_ring) | -> sat_zm_jumppads_machine_main+sat_zm_jumppads_machine_sub | spawned (tier 2)
++ [4 teleporters / mainframe] Teleporter 1 | r08 | BO3 92 parts (p7_zm_der_teleporter_electric_spindle, p7_zm_der_teleporter_floor) | -> sat_zm_jumppads_machine_main+sat_zm_jumppads_machine_sub | spawned (tier 2)
++ [4 teleporters / mainframe] Teleporter 2 | r17 | BO3 92 parts (p7_zm_der_teleporter_electric_spindle, p7_zm_der_teleporter_floor) | -> sat_zm_jumppads_machine_main+sat_zm_jumppads_machine_sub | spawned (tier 2)
++ [4 teleporters / mainframe] Teleporter 3 | r14 | BO3 92 parts (p7_zm_der_teleporter_electric_spindle, p7_zm_der_teleporter_floor) | -> sat_zm_jumppads_machine_main+sat_zm_jumppads_machine_sub | spawned (tier 2)
++ [5 power switch] Power switch | r06 | BO3 2 parts (p7_zm_der_switch_box, p7_zm_der_switch_box_door_right) | -> t10_zm_power_switch | spawned (tier 2), pullback 0 in, lane 74 ok
++ [6 doors / barriers] Debris door_new10 (outside_south_west_door, 10000) | r22/r23 | BO3 handoff clip_mins / clip_maxs | -> barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01 x1 (1x1) @ scale 0.83 | fills the 112x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Debris door_new2 (outside_south_east_door, 10000) | r25/r26 | BO3 handoff clip_mins / clip_maxs | -> barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01 x1 (1x1) @ scale 0.83 | fills the 112x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Debris door_new8 (wnuen_inside_stair, 1000) | r01/r04 | BO3 handoff clip_mins / clip_maxs | -> barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01 x1 (1x1) @ scale 0.83 | fills the 112x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Debris door_new9 (warehouse_stair_door_01, 1000) | r21/r22 | BO3 handoff clip_mins / clip_maxs | -> barrier_wooden_slats_02_woodslats_kit_128x128_damaged_01 x1 (1x1) @ scale 0.83 | fills the 112x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Door door_new1 (south_courtyard_door, 1250) | r18/r06 | BO3 handoff clip_mins / clip_maxs | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.23 | fills the 256x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Door door_new11 (-, 750) | r06/r24 | BO3 project door slab | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.55 | fills the 320x192 doorway from the project door slab (tier 2), gone when bought
++ [6 doors / barriers] Door door_new12 (tp_west_door, 750) | r30 | BO3 handoff clip_mins / clip_maxs | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.23 | fills the 184x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Door door_new3 (outside_west_door, 750) | r22 | BO3 handoff clip_mins / clip_maxs | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.23 | fills the 223x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Door door_new4 (outside_east_door, 750) | r26/r27 | BO3 handoff clip_mins / clip_maxs | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.07 | fills the 159x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Door door_new5 (warehouse_garage_door, 750) | r22/r23 | BO3 handoff clip_mins / clip_maxs | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.23 | fills the 208x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Door door_new6 (wnuen_outside_door, 750) | r01/r27 | BO3 handoff clip_mins / clip_maxs | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.23 | fills the 184x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Door door_new7 (tp_east_door, 1250) | r27/r13 | BO3 handoff clip_mins / clip_maxs | -> door_metal_roller_01_closed_large_03 x2 (1x2) @ scale 0.61 | fills the 112x152 doorway from the handoff clip_mins / clip_maxs (tier 2), gone when bought
++ [6 doors / barriers] Rolling garage door | r25 | BO3 1 parts (p7_zm_der_door_rolling) | -> door_metal_roller_01_closed_large_03 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 10 | r22 | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 11 | r15 | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 12 | r25 | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 13 | r18 | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 14 | r25 | BO3 2 parts (p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 15 | r25 | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 18 | r07 | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 19 | r13 | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 7 | r20 | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 8 | r22 | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
++ [6 doors / barriers] Rusted metal door 9 | r23 | BO3 2 parts (p7_zm_der_door_metal_rusted_left, p7_zm_der_door_metal_rusted_right) | -> door_industrial_metal_mp_01 | spawned (tier 2)
+- [6 doors / barriers] Rusted metal door 1 | outside the imported layout | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> NONE | its spot is not inside any imported room
+- [6 doors / barriers] Rusted metal door 16 | outside the imported layout | BO3 1 parts (p7_zm_der_door_metal_rusted_right) | -> NONE | its spot is not inside any imported room
+- [6 doors / barriers] Rusted metal door 17 | outside the imported layout | BO3 2 parts (p7_zm_der_door_metal_rusted_right) | -> NONE | its spot is not inside any imported room
+- [6 doors / barriers] Rusted metal door 2 | outside the imported layout | BO3 1 parts (p7_zm_der_door_metal_rusted_left) | -> NONE | its spot is not inside any imported room
+- [6 doors / barriers] Rusted metal door 20 | outside the imported layout | BO3 2 parts (p7_zm_der_door_metal_rusted_left) | -> NONE | its spot is not inside any imported room
+- [6 doors / barriers] Rusted metal door 21 | outside the imported layout | BO3 2 parts (p7_zm_der_door_metal_rusted_left, p7_zm_der_door_metal_rusted_right) | -> NONE | its spot is not inside any imported room
+- [6 doors / barriers] Rusted metal door 3 | outside the imported layout | BO3 2 parts (p7_zm_der_door_metal_rusted_left, p7_zm_der_door_metal_rusted_right) | -> NONE | its spot is not inside any imported room
+- [6 doors / barriers] Rusted metal door 4 | outside the imported layout | BO3 2 parts (p7_zm_der_door_metal_rusted_left, p7_zm_der_door_metal_rusted_right) | -> NONE | its spot is not inside any imported room
+- [6 doors / barriers] Rusted metal door 5 | outside the imported layout | BO3 2 parts (p7_zm_der_door_metal_rusted_left, p7_zm_der_door_metal_rusted_right) | -> NONE | its spot is not inside any imported room
+- [6 doors / barriers] Rusted metal door 6 | outside the imported layout | BO3 2 parts (p7_zm_der_door_metal_rusted_left, p7_zm_der_door_metal_rusted_right) | -> NONE | its spot is not inside any imported room
++ [7 big structures] Arch tower | r25 | BO3 4 parts (p7_zm_der_arch_tower) | -> sat_zm_clock_tower_broken | spawned (tier 2)
++ [7 big structures] Difference engine 1 | r09 | BO3 9 parts (p7_zm_der_difference_engine_base, p7_zm_der2_difference_engine_base) | -> t10_ava_machinery_elevator_dbl_01_int_set | spawned (tier 2)
++ [7 big structures] Difference engine 2 | r08 | BO3 9 parts (p7_zm_der_difference_engine_base, p7_zm_der2_difference_engine_base) | -> t10_ava_machinery_elevator_dbl_01_int_set | spawned (tier 2)
++ [7 big structures] Difference engine 3 | r17 | BO3 9 parts (p7_zm_der_difference_engine_base, p7_zm_der2_difference_engine_base) | -> t10_ava_machinery_elevator_dbl_01_int_set | spawned (tier 2)
++ [7 big structures] Difference engine 4 | r17 | BO3 9 parts (p7_zm_der_difference_engine_base, p7_zm_der2_difference_engine_base) | -> t10_ava_machinery_elevator_dbl_01_int_set | spawned (tier 2)
++ [7 big structures] Difference engine 5 | r14 | BO3 9 parts (p7_zm_der_difference_engine_base, p7_zm_der2_difference_engine_base) | -> t10_ava_machinery_elevator_dbl_01_int_set | spawned (tier 2)
++ [7 big structures] Difference engine 6 | r14 | BO3 9 parts (p7_zm_der_difference_engine_base, p7_zm_der2_difference_engine_base) | -> t10_ava_machinery_elevator_dbl_01_int_set | spawned (tier 2)
++ [7 big structures] Furnace 1 | r21 | BO3 2 parts (p7_zm_der_furnace_metal_dframe, p7_zm_der_furnace_metal_door) | -> t10_vent_rus_roof_01 | spawned (tier 2)
++ [7 big structures] Gantry | r22 | BO3 3 parts (p7_zm_der_gantry_support, p7_zm_der_gantry_beam) | -> pillar_metal_support_ship_deck_arch | spawned (tier 2)
++ [7 big structures] Generator 1 | r21 | BO3 2 parts (p7_zm_der_generator, p7_zm_der_generator_01_snow) | -> ee_electrical_turbinecp_a | spawned (tier 2)
++ [7 big structures] Generator 3 | r25 | BO3 2 parts (p7_zm_der_generator) | -> ee_electrical_turbinecp_a | spawned (tier 2)
++ [7 big structures] Generator 4 | r13 | BO3 7 parts (p7_generator_large_01_rod_01_rusted, p7_generator_large_01_rod_02_rusted) | -> ee_electrical_turbinecp_a | spawned (tier 2)
++ [7 big structures] Transformer 1 | r23 | BO3 39 parts (p7_zm_der_transformer_feet, p7_zm_der_transformer_rod) | -> decor_gas_storage_tank_01 | spawned (tier 2)
++ [7 big structures] Transformer 2 | r06 | BO3 26 parts (p7_zm_der_transformer_feet, p7_zm_der_transformer_rod) | -> decor_gas_storage_tank_01 | spawned (tier 2)
++ [7 big structures] Utility pole 1 | r22 | BO3 1 parts (p7_zm_der2_utility_pole) | -> building_support_wood_beam_05 | spawned (tier 2)
++ [7 big structures] Utility pole 3 | r27 | BO3 1 parts (p7_zm_der2_utility_pole) | -> building_support_wood_beam_05 | spawned (tier 2)
+- [7 big structures] Crane (vista) | outside the imported layout | BO3 1 parts (p7_zm_der_vista_crane_main) | -> NONE | its spot is not inside any imported room
+- [7 big structures] Generator 2 | outside the imported layout | BO3 1 parts (p7_generator_large_01_rod_02_rusted) | -> NONE | its spot is not inside any imported room
+- [7 big structures] Train boxcar | outside the imported layout | BO3 1 parts (veh_t7_tu1_train_boxcar) | -> NONE | its spot is not inside any imported room
+- [7 big structures] Utility pole 2 | outside the imported layout | BO3 1 parts (p7_zm_der2_utility_pole) | -> NONE | its spot is not inside any imported room
++ [8 signature props] Dumpster 5 | r27 | BO3 1 parts (p7_zm_der_dumpster_metal_large) | -> ee_trash_dumpster_01 | spawned (tier 2)
++ [8 signature props] Industrial shelf 1 | r15 | BO3 1 parts (p7_shelf_industrial_vintage) | -> t10_furniture_cabinet_metal_closed_standing_01_white | spawned (tier 2)
++ [8 signature props] Industrial shelf 2 | r15 | BO3 1 parts (p7_shelf_industrial_vintage) | -> t10_furniture_cabinet_metal_closed_standing_01_white | spawned (tier 2)
++ [8 signature props] Industrial shelf 3 | r18 | BO3 1 parts (p7_shelf_industrial_vintage) | -> t10_furniture_cabinet_metal_closed_standing_01_white | spawned (tier 2)
++ [8 signature props] Industrial shelf 5 | r13 | BO3 1 parts (p7_shelf_industrial_vintage) | -> t10_furniture_cabinet_metal_closed_standing_01_white | spawned (tier 2)
++ [8 signature props] Lab cabinet 2 | r25 | BO3 2 parts (p7_zm_der_cabinet_lab_bottom, p7_zm_der_cabinet_lab_top) | -> t10_furniture_cabinet_metal_closed_standing_01_white | spawned (tier 2)
++ [8 signature props] Lab cabinet 3 | r01 | BO3 1 parts (p7_zm_der_cabinet_lab_bottom) | -> t10_furniture_cabinet_metal_closed_standing_01_white | spawned (tier 2)
++ [8 signature props] Lab cage 1 | r01 | BO3 4 parts (p7_zm_der_lab_cage) | -> t10_zm_door_metal_gate_01 | spawned (tier 2)
++ [8 signature props] Roof vent 1 | r22 | BO3 1 parts (p7_zm_der_roof_vent) | -> roof_vent_unit_small_01 | spawned (tier 2)
++ [8 signature props] Roof vent 2 | r29 | BO3 1 parts (p7_roof_vent_turbine_metal) | -> roof_vent_unit_small_01 | spawned (tier 2)
++ [8 signature props] Roof vent 3 | r22 | BO3 1 parts (p7_roof_vent_turbine_metal) | -> roof_vent_unit_small_01 | spawned (tier 2)
++ [8 signature props] Roof vent 4 | r23 | BO3 1 parts (p7_zm_der_roof_vent) | -> roof_vent_unit_small_01 | spawned (tier 2)
++ [8 signature props] Roof vent 5 | r29 | BO3 1 parts (p7_zm_der_roof_vent) | -> roof_vent_unit_small_01 | spawned (tier 2)
++ [8 signature props] Roof vent 6 | r25 | BO3 1 parts (p7_zm_der_roof_vent) | -> roof_vent_unit_small_01 | spawned (tier 2)
++ [8 signature props] Workbench / desk 1 | r20 | BO3 1 parts (p7_desk_metal_old_01_body_rusty) | -> ee_furniture_table_metal_industrial | spawned (tier 2)
++ [8 signature props] Workbench / desk 2 | r21 | BO3 2 parts (p7_desk_metal_old_01_body_rusty) | -> ee_furniture_table_metal_industrial | spawned (tier 2)
++ [8 signature props] Workbench / desk 3 | r06 | BO3 1 parts (p7_desk_metal_old_01_body_rusty) | -> ee_furniture_table_metal_industrial | spawned (tier 2)
++ [8 signature props] Workbench / desk 4 | r24 | BO3 2 parts (p7_desk_metal_old_01_body_rusty) | -> ee_furniture_table_metal_industrial | spawned (tier 2)
++ [8 signature props] Workbench / desk 5 | r06 | BO3 1 parts (p7_desk_metal_old_01_body_rusty) | -> ee_furniture_table_metal_industrial | spawned (tier 2)
++ [8 signature props] Workbench / desk 7 | r13 | BO3 1 parts (p7_desk_metal_old_01_body_rusty) | -> ee_furniture_table_metal_industrial | spawned (tier 2)
+- [8 signature props] Dumpster 1 | outside the imported layout | BO3 2 parts (p7_zm_der_dumpster_metal_large) | -> NONE | its spot is not inside any imported room
+- [8 signature props] Dumpster 2 | outside the imported layout | BO3 1 parts (p7_zm_der_dumpster_metal_large) | -> NONE | its spot is not inside any imported room
+- [8 signature props] Dumpster 3 | outside the imported layout | BO3 1 parts (p7_zm_der_dumpster_metal_large) | -> NONE | its spot is not inside any imported room
+- [8 signature props] Dumpster 4 | outside the imported layout | BO3 1 parts (p7_zm_der_dumpster_metal_large) | -> NONE | its spot is not inside any imported room
+- [8 signature props] Industrial shelf 4 | outside the imported layout | BO3 1 parts (p7_shelf_industrial_vintage) | -> NONE | its spot is not inside any imported room
+- [8 signature props] Lab cabinet 1 | outside the imported layout | BO3 5 parts (p7_zm_der_cabinet_lab_top, p7_zm_der_cabinet_lab_bottom) | -> NONE | its spot is not inside any imported room
+- [8 signature props] Lab cage 2 | outside the imported layout | BO3 1 parts (p7_zm_der_lab_cage) | -> NONE | its spot is not inside any imported room
+- [8 signature props] Workbench / desk 6 | outside the imported layout | BO3 1 parts (p7_desk_metal_old_01_body_rusty) | -> NONE | its spot is not inside any imported room
+- [8 signature props] Workbench / desk 8 | outside the imported layout | BO3 1 parts (p7_desk_metal_old_01_body_rusty) | -> NONE | its spot is not inside any imported room
+- [8 signature props] Workbench / desk 9 | outside the imported layout | BO3 2 parts (p7_desk_metal_old_01_body_rusty) | -> NONE | its spot is not inside any imported room

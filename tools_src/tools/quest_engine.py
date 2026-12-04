@@ -58,6 +58,7 @@ TRIGGERS = {
     "activate": "Activate N objects in order/simultaneously",
     "find": "Discover a hidden location/item",
     "input": "Enter a code/sequence",
+    "knife": "Knife the object",
 }
 
 REWARDS = {

@@ -1,0 +1,29 @@
+{
+ "_about": "Per-BO7-model yaw correction in degrees, added to the BO3 yaw at build time (lookalike.py yaw_offset). The BO7 machines' facing is UNVERIFIED: after the first screenshot set e.g. 90 / 180 / 270 here and rebuild. Live test without a rebuild: dvar bw_look_<key>_machyaw.",
+ "models": {
+  "t10_zm_machine_quick_revive_on": 0,
+  "t10_zm_machine_quick_revive": 0,
+  "t10_zm_machine_juggernog_on": 0,
+  "t10_zm_machine_juggernog": 0,
+  "t10_zm_machine_staminup_on": 0,
+  "t10_zm_machine_staminup": 0,
+  "t10_zm_machine_deadshot_on": 0,
+  "t10_zm_machine_deadshot": 0,
+  "t10_zm_machine_phd_flopper_on": 0,
+  "t10_zm_machine_phd_flopper": 0,
+  "t10_zm_machine_elemental_pop_on": 0,
+  "t10_zm_machine_elemental_pop": 0,
+  "t10_zm_machine_d_mod": 0,
+  "t10_zm_machine_a_mod": 0,
+  "t10_zm_machine_m_mod_on": 0,
+  "t10_zm_machine_m_mod": 0,
+  "t10_zm_machine_death_perception_on": 0,
+  "t10_zm_machine_death_perception": 0,
+  "sat_zm_mystery_box": 0,
+  "t10_zm_crate_chest_world_01_lrg_gold": 0,
+  "t10_zm_weapon_machine": 0,
+  "sat_zm_pap_clean_falloff": 0,
+  "t10_zm_power_switch": 0,
+  "sat_zm_power_switch_main": 0
+ }
+}

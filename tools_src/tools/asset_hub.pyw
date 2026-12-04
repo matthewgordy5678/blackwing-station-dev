@@ -43,7 +43,63 @@ class App:
         self._library_tab(nb)
         self._oldcod_tab(nb)
         self._bo7_tab(nb)
+        self._source_qa_tab(nb)
         root.after(150, self._pump)
+
+    def _source_qa_tab(self, nb):
+        """Expose the existing evidence-based source analyzers in Asset Hub."""
+        f = ttk.Frame(nb, padding=12)
+        nb.add(f, text="Source QA")
+        ttk.Label(f, text="Offline source checks", font=("Segoe UI", 12, "bold")).pack(anchor="w")
+        ttk.Label(
+            f,
+            text=("These checks read files you select and write a local report. They do not install assets, "
+                  "connect to a cloud service, or prove BO7 runtime support."),
+            wraplength=850, justify="left",
+        ).pack(anchor="w", pady=(4, 12))
+        rows = (
+            ("materials", "Analyze material channels...", "Material definitions (*.materials.json *.json)", "*.json"),
+            ("animation", "Check model skeleton / animation...", "Binary glTF model (*.glb)", "*.glb"),
+            ("lighting", "Extract light / environment records...", "Decoded map entity text (*.map_ents *.ent *.txt)", "*.map_ents *.ent *.txt"),
+        )
+        for kind, label, file_label, pattern in rows:
+            ttk.Button(f, text=label, command=lambda k=kind, fl=file_label, p=pattern:
+                       self._run_source_qa(k, fl, p)).pack(anchor="w", pady=4)
+        ttk.Label(
+            f,
+            text=("Online/cloud status: not connected on this page. Offline reports can be synchronized using "
+                  "the existing project Drive workflow. Animation playback, material registration, and BO7 "
+                  "lighting remain unverified."),
+            wraplength=850, justify="left", foreground="#8a4b08",
+        ).pack(anchor="w", pady=(12, 0))
+
+    def _run_source_qa(self, kind, file_label, pattern):
+        source = filedialog.askopenfilename(
+            parent=self.root, title="Choose source file", filetypes=[(file_label, pattern), ("All files", "*.*")]
+        )
+        if not source:
+            return
+        stem = os.path.splitext(os.path.basename(source))[0]
+        output = filedialog.asksaveasfilename(
+            parent=self.root, title="Save offline source report", defaultextension=".json",
+            initialfile=stem + "_blackwing_qa.json", filetypes=[("JSON report", "*.json")],
+        )
+        if not output:
+            return
+        if os.path.normcase(os.path.abspath(source)) == os.path.normcase(os.path.abspath(output)):
+            messagebox.showerror(TITLE, "Choose a separate report path; the selected source file will not be overwritten.",
+                                 parent=self.root)
+            return
+
+        def work():
+            from asset_source_qa import run_source_qa
+            result = run_source_qa(kind, source, output)
+            fields = ("total_materials", "skipped_rows", "structurally_valid", "validation_errors",
+                      "light_count", "warnings", "native_bo7_verified")
+            detail = ", ".join("%s=%s" % (key, result[key]) for key in fields if key in result)
+            self.log("Offline report written: %s (%s). No game or online service was contacted." % (output, detail))
+
+        self.run_bg(work, "Running offline source check")
 
     # ------------------------------------------------------------------ helpers
     def log(self, msg):

@@ -1,0 +1,228 @@
+{
+ "format": "blackwing_perk_machines",
+ "version": 1,
+ "project": "imp_giant_fb_lf",
+ "title": "The Giant (fallback layout v2) (per-level host fit)",
+ "made": "2026-12-01 19:39",
+ "machines": [
+  {
+   "id": "m1",
+   "kind": "stock",
+   "perk": "quick_revive",
+   "stock": "Quick Revive",
+   "pool": [],
+   "label": "Quick Revive",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_quick_revive_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -485.0,
+    -2062.0,
+    156.0
+   ],
+   "facing": 90.0,
+   "room": "r15",
+   "src_id": "perk1",
+   "bo3": {
+    "model": "",
+    "prefab": "vending_revive_struct",
+    "jingle": "zmb_bw_perk_second_wind_jingle",
+    "sting": "zmb_bw_perk_second_wind_sting",
+    "light": "0 0.82 0.83",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m2",
+   "kind": "stock",
+   "perk": "double_tap",
+   "stock": "Double Tap",
+   "pool": [],
+   "label": "Double Tap",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_death_perception_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -363.0,
+    -1075.0,
+    192.0
+   ],
+   "facing": 90.0,
+   "room": "r21",
+   "src_id": "perk2",
+   "bo3": {
+    "model": "",
+    "prefab": "vending_doubletap_struct",
+    "jingle": "zmb_bw_perk_hard_hitter_jingle",
+    "sting": "zmb_bw_perk_hard_hitter_sting",
+    "light": "1 0.28 0.34",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m3",
+   "kind": "stock",
+   "perk": "juggernog",
+   "stock": "Juggernog",
+   "pool": [],
+   "label": "Juggernog",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_juggernog_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    675.0,
+    -1416.0,
+    131.0
+   ],
+   "facing": 90.0,
+   "room": "r06",
+   "src_id": "perk3",
+   "bo3": {
+    "model": "",
+    "prefab": "vending_juggernaut_struct",
+    "jingle": "zmb_outbreak_perk_midi_chlorian_tonic_jingle",
+    "sting": "zmb_outbreak_perk_midi_chlorian_tonic_sting",
+    "light": "0.3 0.9 0.5",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m4",
+   "kind": "stock",
+   "perk": "speed_cola",
+   "stock": "Speed Cola",
+   "pool": [],
+   "label": "Speed Cola",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_staminup_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -362.1,
+    -789.4,
+    64.0
+   ],
+   "facing": 90.0,
+   "room": "r22",
+   "src_id": "perk4",
+   "bo3": {
+    "model": "",
+    "prefab": "vending_sleight_struct",
+    "jingle": "zmb_outbreak_perk_imperial_readiness_jingle",
+    "sting": "zmb_outbreak_perk_imperial_readiness_sting",
+    "light": "0.9 0.9 0.9",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m5",
+   "kind": "stock",
+   "perk": "mule_kick",
+   "stock": "Mule Kick",
+   "pool": [],
+   "label": "Mule Kick",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_phd_flopper_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    -1088.5,
+    -1347.0,
+    67.0
+   ],
+   "facing": 90.0,
+   "room": "r08",
+   "src_id": "perk5",
+   "bo3": {
+    "model": "",
+    "prefab": "vending_additionalprimaryweapon_struct",
+    "jingle": "bandolier_bandit_jingle",
+    "sting": "bandolier_bandit_sting",
+    "light": "0.9 0.49 0.13",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m6",
+   "kind": "stock",
+   "perk": "stamin_up",
+   "stock": "Stamin-Up",
+   "pool": [],
+   "label": "Stamin-Up",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_staminup_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    554.2,
+    -504.0,
+    63.9
+   ],
+   "facing": 90.0,
+   "room": "r01",
+   "src_id": "perk6",
+   "bo3": {
+    "model": "",
+    "prefab": "vending_marathon_struct",
+    "jingle": "zmb_outbreak_perk_hyperdrive_cola_jingle",
+    "sting": "zmb_outbreak_perk_hyperdrive_cola_sting",
+    "light": "0.5 0.8 1",
+    "light_radius": 110,
+    "fx": ""
+   }
+  },
+  {
+   "id": "m7",
+   "kind": "stock",
+   "perk": "deadshot",
+   "stock": "Deadshot",
+   "pool": [],
+   "label": "Deadshot",
+   "hint": "",
+   "price": 0,
+   "bo7_model": "t10_zm_machine_deadshot_on",
+   "glow": "-",
+   "fx": "-",
+   "sound": "",
+   "pos": [
+    553.0,
+    -501.7,
+    63.9
+   ],
+   "facing": 90.0,
+   "room": "r01",
+   "src_id": "perk7",
+   "bo3": {
+    "model": "",
+    "prefab": "vending_deadshot_struct",
+    "jingle": "zmb_bw_perk_headhunter_jingle",
+    "sting": "zmb_bw_perk_headhunter_sting",
+    "light": "1 0.28 0.34",
+    "light_radius": 110,
+    "fx": ""
+   }
+  }
+ ],
+ "removed_src": [],
+ "saved": "2026-12-01 19:39"
+}

@@ -31,15 +31,20 @@ HAVE_ACTS = bool(E.acts_exe())
 def runner_path():
     """the installed runner once it has the song code, else the staged one"""
     try:
-        if "bwg_loop" in open(E.RUNNER, encoding="utf-8").read():
-            return E.RUNNER
+        with open(E.RUNNER, encoding="utf-8") as fh:
+            if "bwg_loop" in fh.read():
+                return E.RUNNER
     except OSError:
         pass
     return STAGED_RUNNER
 
 
 def md5s():
-    return {m: hashlib.md5(open(E.path_of(m), "rb").read()).hexdigest() for m in E.list_maps()}
+    out = {}
+    for m in E.list_maps():
+        with open(E.path_of(m), "rb") as fh:
+            out[m] = hashlib.md5(fh.read()).hexdigest()
+    return out
 
 
 def song_ee(map_key="zm_sat_scarab"):
@@ -175,7 +180,8 @@ class Runner(unittest.TestCase):
         self.path = runner_path()
         if not os.path.isfile(self.path):
             self.skipTest("runner not staged / installed")
-        self.t = open(self.path, encoding="utf-8").read()
+        with open(self.path, encoding="utf-8") as fh:
+            self.t = fh.read()
 
     def test_reads_every_song_field(self):
         self.assertIn('bwe_get("ng")', self.t)
@@ -218,17 +224,21 @@ class BO3(unittest.TestCase):
         td = tempfile.mkdtemp()
         rc = X3.export_ee(d, td, "test", compile_check=HAVE_ACTS)
         self.assertEqual(rc, 0, X3.RESULT["checks"])
-        gsc = open(os.path.join(td, "scripts", "zm", "zm_bw_ee.gsc"), encoding="utf-8").read()
+        with open(os.path.join(td, "scripts", "zm", "zm_bw_ee.gsc"), encoding="utf-8") as fh:
+            gsc = fh.read()
         self.assertEqual(len(re.findall(r"^    song\(", gsc, re.M)), 2)
         self.assertEqual(len(re.findall(r"^    song_item\(", gsc, re.M)), 6)
         self.assertIn('coexist("after_stock", 10, "power_on");', gsc)
         self.assertIn('case "song":', gsc)
         self.assertIn('"zmb_outbreak_song"', gsc)          # the owner's song alias
         self.assertNotIn("@BO3_SONG_MODEL@", gsc)
-        zone = open(os.path.join(td, "zone", "zm_bw_ee.zone"), encoding="utf-8").read()
+        with open(os.path.join(td, "zone", "zm_bw_ee.zone"), encoding="utf-8") as fh:
+            zone = fh.read()
         for m in ("p7_zm_der_handheld_radio", "p7_crate_plastic_tech_02", "p7_zm_teddybear"):
             self.assertIn("xmodel," + m, zone)
-        self.assertTrue(any(p["kind"] == "song" for p in json.load(open(os.path.join(td, "bo3_ee_report.json")))["parts"]))
+        with open(os.path.join(td, "bo3_ee_report.json"), encoding="utf-8") as fh:
+            report = json.load(fh)
+        self.assertTrue(any(p["kind"] == "song" for p in report["parts"]))
 
 
 class Window(unittest.TestCase):

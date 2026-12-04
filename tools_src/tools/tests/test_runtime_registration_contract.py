@@ -61,6 +61,21 @@ class RuntimeRegistrationContractTests(unittest.TestCase):
                         register_native_package(package, backend_id=backend)
             self.assertTrue((package / "asset-package.json").is_file())
 
+    def test_reported_unsigned_loader_cannot_register_or_claim_online_support(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            package = self._package(Path(tmp))
+            result = build_runtime_registration_request(
+                package, backend_id="nebula_reported_offline", target="bo7"
+            )
+            self.assertEqual(result["status"], "blocked_security_policy")
+            self.assertFalse(result["backend_selectable"])
+            self.assertFalse(result["native_loading_verified"])
+            self.assertFalse(result["registered"])
+            self.assertFalse(result["native_load_attempted"])
+            self.assertEqual(result["online_compatibility"], "blocked_not_authorized_or_tested")
+            with self.assertRaisesRegex(BackendUnavailableError, "publisher-signature"):
+                register_native_package(package, backend_id="nebula_reported_offline")
+
     def test_existing_runtime_loader_consumes_shared_bridge_request(self):
         with tempfile.TemporaryDirectory() as tmp:
             package = self._package(Path(tmp))

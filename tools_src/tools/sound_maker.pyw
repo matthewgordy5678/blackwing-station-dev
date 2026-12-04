@@ -132,7 +132,7 @@ class App:
         # alias .csv + .szc entry + sound_assets (tools\sound_bo3_export.py) to D:\zm_bo7_staging\bo3_export\sound
         tk.Label(bar, text="Target:", bg=BG, fg=DIM, font=F(10)).pack(side="left", padx=(10, 2))
         self.v_target = tk.StringVar(value=GT.initial_target("sound_maker"))
-        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("sound_maker", only=("bo7", "bo3", "waw", "bo1", "cod4", "cod2")),
+        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("sound_maker"),
                            state="readonly", width=5)
         tcb.pack(side="left", padx=(0, 4))
         _lab = lambda: self.b_all.configure(  # noqa: E731

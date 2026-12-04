@@ -1,0 +1,150 @@
+"""bo3_own_map_script.py (12-04): the game script of bo3_own_map.py. engine(...) = own_map/engine.gsc (how it plays, the same for all maps) + the data of each map.
+One script for ALL own maps, because Kronos has only 64 script places. GSC rules of Kronos: no plain 0, texts up to 255 letters, no array literals."""
+import os, re
+import numpy as np
+import bo3_own_map_extras as X
+HERE = os.path.dirname(os.path.abspath(__file__))
+Z, N = 'level.bw_kia_z', '\n'
+BASE = {'zm_sat_firefly': (14159, -5989, 2700)}                              # the stage: free air high over the BO7 map, tried live with Kino
+HIGH = 1800                                                                  # a map wider than Kino would touch BO7's towers (Harvest, live 12-04): it stands this much higher
+B, BZ = 128, 192
+# BO3 perk -> BO7 machine, perk and name. Perks that BO7 has not stand as the nearest one
+PERK = {'specialty_quickrevive': ('t10_zm_machine_quick_revive', 'specialty_quickrevive', 'Quick Revive'), 'specialty_armorvest': ('t10_zm_machine_juggernog', 'specialty_juggernog', 'Juggernog'),
+        'specialty_fastreload': ('t10_zm_machine_speed_cola', 'specialty_speedcola', 'Speed Cola'), 'specialty_doubletap2': ('t10_zm_machine_elemental_pop', 'specialty_elemental_pop', 'Elemental Pop'),
+        'specialty_staminup': ('t10_zm_machine_staminup', 'specialty_staminup', 'Stamin-Up'), 'specialty_deadshot': ('t10_zm_machine_deadshot', 'specialty_deadshot', 'Deadshot'),
+        'specialty_phdflopper': ('t10_zm_machine_phd_flopper', 'specialty_phd_flopper', 'PhD Flopper'),
+        'specialty_additionalprimaryweapon': ('t10_zm_machine_phd_flopper', 'specialty_phd_flopper', 'PhD Flopper'),
+        'specialty_widowswine': ('t10_zm_machine_death_perception', 'specialty_death_perception', 'Death Perception'),
+        'specialty_electriccherry': ('t10_zm_machine_elemental_pop', 'specialty_elemental_pop', 'Elemental Pop')}
+KIND = {'smg': ('sat_sm_otter_mp', 1000), 'ar': ('sat_ar_eagle_mp', 1200), 'shotgun': ('sat_sh_husky_mp', 1100), 'lmg': ('sat_lm_typhon_mp', 1500), 'sniper': ('sat_sn_caspian_mp', 1500),
+        'pistol': ('sat_sm_gecko_mp', 750)}
+COST = {'smg_fastfire': 1000, 'smg_standard': 1000, 'ar_standard': 1200, 'ar_accurate': 1200, 'smg_versatile': 1250, 'pistol_fullauto': 750, 'smg_burst': 1000, 'shotgun_precision': 1100,
+        'ar_marksman': 500, 'ar_longburst': 1500, 'shotgun_pump': 500, 'pistol_burst': 500, 'ar_cqb': 1000, 'sniper_fastbolt': 1500}
+
+
+def num(q):
+    q = round(float(q), 1)
+    q = int(q) if q == int(q) else q
+    return '%s - %s' % (Z, -q) if q < 0 else Z if q == 0 else str(q)
+
+
+def vec(v):
+    return ', '.join(num(q) for q in v)
+
+
+def chunks(name, lines, n=150):
+    """long lists as several functions, one frame each"""
+    out = ['%s%d()\n{\n%s\n}\n' % (name, i // n, N.join(lines[i:i + n])) for i in range(0, len(lines), n)]
+    return out, N.join('    %s%d();\n    waitframe();' % (name, i) for i in range(len(out)))
+
+
+def joined(parts, most=200, sep='|'):
+    out, s = [], ''
+    for e in parts:
+        if s and len(s) + len(e) + 1 > most:
+            out.append(s); s = ''
+        s += (sep if s else '') + e
+    return out + ([s] if s else [])
+
+
+def stage(r):
+    x, y, z = BASE[r['host']]
+    f = r['floor_box']
+    return x, y, z + (HIGH if max(f[3] - f[0], f[4] - f[1]) > 4500 else 0)
+
+
+def data(i, r, plan, looks, c):
+    """GSC functions bw_m<i>_* of one map. r = recipe, looks = [(model, at, how far it is seen)], c = middle of the stage in BO3 units"""
+    c, p = np.array(c, float), 'bw_m%d_' % i
+    R = lambda *v: vec(np.array(v, float) - c)
+    buck = {}
+    for rows in (plan['floors'], plan['walls'], X.solid(r, plan, c)):
+        for k, x, y, z, a, b, g in rows:
+            q = np.array((x, y, z)) - c
+            buck.setdefault((int(q[0] // B), int(q[1] // B), int(q[2] // BZ)), []).append('%s,%g,%g,%g,%g,%g,%g' % (k, round(q[0]), round(q[1]), round(q[2], 1), round(a, 1), round(b, 1), round(g, 1)))
+    rows = ['    bw_a_row("%d %d %d", "%s");' % (*k, s) for k, l in sorted(buck.items()) for s in joined(l, 215)]
+    P = plan['points']
+    pts = ['    bw_a_pt("%s");' % s for s in joined(['%d,%d,%d,%s' % (*(np.array(q) - c).round(), ','.join(map(str, l))) for q, l in zip(P, plan['links'])], 230)]
+    r1, c1 = chunks(p + 'rows', rows)
+    r2, c2 = chunks(p + 'pts', pts)
+    L = []
+    T = {'door': {}, 'prop': {}}                                              # the map's own models (step things)
+    for q in (r.get('things') or {}).values():
+        k, w = q['use']
+        for j in w if k == 'prop' else [w]:
+            T[k][j] = q
+
+    def model(q, at, an):
+        if q:
+            L.append('    level.bw_m_mm = "%s";\n    level.bw_m_mp = (%s);\n    level.bw_m_ma = (%s);' % (q['model'], R(*at), vec([(a + 180) % 360 - 180 for a in an])))
+    for di, d in enumerate(r['doors']):
+        for oi, o in enumerate(d['openings']):
+            x, y = o['pos']
+            z = o['z'] if o['z'] is not None else d['at'][0][2] - 30
+            w, al = o['width'] / 2 + 8, o['along'] == 'x'
+            ins = [j for j, q in enumerate(P) if abs(q[2] - z) < 120 and abs(q[0] - x) < (w if al else 60) and abs(q[1] - y) < (60 if al else w)]
+            el = d['electric'] or d['cost'] >= 10000                          # BO3: these open with the power
+            if oi == 0 and di in T['door']:
+                model(T['door'][di], T['door'][di]['at'], (0, 0, 0))
+            L.append('    bw_kib_door("%s", %s, %s, %s, %d, "%s");' % (d['id'], num(0 if el else d['cost']), num(1 if al else 0), R(x, y, z), o['width'], ' '.join(map(str, ins))))
+            if el:
+                L.append('    level.bw_kib_e.bw_kib_el = 1;')
+    boxes = []
+    for ei, e in enumerate(r['props']):
+        x, y, z = e['pos']
+        f = e.get('floor')
+        if f is None:
+            continue
+        q = T['prop'].get(ei)
+        if q and e['kind'] in ('gum', 'wunderfizz', 'window'):
+            L.append('    bw_m_prop("%s", (%s), (%s));' % (q['model'], R(x, y, z), vec((0, (e['yaw'] + 180) % 360 - 180, 0))))
+            if e['kind'] == 'window':
+                L += X.window(r, e, P, R)
+        elif q and e['kind'] == 'box':
+            L.append('    level.bw_m_box = "%s";' % q['model'])
+        elif q and (e['kind'] != 'wallbuy' or e['what'].split('_')[0] in KIND):
+            model(q, e.get('gun_at') or e['pos'], e.get('gun_angles') or (0, e['yaw'], 0))
+        elif q:
+            L.append('    bw_m_prop("%s", (%s), (%s));' % (q['model'], R(*(e.get('gun_at') or e['pos'])), vec([(a + 180) % 360 - 180 for a in e.get('gun_angles') or (0, e['yaw'], 0)])))
+        if e['kind'] == 'perk':
+            m, pk, nm = PERK[e['bo3']]
+            L.append('    bw_kib_mach2("%s", %s, %s, "nperk", %d, "%s", "%s");' % (m, R(x, y, f), num(e['front']), e['cost'], pk, nm))
+        elif e['kind'] == 'pap':
+            L.append('    bw_kib_mach2("t10_zm_pap_fxanim", %s, %s, "pap", 5000, "", "Pack-a-Punch");' % (R(x, y, z), num(e['front'])))
+        elif e['kind'] == 'wallbuy':
+            k = KIND.get(e['what'].split('_')[0])
+            if k:
+                L.append('    bw_kib_wallgun("%s", %s, %s, %d, "gun");' % (k[0], R(x, y, f), num((e['front'] + 180) % 360), COST.get(e['what'], k[1])))
+        elif e['kind'] == 'box':
+            boxes.append('%d,%d,%d,%d,%d' % (*(np.array((x, y, z)) - c).round(), e['front'], e['yaw']))
+    L += X.lines(r, P, R, num)
+    w = r['power']
+    if w and w.get('floor') is not None:
+        L.append('    bw_kib_mach2("t10_zm_power_switch", %s, %s, "npower", %s, "", "Power");' % (R(w['pos'][0], w['pos'][1], w['floor']), num((w['front'] + 90) % 360), Z))
+    else:
+        L.append('    bw_kib_power();')                                       # this map has no switch: BO3 has the power on from the start
+    if boxes:
+        L.append('    level.bw_kib_bx = strtok("%s", "|");' % '|'.join(boxes[:9]))
+    lamp = [str(j) for j, q in enumerate(P) if (q[0] // 96) % 4 == 0 and (q[1] // 96) % 4 == 0]
+    f = r['floor_box']
+    far = max(np.linalg.norm(np.array(q) - c[:2]) for q in ((f[0], f[1]), (f[0], f[4]), (f[3], f[1]), (f[3], f[4])))
+    st = np.array([r['start'][0], r['start'][1], r['start_floor'] + 14]) - c
+    tele = r.get('teleport') or (np.array(r['start'][:2] + [r['start_floor'] + 14]))
+    fn = lambda n, body: '%s%s()\n{\n%s\n}\n' % (p, n, body)
+    return N.join([
+        fn('set', '    level.bw_m_pieces = ' + str(len(plan['floors']) + len(plan['walls'])) + ';\n    level.bw_kib_o = (%s);\n    level.bw_m_start = (%s);\n    level.bw_m_c = (%s);\n    level.bw_m_title = "%s";\n    level.bw_m_low = %s;\n    level.bw_m_far = %d;\n    level.bw_m_tele = (%s);\n    level.bw_m_lamps = "%s";' % (
+            vec(stage(r)), vec(st), vec(c), re.sub(r'[^A-Za-z0-9 .\'-]', '', r['title']).upper(), num(f[2] - c[2] - 260), far + 900, vec(np.array(tele, float) - c), joined(lamp, 240, ' ')[0] if lamp else '')),
+        fn('load', c1 + N + c2), fn('looks', N.join('    bw_a_look("%s", (%s), %s);' % (n, vec(at), num(s)) for n, at, s in looks)), fn('build', N.join(L))] + r1 + r2)
+
+
+def engine(maps, host='zm_sat_firefly'):
+    """maps = [(name, data text)] -> the whole script"""
+    t = open(os.path.join(HERE, 'own_map', 'engine.gsc'), encoding='utf-8').read()
+    pick = lambda f: 'bw_m_%s()\n{\n%s\n}\n' % (f, N.join('    if (level.bw_own == "%s")\n    {\n        bw_m%d_%s();\n    }' % (n, i, f) for i, (n, _d) in enumerate(maps)))
+    t += N + 'bw_m_host()\n{\n    return "%s";\n}\n\nbw_m_is(n)\n{\n    return %s;\n}\n\n' % (host, ' || '.join('n == "%s"' % n for n, _d in maps))
+    t += N.join(pick(f) for f in ('set', 'load', 'looks', 'build')) + N + N.join(d for _n, d in maps)
+    import nozero
+    t, _n = nozero.fix(t, Z)
+    bad = [s for s in re.findall(r'"([^"\n]*)"', t) if len(s) > 255]
+    assert not bad, bad[:2]
+    return t

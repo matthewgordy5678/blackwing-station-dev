@@ -75,6 +75,19 @@ class Source:
             raise RuntimeError('GrayWolf wrote nothing for ' + name)
         return d
 
+    def move(self, name):
+        """a first-person move (vm_*_idle ...) -> its .cast"""
+        p = os.path.join(self.out, 'bo3_view_anims', 'bo3', 'anims', name + '.cast')
+        if not os.path.isfile(p):
+            z = [i['zone'] for i in self.rows('graywolf_find_assets', kinds=['anim'], names=[name])]
+            if not z:
+                raise NotFound('BO3 has no move "%s"' % name)
+            z = ([x for x in z if x.lower().startswith('zone' + chr(92))] or z)[0]
+            self.call('graywolf_export', zones=[z], assets=['anim:' + name], out_name='bo3_view_anims', anim_format=['cast'])
+        if not os.path.isfile(p):
+            raise RuntimeError('GrayWolf wrote nothing for ' + name)
+        return p
+
     def map(self, name):
         p = os.path.join(self.out, 'bo3_map_' + name, 'bo3', 'maps', name + '.glb')
         if not os.path.isfile(p):

@@ -30,6 +30,7 @@ import json
 import re
 import math
 import os
+import shutil
 import sys
 import time
 
@@ -57,6 +58,11 @@ SINK, CAP = 8.0, 256.0    # collision band of a drawn wall: floor-8 .. floor+256
 # ===================================================================================================== small helpers
 def now():
     return time.strftime("%Y-%m-%d %H:%M")
+
+
+def is_standalone_project(proj):
+    """True only for Blackwing's independent runtime projects, which have no BO7 host map."""
+    return isinstance(proj, dict) and proj.get("builder") == "standalone_godot"
 
 
 def rd(v, n=2):
@@ -461,7 +467,85 @@ def load_project(path):
     return proj
 
 
-KNOWN_BUILDERS = ("harvest_pack", "import_pack")
+KNOWN_BUILDERS = ("harvest_pack", "import_pack", "standalone_godot")
+
+
+def validate_standalone_project(proj):
+    """Map Maker checks for an independent world; never consults a BO7 host navmesh or entity budget."""
+    rows = []
+
+    def add(level, kind, text, layer=None, oid=None, fix=None):
+        rows.append({"level": level, "kind": kind, "text": text, "layer": layer, "id": oid, "fix": fix})
+
+    rooms = proj.get("rooms") if isinstance(proj.get("rooms"), list) else []
+    by_id = {str(r.get("id")): r for r in rooms if isinstance(r, dict) and r.get("id")}
+    if not rooms:
+        add("bad", "rooms", "Add at least one room before building the standalone world.", "rooms")
+    for room in rooms:
+        rid = str(room.get("id", "?"))
+        bounds = room.get("bounds") if isinstance(room.get("bounds"), dict) else {}
+        try:
+            width = float(bounds["x1"]) - float(bounds["x0"])
+            depth = float(bounds["y1"]) - float(bounds["y0"])
+            floor_z = float(bounds.get("floor_z", 0.0))
+            ceiling_z = float(bounds.get("ceiling_z", floor_z + 256.0))
+        except (KeyError, TypeError, ValueError):
+            add("bad", "room bounds", "Room %s has incomplete or invalid bounds." % rid, "rooms", rid)
+            continue
+        if width < DRAW_MIN or depth < DRAW_MIN:
+            add("bad", "room size", "Room %s is smaller than the %d-unit minimum." % (rid, DRAW_MIN), "rooms", rid)
+        if ceiling_z - floor_z < 96.0:
+            add("bad", "room height", "Room %s needs at least 96 units of headroom." % rid, "rooms", rid)
+
+    for layer, label in (("player_spawns", "player"), ("zombie_spawns", "zombie")):
+        entries = proj.get(layer) if isinstance(proj.get(layer), list) else []
+        if not entries:
+            add("bad" if label == "player" else "warn", "spawn", "No %s spawn is placed." % label, layer)
+            continue
+        for item in entries:
+            pos = item.get("pos") if isinstance(item, dict) else None
+            if not isinstance(pos, (list, tuple)) or len(pos) < 3:
+                add("bad", "spawn", "%s spawn %s has no 3D position." % (label, item.get("id", "?")), layer,
+                    item.get("id"))
+                continue
+            room = by_id.get(str(item.get("room")))
+            bounds = room.get("bounds", {}) if room else {}
+            try:
+                inside = bool(room and float(bounds.get("x0", 1)) <= float(pos[0]) <= float(bounds.get("x1", 0))
+                              and float(bounds.get("y0", 1)) <= float(pos[1]) <= float(bounds.get("y1", 0))
+                              and abs(float(pos[2]) - float(bounds.get("floor_z", pos[2]))) <= 96.0)
+            except (TypeError, ValueError):
+                inside = False
+            if not inside:
+                add("bad", "spawn", "%s spawn %s is outside its assigned room or floor." %
+                    (label, item.get("id", "?")), layer, item.get("id"))
+
+    def invalid_wall(wall):
+        if not isinstance(wall, dict) or wall.get("room") not in by_id:
+            return True
+        center, half = wall.get("center"), wall.get("half")
+        if not isinstance(center, (list, tuple)) or not isinstance(half, (list, tuple)) or len(center) < 3 or len(half) < 3:
+            return True
+        try:
+            return any(float(v) <= 0 for v in half[:3]) or not all(math.isfinite(float(v)) for v in center[:3] + half[:3])
+        except (TypeError, ValueError):
+            return True
+
+    bad_walls = [w for w in proj.get("walls", []) if invalid_wall(w)]
+    if bad_walls:
+        first = bad_walls[0] if isinstance(bad_walls[0], dict) else {}
+        add("bad", "geometry", "%d wall/collision records have missing rooms or invalid dimensions." % len(bad_walls),
+            "walls", first.get("id"))
+    for door in proj.get("doors", []):
+        opened = [rid for rid in door.get("opens", []) if str(rid) in by_id]
+        if len(set(opened)) < 2:
+            add("warn", "door connection", "Door %s is not linked between two rooms yet." % door.get("id", "?"),
+                "doors", door.get("id"))
+    if proj.get("props"):
+        add("warn", "model instances", "The current Godot standalone exporter preserves prop references but does not instantiate BO3 XModels.",
+            "props")
+    add("info", "runtime", "Standalone target: no BO7 map is used. Builds use Blackwing's Godot runtime; native BO7 world registration is still unverified.")
+    return rows
 
 
 def default_builder(proj):
@@ -774,6 +858,23 @@ def _same(a, b, tol=0.05):
 def derive_plan(proj):
     """base plan + project edits -> a full plan dict harvest_pack.run_build accepts. Unchanged boxes keep their tiles;
     moved / resized / new boxes are re-tiled with the fresh probe catalog; deleted ones lose theirs."""
+    if is_standalone_project(proj):
+        rooms = []
+        for room in proj.get("rooms", []):
+            rid = room.get("id", "")
+            rooms.append({
+                "room": rid, "display_name": room.get("name", rid), "zone": room.get("zone", ""),
+                "bounds": room.get("bounds", {}), "boxes": [], "tiles": [], "doors": [], "door_brushes": [],
+                "player_start_points": [{"origin": row.get("pos", [])} for row in proj.get("player_spawns", [])
+                                         if row.get("room") == rid],
+                "zombie_spawns": [{"origin": row.get("pos", [])} for row in proj.get("zombie_spawns", [])
+                                  if row.get("room") == rid],
+            })
+        return ({"tool": "tools/map_maker_core.py", "version": 1, "map": proj.get("map", ""),
+                 "catalog": "not_applicable_standalone", "catalog_entries": [], "scale_ok": True, "cap": 0,
+                 "anchor_bo3": [0.0, 0.0, 0.0], "anchor_source": "standalone origin; no host map",
+                 "bsp_extras": {"bsp": "not applicable"}, "rooms": rooms, "total_tiles": 0,
+                 "standalone": True, "host_map_routing_used": False}, {})
     base = base_plan(proj)
     catalog, cat_name, note = fresh_catalog(proj)
     configure_tiler(catalog)
@@ -1408,6 +1509,11 @@ def _tile_rects(plan, catfull, include_doors=True):
 
 def run_checks(proj, plan=None, catfull=None):
     """-> {"lines": [(level, text)], "room_tiles": {room: n}, "free": n, ...}. level: ok | warn | bad | info"""
+    if is_standalone_project(proj):
+        problems = validate_standalone_project(proj)
+        return {"lines": [(row["level"], row["text"]) for row in problems], "room_tiles": {},
+                "free": None, "unit_cap": None, "total_tiles": 0, "standalone": True,
+                "host_map_routing_used": False}
     if plan is None:
         plan, catfull = derive_plan(proj)
     L = []
@@ -1863,6 +1969,8 @@ def validate(proj, res=None, mm=None):
     """the Validation panel: -> [{"level": bad|warn|info|ok, "kind", "text", "layer", "id", "fix"}]; layer/id = what a
     click selects, fix = an apply_fix() key when an auto-fix exists (12-01 h2). res = run_checks() result (tiles per
     room, navmesh fit); computed when not given. mm = Settings (tile budget, live cap) for the room budget lights."""
+    if is_standalone_project(proj):
+        return validate_standalone_project(proj)
     out = []
 
     def add(level, kind, text, layer=None, oid=None, fix=None):
@@ -2050,6 +2158,15 @@ def room_budget(proj, res=None, mm=None):
     light: red = over either, yellow = over 90% of either, green = fits.
     -> {room id: {"n", "limit", "items", "live", "live_cap", "light", "why"}}"""
     res = res or {}
+    if is_standalone_project(proj):
+        per = {}
+        for layer in ("props", "buys", "perks", "doors"):
+            for item in proj.get(layer, []) or []:
+                per[item.get("room")] = per.get(item.get("room"), 0) + 1
+        return {r.get("id"): {"n": 0, "limit": 0, "items": per.get(r.get("id"), 0),
+                              "live": per.get(r.get("id"), 0), "live_cap": 0, "light": "green",
+                              "why": "%d standalone objects; BO7 host entity budget does not apply" %
+                                    per.get(r.get("id"), 0)} for r in proj.get("rooms", [])}
     if mm is None:
         try:
             mm = mm_settings()
@@ -2449,7 +2566,7 @@ def play_overrides(proj):
             "asset_overrides": proj.get("asset_overrides", {})}
 
 
-TARGETS = ("bo7", "bo3", "waw", "bo1")   # 12-01 claude-bo3-mapmaker (bo3) + claude-old-cod-waw-bo1 (waw / bo1); bo7 = the unchanged pack build
+TARGETS = ("bo7", "bo3", "waw", "bo1", "standalone")   # standalone = Blackwing Godot runtime; not native BO7
 
 
 def build_bo3(path, kind="prefab", extra=()):
@@ -2468,8 +2585,128 @@ def build_oldcod(path, game, kind="map"):
     return [export_to_oldcod.export(path, game, kind)]
 
 
+def standalone_output_dir(proj):
+    key = re.sub(r"[^A-Za-z0-9_-]+", "_", str(proj.get("map") or "untitled")).strip("_")[:48] or "untitled"
+    return os.path.join(PROTO, "data", "standalone_builds", key)
+
+
+def build_standalone_project(proj):
+    """Compile an existing Map Maker project into the independent Godot runtime, with no BO7 map or host package."""
+    if not is_standalone_project(proj):
+        raise ValueError("This build route is only for a project created with the Standalone runtime backend.")
+    problems = validate_standalone_project(proj)
+    blockers = [row["text"] for row in problems if row["level"] == "bad"]
+    if blockers:
+        raise ValueError("Standalone build preflight failed: " + "; ".join(blockers[:5]))
+
+    import export_to_bo3 as radiant_export
+    from bo7_native import world_compiler, independent_engine_export
+
+    key = re.sub(r"[^A-Za-z0-9_]+", "_", str(proj.get("map") or "standalone_map")).strip("_")[:48]
+    if not key:
+        raise ValueError("Standalone project needs a map id.")
+    parent = os.path.join(PROTO, "data", "standalone_builds")
+    destination = standalone_output_dir(proj)
+    os.makedirs(parent, exist_ok=True)
+    staging = os.path.join(parent, ".%s.building_%d_%d" % (key, os.getpid(), int(time.time() * 1000000)))
+    os.makedirs(staging, exist_ok=False)
+    source_dir = os.path.join(staging, "intermediate")
+    package_dir = os.path.join(staging, "world_package")
+    godot_dir = os.path.join(staging, "godot_project")
+    os.makedirs(source_dir, exist_ok=True)
+
+    args = argparse.Namespace(
+        project=[], kind="map", props_as="misc_model", name="zm_bw_" + key,
+        wall_mat="core_corrugated_metal_dark", floor_mat="t7_metal_floor_square_pattern_01",
+        ceiling_mat="caulk", clip_mat="clip", door_mat="t7_wood_beam_worn_oak",
+        ceilings=True, imported_as="wall", height="box", auto_spawn="riser_location",
+        no_props=True, compare=None, out_root=parent,
+    )
+    writer, _notes, _sidecar, _gsc, _bounds, _prefab_dir = radiant_export.export(proj, key, args)
+    source_map = os.path.join(source_dir, key + ".map")
+    with open(source_map, "w", encoding="ascii", errors="replace", newline="\r\n") as stream:
+        stream.write(writer.text())
+
+    roots = [os.path.abspath(os.path.expanduser(str(root))) for root in proj.get("asset_roots", [])
+             if root and os.path.isdir(os.path.expanduser(str(root)))]
+    world_report = world_compiler.compile_world_room(key, source_map, package_dir, asset_roots=roots)
+    summary = world_report.get("summary", {})
+    if summary.get("open_or_invalid_brushes", 0):
+        raise ValueError("Generated world has %d open or invalid brushes; inspect the staged source at %s" %
+                         (summary["open_or_invalid_brushes"], source_map))
+    reconciliation = summary.get("geometry_reconciliation", {})
+    if not reconciliation.get("accounted", False):
+        raise ValueError("Generated world geometry reconciliation did not account for every brush.")
+
+    texture_roots = []
+    for root in roots:
+        try:
+            from pathlib import Path
+            texture_roots.append(Path(root))
+        except (OSError, ValueError):
+            continue
+    godot_report = independent_engine_export.export_godot4_project(
+        package_dir, godot_dir, str(proj.get("title") or key), texture_search_roots=texture_roots)
+
+    limitations = [
+        "This is a self-contained Blackwing Godot project; it does not load inside BO7.",
+        "Native BO7 standalone world and map registration remain unverified and gated.",
+        "Original BO3 XModel prop placements are not instantiated by the current standalone exporter.",
+        "Radiant UV projection and original BO3 lighting equivalence remain approximate or unverified.",
+    ]
+    report = {
+        "schema": "blackwing_standalone_map_build/1", "status": "built",
+        "map": proj.get("map"), "title": proj.get("title"), "runtime": "godot4_blackwing_standalone",
+        "host_map": None, "host_map_routing_used": False, "is_bo7_native": False,
+        "native_bo7_status": "blocked_no_verified_standalone_world_registration",
+        "intermediate_radiant_map": "intermediate/" + os.path.basename(source_map),
+        "world_package": "world_package", "godot_project": "godot_project/project.godot",
+        "room_count": len(proj.get("rooms", [])), "world_summary": summary,
+        "world_compiler_report": "world_package/world_compiler_report.json",
+        "godot_export_report": "godot_project/independent_export_report.json",
+        "limitations": limitations,
+    }
+    with open(os.path.join(staging, "standalone_build_report.json"), "w", encoding="utf-8", newline="\n") as stream:
+        json.dump(report, stream, indent=2, ensure_ascii=False)
+        stream.write("\n")
+    readme = [
+        "# %s — Blackwing standalone map" % (proj.get("title") or key), "",
+        "This build is a self-contained Godot 4 project generated from Blackwing Map Maker room geometry.",
+        "It uses no BO7 host map and is not a native BO7 package.", "",
+        "Open `godot_project/project.godot` in Godot 4, then run the project to play the standalone build.",
+        "Native BO7 world/map registration is unverified and remains gated.", "",
+        "Build report: `standalone_build_report.json`", "World report: `world_package/world_compiler_report.json`", "",
+        "Known limits: custom BO3 XModel props are preserved as references, but are not instantiated by the current Godot exporter;",
+        "UV projection and original lighting equivalence are not certified.",
+    ]
+    with open(os.path.join(staging, "README.md"), "w", encoding="utf-8", newline="\n") as stream:
+        stream.write("\n".join(readme) + "\n")
+
+    backup = None
+    if os.path.exists(destination):
+        backup_root = os.path.join(parent, "backups")
+        os.makedirs(backup_root, exist_ok=True)
+        backup = os.path.join(backup_root, "%s_%d" % (key, int(time.time() * 1000000)))
+        os.replace(destination, backup)
+    try:
+        os.replace(staging, destination)
+    except OSError:
+        if backup and os.path.exists(backup) and not os.path.exists(destination):
+            os.replace(backup, destination)
+        raise
+    report["output"] = destination
+    report["backup"] = backup
+    print("Standalone build: %s" % destination)
+    print("Godot project: %s" % os.path.join(destination, "godot_project", "project.godot"))
+    print("BO7 native loading: UNVERIFIED / NOT ENABLED")
+    return report
+
+
 def build(proj, no_compile=False):
     """derived plan -> data\\maps\\<map>_plan.json -> harvest_pack.run_build (the existing builder, called not copied)"""
+    if is_standalone_project(proj):
+        report = build_standalone_project(proj)
+        return report.get("status") == "built"
     if proj.get("builder") == "import_pack":
         import map_import
         return map_import.build_pack(proj, no_compile)
@@ -2497,6 +2734,9 @@ def build(proj, no_compile=False):
 
 
 def switch(cmd, debug=False, proj=None):
+    if is_standalone_project(proj):
+        print("This standalone project has no BO7 host-map switch.")
+        return False
     if proj is not None and proj.get("builder") == "import_pack":
         import map_import
         return map_import.switch(proj, cmd, debug)   # debug = the import pack self-test
@@ -2505,6 +2745,8 @@ def switch(cmd, debug=False, proj=None):
 
 
 def switch_state(proj=None):
+    if is_standalone_project(proj):
+        return "NOT APPLICABLE (standalone runtime; no BO7 host map)"
     if proj is not None and proj.get("builder") == "import_pack":
         import map_import
         return map_import.switch_state(proj)
@@ -3936,6 +4178,49 @@ def new_blank_project(title, bo7map="zm_sat_firefly", key=None):
             "player_spawns": [], "props": [], "asset_overrides": {}, "log": ["%s drawn map started" % now()]}
 
 
+def new_standalone_project(title, key=None, room_width=1024.0, room_depth=1024.0, room_height=256.0):
+    """Create a self-contained starter map for Blackwing's independent runtime, with no BO7 host dependency."""
+    title = str(title or "My standalone Zombies map").strip()
+    if not title:
+        raise ValueError("Map name cannot be empty")
+    key = key or ("bw_standalone_" + re.sub(r"[^a-z0-9_]+", "_", title.casefold()).strip("_"))[:48]
+    key = re.sub(r"[^A-Za-z0-9_]+", "_", str(key)).strip("_")[:48]
+    width, depth, height = float(room_width), float(room_depth), float(room_height)
+    if min(width, depth) < DRAW_MIN or height < 96.0:
+        raise ValueError("Starter room needs at least %d x %d units and 96 units of height" % (DRAW_MIN, DRAW_MIN))
+    project = {
+        "format": "blackwing_map_maker", "version": 1, "map": key, "title": title,
+        "bo7map": "", "bo7_title": "No host — Blackwing Standalone (Godot 4)",
+        "builder": "standalone_godot", "base_plan": None, "made": now(), "saved": "",
+        "runtime_backend": "godot4", "runtime_mode": "standalone",
+        "native_bo7_status": "blocked_no_standalone_world_registration",
+        "coordinate_system": {"units": "game_unit", "origin": [0.0, 0.0, 0.0], "host_map": None},
+        "coordinate_transform": {"source_unit": "game_unit", "target_unit": "game_unit", "unit_scale": 1.0,
+                                 "position_offset": [0.0, 0.0, 0.0], "yaw_degrees": 0.0},
+        "anchor_bo3": [0.0, 0.0, 0.0], "anchor_bo7": [0.0, 0.0, 0.0], "yaw": 0,
+        "anchor_note": "Standalone world origin; no BO7 host map or player-relative alignment is used.",
+        "budget": {"cap": 0, "base": 0, "visible": 0, "radius": 0, "layers": "standalone"},
+        "rooms": [], "walls": [], "doors": [], "pads": [], "buys": [], "perks": [],
+        "zombie_spawns": [], "player_spawns": [], "props": [], "asset_overrides": {},
+        "asset_roots": [], "log": ["%s standalone world started with no game host" % now()],
+    }
+    room, _walls, _cut = add_room(project, (0.0, 0.0, width, depth), level=0, auto_walls=True, name="Start Room")
+    bounds = room["bounds"]
+    cx, cy, floor_z = (bounds["x0"] + bounds["x1"]) / 2.0, (bounds["y0"] + bounds["y1"]) / 2.0, bounds["floor_z"]
+    bounds["ceiling_z"] = floor_z + height
+    for wall in project["walls"]:
+        if wall.get("room") == room["id"] and wall.get("auto_room") == room["id"]:
+            z0, z1 = floor_z - SINK, floor_z + height
+            wall["center"][2] = round((z0 + z1) / 2.0, 2)
+            wall["half"][2] = round((z1 - z0) / 2.0, 2)
+            wall["band"] = [round(z0, 2), round(z1, 2)]
+    project["player_spawns"].append({"id": new_id(project, "player"), "pos": rd([cx - width * 0.2, cy, floor_z]),
+                                     "yaw": 0.0, "room": room["id"]})
+    project["zombie_spawns"].append({"id": new_id(project, "zspawn"), "pos": rd([cx + width * 0.2, cy, floor_z]),
+                                     "yaw": 180.0, "room": room["id"], "kind": "riser_location"})
+    return project
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -3948,7 +4233,7 @@ def main():
     b.add_argument("project")
     b.add_argument("--no-compile", action="store_true")
     b.add_argument("--target", choices=TARGETS, default="bo7",
-                   help="bo7 = the pack build (default); bo3 = BO3 Radiant export; waw / bo1 = World at War / Black Ops 1 Radiant export")
+                   help="bo7 = host-map hybrid pack (default); standalone = no-host Godot project; bo3/waw/bo1 = Radiant export")
     b.add_argument("--bo3-kind", choices=("prefab", "map"), default="prefab", help="with --target bo3: prefab (default) or whole map")
     aa = sp.add_parser("auto-anchor", help="search the probe navmesh for the best anchor (yaw 0/90/180/270)")
     aa.add_argument("project")
@@ -4007,6 +4292,13 @@ def main():
             print("FAIL %s %s" % (wid, pos or ""))
         return 0
     if a.cmd == "build":
+        if a.target == "standalone":
+            proj = load_project(a.project)
+            if not is_standalone_project(proj):
+                print("ERROR: choose Standalone runtime when creating the project; existing host-map projects are not silently converted.")
+                return 1
+            report = build_standalone_project(proj)
+            return 0 if report.get("status") == "built" else 1
         if a.target in ("bo3", "waw", "bo1"):
             # 12-01 claude-remove-hide: the project's Remove / Hide settings as a start-of-match hide script (staging)
             try:

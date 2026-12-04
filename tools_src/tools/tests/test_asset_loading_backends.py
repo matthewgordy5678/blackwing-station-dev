@@ -18,7 +18,15 @@ class AssetLoadingBackendTests(unittest.TestCase):
         rows = {row["backend_id"]: row for row in sdk.list_loading_backends("bo7")}
         self.assertEqual(rows["kronos_overlay"]["availability"], "available_limited")
         self.assertEqual(rows["bo7_native_assets"]["availability"], "blocked")
+        self.assertFalse(rows["bo7_native_assets"]["selectable"])
         self.assertFalse(rows["bo7_native_assets"]["runtime_tested"])
+        reported = rows["nebula_reported_offline"]
+        self.assertEqual(reported["availability"], "blocked_security_policy")
+        self.assertFalse(reported["selectable"])
+        self.assertFalse(reported["runtime_tested"])
+        self.assertEqual(reported["offline_compatibility"], "reported_only_not_independently_verified")
+        self.assertEqual(reported["online_compatibility"], "blocked_not_authorized_or_tested")
+        self.assertIn("publisher-signature", reported["limitation"])
         self.assertNotIn("bo3_offline_package", rows)
         offline = {row["backend_id"]: row for row in sdk.list_loading_backends("bo3")}
         self.assertEqual(offline["bo3_offline_package"]["availability"], "available_offline")
@@ -34,6 +42,10 @@ class AssetLoadingBackendTests(unittest.TestCase):
         self.assertIn("custom_models=unsupported", message)
         self.assertIn("world_textures=unsupported", message)
         self.assertIn("does not load custom BO3 assets", message)
+
+    def test_reported_nebula_route_is_never_selectable(self):
+        with self.assertRaisesRegex(BackendUnavailableError, "publisher-signature"):
+            sdk.select_loading_backend("nebula_reported_offline", "bo7")
 
     def test_kronos_overlay_only_accepts_limited_script_and_artwork_capabilities(self):
         backend = sdk.require_loading_capabilities(

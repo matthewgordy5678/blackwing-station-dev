@@ -2,7 +2,7 @@
   "id": "bo3_asset_port",
   "name": "BO3 Asset Port",
   "script": "tools\\bo3_asset_port.pyw",
-  "description": "Take BO3 art of our maps to BO7. Texture pack: our BO3 walls and floors are matched to BO7 surfaces by itself, with preview, conflict check, put in game and take out (finds file names for BO7 pictures without a known name). Camo maker: our picture on a BO7 weapon camo. One asset / Map table: BO7 stand-in per BO3 prop. Source pack: .glb copies. Not seen in a match yet: pictures on world objects and camos.",
+  "description": "BO3 Asset Port includes texture packs, asset matching and an existing BO7 Camo Replacement screen. The Camo tab also authors offline normal/Pack-a-Punch skin pairs for all 87 guns in the existing BO3 catalog, with source hashes and previews. These skin pairs are offline authoring packages, not a verified BO3/BO7 runtime skin loader. Online/cloud access is tracked separately from desktop/offline use.",
   "category": "maps",
   "exe_name": "Blackwing BO3 Asset Port",
   "helpers": [
@@ -38,12 +38,20 @@
   "compat_checks": true,
   "supports_clipboard": true,
   "kronos_optional": true,
+  "online_offline_status": {
+    "offline": "implemented_desktop_gui_and_local_packages",
+    "online": "pending_browser_editor_and_cross_device_package_sync_verification",
+    "cloud_replication_verified": false,
+    "private_lan_is_internet_hosting": false
+  },
   "data_files": [
     "data\\game_targets.json",
+    "data\\bo3_gun_facts.json",
+    "data\\kino_bo3_details.json",
     "data\\bo3_asset_port\\bo7_texture_use.json",
     "data\\bo3_asset_port\\bo7_texture_names.json",
     "data\\bo3_asset_port\\bo7_camo_names.json",
     "data\\hybrid_surface\\carrier_profiles.json"
   ],
-  "tests": "tools\\tests\\test_bo7_texture_pack.py"
+  "tests": "tools\\tests\\test_bo7_texture_pack.py + tools\\tests\\test_bo3_reference_data_skin_pairs.py"
 }

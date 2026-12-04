@@ -1,0 +1,39 @@
+LANDMARKS COVERED 38 of 38 - imp_harvest_lf_v2 on zm_sat_hornet (standard budget: slice 110, wall reserve 60, walls on)
++ [2 perk machines] Perk (Black Box) | longhouse | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Bramble Snare) | square | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Bulwark) | smokehouse | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Carrion Sense) | longhouse | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Cold Blood) | docks | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Common Pot) | mill | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Deep Pockets) | mill | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Drawing Lots) | square | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Flail Strike) | fields | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Forager's Way) | mill | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Four Seasons) | smokehouse | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Gleaner's Knack) | fields | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Hawk Eye) | docks | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Healer's Brew) | docks | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Hoarfrost Grip) | kitchen | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Hold Fast) | docks | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Horn of Plenty) | chapel | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Kinfolk Bond) | fields | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Lantern Watch) | fields | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Last Gasp) | barn | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Muster Call) | chapel | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Powder Guard) | longhouse | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Rear Guard) | kitchen | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Second Self) | longhouse | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Sundial Draught) | barn | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 170 ok; use spot unchanged
++ [2 perk machines] Perk (Thunder Cider) | square | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Tracker) | chapel | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 200 ok; use spot unchanged
++ [2 perk machines] Perk (Whetstone Edge) | barn | BO3  | -> t10_zm_machine_elemental_pop_on | re-skin of the import machine (0 new entities); pullback 18 in, lane 158 ok; use spot unchanged
++ [3 Mystery Box / wall-buys] Mystery Box (mystery box) | square | BO3  | -> t10_zm_crate_chest_world_01_lrg_gold | re-skin of the import machine (0 new entities); pullback 48 in, lane 200 narrowed; use spot unchanged
++ [6 doors / barriers] Door door_barn (-, 1500) | fields/barn | BO3 project door slab | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.55 | fills the 256x192 doorway from the project door slab (tier 2), gone when bought
++ [6 doors / barriers] Door door_chapel (-, 1000) | square/chapel | BO3 project door slab | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.55 | fills the 256x192 doorway from the project door slab (tier 2), gone when bought
++ [6 doors / barriers] Door door_docks (-, 750) | square/docks | BO3 project door slab | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.72 | fills the 256x256 doorway from the project door slab (tier 2), gone when bought
++ [6 doors / barriers] Door door_fields (-, 1000) | square/fields | BO3 project door slab | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.72 | fills the 256x256 doorway from the project door slab (tier 2), gone when bought
++ [6 doors / barriers] Door door_kitchen (-, 1250) | longhouse/kitchen | BO3 project door slab | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.55 | fills the 256x192 doorway from the project door slab (tier 2), gone when bought
++ [6 doors / barriers] Door door_longhouse (-, 750) | square/longhouse | BO3 project door slab | -> door_metal_roller_01_closed_large_03 x2 (1x2) @ scale 0.77 | fills the 128x192 doorway from the project door slab (tier 2), gone when bought
++ [6 doors / barriers] Door door_mill (-, 1000) | fields/mill | BO3 project door slab | -> door_metal_roller_01_closed_large_03 x2 (2x1) @ scale 0.77 | fills the 256x96 doorway from the project door slab (tier 2), gone when bought
++ [6 doors / barriers] Door door_palisade (-, 1250) | longhouse/palisade | BO3 project door slab | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.55 | fills the 256x192 doorway from the project door slab (tier 2), gone when bought
++ [6 doors / barriers] Door door_smokehouse (-, 1000) | chapel/smokehouse | BO3 project door slab | -> door_metal_roller_01_closed_large_03 x1 (1x1) @ scale 1.55 | fills the 256x192 doorway from the project door slab (tier 2), gone when bought

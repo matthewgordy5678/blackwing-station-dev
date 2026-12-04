@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "about": "Blackwing Round Maker (tools/round_maker.pyw, round_build.py, 12-01): rounds + difficulty per map. 'all' = every map; a map entry with use_all true plays 'all'. enabled = the master switch for BO7 (OFF by default; dvar bw_rounds 1/0 overrides). Status: BO7 count/end-round = Forge + Enemy Maker calls, not yet seen in game; health/speed/cap = proven calls. presets = the difficulty presets (Round Maker buttons + the in-game Zombie Difficulty row, dvar bw_zm_diff 0 Off / 1-4 these / 5 Custom); edit names and values here.",
+  "enabled": false,
+  "budget": {
+    "entity_limit": 740,
+    "map_base": 300,
+    "per_zombie": 5,
+    "per_player": 8,
+    "players": 4
+  },
+  "all": {
+    "preset": "bo3_classic",
+    "start_points": 500,
+    "count": {
+      "mode": "bo3",
+      "base": 24,
+      "per_player": 6,
+      "early_pct": [
+        25,
+        30,
+        50,
+        70,
+        90
+      ],
+      "scale_pct": 100,
+      "max": 0,
+      "custom": [],
+      "custom_per_player_pct": 50
+    },
+    "health": {
+      "mode": "bo3",
+      "start": 150,
+      "add": 100,
+      "add_until": 9,
+      "mult_pct": 110,
+      "scale_pct": 100,
+      "cap": 0,
+      "per_player_pct": 0,
+      "custom": []
+    },
+    "speed": {
+      "mode": "bo3",
+      "bo3_mult": 4,
+      "run_from": 4,
+      "sprint_from": 12,
+      "super_from": 0,
+      "blend": 3
+    },
+    "max_alive": 24,
+    "spawn_delay_pct": 100,
+    "special_rounds": [],
+    "replace_enemy_rounds": false,
+    "rows": 60
+  },
+  "maps": {
+    "imp_mustafar": {
+      "preset": "bo3_classic",
+      "start_points": 500,
+      "count": {
+        "mode": "bo3",
+        "base": 24,
+        "per_player": 6,
+        "early_pct": [
+          25,
+          30,
+          50,
+          70,
+          90
+        ],
+        "scale_pct": 100,
+        "max": 0,
+        "custom": [],
+        "custom_per_player_pct": 50
+      },
+      "health": {
+        "mode": "bo3",
+        "start": 150,
+        "add": 100,
+        "add_until": 9,
+        "mult_pct": 110,
+        "scale_pct": 100,
+        "cap": 0,
+        "per_player_pct": 0,
+        "custom": []
+      },
+      "speed": {
+        "mode": "bo3",
+        "bo3_mult": 4,
+        "run_from": 4,
+        "sprint_from": 12,
+        "super_from": 0,
+        "blend": 3
+      },
+      "max_alive": 32,
+      "spawn_delay_pct": 100,
+      "special_rounds": [],
+      "replace_enemy_rounds": false,
+      "rows": 60,
+      "title": "Mustafar"
+    },
+    "imp_harvest": {
+      "title": "Harvest Feast (Thanksgiving)",
+      "use_all": true
+    }
+  },
+  "presets": [
+    {
+      "key": "easy",
+      "label": "Easy",
+      "start_points": 1000,
+      "count": {
+        "mode": "bo3",
+        "scale_pct": 75
+      },
+      "health": {
+        "mode": "bo3",
+        "scale_pct": 75
+      },
+      "speed": {
+        "mode": "thresholds",
+        "run_from": 6,
+        "sprint_from": 18,
+        "super_from": 0,
+        "blend": 4
+      },
+      "max_alive": 24,
+      "spawn_delay_pct": 125,
+      "special_every_pct": 150
+    },
+    {
+      "key": "bo3_classic",
+      "label": "BO3 Classic",
+      "start_points": 500,
+      "count": {
+        "mode": "bo3",
+        "scale_pct": 100
+      },
+      "health": {
+        "mode": "bo3",
+        "scale_pct": 100
+      },
+      "speed": {
+        "mode": "bo3",
+        "bo3_mult": 4
+      },
+      "max_alive": 24,
+      "spawn_delay_pct": 100,
+      "special_every_pct": 100
+    },
+    {
+      "key": "hard",
+      "label": "Hard",
+      "start_points": 500,
+      "count": {
+        "mode": "bo3",
+        "scale_pct": 125
+      },
+      "health": {
+        "mode": "bo3",
+        "scale_pct": 125
+      },
+      "speed": {
+        "mode": "thresholds",
+        "run_from": 2,
+        "sprint_from": 8,
+        "super_from": 25,
+        "blend": 3
+      },
+      "max_alive": 32,
+      "spawn_delay_pct": 85,
+      "special_every_pct": 75
+    },
+    {
+      "key": "insane",
+      "label": "Insane",
+      "start_points": 250,
+      "count": {
+        "mode": "bo3",
+        "scale_pct": 150
+      },
+      "health": {
+        "mode": "bo3",
+        "scale_pct": 160
+      },
+      "speed": {
+        "mode": "thresholds",
+        "run_from": 1,
+        "sprint_from": 4,
+        "super_from": 12,
+        "blend": 2
+      },
+      "max_alive": 48,
+      "spawn_delay_pct": 70,
+      "special_every_pct": 50
+    }
+  ]
+}

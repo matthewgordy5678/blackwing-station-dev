@@ -55,6 +55,7 @@ import threading
 import traceback
 import uuid
 import tkinter as tk
+from pathlib import Path
 from contextlib import redirect_stdout
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
@@ -2065,6 +2066,82 @@ class W3Mixin:
     def export_bo3_prefab(self):
         self.export_bo3(kind="prefab")
 
+    def generate_own_map_extras(self):
+        """Build source-backed quest/portal candidate data from an own-map export."""
+        default_root = r"E:\zm_bo7_custom_ff\_own"
+        initial = default_root if os.path.isdir(default_root) else HERE
+        map_dir = filedialog.askdirectory(parent=self.root, title="Select an own-map export (recipe.json + solid.json)",
+                                          initialdir=initial, mustexist=True)
+        if not map_dir:
+            return
+        if not all(os.path.isfile(os.path.join(map_dir, name)) for name in ("recipe.json", "solid.json")):
+            messagebox.showerror(APP, "That folder must contain recipe.json and solid.json.\n\n"
+                                      "Choose an exported Blackwing own-map folder.")
+            return
+        quest_dir = os.path.join(os.path.dirname(HERE), "data", "quests")
+        quest_path = filedialog.askopenfilename(parent=self.root, title="Select the map's source quest JSON (optional)",
+                                                initialdir=quest_dir if os.path.isdir(quest_dir) else HERE,
+                                                filetypes=[("Quest JSON", "*.json"), ("All files", "*.*")])
+        if not quest_path:
+            if not messagebox.askyesno(APP, "No quest file selected. Generate portal/trial candidates only?\n\n"
+                                            "No Easter egg step positions will be emitted."):
+                return
+        try:
+            import own_map_extras_data as extras
+            probe = extras._load_json(Path(map_dir) / "recipe.json", "recipe")
+            map_name = str(probe.get("map") or os.path.basename(os.path.normpath(map_dir)))
+            safe_name = re.sub(r"[^A-Za-z0-9_.-]", "_", map_name)
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror(APP, "Could not read own-map recipe:\n%s" % exc)
+            return
+        default_out = os.path.join(os.path.dirname(HERE), "data", "own_maps", safe_name + "_extras.json")
+        os.makedirs(os.path.dirname(default_out), exist_ok=True)
+        out_path = filedialog.asksaveasfilename(parent=self.root, title="Save offline own-map extras report",
+                                                initialdir=os.path.dirname(default_out),
+                                                initialfile=os.path.basename(default_out),
+                                                defaultextension=".json",
+                                                filetypes=[("JSON", "*.json")])
+        if not out_path:
+            return
+        import own_map_extras_data as extras
+        try:
+            safe_output = extras.validate_output_path(Path(map_dir), Path(quest_path) if quest_path else None,
+                                                      Path(out_path))
+        except (OSError, ValueError) as exc:
+            messagebox.showerror(APP, "Choose an output outside the source map and quest folders.\n%s" % exc)
+            return
+        map_path = Path(map_dir)
+        quest = Path(quest_path) if quest_path else None
+        output = safe_output
+
+        def build(log):
+            result = extras.build_from_dir(map_path, quest)
+            backup = extras.write_result(result, output)
+            log("Connectivity: %s (%s/%s reachable waypoints)" % (
+                result["connectivity"]["status"], result["connectivity"]["reachable_count"],
+                result["connectivity"]["node_count"]))
+            matched = sum(row.get("status") == "matched_reachable_waypoint" for row in result["ee_steps"])
+            log("Quest locations: %s/%s matched within 40 units" % (matched, len(result["ee_steps"])))
+            for item in result["unresolved"]:
+                log("UNRESOLVED: " + item)
+            return {"result": result, "backup": str(backup) if backup else None, "output": str(output)}
+
+        def done(report):
+            result = report["result"]
+            connectivity = result["connectivity"]
+            matched = sum(row.get("status") == "matched_reachable_waypoint" for row in result["ee_steps"])
+            msg = ("Wrote offline candidate data for %s.\n\nReachable waypoints: %s/%s\n"
+                   "Quest steps matched: %s/%s\nPortal candidate: %s\nTrial candidates: %s\n"
+                   "Relics: not emitted without map-specific source rows\n\n"
+                   "This is offline preparation only; generated placements are not live-verified.\n\nOutput: %s") % (
+                result["map"], connectivity["reachable_count"], connectivity["node_count"], matched,
+                len(result["ee_steps"]), "yes" if result["portal"] else "no", len(result["trial_places"]),
+                report["output"])
+            self.set_status("Own-map extras saved for %s (offline candidates only)." % result["map"])
+            messagebox.showinfo(APP, msg)
+
+        self.run_fn("Generate own-map extras (offline)", build, done)
+
     def export_bo3(self, kind="map"):
         """kind map = a whole Radiant map; prefab = map_source/_prefabs/blackwing/<key>.map (12-01: the BO3 target)"""
         p = self.need_saved_path()
@@ -2456,6 +2533,14 @@ class W3Mixin:
         grid2(v, (("Budget heat map", self.heat_map), ("Minimap preview", self.minimap_prev),
                   ("Export to BO3 Radiant...", self.export_bo3), ("Export to BO3 prefab...", self.export_bo3_prefab),
                   ("Model Viewer", self.model_viewer), ("Asset browser", self.asset_browser)))
+        ex = ttk.LabelFrame(f, text="Own-map extras (offline candidates)")
+        ex.pack(fill="x", padx=4, pady=(0, 6))
+        ttk.Button(ex, text="Generate quest / portal data...", command=self.generate_own_map_extras).pack(
+            fill="x", padx=4, pady=3)
+        ttk.Label(ex, style="Dim.TLabel", wraplength=420, justify="left", text=(
+            "Matches source quest coordinates to connected solid-map waypoints (40-unit limit) and proposes "
+            "portal/trial locations. Unmatched steps and missing source-backed relic data are reported; "
+            "nothing here is live-verified.")).pack(anchor="w", padx=4, pady=(0, 4))
         m = ttk.LabelFrame(f, text="Mood + zombies (this map)")
         m.pack(fill="x", padx=4, pady=(0, 6))
         self.w3_zs_lab = ttk.Label(m, style="Dim.TLabel", text="Settings for -")
@@ -3548,6 +3633,29 @@ class DrawMixin:
         self.set_status("New blank map %s on %s: draw rooms with the Room tool (N), doors with D, then P for the "
                         "start spawn. Save (Ctrl+S) writes %s." % (proj["title"], proj["bo7_title"], dst))
 
+    def new_standalone_map(self, title=None):
+        """Start a self-contained Blackwing world. It has no host map and builds for the Godot runtime."""
+        if not self.confirm_discard():
+            return
+        name = str(title or simpledialog.askstring(APP, "Name of the standalone map:", parent=self.root) or "").strip()
+        if not name:
+            return
+        proj = M.new_standalone_project(name)
+        dst = os.path.join(M.MAPS_DIR, proj["map"] + ".json")
+        n = 2
+        while os.path.exists(dst):
+            proj["map"] = "%s_%d" % (proj["map"][:40], n)
+            dst = os.path.join(M.MAPS_DIR, proj["map"] + ".json")
+            n += 1
+        self.set_project(proj, dst)
+        self.dirty = True
+        if getattr(self, "target", None) is not None:
+            self.target.set("Standalone")
+        self.scale, self.vx, self.vy = 0.25, -1600.0, 1200.0
+        self.set_tool("select")
+        self.redraw()
+        self.set_status("New standalone map %s: no BO7 host is used. Edit the starter room and press Build Standalone to create a Godot project. Native BO7 world loading is still blocked/unverified." % name)
+
 
 # ===================================================================================================== 12-01 h3 ease
 # New map dialog (Blank / From template / Import), the step bar, the Advanced menu, the filtered Open dialog, the host
@@ -3623,7 +3731,8 @@ class EaseMixin:
                       ("Pick imported map", self.pick_imported_map),
                       ("Copy → Build → Register BO3 project...", self.copy_bo3_project_to_client),
                       ("Build Kino hybrid selector package...", self.prepare_kino_hybrid_package),
-                      ("BO3 Lighting Editor (offline package)...", self.open_lighting_editor)):
+                      ("BO3 Lighting Editor (offline package)...", self.open_lighting_editor),
+                      ("Audit BO3 script calls (offline)...", self.audit_bo3_script_calls)):
             am.add_command(label=t, command=fn)
         am.add_separator()
         for t, fn in (("Test switch ON / OFF (F7 Our Maps)...", self.toggle_test),
@@ -3695,6 +3804,26 @@ class EaseMixin:
     def step_status(self):
         """-> {step: (state done|warn|todo, short text)}"""
         P = self.proj
+        if P and M.is_standalone_project(P):
+            rooms = P.get("rooms", [])
+            s = {"layout": (("done", "%d rooms" % len(rooms)) if rooms else ("todo", "draw a room (N)")),
+                 "doors": ("done", "%d doors, %d zombie spawns" % (len(P.get("doors", [])),
+                                                                       len(P.get("zombie_spawns", [])))),
+                 "buy": ("todo", "optional standalone gameplay placements")}
+            nb = sum(1 for p in self.problems if p.get("level") == "bad")
+            nw = sum(1 for p in self.problems if p.get("level") == "warn")
+            s["check"] = (("warn", "%d error(s) - click to see" % nb) if nb else
+                           ("done", "no errors" + (", %d warning(s)" % nw if nw else "")))
+            lb = self.last_build
+            if lb and lb[0] == self.path:
+                s["build"] = (("done", "standalone built") if lb[2] and lb[1] == self.proj_sig()
+                              else ("warn", "build failed" if not lb[2] else "map changed: rebuild"))
+            else:
+                s["build"] = ("todo", "build the Godot project")
+            output = M.standalone_output_dir(P)
+            s["test"] = (("done", "open standalone build") if os.path.isfile(os.path.join(output, "godot_project", "project.godot"))
+                          else ("todo", "no BO7 host; build standalone"))
+            return s
         if not P:
             return {"layout": ("todo", "File > New map"), "doors": ("todo", ""), "buy": ("todo", ""),
                     "check": ("todo", ""), "build": ("todo", ""), "test": ("todo", "")}
@@ -3770,6 +3899,7 @@ class EaseMixin:
     def update_steps(self):
         if not self.step_w:
             return
+        self.refresh_runtime_controls()
         try:
             st = self.step_status()
         except Exception as e:  # noqa: BLE001
@@ -3813,7 +3943,10 @@ class EaseMixin:
                 self.build_pack()
         elif k == "test":
             if self.proj:
-                self.test_in_bo7()
+                if M.is_standalone_project(self.proj):
+                    self.open_standalone_build_folder()
+                else:
+                    self.test_in_bo7()
         self.update_steps()
 
     # ------------------------------------------------------------------ New map dialog
@@ -3841,7 +3974,8 @@ class EaseMixin:
         self.nm_mode = mode
         for v, t, d in (("template", "From template", "A ready layout to edit: rooms, doors, spawns, Pack-a-Punch, "
                                                       "perks and wall guns are already placed. Best for a first map."),
-                        ("blank", "Blank", "An empty map: you draw every room (Room tool N) and door (Door tool D)."),
+                        ("blank", "Blank (BO7 host map)", "An empty hybrid map: you draw every room and door, then build it on a BO7 host map."),
+                        ("standalone", "Standalone (no BO7 map under it)", "Create a new world for Blackwing's Godot Zombies runtime. It has its own geometry and no BO7 host map. This does not enable native BO7 map loading."),
                         ("import", "Import", "Bring in a BO3 map export or a 3D model file (the import wizard).")):
             ttk.Radiobutton(left, text=t, value=v, variable=mode, command=lambda: show()).pack(anchor="w", pady=(8, 0))
             ttk.Label(left, text=d, style="Dim.TLabel", wraplength=300, justify="left").pack(anchor="w", padx=(22, 0))
@@ -3895,6 +4029,12 @@ class EaseMixin:
                             cc.configure(state=st)
                         except tk.TclError:
                             pass
+            if mode.get() == "standalone":
+                self.nm_img.configure(image="", text="Standalone world\n\nNo BO7 host map is used. The generated build is a self-contained Godot project.")
+                self.nm_info.configure(text="Current BO7 standalone world registration is unverified. Use Build Standalone to create the independent runtime project.")
+            elif mode.get() != "template":
+                self.nm_img.configure(image="", text="Preview appears here for template maps.")
+                self.nm_info.configure(text="")
         show()
         apply_tips(w)
         return w
@@ -3998,6 +4138,11 @@ class EaseMixin:
             host = self._nm_params()[3]
             self.nm_win.destroy()
             self.new_blank_map(title=title, host=host)
+            return
+        if m == "standalone":
+            title = self.nm_title.get().strip() or "My standalone Zombies map"
+            self.nm_win.destroy()
+            self.new_standalone_map(title=title)
             return
         if m == "import":
             self.nm_win.destroy()
@@ -4186,6 +4331,9 @@ class EaseMixin:
         ask to start BO7 for the real run"""
         if not self.proj:
             messagebox.showinfo(APP, "Open or make a map first (File > New map).")
+            return
+        if M.is_standalone_project(self.proj):
+            messagebox.showinfo(APP, "This project has no BO7 host map. Build and play it through the Blackwing standalone runtime. Native BO7 standalone world loading is not verified.")
             return
         if self.dirty or not self.path or not os.path.isfile(self.path):
             self.save()
@@ -4480,13 +4628,15 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             add_menu(self, top, ttk, bw_paths.kronos, local_tools)
         self.b_test = ttk.Label(top, text="BO7 switch: ?", style="Dim.TLabel")     # status only (Advanced toggles it)
         self.b_test.pack(side="right", padx=(6, 0))
-        ttk.Button(top, text="Test in BO7", style="Accent.TButton", command=self.test_in_bo7).pack(side="right")
-        ttk.Button(top, text="Build", style="Go.TButton", command=self.build_pack).pack(side="right", padx=4)
+        self.test_button = ttk.Button(top, text="Test in BO7", style="Accent.TButton", command=self.test_in_bo7)
+        self.test_button.pack(side="right")
+        self.build_button = ttk.Button(top, text="Build", style="Go.TButton", command=self.build_pack)
+        self.build_button.pack(side="right", padx=4)
         # 12-01 claude-bo3-mapmaker: output game. BO7 = the pack build (unchanged); BO3 = Build writes a Radiant prefab
         # 12-01 claude-cod-coverage: choices + the Studio's preselected game come from data\game_targets.json
         _gt = self.tmod("game_targets")
         self.target = tk.StringVar(value=_gt.initial_target("map_maker"))
-        ttk.Combobox(top, textvariable=self.target, values=_gt.labels_for("map_maker", only=("bo7", "bo3", "waw", "bo1", "cod4", "cod2")),
+        ttk.Combobox(top, textvariable=self.target, values=tuple(_gt.labels_for("map_maker")) + ("Standalone",),
                      state="readonly", width=5).pack(side="right")
         ttk.Label(top, text="Target:", style="Dim.TLabel").pack(side="right", padx=(6, 2))
         self.build_step_bar(self.root)
@@ -5066,8 +5216,10 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                 "This project had no pack builder: it builds as an import pack now (map_import build_pack). Save "
                 "keeps that."))
         imported = proj.get("builder") == "import_pack"
-        self.b_full_check.configure(state="disabled" if imported else "normal")
-        self.full_check_note.configure(text=(
+        standalone = M.is_standalone_project(proj)
+        self.b_full_check.configure(state="disabled" if imported or standalone else "normal")
+        self.full_check_note.configure(text=("Standalone project: BO3-source and BO7-host navmesh checks do not apply."
+            if standalone else
             "Imported maps use the selected BO7 host map's navmesh. Use the regular Checks summary and in-game self-test; "
             "the exact BO3 navmesh check applies only to Harvest/BO3 projects."
             if imported else "This slower full check uses the exact BO3 navmesh for Harvest/BO3 projects."))
@@ -5211,6 +5363,8 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         """12-01 h2 (friction #2): on a new / blank map whose floor is under NAV_FIT_OK on the host navmesh, run
         auto_anchor by itself once per room layout, as one undo step with a clear status line"""
         P = self.proj
+        if M.is_standalone_project(P):
+            return False
         fs = (self.res or {}).get("fit")
         if not P or not fs or not P.get("rooms") or fs["total"] >= M.NAV_FIT_OK or not self.is_blank_map():
             return False
@@ -7892,6 +8046,31 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
     def build_pack(self, confirm=True, after=None):
         if not self.proj:
             return
+        if M.is_standalone_project(self.proj):
+            if not self.save():
+                return
+            bpath, bsig = self.path, self.proj_sig()
+
+            def standalone_done(code, lines):
+                self.last_build = (bpath, bsig, code == 0)
+                self.update_steps()
+                self.refresh_test_button()
+                out = M.standalone_output_dir(self.proj)
+                msg = ("Standalone Godot project built with no BO7 host map. Open the output folder to run it in Godot 4:\n%s"
+                       % os.path.join(out, "godot_project", "project.godot") if code == 0 else
+                       "Standalone build failed. See the Log tab for the compiler report.")
+                self.set_status(msg.replace("\n", " "))
+                if confirm:
+                    messagebox.showinfo(APP, msg)
+                if after:
+                    after(code == 0)
+
+            self.run_cmd(py_cmd() + [os.path.join(HERE, "map_maker_core.py"), "build", self.path,
+                                     "--target", "standalone"], "Build Standalone", standalone_done)
+            return
+        if getattr(self, "target", None) is not None and self.target.get() == "Standalone":
+            messagebox.showerror(APP, "Create a Standalone project from File > New map first. Existing hybrid projects cannot be relabeled as no-host standalone maps.")
+            return
         if after is None and getattr(self, "target", None) is not None and self.target.get() == "BO3":   # 12-01: BO3 output
             self.save()
             self.export_bo3(kind="prefab")
@@ -8013,6 +8192,47 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             self.set_status("Opened offline BO3 lighting preview. Original source values are read-only; overrides save to a sidecar.")
         except Exception as exc:
             messagebox.showerror(APP, "Could not open the lighting editor:\n%s" % exc, parent=self.root)
+
+    def audit_bo3_script_calls(self):
+        """Run the shared evidence-gated BO3 GSC call scanner; this does not translate or compile scripts."""
+        source = filedialog.askopenfilename(parent=self.root, title="Choose a BO3 GSC source file",
+                                            filetypes=[("GSC scripts", "*.gsc *.csc"), ("All files", "*.*")])
+        if not source:
+            return
+        basename = os.path.splitext(os.path.basename(source))[0]
+        output = filedialog.asksaveasfilename(parent=self.root, title="Save offline call-audit report",
+                                              defaultextension=".json", initialfile=basename + "_call_audit.json",
+                                              filetypes=[("JSON report", "*.json")])
+        if not output:
+            return
+        if os.path.normcase(os.path.abspath(source)) == os.path.normcase(os.path.abspath(output)):
+            messagebox.showerror(APP, "Choose a separate report path; the source script will not be overwritten.",
+                                 parent=self.root)
+            return
+        try:
+            from bo7_native import script_compat_layer as compat
+            with open(source, "r", encoding="utf-8-sig", errors="replace") as stream:
+                report = compat.analyze_external_calls(stream.read())
+            report.update({"mode": "offline_external_call_audit_only", "source_file": os.path.basename(source),
+                           "translation_applied": False, "bo7_runtime_verified": False})
+            temp = output + ".tmp"
+            try:
+                with open(temp, "w", encoding="utf-8", newline="\n") as stream:
+                    json.dump(report, stream, indent=2, ensure_ascii=False)
+                    stream.write("\n")
+                os.replace(temp, output)
+            finally:
+                if os.path.exists(temp):
+                    os.remove(temp)
+            count = len(report.get("calls", []))
+            unverified = report.get("unverified_call_count", count)
+            self.set_status("Offline script audit saved; %d external calls, %d without verified equivalents." %
+                            (count, unverified))
+            messagebox.showinfo(APP, "Offline call-audit report saved:\n%s\n\nExternal calls: %d\n"
+                                     "Calls without verified equivalents: %d\n\nNo translation or in-game test was performed."
+                                % (output, count, unverified), parent=self.root)
+        except (OSError, ValueError, TypeError) as exc:
+            messagebox.showerror(APP, "Could not create the call-audit report:\n%s" % exc, parent=self.root)
 
     def copy_bo3_project_to_client(self):
         """Run the shared source-preserving import, batch compiler, and catalog registration flow."""
@@ -8453,11 +8673,42 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             return "unknown (%s)" % e
 
     def refresh_test_button(self):
+        if self.proj and M.is_standalone_project(self.proj):
+            self.b_test.configure(text="No BO7 host — standalone")
+            return
         st = self.test_state_text()
         self.b_test.configure(text="BO7 switch: %s" % ("ON" if st == "ON" else "OFF"))
 
+    def refresh_runtime_controls(self):
+        standalone = bool(self.proj and M.is_standalone_project(self.proj))
+        if hasattr(self, "build_button"):
+            self.build_button.configure(text="Build Standalone" if standalone else "Build")
+        if hasattr(self, "test_button"):
+            self.test_button.configure(text="Open Standalone Build" if standalone else "Test in BO7",
+                                       command=self.open_standalone_build_folder if standalone else self.test_in_bo7)
+        if hasattr(self, "target"):
+            if standalone and self.target.get() != "Standalone":
+                self.target.set("Standalone")
+            elif not standalone and self.target.get() == "Standalone":
+                try:
+                    self.target.set(self.tmod("game_targets").initial_target("map_maker"))
+                except Exception:  # noqa: BLE001
+                    self.target.set("BO7")
+
+    def open_standalone_build_folder(self):
+        if not self.proj or not M.is_standalone_project(self.proj):
+            return
+        project_file = os.path.join(M.standalone_output_dir(self.proj), "godot_project", "project.godot")
+        if not os.path.isfile(project_file):
+            messagebox.showinfo(APP, "Build this standalone project first. Build Standalone creates a Godot project with no BO7 host map.")
+            return
+        os.startfile(os.path.dirname(project_file))
+
     def toggle_test(self):
         if not self.proj:
+            return
+        if M.is_standalone_project(self.proj):
+            messagebox.showinfo(APP, "Standalone maps do not use the BO7 host-map switch.")
             return
         on = self.test_state_text() == "ON"
         host = self.proj.get("bo7_title") or self.proj["bo7map"]

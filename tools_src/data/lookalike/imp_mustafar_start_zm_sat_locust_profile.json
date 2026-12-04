@@ -1,0 +1,142 @@
+{
+ "about": "12-01 look profile of the Mustafar start room on Totenreich (Starting Room). Owner: host grass + fog must not show: full-height walls on every wall line, every room floor covered, walls / floors before props. BO3 frame (same as the project). Read by tools/lookalike.py load_profile(). Round 2 (12-01): + blue glow on the pad and two ship engine glows (t10_zm_daba_lava_sphere_blue).",
+ "budget": {
+  "slice": 165,
+  "wallres": 0,
+  "lmres": 0,
+  "collrad": 0,
+  "props": 9
+ },
+ "radius": 4000,
+ "proprad": 4000,
+ "walls": {
+  "scale": true,
+  "min_h": 372,
+  "max_h": 372,
+  "max_scale": 3.0,
+  "overlap": 0.04,
+  "skip_short": 24,
+  "models": [
+   "door_metal_roller_01_closed_large_03",
+   "me_corrugated_metal4x8"
+  ],
+  "min_seg_h": 96,
+  "skip_boxes": [
+   [
+    -1720,
+    -3420,
+    -1510,
+    -3110
+   ]
+  ],
+  "extend": 40
+ },
+ "floor": {
+  "cover": "rooms",
+  "model": "sat_furniture_meeting_room_table_01",
+  "scales": [
+   3.0,
+   2.5,
+   2.0
+  ],
+  "rooms": {
+   "r07": null,
+   "r15": null
+  }
+ },
+ "manual": [
+  {
+   "label": "parked ship (BO3 LAAT) - service tank hull",
+   "model": "t10_storage_service_tank_01_sml",
+   "at": [
+    -64,
+    -3660
+   ],
+   "yaw": 0,
+   "scale": 3.0,
+   "rank": 1
+  },
+  {
+   "label": "blue pad (BO3 holotable) - shield dome sunk",
+   "model": "sat_electronics_bubble_shield_02",
+   "at": [
+    -1615,
+    -3266
+   ],
+   "scale": 0.8,
+   "sink": 172,
+   "rank": 1
+  },
+  {
+   "label": "ship engine glow L (BO3 LAAT engines) - blue lava sphere",
+   "model": "t10_zm_daba_lava_sphere_blue",
+   "at": [
+    -150,
+    -3940
+   ],
+   "scale": 3.0,
+   "sink": 10,
+   "rank": 2
+  },
+  {
+   "label": "ship engine glow R - blue lava sphere",
+   "model": "t10_zm_daba_lava_sphere_blue",
+   "at": [
+    22,
+    -3940
+   ],
+   "scale": 3.0,
+   "sink": 10,
+   "rank": 2
+  },
+  {
+   "label": "blue pad glow (BO3 holotable light) - blue lava sphere sunk",
+   "model": "t10_zm_daba_lava_sphere_blue",
+   "at": [
+    -1615,
+    -3266
+   ],
+   "scale": 5.0,
+   "sink": 50,
+   "rank": 1
+  },
+  {
+   "label": "lava rock 1",
+   "model": "sat_zm_meteor_lava_01",
+   "at": [
+    -900,
+    -4600
+   ],
+   "yaw": 20,
+   "scale": 2.5,
+   "sink": 90,
+   "rank": 3
+  },
+  {
+   "label": "lava rock 2",
+   "model": "sat_zm_meteor_lava_01",
+   "at": [
+    -450,
+    -4750
+   ],
+   "yaw": 110,
+   "scale": 2.5,
+   "sink": 90,
+   "rank": 3
+  },
+  {
+   "label": "lava rock 3",
+   "model": "mx_rock_cascade_02",
+   "at": [
+    -300,
+    -4450
+   ],
+   "yaw": 70,
+   "scale": 2.0,
+   "sink": 30,
+   "rank": 3
+  }
+ ],
+ "props_max": 6,
+ "pillars": true
+}

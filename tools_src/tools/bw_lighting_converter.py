@@ -1,0 +1,230 @@
+"""Source-evidenced offline lighting extraction for Blackwing map imports.
+
+Reads text ``.map_ents`` records and preserves source light/environment values in
+a portable JSON report. The intensity curve is a preview heuristic only; this
+module does not write BO7 lightmaps, register native lights, or prove in-game
+brightness, shadows, fog, or emissive behavior.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+
+_BLOCK_RE = re.compile(r"\{([^{}]*)\}", re.S)
+_KV_RE = re.compile(r'"((?:\\.|[^"\\])*)"\s+"((?:\\.|[^"\\])*)"')
+_ENV_WORDS = ("fog", "sky", "smoke", "particle", "dust", "atmosphere", "weather", "fx")
+_WORLD_LIGHT_WORDS = ("sun", "ambient", "fog", "sky", "lightmap", "exposure", "bloom", "environment")
+
+
+def _unescape(value: str) -> str:
+    """Decode only the quote/backslash escapes commonly used in map entity text."""
+    return re.sub(r"\\([\\\"])", r"\1", value)
+
+
+def _parse_entities(text: str) -> list[dict[str, str]]:
+    entities = []
+    for match in _BLOCK_RE.finditer(text):
+        pairs = ((_unescape(k), _unescape(v)) for k, v in _KV_RE.findall(match.group(1)))
+        row = {}
+        for key, value in pairs:
+            row[key] = value
+        if row:
+            entities.append(row)
+    return entities
+
+
+def _number(raw: str | None, *, field: str, entity_index: int, warnings: list[dict]) -> float | None:
+    if raw is None or not str(raw).strip():
+        return None
+    try:
+        value = float(str(raw).strip())
+    except (TypeError, ValueError):
+        warnings.append({"entity_index": entity_index, "field": field, "status": "invalid_numeric_source",
+                         "raw_value": str(raw)})
+        return None
+    if not math.isfinite(value):
+        warnings.append({"entity_index": entity_index, "field": field, "status": "non_finite_source",
+                         "raw_value": str(raw)})
+        return None
+    return value
+
+
+def _vector(raw: str | None, *, field: str, entity_index: int, warnings: list[dict]) -> list[float] | None:
+    if raw is None or not str(raw).strip():
+        return None
+    pieces = [piece for piece in re.split(r"[\s,]+", str(raw).strip()) if piece]
+    if len(pieces) != 3:
+        warnings.append({"entity_index": entity_index, "field": field, "status": "invalid_vector_source",
+                         "raw_value": str(raw)})
+        return None
+    values = [_number(value, field=field, entity_index=entity_index, warnings=warnings) for value in pieces]
+    return values if all(value is not None for value in values) else None
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _atomic_json_write(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+            json.dump(payload, stream, indent=2, ensure_ascii=False, allow_nan=False)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp_name, path)
+    except Exception:
+        try:
+            os.unlink(temp_name)
+        except OSError:
+            pass
+        raise
+
+
+def convert_lighting_from_map_ents(map_ents_path: str, out_path: str) -> dict:
+    """Extract source lighting and environment records without inventing values.
+
+    Kept the existing function name and top-level report fields for callers. New
+    fields distinguish source values from the legacy, unverified preview curve.
+    """
+    source_path = Path(map_ents_path).expanduser().resolve(strict=True)
+    output_path = Path(out_path).expanduser().resolve()
+    if output_path == source_path:
+        raise ValueError("Lighting report output must not overwrite its source map_ents file.")
+    raw_bytes = source_path.read_bytes()
+    text = raw_bytes.decode("utf-8", errors="replace")
+    entities = _parse_entities(text)
+    warnings: list[dict] = []
+    lights = []
+    worldspawn: dict[str, str] = {}
+    environment_entities = []
+    class_counts: dict[str, int] = {}
+
+    for entity_index, entity in enumerate(entities):
+        classname = (entity.get("classname") or "").strip()
+        folded_class = classname.casefold()
+        class_counts[classname or "<missing>"] = class_counts.get(classname or "<missing>", 0) + 1
+        if folded_class == "worldspawn":
+            worldspawn = entity
+            continue
+
+        if folded_class == "light" or folded_class.startswith("light_"):
+            origin = _vector(entity.get("origin"), field="origin", entity_index=entity_index, warnings=warnings)
+            color_raw = entity.get("_color")
+            color_source = _vector(color_raw, field="_color", entity_index=entity_index, warnings=warnings)
+            intensity_key = "intensity" if "intensity" in entity else "light" if "light" in entity else None
+            raw_intensity = entity.get(intensity_key) if intensity_key else None
+            intensity = (_number(raw_intensity, field=intensity_key or "intensity", entity_index=entity_index,
+                                 warnings=warnings) if raw_intensity is not None else None)
+            radius_key = "radius" if "radius" in entity else None
+            radius = (_number(entity.get(radius_key), field=radius_key, entity_index=entity_index,
+                              warnings=warnings) if radius_key else None)
+            if origin is None:
+                warnings.append({"entity_index": entity_index, "classname": classname,
+                                 "status": "light_missing_valid_origin"})
+
+            # Preserve prior field for compatibility, but explicitly label it as
+            # an unverified preview curve, never as a measured BO7 value.
+            suggested = None
+            if intensity is not None:
+                suggested = round(min(2.0, max(0.05, math.log1p(max(0.0, intensity)) * 0.35)), 3)
+            color_clamped = ([round(min(1.0, max(0.0, value)), 3) for value in color_source]
+                             if color_source is not None else None)
+            lights.append({
+                "entity_index": entity_index,
+                "classname": classname,
+                "targetname": entity.get("targetname"),
+                "origin_xyz": origin,
+                "origin_source": entity.get("origin"),
+                "color_rgb": color_clamped,
+                "color_source_rgb": color_source,
+                "color_source_text": color_raw,
+                "bo3_intensity": intensity,
+                "intensity_source_key": intensity_key,
+                "intensity_source_text": raw_intensity,
+                "bo7_normalized_intensity": suggested,
+                "suggested_preview_intensity": suggested,
+                "intensity_mapping_status": "heuristic_unverified_not_live_calibrated",
+                "radius_in": radius,
+                "radius_source_text": entity.get("radius"),
+                "source_properties": entity,
+                "runtime_verified": False,
+            })
+            continue
+
+        if any(word in folded_class for word in _ENV_WORDS) or any(
+                any(word in key.casefold() for word in _ENV_WORDS) for key in entity):
+            environment_entities.append({
+                "entity_index": entity_index,
+                "classname": classname,
+                "targetname": entity.get("targetname"),
+                "origin_source": entity.get("origin"),
+                "source_properties": entity,
+                "converted": False,
+                "status": "source_record_preserved_conversion_not_implemented",
+            })
+
+    sun_fields = {"suncolor": "1.0 0.95 0.9", "sundirection": "-45 45 0", "sunlight": "1.0", "ambient": "0.2"}
+    defaults_applied = [key for key, default in sun_fields.items() if key not in worldspawn]
+    legacy_sun = {key: worldspawn.get(key, default) for key, default in sun_fields.items()}
+    source_environment = {key: value for key, value in worldspawn.items()
+                          if any(word in key.casefold() for word in _WORLD_LIGHT_WORDS)}
+    fog_keys = {key: value for key, value in source_environment.items() if "fog" in key.casefold()}
+    emissive_material_status = {
+        "source": "not_read_by_map_ents_lighting_converter",
+        "status": "requires_material_or_texture_source_input",
+        "runtime_verified": False,
+    }
+    report = {
+        "schema": "blackwing.universal-lighting-converter/1",
+        "mode": "works_offline_source_extraction",
+        "source": str(source_path),
+        "source_sha256": hashlib.sha256(raw_bytes).hexdigest(),
+        "source_entity_count": len(entities),
+        "source_entity_class_counts": class_counts,
+        "worldspawn_sun": legacy_sun,
+        "worldspawn_defaults_applied": defaults_applied,
+        "worldspawn_environment_source_values": source_environment,
+        "fog_source_values": fog_keys,
+        "fog_conversion_status": "source_preserved_not_mapped_to_runtime",
+        "emissive_materials": emissive_material_status,
+        "light_count": len(lights),
+        "lights_truncated_count": max(0, len(lights) - 512),
+        "lights": lights[:512],
+        "environment_entities": environment_entities,
+        "baked_lighting": {
+            "present_in_map_ents": False,
+            "status": "not_represented_in_this_source_format",
+            "requires_lightmap_or_world_asset_input": True,
+        },
+        "warnings": warnings,
+        "runtime_status": "offline_extraction_only_unverified_in_game",
+        "runtime_verified": False,
+        "limits": [
+            "This reads text entity records only; it does not parse BO3 baked lightmaps or world assets.",
+            "Intensity suggestions are a heuristic, not a BO7 calibration or lighting conversion result.",
+            "Fog, emissive materials, particles, shadows, and environment entities are preserved/reported but not registered in BO7.",
+        ],
+    }
+    _atomic_json_write(output_path, report)
+    return {"light_count": len(lights), "out": str(output_path), "warnings": len(warnings),
+            "runtime_verified": False, "source_sha256": report["source_sha256"]}
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        raise SystemExit("Usage: py -3.12 tools/bw_lighting_converter.py <map.map_ents> <output.json>")
+    print(json.dumps(convert_lighting_from_map_ents(sys.argv[1], sys.argv[2]), indent=2))

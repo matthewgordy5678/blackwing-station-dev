@@ -344,7 +344,8 @@ def ai_types():
         pass
     for p in ([p for p in glob.glob(os.path.join(KRONOS, "mods", "*", "scripts", "*.gsc")) if not os.path.basename(p).lower().startswith("zm_bwb_")] + glob.glob(os.path.join(KRONOS, "mods", "*", "gsc_src", "*.gsc"))):
         try:
-            t = open(p, encoding="utf-8", errors="replace").read()
+            with open(p, encoding="utf-8", errors="replace") as fh:
+                t = fh.read()
         except OSError:
             continue
         names.update(re.findall(r'"((?:sat|t10)_spawner_zombie_[a-z0-9_]+)"', t))
@@ -395,7 +396,8 @@ def nav_grids(map_key):
         if not os.path.isfile(p):
             continue
         try:
-            vals = json.load(open(p, encoding="utf-8-sig")).get("values", {})
+            with open(p, encoding="utf-8-sig") as fh:
+                vals = json.load(fh).get("values", {})
         except (OSError, ValueError):
             continue
         pres = [""] + ["s%d_" % i for i in range(1, 12)]
@@ -1294,7 +1296,8 @@ def builtin_audit(text, own=()):
             if os.path.basename(p).lower() in own_l:
                 continue
             try:
-                parts.append(open(p, encoding="utf-8", errors="replace").read().lower())
+                with open(p, encoding="utf-8", errors="replace") as fh:
+                    parts.append(fh.read().lower())
             except OSError:
                 pass
         _corpus = "\n".join(parts)
@@ -1307,7 +1310,8 @@ def compile_check(path, log=print):
     acts = acts_exe()
     name = os.path.basename(path)
     try:
-        text = open(path, encoding="utf-8").read()
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
     except OSError as e:
         return [(False, "%s: cannot read (%s)" % (name, e))]
     if text.startswith("\ufeff"):
@@ -1338,7 +1342,8 @@ def compile_check(path, log=print):
     for root, _d, fs in os.walk(asm):
         for fn in fs:
             files += 1
-            zero += len(re.findall(r"\bGetZero\b", open(os.path.join(root, fn), encoding="utf-8", errors="replace").read()))
+            with open(os.path.join(root, fn), encoding="utf-8", errors="replace") as fh:
+                zero += len(re.findall(r"\bGetZero\b", fh.read()))
     res.append((zero == 0 and files > 0, name + ": GetZero = %d (no literal zero)" % zero if files else
                 name + ": gscd wrote nothing to read"))
     return res
@@ -1433,7 +1438,9 @@ def _rooms_harvest():
     p = os.path.join(WORKBENCH, "data", "geo_port", "harvest_pack_firefly_geo.json")
     rooms = {}
     try:
-        for r in json.load(open(p, encoding="utf-8"))["rooms"]:
+        with open(p, encoding="utf-8") as fh:
+            records = json.load(fh)["rooms"]
+        for r in records:
             b = r["bounds"]
             rooms[r["room"]] = ((b["x0"] + b["x1"]) / 2.0, (b["y0"] + b["y1"]) / 2.0, b["x0"], b["y0"], b["x1"], b["y1"])
     except (OSError, ValueError, KeyError):
@@ -1442,7 +1449,9 @@ def _rooms_harvest():
 
 
 def _director_boss(bo3_json, name, arena_pos, radius, start_line):
-    rows = {r["id"]: r for r in json.load(open(bo3_json, encoding="utf-8"))}
+    with open(bo3_json, encoding="utf-8") as fh:
+        source_rows = json.load(fh)
+    rows = {r["id"]: r for r in source_rows}
     st = rows["settings"]
     base = int(st["base_health"])
     ph1, ph2, ph3 = rows["phase_1"], rows["phase_2"], rows["phase_3"]
@@ -1481,12 +1490,14 @@ def port_harvest():
     Positions are offsets from the Harvest layout anchor (BO3 point -320 -256 0 = the start room), the same frame the
     Harvest test pack uses on Ashes of the Damned; preview anchor + yaw = the survey's best navmesh fit."""
     root = bo3_root()
-    q = json.load(open(os.path.join(root, "map3", "sheets", "quest_steps.json"), encoding="utf-8"))
+    with open(os.path.join(root, "map3", "sheets", "quest_steps.json"), encoding="utf-8") as fh:
+        q = json.load(fh)
     rooms = _rooms_harvest()
     ax, ay = -320.0, -256.0
     anchor, yaw = [23495.0, 639.0, 318.0], 270
     try:
-        sv = json.load(open(os.path.join(WORKBENCH, "data", "geo_port", "survey_zm_sat_firefly_harvest.json"), encoding="utf-8"))
+        with open(os.path.join(WORKBENCH, "data", "geo_port", "survey_zm_sat_firefly_harvest.json"), encoding="utf-8") as fh:
+            sv = json.load(fh)
         anchor, yaw = [float(v) for v in sv["fit"]["anchor"]], int(sv["fit"]["yaw"])
     except (OSError, ValueError, KeyError):
         pass

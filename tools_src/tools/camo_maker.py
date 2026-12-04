@@ -13,6 +13,9 @@ with function_2535619d314c1099. Slot 21 is kept dark (5% recommended at night). 
 `world` command prepares this tested hybrid route. It does not rebind ordinary prop materials or load BO3 models.
 """
 import argparse
+import ast
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -27,6 +30,8 @@ import bo7_texture_pack as T  # noqa: E402
 import bo7_hybrid_surface as HS  # noqa: E402
 
 MADE = os.path.join(P.WB, "data", "camo_packs")
+WEAPON_SKINS = os.path.join(P.WB, "data", "bo3_weapon_skins")
+BO3_WEAPON_PACK_SOURCE = os.path.join(HERE, "bo3_weapon_pack.py")
 NAMES = os.path.join(P.DATA, "bo7_camo_names.json")
 LIVE = os.path.join(P.KRONOS, "Assets", "Camos")
 MARK = "bw_camo_pack.json"
@@ -111,6 +116,137 @@ def make(name, picture, camo, slots=None, size=1024):
         x, y = (im.width - k) // 2, (im.height - k) // 2
         im = im.crop((x, y, x + k, y + k)).resize((T._pot(size),) * 2, Image.Resampling.LANCZOS)
     return _save(name, camo, {s: im for s in slots_of(slots)})
+
+
+def bo3_weapon_catalog():
+    """Read the existing 87-gun catalog without importing or editing Claude's pack builder."""
+    with open(BO3_WEAPON_PACK_SOURCE, "r", encoding="utf-8") as handle:
+        source = handle.read()
+    tree = ast.parse(source, filename=BO3_WEAPON_PACK_SOURCE)
+    pack_node = next((node for node in tree.body if isinstance(node, ast.Assign) and
+                      any(isinstance(target, ast.Name) and target.id == "PACKS" for target in node.targets)), None)
+    if pack_node is None:
+        raise RuntimeError("PACKS catalog was not found in bo3_weapon_pack.py")
+    packs = ast.literal_eval(pack_node.value)
+    result = []
+    for group_key_node, group_node in zip(pack_node.value.keys, pack_node.value.values):
+        group = ast.literal_eval(group_key_node)
+        entries = ast.literal_eval(group_node)
+        for weapon_node in group_node.keys:
+            weapon_id = ast.literal_eval(weapon_node)
+            model, shown, kind, rpm, clip, reserve, reload_tenths = entries[weapon_id][:7]
+            result.append({
+                "id": weapon_id, "group": group, "model": model, "display_name": shown,
+                "pack_kind_code": kind, "rounds_per_minute_hint": rpm,
+                "pack_clip_estimate": clip, "pack_reserve_estimate": reserve,
+                "pack_reload_tenths_estimate": reload_tenths,
+                "source": {"path": "tools/bo3_weapon_pack.py", "line": weapon_node.lineno,
+                           "catalog": "PACKS.%s.%s" % (group, weapon_id)},
+            })
+    # Keep the extraction deterministic and fail closed if the source shape changes.
+    if len(result) != sum(len(group) for group in packs.values()):
+        raise RuntimeError("Could not read every gun from the existing PACKS catalog")
+    return result
+
+
+def bo3_weapon_skin_packs():
+    """List offline normal/Pack-a-Punch texture pairs; this does not install anything."""
+    found = []
+    if not os.path.isdir(WEAPON_SKINS):
+        return found
+    for gun_id in sorted(os.listdir(WEAPON_SKINS)):
+        gun_dir = os.path.join(WEAPON_SKINS, gun_id)
+        if not os.path.isdir(gun_dir):
+            continue
+        for skin_id in sorted(os.listdir(gun_dir)):
+            info_path = os.path.join(gun_dir, skin_id, "skin.json")
+            if os.path.isfile(info_path):
+                try:
+                    with open(info_path, "r", encoding="utf-8") as handle:
+                        info = json.load(handle)
+                    info["path"] = os.path.dirname(info_path)
+                    info["preview_path"] = os.path.join(info["path"], info.get("preview_image", "preview.png"))
+                    found.append(info)
+                except (OSError, ValueError):
+                    continue
+    return found
+
+
+def make_bo3_weapon_skin(gun_id, skin_name, normal_picture, pap_picture=None, size=1024):
+    """Create an offline skin pair and preview for one gun from the existing BO3 catalog."""
+    from PIL import Image, ImageDraw
+
+    catalog = {item["id"]: item for item in bo3_weapon_catalog()}
+    weapon = catalog.get(str(gun_id))
+    if weapon is None:
+        raise RuntimeError("Choose a gun from the existing BO3 weapon catalog")
+    if not normal_picture or not os.path.isfile(normal_picture):
+        raise RuntimeError("Choose a normal-skin picture that exists")
+    if pap_picture and not os.path.isfile(pap_picture):
+        raise RuntimeError("The Pack-a-Punch picture was not found")
+    if not 32 <= int(size) <= 4096:
+        raise RuntimeError("Skin preview size must be between 32 and 4096")
+
+    skin_id = clean(skin_name)
+    if not skin_id:
+        raise RuntimeError("Give this skin a name")
+    dest = os.path.join(WEAPON_SKINS, weapon["id"], skin_id)
+    if os.path.exists(dest):
+        raise FileExistsError("That skin already exists for this gun; choose another name to preserve the existing package")
+    os.makedirs(dest, exist_ok=False)
+
+    def prepare(path):
+        with Image.open(path) as source:
+            dims = list(source.size)
+            image = source.convert("RGBA")
+            edge = min(image.size)
+            left, top = (image.width - edge) // 2, (image.height - edge) // 2
+            image = image.crop((left, top, left + edge, top + edge))
+            image = image.resize((T._pot(int(size)),) * 2, Image.Resampling.LANCZOS)
+        with open(path, "rb") as handle:
+            digest = hashlib.sha256(handle.read()).hexdigest()
+        return image, {"file_name": os.path.basename(path), "sha256": digest, "source_dimensions": dims}
+
+    try:
+        normal, normal_source = prepare(normal_picture)
+        if pap_picture:
+            pap, pap_source = prepare(pap_picture)
+        else:
+            pap, pap_source = normal.copy(), {**normal_source, "same_as_normal": True}
+        normal_path = os.path.join(dest, "normal.png")
+        pap_path = os.path.join(dest, "pack_a_punch.png")
+        normal.save(normal_path)
+        pap.save(pap_path)
+
+        thumb_w, thumb_h = 384, 384
+        preview = Image.new("RGB", (thumb_w * 2 + 36, thumb_h + 74), (22, 24, 30))
+        draw = ImageDraw.Draw(preview)
+        draw.text((12, 9), "NORMAL", fill=(242, 242, 245))
+        draw.text((thumb_w + 24, 9), "PACK-A-PUNCH", fill=(242, 242, 245))
+        preview.paste(normal.convert("RGB").resize((thumb_w, thumb_h)), (12, 42))
+        preview.paste(pap.convert("RGB").resize((thumb_w, thumb_h)), (thumb_w + 24, 42))
+        preview_path = os.path.join(dest, "preview.png")
+        preview.save(preview_path)
+
+        info = {
+            "schema": "blackwing.bo3_weapon_skin_pair/1", "gun_id": weapon["id"],
+            "gun_name": weapon["display_name"], "bo3_model": weapon["model"],
+            "skin_name": str(skin_name).strip(), "skin_id": skin_id,
+            "normal_image": "normal.png", "pack_a_punch_image": "pack_a_punch.png",
+            "preview_image": "preview.png", "size": list(normal.size),
+            "sources": {"normal": normal_source, "pack_a_punch": pap_source},
+            "runtime_status": "offline_asset_authoring_only_unverified",
+            "installed": False,
+            "online_sync": {"status": "local_package_ready_for_existing_project_sync",
+                            "cloud_replication_verified": False},
+        }
+        with open(os.path.join(dest, "skin.json"), "w", encoding="utf-8", newline="\n") as handle:
+            json.dump(info, handle, indent=2, ensure_ascii=False)
+            handle.write("\n")
+        return {**info, "path": dest, "preview_path": preview_path}
+    except Exception:
+        shutil.rmtree(dest, ignore_errors=True)
+        raise
 
 
 def make_test(camo, name="slot_test"):

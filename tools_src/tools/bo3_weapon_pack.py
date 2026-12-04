@@ -5,8 +5,9 @@ r"""bo3_weapon_pack.py (12-04): many ORIGINAL BO3 guns in ONE BO7 zone, with the
   py -3.12 tools\bo3_weapon_pack.py script --out DIR             only the script (all packs)
 
 A loaded zone costs the same memory with one gun or with thirty, so guns go together. The models come out of the owner's own BO3
-(bo3_fetch.py, GrayWolf). The guns have no hands and no own reload move: the model is held in front of the player by the script, the shots are
-real BO7 bullets. The numbers (speed, ammo, reload) are close to BO3's, set by hand. Never starts the game, never installs."""
+(bo3_fetch.py, GrayWolf). Each gun is held by BO3's own hands in BO3's own pose (bo3_view_pose.py: still models the script puts in front of the
+eye: hold, aim, for the wonder weapons also shot and reload), the shots are real BO7 bullets. The speed and reload are close to BO3's, set by hand; names, ammo and Pack-a-Punch
+are BO3's own (bo3_gun_stats.py). The upgraded look: bo3_gun_pap.py. Never starts the game, never installs."""
 import argparse, glob, json, os, re, shutil, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,7 +34,7 @@ PACKS = {
         'bow_rune': ('t7_zmb_bow_rune', 'Fire Bow', 'r', 70, 1, 60, 10, 1, 1, 3000),
         'bow_wolf': ('t7_zmb_bow_wolf', 'Wolf Bow', 'r', 70, 1, 60, 10, 1, 1, 3000),
         'staff': ('t7_zmb_hd_staff', 'Staff', 'r', 120, 9, 81, 30, 1, 1, 2000),
-        'arm': ('t7_hero_annihilator', 'Annihilator', 's', 120, 8, 32, 25, 1, 1, 3000),
+        'arm': ('t7_hero_annihilator', 'Annihilator', 'r', 120, 8, 32, 25, 1, 1, 3000),
         'reaper': ('t7_hero_reaper_minigun', 'Death Machine', 'a', 1100, 300, 300, 30, 1, 40, 250),
         'flamer': ('t7_hero_flamethrower', 'Purifier', 'f', 600, 100, 200, 30, 1, 1, 200),
         'zodsword': ('t7_zmb_zod_sword2_box', 'Apothicon Sword', 'm', 90, 1, 1, 10, 1, 1, 5000),
@@ -114,6 +115,58 @@ PACKS = {
     }}
 
 
+# the first-person move of each gun in BO3 (vm_<this>_idle, _fire, _ads_up ...), looked at one by one 12-04. Not in here: no hands (world model as before)
+MOVE = {'raygun': 'raygun_t7', 'raygun2': 'zom_raygun_mk2', 'raygun3': 'zom_raygun_mk3_dw_rh', 'thundergun': 'thunder_gun', 'dg2': 'dg2', 'shrinkray':
+        'zom_shrinkray', 'mirg': 'mirg', 'idg': 'zod_id_gun', 'wavegun': 'zom_wavegun_dw_right', 'bow_base': 'zom_bow', 'bow_storm': 'zom_bow', 'bow_demon':
+        'zom_bow', 'bow_rune': 'zom_bow', 'bow_wolf': 'zom_bow', 'staff': 'zom_staff', 'arm': 'annihilator', 'reaper': 'reaper_cannon', 'flamer':
+        'flamethrower', 'zodsword': 'sword_zod', 'bowie': 'knife_bowie', 'crossbow': 'mini_crossbow', 'mg08': 'mg08', 'mc96': 'mauser', 'thompson':
+        'thompson', 'mp40': 'mp40', 'stg44': 'zom_stg44', 'revolver38': '38_special', 'kn44': 'arak', 'icr1': 'irs27', 'hvk30': 'talon', 'm8a7': 'm8a4',
+        'manowar': 'mow', 'sheiva': 'shieva', 'xr2': 'xr2', 'garand': 'garand', 'galil': 'galil_t7', 'an94': 'an94_t7', 'famas': 'famas', 'm14': 'm14', 'm16':
+        'm16_t7', 'peacekeeper': 'peacekeeper', 'pulse': 'pulse_rifle', 'drakon': 'drakon', 'svg100': 'svg100', 'locus': 'locus', 'xpr50': 'xpr50',
+        'quickscope': 'sniper_quickscope', 'mosin': 'mosin', 'kuda': 'cqw', 'vmp': 'vmp', 'weevil': 'ap9', 'vesper': 'razorback', 'pharo': 'pharaoh',
+        'razorback': 'weevil', 'ppsh': 'ppsh_zm', 'sten': 'sten', 'ak74u': 'ak74_t7', 'mp400': 'mp400', 'msmc': 'msmc_t7', 'nailgun': 'nailgun', 'quad':
+        'smg_rechamber', 'brm': 'brm', 'dingo': 'dingo', 'gorgon': 'chaser', 'dredge': 'ares', 'rpk': 'rpk', 'infinite': 'lmg_infinite', 'krm262': 'gator',
+        'brecci': 'tc12', 'haymaker': 'argus', 'argus': 'spartan', 'olympia': 'olympia_t7', 'banshii': 'shotgun_energy', 'm1911': 'm1911', 'mr6': 'mr6',
+        'rk5': 'triton', 'lcar9': 'spyder', 'rift': 'pistol_energy', 'marshal': 'pistol_shotty', 'xm53': 'xm53', 'blackcell': 'blackcell', 'chinalake':
+        'china_lake', 'warmachine': 'mgl', 'spartan_bat': 'bat', 'katana': 'katana', 'sword': 'sword_loot', 'axe': 'fireaxe'}
+SHOT = ('raygun', 'raygun2', 'raygun3', 'thundergun', 'dg2', 'shrinkray', 'mirg', 'idg')       # these also get pictures of their shot and reload
+WIDE = 1.16                                                                    # BO3 draws hands with its 65 (4:3) view, a BO7 player with 90: a little wider, so it looks as big as in BO3
+NEAR = 2.5                                                                     # inches: what is nearer to the eye is never seen in BO3 either
+
+
+def view_name(short, pose=''):
+    return 'bw_v_' + short + pose
+
+
+def poses(short, src):
+    """-> [(pose, move, frame)]: '' = the hold, _a = aiming, _f1.. = the shot, _r1.. = the reload"""
+    import bo3_fetch as F
+    import bo3_view_pose as V
+    m, out = MOVE.get(short), []
+
+    def move(n):
+        try:
+            return V.curves(src.move('vm_%s_%s' % (m, n)))
+        except F.NotFound:
+            return None
+    if not m:
+        return out
+    i = move('idle')
+    if i is None:
+        return out
+    out.append(('', i, 0))
+    a = move('ads_up')
+    if a and short not in ('bow_base', 'bow_storm', 'bow_demon', 'bow_rune', 'bow_wolf'):
+        out.append(('_a', a, a[1]))
+    if short in SHOT:
+        f, r = move('fire'), move('reload') or move('reload_empty')
+        if f:
+            out += [('_f%d' % (k + 1), f, x) for k, x in enumerate((1, 3, 6))]
+        if r and r[1] > 12:
+            out += [('_r%d' % (k + 1), r, r[1] * (k + 1) / 13) for k in range(12)]
+    return out
+
+
 def model_name(short):
     return 'bw_g_' + short
 
@@ -154,6 +207,24 @@ def magazine(src, zones, base, log):
     return None
 
 
+def lighter(rows, gamma=.72, shade=.45):
+    """a held gun is seen from its dark back side and BO7 gives script models no view light: lighter colours, softer dark corners"""
+    from PIL import Image
+    done = set()
+    for r in rows:
+        for k in ('albedo', 'occlusion'):
+            q = (r.get(k) or {}).get('path')
+            if not q or q in done or not os.path.isfile(q):
+                continue
+            done.add(q)
+            im = Image.open(q)
+            mode, a = im.mode, np.asarray(im.convert('RGBA'), np.float32) / 255
+            a[..., :3] = a[..., :3] ** gamma if k == 'albedo' else 1 - (1 - a[..., :3]) * shade
+            im.close()
+            Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA').convert(mode).save(q)
+    return len(done)
+
+
 def build(pack, out, folder=None, cap=512, only=None, src=None, author='Blackwing', log=print):
     import bo3_fetch as F
     guns = {k: v for k, v in PACKS[pack].items() if not only or k in only}
@@ -166,6 +237,68 @@ def build(pack, out, folder=None, cap=512, only=None, src=None, author='Blackwin
     own_src = src is None
     src = src or F.Source()
     rows, refs, infos, notes, facts = {}, {}, [], [], {}
+    sides = {}
+
+    def surfaces(meshes):
+        """[(places, normals, uv, faces, material, folder)] -> surfaces for the linker, with our materials"""
+        surfs, v, f_, lo, hi = [], 0, 0, np.full(3, 1e9), np.full(3, -1e9)
+        for pos, nrm, uv, fa, mat, pd in meshes:
+            if not len(fa):
+                continue
+            own = C.material_name(folder, mat)
+            if own not in rows:
+                if pd not in sides:
+                    sides[pd] = G.Side(pd)
+                b = G.best_material(sides[pd], mat, own, tex, cap)
+                rows[own] = None if b is None else b[0]
+                if b is not None:
+                    refs[own] = b[1]
+                notes.append('%s: see-through, left out' % mat if b is None else b[2]) if b is None or b[2] else None
+            if rows[own] is None:
+                continue
+            pos, nrm = np.asarray(pos, np.float32), np.asarray(nrm, np.float32)
+            faces, _n = C.orient_faces(pos, nrm, fa)
+            lo, hi = np.minimum(lo, pos.min(0)), np.maximum(hi, pos.max(0))
+            for old, f in C.split_surface(len(pos), faces):
+                surfs.append((pos[old], nrm[old], np.asarray(uv)[old].astype(np.float32), f, own))
+                v, f_ = v + len(old), f_ + len(f)
+        return surfs, v, f_, lo, hi
+
+    def add(model, source, surfs, v, f_, lo, hi):
+        cast = os.path.join(work, model + '.cast')
+        C.write_cast(cast, model, surfs, {k: refs[k] for k in {s[4] for s in surfs}})
+        infos.append({'name': model, 'source': source, 'cast': cast, 'radius': float(np.linalg.norm(np.maximum(abs(lo), abs(hi)))),
+                      'placement': None, 'surfaces': len(surfs), 'verts': v, 'tris': f_, 'turned': 0})
+
+    def hands(short, base):
+        """the gun in BO3's own hands, one still model for each pose -> {'poses': [...], 'muzzle': place in front of the eye}"""
+        import bo3_view_pose as V
+        vn = 'wpn_%s_view' % base
+        if vn not in zones:
+            return {}
+        mag = next((src.model(n) for n in ('wpn_%s_mag_view' % base, 'wpn_%s_mag_world' % base) if n in zones), None)
+        done, out = [], {}
+        for pose, mv, fr in poses(short, src):
+            try:
+                ms, where = V.hold(src.model(V.HANDS), src.model(vn), mv, fr, mag)
+            except (KeyError, ValueError, C.BadInput) as e:
+                log('  %s%s: no hands (%s)' % (short, pose, e))
+                break
+            cut = []
+            for p_, n_, u_, fa, m_, d_ in ms:
+                p_ = p_ * (1, WIDE, WIDE)
+                cut.append((p_, n_, u_, fa[(p_[fa][..., 0] > NEAR).any(1)], m_, d_))
+            s_ = surfaces(cut)
+            if not s_[0]:
+                break
+            add(view_name(short, pose), vn, *s_)
+            done.append(pose)
+            if not pose:
+                q = where.get('tag_flash')
+                out['view_muzzle'] = [round(float(x), 1) for x in q[:3, 3] / 2.54 * (1, WIDE, WIDE)] if q is not None else None
+                out['view_tris'] = s_[2]
+        return dict(out, poses=done) if done else {}
+
     try:
         zones = src.zones(contains='wpn_')
         for short, g in guns.items():
@@ -179,43 +312,27 @@ def build(pack, out, folder=None, cap=512, only=None, src=None, author='Blackwin
             mag = magazine(src, zones, g[0], log)
             if mag:
                 parts.append((mag[0], mag[1]))
-            surfs, v, f_, lo, hi = [], 0, 0, np.full(3, 1e9), np.full(3, -1e9)
+            meshes = []
             for pd, at in parts:
-                r, side = C.read_cast(cast_of(pd)), G.Side(pd)
-                for m in r['meshes']:
-                    own = C.material_name(folder, m['m'])
-                    if own not in rows:
-                        b = G.best_material(side, m['m'], own, tex, cap)
-                        rows[own] = None if b is None else b[0]
-                        if b is not None:
-                            refs[own] = b[1]
-                        notes.append('%s: see-through, left out' % m['m'] if b is None else b[2]) if b is None or b[2] else None
-                    if rows[own] is None:
-                        continue
-                    pos, nrm = (m['vp'] / 2.54 + at).astype(np.float32), m['vn'].astype(np.float32)
-                    faces, _n = C.orient_faces(pos, nrm, m['f'])
-                    lo, hi = np.minimum(lo, pos.min(0)), np.maximum(hi, pos.max(0))
-                    for old, f in C.split_surface(len(pos), faces):
-                        surfs.append((pos[old], nrm[old], m['u0'][old].astype(np.float32), f, own))
-                        v, f_ = v + len(old), f_ + len(f)
+                meshes += [(m['vp'] / 2.54 + at, m['vn'], m['u0'], m['f'], m['m'], pd) for m in C.read_cast(cast_of(pd))['meshes']]
+            surfs, v, f_, lo, hi = surfaces(meshes)
             if not surfs:
                 notes.append(short + ': nothing solid')
                 continue
-            cast = os.path.join(work, model_name(short) + '.cast')
-            C.write_cast(cast, model_name(short), surfs, {k: refs[k] for k in {s[4] for s in surfs}})
-            infos.append({'name': model_name(short), 'source': name, 'cast': cast, 'radius': float(np.linalg.norm(np.maximum(abs(lo), abs(hi)))),
-                          'placement': None, 'surfaces': len(surfs), 'verts': v, 'tris': f_, 'turned': 0})
+            add(model_name(short), name, surfs, v, f_, lo, hi)
             fl = t.get('tag_flash', np.array([hi[0], 0, hi[2]]))
             facts[short] = {'model': model_name(short), 'bo3': name, 'shown': g[1], 'magazine': mag[2] if mag else None, 'muzzle': [round(float(x), 1) for x in fl],
                             'sight': round(float(t.get('tag_sights_on', t.get('tag_sights_up', np.array([0, 0, hi[2]])))[2]), 1),
                             'size': [round(float(x), 1) for x in hi - lo], 'back': round(float(lo[0]), 1), 'tris': f_}
-            log('  %-12s %-22s %6d tris, %d surfaces, magazine %s' % (short, g[1], f_, len(surfs), facts[short]['magazine']))
+            facts[short].update(hands(short, g[0]))
+            log('  %-12s %-22s %6d tris, %d surfaces, magazine %s' % (short, g[1], f_, len(surfs), facts[short]['magazine']) + (', hands: %d poses' % len(facts[short]['poses']) if facts[short].get('poses') else ''))
     finally:
         if own_src:
             src.close()
     if not infos:
         raise C.BadInput('no gun of this pack was found')
     used = sorted({s for s in rows if rows[s]})
+    lighter([rows[k] for k in used])
     side = os.path.join(work, 'materials.json')
     with open(side, 'w', encoding='utf-8') as f:
         json.dump({'materials': [rows[k] for k in used]}, f, indent=1)
@@ -240,22 +357,54 @@ def facts_of(out):
     return r
 
 
+# how the hit looks: BO7's nearest effect. 1/2 = BO7's own Ray Gun / Mark II shot flies, e electric, i ice, f fire, v dark, y yellow, p purple blast
+LOOK = {'raygun': '1', 'raygun2': '2', 'raygun3': 'p', 'shrinkray': 'e', 'mirg': 'i', 'idg': 'v', 'wavegun': 'e', 'bow_demon': 'v', 'bow_rune': 'f', 'bow_wolf': 'i',
+        'bow_base': 'y', 'staff': 'f', 'arm': 'f', 'xm53': 'f', 'blackcell': 'f', 'chinalake': 'f', 'warmachine': 'f'}
+
+
+LIGHT = {'raygun': 'g', 'raygun2': 'g', 'raygun3': 'r', 'thundergun': 'w', 'dg2': 'b', 'shrinkray': 'b', 'wavegun': 'b', 'mirg': 'g', 'idg': 'b', 'bow_storm': 'b', 'staff': 'r'}   # the light at the muzzle, the others y
+
+
+def sounds_of(out):
+    """gun -> 'f', 'fr', 'fir' ...: the sounds bo3_gun_sounds.py made"""
+    try:
+        with open(os.path.join(out, '_gun_sounds', 'sounds.json'), encoding='utf-8') as f:
+            return {k: ''.join(sorted(v)) for k, v in json.load(f).items()}
+    except OSError:
+        return {}
+
+
+def names_of(out):
+    """'raygun_f' -> the BO7 sound name it borrows (BO7 plays no new names)"""
+    import bo3_sound_names as N
+    return N.give('guns', sorted((k + '_' + p for k, v in sounds_of(out).items() for p in v), key=N.order))
+
+
 def script(out, where=None):
-    """the script for every gun that is built in out -> (path, guns)"""
-    facts, rows = facts_of(out), []
+    """the script for every gun that is built in out -> (path, guns). Names, ammo and Pack-a-Punch come out of BO3 (bo3_gun_stats.py); a gun that is not
+    in there keeps the numbers of PACKS and gets no upgrade"""
+    import bo3_gun_stats as S
+    facts, rows, snd, real = facts_of(out), [], sounds_of(out), S.read()
     for pack in PACKS.values():
         for k, g in pack.items():
             if k in facts:
-                x = facts[k]
-                rows.append('    bw_rg_add("%s", "%s", "%s", "%d %d %d %d %d %d %d %d %d %d");' % (
-                    k, g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], g[9], round(x['muzzle'][0]), round(x['sight'] * 10), round(-x['back'])))
+                x, e = facts[k], real.get(k) or {'name': g[1], 'clip': g[4], 'reserve': g[5]}
+                rows.append('    bw_rg_add("%s", "%s", "%s", "%d %d %d %d %d %d %d %d %d %d", "%s", "%s");' % (
+                    k, e['name'], g[2], g[3], e['clip'], e['reserve'], g[6], g[7], g[8], g[9], round(x['muzzle'][0]), round(x['sight'] * 10), round(-x['back']), snd.get(k, '-'), LOOK.get(k, 'p')))
+                if x.get('poses'):
+                    q, po = x.get('view_muzzle') or [24, -4, -5], x['poses']
+                    rows.append('    bw_rg_view("%s", "%s %s %s %d %d %d %s");' % (k, 'a' if '_a' in po else '-', 'f' if '_f3' in po else '-', 'r' if '_r12' in po else '-',
+                                                                                  round(q[0]), round(-q[1]), round(-q[2]), LIGHT.get(k, 'y')))
+                if 'pap_name' in e:
+                    rows.append('    bw_rg_upg("%s", "%s", "%d %d %d %s");' % (k, e['pap_name'], e['pap_clip'], e['pap_reserve'], e['pap_damage_x10'], 'p' if e['can_pap'] else '-'))
     with open(os.path.join(HERE, 'bo3_guns_template.gsc'), encoding='utf-8') as f:
         t = f.read()
     assert '//GUNS' in t
     p = os.path.join(where or out, 'zm_blackwing_bo3guns.gsc')
     with open(p, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(t.replace('//GUNS', '\n'.join(rows)))
-    return p, len(rows)
+        names = '\n'.join('    level.bw_rg_aka["%s"] = #"%s";' % x for x in sorted(names_of(out).items()))
+        f.write(t.replace('//GUNS', '    bw_rg_names();\n' + '\n'.join(rows)).replace('//SOUNDS', names))
+    return p, sum('bw_rg_add(' in r for r in rows)
 
 
 def main(a=None):
@@ -264,6 +413,7 @@ def main(a=None):
     ap.add_argument('pack', nargs='?', choices=list(PACKS) + ['all'])
     ap.add_argument('--out', default=r'E:\zm_bo7_custom_ff')
     ap.add_argument('--only', help='gun,gun')
+    ap.add_argument('--script-to', help='folder for the script (default: --out)')
     ap.add_argument('--cap', type=int, default=512, help='largest picture side')
     o = ap.parse_args(a)
     if o.what == 'list':
@@ -275,7 +425,7 @@ def main(a=None):
             ap.error('which pack?')
         for p in (PACKS if o.pack == 'all' else [o.pack]):
             print(build(p, o.out, cap=o.cap, only=o.only and o.only.split(',')))
-    print(*script(o.out))
+    print(*script(o.out, o.script_to))
     return 0
 
 

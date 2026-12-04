@@ -694,7 +694,13 @@ def audit_map_alignment(world: dict, *, collision_plan: dict | None = None,
         collision_rows = _record_rows(collision_plan, "placements")
     collision_boxes = [(row, _bounds(row) or _box_from_center_half(row)) for row in collision_rows]
     collision_boxes = [(row, box) for row, box in collision_boxes if box]
-    collision_ids = {str(row.get("brush_id")) for row, _ in collision_boxes if row.get("brush_id") is not None}
+    collision_ids = set()
+    for row, _ in collision_boxes:
+        if row.get("brush_id") is not None:
+            collision_ids.add(str(row["brush_id"]))
+        source_ids = row.get("source_brush_ids")
+        if isinstance(source_ids, list):
+            collision_ids.update(str(value) for value in source_ids if value is not None)
     wall_ids = {str(row.get("id")) for row, _ in wall_rows if row.get("id") is not None}
     wall_without_candidate = sorted(wall_ids - collision_ids) if collision_ids else sorted(wall_ids)
 
@@ -1122,10 +1128,102 @@ def _is_tool_brush(brush: dict) -> bool:
     return any(w in mats or w in cls for w in ("trigger", "playerclip", "monsterclip", "hint", "portal", "nodraw", "volume"))
 
 
+def merge_adjacent_collision_candidates(candidates: Iterable[dict], *, tolerance: float = 1e-6) -> dict:
+    """Merge only coplanar, axis-aligned collision AABBs whose intervals touch/overlap.
+
+    The exact cross-section rule avoids filling holes or merging across a real gap.
+    Source brush IDs are retained so coverage audits still account for every source
+    face after the optimization. This is an offline shape-count optimization only.
+    """
+    tolerance = float(tolerance)
+    if not math.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("collision merge tolerance must be a finite non-negative value")
+    rows = [dict(row) for row in candidates if isinstance(row, dict)]
+    original_count = len(rows)
+
+    def is_axis_aligned(row):
+        angles, _ = _vec3(row.get("angles", (0, 0, 0)))
+        return bool(angles) and all(abs(value) <= 1e-9 for value in angles)
+
+    def source_ids(row, fallback_index):
+        values = row.get("source_brush_ids")
+        if isinstance(values, list) and values:
+            return [str(value) for value in values if value is not None]
+        value = row.get("brush_id")
+        return [str(value)] if value is not None else [f"source_index_{fallback_index}"]
+
+    changed = True
+    while changed:
+        changed = False
+        for axis in range(3):
+            groups = {}
+            passthrough = []
+            for index, row in enumerate(rows):
+                box = _box_from_center_half(row)
+                if not box or not is_axis_aligned(row):
+                    passthrough.append(row)
+                    continue
+                cross = tuple(round(box[side], 6) for dim in range(3) if dim != axis
+                              for side in (dim, dim + 3))
+                semantic = (str(row.get("candidate_stock_collision_class", "")),
+                            str(row.get("operation", "")), str(row.get("source_classname", "")),
+                            str(row.get("source_purpose", "")))
+                groups.setdefault((semantic, cross), []).append((box, row, index))
+
+            next_rows = list(passthrough)
+            for (_semantic, _cross), group in groups.items():
+                group.sort(key=lambda entry: (entry[0][axis], entry[0][axis + 3]))
+                current_box, current_row, current_index = group[0]
+                current_box = list(current_box)
+                current_ids = source_ids(current_row, current_index)
+                merged_from = list(current_row.get("merged_from_brush_ids", current_ids))
+                for next_box, next_row, next_index in group[1:]:
+                    cross_axes = [dim for dim in range(3) if dim != axis]
+                    same_cross_section = all(
+                        abs(current_box[side] - next_box[side]) <= max(tolerance, 1e-9)
+                        for dim in cross_axes for side in (dim, dim + 3)
+                    )
+                    touches = next_box[axis] <= current_box[axis + 3] + tolerance
+                    if same_cross_section and touches:
+                        current_box[axis + 3] = max(current_box[axis + 3], next_box[axis + 3])
+                        for dim in cross_axes:
+                            current_box[dim] = min(current_box[dim], next_box[dim])
+                            current_box[dim + 3] = max(current_box[dim + 3], next_box[dim + 3])
+                        ids = source_ids(next_row, next_index)
+                        current_ids.extend(ids)
+                        merged_from.extend(next_row.get("merged_from_brush_ids", ids))
+                        changed = True
+                    else:
+                        current_row = dict(current_row)
+                        current_row["origin"] = list(_center(current_box))
+                        current_row["halfsize"] = [(current_box[i + 3] - current_box[i]) * 0.5 for i in range(3)]
+                        current_row["source_brush_ids"] = list(dict.fromkeys(current_ids))
+                        if len(current_row["source_brush_ids"]) > 1:
+                            current_row["merged_from_brush_ids"] = list(dict.fromkeys(merged_from))
+                        next_rows.append(current_row)
+                        current_box, current_row, current_index = list(next_box), next_row, next_index
+                        current_ids = source_ids(current_row, current_index)
+                        merged_from = list(current_row.get("merged_from_brush_ids", current_ids))
+
+                current_row = dict(current_row)
+                current_row["origin"] = list(_center(current_box))
+                current_row["halfsize"] = [(current_box[i + 3] - current_box[i]) * 0.5 for i in range(3)]
+                current_row["source_brush_ids"] = list(dict.fromkeys(current_ids))
+                if len(current_row["source_brush_ids"]) > 1:
+                    current_row["merged_from_brush_ids"] = list(dict.fromkeys(merged_from))
+                next_rows.append(current_row)
+            rows = next_rows
+
+    return {"placements": rows, "input_count": original_count, "output_count": len(rows),
+            "merged_count": original_count - len(rows), "tolerance": tolerance,
+            "coverage_preserved_by_source_ids": True, "runtime_verified": False}
+
+
 def stock_collision_approximation(world: dict, dynamic_entity_budget: int = 240) -> dict:
-    """Produce possible wall-box placements; deliberately not a claim of working collision."""
+    """Produce conservative wall-box candidates and merge exact adjacent slabs offline."""
     candidates = []
-    for brush in world.get("brushes", []):
+    brushes = world.get("brushes", [])
+    for brush_index, brush in enumerate(brushes if isinstance(brushes, list) else []):
         b = _bounds(brush)
         if not b or _is_tool_brush(brush):
             continue
@@ -1133,17 +1231,32 @@ def stock_collision_approximation(world: dict, dynamic_entity_budget: int = 240)
         thin = min(dims)
         if thin > 20.0 or max(dims) < 36.0:
             continue
-        candidates.append({"brush_id": brush.get("id"), "origin": list(_center(b)),
+        source_id = brush.get("id", f"source_index_{brush_index}")
+        candidates.append({"brush_id": brush.get("id"), "source_brush_ids": [str(source_id)],
+                           "source_classname": str(brush.get("classname", "")),
+                           "source_purpose": str(brush.get("purpose", "")), "origin": list(_center(b)),
                            "halfsize": [max(0.5, d * 0.5) for d in dims], "angles": [0.0, 0.0, 0.0],
                            "candidate_stock_collision_class": "thin_axis_aligned_brush_candidate",
                            "operation": "clonebrushmodeltoscriptmodel",
                            "status": "experimental_unverified_in_game"})
-    return {"schema": "blackwing_stock_collision_approximation/1", "placements": candidates,
-            "count": len(candidates), "budget": dynamic_entity_budget,
-            "within_conservative_budget": len(candidates) <= dynamic_entity_budget,
-            "unrepresented_collision_count": max(0, sum(not _is_tool_brush(b) for b in world.get("brushes", [])) - len(candidates)),
+    merged = merge_adjacent_collision_candidates(candidates)
+    placements = merged["placements"]
+    represented = {source_id for row in placements for source_id in row.get("source_brush_ids", [])}
+    eligible = {str(brush.get("id", f"source_index_{index}"))
+                for index, brush in enumerate(brushes if isinstance(brushes, list) else [])
+                if isinstance(brush, dict) and not _is_tool_brush(brush)
+                and (_bounds(brush) is not None)}
+    budget = max(0, int(dynamic_entity_budget))
+    return {"schema": "blackwing_stock_collision_approximation/1", "placements": placements,
+            "count": len(placements), "raw_candidate_count": merged["input_count"],
+            "merged_candidate_count": merged["merged_count"], "budget": budget,
+            "budget_overage": max(0, len(placements) - budget),
+            "within_conservative_budget": len(placements) <= budget,
+            "unrepresented_collision_count": len(eligible - represented),
+            "unrepresented_source_brush_ids": sorted(eligible - represented),
             "runtime_verified": False, "notes": [
                 "Axis-aligned bounds are only a collision approximation; sloped, rotated, and detailed hulls are not preserved.",
+                "Adjacent candidate boxes were merged only when they had matching axis-aligned cross-sections and touching/overlapping intervals; source brush IDs remain in the coverage record.",
                 "The source report's thin stock brush classes require live push testing before use."]}
 
 

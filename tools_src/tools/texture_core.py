@@ -1229,7 +1229,14 @@ def bo3_entries(results, folder, templates=None):
               "sort": "<default>*", "colorMap": img_names.get("colour", ""), "normalMap": img_names.get("normal", ""),
               "cosinePowerMap": img_names.get("gloss", ""), "specColorMap": img_names.get("specular", ""),
               "occMap": img_names.get("ao", ""), "colorMap00": img_names.get("emissive", "")}
-        if m["type"] == "lit_transparent":
+        # `materialType` and `alphaTexture` are separate GDT controls. Set
+        # the texture-alpha flag for every retained alpha channel, including
+        # cutout foliage and emissive materials with alpha. Previously only
+        # `lit_transparent` enabled this flag, so generated `lit_alphatest`
+        # images could contain alpha while the material template left
+        # alphaTexture disabled. This is an authoring/export correction for
+        # BO3 APE; it does not imply that BO7 accepts the material.
+        if r.get("alpha", "drop") in ("keep", "cutout"):
             ov["alphaTexture"] = "1"
         if m["type"] == "lit_emissive":
             ov["emissiveIncompetence"] = "1"

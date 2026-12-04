@@ -1,0 +1,842 @@
+{
+ "about": "12-01 round 2 look profile of the Mustafar start room on PARADOX JUNCTION (Starting Room; anchor on the open flat ground north of the Cul-de-sac, yaw 90). The BO3 OPEN landing pad: full-height walls only on the north (the BO3 back building), low edge RAILS on the lava sides (west / south / east), every floor covered, ship + glowing blue pad, lava rocks; the merged loader runs the mustafar_lava_glow mood here (mantis has the lighting bank). BO3 frame. Read by tools/lookalike.py load_profile(). 12-01 PAD RAISE (owner 16:30 'where the landing platform': floor tiles sat 1 over the lowest navmesh sample = under the host grass): 'pad' = one raised continuous slab over the BO3 pad (r05 r06 r09 r10 r13 r14; the r04 / r08 lava strip stays host ground with its lava rocks), top = highest host ground + lift, rails only on the pad outline, rails / ship / blue pad / props lifted with it, edge trim where no rail runs. The pad supersedes 'floor'.",
+ "budget": {
+  "slice": 130,
+  "wallres": 0,
+  "lmres": 0,
+  "collrad": 0,
+  "props": 9
+ },
+ "radius": 4000,
+ "proprad": 4000,
+ "walls": {
+  "scale": true,
+  "min_h": 372.0,
+  "max_h": 372.0,
+  "max_scale": 3.0,
+  "overlap": 0.04,
+  "skip_short": 24,
+  "models": [
+   "door_metal_roller_01_closed_large_03",
+   "me_corrugated_metal4x8"
+  ],
+  "min_seg_h": 96,
+  "skip_boxes": [
+   [
+    -1720,
+    -3420,
+    -1510,
+    -3110
+   ],
+   [
+    -1620,
+    -2270,
+    -1380,
+    -2030
+   ],
+   [
+    110,
+    -2270,
+    330,
+    -2030
+   ]
+  ],
+  "extend": 40,
+  "rail_boxes": [
+   [
+    -2100,
+    -5300,
+    900,
+    -2200
+   ]
+  ],
+  "rail_h": 44,
+  "rail_models": [
+   "door_metal_roller_01_closed_large_03"
+  ],
+  "rail_scale": 3.0
+ },
+ "floor": {
+  "cover": "rooms",
+  "model": "sat_furniture_meeting_room_table_01",
+  "scales": [
+   3.0,
+   2.5,
+   2.0
+  ],
+  "rooms": {
+   "r07": null,
+   "r15": null
+  }
+ },
+ "manual": [
+  {
+   "label": "parked ship (BO3 LAAT) - service tank hull",
+   "model": "t10_storage_service_tank_01_sml",
+   "at": [
+    -64,
+    -3660
+   ],
+   "yaw": 0,
+   "scale": 3.0,
+   "rank": 1
+  },
+  {
+   "label": "blue pad (BO3 holotable) - shield dome sunk",
+   "model": "sat_electronics_bubble_shield_02",
+   "at": [
+    -1615,
+    -3266
+   ],
+   "scale": 0.8,
+   "sink": 172,
+   "rank": 1
+  },
+  {
+   "label": "blue pad glow (BO3 holotable light) - blue lava sphere sunk",
+   "model": "t10_zm_daba_lava_sphere_blue",
+   "at": [
+    -1615,
+    -3266
+   ],
+   "scale": 5.0,
+   "sink": 50,
+   "rank": 1
+  },
+  {
+   "label": "SRF N gantry band (BO3 wall_01 x -1472..192 z 512-784, one level row, overlapping) x-1195",
+   "model": "t10_zm_door_water_01",
+   "at": [
+    -1195,
+    -2236
+   ],
+   "yaw": 270,
+   "scale": 1.6,
+   "sink": -375.6,
+   "rank": 1
+  },
+  {
+   "label": "SRF N gantry band (BO3 wall_01 x -1472..192 z 512-784, one level row, overlapping) x-640",
+   "model": "t10_zm_door_water_01",
+   "at": [
+    -640,
+    -2236
+   ],
+   "yaw": 270,
+   "scale": 1.6,
+   "sink": -400,
+   "rank": 1
+  },
+  {
+   "label": "SRF N gantry band (BO3 wall_01 x -1472..192 z 512-784, one level row, overlapping) x-85",
+   "model": "t10_zm_door_water_01",
+   "at": [
+    -85,
+    -2236
+   ],
+   "yaw": 270,
+   "scale": 1.6,
+   "sink": -386,
+   "rank": 1
+  },
+  {
+   "label": "SRF corridor door (BO3 'TRANSIT CORRIDOR A / 01' door, numbered dark door) x-640",
+   "model": "t10_zm_door_water_01",
+   "at": [
+    -640,
+    -2080
+   ],
+   "yaw": 270,
+   "scale": 1.2,
+   "sink": -18,
+   "rank": 1
+  },
+  {
+   "label": "SRF W corridor jamb (BO3 corridor wall to z 656) - one ribbed sheet facing the pad",
+   "model": "me_corrugated_metal4x8",
+   "at": [
+    -1520,
+    -2244
+   ],
+   "yaw": 0,
+   "scale": 5.4,
+   "sink": 10,
+   "rank": 1
+  },
+  {
+   "label": "SRF E corridor jamb (BO3 corridor wall to z 656) - one ribbed sheet facing the pad",
+   "model": "me_corrugated_metal4x8",
+   "at": [
+    224,
+    -2244
+   ],
+   "yaw": 0,
+   "scale": 5.4,
+   "sink": -2,
+   "rank": 1
+  },
+  {
+   "label": "RB N mountain W (BO3 main_1 rock over the refinery)",
+   "model": "me_rock_cave_wall_bend_01_dark",
+   "at": [
+    -2650,
+    -1450
+   ],
+   "yaw": 270,
+   "scale": 13.0,
+   "sink": 250,
+   "rank": 1,
+   "room": "r06"
+  },
+  {
+   "label": "RB N mountain mid",
+   "model": "me_rock_cave_wall_01_dark",
+   "at": [
+    -640,
+    -1350
+   ],
+   "yaw": 270,
+   "scale": 13.0,
+   "sink": 200,
+   "rank": 1,
+   "room": "r10"
+  },
+  {
+   "label": "RB N mountain E (round3: y -1500 -> -1200 so the corner clears the E jamb / refinery front, min y -1932 over x 0..600)",
+   "model": "me_rock_cave_wall_corner_02_dark",
+   "at": [
+    1400,
+    -1200
+   ],
+   "yaw": 270,
+   "scale": 13.0,
+   "sink": 300,
+   "rank": 1,
+   "room": "r14"
+  }
+ ],
+ "props_max": 0,
+ "pillars": false,
+ "pad": {
+  "rects": [
+   [
+    -1824,
+    -4096,
+    544,
+    -2048
+   ]
+  ],
+  "model": "sat_furniture_meeting_room_table_01",
+  "scale": 4.0,
+  "lift": 16,
+  "ground_fit": 32,
+  "rail_edge": 96,
+  "lift_kinds": [
+   "prop",
+   "pillar",
+   "landmark",
+   "rail"
+  ],
+  "trim": {
+   "model": "door_metal_roller_01_closed_large_03",
+   "scale": 3.0,
+   "show": 6,
+   "min_gap": 96
+  }
+ },
+ "structures_note": "12-01 claude-sr-walls (owner 'start to build the walls and stuff'): BO3 start-area structures from the real map (whole-map OBJ + .map lights): N + S gantry bands (wall_01 z 512-784), corridor jamb towers (BO3 corridor walls to z 656), 4 refinery vents, 4 corner light masts (pad_spot), lamps (hangar_ramp / pad_blue lights). All solid BO3 walls here already have start-room collision (iw23/24/527, iw492/500/501/544, fences, perimeter iw5xx, vents iw2-22 / iw490-499 / iw518-526), so make_startroom is unchanged. pillars off (duplicate console + one inside the ship).",
+ "roundB_note": "12-01 claude-sr-roundB (owner: area AROUND / ABOVE the pad like BO3 Mustafar): RB pieces = backdrop silhouettes from the BO3 whole-map eye views (N mountain over the refinery, W cliff + lava fall, S ridge, SE rock), refinery flank towers with chimney fire, 4 lava pools (fxp) + glow fx, 2 BO3 crates; far pieces carry 'room' (stream unit). 4 red mast-top lamps dropped (BO3 has white spots there) for budget. Lava glow / cracks / chimney fire / lava-fall fire are ambience fx (map_moods mustafar_lava_glow.amb, cap 20).",
+ "parked": {
+  "about": "12-01 claude-sr-strip (owner: strip the look-alike back to basics until the core works). Entries here are NOT built (lookalike.py reads only 'manual' / 'props_max'). Bring one back by moving it into 'manual' (drop 'parked_why'); props_max was 6 (kitbash clutter props: kiosk, console, table, ammo crates, gold chest).",
+  "props_max": 6,
+  "manual": [
+   {
+    "label": "ship engine glow L (BO3 LAAT engines) - blue lava sphere",
+    "model": "t10_zm_daba_lava_sphere_blue",
+    "at": [
+     -150,
+     -3940
+    ],
+    "scale": 3.0,
+    "sink": 10,
+    "rank": 2,
+    "parked_why": "small blue sphere"
+   },
+   {
+    "label": "ship engine glow R - blue lava sphere",
+    "model": "t10_zm_daba_lava_sphere_blue",
+    "at": [
+     22,
+     -3940
+    ],
+    "scale": 3.0,
+    "sink": 10,
+    "rank": 2,
+    "parked_why": "small blue sphere"
+   },
+   {
+    "label": "lava rock 1",
+    "model": "sat_zm_meteor_lava_01",
+    "at": [
+     -900,
+     -4600
+    ],
+    "yaw": 20,
+    "scale": 2.5,
+    "sink": 90,
+    "rank": 3,
+    "parked_why": "lava rock"
+   },
+   {
+    "label": "lava rock 2",
+    "model": "sat_zm_meteor_lava_01",
+    "at": [
+     -450,
+     -4750
+    ],
+    "yaw": 110,
+    "scale": 2.5,
+    "sink": 90,
+    "rank": 3,
+    "parked_why": "lava rock"
+   },
+   {
+    "label": "lava rock 3",
+    "model": "mx_rock_cascade_02",
+    "at": [
+     -300,
+     -4450
+    ],
+    "yaw": 70,
+    "scale": 2.0,
+    "sink": 30,
+    "rank": 3,
+    "parked_why": "lava rock"
+   },
+   {
+    "label": "lava rock 4 (mantis-only model)",
+    "model": "sat_zm_meteor_lava_02",
+    "at": [
+     -1500,
+     -4700
+    ],
+    "yaw": 40,
+    "scale": 2.5,
+    "sink": 80,
+    "rank": 3,
+    "parked_why": "lava rock"
+   },
+   {
+    "label": "S overlook gantry band (BO3 wall_01) x-899",
+    "model": "t10_zm_door_water_01",
+    "at": [
+     -899,
+     -4296
+    ],
+    "yaw": 90,
+    "scale": 1.4,
+    "sink": -386,
+    "rank": 1,
+    "parked_why": "S gantry band (not over the corridor)"
+   },
+   {
+    "label": "S overlook gantry band (BO3 wall_01) x-381",
+    "model": "t10_zm_door_water_01",
+    "at": [
+     -381,
+     -4296
+    ],
+    "yaw": 90,
+    "scale": 1.4,
+    "sink": -386,
+    "rank": 1,
+    "parked_why": "S gantry band (not over the corridor)"
+   },
+   {
+    "label": "refinery vent 1 (BO3 hangar grate)",
+    "model": "sat_zm_weapon_hearth_base",
+    "at": [
+     -1568,
+     -2665
+    ],
+    "yaw": 0,
+    "scale": 1.75,
+    "sink": 36,
+    "rank": 2,
+    "parked_why": "vent"
+   },
+   {
+    "label": "refinery vent 2 (BO3 hangar grate)",
+    "model": "sat_zm_weapon_hearth_base",
+    "at": [
+     -962,
+     -2665
+    ],
+    "yaw": 0,
+    "scale": 1.75,
+    "sink": 36,
+    "rank": 2,
+    "parked_why": "vent"
+   },
+   {
+    "label": "refinery vent 3 (BO3 hangar grate)",
+    "model": "sat_zm_weapon_hearth_base",
+    "at": [
+     -298,
+     -2665
+    ],
+    "yaw": 0,
+    "scale": 1.75,
+    "sink": 36,
+    "rank": 2,
+    "parked_why": "vent"
+   },
+   {
+    "label": "refinery vent 4 (BO3 hangar grate)",
+    "model": "sat_zm_weapon_hearth_base",
+    "at": [
+     307,
+     -2665
+    ],
+    "yaw": 0,
+    "scale": 1.75,
+    "sink": 36,
+    "rank": 2,
+    "parked_why": "vent"
+   },
+   {
+    "label": "pad light mast 1 (BO3 pad_spot_0)",
+    "model": "jup_military_uav_tower_short_01",
+    "at": [
+     -1840,
+     -3936
+    ],
+    "yaw": 0,
+    "scale": 1.8,
+    "sink": 0,
+    "rank": 2,
+    "parked_why": "light mast"
+   },
+   {
+    "label": "pad light mast 2 (BO3 pad_spot_1)",
+    "model": "jup_military_uav_tower_short_01",
+    "at": [
+     -1840,
+     -2400
+    ],
+    "yaw": 0,
+    "scale": 1.8,
+    "sink": 0,
+    "rank": 2,
+    "parked_why": "light mast"
+   },
+   {
+    "label": "pad light mast 3 (BO3 pad_spot_2)",
+    "model": "jup_military_uav_tower_short_01",
+    "at": [
+     592,
+     -3700
+    ],
+    "yaw": 0,
+    "scale": 1.8,
+    "sink": 0,
+    "rank": 2,
+    "parked_why": "light mast"
+   },
+   {
+    "label": "pad light mast 4 (BO3 pad_spot_3)",
+    "model": "jup_military_uav_tower_short_01",
+    "at": [
+     592,
+     -2400
+    ],
+    "yaw": 0,
+    "scale": 1.8,
+    "sink": 0,
+    "rank": 2,
+    "parked_why": "light mast"
+   },
+   {
+    "label": "corridor wall lamp x-1195 (BO3 hangar_ramp_red)",
+    "model": "t10_electronics_control_panel_light_red_fx",
+    "at": [
+     -1195,
+     -2080
+    ],
+    "yaw": 270,
+    "scale": 12.0,
+    "sink": -230,
+    "rank": 2,
+    "parked_why": "tiny scaled red lamp"
+   },
+   {
+    "label": "corridor wall lamp x-640 (BO3 hangar_ramp_red)",
+    "model": "t10_electronics_control_panel_light_red_fx",
+    "at": [
+     -640,
+     -2080
+    ],
+    "yaw": 270,
+    "scale": 12.0,
+    "sink": -230,
+    "rank": 2,
+    "parked_why": "tiny scaled red lamp"
+   },
+   {
+    "label": "corridor wall lamp x-85 (BO3 hangar_ramp_red)",
+    "model": "t10_electronics_control_panel_light_red_fx",
+    "at": [
+     -85,
+     -2080
+    ],
+    "yaw": 270,
+    "scale": 12.0,
+    "sink": -230,
+    "rank": 2,
+    "parked_why": "tiny scaled red lamp"
+   },
+   {
+    "label": "jamb tower lamp x-1520",
+    "model": "t10_electronics_control_panel_light_red_fx",
+    "at": [
+     -1520,
+     -2246
+    ],
+    "yaw": 270,
+    "scale": 12.0,
+    "sink": -300,
+    "rank": 2,
+    "parked_why": "tiny scaled red lamp"
+   },
+   {
+    "label": "jamb tower lamp x224",
+    "model": "t10_electronics_control_panel_light_red_fx",
+    "at": [
+     224,
+     -2246
+    ],
+    "yaw": 270,
+    "scale": 12.0,
+    "sink": -300,
+    "rank": 2,
+    "parked_why": "tiny scaled red lamp"
+   },
+   {
+    "label": "blue deck light (BO3 pad_blue) -1740 -3936",
+    "model": "t10_zm_daba_lava_sphere_blue",
+    "at": [
+     -1740,
+     -3936
+    ],
+    "yaw": 0,
+    "scale": 1.5,
+    "sink": 14,
+    "rank": 3,
+    "parked_why": "small blue sphere"
+   },
+   {
+    "label": "blue deck light (BO3 pad_blue) -1740 -3552",
+    "model": "t10_zm_daba_lava_sphere_blue",
+    "at": [
+     -1740,
+     -3552
+    ],
+    "yaw": 0,
+    "scale": 1.5,
+    "sink": 14,
+    "rank": 3,
+    "parked_why": "small blue sphere"
+   },
+   {
+    "label": "blue deck light (BO3 pad_blue) -1740 -2528",
+    "model": "t10_zm_daba_lava_sphere_blue",
+    "at": [
+     -1740,
+     -2528
+    ],
+    "yaw": 0,
+    "scale": 1.5,
+    "sink": 14,
+    "rank": 3,
+    "parked_why": "small blue sphere"
+   },
+   {
+    "label": "blue deck light (BO3 pad_blue) 420 -3424",
+    "model": "t10_zm_daba_lava_sphere_blue",
+    "at": [
+     420,
+     -3424
+    ],
+    "yaw": 0,
+    "scale": 1.5,
+    "sink": 14,
+    "rank": 3,
+    "parked_why": "small blue sphere"
+   },
+   {
+    "label": "blue deck light (BO3 pad_blue) 420 -2912",
+    "model": "t10_zm_daba_lava_sphere_blue",
+    "at": [
+     420,
+     -2912
+    ],
+    "yaw": 0,
+    "scale": 1.5,
+    "sink": 14,
+    "rank": 3,
+    "parked_why": "small blue sphere"
+   },
+   {
+    "label": "blue deck light (BO3 pad_blue) 420 -2400",
+    "model": "t10_zm_daba_lava_sphere_blue",
+    "at": [
+     420,
+     -2400
+    ],
+    "yaw": 0,
+    "scale": 1.5,
+    "sink": 14,
+    "rank": 3,
+    "parked_why": "small blue sphere"
+   },
+   {
+    "label": "RB W cliff S",
+    "model": "me_rock_cave_wall_corner_02_dark",
+    "at": [
+     -2950,
+     -5050
+    ],
+    "yaw": 15,
+    "scale": 10.0,
+    "sink": 200,
+    "rank": 1,
+    "room": "r04",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB W cliff lava-fall wall",
+    "model": "me_rock_cave_wall_01_dark",
+    "at": [
+     -2900,
+     -3350
+    ],
+    "yaw": 0,
+    "scale": 10.0,
+    "sink": 200,
+    "rank": 1,
+    "room": "r05",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB W cliff N",
+    "model": "me_rock_cave_wall_bend_01_dark",
+    "at": [
+     -2950,
+     -1650
+    ],
+    "yaw": 345,
+    "scale": 10.0,
+    "sink": 200,
+    "rank": 1,
+    "room": "r06",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB lava fall (BO3 lava cascade) - fire column",
+    "model": "sat_fxp_zm_weapons_fld_wf_wild_fire_tornado_core",
+    "at": [
+     -2620,
+     -3380
+    ],
+    "yaw": 0,
+    "scale": 16.0,
+    "sink": 40,
+    "rank": 1,
+    "room": "r05",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB lava fall pool rock",
+    "model": "sat_zm_meteor_lava_02",
+    "at": [
+     -2520,
+     -3380
+    ],
+    "yaw": 30,
+    "scale": 3.0,
+    "sink": 110,
+    "rank": 2,
+    "room": "r05",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB S ridge W peak",
+    "model": "me_rock_cave_wall_corner_02_dark",
+    "at": [
+     -2700,
+     -7350
+    ],
+    "yaw": 95,
+    "scale": 13.0,
+    "sink": 300,
+    "rank": 2,
+    "room": "r04",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB S ridge mid",
+    "model": "me_rock_cave_wall_bend_01_dark",
+    "at": [
+     -650,
+     -7650
+    ],
+    "yaw": 88,
+    "scale": 13.0,
+    "sink": 420,
+    "rank": 2,
+    "room": "r08",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB S ridge E peak",
+    "model": "me_rock_cave_wall_01_dark",
+    "at": [
+     1150,
+     -7350
+    ],
+    "yaw": 100,
+    "scale": 13.0,
+    "sink": 320,
+    "rank": 2,
+    "room": "r08",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB SE rock",
+    "model": "me_rock_cave_wall_corner_02_dark",
+    "at": [
+     2700,
+     -5800
+    ],
+    "yaw": 145,
+    "scale": 10.0,
+    "sink": 250,
+    "rank": 2,
+    "room": "r12",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB refinery tower NE (chimney fire on top)",
+    "model": "t10_machinery_elevator_passenger_small_single_door_01",
+    "at": [
+     1150,
+     -1750
+    ],
+    "yaw": 270,
+    "scale": 3.5,
+    "sink": 0,
+    "rank": 2,
+    "room": "r14",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB refinery tower NW (chimney fire on top)",
+    "model": "t10_machinery_elevator_passenger_small_single_door_01",
+    "at": [
+     -2450,
+     -1950
+    ],
+    "yaw": 270,
+    "scale": 3.5,
+    "sink": 0,
+    "rank": 2,
+    "room": "r06",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB lava pool W",
+    "model": "sat_zm_fxp_orda_crater_scroll",
+    "at": [
+     -2250,
+     -3900
+    ],
+    "yaw": 0,
+    "scale": 9.0,
+    "sink": 80,
+    "rank": 2,
+    "room": "r05",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB lava pool S",
+    "model": "sat_zm_fxp_orda_crater_scroll",
+    "at": [
+     -700,
+     -5650
+    ],
+    "yaw": 40,
+    "scale": 9.0,
+    "sink": 80,
+    "rank": 2,
+    "room": "r08",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB lava pool SW",
+    "model": "sat_fxp_zm_weapons_fld_wf_wild_fire_tornado_ground",
+    "at": [
+     -2000,
+     -5300
+    ],
+    "yaw": 0,
+    "scale": 7.0,
+    "sink": 25,
+    "rank": 3,
+    "room": "r04",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB lava pool E",
+    "model": "sat_fxp_zm_weapons_fld_wf_wild_fire_tornado_ground",
+    "at": [
+     1250,
+     -3200
+    ],
+    "yaw": 0,
+    "scale": 7.0,
+    "sink": 25,
+    "rank": 3,
+    "room": "r13",
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB crate stack W (BO3 zm_mus_prop_crate x3 -1650 -4150)",
+    "model": "military_crate_large_stackable_02",
+    "at": [
+     -1650,
+     -4150
+    ],
+    "yaw": 0,
+    "scale": 2.5,
+    "sink": 0,
+    "rank": 3,
+    "parked_why": "round B backdrop"
+   },
+   {
+    "label": "RB tech crate + radio (BO3 p7_crate_plastic_tech_02 352 -2912)",
+    "model": "military_crate_large_stackable_02",
+    "at": [
+     352,
+     -2912
+    ],
+    "yaw": 180,
+    "scale": 1.6,
+    "sink": 0,
+    "rank": 3,
+    "parked_why": "round B backdrop"
+   }
+  ]
+ },
+ "strip_note": "12-01 claude-sr-strip: kept pad slab + rails + edge trims, N wall/doors, ship tank, glow pad, N gantry band (3) + W/E corridor jamb towers; round B backdrop, vents, light masts, lamps, lava rocks, blue spheres, S overlook band and kitbash props moved to 'parked'.",
+ "round3_note": "12-01 claude-sr-round3: un-parked ONLY the 3 RB N mountain rocks (dark rock mass behind the refinery). Mesh check: W min y -1787, mid -1404, E (moved north 300) -1932 at x 0..600; refinery N wall at y -2064, band / jambs at y -2236..-2249 -> all rock verts north of the front, no band clipping."
+}

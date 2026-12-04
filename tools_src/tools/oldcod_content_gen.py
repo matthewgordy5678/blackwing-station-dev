@@ -1349,8 +1349,8 @@ def export_guns(game, d, **_kw):
 
 
 # ---------------------------------------------------------------- MODE / FX / DOORS / TRAPS / POWERUPS (T4 / T5)
-def export_mode(game, d, **_kw):
-    doc = load_json(os.path.join(DATA, "modes", "modes.json"), {}) or {}
+def export_mode(game, d, data=None, **_kw):
+    doc = data if isinstance(data, dict) else (load_json(os.path.join(DATA, "modes", "modes.json"), {}) or {})
     modes = [m for m in (doc.get("modes") or []) if isinstance(m, dict) and not m.get("plain")]
     cases = []
     for m in modes[:12]:

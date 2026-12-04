@@ -358,6 +358,42 @@ class ModularRoomAdapterTests(unittest.TestCase):
         self.assertFalse(nav["runtime_verified"])
         self.assertFalse(nav["adds_walkable_space"])
 
+    def test_collision_optimizer_merges_touching_slabs_and_preserves_source_coverage(self):
+        world = {"brushes": [
+            {"id": "catwalk_west", "classname": "worldspawn", "purpose": "catwalk",
+             "bounds": [0, 0, 0, 8, 64, 128], "materials": ["metal"]},
+            {"id": "catwalk_east", "classname": "worldspawn", "purpose": "catwalk",
+             "bounds": [8, 0, 0, 16, 64, 128], "materials": ["metal"]},
+        ]}
+        plan = adapter.stock_collision_approximation(world, dynamic_entity_budget=1)
+        self.assertEqual(plan["raw_candidate_count"], 2)
+        self.assertEqual(plan["count"], 1)
+        self.assertEqual(plan["merged_candidate_count"], 1)
+        self.assertEqual(plan["placements"][0]["source_brush_ids"], ["catwalk_west", "catwalk_east"])
+        self.assertEqual(plan["unrepresented_collision_count"], 0)
+        self.assertTrue(plan["within_conservative_budget"])
+        self.assertEqual(plan["budget_overage"], 0)
+        audit = adapter.audit_map_alignment(world, collision_plan=plan)
+        self.assertEqual(audit["visual_walls_without_collision_candidate"]["wall_ids_without_candidate"], [])
+        self.assertFalse(audit["runtime_verified"])
+
+    def test_collision_optimizer_does_not_bridge_real_gaps_or_mismatched_cross_sections(self):
+        rows = [
+            {"brush_id": "a", "origin": [4, 32, 64], "halfsize": [4, 32, 64], "angles": [0, 0, 0]},
+            {"brush_id": "gap", "origin": [12.1, 32, 64], "halfsize": [4, 32, 64], "angles": [0, 0, 0]},
+            {"brush_id": "different_height", "origin": [20, 32, 64], "halfsize": [4, 32, 32], "angles": [0, 0, 0]},
+        ]
+        merged = adapter.merge_adjacent_collision_candidates(rows)
+        self.assertEqual(merged["input_count"], 3)
+        self.assertEqual(merged["output_count"], 3)
+        self.assertEqual(merged["merged_count"], 0)
+
+    def test_collision_optimizer_rejects_invalid_tolerances(self):
+        for tolerance in (-1, float("inf"), float("nan")):
+            with self.subTest(tolerance=tolerance):
+                with self.assertRaises(ValueError):
+                    adapter.merge_adjacent_collision_candidates([], tolerance=tolerance)
+
     def test_original_model_placements_are_preserved_as_unloaded_source_records(self):
         world = {"bounds": {"min": [0, 0, 0], "max": [128, 96, 64]},
                  "brushes": [_flat_brush()],

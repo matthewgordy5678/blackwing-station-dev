@@ -7,7 +7,7 @@ Box and origin are in BO3 units. Every model keeps the same origin: put all of t
 Writes only into --out (default E: work folder). Never starts the game, never installs."""
 import argparse, collections, json, os, shutil, struct, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import custom_ff_core as C
 DT = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}
@@ -78,6 +78,9 @@ def collect(mp, lo, hi, skip, log, detail=0):
         if 'mesh' not in nd:
             continue
         me, M = mp.j['meshes'][nd['mesh']], matrix(nd)
+        if nd.get('name', '').startswith('sky_') or me.get('name', '').startswith('skybox'):      # BO3's little sky ball at 0 0 0 is drawn far away there, here it would stand in the room
+            left['sky'] += 1
+            continue
         for q in me['primitives']:
             a = mp.j['accessors'][q['attributes']['POSITION']]
             c = np.array([[x, y, z] for x in (a['min'][0], a['max'][0]) for y in (a['min'][1], a['max'][1]) for z in (a['min'][2], a['max'][2])])
@@ -177,7 +180,8 @@ def bake(mp, m, gm, cap):
             t = mp.img((l.get('albedo') or {}).get('path') or '-')
             sp2 = mp.img(next((x['path'] for x in m.get('sources', []) if x['semantic'] == '0x4ED66430'), '-'))
             if rgb is not None and sp2 and t and 'black_color' in t:          # second layer = metal: BO3 keeps its colour in the specular picture
-                t, l = sp2, dict(l, tint=[0.8, 0.8, 0.8])
+                q = np.array(l.get('tint', [1, 1, 1])[:3], np.float32)         # its tint is dark but has the colour of the metal (gold, copper)
+                t, l = sp2, dict(l, tint=list(0.8 * q / max(q.max(), 1e-4)))
             col = (tiled(t, size, l.get('uv_scale', (1, 1))) if t else flat)[..., :3] * np.array(l.get('tint', [1, 1, 1])[:3], np.float32)
             q = l.get('mask') or {}
             mk = mp.img(q.get('path') or '-')
@@ -199,7 +203,54 @@ def bake(mp, m, gm, cap):
     return Image.fromarray((np.clip(rgb, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8))
 
 
-def material(mp, gm, own, tex, cap, bright=1.0):
+def glow_picture(col, light, cap=256):
+    """colour picture x light (r, g, b; 1 = as bright as in the picture) = what the wall shines by itself"""
+    im = small(col.convert('RGB'), cap)
+    a = (np.asarray(im, np.float32) / 255) ** 2.2 * np.array(light, np.float32)
+    return Image.fromarray((np.clip(a, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).convert('RGBA')
+
+
+def light_sizes(groups, total=230e6, least=64):
+    """the linker keeps its own copy of every picture for every light, and one zone takes only so much. The light picture is what the eye sees, so it stays sharp on the big walls;
+    colour and surface (only for BO7's own lamps) are half as big. groups = {key: (area, (w, h))} -> {key: longest side of the light picture}"""
+    cap = {k: max(wh) for k, (_a, wh) in groups.items()}
+    px = {k: 1.5 * wh[0] * wh[1] for k, (_a, wh) in groups.items()}
+    left = total - sum(px.values())
+    order = sorted(groups, key=lambda k: groups[k][0] / px[k])
+    while left < 0:
+        n = 0
+        for k in order:
+            if left >= 0:
+                break
+            if cap[k] > least:
+                left += px[k] * 3 / 4
+                px[k] /= 4; cap[k] //= 2; n += 1
+        if not n:
+            break
+    return cap
+
+
+def half(row, ref, cap, done):
+    """the four pictures of a material, not bigger than cap (made once)"""
+    def one(p):
+        if (p, cap) not in done:
+            with Image.open(p) as im:
+                if max(im.size) <= cap:
+                    done[p, cap] = p
+                else:
+                    q = done[p, cap] = '%s_%d.png' % (p[:-4], cap)
+                    small(im.copy(), cap).save(q, compress_level=1)
+        return done[p, cap]
+    return {k: {**v, 'path': one(v['path'])} if isinstance(v, dict) and 'path' in v and k != 'emissive' else v for k, v in row.items()}, {k: one(v) for k, v in ref.items()}
+
+
+def material(mp, gm, own, tex, cap, bright=1.0, sharp=False, light=None, share=None, glow=None, cache=None):
+    if cache is not None and share in cache:                                 # same wall, another light: only the light picture is new
+        row, ref, _n, col = cache[share]
+        row, ref = half(row, ref, max(64, (glow or 1024) // 2), cache.setdefault('', {}))
+        e = os.path.join(tex, own + '_emi.png')
+        glow_picture(col, light, glow or max(col.size)).save(e, compress_level=1)
+        return {**row, 'name': own, 'emissive': {'path': e}}, ref, None
     m = mp.mats.get(gm['name']) or {}
     col = bake(mp, m, gm, cap)
     note = None if col else gm['name'] + ': no colour picture, grey'
@@ -209,9 +260,11 @@ def material(mp, gm, own, tex, cap, bright=1.0):
         k = np.asarray(Image.fromarray((hole * 255).astype(np.uint8)).resize(col.size, Image.BILINEAR), float)[..., None] / 255
         a = np.asarray(col, float)
         col = Image.fromarray((a * k + (a * k).sum((0, 1)) / max(1, k.sum()) * (1 - k)).astype(np.uint8))
+    if sharp:                                                                # the HD version: same picture, clearer edges
+        col = col.filter(ImageFilter.UnsharpMask(1.6, 80, 2))
     if bright != 1:
         col = Image.fromarray(np.clip(np.asarray(col, float) * bright, 0, 255).astype(np.uint8))
-    f = {x: os.path.join(tex, own + s) for x, s in (('a', '_col.png'), ('n', '_nrm.png'), ('g', '_gls.png'), ('o', '_occ.png'))}
+    f = {x: os.path.join(tex, (share or own) + s) for x, s in (('a', '_col.png'), ('n', '_nrm.png'), ('g', '_gls.png'), ('o', '_occ.png'))}
     col.convert('RGBA').save(f['a'])
     q = mp.img((m.get('normal') or {}).get('path') or '-')
     (C._rgba(q, col.size) if q else Image.new('RGBA', col.size, (128, 128, 255, 255))).save(f['n'])
@@ -220,9 +273,70 @@ def material(mp, gm, own, tex, cap, bright=1.0):
     (C._rgba(r, col.size) if r else Image.new('RGBA', col.size, (int(255 * (1 - m.get('roughness_value', 0.7))),) * 3 + (255,))).save(f['g'])
     o = mp.img((m.get('occlusion') or {}).get('path') or '-')
     (C._rgba(o, col.size) if o else Image.new('RGBA', col.size, (255, 255, 255, 255))).save(f['o'])
-    return ({'name': own, 'alpha': 'opaque', 'techset': C.TECHSET, 'albedo': {'path': f['a']}, 'normal': {'path': f['n'], 'encoding': 'xy'},
+    row = {}
+    if light is not None:                                                    # light of its own (the linker's emissive map)
+        e = os.path.join(tex, own + '_emi.png')
+        glow_picture(col, light, glow or max(col.size)).save(e, compress_level=1)
+        row = {'emissive': {'path': e}}
+    out = ({**row, 'name': own, 'alpha': 'opaque', 'techset': C.TECHSET, 'albedo': {'path': f['a']}, 'normal': {'path': f['n'], 'encoding': 'xy'},
              'roughness': {'path': f['g'], 'channel': ro.get('channel', 'r') if r else 'r', 'invert': bool(ro.get('invert', True)) if r else True},
              'occlusion': {'path': f['o'], 'channel': 'r'}}, {'albedo': f['a'], 'normal': f['n']}, note)
+    if cache is not None:
+        cache[share] = (*out, col)
+        row, ref = half(out[0], out[1], max(64, (glow or 1024) // 2), cache.setdefault('', {}))
+        return row, ref, note
+    return out
+
+
+def finer(pos, nrm, uv, t, size, rounds=4):
+    """long edges get a corner in the middle (the same for both neighbours: no gaps), so every piece can have its own light"""
+    for _ in range(rounds):
+        e = np.sort(np.stack([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]], 1), axis=2)
+        ln = np.linalg.norm(pos[e[..., 0]] - pos[e[..., 1]], axis=2) > size
+        if not ln.any():
+            break
+        u, inv = np.unique(e[ln], axis=0, return_inverse=True)
+        mid = np.full(e.shape[:2], -1, np.int64)
+        mid[ln] = len(pos) + np.asarray(inv).reshape(-1)
+        n = nrm[u].mean(1)
+        pos, uv = np.concatenate([pos, pos[u].mean(1)]), np.concatenate([uv, uv[u].mean(1)])
+        nrm = np.concatenate([nrm, n / (np.linalg.norm(n, axis=1)[:, None] + 1e-9)])
+        k, out = ln.sum(1), [t[~ln.any(1)]]
+        a, m = t[k == 3], mid[k == 3]
+        out += [np.column_stack([a[:, 0], m[:, 0], m[:, 2]]), np.column_stack([m[:, 0], a[:, 1], m[:, 1]]), np.column_stack([m[:, 2], m[:, 1], a[:, 2]]), m]
+        for s in range(3):                                                   # turned so that the first edge is the long one / the third the short one
+            r = [s, (s + 1) % 3, (s + 2) % 3]
+            q = (k == 1) & ln[:, s]
+            a, m = t[q][:, r], mid[q, s]
+            out += [np.column_stack([a[:, 0], m, a[:, 2]]), np.column_stack([m, a[:, 1], a[:, 2]])]
+            q = (k == 2) & ~ln[:, r[2]]
+            a, m, n2 = t[q][:, r], mid[q, r[0]], mid[q, r[1]]
+            out += [np.column_stack([m, a[:, 1], n2]), np.column_stack([a[:, 0], m, n2]), np.column_stack([a[:, 0], n2, a[:, 2]])]
+        t = np.concatenate(out)
+    return pos, nrm, uv, t
+
+
+def smooth_light(q, n, w, e, rounds):
+    """the light rays make grain from face to face: faces that meet on the same wall share their light"""
+    k = np.column_stack([np.round(q.reshape(-1, 3) * 2), np.repeat(np.round(n * 1.6), 3, axis=0)]).astype(np.int32)
+    _u, inv = np.unique(k, axis=0, return_inverse=True)
+    inv = np.asarray(inv).reshape(-1)
+    a = np.repeat(np.sqrt(w) + 1e-3, 3)
+    tot = np.bincount(inv, a)
+    x = np.log(e + 1e-3)
+    for _ in range(rounds):
+        v = np.column_stack([np.bincount(inv, a * np.repeat(x[:, i], 3)) / tot for i in range(3)])
+        x = .3 * x + .7 * v[inv].reshape(-1, 3, 3).mean(1)
+    return np.maximum(np.exp(x) - 1e-3, 0)
+
+
+def light_groups(x, w, c, most, small_part=0.03):
+    """every face -> one of the light colours c, at most `most` per material and none that is hardly used"""
+    from bo3_map_light import near
+    k = near(x, c)
+    a = np.bincount(k, w, len(c))
+    use = [j for j in np.argsort(-a)[:most] if a[j] > small_part * w.sum()] or [int(a.argmax())]
+    return np.array(use)[near(x, c[use])]
 
 
 def holes(mp, m):
@@ -250,7 +364,7 @@ def weld(pos, nrm, uv, t):
     return pos[u], nrm[u], uv[u], np.asarray(inv).reshape(-1, 3)
 
 
-def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surfs_per_model=40, tris_per_model=60000, skip=(), shown=None, bright=1.0, maps=(), detail=0, log=print):
+def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surfs_per_model=40, tris_per_model=60000, skip=(), shown=None, bright=1.0, maps=(), detail=0, sharp=False, light=None, baked=None, log=print):
     C.check_folder_name(folder)
     mp = Map(glb)
     origin = np.array(origin, float)
@@ -260,12 +374,71 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
     tex = os.path.join(work, 'textures')
     os.makedirs(tex)
     rows, refs, notes, S, seen = [], {}, [], [], {}
+    if baked:                                                                # {'rays', 'sky', 'gain', 'size', 'colors', 'most', 'tone'}: the light of the BO3 map itself
+        from bo3_map_light import Light
+        li = Light(glb, lo, hi, baked.get('rays', 48), baked.get('sky', (.55, .62, .75)), log=log, later=True)
+        G, E, W = {}, [], []
+        for m, l in parts.items():
+            P, N, U, T, o = [], [], [], [], 0
+            for v, n, uv, t, *_r in l:
+                v, n, uv, t = finer(v, n, uv, t, baked.get('size', 72))
+                P.append(v); N.append(n); U.append(uv); T.append(t + o); o += len(v)
+            P, N, U, T = np.concatenate(P), np.concatenate(N), np.concatenate(U), np.concatenate(T)
+            G[m] = (P, N, U, T)
+            q = P[T]
+            n = N[T].mean(1)
+            g = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
+            W.append(np.linalg.norm(g, axis=1) / 2)
+            E.append((q.mean(1), n / (np.linalg.norm(n, axis=1)[:, None] + 1e-9)))
+        cut = np.cumsum([len(w) for w in W])[:-1]
+        w = np.concatenate(W)
+        keep = os.path.join(out, '_light', folder + '.npz')                  # the slow part is kept: another strength later does not need it again
+        at = np.concatenate([q[0] for q in E])
+        e = np.load(keep) if baked.get('keep', True) and os.path.isfile(keep) else None
+        if e is not None and len(e['at']) == len(at) and np.allclose(e['at'], at, atol=.01):
+            e = e['e']
+            log('light taken from ' + keep)
+        else:
+            li.prepare()
+            e = li.at(at, np.concatenate([q[1] for q in E]), split=True)
+            os.makedirs(os.path.dirname(keep), exist_ok=True)
+            np.savez_compressed(keep, at=at.astype('f4'), e=e.astype('f4'))
+        if baked.get('only'):
+            return keep
+        e = e[:, :3] + e[:, 3:] * baked.get('sky_gain', 1.0)
+        log('%d faces after splitting, light middle/80/99%%: %s' % (len(w), np.percentile(e.max(1), [50, 80, 99]).round(3)))
+        e = smooth_light(np.concatenate([G[m][0][G[m][3]] for m in parts]), np.concatenate([q[1] for q in E]), w, e, baked.get('smooth', 4)) * baked.get('gain', 1.0)
+        e = e / (1 + e.max(1)[:, None])                                      # very bright places get flatter, the colour stays
+        x = li.space(e)
+        pal = li.palette(e, w, baked.get('colors', 32))
+        shine = li.color(pal)
+        new = {}
+        for m, xm, wm in zip(parts, np.split(x, cut), np.split(w, cut)):
+            P, N, U, T = G[m]
+            k = light_groups(xm, wm, pal, 1 + min(baked.get('most', 12) - 1, int(wm.sum() / 9000)))
+            for j in np.unique(k):
+                new[m, int(j)] = [[P, N, U, T[k == j], float(wm[k == j].sum()), '', parts[m][0][6]]]
+        log('%d materials with %d lights of their own' % (len(parts), len(new)))
+        parts = new
+        wh = {}
+        for m in G:                                                          # size of the colour picture, as bake() makes it
+            c = bake(mp, mp.mats.get(m) or {}, new[next(k for k in new if k[0] == m)][0][6], cap)
+            wh[m] = c.size if c else (64, 64)
+        glow = light_sizes({k: (l[0][4], wh[k[0]]) for k, l in new.items()}, baked.get('pixels', 230e6))
+        log('light pictures: %s' % dict(collections.Counter(glow.values())))
+    cache = {} if baked else None
     for m, l in parts.items():
-        own = C.material_name(folder, m)
+        lit, gl = light, None
+        if baked:
+            gl = glow[m]
+            m, j = m
+            lit, own = shine[j], C.material_name(folder, '%s_%02d' % (m, j))
+        else:
+            own = C.material_name(folder, m)
         if own in seen:
             raise C.BadInput('two materials get the same name: %s / %s' % (m, seen[own]))
         seen[own] = m
-        row, refs[own], note = material(mp, l[0][6], own, tex, cap, bright)
+        row, refs[own], note = material(mp, l[0][6], own, tex, cap, bright, sharp, lit, m if baked else None, gl, cache)
         rows.append(row)
         notes += [note] if note else []
         P, N, U, T, o = [], [], [], [], 0
@@ -278,6 +451,11 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
         T = T[np.lexsort(np.floor(P[T].mean(1) / 200).T)]                  # neighbours together: each surface is one place
         for old, f in C.split_surface(len(P), T):
             S.append((P[old], N[old], U[old], f, own))
+    return finish(S, rows, refs, notes, work, out, folder, glb, shown, maps, surfs_per_model, tris_per_model, log)
+
+
+def finish(S, rows, refs, notes, work, out, folder, source, shown=None, maps=(), surfs_per_model=40, tris_per_model=60000, log=print):
+    """surfaces (corners, normals, uv, faces, material) + material rows -> models in one zone, ready as a mod folder"""
     S.sort(key=lambda s: tuple(np.floor(s[0].mean(0)[:2] / 400)))
     models, cur, n = [], [], 0
     for s in S:
@@ -293,7 +471,7 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
         c = os.path.join(work, name + '.cast')
         C.write_cast(c, name, ss, {s[4]: refs[s[4]] for s in ss})
         far = max(float(np.linalg.norm(s[0], axis=1).max()) for s in ss)
-        infos.append({'name': name, 'source': os.path.basename(glb), 'cast': c, 'radius': far, 'placement': None, 'surfaces': len(ss),
+        infos.append({'name': name, 'source': os.path.basename(source), 'cast': c, 'radius': far, 'placement': None, 'surfaces': len(ss),
                       'verts': sum(len(s[0]) for s in ss), 'tris': sum(len(s[3]) for s in ss), 'turned': 0})
         log('%s: %d surfaces, %d verts, %d tris' % (name, len(ss), infos[-1]['verts'], infos[-1]['tris']))
     zone, lk = 'kmod_' + folder, C.linker_exe()
@@ -318,5 +496,7 @@ if __name__ == '__main__':
     a.add_argument('--skip', nargs='*', default=[]); a.add_argument('--bright', type=float, default=1.0)
     a.add_argument('--detail', type=float, default=0, help='props simpler: corners closer than this many inches become one (0 = original)')
     a.add_argument('--maps', nargs='*', default=[], help='BO7 maps that load the zone, at most 4, e.g. zm_sat_firefly')
+    a.add_argument('--baked', type=float, metavar='GAIN', help="the light of the BO3 map itself (its lamps with shadows), GAIN = how bright, e.g. 4")
+    a.add_argument('--light', type=float, nargs=3, help='light of its own, r g b: 1 1 1 = as bright as the picture')
     o = a.parse_args()
-    print(build(o.glb, o.folder, o.box[:3], o.box[3:], o.origin, o.out, o.tris, o.mats, o.tex, skip=o.skip, shown=o.name, bright=o.bright, maps=o.maps, detail=o.detail))
+    print(build(o.glb, o.folder, o.box[:3], o.box[3:], o.origin, o.out, o.tris, o.mats, o.tex, skip=o.skip, shown=o.name, bright=o.bright, maps=o.maps, detail=o.detail, light=o.light, baked={"gain": o.baked} if o.baked else None))

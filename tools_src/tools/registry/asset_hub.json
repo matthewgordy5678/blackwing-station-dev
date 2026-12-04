@@ -5,9 +5,13 @@
   "category": "maps",
   "exe_name": "Blackwing Asset Import Hub",
   "icon": "tools\\asset_hub.ico",
-  "description": "Imports assets ALREADY on disk (owner's FModel / AssetRipper / Frosty / Greyhound exports; Sketchfab CC-BY/CC0, Poly Haven, Quixel downloads; own work) - no extractors, no downloads, nothing bypassed. glTF/GLB, FBX (Blender headless), OBJ, .cast/.semodel/.xmodel_export (geometry), PNG/TGA/DDS, WAV/OGG -> preview, cleanup (inches, Z up, LOD0 budget fit, LODs, pow2 textures, NOG normals, _NAM rebuild), convert for BO3/WaW/BO1 (.xmodel_export LODs + textures + GDT stub; BO7 = placeholder 'only if Kronos adds model support') into D:\\zm_bo7_staging\\asset_library\\<source>\\<name>\\ with asset_manifest.json (source, licence own/CC0/CC-BY/game-asset-local-only/no-redistribute/mod-tools-raw, date, hashes) + CREDITS.txt. publish_safety BLOCKS local-only files (data\\asset_hub_local_only_hashes.json + manifests) and CC-BY without attribution. Tabs: Older CoD (official Mod Tools raw folders by game, read-only Steam lookup, Map Maker asset browser: tools\\asset_hub_browser.py) and BO7 models (36k BO7 model names: size, colour words, tags, host maps, thumbnails, 'Use in look-alike'). CLI: py -3.12 tools\\asset_hub_core.py scan|import|list|credits|hashes; tools\\asset_hub_oldcod.py installs|index|search; tools\\asset_hub_bo7.py build|search|thumb|use.",
+  "description": "Imports assets ALREADY on disk (owner's FModel / AssetRipper / Frosty / Greyhound exports; Sketchfab CC-BY/CC0, Poly Haven, Quixel downloads; own work) - no extractors, no downloads, nothing bypassed. glTF/GLB, FBX (Blender headless), OBJ, .cast/.semodel/.xmodel_export (geometry), PNG/TGA/DDS, WAV/OGG -> preview, cleanup (inches, Z up, LOD0 budget fit, LODs, pow2 textures, NOG normals, _NAM rebuild), convert for BO3/WaW/BO1 (.xmodel_export LODs + textures + GDT stub; BO7 = placeholder 'only if Kronos adds model support') into D:\\zm_bo7_staging\\asset_library\\<source>\\<name>\\ with asset_manifest.json (source, licence own/CC0/CC-BY/game-asset-local-only/no-redistribute/mod-tools-raw, date, hashes) + CREDITS.txt. publish_safety BLOCKS local-only files (data\\asset_hub_local_only_hashes.json + manifests) and CC-BY without attribution. Tabs: Older CoD (official Mod Tools raw folders by game, read-only Steam lookup, Map Maker asset browser: tools\\asset_hub_browser.py) and BO7 models (36k BO7 model names: size, colour words, tags, host maps, thumbnails, 'Use in look-alike'). CLI: py -3.12 tools\\asset_hub_core.py scan|import|list|credits|hashes; tools\\asset_hub_oldcod.py installs|index|search; tools\\asset_hub_bo7.py build|search|thumb|use. Source QA tab: offline evidence-based material-channel mapping, GLB skeleton/animation structure checks, and decoded map-entity lighting extraction; no installation, cloud connection, or BO7 runtime registration.",
   "helpers": [
     "asset_hub_core.py",
+    "asset_source_qa.py",
+    "bw_material_converter.py",
+    "bw_animation_converter.py",
+    "bw_lighting_converter.py",
     "asset_hub_oldcod.py",
     "asset_hub_bo7.py",
     "asset_hub_browser.py",
@@ -51,5 +55,11 @@
   "kronos_optional": true,
   "data_files": [
     "data\\game_targets.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_import_preview_and_source_qa",
+    "online": "cloud_or_browser_access_not_implemented_in_asset_hub",
+    "cloud_replication_verified": false,
+    "bo7_native_asset_registration": "unverified_and_blocked"
+  }
 }

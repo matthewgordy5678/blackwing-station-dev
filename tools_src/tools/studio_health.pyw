@@ -6,9 +6,10 @@ import json, threading, queue
 from studio_health import inspect, check_game_compatibility
 from maintenance_recovery import run_maintenance_check
 from tool_upgrade_tracker import write_report as write_upgrade_report
+from agent_board import window as agent_board_window
 
 def main():
-    root=tk.Tk(); root.title('Blackwing Studio Health'); root.geometry('900x600'); q=queue.Queue(); report={}
+    root=tk.Tk(); root.title('Blackwing Studio Health'); root.geometry('1060x600'); q=queue.Queue(); report={}
     view=tk.Text(root,wrap='word'); view.pack(fill='both',expand=True)
     def poll():
         try: action, result=q.get_nowait()
@@ -46,5 +47,6 @@ def main():
     versions=tk.Button(root,text='Check game versions + APIs',command=run_versions); versions.pack(side='left')
     maintenance=tk.Button(root,text='Run maintenance + recovery check',command=run_maintenance); maintenance.pack(side='left')
     upgrade=tk.Button(root,text='Upgrade tracker + Drive SHA-256',command=run_upgrade_tracker); upgrade.pack(side='left')
+    tk.Button(root,text='Who does what (AI jobs)',command=lambda: agent_board_window(root)).pack(side='left')
     tk.Button(root,text='Save report',command=save).pack(side='left'); run(); root.mainloop()
 if __name__=='__main__': main()

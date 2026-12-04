@@ -34,6 +34,7 @@ CLI:
 Env (tests): BW_CLASS_OUT (output root, default D:\zm_bo7_staging\classes), BW_CLASS_NO_POOL=1, BW_CLASS_NO_COMPILE=1,
 BW_CLASS_WEAPONS_GSC (base zm_blackwing_weapons.gsc), BW_CLASS_LAYOUT (menu layout json).
 """
+import glob
 import copy
 import datetime
 import json
@@ -586,8 +587,16 @@ STEM_NAME = dict((s, n) for n, s in BO7_WONDER)
 STEM_NAME["sat_lm_zeus"] = "an LMG"
 
 
+def real_guns(mods=None):
+    """the original BO3 guns whose pack (bo3_weapon_pack.py) is installed: start with any of them. Empty without a pack"""
+    out = []
+    for p in sorted(glob.glob(os.path.join(mods or os.path.join(kronos_dir(), "mods"), "bw_guns_*", "guns.json"))):
+        out += [("%s (real BO3 model)" % g["shown"], "", "@g:" + k) for k, g in (load_json(p, {}) or {}).items() if k != "thundergun"]
+    return out
+
+
 def wonder_list():
-    out = [(n, "", s) for n, s in BO7_WONDER]
+    out = [(n, "", s) for n, s in BO7_WONDER] + real_guns()
     for g in (load_json(WEAPONS_JSON, {}) or {}).get("guns") or []:
         if g.get("group") != "ww" or g.get("key") in WONDER_SAME or g["key"].startswith(WONDER_SKIP) or not g.get("bo7_stems"):
             continue
@@ -820,6 +829,17 @@ bw_cl_wonder(w)
         {
             self thread [[ level.bw_tg_give ]]();
             setdvar("bw_cl_wstate", "gave the Thunder Gun");
+            return;
+        }
+        self.bw_cww_s = "-";
+    }
+    if (getsubstr(self.bw_cww_s, level.bw_wz, 3) == "@g:")
+    {
+        if (isdefined(level.bw_rg_give))
+        {
+            self.bw_rg_ask = getsubstr(self.bw_cww_s, 3);
+            self thread [[ level.bw_rg_give ]]();
+            setdvar("bw_cl_wstate", "gave " + self.bw_cww_f[level.bw_wz]);
             return;
         }
         self.bw_cww_s = "-";

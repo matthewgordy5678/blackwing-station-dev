@@ -194,6 +194,9 @@ def export(tool_id, game, log=print, **kw):
     if support(tool_id, g) not in USABLE:
         raise ValueError("%s cannot write for %s (%s)" % (tool_id, label_of(g), support(tool_id, g) or "not listed"))
     if g in ("waw", "bo1"):
+        if tool_id == "round_maker":
+            import zm_oldcod_gen as ZO
+            return ZO.run(g, "all", out=kw.get("out"), count_pct=kw.get("count_pct", 100))
         import oldcod_content_gen as OC
         kind = OC.KIND_OF_TOOL.get(tool_id)
         if kind:
@@ -207,6 +210,9 @@ def export(tool_id, game, log=print, **kw):
         if kind:
             return IC.export(kind, g, say=log, **kw)
     if g == "bo2":
+        if tool_id == "round_maker":
+            import zm_t6_gen as ZM
+            return ZM.run(rounds_key=kw.get("rounds_key", "*"), rounds_dict=kw.get("rounds_dict"), out=kw.get("out"))
         import t6_content_gen as T6C
         kind = T6C.KIND_OF_TOOL.get(tool_id)
         if kind:

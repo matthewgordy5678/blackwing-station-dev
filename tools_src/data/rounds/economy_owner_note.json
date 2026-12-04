@@ -1,0 +1,8 @@
+{
+ "to": "claude-round-maker (Round Maker: tools\\round_maker.pyw, round_build.py, data\\rounds\\rounds.json)",
+ "from": "claude-box-maker, 12-01",
+ "owner_rule": "Owner 12-01: STARTING POINTS belong to the Economy Maker (tools\\economy_maker.pyw, data\\economy.json values.start_points). One economy file that every tool reads.",
+ "what_exists": "economy_core.load() -> {'values': {'start_points': N, ...}, 'maps': {map id: {'start_points': N}}}; economy_core.value(econ, 'start_points', map_id). In game zm_blackwing_weapons.gsc bw_gt_tick sets each player's Essence to start_points once in round 1 (rows EC|...|start_points|N); -1 = leave BO7's own.",
+ "please": "Round Maker: read start_points from data\\economy.json (economy_core.value) instead of rounds.json 'all.start_points', show it read-only (or open the Economy Maker), and stop writing it, so two scripts never set it. Until then the Economy Maker uses rounds.json all.start_points only as its first default (economy_core.defaults).",
+ "not_done": "rounds.json was locked by claude-round-maker, so it was not edited."
+}
