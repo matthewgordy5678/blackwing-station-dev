@@ -54,10 +54,11 @@
       "responsible_agent": "Codex",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "last_packaged_gui_smoke": {
@@ -383,10 +384,11 @@
       "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "exe_build_status": "in_progress",
@@ -414,10 +416,11 @@
       "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "exe_build_status": "in_progress",
@@ -445,10 +448,11 @@
       "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "exe_build_status": "in_progress",
@@ -476,10 +480,11 @@
       "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "exe_build_status": "in_progress",
@@ -507,10 +512,11 @@
       "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "exe_build_status": "in_progress",
@@ -538,10 +544,11 @@
       "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:58",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "exe_build_status": "in_progress",
@@ -569,10 +576,11 @@
       "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "exe_build_status": "in_progress",
@@ -600,10 +608,11 @@
       "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "exe_build_status": "in_progress",
@@ -631,10 +640,11 @@
       "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "exe_build_status": "in_progress",
@@ -662,10 +672,11 @@
       "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "20/20 focused CoD target coverage tests passed; source syntax check passed. Offline checks only.",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
         "test_files": [
-          "tools/tests/test_cod_coverage.py"
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
         ]
       },
       "exe_build_status": "in_progress",
@@ -674,6 +685,50 @@
         "browser_app": "not_implemented",
         "cloud_project_sync": "not_implemented",
         "local_lan_access": "not_implemented"
+      }
+    },
+    "mode_maker": {
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      }
+    },
+    "bot_brain_maker": {
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      }
+    },
+    "round_maker": {
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
+      }
+    },
+    "texture_tool": {
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04T09:44:59",
+        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "test_files": [
+          "tools.tests.test_cod_coverage",
+          "tools.tests.test_all_cod_unified"
+        ]
       }
     }
   }
