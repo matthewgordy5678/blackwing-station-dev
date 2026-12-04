@@ -27,6 +27,14 @@
     "tools\\bo7_native\\runtime_backend.py",
     "tools\\bo7_native\\zone_package_builder.py",
     "tools\\bo7_native\\script_compat_layer.py",
+    "tools\\bo7_native\\gameplay_function_audit.py",
+    "tools\\bo7_native\\gameplay_modules\\__init__.py",
+    "tools\\bo7_native\\gameplay_modules\\_base.py",
+    "tools\\bo7_native\\gameplay_modules\\trap.py",
+    "tools\\bo7_native\\gameplay_modules\\special_round.py",
+    "tools\\bo7_native\\gameplay_modules\\boss.py",
+    "tools\\bo7_native\\gameplay_modules\\song.py",
+    "tools\\bo7_native\\gameplay_modules\\easter_egg_step.py",
     "tools\\bo7_native\\world_compiler.py",
     "tools\\bo7_native\\dependency_resolver.py",
     "tools\\loader_contract.py",
@@ -98,6 +106,8 @@
   "kronos_optional": true,
   "data_files": [
     "data\\game_targets.json",
+    "data\\gsc_translation_catalog.json",
+    "data\\gsc_port\\bo7_api.json",
     "data\\hybrid_surface\\carrier_profiles.json",
     "data\\hybrid_surface\\bo7_5map_flat_slabs_catalog.json",
     "data\\hybrid_surface\\kino_resolution_pack\\source\\kino_blocker_resolution_manifest.json",
@@ -114,7 +124,7 @@
   ],
   "online_offline_status": {
     "offline": "implemented_local_map_authoring_and_source_script_audit",
-    "online": "cloud_collaboration_not_implemented; authorized BO7 testing remains separately gated",
+    "online": "audit_reports_can_be_shared_through_the_configured_Google_Drive_folder; remote_execution_and_cloud_collaboration_not_implemented",
     "cloud_replication_verified": false,
     "native_map_loading": "unverified"
   }

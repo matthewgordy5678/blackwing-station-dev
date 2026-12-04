@@ -4,10 +4,13 @@ from __future__ import annotations
 import ast
 import json
 from pathlib import Path
+import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 MAP_MAKER = ROOT / "tools" / "map_maker.pyw"
+sys.path.insert(0, str(ROOT / "tools"))
+import map_maker_core as map_core
 REQUIRED_PIPELINE_HELPERS = {
     "tools\\bo7_native\\full_pipeline.py",
     "tools\\bo7_native\\runtime_backend.py",
@@ -29,6 +32,16 @@ REQUIRED_PIPELINE_HELPERS = {
     "tools\\game_targets.py",
     "tools\\cod_clipboard.py",
     "tools\\loader_contract.py",
+}
+GAMEPLAY_AUDIT_HELPERS = {
+    "tools\\bo7_native\\gameplay_function_audit.py",
+    "tools\\bo7_native\\gameplay_modules\\__init__.py",
+    "tools\\bo7_native\\gameplay_modules\\_base.py",
+    "tools\\bo7_native\\gameplay_modules\\trap.py",
+    "tools\\bo7_native\\gameplay_modules\\special_round.py",
+    "tools\\bo7_native\\gameplay_modules\\boss.py",
+    "tools\\bo7_native\\gameplay_modules\\song.py",
+    "tools\\bo7_native\\gameplay_modules\\easter_egg_step.py",
 }
 
 
@@ -60,6 +73,44 @@ class MapMakerPipelineEntryTests(unittest.TestCase):
                 missing_files = sorted(path for path in REQUIRED_PIPELINE_HELPERS
                                        if not (ROOT / Path(path)).is_file())
                 self.assertFalse(missing_files, f"pipeline helper files are missing: {missing_files}")
+
+    def test_map_maker_exposes_and_bundles_the_offline_gameplay_module_audit(self):
+        text = MAP_MAKER.read_text(encoding="utf-8-sig")
+        tree = ast.parse(text)
+        app = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "App")
+        method = next(node for node in app.body
+                      if isinstance(node, ast.FunctionDef) and node.name == "audit_bo3_gameplay_modules")
+        imports = [node for node in ast.walk(method) if isinstance(node, ast.ImportFrom)]
+        self.assertTrue(any(node.module == "bo7_native.gameplay_function_audit"
+                            and any(alias.name == "audit_single_source" for alias in node.names)
+                            for node in imports))
+        self.assertIn("Audit gameplay modules (offline)...", text)
+        registry_path = ROOT / "tools" / "registry" / "map_maker.json"
+        registry = json.loads(registry_path.read_text(encoding="utf-8-sig"))
+        helpers = set(registry.get("helpers", []))
+        self.assertFalse(sorted(GAMEPLAY_AUDIT_HELPERS - helpers))
+        data_files = set(registry.get("data_files", []))
+        self.assertIn("data\\gsc_translation_catalog.json", data_files)
+        self.assertIn("data\\gsc_port\\bo7_api.json", data_files)
+        for relative in GAMEPLAY_AUDIT_HELPERS:
+            self.assertTrue((ROOT / Path(relative)).is_file(), relative)
+
+    def test_blank_standalone_map_is_a_real_no_host_project_not_a_bo7_map(self):
+        project = map_core.new_standalone_project("Blank World Regression")
+        self.assertTrue(map_core.is_standalone_project(project))
+        self.assertEqual(project.get("bo7map"), "")
+        self.assertIsNone(project["coordinate_system"]["host_map"])
+        self.assertGreaterEqual(len(project["rooms"]), 1)
+        self.assertGreaterEqual(len(project["walls"]), 4)
+        self.assertEqual(len(project["player_spawns"]), 1)
+        self.assertEqual(len(project["zombie_spawns"]), 1)
+        self.assertFalse(any(row["level"] == "bad" for row in map_core.validate_standalone_project(project)))
+
+    def test_map_maker_labels_native_blank_bo7_as_unverified(self):
+        text = MAP_MAKER.read_text(encoding="utf-8-sig")
+        self.assertIn("Standalone (new world, no BO7 host)", text)
+        self.assertIn("does not export a native BO7 world", text)
+        self.assertIn("Native BO7-from-zero export is still blocked", text)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,5 @@
+{
+  "schema": "blackwing.gsc_translation_catalog/1",
+  "mappings": {},
+  "policy": "Only mappings with a target_symbol, evidence reference, and regression fixture can be treated as verified. Empty catalog is intentional until behavior is confirmed."
+}

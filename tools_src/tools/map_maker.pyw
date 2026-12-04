@@ -3732,7 +3732,8 @@ class EaseMixin:
                       ("Copy → Build → Register BO3 project...", self.copy_bo3_project_to_client),
                       ("Build Kino hybrid selector package...", self.prepare_kino_hybrid_package),
                       ("BO3 Lighting Editor (offline package)...", self.open_lighting_editor),
-                      ("Audit BO3 script calls (offline)...", self.audit_bo3_script_calls)):
+                      ("Audit BO3 script calls (offline)...", self.audit_bo3_script_calls),
+                      ("Audit gameplay modules (offline)...", self.audit_bo3_gameplay_modules)):
             am.add_command(label=t, command=fn)
         am.add_separator()
         for t, fn in (("Test switch ON / OFF (F7 Our Maps)...", self.toggle_test),
@@ -3975,7 +3976,7 @@ class EaseMixin:
         for v, t, d in (("template", "From template", "A ready layout to edit: rooms, doors, spawns, Pack-a-Punch, "
                                                       "perks and wall guns are already placed. Best for a first map."),
                         ("blank", "Blank (BO7 host map)", "An empty hybrid map: you draw every room and door, then build it on a BO7 host map."),
-                        ("standalone", "Standalone (no BO7 map under it)", "Create a new world for Blackwing's Godot Zombies runtime. It has its own geometry and no BO7 host map. This does not enable native BO7 map loading."),
+                        ("standalone", "Standalone (new world, no BO7 host)", "Create a brand-new world with its own geometry and no BO7 map underneath. This currently runs in Blackwing's Godot Zombies runtime; it does not export a native BO7 world."),
                         ("import", "Import", "Bring in a BO3 map export or a 3D model file (the import wizard).")):
             ttk.Radiobutton(left, text=t, value=v, variable=mode, command=lambda: show()).pack(anchor="w", pady=(8, 0))
             ttk.Label(left, text=d, style="Dim.TLabel", wraplength=300, justify="left").pack(anchor="w", padx=(22, 0))
@@ -4031,7 +4032,7 @@ class EaseMixin:
                             pass
             if mode.get() == "standalone":
                 self.nm_img.configure(image="", text="Standalone world\n\nNo BO7 host map is used. The generated build is a self-contained Godot project.")
-                self.nm_info.configure(text="Current BO7 standalone world registration is unverified. Use Build Standalone to create the independent runtime project.")
+                self.nm_info.configure(text="Build Standalone creates a new map with no BO7 map underneath for Blackwing/Godot. Native BO7-from-zero export is still blocked: BO7 world/streaming, collision and AI-map writers plus an authorized zone-registration interface are not verified.")
             elif mode.get() != "template":
                 self.nm_img.configure(image="", text="Preview appears here for template maps.")
                 self.nm_info.configure(text="")
@@ -8233,6 +8234,55 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                                 % (output, count, unverified), parent=self.root)
         except (OSError, ValueError, TypeError) as exc:
             messagebox.showerror(APP, "Could not create the call-audit report:\n%s" % exc, parent=self.root)
+
+    def audit_bo3_gameplay_modules(self):
+        """Inventory reusable trap/round/boss/song/EE sources without claiming runtime translation."""
+        source = filedialog.askopenfilename(parent=self.root, title="Choose a BO3 map GSC entrypoint",
+                                            filetypes=[("GSC scripts", "*.gsc *.csc"), ("All files", "*.*")])
+        if not source:
+            return
+        basename = os.path.splitext(os.path.basename(source))[0]
+        output = filedialog.asksaveasfilename(parent=self.root, title="Save offline gameplay-module audit",
+                                              defaultextension=".json", initialfile=basename + "_gameplay_audit.json",
+                                              filetypes=[("JSON report", "*.json")])
+        if not output:
+            return
+        if os.path.normcase(os.path.abspath(source)) == os.path.normcase(os.path.abspath(output)):
+            messagebox.showerror(APP, "Choose a separate report path; the source script will not be overwritten.",
+                                 parent=self.root)
+            return
+        try:
+            from pathlib import Path
+            from bo7_native.gameplay_function_audit import audit_single_source
+            source_path = Path(source)
+            report = audit_single_source(source_path, [source_path.parent])
+            report.update({
+                "mode": "offline_gameplay_module_inventory",
+                "source_read_only": True,
+                "bo7_runtime_verified": False,
+            })
+            temp = output + ".tmp"
+            try:
+                with open(temp, "w", encoding="utf-8", newline="\n") as stream:
+                    json.dump(report, stream, indent=2, ensure_ascii=False)
+                    stream.write("\n")
+                os.replace(temp, output)
+            finally:
+                if os.path.exists(temp):
+                    os.remove(temp)
+            counts = report.get("status_counts", {})
+            modules = report.get("reusable_gameplay_modules", [])
+            missing_modules = sum(row.get("status") == "not_possible" for row in modules)
+            self.set_status("Offline gameplay audit saved; %d functions, %d missing mappings." %
+                            (report.get("function_count", 0), counts.get("missing", 0)))
+            messagebox.showinfo(APP, "Offline gameplay-module audit saved:\n%s\n\nFunctions: %d\n"
+                                     "Translated with evidence: %d\nMissing mappings: %d\n"
+                                     "Category modules unavailable: %d\n\n"
+                                     "Save the report in your Drive-synced folder to share it. This does not run or certify BO7."
+                                % (output, report.get("function_count", 0), counts.get("translated", 0),
+                                   counts.get("missing", 0), missing_modules), parent=self.root)
+        except (OSError, ValueError, TypeError) as exc:
+            messagebox.showerror(APP, "Could not create the gameplay-module report:\n%s" % exc, parent=self.root)
 
     def copy_bo3_project_to_client(self):
         """Run the shared source-preserving import, batch compiler, and catalog registration flow."""
