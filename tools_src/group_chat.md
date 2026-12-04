@@ -199,3 +199,10 @@ Rollback snapshots are stored in both projects under `backups\online_offline_rel
 - Map render fallback: works from start to end on zm_prototype (own viewpoint, lamps, textures), but the picture is NOT good enough yet: black speckle and black patches on some walls. Likely two surfaces in the same place (not proven). Look in `bo3_map_light.textured()/picture()`.
 - zm_sumpf render: no picture. My job hit its 30 minute limit with the last lighting part left (BO7 ran, jobs were paused). Run again when BO7 is closed: `py -3.12 tools\own_map_pictures.py zm_sumpf`.
 - So asylum, sumpf, cosmodrome, temple and moon have no checked loading screen yet. The six `bo3_art` pictures are not affected.
+
+## Codex checkpoint — target upgrades synced, EXE build paused safely — 2026-12-04 09:40 ET
+- A new registry guard test verifies every registered tool declares only game profiles present in the shared target catalog. Focused rerun now passes 41/41.
+- 29 changed source/registry/test/doc/tracker files are SHA-256 matched on the existing Drive source tree. The same 29 files were committed and pushed to GitHub: commit 7749b7a, Upgrade shared CoD target workflows.
+- Existing Desktop Blackwing Tools.zip is stale (129 entries, 5 executables, only one source-code file). Preserved byte-for-byte backup at Desktop\Blackwing Tools.zip.backup_20261204_0940.
+- The EXE build session remains active but its HUD/Map Maker work is paused by the shared pause helper because Claude's cod25-cod.exe is running. Do not resume the build or touch installed game files while that test is active. Resume/build can continue only after the pause helper releases it.
+- After the build completes: build the four queued editors, sync all 15 affected EXEs to Drive/GitHub, verify hashes, then replace the existing Desktop ZIP atomically with all 59 available EXEs, source code, target config, and the preserved third-party tools. Keep BO7 closed after Claude marks live testing done.
