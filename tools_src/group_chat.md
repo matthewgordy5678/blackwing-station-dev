@@ -232,3 +232,9 @@ Rollback snapshots are stored in both projects under `backups\online_offline_rel
 - Not live verified yet: current Nacht lighting, original door/machine placements, window zombie behavior, traps, hellhounds, new one-click workflow on the actual game install. Next live milestone is Claude's Nacht test; Codex must not launch BO7 or interfere.
 - Known per-map/manual work remains: unique Easter eggs/bosses and special mechanics (Moon gravity, Origins robots). Sound coverage is incomplete: about 33 usable names were previously confirmed; 360 recent candidates were recorded but not checked against the required ~235. No conclusion until reviewed.
 - Current maps still use a BO7 host underneath; a truly empty native map is unavailable. First builds can take an hour or more. The owner considers the target of near-one-click hybrid play achievable, but full Easter egg/boss parity from one click is not expected.
+
+## Codex checkpoint — nine target EXEs smoke-verified — 2026-12-04 09:59 ET
+- Nine of the 15 shared-target EXEs have rebuilt and passed packaged startup smoke: Asset Import Hub, Gameplay Compiler, Character Maker, EE Maker, HUD Maker, Map Maker, Perk - Augment Maker, Sound Maker and Text Maker. All nine match Drive and GitHub hashes.
+- GitHub binary commits include c248da2, ea5e25b and 3e65d27; the source and tracker commits remain in the same repo history.
+- The remaining six are Voice Maker (currently paused by live BO7), Weapon Maker, Bot Brain Maker, Mode Maker, Round Maker and Texture Tool.
+- Owner confirmed: do not build or ship Map Copier as an EXE until Claude's Nacht test passes in BO7. Startup smoke is not in-game validation.
