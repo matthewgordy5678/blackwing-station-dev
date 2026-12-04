@@ -984,7 +984,7 @@ def gui():
             # LUI widget + image GDT + zone lines (tools\hud_bo3_export.py) to D:\zm_bo7_staging\bo3_export\hud
             ttk.Label(bar2, text="Target:", foreground=DIM).pack(side="left", padx=(0, 2))
             self.v_target = tk.StringVar(value=GT.initial_target("hud_maker"))
-            cb = ttk.Combobox(bar2, textvariable=self.v_target, values=GT.labels_for("hud_maker", only=("bo7", "bo3", "waw", "bo1")),
+            cb = ttk.Combobox(bar2, textvariable=self.v_target, values=GT.labels_for("hud_maker"),
                               state="readonly", width=5)
             cb.pack(side="left", padx=(0, 6))
             self.b_write = ttk.Button(bar2, text="Write to mod", style="Accent.TButton", command=self.write)

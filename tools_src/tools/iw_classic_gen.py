@@ -219,16 +219,51 @@ main()
 
 def export_map(game, d, project=None, **_kw):
     import export_to_oldcod as EX
+    import export_to_bo3 as X3
+    import port_bo3_map_oldcod as PORT
     if not project:
         raise ValueError("map: --project <Map Maker project key or .json> is needed")
     tmp = tempfile.mkdtemp(prefix="bw_iwc_")
     try:
-        r = EX.export(project, "waw", out=tmp, log=lambda *a: None)
+        source_project, source_path = X3.load_project(project)
+        gkey = game + "_model"
+        target_props = [p for p in source_project.get("props", []) if p.get(gkey)]
+        # Keep target-native Asset Hub model rows out of the intermediate WaW conversion;
+        # they are written below as target-specific misc_model entities instead.
+        source_project = dict(source_project, props=[p for p in source_project.get("props", []) if not p.get(gkey)])
+        source_dir = os.path.join(tmp, "source")
+        out_dir = os.path.join(tmp, "intermediate")
+        os.makedirs(source_dir, exist_ok=True)
+        os.makedirs(out_dir, exist_ok=True)
+        source_copy = os.path.join(source_dir, os.path.basename(source_path))
+        OT.write_json(source_copy, source_project)
+        r = EX.export(source_copy, "waw", out=out_dir, log=lambda *a: None)
         with open(r["map"], encoding="utf-8") as fh:
             text = fh.read()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     mp, counts = mp_from_zombie_map(text, game)
+    if target_props:
+        blocks = []
+        for index, prop in enumerate(target_props, 1):
+            model = str(prop.get(gkey) or "").strip()
+            if not model:
+                continue
+            pos = prop.get("pos") or (0, 0, 0)
+            if not isinstance(pos, (list, tuple)) or len(pos) < 3:
+                raise ValueError("Asset Hub prop %s has an invalid position." % prop.get("id", index))
+            block = ["// Blackwing Asset Hub prop %d" % index, "{",
+                     '"classname" "misc_model"', '"model" "%s"' % model,
+                     '"origin" "%s"' % PORT.fvec(pos),
+                     '"angles" "0 %s 0"' % PORT.fmt(prop.get("yaw", 0) or 0)]
+            scale = float(prop.get("scale", 1.0) or 1.0)
+            if abs(scale - 1.0) > 1e-3:
+                block.append('"modelscale" "%s"' % PORT.fmt(scale))
+            block.append("}")
+            blocks.extend(block)
+        if blocks:
+            mp = mp.rstrip() + "\n" + "\n".join(blocks) + "\n"
+            counts["asset_hub_model_props"] = len(target_props)
     key = re.sub(r"[^a-z0-9_]", "_", r["key"].lower())
     name = "mp_bw_" + key
     OT.write_text(os.path.join(d, "map_source", name + ".map"), mp)

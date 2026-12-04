@@ -43,3 +43,15 @@ Blackwing Station team, the Kronos and Forge Tool authors, and the BO3 community
 - Scope note: specialist editors still run in their existing windows. This consolidates discovery and access now; full in-window editor embedding remains incremental work.
 - The new permanent release rule is recorded in `BLACKWING_DEVELOPMENT_RULES.md` and `AGENTS.md`: update source, Drive, and GitHub in the same upgrade cycle, after safety/licensing checks, with remote verification.
 - GUI test not run and Studio EXE not yet rebuilt. No BO7 launch or mod installation.
+
+## Cross-Game target coverage — 2026-12-04
+- Existing target dropdowns now use the shared per-tool compatibility registry instead of stale handwritten game lists.
+- Restored existing CoD4 character, CoD4/CoD2 voice, and BO2 HUD choices; wired Easter Egg Maker's existing WaW/BO1/BO2 exporters and Perk Maker's existing MW2/MW3 script-only adapter.
+- Asset Hub can place indexed CoD4/CoD2 model references into Map Maker projects and the existing MP map exporter preserves those target-specific model names, positions, yaw and scale.
+- Gameplay Compiler now offers only the targets declared for that tool. Unsupported games/modes remain unavailable; no new native BO7 capability is claimed.
+- Focused target regression: 20/20 passed. EXE build and package smoke in progress; no BO7 launch.
+
+### Shared Call of Duty targets — registry-driven upgrades
+- Existing editors now use the common target catalog only for routes that exist. Target labels are per-tool; the platform does not claim compatibility with every Call of Duty title.
+- Added CoD4/CoD2 model placement in Asset Hub exports, expanded existing EE/Perk routes, and exposed existing mode, bot, texture and round exporters in their current GUIs. Partial adapters are labeled as partial; game targets with anti-cheat restrictions remain blocked.
+- Verification so far: 25 target coverage tests, 15 unified target tests, 32 BO3 GUI-tool tests, and syntax checks pass. Fifteen affected EXEs are in two build batches; smoke, Drive/GitHub synchronization and hashes are pending.

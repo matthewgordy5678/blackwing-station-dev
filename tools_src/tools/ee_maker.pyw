@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ee_core as E  # noqa: E402
 import ee_switch  # noqa: E402
+import game_targets as GT  # noqa: E402
 
 APP = "Blackwing EE Maker"
 BG = "#1b1f27"
@@ -138,8 +139,8 @@ class App:
         ttk.Button(bar, text="2. Write to mod", style="Accent.TButton", command=self.write).pack(side="left", padx=(6, 0))
         # 12-01 Target: BO7 (as always) / BO3 = Write to mod exports the open Easter egg as a BO3 script to staging
         ttk.Label(bar, text="Target:").pack(side="left", padx=(8, 2))
-        self.target = tk.StringVar(value="BO7")
-        ttk.Combobox(bar, textvariable=self.target, values=("BO7", "BO3"), state="readonly", width=5).pack(side="left")
+        self.target = tk.StringVar(value=GT.initial_target("ee_maker"))
+        ttk.Combobox(bar, textvariable=self.target, values=GT.labels_for("ee_maker"), state="readonly", width=7).pack(side="left")
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         ttk.Label(bar, text="start at step").pack(side="left")
         self.start_v = tk.StringVar(value="1")
@@ -1268,6 +1269,10 @@ class App:
             return
         if then is None and self.target.get() == "BO3":
             self.write_bo3()
+            return
+        if then is None and GT.is_other(self.target.get()):
+            self.save(quiet=True)
+            GT.gui_export(self.root, "ee_maker", self.target.get(), log=self.say, app=APP)
             return
         self.save(quiet=True)
         self.nb.select(self.tab_log)

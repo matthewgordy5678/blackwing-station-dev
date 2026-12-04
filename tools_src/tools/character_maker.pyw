@@ -139,7 +139,7 @@ class App:
         # owner-style BO3 character files (tools\character_bo3_export.py) to D:\zm_bo7_staging\bo3_export\characters
         tk.Label(bar, text="Target:", bg=BG, fg=DIM, font=F(10)).pack(side="left", padx=(6, 2))
         self.v_target = tk.StringVar(value=GT.initial_target("character_maker"))
-        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("character_maker", only=("bo7", "bo3", "waw", "bo1")),
+        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("character_maker"),
                            state="readonly", width=5)
         tcb.pack(side="left", padx=(0, 6))
         _lab = lambda: self.b_save.configure(  # noqa: E731

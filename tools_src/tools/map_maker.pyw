@@ -4486,7 +4486,7 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         # 12-01 claude-cod-coverage: choices + the Studio's preselected game come from data\game_targets.json
         _gt = self.tmod("game_targets")
         self.target = tk.StringVar(value=_gt.initial_target("map_maker"))
-        ttk.Combobox(top, textvariable=self.target, values=_gt.labels_for("map_maker", only=("bo7", "bo3", "waw", "bo1", "cod4", "cod2")),
+        ttk.Combobox(top, textvariable=self.target, values=_gt.labels_for("map_maker"),
                      state="readonly", width=5).pack(side="right")
         ttk.Label(top, text="Target:", style="Dim.TLabel").pack(side="right", padx=(6, 2))
         self.build_step_bar(self.root)

@@ -28,8 +28,10 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import asset_hub_core as HUB  # noqa: E402
+import game_targets as GT  # noqa: E402
 
-TARGET_KEYS = {"bo3": "bo3_model", "waw": "waw_model", "bo1": "bo1_model"}
+TARGET_KEYS = {"bo3": "bo3_model", "waw": "waw_model", "bo1": "bo1_model",
+               "cod4": "cod4_model", "cod2": "cod2_model"}
 BO7_MESSAGE = "not loadable in BO7 (Kronos): BO7 cannot load new models. Use the BO7 model browser to pick BO7's own models."
 LOCK_OWNER = "claude-asset-hub"
 
@@ -46,7 +48,7 @@ def items_for_target(target, lib_root=None, text="", raw=True, limit=2000):
     if target == "bo7":
         return [], BO7_MESSAGE
     if target not in TARGET_KEYS:
-        return [], "unknown target %r (BO3 / WaW / BO1)" % target
+        return [], "unknown or unsupported model-placement target %r" % target
     words = [w for w in (text or "").lower().split() if w]
     rows = []
     for m in HUB.library(lib_root):
@@ -140,7 +142,7 @@ def open_browser(parent, project=None, target="bo3", on_insert=None, project_pat
     top = ttk.Frame(win, padding=6)
     top.pack(fill="x")
     ttk.Label(top, text="Target").pack(side="left")
-    ttk.Combobox(top, textvariable=tv, values=["bo3", "waw", "bo1", "bo7"], width=6, state="readonly").pack(side="left")
+    ttk.Combobox(top, textvariable=tv, values=GT.labels_for("asset_hub"), width=8, state="readonly").pack(side="left")
     ttk.Label(top, text="  Search").pack(side="left")
     ent = ttk.Entry(top, textvariable=q, width=30)
     ent.pack(side="left")

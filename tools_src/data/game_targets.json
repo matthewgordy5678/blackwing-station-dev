@@ -1,0 +1,900 @@
+{
+ "_about": "ONE list of the Call of Duty games the Blackwing tools may write for (12-01, claude-cod-coverage). Every maker's Target switch reads its choices from here through tools\\game_targets.py (targets_for(tool id)). Only games with legitimate OFFLINE / private-server modding are listed. Games with online anti-cheat are in 'blocked' and no tool may ever write for them. 'tools' = what each maker supports per target today: done | partial | na (the game cannot have it) | gap (sensible, not built yet). tools\\coverage_matrix.py checks every backend file exists and writes D:\\zm_bo7_staging\\coverage\\COVERAGE.md.",
+ "version": 1,
+ "blocked": {
+  "games": [
+   "bo4",
+   "coldwar",
+   "vanguard",
+   "mw2019",
+   "mw2022",
+   "mw3_2023",
+   "bo6",
+   "bo7_online",
+   "warzone"
+  ],
+  "why": "online anti-cheat: modding them is not legitimate. BO7 is a target ONLY through Kronos offline (no online play)."
+ },
+ "targets": {
+  "bo7": {
+   "label": "BO7",
+   "title": "Black Ops 7 on Kronos (offline only)",
+   "engine": "IW9-era (Kronos Lua + GSC)",
+   "how": "Kronos offline mod folder (kronos\\mods\\blackwing_menu)",
+   "out": "C:\\BO7 Kronos\\cod25\\kronos\\mods + D:\\zm_bo7_staging",
+   "zombies": true,
+   "survival": false,
+   "mp": false,
+   "caps": {
+    "perks": true,
+    "pap": true,
+    "gums": true,
+    "box": true,
+    "wallbuys": true,
+    "buildables": true,
+    "dogs": true,
+    "specials": true,
+    "radiant_map": false,
+    "menudef": false,
+    "lua_ui": true,
+    "localized_str": false,
+    "soundalias_csv": false,
+    "custom_models": false,
+    "mod_tools": false
+   },
+   "install": {
+    "kind": "kronos",
+    "paths": [
+     "C:\\BO7 Kronos\\cod25"
+    ]
+   }
+  },
+  "bo3": {
+   "label": "BO3",
+   "title": "Black Ops III (T7) with the official Mod Tools",
+   "engine": "T7",
+   "how": "Mod Tools: Radiant .map, GSC/CSC, LUI, zone files, linker",
+   "out": "D:\\zm_bo7_staging\\bo3_export",
+   "zombies": true,
+   "survival": false,
+   "mp": true,
+   "caps": {
+    "perks": true,
+    "pap": true,
+    "gums": true,
+    "box": true,
+    "wallbuys": true,
+    "buildables": true,
+    "dogs": true,
+    "specials": true,
+    "radiant_map": true,
+    "menudef": false,
+    "lua_ui": true,
+    "localized_str": true,
+    "soundalias_csv": true,
+    "custom_models": true,
+    "mod_tools": true
+   },
+   "install": {
+    "kind": "steam",
+    "dirs": [
+     "Call of Duty Black Ops III"
+    ],
+    "tools": [
+     "bin\\linker_modtools.exe",
+     "bin\\launcher.exe"
+    ]
+   }
+  },
+  "waw": {
+   "label": "WaW",
+   "title": "World at War (T4) with the official Mod Tools",
+   "engine": "T4",
+   "how": "Mod Tools: Radiant .map (iwmap 4), GSC (no foreach), menudef, mod.csv, linker",
+   "out": "D:\\zm_bo7_staging\\waw_export",
+   "zombies": true,
+   "survival": false,
+   "mp": true,
+   "caps": {
+    "perks": true,
+    "pap": true,
+    "pap_note": "Der Riese only (stock); a custom map adds the machine itself",
+    "gums": false,
+    "box": true,
+    "wallbuys": true,
+    "buildables": false,
+    "dogs": true,
+    "specials": false,
+    "radiant_map": true,
+    "menudef": true,
+    "lua_ui": false,
+    "localized_str": true,
+    "soundalias_csv": true,
+    "custom_models": true,
+    "mod_tools": true
+   },
+   "install": {
+    "kind": "steam",
+    "dirs": [
+     "Call of Duty World at War"
+    ],
+    "tools": [
+     "bin\\linker_pc.exe",
+     "bin\\CoDWaWRadiant.exe"
+    ]
+   }
+  },
+  "bo1": {
+   "label": "BO1",
+   "title": "Black Ops (T5) with the official Mod Tools",
+   "engine": "T5",
+   "how": "Mod Tools: Radiant .map (iwmap 4), GSC (no foreach), menudef, zone_source csv, linker",
+   "out": "D:\\zm_bo7_staging\\bo1_export",
+   "zombies": true,
+   "survival": false,
+   "mp": true,
+   "caps": {
+    "perks": true,
+    "pap": true,
+    "gums": false,
+    "box": true,
+    "wallbuys": true,
+    "buildables": false,
+    "dogs": true,
+    "specials": true,
+    "radiant_map": true,
+    "menudef": true,
+    "lua_ui": false,
+    "localized_str": true,
+    "soundalias_csv": true,
+    "custom_models": true,
+    "mod_tools": true
+   },
+   "install": {
+    "kind": "steam",
+    "dirs": [
+     "Call of Duty Black Ops"
+    ],
+    "tools": [
+     "bin\\linker_pc.exe",
+     "bin\\BlackOps_Radiant.exe"
+    ]
+   }
+  },
+  "bo2": {
+   "label": "BO2",
+   "title": "Black Ops II zombies on Plutonium T6 (private servers / offline)",
+   "engine": "T6",
+   "how": "script-only: plain GSC in Plutonium storage\\t6\\scripts\\zm (no Mod Tools, no new assets)",
+   "out": "D:\\zm_bo7_staging\\bo2_plutonium_export",
+   "zombies": true,
+   "survival": false,
+   "mp": true,
+   "caps": {
+    "perks": true,
+    "pap": true,
+    "gums": false,
+    "box": true,
+    "wallbuys": true,
+    "buildables": true,
+    "dogs": true,
+    "specials": true,
+    "radiant_map": false,
+    "menudef": false,
+    "lua_ui": false,
+    "localized_str": false,
+    "soundalias_csv": false,
+    "custom_models": false,
+    "mod_tools": false
+   },
+   "install": {
+    "kind": "plutonium",
+    "storage": "t6"
+   }
+  },
+  "iw4x": {
+   "label": "MW2",
+   "title": "Modern Warfare 2 (2009) on IW4x",
+   "engine": "IW4",
+   "how": "script-only: userraw\\scripts\\*.gsc (no zombies: MP / our wave-survival script)",
+   "out": "D:\\zm_bo7_staging\\iw4x_export",
+   "zombies": false,
+   "survival": true,
+   "mp": true,
+   "caps": {
+    "perks": true,
+    "pap": false,
+    "gums": false,
+    "box": false,
+    "wallbuys": false,
+    "buildables": false,
+    "dogs": true,
+    "specials": false,
+    "radiant_map": false,
+    "menudef": false,
+    "lua_ui": false,
+    "localized_str": false,
+    "soundalias_csv": false,
+    "custom_models": false,
+    "mod_tools": false
+   },
+   "install": {
+    "kind": "iw4x"
+   }
+  },
+  "iw5": {
+   "label": "MW3",
+   "title": "Modern Warfare 3 (2011) on Plutonium IW5",
+   "engine": "IW5",
+   "how": "script-only: Plutonium storage\\iw5\\scripts (MP / Survival-style waves; stock Survival is not scriptable here)",
+   "out": "D:\\zm_bo7_staging\\plutonium_iw5_export",
+   "zombies": false,
+   "survival": true,
+   "mp": true,
+   "caps": {
+    "perks": true,
+    "pap": false,
+    "gums": false,
+    "box": false,
+    "wallbuys": false,
+    "buildables": false,
+    "dogs": true,
+    "specials": false,
+    "radiant_map": false,
+    "menudef": false,
+    "lua_ui": false,
+    "localized_str": false,
+    "soundalias_csv": false,
+    "custom_models": false,
+    "mod_tools": false
+   },
+   "install": {
+    "kind": "plutonium",
+    "storage": "iw5"
+   }
+  },
+  "cod4": {
+   "label": "CoD4",
+   "title": "Call of Duty 4: Modern Warfare (IW3) with the official Mod Tools",
+   "engine": "IW3",
+   "how": "Mod Tools: Radiant .map (iwmap 4), GSC, menudef, mod.csv, linker; MULTIPLAYER only (no zombies)",
+   "out": "D:\\zm_bo7_staging\\cod4_export",
+   "zombies": false,
+   "survival": false,
+   "mp": true,
+   "caps": {
+    "perks": false,
+    "perks_note": "CoD4 perks are class perks (specialty_*), not machines",
+    "pap": false,
+    "gums": false,
+    "box": false,
+    "wallbuys": false,
+    "buildables": false,
+    "dogs": false,
+    "specials": false,
+    "radiant_map": true,
+    "menudef": true,
+    "lua_ui": false,
+    "localized_str": true,
+    "soundalias_csv": true,
+    "custom_models": true,
+    "mod_tools": true
+   },
+   "install": {
+    "kind": "steam",
+    "dirs": [
+     "Call of Duty 4",
+     "Call of Duty 4 Modern Warfare"
+    ],
+    "tools": [
+     "bin\\linker_pc.exe",
+     "bin\\CoD4Radiant.exe"
+    ]
+   }
+  },
+  "cod2": {
+   "label": "CoD2",
+   "title": "Call of Duty 2 (2005) with its Mod Tools",
+   "engine": "IW2",
+   "how": "Mod Tools: Radiant .map, GSC, menudef, .iwd mod; MULTIPLAYER only (no zombies)",
+   "out": "D:\\zm_bo7_staging\\cod2_export",
+   "zombies": false,
+   "survival": false,
+   "mp": true,
+   "caps": {
+    "perks": false,
+    "pap": false,
+    "gums": false,
+    "box": false,
+    "wallbuys": false,
+    "buildables": false,
+    "dogs": false,
+    "specials": false,
+    "radiant_map": true,
+    "menudef": true,
+    "lua_ui": false,
+    "localized_str": true,
+    "soundalias_csv": true,
+    "custom_models": true,
+    "mod_tools": true
+   },
+   "install": {
+    "kind": "steam",
+    "dirs": [
+     "Call of Duty 2"
+    ],
+    "tools": [
+     "bin\\CoD2Radiant.exe",
+     "bin\\compile_bsp.exe",
+     "bin\\q3map.exe"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "map_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "done",
+   "cod2": "done",
+   "_backends": {
+    "waw": "export_to_oldcod.py",
+    "bo1": "export_to_oldcod.py",
+    "bo3": "export_to_bo3.py",
+    "cod4": "iw_classic_gen.py",
+    "cod2": "iw_classic_gen.py"
+   },
+   "_notes": {
+    "bo2": "script-only client: no new map geometry (zm_t6_gen adds wall-buys / perk spots to stock maps)",
+    "iw4x": "script-only client",
+    "iw5": "script-only client",
+    "cod4": "MP map: zombie spawns -> mp_dm/tdm spawns",
+    "cod2": "MP map, older Radiant (UNVERIFIED format)"
+   }
+  },
+  "menu_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "done",
+   "iw4x": "done",
+   "iw5": "done",
+   "cod4": "done",
+   "cod2": "done",
+   "_backends": {
+    "waw": "menu_maker_core.py",
+    "bo1": "menu_maker_core.py",
+    "bo2": "menu_t6iw_backend.py",
+    "iw4x": "menu_t6iw_backend.py",
+    "iw5": "menu_t6iw_backend.py",
+    "cod4": "iw_classic_gen.py",
+    "cod2": "iw_classic_gen.py"
+   }
+  },
+  "perk_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "done",
+   "iw4x": "done",
+   "iw5": "done",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "waw": "perk_oldcod_gen.py",
+    "bo1": "perk_oldcod_gen.py",
+    "bo2": "perk_t6_gen.py",
+    "iw4x": "iw_mods_gen.py",
+    "iw5": "iw_mods_gen.py",
+    "bo3": "perk_bo3_gen.py"
+   },
+   "_notes": {
+    "iw4x": "perks as buffs in MP / wave survival",
+    "cod4": "no zombies; class perks only"
+   }
+  },
+  "perk_machine_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "partial",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "bo2": "zm_t6_gen.py"
+   },
+   "_notes": {
+    "bo2": "perk spots on stock maps via zm_t6_gen (claude-plutonium-iw4x)"
+   }
+  },
+  "weapon_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "partial",
+   "iw4x": "done",
+   "iw5": "done",
+   "cod4": "done",
+   "cod2": "done",
+   "_backends": {
+    "bo3": "weapon_bo3_export.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "bo2": "zm_t6_gen.py",
+    "iw4x": "iw_mods_gen.py",
+    "iw5": "iw_mods_gen.py",
+    "cod4": "iw_classic_gen.py",
+    "cod2": "iw_classic_gen.py"
+   },
+   "_notes": {
+    "waw": "box (zm_oldcod_gen) + wall-buy table + PaP names (_upgraded)",
+    "bo2": "box + wall-buys on stock maps",
+    "iw4x": "stock MP gun list + give command (bw_guns.gsc)",
+    "iw5": "stock MP gun list + give command (bw_guns.gsc)",
+    "cod4": "MP gun list + give script",
+    "cod2": "MP gun list + give script"
+   }
+  },
+  "box_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "done",
+   "iw4x": "done",
+   "iw5": "done",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "waw": "zm_oldcod_gen.py",
+    "bo1": "zm_oldcod_gen.py",
+    "bo2": "zm_t6_gen.py",
+    "iw4x": "iw_mods_gen.py",
+    "iw5": "iw_mods_gen.py"
+   },
+   "_notes": {
+    "iw4x": "scripted Mystery Box (bw_box.gsc, 950 credits)",
+    "iw5": "scripted Mystery Box (bw_box.gsc, 950 credits)"
+   }
+  },
+  "round_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "partial",
+   "bo1": "partial",
+   "bo2": "done",
+   "iw4x": "partial",
+   "iw5": "partial",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "waw": "zm_oldcod_gen.py",
+    "bo1": "zm_oldcod_gen.py",
+    "bo2": "zm_t6_gen.py",
+    "iw4x": "iw_mods_gen.py",
+    "iw5": "iw_mods_gen.py"
+   },
+   "_notes": {
+    "iw4x": "Produces the existing wave-survival script package; it is not the native Zombies round system.",
+    "waw": "Uses the legacy per-map round settings exporter; the complete current round curve is not translated.",
+    "bo1": "Uses the legacy per-map round settings exporter; the complete current round curve is not translated.",
+    "iw5": "Produces the existing wave-survival script package; it is not the native Zombies round system."
+   }
+  },
+  "ee_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "done",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "ee_bo3_export.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "bo2": "t6_content_gen.py"
+   },
+   "_notes": {
+    "waw": "CLI / Studio tab (ee_maker.pyw was locked by claude-ee-anymap)",
+    "bo2": "T6 EE step runner (bw_ee.gsc)"
+   }
+  },
+  "hud_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "done",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "hud_bo3_export.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "bo2": "t6_content_gen.py"
+   },
+   "_notes": {
+    "waw": "zombie counter as hudelems (640x480 virtual screen)",
+    "bo2": "client hudelem zombie counter (bw_hud.gsc)"
+   }
+  },
+  "sound_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "done",
+   "cod2": "done",
+   "_backends": {
+    "bo3": "sound_bo3_export.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "cod4": "iw_classic_gen.py",
+    "cod2": "iw_classic_gen.py"
+   },
+   "_notes": {
+    "bo2": "script-only clients cannot add new sound files"
+   }
+  },
+  "voice_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "done",
+   "cod2": "done",
+   "_backends": {
+    "bo3": "voice_bo3_export.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "cod4": "iw_classic_gen.py",
+    "cod2": "iw_classic_gen.py"
+   },
+   "_notes": {
+    "cod4": "plain voice-over sound aliases (no zombie hooks in MP)",
+    "cod2": "plain voice-over sound aliases (IW2 CSV)"
+   }
+  },
+  "text_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "done",
+   "cod2": "done",
+   "_backends": {
+    "bo3": "text_bo3_export.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "cod4": "iw_classic_gen.py",
+    "cod2": "iw_classic_gen.py"
+   },
+   "_notes": {
+    "bo2": "no fastfile = no new localized strings; scripts use plain text"
+   }
+  },
+  "character_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "partial",
+   "bo1": "partial",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "partial",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "character_bo3_export.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "cod4": "iw_classic_gen.py"
+   },
+   "_notes": {
+    "waw": "hero table + model-swap script; the models themselves come through the Asset Hub / model_export (128-bone limit)",
+    "cod4": "hero table + MP model-swap script (128-bone IW3 limit)"
+   }
+  },
+  "enemy_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "done",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "enemy_bo3_export.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "bo2": "t6_content_gen.py"
+   },
+   "_notes": {
+    "waw": "zombies + dogs only (T4 has no other specials): every special -> a tougher zombie or a dog",
+    "bo1": "zombies + dogs; other specials -> tougher zombies",
+    "bo2": "T6 enemy health/cap tuning (bw_enemies.gsc)"
+   }
+  },
+  "economy_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "done",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "economy_core.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "bo2": "t6_content_gen.py"
+   }
+  },
+  "workbench_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "partial",
+   "bo1": "partial",
+   "bo2": "partial",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "workbench_core.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "bo2": "t6_content_gen.py"
+   },
+   "_notes": {
+    "waw": "no buildables in T4/T5: a scripted buy bench (points, no salvage; armor recipes skipped)",
+    "bo2": "scripted buy bench (bw_bench.gsc, points)"
+   }
+  },
+  "gum_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "na",
+   "bo1": "na",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "gum_bo3_export.py"
+   },
+   "_notes": {
+    "waw": "no GobbleGum system in T4/T5/T6: skipped on purpose (owner 12-01)"
+   }
+  },
+  "relic_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "na",
+   "bo1": "na",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "relic_bo3_export.py"
+   }
+  },
+  "mode_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "partial",
+   "bo1": "partial",
+   "bo2": "partial",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "mode_bo3_export.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py",
+    "bo2": "t6_content_gen.py"
+   },
+   "_notes": {
+    "waw": "Exports supported base mode rules only; advanced rulesets and full gameplay parity are not translated.",
+    "bo1": "Exports supported base mode rules only; advanced rulesets and full gameplay parity are not translated.",
+    "bo2": "Exports supported base mode rules only; advanced rulesets and full gameplay parity are not translated."
+   }
+  },
+  "bot_brain_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "na",
+   "bo1": "na",
+   "bo2": "done",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "bot_bo3_export.py",
+    "bo2": "t6_content_gen.py"
+   },
+   "_notes": {
+    "bo2": "Plutonium T6 squad bot controller (bw_bots.gsc)"
+   }
+  },
+  "battlepass_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "na",
+   "bo1": "na",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "battlepass_bo3_export.py"
+   }
+  },
+  "texture_tool": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "done",
+   "cod2": "done",
+   "_backends": {
+    "bo3": "texture_core.py",
+    "waw": "texture_core.py",
+    "bo1": "texture_core.py",
+    "cod4": "texture_core.py",
+    "cod2": "texture_core.py"
+   }
+  },
+  "asset_hub": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "done",
+   "cod2": "done",
+   "_backends": {
+    "waw": "asset_hub_oldcod.py",
+    "bo1": "asset_hub_oldcod.py",
+    "cod4": "asset_hub_oldcod.py",
+    "cod2": "asset_hub_oldcod.py"
+   }
+  },
+  "studio_2d3d": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "done",
+   "cod2": "done",
+   "_backends": {
+    "waw": "studio_2d3d_core.py",
+    "bo1": "studio_2d3d_core.py",
+    "cod4": "studio_2d3d_core.py",
+    "cod2": "studio_2d3d_core.py"
+   }
+  },
+  "fx_lighting_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "fx_lighting_bo3_export.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py"
+   },
+   "_notes": {
+    "bo3": "vision presets + Radiant SSI sun JSON (fx_lighting_bo3_export.py)",
+    "waw": "vision presets + worldspawn sun notes"
+   }
+  },
+  "door_debris_maker": {
+   "bo7": "done",
+   "bo3": "done",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "bo3": "export_to_bo3.py",
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py"
+   },
+   "_notes": {
+    "bo3": "same map project: export_to_bo3.py writes each door row as zombie_door + slab (debris too)",
+    "waw": "scripted debris triggers + native zombie_door via export_to_oldcod.py"
+   }
+  },
+  "trap_maker": {
+   "bo7": "done",
+   "bo3": "partial",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py"
+   },
+   "_notes": {
+    "bo7": "zm_blackwing_traps_fx.gsc installed in zm_bwb_core (live zombie damage + cooldown via bw_trap_trigger)",
+    "bo3": "data + validation only (no proven BO3 trap format)"
+   }
+  },
+  "powerup_maker": {
+   "bo7": "done",
+   "bo3": "partial",
+   "waw": "done",
+   "bo1": "done",
+   "bo2": "na",
+   "iw4x": "na",
+   "iw5": "na",
+   "cod4": "na",
+   "cod2": "na",
+   "_backends": {
+    "waw": "oldcod_content_gen.py",
+    "bo1": "oldcod_content_gen.py"
+   },
+   "_notes": {
+    "bo7": "zm_blackwing_powerups.gsc installed in zm_bwb_core (ON by default, zombie-death + every-3rd-round drops)",
+    "bo3": "data + reference only (no proven BO3 power-up format)"
+   }
+  }
+ }
+}

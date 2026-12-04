@@ -25,6 +25,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import texture_core as TC  # noqa: E402
+import game_targets as GT  # noqa: E402
 import asset_hub_core as HUB  # noqa: E402
 import bo7_hybrid_surface as HS  # noqa: E402
 
@@ -113,7 +114,7 @@ class App:
             self.v[key] = var
             return var
 
-        tgt = combo(0, 0, "Target", "target", ["bo3", "waw", "bo1", "bo7"], "bo3", 8)
+        tgt = combo(0, 0, "Target", "target", list(GT.keys_for("texture_tool")), GT.key_of(GT.initial_target("texture_tool", default="bo3")), 8)
         tgt.trace_add("write", lambda *a: self.target_changed())
         combo(0, 2, "Max size", "max_side", ["recommended", "512", "1024", "2048", "4096", "8192"], "recommended", 11)
         combo(0, 4, "Power of 2", "pow2_mode", ["nearest", "floor", "ceil"], "nearest", 8)

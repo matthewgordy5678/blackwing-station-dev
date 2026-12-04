@@ -19,7 +19,12 @@
     "tools\\asset_loading_backends.py",
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",
-    "tools\\game_targets.py"
+    "tools\\game_targets.py",
+    "zm_oldcod_gen.py",
+    "zm_t6_gen.py",
+    "iw_mods_gen.py",
+    "oldcod_target.py",
+    "t6iw_target.py"
   ],
   "data": "data\\rounds\\rounds.json",
   "gsc": "mods\\blackwing_menu\\gsc_src\\zm_blackwing_enemies.gsc ROUND MAKER section (bw_rm_*), generated through enemy_build.gen_gsc",

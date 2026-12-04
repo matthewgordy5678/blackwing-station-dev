@@ -5,6 +5,7 @@ the Menu Maker's new targets and coverage_matrix.py. Offline: every export goes 
     py -3.12 -m unittest tools/tests/test_cod_coverage.py
 """
 import glob
+import json
 import os
 import re
 import shutil
@@ -19,6 +20,9 @@ import game_targets as GT  # noqa: E402
 import oldcod_target as OT  # noqa: E402
 import oldcod_content_gen as OC  # noqa: E402
 import iw_classic_gen as IC  # noqa: E402
+import asset_hub_browser as AHB  # noqa: E402
+import export_to_bo3 as X3  # noqa: E402
+import texture_core as TC  # noqa: E402
 
 def rd(p):
     with open(p, encoding="utf-8") as fh:
@@ -46,6 +50,12 @@ class TempOut(unittest.TestCase):
 
 
 class TestTargets(unittest.TestCase):
+    def test_class_page_maker_is_explicitly_bo7_only(self):
+        registry = os.path.join(TOOLS, "registry", "class_page_maker.json")
+        with open(registry, encoding="utf-8-sig") as fh:
+            entry = json.load(fh)
+        self.assertEqual(entry.get("cod_targets"), ["bo7"])
+
     def test_data_path_uses_pyinstaller_bundle_root(self):
         from unittest import mock
 
@@ -116,9 +126,26 @@ class TestTargets(unittest.TestCase):
             else:
                 os.environ["BW_TARGET"] = old
 
+    def test_additional_existing_editor_targets_are_exposed_from_registry(self):
+        self.assertEqual(GT.labels_for("mode_maker"), ("BO7", "BO3", "WaW", "BO1", "BO2"))
+        self.assertEqual(GT.labels_for("bot_brain_maker"), ("BO7", "BO3", "BO2"))
+        self.assertEqual(set(GT.keys_for("texture_tool")), set(TC.TARGETS))
+        # Texture Tool stores canonical lower-case keys, even when Studio passes a display label.
+        for requested in ("BO7", "BO3", "WaW", "BO1", "CoD4", "CoD2"):
+            self.assertIn(GT.key_of(requested), GT.keys_for("texture_tool"))
+
     def test_labels_for(self):
-        self.assertEqual(GT.labels_for("text_maker", only=("bo7", "bo3", "waw", "bo1", "cod4", "cod2")),
+        self.assertEqual(GT.labels_for("text_maker"),
                          ("BO7", "BO3", "WaW", "BO1", "CoD4", "CoD2"))
+        self.assertIn("CoD4", GT.labels_for("character_maker"))
+        self.assertIn("BO2", GT.labels_for("hud_maker"))
+        self.assertIn("CoD4", GT.labels_for("voice_maker"))
+        self.assertIn("CoD2", GT.labels_for("voice_maker"))
+        self.assertIn("CoD4", GT.labels_for("asset_hub"))
+        self.assertIn("CoD2", GT.labels_for("asset_hub"))
+        self.assertIn("BO2", GT.labels_for("ee_maker"))
+        self.assertIn("MW2", GT.labels_for("perk_maker"))
+        self.assertIn("MW3", GT.labels_for("perk_maker"))
         self.assertNotIn("CoD4", GT.labels_for("hud_maker"))
         self.assertEqual(GT.labels_for("gum_maker"), ("BO7", "BO3"))
         self.assertTrue(GT.is_other("WaW") and not GT.is_other("BO3") and not GT.is_other("BO7"))
@@ -189,6 +216,26 @@ class TestIwClassic(TempOut):
             if g == "cod2":
                 self.assertNotIn("reflection_probe", text)
 
+    def test_asset_hub_props_reach_cod4_and_cod2_map_exports(self):
+        source_project, _source_path = X3.load_project(SMALL_PROJECT)
+        for game in ("cod4", "cod2"):
+            project = dict(source_project)
+            project["props"] = list(source_project.get("props", [])) + [{
+                "id": "asset_hub_probe", game + "_model": "xmodel/bw_original_probe",
+                "pos": [11, 22, 33], "yaw": 45, "scale": 1.5,
+            }]
+            project_path = os.path.join(self.tmp, "asset_hub_%s.json" % game)
+            with open(project_path, "w", encoding="utf-8") as fh:
+                json.dump(project, fh)
+            result = IC.export("map", game, project=project_path, say=lambda *_a: None)
+            map_path = glob.glob(os.path.join(result["out"], "map_source", "*.map"))[0]
+            text = rd(map_path)
+            self.assertIn('"model" "xmodel/bw_original_probe"', text)
+            self.assertIn('"origin" "11 22 33"', text)
+            self.assertIn('"angles" "0 45 0"', text)
+            self.assertIn('"modelscale" "1.5"', text)
+            self.assertEqual(result["counts"]["asset_hub_model_props"], 1)
+
     def test_menu_guns_text_sound(self):
         for g in ("cod4", "cod2"):
             for k in ("menu", "guns", "text"):
@@ -223,6 +270,46 @@ class TestMenuMakerTargets(TempOut):
 
 
 class TestDispatchAndMatrix(TempOut):
+    def test_mode_maker_cross_target_export_uses_current_draft(self):
+        draft = {"modes": [{"id": "cod_draft_probe", "name": "Draft Probe", "rules": {"bw_speed": 1.2, "bw_start_points": 750, "bw_inf_ammo": "1"}}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            for game in ("waw", "bo2"):
+                result = GT.export("mode_maker", game, out=os.path.join(tmp, game), data=draft, log=lambda _m: None)
+                self.assertTrue(os.path.isdir(result["out"]))
+                files = glob.glob(os.path.join(result["out"], "**", "*.gsc"), recursive=True)
+                text = "\n".join(rd(item) for item in files)
+                self.assertIn("cod_draft_probe", text)
+                self.assertIn("Draft Probe", text)
+
+    def test_targeted_gui_registries_package_their_runtime_backends(self):
+        requirements = {
+            "mode_maker": {"oldcod_content_gen.py", "t6_content_gen.py"},
+            "bot_brain_maker": {"t6_content_gen.py"},
+            "round_maker": {"zm_oldcod_gen.py", "zm_t6_gen.py", "iw_mods_gen.py"},
+        }
+        for tool, required in requirements.items():
+            with open(os.path.join(TOOLS, "registry", tool + ".json"), encoding="utf-8-sig") as fh:
+                entry = json.load(fh)
+            helpers = {os.path.basename(item) for item in entry.get("helpers", [])}
+            self.assertTrue(required <= helpers, (tool, required - helpers))
+            for helper in required:
+                self.assertTrue(os.path.isfile(os.path.join(TOOLS, helper)), helper)
+
+    def test_round_maker_exports_supported_legacy_targets_to_temp(self):
+        import round_build as R
+        with tempfile.TemporaryDirectory() as tmp:
+            legacy = GT.export("round_maker", "waw", out=os.path.join(tmp, "waw"), log=lambda _m: None)
+            self.assertTrue(os.path.isfile(os.path.join(legacy["out"], "README.txt")))
+            self.assertFalse(legacy.get("verified_in_game", False))
+            t6 = GT.export("round_maker", "bo2", out=os.path.join(tmp, "bo2"), rounds_key="*",
+                           rounds_dict=R.load(), log=lambda _m: None)
+            self.assertTrue(t6["ok"], t6.get("errors"))
+            self.assertTrue(os.path.isfile(os.path.join(t6["out"], "README.txt")))
+            self.assertIn("unverified", t6["verified"].lower())
+            iw = GT.export("round_maker", "iw4x", out=os.path.join(tmp, "iw4x"), log=lambda _m: None)
+            self.assertTrue(os.path.isfile(os.path.join(iw["out"], "README.txt")))
+            self.assertFalse(iw.get("verified_in_game", False))
+
     def test_gt_export_dispatch(self):
         for tool in ("text_maker", "enemy_maker", "economy_maker", "hud_maker", "workbench_maker", "perk_machine_maker",
                      "character_maker", "weapon_maker", "ee_maker"):
@@ -230,6 +317,22 @@ class TestDispatchAndMatrix(TempOut):
             self.assertTrue(os.path.isdir(r["out"]), tool)
         r = GT.export("weapon_maker", "CoD2", log=lambda *_a: None)
         self.assertIn("cod2_export", r["out"])
+        for game in ("WaW", "BO2"):
+            r_ee = GT.export("ee_maker", game, out=os.path.join(self.tmp, "ee_" + game.lower()), log=lambda *_a: None)
+            self.assertTrue(os.path.isdir(r_ee["out"]))
+        for game in ("MW2", "MW3"):
+            r_perk = GT.export("perk_maker", game, out=os.path.join(self.tmp, "perks_" + game.lower()), log=lambda *_a: None)
+            self.assertTrue(os.path.isdir(r_perk["out"]))
+        for game in ("cod4", "cod2"):
+            prop = AHB.make_prop({"name": "xmodel/test", "source": "test", "licence": "local"}, game, [])
+            self.assertEqual(prop[game + "_model"], "xmodel/test")
+        r_hud = GT.export("hud_maker", "BO2", out=os.path.join(self.tmp, "bo2_hud"), log=lambda *_a: None)
+        self.assertTrue(os.path.isdir(r_hud["out"]))
+        r_character = GT.export("character_maker", "CoD4", out=os.path.join(self.tmp, "cod4_character"), log=lambda *_a: None)
+        self.assertTrue(os.path.isdir(r_character["out"]))
+        for game in ("CoD4", "CoD2"):
+            r_voice = GT.export("voice_maker", game, out=os.path.join(self.tmp, "voice_" + game.lower()), log=lambda *_a: None)
+            self.assertTrue(os.path.isdir(r_voice["out"]))
         with self.assertRaises(ValueError):
             GT.export("gum_maker", "WaW")
         with self.assertRaises(ValueError):
@@ -244,6 +347,24 @@ class TestDispatchAndMatrix(TempOut):
         for g in GT.ORDER:
             self.assertIn(GT.label_of(g), md)
         self.assertGreaterEqual(r["summary"]["waw"]["done"], 15)
+
+    def test_every_registered_tool_declares_only_known_game_profiles(self):
+        registry_dir = os.path.join(TOOLS, "registry")
+        known = set(GT.ORDER)
+        entries = []
+        for filename in os.listdir(registry_dir):
+            if not filename.endswith(".json"):
+                continue
+            with open(os.path.join(registry_dir, filename), encoding="utf-8-sig") as fh:
+                entry = json.load(fh)
+            self.assertTrue(entry.get("id"), filename)
+            targets = entry.get("cod_targets")
+            self.assertIsInstance(targets, list, filename)
+            self.assertTrue(targets, filename)
+            unknown = set(targets) - known
+            self.assertEqual(unknown, set(), (filename, sorted(unknown)))
+            entries.append(entry)
+        self.assertGreater(len(entries), 0)
 
 
 if __name__ == "__main__":

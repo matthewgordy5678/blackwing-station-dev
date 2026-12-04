@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import round_build as R  # noqa: E402
+import game_targets as GT  # noqa: E402
 
 APP = "Blackwing Round Maker"
 BG = "#1b1f27"
@@ -110,6 +111,11 @@ class App:
         self.map_cb = ttk.Combobox(bar, state="readonly", width=44)
         self.map_cb.pack(side="left", padx=4)
         self.map_cb.bind("<<ComboboxSelected>>", self.on_map)
+        ttk.Label(bar, text="Other CoD target:").pack(side="left", padx=(8, 2))
+        self.export_target_var = tk.StringVar(value=GT.initial_target("round_maker"))
+        ttk.Combobox(bar, textvariable=self.export_target_var, values=GT.labels_for("round_maker"),
+                     state="readonly", width=8).pack(side="left", padx=2)
+        ttk.Button(bar, text="Export selected", command=self.export_selected_target).pack(side="left", padx=3)
         self.use_all = tk.IntVar(value=1)
         self.use_all_cb = ttk.Checkbutton(bar, text="use All maps settings", variable=self.use_all, command=self.toggle_use_all)
         self.use_all_cb.pack(side="left", padx=6)
@@ -792,6 +798,23 @@ class App:
                 self.q.put(("log", "FAIL build crashed: %r" % e))
                 self.q.put(("done", {"ok": False, "stage": R.STAGE_ROOT}))
         threading.Thread(target=work, daemon=True).start()
+
+    def export_selected_target(self):
+        """Stage a package for the selected supported game; never installs or launches it."""
+        try:
+            target = GT.key_of(self.export_target_var.get())
+        except ValueError as exc:
+            messagebox.showerror(APP, str(exc))
+            return
+        if target == "bo7":
+            return self.save_build()
+        if target == "bo3":
+            return self.export_bo3()
+        if target == "bo2":
+            return self.export_bo2()
+        self.log("Exporting legacy/offline compatibility package for %s; per-round parity is partial." % GT.label_of(target), "warn")
+        return GT.gui_export(self.root, "round_maker", target, log=lambda line: self.log(line), app=APP,
+                             rounds_dict=copy.deepcopy(self.D), rounds_key=self.key)
 
     def export_bo3(self):
         if not self.check():

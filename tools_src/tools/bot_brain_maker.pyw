@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bot_brain_core as B  # noqa: E402
 import bo3_ebm_common as K3  # noqa: E402  (Target: BO3)
+import game_targets as GT  # noqa: E402  shared per-tool target registry
 
 APP = "Blackwing Bot Brain Maker"
 BG = "#1b1f27"
@@ -119,7 +120,10 @@ class App:
         ttk.Button(bar, text="Check", command=self.check).pack(side="left", padx=6)
         ttk.Button(bar, text="Write to mod", style="Accent.TButton", command=self.write_clicked).pack(side="left", padx=6)
         # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\bot_bo3_export.py)
-        self.target = K3.target_combo(bar, side="left", padx=(4, 6))
+        self.target = tk.StringVar(value=GT.initial_target("bot_brain_maker"))
+        ttk.Label(bar, text="Target:").pack(side="left", padx=(4, 2))
+        ttk.Combobox(bar, textvariable=self.target, values=GT.labels_for("bot_brain_maker"), state="readonly", width=8).pack(
+            side="left", padx=(2, 6))
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         self.v_looks = tk.IntVar(value=0)
         self.v_move = tk.IntVar(value=0)
@@ -920,13 +924,14 @@ class App:
             self.say("ERROR not saved: fix these first (%d):" % len(errs))
             for t in errs:
                 self.say("ERROR " + t)
-            return
+            return False
         for lv, t in probs:
             if lv == "warn":
                 self.say("warn  " + t)
         B.save(d)
         self.dirty = False
         self.say("written " + B.DATA)
+        return True
 
     def check(self):
         d = copy.deepcopy(self.collect())
@@ -934,8 +939,18 @@ class App:
                 lambda ok: self.say("OK    all checks passed" if ok else "ERROR checks failed (see above)"))
 
     def write_clicked(self):
-        if self.target.get() == "BO3":
+        try:
+            target = GT.key_of(self.target.get())
+        except ValueError as exc:
+            messagebox.showerror(APP, str(exc))
+            return
+        if target == "bo3":
             return self.write_bo3()
+        if target == "bo2":
+            # T6 exporter reads the canonical brain.json; validate and save first.
+            if not self.save():
+                return
+            return GT.gui_export(self.root, "bot_brain_maker", target, log=self.say, app=APP)
         return self.write()
 
     def write_bo3(self):

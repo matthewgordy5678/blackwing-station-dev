@@ -12,6 +12,7 @@ if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
 from bo7_native.gameplay_integration import compile_gameplay_contract  # noqa: E402
+import game_targets as GT  # noqa: E402
 
 
 class GameplayCompilerApp(tk.Tk):
@@ -36,7 +37,7 @@ class GameplayCompilerApp(tk.Tk):
         frm.pack(fill="x")
 
         self.pkg_v = tk.StringVar(value=r"D:\zm_bo7_staging\bo7_native\world_pkg")
-        self.target_v = tk.StringVar(value="bo7")
+        self.target_v = tk.StringVar(value=GT.initial_target("bo7_gameplay_compiler"))
         self.script_v = tk.StringVar(value="Auto-detect from map dependencies")
         self.navigation_v = tk.StringVar(value="Auto-detect from map dependencies")
         ttk.Label(frm, text="World Compiler Package:").grid(row=0, column=0, sticky="w", pady=4)
@@ -50,7 +51,7 @@ class GameplayCompilerApp(tk.Tk):
         ttk.Button(frm, text="Select nav files...", command=self._pick_navigation).grid(row=2, column=2, padx=4)
         ttk.Label(frm, text="Target:").grid(row=3, column=0, sticky="w", pady=4)
         ttk.Combobox(frm, textvariable=self.target_v, state="readonly", width=16,
-                     values=("bo7", "bo3", "waw", "bo1", "bo2", "iw4x", "iw5", "cod4", "cod2")).grid(
+                     values=GT.labels_for("bo7_gameplay_compiler")).grid(
                          row=3, column=1, padx=6, pady=4, sticky="w")
         frm.columnconfigure(1, weight=1)
 
@@ -66,14 +67,14 @@ class GameplayCompilerApp(tk.Tk):
             self.pkg_v.set(p)
 
     def _pick_scripts(self) -> None:
-        paths = filedialog.askopenfilenames(title="Choose related BO3 gameplay scripts",
+        paths = filedialog.askopenfilenames(title="Choose related gameplay scripts",
                                             filetypes=(("GSC / CSC scripts", "*.gsc *.csc"), ("All files", "*.*")))
         if paths:
             self.script_paths = list(paths)
             self.script_v.set("; ".join(Path(p).name for p in paths))
 
     def _pick_navigation(self) -> None:
-        paths = filedialog.askopenfilenames(title="Choose related BO3 navigation / collision sources",
+        paths = filedialog.askopenfilenames(title="Choose related navigation / collision sources",
                                             filetypes=(("Navigation sources", "*.nav *.navmesh *.aabb *.colmap"),
                                                        ("All files", "*.*")))
         if paths:
@@ -82,7 +83,7 @@ class GameplayCompilerApp(tk.Tk):
 
     def _run(self) -> None:
         try:
-            r = compile_gameplay_contract(self.pkg_v.get().strip(), target=self.target_v.get(),
+            r = compile_gameplay_contract(self.pkg_v.get().strip(), target=GT.key_of(self.target_v.get()),
                                           script_paths=self.script_paths or None,
                                           navigation_files=self.navigation_paths or None)
             self.log.delete("1.0", "end")

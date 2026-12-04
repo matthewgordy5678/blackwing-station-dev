@@ -16,7 +16,11 @@
     "tools\\asset_loading_backends.py",
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",
-    "tools\\game_targets.py"
+    "tools\\game_targets.py",
+    "oldcod_content_gen.py",
+    "oldcod_target.py",
+    "t6_content_gen.py",
+    "t6iw_target.py"
   ],
   "tests": "tools\\tests\\mode_maker_smoke.py",
   "needs": "Python 3.12 with lupa (the checks); tkinter",

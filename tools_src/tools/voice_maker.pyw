@@ -157,7 +157,7 @@ class App:
         # writes BO3 alias csv + plr_<char>_<event> hooks (tools\voice_bo3_export.py) to D:\zm_bo7_staging\bo3_export\voice
         tk.Label(bar, text="Target:", bg=BG, fg=DIM, font=F(10)).pack(side="left", padx=(6, 2))
         self.v_target = tk.StringVar(value=GT.initial_target("voice_maker"))
-        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("voice_maker", only=("bo7", "bo3", "waw", "bo1")),
+        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("voice_maker"),
                            state="readonly", width=5)
         tcb.pack(side="left", padx=(0, 6))
         _lab = lambda: self.b_bi.configure(  # noqa: E731

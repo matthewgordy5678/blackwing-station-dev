@@ -1,0 +1,28 @@
+{
+  "id": "class_page_maker",
+  "name": "Blackwing Class Page Maker",
+  "script": "tools\\class_page_maker.pyw",
+  "description": "87 original BO3 guns inside BO7's own class page, each in the tab you choose (SMG with SMG, a WONDER WEAPON tab). Shows the picture, plays the original BO3 sounds, puts everything into BO7 with a backup and takes it out again. Offline / private matches only, needs Stock Mod Zones.",
+  "category": "weapons",
+  "exe_name": "Blackwing Class Page Maker",
+  "kronos_optional": true,
+  "helpers": [
+    "bw_paths.py",
+    "class_page_core.py",
+    "bo3_weapon_pack.py",
+    "bo3_gun_sounds.py",
+    "bo3_gun_icons.py",
+    "bo3_gun_to_ff.py",
+    "custom_ff_core.py",
+    "bo3_fetch.py",
+    "prop_match.py",
+    "voice_maker_core.py"
+  ],
+  "data_files": [
+    "tools\\class_page_template.lua",
+    "tools\bo3_guns_template.gsc"
+  ],
+  "cod_targets": [
+    "bo7"
+  ]
+}

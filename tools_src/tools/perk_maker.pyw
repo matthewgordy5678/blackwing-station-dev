@@ -31,6 +31,7 @@ sys.path.insert(0, HERE)
 import perks_gen as G  # noqa: E402
 import items_gen as IG  # noqa: E402
 import items_ui  # noqa: E402
+import game_targets as GT  # noqa: E402
 
 APP = "Blackwing Perk / Augment Maker"
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingPerkMaker")
@@ -875,8 +876,8 @@ class App(items_ui.ItemsMixin):
         self.undo_b.pack(side="left", padx=(10, 0))
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         ttk.Label(bar, text="Target:").pack(side="left")
-        self.target = tk.StringVar(value="BO7")
-        ttk.Combobox(bar, textvariable=self.target, values=("BO7", "BO3", "WaW", "BO1", "BO2"), state="readonly", width=5).pack(side="left", padx=(4, 8))
+        self.target = tk.StringVar(value=GT.initial_target("perk_maker"))
+        ttk.Combobox(bar, textvariable=self.target, values=GT.labels_for("perk_maker"), state="readonly", width=7).pack(side="left", padx=(4, 8))
         self.check_b = ttk.Button(bar, text="1. Check", command=self.check)
         self.check_b.pack(side="left")
         self.build_b = ttk.Button(bar, text="2. Save & Build", style="Accent.TButton", command=self.save_build, state="disabled")
@@ -2270,6 +2271,49 @@ class App(items_ui.ItemsMixin):
                 messagebox.showwarning(APP, "The BO2 output found problems - see the Build log tab.")
         self.runner.start(cmd, self.log_line, done)
 
+    # MW2 / MW3 (private client targets): export this editor's current perk data
+    # through the existing script-only buff adapter. This writes a staging pack;
+    # it does not install or launch either game.
+    def run_iw(self, game):
+        if not self.py312:
+            messagebox.showerror(APP, "The %s output needs Python 3.12 (py -3.12). It was not found on this PC." % GT.label_of(game))
+            return
+        errs = self.local_errors()
+        if errs:
+            messagebox.showwarning(APP, "Fix these first (red in the Perk / Research tabs):\n\n" + "\n".join(errs[:12]))
+            return
+        os.makedirs(CACHE, exist_ok=True)
+        src = os.path.join(CACHE, game + "_perks_src.json")
+        out = os.path.join(STAGE, game + "_perks")
+        with open(src, "w", encoding="utf-8") as fh:
+            json.dump({"perks": self.data["perks"]}, fh, indent=1)
+        self.nb.select(self.tab_log)
+        self.log.delete("1.0", "end")
+        self.log.insert("end", "%s OUTPUT (private-client script pack; not installed)\n" % GT.label_of(game), "HEAD")
+        cmd = self.py312 + [os.path.join(HERE, "iw_mods_gen.py"), "--game", game,
+                            "--perks", src, "--out", out]
+        self.check_b.configure(state="disabled")
+        self.build_b.configure(state="disabled")
+
+        def done(code, lines):
+            self.check_b.configure(state="normal")
+            self.build_b.configure(state="normal")
+            self.update_status()
+            result = {}
+            for line in lines:
+                if line.startswith("RESULT "):
+                    try:
+                        rows = json.loads(line[7:])
+                        result = next((row for row in rows if row.get("game") == game), {}) if isinstance(rows, list) else rows
+                    except ValueError:
+                        pass
+            if result.get("ok") and os.path.isdir(result.get("out", "")):
+                messagebox.showinfo(APP, "%s perk buff package written to:\n%s\n\nNo game files were changed." %
+                                     (GT.label_of(game), result["out"]))
+            else:
+                self.log.insert("end", "\nExport did not complete successfully. Review the report and console output.\n", "FAIL")
+        self.runner.start(cmd, self.log_line, done)
+
     def check(self):
         if self.target.get() == "BO3":
             self.run_bo3(apply=False)
@@ -2279,6 +2323,10 @@ class App(items_ui.ItemsMixin):
             return
         if self.target.get() == "BO2":
             self.run_t6()
+            return
+        target_key = GT.key_of(self.target.get())
+        if target_key in ("iw4x", "iw5"):
+            self.run_iw(target_key)
             return
         self.run_build(apply=False)
 
@@ -2291,6 +2339,10 @@ class App(items_ui.ItemsMixin):
             return
         if self.target.get() == "BO2":
             self.run_t6()
+            return
+        target_key = GT.key_of(self.target.get())
+        if target_key in ("iw4x", "iw5"):
+            self.run_iw(target_key)
             return
         if not self.check_ok:
             # the wizard's "Save & Build now": check first, then build when it passes

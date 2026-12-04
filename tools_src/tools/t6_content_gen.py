@@ -458,8 +458,8 @@ def export_workbench(d, **_kw):
 
 
 # ---------------------------------------------------------------- MODES
-def export_mode(d, **_kw):
-    doc = _load_json(os.path.join(DATA, "modes", "modes.json"), {}) or {}
+def export_mode(d, data=None, **_kw):
+    doc = data if isinstance(data, dict) else (_load_json(os.path.join(DATA, "modes", "modes.json"), {}) or {})
     modes = [m for m in (doc.get("modes") or []) if isinstance(m, dict) and not m.get("plain")]
 
     cases = []

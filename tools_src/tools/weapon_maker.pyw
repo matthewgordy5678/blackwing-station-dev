@@ -777,7 +777,7 @@ class App:
         # BO3 level weapon table + wall-buy prefab (tools\weapon_bo3_export.py) to D:\zm_bo7_staging\bo3_export\weapons
         ttk.Label(bar, text="Target:", style="Dim.TLabel").pack(side="left", padx=(10, 2))
         self.v_target = tk.StringVar(value=GT.initial_target("weapon_maker"))
-        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("weapon_maker", only=("bo7", "bo3", "waw", "bo1", "cod4", "cod2")),
+        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("weapon_maker"),
                            state="readonly", width=5)
         self.root.after(120, self.target_changed)
         tcb.pack(side="left")

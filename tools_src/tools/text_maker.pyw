@@ -117,7 +117,7 @@ class App:
         # "Export for BO3" button writes a localized strings .str (tools\text_bo3_export.py) to D:\zm_bo7_staging\bo3_export\text
         self.b_bo3 = self.button(bar, "Export for BO3", self.export_bo3)
         self.target_var = tk.StringVar(value=GT.initial_target("text_maker"))
-        tcb = ttk.Combobox(bar, textvariable=self.target_var, values=GT.labels_for("text_maker", only=("bo7", "bo3", "waw", "bo1", "cod4", "cod2")), width=5,
+        tcb = ttk.Combobox(bar, textvariable=self.target_var, values=GT.labels_for("text_maker"), width=5,
                            state="readonly")
         self.root.after(80, self._target_changed)
         tcb.bind("<<ComboboxSelected>>", lambda ev: self._target_changed())
