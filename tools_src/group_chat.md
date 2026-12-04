@@ -212,3 +212,9 @@ Rollback snapshots are stored in both projects under `backups\online_offline_rel
 - Their five EXE SHA-256 values match the existing Google Drive EXE folder and GitHub tools_exe; Drive backups of overwritten EXEs are under tools/backups/exe_cod_target_20261204/. GitHub binary commit: c248da2.
 - Full 15-tool build remains paused because cod25-cod.exe is running under Claude's live test. The shared pauser suspended the Map Maker build; do not resume it or interfere with the live session.
 - Desktop Blackwing Tools.zip was confirmed stale (5 executables, one source file); the old archive was backed up. It will be atomically refreshed after all affected builds finish, with all 59 current EXEs and source code.
+
+## Codex checkpoint — additional CoD target EXEs — 2026-12-04 09:49 ET
+- The resumed build completed Map Maker (39.0 MB) and Perk - Augment Maker (36.4 MB); both show smoke ok.
+- BO7 restarted under Claude at 09:48:03; the shared pause helper suspended the current Sound Maker build at 09:48:07. No install, launch or mod changes by Codex.
+- Two new binaries are ready for Drive/GitHub sync after the active live test releases; remaining target batch continues from Sound Maker, then Text, Voice, Weapon, Bot Brain, Mode Maker, Round Maker and Texture Tool.
+- Desktop ZIP remains pending final build completion; the pre-upgrade ZIP backup is preserved.
