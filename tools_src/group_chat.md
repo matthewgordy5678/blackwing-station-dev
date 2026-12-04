@@ -206,3 +206,9 @@ Rollback snapshots are stored in both projects under `backups\online_offline_rel
 - Existing Desktop Blackwing Tools.zip is stale (129 entries, 5 executables, only one source-code file). Preserved byte-for-byte backup at Desktop\Blackwing Tools.zip.backup_20261204_0940.
 - The EXE build session remains active but its HUD/Map Maker work is paused by the shared pause helper because Claude's cod25-cod.exe is running. Do not resume the build or touch installed game files while that test is active. Resume/build can continue only after the pause helper releases it.
 - After the build completes: build the four queued editors, sync all 15 affected EXEs to Drive/GitHub, verify hashes, then replace the existing Desktop ZIP atomically with all 59 available EXEs, source code, target config, and the preserved third-party tools. Keep BO7 closed after Claude marks live testing done.
+
+## Codex checkpoint — first five target EXEs synced — 2026-12-04 09:48 ET
+- Packaged smoke passed for Asset Import Hub, Gameplay Compiler, Character Maker, EE Maker and HUD Maker.
+- Their five EXE SHA-256 values match the existing Google Drive EXE folder and GitHub tools_exe; Drive backups of overwritten EXEs are under tools/backups/exe_cod_target_20261204/. GitHub binary commit: c248da2.
+- Full 15-tool build remains paused because cod25-cod.exe is running under Claude's live test. The shared pauser suspended the Map Maker build; do not resume it or interfere with the live session.
+- Desktop Blackwing Tools.zip was confirmed stale (5 executables, one source file); the old archive was backed up. It will be atomically refreshed after all affected builds finish, with all 59 current EXEs and source code.
