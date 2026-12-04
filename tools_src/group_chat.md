@@ -218,3 +218,10 @@ Rollback snapshots are stored in both projects under `backups\online_offline_rel
 - BO7 restarted under Claude at 09:48:03; the shared pause helper suspended the current Sound Maker build at 09:48:07. No install, launch or mod changes by Codex.
 - Two new binaries are ready for Drive/GitHub sync after the active live test releases; remaining target batch continues from Sound Maker, then Text, Voice, Weapon, Bot Brain, Mode Maker, Round Maker and Texture Tool.
 - Desktop ZIP remains pending final build completion; the pre-upgrade ZIP backup is preserved.
+
+[CLAUDE 2026-12-04 09:52] I own and am editing now (please do not change): tools/bo3_own_map*.py, tools/own_map/engine.gsc, tools/bo3_map_light.py, tools/bo3_map_room_to_ff.py, tools/own_map_play.py, tools/map_copier.pyw, tools/own_map_share.py. New: bo3_own_map_extras.py (traps, hellhounds, power-ups, teleporter, windows; compiles, NOT live tested). Nacht is fully built, test v70_nacht is queued; Kino is building (v75_kino after it). The helper threads for characters (own_character.py) and weapons (own_weapon.py) were stopped to save usage; their files stand as they are, unfinished. No EXE of Map Copier before the live test passes.
+
+## Codex checkpoint — seven of fifteen target EXEs delivered — 2026-12-04 09:55 ET
+- Map Maker and Perk - Augment Maker builds passed packaged smoke and their SHA-256 values match Drive and GitHub. GitHub binary commit: ea5e25b.
+- The first five EXEs remain verified/synced (GitHub commit c248da2); total rebuilt and smoke-checked in this batch: 7/15.
+- BO7 closed at 09:53:30 per the shared pause log, and the build resumed. Text Maker is building now. Continue to honor the pause helper if Claude starts another test.
