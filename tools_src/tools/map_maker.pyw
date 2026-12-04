@@ -1352,6 +1352,18 @@ class W2Mixin:
             json.dump(self.proj, fh)
         return p
 
+    def map_look(self):
+        """12-04: own floors / walls / ceilings / doors, or the original BO3 look, as real BO7 models (map_look_gui.py)"""
+        if not self._proj_file():
+            return
+        room = self.sel[1] if self.sel and self.sel[0] == "rooms" else None
+        try:
+            import map_look_gui
+            map_look_gui.open_window(self.root, self.proj, M.KRONOS, room)
+        except Exception as e:  # noqa: BLE001
+            self.logln(traceback.format_exc())
+            messagebox.showerror(APP, "The look window failed:\n%s" % e)
+
     def view_3d(self):
         p = self._proj_file()
         if not p:
@@ -3646,6 +3658,7 @@ class EaseMixin:
         em.add_separator()
         em.add_command(label="Map settings (host, start spot)...", command=self.settings)
         mb.add_cascade(label="Edit", menu=em)
+        mb.add_command(label="Look of this map...", command=self.map_look)
         mb.add_cascade(label="Advanced", menu=self.advanced_menu(mb))
         hm = tk.Menu(mb, tearoff=0)
         hm.add_command(label="Make your first map (tour)", command=lambda: self.tutorial(start=True))

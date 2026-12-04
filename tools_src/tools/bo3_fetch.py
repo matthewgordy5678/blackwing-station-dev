@@ -34,6 +34,16 @@ class Source:
         except ValueError:
             raise RuntimeError('%s: %s' % (tool, t[:300]))
 
+    def rows(self, tool, **a):
+        """every row: GrayWolf gives at most 500 at a time"""
+        out, at = [], 0
+        while at is not None:
+            r = self.call(tool, limit=500, offset=at, **a)
+            out += r['items']
+            n = r.get('next_offset')
+            at = n if n and n > at else None
+        return out
+
     def close(self):
         self.gw.close()
 
@@ -41,7 +51,7 @@ class Source:
         """{model name: its zone}; the game's own zones before workshop and parked ones (GrayWolf lists the smallest first)"""
         q = {'names': list(names)} if names else {'contains': [contains]}
         out = {}
-        for i in self.call('graywolf_find_assets', kinds=['model'], limit=5000, **q)['items']:
+        for i in self.rows('graywolf_find_assets', kinds=['model'], **q):
             own = i['zone'].lower().startswith('zone' + chr(92))
             if i['name'] not in out or own and not out[i['name']][1]:
                 out[i['name']] = (i['zone'], own)

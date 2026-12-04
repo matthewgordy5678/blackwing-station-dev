@@ -190,9 +190,12 @@ def bake(mp, m, gm, cap):
                     g = 1 - g
                 rgb = rgb * (1 - g[..., None]) + col * g[..., None]
     sp = m.get('specular') or {}
-    k = np.array((sp.get('tint') or [0.04])[:3], np.float32)
+    k = np.array((sp.get('tint') or ([1.0] if sp.get('path') and '$' not in sp['path'] else [0.04]))[:3], np.float32)     # no tint = the picture as it is (weapons)
     if k.max() > 0.08 and mp.img(sp.get('path') or '-'):                      # metal: colour is in the specular map, BO7 wants one colour
         rgb = rgb + 0.8 * tiled(mp.img(sp['path']), size, (1, 1))[..., :3] * k
+    em = m.get('emissive') or {}
+    if mp.img(em.get('path') or '-') and '$' not in em['path']:                # what glows in BO3 gets its glow colour here (our BO7 material has no light of its own)
+        rgb = rgb + 0.8 * tiled(mp.img(em['path']), size, (1, 1))[..., :3] * np.array((em.get('color') or [1, 1, 1])[:3], np.float32).clip(0, 1) ** (1 / 2.2)
     return Image.fromarray((np.clip(rgb, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8))
 
 

@@ -2,7 +2,7 @@
   "id": "cod_clipboard",
   "name": "Blackwing Cross-Game Copy & Paste",
   "script": "tools\\cod_clipboard.pyw",
-  "description": "One-action Cross-Game Copy & Paste for supported assets, with source-folder selection, dependency-aware Radiant map packages, cancellation, progress, and explicit target/runtime capability labels across nine CoD targets. BO3 to BO7: original maps (cut into pieces), weapons and characters by name become model zones for Stock Mod Zones (look only; held model and one lobby live tested, characters and many pieces not yet).",
+  "description": "One-action Cross-Game Copy & Paste for supported assets, with source-folder selection, dependency-aware Radiant map packages, cancellation, progress, and explicit target/runtime capability labels across nine CoD targets. BO3 to BO7: original maps (cut into pieces), weapons and characters by name become model zones for Stock Mod Zones (look only; held model and one lobby live tested, characters and many pieces not yet). 12-04: \"All of BO3...\" builds gun packs (87 original guns in 4 zones + one script) and whole Zombies maps one after the other.",
   "category": "ports",
   "exe_name": "Blackwing Cross-Game Copy Paste",
   "cod_targets": [
@@ -50,7 +50,9 @@
     "bo3_fetch.py",
     "bo3_character_to_ff.py",
     "bo3_whole_map_to_ff.py",
-    "prop_match.py"
+    "prop_match.py",
+    "bo3_weapon_pack.py",
+    "bo3_all_maps.py"
   ],
   "data_files": [
     "data\\game_targets.json",
@@ -66,6 +68,7 @@
     "data\\hybrid_surface\\kino_resolution_pack\\source\\kino_blocker2_texture_pack\\03_alpha_kino_chandelier_a.png",
     "data\\hybrid_surface\\kino_resolution_pack\\source\\kino_blocker2_texture_pack\\04_emissive_kino_console_e.png",
     "data\\world_selector_hybrid_maps.json",
-    "data\\bo7_human_skeleton.json"
+    "data\\bo7_human_skeleton.json",
+    "tools\\bo3_guns_template.gsc"
   ]
 }

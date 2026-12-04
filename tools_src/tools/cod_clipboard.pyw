@@ -77,6 +77,7 @@ class ClipboardApp(tk.Tk):
         self.name_var = tk.StringVar(value="blackwing_asset")
         ttk.Entry(row1, textvariable=self.name_var, width=34).pack(side="left", padx=6)
         ttk.Button(row1, text="Find in BO3", command=self._find_bo3).pack(side="left", padx=3)
+        ttk.Button(row1, text="All of BO3...", command=self._bulk_window).pack(side="left", padx=3)
 
         ttk.Label(cp, text="BO3 to BO7: leave the path empty and type a BO3 name, or a part of it and Find. Example: zm_zod, c_zom_der_zombie_body1, wpn_t7_zmb_hd_thundergun_world").pack(anchor="w")
         row2 = ttk.Frame(cp)
@@ -169,6 +170,65 @@ class ClipboardApp(tk.Tk):
                 self._events.put(("error", str(exc)))
 
         self._worker = threading.Thread(target=run, name="BlackwingFindBO3", daemon=True)
+        self._worker.start()
+
+    def _bulk_window(self) -> None:
+        """12-04: many at once. Gun packs (bo3_weapon_pack.py) and whole maps (bo3_all_maps.py); what is finished is skipped, so it can be stopped any time"""
+        import bo3_all_maps as A
+        import bo3_weapon_pack as P
+        w = tk.Toplevel(self)
+        w.title("All of BO3 to BO7")
+        ttk.Label(w, justify="left", wraplength=520, text="Pick what to build (Ctrl or Shift for more than one). Guns: original models with magazines and one script for all. "
+                  "Maps: original look in pieces, one map is hours of work and some GB. A map from here has no solid walls: for that use Map Maker > Look of this map.").pack(padx=10, pady=8)
+        rows = [("guns", k, "Guns: %s (%d)" % (k, len(v))) for k, v in P.PACKS.items()] + [("map", k, "Map: " + v) for k, v in A.NAMES.items()]
+        box = tk.Listbox(w, selectmode="extended", width=60, height=len(rows))
+        box.pack(fill="both", expand=True, padx=10)
+        for r in rows:
+            box.insert("end", r[2])
+
+        def go() -> None:
+            picked = [rows[i] for i in box.curselection()]
+            if picked:
+                w.destroy()
+                self._bulk_start(picked)
+        ttk.Button(w, text="Build the picked ones", command=go).pack(pady=8)
+
+    def _bulk_start(self, picked: list) -> None:
+        if self._worker and self._worker.is_alive():
+            return
+        out = self.out_var.get().strip() or r"E:\zm_bo7_custom_ff"
+        self._cancel_event = stop = threading.Event()
+        self._set_transfer_busy(True)
+        say = lambda *a: self._events.put(("log", " ".join(str(x) for x in a)))
+
+        def run() -> None:
+            import bo3_all_maps as A
+            import bo3_weapon_pack as P
+            bad, done, A.say = [], [], say
+            try:
+                for i, (what, key, shown) in enumerate(picked):
+                    if stop.is_set():
+                        break
+                    self._events.put(("progress", i, len(picked), shown))
+                    try:
+                        if what == "guns":
+                            done.append(P.build(key, out, log=say))
+                        elif A.export([key], out, 60):
+                            bad.append(shown)
+                        else:
+                            while not stop.is_set() and A.build([key], out, 1, 60):      # one piece at a time, so Cancel works
+                                pass
+                            done.append(shown)
+                    except Exception as exc:  # noqa: BLE001
+                        say(shown, "FAILED:", exc)
+                        bad.append(shown)
+                if any(x[0] == "guns" for x in picked) and done:
+                    say("script for all guns: %s (%d guns)" % P.script(out))
+                self._events.put(("done", {"ok": not bad, "out": out, "error": "Did not work: " + ", ".join(bad) if bad else "", "conversion_status": "stopped" if stop.is_set() else "built, not installed", "built": [str(x) for x in done]}))
+            except Exception as exc:  # noqa: BLE001
+                self._events.put(("error", str(exc)))
+
+        self._worker = threading.Thread(target=run, name="BlackwingBulk", daemon=True)
         self._worker.start()
 
     def _show_found(self, names: list) -> None:
