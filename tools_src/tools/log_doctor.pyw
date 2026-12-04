@@ -56,6 +56,10 @@ try:
     import log_doctor_crash as LDC  # 12-01: crash-code table (rules.json "crash_codes")
 except Exception:  # noqa: BLE001
     LDC = None
+try:
+    import maintenance_recovery as MR  # noqa: E402
+except Exception:  # noqa: BLE001
+    MR = None
 
 APP = "Blackwing Log Doctor"
 VERSION = "1.0"
@@ -1026,7 +1030,7 @@ def gui():
     st.map("Treeview", background=[("selected", "#1e40af")])
     st.configure("TCombobox", fieldbackground=PANEL, background=PANEL, foreground=FG)
 
-    state = {"res": None, "logs": [], "lines": None}
+    state = {"res": None, "logs": [], "lines": None, "maintenance": None, "maintenance_thread": None}
 
     def btn(parent, text, cmd, color="#3a4056"):
         return tk.Button(parent, text=text, command=cmd, bg=color, fg="white", bd=0, activebackground="#475569",
@@ -1068,6 +1072,8 @@ def gui():
     btn(top, "Analyze", lambda: run(), "#2a7a4b").pack(side="left", padx=4)
     btn(top, "Browse...", browse).pack(side="left", padx=4)
     btn(top, "Refresh list", lambda: fill_logs()).pack(side="left", padx=4)
+    maint_btn = btn(top, "Workspace health", lambda: run_maintenance(), "#334155")
+    maint_btn.pack(side="left", padx=4)
     btn(top, "COPY REPORT", lambda: copy_report(), "#1d4ed8").pack(side="right", padx=4)
     btn(top, "Save report...", lambda: save_report()).pack(side="right", padx=4)
 
@@ -1148,6 +1154,8 @@ def gui():
     # report tab
     f_rep, t_rep = textbox(nb)
     nb.add(f_rep, text="Report text")
+    f_health, t_health = textbox(nb)
+    nb.add(f_health, text="Workspace health")
 
     def put(t, s, tag=None):
         t.insert("end", s, tag)
@@ -1342,6 +1350,53 @@ def gui():
             with open(p, "w", encoding="utf-8") as fh:
                 fh.write(report_text(state["res"]))
             status.set("Saved %s" % p)
+
+    def run_maintenance():
+        if MR is None:
+            messagebox.showerror(APP, "Shared maintenance helpers are not bundled.")
+            return
+        worker = state.get("maintenance_thread")
+        if worker and worker.is_alive():
+            return
+        maint_btn.config(state="disabled")
+        status.set("Checking workspace health, version compatibility, backups and EXE sync (read-only)...")
+        root.config(cursor="watch")
+
+        def work():
+            try:
+                report = MR.run_maintenance_check(WORKBENCH, run_version_check=True)
+                result = {"report": report}
+            except Exception as exc:  # noqa: BLE001
+                result = {"error": "%s: %s" % (type(exc).__name__, exc)}
+
+            def finish():
+                if not root.winfo_exists():
+                    return
+                maint_btn.config(state="normal")
+                root.config(cursor="")
+                state["maintenance"] = result
+                t_health.delete("1.0", "end")
+                if result.get("error"):
+                    t_health.insert("end", result["error"])
+                    status.set("Workspace maintenance check failed.")
+                    return
+                rep = result["report"]
+                sync = rep.get("exe_drive_sha256") or {}
+                compact = {"checked_at": rep.get("checked_at"), "issues": rep.get("issues"),
+                           "registered_tools": rep.get("project_health", {}).get("registry_entries"),
+                           "exe_sha256": {"built": sync.get("built_local"), "synced": sync.get("synced_exact_sha256_on_drive"),
+                                          "expected": sync.get("registered_exes"),
+                                          "stale_or_missing": sync.get("stale_or_missing_drive", [])},
+                           "version_compatibility": rep.get("version_compatibility"),
+                           "native_runtime_gates": rep.get("native_runtime_gates"),
+                           "bo7_launched": rep.get("bo7_launched"), "mods_installed": rep.get("mods_installed")}
+                t_health.insert("end", json.dumps(compact, indent=2))
+                nb.select(f_health)
+                status.set("Workspace maintenance complete. BO7 was not launched; see Workspace health tab.")
+            root.after(0, finish)
+
+        state["maintenance_thread"] = threading.Thread(target=work, daemon=True)
+        state["maintenance_thread"].start()
 
     def run():
         if not state["logs"]:

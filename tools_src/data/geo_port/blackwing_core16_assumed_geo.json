@@ -2,7 +2,7 @@
  "tool": "tools/bo3_room_to_bo7_geo.py",
  "version": 1,
  "map": "blackwing",
- "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_battlefront_outbreak.map",
+ "source": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_battlefront_outbreak.map",
  "catalog": "assumed",
  "catalog_entries": [
   {

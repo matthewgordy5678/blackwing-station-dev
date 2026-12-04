@@ -8,5 +8,23 @@
   "core": "tools\\gum_core.py",
   "data": "data\\gums\\gums.json",
   "switch": "py -3 tools\\gum_core.py --test on [--key 4] [--give <gum id>] | --test off | --test status (store file cod25\\kronos\\blackwing_gums\\settings.json; dvar bw_gums wins)",
-  "tests": "py -3 -m unittest tools/tests/test_gum_maker.py"
+  "tests": "py -3 -m unittest tools/tests/test_gum_maker.py",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

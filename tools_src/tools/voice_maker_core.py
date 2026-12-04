@@ -1195,7 +1195,13 @@ def run_doctor(paths, map_key, only="alias_caps,szc_once", log=print):
 
 
 def main(argv):
-    """CLI: python -I voice_maker_core.py coverage | export | bo3"""
+    """CLI: python -I voice_maker_core.py coverage | export | bo3   (--target bo3: voice_bo3_export.py)"""
+    if "--target" in argv:   # 12-01 claude-bo3-char-voice-text: --target bo3 = the BO3 export (voice_bo3_export.py), BO7 unchanged
+        i = argv.index("--target")
+        if i + 1 < len(argv) and str(argv[i + 1]).lower() == "bo3":
+            import voice_bo3_export
+            return voice_bo3_export.main([x for j, x in enumerate(argv) if j not in (i, i + 1)])
+        argv = [x for j, x in enumerate(argv) if j not in (i, i + 1)]
     m = Model()
     for s in m.messages:
         print(s)

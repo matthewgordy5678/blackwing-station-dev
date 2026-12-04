@@ -2,7 +2,7 @@
  "tool": "tools/bo3_room_to_bo7_geo.py",
  "version": 1,
  "map": "harvest",
- "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_harvest_feast.map",
+ "source": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_harvest_feast.map",
  "catalog": "assumed",
  "catalog_entries": [
   {

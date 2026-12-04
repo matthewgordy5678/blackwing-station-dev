@@ -1,0 +1,39 @@
+{
+  "category": "content",
+  "needs": "Python 3.12 (tkinter); acts.exe for the GSC compile check",
+  "id": "economy_maker",
+  "name": "Blackwing Economy Maker",
+  "script": "tools\\economy_maker.pyw",
+  "exe_name": "Blackwing Economy Maker",
+  "icon": "tools\\economy_maker.ico",
+  "core": "tools\\economy_core.py",
+  "data": "data\\economy.json",
+  "data_optional": true,
+  "description": "POINTS + SALVAGE, the one economy the Gun Tool (Armory / rarity) and Workbench Maker read; single owner of starting points (Round Maker's start_points read as the first default). Points: start, bonus per kill / headshot / melee, per round, team share (BO7 gives its own Essence; ours are bonuses on top); BO3-only values: per hit / door / repair / double points length. Salvage: normal + rare drop chances, elites / bosses by max health, per round, start, carry caps, team share, or paid as Essence. Per-map overrides. Live preview by round 5/10/20 against doors, perks, box, PaP, rarity and recipe prices. Save & Build: data\\economy.json + weapon GSC rows (compile GetZero 0, pool check, install when BO7 closed); Target BO3: custom currency script (staging).",
+  "helpers": [
+    "economy_core.py",
+    "gun_tool_core.py",
+    "gun_tool_tabs.py",
+    "box_maker_core.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "tests": "tools\\tests\\test_box_maker.py",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

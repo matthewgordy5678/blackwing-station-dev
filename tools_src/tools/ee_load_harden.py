@@ -60,7 +60,7 @@ import json
 import os
 import sys
 
-REWARD_KINDS = ("none", "points", "powerup", "perk", "text")
+REWARD_KINDS = ("none", "points", "powerup", "perk", "text", "wonder")   # 12-01 wonder = the map BO6 wonder weapon
 
 
 class EEDataError(ValueError):

@@ -25,6 +25,7 @@ import tkinter as tk  # noqa: E402
 from tkinter import ttk, messagebox, filedialog, simpledialog  # noqa: E402
 
 import text_maker_core as T  # noqa: E402
+import game_targets as GT  # noqa: E402  (12-01 claude-cod-coverage: one target list, data\game_targets.json)
 
 APP = "Blackwing Text Maker"
 BG, CARD, FG, DIM = "#14161c", "#1f232d", "#f2f4f8", "#9aa3b5"
@@ -112,6 +113,16 @@ class App:
         for txt, cmd in (("Undo last write", self.undo), ("Import CSV...", self.import_csv), ("Export CSV...", self.export_csv),
                          ("Run checks", self.run_checks), ("Rescan", self.rescan)):
             self.button(bar, txt, cmd).pack(side="right", padx=3)
+        # 12-01 claude-bo3-char-voice-text: output game. BO7 = edits go into the Blackwing files (unchanged); BO3 = the
+        # "Export for BO3" button writes a localized strings .str (tools\text_bo3_export.py) to D:\zm_bo7_staging\bo3_export\text
+        self.b_bo3 = self.button(bar, "Export for BO3", self.export_bo3)
+        self.target_var = tk.StringVar(value=GT.initial_target("text_maker"))
+        tcb = ttk.Combobox(bar, textvariable=self.target_var, values=GT.labels_for("text_maker", only=("bo7", "bo3", "waw", "bo1", "cod4", "cod2")), width=5,
+                           state="readonly")
+        self.root.after(80, self._target_changed)
+        tcb.bind("<<ComboboxSelected>>", lambda ev: self._target_changed())
+        tcb.pack(side="right", padx=(0, 6))
+        tk.Label(bar, text="Target", bg=BG, fg=FG, font=F(10, True)).pack(side="right", padx=(10, 2))
         self.status = tk.Label(self.root, text="", bg=BG, fg=DIM, font=F(9), anchor="w")
         self.status.pack(fill="x", padx=14)
 
@@ -550,6 +561,29 @@ class App:
                 "restoring")
 
     # ------------------------------------------------------------------ CSV
+    def _target_changed(self):
+        if self.target_var.get() != "BO7":
+            self.b_bo3.config(text="Export for " + self.target_var.get())
+            self.b_bo3.pack(side="right", padx=3)
+        else:
+            self.b_bo3.pack_forget()
+
+    def export_bo3(self):
+        """Target BO3: the scanned strings (data\\text\\strings.json) -> BO3 localized strings in staging"""
+        if GT.is_other(self.target_var.get()):      # WaW / BO1 / CoD4 / CoD2: oldcod_content_gen / iw_classic_gen
+            return GT.gui_export(self.root, 'text_maker', self.target_var.get(), log=self.log, app=APP)
+        area = self.area_var.get()
+
+        def work():
+            import text_bo3_export
+            return text_bo3_export.export(areas=None if area == "all" else {area}, say=self.log)
+
+        def done(r):
+            self.status.config(text="BO3: %d strings -> %s (%d notes in cant_map.txt)" % (r["strings"], r["out"], len(r["cant_map"])))
+            messagebox.showinfo(APP, "%d strings written to\n%s\n\nlocalize,blackwing  goes in the zone; README.txt says the rest."
+                                % (r["strings"], r["out"]))
+        self.bg(work, done, "exporting for BO3")
+
     def export_csv(self):
         if not self.scan:
             return

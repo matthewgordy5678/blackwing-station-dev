@@ -1,6 +1,6 @@
 {
  "map": "Mustafar (flattened)",
- "source": "tools/mustafar_flatten.py from D:\\zm_bo7_map_export\\mustafar + C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_battlefront_mustafar.map",
+ "source": "tools/mustafar_flatten.py from D:\\zm_bo7_map_export\\mustafar + %USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_battlefront_mustafar.map",
  "ground_z": 32.0,
  "rooms": {
   "antenna_base": {

@@ -141,6 +141,31 @@ def script_path(entry):
     return None
 
 
+GUIDES = os.path.join(WORKBENCH, "docs", "tool_guides")   # 12-01: Muse's how-to pages (docs\tool_guides\pages\*.md)
+
+
+def _slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", str(text or "").lower()).strip("-")
+
+
+def guide_path(entry):
+    """the how-to page for a registry entry: its "guide" key, else a page named after the tool (name / id slug)"""
+    cands = []
+    if entry.get("guide"):
+        g = entry["guide"]
+        cands.append(g if os.path.isabs(g) else os.path.join(WORKBENCH, g))
+    name = re.sub(r"\(.*?\)", "", str(entry.get("name") or ""))
+    alias = {"perk_maker": "augments-maker", "gum_maker": "gobble-gum-maker",
+             "harvest_prop_validator": "harvest-barrel-validator"}.get(entry.get("id"))
+    for s in (alias, _slug(name), _slug(re.sub(r"(?i)^blackwing\s+", "", name)), _slug(entry.get("id"))):
+        if s:
+            cands.append(os.path.join(GUIDES, "pages", s + ".md"))
+    for c in cands:
+        if os.path.isfile(c):
+            return c
+    return None
+
+
 def exe_dirs():
     out = []
     if FROZEN:
@@ -199,13 +224,20 @@ def launch_command(entry):
     return None, None, "script not there yet: %s" % entry.get("script")
 
 
-def launch(entry):
+def launch(entry, target=None):
+    """target = a game label (WaW, CoD4 ...): the tool opens with that Target preselected (env BW_TARGET, read by
+    tools\\game_targets.initial_target; 12-01 claude-cod-coverage)"""
     argv, cwd, how = launch_command(entry)
     if not argv:
         return None, how
+    env = dict(os.environ)
+    env.pop("BW_TARGET", None)
+    if target:
+        env["BW_TARGET"] = target
+        how += "  [Target %s]" % target
     try:
         p = subprocess.Popen(argv, cwd=cwd, close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL)
+                             stderr=subprocess.DEVNULL, env=env)
         return p, how
     except OSError as e:
         return None, "could not start (%s): %s" % (how, e)
@@ -467,6 +499,51 @@ def main(page=None):
     bk_btn.pack(side="right", padx=4, ipady=3)
     rel_btn = tk.Button(top, text="Release check", font=F(11, True), bd=0, bg=BTN, fg="white", padx=10)
     rel_btn.pack(side="right", padx=4, ipady=3)
+    games_btn = tk.Button(top, text="Games (per CoD)", font=F(11, True), bd=0, bg="#2a5a8a", fg="white", padx=10)
+    games_btn.pack(side="right", padx=4, ipady=3)
+
+    def open_build_and_play():
+        from tkinter import filedialog, messagebox
+        mp = filedialog.askopenfilename(title="Pick Editable Radiant .map (Mustafar / Blackwing Station)",
+                                        filetypes=[("Radiant Map", "*.map"), ("All", "*.*")])
+        if not mp:
+            return
+        try:
+            from bo7_native.full_pipeline import run_full_pipeline
+            name = os.path.splitext(os.path.basename(mp))[0]
+            out = os.path.join(r"D:\zm_bo7_staging\bo7_native_runs", name)
+            rep = run_full_pipeline(name, mp, out, src_game="bo3", dst_game="bo7")
+            show(json.dumps(rep, indent=2))
+            if rep.get("build_and_play_ready"):
+                messagebox.showinfo(APP, "Build & Play READY for %s!\nLaunch the target game manually to play." % name)
+            else:
+                messagebox.showwarning(
+                    APP,
+                    "Offline 6-stage build finished -> %s\n\n"
+                    "Build & Play is LOCKED (%s): BO7 native runtime registration is not yet verified.\n"
+                    "Host-map routing is NOT treated as custom map launching."
+                    % (out, rep.get("stages", {}).get("runtime_status", "blocked")),
+                )
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror(APP, "Unified Pipeline failed:\n%s" % exc)
+
+    tk.Button(top, text="Build & Play", font=F(11, True), bd=0, bg="#2a7a4b", fg="white", padx=10,
+              command=open_build_and_play).pack(side="right", padx=4, ipady=3)
+
+    def open_standalone_godot():
+        from tkinter import messagebox
+        godot_exe = r"D:\zm_bo7_staging\tools\godot4\Godot_v4.3-stable_win64.exe"
+        launcher = r"D:\zm_bo7_staging\standalone_godot\blackwing_launcher"
+        if not os.path.isfile(godot_exe):
+            messagebox.showwarning(APP, "Godot 4.3 portable not found at:\n" + godot_exe)
+            return
+        subprocess.Popen([godot_exe, "--path", launcher])
+        show("Launched Blackwing Standalone Galaxy Selector (Godot 4.3).")
+
+    tk.Button(top, text="Play Standalone", font=F(11, True), bd=0, bg="#6b3fa0", fg="white", padx=10,
+              command=open_standalone_godot).pack(side="right", padx=4, ipady=3)
+    sw_btn = tk.Button(top, text="Switches", font=F(11, True), bd=0, bg=BTN, fg="white", padx=10)
+    sw_btn.pack(side="right", padx=4, ipady=3)
 
     def open_paths():  # PORTABLE TOOLS 11-30: Settings > Paths (every folder the tools use, one config file)
         if bw_paths is None:
@@ -624,6 +701,90 @@ def main(page=None):
         if sp:
             tk.Button(bar, text="Show script folder", font=F(11), bd=0, bg=BTN, fg="white", padx=10,
                       command=lambda: startfile(os.path.dirname(sp))).pack(side="left", padx=8, ipady=5)
+        gp = guide_path(e)   # 12-01: how-to page (docs\tool_guides)
+        if gp:
+            tk.Button(bar, text="How-to guide", font=F(11), bd=0, bg=BTN, fg="white", padx=10,
+                      command=lambda: startfile(gp)).pack(side="left", padx=8, ipady=5)
+        if os.path.isfile(os.path.join(GUIDES, "index.md")):
+            tk.Button(bar, text="All tool guides", font=F(11), bd=0, bg=BTN, fg="white", padx=10,
+                      command=lambda: startfile(os.path.join(GUIDES, "index.md"))).pack(side="left", padx=8, ipady=5)
+
+    # ---------------- GAMES page: one tab per Call of Duty game (12-01 claude-cod-coverage, data\game_targets.json)
+    def build_games_page():
+        f = page_frame("games")
+        for w in f.winfo_children():
+            w.destroy()
+        tk.Label(f, text="GAMES", bg=BG, fg=FG, font=F(18, True)).pack(anchor="w")
+        tk.Label(f, text="One tab per game: only the tools that can write for it. 'Open' starts the tool with that Target "
+                         "already picked. Offline / private modding only - never games with online anti-cheat.",
+                 bg=BG, fg=DIM, font=F(10), wraplength=900, justify="left").pack(anchor="w")
+        try:
+            import game_targets as GT
+        except Exception as ex:  # noqa: BLE001
+            tk.Label(f, text="game_targets.py not found: %s" % ex, bg=BG, fg=RED, font=F(11)).pack(anchor="w")
+            return
+        by_id = {e["id"]: e for e in st["entries"]}
+        nb = ttk.Notebook(f)
+        nb.pack(fill="both", expand=True, pady=6)
+        for g in GT.ORDER:
+            t = GT.targets()[g]
+            tab = tk.Frame(nb, bg=BG)
+            nb.add(tab, text=" %s " % t["label"])
+            try:
+                s = GT.status(g)
+            except Exception as ex:  # noqa: BLE001
+                s = {"label": "status unknown (%s)" % ex, "verified": False, "installed": False, "where": ""}
+            tk.Label(tab, text=t["title"], bg=BG, fg=FG, font=F(14, True), anchor="w").pack(anchor="w", padx=6, pady=(6, 0))
+            col = GREEN if s.get("verified") else (AMB if s.get("installed") else DIM)
+            tk.Label(tab, text="Status: %s%s" % (s["label"], ("   (" + s["where"] + ")") if s.get("where") else ""),
+                     bg=BG, fg=col, font=F(10, True), anchor="w").pack(anchor="w", padx=6)
+            tk.Label(tab, text="How: %s   |   output: %s   |   zombies: %s" % (
+                t["how"], t["out"], "yes" if t["zombies"] else ("wave survival" if t.get("survival") else "no (MP)")),
+                bg=BG, fg=DIM, font=F(9), anchor="w", wraplength=900, justify="left").pack(anchor="w", padx=6, pady=(0, 6))
+            box = tk.Frame(tab, bg=BG)
+            box.pack(fill="both", expand=True, padx=4)
+            for tool, stv in GT.tools_for(g):
+                e = by_id.get(tool)
+                row = tk.Frame(box, bg=CARD)
+                row.pack(fill="x", pady=2)
+                name = re.sub(r"^Blackwing ", "", e["name"]) if e else tool
+                tk.Label(row, text=name, bg=CARD, fg=FG, font=F(11, True), width=26, anchor="w").pack(side="left", padx=8, pady=4)
+                tk.Label(row, text="YES" if stv == "done" else "partial", bg=CARD, fg=GREEN if stv == "done" else AMB,
+                         font=F(10, True), width=7).pack(side="left")
+                nt = GT.note(tool, g) or GT.backend(tool, g)
+                tk.Label(row, text=nt, bg=CARD, fg=DIM, font=F(9), anchor="w", wraplength=430, justify="left").pack(
+                    side="left", fill="x", expand=True)
+                if g not in ("bo7", "bo3") and (tool in ("ee_maker",)):
+                    tk.Button(row, text="Export now", font=F(10, True), bd=0, bg=BTN, fg="white",
+                              command=lambda tl=tool, lab=t["label"]: export_now(tl, lab)).pack(side="right", padx=4, pady=3)
+                if e:
+                    tk.Button(row, text="Open (%s)" % t["label"], font=F(10, True), bd=0, bg="#2a7a4b", fg="white",
+                              command=lambda en=e, lab=t["label"]: open_for_game(en, lab)).pack(side="right", padx=6, pady=3)
+                else:
+                    tk.Label(row, text="CLI only", bg=CARD, fg=DIM, font=F(9)).pack(side="right", padx=8)
+            gaps = [k for k, row in GT.load()["tools"].items() if row.get(g) == "gap"]
+            if gaps:
+                tk.Label(tab, text="Not built yet for %s (sensible): %s" % (t["label"], ", ".join(gaps)), bg=BG, fg=DIM,
+                         font=F(9), wraplength=900, justify="left").pack(anchor="w", padx=6, pady=4)
+
+    def open_for_game(e, label):
+        p, how = launch(e, target=label if label != "BO7" else None)
+        show(("%s: NOT started. %s" % (e["name"], how)) if p is None else
+             "%s: started (pid %s) as %s" % (e["name"], p.pid, how))
+
+    def export_now(tool, label):
+        show("%s export for %s ..." % (tool, label))
+
+        def work():
+            lines = []
+            try:
+                import game_targets as GT
+                r = GT.export(tool, label, log=lines.append)
+                msg = "\n".join(lines) + "\n\nWritten to %s\n%s" % (r.get("out"), r.get("verified", ""))
+            except Exception as ex:  # noqa: BLE001
+                msg = "\n".join(lines) + "\nFAILED: %s" % ex
+            root.after(0, lambda: show(msg))
+        threading.Thread(target=work, daemon=True).start()
 
     def startfile(d):
         try:
@@ -805,6 +966,8 @@ def main(page=None):
 
     rel_btn.config(command=do_release)
     bk_btn.config(command=lambda: startfile(backups_dir()))
+    games_btn.config(command=build_games_page)
+    sw_btn.config(command=build_switch_page)
 
     def rescan():
         s = registry_stamp()
@@ -827,12 +990,41 @@ def main(page=None):
 
     fill_tree()
     build_chips()
-    if page == "switches" or not page:
+    if page == "games":
+        build_games_page()
+    elif page == "switches" or not page:
         build_switch_page()
     show("Blackwing Studio: click a tool on the left to open it (each tool runs as its own program).\n"
          "Workbench: %s\nKronos: %s%s" % (WORKBENCH, KRONOS, "\n(packaged exe)" if FROZEN else ""))
     tick()
+    from shared_asset_review import attach
+    attach(root, skeleton=False)
+    start_change_guard(root, show)
     root.mainloop()
+
+
+def start_change_guard(root, show):
+    """In the background: has finished work gone missing? Then an automatic snapshot (12-02). Never stops Studio."""
+    found = []
+
+    def work():
+        try:
+            import change_guard
+            found.append(change_guard.auto_snapshot())
+        except Exception as e:  # noqa: BLE001
+            found.append(e)
+
+    def look():
+        if not found:
+            root.after(500, look)
+        elif isinstance(found[0], Exception):
+            show("Change Guard could not check the files: %s" % found[0])
+        elif found[0]["lost"]:
+            rows = found[0]["lost"]
+            show("CHANGE GUARD: %d thing(s) may be LOST. Open Blackwing Change Guard.\n%s" % (
+                len(rows), "\n".join("  %s: %s" % (r["file"], r["why"]) for r in rows[:8])))
+    threading.Thread(target=work, daemon=True).start()
+    root.after(500, look)
 
 
 def cli(argv):

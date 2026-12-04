@@ -5,12 +5,28 @@ import re
 
 HEADER = re.compile(r'^"([^"]+)"\s*\(\s*"(material|image)\.gdf"\s*\)\s*\{?$', re.I)
 FIELD = re.compile(r'^"(colorMap|baseImage)"\s+"((?:\\.|[^"\\])*)"', re.I)
+_INDEX_CACHE = {}
+_SLOT_INDEX_CACHE = {}
+
+
+def _gdt_files_and_signature(root):
+    root = Path(root).resolve()
+    files = []
+    for folder in ('texture_assets', 'art_assets', 'source_data'):
+        base = root / folder
+        if base.is_dir(): files.extend(base.rglob('*.gdt'))
+    files = tuple(sorted(set(p.resolve() for p in files)))
+    signature = tuple((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files if p.exists())
+    return root, files, signature
 
 
 def index(root):
+    root, files, signature = _gdt_files_and_signature(root)
+    cached = _INDEX_CACHE.get(str(root))
+    if cached and cached[0] == signature:
+        return cached[1]
     values = defaultdict(set)
-    for folder in ('texture_assets', 'art_assets', 'source_data'):
-        for gdt in sorted((root / folder).rglob('*.gdt')):
+    for gdt in files:
             active = None
             try:
                 with gdt.open(encoding='utf-8-sig', errors='replace') as stream:
@@ -26,6 +42,7 @@ def index(root):
                                 values[active].add(match[2].replace('\\', '/').replace('//', '/'))
             except OSError as exc:
                 raise OSError(f'Could not read BO3 GDT {gdt}: {exc}') from exc
+    _INDEX_CACHE[str(root)] = (signature, values)
     return values
 
 
@@ -60,13 +77,17 @@ def resolve_colours(root, material_names):
 # (see probe_gdt_fields); slot names are never guessed.
 import json as _json
 
-#: Slots known to the resolver. Only colour has a confirmed GDT field.
-KNOWN_SLOTS = ("colour", "normal", "specular", "emissive")
-#: Confirmed field map: empty lists are deliberate (unverified slots).
-CONFIRMED_FIELD_MAP = {"colour": ["colorMap"], "normal": [], "specular": [], "emissive": []}
+# Field names verified in editable BO3 project GDT files (Blackwing project
+# GDT scan, 2026-12-02). Roughness/metalness/emissive fields were not found in
+# the sampled project and remain unverified instead of being guessed.
+KNOWN_SLOTS = ("colour", "normal", "specular", "gloss", "alpha", "roughness", "emissive")
+CONFIRMED_FIELD_MAP = {"colour": ["colorMap"], "normal": ["normalMap"],
+                       "specular": ["specularMap"], "gloss": ["glossMap"],
+                       "alpha": ["alphaMap"], "roughness": [], "emissive": []}
 #: MTL keys the recovered slots feed (visual_bundle / model_convert).
 SLOT_TO_MTL_KEY = {"colour": "map_kd", "normal": "map_bump",
-                   "emissive": "map_ke", "specular": "map_ks"}
+                   "emissive": "map_ke", "specular": "map_ks", "gloss": "map_ns",
+                   "alpha": "map_d"}
 _ANY_FIELD = re.compile(r'^"([^"]+)"\s+"((?:\\.|[^"\\])*)"', re.I)
 _FIELD_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
@@ -130,14 +151,17 @@ def index_slots(root, field_map=None):
     source path under every slot (the slot distinction lives on the
     material side). Unconfigured fields are ignored.
     """
+    root, files, signature = _gdt_files_and_signature(root)
     fields = normalise_field_map(field_map)
+    cache_key=(str(root), tuple((k,tuple(v)) for k,v in sorted(fields.items())))
+    cached=_SLOT_INDEX_CACHE.get(cache_key)
+    if cached and cached[0]==signature: return cached[1]
     mat_field_to_slot = {}
     for slot, names in fields.items():
         for name in names:
             mat_field_to_slot.setdefault(name.casefold(), slot)
     values = defaultdict(lambda: defaultdict(set))
-    for folder in ('texture_assets', 'art_assets', 'source_data'):
-        for gdt in sorted((Path(root) / folder).rglob('*.gdt')) if (Path(root) / folder).is_dir() else ():
+    for gdt in files:
             active = None
             try:
                 with gdt.open(encoding='utf-8-sig', errors='replace') as stream:
@@ -159,6 +183,7 @@ def index_slots(root, field_map=None):
                                     values[active][slot].add(fvalue)
             except OSError as exc:
                 raise OSError(f'Could not read BO3 GDT {gdt}: {exc}') from exc
+    _SLOT_INDEX_CACHE[cache_key]=(signature,values)
     return values
 
 

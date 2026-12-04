@@ -254,7 +254,7 @@ Checked across 2,170 decompiled BO7 scripts:
 - **Wall-panel estimate:** `wallest.py`. Run it on any `data\maps\<key>.json`.
 - **Panel finder:** `panels.py <props_all.json> <regex> <max_thickness> <n>`.
 
-All of them are in the session scratch folder `C:\Users\Matth\AppData\Local\Temp\claude\9519414f725d5b3e\aa99cf6d-e697-4267-ba32-6720000f2c8f\scratchpad\`, which may be cleared. Copy them into `tools\re\` if they are worth keeping.
+All of them are in the session scratch folder `%USERPROFILE%\AppData\Local\Temp\claude\9519414f725d5b3e\aa99cf6d-e697-4267-ba32-6720000f2c8f\scratchpad\`, which may be cleared. Copy them into `tools\re\` if they are worth keeping.
 
 ## 7. Suggested order
 

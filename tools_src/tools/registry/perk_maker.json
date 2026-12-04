@@ -1,12 +1,39 @@
-﻿{
+{
   "id": "perk_maker",
-  "name": "Blackwing Augments Maker",
+  "name": "Blackwing Perk / Augment Maker",
   "script": "tools\\perk_maker.pyw",
   "description": "Perks, ammo mods and field upgrades (the old Perk Maker): edit, validate, Write to mod (backup + lupa + acts checks) and the Perk test switch. augments_maker.pyw opens the same window.",
   "category": "content",
-  "exe_name": "Blackwing Augments Maker",
+  "exe_name": "Blackwing Perk - Augment Maker",
   "icon": "tools\\perk_maker.ico",
-  "helpers": ["perk_build.py", "perks_gen.py", "perk_icons.py", "perktest_switch.py", "bw_paths.py"],
+  "helpers": [
+    "perk_build.py",
+    "perks_gen.py",
+    "perk_icons.py",
+    "perktest_switch.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
   "tests": "tools\\tests\\test_perk_maker.py",
-  "needs": "Python 3.12 + Pillow + lupa (the exe carries them); acts.exe for the GSC compile check"
+  "needs": "Python 3.12 + Pillow + lupa (the exe carries them); acts.exe for the GSC compile check",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

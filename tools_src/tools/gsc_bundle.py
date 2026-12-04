@@ -281,6 +281,25 @@ def run(args, timeout=900):
         return 1, str(e)
 
 
+def link_problem(path, work):
+    """one call to a function BO7 does not have = BO7 refuses the WHOLE bundle (12-02: getdvarstring killed zm_bwb_core).
+    Text of the problem, or "" when BO7 should take it. BW_SKIP_LINK_CHECK=1 turns it off."""
+    if os.environ.get("BW_SKIP_LINK_CHECK") == "1":
+        return ""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import gsc_port_core as G
+        r = G.check(path, work=work)
+    except Exception as e:  # noqa: BLE001 - no database / no decompiler: the compile checks still count
+        say("  link check not possible: %s" % e)
+        return ""
+    if not r["missing"]:
+        return ""
+    return "BO7 would refuse this script: " + "; ".join("%s (%s)" % (m["call"], m["why"]) for m in r["missing"][:8])
+
+
 def check_gsc(path, work, kronos_name=None):
     """compile checks for one .gsc; returns dict ok, detail, gscc (Kronos-style .gscc path or None)"""
     stem = os.path.splitext(os.path.basename(path))[0]
@@ -307,6 +326,9 @@ def check_gsc(path, work, kronos_name=None):
         if code != 0 or not os.path.isfile(kb + ".gscc"):
             return {"ok": False, "detail": "Kronos-style compile failed: " + out.strip()[-600:], "gscc": None}
         kgscc = kb + ".gscc"
+    bad = link_problem(kgscc or path, work)
+    if bad:
+        return {"ok": False, "detail": bad, "gscc": None}
     return {"ok": True, "detail": "compiles, GetZero 0, %d bytes, %.0f s" % (os.path.getsize(base + ".gscc"),
                                                                              time.time() - t0),
             "gscc": kgscc, "bytes": os.path.getsize(base + ".gscc")}
@@ -453,6 +475,11 @@ def install(verbose=True):
         json.dump(state, fh, indent=1)
     res["backup"] = bid
     sr = slot_report()
+    try:  # 12-01 Test Everything WATCH: queue a smoke test of the new bundles (never raises)
+        import test_everything_core
+        test_everything_core.enqueue("other", "gsc_bundle", source="gsc_bundle install")
+    except Exception:  # noqa: BLE001
+        pass
     if verbose:
         say("INSTALLED %d bundles (backup %s). blackwing_menu now uses %d slots; Kronos total %d of %d."
             % (len(res["bundles"]), bid, sr["menu"], sr["count"], SLOT_CAP))

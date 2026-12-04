@@ -125,6 +125,19 @@ def inspect_fastfile(path, log=print):
         log("Export success depends on the zone and its dependencies.")
     elif version == 0x19:
         log("Format: shared BO6/BO7 container version. This header alone cannot identify the game or verify loading.")
+        tool_dir = str(Path(__file__).resolve().parent)
+        if tool_dir not in sys.path:
+            sys.path.insert(0, tool_dir)
+        from native_asset_bridge import inspect_fastfile_structure
+        report = inspect_fastfile_structure(path)
+        log("Read-only structure: %s; blocks=%s; compression=%s; secure framing present=%s" % (
+            "valid" if report["valid"] else "invalid",
+            report.get("block_count", "unknown"),
+            report.get("compression_name", "unknown"),
+            report.get("secure_header_present", "unknown")))
+        for error in report["errors"]:
+            log("Structure error: %s" % error)
+        log("Signature validation: not performed; internal dependencies: unavailable from header-only inspection; runtime loading: not tested.")
     else:
         log("Format: IW fastfile with an unrecognized engine version.")
 

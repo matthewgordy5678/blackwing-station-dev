@@ -1,0 +1,35 @@
+{
+  "id": "door_debris_maker",
+  "name": "Blackwing Door & Debris Maker",
+  "script": "tools\\door_debris_maker.pyw",
+  "icon": "tools\\door_debris_maker.ico",
+  "category": "maps",
+  "description": "One list of every door and debris pile of a map project: price, kind, the rooms / zones it opens, depth from the start, slabs, plus validation (missing second room, duplicate rooms, zone drift, no slab, unreachable, debris off-tier). Set price / set opens / remove / BO3 depth reprice always write a <map>_ddm.json COPY. Debris is a door row with marker_kind zombie_debris (it buys like a door in game). Same project feeds BO7 (map_import) and BO3 (export_to_bo3). Muse 12-01, merged by main PC.",
+  "exe_name": "Blackwing Door & Debris Maker",
+  "core": "tools\\door_debris_maker.py",
+  "data": "data\\maps\\<key>.json (read) -> <key>_ddm.json (copy)",
+  "cli": "py -3.12 tools\\door_debris_maker.py list|validate|set-price|set-opens|add|remove|reprice <project> ...",
+  "guide": "docs\\tool_guides\\pages\\door-debris-maker.md",
+  "tests": "py -3.12 -m unittest tools/tests/test_door_debris_maker.py",
+  "needs": "Python 3.12 + Tk (standard library only)",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

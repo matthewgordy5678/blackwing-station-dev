@@ -48,6 +48,20 @@ PUBLISH = _p("publish", r"D:\zm_bo7_publish")
 GH_REPO_DIR = os.path.join(PUBLISH, "gh_repo")
 OUT_ROOT = os.path.join(PUBLISH, "bo7_releases")
 PLANS = os.path.join(os.path.dirname(HERE), "data", "release", "bo7_release_plans.json")
+# 12-01 licence rule: the installed perk icons may be the owner's LOCAL set (BO3 game-art pictures). A release always
+# ships the PUBLIC set (tools/perk_icons_bo3.py) for bw_perk_<id>.png / bw_aug_perk_<id>.png; the safety scan
+# still BLOCKS any game-art picture that gets through (data/perk_icons_gameart_hashes.json).
+PUBLIC_PERK_ICONS = os.path.join(STAGING, "perk_icons_bo3", "public")
+_PERK_ICON = re.compile(r"^bw_(aug_)?perk_[a-z0-9_]+\.png$", re.I)
+
+
+def public_icon(fn, full):
+    """the file to ship for this mod file: the public-set picture for a perk icon, else the file itself"""
+    if _PERK_ICON.match(fn):
+        pub = os.path.join(PUBLIC_PERK_ICONS, fn)
+        if os.path.isfile(pub):
+            return pub
+    return full
 
 
 def drive_blackwing():
@@ -221,7 +235,7 @@ def make_release(mods=None, audio=None, notes="", version=None, out_root=None, l
                 dns[:] = [d for d in dns if d not in ("__pycache__", ".git")]
                 for fn in fns:
                     full = os.path.join(dp, fn)
-                    z.write(full, prefix + "/" + os.path.relpath(full, base).replace("\\", "/"))
+                    z.write(public_icon(fn, full), prefix + "/" + os.path.relpath(full, base).replace("\\", "/"))
                     n += 1
     for name, t in texts.items():
         with open(os.path.join(out, name), "w", encoding="utf-8") as h:

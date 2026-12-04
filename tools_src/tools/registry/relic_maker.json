@@ -2,10 +2,39 @@
   "id": "relic_maker",
   "name": "Relic Maker",
   "script": "tools/relic_maker.pyw",
-  "description": "Make and edit relics (difficulty modifiers you equip): name, map, tier, unlock (challenge / EE step), effect, icon, video note. Writes the OFF-by-default zm_blackwing_relics.gsc and the BO7 Settings picker rows; Test in BO7 ON/OFF switch.",
+  "description": "Make and edit relics (difficulty modifiers you equip). Portal trials: the 66 relics of BO7's own maps and the trial that finds each one. Tier rewards: what every 3 relic points give. See the relic page: the real page, clickable, without BO7. 'Works?' shows which relics do something in BO7. Buttons write it into the mod with a backup and the checks.",
   "category": "content",
   "exe_name": "Blackwing Relic Maker",
   "core": "tools/relic_maker_core.py",
   "data": "data/relics/relics.json",
-  "switch": "py -3.12 tools/relic_maker_core.py on|off|status (store file cod25/kronos/blackwing_relics/settings.json; dvar bw_relics wins)"
+  "switch": "py -3.12 tools/relic_maker_core.py on|off|status (store file cod25/kronos/blackwing_relics/settings.json; dvar bw_relics wins)",
+  "helpers": [
+    "relic_maker_core.py",
+    "relic_maker_extra.py",
+    "relic_hunt_core.py",
+    "relic_rewards_core.py",
+    "relic_page_preview.py",
+    "gsc_bundle.py",
+    "gsc_pool_check.py",
+    "release_check.py",
+    "bo3_ebm_common.py",
+    "relic_bo3_export.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "data_files": [
+    "tools/relic_hunt_gsc.txt",
+    "data\\game_targets.json"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true
 }

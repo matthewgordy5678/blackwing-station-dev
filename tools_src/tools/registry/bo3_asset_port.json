@@ -1,8 +1,49 @@
 {
- "id": "bo3_asset_port",
- "name": "BO3 Asset Port",
- "script": "tools\\bo3_asset_port.pyw",
- "description": "Take any BO3 asset of our maps and make it work in BO7: Path A BO7 stand-in (name, size, shape, colour, theme score + reason) per map table; Path B Kronos texture-override test (stage / install / uninstall / status); Path C source pack (.glb copies for a future real-model loader); Path D sound route. Map Maker calls bo3_asset_port.port_asset(name).",
- "category": "maps",
- "exe_name": "Blackwing BO3 Asset Port"
+  "id": "bo3_asset_port",
+  "name": "BO3 Asset Port",
+  "script": "tools\\bo3_asset_port.pyw",
+  "description": "Take BO3 art of our maps to BO7. Texture pack: our BO3 walls and floors are matched to BO7 surfaces by itself, with preview, conflict check, put in game and take out (finds file names for BO7 pictures without a known name). Camo maker: our picture on a BO7 weapon camo. One asset / Map table: BO7 stand-in per BO3 prop. Source pack: .glb copies. Not seen in a match yet: pictures on world objects and camos.",
+  "category": "maps",
+  "exe_name": "Blackwing BO3 Asset Port",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py",
+    "tools\\camo_maker.py",
+    "tools\\prop_match.py",
+    "tools\\bo7_texture_pack.py",
+    "tools\\bo7_zone_db.py",
+    "tools\\bo3_asset_port.py",
+    "tools\\bo3_gdt_textures.py",
+    "tools\\relic_hunt_core.py",
+    "tools\\native\\bo7_name_finder.exe",
+    "tools\\kronos_folder_check.py",
+    "tools\\bo7_hybrid_surface.py",
+    "tools\\optimize_camo_wall_packing.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json",
+    "data\\bo3_asset_port\\bo7_texture_use.json",
+    "data\\bo3_asset_port\\bo7_texture_names.json",
+    "data\\bo3_asset_port\\bo7_camo_names.json",
+    "data\\hybrid_surface\\carrier_profiles.json"
+  ],
+  "tests": "tools\\tests\\test_bo7_texture_pack.py"
 }

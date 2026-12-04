@@ -1,8 +1,8 @@
 """bo7_test_runner.py - ONE-BUTTON BO7 TEST RUNNER (12-01) for import packs and bundle packs.
 
-    py -3.12 tools\\bo7_test_runner.py --project <project.json> [--row N] [options]
-    py -3.12 tools\\bo7_test_runner.py --bundle maps_v10 --key imp_mustafar_m_lf_v2 [--row N] [options]
-    py -3.12 tools\\bo7_test_runner.py --overnight [--dry-run] [--maps k1,k2] [--bundle B] [--plan maps|walls|both]
+    py -3.12 tools\\bo7_test_runner.py --project <project.json> [--row N] [--dry-run | --confirm-live-run]
+    py -3.12 tools\\bo7_test_runner.py --bundle maps_v10 --key imp_mustafar_m_lf_v2 [--row N] [--dry-run | --confirm-live-run]
+    py -3.12 tools\\bo7_test_runner.py --overnight [--dry-run | --confirm-live-run] [--maps k1,k2] [--bundle B] [--plan maps|walls|both]
              [--minutes 8] [--hours 9] [--apply] [--no-resume]      (12-01 OVERNIGHT ALL-MAPS: tools\\overnight_tester.py)
 
     options: --mode solo|survival   --minutes 6   --match-timeout 6   --shots-every 60   --tour (bundle room tour)
@@ -635,11 +635,16 @@ def _testmode(on, log=print):
         log("test mode switch failed (%s) - check tools\\testmode_switch.py status" % e)
 
 
-def run(plan, dry_run=True, log=print, safety=None, on_shot=None):
+def run(plan, dry_run=True, log=print, safety=None, on_shot=None, launch_authorized=False):
     """the whole test -> result dict (verdict PASS / FAIL / INCONCLUSIVE / ERROR / STOPPED / DRY-RUN). dry_run:
     preflight only (read-only) and every other step printed, nothing changed. safety: a shared
     auto_tester_core.Safety (the Auto Tester passes its own; else one is made here with the Esc-held-2-s watcher).
     on_shot(full, small): called for every screenshot."""
+    if not dry_run and not launch_authorized:
+        message = "live BO7 run refused: explicit owner authorization is required"
+        log("AUTHORIZATION REQUIRED: " + message)
+        return {"verdict": "AUTHORIZATION_REQUIRED", "match": "none", "end": "", "shots": [],
+                "steps": [], "error": message, "authorization_required": True}
     P = paths()
     res = {"verdict": "ERROR", "match": "none", "end": "", "shots": [], "steps": []}
     pre = "[dry-run] " if dry_run else ""
@@ -766,6 +771,8 @@ def main(argv=None):
                     help="--overnight: maps = pack self-tests, walls = wall piece check on every host, both")
     ap.add_argument("--hours", type=float, default=9.0, help="--overnight: overall time budget")
     ap.add_argument("--apply", action="store_true", help="--overnight walls: really apply the proven sources")
+    ap.add_argument("--no-auto-fix", action="store_true", help="--overnight: disable automatic repair of broken maps/bundles")
+    ap.add_argument("--no-retest", action="store_true", help="--overnight: skip re-testing a map after auto-fixing it")
     ap.add_argument("--no-resume", action="store_true", help="--overnight: start fresh (ignore the state file)")
     ap.add_argument("--key", help="pack key inside the bundle")
     ap.add_argument("--row", type=int, help="map row (solo: 1 Astra .. 6 Rex; default from the pack's host map)")
@@ -779,14 +786,20 @@ def main(argv=None):
     ap.add_argument("--no-stop-on-selftest", action="store_true")
     ap.add_argument("--out")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--confirm-live-run", action="store_true",
+                    help="explicitly authorize installing the test package and launching BO7")
     a = ap.parse_args(argv)
+    if not a.dry_run and not a.confirm_live_run:
+        ap.error("a live BO7 test requires --confirm-live-run; use --dry-run for read-only checks")
     if a.overnight:
         import overnight_tester as OT
         cfg = OT.config(bundle=a.bundle or "", maps=a.maps, plan=a.plan, minutes=a.minutes if a.minutes != 6.0 else
                         None, match_timeout=a.match_timeout, hours=a.hours, shots_every=a.shots_every,
                         after="off" if a.after == "restore" and "--after" not in (argv or sys.argv) else a.after,
-                        apply=a.apply, resume=not a.no_resume)
-        rep = OT.run(cfg, dry_run=a.dry_run, log=lambda s: print(s, flush=True))
+                        apply=a.apply, resume=not a.no_resume, auto_fix=not a.no_auto_fix,
+                        fix_retest=not a.no_retest)
+        rep = OT.run(cfg, dry_run=a.dry_run, log=lambda s: print(s, flush=True),
+                     launch_authorized=a.confirm_live_run)
         return 0 if rep.get("finished") or a.dry_run else 1
     if not (a.project or a.bundle):
         ap.error("give --project, --bundle + --key, or --overnight")
@@ -795,7 +808,8 @@ def main(argv=None):
     plan = make_plan(project=a.project, bundle=a.bundle, key=a.key, row=a.row, mode=a.mode, minutes=a.minutes,
                      match_timeout=a.match_timeout, shots_every=a.shots_every, handoff=a.handoff, tour=a.tour,
                      after=a.after, stop_on_selftest=not a.no_stop_on_selftest, out=a.out)
-    res = run(plan, dry_run=a.dry_run, log=lambda s: print(s, flush=True))
+    res = run(plan, dry_run=a.dry_run, log=lambda s: print(s, flush=True),
+              launch_authorized=a.confirm_live_run)
     return 0 if res["verdict"] in ("PASS", "DRY-RUN") else 1
 
 

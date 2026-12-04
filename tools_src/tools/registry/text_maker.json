@@ -7,9 +7,42 @@
   "exe_name": "Blackwing Text Maker",
   "core": "tools\\text_maker_core.py",
   "data": "data\\text\\strings.json",
-  "helpers": ["text_maker_core.py", "perk_build.py", "perks_gen.py", "items_gen.py", "character_maker_core.py", "weapon_build.py", "bo3_weapons_to_bo7.py", "research_to_lua.py", "perktest_gen.py", "bw_paths.py"],
-  "extra_data": ["data\\text\\words_builtin.txt"],
+  "helpers": [
+    "text_maker_core.py",
+    "perk_build.py",
+    "perks_gen.py",
+    "items_gen.py",
+    "character_maker_core.py",
+    "weapon_build.py",
+    "bo3_weapons_to_bo7.py",
+    "research_to_lua.py",
+    "perktest_gen.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "extra_data": [
+    "data\\text\\words_builtin.txt"
+  ],
   "cli": "py -3.12 tools\\text_maker_core.py scan | checks | find <text> | rename <old> <new> [--dry] [--no-mentions] | undo | export <csv> | import <csv>",
   "tests": "py -3 -m unittest tools/tests/test_text_maker.py",
-  "needs": "any Python 3 for the window; Python 3.12 + lupa (venv or py -3.12, found automatically) for Write to mod; acts.exe for the GSC compile check"
+  "needs": "any Python 3 for the window; Python 3.12 + lupa (venv or py -3.12, found automatically) for Write to mod; acts.exe for the GSC compile check",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

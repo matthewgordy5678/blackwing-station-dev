@@ -6,7 +6,31 @@
   "category": "test",
   "exe_name": "Blackwing Auto Tester",
   "core": "tools\\overnight_tester.py",
-  "helpers": ["tools\\bo7_test_runner.py", "tools\\auto_tester_core.py", "tools\\map_live_results.py", "tools\\wall_piece_check.py", "data\\autotest\\overnight_all_maps.json", "data\\autotest\\wall_pieces_all_hosts.json", "data\\autotest\\pack_match.json", "data\\autotest\\safety.json"],
+  "helpers": [
+    "tools\\bo7_test_runner.py",
+    "tools\\auto_tester_core.py",
+    "tools\\map_live_results.py",
+    "tools\\wall_piece_check.py",
+    "data\\autotest\\overnight_all_maps.json",
+    "data\\autotest\\wall_pieces_all_hosts.json",
+    "data\\autotest\\pack_match.json",
+    "data\\autotest\\safety.json",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
   "cli": "py -3.12 tools\\bo7_test_runner.py --overnight [--dry-run] [--maps k1,k2] [--bundle B] [--plan maps|walls|both] [--hours 9] [--apply] [--no-resume]; py -3.12 tools\\overnight_tester.py --parse-log <poi_reg.log> (read-only report)",
-  "needs": "Python 3.12; BO7 + Kronos launcher only for the real run"
+  "needs": "Python 3.12; BO7 + Kronos launcher only for the real run",
+  "cod_targets": [
+    "bo7"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": false,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

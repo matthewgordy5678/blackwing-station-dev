@@ -82,7 +82,8 @@ ASSIGN_MODES = {"all": "every computer uses one profile", "random": "random mix 
 ERA_NAMES = ["CALL OF DUTY", "THE OLD REPUBLIC", "THE CLONE WARS", "REIGN OF THE EMPIRE", "AGE OF REBELLION",
              "THE NEW REPUBLIC", "RISE OF THE FIRST ORDER", "HOLIDAY", "LEGO"]
 EVENTS = ["joined", "round_start", "player_down", "player_revived", "perk_bought", "computer_down", "powerup", "pap",
-          "door", "retreat"]
+          "door", "retreat", "streak", "save", "boss", "reply", "medic", "share", "last_z",
+          "ammo_help", "milestone", "order_ack"]
 # our chat events -> the BO3 hero voice events (data\\bo3_hero_vo_lines.json, from the Voice Maker data)
 VO_EVENT = {"joined": "hero_dealt", "round_start": "round_start", "player_revived": "player_revived",
             "perk_bought": "perk_bought", "computer_down": "player_down", "pap": "pap_first"}
@@ -182,9 +183,19 @@ def defaults():
         "perk_bought": ["Grabbing some upgrades.", "That's better.", "Perk-a-Cola, don't mind if I do."],
         "computer_down": bo3.get("downed") or ["I'm down! Need a revive!", "They got me! Help!"],
         "powerup": bo3.get("powerup_seen") or ["Max Ammo down! Grab it!", "Power-up, coming your way!"],
-        "pap": ["Packed and ready.", "Now we're talking. Upgraded!"],
-        "door": ["Door's open, moving up.", "Opened it up. Let's go."],
-        "retreat": ["Falling back!", "Too many, pulling back to you!"],
+        "pap": ["Pack-a-Punched! This thing shreds now.", "Weapon upgraded - bring on the elites!", "Just hit Pack-a-Punch, I'll take point."],
+        "door": ["Door's open! Push through!", "Got the door, watch the new spawns.", "Cleared the barrier - let's move up."],
+        "retreat": ["Too many here, kiting back to the group!", "Regrouping - they're swarming my corner!", "Pulling back to reload, cover!"],
+        "streak": ["On a tear! Dropping them left and right!", "12+ streak - keep 'em coming!", "Nobody's getting past this lane!"],
+        "save": ["Got that one off your back!", "Watch your six - dropped him for you.", "Close call! I've got you covered."],
+        "boss": ["Heavy contact! Focus fire on the big one!", "Elite on the field - aim for crits!", "Boss is pushing in, kite and burn it down!"],
+        "reply": ["Copy that, right behind you.", "Nice! Keep the pressure on.", "Roger that, watching the flank.", "Good call, staying sharp."],
+        "medic": ["Tossing you a field stim! Stay in the fight!", "Patched you up (+25 HP) - watch your flanks!", "Stim out, you're good to push!"],
+        "share": ["Wired you 500 Essence - grab a perk or open a door!", "Sent you 500 Essence from my stash, spend it well!"],
+        "last_z": ["Last couple zombies! Hold one if you need perks or Pack-a-Punch.", "Almost clear - tell me if you want to hit the box first."],
+        "ammo_help": ["You're running dry! Tossing you a spare ammo pack!", "Dropped some reserve mags for you - keep firing!"],
+        "milestone": ["Milestone round! This squad is locked in!", "Another 5 waves down - keep the upgrades rolling!"],
+        "order_ack": ["Copy that! Moving on your order.", "Roger that, forming up now!"],
     }
     perks = [
         {"id": "juggernog", "name": "Juggernog", "cost": 2500, "effect": "health", "value": 100},
@@ -210,7 +221,12 @@ def defaults():
         _profile("Elite", "Sweaty: fast, accurate, protects the host, buys everything.", 2,
                  ["juggernog", "double_tap", "quick_revive", "deadshot", "stamin_up"], fol_d=250, rev_pri=3,
                  rev_max=6000, tgt=3, sight=1000, dmg=140, react=200, miss=3, hum=25, b_box=1, lim=8000, keep=1500,
-                 ret_hp=45, ret_n=2, kite_n=4, kite_r=300, pu_r=400, chat_pct=35, uns_s=3, exp_pct=10),
+                 ret_hp=45, ret_n=2, kite_n=4, kite_r=300, pu_r=400, chat_pct=65, uns_s=3, exp_pct=10),
+        _profile("Squad Pro", "Human-like co-op pro: bodyguard targeting, fast revives, active comms, buys perks/PaP/doors.", 3,
+                 ["juggernog", "quick_revive", "double_tap", "stamin_up", "deadshot"], pers="chatty",
+                 fol_d=280, rev_pri=3, rev_max=6000, tgt=3, sight=1100, dmg=125, react=220, miss=6, hum=45,
+                 b_door=1, b_wall=1, b_perk=1, b_pap=1, b_box=1, lim=10000, keep=1000, ret_on=1, ret_hp=40,
+                 ret_n=3, kite_on=1, kite_n=5, kite_r=280, pu_r=450, chat_pct=80, uns_s=3, exp_pct=15),
         _profile("Custom", "Your own mix (starts as a Veteran copy).", 0,
                  ["juggernog", "quick_revive", "double_tap", "stamin_up"]),
     ]
@@ -221,7 +237,7 @@ def defaults():
         "globals": {"tick_ms": 250, "max_tick": 16, "near_ms": 1000, "far_ms": 3000, "far_u": 2000, "full_cap": 24,
                     "start_pts": 500, "comp_hp": 1000, "comp_regen": 5, "pbot_rev_s": 6, "ee_help_default": 0, "kill_pts": 60, "round_pts": 200, "door_from": 2, "door_pay": "wallet",
                     "max_perks": 4, "pap_cost": 5000, "pap_mult": 200, "pap_from": 6, "box_cost": 950,
-                    "box_rich": 3000, "chat_cd": 20, "chat_gcd": 5, "chat_screen": 1, "stall_s": 10, "out_s": 5},
+                    "box_rich": 3000, "chat_cd": 12, "chat_gcd": 4, "chat_screen": 1, "stall_s": 10, "out_s": 5},
         "personality_order": ["chatty", "hothead", "careful", "quiet"],
         "profiles": profiles,
         "assign": {"mode": "all", "all": "Veteran", "era": {}, "role": ["Veteran", "Elite", "Veteran", "Rookie"],
@@ -1069,7 +1085,7 @@ def status_text():
 # ===================================================================================================== results
 RESULT_KEYS = ["time", "round", "computers", "revives", "spent", "deaths", "stuck", "teleports", "retreats", "kites",
                "targets", "misses", "doors", "perks", "walls", "pap", "box", "powerups", "ee_steps_aside",
-               "explore_goals", "chat", "stalls", "thinks", "warn"]
+               "explore_goals", "chat", "saves", "medics", "shares", "ammo_drops", "boss_calls", "stalls", "thinks", "warn"]
 SLOT_COLS = ["slot", "profile", "revives", "spent", "stuck", "deaths", "wallet", "perks", "pap", "personality"]
 
 

@@ -17,6 +17,9 @@ Commands (py -3.12 or E:\bw_tools_build\venv\Scripts\python.exe, with -I):
   map_maker_core.py new-harvest [--out data\maps\harvest.json]     project from the current Harvest pack
   map_maker_core.py check <project.json>                           live checks as text
   map_maker_core.py build <project.json> [--no-compile]             derived plan -> harvest_pack builder -> mod
+  map_maker_core.py build <project.json> --target bo3|waw|bo1 [--bo3-kind prefab|map]
+                                                                   12-01 BO3 target: tools\export_to_bo3.py -> Radiant prefab
+                                                                   (default) or whole .map under D:\zm_bo7_staging\bo3_export
   map_maker_core.py switch on|off|status                            the pack's Test-in-BO7 switch (never starts BO7)
 """
 import argparse
@@ -33,6 +36,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)          # -I drops the script folder from sys.path
 import bo3_room_to_bo7_geo as geo  # noqa: E402
+from bo7_native import modular_room_adapter as MRA  # noqa: E402
 
 PROTO = geo.PROTO                 # bw_paths workbench (tools exe) or the folder above tools\\
 MAPS_DIR = os.path.join(PROTO, "data", "maps")
@@ -927,15 +931,32 @@ def doorway_blocked_room(nr, catfull):
 
 # ===================================================================================================== background (BO7 host)
 def to_bo7(proj, x, y, z=0.0):
-    a3, a7 = proj["anchor_bo3"], proj["anchor_bo7"]
-    r = geo.rot_z((x - a3[0], y - a3[1], z - a3[2]), proj.get("yaw", 0))
-    return (a7[0] + r[0], a7[1] + r[1], a7[2] + r[2])
+    transform = _project_coordinate_transform(proj)
+    return transform.transform_point((x, y, z))
 
 
 def from_bo7(proj, x, y, z=0.0):
-    a3, a7 = proj["anchor_bo3"], proj["anchor_bo7"]
-    r = geo.rot_z((x - a7[0], y - a7[1], z - a7[2]), -proj.get("yaw", 0))
-    return (a3[0] + r[0], a3[1] + r[1], a3[2] + r[2])
+    transform = _project_coordinate_transform(proj)
+    return transform.inverse_point((x, y, z))
+
+
+def _project_coordinate_transform(proj, host_anchor=None, yaw=None):
+    """Build the shared BO3->host transform used by Map Maker and its consumers."""
+    source = proj.get("anchor_bo3")
+    host = host_anchor if host_anchor is not None else proj.get("anchor_bo7")
+    if not (isinstance(source, (list, tuple)) and len(source) == 3
+            and isinstance(host, (list, tuple)) and len(host) == 3):
+        raise ValueError("Map project requires explicit anchor_bo3 and anchor_bo7 coordinates")
+    settings = proj.get("coordinate_transform") or {}
+    imported = proj.get("import") or {}
+    return MRA.MapCoordinateTransform(
+        tuple(source), tuple(host),
+        tuple(settings.get("position_offset", (0.0, 0.0, 0.0))),
+        float(proj.get("yaw", settings.get("yaw_degrees", 0.0)) if yaw is None else yaw),
+        float(settings.get("unit_scale", 1.0)),
+        str(settings.get("source_unit", imported.get("units", "in"))),
+        str(settings.get("target_unit", "game_unit")),
+    )
 
 
 _BG = {}
@@ -1228,16 +1249,18 @@ def fit_score(proj, anchor7, yaw, flat_tol=None, pts=None):
     hit, n = {}, {}
     dcells = dead_cells(bg, proj["bo7map"])
     ndead = 0
-    a3z = proj["anchor_bo3"][2]
+    transform = _project_coordinate_transform(proj, host_anchor=anchor7, yaw=yaw)
+    anchor3 = proj["anchor_bo3"]
     for dx, dy, ri in pts:
-        r = geo.rot_z((dx, dy, 0.0), yaw)
-        c = nav_cell(bg, anchor7[0] + r[0], anchor7[1] + r[1])
+        floor_z = proj["rooms"][ri]["bounds"]["floor_z"]
+        world_point = transform.transform_point((anchor3[0] + dx, anchor3[1] + dy, floor_z))
+        c = nav_cell(bg, world_point[0], world_point[1])
         z = bg["zmap"].get(c)
         n[ri] = n.get(ri, 0) + 1
         if c in dcells:
             ndead += 1
         # each room against ITS OWN floor height in BO7 (levels moved by the level fit sit at other heights)
-        if z is not None and abs(z - (anchor7[2] + proj["rooms"][ri]["bounds"]["floor_z"] - a3z)) <= flat_tol:
+        if z is not None and abs(z - world_point[2]) <= flat_tol:
             hit[ri] = hit.get(ri, 0) + 1
     tot = sum(n.values())
     per = {proj["rooms"][ri]["id"]: round(hit.get(ri, 0) / float(n[ri]), 3) for ri in n}
@@ -1274,9 +1297,10 @@ def auto_anchor(proj, flat_tol=None, region=None):
             return None
     per_yaw = {}
     for yaw in (0, 90, 180, 270):
+        offset_transform = _project_coordinate_transform(proj, host_anchor=(0.0, 0.0, 0.0), yaw=yaw)
         offs_all, offs_start = {}, {}
         for dx, dy, ri in pts:
-            r = geo.rot_z((dx, dy, 0.0), yaw)
+            r = offset_transform.transform_vector((dx, dy, 0.0))
             k = (int(round(r[0] / step)), int(round(r[1] / step)))
             offs_all[k] = offs_all.get(k, 0) + 1
             if ri == si:
@@ -1284,11 +1308,16 @@ def auto_anchor(proj, flat_tol=None, region=None):
         n_all = float(len(pts))
         n_start = float(max(1, sum(offs_start.values())))
 
+        start_floor_z = proj["rooms"][si]["bounds"]["floor_z"] if si >= 0 else proj["anchor_bo3"][2]
+        start_floor_offset = offset_transform.transform_point((proj["anchor_bo3"][0],
+                                                                proj["anchor_bo3"][1],
+                                                                start_floor_z))[2]
+
         def frac(offs, n, ci, cj, cz):
             hit = 0
             for (dx, dy), w in offs.items():
                 z = zmap.get((ci + dx, cj + dy))
-                if z is not None and abs(z - cz) <= flat_tol:
+                if z is not None and abs(z - (cz + start_floor_offset)) <= flat_tol:
                     hit += w
             return hit / n
         ss = [(frac(offs_start, n_start, i, j, z) if offs_start else 0.0, (i, j), z) for (i, j), z in cands]
@@ -1680,7 +1709,7 @@ def full_nav_check(proj):
 # ===================================================================================================== editing helpers
 def new_id(proj, prefix):
     used = set()
-    for k in ("rooms", "walls", "doors", "buys", "perks", "zombie_spawns", "player_spawns", "props", "pads"):
+    for k in ("rooms", "walls", "doors", "buys", "perks", "zombie_spawns", "player_spawns", "props", "pads", "relic_spots"):
         used |= {o["id"] for o in proj.get(k, []) if isinstance(o, dict) and "id" in o}
     i = 1
     while "%s%d" % (prefix, i) in used:
@@ -1775,8 +1804,9 @@ def delete_obj(proj, layer, obj):
 
 # ===================================================================================================== 12-01 validation
 VALIDATE_OVERLAP = 0.25      # two walls overlap when the shared floor area is over this share of the smaller one
-POS_LAYERS = ("buys", "perks", "zombie_spawns", "player_spawns", "props")
-ALL_ID_LAYERS = ("rooms", "walls", "doors", "buys", "perks", "zombie_spawns", "player_spawns", "props", "pads")
+POS_LAYERS = ("buys", "perks", "zombie_spawns", "player_spawns", "props", "relic_spots")   # relic_spots: map_relic_spots.py
+ALL_ID_LAYERS = ("rooms", "walls", "doors", "buys", "perks", "zombie_spawns", "player_spawns", "props", "pads",
+                 "relic_spots")
 
 
 def _wall_aabb(w):
@@ -1950,6 +1980,11 @@ def validate(proj, res=None, mm=None):
         out.extend(_SPP.placement_rows(proj))
     except Exception as e:  # noqa: BLE001
         add("warn", "placement", "spawn / pad placement check failed: %s" % e)
+    try:      # 12-03 relic portals + trial places (no such places = no rows)
+        import map_relic_spots as _RS
+        out.extend(_RS.problems(proj))
+    except Exception as e:  # noqa: BLE001
+        add("warn", "relic", "relic places were not checked: %s" % e)
     # 7. (12-01 r3) rooms no route reaches: map_import._room_doors (open edges, door pairs, pads), with the likely
     # reason (tools\map_reach.py). The reach map is kept in res["reach_map"] for the Map Maker's reachability view.
     if proj.get("rooms"):
@@ -2053,7 +2088,7 @@ def room_budget(proj, res=None, mm=None):
 
 # ===================================================================================================== 12-01 room clipboard
 CLIP_SCHEMA = "blackwing.room-clipboard/1"
-CLIP_LAYERS = ("walls", "props", "buys", "perks", "player_spawns", "zombie_spawns")
+CLIP_LAYERS = ("walls", "props", "buys", "perks", "player_spawns", "zombie_spawns", "relic_spots")
 CLIPBOARD_FILE = os.path.join(MAPS_DIR, "_room_clipboard.json")
 
 
@@ -2412,6 +2447,25 @@ def play_overrides(proj):
             "player_spawns": proj["player_spawns"],
             "props": [dict(p, bo7_model=prop_stand_in(proj, p)) for p in proj["props"]],
             "asset_overrides": proj.get("asset_overrides", {})}
+
+
+TARGETS = ("bo7", "bo3", "waw", "bo1")   # 12-01 claude-bo3-mapmaker (bo3) + claude-old-cod-waw-bo1 (waw / bo1); bo7 = the unchanged pack build
+
+
+def build_bo3(path, kind="prefab", extra=()):
+    """12-01 BO3 target: the SAVED project file -> tools/export_to_bo3.py (offline: never runs the BO3 linker / Radiant).
+    kind prefab = map_source/_prefabs/blackwing/<key>.map to import into a Radiant map; map = a whole Radiant map.
+    -> list of export results (key, kind, map, out_dir, ok, problems, counts)"""
+    import export_to_bo3
+    return export_to_bo3.run([path, "--kind", kind] + list(extra))
+
+
+def build_oldcod(path, game, kind="map"):
+    """12-01 WaW / BO1 target (claude-old-cod-waw-bo1): the SAVED project -> tools/export_to_oldcod.py -> a World at War /
+    Black Ops 1 Radiant map under D:/zm_bo7_staging/<game>_export/maps/<key> (offline; UNVERIFIED - no WaW / BO1 Mod
+    Tools on this PC). -> list of export results (game, key, map, ok, problems, counts)"""
+    import export_to_oldcod
+    return [export_to_oldcod.export(path, game, kind)]
 
 
 def build(proj, no_compile=False):
@@ -3577,7 +3631,7 @@ def add_spawn(proj, kind, x, y, level=None, grid=None):
 
 
 # ------------------------------------------------------------------ selection: contents, transforms, duplicate, delete
-PT_LAYERS = ("buys", "perks", "zombie_spawns", "player_spawns", "props")
+PT_LAYERS = ("buys", "perks", "zombie_spawns", "player_spawns", "props", "relic_spots")
 
 
 def _inside(b, x, y, pad=0.0):
@@ -3815,7 +3869,8 @@ def duplicate_items(proj, items, dx, dy):
         proj["walls"].append(q)
         if ("walls", wid) in top:
             new_top.append(("walls", q["id"]))
-    prefix = {"buys": "buy", "perks": "perk", "zombie_spawns": "zs", "player_spawns": "ps", "props": "prop"}
+    prefix = {"buys": "buy", "perks": "perk", "zombie_spawns": "zs", "player_spawns": "ps", "props": "prop",
+              "relic_spots": "relic"}
     for lay in PT_LAYERS:
         for oid in exp[lay]:
             q = copy.deepcopy(_find_obj(proj, lay, oid))
@@ -3850,7 +3905,8 @@ def delete_items(proj, items):
     proj["walls"] = [w for w in proj["walls"] if w["id"] not in gone]
     for lay in PT_LAYERS:
         ids = set(exp[lay])
-        proj[lay] = [o for o in proj.get(lay, []) if o["id"] not in ids]
+        if lay in proj or ids:
+            proj[lay] = [o for o in proj.get(lay, []) if o["id"] not in ids]
     pad_ids = {pid for pid, _e in exp["pads"]}
     if pad_ids:
         proj["pads"] = [p for p in proj.get("pads", []) if p["id"] not in pad_ids]
@@ -3891,6 +3947,9 @@ def main():
     b = sp.add_parser("build")
     b.add_argument("project")
     b.add_argument("--no-compile", action="store_true")
+    b.add_argument("--target", choices=TARGETS, default="bo7",
+                   help="bo7 = the pack build (default); bo3 = BO3 Radiant export; waw / bo1 = World at War / Black Ops 1 Radiant export")
+    b.add_argument("--bo3-kind", choices=("prefab", "map"), default="prefab", help="with --target bo3: prefab (default) or whole map")
     aa = sp.add_parser("auto-anchor", help="search the probe navmesh for the best anchor (yaw 0/90/180/270)")
     aa.add_argument("project")
     aa.add_argument("--write", action="store_true", help="use the best yaw-0 result: project + harvest_pack anchor file")
@@ -3948,6 +4007,21 @@ def main():
             print("FAIL %s %s" % (wid, pos or ""))
         return 0
     if a.cmd == "build":
+        if a.target in ("bo3", "waw", "bo1"):
+            # 12-01 claude-remove-hide: the project's Remove / Hide settings as a start-of-match hide script (staging)
+            try:
+                import map_remove_hide as _RH
+                _pj = load_project(a.project)
+                if _RH.is_on(_pj):
+                    print("remove/hide script: %s" % _RH.export_hide_script(_pj, a.target)[0])
+            except Exception as e:  # noqa: BLE001
+                print("remove/hide script not written: %s" % e)
+        if a.target == "bo3":
+            res = build_bo3(a.project, a.bo3_kind)
+            return 0 if res and all(r["ok"] for r in res) else 1
+        if a.target in ("waw", "bo1"):
+            res = build_oldcod(a.project, a.target, "prefab" if a.bo3_kind == "prefab" and "--bo3-kind" in sys.argv else "map")
+            return 0 if res and all(r["ok"] for r in res) else 1
         return 0 if build(load_project(a.project), a.no_compile) else 1
     return switch(a.what, a.debug)
 

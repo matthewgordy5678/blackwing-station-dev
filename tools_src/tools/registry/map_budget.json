@@ -1,0 +1,38 @@
+{
+  "id": "map_budget",
+  "name": "Blackwing Map Budget",
+  "script": "tools\\map_budget.pyw",
+  "description": "What each map already uses and how much can still be added: scripts (Kronos 4 MB GSC pool + 64 slots, always-loaded mods + this map's pack), entities (host base + our pieces vs the 740 work cap, live counts too), look-alike pieces, sounds, BO3 HUD materials. Red / yellow / green per map, a 'You can still add' line, and a What if box (tick mods / packs, gsc_pool_check --candidate). Read only.",
+  "category": "maps",
+  "exe_name": "Blackwing Map Budget",
+  "icon": "tools\\map_budget.ico",
+  "helpers": [
+    "map_budget.py",
+    "gsc_pool_check.py",
+    "map_pick.py",
+    "map_import.py",
+    "map_relic_spots.py",
+    "budget_heatmap.py",
+    "sound_budget.py",
+    "map_script_budget.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "tests": "tools\\tests\\test_map_budget.py",
+  "cli": "py -3.12 tools\\map_budget.py --all [--json] | --map <id> [--add DIR] [--park MOD] [--add-pack KEY]",
+  "needs": "Python 3.12 (stdlib + Tk)",
+  "cod_targets": [
+    "bo7"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

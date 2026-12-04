@@ -9,6 +9,8 @@ folder, runs every check (data, builtin audit, acts gscc -g bo7_19, gscd 0 GetZe
 a backup to <backups>\\<MMDD_HHMM>_enemymaker\\.
 Test in BO7: the switch file kronos\\blackwing_enemies\\settings.json turns the enemies ON for the next match (the GSC
 is OFF without it). It never starts or touches the game. Tkinter only (Python standard library).
+Target BO3 (12-01, top bar): Write to mod makes a Black Ops III pack instead: tools\\enemy_bo3_export.py ->
+D:\\zm_bo7_staging\\bo3_export\\enemies\\ (T7 GSC in the owner's BO3 style, zone lines, README). BO7 unchanged.
 """
 import copy
 import json
@@ -24,6 +26,8 @@ from tkinter import messagebox, ttk
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import enemy_build as B  # noqa: E402
+import bo3_ebm_common as K3  # noqa: E402  (Target: BO3)
+import game_targets as GT  # noqa: E402  (12-01 claude-cod-coverage: one target list, data\game_targets.json)
 
 APP = "Blackwing Enemy Maker"
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -195,6 +199,8 @@ class App:
         self.write_b.pack(side="left", padx=(6, 0))
         ttk.Button(bar, text="Save data only", command=self.save_data).pack(side="left", padx=(6, 0))
         ttk.Button(bar, text="Undo last write", command=self.undo_write).pack(side="left", padx=(6, 0))
+        # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\enemy_bo3_export.py)
+        self.target = K3.target_combo(bar, tool="enemy_maker", only=("bo7", "bo3", "waw", "bo1"))
         self.status = ttk.Label(r, text="", style="Dim.TLabel")
         self.status.pack(fill="x", padx=12)
         self.nb = ttk.Notebook(r)
@@ -1277,6 +1283,23 @@ class App:
         self.refresh_plan()
         return True
 
+    def write_bo3(self):
+        """Target BO3: tools\\enemy_bo3_export.py -> D:\\zm_bo7_staging\\bo3_export\\enemies (nothing in the BO7 mod or
+        any BO3 map / mod is touched)"""
+        if GT.is_other(self.target.get()):          # WaW / BO1: _zm_bw_enemies.gsc (saved enemies.json)
+            return GT.gui_export(self.root, 'enemy_maker', self.target.get(), log=self.logline, app=APP)
+        self.busy = True
+        self.write_b.configure(state="disabled")
+        self.say("BO3 target: writing the Black Ops III enemy pack ...", "Warn.TLabel")
+
+        def done(rc, res):
+            self.busy = False
+            self.write_b.configure(state="normal")
+            ok, msg = K3.done_text("enemies", rc, res)
+            self.say(msg, "Dim.TLabel" if ok else "Warn.TLabel")
+            messagebox.showinfo(APP, msg) if ok else messagebox.showwarning(APP, msg)
+        K3.run_export_async(self.root, "enemy_bo3_export.py", [], self.logline, done)
+
     def write_mod(self):
         if self.busy:
             return
@@ -1285,6 +1308,8 @@ class App:
             return
         if not self.save_data():
             return
+        if self.target.get() != "BO7":
+            return self.write_bo3()
         self.busy = True
         self.write_b.configure(state="disabled")
         self.say("building + checking ...", "Warn.TLabel")
@@ -1351,6 +1376,8 @@ class App:
 def main():
     root = tk.Tk()
     App(root)
+    from shared_asset_review import attach
+    attach(root, skeleton=True)
     root.mainloop()
 
 

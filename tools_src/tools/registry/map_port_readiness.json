@@ -3,5 +3,30 @@
   "name": "Map Port Readiness",
   "script": "tools\\map_port_readiness.pyw",
   "category": "maps",
-  "description": "Check original room mesh and base-colour files, flag world settings not covered by the export, and score fit on the existing BO7 host navmesh. Read-only; does not load any assets into BO7."
+  "description": "Check original room mesh and base-colour files, flag world settings not covered by the export, and score fit on the existing BO7 host navmesh. Read-only; does not load any assets into BO7.",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

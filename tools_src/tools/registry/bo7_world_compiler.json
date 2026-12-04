@@ -1,0 +1,41 @@
+{
+  "id": "bo7_world_compiler",
+  "name": "Blackwing World Compiler",
+  "script": "tools\\bo7_world_compiler.pyw",
+  "description": "Component 2 of the BO7 Native Pipeline: compiles editable Radiant .map geometry, lighting, entities, and asset references into offline world packages without stock substitution or host-map routing.",
+  "category": "maps",
+  "exe_name": "Blackwing World Compiler",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "helpers": [
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\loader_contract.py",
+    "tools\\bo7_native\\__init__.py",
+    "tools\\bo7_native\\world_compiler.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py",
+    "tools\\bo7_native\\runtime_sdk.py",
+    "tools\\bo7_native\\modular_room_adapter.py",
+    "tools\\bo7_native\\full_pipeline.py",
+    "tools\\bo7_native\\dependency_resolver.py",
+    "tools\\loader_contract.py",
+    "tools\\bo7_native\\xmodel_payload_adapter.py",
+    "tools\\bo7_native\\geometry_reconciliation.py"
+  ],
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

@@ -24,11 +24,29 @@ SEED = 5
 class AllStyles(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.maps_before = set(os.listdir(M.MAPS_DIR))
-        cls.res = {}
-        for st in G.STYLES:
-            for sz in G.SIZES:
-                cls.res[(st, sz)] = G.generate(st, sz, seed=SEED, host=HOST, log=None)
+        # Keep this assertion isolated from unrelated map imports/builds that
+        # may legitimately update the shared data/maps folder while the full
+        # suite is running in parallel with another development session.
+        cls._maps_dir_original = M.MAPS_DIR
+        cls._maps_dir_tmp = tempfile.TemporaryDirectory(prefix="map_generate_maps_")
+        try:
+            M.MAPS_DIR = cls._maps_dir_tmp.name
+            cls.maps_before = set(os.listdir(M.MAPS_DIR))
+            cls.res = {}
+            for st in G.STYLES:
+                for sz in G.SIZES:
+                    cls.res[(st, sz)] = G.generate(st, sz, seed=SEED, host=HOST, log=None)
+        except BaseException:
+            M.MAPS_DIR = cls._maps_dir_original
+            cls._maps_dir_tmp.cleanup()
+            raise
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            M.MAPS_DIR = cls._maps_dir_original
+        finally:
+            cls._maps_dir_tmp.cleanup()
 
     def test_valid_json_project(self):
         for k, p in self.res.items():

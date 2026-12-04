@@ -33,6 +33,7 @@ import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import game_targets as GT  # noqa: E402  (12-01 claude-cod-coverage: one target list, data\game_targets.json)
 try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
     import bw_paths
     WORKBENCH = bw_paths.workbench()
@@ -979,9 +980,19 @@ def gui():
             ttk.Checkbutton(bar, text="TURNED row", variable=self.v_turned, command=self.redraw).pack(side="left", padx=3)
             bar2 = ttk.Frame(r)
             bar2.pack(fill="x", padx=10, pady=(0, 4))
+            # 12-01 claude-bo3-hud-snd-wpn: output game. BO7 = Write to mod (unchanged); BO3 = the button writes a BO3
+            # LUI widget + image GDT + zone lines (tools\hud_bo3_export.py) to D:\zm_bo7_staging\bo3_export\hud
+            ttk.Label(bar2, text="Target:", foreground=DIM).pack(side="left", padx=(0, 2))
+            self.v_target = tk.StringVar(value=GT.initial_target("hud_maker"))
+            cb = ttk.Combobox(bar2, textvariable=self.v_target, values=GT.labels_for("hud_maker", only=("bo7", "bo3", "waw", "bo1")),
+                              state="readonly", width=5)
+            cb.pack(side="left", padx=(0, 6))
             self.b_write = ttk.Button(bar2, text="Write to mod", style="Accent.TButton", command=self.write)
             self.b_write.pack(side="left")
+            cb.bind("<<ComboboxSelected>>", lambda e: self.b_write.config(
+                text=("Write %s files" % self.v_target.get()) if self.v_target.get() != "BO7" else "Write to mod"))
             ttk.Button(bar2, text="Check only", command=lambda: self.write(dry=True)).pack(side="left", padx=6)
+            ttk.Button(bar2, text="Check game folders", command=lambda: __import__("kronos_folder_check").open_check(self.root, "images")).pack(side="left", padx=(0, 6))
             ttk.Button(bar2, text="Undo", command=self.do_undo).pack(side="left")
             ttk.Button(bar2, text="Reload from mod", command=self.reload).pack(side="left", padx=6)
             ttk.Button(bar2, text="Restore a backup...", command=self.restore_dlg).pack(side="left")
@@ -1424,9 +1435,43 @@ def gui():
         def _find_py(self):
             self.py = find_py() or False
 
+        def write_bo3(self):
+            """Target BO3: the values on screen (saved or not) -> tools\\hud_bo3_export.py (staging only)"""
+            if GT.is_other(self.v_target.get()):    # WaW / BO1: _zm_bw_hud.gsc from the mod's saved values
+                return GT.gui_export(self.root, 'hud_maker', self.v_target.get(), log=self.say, app=APP)
+            if not self.py:
+                messagebox.showerror(APP, "Python 3.12 (py -3.12) was not found on this PC." if self.py is False
+                                     else "Still looking for Python - try again in a few seconds.")
+                return
+            os.makedirs(CACHE, exist_ok=True)
+            vals_p = os.path.join(CACHE, "bo3_values.json")
+            with open(vals_p, "w", encoding="utf-8") as fh:
+                json.dump(jsonable(self.vals), fh, indent=1)
+            cmd = self.py + [os.path.join(HERE, "hud_bo3_export.py"), "--values", vals_p,
+                             "--perks", str(max(1, self.v_perkn.get()))]
+            self.busy = True
+            self.b_write.state(["disabled"])
+            self.say("\n> Write BO3 files (Target: BO3) ...")
+
+            def work():
+                code = -1
+                try:
+                    p = subprocess.Popen(cmd, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                         encoding="utf-8", errors="replace", creationflags=NOWIN)
+                    for ln in p.stdout:
+                        if not ln.startswith("RESULT "):
+                            self.q.put(("line", ln.rstrip("\n")))
+                    code = p.wait()
+                except OSError as e:
+                    self.q.put(("line", "could not start: %s" % e))
+                self.q.put(("bo3done", code))
+            threading.Thread(target=work, daemon=True).start()
+
         def write(self, dry=False):
             if self.busy:
                 return
+            if not dry and getattr(self, "v_target", None) is not None and self.v_target.get() != "BO7":
+                return self.write_bo3()
             ch = self.changes()
             if not ch and not dry:
                 messagebox.showinfo(APP, "Nothing changed: the mod already has these values.")
@@ -1472,6 +1517,11 @@ def gui():
                     what, arg = self.q.get_nowait()
                     if what == "line":
                         self.say(arg)
+                    elif what == "bo3done":
+                        self.busy = False
+                        self.b_write.state(["!disabled"])
+                        self.say("DONE: BO3 files in D:\\zm_bo7_staging\\bo3_export\\hud (README.txt)." if arg == 0
+                                 else "BO3 files written WITH PROBLEMS (see above).")
                     else:
                         code, lines, dry = arg
                         self.busy = False

@@ -1,12 +1,31 @@
 {
- "id": "battlepass_maker",
- "name": "Blackwing Battle Pass Maker",
- "script": "tools/battlepass_maker.pyw",
- "description": "Edit the BLACKWING PASS: tiers (30+, up to 60), hero cards / titles / Essence / free perks by drag and drop, rarity, XP, seasons, page preview; Write to mod checks + backs up + writes the pass Lua and GSC block. Nothing is locked behind the pass.",
- "category": "content",
- "exe_name": "Blackwing Battle Pass Maker",
- "icon": "tools/battlepass_maker.ico",
- "helpers": ["battlepass_core.py", "bw_paths.py"],
- "data": "data/battlepass/season.json",
- "needs": "Python 3.12 + Pillow + lupa (the exe carries them); acts.exe for the GSC compile check (skipped with a note if missing)"
+  "id": "battlepass_maker",
+  "name": "Blackwing Battle Pass Maker",
+  "script": "tools/battlepass_maker.pyw",
+  "description": "Edit the BLACKWING PASS: tiers (30+, up to 60), hero cards / titles / Essence / free perks by drag and drop, rarity, XP, seasons, page preview; Write to mod checks + backs up + writes the pass Lua and GSC block. Nothing is locked behind the pass.",
+  "category": "content",
+  "exe_name": "Blackwing Battle Pass Maker",
+  "icon": "tools/battlepass_maker.ico",
+  "helpers": [
+    "battlepass_core.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "data": "data/battlepass/season.json",
+  "needs": "Python 3.12 + Pillow + lupa (the exe carries them); acts.exe for the GSC compile check (skipped with a note if missing)",
+  "cod_targets": [
+    "bo7",
+    "bo3"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

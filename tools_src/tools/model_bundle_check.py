@@ -464,6 +464,15 @@ def main():
     ap.add_argument("--quiet", action="store_true", help="print only summary line")
     ap.add_argument("--deep", action="store_true",
                     help="also run model_bundle_deep_check (decodes the bins, checks DDS/PNG headers)")
+    ap.add_argument("--target", choices=["bo7", "bo3"], default="bo7",
+                    help="validation target: bo7 (default, bundle as Kronos loads it) or "
+                         "bo3 (additionally check the GDT/xmodel/image references the bundle implies)")
+    ap.add_argument("--bo3-root", default=None,
+                    help="BO3 Mod Tools root holding texture_assets/ art_assets/ source_data (*.gdt); "
+                         "required with --target bo3")
+    ap.add_argument("--bo3-xmodel-dir", default=None,
+                    help="directory holding <model>.xmodel_export files from the repo emitter; "
+                         "without it the BO3 xmodel check is skipped, not passed")
     a = ap.parse_args()
 
     path = a.path
@@ -488,6 +497,21 @@ def main():
             report["info"].extend("deep: " + i for i in _deep["info"])
         except Exception as _e:  # noqa: BLE001 - the shallow result still stands
             report["warn"].append("deep check unavailable (%s)" % _e)
+
+    if a.target == "bo3":  # dual-target patch (BO3 dual-target piece 2)
+        try:
+            import dual_target_check as _DUAL
+        except ImportError:
+            fatal("dual_target_check.py is missing next to model_bundle_check.py: BO3 checks need it")
+        if not a.bo3_root:
+            fatal("--target bo3 needs --bo3-root <BO3 Mod Tools root>")
+        bo3 = _DUAL.check_bundle_bo3(bw_models_dir, a.bo3_root, xmodel_dir=a.bo3_xmodel_dir)
+        for line in bo3["problems"]:
+            report["bad"].append("[bo3] " + line)
+        for line in bo3["warnings"]:
+            report["warn"].append("[bo3] " + line)
+        for line in bo3["notes"]:
+            report.setdefault("info", []).append("[bo3] " + line)
 
     if not a.quiet:
         for line in report["ok"]:

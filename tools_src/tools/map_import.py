@@ -24,6 +24,7 @@ Commands (E:\bw_tools_build\venv\Scripts\python.exe -I or py -3.12):
   map_import.py switch <project.json> on|off|status
 """
 import argparse
+import copy
 import json
 import math
 import os
@@ -46,6 +47,7 @@ except Exception:  # noqa: BLE001 - the cache is optional, never break a build
     _MBC = None
 import bo3_room_to_bo7_geo as geo  # noqa: E402
 import map_maker_core as M  # noqa: E402
+from bo7_native.modular_room_adapter import MapCoordinateTransform  # noqa: E402
 import import_sources as IS  # noqa: E402   11-30 SOURCE TOOLS: Cast / SEModel / xmodel_export / PSK / FBX / USD readers
 import map_import_marker_checks as MIC  # noqa: E402   # 12-01 crash hardening: marker pos + door-group + gap cap
 
@@ -1052,6 +1054,16 @@ MACHINE_KINDS = [("pap", r"pack_?a_?punch|packapunch|weapon_upgrade"), ("box", r
 MACHINE_COST = {"box": 950, "pap": 5000, "perk": 0}
 MACHINE_MARK = {"perk": "sat_zm_large_ammo_crate", "wallbuy": "military_dom_flag_neutral",
                 "box": "military_loot_crate_01_br", "pap": "sat_storage_steel_drum_rusted_01"}   # Every mode / all maps
+# 12-01 BO3-STYLE MACHINES (claude-sr-machines): the real BO7 (BO6 t10 / sat) machine models every zombies host loads
+# (data\prop_match\bo7_catalog_zm_sat_*.json lists all three on all 6 hosts). A perk gets its own BO6 machine from
+# data\prop_match\lookalike_gameplay.json (perk_machine.perks.<id>.bo7_model_on) when listed, else the Juggernog one.
+MACHINE_LOOK = {"perk": "t10_zm_machine_juggernog_on", "box": "sat_zm_mystery_box_base", "pap": "sat_zm_pap_clean_falloff"}
+# model front, degrees from the model's +X: BO7 perk machines / PaP are thin in X (front +X, IW convention); the box is
+# long in X so its front is a long side (+Y). Row yaw = facing - front. Facing = record "facing" (degrees, the way the
+# front looks, layout frame) else the project convention yaw + 90 (map_buyables SIDE_YAW: yaw 0 = front looks +Y).
+MACHINE_FRONT = {"sat_zm_mystery_box_base": 90.0, "sat_zm_mystery_box": 90.0}
+# hudoutline colours BO7 has (phantom_menu uses all seven); used for the perk's colour glow near players
+OUTLINE_COLOURS = ("red", "orange", "yellow", "green", "cyan", "blue", "purple")
 PERK_FROM_NAME = [(r"revive", "Quick Revive"), (r"jugg", "Juggernog"), (r"doubletap|double_tap", "Double Tap"),
                   (r"sleight|speed_?cola", "Speed Cola"), (r"marathon|stamin", "Stamin-Up"), (r"deadshot", "Deadshot"),
                   (r"mule", "Mule Kick"), (r"phd|flopper", "PhD Flopper"), (r"widow", "Widow's Wine"),
@@ -1782,7 +1794,8 @@ def host_base(proj):
     one and it is higher, else the probe's (11-30 Kowakujo: probe v1.1 355, measured in game 455)"""
     base = int(proj["budget"]["base"])
     try:
-        meas = json.load(open(HOST_MEASURED_FILE, encoding="utf-8")).get("hosts", {}).get(proj.get("bo7map"), {})
+        with open(HOST_MEASURED_FILE, encoding="utf-8") as stream:
+            meas = json.load(stream).get("hosts", {}).get(proj.get("bo7map"), {})
         if int(meas.get("base", 0) or 0) > base:
             return int(meas["base"])
     except (OSError, ValueError, TypeError):
@@ -1841,8 +1854,8 @@ def fit_rooms(proj, log=print):
             for w in proj["walls"]:
                 if w["room"] == r["room"]:
                     w["room"] = M.nearest_room(proj["rooms"], w["center"][0], w["center"][1])
-            for lay in ("zombie_spawns", "player_spawns", "props"):
-                for o in proj[lay]:
+            for lay in ("zombie_spawns", "player_spawns", "props", "relic_spots"):
+                for o in proj.get(lay, []):
                     o["room"] = M.nearest_room(proj["rooms"], o["pos"][0], o["pos"][1])
     return M.derive_plan(proj)[0]
 
@@ -2041,6 +2054,14 @@ gp_@KEY@_ip_gate()
                 }
             }
             level.gp_@KEY@_ip_props = [];
+            for (level.gp_@KEY@_ip_i = int("0"); isdefined(level.gp_@KEY@_ip_msc) && level.gp_@KEY@_ip_i < level.gp_@KEY@_ip_msc.size; level.gp_@KEY@_ip_i++)
+            {
+                if (isdefined(level.gp_@KEY@_ip_msc[level.gp_@KEY@_ip_i]))
+                {
+                    level.gp_@KEY@_ip_msc[level.gp_@KEY@_ip_i] freescriptable();
+                }
+            }
+            level.gp_@KEY@_ip_msc = [];
             level.gp_@KEY@_ip_pd = int("0");
         }
         return;
@@ -2053,6 +2074,11 @@ gp_@KEY@_ip_gate()
     {
         level.gp_@KEY@_ip_th = int("1");
         level thread gp_@KEY@_ip_use();
+    }
+    if (!isdefined(level.gp_@KEY@_jp_th))
+    {
+        level.gp_@KEY@_jp_th = int("1");
+        level thread gp_@KEY@_ip_jump();
     }
     if (!isdefined(level.gp_@KEY@_mm_th))
     {
@@ -2074,30 +2100,104 @@ gp_@KEY@_ip_gate()
         level.gp_@KEY@_st_th = int("1");
         level thread gp_@KEY@_ip_selftest();
     }
-    // players far from the imported map (spawned at the host's own start, or respawned there) go to its start
-    level.gp_@KEY@_ip_tt = level.gp_@KEY@_ip_tt + 1;
-    if (isdefined(level.players) && level.gp_@KEY@_ip_tt % 2 == 1)
+    // START ON MAP: every player (bots too) goes to the imported map's player spawns once per life (spawn / respawn).
+    // 11-30 Harvest on Kowakujo: the host spawned within the radius, was never moved. 12-01 Starting Room on Paradox
+    // Junction: the move ran 2 s into the match, the host's own spawn / intro code then put the player back at its
+    // start (1600-2600 away, under the far radius) and he was never moved again. Now: the move waits ~2 s into the
+    // life and for the start room's collision (max 10 s), uses the BO3 player spawns (spread, turned with the layout,
+    // snapped to host navmesh), and watches it for 10 s (gp_@KEY@_ip_jump: only a sudden JUMP > 600 between two checks
+    // <= 0.25 s apart = put back by the host -> placed again, max 3 times a life; 12-01 the old "far / > 700 since the
+    // last gate check" test fired on a player sprinting away and kept teleporting him back to the start).
+    // Afterwards: start rooms (@SOM@ 1) move a player again only after falling > 300 below the room floor; other packs
+    // keep the old rule (further than the far radius from the anchor -> back to the start).
+    level.gp_@KEY@_ip_tel = int("@TELER@");
+    if (isdefined(level.players))
     {
-        if (!isdefined(level.gp_@KEY@_ip_life))
+        level.gp_@KEY@_ip_srok = int("0");
+        if (isdefined(level.gp_@KEY@_sr) && isdefined(level.gp_@KEY@_spawned))
         {
-            level.gp_@KEY@_ip_life = [];
+            if (level.gp_@KEY@_sr < int("0") || level.gp_@KEY@_sr >= level.gp_@KEY@_spawned.size || level.gp_@KEY@_spawned[level.gp_@KEY@_sr] != int("0"))
+            {
+                level.gp_@KEY@_ip_srok = int("1");
+            }
         }
         for (level.gp_@KEY@_ip_i = int("0"); level.gp_@KEY@_ip_i < level.players.size; level.gp_@KEY@_ip_i++)
         {
             level.gp_@KEY@_ip_p = level.players[level.gp_@KEY@_ip_i];
-            if (!isdefined(level.gp_@KEY@_ip_p) || !isalive(level.gp_@KEY@_ip_p))
+            if (!isdefined(level.gp_@KEY@_ip_p))
             {
-                level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i] = int("0");
                 continue;
             }
-            // 11-30 Harvest on Kowakujo: the host spawned within @TELER@ of the anchor, was never moved, and no room
-            // was ever in the stream radius. Now every player goes to the start once per life (spawn / respawn) too.
-            if (!isdefined(level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i]) || level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i] != 1 || distance2d(level.gp_@KEY@_ip_p.origin, level.gp_@KEY@_base) > @TELER@)
+            level.gp_@KEY@_ip_ss = "playing";
+            if (isdefined(level.gp_@KEY@_ip_p.sessionstate))
             {
-                level.gp_@KEY@_ip_life[level.gp_@KEY@_ip_i] = int("1");
-                level.gp_@KEY@_ip_p setorigin(level.gp_@KEY@_base + (float("@SPAWNX@") + level.gp_@KEY@_ip_i * 40, float("@SPAWNY@"), 16));
-                gp_@KEY@_log("start_move", "player " + level.gp_@KEY@_ip_i + " moved to the imported map's start " + int(level.gp_@KEY@_base[int("0")]) + " " + int(level.gp_@KEY@_base[1]) + " " + int(level.gp_@KEY@_base[2]));
+                level.gp_@KEY@_ip_ss = "" + level.gp_@KEY@_ip_p.sessionstate;
             }
+            if (!isalive(level.gp_@KEY@_ip_p) || level.gp_@KEY@_ip_ss != "playing")
+            {
+                // dead / spectating (bled out, waiting for the round respawn): placed again in the next life
+                level.gp_@KEY@_ip_p.gp_@KEY@_sm = int("0");
+                level.gp_@KEY@_ip_p.gp_@KEY@_sma = undefined;
+                continue;
+            }
+            if (!isdefined(level.gp_@KEY@_ip_p.gp_@KEY@_sm))
+            {
+                level.gp_@KEY@_ip_p.gp_@KEY@_sm = int("0");
+            }
+            if (!isdefined(level.gp_@KEY@_ip_p.gp_@KEY@_sma))
+            {
+                level.gp_@KEY@_ip_p.gp_@KEY@_sma = gettime();
+                level.gp_@KEY@_ip_p.gp_@KEY@_smn = int("0");
+                level.gp_@KEY@_ip_p.gp_@KEY@_sml = level.gp_@KEY@_ip_p.origin;
+            }
+            level.gp_@KEY@_ip_why = "";
+            level.gp_@KEY@_ip_age = gettime() - level.gp_@KEY@_ip_p.gp_@KEY@_sma;
+            level.gp_@KEY@_ip_far = int("0");
+            if (distance2d(level.gp_@KEY@_ip_p.origin, level.gp_@KEY@_base) > level.gp_@KEY@_ip_tel)
+            {
+                level.gp_@KEY@_ip_far = int("1");
+            }
+            if (level.gp_@KEY@_ip_p.gp_@KEY@_sm == int("0"))
+            {
+                if (level.gp_@KEY@_ip_age >= 2000 && level.gp_@KEY@_ip_srok == 1)
+                {
+                    level.gp_@KEY@_ip_why = "spawn";
+                }
+                else if (level.gp_@KEY@_ip_age >= 10000)
+                {
+                    level.gp_@KEY@_ip_why = "spawn, start room not live after 10 s";
+                }
+                else if (level.gp_@KEY@_ip_srok != 1)
+                {
+                    // the stream builds the start room first only until it was built once: ask for it again
+                    level.gp_@KEY@_srdone = undefined;
+                }
+            }
+            else if (level.gp_@KEY@_ip_p.gp_@KEY@_sm == 1)
+            {
+                if (gettime() - level.gp_@KEY@_ip_p.gp_@KEY@_smm > 10000)
+                {
+                    level.gp_@KEY@_ip_p.gp_@KEY@_sm = int("2");
+                    gp_@KEY@_log("start_ok_" + level.gp_@KEY@_ip_i, "player " + level.gp_@KEY@_ip_i + " stayed on the map 10 s after the move (" + int(distance2d(level.gp_@KEY@_ip_p.origin, level.gp_@KEY@_ip_p.gp_@KEY@_smt)) + " from the spawn)");
+                }
+                // within the 10 s window the put-back test is gp_@KEY@_ip_jump's (sudden jump only), never distance
+            }
+            else if (int("@SOM@") == 1)
+            {
+                if (isdefined(level.gp_@KEY@_ip_p.gp_@KEY@_smt) && level.gp_@KEY@_ip_p.origin[2] < level.gp_@KEY@_ip_p.gp_@KEY@_smt[2] - 300 && distance2d(level.gp_@KEY@_ip_p.origin, level.gp_@KEY@_base) < level.gp_@KEY@_ip_tel - 1500)
+                {
+                    level.gp_@KEY@_ip_why = "fell below the room floor";
+                }
+            }
+            else if (level.gp_@KEY@_ip_far == 1)
+            {
+                level.gp_@KEY@_ip_why = "further than " + level.gp_@KEY@_ip_tel + " from the anchor";
+            }
+            if (level.gp_@KEY@_ip_why == "")
+            {
+                continue;
+            }
+            gp_@KEY@_ip_place();
         }
     }
     if (level.gp_@KEY@_ip_pd != 1)
@@ -2130,10 +2230,17 @@ gp_@KEY@_ip_gate()
         // working machines: rows "kind,what,cost,dx,dy,dz,yaw,model,label" (perk / box / pap / wallbuy)
         level.gp_@KEY@_ip_rows = gp_@KEY@_ip_machrows();
         level.gp_@KEY@_ip_nm = int("0");
+        // 12-01 BO3-style machines: every row's spot is snapped to the host ground like the tiles (ip_machz) and kept
+        // in ip_mpos (the use points read it); models turn with the layout (+ geo_<key>_yaw, + live dvar
+        // geo_<key>_machyaw); fields 9-11 = outline colour, fx keyword, room floor dz
+        level.gp_@KEY@_ip_mpos = [];
+        level.gp_@KEY@_ip_ment = [];
+        level.gp_@KEY@_ip_mcol = [];
+        level.gp_@KEY@_ip_mglo = [];
         for (level.gp_@KEY@_ip_i = int("0"); level.gp_@KEY@_ip_i < level.gp_@KEY@_ip_rows.size; level.gp_@KEY@_ip_i++)
         {
             level.gp_@KEY@_ip_f = strtok(level.gp_@KEY@_ip_rows[level.gp_@KEY@_ip_i], ",");
-            if (level.gp_@KEY@_ip_f.size < 9 || level.gp_@KEY@_ip_f[7] == "-")
+            if (level.gp_@KEY@_ip_f.size < 9)
             {
                 continue;
             }
@@ -2141,15 +2248,43 @@ gp_@KEY@_ip_gate()
             level.gp_@KEY@_dy = float(level.gp_@KEY@_ip_f[4]);
             level.gp_@KEY@_dz = float(level.gp_@KEY@_ip_f[5]);
             gp_@KEY@_world();
+            gp_@KEY@_ip_machz();
+            level.gp_@KEY@_ip_mpos[level.gp_@KEY@_ip_i] = level.gp_@KEY@_w;
+            // 12-01 claude-mus-gameplay: fx wbglow = a model-less wall buy's looped yellow light (no entity)
+            if (level.gp_@KEY@_ip_f.size > 10 && level.gp_@KEY@_ip_f[10] == "wbglow")
+            {
+                if (!isdefined(level.gp_@KEY@_fx_wb))
+                {
+                    level.gp_@KEY@_fx_wb = loadfxasset("vfx_t10_gameplay_zm_field_trap_light_yellow");
+                }
+                if (isdefined(level.gp_@KEY@_fx_wb))
+                {
+                    playfx(level.gp_@KEY@_fx_wb, level.gp_@KEY@_w, undefined, undefined, undefined, undefined, 1);
+                }
+            }
+            if (level.gp_@KEY@_ip_f[7] == "-")
+            {
+                continue;
+            }
             level.gp_@KEY@_ip_m = spawn("script_model", level.gp_@KEY@_w);
             if (!isdefined(level.gp_@KEY@_ip_m))
             {
                 continue;
             }
-            level.gp_@KEY@_ip_m setmodel(level.gp_@KEY@_ip_f[7]);
-            level.gp_@KEY@_ip_m.angles = (int("0"), float(level.gp_@KEY@_ip_f[6]), int("0"));
+            level.gp_@KEY@_ip_m.angles = (int("0"), float(level.gp_@KEY@_ip_f[6]) + level.gp_@KEY@_ry + float(getdvar(@"geo_@KEY@_machyaw", "0")), int("0"));
+            gp_@KEY@_ip_mlook();
             level.gp_@KEY@_ip_props[level.gp_@KEY@_ip_props.size] = level.gp_@KEY@_ip_m;
+            level.gp_@KEY@_ip_ment[level.gp_@KEY@_ip_i] = level.gp_@KEY@_ip_m;
             level.gp_@KEY@_ip_nm++;
+            if (level.gp_@KEY@_ip_f.size > 9 && level.gp_@KEY@_ip_f[9] != "-")
+            {
+                level.gp_@KEY@_ip_mcol[level.gp_@KEY@_ip_i] = "outline_nodepth_" + level.gp_@KEY@_ip_f[9];
+                level.gp_@KEY@_ip_mglo[level.gp_@KEY@_ip_i] = int("0");
+            }
+            if (level.gp_@KEY@_ip_f.size > 10 && level.gp_@KEY@_ip_f[10] == "paplight")
+            {
+                gp_@KEY@_ip_paplight();
+            }
         }
         gp_@KEY@_log("machines", "" + level.gp_@KEY@_ip_rows.size + " machines (perks / box / Pack-a-Punch / wall-buys), " + level.gp_@KEY@_ip_nm + " models");
     }
@@ -2160,6 +2295,139 @@ gp_@KEY@_ip_proprows()
     r = [];
 @PROPROWS@
     return r;
+}
+
+// player spawns (the BO3 map's info_player_start points inside the kept rooms): rows "dx,dy,dz,yaw" from the anchor
+gp_@KEY@_ip_psrows()
+{
+    r = [];
+@PSROWS@
+    return r;
+}
+
+// 12-01 PUT-BACK WATCH: 10 checks a second. For 10 s after our last move (gp_sm 1, gp_smm), a position change > 600
+// between two consecutive checks <= 0.25 s apart (no walking / sprinting can do that) = the host put the player back
+// -> placed again, max 3 re-moves a life (gp_smn, reset each new life by the gate). Never compares against the spawn.
+// The samples start 150 ms after a move (setorigin settled). Level / entity fields only (Kronos: locals die in waits).
+gp_@KEY@_ip_jump()
+{
+    for (;;)
+    {
+        wait 0.1;
+        if (!isdefined(level.gp_@KEY@_want) || level.gp_@KEY@_want != 1 || !isdefined(level.gp_@KEY@_anchored) || level.gp_@KEY@_anchored != 1 || !isdefined(level.players))
+        {
+            continue;
+        }
+        for (level.gp_@KEY@_jp_i = int("0"); level.gp_@KEY@_jp_i < level.players.size; level.gp_@KEY@_jp_i++)
+        {
+            level.gp_@KEY@_jp_p = level.players[level.gp_@KEY@_jp_i];
+            if (!isdefined(level.gp_@KEY@_jp_p) || !isalive(level.gp_@KEY@_jp_p) || !isdefined(level.gp_@KEY@_jp_p.gp_@KEY@_sm) || level.gp_@KEY@_jp_p.gp_@KEY@_sm != 1 || !isdefined(level.gp_@KEY@_jp_p.gp_@KEY@_smm))
+            {
+                continue;
+            }
+            level.gp_@KEY@_jp_now = gettime();
+            level.gp_@KEY@_jp_since = level.gp_@KEY@_jp_now - level.gp_@KEY@_jp_p.gp_@KEY@_smm;
+            if (level.gp_@KEY@_jp_since < 150 || level.gp_@KEY@_jp_since > 10000)
+            {
+                level.gp_@KEY@_jp_p.gp_@KEY@_jt = undefined;
+                continue;
+            }
+            level.gp_@KEY@_jp_jump = int("0");
+            if (isdefined(level.gp_@KEY@_jp_p.gp_@KEY@_jt) && isdefined(level.gp_@KEY@_jp_p.gp_@KEY@_jl))
+            {
+                level.gp_@KEY@_jp_dt = level.gp_@KEY@_jp_now - level.gp_@KEY@_jp_p.gp_@KEY@_jt;
+                level.gp_@KEY@_jp_d = distance(level.gp_@KEY@_jp_p.origin, level.gp_@KEY@_jp_p.gp_@KEY@_jl);
+                if (level.gp_@KEY@_jp_dt <= 250 && level.gp_@KEY@_jp_d > 600)
+                {
+                    level.gp_@KEY@_jp_jump = int("1");
+                }
+            }
+            level.gp_@KEY@_jp_p.gp_@KEY@_jl = level.gp_@KEY@_jp_p.origin;
+            level.gp_@KEY@_jp_p.gp_@KEY@_jt = level.gp_@KEY@_jp_now;
+            if (level.gp_@KEY@_jp_jump != 1)
+            {
+                continue;
+            }
+            if (!isdefined(level.gp_@KEY@_jp_p.gp_@KEY@_smn))
+            {
+                level.gp_@KEY@_jp_p.gp_@KEY@_smn = int("0");
+            }
+            level.gp_@KEY@_jp_p.gp_@KEY@_smn = level.gp_@KEY@_jp_p.gp_@KEY@_smn + 1;
+            level.gp_@KEY@_ip_why = "put back by the host (jumped " + int(level.gp_@KEY@_jp_d) + " in " + level.gp_@KEY@_jp_dt + " ms, " + int(distance2d(level.gp_@KEY@_jp_p.origin, level.gp_@KEY@_jp_p.gp_@KEY@_smt)) + " from the spawn)";
+            if (level.gp_@KEY@_jp_p.gp_@KEY@_smn > 3)
+            {
+                level.gp_@KEY@_jp_p.gp_@KEY@_sm = int("2");
+                gp_@KEY@_log("start_move_" + level.gp_@KEY@_jp_i, "player " + level.gp_@KEY@_jp_i + ": gave up after 3 re-moves this life (" + level.gp_@KEY@_ip_why + ")");
+                continue;
+            }
+            level.gp_@KEY@_ip_i = level.gp_@KEY@_jp_i;
+            level.gp_@KEY@_ip_p = level.gp_@KEY@_jp_p;
+            level.gp_@KEY@_ip_age = int("0");
+            if (isdefined(level.gp_@KEY@_jp_p.gp_@KEY@_sma))
+            {
+                level.gp_@KEY@_ip_age = level.gp_@KEY@_jp_now - level.gp_@KEY@_jp_p.gp_@KEY@_sma;
+            }
+            gp_@KEY@_ip_place();
+        }
+    }
+}
+
+// START ON MAP: level.gp_@KEY@_ip_p (player number level.gp_@KEY@_ip_i) -> player spawn (ip_i % spawns; a second ring
+// 48 to the side when there are more players than spawns), turned with the layout like the tiles, on host navmesh
+// when it is within 128 XY / 96 Z (never below the room floor), facing the spawn's BO3 yaw + the layout turn.
+// Level fields only (Kronos: locals die across calls).
+gp_@KEY@_ip_place()
+{
+    level.gp_@KEY@_pl_rows = gp_@KEY@_ip_psrows();
+    level.gp_@KEY@_pl_n = level.gp_@KEY@_pl_rows.size;
+    level.gp_@KEY@_pl_k = int("-1");
+    level.gp_@KEY@_pl_yaw = float(getdvar(@"geo_@KEY@_yaw", "0"));
+    if (level.gp_@KEY@_pl_n > int("0"))
+    {
+        level.gp_@KEY@_pl_k = level.gp_@KEY@_ip_i % level.gp_@KEY@_pl_n;
+        level.gp_@KEY@_pl_f = strtok(level.gp_@KEY@_pl_rows[level.gp_@KEY@_pl_k], ",");
+        level.gp_@KEY@_dx = float(level.gp_@KEY@_pl_f[int("0")]) + int(level.gp_@KEY@_ip_i / level.gp_@KEY@_pl_n) * 48;
+        level.gp_@KEY@_dy = float(level.gp_@KEY@_pl_f[1]);
+        level.gp_@KEY@_dz = float(level.gp_@KEY@_pl_f[2]);
+        level.gp_@KEY@_pl_yaw = level.gp_@KEY@_pl_yaw + float(level.gp_@KEY@_pl_f[3]);
+    }
+    else
+    {
+        level.gp_@KEY@_dx = float("@SPAWNX@") + level.gp_@KEY@_ip_i * 40;
+        level.gp_@KEY@_dy = float("@SPAWNY@");
+        level.gp_@KEY@_dz = float("8");
+    }
+    gp_@KEY@_world();
+    level.gp_@KEY@_pl_t = level.gp_@KEY@_w + (float("0"), float("0"), float("12"));
+    level.gp_@KEY@_pl_how = "room floor";
+    level.gp_@KEY@_pl_np = getclosestpointonnavmesh(level.gp_@KEY@_w);
+    if (isdefined(level.gp_@KEY@_pl_np) && distance2d(level.gp_@KEY@_pl_np, level.gp_@KEY@_w) < 128 && abs(level.gp_@KEY@_pl_np[2] - level.gp_@KEY@_w[2]) < 96)
+    {
+        level.gp_@KEY@_pl_x = level.gp_@KEY@_w[int("0")];
+        level.gp_@KEY@_pl_y = level.gp_@KEY@_w[1];
+        level.gp_@KEY@_pl_z = level.gp_@KEY@_w[2];
+        if (distance2d(level.gp_@KEY@_pl_np, level.gp_@KEY@_w) > 48)
+        {
+            level.gp_@KEY@_pl_x = level.gp_@KEY@_pl_np[int("0")];
+            level.gp_@KEY@_pl_y = level.gp_@KEY@_pl_np[1];
+        }
+        if (level.gp_@KEY@_pl_np[2] > level.gp_@KEY@_pl_z)
+        {
+            level.gp_@KEY@_pl_z = level.gp_@KEY@_pl_np[2];
+        }
+        level.gp_@KEY@_pl_t = (level.gp_@KEY@_pl_x, level.gp_@KEY@_pl_y, level.gp_@KEY@_pl_z + 12);
+        level.gp_@KEY@_pl_how = "navmesh";
+    }
+    level.gp_@KEY@_ip_p setorigin(level.gp_@KEY@_pl_t);
+    level.gp_@KEY@_ip_p setplayerangles((float("0"), level.gp_@KEY@_pl_yaw, float("0")));
+    level.gp_@KEY@_ip_p.gp_@KEY@_sm = int("1");
+    level.gp_@KEY@_ip_p.gp_@KEY@_smm = gettime();
+    level.gp_@KEY@_ip_p.gp_@KEY@_smt = level.gp_@KEY@_pl_t;
+    level.gp_@KEY@_ip_p.gp_@KEY@_sml = level.gp_@KEY@_pl_t;
+    level.gp_@KEY@_ip_p.gp_@KEY@_jt = undefined;
+    level.gp_@KEY@_pl_msg ="player " + level.gp_@KEY@_ip_i + " -> spawn " + level.gp_@KEY@_pl_k + " at " + int(level.gp_@KEY@_pl_t[int("0")]) + " " + int(level.gp_@KEY@_pl_t[1]) + " " + int(level.gp_@KEY@_pl_t[2]) + " (" + level.gp_@KEY@_pl_how + ", yaw " + int(level.gp_@KEY@_pl_yaw) + "; " + level.gp_@KEY@_ip_why + ", " + int(level.gp_@KEY@_ip_age / 1000) + " s into the life)";
+    gp_@KEY@_log("start_move", level.gp_@KEY@_pl_msg);
+    gp_@KEY@_log("start_move_" + level.gp_@KEY@_ip_i, level.gp_@KEY@_pl_msg);
 }
 
 // teleport pads (levels moved onto the host ground, joined where their stairs / ramps were) + buyable doors.
@@ -2181,6 +2449,7 @@ gp_@KEY@_ip_use()
         {
             continue;
         }
+        gp_@KEY@_ip_glow();
         for (level.gp_@KEY@_ui = int("0"); level.gp_@KEY@_ui < level.players.size; level.gp_@KEY@_ui++)
         {
             level.gp_@KEY@_up = level.players[level.gp_@KEY@_ui];
@@ -2323,6 +2592,11 @@ gp_@KEY@_ip_machrows()
 gp_@KEY@_ip_machnear()
 {
     level.gp_@KEY@_mnear = int("-1");
+    // 12-01: bots never get machine hints or buy
+    if (isbot(level.gp_@KEY@_up) || isdefined(level.gp_@KEY@_up.bw_is_bot))
+    {
+        return;
+    }
     for (level.gp_@KEY@_uj = int("0"); level.gp_@KEY@_uj < level.gp_@KEY@_ip_mach.size; level.gp_@KEY@_uj++)
     {
         level.gp_@KEY@_uf = strtok(level.gp_@KEY@_ip_mach[level.gp_@KEY@_uj], ",");
@@ -2330,6 +2604,11 @@ gp_@KEY@_ip_machnear()
         level.gp_@KEY@_dy = float(level.gp_@KEY@_uf[4]);
         level.gp_@KEY@_dz = float(level.gp_@KEY@_uf[5]);
         gp_@KEY@_world();
+        // the spot the machine was snapped to (same rows, same order)
+        if (isdefined(level.gp_@KEY@_ip_mpos) && isdefined(level.gp_@KEY@_ip_mpos[level.gp_@KEY@_uj]))
+        {
+            level.gp_@KEY@_w = level.gp_@KEY@_ip_mpos[level.gp_@KEY@_uj];
+        }
         if (distance2d(level.gp_@KEY@_up.origin, level.gp_@KEY@_w) < 80 && (level.gp_@KEY@_up.origin[2] - level.gp_@KEY@_w[2]) * (level.gp_@KEY@_up.origin[2] - level.gp_@KEY@_w[2]) < 14400)
         {
             level.gp_@KEY@_mnear = level.gp_@KEY@_uj;
@@ -2346,13 +2625,28 @@ gp_@KEY@_ip_machnear()
     if (level.gp_@KEY@_ip_hint[level.gp_@KEY@_ui] != 1000 + level.gp_@KEY@_mnear)
     {
         level.gp_@KEY@_ip_hint[level.gp_@KEY@_ui] = 1000 + level.gp_@KEY@_mnear;
+        // 12-01 BO3 hint: "Hold [Use] for <name> [Cost: N]" (perks: the BO3 price, a level-up costs like the shop's)
         if (level.gp_@KEY@_uf[int("0")] == "perk")
         {
-            level.gp_@KEY@_up iprintlnbold("Hold USE: perk " + level.gp_@KEY@_uf[8] + " (Blackwing perk shop price)");
+            level.gp_@KEY@_up.gp_@KEY@_mf = level.gp_@KEY@_uf;
+            level.gp_@KEY@_up gp_@KEY@_ip_perkprice();
+            if (level.gp_@KEY@_up.gp_@KEY@_plv >= 1 && level.gp_@KEY@_uf[1] != "rnd")
+            {
+                level.gp_@KEY@_up iprintlnbold("Hold [Use] for " + level.gp_@KEY@_uf[8] + " Lv." + (level.gp_@KEY@_up.gp_@KEY@_plv + 1) + " [Cost: " + level.gp_@KEY@_up.gp_@KEY@_want + "]");
+            }
+            else
+            {
+                level.gp_@KEY@_up iprintlnbold("Hold [Use] for " + level.gp_@KEY@_uf[8] + " [Cost: " + level.gp_@KEY@_up.gp_@KEY@_want + "]");
+            }
+        }
+        else if (level.gp_@KEY@_uf[int("0")] == "wallbuy")
+        {
+            // 12-01 BO3 wall-buy hint: gun + its ammo (half price, buying again when you hold it)
+            level.gp_@KEY@_up iprintlnbold("Hold [Use] for " + level.gp_@KEY@_uf[8] + " [Cost: " + level.gp_@KEY@_uf[2] + "] Ammo [Cost: " + int(int(level.gp_@KEY@_uf[2]) / 2) + "]");
         }
         else
         {
-            level.gp_@KEY@_up iprintlnbold("Hold USE: " + level.gp_@KEY@_uf[8] + " [" + level.gp_@KEY@_uf[2] + " Essence]");
+            level.gp_@KEY@_up iprintlnbold("Hold [Use] for " + level.gp_@KEY@_uf[8] + " [Cost: " + level.gp_@KEY@_uf[2] + "]");
         }
     }
     if (!level.gp_@KEY@_up usebuttonpressed())
@@ -2378,12 +2672,27 @@ gp_@KEY@_ip_muse()
     self.gp_@KEY@_mc = int(self.gp_@KEY@_mf[2]);
     if (self.gp_@KEY@_mk == "perk")
     {
-        // the Blackwing perk shop (blackwing_menu) buys perk number <what> at its own price
-        setdvar("bw_perk_cmd", "buy|" + self.gp_@KEY@_mf[1] + "|" + gettime());
-        gp_@KEY@_log("machine", "perk " + self.gp_@KEY@_mf[8] + " (shop " + self.gp_@KEY@_mf[1] + ")");
-        wait 1;
+        // 12-01: THIS player only (the old "buy|" command bought it for every player)
+        self gp_@KEY@_ip_perkbuy();
+        wait 0.5;
         self.gp_@KEY@_mbusy = undefined;
         return;
+    }
+    // 12-01 claude-mus-gameplay: BO3 wall-buy AMMO - a primary of this gun already held = half price, max ammo
+    self.gp_@KEY@_mam = undefined;
+    if (self.gp_@KEY@_mk == "wallbuy")
+    {
+        self.gp_@KEY@_pr = self getweaponslistprimaries();
+        for (self.gp_@KEY@_wt = int("0"); isdefined(self.gp_@KEY@_pr) && self.gp_@KEY@_wt < self.gp_@KEY@_pr.size; self.gp_@KEY@_wt++)
+        {
+            self.gp_@KEY@_wo = self.gp_@KEY@_pr[self.gp_@KEY@_wt];
+            if (isdefined(self.gp_@KEY@_wo) && !isnullweapon(self.gp_@KEY@_wo) && isdefined(self.gp_@KEY@_wo.basename) && issubstr("" + self.gp_@KEY@_wo.basename, self.gp_@KEY@_mf[1]))
+            {
+                self.gp_@KEY@_mam = self.gp_@KEY@_wo;
+                self.gp_@KEY@_mc = int(self.gp_@KEY@_mc / 2);
+                break;
+            }
+        }
     }
     self.gp_@KEY@_pts = self namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
     if (!isdefined(self.gp_@KEY@_pts) || self.gp_@KEY@_pts < self.gp_@KEY@_mc)
@@ -2393,7 +2702,12 @@ gp_@KEY@_ip_muse()
         return;
     }
     self namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(self.gp_@KEY@_pts - self.gp_@KEY@_mc);
-    if (self.gp_@KEY@_mk == "wallbuy")
+    if (self.gp_@KEY@_mk == "wallbuy" && isdefined(self.gp_@KEY@_mam))
+    {
+        self givemaxammo(self.gp_@KEY@_mam);
+        self iprintlnbold(self.gp_@KEY@_mf[8] + " ammo");
+    }
+    else if (self.gp_@KEY@_mk == "wallbuy")
     {
         self.gp_@KEY@_wn = self.gp_@KEY@_mf[1];
         self gp_@KEY@_ip_give();
@@ -2402,7 +2716,7 @@ gp_@KEY@_ip_muse()
     {
         self.gp_@KEY@_boxl = strtok("@BOXW@", " ");
         self.gp_@KEY@_wn = self.gp_@KEY@_boxl[randomint(self.gp_@KEY@_boxl.size)];
-        self iprintlnbold("Mystery Box: " + self.gp_@KEY@_wn);
+@BOXWW@        self iprintlnbold("Mystery Box: " + self.gp_@KEY@_wn);
         self gp_@KEY@_ip_give();
     }
     else if (self.gp_@KEY@_mk == "pap")
@@ -2412,6 +2726,369 @@ gp_@KEY@_ip_muse()
     gp_@KEY@_log("machine", self.gp_@KEY@_mk + " used for " + self.gp_@KEY@_mc);
     wait 0.5;
     self.gp_@KEY@_mbusy = undefined;
+}
+
+// 12-01 machine floor: level.gp_@KEY@_w (machine row level.gp_@KEY@_ip_f, from gp_world) -> z on the host ground by
+// the TILE rule (geo_<key>_snap: highest of 5 navmesh samples, the low side when within 64) + the machine's height
+// over its room floor (dz - field 11); + level.gp_@KEY@_floorlift when a floor raise defines one. No navmesh: unchanged.
+gp_@KEY@_ip_machz()
+{
+    level.gp_@KEY@_mzr = float("0");
+    if (level.gp_@KEY@_ip_f.size > 11)
+    {
+        level.gp_@KEY@_mzr = level.gp_@KEY@_dz - float(level.gp_@KEY@_ip_f[11]);
+    }
+    if (level.gp_@KEY@_mzr < float("0"))
+    {
+        level.gp_@KEY@_mzr = float("0");
+    }
+    if (isdefined(level.gp_@KEY@_floorlift))
+    {
+        level.gp_@KEY@_mzr = level.gp_@KEY@_mzr + level.gp_@KEY@_floorlift;
+    }
+    if (getdvar(@"geo_@KEY@_snap", "1") != "1")
+    {
+        return;
+    }
+    level.gp_@KEY@_mzh = undefined;
+    level.gp_@KEY@_mzl = undefined;
+    for (level.gp_@KEY@_mzk = int("0"); level.gp_@KEY@_mzk < 5; level.gp_@KEY@_mzk++)
+    {
+        level.gp_@KEY@_mzo = (float("0"), float("0"), float("0"));
+        if (level.gp_@KEY@_mzk == 1)
+        {
+            level.gp_@KEY@_mzo = (float("48"), float("0"), float("0"));
+        }
+        else if (level.gp_@KEY@_mzk == 2)
+        {
+            level.gp_@KEY@_mzo = (float("-48"), float("0"), float("0"));
+        }
+        else if (level.gp_@KEY@_mzk == 3)
+        {
+            level.gp_@KEY@_mzo = (float("0"), float("48"), float("0"));
+        }
+        else if (level.gp_@KEY@_mzk == 4)
+        {
+            level.gp_@KEY@_mzo = (float("0"), float("-48"), float("0"));
+        }
+        level.gp_@KEY@_mzp = getclosestpointonnavmesh(level.gp_@KEY@_w + level.gp_@KEY@_mzo);
+        if (isdefined(level.gp_@KEY@_mzp) && distance2d(level.gp_@KEY@_mzp, level.gp_@KEY@_w) < 200)
+        {
+            if (!isdefined(level.gp_@KEY@_mzh) || level.gp_@KEY@_mzp[2] > level.gp_@KEY@_mzh)
+            {
+                level.gp_@KEY@_mzh = level.gp_@KEY@_mzp[2];
+            }
+            if (!isdefined(level.gp_@KEY@_mzl) || level.gp_@KEY@_mzp[2] < level.gp_@KEY@_mzl)
+            {
+                level.gp_@KEY@_mzl = level.gp_@KEY@_mzp[2];
+            }
+        }
+    }
+    if (!isdefined(level.gp_@KEY@_mzh))
+    {
+        return;
+    }
+    if (level.gp_@KEY@_mzl > level.gp_@KEY@_mzh - 64)
+    {
+        level.gp_@KEY@_mzh = level.gp_@KEY@_mzl;
+    }
+    else
+    {
+        level.gp_@KEY@_mzh = level.gp_@KEY@_mzh - 64;
+    }
+    level.gp_@KEY@_w = (level.gp_@KEY@_w[int("0")], level.gp_@KEY@_w[1], level.gp_@KEY@_mzh + level.gp_@KEY@_mzr);
+}
+
+// 12-04 look of machine level.gp_@KEY@_ip_m (row level.gp_@KEY@_ip_f). A catalog name is not always in the live map
+// (Ashes: juggernog_on, every staminup / speed_cola / deadshot / death_perception: invisible). Then BO7's own perk
+// machine (spawnscriptable, lit; seen live on Ashes 12-03 23:39), else the first stock machine the map has.
+gp_@KEY@_ip_mlook()
+{
+    level.gp_@KEY@_ml = level.gp_@KEY@_ip_f[7];
+    if (modelexists(level.gp_@KEY@_ml))
+    {
+        level.gp_@KEY@_ip_m setmodel(level.gp_@KEY@_ml);
+        return;
+    }
+    if (issubstr(level.gp_@KEY@_ml, "_zm_machine_") && !issubstr(level.gp_@KEY@_ml, "_mod"))
+    {
+        level.gp_@KEY@_mb = level.gp_@KEY@_ml;
+        if (getsubstr(level.gp_@KEY@_mb, level.gp_@KEY@_mb.size - 3, level.gp_@KEY@_mb.size) == "_on")
+        {
+            level.gp_@KEY@_mb = getsubstr(level.gp_@KEY@_mb, int("0"), level.gp_@KEY@_mb.size - 3);
+        }
+        level.gp_@KEY@_ms = spawnscriptable(level.gp_@KEY@_mb, level.gp_@KEY@_ip_m.origin, level.gp_@KEY@_ip_m.angles);
+        if (isdefined(level.gp_@KEY@_ms))
+        {
+            level.gp_@KEY@_ip_m setmodel("tag_origin");
+            if (!isdefined(level.gp_@KEY@_ip_msc))
+            {
+                level.gp_@KEY@_ip_msc = [];
+            }
+            level.gp_@KEY@_ip_msc[level.gp_@KEY@_ip_msc.size] = level.gp_@KEY@_ms;
+            if (level.gp_@KEY@_ms getscriptablehaspart("base") && level.gp_@KEY@_ms getscriptableparthasstate("base", "power_on"))
+            {
+                level.gp_@KEY@_ms setscriptablepartstate("base", "power_on");
+            }
+            return;
+        }
+    }
+    level.gp_@KEY@_mk = strtok("t10_zm_machine_quick_revive_on t10_zm_machine_elemental_pop_on t10_zm_machine_juggernog sat_zm_mystery_box", " ");
+    if (level.gp_@KEY@_ip_f[int("0")] == "pap")
+    {
+        level.gp_@KEY@_mk = strtok("t10_zm_pap_fxanim sat_zm_weapon_machine_fxanim", " ");
+    }
+    if (level.gp_@KEY@_ip_f[int("0")] == "box")
+    {
+        level.gp_@KEY@_mk = strtok("sat_zm_mystery_box sat_zm_mystery_box_fxanim", " ");
+    }
+    for (level.gp_@KEY@_mn = int("0"); level.gp_@KEY@_mn < level.gp_@KEY@_mk.size; level.gp_@KEY@_mn++)
+    {
+        if (modelexists(level.gp_@KEY@_mk[level.gp_@KEY@_mn]))
+        {
+            gp_@KEY@_log("props", "machine model " + level.gp_@KEY@_ml + " is not in this map, shows " + level.gp_@KEY@_mk[level.gp_@KEY@_mn]);
+            level.gp_@KEY@_ip_m setmodel(level.gp_@KEY@_mk[level.gp_@KEY@_mn]);
+            return;
+        }
+    }
+}
+
+// 12-01 Pack-a-Punch light on machine level.gp_@KEY@_ip_m: BO7 field-trap lights orange + green = yellow (the
+// blackwater_lake PaP pair; both load on every zombies host)
+gp_@KEY@_ip_paplight()
+{
+    if (!level.gp_@KEY@_ip_m tagexists("tag_origin"))
+    {
+        return;
+    }
+    if (!isdefined(level.gp_@KEY@_fx_papo))
+    {
+        level.gp_@KEY@_fx_papo = loadfxasset("vfx_t10_gameplay_zm_field_trap_light_yellow");
+        level.gp_@KEY@_fx_papg = loadfxasset("vfx_t10_gameplay_zm_field_trap_light_green");
+    }
+    if (isdefined(level.gp_@KEY@_fx_papo))
+    {
+        playfxontag(level.gp_@KEY@_fx_papo, level.gp_@KEY@_ip_m, "tag_origin");
+    }
+    if (isdefined(level.gp_@KEY@_fx_papg))
+    {
+        playfxontag(level.gp_@KEY@_fx_papg, level.gp_@KEY@_ip_m, "tag_origin");
+    }
+}
+
+// 12-01 perk colour glow: a machine with an outline colour lights up (hudoutline, the perk's colour) while a real
+// player is within 600 of it, and turns off again when nobody is (outlines show through walls)
+gp_@KEY@_ip_glow()
+{
+    if (!isdefined(level.gp_@KEY@_ip_mcol) || level.gp_@KEY@_ip_mcol.size < 1)
+    {
+        return;
+    }
+    level.gp_@KEY@_gk = getarraykeys(level.gp_@KEY@_ip_mcol);
+    for (level.gp_@KEY@_gi = int("0"); level.gp_@KEY@_gi < level.gp_@KEY@_gk.size; level.gp_@KEY@_gi++)
+    {
+        level.gp_@KEY@_gn = level.gp_@KEY@_gk[level.gp_@KEY@_gi];
+        level.gp_@KEY@_ge = level.gp_@KEY@_ip_ment[level.gp_@KEY@_gn];
+        if (!isdefined(level.gp_@KEY@_ge))
+        {
+            continue;
+        }
+        level.gp_@KEY@_gon = int("0");
+        for (level.gp_@KEY@_gj = int("0"); level.gp_@KEY@_gj < level.players.size; level.gp_@KEY@_gj++)
+        {
+            level.gp_@KEY@_gp = level.players[level.gp_@KEY@_gj];
+            if (!isdefined(level.gp_@KEY@_gp) || !isalive(level.gp_@KEY@_gp) || isbot(level.gp_@KEY@_gp) || isdefined(level.gp_@KEY@_gp.bw_is_bot))
+            {
+                continue;
+            }
+            if (distance(level.gp_@KEY@_gp.origin, level.gp_@KEY@_ge.origin) < 600)
+            {
+                level.gp_@KEY@_gon = int("1");
+                break;
+            }
+        }
+        if (level.gp_@KEY@_gon != level.gp_@KEY@_ip_mglo[level.gp_@KEY@_gn])
+        {
+            level.gp_@KEY@_ip_mglo[level.gp_@KEY@_gn] = level.gp_@KEY@_gon;
+            if (level.gp_@KEY@_gon == 1)
+            {
+                level.gp_@KEY@_ge hudoutlineenable(level.gp_@KEY@_ip_mcol[level.gp_@KEY@_gn]);
+            }
+            else
+            {
+                level.gp_@KEY@_ge hudoutlinedisable();
+            }
+        }
+    }
+}
+
+// 12-01 self = player, self.gp_@KEY@_mf = perk row: self.gp_@KEY@_plv (Blackwing level), gp_@KEY@_want (our price:
+// the BO3 cost, a level-up = cost * 0.5 * (level + 1) like the shop; cost 0 = the shop price) and gp_@KEY@_shop (what
+// the Blackwing perk shop (zm_blackwing_perks bw_perk_price) charges for the same step)
+gp_@KEY@_ip_perkprice()
+{
+    // 12-01 claude-perk-machines: what "rnd" = a random perk machine (Wunderfizz style): ip_perkrnd picks the perk
+    if (self.gp_@KEY@_mf[1] == "rnd")
+    {
+        self gp_@KEY@_ip_perkrnd();
+    }
+    else
+    {
+        self.gp_@KEY@_pidx = int(self.gp_@KEY@_mf[1]);
+    }
+    self.gp_@KEY@_plv = int("0");
+    if (isdefined(self.bw_p_lv) && isdefined(self.bw_p_lv[self.gp_@KEY@_pidx]))
+    {
+        self.gp_@KEY@_plv = self.bw_p_lv[self.gp_@KEY@_pidx];
+    }
+    self.gp_@KEY@_shop = 2000;
+    if (isdefined(level.bw_p_cost) && isdefined(level.bw_p_cost[self.gp_@KEY@_pidx]))
+    {
+        self.gp_@KEY@_shop = level.bw_p_cost[self.gp_@KEY@_pidx];
+    }
+    self.gp_@KEY@_want = int(self.gp_@KEY@_mf[2]);
+    if (self.gp_@KEY@_want < 1)
+    {
+        self.gp_@KEY@_want = self.gp_@KEY@_shop;
+    }
+    if (self.gp_@KEY@_plv >= 1)
+    {
+        self.gp_@KEY@_shop = int(self.gp_@KEY@_shop * 0.5 * (self.gp_@KEY@_plv + 1));
+        // a random machine keeps its one flat price (the shop step is still settled)
+        if (self.gp_@KEY@_mf[1] != "rnd")
+        {
+            self.gp_@KEY@_want = int(self.gp_@KEY@_want * 0.5 * (self.gp_@KEY@_plv + 1));
+        }
+    }
+    if (getdvarint("bw_perk_free", int("0")))
+    {
+        self.gp_@KEY@_shop = int("0");
+        self.gp_@KEY@_want = int("0");
+    }
+}
+
+// 12-01 claude-perk-machines: self = player, self.gp_@KEY@_mf = a "rnd" perk row -> self.gp_@KEY@_pidx = a random
+// shop perk from field 12 ("all" = every shop perk, else "3|17|42"), preferring one this player does not hold yet
+// (24 tries). Self fields only (Kronos: locals die across waits; no literal zero).
+gp_@KEY@_ip_perkrnd()
+{
+    self.gp_@KEY@_rpool = [];
+    if (self.gp_@KEY@_mf.size > 12 && self.gp_@KEY@_mf[12] != "all" && self.gp_@KEY@_mf[12] != "-")
+    {
+        self.gp_@KEY@_rpool = strtok(self.gp_@KEY@_mf[12], "|");
+    }
+    self.gp_@KEY@_rcnt = 215;
+    if (isdefined(level.bw_p_count) && level.bw_p_count >= 1)
+    {
+        self.gp_@KEY@_rcnt = level.bw_p_count;
+    }
+    self.gp_@KEY@_pidx = int("0");
+    for (self.gp_@KEY@_ri = int("0"); self.gp_@KEY@_ri < 24; self.gp_@KEY@_ri++)
+    {
+        if (self.gp_@KEY@_rpool.size >= 1)
+        {
+            self.gp_@KEY@_pidx = int(self.gp_@KEY@_rpool[randomint(self.gp_@KEY@_rpool.size)]);
+        }
+        else
+        {
+            self.gp_@KEY@_pidx = randomint(self.gp_@KEY@_rcnt);
+        }
+        if (!isdefined(self.bw_p_lv) || !isdefined(self.bw_p_lv[self.gp_@KEY@_pidx]) || self.bw_p_lv[self.gp_@KEY@_pidx] < 1)
+        {
+            return;
+        }
+    }
+}
+
+// 12-01 self = player: buys Blackwing perk <row what> for THIS player only at our (BO3) price. The perk shop's
+// one-player command is "fizzbuy|<idx>" for level.bw_fizz_shop_player at the shop price: the difference is settled
+// first (Essence - our price + shop price), and undone when the level did not go up (cap, max, perks off).
+gp_@KEY@_ip_perkbuy()
+{
+    self gp_@KEY@_ip_perkprice();
+    if (!isdefined(level.bw_p_count))
+    {
+        self iprintlnbold("^1Blackwing perks are not running");
+        return;
+    }
+    if (self.gp_@KEY@_plv >= 6)
+    {
+        self iprintlnbold(self.gp_@KEY@_mf[8] + " is already MAX Lv.6");
+        return;
+    }
+    self.gp_@KEY@_pts = self namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+    if (!isdefined(self.gp_@KEY@_pts) || self.gp_@KEY@_pts < self.gp_@KEY@_want)
+    {
+        self iprintlnbold("^1Need " + self.gp_@KEY@_want + " Essence");
+        return;
+    }
+    // one shop command at a time (another player's buy in flight: wait up to 3 s)
+    for (self.gp_@KEY@_pw = int("0"); self.gp_@KEY@_pw < 30 && isdefined(level.gp_@KEY@_pbusy); self.gp_@KEY@_pw++)
+    {
+        wait 0.1;
+    }
+    level.gp_@KEY@_pbusy = int("1");
+    self.gp_@KEY@_pts = self namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+    if (!isdefined(self.gp_@KEY@_pts) || self.gp_@KEY@_pts < self.gp_@KEY@_want)
+    {
+        level.gp_@KEY@_pbusy = undefined;
+        self iprintlnbold("^1Need " + self.gp_@KEY@_want + " Essence");
+        return;
+    }
+    self.gp_@KEY@_plv0 = self.gp_@KEY@_plv;
+    self namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(self.gp_@KEY@_pts - self.gp_@KEY@_want + self.gp_@KEY@_shop);
+    level.bw_fizz_shop_player = self;
+    level.bw_fizz_shop_until = gettime() + 5000;
+    self.gp_@KEY@_pcmd = "fizzbuy|" + self.gp_@KEY@_pidx + "|sr" + gettime();
+    setdvar("bw_perk_cmd", self.gp_@KEY@_pcmd);
+    for (self.gp_@KEY@_pw = int("0"); self.gp_@KEY@_pw < 20; self.gp_@KEY@_pw++)
+    {
+        wait 0.1;
+        if (isdefined(level.bw_perk_last_cmd) && level.bw_perk_last_cmd == self.gp_@KEY@_pcmd)
+        {
+            break;
+        }
+    }
+    waitframe();
+    self.gp_@KEY@_plv1 = int("0");
+    if (isdefined(self.bw_p_lv) && isdefined(self.bw_p_lv[self.gp_@KEY@_pidx]))
+    {
+        self.gp_@KEY@_plv1 = self.bw_p_lv[self.gp_@KEY@_pidx];
+    }
+    if (self.gp_@KEY@_plv1 <= self.gp_@KEY@_plv0)
+    {
+        // not bought (perk limit, perks switched off, command not taken): the shop took nothing, undo the settle
+        self.gp_@KEY@_pts = self namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+        if (isdefined(self.gp_@KEY@_pts))
+        {
+            self.gp_@KEY@_pts = self.gp_@KEY@_pts + self.gp_@KEY@_want - self.gp_@KEY@_shop;
+            if (self.gp_@KEY@_pts < int("0"))
+            {
+                self.gp_@KEY@_pts = int("0");
+            }
+            self namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(self.gp_@KEY@_pts);
+        }
+        self iprintlnbold("^1" + self.gp_@KEY@_mf[8] + " not bought (refunded)");
+        gp_@KEY@_log("machine", "perk " + self.gp_@KEY@_mf[8] + " (shop " + self.gp_@KEY@_pidx + ") NOT bought, level " + self.gp_@KEY@_plv0);
+    }
+    else
+    {
+        if (self.gp_@KEY@_mf[1] == "rnd" && isdefined(level.bw_p_name) && isdefined(level.bw_p_name[self.gp_@KEY@_pidx]))
+        {
+            self iprintlnbold(self.gp_@KEY@_mf[8] + ": " + level.bw_p_name[self.gp_@KEY@_pidx] + " Lv." + self.gp_@KEY@_plv1);
+        }
+        else
+        {
+            self iprintlnbold(self.gp_@KEY@_mf[8] + " Lv." + self.gp_@KEY@_plv1);
+        }
+        // 12-01 claude-perk-machines: field 13 = a BO7 sound alias played where the buyer stands (- = none)
+        if (self.gp_@KEY@_mf.size > 13 && self.gp_@KEY@_mf[13] != "-")
+        {
+            playsoundatpos(self.origin, self.gp_@KEY@_mf[13]);
+        }
+        gp_@KEY@_log("machine", "perk " + self.gp_@KEY@_mf[8] + " (shop " + self.gp_@KEY@_pidx + ") Lv." + self.gp_@KEY@_plv1 + " for " + self.gp_@KEY@_want);
+    }
+    level.gp_@KEY@_pbusy = undefined;
 }
 
 gp_@KEY@_ip_refund()
@@ -4736,6 +5413,66 @@ def _room_doors(proj):
     return best
 
 
+def start_on_map(proj):
+    """12-01: import.start_on_map (project option). Default: on for start-room packs (import.startroom), off for the
+    rest (they keep the old far rule after the start move)."""
+    imp = proj.get("import", {})
+    if "start_on_map" in imp:
+        return bool(imp["start_on_map"])
+    return "startroom" in imp
+
+
+def _runtime_coordinate_transform(proj):
+    """Return the project's canonical source -> host transform for generated import packs."""
+    return M._project_coordinate_transform(proj)
+
+
+def _runtime_local_point(proj, point):
+    """Source point as a scaled local offset; generated GSC applies live yaw and host anchor once."""
+    return _runtime_coordinate_transform(proj).transform_runtime_relative(point)
+
+
+def _runtime_default_anchor(proj):
+    """Host anchor plus configured offset. A geo_<key>_anchor dvar overrides this final world-space point."""
+    transform = _runtime_coordinate_transform(proj)
+    return transform.transform_point(transform.source_origin)
+
+
+def _runtime_transform_contract(proj):
+    """Serializable contract documenting build-time scale and runtime anchor/yaw behavior."""
+    transform = _runtime_coordinate_transform(proj)
+    contract = transform.to_dict()
+    contract.update({
+        "runtime_anchor_source": "geo_%s_anchor" % proj["map"],
+        "runtime_yaw_source": "geo_%s_yaw" % proj["map"],
+        "default_runtime_anchor": list(_runtime_default_anchor(proj)),
+        "offset_encoding": "source_origin_relative_scaled; runtime yaw deferred",
+        "runtime_anchor_override_is_final_world_point": True,
+        "runtime_alignment_verified": False,
+        "shared_by": ["visual collision tiles", "doors", "spawns", "navigation", "props", "gameplay entities"],
+    })
+    return contract
+
+
+def player_spawn_rows(proj, max_rows=24):
+    """12-01: proj["player_spawns"] -> rows "dx,dy,dz,yaw" from anchor_bo3 (the loader turns them with the layout like
+    the tiles). Spawns outside every kept room are left out; none -> [] (the loader falls back to the old start)."""
+    rooms = proj.get("rooms", [])
+    out = []
+    for p in proj.get("player_spawns", []):
+        pos = p.get("pos") or []
+        if len(pos) < 3:
+            continue
+        if rooms and not any(r["bounds"]["x0"] - 8 <= pos[0] <= r["bounds"]["x1"] + 8 and
+                             r["bounds"]["y0"] - 8 <= pos[1] <= r["bounds"]["y1"] + 8 for r in rooms):
+            continue
+        rel = _runtime_local_point(proj, pos)
+        out.append("%.1f,%.1f,%.1f,%g" % (*rel, float(p.get("yaw", 0) or 0)))
+        if len(out) >= max_rows:
+            break
+    return out
+
+
 def zspawn_rows(proj, per_room=ZSP_PER_ROOM, max_rows=ZSP_MAX, log=print):
     """12-01 room spawns for gp_<key>_zsp(): per reachable room up to per_room spawns -> (rows "dx,dy,dz,v,doors",
     report). Spawns checked against the host navmesh (spawn_placer / nav_survey data): on it -> kept at the navmesh
@@ -4809,7 +5546,8 @@ def zspawn_rows(proj, per_room=ZSP_PER_ROOM, max_rows=ZSP_MAX, log=print):
         for rid, v in lists:
             if k < len(v) and len(rows) < max_rows:
                 x, y, z, vv, _sid = v[k]
-                rows.append("%.0f,%.0f,%.0f,%d,%s" % (x - a3[0], y - a3[1], z - a3[2], vv,
+                rel = _runtime_local_point(proj, (x, y, z))
+                rows.append("%.0f,%.0f,%.0f,%d,%s" % (*rel, vv,
                                                      "+".join(re.sub(r"[,+ |\"]", "_", str(d)) for d in need[rid]) or "-"))
         k += 1
     rep = dict(st, rows=len(rows), rooms=len(per), rooms_total=len(proj["rooms"]),
@@ -4854,7 +5592,28 @@ def _clear_replace_gate(gate, key, proj, log=print):
 
 def gen_import_gsc(proj, plan, max_props):
     key = proj["map"]
+    a3 = proj["anchor_bo3"]
+    project_transform = _runtime_coordinate_transform(proj)
+    # The geo loader stores source-origin-relative, scaled offsets. Its GSC
+    # applies the live yaw and host anchor, so those values must stay zero here
+    # to prevent a second rotation or translation.
+    plan["coordinate_transform"] = MapCoordinateTransform(
+        source_origin=project_transform.source_origin,
+        host_anchor=(0.0, 0.0, 0.0), position_offset=(0.0, 0.0, 0.0),
+        yaw_degrees=0.0, unit_scale=project_transform.unit_scale,
+        source_unit=project_transform.source_unit, target_unit=project_transform.target_unit,
+        source_frame=project_transform.source_frame,
+        target_frame="BO7_dynamic_host_anchor_relative_unverified",
+    ).to_dict()
     s = geo.gen_loader_gsc(key, _boxed_plan(plan), proj["bo7map"], snap=True)
+    # GSC owns the dynamic yaw; use the project's saved yaw as its default and
+    # keep an explicit runtime dvar override available for host alignment.
+    yaw_default = "%g" % float(project_transform.yaw_degrees)
+    yaw_read = 'getdvar(@"geo_%s_yaw", "0")' % key
+    yaw_replacement = 'getdvar(@"geo_%s_yaw", "%s")' % (key, yaw_default)
+    if yaw_read not in s:
+        raise SystemExit("loader template changed (yaw line) - update map_import.py")
+    s = s.replace(yaw_read, yaw_replacement)
     # 12-01: the wall box id (row field 9) on every wall tile entity (gp_box), for the self-test texts
     fl = '    level.gp_%s_m.gp_flag = level.gp_%s_f[8];\n' % (key, key)
     if s.count(fl) != 1:
@@ -4875,7 +5634,7 @@ def gen_import_gsc(proj, plan, max_props):
     if s.count(old) != 1:
         raise SystemExit("loader template changed (want line) - update map_import.py")
     s = s.replace(old, "        gp_%s_ip_gate();\n" % key)
-    a7 = " ".join("%d" % round(v) for v in proj["anchor_bo7"])
+    a7 = " ".join("%d" % round(v) for v in _runtime_default_anchor(proj))
     olda = '    %s_a = getdvar(@"geo_%s_anchor", "");\n' % (L, key)
     if s.count(olda) != 1:
         raise SystemExit("loader template changed (anchor line) - update map_import.py")
@@ -4898,23 +5657,26 @@ def gen_import_gsc(proj, plan, max_props):
         print("  wall sources: %d class(es) get a proven-blocking source baked in (data/wall_sources/%s.json)"
               % (nbaked, proj["bo7map"]))
     s = s.replace(cd, cd + "".join(pick))
-    a3 = proj["anchor_bo3"]
     rows = []
     for p in proj["props"]:
         if not p.get("bo7_model") or len(rows) >= max_props:
             continue
-        rows.append('    r[r.size] = "%s,%.1f,%.1f,%.1f,%g,%g";' % (M.prop_stand_in(proj, p), p["pos"][0] - a3[0],
-                                                                 p["pos"][1] - a3[1], p["pos"][2] - a3[2],
+        rel = _runtime_local_point(proj, p["pos"])
+        rows.append('    r[r.size] = "%s,%.1f,%.1f,%.1f,%g,%g";' % (M.prop_stand_in(proj, p), *rel,
                                                                  p.get("yaw", 0), p.get("scale", 1.0)))
     ext = 0.0
     for r in proj["rooms"]:
         b = r["bounds"]
         for x in (b["x0"], b["x1"]):
             for y in (b["y0"], b["y1"]):
-                ext = max(ext, math.hypot(x - a3[0], y - a3[1]))
-    pads = ['    r[r.size] = "%s,%s";' % (",".join("%.1f" % v for v in (
-        pd["a"][0] - a3[0], pd["a"][1] - a3[1], pd["a"][2] - a3[2], pd["b"][0] - a3[0], pd["b"][1] - a3[1], pd["b"][2] - a3[2])),
-        pd.get("door") or "-") for pd in proj.get("pads", [])]
+                rel = _runtime_local_point(proj, (x, y, b.get("floor_z", project_transform.source_origin[2])))
+                ext = max(ext, math.hypot(rel[0], rel[1]))
+    pads = []
+    for pd in proj.get("pads", []):
+        a_rel = _runtime_local_point(proj, pd["a"])
+        b_rel = _runtime_local_point(proj, pd["b"])
+        coords = (*a_rel, *b_rel)
+        pads.append('    r[r.size] = "%s,%s";' % (",".join("%.1f" % v for v in coords), pd.get("door") or "-"))
     slab_room = {}
     for ri, r in enumerate(plan["rooms"]):
         for t in r["tiles"]:
@@ -4923,11 +5685,13 @@ def gen_import_gsc(proj, plan, max_props):
                 slab_room[t["flag"][2:]][ri] += 1
     # door rows: id, x, y, z, price, slab room, pass axis (12-01 doorway check: 1 = through it along y, i.e. the
     # trigger is thinner in y; 0 = along x)
-    doors = ['    r[r.size] = "%s,%.1f,%.1f,%.1f,%d,%d,%d";' % (
-        d["id"], d["trigger"]["center"][0] - a3[0], d["trigger"]["center"][1] - a3[1], d["trigger"]["center"][2] - a3[2],
-        int(d["price"]), max(slab_room[d["id"]], key=slab_room[d["id"]].get) if d["id"] in slab_room else -1,
-        1 if (d["trigger"].get("half") or [1, 1])[1] < (d["trigger"].get("half") or [1, 1])[0] else 0)
-        for d in proj.get("doors", [])]
+    doors = []
+    for d in proj.get("doors", []):
+        rel = _runtime_local_point(proj, d["trigger"]["center"])
+        doors.append('    r[r.size] = "%s,%.1f,%.1f,%.1f,%d,%d,%d";' % (
+            d["id"], *rel, int(d["price"]),
+            max(slab_room[d["id"]], key=slab_room[d["id"]].get) if d["id"] in slab_room else -1,
+            1 if (d["trigger"].get("half") or [1, 1])[1] < (d["trigger"].get("half") or [1, 1])[0] else 0))
     nos = [d["id"] for d in proj.get("doors", []) if d["id"] not in slab_room]
     if nos:
         print("  WARNING doors without slab tiles (nothing blocks them before they are bought): " + ", ".join(nos))
@@ -4939,8 +5703,18 @@ def gen_import_gsc(proj, plan, max_props):
     zrows, _zrep = zspawn_rows(proj)
     gate = gate.replace("@ZSPROWS@", "\n".join('    r[r.size] = "%s";' % z for z in zrows))
     so = proj.get("import", {}).get("start_offset") or [0.0, 0.0]
-    gate = gate.replace("@SPAWNX@", "%.1f" % so[0]).replace("@SPAWNY@", "%.1f" % so[1])
-    gate = gate.replace("@MACHROWS@", "\n".join(mach)).replace("@BOXW@", " ".join(box_weapons()))
+    start_rel = _runtime_local_point(proj, [project_transform.source_origin[0] + float(so[0]),
+                                           project_transform.source_origin[1] + float(so[1]),
+                                           project_transform.source_origin[2]])
+    gate = gate.replace("@SPAWNX@", "%.1f" % start_rel[0]).replace("@SPAWNY@", "%.1f" % start_rel[1])
+    # 12-01 START ON MAP: the project's player spawns (BO3 info_player_start points) + option import.start_on_map
+    # (default on for start-room packs: after the start move a player is only moved again on a new life or a fall)
+    # (other packs keep the cleared start offset clear_start() picked away from prop clutter)
+    gate = gate.replace("@PSROWS@", "\n".join('    r[r.size] = "%s";' % r for r in player_spawn_rows(proj))
+                        if start_on_map(proj) else "")
+    gate = gate.replace("@SOM@", "1" if start_on_map(proj) else "0")
+    gate = gate.replace("@MACHROWS@", "\n".join(mach)).replace("@BOXW@", " ".join(box_weapons(key)))
+    gate = gate.replace("@BOXWW@", box_ww_gsc(key))   # 12-01 BO6 wonder weapon roll (data/box_wonder_weapons.json)
     mz_calls, mz_blocks, mz_usings = mood_zs_gsc(key)      # 12-01 final wire: per-map mood + zombie settings
     gate = gate.replace("@MOODZS@", mz_calls) + mz_blocks
     gate = gate.replace("@PROPROWS@", "\n".join(rows)).replace("@KEY@", key).replace("@ANCHOR@", a7) \
@@ -4950,9 +5724,10 @@ def gen_import_gsc(proj, plan, max_props):
     arena = proj.get("import", {}).get("arena") or {}
     ac = arena.get("center") or [0.0, 0.0]
     if arena and proj.get("pads"):
-        a7v, rr = proj["anchor_bo7"], float(arena.get("radius", 0) or 0) - 150.0
+        rr = float(arena.get("radius", 0) or 0) - 150.0
         for i, pd in enumerate(proj["pads"]):
-            ds = [math.hypot(a7v[0] + pd[e][0] - a3[0] - ac[0], a7v[1] + pd[e][1] - a3[1] - ac[1]) for e in ("a", "b")]
+            host_points = [M.to_bo7(proj, *pd[e]) for e in ("a", "b")]
+            ds = [math.hypot(point[0] - ac[0], point[1] - ac[1]) for point in host_points]
             print("  survival pad %d: A %d, B %d from the arena centre -> %s" % (
                 i + 1, ds[0], ds[1], "DISABLED in game" if max(ds) > rr else "kept"))
     gate = gate.replace("@ARENA@", "1" if arena else "0").replace("@ARX@", "%.1f" % ac[0]) \
@@ -4969,7 +5744,14 @@ def gen_import_gsc(proj, plan, max_props):
         first = s.index("#using")
         s = s[:first] + "\n".join(extra) + "\n" + s[first:]
         cut = s.index("\ngp_%s_rows_1()\n{" % key) + 1
-    return head + s[:cut] + gate.lstrip("\n") + "\n" + s[cut:], len(rows)
+    text = head + s[:cut] + gate.lstrip("\n") + "\n" + s[cut:]
+    # 12-01 claude-remove-hide: the Map Maker's Remove / Hide panel (project "remove_hide"; off / missing = unchanged)
+    import map_remove_hide as _RH
+    text = _RH.import_gate(text, key, proj)
+    # 12-03 relic portals + trial places (project "relic_spots"; none = unchanged)
+    import map_relic_spots as _RS
+    text = _RS.import_gate(text, key, proj)
+    return text, len(rows)
 
 
 def mood_zs_gsc(key, log=print):
@@ -5014,9 +5796,18 @@ def _play_mod():
         return None
 
 
-def box_weapons():
+def box_weapons(key=None):
     B = _play_mod()
+    if B and key and hasattr(B, "box_weapons_for"):   # 12-01: per map (no Dead Ops wonder guns where the BO6 roll runs)
+        return B.box_weapons_for(key)
     return list(B.BOX_WEAPONS) if B else ["sat_ar_eagle", "sat_sm_otter", "sat_sh_husky", "sat_pi_timir"]
+
+
+def box_ww_gsc(key):
+    """12-01 box branch GSC: the map's rare BO6 wonder weapon (data/box_wonder_weapons.json, matched in game against
+    the pack key + the start-room variant), '' when bo3_map_to_bo7 is not importable"""
+    B = _play_mod()
+    return B.box_ww_gsc_runtime("gp_" + key, key) if B and hasattr(B, "box_ww_gsc_runtime") else ""
 
 
 _MACH_WARNED = {}
@@ -5065,15 +5856,42 @@ def machine_rows(proj):
         return re.sub(r"[,|\"]", " ", str(t or "")).strip() or "-"
 
     def off(p):
-        return "%.1f,%.1f,%.1f" % (p[0] - a3[0], p[1] - a3[1], p[2] - a3[2])
+        return "%.1f,%.1f,%.1f" % _runtime_local_point(proj, p)
     warned = _MACH_WARNED.setdefault(proj.get("map") or proj.get("title") or "?", set())
 
     def warn(t):
         if t not in warned:      # machine_rows runs several times per build: say each thing once
             warned.add(t)
             print(t)
+    truth = _bo3_machines(proj)
     for pk in proj.get("perks", []):
+        pk = dict(pk, **{k: v for k, v in truth.get(re.sub(r"[^a-z]", "_", str(pk.get("perk") or "").lower()), {}).items()
+                         if k in ("price", "facing", "glow", "fx", "bo7_model", "hint", "sound", "random", "pool")})
         nm = pk.get("name") or pk.get("perk") or "perk"
+        # 12-01 claude-perk-machines (tools\perk_machine_maker.pyw): a RANDOM perk machine (Wunderfizz style) sells
+        # "rnd" + a shop-number pool (field 12: "all" or "3|17|42"); "hint" = the machine's hint name; "sound" = a BO7
+        # alias played at the machine after a buy (field 13). Rows without these keep the 12-field form.
+        rnd = bool(pk.get("random")) or str(pk.get("perk") or "").lower() in ("random", "wunderfizz", "random_perk")
+        if rnd:
+            pool = []
+            for pid in (pk.get("pool") if isinstance(pk.get("pool"), list) else []):
+                i = None
+                if B and hasattr(B, "resolve_perk"):
+                    i, how = B.resolve_perk(str(pid), str(pid), pn, warn=warn)
+                    i = None if how == "FALLBACK" else i
+                if i is None:
+                    warn("  WARNING random machine %s: pool perk %r unknown - left out" % (pk.get("id"), pid))
+                elif i not in pool:
+                    pool.append(i)
+            tail = "%s,%s" % ("|".join(str(i) for i in pool[:60]) if pool else "all",
+                              re.sub(r"[^A-Za-z0-9_]", "", str(pk.get("sound") or "")) or "-")
+            model = pk.get("bo7_model") or MACHINE_LOOK.get("random", "t10_zm_machine_a_mod")
+            if len([o for o in out if o.split(",")[7] != "-"]) >= MACHINE_MODELS:
+                model = "-"
+            out.append("perk,rnd,%d,%s,%g,%s,%s,%s,%s" % (int(pk.get("price") or 0), off(pk["pos"]), _mach_yaw(pk, model),
+                                                         clean(model), clean(pk.get("hint") or nm),
+                                                         _mach_extra(pk, model, proj, a3), tail))
+            continue
         if B and hasattr(B, "resolve_perk"):
             # BUYFIX 12-01: shop name, else perks.json id, else Thanksgiving/village name, else explicit fallback
             idx, how = B.resolve_perk(nm, pk.get("perk"), pn, warn=warn)
@@ -5083,27 +5901,95 @@ def machine_rows(proj):
             n = re.sub(r"[^a-z]", "", nm.lower())
             idx = pn.get(n, zlib.crc32(n.encode()) % 215)
             warn("  WARNING bo3_map_to_bo7 not importable: perk %r -> crc shop #%d (may be wrong)" % (nm, idx))
-        model = pk.get("bo7_model") or MACHINE_MARK["perk"]
+        model = pk.get("bo7_model") or _perk_look(pk.get("perk") or nm) or MACHINE_LOOK["perk"]
         if len([o for o in out if o.split(",")[7] != "-"]) >= MACHINE_MODELS:
             model = "-"
-        out.append("perk,%d,0,%s,%g,%s,%s" % (idx, off(pk["pos"]), float(pk.get("yaw", 0)), clean(model), clean(nm)))
+        # 12-01: cost = BO3 price (0 = the Blackwing shop price); + outline colour, fx, room floor dz (fields 9-11)
+        snd = re.sub(r"[^A-Za-z0-9_]", "", str(pk.get("sound") or ""))
+        out.append("perk,%d,%d,%s,%g,%s,%s,%s%s" % (idx, int(pk.get("price") or 0), off(pk["pos"]), _mach_yaw(pk, model),
+                                                     clean(model), clean(pk.get("hint") or nm),
+                                                     _mach_extra(pk, model, proj, a3), (",-," + snd) if snd else ""))
     for b in list(proj.get("buys", [])) + build_pap(proj, warn):
         k = {"mystery box": "box", "wall-buy": "wallbuy", "pap": "pap", "box": "box", "wallbuy": "wallbuy"}.get(b.get("kind"))
         if not k:
             continue
+        if k in ("box", "pap"):
+            b = dict(b, **{kk: v for kk, v in (truth.get(b.get("kind")) or truth.get(k) or {}).items()
+                           if kk in ("price", "facing", "glow", "fx", "bo7_model")})
         if k == "wallbuy":
             w, c = (B.weapon_for(str(b.get("what", ""))) if B else ("sat_ar_eagle", 1200))
-            what, cost, label = w, int(b.get("price") or c), "%s (%s)" % (w, b.get("what", ""))
+            # 12-01 claude-mus-gameplay: an explicit BO7 gun (weapon pack mapping) + menu name win over the regex table
+            w = b.get("bo7_weapon") or w
+            what, cost = w, int(b.get("price") or c)
+            label = b.get("label") or "%s (%s)" % (w, b.get("what", ""))
         elif k == "box":
             what, cost, label = "random", int(b.get("price") or MACHINE_COST["box"]), "Mystery Box"
         else:
             what, cost, label = "pap", int(b.get("price") or MACHINE_COST["pap"]), "Pack-a-Punch"
-        model = b.get("bo7_model") or MACHINE_MARK[k]
+        model = b.get("bo7_model") or MACHINE_LOOK.get(k) or MACHINE_MARK[k]
         if k == "wallbuy" or len([o for o in out if o.split(",")[7] != "-"]) >= MACHINE_MODELS:
             model = "-"     # a use point needs no entity; wall-buys show their hint when you walk up
-        out.append("%s,%s,%d,%s,%g,%s,%s" % (k, clean(what), cost, off(b["pos"]), float(b.get("yaw", 0)), clean(model),
-                                             clean(label)))
+        out.append("%s,%s,%d,%s,%g,%s,%s,%s" % (k, clean(what), cost, off(b["pos"]), _mach_yaw(b, model), clean(model),
+                                                clean(label), _mach_extra(b, model, proj, a3, k)))
     return out
+
+
+_PERK_LOOKS = None
+
+
+def _bo3_machines(proj):
+    """12-01: the "machines" table of the start room's BO3 truth file (proj import.startroom.bo3.file, written by
+    tools\\startroom\\make_startroom.py apply_bo3): perk id / "mystery box" / "pap" -> price, facing, glow, bo7_model"""
+    fp = (((proj.get("import") or {}).get("startroom") or {}).get("bo3") or {}).get("file")
+    if not fp or not os.path.isfile(fp):
+        return {}
+    try:
+        with open(fp, encoding="utf-8") as f:
+            t = json.load(f).get("machines") or {}
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in t.items() if isinstance(v, dict)}
+
+
+def _perk_look(perk_id):
+    """BO6 machine model for a perk id from data\\prop_match\\lookalike_gameplay.json (the '_on' = lit model), or None"""
+    global _PERK_LOOKS
+    if _PERK_LOOKS is None:
+        _PERK_LOOKS = {}
+        try:
+            with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "prop_match",
+                                   "lookalike_gameplay.json"), encoding="utf-8") as f:
+                pm = json.load(f)["gameplay_landmarks"]["perk_machine"]["perks"]
+            _PERK_LOOKS = {k: v.get("bo7_model_on") or v.get("bo7_model") for k, v in pm.items()}
+        except Exception:  # noqa: BLE001
+            pass
+    return _PERK_LOOKS.get(re.sub(r"[^a-z]", "_", str(perk_id or "").lower()))
+
+
+def _mach_yaw(rec, model):
+    """model yaw in the layout frame (the loader adds the layout turn geo_<key>_yaw): facing - the model's front"""
+    if rec.get("facing") is not None:
+        facing = float(rec["facing"])
+    else:
+        facing = float(rec.get("yaw", 0) or 0) + 90.0
+    return round((facing - MACHINE_FRONT.get(model, 0.0)) % 360.0, 1)
+
+
+def _mach_extra(rec, model, proj, a3, kind="perk"):
+    """fields 9-11: outline colour (- = none), fx (- = none), room floor dz from the anchor (the machine snaps to the
+    host ground like the tiles: ground + (dz - room floor dz))"""
+    col = str(rec.get("glow") or "-").lower()
+    if col not in OUTLINE_COLOURS:
+        col = "-"
+    # fx: keyword the loader knows ("paplight" = BO7 field-trap lights orange + green = yellow, as blackwater_lake's PaP)
+    fx = rec.get("fx") or ("paplight" if kind == "pap" and model != "-" else "-")
+    rfz = rec["pos"][2]
+    for r in proj.get("rooms", []):
+        if r.get("id") == rec.get("room"):
+            rfz = float((r.get("bounds") or {}).get("floor_z", rfz))
+            break
+    floor_offset = _runtime_local_point(proj, (proj["anchor_bo3"][0], proj["anchor_bo3"][1], rfz))[2]
+    return "%s,%s,%.1f" % (col, re.sub(r"[^a-z0-9_]", "", str(fx).lower()) or "-", floor_offset)
 
 
 def connection_rows(proj, max_gaps=300, log=print):
@@ -5112,7 +5998,6 @@ def connection_rows(proj, max_gaps=300, log=print):
     report). The GSC tour table keeps at most max_gaps gap rows (a generated-GSC size cap); open connections
     beyond that are NOT silently dropped: they are counted and listed in the report (and in proj["import"] when
     the project dict has one) and logged, so a map with > max_gaps open connections says so at build time."""
-    a3 = proj["anchor_bo3"]
     out = []
 
     def clean(t):
@@ -5120,8 +6005,8 @@ def connection_rows(proj, max_gaps=300, log=print):
     for d in proj.get("doors", []):
         c = d["trigger"]["center"]
         o = [x for x in d.get("opens", []) if x] + ["none", "none"]
-        out.append("door|%s|%s|%s|%.1f|%.1f|%.1f" % (clean(d["id"]), clean(o[0]), clean(o[1]),
-                                                     c[0] - a3[0], c[1] - a3[1], c[2] - a3[2]))
+        rel = _runtime_local_point(proj, c)
+        out.append("door|%s|%s|%s|%.1f|%.1f|%.1f" % (clean(d["id"]), clean(o[0]), clean(o[1]), *rel))
     rooms = proj["rooms"]
     gaps = []
     for i, ra in enumerate(rooms):
@@ -5135,9 +6020,9 @@ def connection_rows(proj, max_gaps=300, log=print):
             mid = (lo + hi) / 2.0
             x, y = (coord, mid) if ax == 0 else (mid, coord)
             z = ra["bounds"]["floor_z"] + 8
+            rel = _runtime_local_point(proj, (x, y, z))
             gaps.append((ra["id"], rb["id"],
-                         "gap|%d|%s|%s|%.1f|%.1f|%.1f" % (len(gaps) + 1, clean(ra["id"]), clean(rb["id"]),
-                                                          x - a3[0], y - a3[1], z - a3[2])))
+                         "gap|%d|%s|%s|%.1f|%.1f|%.1f" % (len(gaps) + 1, clean(ra["id"]), clean(rb["id"]), *rel)))
     kept, rep = MIC.cap_connection_gaps(gaps, max_gaps)
     out.extend(kept)
     if rep["dropped"]:
@@ -5263,12 +6148,19 @@ def build_pack(proj, no_compile=False, mod=None, project_path=None, preflight=Tr
         with timed("map_import.preflight"):
             if not _preflight_pack(proj, project_path):
                 return False
+    # Build from a private copy. Room fitting, start clearance, and pad repair
+    # are build-time transformations; they must not alter the open Map Maker
+    # project or overwrite its original data/maps JSON.
+    proj = copy.deepcopy(proj)
+    mod = mod or mod_dir(proj)
     proj.setdefault("import", {})["start_offset"] = list(clear_start(proj))
     with timed("map_import.fit_rooms"):
         plan = fit_rooms(proj)
     _pl, _cf = M.derive_plan(proj)
     if pads_off_tiles(proj, plan, _cf):
-        M.save_project(proj, os.path.join(M.MAPS_DIR, proj["map"] + ".json"))
+        adjusted_copy = os.path.join(mod, "build_adjusted_project.json")
+        M.save_project(proj, adjusted_copy)
+        print("pads: build-only repairs saved to %s; source project was not changed" % adjusted_copy)
     free = proj["budget"]["cap"] - proj["budget"]["base"]
     biggest = max([len(r["tiles"]) for r in plan["rooms"]] or [0])
     nmach = machine_models(proj)
@@ -5278,10 +6170,10 @@ def build_pack(proj, no_compile=False, mod=None, project_path=None, preflight=Tr
     elif biggest > unit_cap(proj):
         print("  WARNING room of %d tiles > %d (free budget / ROOM_SHARE): rooms will not stream in fine steps" % (
             biggest, unit_cap(proj)))
-    mod = mod or mod_dir(proj)
     os.makedirs(os.path.join(mod, "scripts"), exist_ok=True)
     with timed("map_import.gen_import_gsc"):
         gsc, nprops = gen_import_gsc(proj, plan, max_props)
+    plan["map_coordinate_transform"] = _runtime_transform_contract(proj)
     gp = os.path.join(mod, "scripts", "zm_blackwing_import_%s.gsc" % proj["map"])
     with open(gp, "w", encoding="utf-8", newline="\n") as f:
         f.write(gsc)
@@ -5308,7 +6200,8 @@ def build_pack(proj, no_compile=False, mod=None, project_path=None, preflight=Tr
             os.makedirs(BUILD_REPORTS, exist_ok=True)
             write_build_report(os.path.join(BUILD_REPORTS, "pack_%s.json" % proj["map"]),
                                counts={"tiles": plan["total_tiles"], "rooms": len(plan["rooms"]),
-                                       "props": nprops, "gsc_bytes": os.path.getsize(gp)})
+                                        "props": nprops, "gsc_bytes": os.path.getsize(gp),
+                                        "coordinate_transform": plan["map_coordinate_transform"]})
             reset_timings()
         except Exception:  # noqa: BLE001
             pass
@@ -5657,7 +6550,7 @@ def level_fit(proj, flat_tol=IMPORT_FLAT_TOL, gap_cells=2, log=print, place_star
     for pd in proj.get("pads", []):
         mv(pd["a"], pd.get("level_a", 0))
         mv(pd["b"], pd.get("level_b", 0))
-    for lay in ("zombie_spawns", "player_spawns", "props", "buys", "perks"):
+    for lay in ("zombie_spawns", "player_spawns", "props", "buys", "perks", "relic_spots"):
         for o in proj.get(lay, []):
             mv(o["pos"], lv_of_room.get(o.get("room"), 0))
     after = M.fit_score(proj, a7, 0, flat_tol)

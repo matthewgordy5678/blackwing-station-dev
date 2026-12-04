@@ -413,10 +413,21 @@ def data_block(data):
     return "\n".join(L)
 
 
+def rm_block():
+    """12-01 ROUND MAKER data (tools\\round_build.py, data\\rounds\\rounds.json) for the template's @RMDATA@; OFF when the
+    module or its data cannot be read (the GSC section then does nothing)"""
+    try:
+        import round_build
+        return round_build.gsc_block(round_build.load())
+    except Exception as e:  # noqa: BLE001 - the Enemy Maker must still build without the Round Maker
+        say("Round Maker data skipped (%s): its GSC section stays OFF" % e)
+        return '    level.bw_rm_on = int("0");'
+
+
 def gen_gsc(data):
     with open(TEMPLATE, encoding="utf-8") as fh:
         t = fh.read()
-    return t.replace("@DATA@", data_block(data)).replace("@SWDATA@", sw_block(data))
+    return t.replace("@DATA@", data_block(data)).replace("@SWDATA@", sw_block(data)).replace("@RMDATA@", rm_block())
 
 
 # ===================================================================================================== compile check

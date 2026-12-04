@@ -1,5 +1,7 @@
-"""Blackwing Weapon Maker - make and edit Blackwing Station guns for BO7 (Kronos) without commands or code.
-Double-click the desktop shortcut "Blackwing Weapon Maker" (or: pyw -3.12 weapon_maker.pyw). main pc helper WEAPON MAKER, 11-29.
+"""Blackwing Gun Tool (was: Weapon Maker; 12-01 owner: "put it under gun tool") - make and edit Blackwing Station guns
+for BO7 (Kronos) without commands or code. Tabs: Weapon, Gun Gauntlet, Checks, Test, Build log + the Gun Tool tabs
+Mystery Box, Wall Guns, Pack-a-Punch, Rarity, Armory (tools\\gun_tool_tabs.py; their own Save & Build bar).
+Double-click the desktop shortcut "Blackwing Gun Tool" (or: pyw -3.12 weapon_maker.pyw). main pc helper WEAPON MAKER, 11-29.
 
 What it edits: data\\weapons_map.json (the source of truth): our name, PaP name, rarity, the BO7 gun(s) it becomes,
 box weights (Star Wars / Harvest theme), wall cost, wonder effect + numbers, saber element + Awakened kills, the Gun
@@ -27,9 +29,11 @@ sys.path.insert(0, HERE) if HERE not in sys.path else None
 import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
 sys.path.insert(0, HERE)
 import weapon_build as WB  # noqa: E402
+import gun_tool_tabs as GTT  # noqa: E402
+import game_targets as GT  # noqa: E402  (12-01 claude-cod-coverage: one target list, data\game_targets.json)
 
 W = WB.W
-APP = "Blackwing Weapon Maker"
+APP = "Blackwing Gun Tool"
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingWeaponMaker")
 STAGE = os.path.join(CACHE, "stage")
 PY312_CANDIDATES = [[sys.executable.replace("pythonw.exe", "python.exe")],
@@ -769,6 +773,20 @@ class App:
         self.check_b.pack(side="left")
         self.build_b = ttk.Button(bar, text="2. Save & Build", style="Accent.TButton", command=self.save_build, state="disabled")
         self.build_b.pack(side="left", padx=(6, 0))
+        # 12-01 claude-bo3-hud-snd-wpn: output game. BO7 = Save & Build (unchanged); BO3 = the build button writes the
+        # BO3 level weapon table + wall-buy prefab (tools\weapon_bo3_export.py) to D:\zm_bo7_staging\bo3_export\weapons
+        ttk.Label(bar, text="Target:", style="Dim.TLabel").pack(side="left", padx=(10, 2))
+        self.v_target = tk.StringVar(value=GT.initial_target("weapon_maker"))
+        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("weapon_maker", only=("bo7", "bo3", "waw", "bo1", "cod4", "cod2")),
+                           state="readonly", width=5)
+        self.root.after(120, self.target_changed)
+        tcb.pack(side="left")
+        self.tcb = tcb
+        self.v_bo3map = tk.StringVar(value="zm_battlefront_outbreak")
+        self.bo3map_cb = ttk.Combobox(bar, textvariable=self.v_bo3map, width=24,
+                                      values=("zm_battlefront_outbreak", "zm_battlefront_mustafar", "zm_harvest_feast",
+                                              "zm_yule_market"))
+        tcb.bind("<<ComboboxSelected>>", lambda e: self.target_changed())
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         ttk.Button(bar, text="Test this gun in game", command=self.test_selected).pack(side="left")
         ttk.Button(bar, text="Export for the sheet", command=self.export).pack(side="left", padx=(6, 0))
@@ -831,6 +849,8 @@ class App:
         self.build_chk_tab()
         self.build_test_tab()
         self.build_log_tab()
+        # 12-01 Gun Tool tabs: Mystery Box, Wall Guns, Pack-a-Punch, Rarity, Armory (own Check / Save & Build bar)
+        self.gtt = GTT.GunToolTabs(self.nb, self.root)
         self.nb.bind("<<NotebookTabChanged>>", lambda e: self.fill_chk() if self.nb.select() == str(self.tab_chk) else None)
         self.update_status()
         r.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -1439,8 +1459,57 @@ class App:
         elif self.py312 is False:
             parts.append("Python 3.12 with lupa NOT found: the checks cannot run")
         self.status.configure(text="   |   ".join(parts))
-        self.build_b.configure(state="normal" if (self.check_ok and n) else "disabled")
+        self.build_b.configure(state="normal" if ((self.check_ok and n) or self.is_bo3()) else "disabled")
         self.undo_b.configure(state="normal" if self.undo else "disabled")
+
+    # ---------------------------------------------------------------- Target BO3 (12-01)
+    def is_bo3(self):
+        return getattr(self, "v_target", None) is not None and self.v_target.get() != "BO7"   # BO3 + the other games
+
+    def target_changed(self):
+        if self.is_bo3():
+            self.build_b.configure(text="2. Build %s files" % self.v_target.get())
+            self.bo3map_cb.pack(side="left", padx=(4, 0), after=self.tcb)
+        else:
+            self.build_b.configure(text="2. Save & Build")
+            self.bo3map_cb.pack_forget()
+        self.update_status()
+
+    def export_bo3(self):
+        """the guns on screen (saved or not) -> BO3 weapon table + wall-buy prefab in staging (never BO3 / Kronos)"""
+        if GT.is_other(self.v_target.get()):        # WaW / BO1 guns + PaP, CoD4 / CoD2 MP gun list (saved data)
+            return GT.gui_export(self.root, 'weapon_maker', self.v_target.get(), log=self.say, app=APP)
+        if self.runner.busy:
+            messagebox.showinfo(APP, "Please wait - something is still running.")
+            return
+        data = json.loads(json.dumps(self.data))
+        mapname = self.v_bo3map.get().strip() or "zm_battlefront_outbreak"
+        self.nb.select(self.tab_log)
+        self.log.delete("1.0", "end")
+        self.log.insert("end", "BUILD BO3 FILES (Target: BO3, map %s; nothing in BO7 or BO3 changes)\n" % mapname, "HEAD")
+        self.runner.busy = True
+
+        def work():
+            try:
+                import weapon_bo3_export
+                r = weapon_bo3_export.export(mapname, data=data, say=lambda s: self.runner.q.put(("line", self.log_line, s)))
+            except Exception as e:  # noqa: BLE001
+                r = {"error": str(e)}
+            self.runner.q.put(("done", self.bo3_done, (r,)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def bo3_done(self, r):
+        if r.get("error"):
+            self.log_line("FAIL " + r["error"])
+            messagebox.showwarning(APP, "BO3 export failed:\n" + r["error"])
+            return
+        self.log_line("PASS BO3 table %s: %d rows, box %d, wall-buys %d" % (r["table"], r["rows"], len(r["box"]), len(r["walls"])))
+        if r["unmapped"]:
+            self.log_line("Unmapped (no BO3 weapon, see unmapped.txt): " + ", ".join(r["unmapped"]))
+        for d in r.get("duplicates") or []:
+            self.log_line("  note: " + d)
+        self.log_line("Files: %s (README.txt)" % r["out"])
+        self.say("BO3 files written to %s" % r["out"])
 
     def sig(self):
         return json.dumps(self.pending(), sort_keys=True)
@@ -1514,6 +1583,8 @@ class App:
         self.run_build(apply=False)
 
     def save_build(self):
+        if self.is_bo3():
+            return self.export_bo3()
         if not self.n_changes():
             messagebox.showinfo(APP, "Nothing changed - nothing to build.")
             return
@@ -1581,6 +1652,9 @@ class App:
             pass
 
     def on_close(self):
+        if getattr(self, "gtt", None) is not None and self.gtt.dirty and not messagebox.askyesno(
+                APP, "The Box / Wall / PaP / Rarity / Armory tabs have changes that are not saved. Close anyway?"):
+            return
         if self.n_changes() and not messagebox.askyesno(APP, "You have changes that are not built yet. Close anyway and lose them?"):
             return
         self.root.destroy()
@@ -1599,7 +1673,11 @@ def main():
         windll.shcore.SetProcessDpiAwareness(1)
     except Exception:  # noqa: BLE001
         pass
-    App(root)
+    app = App(root)
+    if "--tab" in sys.argv and sys.argv.index("--tab") + 1 < len(sys.argv):   # box_maker.pyw opens the Box tab
+        app.gtt.select(sys.argv[sys.argv.index("--tab") + 1])
+    from shared_asset_review import attach
+    attach(root, skeleton=True)
     root.mainloop()
 
 

@@ -215,7 +215,8 @@ class Sandbox(unittest.TestCase):
     def test_generator_refuses_after_maker_edits(self):
         tools = os.path.join(self.wb, "tools")
         os.makedirs(tools)
-        for f in ("bo3_weapons_to_bo7.py", "bo3_weapons_to_bo7_template.gsc", "bo3_weapons_to_bo7_template.lua"):
+        # bw_paths.py: the generator imports it since the portable-tools change (11-30)
+        for f in ("bo3_weapons_to_bo7.py", "bo3_weapons_to_bo7_template.gsc", "bo3_weapons_to_bo7_template.lua", "bw_paths.py"):
             shutil.copy2(os.path.join(TOOLS, f), tools)
         with open(os.path.join(self.wb, "data", "weapon_maker_log.json"), "w", encoding="utf-8") as fh:
             json.dump({"saves": [{"time": "test"}]}, fh)

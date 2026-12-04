@@ -1,0 +1,39 @@
+{
+  "id": "change_guard",
+  "name": "Blackwing Change Guard",
+  "script": "tools\\change_guard.pyw",
+  "description": "Notices when finished work disappears: keeps small snapshots of our tools, docs, data and mod scripts, and shows files that were deleted, lost a lot, or went back to an older version. Guard a piece of text so it can never vanish quietly. Puts one file back (backup first). CLI: change_guard.py snapshot|check|list|guard|restore.",
+  "category": "release",
+  "exe_name": "Blackwing Change Guard",
+  "helpers": [
+    "change_guard.py",
+    "edit_lock.py",
+    "bw_backup.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cli": "change_guard.py check [--json]",
+  "tests": "tools\\tests\\test_change_guard.py",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": false,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

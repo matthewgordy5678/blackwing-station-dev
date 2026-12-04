@@ -750,6 +750,13 @@ def set_data_dir(d):
 
 
 def main():
+    a = sys.argv[1:]
+    if "--target" in a:   # 12-01 claude-bo3-char-voice-text: --target bo3 = BO3 aliases + hooks (voice_bo3_export.py)
+        i = a.index("--target")
+        if i + 1 < len(a) and a[i + 1].lower() == "bo3":
+            import voice_bo3_export
+            return voice_bo3_export.main([x for j, x in enumerate(a) if j not in (i, i + 1)])
+        sys.argv = [sys.argv[0]] + [x for j, x in enumerate(a) if j not in (i, i + 1)]
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["slots", "lines", "assign", "build", "all"])
     ap.add_argument("--ops", default="", help="build only these operator codes (comma list)")

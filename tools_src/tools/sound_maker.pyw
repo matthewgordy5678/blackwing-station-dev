@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import sound_maker_core as S  # noqa: E402
 import voice_maker_core as V  # noqa: E402
+import game_targets as GT  # noqa: E402  (12-01 claude-cod-coverage: one target list, data\game_targets.json)
 
 APP = "Blackwing Sound Maker"
 BG, CARD, FG, DIM = "#14161c", "#1f232d", "#f2f4f8", "#9aa3b5"
@@ -125,11 +126,24 @@ class App:
         self.button(bar, "SAVE", self.save, "#2f7d4f", 11).pack(side="left", padx=(0, 6))
         self.button(bar, "INSTALL this slot", self.install, "#c0392b", 11).pack(side="left", padx=4)
         self.button(bar, "Uninstall this slot", self.uninstall).pack(side="left", padx=4)
-        self.button(bar, "Install all picked", self.install_all).pack(side="left", padx=4)
+        self.b_all = self.button(bar, "Install all picked", self.install_all)
+        self.b_all.pack(side="left", padx=4)
+        # 12-01 claude-bo3-hud-snd-wpn: output game. BO7 = Kronos install (unchanged); BO3 = the button above writes BO3
+        # alias .csv + .szc entry + sound_assets (tools\sound_bo3_export.py) to D:\zm_bo7_staging\bo3_export\sound
+        tk.Label(bar, text="Target:", bg=BG, fg=DIM, font=F(10)).pack(side="left", padx=(10, 2))
+        self.v_target = tk.StringVar(value=GT.initial_target("sound_maker"))
+        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("sound_maker", only=("bo7", "bo3", "waw", "bo1", "cod4", "cod2")),
+                           state="readonly", width=5)
+        tcb.pack(side="left", padx=(0, 4))
+        _lab = lambda: self.b_all.configure(  # noqa: E731
+            text=("Export all picked for " + self.v_target.get()) if self.v_target.get() != "BO7" else "Install all picked")
+        tcb.bind("<<ComboboxSelected>>", lambda e: _lab())
+        self.root.after(80, _lab)
         self.button(bar, "Write hooks to the mod", self.write_gsc).pack(side="left", padx=(14, 4))
         self.b_hooks = self.button(bar, "HOOKS: off", self.toggle_hooks)
         self.b_hooks.pack(side="left", padx=4)
         self.button(bar, "Reload", self.reload).pack(side="left", padx=(14, 4))
+        self.button(bar, "Check game folders", lambda: __import__("kronos_folder_check").open_check(self.root, "audio")).pack(side="left", padx=4)
         self.button(bar, "Help", self.help).pack(side="left", padx=4)
         self.state_lab = tk.Label(bar, text="", bg=BG, fg=AMB, font=F(11, True))
         self.state_lab.pack(side="right")
@@ -529,7 +543,33 @@ class App:
             return
         self.work("Uninstalling", lambda: self.m.uninstall(s["id"], log=self.log), lambda r: self._report(r, "Uninstall " + s["name"]))
 
+    def export_bo3(self):
+        """Target BO3: every slot with a file -> BO3 alias csv + sound_assets in staging (never Kronos, never BO3)"""
+        if GT.is_other(self.v_target.get()):        # WaW / BO1 / CoD4 / CoD2 (reads the SAVED sounds.json)
+            return GT.gui_export(self.root, 'sound_maker', self.v_target.get(), log=self.log, app=APP)
+        todo = [s for s in self.m.slots() if s.get("source")]
+        if not todo:
+            messagebox.showinfo(APP, "No slot has a file picked yet.")
+            return
+        self.edit_changed()
+        if self.m.dirty:
+            r = self.m.save()
+            if not r["ok"]:
+                messagebox.showerror(APP, r["error"])
+                return
+
+        def go():
+            import sound_bo3_export
+            r = sound_bo3_export.export(sounds_json=self.paths.sounds, say=self.log)
+            bad = ["%s: %s" % (p["id"], p["problem"]) for p in r["problems"]]
+            self.log("BO3: %d aliases -> %s (README.txt). %s" % (r["aliases"], r["out"], (r.get("budget") or {}).get("text", "")),
+                     "ok" if not bad else "warn")
+            return {"ok": not bad, "error": "\n".join(bad)}
+        self.work("Exporting for BO3", go, lambda r: self._report(r, "Export for BO3"))
+
     def install_all(self):
+        if getattr(self, "v_target", None) is not None and self.v_target.get() != "BO7":
+            return self.export_bo3()
         todo = [s for s in self.m.slots() if s.get("source")]
         if not todo:
             return

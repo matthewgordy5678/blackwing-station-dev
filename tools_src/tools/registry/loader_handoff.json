@@ -1,1 +1,38 @@
-{"category":"maps","description":"One-click loader-ready handoff ZIP for a saved Map Maker project: 3D export, model convert, bundle check, then a single private offline ZIP (bw_models bundle, check results, zonetool route readiness, model wishlist / missing assets, SHA-256 manifest). A failed bundle check means no ZIP is written. Does not create a native BO7 package or load assets.","exe_name":"Loader-ready Handoff ZIP","helpers":["visual_bundle.py","model_convert.py","model_bundle_check.py","check_model_lod_uv.py"],"id":"loader_handoff","name":"Loader-ready Handoff ZIP","needs":"Python 3.12 with Map Maker dependencies; saved map project; source assets remain private","script":"tools\\loader_handoff.py"}
+{
+  "category": "maps",
+  "description": "One-click loader-ready handoff ZIP for a saved Map Maker project: 3D export, model convert, bundle check, then a single private offline ZIP (bw_models bundle, check results, zonetool route readiness, model wishlist / missing assets, SHA-256 manifest). A failed bundle check means no ZIP is written. Does not create a native BO7 package or load assets.",
+  "exe_name": "Loader-ready Handoff ZIP",
+  "helpers": [
+    "visual_bundle.py",
+    "model_convert.py",
+    "model_bundle_check.py",
+    "check_model_lod_uv.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "id": "loader_handoff",
+  "name": "Loader-ready Handoff ZIP",
+  "needs": "Python 3.12 with Map Maker dependencies; saved map project; source assets remain private",
+  "script": "tools\\loader_handoff.py",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

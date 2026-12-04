@@ -1,0 +1,47 @@
+{
+  "id": "bo7_runtime_loader",
+  "name": "Blackwing Runtime Loader",
+  "script": "tools\\bo7_runtime_loader.pyw",
+  "description": "Component 3 of the BO7 Native Pipeline: validates offline packages and probes documented BO7 runtime interfaces read-only, reporting exact missing runtime requirements.",
+  "category": "ports",
+  "exe_name": "Blackwing Runtime Loader",
+  "cod_targets": [
+    "bo7"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "helpers": [
+    "bw_paths.py",
+    "tools\\loader_contract.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\native_asset_bridge.py",
+    "tools\\bw_target.py",
+    "tools\\bo7_native\\__init__.py",
+    "tools\\bo7_native\\runtime_backend.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py",
+    "maintenance_recovery.py",
+    "studio_health.py",
+    "edit_lock.py",
+    "bw_backup.py",
+    "build_all_exes.py",
+    "verify_exes_and_drive.py",
+    "tools\\bo7_native\\gate_verifier.py",
+    "tools\\bo7_native\\kronos_local_assets.py",
+    "tools\\bo7_native\\version_compatibility.py",
+    "tools\\bo7_native\\runtime_sdk.py",
+    "tools\\bo7_native\\modular_room_adapter.py",
+    "tools\\bo7_native\\world_compiler.py",
+    "tools\\bo7_native\\full_pipeline.py",
+    "tools\\loader_contract.py",
+    "tools\\bo7_native\\bw_loader_api_v1.h",
+    "tools\\bo7_native\\xmodel_payload_adapter.py",
+    "tools\\bo7_native\\geometry_reconciliation.py"
+  ],
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

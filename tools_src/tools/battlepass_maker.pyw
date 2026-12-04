@@ -6,6 +6,8 @@ mods\\blackwing_menu\\lua\\blackwing_battlepass_data_post.lua + the BW PASS MAKE
 Source of truth: data\\battlepass\\season.json. The data side is battlepass_core.py.
 Owner rule: NOTHING is locked behind the pass or the calendar - every reward stays free to use; the pass is
 cosmetic and progress only.
+Target BO3 (12-01, top bar): WRITE TO MOD makes a Black Ops III pack instead: tools\\battlepass_bo3_export.py ->
+D:\\zm_bo7_staging\\bo3_export\\battlepass\\ (T7 GSC in the owner's BO3 pass style, zone lines, README). BO7 unchanged.
 Needs Python 3.12 (Pillow + lupa); started with another Python it starts itself again with py -3.12."""
 import copy, os, queue, subprocess, sys, threading, traceback
 
@@ -29,6 +31,7 @@ from tkinter import ttk, messagebox, filedialog, simpledialog
 
 sys.path.insert(0, HERE)
 import battlepass_core as C  # noqa: E402
+import bo3_ebm_common as K3  # noqa: E402  (Target: BO3)
 
 BG, CARD, FG, DIM = "#14161c", "#1f232d", "#f2f4f8", "#9aa3b5"
 GREEN, RED, AMB, BLUE = "#2ecc71", "#e74c3c", "#f0b429", "#4aa3ff"
@@ -134,6 +137,8 @@ class App:
         self.button(bar, "Help", self.help).pack(side="left", padx=4)
         self.state_lab = tk.Label(bar, text="", bg=BG, fg=AMB, font=F(11, True))
         self.state_lab.pack(side="right")
+        # 12-01 Target: BO7 (as always) / BO3 = WRITE TO MOD makes the BO3 pack in staging (tools\battlepass_bo3_export.py)
+        self.target = K3.target_combo(bar, side="right", padx=(4, 10))
 
         # season card
         sc = tk.Frame(r, bg=CARD, padx=10, pady=6)
@@ -790,6 +795,8 @@ class App:
             self.check()
             messagebox.showerror("Battle Pass Maker", "Fix the %d problem(s) first (red rows / log)." % len(errs))
             return
+        if self.target.get() == "BO3":
+            return self.write_bo3()
         if not messagebox.askokcancel("Write to mod", "Check everything and write the pass into the mod?\n\n"
                                       "Backup first: %s\\<time>_passmaker\nThe game picks it up at its next start "
                                       "(this never starts or stops BO7)." % C.BACKUP_ROOT):
@@ -808,6 +815,27 @@ class App:
                 self.q.put(("log", (traceback.format_exc(), "bad")))
                 self.q.put(("done", {"ok": False, "warnings": []}))
         threading.Thread(target=work, daemon=True).start()
+
+    def write_bo3(self):
+        """Target BO3: tools\\battlepass_bo3_export.py -> D:\\zm_bo7_staging\\bo3_export\\battlepass (the season on screen).
+        Nothing in the BO7 mod or any BO3 map / mod is touched."""
+        import json
+        import tempfile
+        tmp = os.path.join(tempfile.gettempdir(), "bw_pass_bo3_input.json")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(self.S, fh)
+        self.busy = True
+        self.b_write.configure(state="disabled", text="WORKING ...")
+        self.log("---- write to mod (Target: BO3) ----")
+
+        def done(rc, res):
+            self.busy = False
+            self.b_write.configure(state="normal", text="WRITE TO MOD")
+            ok, msg = K3.done_text("battlepass", rc, res)
+            self.log(msg, "good" if ok else "bad")
+            messagebox.showinfo("Battle Pass Maker", msg) if ok else messagebox.showwarning("Battle Pass Maker", msg)
+        K3.run_export_async(self.root, "battlepass_bo3_export.py", ["--season", tmp],
+                            lambda t: self.log(t, "bad" if t.startswith("FAIL") else "good" if t.startswith("OK") else None), done)
 
     def write_done(self, R):
         self.busy = False

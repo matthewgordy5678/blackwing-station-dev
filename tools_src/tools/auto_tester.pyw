@@ -22,6 +22,7 @@ from tkinter import messagebox, ttk
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import auto_tester_core as C  # noqa: E402
+import maintenance_recovery as MR  # noqa: E402
 
 APP = "Blackwing Auto Tester"
 BG = "#1b1f27"
@@ -44,6 +45,7 @@ class App:
         self.q = queue.Queue()
         self.runner = None
         self.thread = None
+        self.maintenance_thread = None
         self.thumbs = []
         self.script = None
         self.folder = None
@@ -119,6 +121,8 @@ class App:
         self._btn(row, "Dry run", self.dry_run, "#3a4056").pack(side="left", fill="x", expand=True, ipady=3)
         self._btn(row, "Results folder", self.open_results, "#3a4056").pack(side="left", fill="x", expand=True,
                                                                             padx=(6, 0), ipady=3)
+        self.maintenance_btn = self._btn(row, "Maintenance", self.maintenance_check, "#3a4056")
+        self.maintenance_btn.pack(side="left", fill="x", expand=True, padx=(6, 0), ipady=3)
 
         cal = tk.LabelFrame(left, text=" Calibrate point ", bg=PANEL, fg=FG, font=("Segoe UI", 10, "bold"))
         cal.pack(fill="x", padx=10, pady=(10, 4))
@@ -250,7 +254,7 @@ class App:
         self.clear_gallery()
         self.logtxt.delete("1.0", "end")
         self.runner = C.Runner(self.script, v, emit=lambda kind, **kw: self.q.put((kind, kw)),
-                               close_at_end=self.close_end.get())
+                               close_at_end=self.close_end.get(), launch_authorized=True)
         self.thread = threading.Thread(target=self._run_thread, daemon=True)
         self.thread.start()
         self.run_btn.config(state="disabled")
@@ -298,6 +302,21 @@ class App:
         elif kind == "log":
             self.logtxt.insert("end", kw["text"] + "\n")
             self.logtxt.see("end")
+        elif kind == "maintenance":
+            self.maintenance_btn.config(state="normal")
+            if kw.get("error"):
+                self.logtxt.insert("end", "MAINTENANCE ERROR: %s\n" % kw["error"])
+                self.set_status("Maintenance check failed; see log.", BAD)
+            else:
+                rep = kw["report"]
+                sync = rep.get("exe_drive_sha256") or {}
+                line = "MAINTENANCE: %d issue(s), %s/%s EXEs SHA-256 synced; BO7 launched=False." % (
+                    len(rep.get("issues", [])), sync.get("synced_exact_sha256_on_drive", "n/a"),
+                    sync.get("registered_exes", "n/a"))
+                self.logtxt.insert("end", line + " Report: data\\health\\maintenance_latest.json\n")
+                self.logtxt.see("end")
+                self.set_status("Maintenance complete: %d issue(s)." % len(rep.get("issues", [])),
+                                GOOD if not rep.get("issues") else WARN)
         elif kind == "done":
             res = kw.get("result", "?")
             self.folder = kw.get("folder") or self.folder
@@ -305,6 +324,12 @@ class App:
             why = (" - " + self.runner.stop_reason) if self.runner and self.runner.stop_reason else ""
             self.set_status("%s%s   (%s)" % (res, why, self.folder), col)
             self.run_btn.config(state="normal")
+            try:
+                MR.write_checkpoint(os.path.dirname(HERE), "Auto Tester run", res,
+                                    evidence={"report_folder": self.folder,
+                                              "live_game_interaction": bool(self.runner and not self.runner.dry)})
+            except Exception as exc:  # noqa: BLE001
+                self.logtxt.insert("end", "Checkpoint write failed: %s\n" % exc)
             try:
                 self.root.deiconify()
                 self.root.lift()
@@ -350,6 +375,23 @@ class App:
         p = self.folder if self.folder and os.path.isdir(self.folder) else C.RESULTS_ROOT
         os.makedirs(p, exist_ok=True)
         self.open_file(p)
+
+    def maintenance_check(self):
+        """Run read-only project/version/EXE checks in the background; never launches BO7."""
+        if self.maintenance_thread and self.maintenance_thread.is_alive():
+            return
+        self.maintenance_btn.config(state="disabled")
+        self.set_status("Running Studio maintenance checks (read-only)...", ACCENT)
+
+        def worker():
+            try:
+                report = MR.run_maintenance_check(os.path.dirname(HERE), run_version_check=True)
+                self.q.put(("maintenance", {"report": report}))
+            except Exception as exc:  # noqa: BLE001
+                self.q.put(("maintenance", {"error": "%s: %s" % (type(exc).__name__, exc)}))
+
+        self.maintenance_thread = threading.Thread(target=worker, daemon=True)
+        self.maintenance_thread.start()
 
     # ------------------------------------------------------------------ dry run
     def dry_run(self):
@@ -430,6 +472,8 @@ class App:
 def main():
     root = tk.Tk()
     App(root)
+    from shared_asset_review import attach
+    attach(root, skeleton=False)
     root.mainloop()
 
 

@@ -9,10 +9,11 @@ Every BO7 model used is checked against the models Forge Tools says load on zm_s
 ("Every mode" + "Zombies: all maps" + "Zombies: zm_sat_hornet" sections of zm_builder_models_post.lua).
 Run:  python -I tools\\mustafar_to_kronos.py
 """
-import json, math, os, re, sys
+import argparse, json, math, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
 import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+from bo7_native.modular_room_adapter import MapCoordinateTransform, resolve_map_source_anchor  # noqa: E402
 EXPORT = os.path.join(bw_paths.map_export(), "mustafar", "rooms")
 KRONOS = bw_paths.kronos_mods()
 PROTO = bw_paths.workbench()
@@ -26,7 +27,7 @@ MAP = "zm_sat_hornet"   # Kowakujo
 ROOMS = ["hangar", "pad_overlook", "hangar_ramp", "hangar_halls", "hall_ribbed_1", "control",
          "control_middle", "control2_stairs", "control02", "walkway", "lava_stairs", "lava_hall"]
 
-ORIGIN = (-960.0, -3520.0, 128.0)   # BO3 initial player spawn on the landing pad = the anchor point
+ORIGIN = (-960.0, -3520.0, 128.0)   # Legacy fallback; saved Map Maker source anchor is preferred.
 
 # Floor panel: me_corrugated_metal4x8 assumed 48 x 96 x ~2 lying flat (check in game).
 FLOOR = "me_corrugated_metal4x8"; FLOOR_W, FLOOR_L, FLOOR_S = 48.0, 96.0, 8.0   # -> 384 x 768 tiles
@@ -45,7 +46,8 @@ L2MAP = {"zm_mus_prop_crate": "military_crate_large_stackable_02", "p7_crate_pla
 
 
 def loadable():
-    t = open(os.path.join(KRONOS, r"forge_tool\lua\zm_builder_models_post.lua"), encoding="utf-8").read()
+    with open(os.path.join(KRONOS, r"forge_tool\lua\zm_builder_models_post.lua"), encoding="utf-8") as f:
+        t = f.read()
     pool = t.split("pool=[==[", 1)[1].split("]==]", 1)[0].strip("\n").split("\n")
     a = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"; b = {c: i for i, c in enumerate(a)}
     s = set()
@@ -55,13 +57,72 @@ def loadable():
     return s
 
 
-def row(model, x, y, z, p=0, yw=0, r=0, sc=1.0):
-    return "%s,%.1f,%.1f,%.1f,%g,%g,%g,%g" % (model, x - ORIGIN[0], y - ORIGIN[1], z - ORIGIN[2], p, yw, r, sc)
+def map_project_origin(project_root=None):
+    """Use the saved Mustafar Map Maker source anchor, falling back to the legacy converter origin."""
+    return resolve_map_source_anchor("mustafar", project_root=project_root,
+                                     fallback=ORIGIN,
+                                     fallback_basis="legacy_converter_origin_fallback")
 
 
-def main():
+def build_coordinate_transform(config=None, *, project_root=None):
+    """Build the shared transform for every generated Mustafar surface and gameplay placement."""
+    values = dict(config or {})
+    default_origin, _origin_basis = map_project_origin(project_root)
+    values.setdefault("source_origin", default_origin)
+    values.setdefault("host_anchor", default_origin)
+    values.setdefault("position_offset", [0.0, 0.0, 0.0])
+    values.setdefault("yaw_degrees", 0.0)
+    values.setdefault("unit_scale", 1.0)
+    values.setdefault("source_unit", "BO3_game_unit")
+    values.setdefault("target_unit", "BO7_game_unit")
+    values.setdefault("source_frame", "BO3_Radiant_Z_up")
+    values.setdefault("target_frame", "BO7_host_anchor_relative_unverified")
+    return MapCoordinateTransform.from_dict(values)
+
+
+def uniform_scale(value):
+    """Read Radiant scalar/vector/string scale values without losing the first authored axis."""
+    if isinstance(value, (list, tuple)):
+        value = value[0] if value else 1.0
+    elif isinstance(value, str):
+        parts = value.replace(",", " ").split()
+        value = parts[0] if parts else 1.0
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 1.0
+
+
+def row(model, x, y, z, p=0, yw=0, r=0, sc=1.0, coordinate_transform=None):
+    transform = coordinate_transform or build_coordinate_transform()
+    target = transform.transform_point((x, y, z))
+    relative = tuple(target[i] - transform.host_anchor[i] for i in range(3))
+    angles = transform.transform_angles((p, yw, r))
+    scale = float(sc) * transform.unit_scale
+    return "%s,%.1f,%.1f,%.1f,%g,%g,%g,%g" % (
+        model, *relative, angles[0], angles[1], angles[2], scale)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Prepare the hybrid Mustafar host-map package using the shared map transform.")
+    ap.add_argument("--transform-config", help="JSON map-coordinate-transform/1 contract")
+    ap.add_argument("--output-gsc", default=OUT_GSC, help="Generated script path (default: legacy configured path)")
+    ap.add_argument("--output-png", default=OUT_PNG, help="Generated source-layout preview path")
+    ap.add_argument("--output-layer2", default=OUT_L2, help="Generated source/runtime model placement report")
+    args = ap.parse_args(argv)
+    transform_config = {}
+    if args.transform_config:
+        with open(args.transform_config, encoding="utf-8-sig") as f:
+            transform_config = json.load(f)
+    _source_origin, source_origin_basis = map_project_origin()
+    if transform_config.get("source_origin") is not None:
+        source_origin_basis = "explicit_transform_config"
+    coordinate_transform = build_coordinate_transform(transform_config)
     ok = loadable()
-    rooms = {r: json.load(open(os.path.join(EXPORT, r, "room.json"))) for r in ROOMS}
+    rooms = {}
+    for room in ROOMS:
+        with open(os.path.join(EXPORT, room, "room.json"), encoding="utf-8") as f:
+            rooms[room] = json.load(f)
     floor, marks, props, l2plan, boxes = [], [], [], [], []
     tw, tl = FLOOR_W * FLOOR_S, FLOOR_L * FLOOR_S
     for name, d in rooms.items():
@@ -72,14 +133,14 @@ def main():
             for j in range(ny):
                 cx = x0 + (i + 0.5) * (x1 - x0) / nx; cy = y0 + (j + 0.5) * (y1 - y0) / ny
                 sc = round(min(FLOOR_S, (x1 - x0) / nx / FLOOR_W * 1.02, (y1 - y0) / ny / FLOOR_L * 1.02), 2)
-                floor.append(row(FLOOR, cx, cy, fz - 2, 0, 0, 0, sc))
+                floor.append(row(FLOOR, cx, cy, fz - 2, 0, 0, 0, sc, coordinate_transform))
                 boxes.append(("floor", cx - FLOOR_W * sc / 2, cy - FLOOR_L * sc / 2, cx + FLOOR_W * sc / 2, cy + FLOOR_L * sc / 2))
         # edge posts (corners + every POST_STEP), outline the room footprint
         for (ax, ay, bx, by) in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)):
             n = max(1, int(math.hypot(bx - ax, by - ay) // POST_STEP))
             for k in range(n):
                 px, py = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
-                floor.append(row(POST, px, py, fz)); boxes.append(("post", px - 16, py - 16, px + 16, py + 16))
+                floor.append(row(POST, px, py, fz, coordinate_transform=coordinate_transform)); boxes.append(("post", px - 16, py - 16, px + 16, py + 16))
         for dr in d["doors"]:
             o = dr["origin"]; marks.append(("door", dr.get("zombie_cost", "?"), o, fz))
         for p in d["perk_machines"]:
@@ -92,35 +153,51 @@ def main():
             if "weapon_upgrade" in pf["model"]: marks.append(("pap", "pack_a_punch", pf["origin"], fz))
             if "power_switch" in pf["model"]: marks.append(("power", "power_switch", pf["origin"], fz))
         if d["player_start_points"]:
-            marks.append(("start", "initial_spawn", list(ORIGIN), fz))
+            marks.append(("start", "initial_spawn", list(coordinate_transform.source_origin), fz))
         for m in d["models"]:
             to = L2MAP.get(m["model"])
             if m["model"].startswith("zm_mus_bldg_"): continue
-            l2plan.append({"room": name, "bo3_model": m["model"], "origin": m["origin"], "angles": m["angles_pyr"], "bo7_model": to})
+            mapped = coordinate_transform.transform_point(m["origin"])
+            l2plan.append({"room": name, "bo3_model": m["model"], "origin": m["origin"],
+                           "angles": m["angles_pyr"], "bo7_model": to,
+                           "runtime_position": list(mapped),
+                           "runtime_offset": [mapped[i] - coordinate_transform.host_anchor[i] for i in range(3)],
+                           "runtime_angles": coordinate_transform.transform_angles(m["angles_pyr"]),
+                           "runtime_scale": uniform_scale(m.get("scale", 1.0)) * coordinate_transform.unit_scale,
+            "coordinate_transform": {**coordinate_transform.to_dict(),
+                                     "source_anchor_basis": source_origin_basis}})
             if to:
                 o = m["origin"]; z = o[2] if o[2] > fz - 64 else fz
-                props.append(row(to, o[0], o[1], z, *m["angles_pyr"]))
+                props.append(row(to, o[0], o[1], z, *m["angles_pyr"], coordinate_transform=coordinate_transform))
     mrows, mdata = [], []
     for kind, what, o, fz in marks:
         z = o[2] if o[2] > fz - 64 else fz
         model = DOOR if kind == "door" else MARK[kind]
-        mrows.append(row(model, o[0], o[1], z))
-        mdata.append("%s,%s,%.1f,%.1f,%.1f" % (kind, what, o[0] - ORIGIN[0], o[1] - ORIGIN[1], z - ORIGIN[2]))
+        mrows.append(row(model, o[0], o[1], z, coordinate_transform=coordinate_transform))
+        mapped = coordinate_transform.transform_point((o[0], o[1], z))
+        relative = [mapped[i] - coordinate_transform.host_anchor[i] for i in range(3)]
+        mdata.append("%s,%s,%.1f,%.1f,%.1f" % (kind, what, *relative))
         boxes.append((kind, o[0] - 24, o[1] - 24, o[0] + 24, o[1] + 24))
     used = {r.split(",")[0] for r in floor + mrows + props}
     bad = sorted(used - ok)
     assert not bad, "not loadable on %s: %s" % (MAP, bad)
     print("floor plan", len(floor), "markers", len(mrows), "props", len(props))
-    write_gsc(floor, mrows, props, mdata)
-    json.dump(l2plan, open(OUT_L2, "w"), indent=1)
-    render(rooms, boxes)
+    write_gsc(floor, mrows, props, mdata, coordinate_transform, args.output_gsc,
+              source_origin_basis=source_origin_basis)
+    os.makedirs(os.path.dirname(os.path.abspath(args.output_layer2)), exist_ok=True)
+    with open(args.output_layer2, "w", encoding="utf-8") as f:
+        json.dump(l2plan, f, indent=1)
+    render(rooms, boxes, args.output_png)
 
 
 def arr(name, rows):
     return "%s()\n{\n    return [\n%s\n    ];\n}\n" % (name, ",\n".join('        "%s"' % r for r in rows))
 
 
-def write_gsc(floor, mrows, props, mdata):
+def write_gsc(floor, mrows, props, mdata, coordinate_transform=None, output_path=None,
+              *, source_origin_basis="unspecified"):
+    coordinate_transform = coordinate_transform or build_coordinate_transform()
+    output_path = output_path or OUT_GSC
     n1, n2, n3 = len(floor), len(mrows), len(props)
     hdr = """// zm_blackwing_mustafar.gsc  (GENERATED by blackwing_bo7_prototype/tools/mustafar_to_kronos.py - do not hand edit)
 // Mustafar (our BO3 map 2) rebuilt from BO7 props on top of Kowakujo (%(map)s), in switchable layers.
@@ -131,9 +208,16 @@ def write_gsc(floor, mrows, props, mdata):
 //   set <dvar> 0               removes that layer
 //   set bw_mustafar_anchor "x y z"   place the BO3 landing-pad start at these world coords (default: host position,
 //                                    read once when the first layer spawns; set all layers 0 to re-anchor)
-// Row: model,dx,dy,dz,pitch,yaw,roll,scale  (offset from the BO3 start point (-960,-3520,128), inches).
+// Row: model,dx,dy,dz,pitch,yaw,roll,scale  (offset from the shared map anchor).
 // Gameplay data rows: kind,what,dx,dy,dz  (for the gameplay pass; doors carry their BO3 cost).
-""" % dict(map=MAP, n1=n1, n2=n2, n3=n3)
+// Shared transform: source=%(source)s host=%(host)s offset=%(offset)s yaw=%(yaw)g scale=%(scale)g.
+// Source anchor basis: %(anchor_basis)s.
+""" % dict(map=MAP, n1=n1, n2=n2, n3=n3,
+           source=" ".join("%g" % v for v in coordinate_transform.source_origin),
+           host=" ".join("%g" % v for v in coordinate_transform.host_anchor),
+           offset=" ".join("%g" % v for v in coordinate_transform.position_offset),
+           yaw=coordinate_transform.yaw_degrees, scale=coordinate_transform.unit_scale,
+           anchor_basis=source_origin_basis)
     body = """
 autoexec bw_mustafar_autoexec()
 {
@@ -286,10 +370,12 @@ bw_mustafar_clear(idx)
 """ % dict(map=MAP)
     src = hdr + body + arr("bw_mustafar_floor_rows", floor) + "\n" + arr("bw_mustafar_mark_rows", mrows) + "\n" + \
         arr("bw_mustafar_prop_rows", props) + "\n" + arr("bw_mustafar_gameplay_rows", mdata)
-    open(OUT_GSC, "w", newline="\n").write(src)
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    with open(output_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(src)
 
 
-def render(rooms, boxes):
+def render(rooms, boxes, path=None):
     from PIL import Image, ImageDraw
     xs = [v for d in rooms.values() for v in (d["bounds"]["x0"], d["bounds"]["x1"])]
     ys = [v for d in rooms.values() for v in (d["bounds"]["y0"], d["bounds"]["y1"])]
@@ -308,7 +394,7 @@ def render(rooms, boxes):
     for i, (k, c) in enumerate(col.items()):
         g.rectangle([W + 20, 20 + i * 24, W + 36, 36 + i * 24], fill=c); g.text((W + 44, 22 + i * 24), k, fill=(255, 255, 255))
     g.text((W + 20, 20 + len(col) * 24 + 10), "Mustafar on Kowakujo\nlayer 1 floor plan\nnorth = up, BO3 coords", fill=(255, 255, 255))
-    im.save(OUT_PNG)
+    im.save(path or OUT_PNG)
 
 
 if __name__ == "__main__":

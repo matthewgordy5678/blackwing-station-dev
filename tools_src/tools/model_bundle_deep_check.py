@@ -402,7 +402,8 @@ def check_model(model, room, mdir, bw_dir, report):
         if not os.path.isfile(buf_path):
             _bad("%s: LOD%d buffer missing" % (model, li))
             continue
-        data = open(buf_path, "rb").read()
+        with open(buf_path, "rb") as stream:
+            data = stream.read()
         views = lod.get("views") or []
         for si, surf in enumerate(lod.get("surfaces") or []):
             arr = _view_arrays(data, views, si, int(surf.get("verts") or 0),

@@ -6,9 +6,30 @@
   "category": "content",
   "exe_name": "Blackwing Bot Brain Maker",
   "core": "tools\\bot_brain_core.py",
-  "helpers": ["bot_brain_core.py", "bw_backup.py", "bw_paths.py"],
+  "helpers": [
+    "bot_brain_core.py",
+    "bw_backup.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
   "data": "data\\bots\\brain.json",
   "gsc": "cod25\\kronos\\mods\\blackwing_menu\\scripts\\zm_blackwing_botbrain.gsc",
   "switch": "py -3 tools\\bot_brain_core.py switch on|off|status [--looks]",
-  "needs": "Python 3.12 (the exe carries it); acts.exe for the compile check"
+  "needs": "Python 3.12 (the exe carries it); acts.exe for the compile check",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "bo2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

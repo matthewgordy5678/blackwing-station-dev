@@ -4,6 +4,11 @@
 #using scripts\common\ai\aitypes\shared\zombie\zombie_utils;
 #using scripts\mp\zm\zm_utility;
 #using scripts\mp\zm\systems\zm_round_spawning;
+#using scripts\mp\zm\systems\zm_round_logic;
+#using script_4c770a9a4ad7659c;
+#using script_77dca3b46e01eb1e;
+#using script_3f8889c16399185c;
+#using script_2301d27669c5a079;
 #using scripts\mp\zm\spawners\zone_spawner;
 #using scripts\mp\mp_agent;
 #using scripts\mp\currency;
@@ -35,6 +40,9 @@
 // first drops the old head + armour (detachall). Never on the Harvest Feast layout. One log line per type and body (trying / APPLIED / REFUSED):
 // poi_reg.log through the bw_bots_msg ring "k1 swz: ...", dvar bw_swz_dbg, kronos\blackwing_sw_zombies_out\state.json.
 // MAX ZOMBIES (BO3 option): dvar bw_max_zombies (Default / 24 / 32 / 48 / 56 / 64), see bw_mz_main at the end.
+// ROUND MAKER (12-01, tools\round_maker.pyw, data\rounds\rounds.json): rounds + difficulty per map (start points, zombies
+// per round, health, speed, max alive, spawn delay, special rounds), see bw_rm_main. OFF unless the data or dvar bw_rounds 1.
+// ZOMBIE DIFFICULTY (12-01): dvar bw_zm_diff 0 Off / 1-4 the rounds.json presets / 5 Custom (F7 MATCH SETUP), see bw_rm_choose.
 // Kronos rules kept: no literal 0 (level.bw_en_z = int("0")), arrays by append, no calls into our other files, no
 // physicstrace / vectortoangles / getdvarstring, everything defaults OFF.
 
@@ -74,8 +82,12 @@ bw_en_main()
     setdvar("bw_en_gsc", "loaded");
     level thread bw_swz_main();
     level thread bw_mz_main();
+    // ROUND MAKER (12-01): its data first (the special-round rows below read it), then its own thread
+    bw_rm_data();
+    level thread bw_rm_main();
     bw_en_dbg("waiting for the switch (bw_enemies " + getdvarint("bw_enemies", level.bw_en_z) + ")");
-    while (getdvarint("bw_enemies", level.bw_en_z) < 1)
+    // the Round Maker's special rounds on this map also wake the engine up ("specials only": no variants / plan specials)
+    while (getdvarint("bw_enemies", level.bw_en_z) < 1 && !isdefined(level.bw_rm_need_en))
     {
         wait 2;
     }
@@ -318,9 +330,24 @@ bw_en_setup()
     level.bw_en_sr_tx = [];
     level.bw_en_sr_th = [];
     level.bw_en_sr_sp = [];
+    level.bw_en_sr_pf = [];
+    level.bw_en_sr_zp = [];
+    // ROUND MAKER rows first (they win a round both want; 2 more fields: profile, normal zombies %), then the Enemy Maker's
+    level.bw_en_sr_all = [];
+    if (isdefined(level.bw_rm_srs))
+    {
+        for (level.bw_en_i = level.bw_en_z; level.bw_en_i < level.bw_rm_srs.size; level.bw_en_i++)
+        {
+            level.bw_en_sr_all[level.bw_en_sr_all.size] = level.bw_rm_srs[level.bw_en_i];
+        }
+    }
     for (level.bw_en_i = level.bw_en_z; level.bw_en_i < level.bw_en_sr_rows.size; level.bw_en_i++)
     {
-        level.bw_en_t = strtok(level.bw_en_sr_rows[level.bw_en_i], "|");
+        level.bw_en_sr_all[level.bw_en_sr_all.size] = level.bw_en_sr_rows[level.bw_en_i];
+    }
+    for (level.bw_en_i = level.bw_en_z; level.bw_en_i < level.bw_en_sr_all.size; level.bw_en_i++)
+    {
+        level.bw_en_t = strtok(level.bw_en_sr_all[level.bw_en_i], "|");
         if (level.bw_en_t.size < 13)
         {
             continue;
@@ -343,6 +370,13 @@ bw_en_setup()
         level.bw_en_sr_tx[level.bw_en_k] = bw_en_str(level.bw_en_t[10]);
         level.bw_en_sr_th[level.bw_en_k] = level.bw_en_t[11];
         level.bw_en_sr_sp[level.bw_en_k] = int(level.bw_en_t[12]);
+        level.bw_en_sr_pf[level.bw_en_k] = -1;
+        level.bw_en_sr_zp[level.bw_en_k] = 100;
+        if (level.bw_en_t.size >= 15)
+        {
+            level.bw_en_sr_pf[level.bw_en_k] = int(level.bw_en_t[13]);
+            level.bw_en_sr_zp[level.bw_en_k] = int(level.bw_en_t[14]);
+        }
         if (level.bw_en_sr_h[level.bw_en_k] >= 1)
         {
             level.bw_en_any_hold = 1;
@@ -404,7 +438,27 @@ bw_en_new_round()
         {
             continue;
         }
-        if ((level.bw_en_rn - level.bw_en_sr_f[level.bw_en_ri]) % level.bw_en_sr_ev[level.bw_en_ri] == level.bw_en_z)
+        // ROUND MAKER: its rows only on the map profile they belong to; the Enemy Maker's rows are skipped in
+        // "specials only" mode and on a map whose Round Maker settings replace them
+        if (level.bw_en_sr_pf[level.bw_en_ri] >= level.bw_en_z && (!isdefined(level.bw_rm_pf) || level.bw_rm_pf != level.bw_en_sr_pf[level.bw_en_ri]))
+        {
+            continue;
+        }
+        if (level.bw_en_sr_pf[level.bw_en_ri] < level.bw_en_z && (level.bw_en_rmonly >= 1 || isdefined(level.bw_rm_srrep)))
+        {
+            continue;
+        }
+        // ZOMBIE DIFFICULTY / Round Maker: every-N x the profile's special-round % (50 = twice as often), at least 1
+        level.bw_en_evn = level.bw_en_sr_ev[level.bw_en_ri];
+        if (isdefined(level.bw_rm_act) && isdefined(level.bw_rm_spct) && level.bw_rm_spct != 100)
+        {
+            level.bw_en_evn = int((level.bw_en_evn * level.bw_rm_spct + 50) / 100);
+            if (level.bw_en_evn < 1)
+            {
+                level.bw_en_evn = 1;
+            }
+        }
+        if ((level.bw_en_rn - level.bw_en_sr_f[level.bw_en_ri]) % level.bw_en_evn == level.bw_en_z)
         {
             level.bw_en_sr = level.bw_en_ri;
             break;
@@ -433,7 +487,7 @@ bw_en_new_round()
     }
     level.bw_en_budget = level.bw_en_z;
     level.bw_en_mixs = "-";
-    if (level.bw_en_prow >= level.bw_en_z)
+    if (level.bw_en_prow >= level.bw_en_z && level.bw_en_rmonly < 1)
     {
         level.bw_en_budget = level.bw_en_pl_n[level.bw_en_prow];
         level.bw_en_mixs = level.bw_en_pl_m[level.bw_en_prow];
@@ -536,10 +590,16 @@ bw_en_tick()
     for (;;)
     {
         wait 0.5;
+        level.bw_en_rmonly = level.bw_en_z;
         if (getdvarint("bw_enemies", level.bw_en_z) < 1)
         {
-            level.bw_en_on = level.bw_en_z;
-            continue;
+            if (!isdefined(level.bw_rm_need_en))
+            {
+                level.bw_en_on = level.bw_en_z;
+                continue;
+            }
+            // ROUND MAKER special rounds only: no variant conversions or plan specials outside its special rounds
+            level.bw_en_rmonly = 1;
         }
         level.bw_en_on = 1;
         level.bw_en_rn = zm_utility::get_round_number();
@@ -579,6 +639,16 @@ bw_en_tick()
                 continue;
             }
             if (!(level.bw_en_zz.aicategory === "normal") || isdefined(level.bw_en_zz.bw_ha_villain))
+            {
+                level.bw_en_zz.bw_en_t = -1;
+                continue;
+            }
+            // ROUND MAKER health / speed first, so a 'stock' variant scales the Round Maker's health
+            if (isdefined(level.bw_rm_act) && !isdefined(level.bw_en_zz.bw_rm_t) && !isdefined(level.bw_en_zz.bw_en_special))
+            {
+                level.bw_en_zz bw_rm_touch();
+            }
+            if (level.bw_en_rmonly >= 1 && level.bw_en_sr < level.bw_en_z)
             {
                 level.bw_en_zz.bw_en_t = -1;
                 continue;
@@ -1375,6 +1445,11 @@ bw_mz_main()
     {
         wait 0.5;
         level.bw_mz_v = getdvarint("bw_max_zombies", level.bw_mz_z);
+        // ROUND MAKER max alive for this map while the menu's Max Zombies is Default (the menu always wins)
+        if (level.bw_mz_v < 1 && isdefined(level.bw_rm_cap) && level.bw_rm_cap >= 1)
+        {
+            level.bw_mz_v = level.bw_rm_cap;
+        }
         if (level.bw_mz_v >= 1 && level.bw_mz_v < 8)
         {
             level.bw_mz_v = 8;
@@ -1504,6 +1579,701 @@ bw_mz_main()
         {
             bw_mz_say("fill: first ask, kind " + level.bw_mz_k + " (map " + level.bw_mz_map + ")");
         }
+    }
+}
+
+// ================================================================ ROUND MAKER (12-01, claude-round-maker)
+// Rounds + difficulty per map. Data GENERATED from data\rounds\rounds.json (tools\round_maker.pyw -> round_build.py
+// gsc_block -> enemy_build.gen_gsc, RMDATA marker). OFF unless the data says on (level.bw_rm_on) or dvar bw_rounds is "1";
+// bw_rounds "0" forces it off. Map = level.bw_sr_cur (start room) > dvar bw_import_live (imported pack) > "harvest" >
+// level.script; the longest data key the name STARTS with wins, "*" = All maps. Debug: dvar bw_rm_dbg, "k1 rounds:" lines.
+//   COUNT   normal round zombies killed this round (on_ai_killed). Under the target the stock round-end check answers
+//           false (level.var_83fdd8a41f82d910, like the Enemy Maker's hold: BO7 sends another wave; let go after 60 s
+//           without a kill). At the target: round spawning paused (key bw_rm_cnt); once nothing is alive (and the
+//           Enemy Maker owes no boss / special) the round is ended with zm_round_logic::function_895fdc21ab019efe
+//           (Forge's scr_endround call). A special round scales the target by its normal-zombie %.
+//   HEALTH  maxhealth / health of each new normal zombie (table value, + % per extra player).
+//   SPEED   zombie_utils speed stack, key bw_rm_speed, priority 180 (Enemy Maker 190 and map speed floors 185 win).
+//   CAP     level.bw_rm_cap -> bw_mz_main while the menu's Max Zombies is Default.
+//   DELAY   level.override_zombie_spawn_delay (the hook that was there, else stock) x %.
+//   POINTS  set once per player in round 1 (+ the menu's Starting Points bonus; skipped with the Broke relic).
+// Rows: map "key|profile" | profile "points|max alive|delay %|count on|health on|speed on|rows|health growth % after
+// the table|health cap|health % per extra player|replace enemy rounds|preset" | round "profile|round|1p|2p|3p|4p|
+// per player over 4|health" | speed "profile|from round|walk|run|sprint|super" | special round = Enemy Maker row +
+// "|profile|normal zombies %". Profile field 13 = special rounds every-N % (100 = as set; 50 = twice as often).
+// ZOMBIE DIFFICULTY (12-01, claude-zm-difficulty): dvar bw_zm_diff (F7 MATCH SETUP > Zombie Difficulty; the lobby choice
+// rides kronos_bo6_var "bwdiff=N" when the dvar is still empty) 0 = Off (the data / bw_rounds decide, as before) |
+// 1..N = the rounds.json presets in order (level.bw_rm_diff[d] = their profile, names level.bw_rm_dn[d]) even when the
+// data is not enabled | N+1 = Custom (this map's Round Maker settings). Chosen at every new round (so a change in the
+// match applies from the next round; the first 15 s of the match too), shown once to everyone (iprintlnbold).
+bw_rm_data()
+{
+    level.bw_rm_z = int("0");
+    level.bw_rm_on = level.bw_rm_z;
+    level.bw_rm_maps = [];
+    level.bw_rm_prof = [];
+    level.bw_rm_r = [];
+    level.bw_rm_sp = [];
+    level.bw_rm_srs = [];
+    level.bw_rm_dn = [];
+    level.bw_rm_diff = [];
+@RMDATA@
+}
+
+bw_rm_say(msg)
+{
+    level.bw_rm_m = msg;
+    setdvar("bw_rm_dbg", level.bw_rm_m);
+    if (!isdefined(level.bw_bots_message_seq))
+    {
+        level.bw_bots_message_seq = int("0");
+    }
+    level.bw_bots_message_seq = level.bw_bots_message_seq + 1;
+    setdvar("bw_bots_msg_" + (level.bw_bots_message_seq % 32), "" + level.bw_bots_message_seq + "|k1 rounds: " + level.bw_rm_m);
+    setdvar("bw_bots_msg_seq", "" + level.bw_bots_message_seq);
+}
+
+bw_rm_main()
+{
+    level endon(#"game_ended");
+    if (getdvar("bw_rounds") == "")
+    {
+        setdvar("bw_rounds", "");
+    }
+    // ZOMBIE DIFFICULTY: created here (Lua cannot create a dvar); the F7 row writes it in the match
+    if (getdvar("bw_zm_diff") == "")
+    {
+        setdvar("bw_zm_diff", "");
+    }
+    level.bw_rm_cur = -1;
+    level.bw_rm_dlast = -1;
+    level.bw_rm_drn = -1;
+    level.bw_rm_hooked = level.bw_rm_z;
+    level.bw_rm_shown = level.bw_rm_z;
+    level.bw_rm_spct = 100;
+    // start rooms / imported packs name themselves in their first seconds
+    wait 4;
+    bw_rm_pick();
+    level.bw_rm_t0 = gettime();
+    for (;;)
+    {
+        wait 0.5;
+        // the profile is chosen once per round (a change in the match applies from the next round) and during the
+        // first 15 s (the menu's lobby choice reaches the dvar a moment after the match starts)
+        level.bw_rm_crn = zm_utility::get_round_number();
+        if (isdefined(level.bw_rm_crn) && level.bw_rm_crn >= 1 && (level.bw_rm_crn != level.bw_rm_drn || gettime() - level.bw_rm_t0 < 15000))
+        {
+            level.bw_rm_drn = level.bw_rm_crn;
+            bw_rm_choose();
+        }
+        if (isdefined(level.bw_rm_act))
+        {
+            bw_rm_tick();
+        }
+    }
+}
+
+// dvar bw_zm_diff (else the lobby's kronos_bo6_var "bwdiff=N") -> 0..N+1
+bw_rm_diff_now()
+{
+    level.bw_rm_dvs = getdvar("bw_zm_diff");
+    if (level.bw_rm_dvs == "")
+    {
+        level.bw_rm_hv = strtok(getdvar("kronos_bo6_var"), ";");
+        for (level.bw_rm_i = level.bw_rm_z; level.bw_rm_i < level.bw_rm_hv.size; level.bw_rm_i++)
+        {
+            if (level.bw_rm_hv[level.bw_rm_i].size > 7 && getsubstr(level.bw_rm_hv[level.bw_rm_i], level.bw_rm_z, 7) == "bwdiff=")
+            {
+                level.bw_rm_dvs = getsubstr(level.bw_rm_hv[level.bw_rm_i], 7, level.bw_rm_hv[level.bw_rm_i].size);
+            }
+        }
+    }
+    if (level.bw_rm_dvs == "")
+    {
+        return level.bw_rm_z;
+    }
+    level.bw_rm_dvi = int(level.bw_rm_dvs);
+    if (level.bw_rm_dvi < 1 || level.bw_rm_dvi >= level.bw_rm_dn.size)
+    {
+        return level.bw_rm_z;
+    }
+    return level.bw_rm_dvi;
+}
+
+// difficulty + switch -> the profile to play (-1 = none: stock BO7), loaded / dropped at a round start
+bw_rm_choose()
+{
+    level.bw_rm_d = bw_rm_diff_now();
+    level.bw_rm_dv = getdvar("bw_rounds");
+    level.bw_rm_want = -1;
+    if (level.bw_rm_dv != "0")
+    {
+        if (level.bw_rm_d >= 1 && level.bw_rm_d < level.bw_rm_diff.size && level.bw_rm_diff[level.bw_rm_d] >= level.bw_rm_z)
+        {
+            level.bw_rm_want = level.bw_rm_diff[level.bw_rm_d];
+        }
+        else if ((level.bw_rm_d >= 1 && level.bw_rm_d == level.bw_rm_dn.size - 1) || level.bw_rm_on >= 1 || level.bw_rm_dv == "1")
+        {
+            level.bw_rm_want = level.bw_rm_pk;
+        }
+    }
+    if (level.bw_rm_want == level.bw_rm_cur && level.bw_rm_d == level.bw_rm_dlast)
+    {
+        return;
+    }
+    level.bw_rm_dlast = level.bw_rm_d;
+    if (level.bw_rm_want != level.bw_rm_cur)
+    {
+        if (level.bw_rm_want < level.bw_rm_z)
+        {
+            bw_rm_unload();
+        }
+        else
+        {
+            bw_rm_load(level.bw_rm_want);
+            if (level.bw_rm_hooked < 1)
+            {
+                level.bw_rm_hooked = 1;
+                level callback::add(#"on_ai_killed", &bw_rm_on_killed);
+                level.bw_rm_prev_ce = level.var_83fdd8a41f82d910;
+                level.var_83fdd8a41f82d910 = &bw_rm_can_end;
+            }
+            level.bw_rm_act = 1;
+            bw_rm_say("on: map '" + level.bw_rm_key + "' profile " + level.bw_rm_pf + " (" + level.bw_rm_pre + "), difficulty " + level.bw_rm_d
+                + ", points " + level.bw_rm_pts + ", cap " + level.bw_rm_cap + ", delay " + level.bw_rm_dp + "%, count " + level.bw_rm_cm
+                + ", health " + level.bw_rm_hm + ", speed " + level.bw_rm_sm + ", specials every " + level.bw_rm_spct + "%, special rounds "
+                + isdefined(level.bw_rm_need_en));
+        }
+        level.bw_rm_cur = level.bw_rm_want;
+    }
+    if (level.bw_rm_cur < level.bw_rm_z)
+    {
+        if (level.bw_rm_pk < level.bw_rm_z && level.bw_rm_d >= 1)
+        {
+            bw_rm_say("no settings for map '" + level.bw_rm_key + "' and no All maps row");
+        }
+        else
+        {
+            bw_rm_say("off (data " + level.bw_rm_on + ", dvar bw_rounds '" + level.bw_rm_dv + "', difficulty " + level.bw_rm_d + ")");
+        }
+    }
+    // the banner: once at the start when a difficulty is picked, and on every change after that
+    if (level.bw_rm_d >= 1 || level.bw_rm_shown >= 1)
+    {
+        level.bw_rm_dtx = "Zombie Difficulty: ^3" + level.bw_rm_dn[level.bw_rm_d] + "^7";
+        if (level.bw_rm_shown >= 1)
+        {
+            level.bw_rm_dtx = level.bw_rm_dtx + " (from this round)";
+        }
+        level.bw_rm_shown = 1;
+        bw_rm_banner(level.bw_rm_dtx);
+    }
+}
+
+// a profile -> none: everything back to stock BO7 (the hooks stay; they pass through while bw_rm_act is undefined)
+bw_rm_unload()
+{
+    if (isdefined(level.bw_rm_paused) && level.bw_rm_paused >= 1)
+    {
+        level thread zm_round_spawning::pause_round_spawning(level.bw_rm_z, "bw_rm_cnt");
+    }
+    level.bw_rm_act = undefined;
+    level.bw_rm_srrep = undefined;
+    level.bw_rm_pf = -1;
+    level.bw_rm_cap = level.bw_rm_z;
+    level.bw_rm_dp = 100;
+    level.bw_rm_spct = 100;
+    level.bw_rm_paused = level.bw_rm_z;
+}
+
+bw_rm_banner(txt)
+{
+    level.bw_rm_btx = txt;
+    if (!isdefined(level.players))
+    {
+        return;
+    }
+    for (level.bw_rm_bi = level.bw_rm_z; level.bw_rm_bi < level.players.size; level.bw_rm_bi++)
+    {
+        if (isdefined(level.players[level.bw_rm_bi]) && isplayer(level.players[level.bw_rm_bi]))
+        {
+            level.players[level.bw_rm_bi] iprintlnbold(level.bw_rm_btx);
+        }
+    }
+}
+
+// level.bw_rm_key (the live map name) -> level.bw_rm_pk (profile, -1 = none)
+bw_rm_pick()
+{
+    level.bw_rm_key = "";
+    if (isdefined(level.bw_sr_cur) && level.bw_sr_cur != "")
+    {
+        level.bw_rm_key = "" + level.bw_sr_cur;
+    }
+    if (level.bw_rm_key == "" && getdvar("bw_import_live") != "" && getdvar("bw_import_live") != "-")
+    {
+        level.bw_rm_key = getdvar("bw_import_live");
+    }
+    if (level.bw_rm_key == "" && (getdvarint("bw_harvest_feast_play", level.bw_rm_z) == 1 || getdvarint("bw_harvest_feast", level.bw_rm_z) == 1))
+    {
+        level.bw_rm_key = "harvest";
+    }
+    if (level.bw_rm_key == "" && isdefined(level.script))
+    {
+        level.bw_rm_key = "" + level.script;
+    }
+    level.bw_rm_pk = -1;
+    level.bw_rm_bl = -1;
+    for (level.bw_rm_i = level.bw_rm_z; level.bw_rm_i < level.bw_rm_maps.size; level.bw_rm_i++)
+    {
+        level.bw_rm_t = strtok(level.bw_rm_maps[level.bw_rm_i], "|");
+        if (level.bw_rm_t.size < 2)
+        {
+            continue;
+        }
+        if (level.bw_rm_t[level.bw_rm_z] == "*")
+        {
+            if (level.bw_rm_bl < level.bw_rm_z)
+            {
+                level.bw_rm_pk = int(level.bw_rm_t[1]);
+                level.bw_rm_bl = level.bw_rm_z;
+            }
+            continue;
+        }
+        level.bw_rm_kl = level.bw_rm_t[level.bw_rm_z].size;
+        if (level.bw_rm_kl > level.bw_rm_bl && level.bw_rm_key.size >= level.bw_rm_kl && getsubstr(level.bw_rm_key, level.bw_rm_z, level.bw_rm_kl) == level.bw_rm_t[level.bw_rm_z])
+        {
+            level.bw_rm_pk = int(level.bw_rm_t[1]);
+            level.bw_rm_bl = level.bw_rm_kl;
+        }
+    }
+}
+
+// profile p -> the settings, its round table, speed rows, special rounds, cap and spawn-delay hook
+bw_rm_load(p)
+{
+    if (isdefined(level.bw_rm_paused) && level.bw_rm_paused >= 1)
+    {
+        level thread zm_round_spawning::pause_round_spawning(level.bw_rm_z, "bw_rm_cnt");
+    }
+    level.bw_rm_pf = p;
+    level.bw_rm_t = strtok(level.bw_rm_prof[p], "|");
+    level.bw_rm_pts = int(level.bw_rm_t[level.bw_rm_z]);
+    level.bw_rm_cap = int(level.bw_rm_t[1]);
+    level.bw_rm_dp = int(level.bw_rm_t[2]);
+    level.bw_rm_cm = int(level.bw_rm_t[3]);
+    level.bw_rm_hm = int(level.bw_rm_t[4]);
+    level.bw_rm_sm = int(level.bw_rm_t[5]);
+    level.bw_rm_rows = int(level.bw_rm_t[6]);
+    level.bw_rm_hgf = int(level.bw_rm_t[7]) / 100.0;
+    level.bw_rm_hcap = int(level.bw_rm_t[8]);
+    level.bw_rm_hpl = int(level.bw_rm_t[9]);
+    level.bw_rm_pre = level.bw_rm_t[11];
+    // loaded again on a difficulty change in the match: the last profile's flags go first
+    level.bw_rm_srrep = undefined;
+    if (int(level.bw_rm_t[10]) >= 1)
+    {
+        level.bw_rm_srrep = 1;
+    }
+    level.bw_rm_spct = 100;
+    if (level.bw_rm_t.size >= 13)
+    {
+        level.bw_rm_spct = int(level.bw_rm_t[12]);
+    }
+    if (level.bw_rm_spct < 10)
+    {
+        level.bw_rm_spct = 10;
+    }
+    level.bw_rm_tab = [];
+    for (level.bw_rm_i = level.bw_rm_z; level.bw_rm_i < level.bw_rm_r.size; level.bw_rm_i++)
+    {
+        level.bw_rm_t = strtok(level.bw_rm_r[level.bw_rm_i], "|");
+        if (level.bw_rm_t.size >= 8 && int(level.bw_rm_t[level.bw_rm_z]) == p)
+        {
+            level.bw_rm_tab[int(level.bw_rm_t[1])] = level.bw_rm_r[level.bw_rm_i];
+        }
+    }
+    level.bw_rm_sf = [];
+    level.bw_rm_sw = [];
+    level.bw_rm_sr = [];
+    level.bw_rm_ss = [];
+    level.bw_rm_sx = [];
+    for (level.bw_rm_i = level.bw_rm_z; level.bw_rm_i < level.bw_rm_sp.size; level.bw_rm_i++)
+    {
+        level.bw_rm_t = strtok(level.bw_rm_sp[level.bw_rm_i], "|");
+        if (level.bw_rm_t.size >= 6 && int(level.bw_rm_t[level.bw_rm_z]) == p)
+        {
+            level.bw_rm_sf[level.bw_rm_sf.size] = int(level.bw_rm_t[1]);
+            level.bw_rm_sw[level.bw_rm_sw.size] = int(level.bw_rm_t[2]);
+            level.bw_rm_sr[level.bw_rm_sr.size] = int(level.bw_rm_t[3]);
+            level.bw_rm_ss[level.bw_rm_ss.size] = int(level.bw_rm_t[4]);
+            level.bw_rm_sx[level.bw_rm_sx.size] = int(level.bw_rm_t[5]);
+        }
+    }
+    for (level.bw_rm_i = level.bw_rm_z; level.bw_rm_i < level.bw_rm_srs.size; level.bw_rm_i++)
+    {
+        level.bw_rm_t = strtok(level.bw_rm_srs[level.bw_rm_i], "|");
+        if (level.bw_rm_t.size >= 15 && int(level.bw_rm_t[13]) == p)
+        {
+            level.bw_rm_need_en = 1;
+        }
+    }
+    // the hook goes in once (a second time it would chain to itself); at 100 % it passes the old delay through
+    if (level.bw_rm_dp != 100 && !isdefined(level.bw_rm_dhook))
+    {
+        level.bw_rm_dhook = 1;
+        level.bw_rm_d0 = level.override_zombie_spawn_delay;
+        level.override_zombie_spawn_delay = &bw_rm_delay;
+    }
+    level.bw_rm_rn = 1;
+    level.bw_rm_lrn = -1;
+    level.bw_rm_kills = level.bw_rm_z;
+    level.bw_rm_tg = level.bw_rm_z;
+    level.bw_rm_hp = level.bw_rm_z;
+    level.bw_rm_paused = level.bw_rm_z;
+    level.bw_rm_ended = level.bw_rm_z;
+    level.bw_rm_holds = level.bw_rm_z;
+    level.bw_rm_alive = level.bw_rm_z;
+    level.bw_rm_lastkill = gettime();
+    level.bw_rm_log = level.bw_rm_z;
+    level.bw_rm_c = [];
+    level.bw_rm_cx = level.bw_rm_z;
+}
+
+// one round row string -> level.bw_rm_rc[1..4], bw_rm_rcx, bw_rm_rh
+bw_rm_row(s)
+{
+    level.bw_rm_rt = strtok(s, "|");
+    level.bw_rm_rc = [];
+    for (level.bw_rm_ri = 1; level.bw_rm_ri <= 4; level.bw_rm_ri++)
+    {
+        level.bw_rm_rc[level.bw_rm_ri] = int(level.bw_rm_rt[level.bw_rm_ri + 1]);
+    }
+    level.bw_rm_rcx = int(level.bw_rm_rt[6]);
+    level.bw_rm_rh = int(level.bw_rm_rt[7]);
+}
+
+bw_rm_new_round()
+{
+    level.bw_rm_lrn = level.bw_rm_rn;
+    level.bw_rm_kills = level.bw_rm_z;
+    level.bw_rm_ended = level.bw_rm_z;
+    level.bw_rm_holds = level.bw_rm_z;
+    level.bw_rm_zs = undefined;
+    level.bw_rm_lastkill = gettime();
+    if (level.bw_rm_paused >= 1)
+    {
+        level.bw_rm_paused = level.bw_rm_z;
+        level thread zm_round_spawning::pause_round_spawning(level.bw_rm_z, "bw_rm_cnt");
+    }
+    // the table row, or past the table: counts go on by the last step, health grows by its %
+    level.bw_rm_c = [];
+    if (isdefined(level.bw_rm_tab[level.bw_rm_rn]))
+    {
+        bw_rm_row(level.bw_rm_tab[level.bw_rm_rn]);
+        for (level.bw_rm_i = 1; level.bw_rm_i <= 4; level.bw_rm_i++)
+        {
+            level.bw_rm_c[level.bw_rm_i] = level.bw_rm_rc[level.bw_rm_i];
+        }
+        level.bw_rm_cx = level.bw_rm_rcx;
+        level.bw_rm_h = level.bw_rm_rh;
+    }
+    else if (isdefined(level.bw_rm_tab[level.bw_rm_rows]) && isdefined(level.bw_rm_tab[level.bw_rm_rows - 1]))
+    {
+        bw_rm_row(level.bw_rm_tab[level.bw_rm_rows - 1]);
+        level.bw_rm_pc = level.bw_rm_rc;
+        level.bw_rm_pcx = level.bw_rm_rcx;
+        bw_rm_row(level.bw_rm_tab[level.bw_rm_rows]);
+        level.bw_rm_n = level.bw_rm_rn - level.bw_rm_rows;
+        for (level.bw_rm_i = 1; level.bw_rm_i <= 4; level.bw_rm_i++)
+        {
+            level.bw_rm_c[level.bw_rm_i] = level.bw_rm_rc[level.bw_rm_i] + (level.bw_rm_rc[level.bw_rm_i] - level.bw_rm_pc[level.bw_rm_i]) * level.bw_rm_n;
+        }
+        level.bw_rm_cx = level.bw_rm_rcx + (level.bw_rm_rcx - level.bw_rm_pcx) * level.bw_rm_n;
+        level.bw_rm_h = level.bw_rm_rh;
+        for (level.bw_rm_i = level.bw_rm_z; level.bw_rm_i < level.bw_rm_n && level.bw_rm_i < 1000 && level.bw_rm_h < level.bw_rm_hcap; level.bw_rm_i++)
+        {
+            level.bw_rm_h = int(level.bw_rm_h * level.bw_rm_hgf);
+        }
+    }
+    else
+    {
+        for (level.bw_rm_i = 1; level.bw_rm_i <= 4; level.bw_rm_i++)
+        {
+            level.bw_rm_c[level.bw_rm_i] = 24;
+        }
+        level.bw_rm_cx = 6;
+        level.bw_rm_h = 150;
+    }
+    level.bw_rm_np = 1;
+    if (isdefined(level.players) && level.players.size > 1)
+    {
+        level.bw_rm_np = level.players.size;
+    }
+    level.bw_rm_hp = level.bw_rm_z;
+    if (level.bw_rm_hm >= 1 && level.bw_rm_h >= 1)
+    {
+        level.bw_rm_hp = int(level.bw_rm_h * ((100 + level.bw_rm_hpl * (level.bw_rm_np - 1)) / 100.0));
+        if (level.bw_rm_hp > level.bw_rm_hcap || level.bw_rm_hp < 1)
+        {
+            level.bw_rm_hp = level.bw_rm_hcap;
+        }
+    }
+    bw_rm_say("round " + level.bw_rm_rn + ": zombies " + level.bw_rm_c[1] + " solo / " + level.bw_rm_c[4] + " for 4, health " + level.bw_rm_hp);
+}
+
+bw_rm_tick()
+{
+    level.bw_rm_rn = zm_utility::get_round_number();
+    if (!isdefined(level.bw_rm_rn) || level.bw_rm_rn < 1)
+    {
+        return;
+    }
+    if (level.bw_rm_rn != level.bw_rm_lrn)
+    {
+        bw_rm_new_round();
+    }
+    // this round's target for the players in the match (special rounds scale it)
+    level.bw_rm_np = 1;
+    if (isdefined(level.players) && level.players.size > 1)
+    {
+        level.bw_rm_np = level.players.size;
+    }
+    if (level.bw_rm_np <= 4)
+    {
+        level.bw_rm_tg = level.bw_rm_c[level.bw_rm_np];
+    }
+    else
+    {
+        level.bw_rm_tg = level.bw_rm_c[4] + level.bw_rm_cx * (level.bw_rm_np - 4);
+    }
+    if (isdefined(level.bw_en_on) && level.bw_en_on >= 1 && isdefined(level.bw_en_sr) && isdefined(level.bw_en_last_rn)
+        && level.bw_en_last_rn == level.bw_rm_rn && level.bw_en_sr >= level.bw_rm_z && isdefined(level.bw_en_sr_zp))
+    {
+        level.bw_rm_tg = int(level.bw_rm_tg * level.bw_en_sr_zp[level.bw_en_sr] / 100);
+    }
+    // new zombies: health + speed once; alive count (computers' zombies left out)
+    level.bw_rm_all = getaiarray(zm_utility::get_zombie_team());
+    level.bw_rm_alive = level.bw_rm_z;
+    if (isdefined(level.bw_rm_all))
+    {
+        for (level.bw_rm_ai = level.bw_rm_z; level.bw_rm_ai < level.bw_rm_all.size; level.bw_rm_ai++)
+        {
+            level.bw_rm_zz = level.bw_rm_all[level.bw_rm_ai];
+            if (!isdefined(level.bw_rm_zz) || !isalive(level.bw_rm_zz) || isdefined(level.bw_rm_zz.bwc_slot))
+            {
+                continue;
+            }
+            level.bw_rm_alive = level.bw_rm_alive + 1;
+            if (!isdefined(level.bw_rm_zz.bw_rm_t) && level.bw_rm_zz.aicategory === "normal" && !isdefined(level.bw_rm_zz.bw_en_special)
+                && !isdefined(level.bw_rm_zz.bw_ha_villain))
+            {
+                level.bw_rm_zz bw_rm_touch();
+            }
+        }
+    }
+    bw_rm_points();
+    if (level.bw_rm_cm >= 1)
+    {
+        bw_rm_count();
+    }
+    if (gettime() >= level.bw_rm_log)
+    {
+        level.bw_rm_log = gettime() + 10000;
+        bw_rm_say("round " + level.bw_rm_rn + ": killed " + level.bw_rm_kills + " of " + level.bw_rm_tg + ", alive " + level.bw_rm_alive
+            + ", paused " + level.bw_rm_paused + ", ended " + level.bw_rm_ended + ", holds " + level.bw_rm_holds + ", health " + level.bw_rm_hp);
+    }
+}
+
+// self = a new normal zombie
+bw_rm_touch()
+{
+    self.bw_rm_t = 1;
+    if (level.bw_rm_hm >= 1 && level.bw_rm_hp >= 1)
+    {
+        self.maxhealth = level.bw_rm_hp;
+        self.health = level.bw_rm_hp;
+    }
+    if (level.bw_rm_sm < 1)
+    {
+        return;
+    }
+    level.bw_rm_spk = -1;
+    for (level.bw_rm_si = level.bw_rm_z; level.bw_rm_si < level.bw_rm_sf.size; level.bw_rm_si++)
+    {
+        if (level.bw_rm_sf[level.bw_rm_si] <= level.bw_rm_rn)
+        {
+            level.bw_rm_spk = level.bw_rm_si;
+        }
+    }
+    if (level.bw_rm_spk < level.bw_rm_z)
+    {
+        return;
+    }
+    level.bw_rm_stot = level.bw_rm_sw[level.bw_rm_spk] + level.bw_rm_sr[level.bw_rm_spk] + level.bw_rm_ss[level.bw_rm_spk] + level.bw_rm_sx[level.bw_rm_spk];
+    if (level.bw_rm_stot < 1)
+    {
+        return;
+    }
+    level.bw_rm_sv = randomint(level.bw_rm_stot);
+    level.bw_rm_sn = "super_sprint";
+    if (level.bw_rm_sv < level.bw_rm_sw[level.bw_rm_spk])
+    {
+        level.bw_rm_sn = "walk";
+    }
+    else if (level.bw_rm_sv < level.bw_rm_sw[level.bw_rm_spk] + level.bw_rm_sr[level.bw_rm_spk])
+    {
+        level.bw_rm_sn = "run";
+    }
+    else if (level.bw_rm_sv < level.bw_rm_sw[level.bw_rm_spk] + level.bw_rm_sr[level.bw_rm_spk] + level.bw_rm_ss[level.bw_rm_spk])
+    {
+        level.bw_rm_sn = "sprint";
+    }
+    self thread zombie_utils::function_a8ce00e0448cb6f0(level.bw_rm_sn, "bw_rm_speed", 180);
+}
+
+// the round's zombie total: at the target stop spawning, and end the round once nothing is left
+bw_rm_count()
+{
+    if (level.bw_rm_ended >= 1)
+    {
+        return;
+    }
+    if (level.bw_rm_kills < level.bw_rm_tg)
+    {
+        level.bw_rm_zs = undefined;
+        return;
+    }
+    if (level.bw_rm_paused < 1)
+    {
+        level.bw_rm_paused = 1;
+        level thread zm_round_spawning::pause_round_spawning(1, "bw_rm_cnt");
+        bw_rm_say("round " + level.bw_rm_rn + ": " + level.bw_rm_kills + " of " + level.bw_rm_tg + " killed - spawning stopped");
+    }
+    level.bw_rm_spawning = level.bw_rm_z;
+    if (isdefined(level.var_a009ab14ee0d3223) && istrue(level.var_a009ab14ee0d3223.spawningzombies))
+    {
+        level.bw_rm_spawning = 1;
+    }
+    // a boss / special the Enemy Maker still owes this round keeps it going (not after 45 s without a kill)
+    level.bw_rm_owed = level.bw_rm_z;
+    if (isdefined(level.bw_en_on) && level.bw_en_on >= 1 && isdefined(level.bw_en_sr) && level.bw_en_sr >= level.bw_rm_z
+        && isdefined(level.bw_en_last_rn) && level.bw_en_last_rn == level.bw_rm_rn && gettime() - level.bw_rm_lastkill < 45000)
+    {
+        if (level.bw_en_boss_left >= 1 && level.bw_en_sr_b[level.bw_en_sr] >= level.bw_rm_z && level.bw_en_fail[level.bw_en_sr_b[level.bw_en_sr]] < 3)
+        {
+            level.bw_rm_owed = 1;
+        }
+        if (level.bw_en_budget >= 1)
+        {
+            level.bw_rm_owed = 1;
+        }
+    }
+    // BO7 still has zombies of its own to send (else it ends the round by itself)
+    if (level.bw_rm_alive >= 1 || level.bw_rm_owed >= 1 || level.bw_rm_spawning < 1)
+    {
+        level.bw_rm_zs = undefined;
+        return;
+    }
+    if (!isdefined(level.bw_rm_zs))
+    {
+        level.bw_rm_zs = gettime();
+        return;
+    }
+    if (gettime() - level.bw_rm_zs < 1500)
+    {
+        return;
+    }
+    level.bw_rm_ended = 1;
+    bw_rm_say("round " + level.bw_rm_rn + ": target " + level.bw_rm_tg + " reached (" + level.bw_rm_kills + " killed) - round ended");
+    zm_round_logic::function_895fdc21ab019efe();
+}
+
+// stock round-end check: false = another wave (this round's total not killed yet)
+bw_rm_can_end(rn)
+{
+    if (isdefined(level.bw_rm_act) && level.bw_rm_cm >= 1 && level.bw_rm_lrn == level.bw_rm_rn && level.bw_rm_kills < level.bw_rm_tg
+        && gettime() - level.bw_rm_lastkill < 60000)
+    {
+        level.bw_rm_holds = level.bw_rm_holds + 1;
+        return level.bw_rm_z;
+    }
+    if (isdefined(level.bw_rm_prev_ce))
+    {
+        return [[ level.bw_rm_prev_ce ]](rn);
+    }
+    return 1;
+}
+
+// self = the dead AI
+bw_rm_on_killed(params)
+{
+    if (!isdefined(level.bw_rm_act) || !isdefined(self) || isdefined(self.bwc_slot) || isdefined(self.bw_en_special) || isdefined(self.bw_ha_villain))
+    {
+        return;
+    }
+    if (!(self.aicategory === "normal"))
+    {
+        return;
+    }
+    level.bw_rm_kills = level.bw_rm_kills + 1;
+    level.bw_rm_lastkill = gettime();
+}
+
+// level.override_zombie_spawn_delay hook: the hook that was there (or stock) x the map's %
+bw_rm_delay(n, s)
+{
+    level.bw_rm_dl = undefined;
+    if (isdefined(level.bw_rm_d0))
+    {
+        level.bw_rm_dl = [[ level.bw_rm_d0 ]](n, s);
+    }
+    if (!isdefined(level.bw_rm_dl))
+    {
+        level.bw_rm_dl = zm_round_spawning::function_5f35aa2e209190da(n, s);
+    }
+    level.bw_rm_dl = level.bw_rm_dl * level.bw_rm_dp / 100;
+    if (level.bw_rm_dl < 0.05)
+    {
+        level.bw_rm_dl = 0.05;
+    }
+    return level.bw_rm_dl;
+}
+
+// start points: once per player in round 1, 5 s after first seen alive (after the menu's bw_start_points add)
+bw_rm_points()
+{
+    if (level.bw_rm_pts < 1 || level.bw_rm_rn > 1 || !isdefined(level.players))
+    {
+        return;
+    }
+    if (getdvarint("bw_relic_broke", level.bw_rm_z) >= 1)
+    {
+        return;
+    }
+    for (level.bw_rm_pi = level.bw_rm_z; level.bw_rm_pi < level.players.size; level.bw_rm_pi++)
+    {
+        level.bw_rm_pp = level.players[level.bw_rm_pi];
+        if (!isdefined(level.bw_rm_pp) || isdefined(level.bw_rm_pp.bw_rm_pd) || !isalive(level.bw_rm_pp))
+        {
+            continue;
+        }
+        if (!isdefined(level.bw_rm_pp.bw_rm_pt))
+        {
+            level.bw_rm_pp.bw_rm_pt = gettime();
+            continue;
+        }
+        if (gettime() - level.bw_rm_pp.bw_rm_pt < 5000)
+        {
+            continue;
+        }
+        level.bw_rm_pp.bw_rm_pd = 1;
+        level.bw_rm_pv = level.bw_rm_pts;
+        if (getdvarint("bw_start_points", level.bw_rm_z) >= 1)
+        {
+            level.bw_rm_pv = level.bw_rm_pv + getdvarint("bw_start_points", level.bw_rm_z);
+        }
+        level.bw_rm_pp namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(level.bw_rm_pv);
     }
 }
 

@@ -11,7 +11,12 @@
     "modetest_switch.py",
     "bw_paths.py",
     "mode_blocks.py",
-    "mode_maker_rulesets.py"
+    "mode_maker_rulesets.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
   ],
   "tests": "tools\\tests\\mode_maker_smoke.py",
   "needs": "Python 3.12 with lupa (the checks); tkinter",
@@ -35,5 +40,19 @@
   },
   "data": "data\\modes\\modes.json, data\\modes\\rulesets.json",
   "tests_more": "tools\\tests\\test_mode_blocks.py",
-  "cli": "py -3.12 tools\\mode_blocks.py check | preview <id> [--rounds N] | example | stage [--out <dir>]"
+  "cli": "py -3.12 tools\\mode_blocks.py check | preview <id> [--rounds N] | example | stage [--out <dir>]",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

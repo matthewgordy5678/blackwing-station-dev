@@ -160,7 +160,7 @@ class App:
                 plan = R.make_plan(row=row, mode=self.mode.get(), **plan_args, **extra)
             except TypeError:
                 plan = R.make_plan(row=row, mode=self.mode.get(), **plan_args)
-            return R.run(plan, dry_run=dry, log=self.log)
+            return R.run(plan, dry_run=dry, log=self.log, launch_authorized=not dry)
         self.job("Test in BO7" + (" (dry run)" if dry else ""), go)
 
     def wall_check(self):

@@ -25,6 +25,13 @@ CLI (py -3.12 -I tools\\map_mood.py ...):
     list                         presets + which map keys use them
     show <map_key|preset>        the resolved preset and the GSC block
     check [--all | preset ...]   validate the data, compile each block with acts (gscc bo7_19) and count GetZero (gscd -a)
+    amb-patch <loader.gsc> [out.gsc] [--key=imp_startroom]
+                                 replace the mood block of an already built loader / start-room bundle with the current
+                                 one (incl. AMBIENCE); make_startroom.py builds pick it up by themselves
+
+AMBIENCE (12-01, preset "amb" in the data; see gsc_amb): BO7 fx + sound aliases round the room for the pack keys in
+amb.keys (Starting Room: imp_startroom, Mustafar on zm_sat_mantis). Dvars bw_sr_amb 0 = off, bw_sr_amb_cap,
+bw_sr_amb_refresh, geo_<key>_amb_z (z lift; level.gp_<key>_padz is added too); status bw_sr_amb_st + geo_<key>_dbg.
 """
 import json
 import os
@@ -215,9 +222,12 @@ def gsc_for(preset, key, data=None, log_fn=None):
     k = "gp_%s_m" % sk           # field prefix
     fn = "gp_%s_mood" % sk
     log = log_fn or "gp_%s_log" % sk
+    amb = amb_for(p, sk)
+    if amb:                      # 12-01 ambience: the mood body becomes _mood1, _mood(on) = mood1 + amb (see gsc_amb)
+        fn = "gp_%s_mood1" % sk
     z = k + "z"
     sw = "bw_mood_%s" % sk
-    L = ["// MOOD %s (tools\\map_mood.py, data\\map_moods.json): call %s(level.gp_%s_want) from the pack tick." % (name, fn, sk),
+    L = ["// MOOD %s (tools\\map_mood.py, data\\map_moods.json): call gp_%s_mood(level.gp_%s_want) from the pack tick." % (name, sk, sk),
          "// 1 = apply once + keep vision / screen fx on new players, 0 = restore once. Generated - do not edit by hand.",
          "// A/B: dvar bw_mood_off 1 (all maps) or %s 0 = off. Logs geo_%s_dbg 'mood: ...' on every change." % (sw, sk),
          "%s(on)" % fn, "{",
@@ -315,7 +325,285 @@ def gsc_for(preset, key, data=None, log_fn=None):
             L.append("            pbgpostfxbundlestart(level.%sp, %s);" % (k, gstr(p["pfx"])))
         L += ["            level.%sp.%sv = 1;" % (k, k), "        }", "    }"]
     L.append("}")
+    if amb:
+        L += ["", "gp_%s_mood(on)" % sk, "{", "    gp_%s_mood1(on);" % sk,
+              "    gp_%s_amb(level.%sw);" % (sk, k), "}", "", gsc_amb(name, amb, sk, log).rstrip("\n")]
     return "\n".join(L) + "\n"
+
+
+# ------------------------------------------------------------------------------------------------- AMBIENCE (12-01)
+# preset["amb"] (data\map_moods.json): looped / random BO7 fx + BO7 sound aliases round an imported room, placed in
+# the room's own BO3 frame (offsets from amb["anchor_bo3"] = the loader's anchor point) and turned / moved exactly
+# like the loader's tiles: world = level.gp_<key>_base + yaw-turn(dx, dy) + (0, 0, dz + zoff), yaw = dvar
+# geo_<key>_yaw, zoff = dvar geo_<key>_amb_z (+ level.gp_<key>_padz when a pad-lift sets it). When base / yaw / zoff
+# change (pad lift, re-anchor) everything is re-placed. Emitted only for the pack keys in amb["keys"].
+# Runs in its OWN thread (an fx name this host does not load just gives undefined = skipped and reported; if
+# anything in it fails, only the ambience stops, never the loader tick). Switch: dvar amb["switch"] (default
+# bw_sr_amb; "0" = off, anything else = on). Status: dvar amb["status"] + gp_<key>_log("amb", ...) -> geo_<key>_dbg.
+AMB_LOOPED = ("fire", "glow", "smoke")     # kinds kept alive (looped playfx handles, refreshed)
+AMB_RANDOM = ("erupt", "spark")            # kinds fired at random intervals (one-shot playfx [+ sound])
+# 12-01 claude-sr-front: amb["lamps"] = {"fx": name, "cap": 8, "spots": [{"at": [x, y], "dz": z}]} = LOOPED lamp glows
+# (BO3 wall / gantry lamp spots) with their OWN cap (dvar <switch>_lamps, default lamps.cap, hard max 8), not counted in
+# the fire / glow cap; rows kind "lamp" after the spots.
+AMB_LAMP_MAX = 8
+
+
+def amb_lamps(a):
+    """-> (fx name or None, cap, [(dx, dy, dz)]) of amb["lamps"] (at most AMB_LAMP_MAX rows)"""
+    lc = a.get("lamps") if isinstance(a.get("lamps"), dict) else None
+    if not lc or not lc.get("fx") or not lc.get("spots"):
+        return None, 0, []
+    ax, ay = float(a["anchor_bo3"][0]), float(a["anchor_bo3"][1])
+    cap = max(0, min(AMB_LAMP_MAX, int(lc.get("cap", AMB_LAMP_MAX))))
+    rows = [(round(float(sp["at"][0]) - ax), round(float(sp["at"][1]) - ay), round(float(sp.get("dz", 0))))
+            for sp in lc["spots"][:cap]]
+    return lc["fx"], cap, rows
+
+
+def amb_for(p, sk):
+    a = p.get("amb") if isinstance(p, dict) else None
+    if not a or not isinstance(a, dict):
+        return None
+    keys = [safe_key(x) for x in a.get("keys", [])]
+    return a if sk in keys else None
+
+
+def amb_rows(a):
+    """[(kind, dx, dy, dz)] from the data spots (BO3 frame) relative to anchor_bo3"""
+    ax, ay = float(a["anchor_bo3"][0]), float(a["anchor_bo3"][1])
+    out = []
+    for s in a.get("spots", []):
+        out.append((s["kind"], round(float(s["at"][0]) - ax), round(float(s["at"][1]) - ay), round(float(s.get("dz", 0)))))
+    for dx, dy, dz in amb_lamps(a)[2]:
+        out.append(("lamp", dx, dy, dz))
+    return out
+
+
+def gsc_amb(name, a, sk, log):
+    K = "gp_%s" % sk
+    A = "level.gp_%s_amb" % sk
+    sw = a.get("switch", "bw_sr_amb")
+    st = a.get("status", "bw_sr_amb_st")
+    fx = dict(a.get("fx", {}))
+    lfx, lcap, lrows = amb_lamps(a)
+    if lfx and lrows:
+        fx["lamp"] = lfx
+    snd = a.get("sound", {})
+    rows = amb_rows(a)
+    kinds = [k for k in AMB_LOOPED + AMB_RANDOM + ("lamp",) if k in fx]
+    ivl = a.get("intervals", {})
+    cap = int(a.get("cap", 12))
+    ref = float(a.get("refresh", 10))
+    # 12-01 (claude-mus-audio): sound.loop_every S > 0 = the loop alias is a one-shot REPLACEMENT clip (Kronos can only
+    # replace stock aliases; no unused stock *_lp alias exists on mantis), so the run thread re-plays it at the loop spot
+    # every S s (0.5 s ticks; the clip is a bit longer than S with equal-power fades = crossfade) instead of playloopsound.
+    lev = float(snd.get("loop_every", 0) or 0) if snd.get("loop") else 0.0
+    lev_ticks = max(1, int(round(lev * 2))) if lev > 0 else 0
+    L = ["// AMBIENCE %s (tools\\map_mood.py gsc_amb, data\\map_moods.json presets.%s.amb): %d spots in the room's BO3 frame"
+         % (name, name, len(rows)),
+         "// fx %s; loop sound %s; random sounds %s." % (", ".join("%s=%s" % (k, fx[k]) for k in kinds),
+                                                          snd.get("loop", "-"), "/".join(snd.get("erupt", [])) or "-"),
+         "// Dvars: %s 0 = off | %s_cap N looped fx (default %d) | %s_refresh S (default %g, 0 = never) | geo_%s_amb_z Z lift."
+         % (sw, sw, cap, sw, ref, sk),
+         "// Status: dvar %s + geo_%s_dbg 'amb: ...'. Own thread; Kronos rules: no literal 0, level fields only." % (st, sk),
+         "%s_amb(on)" % K, "{",
+         "    if (!isdefined(%s_live))" % A, "    {",
+         '        %s_live = int("0");' % A, '        %s_want = int("0");' % A, '        %s_lwhy = "";' % A, "    }",
+         '    %s_want = int("0");' % A,
+         '    %s_why = "";' % A,
+         "    if (on != 1)", "    {", '        %s_why = "mood off for this variant / A-B switch";' % A, "    }",
+         '    else if (getdvar(@"%s", "1") == "0")' % sw, "    {", '        %s_why = "%s 0";' % (A, sw), "    }"]
+    hosts = a.get("hosts") or []
+    if hosts:
+        cond = " && ".join('("" + level.script) != %s' % gstr(h) for h in hosts)
+        L += ["    else if (!isdefined(level.script) || (%s))" % cond, "    {",
+              '        %s_why = "host " + level.script + " has no ambience spots (%s only)";' % (A, " ".join(hosts)), "    }"]
+    L += ["    else if (!isdefined(level.%s_anchored) || level.%s_anchored != 1 || !isdefined(level.%s_base))" % (K, K, K),
+          "    {", '        %s_why = "waiting for the room anchor";' % A, "    }",
+          "    else", "    {", '        %s_want = int("1");' % A, "    }",
+          "    if (%s_want == 1 && %s_live != 1)" % (A, A), "    {",
+          '        %s_live = int("1");' % A, '        %s_lwhy = "";' % A,
+          "        level thread %s_amb_run();" % K, "    }",
+          "    else if (%s_want != 1 && %s_live != 1 && %s_why != %s_lwhy)" % (A, A, A, A), "    {",
+          "        %s_lwhy = %s_why;" % (A, A),
+          '        setdvar(@"%s", "off: " + %s_why);' % (st, A),
+          "    }", "}", "",
+          # ---- rows
+          "%s_amb_rows()" % K, "{", "    r = [];"]
+    for kind, dx, dy, dz in rows:
+        L.append('    r[r.size] = "%s|%d|%d|%d";' % (kind, dx, dy, dz))
+    L += ["    return r;", "}", "",
+          # ---- place: world positions for every row (same transform as the loader's tiles)
+          "%s_amb_place()" % K, "{",
+          '    %s_moved = int("0");' % A,
+          "    if (!isdefined(level.%s_base))" % K, "    {", "        return;", "    }",
+          '    %s_ry = float(getdvar(@"geo_%s_yaw", "0"));' % (A, sk),
+          '    %s_zo = float(getdvar(@"geo_%s_amb_z", "0"));' % (A, sk),
+          "    if (isdefined(level.%s_padz))" % K, "    {", "        %s_zo = %s_zo + level.%s_padz;" % (A, A, K), "    }",
+          "    %s_c = cos(%s_ry);" % (A, A), "    %s_s = sin(%s_ry);" % (A, A),
+          "    %s_b = level.%s_base;" % (A, K),
+          '    %s_sig = "" + int(%s_b[int("0")]) + " " + int(%s_b[1]) + " " + int(%s_b[2]) + " " + int(%s_ry) + " " + int(%s_zo);'
+          % (A, A, A, A, A, A),
+          '    %s_moved = int("0");' % A,
+          "    if (%s_sig == %s_lsig)" % (A, A), "    {", "        return;", "    }",
+          "    %s_lsig = %s_sig;" % (A, A), '    %s_moved = int("1");' % A,
+          "    %s_pos = [];" % A, "    %s_kind = [];" % A,
+          "    for (%s_i = int(\"0\"); %s_i < %s_rows.size; %s_i++)" % (A, A, A, A), "    {",
+          '        %s_f = strtok(%s_rows[%s_i], "|");' % (A, A, A),
+          "        %s_dx = float(%s_f[1]);" % (A, A), "        %s_dy = float(%s_f[2]);" % (A, A),
+          "        %s_dz = float(%s_f[3]) + %s_zo;" % (A, A, A),
+          '        %s_kind[%s_kind.size] = %s_f[int("0")];' % (A, A, A),
+          "        %s_pos[%s_pos.size] = %s_b + (%s_dx * %s_c - %s_dy * %s_s, %s_dx * %s_s + %s_dy * %s_c, %s_dz);"
+          % (A, A, A, A, A, A, A, A, A, A, A, A),
+          "    }"]
+    if snd.get("loop"):
+        L += ["    if (isdefined(%s_snde))" % A, "    {", "        %s_snde stoploopsound();" % A,
+              "        %s_snde delete();" % A, "    }",
+              "    %s_snde = undefined;" % A,
+              "    for (%s_i = int(\"0\"); %s_i < %s_pos.size; %s_i++)" % (A, A, A, A), "    {",
+              '        if (%s_kind[%s_i] == "loop" && !isdefined(%s_snde))' % (A, A, A), "        {",
+              '            %s_snde = spawn("script_model", %s_pos[%s_i]);' % (A, A, A),
+              "            if (isdefined(%s_snde))" % A, "            {",
+              '                %s_snde.bw_ours = int("1");' % A,
+              '                %s_snde setmodel("tag_origin");' % A,
+              "                %s_snde playloopsound(%s);" % (A, gstr(snd["loop"])) if not lev else
+              "                %s_tls = int(\"0\");" % A,     # 12-01 loop_every: re-trigger from the run thread
+              "            }", "        }", "    }"]
+    L += ["}", "",
+          # ---- (re)start the looped fx: new handles first, then kill the old ones (no gap)
+          "%s_amb_loops()" % K, "{",
+          '    %s_cap = getdvarint(@"%s_cap", %s);' % (A, sw, gnum(cap)),
+          "    %s_old = %s_h;" % (A, A), "    %s_h = [];" % A,
+          '    %s_nlp = int("0");' % A, '    %s_nlm = int("0");' % A]
+    if "lamp" in fx:
+        L += ['    %s_lcap = getdvarint(@"%s_lamps", %s);' % (A, sw, gnum(lcap)),
+              "    if (%s_lcap > %s)" % (A, gnum(AMB_LAMP_MAX)), "    {", "        %s_lcap = %s;" % (A, gnum(AMB_LAMP_MAX)), "    }"]
+    L += ["    for (%s_i = int(\"0\"); %s_i < %s_pos.size; %s_i++)" % (A, A, A, A), "    {",
+          "        %s_fx = undefined;" % A]
+    if "lamp" in fx:
+        L += ['        if (%s_kind[%s_i] == "lamp")' % (A, A), "        {",
+              "            if (%s_nlm < %s_lcap)" % (A, A), "            {",
+              "                %s_fx = %s_f_lamp;" % (A, A), "                %s_nlm = %s_nlm + 1;" % (A, A),
+              "            }", "        }",
+              "        else if (%s_nlp < %s_cap)" % (A, A), "        {"]
+    else:
+        L += ["        if (%s_nlp < %s_cap)" % (A, A), "        {"]
+    first = True
+    for k in AMB_LOOPED:
+        if k in fx:
+            L += ['            %sif (%s_kind[%s_i] == "%s")' % ("" if first else "else ", A, A, k), "            {",
+                  "                %s_fx = %s_f_%s;" % (A, A, k), "            }"]
+            first = False
+    L += ["            if (isdefined(%s_fx))" % A, "            {", "                %s_nlp = %s_nlp + 1;" % (A, A),
+          "            }", "        }"]
+    L += ["        if (isdefined(%s_fx))" % A, "        {",
+          "            %s_hh = playfx(%s_fx, %s_pos[%s_i], undefined, undefined, undefined, undefined, 1);" % (A, A, A, A),
+          "            if (isdefined(%s_hh))" % A, "            {", "                %s_h[%s_h.size] = %s_hh;" % (A, A, A),
+          "            }", "        }", "    }",
+          "    %s_amb_kill(%s_old);" % (K, A), "}", "",
+          "%s_amb_kill(hl)" % K, "{",
+          "    if (!isdefined(hl))", "    {", "        return;", "    }",
+          "    for (%s_ki = int(\"0\"); %s_ki < hl.size; %s_ki++)" % (A, A, A), "    {",
+          "        if (isdefined(hl[%s_ki]))" % A, "        {", "            killfx(hl[%s_ki]);" % A, "        }", "    }", "}", "",
+          # ---- one random burst of a kind (+ a sound)
+          "%s_amb_burst(kind, fx)" % K, "{",
+          "    %s_bn = [];" % A,
+          "    for (%s_bi = int(\"0\"); %s_bi < %s_pos.size; %s_bi++)" % (A, A, A, A), "    {",
+          "        if (%s_kind[%s_bi] == kind)" % (A, A), "        {", "            %s_bn[%s_bn.size] = %s_bi;" % (A, A, A),
+          "        }", "    }",
+          "    if (%s_bn.size < 1)" % A, "    {", "        return;", "    }",
+          "    %s_bp = %s_pos[%s_bn[randomint(%s_bn.size)]];" % (A, A, A, A),
+          "    if (isdefined(fx))", "    {", "        playfx(fx, %s_bp);" % A, "    }"]
+    es = snd.get("erupt", [])
+    ss = snd.get("spark", [])
+    for kind, lst in (("erupt", es), ("spark", ss)):
+        if not lst:
+            continue
+        L += ['    if (kind == "%s")' % kind, "    {", "        %s_si = randomint(%d);" % (A, len(lst))]
+        for i, s in enumerate(lst):
+            L += ["        %sif (%s_si == %s)" % ("" if i == 0 else "else ", A, gnum(i)), "        {",
+                  "            playsoundatpos(%s_bp, %s);" % (A, gstr(s)), "        }"]
+        L.append("    }")
+    L += ["    %s_nb = %s_nb + 1;" % (A, A), "}", ""]
+    # ---- the thread
+    def rnd(kind, d_lo, d_hi):
+        lo, hi = ivl.get(kind, [d_lo, d_hi])
+        lo2, hi2 = max(1, int(round(float(lo) * 2))), max(1, int(round(float(hi) * 2)))
+        return "%d + randomint(%d)" % (lo2, max(1, hi2 - lo2 + 1))
+    L += ["%s_amb_run()" % K, "{",
+          '    %s_nb = int("0");' % A, "    %s_h = [];" % A, '    %s_sig = "";' % A, '    %s_lsig = "-";' % A,
+          '    %s_tls = int("0");' % A,
+          "    %s_rows = %s_amb_rows();" % (A, K)]
+    for k in kinds:
+        L.append("    %s_f_%s = loadfxasset(%s);" % (A, k, gstr(fx[k])))
+    L.append('    %s_fxst = "";' % A)
+    for k in kinds:
+        L += ["    if (isdefined(%s_f_%s))" % (A, k), "    {", '        %s_fxst = %s_fxst + " %s ok";' % (A, A, k), "    }",
+              "    else", "    {", '        %s_fxst = %s_fxst + " %s MISSING";' % (A, A, k), "    }"]
+    L += ['    %s_n = int("0");' % A, '    %s_tref = int("0");' % A,
+          '    %s_rf = float(getdvar(@"%s_refresh", "%s"));' % (A, sw, _fmt(ref)),
+          '    %s_cap = getdvarint(@"%s_cap", %s);' % (A, sw, gnum(cap)), '    %s_pos = [];' % A, '    %s_kind = [];' % A,
+          "    %s_ter = %s;" % (A, rnd("erupt", 6, 14)), "    %s_tsp = %s;" % (A, rnd("spark", 3, 8)),
+          "    while (%s_want == 1)" % A, "    {",
+          "        %s_amb_place();" % K,
+          "        if (%s_moved == 1)" % A, "        {",
+          "            %s_amb_loops();" % K,
+          '            %s_rf = float(getdvar(@"%s_refresh", "%s"));' % (A, sw, _fmt(ref)),
+          "            %s_tref = %s_n + int(%s_rf * 2);" % (A, A, A),
+          '            %s("amb", %s + " ambience on: " + %s_h.size + " looped fx (" + %s_nlm + " lamps) of " + %s_pos.size + " spots (cap " + %s_cap + "), fx" + %s_fxst + ", loop sound %s, base/yaw/z " + %s_sig + ", host " + level.script);'
+          % (log, gstr(name), A, A, A, A, A, snd.get("loop", "-") + (" every %gs" % lev if lev else ""), A),
+          "        }",
+          '        else if (%s_rf > int("0") && %s_n >= %s_tref)' % (A, A, A), "        {",
+          "            %s_amb_loops();" % K,
+          '            %s_rf = float(getdvar(@"%s_refresh", "%s"));' % (A, sw, _fmt(ref)),
+          "            %s_tref = %s_n + int(%s_rf * 2);" % (A, A, A),
+          "        }"]
+    if lev_ticks:
+        L += ["        if (isdefined(%s_snde) && %s_n >= %s_tls)" % (A, A, A), "        {",
+              "            playsoundatpos(%s_snde.origin, %s);" % (A, gstr(snd["loop"])),
+              "            %s_tls = %s_n + %d;" % (A, A, lev_ticks), "        }"]
+    if "erupt" in fx or es:
+        L += ["        if (%s_n >= %s_ter)" % (A, A), "        {",
+              '            %s_amb_burst("erupt", %s);' % (K, "%s_f_erupt" % A if "erupt" in fx else "undefined"),
+              "            %s_ter = %s_n + %s;" % (A, A, rnd("erupt", 6, 14)), "        }"]
+    if "spark" in fx or ss:
+        L += ["        if (%s_n >= %s_tsp)" % (A, A), "        {",
+              '            %s_amb_burst("spark", %s);' % (K, "%s_f_spark" % A if "spark" in fx else "undefined"),
+              "            %s_tsp = %s_n + %s;" % (A, A, rnd("spark", 3, 8)), "        }"]
+    L += ['        setdvar(@"%s", "on: " + %s_h.size + " looped fx, " + %s_nb + " bursts, fx" + %s_fxst + " (" + %s_sig + ")");'
+          % (st, A, A, A, A),
+          "        wait 0.5;", "        %s_n = %s_n + 1;" % (A, A), "    }",
+          "    %s_amb_kill(%s_h);" % (K, A), "    %s_h = [];" % A,
+          "    if (isdefined(%s_snde))" % A, "    {", "        %s_snde stoploopsound();" % A, "        %s_snde delete();" % A,
+          "    }", "    %s_snde = undefined;" % A,
+          '    %s_live = int("0");' % A, '    %s_lwhy = "";' % A,
+          '    %s("amb", %s + " ambience off (" + %s_why + "), " + %s_nb + " bursts played");' % (log, gstr(name), A, A),
+          "}"]
+    return "\n".join(L) + "\n"
+
+
+def amb_patch(bundle_path, key="imp_startroom", preset=None, out_path=None, data=None):
+    """replace the mood block inside an already generated loader / bundle .gsc with the current gsc_for() output
+    (incl. the ambience) - the same text make_startroom.merge() would paste (bank field renamed _mn -> _mbank).
+    Returns the new text; writes out_path (default: in place)."""
+    sk = safe_key(key)
+    with open(bundle_path, encoding="utf-8") as fh:
+        t = fh.read()
+    start = t.find("// MOOD ")
+    if start < 0:
+        raise SystemExit("amb_patch: no '// MOOD' block in " + bundle_path)
+    m = re.search(r"\n(gp_%s_sr_load\(\)|gp_%s_v\d+_)" % (sk, sk), t[start:])
+    # the mood block ends where the next generated part starts (merge: mood text, then a blank line, then sr_load)
+    end = start + m.start() if m else len(t)
+    if not preset:
+        mm = re.match(r"// MOOD (\w+) ", t[start:])
+        preset = mm.group(1)
+    new = gsc_for(preset, key, data)
+    new = re.sub(r"(gp_%s)_mn\b" % sk, r"\1_mbank", new)
+    t2 = t[:start] + new.rstrip("\n") + "\n" + t[end:]
+    with open(out_path or bundle_path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(t2)
+    return t2
 
 
 def gsc_test_file(preset, key="test", data=None):
@@ -335,6 +623,11 @@ def check(names=None, data=None):
         r = compile_check(txt, "mood_" + n, gsc_usings(n, data))
         r.update({"preset": n, "src_bytes": len(gsc_for(n, "imp_mustafar_m_lf_v2", data).encode())})
         rows.append(r)
+        for ak in ((presets(data)[n].get("amb") or {}).get("keys") or []):     # 12-01: + the ambience build
+            txt = gsc_test_file(n, ak, data)
+            r = compile_check(txt, "mood_amb_" + safe_key(ak), gsc_usings(n, data))
+            r.update({"preset": n + " +amb " + ak, "src_bytes": len(gsc_for(n, ak, data).encode())})
+            rows.append(r)
     return rows
 
 
@@ -371,6 +664,13 @@ def main(argv):
                 "" if r["ok"] else "\n   " + r["log"].strip().replace("\n", "\n   ")))
             bad += r["ok"] is False
         return 1 if bad else 0
+    if cmd == "amb-patch" and len(argv) >= 2:
+        out = argv[2] if len(argv) >= 3 else None
+        key = next((a.split("=", 1)[1] for a in argv if a.startswith("--key=")), "imp_startroom")
+        out = None if (out or "").startswith("--") else out
+        t = amb_patch(argv[1], key, None, out, data)
+        print("amb-patch: %s -> %s (%d bytes)" % (argv[1], out or argv[1], len(t.encode())))
+        return 0
     print(__doc__)
     return 2
 

@@ -131,6 +131,13 @@ class TestRoomCache(unittest.TestCase):
 
 class TestPackInputs(unittest.TestCase):
     def test_tracker_sees_changes(self):
+        # The audit hook is process-wide. Isolate this synthetic test from
+        # paths recorded by earlier tests so unrelated repo folder changes
+        # cannot mask the folder mutation asserted below.
+        seen = MBC._SEEN
+        saved = {kind: set(paths) for kind, paths in seen.items()}
+        for paths in seen.values():
+            paths.clear()
         MBC.install_tracker()
         tmp = tempfile.mkdtemp(prefix="bw_d2_inputs_")
         try:
@@ -165,6 +172,9 @@ class TestPackInputs(unittest.TestCase):
             self.assertIn(os.path.normcase(folder), MBC.inputs_changed(ins))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+            for kind, paths in seen.items():
+                paths.clear()
+                paths.update(saved[kind])
 
     def test_entry_without_inputs_is_a_miss(self):
         tmp = tempfile.mkdtemp(prefix="bw_d2_pack_")

@@ -531,7 +531,7 @@ def stage(data, st):
     try:
         W.HERE = st
         W.write_review(data)
-        W.stage(data)
+        W.stage(data, live_gsc_path=os.path.join(MOD, "gsc_src", GSC_NAME))
     finally:
         W.HERE = old_here
     with open(os.path.join(st, "data", "weapons_map.json"), "wb") as fh:

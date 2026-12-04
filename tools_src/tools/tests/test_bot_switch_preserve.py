@@ -55,6 +55,9 @@ def _write_progression(tmp, test_bots):
 
 def _load_player_bots_switch(kronos):
     """Import the REAL player_bots_switch.py against stub bw_paths/bw_backup."""
+    missing = object()
+    old_paths = sys.modules.get("bw_paths", missing)
+    old_backup = sys.modules.get("bw_backup", missing)
     stub_paths = types.ModuleType("bw_paths")
     stub_paths.kronos = lambda: kronos
     stub_backup = types.ModuleType("bw_backup")
@@ -64,16 +67,28 @@ def _load_player_bots_switch(kronos):
     # player_bots_switch.py is fetched read-only from the public dev repo
     # during development; the test looks for it next to this file first,
     # then in the scratch copy used to build the patch.
-    for cand in (os.path.join(ROOT, "player_bots_switch.py"),
-                 os.path.join(ROOT, "tests", "player_bots_switch.py")):
-        if os.path.isfile(cand):
-            import importlib.util
-            spec = importlib.util.spec_from_file_location("player_bots_switch", cand)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            return mod
-    raise unittest.SkipTest("player_bots_switch.py not shipped with the tests "
-                            "(repo file needed for the realbots3 sequence test)")
+    try:
+        for cand in (os.path.join(ROOT, "player_bots_switch.py"),
+                     os.path.join(ROOT, "tests", "player_bots_switch.py")):
+            if os.path.isfile(cand):
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("player_bots_switch", cand)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+        raise unittest.SkipTest("player_bots_switch.py not shipped with the tests "
+                                "(repo file needed for the realbots3 sequence test)")
+    finally:
+        # Keep the stubs local to the imported module. Leaving them in sys.modules
+        # changes later test modules' imports (for example bw_paths.cod25).
+        if old_paths is missing:
+            sys.modules.pop("bw_paths", None)
+        else:
+            sys.modules["bw_paths"] = old_paths
+        if old_backup is missing:
+            sys.modules.pop("bw_backup", None)
+        else:
+            sys.modules["bw_backup"] = old_backup
 
 
 class TestMerge(unittest.TestCase):

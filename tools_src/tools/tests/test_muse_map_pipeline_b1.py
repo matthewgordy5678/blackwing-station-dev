@@ -58,7 +58,7 @@ class MapImportWiring(unittest.TestCase):
         import map_import as MI
         rooms = [{"id": "r%d" % i, "level": 0, "bounds": {"x0": i * 100.0, "x1": i * 100.0 + 100, "y0": 0.0,
                                                           "y1": 100.0, "floor_z": 0.0}} for i in range(4)]
-        proj = {"anchor_bo3": [0, 0, 0], "doors": [], "rooms": rooms}
+        proj = {"anchor_bo3": [0, 0, 0], "anchor_bo7": [0, 0, 0], "doors": [], "rooms": rooms}
         seen = []
         rows, rep = MI.connection_rows(proj, max_gaps=2, log=seen.append)
         self.assertEqual((rep["total"], rep["kept"], rep["dropped"], len(rows)), (3, 2, 1, 2))

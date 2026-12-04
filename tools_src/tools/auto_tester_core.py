@@ -23,6 +23,8 @@ Step types (every step may have "label", "optional": true = a failure does not s
                 "space":"bo7_1400" = [x,y] in 1400-wide screenshot space on BO7's monitor (the old restart_match.ps1
                 coordinates); "hover": true = slide the mouse onto the spot first (absolute moves, as the .ps1 did)
   key           {"name":"esc"|"enter"|..., "hold":0.06, "times":1}
+  look          {"dx":800, "dy":0, "steps":20}  12-01 (Test Everything): turn the in-game view with RELATIVE mouse moves
+                (no click), BO7 in front checked before every move (screenshots N / E / S / W)
   wait          {"s":2}
   screenshot    {"name":"lobby"}
   check_pixel   {"at", "rgb":[r,g,b], "tol":30, "expect":true, "timeout":0}
@@ -57,7 +59,8 @@ CLI (for the main session):
   py -3 auto_tester_core.py --list
   py -3 auto_tester_core.py --validate
   py -3.12 auto_tester_core.py --dry-run <script> [--image <png>] [--out <png>] [--var k=v ...]
-  py -3 auto_tester_core.py --run <script> [--var k=v ...] [--close-at-end]       (really drives the game)
+  py -3 auto_tester_core.py --run <script> [--confirm-live-run] [--var k=v ...] [--close-at-end]
+      --confirm-live-run is required before live BO7 input, installation, or launch; --help and --dry-run are read-only.
 """
 import ctypes
 import datetime
@@ -123,8 +126,8 @@ SECURITY_TITLE_RE = re.compile(SAFETY["block_title_regex"], re.I)
 SECURITY_EXES = {p.lower() + ".exe" for p in SAFETY["block_processes"]}
 SECURITY_RUNNING = {p.lower() + ".exe" for p in SAFETY["block_running"]}
 STEP_TYPES = ("launch", "focus_game", "wait_log", "check_log", "mark", "click", "key", "wait", "screenshot",
-              "check_pixel", "switch", "close_game", "pack_test", "overnight")
-INPUT_STEPS = ("launch", "focus_game", "click", "key", "close_game", "pack_test", "overnight")
+              "check_pixel", "switch", "close_game", "pack_test", "overnight", "look")
+INPUT_STEPS = ("launch", "focus_game", "click", "key", "close_game", "pack_test", "overnight", "look")
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 # test switches: tools\<name>_switch.py, what 'on' gets, which log line means "result is in", how long to wait
@@ -132,6 +135,8 @@ SWITCHES = {
     "selftest": {"on": ["on"], "result": r"selftest: DONE pass=", "timeout": 1200},
     "geoprobe": {"on": ["on"], "result": r"geo_probe_result", "timeout": 1500},
     "perktest": {"on": ["on", "--quick"], "result": r"perktest: DONE pass=", "timeout": 1500},
+    # 12-01 PERK SWEEP v2: every perk's own effect (kind-20 fx check + old-kind levels), ~20-30 min
+    "perkfx": {"on": ["on"], "result": r"perktest: DONE pass=", "timeout": 3000},
 }
 
 # ------------------------------------------------------------------------------------------------ Win32 -------
@@ -341,7 +346,7 @@ def security_windows():
     hits = []
     for w in top_windows():
         if w[2] in SECURITY_EXES or (w[3] and SECURITY_TITLE_RE.search(w[3])):
-            if _area(w[4]) > 2000:
+            if _area(w[4]) > 2000 or w[2] == "pickerhost.exe":   # 12-03: the firewall question says it is 0 x 0 big
                 hits.append(w)
     return hits
 
@@ -704,14 +709,35 @@ def save_screenshot(path, small_width=1400, rect=None, small_only=False):
 
 
 # --------------------------------------------------------------------------------------------- data -------------
-def load_points():
+def scale_points(data, wh):
+    """the same points for another screen of the same shape (2560x1440 -> 1920x1080); another shape: not touched,
+    so the input gate keeps refusing to click"""
+    w0, h0 = data.get("screen") or (0, 0)
+    w, h = wh
+    if not (w0 and h0 and w > h) or (w, h) == (w0, h0) or abs(w * h0 - h * w0) > 0.005 * w * h0:
+        return data
+    for p in data.get("points", {}).values():
+        if p.get("xy"):
+            p["xy"] = [int(round(p["xy"][0] * w / w0)), int(round(p["xy"][1] * h / h0))]
+    data["screen"] = [w, h]
+    return data
+
+
+def load_points(raw=False):
+    """points.json; click points fitted to the screen that is on now (raw = exactly as in the file)"""
     with open(POINTS_FILE, encoding="utf-8") as fh:
-        return json.load(fh)
+        data = json.load(fh)
+    return data if raw or not IS_WIN else scale_points(data, screen_size())
 
 
 def save_point(name, xy, note=None):
     """window Calibrate: set a point's real spot and drop its 'calibrate' flag (file backed up first)"""
-    data = load_points()
+    data = load_points(raw=True)
+    w0, h0 = data.get("screen") or screen_size()
+    w, h = screen_size() if IS_WIN else (w0, h0)
+    if abs(w * h0 - h * w0) > 0.005 * w * h0:
+        raise ValueError("this screen (%dx%d) has another shape than the saved points (%dx%d)" % (w, h, w0, h0))
+    xy = (round(xy[0] * w0 / w), round(xy[1] * h0 / h))
     bdir = backup_dir()
     os.makedirs(bdir, exist_ok=True)
     shutil.copy2(POINTS_FILE, os.path.join(bdir, "points.json"))
@@ -965,12 +991,13 @@ class Runner:
        report = False skips the poi_reg.log copy + Log Doctor at the end (sub-runs)."""
 
     def __init__(self, script, overrides=None, emit=None, dry=False, close_at_end=False, safety=None, folder=None,
-                 report=True):
+                 report=True, launch_authorized=False):
         self.script = script
         self.vars = script_vars(script, overrides)
         self.points = load_points()
         self.emit = emit or (lambda kind, **kw: None)
         self.dry = dry
+        self.launch_authorized = bool(launch_authorized)
         self.safety = safety or Safety(self.points.get("allowed_overlay_processes", []))
         self._own_safety = safety is None
         self._folder_wanted = folder
@@ -1082,6 +1109,8 @@ class Runner:
 
     # ---------------------------------------------------------------- steps
     def st_launch(self, st):
+        if not self.dry and not self.launch_authorized:
+            raise StepFail("BO7 launch refused: explicit owner authorization is required")
         timeout = float(st.get("timeout", 120))
         if game_pids():
             if st.get("if_running", "ok") == "ok":
@@ -1209,6 +1238,21 @@ class Runner:
             self.sleep(float(st.get("interval", 0.3)) if k + 1 < int(st.get("times", 1)) else 0)
         return "pressed %s" % st["name"]
 
+    def st_look(self, st):
+        """12-01 Test Everything: turn the view (relative mouse moves, no buttons), front window checked each move"""
+        dx, dy = int(st.get("dx", 0)), int(st.get("dy", 0))
+        n = max(1, min(200, int(st.get("steps", 20))))
+        for k in range(n):
+            self.guard_front((GAME_EXE,))
+            t0 = INPUT_TRACKER.begin()
+            try:
+                user32.mouse_event(0x0001, int(dx * (k + 1) / n) - int(dx * k / n),
+                                   int(dy * (k + 1) / n) - int(dy * k / n), 0, 0)  # MOVE (relative)
+            finally:
+                INPUT_TRACKER.end(t0)
+            self.sleep(0.02)
+        return "looked dx %d dy %d" % (dx, dy)
+
     def st_wait(self, st):
         self.sleep(float(st.get("s", 1)))
         return "waited %ss" % st.get("s", 1)
@@ -1229,6 +1273,7 @@ class Runner:
         self.log("map pack test %s on %s (%s row %s)%s -> %s" % (plan["key"], plan["host"], plan["mode"], plan["row"],
                                                                   " DRY RUN" if dry else "", plan["out"]))
         res = TR.run(plan, dry_run=dry, log=self.log, safety=self.safety,
+                     launch_authorized=(dry or self.launch_authorized),
                      on_shot=lambda full, small=None: self.emit("shot", path=full, small=small))
         self.pack_results.append({"key": plan["key"], "verdict": res.get("verdict"), "out": plan["out"],
                                   "report": res.get("report"), "results_json": res.get("results_json")})
@@ -1247,6 +1292,7 @@ class Runner:
         cfg = OT.config(st)
         dry = str(st.get("dry_run", "")).strip().lower() in ("1", "true", "yes", "on")
         rep = OT.run(cfg, dry_run=dry, log=self.log, safety=self.safety,
+                     launch_authorized=(dry or self.launch_authorized),
                      on_shot=lambda full, small=None: self.emit("shot", path=full, small=small))
         self.pack_results.append({"overnight": rep.get("run_id"), "summary": rep.get("summary_line"),
                                   "report": rep.get("report")})
@@ -1373,6 +1419,12 @@ class Runner:
 
     # ---------------------------------------------------------------- main loop
     def run(self):
+        requires_live = any(s.get("type") in INPUT_STEPS for s in self.steps)
+        if not self.dry and requires_live and not self.launch_authorized:
+            message = "live game interaction refused: explicit owner authorization is required"
+            self.log("AUTHORIZATION REQUIRED: " + message)
+            self.emit("done", result="AUTHORIZATION REQUIRED", folder=None)
+            return "AUTHORIZATION REQUIRED"
         name = self.script.get("name", "script")
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         self.folder = self._folder_wanted or os.path.join(RESULTS_ROOT, "%s_%s" % (
@@ -1428,7 +1480,7 @@ class Runner:
             if not final and t in INPUT_STEPS:
                 self.check_security()
                 if not self.dry:  # burst gate; BO7 must be in front for click/key (launch/focus bring it there)
-                    self.safety.wait_input_ok((GAME_EXE,) if t in ("click", "key") else None, self.log)
+                    self.safety.wait_input_ok((GAME_EXE,) if t in ("click", "key", "look") else None, self.log)
             detail = getattr(self, "st_" + t)(st)
             status = "ok"
         except StepFail as e:
@@ -1483,7 +1535,7 @@ def run_log_doctor(folder):
         py = cand if os.path.isfile(cand) else py
     env = dict(os.environ, BW_AUTOTEST_DIR=folder)
     try:
-        r = subprocess.run([py, LOG_DOCTOR, "--report"], capture_output=True, text=True, timeout=300, cwd=folder,
+        r = subprocess.run([py, LOG_DOCTOR, "--report", os.path.join(folder, "poi_reg.log")], capture_output=True, text=True, timeout=300, cwd=folder,
                            env=env, creationflags=NOWIN)
         with open(os.path.join(folder, "log_doctor.txt"), "w", encoding="utf-8") as fh:
             fh.write(r.stdout + ("\n--- stderr ---\n" + r.stderr if r.stderr else ""))
@@ -1619,11 +1671,17 @@ def main(argv):
         if probs:
             print("\n".join(probs))
             return 2
+        launch_authorized = "--confirm-live-run" in argv
+        requires_live = any(st.get("type") in INPUT_STEPS for st in (sc.get("steps") or []))
+        if requires_live and not launch_authorized:
+            print("AUTHORIZATION REQUIRED: pass --confirm-live-run to authorize live BO7 interaction")
+            return 2
 
         def emit(kind, **kw):
             if kind == "log":
                 print(kw["text"], flush=True)
-        r = Runner(sc, _vars_from_argv(argv), emit=emit, close_at_end="--close-at-end" in argv)
+        r = Runner(sc, _vars_from_argv(argv), emit=emit, close_at_end="--close-at-end" in argv,
+                   launch_authorized=launch_authorized)
         res = r.run()
         return 0 if res.startswith("PASS") else 1
     print(__doc__)

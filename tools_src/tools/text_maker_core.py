@@ -1618,6 +1618,12 @@ def save_translation(lang, rows):
 
 # ============================================================================ CLI
 def main(argv):
+    if "--target" in argv:   # 12-01 claude-bo3-char-voice-text: --target bo3 = the BO3 export (text_bo3_export.py), BO7 unchanged
+        i = argv.index("--target")
+        if i + 1 < len(argv) and str(argv[i + 1]).lower() == "bo3":
+            import text_bo3_export
+            return text_bo3_export.main([x for j, x in enumerate(argv) if j not in (i, i + 1)])
+        argv = [x for j, x in enumerate(argv) if j not in (i, i + 1)]
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
         return 0

@@ -7,6 +7,7 @@ ntdll). This tool measures what is installed, offline, READ ONLY (it never write
   python -I sound_budget.py scan [--audio DIR] [--json]
   python -I sound_budget.py check <file-or-folder>... [--audio DIR] [--json]
   python -I sound_budget.py plan [--music 60,45,30] [--drop bw_vo_yoda,...] [--audio DIR] [--json]
+  python -I sound_budget.py bo3 <alias.csv>... [--map-rows N] [--json]   (Target BO3: rows per csv, 12-01)
 
 Import (for the Voice Maker / map audio step / Blackwing Studio buttons):
   import sound_budget
@@ -373,9 +374,44 @@ def plan(music_seconds=(60, 45, 30, 0), drop=None, audio=None, log=print, base=N
     return r
 
 
+# ---- 12-01 Target BO3 (claude-bo3-hud-snd-wpn): BO3 has no Kronos decode budget; its limits are alias rows.
+# memory sound-zone-budget (11-23): ~4,096 rows per alias .csv is the real limit; 6,057 rows in one map loaded fine.
+BO3_ROWS_PER_CSV = 4096
+BO3_ROWS_MAP_OK = 6057
+
+
+def bo3_alias_check(csv_paths, map_rows_now=0, log=None):
+    """BO3 alias .csv files -> {"files": [{file, rows, verdict}], "total", "verdict" SAFE/RISKY/TOO BIG, "text"}.
+    map_rows_now = alias rows the map already has (e.g. the owner's csvs), added to the total."""
+    files, worst = [], "SAFE"
+    total = int(map_rows_now or 0)
+    for p in csv_paths:
+        try:
+            with open(p, encoding="utf-8-sig", errors="replace") as fh:
+                n = max(0, sum(1 for line in fh if line.strip() and not line.startswith("#")) - 1)
+        except OSError:
+            n = -1
+        v = "SAFE" if 0 <= n < BO3_ROWS_PER_CSV - 96 else ("TOO BIG" if n >= BO3_ROWS_PER_CSV else ("RISKY" if n > 0 else "UNREADABLE"))
+        if v in ("TOO BIG", "UNREADABLE") or (v == "RISKY" and worst == "SAFE"):
+            worst = "TOO BIG" if v != "RISKY" else "RISKY"
+        files.append({"file": p, "rows": n, "verdict": v})
+        total += max(0, n)
+    if worst == "SAFE" and total > BO3_ROWS_MAP_OK:
+        worst = "RISKY"
+    text = "%s: %d alias rows in %d csv (limit ~%d a csv; %d a map known to load)" % (
+        worst, total, len(files), BO3_ROWS_PER_CSV, BO3_ROWS_MAP_OK)
+    if log:
+        log(text)
+    return {"files": files, "total": total, "verdict": worst, "text": text}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Kronos sound budget meter (read only)")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    s3 = sub.add_parser("bo3", help="Target BO3: alias rows per .csv vs the BO3 limits")
+    s3.add_argument("paths", nargs="+")
+    s3.add_argument("--map-rows", type=int, default=0, help="alias rows the map already has")
+    s3.add_argument("--json", action="store_true")
     for name in ("scan", "check", "plan"):
         s = sub.add_parser(name)
         s.add_argument("--audio", default=None, help="Kronos Assets\\Audio folder (default from bw_paths)")
@@ -388,7 +424,9 @@ def main(argv=None):
             s.add_argument("--parked", default=None, help="parked map audio folder to size up")
     a = ap.parse_args(argv)
     log = None if a.json else print
-    if a.cmd == "scan":
+    if a.cmd == "bo3":
+        r = bo3_alias_check(a.paths, a.map_rows, log=log)
+    elif a.cmd == "scan":
         r = scan(a.audio, log=log)
     elif a.cmd == "check":
         r = check(a.paths, a.audio, log=log)

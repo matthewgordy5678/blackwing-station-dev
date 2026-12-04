@@ -1,0 +1,36 @@
+{
+  "id": "bo7_asset_compiler",
+  "name": "Blackwing Asset Compiler",
+  "script": "tools\\bo7_asset_compiler.pyw",
+  "description": "Component 1 of the BO7 Native Pipeline: compiles original textured models, textures, and GDT material definitions into checksummed blackwing_asset_package/1 bundles with zero stock substitution.",
+  "category": "ports",
+  "exe_name": "Blackwing Asset Compiler",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "helpers": [
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\loader_contract.py",
+    "tools\\prepare_handoff.py",
+    "tools\\bo7_native\\__init__.py",
+    "tools\\bo7_native\\asset_compiler.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py",
+    "tools\\bo7_native\\xmodel_payload_adapter.py"
+  ],
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

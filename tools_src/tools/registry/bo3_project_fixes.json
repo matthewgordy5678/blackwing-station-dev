@@ -1,0 +1,35 @@
+{
+  "id": "bo3_project_fixes",
+  "name": "BO3 Project Fixes (CLI)",
+  "script": "tools\\bo3_project_fixes.py",
+  "category": "maps",
+  "description": "Generic fixer for BO3 Map Checker findings in a BO3 project: resize-textures (8K -> 4K hero / 2K rest, normal maps renormalised, DDS refused), missing-files (list; relink only when the file provably exists elsewhere; never fakes a file), split-sounds (split a near-full sound list by category, every entry kept), fix-all, restore. Dry run by default; --write makes a SHA-256-verified backup first. BO3 4096 texture cap and sound-list limit are UNPROVEN (pass --max-tex / --max-per-list). Separate from tools\\bo3_project_fixer.py (the owner-approved one-off fixer for zm_battlefront_outbreak).",
+  "cli": "py -3.12 tools\\bo3_project_fixes.py resize-textures|missing-files|split-sounds|fix-all <BO3 project> --target bo3 [--checker-report R] [--sound-list CSV] [--out DIR] [--write] | restore <backup_manifest.json>",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "tests": "tools\\tests\\test_bo3_project_fixes.py",
+  "needs": "Python 3.12 + Pillow + numpy",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

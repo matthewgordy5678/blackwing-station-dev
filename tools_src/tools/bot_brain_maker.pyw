@@ -6,6 +6,8 @@ main pc helper BOT BRAIN, 11-29. Tkinter only; the work is in tools\\bot_brain_c
   Write to mod               checks, backup (tools\\bw_backup.py), then the Kronos store kronos\\blackwing_botbrain\\brain.json
   Test in BO7 switch         kronos\\blackwing_botbrain_cfg\\settings.json (brain / hero looks / move probe). Never starts the game.
   Results                    what the brain wrote in the last match (kronos\\blackwing_botbrain_out\\results.json)
+  Target BO3 (12-01)         Write to mod makes a Black Ops III pack instead: tools\\bot_bo3_export.py ->
+                             D:\\zm_bo7_staging\\bo3_export\\bots\\ (test-client computers / AI companions). BO7 unchanged.
 """
 import copy
 import os
@@ -19,6 +21,7 @@ from tkinter import messagebox, simpledialog, ttk
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bot_brain_core as B  # noqa: E402
+import bo3_ebm_common as K3  # noqa: E402  (Target: BO3)
 
 APP = "Blackwing Bot Brain Maker"
 BG = "#1b1f27"
@@ -114,7 +117,9 @@ class App:
         bar.pack(fill="x")
         ttk.Button(bar, text="Save", command=self.save).pack(side="left", padx=(0, 6))
         ttk.Button(bar, text="Check", command=self.check).pack(side="left", padx=6)
-        ttk.Button(bar, text="Write to mod", style="Accent.TButton", command=self.write).pack(side="left", padx=6)
+        ttk.Button(bar, text="Write to mod", style="Accent.TButton", command=self.write_clicked).pack(side="left", padx=6)
+        # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\bot_bo3_export.py)
+        self.target = K3.target_combo(bar, side="left", padx=(4, 6))
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         self.v_looks = tk.IntVar(value=0)
         self.v_move = tk.IntVar(value=0)
@@ -927,6 +932,28 @@ class App:
         d = copy.deepcopy(self.collect())
         self.bg(lambda: B.run_checks(d, self.say, with_move=bool(self.v_move.get()))[0],
                 lambda ok: self.say("OK    all checks passed" if ok else "ERROR checks failed (see above)"))
+
+    def write_clicked(self):
+        if self.target.get() == "BO3":
+            return self.write_bo3()
+        return self.write()
+
+    def write_bo3(self):
+        """Target BO3: tools\\bot_bo3_export.py -> D:\\zm_bo7_staging\\bo3_export\\bots (test-client computers or AI
+        companions in T7 GSC, zone lines, README). Nothing in the BO7 mod or any BO3 map / mod is touched."""
+        import json
+        import tempfile
+        d = copy.deepcopy(self.collect())
+        tmp = os.path.join(tempfile.gettempdir(), "bw_botbrain_bo3_input.json")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(d, fh)
+        self.say("BO3 target: writing the Black Ops III bot pack ...")
+
+        def done(rc, res):
+            ok, msg = K3.done_text("bots", rc, res)
+            self.say(msg)
+            messagebox.showinfo(APP, msg) if ok else messagebox.showwarning(APP, msg)
+        K3.run_export_async(self.root, "bot_bo3_export.py", ["--data", tmp], self.say, done)
 
     def write(self, then=None):
         d = copy.deepcopy(self.collect())

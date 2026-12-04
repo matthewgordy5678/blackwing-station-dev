@@ -44,6 +44,7 @@ import copy
 import csv
 import io
 import json
+import math
 import os
 import queue
 import random
@@ -63,6 +64,8 @@ import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the share
 sys.path.insert(0, HERE)
 import map_asset_names
 import map_maker_core as M  # noqa: E402
+import bo7_hybrid_surface as HS  # noqa: E402
+from bo7_native import modular_room_adapter as MRA  # noqa: E402
 try:
     import validate_harden as _VH  # noqa: E402  12-01 validate harden (Muse, merged by Claude): safe_res, never free=0
 except Exception:  # noqa: BLE001  without it _recheck falls back to the old fake res
@@ -98,6 +101,7 @@ LAYERS = [  # key, label, default on
     ("perks", "Perk machines", True),
     ("zombie_spawns", "Zombie spawns", True),
     ("player_spawns", "Player spawns", True),
+    ("relic_spots", "Relic portals + trial places", True),
     ("props", "Props (visual only)", False),
     ("pads", "Teleport pads (imported levels)", True),
     ("reach", "Reachability: how you get in (r3)", False),
@@ -105,7 +109,7 @@ LAYERS = [  # key, label, default on
     ("live", "Live BO7 results (watch / replay)", True),
     ("ee", "Easter egg steps", True),
 ]
-EDIT_LAYERS = ("doors", "buys", "perks", "zombie_spawns", "player_spawns", "props", "walls", "rooms")
+EDIT_LAYERS = ("doors", "buys", "perks", "relic_spots", "zombie_spawns", "player_spawns", "props", "walls", "rooms")
 # 12-01 h2: every buyable kind comes from map_buyables.KINDS ("buy: <label>") and is added through
 # map_buyables.add_item (one path with the Buyables tab and B) - PaP + crafting table included
 try:
@@ -113,7 +117,8 @@ try:
     BUY_ADD = {"buy: " + v["label"]: k for k, v in _MB.KINDS.items()}
 except Exception:  # noqa: BLE001
     BUY_ADD = {}
-ADD_KINDS = list(BUY_ADD) + ["zombie spawn", "player spawn", "prop", "door (runs along x)", "door (runs along y)"]
+import map_relic_spots as _RS         # 12-03 relic portal places + the trial place
+ADD_KINDS = list(BUY_ADD) + list(_RS.ADD_KINDS) + ["zombie spawn", "player spawn", "prop", "door (runs along x)", "door (runs along y)"]
 
 
 def py_cmd():
@@ -1359,6 +1364,53 @@ class W2Mixin:
             self.logln(traceback.format_exc())
             messagebox.showerror(APP, "3D view failed:\n%s" % e)
 
+    def preview_host_alignment(self):
+        """Open a non-destructive 3D copy transformed from BO3 origin to configured host anchor."""
+        if not self.proj:
+            messagebox.showinfo(APP, "Open a map project first.")
+            return
+        source_anchor = self.proj.get("anchor_bo3")
+        host_anchor = self.proj.get("anchor_bo7")
+        if not (isinstance(source_anchor, (list, tuple)) and len(source_anchor) == 3
+                and isinstance(host_anchor, (list, tuple)) and len(host_anchor) == 3):
+            messagebox.showwarning(APP, "This project needs explicit anchor_bo3 and anchor_bo7 coordinates before an alignment preview can be generated.\n\nNo player-relative anchor will be guessed.")
+            return
+        try:
+            source_unit = str((self.proj.get("import") or {}).get("units", "in"))
+            settings = self.proj.get("coordinate_transform") or {}
+            transform = MRA.MapCoordinateTransform(
+                tuple(source_anchor), tuple(host_anchor), tuple(settings.get("position_offset", (0, 0, 0))),
+                float(self.proj.get("yaw", 0.0)), float(settings.get("unit_scale", 1.0)),
+                source_unit, "game_unit")
+            preview = MRA.transform_map_maker_project(self.proj, transform)
+            audit = preview["coordinate_preview"].get("alignment_audit", {})
+            wall_audit = audit.get("visual_walls_without_collision_candidate", {})
+            door_audit = audit.get("doorways", {})
+            spawn_audit = audit.get("player_spawn_safety", {})
+            nav_audit = audit.get("navigation_coordinates", {})
+            reachability = audit.get("room_reachability", {})
+            preview["title"] = str(self.proj.get("title", self.proj.get("map", "Map"))) + " — BO7 anchor alignment (offline preview)"
+            import tempfile
+            safe_map = re.sub(r"[^A-Za-z0-9_.-]", "_", str(self.proj.get("map", "map")))
+            path = os.path.join(tempfile.gettempdir(), "bw_map_alignment_%s.json" % safe_map)
+            with open(path, "w", encoding="utf-8") as stream:
+                json.dump(preview, stream, ensure_ascii=False)
+            room = self.sel[1] if self.sel and self.sel[0] == "rooms" else None
+            self.tmod("map_preview3d").open_preview(self.root, path, room=room)
+            self.logln("Opened offline host-anchor alignment preview; source project unchanged; runtime transform remains unverified.")
+            self.logln("Alignment audit: %s; visual walls=%s; collision candidates=%s; doors=%s; player-spawn overlap candidates=%s; nav waypoints=%s. Missing source layers stay unknown; no runtime checks are certified." % (
+                audit.get("status", "unknown"), wall_audit.get("wall_count", "unknown"),
+                wall_audit.get("candidate_collision_count", "unknown"), door_audit.get("count", "unknown"),
+                len(spawn_audit.get("possible_wall_overlaps", [])), nav_audit.get("waypoint_count", "unknown")))
+            self.logln("Room graph (offline estimate): status=%s; rooms=%s; edges=%s; reachable=%s; unreachable=%s; source links=%s; unresolved links=%s." % (
+                reachability.get("status", "unknown"), reachability.get("room_count", "unknown"),
+                reachability.get("graph_edge_count", "unknown"), len(reachability.get("reachable_room_ids", [])),
+                len(reachability.get("unreachable_room_ids", [])), len(reachability.get("transport_edges", [])),
+                len(reachability.get("unresolved_transport_links", []))))
+        except Exception as exc:  # noqa: BLE001
+            self.logln(traceback.format_exc())
+            messagebox.showerror(APP, "Could not build the alignment preview:\n%s" % exc)
+
     def compare_with(self):
         if not self.proj:
             messagebox.showinfo(APP, "Open a map project first.")
@@ -1619,6 +1671,8 @@ HELP_TEXT_W3 = """
                               cap); worst spots in the Log.
   Minimap preview             tools\\minimap_preview.py: what the F10 minimap v2 will show.
   Export to BO3 Radiant...    tools\\export_to_bo3.py: a .map + README under D:\\zm_bo7_staging\\bo3_export\\<key>.
+  Export to BO3 prefab...     the same as a prefab: <key>\\map_source\\_prefabs\\blackwing\\<key>.map (File > Import Prefab).
+  Target: BO7 / BO3           (top bar) BO3 = Build writes the BO3 prefab instead of the BO7 pack; BO7 is unchanged.
   Model Viewer                starts tools\\model_viewer.pyw.
 """
 
@@ -1641,7 +1695,9 @@ W3_TIPS = {
     "Budget heat map": "Live entity load per spot (green / yellow / red), picture + worst spots in the Log.",
     "Minimap preview": "What the F10 minimap will show for this project.",
     "Export to BO3 Radiant...": "Write a BO3 Radiant .map + README to staging for this project.",
+    "Export to BO3 prefab...": "Write this project as a BO3 Radiant prefab (_prefabs/blackwing/<key>.map) to import into a map.",
     "Model Viewer": "Start the Model Viewer (bw_model folders, bundles, LODs, collision).",
+    "Asset browser": "Asset Hub models for the current Target (BO3 / WaW / BO1) - insert one as a prop. BO7 cannot load new models.",
     "Open folder": "Open the output folder in Explorer.",
 }
 
@@ -1994,15 +2050,21 @@ class W3Mixin:
             self.logln(traceback.format_exc())
             messagebox.showerror(APP, "Minimap preview failed:\n%s" % e)
 
-    def export_bo3(self):
+    def export_bo3_prefab(self):
+        self.export_bo3(kind="prefab")
+
+    def export_bo3(self, kind="map"):
+        """kind map = a whole Radiant map; prefab = map_source/_prefabs/blackwing/<key>.map (12-01: the BO3 target)"""
         p = self.need_saved_path()
         if not p:
             return
         EB = self.tmod("export_to_bo3")
         key = re.sub(r"[^A-Za-z0-9_]", "_", os.path.splitext(os.path.basename(p))[0])
         out_dir = os.path.join(EB.OUT_ROOT, key)
-        if not messagebox.askyesno(APP, "Export this project as a BO3 Radiant .map?\n\nWrites only to\n%s\n(offline: "
-                                        "no BO3 linker / Radiant is started)." % out_dir):
+        what = ("a BO3 Radiant PREFAB (import it into a map: File > Import Prefab)" if kind == "prefab"
+                else "a whole BO3 Radiant .map")
+        if not messagebox.askyesno(APP, "Export this project as %s?\n\nWrites only to\n%s\n(offline: "
+                                        "no BO3 linker / Radiant is started)." % (what, out_dir)):
             return
 
         def done(code, lines):
@@ -2026,7 +2088,83 @@ class W3Mixin:
             ttk.Button(b, text="Open folder", command=lambda: os.startfile(out_dir)).pack(side="left")
             ttk.Button(b, text="Close", command=w.destroy).pack(side="right")
             apply_tips(w)
-        self.run_cmd(py_cmd() + [os.path.join(HERE, "export_to_bo3.py"), p], "Export to BO3 Radiant", done)
+        self.run_cmd(py_cmd() + [os.path.join(HERE, "export_to_bo3.py"), p, "--kind", kind], "Export to BO3 Radiant", done)
+
+    def asset_browser(self):
+        """12-01 Asset Hub browser (tools/asset_hub_browser.py): models for the current Target (BO3 / WaW / BO1; BO7 shows
+        'not loadable in BO7 (Kronos)'); an inserted prop carries bo3_model / waw_model / bo1_model."""
+        if not self.proj:
+            messagebox.showinfo(APP, "Open a map project first.")
+            return
+        AHB = self.tmod("asset_hub_browser")
+
+        def on_insert(prop):
+            self.edit("asset hub prop %s" % (prop.get("id") or ""))
+            self.proj.setdefault("props", []).append(prop)
+            self.dirty = True
+            self.redraw()
+        tgt = self.target.get() if getattr(self, "target", None) is not None else "BO7"
+        AHB.open_browser(self.root, project=self.proj, target=tgt, on_insert=on_insert)
+
+    def export_oldcod(self, game):
+        """12-01 Target WaW / BO1 (claude-old-cod-waw-bo1): tools/export_to_oldcod.py -> a World at War / Black Ops 1
+        Radiant map under D:/zm_bo7_staging/<game>_export/maps/<key> (offline; UNVERIFIED: no WaW / BO1 Mod Tools here)"""
+        p = self.need_saved_path()
+        if not p:
+            return
+        OT = self.tmod("oldcod_target")
+        key = re.sub(r"[^A-Za-z0-9_]", "_", os.path.splitext(os.path.basename(p))[0])
+        out_dir = os.path.join(OT.out_root(game), "maps", key)
+        label = OT.TARGET_NAMES[game]
+        if not messagebox.askyesno(APP, "Export this project as a %s Radiant map?\n\nWrites only to\n%s\n(offline; %s)"
+                                        % (label, out_dir, OT.verified_label(game))):
+            return
+
+        def done(code, lines):
+            readme = os.path.join(out_dir, "README.md")
+            if code != 0 or not os.path.isdir(out_dir):
+                messagebox.showerror(APP, "Export to %s failed - see the Log tab." % label)
+                return
+            w = tk.Toplevel(self.root)
+            w.title("Export to %s Radiant - %s" % (label, key))
+            w.configure(bg=BG)
+            w.geometry("900x600")
+            ttk.Label(w, style="Dim.TLabel", text="Output folder: %s" % out_dir).pack(anchor="w", padx=8, pady=6)
+            tx = tk.Text(w, bg=PANEL, fg=FG, font=("Consolas", 9), relief="flat", wrap="word")
+            tx.pack(fill="both", expand=True, padx=8, pady=4)
+            try:
+                tx.insert("end", open(readme, encoding="utf-8", errors="replace").read())
+            except OSError:
+                tx.insert("end", "\n".join(lines))
+            b = ttk.Frame(w)
+            b.pack(fill="x", padx=8, pady=(0, 8))
+            ttk.Button(b, text="Open folder", command=lambda: os.startfile(out_dir)).pack(side="left")
+            ttk.Button(b, text="Close", command=w.destroy).pack(side="right")
+            apply_tips(w)
+        self.run_cmd(py_cmd() + [os.path.join(HERE, "export_to_oldcod.py"), p, "--game", game], "Export to %s Radiant" % label, done)
+
+    def export_iw_classic(self, game):
+        """12-01 Target CoD4 / CoD2 (claude-cod-coverage): tools/iw_classic_gen.py map -> a MULTIPLAYER Radiant map
+        (zombie spots -> mp spawns) under D:/zm_bo7_staging/<game>_export/map (offline; UNVERIFIED)"""
+        p = self.need_saved_path()
+        if not p:
+            return
+        IC = self.tmod("iw_classic_gen")
+        out_dir = os.path.join(IC.out_root(game), "map")
+        if not messagebox.askyesno(APP, "Export this project as a %s MULTIPLAYER Radiant map?\n(no zombies mode in %s: zombie "
+                                        "spots become MP spawns)\n\nWrites only to\n%s\n(offline; %s)"
+                                        % (IC.SHORT[game], IC.SHORT[game], out_dir, IC.verified_label(game))):
+            return
+
+        def done(code, lines):
+            if code != 0 or not os.path.isdir(out_dir):
+                messagebox.showerror(APP, "Export to %s failed - see the Log tab." % IC.SHORT[game])
+                return
+            if messagebox.askyesno(APP, "%s map written to\n%s\n\nREADME.txt says the Radiant steps. Open the folder?"
+                                   % (IC.SHORT[game], out_dir)):
+                os.startfile(out_dir)
+        self.run_cmd(py_cmd() + [os.path.join(HERE, "iw_classic_gen.py"), "map", "--game", game, "--project", p],
+                     "Export to %s Radiant" % IC.SHORT[game], done)
 
     def model_viewer(self):
         try:
@@ -2304,7 +2442,8 @@ class W3Mixin:
         v = ttk.LabelFrame(f, text="Views + export")
         v.pack(fill="x", padx=4, pady=(0, 6))
         grid2(v, (("Budget heat map", self.heat_map), ("Minimap preview", self.minimap_prev),
-                  ("Export to BO3 Radiant...", self.export_bo3), ("Model Viewer", self.model_viewer)))
+                  ("Export to BO3 Radiant...", self.export_bo3), ("Export to BO3 prefab...", self.export_bo3_prefab),
+                  ("Model Viewer", self.model_viewer), ("Asset browser", self.asset_browser)))
         m = ttk.LabelFrame(f, text="Mood + zombies (this map)")
         m.pack(fill="x", padx=4, pady=(0, 6))
         self.w3_zs_lab = ttk.Label(m, style="Dim.TLabel", text="Settings for -")
@@ -2330,6 +2469,14 @@ class W3Mixin:
             "Packs emit only PROVEN settings (max alive, health, speed floor); spawn delay (hook) and specials "
             "(proposed) are kept in the data but not emitted.")).grid(row=r + 1, column=0, columnspan=2, sticky="w",
                                                                       padx=4, pady=(0, 4))
+        rh = ttk.LabelFrame(f, text="Remove / Hide host props (this map)")
+        rh.pack(fill="x", padx=4, pady=(0, 6))
+        ttk.Button(rh, text="Remove / Hide...", command=lambda: RemoveHidePanel.open(self)).grid(
+            row=0, column=0, sticky="ew", padx=2, pady=2)
+        ttk.Label(rh, style="Dim.TLabel", wraplength=420, justify="left", text=(
+            "Hide the host map's loose props (near your rooms, all of them, or picked by hand). Houses / terrain are "
+            "map geometry and stay.")).grid(row=1, column=0, sticky="w", padx=4, pady=(0, 4))
+        rh.columnconfigure(0, weight=1)
         k = ttk.LabelFrame(f, text="Room kits")
         k.pack(fill="x", padx=4, pady=(0, 6))
         self.w3_kit_list = tk.Listbox(k, height=6, bg=PANEL, fg=FG, selectbackground=ACCENT, relief="flat",
@@ -2378,6 +2525,9 @@ HELP_TEXT_DRAW = """
   P / Z  player / zombie spawn at the cursor, inside the room under it     B  buyable picker at the cursor
   G  grid snap on / off (grid 16 / 32 / 64 in the Tool box)    PageUp / PageDown  level picker (bottom right)
   New blank map...    an empty project on a host you choose, to draw from zero.
+  Relic places        Add tool: 'relic portal' (easy green / medium orange / hard red) goes on the wall next to the click,
+                      'relic trial place' = where the squad is moved for the trial. Click one to set its difficulty,
+                      where it looks and 'Opens only after' (nothing / power / boss / quest).
 """
 HELP_TEXT = HELP_TEXT + HELP_TEXT_DRAW + """
 EASY PATH (12-01 h3)
@@ -2408,6 +2558,243 @@ DRAW_TOOL_TIPS = {
     "stairs": "Stairs / pad (T): click a room, then a room on another level.",
     "measure": "Measure (M): drag to measure length, dx, dy.",
 }
+
+
+class RemoveHidePanel(tk.Toplevel):
+    """12-01 claude-remove-hide: Remove / Hide host props for the open project (tools\\map_remove_hide.py). Writes
+    project["remove_hide"] through app.edit() (one undo step); the next pack build (BO7: import pack GATE, start room
+    bundle) or the BO3 / WaW / BO1 hide-script export uses it."""
+    _inst = None
+    STATE_COL = {"hide": BAD, "delete": "#c084fc", "keep": GOOD, "leave": DIM}
+
+    @classmethod
+    def open(cls, app):
+        if not app.proj:
+            messagebox.showinfo(APP, "Open a map project first.")
+            return
+        if cls._inst is not None and cls._inst.winfo_exists():
+            cls._inst.lift()
+            cls._inst.load()
+            return
+        cls._inst = cls(app)
+
+    def __init__(self, app):
+        super().__init__(app.root)
+        self.app = app
+        self.RH = app.tmod("map_remove_hide")
+        self.title("Remove / Hide - " + str(app.proj.get("title")))
+        self.configure(bg=BG)
+        self.geometry("1000x660")
+        self.ents, self.dinfo, self.rows_by_iid, self.pv, self.picked = [], {}, {}, None, []
+        top = ttk.Frame(self)
+        top.pack(fill="x", padx=6, pady=4)
+        self.mode = tk.StringVar(value="off")
+        for i, m in enumerate(self.RH.MODES):
+            ttk.Radiobutton(top, text="(%d) %s" % (i + 1, self.RH.MODE_TEXT[m]), value=m, variable=self.mode,
+                            command=self.refresh).grid(row=i // 2, column=i % 2, sticky="w", padx=4)
+        mf = ttk.Frame(self)
+        mf.pack(fill="x", padx=6)
+        ttk.Label(mf, text="Margin round my rooms").pack(side="left")
+        self.margin = tk.DoubleVar(value=self.RH.DEFAULT_MARGIN)
+        self.mlab = ttk.Label(mf, width=7)
+        tk.Scale(mf, from_=0, to=self.RH.MARGIN_MAX, resolution=50, orient="horizontal", variable=self.margin,
+                 showvalue=False, length=300, bg=BG, fg=FG, highlightthickness=0, troughcolor=PANEL,
+                 command=lambda _v: self.refresh()).pack(side="left", padx=4)
+        self.mlab.pack(side="left")
+        self.ghost = tk.BooleanVar(value=False)
+        ttk.Checkbutton(mf, text="Pass through (notsolid); off = hidden props still block", variable=self.ghost,
+                        command=self.refresh).pack(side="left", padx=10)
+        body = ttk.Frame(self)
+        body.pack(fill="both", expand=True, padx=6, pady=4)
+        left = ttk.Frame(body)
+        left.pack(side="left", fill="both", expand=True)
+        sf = ttk.Frame(left)
+        sf.pack(fill="x")
+        ttk.Label(sf, text="Search model").pack(side="left")
+        self.search = tk.StringVar()
+        self.search.trace_add("write", lambda *_a: self.fill_list())
+        ttk.Entry(sf, textvariable=self.search, width=24).pack(side="left", padx=4)
+        self.show_kept = tk.BooleanVar(value=False)
+        ttk.Checkbutton(sf, text="show always-kept", variable=self.show_kept, command=self.fill_list).pack(side="left")
+        cols = ("pick", "model", "where", "state", "why")
+        self.tv = ttk.Treeview(left, columns=cols, show="headings", height=18)
+        for c, w, t in (("pick", 44, "Pick"), ("model", 300, "Model"), ("where", 130, "x y z"),
+                        ("state", 60, "Result"), ("why", 220, "Why kept")):
+            self.tv.heading(c, text=t)
+            self.tv.column(c, width=w, stretch=c in ("model", "why"))
+        self.tv.pack(fill="both", expand=True)
+        self.tv.bind("<Button-1>", self.toggle_row)
+        bf = ttk.Frame(left)
+        bf.pack(fill="x", pady=2)
+        for t, fn in (("Pick all shown", lambda: self.pick_shown(True)), ("Clear shown", lambda: self.pick_shown(False)),
+                      ("Mark delete (proven only)", self.mark_delete), ("Reload dump", self.load)):
+            ttk.Button(bf, text=t, command=fn).pack(side="left", padx=2)
+        right = ttk.Frame(body)
+        right.pack(side="left", fill="y", padx=(6, 0))
+        self.cv = tk.Canvas(right, width=330, height=330, bg=CANVAS_BG, highlightthickness=0)
+        self.cv.pack()
+        ttk.Label(right, style="Dim.TLabel", text="Top view: red = hide, green = kept, grey = left alone,\n"
+                                                  "blue = my rooms, yellow = near box").pack(anchor="w")
+        self.count = ttk.Label(right, font=("Segoe UI", 11, "bold"), wraplength=330, justify="left")
+        self.count.pack(anchor="w", pady=(6, 2))
+        self.notes = ttk.Label(right, style="Dim.TLabel", wraplength=330, justify="left")
+        self.notes.pack(anchor="w")
+        foot = ttk.Frame(self)
+        foot.pack(fill="x", padx=6, pady=6)
+        ttk.Button(foot, text="Apply to project", style="Go.TButton", command=self.apply).pack(side="left", padx=2)
+        ttk.Button(foot, text="Export hide script (BO3 / WaW / BO1)...", command=self.export_old).pack(side="left",
+                                                                                                      padx=2)
+        ttk.Button(foot, text="Close", command=self.destroy).pack(side="right", padx=2)
+        self.live = ttk.Label(foot, style="Dim.TLabel")
+        self.live.pack(side="left", padx=8)
+        self.load()
+
+    # ------------------------------------------------------------------ data
+    def load(self):
+        P = self.app.proj
+        s = self.RH.settings(P)
+        self.mode.set(s["mode"])
+        self.margin.set(s["margin"])
+        self.ghost.set(s["ghost"])
+        self.picked = [dict(p) for p in s["picked"]]
+        self.host = P.get("bo7map")
+        self.ents, self.dinfo = self.RH.load_dump(self.host)
+        try:
+            st = self.RH.live_status()
+        except Exception:  # noqa: BLE001
+            st = None
+        self.proven = self.RH.delete_proven(self.host)
+        self.live.configure(text=("Last in game: " + st) if st else "No in-game status yet")
+        self.refresh()
+
+    def _pick_of(self, e):
+        return next((p for p in self.picked if (not p.get("host") or p["host"] == self.host)
+                     and self.RH._same_spot(e, p)), None)
+
+    def refresh(self):
+        self.mlab.configure(text="%d" % self.margin.get())
+        self.pv = self.RH.preview(self.app.proj, self.ents, self.host, self.mode.get(), self.margin.get(), self.picked)
+        self.count.configure(text=self.pv["text"][0].upper() + self.pv["text"][1:])
+        self.notes.configure(text="\n".join(["- " + self.RH.budget_line(self.app.proj, self.pv)] +
+                                            ["- " + n for n in self.pv["notes"]]))
+        self.fill_list()
+        self.plot()
+
+    def fill_list(self):
+        if self.pv is None:
+            return
+        q = self.search.get().lower().strip()
+        self.tv.delete(*self.tv.get_children())
+        self.rows_by_iid = {}
+        for r in self.pv["rows"]:
+            e = r["ent"]
+            if r["state"] == "keep" and not self.show_kept.get():
+                continue
+            if q and q not in (e.get("model") or "").lower():
+                continue
+            p = self._pick_of(e) if r["state"] != "keep" else None
+            mark = "-" if r["state"] == "keep" else ("[D]" if p and p.get("delete") else "[x]" if p else "[ ]")
+            iid = self.tv.insert("", "end", values=(mark, e.get("model") or "(%s)" % (e.get("classname") or "?"),
+                                                   " ".join("%d" % v for v in e["origin"]), r["state"], r["why"]))
+            self.rows_by_iid[iid] = r
+
+    def toggle_row(self, ev):
+        iid = self.tv.identify_row(ev.y)
+        if not iid or self.tv.identify_column(ev.x) != "#1":
+            return
+        r = self.rows_by_iid.get(iid)
+        if not r or r["state"] == "keep":
+            return
+        p = self._pick_of(r["ent"])
+        if p:
+            self.picked.remove(p)
+        else:
+            self.picked.append({"host": self.host, "model": r["ent"]["model"], "origin": list(r["ent"]["origin"]),
+                                "delete": False})
+            self.mode.set("pick")
+        self.refresh()
+
+    def pick_shown(self, on):
+        for r in list(self.rows_by_iid.values()):
+            if r["state"] == "keep":
+                continue
+            p = self._pick_of(r["ent"])
+            if on and not p:
+                self.picked.append({"host": self.host, "model": r["ent"]["model"],
+                                    "origin": list(r["ent"]["origin"]), "delete": False})
+            elif not on and p:
+                self.picked.remove(p)
+        if on:
+            self.mode.set("pick")
+        self.refresh()
+
+    def mark_delete(self):
+        sel = [self.rows_by_iid[i] for i in self.tv.selection() if i in self.rows_by_iid]
+        if not sel:
+            messagebox.showinfo(APP, "Select picked rows first (click the row, not the Pick box).", parent=self)
+            return
+        bad = sorted(set(r["ent"]["model"] for r in sel if r["ent"]["model"] not in self.proven))
+        if bad:
+            messagebox.showwarning(APP, "Delete is only offered for props whose deletion is PROVEN harmless in our "
+                                        "logs (data\\remove_hide\\delete_proven.json). Not proven:\n" +
+                                   "\n".join(bad[:20]) + "\n\nThese stay HIDE (reversible).", parent=self)
+        for r in sel:
+            p = self._pick_of(r["ent"])
+            if p and r["ent"]["model"] in self.proven:
+                p["delete"] = not p.get("delete")
+        self.refresh()
+
+    def plot(self):
+        cv = self.cv
+        cv.delete("all")
+        d = self.RH.plot_rows(self.app.proj, self.pv)
+        box = d["box"] or []
+        xs = [p[0] for p in d["points"]] + [x for r in d["rooms"] for x, _y in r] + [x for x, _y in box]
+        ys = [p[1] for p in d["points"]] + [y for r in d["rooms"] for _x, y in r] + [y for _x, y in box]
+        if not d["points"]:
+            cv.create_text(165, 165, text="No host dump for %s yet" % self.host, fill=DIM)
+            return
+        x0, y0 = min(xs), min(ys)
+        sc = 310.0 / max(max(xs) - x0, max(ys) - y0, 1.0)
+
+        def P(x, y):
+            return 10 + (x - x0) * sc, 320 - (y - y0) * sc
+        for r in d["rooms"]:
+            cv.create_polygon(*[c for pt in r for c in P(*pt)], outline=ACCENT, fill="")
+        if box:
+            cv.create_polygon(*[c for pt in box for c in P(*pt)], outline=WARN, fill="", dash=(3, 3))
+        for x, y, st in d["points"]:
+            px, py = P(x, y)
+            col = self.STATE_COL.get(st, DIM)
+            cv.create_oval(px - 2, py - 2, px + 2, py + 2, fill=col, outline=col)
+
+    # ------------------------------------------------------------------ write
+    def apply(self):
+        self.app.edit("Remove / Hide: %s" % self.mode.get())
+        s = self.RH.set_settings(self.app.proj, mode=self.mode.get(), margin=self.margin.get(), picked=self.picked,
+                                 ghost=self.ghost.get())
+        self.app.set_status("Remove / Hide = %s (%s). Save, then Build: the pack hides them at match start; dvar "
+                            "bw_clear_host 0 shows them again." % (s["mode"], self.pv["text"] if self.pv else ""))
+        try:
+            self.app.redraw()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def export_old(self):
+        tgt = simpledialog.askstring(APP, "Target game: bo3, waw or bo1", initialvalue="bo3", parent=self)
+        if not tgt or tgt.strip().lower() not in self.RH.OLD_TARGETS:
+            return
+        proj = copy.deepcopy(self.app.proj)
+        self.RH.set_settings(proj, mode=self.mode.get(), margin=self.margin.get(), picked=self.picked,
+                             ghost=self.ghost.get())
+        try:
+            path, _t = self.RH.export_hide_script(proj, tgt.strip().lower())
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror(APP, "Export failed:\n%s" % e, parent=self)
+            return
+        messagebox.showinfo(APP, "Written (staging, UNVERIFIED in that game):\n%s\n\nOnly plain script_models can be "
+                                 "hidden there too; brushes / static models / terrain are compiled into the map."
+                            % path, parent=self)
 
 
 class BuyKindPicker(tk.Toplevel):
@@ -3219,8 +3606,12 @@ class EaseMixin:
         am.add_separator()
         for t, fn in (("Re-tile all", self.retile_all), ("Settings (paths, budget)...", self.settings_page),
                       ("3D view", self.view_3d), ("3D export", self.export_3d), ("Port preflight", self.show_full_map_preflight),
+                      ("Preview shared BO3 -> host alignment", self.preview_host_alignment),
                       ("BO7 paths", self.show_port_pathways), ("Nav survey mod...", self.nav_survey_mod),
-                      ("Pick imported map", self.pick_imported_map)):
+                      ("Pick imported map", self.pick_imported_map),
+                      ("Copy → Build → Register BO3 project...", self.copy_bo3_project_to_client),
+                      ("Build Kino hybrid selector package...", self.prepare_kino_hybrid_package),
+                      ("BO3 Lighting Editor (offline package)...", self.open_lighting_editor)):
             am.add_command(label=t, command=fn)
         am.add_separator()
         for t, fn in (("Test switch ON / OFF (F7 Our Maps)...", self.toggle_test),
@@ -3825,7 +4216,7 @@ class EaseMixin:
 
         def work(log):
             plan = tr.make_plan(project=path, row=row)
-            return tr.run(plan, dry_run=False, log=log)
+            return tr.run(plan, dry_run=False, log=log, launch_authorized=True)
 
         def done(res):
             v = (res or {}).get("verdict", "?")
@@ -3933,6 +4324,8 @@ TIPS.update({
     "Advanced": "Imports, Re-tile all, 3D, port and handoff exports, the test switch and test runs with another row.",
     "Help": "A short guided tour: make your first map step by step (Help menu: the full key list).",
     "Build": "Save, then make the game files in staging and check they compile (step 5). Your game is not changed.",
+    "Target:": "BO7 = Build makes the BO7 pack (as always). BO3 = Build writes a BO3 Radiant prefab + README to staging. "
+               "WaW / BO1 = Build writes a World at War / Black Ops 1 Radiant map + README to staging (UNVERIFIED).",
     "Test in BO7": "Step 6: builds if needed, then a dry run (nothing changes), then asks to start BO7 for the real run.",
     "Preview": "Make the template map and show it (5 - 30 s). Create uses exactly this map.",
     "Create": "Make the new map (saved as a new file, never over another) and open it ready to edit.",
@@ -3985,6 +4378,7 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         self.check_job = None
         self.drag = None
         self.q = queue.Queue()
+        self.pump_after = None
         self.busy = False
         self.source_asset_index = {}
         self.source_asset_names = {}
@@ -3996,7 +4390,8 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         self.init_ease()                  # 12-01 h3 New map dialog, step bar, one Test button, tutorial
         self.style()
         self.build_ui()
-        self.root.after(100, self.pump)
+        self.root.bind("<Destroy>", self._cancel_pump, add="+")
+        self.pump()
         if not M.load_prefs().get("tutorial_shown"):  # 12-01 h3: first start -> point at the tour once
             self.root.after(1500, lambda: self.set_status("New here? Help > Make your first map walks you through a "
                                                           "small map in 7 short steps."))
@@ -4074,6 +4469,13 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         self.b_test.pack(side="right", padx=(6, 0))
         ttk.Button(top, text="Test in BO7", style="Accent.TButton", command=self.test_in_bo7).pack(side="right")
         ttk.Button(top, text="Build", style="Go.TButton", command=self.build_pack).pack(side="right", padx=4)
+        # 12-01 claude-bo3-mapmaker: output game. BO7 = the pack build (unchanged); BO3 = Build writes a Radiant prefab
+        # 12-01 claude-cod-coverage: choices + the Studio's preselected game come from data\game_targets.json
+        _gt = self.tmod("game_targets")
+        self.target = tk.StringVar(value=_gt.initial_target("map_maker"))
+        ttk.Combobox(top, textvariable=self.target, values=_gt.labels_for("map_maker", only=("bo7", "bo3", "waw", "bo1", "cod4", "cod2")),
+                     state="readonly", width=5).pack(side="right")
+        ttk.Label(top, text="Target:", style="Dim.TLabel").pack(side="right", padx=(6, 2))
         self.build_step_bar(self.root)
         self.top_rows = (top,)
         self.status = ttk.Label(self.root, text="File > New map to start (or Help for a short tour).", style="Dim.TLabel")
@@ -4166,9 +4568,12 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         rt = ttk.LabelFrame(self.t_checks, text="BO7 room tests (12-01)")
         rt.pack(fill="x", padx=4, pady=(0, 6))
         for i, (t, fn) in enumerate((("Prepare BO7 Test...", self.prepare_bo7_room_test),
+                                     ("Prepare hybrid texture fixture...", self.prepare_hybrid_surface_fixture),
+                                     ("Plan carrier coverage / doorway...", self.plan_hybrid_surface),
                                      ("Import test results...", self.import_bo7_room_test),
                                      ("Self-test fails (dbg)...", self.selftest_marks),
-                                     ("Clear wall marks", self.clear_marks))):
+                                     ("Clear wall marks", self.clear_marks),
+                                     ("Build Kino hybrid package...", self.prepare_kino_hybrid_package))):
             ttk.Button(rt, text=t, command=fn).grid(row=i // 2, column=i % 2, sticky="ew", padx=2, pady=2)
         rt.columnconfigure(0, weight=1)
         rt.columnconfigure(1, weight=1)
@@ -4307,6 +4712,11 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
     # ------------------------------------------------------------------ worker
     def pump(self):
         try:
+            if not self.root.winfo_exists():
+                return
+        except tk.TclError:
+            return
+        try:
             while True:
                 fn, args = self.q.get_nowait()
                 try:
@@ -4315,7 +4725,21 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                     self.logln("error: %s" % e)
         except queue.Empty:
             pass
-        self.root.after(100, self.pump)
+        try:
+            if self.root.winfo_exists():
+                self.pump_after = self.root.after(100, self.pump)
+        except tk.TclError:
+            self.pump_after = None
+
+    def _cancel_pump(self, event=None):
+        if event is not None and event.widget is not self.root:
+            return
+        if self.pump_after is not None:
+            try:
+                self.root.after_cancel(self.pump_after)
+            except tk.TclError:
+                pass
+            self.pump_after = None
 
     def run_cmd(self, cmd, title, done=None):
         if self.busy:
@@ -4548,7 +4972,7 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
 
         def work(log):
             plan = tr.make_plan(project=path, row=row, handoff=handoff)
-            return tr.run(plan, dry_run=not real, log=log)
+            return tr.run(plan, dry_run=not real, log=log, launch_authorized=real)
 
         def done(res):
             v = (res or {}).get("verdict", "?")
@@ -5561,6 +5985,22 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                 s = sel == ("player_spawns", p["id"])
                 cv.create_oval(sx - 4, sy - 4, sx + 4, sy + 4, fill="#3b82f6", outline=ACCENT if s else "",
                                width=2, tags=("o", "player_spawns|" + p["id"]))
+        if on.get("relic_spots"):         # 12-03: a ring in its colour + an arrow where it looks; the trial place = T
+            for p in _RS.spots(P):
+                if not vis_pt(p["pos"][0], p["pos"][1]):
+                    continue
+                sx, sy = self.w2s(p["pos"][0], p["pos"][1])
+                s = sel == ("relic_spots", p["id"])
+                tag, col = ("o", "relic_spots|" + p["id"]), _RS.colour(p)
+                a = math.radians(float(p.get("yaw", 0) or 0))
+                ex, ey = self.w2s(p["pos"][0] + 48 * math.cos(a), p["pos"][1] + 48 * math.sin(a))
+                dl = math.hypot(ex - sx, ey - sy) or 1.0
+                k = max(18.0, dl) / dl
+                cv.create_line(sx, sy, sx + (ex - sx) * k, sy + (ey - sy) * k, fill=col, width=2, arrow="last", tags=tag)
+                cv.create_oval(sx - 9, sy - 9, sx + 9, sy + 9, fill="#0b0f14", outline=ACCENT if s else col, width=4,
+                               tags=tag)
+                cv.create_text(sx, sy, text="T" if p.get("kind") == "arena" else "R", fill=col,
+                               font=("Segoe UI", 8, "bold"), tags=tag)
         if on["props"]:
             for p in P["props"]:
                 if not vis_pt(p["pos"][0], p["pos"][1], 400.0):
@@ -6050,6 +6490,13 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         elif k == "player spawn":
             place("player_spawns", {"id": M.new_id(P, "ps"), "pos": [x, y, fz + 28], "yaw": 90.0, "room": rid},
                   "add player spawn")
+        elif k in _RS.ADD_KINDS:        # 12-03: portals go on the wall next to the click
+            kind, band = _RS.ADD_KINDS[k]
+            self.edit("add " + k)
+            o = _RS.add(P, kind, x, y, band, self.cur_level(), self.grid_step())
+            self.sel = ("relic_spots", o["id"])
+            self.show_props()
+            self.recheck()
         elif k == "prop":
             o = {"id": M.new_id(P, "prop"), "bo3_model": "", "bo7_model": "", "pos": [x, y, fz], "yaw": 0.0,
                  "scale": 1.0, "room": rid}
@@ -6581,6 +7028,183 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                                  "to results.json and record the walk test (or let 'Test in BO7' fill it). Nothing was "
                                  "built, installed or launched." % (room, folder))
 
+    def prepare_hybrid_surface_fixture(self):
+        """Stage a bounded camo-on-stock-weapon visual fixture; never installs or claims BO3 geometry."""
+        source = filedialog.askopenfilename(parent=self.root, title="Choose one original BO3 surface texture",
+                                            initialdir=r"D:\zm_bo7_map_export\mustafar\models\textures",
+                                            filetypes=(("Image files", "*.png *.tga *.tif *.tiff *.jpg *.jpeg *.bmp"),
+                                                       ("All files", "*.*")))
+        if not source:
+            return
+        suggestion = HS.suggest_camo(source)
+        camo = simpledialog.askstring(APP, "Verified test camo name:",
+                                      initialvalue=suggestion.get("camo") or "sat_camo_base_05_zm",
+                                      parent=self.root)
+        if camo is None:
+            return
+        carrier_help = "\n".join(
+            "%s — %s%s" % (r["id"], r["label"], "" if r["buildable"] else " [planning-only / not buildable]")
+            for r in HS.carrier_options())
+        carrier_id = simpledialog.askstring(
+            APP,
+            "Enter an exact carrier profile ID.\nOnly ak27_baseline is live-verified; candidates create experimental packages.\n\n" + carrier_help,
+            initialvalue=HS.DEFAULT_VERIFIED_CARRIER, parent=self.root)
+        if carrier_id is None:
+            return
+        allow_experimental = carrier_id.strip().lower() not in ("ak27", "ak27_baseline", "sat_ar_kite_mp")
+        texture_alignment = simpledialog.askstring(
+            APP, "Texture image fit mode (this does not establish original BO3 UV alignment): crop, stretch, contain",
+            initialvalue="crop", parent=self.root)
+        if texture_alignment is None:
+            return
+        try:
+            resolved = HS.resolve_carrier(carrier_id, allow_experimental=allow_experimental)
+        except ValueError as exc:
+            messagebox.showerror(APP, str(exc), parent=self.root)
+            return
+        surface_materials = None
+        if messagebox.askyesno(APP, "Assign a separate original texture and camo profile to the floor?\n\n"
+                               "Multiple wall/floor camo application is packaged but still requires live verification.",
+                               parent=self.root):
+            floor_source = filedialog.askopenfilename(
+                parent=self.root, title="Choose original BO3 floor texture",
+                initialdir=os.path.dirname(source),
+                filetypes=(("Image files", "*.png *.tga *.tif *.tiff *.jpg *.jpeg *.bmp"), ("All files", "*.*")))
+            if not floor_source:
+                return
+            floor_camo = simpledialog.askstring(
+                APP, "Camo name used for this floor assignment (runtime use is experimental):",
+                initialvalue="bw_floor_surface", parent=self.root)
+            if not floor_camo:
+                return
+            surface_materials = {"floor": {"texture_path": floor_source, "camo_name": floor_camo}}
+        slot_assignments = {}
+        if messagebox.askyesno(APP, "Assign different images to individual camo base-color slots 0–6?\n\nDistinct slot rendering has not been verified. Slots you skip inherit the main texture.", parent=self.root):
+            for slot in range(1, 7):
+                if not messagebox.askyesno(APP, "Choose a separate image for base-color slot %d?" % slot, parent=self.root):
+                    continue
+                extra = filedialog.askopenfilename(parent=self.root, title="Choose image for camo slot %d" % slot,
+                                                   filetypes=(("Image files", "*.png *.tga *.tif *.tiff *.jpg *.jpeg *.bmp"),
+                                                              ("All files", "*.*")))
+                if extra:
+                    slot_assignments[slot] = extra
+        parent = filedialog.askdirectory(parent=self.root, title="Choose a parent folder for the staged test package")
+        if not parent:
+            return
+        map_key = str((self.proj or {}).get("map") or "mustafar").lower()
+        safe_key = re.sub(r"[^a-z0-9_-]+", "_", map_key).strip("_") or "mustafar"
+        output = os.path.join(parent, "Blackwing_HybridSurface_" + safe_key)
+        try:
+            report = HS.prepare_package(source, output, pack_name="bw_" + safe_key + "_hybrid",
+                                       camo_name=camo, carrier_count=24, glow_pct=5,
+                                       carrier_id=resolved["profile_id"], allow_experimental=allow_experimental,
+                                       surface_slots=slot_assignments, surface_materials=surface_materials,
+                                       texture_alignment=texture_alignment.strip().lower())
+        except (OSError, ValueError, RuntimeError) as exc:
+            messagebox.showerror(APP, "Could not prepare the hybrid test package:\n%s" % exc, parent=self.root)
+            return
+        self.logln("hybrid texture fixture prepared: %s" % output)
+        self.logln("source: %s (live Mustafar match=%s); carrier: %s (%s); 24 pieces maximum" % (
+            os.path.basename(source), report["source"]["live_fixture_match"], resolved["display_name"],
+            "live verified" if resolved["live_verified"] else "experimental"))
+        self.logln("carrier dimensions: %s (%s); texture/UV alignment remains separately labeled in the package report" % (
+            resolved["estimated_face_in"], resolved["dimension_status"]))
+        self.logln("host collision/nav are experimental room workarounds; zombie movement/combat is still unverified")
+        messagebox.showinfo(APP, "Package prepared at:\n%s\n\nCarrier: %s (%s).\nAll size and coverage values remain estimates. "
+                            "This is stock BO7 geometry with an original texture; it is not original BO3 geometry or a normal world-material replacement. "
+                            "It has not been installed or tested in-game." % (
+                                output, resolved["display_name"], "live verified" if resolved["live_verified"] else "experimental"), parent=self.root)
+
+    def prepare_kino_hybrid_package(self):
+        """Build Antigravity's Kino hybrid package and stage selector metadata only."""
+        parent = filedialog.askdirectory(parent=self.root, title="Choose a parent folder for the Kino hybrid package")
+        if not parent:
+            return
+        base = os.path.join(parent, "Blackwing_Kino_Hybrid")
+        output, suffix = base, 2
+        while os.path.exists(output):
+            output = "%s_%d" % (base, suffix)
+            suffix += 1
+        try:
+            report = HS.prepare_kino_hybrid_package(output)
+        except (OSError, ValueError, RuntimeError) as exc:
+            messagebox.showerror(APP, "Could not build the Kino hybrid package:\n%s" % exc, parent=self.root)
+            return
+        self.logln("Kino hybrid package staged: %s" % report["package_zip"])
+        self.logln("Kino selector metadata is deduplicated in the Earth catalog; host=%s; native=%s; Play=%s" % (
+            report["selector_entry"].get("hybrid_host_map"), report["native_bo7_certified"], report["play_enabled"]))
+        messagebox.showinfo(APP, "Kino hybrid package prepared:\n%s\n\nThe detailed blueprint uses stock Ashes-hosted carriers. "
+                            "The selector entry is staged, but in-game menu visibility, collision, navigation, GSC and Play are unverified. "
+                            "Native BO7 certification remains disabled. No files were installed and BO7 was not launched." %
+                            report["package_zip"], parent=self.root)
+
+    def plan_hybrid_surface(self):
+        """Use the integrated Antigravity packing planner; no runtime or dimensions are presumed."""
+        choices = "auto (live-verified profiles only)\n" + "\n".join(
+            "%s — %s%s" % (r["id"], r["label"], "" if r["buildable"] else " [planning-only / not buildable]")
+            for r in HS.carrier_options())
+        carrier_id = simpledialog.askstring(APP, "Carrier profile ID or auto:\n\n" + choices,
+                                            initialvalue="auto", parent=self.root)
+        if carrier_id is None:
+            return
+        experimental = carrier_id.strip().lower() != "auto" and carrier_id.strip().lower() not in (
+            "ak27", "ak27_baseline", "sat_ar_kite_mp")
+        parent = filedialog.askdirectory(parent=self.root, title="Choose a folder for a coverage report and preview")
+        if not parent:
+            return
+        out = os.path.join(parent, "Blackwing_Carrier_Plan")
+        if os.path.exists(out):
+            messagebox.showerror(APP, "That report folder already exists; choose another folder to preserve it.", parent=self.root)
+            return
+        doorway = messagebox.askyesno(APP, "Plan a wall with a centered doorway cutout?", parent=self.root)
+        try:
+            if doorway:
+                values = []
+                for title, initial in (("Wall width (inches)", 200), ("Wall height (inches)", 96),
+                                       ("Door opening width (inches)", 80), ("Door opening height (inches)", 80)):
+                    value = simpledialog.askfloat(APP, title, initialvalue=initial, minvalue=1, parent=self.root)
+                    if value is None:
+                        return
+                    values.append(value)
+                plan = HS.plan_doorway(*values, carrier_id, allow_experimental=experimental)
+            else:
+                values = []
+                for title, initial in (("Wall width (inches)", 100), ("Wall height (inches)", 65),
+                                       ("Floor width (inches)", 100), ("Floor depth (inches)", 45)):
+                    value = simpledialog.askfloat(APP, title, initialvalue=initial, minvalue=1, parent=self.root)
+                    if value is None:
+                        return
+                    values.append(value)
+                surfaces = [{"name": "wall", "width_in": values[0], "height_in": values[1]},
+                            {"name": "floor", "width_in": values[2], "height_in": values[3]}]
+                plan = HS.plan_surface_coverage(surfaces, carrier_id, include_experimental=experimental)
+        except (TypeError, ValueError) as exc:
+            messagebox.showerror(APP, str(exc), parent=self.root)
+            return
+        os.makedirs(out)
+        if doorway:
+            preview = HS.render_doorway_preview(plan, os.path.join(out, "doorway_coverage_preview.png"))
+        else:
+            preview = os.path.join(out, "surface_coverage_preview.png")
+            pack = plan.get("plan")
+            if not pack or not pack.get("surfaces"):
+                messagebox.showinfo(APP, "No eligible carrier profile has measurable catalog dimensions.", parent=self.root)
+                return
+            HS.PACK.render_coverage_preview(pack, preview)
+        plan["preview_file"] = os.path.basename(preview)
+        plan["runtime_verified"] = False
+        with open(os.path.join(out, "coverage_plan.json"), "w", encoding="utf-8") as fh:
+            json.dump(plan, fh, indent=2)
+        self.logln("carrier coverage preview: %s" % preview)
+        self.logln("packing status: %s; count=%s / cap=%s; measurements are estimates" % (
+            plan.get("status"), plan.get("estimated_minimum_objects", plan.get("estimated_count")), plan.get("safety_cap")))
+        if not plan.get("fits_safety_cap", plan.get("status") == "estimated_fit"):
+            messagebox.showwarning(APP, "The requested surface exceeds the 32-carrier safety cap for eligible profiles. "
+                                "The preview is only an estimate; reduce the surface or wait for a live-verified carrier.", parent=self.root)
+        else:
+            messagebox.showinfo(APP, "Estimated carrier plan and preview saved to:\n%s\n\nNo runtime compatibility or physical dimensions were marked verified." % out,
+                                parent=self.root)
+
     def import_bo7_room_test(self):
         if not self.proj:
             return
@@ -6783,6 +7407,30 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             row("x", "x", o["pos"][0])
             row("y", "y", o["pos"][1])
             row("z", "z", o["pos"][2])
+        elif layer == "relic_spots":
+            portal = o.get("kind") != "arena"
+            if portal:
+                for lab, key, val, vals in (
+                        ("Difficulty", "band", _RS.BAND_CHOICES[max(1, min(3, _RS.band_of(o))) - 1], _RS.BAND_CHOICES),
+                        ("Opens only after", "after", o.get("after") or "nothing", _RS.AFTER_CHOICES)):
+                    r = len(self.fields)
+                    ttk.Label(g, text=lab).grid(row=r, column=0, sticky="w", pady=2)
+                    v = tk.StringVar(value=val)
+                    ttk.Combobox(g, textvariable=v, values=vals, state="readonly").grid(row=r, column=1, sticky="we", padx=4)
+                    self.fields[key] = v
+            row("x", "x", o["pos"][0])
+            row("y", "y", o["pos"][1])
+            row("Floor z", "z", o["pos"][2])
+            row("Looks along (yaw)", "yaw", o.get("yaw", 0))
+            row("Room", "room", o.get("room", ""), ro=True)
+            ttk.Label(f, style="Dim.TLabel", wraplength=390, justify="left", text=(
+                "A relic portal of this difficulty opens here when the relic's steps are done. Put it on a wall: the arrow "
+                "must look into the room. Opens only after: power = the power is on, boss = the Easter egg boss is "
+                "killed, quest = the Easter egg is finished. A thing this match does not have never blocks the portal."
+                if portal else
+                "The squad is moved here for the relic trial and back to the portal after it. Put it 450 or more away "
+                "from the portals, in a room about 600 or more wide. The room may be closed. No trial place = the trial "
+                "is at the portal.")).pack(anchor="w", padx=8, pady=4)
         elif layer == "props":
             pa = M.port_asset(o["bo3_model"], self.proj["map"], self.proj["bo7map"]) if o.get("bo3_model") else {}
             row("BO3 asset", "bo3", o.get("bo3_model") or "(placed here)", ro=True)
@@ -6872,6 +7520,12 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                 o.update(perk=F["perk"], name=name or MB.perk_display_name(F["perk"]))
                 M.move_obj(self.proj, layer, o, float(F["x"]) - o["pos"][0], float(F["y"]) - o["pos"][1])
             elif layer in ("zombie_spawns", "player_spawns"):
+                o["pos"][2] = float(F["z"])
+                M.move_obj(self.proj, layer, o, float(F["x"]) - o["pos"][0], float(F["y"]) - o["pos"][1])
+            elif layer == "relic_spots":
+                if "band" in F:
+                    o.update(band=_RS.parse_band(F["band"]), after=_RS.parse_after(F["after"]))
+                o["yaw"] = float(F["yaw"]) % 360
                 o["pos"][2] = float(F["z"])
                 M.move_obj(self.proj, layer, o, float(F["x"]) - o["pos"][0], float(F["y"]) - o["pos"][1])
             elif layer == "props":
@@ -7225,6 +7879,18 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
     def build_pack(self, confirm=True, after=None):
         if not self.proj:
             return
+        if after is None and getattr(self, "target", None) is not None and self.target.get() == "BO3":   # 12-01: BO3 output
+            self.save()
+            self.export_bo3(kind="prefab")
+            return
+        if after is None and getattr(self, "target", None) is not None and self.target.get() in ("WaW", "BO1"):  # 12-01 old CoD
+            self.save()
+            self.export_oldcod(self.target.get().lower())
+            return
+        if after is None and getattr(self, "target", None) is not None and self.target.get() in ("CoD4", "CoD2"):  # 12-01 MP
+            self.save()
+            self.export_iw_classic(self.target.get().lower())
+            return
         if self.proj.get("builder") not in ("harvest_pack", "import_pack"):
             if not M.default_builder(self.proj):              # 12-01 h2 (friction #10): one-click fix
                 if confirm and not messagebox.askyesno(APP, "This project has no pack builder. Build it as an import "
@@ -7321,6 +7987,77 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         display.pack(fill="both", expand=True, padx=8, pady=(0, 8))
         display.insert("1.0", body)
         display.configure(state="disabled")
+
+    def open_lighting_editor(self):
+        """Open the source-preserving BO3 lighting preview/editor for an intermediate map package."""
+        package = filedialog.askopenfilename(parent=self.root, title="Choose a Blackwing BO3 intermediate map package",
+            filetypes=[("Blackwing intermediate map", "*.bwmap.zip *.zip"), ("All files", "*.*")])
+        if not package:
+            return
+        try:
+            import map_lighting_editor
+            map_lighting_editor.open_editor(self.root, package)
+            self.set_status("Opened offline BO3 lighting preview. Original source values are read-only; overrides save to a sidecar.")
+        except Exception as exc:
+            messagebox.showerror(APP, "Could not open the lighting editor:\n%s" % exc, parent=self.root)
+
+    def copy_bo3_project_to_client(self):
+        """Run the shared source-preserving import, batch compiler, and catalog registration flow."""
+        source = filedialog.askdirectory(parent=self.root, title="Choose the editable BO3 project folder")
+        if not source:
+            return
+        env_workspace = os.environ.get("BLACKWING_CLIENT_WORKSPACE", "").strip()
+        default_workspace = env_workspace or os.path.normpath(os.path.join(HERE, "..", "..", "blackwing_client", "workspace"))
+        if os.path.isdir(default_workspace) or not env_workspace:
+            workspace = default_workspace
+        else:
+            workspace = ""
+        if not workspace or not messagebox.askyesno(APP,
+                "Copy the full BO3 project into this Blackwing Client workspace?\n\n%s\n\n"
+                "Original BO3 files are read-only. Conversion is offline; Play stays unavailable until a native loader is verified."
+                % default_workspace, parent=self.root):
+            workspace = filedialog.askdirectory(parent=self.root, title="Choose the Blackwing Client workspace")
+        if not workspace:
+            return
+        mods_root = os.path.join(os.environ.get("BLACKWING_KRONOS_ROOT", r"C:\BO7 Kronos\cod25\kronos"), "mods")
+        if not os.path.isdir(mods_root):
+            mods_root = r"C:\BO7 Kronos\cod25\kronos\mods"
+
+        def work(log):
+            from bo7_native.full_pipeline import run_project_pipeline
+            project_name = os.path.basename(os.path.normpath(source)) or "Imported BO3 project"
+            return run_project_pipeline(
+                project_name, source, workspace, src_game="bo3", dst_game="bo7",
+                mods_root=mods_root,
+                progress=lambda i, n, name: log(f"[{i}/{n}] {name}"),
+            )
+
+        def done(result):
+            copy_report = result.get("copy_paste_report", {})
+            registration = result.get("selector_registration") or copy_report.get("selector_registration", {})
+            prepared = int(result.get("prepared_offline", 0))
+            failed = int(result.get("failed", 0))
+            cancelled = bool(result.get("cancelled", False))
+            report_path = result.get("report_path", "")
+            state_path = result.get("client_state_path") or copy_report.get("client_state_path", "")
+            details = (
+                f"Prepared offline packages: {prepared}\nFailed maps: {failed}\n"
+                f"Selector entry: {registration.get('name', 'BO3 project')}\n"
+                f"Menu styles: {', '.join(registration.get('menu_styles', [])) or 'not specified'}\n"
+                f"Artwork: {registration.get('artwork_source', 'not found')}\n"
+                f"Client catalog: {state_path or 'not reported'}\n"
+                f"Build report: {report_path or 'not reported'}\n\n"
+                "Original BO3 files remain read-only. This prepares Blackwing packages and desktop catalog metadata; "
+                "it does not install a game mod or prove BO7 runtime loading. Original Map Mode stays disabled, and "
+                "BO7 was not launched."
+            )
+            if failed or cancelled:
+                messagebox.showwarning(APP, "Import/build finished with issues.\n\n" + details, parent=self.root)
+            else:
+                messagebox.showinfo(APP, "Import, offline build, and catalog registration complete.\n\n" + details,
+                                    parent=self.root)
+
+        self.run_fn("Copy → Paste → Build → Register (offline)", work, done)
 
     def export_3d(self):
         """11-30: OFFLINE 3D export - the real source meshes per room in BO7 world coordinates (visual_bundle.py), then
@@ -7740,6 +8477,8 @@ def map_key(title):
 def main():
     root = tk.Tk()
     App(root)
+    from shared_asset_review import attach
+    attach(root, skeleton=False)
     root.mainloop()
 
 

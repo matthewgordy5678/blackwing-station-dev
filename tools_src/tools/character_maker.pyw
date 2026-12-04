@@ -27,7 +27,8 @@ from tkinter import ttk, messagebox, filedialog, simpledialog
 
 sys.path.insert(0, HERE)
 import character_maker_core as C  # noqa: E402
-import character_roster as R  # noqa: E402  roster / validation / voice coverage / batch / contact sheet (12-01)
+import character_roster as R  # noqa: E402
+import game_targets as GT  # noqa: E402  (12-01 claude-cod-coverage: one target list, data\game_targets.json)  roster / validation / voice coverage / batch / contact sheet (12-01)
 try:  # upgrade #3: look-confidence + 3D body preview (optional; the Maker works without it)
     import character_look_confidence as CLC
 except Exception:  # noqa: BLE001
@@ -134,6 +135,17 @@ class App:
         self.button(bar, "Check everything", self.check_all).pack(side="left", padx=6)
         self.b_save = self.button(bar, "SAVE & BUILD", self.save, "#c0392b", 12)
         self.b_save.pack(side="left", padx=6)
+        # 12-01 claude-bo3-char-voice-text: output game. BO7 = the Lua build (unchanged); BO3 = SAVE & BUILD writes the
+        # owner-style BO3 character files (tools\character_bo3_export.py) to D:\zm_bo7_staging\bo3_export\characters
+        tk.Label(bar, text="Target:", bg=BG, fg=DIM, font=F(10)).pack(side="left", padx=(6, 2))
+        self.v_target = tk.StringVar(value=GT.initial_target("character_maker"))
+        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("character_maker", only=("bo7", "bo3", "waw", "bo1")),
+                           state="readonly", width=5)
+        tcb.pack(side="left", padx=(0, 6))
+        _lab = lambda: self.b_save.configure(  # noqa: E731
+            text=("EXPORT FOR " + self.v_target.get()) if self.v_target.get() != "BO7" else "SAVE & BUILD")
+        tcb.bind("<<ComboboxSelected>>", lambda _e: _lab())
+        self.root.after(80, _lab)
         self.button(bar, "Export list (CSV + table)", self.export).pack(side="left", padx=6)
         self.button(bar, "Restore last backup", self.restore).pack(side="left", padx=6)
         self.button(bar, "Help", self.help).pack(side="left", padx=6)
@@ -1062,9 +1074,43 @@ class App:
                  % (n["ERROR"], n["WARN"], n["INFO"], "" if not any("Lua" in c[2] or "BO7 data run" in c[2] for c in res) else " - NO, see the list"),
                  "err" if n["ERROR"] else "ok")
 
+    def export_bo3(self):
+        """Target BO3: every hero -> the owner's BO3 character setup in staging (never his project, never Kronos)"""
+        if GT.is_other(self.v_target.get()):        # WaW / BO1: hero table + model swap script (partial)
+            return GT.gui_export(self.root, 'character_maker', self.v_target.get(), log=self.log, app=APP)
+        if self.busy:
+            return
+        self.root.focus_set()
+        self.root.update()
+        self.busy = True
+        self.b_save.configure(text="EXPORTING ...", bg="#555")
+        heroes = copy.deepcopy(self.m.heroes)   # the window's current rows, saved or not
+
+        def work():
+            r = None
+            try:
+                import character_bo3_export
+                r = character_bo3_export.export(heroes=heroes, say=lambda s: self.q.put(("log", s)))
+                self.q.put(("log", "wrote BO3: %d heroes (%s) -> %s (README.txt; %d can't map: cant_map.txt)" % (
+                    r["heroes"], r["sources"], r["out"], len(r["cant_map"]))))
+            except Exception as e:
+                self.q.put(("log", "ERROR BO3 export failed: %s" % e))
+                self.q.put(("log", traceback.format_exc()))
+
+            def done():
+                self.busy = False
+                self.b_save.configure(text="EXPORT FOR BO3", bg="#c0392b")
+                if r:
+                    messagebox.showinfo("Export for BO3", "%d heroes written to\n%s\n\n%d could not map (cant_map.txt)."
+                                        % (r["heroes"], r["out"], len(r["cant_map"])))
+            self.q.put(("call", done))
+        threading.Thread(target=work, daemon=True).start()
+
     def save(self):
         if self.busy:
             return
+        if getattr(self, "v_target", None) is not None and self.v_target.get() != "BO7":
+            return self.export_bo3()
         self.root.focus_set()   # applies a field that is still being typed in
         self.root.update()
         try:
@@ -1578,6 +1624,8 @@ def main():
     except tk.TclError:
         pass
     App(root)
+    from shared_asset_review import attach
+    attach(root, skeleton=True)
     root.mainloop()
 
 

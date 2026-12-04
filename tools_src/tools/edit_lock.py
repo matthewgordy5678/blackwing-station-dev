@@ -90,9 +90,12 @@ def _with_state(info, lf, now=None):
 
 def _payload(path, owner, ttl, note):
     now = time.time()
+    # Keep the comparison timestamp at full precision. Rounding a zero-TTL expiry
+    # to milliseconds can move it slightly into the future, so an immediately
+    # expired lock may appear live until the next clock tick.
     return {"path": os.path.abspath(path), "owner": owner, "pid": os.getpid(), "host": socket.gethostname(),
             "acquired": _iso(now), "acquired_ts": round(now, 3), "expires": _iso(now + ttl),
-            "expires_ts": round(now + ttl, 3), "ttl": int(ttl), "note": note or ""}
+            "expires_ts": now + ttl, "ttl": int(ttl), "note": note or ""}
 
 
 def _create_excl(lf, data):

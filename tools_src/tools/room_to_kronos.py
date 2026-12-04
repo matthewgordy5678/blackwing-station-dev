@@ -22,13 +22,15 @@ How geometry becomes props
       thin/long bar (middle < 48)    -> BLOCK  pillar_concrete_64x256, scaled to the bar's width, stacked
     Model sizes are taken from the asset names; their exact bounds/pivots are NOT verified in-game.
   * Units: BO7 (IW engine) uses the same inch-based world units as BO3, so no unit conversion (1:1).
-  * Coordinates: like Kilo's file, props keep BO3 Radiant world coordinates. Each file also carries
-    "anchor" (room floor centre); the v2 loader places the room relative to the player (anchor -> player).
+  * Coordinates: source records stay intact in BO3 Radiant space. Runtime records use one map-level transform
+    from the saved Map Maker anchor when available, so every room and gameplay layer shares the same frame.
 """
-import argparse, json, math, os, sys
+import argparse, copy, json, math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
 import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+from bo7_native.modular_room_adapter import (MapCoordinateTransform, resolve_map_source_anchor,
+                                             transform_spatial_record)  # noqa: E402
 EXPORT = bw_paths.map_export()
 MAPS = {"blackwing": "blackwing_station", "mustafar": "mustafar", "harvest": "harvest_feast"}
 PANEL = {"model": "construction_hatch_metal_80x80", "size": [80.0, 80.0, 4.0], "pivot": "center"}
@@ -396,6 +398,92 @@ def convert_room(map_dir, room):
     }
 
 
+def map_extent_anchor(rooms):
+    """Return one stable source-space origin shared by every room in a map."""
+    boxes = [r.get("box") for r in rooms if isinstance(r.get("box"), (list, tuple)) and len(r["box"]) == 4]
+    if not boxes:
+        return [0.0, 0.0, 0.0]
+    return [(min(float(b[0]) for b in boxes) + max(float(b[2]) for b in boxes)) / 2.0,
+            (min(float(b[1]) for b in boxes) + max(float(b[3]) for b in boxes)) / 2.0,
+            0.0]
+
+
+def configured_map_anchor(map_name, rooms, config=None, *, project_root=None):
+    """Prefer an explicit transform or Map Maker BO3 anchor; use bounds center only as a labeled fallback."""
+    values = dict(config or {})
+    return resolve_map_source_anchor(
+        map_name, project_root=project_root, explicit=values.get("source_origin"),
+        fallback=map_extent_anchor(rooms), fallback_basis="bounds_center_fallback")
+
+
+def coordinate_transform_for_room(room, config=None, *, shared_anchor=None):
+    """Build the common map transform; defaults preserve the original 1:1 room workflow."""
+    anchor = tuple(float(v) for v in (shared_anchor if shared_anchor is not None else room["anchor"]))
+    values = dict(config or {})
+    values.setdefault("source_origin", list(anchor))
+    values.setdefault("host_anchor", list(anchor))
+    values.setdefault("position_offset", [0.0, 0.0, 0.0])
+    values.setdefault("yaw_degrees", 0.0)
+    values.setdefault("unit_scale", 1.0)
+    values.setdefault("source_unit", "BO3_game_unit")
+    values.setdefault("target_unit", "BO7_game_unit")
+    values.setdefault("source_frame", "BO3_Radiant_Z_up")
+    values.setdefault("target_frame", "BO7_host_anchor_relative_unverified")
+    return MapCoordinateTransform.from_dict(values)
+
+
+def transform_room_package(room, transform, *, source_origin_basis=None):
+    """Add target-frame placements without replacing the original BO3 room data."""
+    result = copy.deepcopy(room)
+    b = room["box"]
+    source_bounds = [float(b[0]), float(b[1]), float(room["floor_z"]),
+                     float(b[2]), float(b[3]), float(room["ceiling"])]
+    target_bounds = transform.transform_bounds(source_bounds)
+    result["source_room_dimensions"] = [float(b[2]) - float(b[0]),
+                                        float(b[3]) - float(b[1]),
+                                        float(room["ceiling"]) - float(room["floor_z"])]
+    result["runtime_bounds"] = target_bounds
+    result["coordinate_transform"] = transform.to_dict()
+    result["source_origin_basis"] = source_origin_basis or "explicit_transform_or_room_anchor"
+    result["runtime_anchor"] = list(transform.host_anchor)
+    result["runtime_anchor_mode"] = "player_origin_or_explicit_world_anchor"
+
+    runtime_props = []
+    for source in room.get("props", []):
+        item = copy.deepcopy(source)
+        point = transform.transform_point(source["origin"])
+        item["source_origin"] = list(source["origin"])
+        item["origin"] = list(point)
+        item["runtime_offset"] = [point[i] - transform.host_anchor[i] for i in range(3)]
+        item["source_angles"] = copy.deepcopy(source.get("angles", [0.0, 0.0, 0.0]))
+        item["angles"] = transform.transform_angles(item["source_angles"])
+        source_scale = source.get("scale", [1.0, 1.0, 1.0])
+        base_scale = float(source_scale[0] if isinstance(source_scale, (list, tuple)) else source_scale)
+        item["source_scale"] = copy.deepcopy(source_scale)
+        item["scale"] = [base_scale * transform.unit_scale] * 3
+        runtime_props.append(item)
+    result["runtime_props"] = runtime_props
+    result["runtime_gameplay"] = transform_spatial_record(room.get("gameplay", {}), transform)
+    result["runtime_bo3_models"] = transform_spatial_record(room.get("bo3_models", []), transform)
+
+    collision = []
+    for source in room.get("fit_boxes", []):
+        lo, hi = source.get("min"), source.get("max")
+        if not (isinstance(lo, (list, tuple)) and isinstance(hi, (list, tuple))
+                and len(lo) == 3 and len(hi) == 3):
+            continue
+        bounds = transform.transform_bounds([*lo, *hi])
+        center = [(bounds[i] + bounds[i + 3]) / 2.0 for i in range(3)]
+        half = [(bounds[i + 3] - bounds[i]) / 2.0 for i in range(3)]
+        collision.append({"id": source.get("id"), "min": bounds[:3], "max": bounds[3:],
+                          "center": center, "half": half,
+                          "representation": "transformed_aabb_overapproximation",
+                          "source_fit_box": source.get("id")})
+    result["runtime_collision_bounds"] = collision
+    result["runtime_coordinate_status"] = "prepared_offline_runtime_unverified"
+    return result
+
+
 def write_json(path, data):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -403,12 +491,18 @@ def write_json(path, data):
 
 
 def write_gsc(path, room):
-    a = room["anchor"]
+    a = room.get("runtime_anchor", room["anchor"])
+    host = tuple(float(v) for v in a)
+    props = room.get("runtime_props") or room["props"]
     rows = []
-    for p in room["props"]:
-        o = p["origin"]
-        rows.append('"%s,%.1f,%.1f,%.1f,%g,%g,%g,%g"' % (p["model"], o[0] - a[0], o[1] - a[1], o[2] - a[2],
-                                                        p["angles"][0], p["angles"][1], p["angles"][2], p["scale"][0]))
+    for p in props:
+        o = p.get("runtime_offset")
+        if o is None:
+            o = [p["origin"][i] - host[i] for i in range(3)]
+        angles = p.get("angles", [0.0, 0.0, 0.0])
+        scale = p.get("scale", [1.0, 1.0, 1.0])
+        rows.append('"%s,%.1f,%.1f,%.1f,%g,%g,%g,%g"' % (p["model"], o[0], o[1], o[2],
+                                                        angles[0], angles[1], angles[2], scale[0]))
     data = "\n        ".join("rows[rows.size] = %s;" % r for r in rows)
     src = (GSC_TEMPLATE.replace("@ROOM@", room["room_id"])
            .replace("@COUNT@", str(len(rows)))
@@ -426,7 +520,7 @@ GSC_TEMPLATE = r'''// zm_blackwing_proto_v2.gsc  (GENERATED by tools/room_to_kro
 //   console:  set bw_proto_v2 1        (spawns room "@ROOM@", @COUNT@ props, around the host player)
 //             set bw_proto_v2 0        (removes them)
 //   optional: set bw_proto_v2_anchor world   (use the BO3 world coordinates instead of the player position)
-// Each row: model,dx,dy,dz,pitch,yaw,roll,uniform_scale  (offsets from the room floor centre, inches).
+// Each row: model,dx,dy,dz,pitch,yaw,roll,uniform_scale (one shared map anchor; target-frame offsets).
 
 autoexec bw_proto_v2_autoexec()
 {
@@ -562,7 +656,7 @@ def render_png(room, path):
     img.save(path)
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--map", default="blackwing", choices=list(MAPS))
     ap.add_argument("--room", default="spawn_bay")
@@ -571,40 +665,53 @@ def main():
     ap.add_argument("--png")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--rooms-dir", default=os.path.join(os.path.dirname(__file__), "..", "data", "rooms"))
-    a = ap.parse_args()
+    ap.add_argument("--transform-config", help="JSON using blackwing.map-coordinate-transform/1 fields")
+    a = ap.parse_args(argv)
+    transform_config = {}
+    if a.transform_config:
+        with open(a.transform_config, encoding="utf-8-sig") as f:
+            transform_config = json.load(f)
     if a.all:
         index = {"format": "blackwing_proto v2", "maps": {}}
         for mdir, mname in MAPS.items():
             rroot = os.path.join(EXPORT, mdir, "rooms")
             ent = []
-            allx = []
+            raw_rooms = []
             for room in sorted(os.listdir(rroot)):
                 if room.startswith("_") or not os.path.exists(os.path.join(rroot, room, "room.json")):
                     continue
                 r = convert_room(mdir, room)
-                write_json(os.path.join(a.rooms_dir, mname, room + ".json"), r)
-                ent.append({"room": room, "name": r["room_name"], "zone": r["zone"], "file": mname + "/" + room + ".json",
+                raw_rooms.append(r)
+            map_config = transform_config.get("maps", {}).get(mname, transform_config) if isinstance(transform_config, dict) else {}
+            bounds_center = map_extent_anchor(raw_rooms)
+            c, anchor_basis = configured_map_anchor(mname, raw_rooms, map_config)
+            map_transform = coordinate_transform_for_room(raw_rooms[0], map_config, shared_anchor=c) if raw_rooms else None
+            for r in raw_rooms:
+                placed = transform_room_package(r, map_transform, source_origin_basis=anchor_basis) if map_transform else r
+                write_json(os.path.join(a.rooms_dir, mname, r["room_id"] + ".json"), placed)
+                ent.append({"room": r["room_id"], "name": r["room_name"], "zone": r["zone"], "file": mname + "/" + r["room_id"] + ".json",
                             "box": r["box"], "floor_z": r["floor_z"], "brushes": r["brush_count"],
-                            "props": r["prop_count"]})
-                allx.append(r["box"])
-                print(mname, room, r["brush_count"], r["prop_count"])
-            if allx:
-                c = [(min(x[0] for x in allx) + max(x[2] for x in allx)) / 2,
-                     (min(x[1] for x in allx) + max(x[3] for x in allx)) / 2, 0]
-            else:
-                c = [0, 0, 0]
-            index["maps"][mname] = {"export_dir": mdir, "map_anchor": c, "rooms": ent,
+                            "props": r["prop_count"], "source_room_dimensions": placed.get("source_room_dimensions"),
+                            "coordinate_transform": placed.get("coordinate_transform")})
+                print(mname, r["room_id"], r["brush_count"], r["prop_count"])
+            index["maps"][mname] = {"export_dir": mdir, "map_anchor": c, "map_anchor_basis": anchor_basis,
+                                    "map_bounds_center": bounds_center,
+                                    "coordinate_transform": map_transform.to_dict() if map_transform else None, "rooms": ent,
                                     "room_count": len(ent), "prop_total": sum(e["props"] for e in ent)}
         write_json(os.path.join(a.rooms_dir, "index.json"), index)
         return
     r = convert_room(a.map, a.room)
+    map_config = transform_config.get("maps", {}).get(MAPS[a.map], transform_config) if isinstance(transform_config, dict) else {}
+    source_anchor, anchor_basis = configured_map_anchor(MAPS[a.map], [r], map_config)
+    tx = coordinate_transform_for_room(r, map_config, shared_anchor=source_anchor)
+    r = transform_room_package(r, tx, source_origin_basis=anchor_basis)
     if a.out:
         write_json(a.out, r)
     if a.gsc:
         write_gsc(a.gsc, r)
         src = open(a.gsc, encoding="utf-8").read()
-        src = src.replace("@AX@", "%g" % r["anchor"][0]).replace("@AY@", "%g" % r["anchor"][1]).replace(
-            "@AZ@", "%g" % r["anchor"][2])
+        src = src.replace("@AX@", "%g" % r["runtime_anchor"][0]).replace("@AY@", "%g" % r["runtime_anchor"][1]).replace(
+            "@AZ@", "%g" % r["runtime_anchor"][2])
         open(a.gsc, "w", encoding="utf-8", newline="\n").write(src)
     if a.png:
         render_png(r, a.png)

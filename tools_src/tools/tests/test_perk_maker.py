@@ -129,7 +129,10 @@ class Quick(unittest.TestCase):
             open(S.TRIGGER, "w").close()
             self.assertEqual(S.main(["on", "--only", "lavaheart,cornucopia,12"]), 0)
             v = G.load_json_file(S.STORE)["values"]
-            self.assertEqual(v, {"run": 3, "only": "12,213,214"})
+            self.assertEqual(v.get("run"), 3)
+            self.assertEqual(v.get("only"), "12,213,214")
+            self.assertEqual(v.get("only_a", ""), "")
+            self.assertEqual(v.get("only_f", ""), "")
             self.assertFalse(os.path.exists(S.TRIGGER), "the Lua trigger (1/2) must be gone in ONLY mode")
             with self.assertRaises(SystemExit):
                 S.resolve_only("no_such_perk")
@@ -200,8 +203,8 @@ class Build(unittest.TestCase):
             shutil.copy2(src, os.path.join(mod, "lua"))
         shutil.copy2(IG.LUA_AUG, os.path.join(mod, "lua"))
         for src in (G.GSC_PERKS, G.GSC_PERKTEST, IG.GSC_FU):
-            os.makedirs(os.path.join(mod, "scripts"), exist_ok=True)
-            shutil.copy2(src, os.path.join(mod, "scripts"))
+            os.makedirs(os.path.join(mod, "gsc_src"), exist_ok=True)
+            shutil.copy2(src, os.path.join(mod, "gsc_src"))
         os.makedirs(os.path.join(mod, "images"))
         aug = os.path.join(k, "Assets", "Images", "blackwing_augments")
         os.makedirs(aug)
@@ -220,15 +223,15 @@ class Build(unittest.TestCase):
         cls.files = {
             "lua": os.path.join(mod, "lua", os.path.basename(G.LUA_PERKS)),
             "rlua": os.path.join(mod, "lua", os.path.basename(G.LUA_RESEARCH)),
-            "gsc": os.path.join(mod, "scripts", os.path.basename(G.GSC_PERKS)),
-            "ptgsc": os.path.join(mod, "scripts", os.path.basename(G.GSC_PERKTEST)),
+            "gsc": os.path.join(mod, "gsc_src", os.path.basename(G.GSC_PERKS)),
+            "ptgsc": os.path.join(mod, "gsc_src", os.path.basename(G.GSC_PERKTEST)),
             "am": os.path.join(pr, "data", "research", "perks_A_M.json"),
             "nz": os.path.join(pr, "data", "research", "perks_N_Z.json"),
             "icons": os.path.join(pr, "data", "research", "icons.json"),
             "added": os.path.join(pr, "data", "research", "icons_added_files.txt"),
             "pj": os.path.join(pr, "data", "perks", "perks.json"),
             "aug_lua": os.path.join(mod, "lua", os.path.basename(IG.LUA_AUG)),
-            "fu_gsc": os.path.join(mod, "scripts", os.path.basename(IG.GSC_FU)),
+            "fu_gsc": os.path.join(mod, "gsc_src", os.path.basename(IG.GSC_FU)),
             "ia": os.path.join(pr, "data", "perks", "items_ammo.json"),
             "if": os.path.join(pr, "data", "perks", "items_field.json"),
             "ra": os.path.join(pr, "data", "research", "ammo_mods.json"),

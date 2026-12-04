@@ -101,6 +101,9 @@ KINDS = {
              example="Time Dilation: your perk cooldowns are 10 percent shorter", presets=(0.05, 0.10, 0.15), flat=None),
     17: dict(short="Health regen", mode="int", unit="health regen", total="bw_t_regen",
              example="Bacta Surge: your health comes back by itself", presets=(1, 2, 4), flat="regen"),
+    # 12-01: unique-effect engine (each perk has its own trigger + effect pair in zm_blackwing_perks.gsc).
+    20: dict(short="Unique effect (own trigger + effect)", mode="level", unit="strength", total=None,
+             example="Stone Cold Stronghold: stand still to build armor", flat=None),
 }
 
 
@@ -145,7 +148,7 @@ NARROW_WORDS = re.compile(r"\b(hellhounds?|hounds?|headshots?|melee|knife|near t
 EVERYONE_WORDS = re.compile(r"\b(every enemy|everything|all enemies|every zombie|all zombies)\b", re.I)
 KIND_SYMBOL = {1: "sneaker", 2: "coin", 3: "moneybag", 4: "syringe", 5: "bullets", 6: "refresh", 7: "heart", 8: "wind",
                9: "skull", 10: "hood", 11: "parachute", 12: "bolt", 13: "burst", 14: "chart", 15: "ticket", 16: "hourglass",
-               17: "bandage"}
+               17: "bandage", 20: "sparkles"}
 
 # research slot effects (gsc_effect words; research_to_lua.py / augments Lua / perktest_gen.py PERK_CODE)
 EFFECTS = {

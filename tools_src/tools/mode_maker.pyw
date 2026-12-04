@@ -9,6 +9,8 @@ stage folder, runs every check (lupa on the Lua, no new globals, acts gscc + 0 G
 all pass, after a backup to <backups>\\<MMDD_HHMM>_modemaker\\, then rebuilds the Drive zip.
 Test in BO7 (tools\\modetest_switch.py): the next match (any Zombies match) plays with the selected mode's rules.
 It never starts or touches the game. Tkinter only (Python standard library).
+Target BO3 (12-01, bottom bar): Write to mod makes a Black Ops III pack instead: tools\\mode_bo3_export.py ->
+D:\\zm_bo7_staging\\bo3_export\\modes\\ (modes + rule sets as T7 GSC, zone lines, README). BO7 unchanged.
 """
 import copy
 import json
@@ -26,6 +28,7 @@ import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the share
 sys.path.insert(0, HERE)
 import mode_build as MB  # noqa: E402
 import mode_maker_rulesets as MRS  # noqa: E402  12-01 RULE SETS tab (mode_blocks.py)
+import bo3_ebm_common as K3  # noqa: E402  (Target: BO3)
 
 APP = "Blackwing Mode Maker"
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingModeMaker")
@@ -382,6 +385,8 @@ class App:
             side="right")
         ttk.Button(bar, text="Check (no write)", command=lambda: self.run_build(False)).pack(side="right", padx=6)
         ttk.Button(bar, text="Undo edit", command=self.do_undo).pack(side="right")
+        # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\mode_bo3_export.py)
+        self.target = K3.target_combo(bar, side="right", padx=(0, 10))
         self.root.bind("<Control-z>", lambda e: self.do_undo())
         self.root.bind("<Control-s>", lambda e: self.run_build(True))
 
@@ -759,6 +764,23 @@ class App:
             parts.append("Python with lupa NOT found: the checks cannot run")
         self.status.config(text="   ".join(parts), style="Warn.TLabel" if self.changed() else "Dim.TLabel")
 
+    def write_bo3(self):
+        """Target BO3: tools\\mode_bo3_export.py -> D:\\zm_bo7_staging\\bo3_export\\modes (the modes on screen +
+        the saved rule sets). Nothing in the BO7 mod or any BO3 map / mod is touched."""
+        self.nb.select(5)
+        self.log.delete("1.0", "end")
+        self.say("BO3 target: writing the Black Ops III mode pack ...")
+
+        def line(t):
+            self.log.insert("end", t + "\n")
+            self.log.see("end")
+
+        def done(rc, res):
+            ok, msg = K3.done_text("modes", rc, res)
+            self.say(msg)
+            messagebox.showinfo(APP, msg) if ok else messagebox.showwarning(APP, msg)
+        K3.run_export_async(self.root, "mode_bo3_export.py", ["--data", self.write_work()], line, done)
+
     def write_work(self):
         os.makedirs(CACHE, exist_ok=True)
         d = copy.deepcopy(self.data)
@@ -773,6 +795,8 @@ class App:
             self.log.see("end")
 
     def run_build(self, apply):
+        if apply and self.target.get() == "BO3":
+            return self.write_bo3()
         if not self.py:
             messagebox.showerror(APP, "The checks need a Python with lupa (py -3.12). It was not found on this PC."
                                  if self.py is not None else "Still looking for Python - try again in a moment.")

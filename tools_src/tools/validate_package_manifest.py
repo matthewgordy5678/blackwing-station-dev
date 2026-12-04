@@ -48,6 +48,11 @@ import json
 import struct
 from pathlib import Path
 
+try:
+    import dual_target_check as _DUAL
+except ImportError:  # BO3 checks need the shim next to this module; BO7 paths do not
+    _DUAL = None
+
 
 def glb_slots(data):
     """{material slot: {vertices, triangles, base_colour, png_sha256}} from GLB bytes.
@@ -182,3 +187,58 @@ def expected_triangles_from_prepare_handoff(handoff):
             raise ValueError("Slot %s is not in prepare_handoff.EXPECTED" % slot)
         out[slot] = {"vertices": v["vertices"], "triangles": int(EXPECTED[slot][1])}
     return out
+
+
+def validate_bo3_outputs(handoff, bo3_root=None, xmodel_dir=None):
+    """Validate a loader handoff against BO3 emitter outputs.
+
+    ``handoff`` is a loader-handoff dir (loader-handoff.json + source
+    GLB); ``bo3_root`` is a BO3 Mod Tools root holding *.gdt files;
+    ``xmodel_dir`` holds <model>.xmodel_export files from the repo
+    emitter. See dual_target_check.check_manifest_bo3 for exactly what
+    is checked. Sound aliases are always reported not_checked: no BO3
+    sound-alias format is proven in the repo, so none is invented.
+
+    Returns the dual_target_check.check_manifest_bo3 dict. Raises
+    ValueError only for an unreadable handoff; a missing BO3 reference
+    is a problem in the returned dict, never an exception. Raises
+    RuntimeError when dual_target_check.py is not importable.
+    """
+    if _DUAL is None:
+        raise RuntimeError(
+            "dual_target_check.py is missing next to validate_package_manifest.py: "
+            "BO3 checks need it (copy it into tools_src/tools/; no edit lock, it is a new file)")
+    prop = load_prop_generic(handoff)
+    slots = glb_slots(prop["glb"])
+    return _DUAL.check_manifest_bo3(prop, slots, bo3_root=bo3_root, xmodel_dir=xmodel_dir)
+
+
+def _bo3_cli(argv=None):
+    """Minimal CLI: --target bo7 prints expected_counts; --target bo3 runs validate_bo3_outputs."""
+    import argparse
+
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("handoff", type=Path)
+    p.add_argument("--target", choices=["bo7", "bo3"], default="bo7",
+                   help="validation target: bo7 (default, print expected counts) or "
+                        "bo3 (validate the handoff against BO3 emitter outputs)")
+    p.add_argument("--bo3-root", default=None,
+                   help="BO3 Mod Tools root holding texture_assets/ art_assets/ source_data (*.gdt)")
+    p.add_argument("--xmodel-dir", default=None,
+                   help="directory holding <model>.xmodel_export files from the repo emitter")
+    a = p.parse_args(argv)
+    try:
+        if a.target == "bo7":
+            print(json.dumps(expected_counts(a.handoff), indent=2))
+            return 0
+        if a.bo3_root is None and a.xmodel_dir is None:
+            p.exit(2, "--target bo3 needs --bo3-root and/or --xmodel-dir\n")
+        result = validate_bo3_outputs(a.handoff, bo3_root=a.bo3_root, xmodel_dir=a.xmodel_dir)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, struct.error) as exc:
+        p.exit(2, "BO3 package validation incomplete: %s\n" % exc)
+    print(json.dumps(result, indent=2))
+    return 1 if result["problems"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_bo3_cli())

@@ -3,5 +3,30 @@
   "name": "Harvest Barrel Preview",
   "script": "tools\\prop_preview.pyw",
   "category": "maps",
-  "description": "Open an experimental Harvest barrel stream manifest, verify its files, and inspect the original iron and wood textures in a standalone browser. Does not launch BO7 or load anything into the game."
+  "description": "Open an experimental Harvest barrel stream manifest, verify its files, and inspect the original iron and wood textures in a standalone browser. Does not launch BO7 or load anything into the game.",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

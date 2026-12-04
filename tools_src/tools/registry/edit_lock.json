@@ -5,5 +5,30 @@
   "category": "release",
   "description": "Cooperative edit locks (data\\locks) so several AIs / tools never edit one file at once: status, acquire, release, who, clear-stale. The Map Maker locks the open project as 'map_maker'. Protocol: docs\\EDIT_LOCKS.md.",
   "cli": "py -3.12 tools\\edit_lock.py status | acquire <file> --owner X | release <file> --owner X | who <file> | clear-stale",
-  "needs": "Python 3.12 (standard library)"
+  "needs": "Python 3.12 (standard library)",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": false,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

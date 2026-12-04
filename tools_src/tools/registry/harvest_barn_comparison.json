@@ -3,5 +3,30 @@
   "name": "Harvest Barn Comparison",
   "script": "tools\\harvest_barn_preview\\build_and_open.py",
   "category": "maps",
-  "description": "Open the original textured Harvest Barn alongside sampled BO7 host navigation. Use the unrotated Harvest Map Maker project and its visual bundle. Offline only; creates no BO7 assets or new navigation."
+  "description": "Open the original textured Harvest Barn alongside sampled BO7 host navigation. Use the unrotated Harvest Map Maker project and its visual bundle. Offline only; creates no BO7 assets or new navigation.",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

@@ -4,5 +4,30 @@
   "script": "tools\\model_viewer.pyw",
   "category": "maps",
   "description": "Offline viewer / validator for our converted models: open a bw_model folder (mesh.json, lodN.bin, material.json, collision.json, textures, .cast from model_convert.py / visual_bundle.py / the offline converter), a whole bundle (bw_models index -> model list) or a blackwing.model-folder (model.json + .glb, e.g. the staged bw_barrel). 3D view (orbit / pan / zoom, decimated while dragging), LOD 0-3 with triangle counts and the drop vs LOD0, per-material toggles, base-colour textures or flat shading, collision boxes as wireframe, triangle edges. Run checks -> green PASS / red FAIL: model_bundle_check + decoded geometry (index range, zero-area triangles) + LOD totals vs surface sums + view byte sizes + UV collapse (same rule as check_model_lod_uv.py). Side-by-side source OBJ vs the selected LOD (falls back to LOD0 of the same model, labelled, when there is no OBJ). Screenshot (PNG in data\\model_viewer_shots). Headless: py -3.12 tools\\model_viewer_core.py check <path> (exit 0 PASS / 1 FAIL / 2 none found). Tests: tools\\tests\\test_model_viewer.py. Exe build: tools\\model_viewer.spec + build_model_viewer_exe.bat/.ps1 (see MODEL_VIEWER_EXE_BUILD.md; not built yet). Local only: never touches BO7, never installs or publishes anything.",
-  "exe_name": "Blackwing Model Viewer"
+  "exe_name": "Blackwing Model Viewer",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

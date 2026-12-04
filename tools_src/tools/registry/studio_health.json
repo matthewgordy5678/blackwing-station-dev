@@ -1,0 +1,49 @@
+{
+  "id": "studio_health",
+  "name": "Blackwing Studio Health",
+  "category": "test",
+  "script": "tools/studio_health.pyw",
+  "core": "tools/studio_health.py",
+  "helpers": [
+    "studio_health.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\loader_contract.py",
+    "tools\\native_asset_bridge.py",
+    "tools\\bo7_native\\runtime_backend.py",
+    "tools\\bo7_native\\version_compatibility.py",
+    "tools\\maintenance_recovery.py",
+    "tools\\edit_lock.py",
+    "tools\\bw_backup.py",
+    "tools\\verify_exes_and_drive.py",
+    "tools\\build_all_exes.py",
+    "tools\\bo7_native\\gate_verifier.py",
+    "tools\\tool_upgrade_tracker.py"
+  ],
+  "description": "Read-only registry and source health checks, BO7/Kronos compatibility, plus per-tool upgrade/build/test/Drive SHA-256 tracking.",
+  "exe_name": "Blackwing Studio Health",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": false,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json",
+    "data\\tool_upgrade_tracking.json"
+  ]
+}

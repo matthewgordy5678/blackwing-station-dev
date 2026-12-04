@@ -31,6 +31,9 @@ Usage:
 """
 import argparse, json, math, os, re, sys, uuid
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bo3_model_map  # noqa: E402  (BO7 / look-alike / importer-id prop names -> BO3 xmodel names)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 MAPS_DIR = os.path.join(REPO, "data", "maps")
@@ -58,6 +61,11 @@ STOCK_PERK = {   # our perk id / name words -> stock vending prefab
     "additionalprimaryweapon": "vending_additionalprimaryweapon_struct",
 }
 PREFAB_PATH = "_prefabs/zm/zm_core"
+# 12-01 community West perks installed in the mod tools (map_source/_prefabs/zm/west/perks/vending_<perk>_struct.map)
+WEST_PREFAB_PATH = "_prefabs/zm/west/perks"
+WEST_PREFAB_DIRS = [os.path.join(os.path.dirname(d), "west", "perks") for d in TOOLS_PREFAB_DIRS]
+# the Map Maker's "BO3 prefab" target: <out>/<key>/map_source/_prefabs/blackwing/<key>.map (Radiant: place / import prefab)
+PREFAB_SUBDIR = os.path.join("map_source", "_prefabs", "blackwing")
 
 # ---- the owner's map conventions (copied from map_source/zm/zm_harvest_feast.map, written by his gen_map.py) ----
 HEADER = ["iwmap 4", '"script_startingnumber" 0', '"000_Global" flags expanded  active', '"000_Global/Lights" flags ',
@@ -220,6 +228,12 @@ def export(proj, key, args):
     rooms = proj.get("rooms", [])
     room_by_id = {r["id"]: r for r in rooms}
     prefab_names, prefab_dir = stock_prefabs()
+    west_names = set()
+    for d in WEST_PREFAB_DIRS:
+        if os.path.isdir(d):
+            west_names = {os.path.splitext(n)[0] for n in os.listdir(d) if n.endswith(".map")}
+            break
+    is_prefab = getattr(args, "kind", "map") == "prefab"
     guns = gun_models()
 
     def has_prefab(name):
@@ -351,22 +365,26 @@ def export(proj, key, args):
             W.count("zombie_spawns_no_zone")
             continue
         kind = s.get("kind") or "auto"
+        kind = {"riser": "riser_location", "dog": "dog_location", "spawn": "spawn_location", "faller": "faller_location"}.get(kind, kind)
         if kind not in ("riser_location", "dog_location", "spawn_location", "wait_location", "faller_location"):
             kind = args.auto_spawn
         W.struct([("angles", "0 %s 0" % fmt(s.get("yaw", 0) or 0)), ("origin", fvec(s["pos"])), ("script_noteworthy", kind),
                   ("script_string", "find_flesh"), ("targetname", spawners_name(z)), ("_color", "1 0 0")])
         W.count("zombie_" + kind)
     ax, ay = (BX0 + BX1) / 2, BY0 + 64      # the spawner actors stand outside the play space, as in the owner's maps
-    W.entity([("classname", "actor_spawner_zm_factory_zombie"), ("ALERTONSPAWN", "0"), ("MAKEROOM", "1"), ("SCRIPT_FORCESPAWN", "1"),
-              ("angles", "0 270 0"), ("count", "9999"), ("export", "1"), ("script_disable_bleeder", "1"), ("script_forcespawn", "1"),
-              ("SPAWNER", "1"), ("_color", "1 0.25 0"), ("engageMaxDist", "700"), ("engageMinDist", "250"), ("model", "c_zom_test_body1"),
-              ("script_dropammo", "1"), ("sm_active_count_max", "3"), ("sm_active_count_min", "3"), ("spawnflags", "19"),
-              ("origin", fvec((ax, ay, BZ1 - 64))), ("script_noteworthy", "zombie_spawner")])
-    W.entity([("classname", "actor_spawner_zm_factory_zombie_dog"), ("ALERTONSPAWN", "0"), ("MAKEROOM", "1"), ("angles", "0 90 0"),
-              ("export", "3"), ("origin", fvec((ax - 128, ay, BZ1 - 64))), ("script_forcespawn", "1"), ("script_noteworthy", "zombie_dog_spawner"),
-              ("targetname", "special_dog_spawner"), ("SPAWNER", "1"), ("_color", "1 0.25 0"), ("count", "1"), ("engageMaxDist", "768"),
-              ("engageMinDist", "256"), ("model", "zombie_wolf"), ("script_dropammo", "1"), ("sm_active_count_max", "3"),
-              ("sm_active_count_min", "3"), ("spawnflags", "3")])
+    if is_prefab:      # the map the prefab goes into keeps its own actor spawners
+        notes.append("Prefab: no actor_spawner entities written (the map you import into keeps its own zombie / dog spawners).")
+    else:
+        W.entity([("classname", "actor_spawner_zm_factory_zombie"), ("ALERTONSPAWN", "0"), ("MAKEROOM", "1"), ("SCRIPT_FORCESPAWN", "1"),
+                ("angles", "0 270 0"), ("count", "9999"), ("export", "1"), ("script_disable_bleeder", "1"), ("script_forcespawn", "1"),
+                ("SPAWNER", "1"), ("_color", "1 0.25 0"), ("engageMaxDist", "700"), ("engageMinDist", "250"), ("model", "c_zom_test_body1"),
+                ("script_dropammo", "1"), ("sm_active_count_max", "3"), ("sm_active_count_min", "3"), ("spawnflags", "19"),
+                ("origin", fvec((ax, ay, BZ1 - 64))), ("script_noteworthy", "zombie_spawner")])
+        W.entity([("classname", "actor_spawner_zm_factory_zombie_dog"), ("ALERTONSPAWN", "0"), ("MAKEROOM", "1"), ("angles", "0 90 0"),
+                ("export", "3"), ("origin", fvec((ax - 128, ay, BZ1 - 64))), ("script_forcespawn", "1"), ("script_noteworthy", "zombie_dog_spawner"),
+                ("targetname", "special_dog_spawner"), ("SPAWNER", "1"), ("_color", "1 0.25 0"), ("count", "1"), ("engageMaxDist", "768"),
+                ("engageMinDist", "256"), ("model", "zombie_wolf"), ("script_dropammo", "1"), ("sm_active_count_max", "3"),
+                ("sm_active_count_min", "3"), ("spawnflags", "3")])
 
     # ---- doors: trigger_use (zombie_door) -> script_brushmodel slab(s) that sink into the floor ----
     for d in proj.get("doors", []):
@@ -474,11 +492,16 @@ def export(proj, key, args):
         pid = (p.get("perk") or "").lower()
         words = {pid, pid.replace("_", ""), (p.get("name") or "").lower().replace(" ", "_"), (p.get("name") or "").lower().replace(" ", "").replace("-", "")}
         stock = next((STOCK_PERK[w] for w in words if w in STOCK_PERK), None)
+        west = next(("vending_%s_struct" % w for w in sorted(words) if w and "vending_%s_struct" % w in west_names), None)
         rec = {"id": p["id"], "perk": pid, "name": p.get("name"), "pos": p["pos"], "yaw": p.get("yaw", 0), "room": p.get("room")}
         if stock and has_prefab(stock):
             W.prefab(stock, p["pos"], float(p.get("yaw", 0) or 0))
             rec["as"] = "prefab " + stock
             W.count("perks_prefab")
+        elif west:
+            W.prefab(west, p["pos"], float(p.get("yaw", 0) or 0), path=WEST_PREFAB_PATH)
+            rec["as"] = "prefab %s/%s (West perks)" % (WEST_PREFAB_PATH, west)
+            W.count("perks_prefab_west")
         else:
             W.struct([("angles", "0 %s 0" % fmt(p.get("yaw", 0) or 0)), ("origin", fvec(p["pos"])), ("targetname", "bw_perk_spot"),
                       ("script_noteworthy", pid), ("script_string", p.get("name") or pid), ("_color", "0 1 1"),
@@ -488,18 +511,29 @@ def export(proj, key, args):
         sidecar["perks"].append(rec)
 
     # ---- props ----
+    props_as = getattr(args, "props_as", None) or ("script_model" if getattr(args, "kind", "map") == "prefab" else "misc_model")
+    sidecar["props_as"] = props_as
+    sidecar["xmodels"] = {}
+    sidecar["props_unmapped"] = {}
     if not args.no_props:
+        mm = bo3_model_map.load()
         for pr in proj.get("props", []):
-            m = pr.get("bo3_model") or ""
+            m, how = bo3_model_map.resolve(pr, mm)
             if not m:
                 W.count("props_no_bo3_model")
+                k7 = pr.get("bo7_model") or "(no model)"
+                sidecar["props_unmapped"][k7] = sidecar["props_unmapped"].get(k7, 0) + 1
                 continue
-            keys = [("classname", "misc_model"), ("angles", "0 %s 0" % fmt(pr.get("yaw", 0) or 0)), ("model", m), ("origin", fvec(pr["pos"]))]
+            keys = [("classname", props_as), ("angles", "0 %s 0" % fmt(pr.get("yaw", 0) or 0)), ("model", m), ("origin", fvec(pr["pos"]))]
+            if props_as == "script_model":
+                keys.append(("targetname", "bw_prop"))
             sc = float(pr.get("scale", 1.0) or 1.0)
             if abs(sc - 1.0) > 1e-3:
                 keys.append(("modelscale", fmt(sc)))
             W.entity(keys)
             W.count("props")
+            W.count("props_" + how.split(":")[0].rstrip("?") + ("_unverified" if how.endswith("?") else ""))
+            sidecar["xmodels"][m] = sidecar["xmodels"].get(m, 0) + 1
 
     # ---- teleport pads (levels without stairs) ----
     for pd in proj.get("pads", []) or []:
@@ -511,7 +545,7 @@ def export(proj, key, args):
         sidecar["pads"].append(pd)
 
     # ---- global volumes (as the owner's maps have them) + one reflection probe per zone ----
-    for cls, mat, extra, layer in (
+    for cls, mat, extra, layer in () if is_prefab else (
             ("volume_sun", "sun_volume", [("grid_density", "32"), ("shadowBiasScale", "1"), ("shadowSplitDistance", "2000"), ("streamLighting", "1"),
                                           ("ssi1", "default_day"), ("ssi2", "default_day")], None),
             ("umbra_volume", "umbra_volume", [], None),
@@ -520,7 +554,7 @@ def export(proj, key, args):
                                                     ("secondsLerpToDarker", "1"), ("secondsLerpToLighter", "1"), ("AUTO_PRIORITY", "1"), ("BANK_1", "1"),
                                                     ("priority", "1"), ("spawnflags", "2049")], "000_Global/Lights")):
         W.entity([("classname", cls)] + extra, [W.aabb(BX0, BY0, BZ0, BX1, BY1, BZ1, mat, 32)], layer=layer)
-    for z in zones:
+    for z in ([] if is_prefab else zones):
         zr = max((r for r in rooms if r["zone"] == z), key=lambda r: (r["bounds"]["x1"] - r["bounds"]["x0"]) * (r["bounds"]["y1"] - r["bounds"]["y0"]))
         b = zr["bounds"]
         W.entity([("classname", "reflection_probe"), ("origin", fvec(((b["x0"] + b["x1"]) / 2, (b["y0"] + b["y1"]) / 2, float(b.get("floor_z", 0)) + 80))),
@@ -753,10 +787,15 @@ def validate(text, compare_path, sidecar_counts):
     return rep
 
 
-def main():
-    ap = argparse.ArgumentParser(description="Blackwing Map Maker project -> BO3 Radiant .map")
+def build_parser():
+    ap = argparse.ArgumentParser(description="Blackwing Map Maker project -> BO3 Radiant .map (whole map or prefab)")
     ap.add_argument("project", nargs="+", help="project key(s) in data/maps (e.g. imp_harvest_lf_v2) or a .json path")
-    ap.add_argument("--name", help="output map name (default zm_bw_<key>)")
+    ap.add_argument("--kind", choices=("map", "prefab"), default="map",
+                    help="map = a whole Radiant map (+ sun / probes / actor spawners); prefab = map_source/_prefabs/blackwing/<key>.map "
+                         "to import into an existing map (layout + gameplay entities only)")
+    ap.add_argument("--props-as", choices=("misc_model", "script_model"), default=None,
+                    help="prop entity class (default: misc_model for --kind map, script_model for --kind prefab)")
+    ap.add_argument("--name", help="output map name (default zm_bw_<key>; prefab: <key>)")
     ap.add_argument("--wall-mat", default="core_corrugated_metal_dark", help="material for visible walls (stock T7 material; 'caulk' = invisible)")
     ap.add_argument("--floor-mat", default="t7_metal_floor_square_pattern_01", help="material for floors and platforms")
     ap.add_argument("--ceiling-mat", default="caulk", help="material for ceilings (with --ceilings)")
@@ -766,27 +805,56 @@ def main():
     ap.add_argument("--imported-as", choices=("wall", "clip"), default="wall", help="mesh-imported walls (Mustafar): textured or clip")
     ap.add_argument("--height", choices=("box", "band"), default="box", help="wall height from the wall box (BO3 source) or the BO7 collision band")
     ap.add_argument("--auto-spawn", default="riser_location", help="zombie spawn kind for 'auto' spawns")
-    ap.add_argument("--no-props", action="store_true", help="skip misc_model props")
+    ap.add_argument("--no-props", action="store_true", help="skip props")
     ap.add_argument("--compare", default=DEFAULT_COMPARE, help="a real BO3 .map to compare structure with (read only)")
     ap.add_argument("--out-root", default=OUT_ROOT)
-    args = ap.parse_args()
+    return ap
+
+
+def zone_snippet(key, name, side, kind):
+    """the lines to add to the map's .zone (+ what the .gsc needs), as a text file next to the export"""
+    L = ["// %s_add_to_zone.zone - written by tools/export_to_bo3.py for '%s' (%s). Merge into the map's zone_source\\<map>.zone." % (name, key, kind),
+         "// Props are %s entities." % side.get("props_as", "misc_model")]
+    if side.get("props_as") == "script_model":
+        L.append("// script_models need their xmodel in the zone (misc_models are pulled in by the map compile):")
+        for m in sorted(side.get("xmodels") or {}):
+            L.append("xmodel,%s" % m)
+    else:
+        L.append("// misc_model props are compiled into the map: no xmodel lines needed. Models used: " + ", ".join(sorted(side.get("xmodels") or {})))
+    west = [p for p in side.get("perks", []) if "West perks" in p.get("as", "")]
+    if west:
+        L.append("// West perk prefabs placed (%s): add that perk pack's own zone lines / scripts as its readme says." % ", ".join(p["perk"] for p in west))
+    L += ["", "// ---- the map's .gsc ----",
+          "// 1. paste zone_links.gsc (function bw_zone_init) and set  level.zone_manager_init_func = &bw_zone_init;  before zm_usermap::main()",
+          "// 2. start zone for zm_zonemgr::manage_zones: \"%s\"" % side.get("start_zone"),
+          "// 3. doors are stock zombie_door triggers (zombie_cost, script_flag): no extra script needed",
+          "// 4. bw_perk_spot / bw_buy_spot / bw_teleport_pad structs are markers for things BO3 has no stock prefab for (see README)"]
+    return "\n".join(L) + "\n"
+
+
+def run(argv=None, log=print):
+    """export each project; -> [result dict: key, map, out_dir, ok, counts, problems, kind]"""
+    args = build_parser().parse_args(argv)
     root = os.path.abspath(args.out_root)
     if os.path.normcase(root) != os.path.normcase(os.path.abspath(OUT_ROOT)) and not os.path.normcase(root).startswith(os.path.normcase(os.path.abspath(OUT_ROOT)) + os.sep):
         raise SystemExit(f"--out-root must be under {OUT_ROOT}")
+    results = []
     for pa in args.project:
         proj, src = load_project(pa)
         key = re.sub(r"[^A-Za-z0-9_]", "_", os.path.splitext(os.path.basename(src))[0])
-        name = args.name if (args.name and len(args.project) == 1) else "zm_bw_" + key
+        default_name = key if args.kind == "prefab" else "zm_bw_" + key
+        name = args.name if (args.name and len(args.project) == 1) else default_name
         out_dir = os.path.join(root, key)
-        os.makedirs(out_dir, exist_ok=True)
+        map_dir = os.path.join(out_dir, PREFAB_SUBDIR) if args.kind == "prefab" else out_dir
+        os.makedirs(map_dir, exist_ok=True)
         W, notes, side, gsc, bounds, prefab_dir = export(proj, key, args)
         text = W.text()
-        map_path = os.path.join(out_dir, name + ".map")
+        map_path = os.path.join(map_dir, name + ".map")
         with open(map_path, "w", encoding="ascii", errors="replace", newline="\r\n") as f:
             f.write(text)
         with open(map_path, encoding="ascii") as f:     # read back what is on disk
             back = f.read()
-        rep = validate(back, args.compare, W.stats)
+        rep = validate(back, args.compare if args.kind == "map" else None, W.stats)
         rep["map"] = map_path
         with open(os.path.join(out_dir, "zone_links.gsc"), "w", encoding="ascii", errors="replace", newline="\r\n") as f:
             f.write(gsc)
@@ -794,18 +862,30 @@ def main():
         side["bounds"] = bounds
         side["source"] = src
         side["prefab_dir"] = prefab_dir
+        side["kind"] = args.kind
+        side["map"] = map_path
+        with open(os.path.join(out_dir, name + "_add_to_zone.zone"), "w", encoding="ascii", errors="replace", newline="\r\n") as f:
+            f.write(zone_snippet(key, name, side, args.kind))
         with open(os.path.join(out_dir, "export_info.json"), "w", encoding="utf-8") as f:
             json.dump(side, f, indent=1)
         with open(os.path.join(out_dir, "validation.json"), "w", encoding="utf-8") as f:
             json.dump(rep, f, indent=1, default=list)
         write_readme(out_dir, name, key, proj, src, W.stats, notes, side, rep, args)
-        print(f"[export_to_bo3] {key}: {map_path}")
-        print("  counts: " + ", ".join(f"{k} {v}" for k, v in sorted(W.stats.items())))
-        print(f"  validation: {'OK' if rep['ok'] else 'PROBLEMS'} - {rep['checks']['entities']} entities, {rep['checks']['brushes']} brushes"
-              + ("; " + "; ".join(rep["problems"]) if rep["problems"] else ""))
+        log(f"[export_to_bo3] {key} ({args.kind}): {map_path}")
+        log("  counts: " + ", ".join(f"{k} {v}" for k, v in sorted(W.stats.items())))
+        log(f"  validation: {'OK' if rep['ok'] else 'PROBLEMS'} - {rep['checks']['entities']} entities, {rep['checks']['brushes']} brushes"
+            + ("; " + "; ".join(rep["problems"]) if rep["problems"] else ""))
         if "compare" in rep:
             c = rep["compare"]
-            print(f"  compare vs {os.path.basename(c['file'])}: {c['shared_entity_kinds']} shared entity kinds, missing keys {c['keys_real_has_we_lack'] or 'none'}")
+            log(f"  compare vs {os.path.basename(c['file'])}: {c['shared_entity_kinds']} shared entity kinds, missing keys {c['keys_real_has_we_lack'] or 'none'}")
+        results.append({"key": key, "kind": args.kind, "map": map_path, "out_dir": out_dir, "ok": rep["ok"],
+                        "problems": rep["problems"], "counts": dict(W.stats)})
+    return results
+
+
+def main(argv=None):
+    res = run(argv)
+    return 0 if all(r["ok"] for r in res) else 1
 
 
 def write_readme(out_dir, name, key, proj, src, stats, notes, side, rep, args):
@@ -814,15 +894,24 @@ def write_readme(out_dir, name, key, proj, src, stats, notes, side, rep, args):
     L = [f"# {name}.map - BO3 Radiant export of '{key}'", "",
          f"Source: `{src}` ({proj.get('title') or ''}). Written by `tools/export_to_bo3.py`. Coordinates are BO3 units, unchanged.",
          "Nothing here was compiled; open it in Radiant (BO3 mod tools) and finish the list below.", "",
-         "## Files", f"- `{name}.map` - the Radiant map (iwmap 4, the same text format as the owner's map_source/zm maps)",
+         "## Files", (f"- `map_source/_prefabs/blackwing/{name}.map` - a Radiant PREFAB (iwmap 4): layout + gameplay entities, "
+                      "no sun / volumes / probes / actor spawners" if args.kind == "prefab" else
+                      f"- `{name}.map` - the Radiant map (iwmap 4, the same text format as the owner's map_source/zm maps)"),
          "- `zone_links.gsc` - `add_adjacent_zone` lines for the map script (doors + touching rooms)",
+         f"- `{name}_add_to_zone.zone` - xmodel lines for the props (script_model) + the .gsc steps",
          "- `export_info.json` - what became what (buys, perks, doors, pads, zones)", "- `validation.json` - parse-back + comparison report", "",
          "## Exported", ""]
     for k, v in sorted(stats.items()):
         L.append(f"- {k}: {v}")
     L += ["", f"Start zone: `{side['start_zone']}` ({len(side['zones'])} zones). Validation: {'OK' if rep['ok'] else 'PROBLEMS: ' + '; '.join(rep['problems'])}.", "",
           "## Finish in Radiant", "",
-          "1. Copy the .map to `<BO3 mod tools>\\map_source\\zm\\` (or into a usermaps map's map_source), open it in Radiant.",
+          ("1. PREFAB: copy the folder `map_source\\_prefabs\\blackwing\\` into `<Black Ops III install>\\map_source\\_prefabs\\` "
+           "(this PC: D:\\SteamLibrary\\steamapps\\common\\Call of Duty Black Ops III 455130). In Radiant open your map, then "
+           "File > Import Prefab... (or drag it from the Prefab Browser, _prefabs/blackwing) and set its origin to 0 0 0 so the "
+           "coordinates stay the Map Maker's (= BO3 units). Right-click > Prefab > Stamp to edit the pieces. The map you import "
+           "into keeps its own sun / lights / actor spawners and needs only ONE info_player_start: delete the prefab's if it has one."
+           if args.kind == "prefab" else
+           "1. Copy the .map to `<BO3 mod tools>\\map_source\\zm\\` (or into a usermaps map's map_source), open it in Radiant."),
           f"2. Walls are plain `{args.wall_mat}` boxes, floors `{args.floor_mat}`, clip walls `{args.clip_mat}`. Retexture / replace with real geometry and prefabs; add caulk on hidden faces.",
           "3. Ceilings / roofs / sky: " + ("ceiling slabs were written (caulk)." if args.ceilings else "none written (use --ceilings for slabs); outdoor areas need a sky brush box."),
           "4. Lights: only global volumes and one reflection probe per zone are placed. Add lights, then bake.",
@@ -831,7 +920,11 @@ def write_readme(out_dir, name, key, proj, src, stats, notes, side, rep, args):
           "7. Navmesh: zombies need a navmesh / path nodes over every floor (bake in Radiant / the linker).",
           "8. Zombie spawns are script_structs only (riser / dog); move any that sit in walls. The two actor_spawner entities sit above the play space as in the owner's maps.",
           "9. Barricade windows are not in the Map Maker format: add `barricade_reciever_wood` prefabs where zombies should break in.",
-          "10. Props are misc_model with the BO3 model names the project keeps; a model the map's zone file does not include shows as a default box. `modelscale` is set when the scale is not 1."]
+          f"10. Props are {side.get('props_as')} entities; names come from the prop's bo3_model or data\\bo3_export\\model_map.json "
+          "(BO7 / look-alike name -> BO3 xmodel). script_models need the xmodel lines from `*_add_to_zone.zone`. `modelscale` is set when the scale is not 1."
+          + (" Unmapped props (skipped; add them to model_map.json 'manual'): " + json.dumps(side.get("props_unmapped"))
+             if side.get("props_unmapped") else ""),
+          "11. Compile / link the map yourself in the BO3 Mod Tools launcher (this export never runs the linker)."]
     if struct_buys:
         L += ["", "## Wall-buys / buys without a stock prefab", "",
               "Written as the two structs a wall-buy prefab holds (weapon_upgrade + model struct, gun model from the owner's "
@@ -859,4 +952,4 @@ def write_readme(out_dir, name, key, proj, src, stats, notes, side, rep, args):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

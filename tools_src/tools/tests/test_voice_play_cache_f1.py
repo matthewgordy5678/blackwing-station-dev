@@ -19,6 +19,8 @@ def check(name, ok, detail=""):
 
 
 tmp = tempfile.mkdtemp(prefix="bw_vpc_")
+original_ffmpeg_exe = V.ffmpeg_exe
+original_nowin = V.NOWIN
 try:
     log = os.path.join(tmp, "calls.txt")
     fake = os.path.join(tmp, "fake_ff.py")
@@ -65,6 +67,10 @@ try:
     except RuntimeError as e:
         check("missing source -> named RuntimeError 'cannot read'", "cannot read" in str(e), e)
 finally:
+    # The compatibility test suite imports test_*.py modules in-process. Restore
+    # these shared globals before another audio tool test asks for real ffmpeg.
+    V.ffmpeg_exe = original_ffmpeg_exe
+    V.NOWIN = original_nowin
     shutil.rmtree(tmp, ignore_errors=True)
 
 print()

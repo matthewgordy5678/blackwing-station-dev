@@ -19,6 +19,7 @@ import argparse, json, math, os, re, subprocess, sys, zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
 import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+from bo7_native.modular_room_adapter import (MapCoordinateTransform, resolve_map_source_anchor)  # noqa: E402
 EXPORT_ROOT = bw_paths.map_export()
 KRONOS = bw_paths.kronos_mods()
 PROTO = bw_paths.workbench()
@@ -99,11 +100,145 @@ WEAPONS = [(r"pistol|1911|colt", "sat_pi_timir", 500), (r"shotgun|olympia|trench
 BOX_WEAPONS = ["sat_ar_eagle", "sat_ar_condor", "sat_ar_albatross", "sat_sm_otter", "sat_sm_cobra", "sat_sh_husky",
                "sat_sh_akita", "sat_lm_typhon", "sat_sn_caspian", "sat_pi_timir", "sat_pi_ztronraygun", "sat_lm_ztronjetgun"]
 PERK_COST, BOX_COST, PAP_COST = 2500, 950, 5000
+# 12-01 BO3-like box: the Dead Ops Ray Gun / Jet Gun leave the common list on maps with a wonder weapon row (they were
+# 1 in 12 each); wonder weapons come from data/box_wonder_weapons.json instead (rare roll per spin, per map).
+# BOX_WEAPONS stays the full old list for maps without a row and for readers without the per-map roll.
+BOX_NORMAL = [w for w in BOX_WEAPONS if "ztron" not in w]
+BOX_WW_JSON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "box_wonder_weapons.json")
 
 
-# ---------------------------------------------------------------- inputs
+def box_ww_data():
+    try:
+        with open(BOX_WW_JSON, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {"weapons": {}, "maps": []}
+
+
+def box_ww_row(key, box_only=True, data=None):
+    """the data/box_wonder_weapons.json map row for map key `key` (first row whose match text is in the key), or None"""
+    d = data or box_ww_data()
+    k = (key or "").lower()
+    for r in d.get("maps", []):
+        if box_only and not int(r.get("box", 1)):
+            continue
+        if any(m.lower() in k for m in r.get("match", [])):
+            return r
+    return None
+
+
+def box_ww_tokens(key, data=None):
+    """(tokens, names, permille) for the GSC box: token = candidate names joined by '/' (BO6 names first, then the
+    verified BO7 fallback), names = display names joined by '|'. ([], '', 0) when the map has no wonder weapon row."""
+    d = data or box_ww_data()
+    r = box_ww_row(key, True, d)
+    if not r:
+        return [], "", 0
+    toks, nms = [], []
+    for wk in r.get("ww", []):
+        w = d.get("weapons", {}).get(wk)
+        if not w:
+            continue
+        toks.append("/".join(re.sub(r"[^a-z0-9_]", "", n.lower()) for n in list(w.get("try", [])) + list(w.get("fallback", []))))
+        nms.append(re.sub(r"[|\"\\]", "", w.get("name", wk)))
+    return toks, "|".join(nms), (int(r.get("chance_permille", 40)) if toks else 0)
+
+
+def box_weapons_for(key):
+    """per-map common box list (tools/map_import.py packs: Map Maker builds, the start room): without the Dead Ops
+    wonder guns when the map has a wonder weapon row, or for the start room (one loader for every variant: the
+    variant's row is matched in game) - the rare wonder weapon roll replaces them (box_ww_gsc / box_ww_gsc_runtime)."""
+    return list(BOX_NORMAL) if (box_ww_tokens(key)[0] or "startroom" in (key or "")) else list(BOX_WEAPONS)
+
+
+def _ww_adds(P, toks, names, ind="        "):
+    # built by append (one short literal per weapon: one long string literal does not compile)
+    return "".join('%slevel.%s_wwl[level.%s_wwl.size] = "%s";\n%slevel.%s_wwm[level.%s_wwm.size] = "%s";\n'
+                   % (ind, P, P, tk, ind, P, P, nm) for tk, nm in zip(toks, names.split("|")))
+
+
+def _ww_tail(P, label):
+    """the roll + resolve part (level.P_wwl / _wwm / _wwpm filled before). label = GSC string expression for the dvar"""
+    return """        if (level.%(P)s_wwl.size >= 1 && randomint(1000) < level.%(P)s_wwpm)
+        {
+            level.%(P)s_wwx = randomint(level.%(P)s_wwl.size);
+            level.%(P)s_wwc = strtok(level.%(P)s_wwl[level.%(P)s_wwx], "/");
+            level.%(P)s_wwn = undefined;
+            for (level.%(P)s_wwi = int("0"); level.%(P)s_wwi < level.%(P)s_wwc.size; level.%(P)s_wwi++)
+            {
+                if (!isdefined(level.%(P)s_wwn))
+                {
+                    level.%(P)s_wwq = level.%(P)s_wwc[level.%(P)s_wwi];
+                    if (weaponexists(level.%(P)s_wwq))
+                    {
+                        level.%(P)s_wwn = level.%(P)s_wwq;
+                    }
+                    else if (weaponexists(level.%(P)s_wwq + "_zm"))
+                    {
+                        level.%(P)s_wwn = level.%(P)s_wwq + "_zm";
+                    }
+                    else if (weaponexists(level.%(P)s_wwq + "_mp"))
+                    {
+                        level.%(P)s_wwn = level.%(P)s_wwq + "_mp";
+                    }
+                }
+            }
+            if (isdefined(level.%(P)s_wwn))
+            {
+                self.%(P)s_wn = level.%(P)s_wwn;
+                self iprintlnbold("^5WONDER WEAPON: " + level.%(P)s_wwm[level.%(P)s_wwx]);
+            }
+            setdvar("bw_box_ww_last", %(label)s + " " + level.%(P)s_wwm[level.%(P)s_wwx] + " -> " + self.%(P)s_wn);
+        }
+""" % dict(P=P, label=label)
+
+
+def box_ww_gsc(P, key, data=None):
+    """GSC for a box branch of ONE known map (room maps: P = 'bw_<key>'). Expects the common pick already in self.P_wn;
+    on a rare roll replaces it by the map's wonder weapon (first candidate weaponexists accepts, plain / _zm / _mp).
+    Kronos rules: no literal 0 (int("0")), state on level / self fields only. '' = the map has no row."""
+    toks, names, pm = box_ww_tokens(key, data)
+    if not toks or pm < 1:
+        return ""
+    return ("        // 12-01 BO6 wonder weapon (data/box_wonder_weapons.json): %d in 1000 spins; BO6 name first, verified BO7 fallback\n"
+            "        level.%s_wwl = [];\n        level.%s_wwm = [];\n        level.%s_wwpm = %d;\n" % (pm, P, P, P, pm)
+            + _ww_adds(P, toks, names) + _ww_tail(P, '"%s"' % key))
+
+
+def box_ww_gsc_runtime(P, key, data=None):
+    """box branch GSC for tools/map_import.py packs (P = 'gp_<key>'): every box row of data/box_wonder_weapons.json,
+    matched IN GAME against '<pack key> <dvar bw_startroom_key>' (the start room is one loader for all its variants),
+    first matching row wins. '' when the data has no box rows."""
+    d = data or box_ww_data()
+    blocks = []
+    for r in d.get("maps", []):
+        if not int(r.get("box", 1)) or int(r.get("chance_permille", 40)) < 1:
+            continue
+        toks, nms = [], []
+        for wk in r.get("ww", []):
+            w = d.get("weapons", {}).get(wk)
+            if w:
+                toks.append("/".join(re.sub(r"[^a-z0-9_]", "", n.lower()) for n in list(w.get("try", [])) + list(w.get("fallback", []))))
+                nms.append(re.sub(r"[|\"\\]", "", w.get("name", wk)))
+        ms = [re.sub(r"[^a-z0-9_]", "", m.lower()) for m in r.get("match", [])]
+        ms = [m for m in ms if m]
+        if not toks or not ms:
+            continue
+        cond = " || ".join('issubstr(level.%s_wwk, "%s")' % (P, m) for m in ms)
+        blocks.append("        if (level.%s_wwl.size < 1 && (%s))\n        {\n            level.%s_wwpm = %d;\n%s        }\n"
+                      % (P, cond, P, int(r.get("chance_permille", 40)), _ww_adds(P, toks, "|".join(nms), "            ")))
+    if not blocks:
+        return ""
+    return ("        // 12-01 BO6 wonder weapon (data/box_wonder_weapons.json): this map's row, matched in game; BO6 name first,\n"
+            "        // verified BO7 fallback\n"
+            '        level.%s_wwk = "%s " + getdvar(@"bw_startroom_key", "");\n' % (P, key)
+            + "        level.%s_wwl = [];\n        level.%s_wwm = [];\n        level.%s_wwpm = int(\"0\");\n" % (P, P, P)
+            + "".join(blocks) + _ww_tail(P, "level.%s_wwk" % P))
+
+
 def loadable(bo7map):
-    t = open(POOL_LUA, encoding="utf-8").read()
+    with open(POOL_LUA, encoding="utf-8") as fh:
+        t = fh.read()
     pool = t.split("pool=[==[", 1)[1].split("]==]", 1)[0].strip("\n").split("\n")
     a = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"; b = {c: i for i, c in enumerate(a)}
     s, maps = set(), set()
@@ -119,7 +254,8 @@ def loadable(bo7map):
 
 def perk_names():
     try:
-        t = open(PERKS_GSC, encoding="utf-8", errors="replace").read()
+        with open(PERKS_GSC, encoding="utf-8", errors="replace") as fh:
+            t = fh.read()
     except OSError:
         return {}
     # BUYFIX 12-01: Kronos GSC forbids a literal 0, so perk #0 (Headhunter) is registered as bw_p_reg(int("0"), ...)
@@ -196,7 +332,9 @@ def village_perk_ids():
             import ast
             src = os.path.join(os.path.expanduser("~"), r"Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak",
                                r"tools\map3_harvest_rooms.py")
-            for node in ast.parse(open(src, encoding="utf-8").read()).body:
+            with open(src, encoding="utf-8") as fh:
+                source = fh.read()
+            for node in ast.parse(source).body:
                 if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "PERK_VILLAGE":
                     for pid, v in ast.literal_eval(node.value).items():
                         if isinstance(v, dict) and v.get("name"):
@@ -251,7 +389,8 @@ def load_rooms(folder):
     for r in sorted(os.listdir(rd)):
         p = os.path.join(rd, r, "room.json")
         if os.path.isfile(p):
-            d = json.load(open(p))
+            with open(p, encoding="utf-8") as fh:
+                d = json.load(fh)
             if d.get("bounds"):
                 out[r] = d
     return out
@@ -376,8 +515,41 @@ def weapon_for(name):
             return w, c
 
 
+def build_coordinate_transform(source_origin, *, yaw_degrees=0.0, unit_scale=1.0, position_offset=(0.0, 0.0, 0.0)):
+    """Build the shared map transform while leaving the host anchor runtime-configurable."""
+    return MapCoordinateTransform(
+        source_origin=tuple(source_origin), host_anchor=(0.0, 0.0, 0.0),
+        position_offset=tuple(position_offset), yaw_degrees=float(yaw_degrees), unit_scale=float(unit_scale),
+        source_unit="BO3_Radiant_unit", target_unit="BO7_script_unit",
+        source_frame="BO3_Radiant_Z_up", target_frame="BO7_dynamic_host_anchor_relative_unverified")
+
+
+def resolve_source_map_anchor(map_id, start_origin, explicit=None, *, project_root=None):
+    """Use the canonical saved map anchor; retain the gameplay start as a labeled fallback."""
+    return resolve_map_source_anchor(
+        map_id, project_root=project_root, explicit=explicit,
+        fallback=start_origin, fallback_basis="source_player_start_or_room_center")
+
+
+def format_runtime_offset(transform, point):
+    """Format one shared-transform result for the generated host-anchor-relative GSC rows."""
+    xyz = tuple(0.0 if abs(value) < 1e-9 else value for value in transform.transform_point(point))
+    return "%.1f,%.1f,%.1f" % xyz
+
+
+def transformed_facing(transform, angles):
+    """Transform pitch/yaw/roll using the shared Z-up rotation convention."""
+    return transform.transform_angles(angles)
+
+
+def _gsc_number(value):
+    """Format finite transformed values without tiny trigonometric zero artifacts."""
+    value = float(value)
+    return "%g" % (0.0 if abs(value) < 1e-9 else value)
+
+
 # ---------------------------------------------------------------- main
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--map", required=True, help="blackwing | mustafar | harvest_feast | path to an export folder")
     ap.add_argument("--name", help="dvar/file key (default: preset name or folder name)")
@@ -386,10 +558,18 @@ def main():
     ap.add_argument("--budget", type=int, default=350, help="max props for floor + markers/play + props together")
     ap.add_argument("--out", help="GSC path (default mods\\blackwing_rooms\\scripts\\zm_blackwing_<name>.gsc)")
     ap.add_argument("--title", help="display name")
+    ap.add_argument("--yaw-degrees", type=float, default=0.0,
+                    help="rotate every generated position and facing around the BO3 start point")
+    ap.add_argument("--unit-scale", type=float, default=1.0,
+                    help="uniform conversion from BO3 source units to target script units (default 1)")
+    ap.add_argument("--position-offset", nargs=3, type=float, metavar=("X", "Y", "Z"), default=(0.0, 0.0, 0.0),
+                    help="offset applied consistently to the BO3 origin and every generated component")
+    ap.add_argument("--anchor-bo3", nargs=3, type=float, metavar=("X", "Y", "Z"), default=None,
+                    help="explicit BO3 source anchor; otherwise use the saved Map Maker anchor when available")
     ap.add_argument("--no-compile", action="store_true")
     ap.add_argument("--prop-map", help="layer 2 mapping JSON from tools/prop_match.py (bo7 model + scale + yaw + offset per "
                     "BO3 model); models it does not list, or lists with a model that does not load here, use the regex table")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     pre = PRESETS.get(a.map.lower(), {})
     folder = a.map if os.path.isdir(a.map) else os.path.join(EXPORT_ROOT, pre.get("folder", a.map))
@@ -410,7 +590,8 @@ def main():
     ok = loadable(bo7map)
     pmap = {}
     if a.prop_map:      # prop_match.py output (maptool PROP MATCH, 11-29)
-        pj = json.load(open(a.prop_map, encoding="utf-8"))
+        with open(a.prop_map, encoding="utf-8") as fh:
+            pj = json.load(fh)
         if pj.get("bo7map") != bo7map:
             print("WARNING: --prop-map was made for %s, this layout is for %s" % (pj.get("bo7map"), bo7map))
         pmap = {k: v for k, v in pj.get("models", {}).items() if v.get("bo7_model") in ok}
@@ -426,11 +607,18 @@ def main():
         d0 = rooms[names[0]]; b = d0["bounds"]
         origin = ((b["x0"] + b["x1"]) / 2, (b["y0"] + b["y1"]) / 2, float(b["floor_z"])); start_zone = d0.get("zone") or "start_zone"
 
+    source_anchor, anchor_basis = resolve_source_map_anchor(key, origin, a.anchor_bo3)
+    coordinate_transform = build_coordinate_transform(
+        source_anchor, yaw_degrees=a.yaw_degrees, unit_scale=a.unit_scale, position_offset=a.position_offset)
+    print("source map anchor %s (%s)" % (" ".join("%g" % value for value in source_anchor), anchor_basis))
+
     def off(x, y, z):
-        return "%.1f,%.1f,%.1f" % (x - origin[0], y - origin[1], z - origin[2])
+        return format_runtime_offset(coordinate_transform, (x, y, z))
 
     def row(model, x, y, z, p=0, yw=0, r=0, sc=1.0):
-        return "%s,%s,%g,%g,%g,%g" % (model, off(x, y, z), p, yw, r, sc)
+        p, yw, r = coordinate_transform.transform_angles((p, yw, r))
+        return "%s,%s,%g,%g,%g,%g" % (model, off(x, y, z), p, yw, r,
+                                        float(sc) * coordinate_transform.unit_scale)
 
     floor, mrows, props, l2plan, boxes, mdata = [], [], [], [], [], []
     doors, mach, zsp, seen_doors = [], [], [], set()
@@ -456,7 +644,8 @@ def main():
                     yaw = 90
                 za, zb = e.get("zone_a") or zone, e.get("zone_b") or zone
                 cost = int(float(what)) if str(what).replace(".", "").isdigit() else 1000
-                doors.append("%d,%s,%s,%s,%d" % (cost, za, zb, off(o[0], o[1], z), yaw))
+                door_angles = coordinate_transform.transform_angles((0, yaw, 0))
+                doors.append("%d,%s,%s,%s,%g" % (cost, za, zb, off(o[0], o[1], z), door_angles[1]))
             mrows.append(row(DOOR if kind == "door" else MARK[kind], o[0], o[1], z))
             mdata.append("%s,%s,%s" % (kind, what, off(o[0], o[1], z)))
             boxes.append((kind, o[0] - 24, o[1] - 24, o[0] + 24, o[1] + 24))
@@ -516,10 +705,20 @@ def main():
           % (len(floor), len(mrows), len(props), play_n, len(doors), len(mach), len(zsp), total, a.budget))
 
     out = a.out or os.path.join(KRONOS, r"blackwing_rooms\scripts\zm_blackwing_%s.gsc" % key)
-    write_gsc(out, key, title, bo7map, origin, start_zone, has_power, floor, mrows, props, mdata, doors, mach, zsp, names)
+    write_gsc(out, key, title, bo7map, origin, start_zone, has_power, floor, mrows, props, mdata, doors, mach, zsp,
+              names, coordinate_transform=coordinate_transform, source_anchor_basis=anchor_basis)
     os.makedirs(os.path.join(PROTO, "data"), exist_ok=True)
-    json.dump({"map": key, "bo7map": bo7map, "rooms": names, "model_map": model_map, "placements": l2plan},
-              open(os.path.join(PROTO, "data", "%s_layer2_plan.json" % key), "w"), indent=1)
+    plan_path = os.path.join(PROTO, "data", "%s_layer2_plan.json" % key)
+    with open(plan_path, "w", encoding="utf-8") as fh:
+        json.dump({"map": key, "bo7map": bo7map, "rooms": names, "model_map": model_map, "placements": l2plan,
+                   "source_room_bounds": {room_name: dict(rooms_all[room_name]["bounds"]) for room_name in names},
+                   "source_room_dimensions_preserved": True,
+                   "coordinate_transform": coordinate_transform.to_dict() | {
+                       "source_anchor_basis": anchor_basis,
+                       "runtime_anchor_source": "bw_%s_anchor or selected host player origin" % key,
+                       "runtime_alignment_verified": False,
+                       "components_using_transform": ["visual_layers", "doors", "machines", "zombie_spawns", "player_start"]}},
+                  fh, indent=1)
     try:
         render(os.path.join(PROTO, "%s_layout.png" % key), rooms, boxes, "%s on %s" % (title, bo7map))
     except ImportError as e:   # python -I hides the user-site Pillow; the GSC + plan are already written
@@ -906,7 +1105,7 @@ autoexec @F@_autoexec()
     {
         return;
     }
-    level.@F@_start = level.@F@_base;
+    level.@F@_start = level.@F@_base + @START_OFFSET@;
     level.@F@_power = int("@POWER0@");
     level.@F@_zopen = [];
     level.@F@_zopen["@START_ZONE@"] = 1;
@@ -921,6 +1120,10 @@ autoexec @F@_autoexec()
             continue;
         }
         level.@F@_m setmodel("@DOOR@");
+        if (float("@UNIT_SCALE@") != 1)
+        {
+            level.@F@_m setscale(float("@UNIT_SCALE@"));
+        }
         level.@F@_m.angles = (int("0"), float(level.@F@_f[6]), int("0"));
         level.@F@_m solid();
         level.@F@_m.@F@_kind = "door";
@@ -940,6 +1143,11 @@ autoexec @F@_autoexec()
             continue;
         }
         level.@F@_m setmodel(level.@F@_f[7]);
+        if (float("@UNIT_SCALE@") != 1)
+        {
+            level.@F@_m setscale(float("@UNIT_SCALE@"));
+        }
+        level.@F@_m.angles = (int("0"), float("@MAP_YAW@"), int("0"));
         level.@F@_m solid();
         level.@F@_m.@F@_kind = level.@F@_f[int("0")];
         level.@F@_m.@F@_what = level.@F@_f[1];
@@ -1038,7 +1246,7 @@ autoexec @F@_autoexec()
             {
                 level.@F@_p.@F@_in = 1;
                 level.@F@_p.@F@_dead = undefined;
-                level.@F@_p setorigin(level.@F@_start + (level.@F@_pi * 48, int("0"), 8));
+                level.@F@_p setorigin(level.@F@_start + (level.@F@_pi * @PLAYER_STEP_X@, level.@F@_pi * @PLAYER_STEP_Y@, @PLAYER_HEIGHT@));
                 continue;
             }
             level.@F@_near = undefined;
@@ -1049,7 +1257,7 @@ autoexec @F@_autoexec()
                 {
                     continue;
                 }
-                if (distance2dsquared(level.@F@_p.origin, level.@F@_em.origin) < 96 * 96 && level.@F@_p.origin[2] - level.@F@_em.origin[2] < 120 && level.@F@_em.origin[2] - level.@F@_p.origin[2] < 120)
+                if (distance2dsquared(level.@F@_p.origin, level.@F@_em.origin) < @INTERACT_RADIUS_SQ@ && level.@F@_p.origin[2] - level.@F@_em.origin[2] < @INTERACT_HEIGHT@ && level.@F@_em.origin[2] - level.@F@_p.origin[2] < @INTERACT_HEIGHT@)
                 {
                     level.@F@_near = level.@F@_em;
                     break;
@@ -1134,7 +1342,7 @@ autoexec @F@_autoexec()
     {
         level.@F@_boxl = strtok("@BOXW@", " ");
         self.@F@_wn = level.@F@_boxl[randomint(level.@F@_boxl.size)];
-        self iprintlnbold("Mystery Box: " + self.@F@_wn);
+@BOXWW@        self iprintlnbold("Mystery Box: " + self.@F@_wn);
         self @F@_give();
     }
     else if (self.@F@_k == "pap")
@@ -1274,7 +1482,7 @@ autoexec @F@_autoexec()
             {
                 continue;
             }
-            ai forceteleport(nav + (0, 0, 8), (int("0"), randomint(360), int("0")));
+            ai forceteleport(nav + (0, 0, @PLAYER_HEIGHT@), (int("0"), randomint(360), int("0")));
         }
     }
 }
@@ -1282,8 +1490,11 @@ autoexec @F@_autoexec()
 '''
 
 
-def write_gsc(out, key, title, bo7map, origin, start_zone, has_power, floor, mrows, props, mdata, doors, mach, zsp, names):
+def write_gsc(out, key, title, bo7map, origin, start_zone, has_power, floor, mrows, props, mdata, doors, mach, zsp, names,
+              *, coordinate_transform=None, source_anchor_basis="unspecified"):
     F = "bw_" + key
+    coordinate_transform = coordinate_transform or build_coordinate_transform(origin)
+    start_offset = coordinate_transform.transform_point(origin)
     hdr = """// zm_blackwing_%(k)s.gsc  (GENERATED by blackwing_bo7_prototype/tools/bo3_map_to_bo7.py - do not hand edit)
 // %(t)s (BO3) rebuilt from BO7 props on top of %(map)s, in switchable layers. Self-contained: no calls into other mod files.
 // Only runs on %(map)s (set bw_%(k)s_anymap 1 to allow any map). Console / menu dvars:
@@ -1294,24 +1505,39 @@ def write_gsc(out, key, title, bo7map, origin, start_zone, has_power, floor, mro
 //                           teleports players to the start (and on respawn), moves new zombies to open-zone spots
 //                           (marks layer is switched off while play is on)
 //   set <dvar> 0            removes that layer
-//   set bw_%(k)s_anchor "x y z"   world spot for the BO3 start point (default: host position, read once the host has been
+//   set bw_%(k)s_anchor "x y z"   world spot for the shared BO3 map anchor (default: host position, read once the host has been
 //                                 alive + "playing" for 5 s - not during the intro; set all layers 0 to re-anchor).
-//                                 Pick a flat spot with navmesh around it.
+//                                 The shared position offset is applied to the full layout, including the player start. Pick a flat
+//                                 spot with navmesh around the transformed start point.
+// Shared transform: yaw %(yaw)g degrees, unit scale %(scale)g, position offset %(offset)s; all locations use this transform.
+// Source anchor basis: %(anchor_basis)s.
 // Rooms (%(nr)d): %(rooms)s
-// Row: model,dx,dy,dz,pitch,yaw,roll,scale  (offset from the BO3 start point (%(ox)g,%(oy)g,%(oz)g), inches).
+// Row: model,dx,dy,dz,pitch,yaw,roll,scale  (shared-transform offset from source anchor (%(ox)g,%(oy)g,%(oz)g)).
 // Door rows: cost,zone_a,zone_b,dx,dy,dz,yaw.  Machine rows: kind,what,cost,zone,dx,dy,dz,model,label.
 // Zombie spot rows: zone,dx,dy,dz.  Gameplay data rows: kind,what,dx,dy,dz.
 """ % dict(k=key, t=title, map=bo7map, n1=len(floor), n2=len(mrows), n3=len(props), nd=len(doors), nm=len(mach),
-           nz=len(zsp), nr=len(names), rooms=" ".join(names), ox=origin[0], oy=origin[1], oz=origin[2])
+           nz=len(zsp), nr=len(names), rooms=" ".join(names), ox=coordinate_transform.source_origin[0],
+           oy=coordinate_transform.source_origin[1], oz=coordinate_transform.source_origin[2],
+           yaw=coordinate_transform.yaw_degrees, scale=coordinate_transform.unit_scale,
+           offset=coordinate_transform.position_offset, anchor_basis=source_anchor_basis)
     body = (GSC.replace("@F@", F).replace("@K@", "bw_" + key).replace("@MAP@", bo7map).replace("@T@", title).replace("@KEY@", key)
             .replace("@DOOR@", DOOR).replace("@START_ZONE@", start_zone).replace("@POWER0@", "0" if has_power else "1")
-            .replace("@BOXW@", " ".join(BOX_WEAPONS)))
+            .replace("@BOXW@", " ".join(box_weapons_for(key))).replace("@BOXWW@", box_ww_gsc(F, key))
+            .replace("@UNIT_SCALE@", _gsc_number(coordinate_transform.unit_scale))
+            .replace("@MAP_YAW@", _gsc_number(coordinate_transform.yaw_degrees))
+            .replace("@START_OFFSET@", "(%s, %s, %s)" % tuple(_gsc_number(v) for v in start_offset))
+            .replace("@PLAYER_STEP_X@", _gsc_number(coordinate_transform.transform_vector((48, 0, 0))[0]))
+            .replace("@PLAYER_STEP_Y@", _gsc_number(coordinate_transform.transform_vector((48, 0, 0))[1]))
+            .replace("@PLAYER_HEIGHT@", _gsc_number(8 * coordinate_transform.unit_scale))
+            .replace("@INTERACT_RADIUS_SQ@", _gsc_number((96 * coordinate_transform.unit_scale) ** 2))
+            .replace("@INTERACT_HEIGHT@", _gsc_number(120 * coordinate_transform.unit_scale)))
     uses = "".join("#using %s;\n" % u for u in USINGS) + "\n"
     src = uses + hdr + body + "\n".join([arr(F + "_floor_rows", floor), arr(F + "_mark_rows", mrows), arr(F + "_prop_rows", props),
                                   arr(F + "_door_rows", doors), arr(F + "_machine_rows", mach), arr(F + "_zspawn_rows", zsp),
                                   arr(F + "_gameplay_rows", mdata)])
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    open(out, "w", newline="\n").write(src)
+    with open(out, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(src)
 
 
 def render(path, rooms, boxes, label):

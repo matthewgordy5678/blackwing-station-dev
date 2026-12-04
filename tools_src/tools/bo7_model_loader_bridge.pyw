@@ -170,9 +170,50 @@ class App:
         self._picker(root, "Optional supported-loader contract JSON", self.contract, self.pick_contract)
         row = ttk.Frame(root); row.pack(fill="x", padx=16, pady=10)
         ttk.Button(row, text="Run dry-run preflight", command=self.run).pack(side="left")
-        ttk.Label(row, text="No --apply mode; output is a local report only.").pack(side="left", padx=12)
+        ttk.Button(row, text="Audit asset package", command=self.audit_package).pack(side="left", padx=5)
+        ttk.Button(row, text="Runtime plan", command=self.runtime_plan).pack(side="left", padx=5)
+        ttk.Button(row, text="Compare packages", command=self.compare_packages).pack(side="left", padx=5)
+        live = ttk.Frame(root); live.pack(fill="x", padx=16, pady=5)
+        self.live_server = None
+        self.live_thread = None
+        self.live_status = tk.StringVar(value="Local bridge stopped; native game disconnected")
+        ttk.Button(live, text="Start local bridge", command=self.start_bridge).pack(side="left")
+        ttk.Button(live, text="Stop bridge", command=self.stop_bridge).pack(side="left", padx=5)
+        ttk.Label(root, textvariable=self.live_status, wraplength=680).pack(anchor="w", padx=16)
+        root.protocol("WM_DELETE_WINDOW", self.close)
         self.log = tk.Text(root, height=15, wrap="word", state="disabled")
         self.log.pack(fill="both", expand=True, padx=16, pady=(0, 16))
+
+    def start_bridge(self):
+        if self.live_server is not None:
+            return
+        folder = filedialog.askdirectory(parent=self.root, title="Select asset package for local bridge")
+        if not folder:
+            return
+        from runtime_bridge import make_server
+        from threading import Thread
+        try:
+            self.live_server = make_server(folder, 0, poll_interval=5)
+            self.live_thread = Thread(target=self.live_server.serve_forever, daemon=True)
+            self.live_thread.start()
+            self.live_status.set(f"Local bridge: http://127.0.0.1:{self.live_server.server_port}/status | Native game disconnected")
+        except OSError as exc:
+            self.stop_bridge()
+            messagebox.showerror("Local bridge", str(exc))
+
+    def stop_bridge(self):
+        if self.live_server is not None:
+            if self.live_thread is not None and self.live_thread.is_alive():
+                self.live_server.shutdown()
+                self.live_thread.join()
+            self.live_server.server_close()
+            self.live_server = None
+            self.live_thread = None
+        self.live_status.set("Local bridge stopped; native game disconnected")
+
+    def close(self):
+        self.stop_bridge()
+        self.root.destroy()
 
     def _picker(self, root, label, var, callback):
         row = ttk.Frame(root); row.pack(fill="x", padx=16, pady=5)
@@ -187,6 +228,39 @@ class App:
     def pick_contract(self):
         value = filedialog.askopenfilename(parent=self.root, title="Select a documented supported-loader capability file", filetypes=[("JSON", "*.json")])
         if value: self.contract.set(value)
+
+    def runtime_plan(self):
+        from runtime_plan import build_plan
+        folder = filedialog.askdirectory(title="Select asset package")
+        if not folder:
+            return
+        try:
+            report = build_plan(folder)
+            self.log.configure(state="normal"); self.log.delete("1.0", "end"); self.log.insert("1.0", json.dumps(report, indent=2)); self.log.configure(state="disabled")
+        except Exception as exc:
+            messagebox.showerror("Runtime plan", str(exc))
+
+    def audit_package(self):
+        from asset_readiness import audit
+        folder = filedialog.askdirectory(parent=self.root, title="Select asset package folder")
+        if not folder: return
+        try:
+            report = audit(folder, validate_contract(self.contract.get()) if self.contract.get() else None)
+            self.log.configure(state="normal"); self.log.delete("1.0", "end"); self.log.insert("1.0", json.dumps(report, indent=2)); self.log.configure(state="disabled")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            messagebox.showerror("Asset audit", str(exc))
+
+    def compare_packages(self):
+        from asset_conflicts import compare
+        left = filedialog.askdirectory(parent=self.root, title="Select first asset package")
+        if not left: return
+        right = filedialog.askdirectory(parent=self.root, title="Select second asset package")
+        if not right: return
+        try:
+            report = compare(left, right)
+            self.log.configure(state="normal"); self.log.delete("1.0", "end"); self.log.insert("1.0", json.dumps(report, indent=2)); self.log.configure(state="disabled")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            messagebox.showerror("Package comparison", str(exc))
 
     def run(self):
         try:

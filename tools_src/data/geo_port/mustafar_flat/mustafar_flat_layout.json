@@ -18,7 +18,7 @@
  "anchor_note": "BO3 point that lands on the in-game anchor: the hangar start moved onto the ground level. Visible layer: bo3_map_to_bo7.py --map <export> --name mustafar_flat uses the same point.",
  "inputs": {
   "rooms": "D:\\zm_bo7_map_export\\mustafar",
-  "map": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_battlefront_mustafar.map",
+  "map": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\map_source\\zm\\zm_battlefront_mustafar.map",
   "bo3_navmesh": "C:\\BO7 Kronos\\blackwing_bo7_prototype\\data\\re\\bo3_navmesh\\zm_battlefront_mustafar.json"
  },
  "outputs": {

@@ -1,4 +1,4 @@
-﻿{
+{
   "id": "character_maker",
   "name": "Blackwing Character Maker",
   "script": "tools\\character_maker.pyw",
@@ -13,12 +13,39 @@
     "character_roster.py",
     "sound_budget.py",
     "match_heroes_to_bo7_bodies.py",
-    "match_heroes_to_bo7_skins.py"
+    "match_heroes_to_bo7_skins.py",
+    "shared_asset_review.py",
+    "asset_readiness.py",
+    "runtime_plan.py",
+    "loader_contract.py",
+    "asset_inventory.py",
+    "model_bundle_deep_check.py",
+    "prepare_handoff.py",
+    "skeleton_compat.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
   ],
   "tests": "tools\\tests\\test_character_maker.py",
   "needs": "Python 3.12 + Pillow + lupa (the exe carries them)",
   "roster_cli": "py -3.12 -I tools\\character_roster.py validate | export | sheet | voice <op> | budget <op>",
   "tests_more": [
     "tools\\tests\\test_character_roster.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "cod4"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
   ]
 }

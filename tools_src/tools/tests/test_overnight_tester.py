@@ -93,16 +93,19 @@ class ReportAndResume(unittest.TestCase):
             {"key": "k_a", "title": "A", "bo7map": "zm_sat_mantis", "bo7_title": "Paradox"},
             {"key": "k_b", "title": "B", "bo7map": "zm_sat_hornet", "bo7_title": "Kowakujo"},
             {"key": "k_c", "title": "C", "bo7map": "zm_sat_firefly", "bo7_title": "Ashes"}]}
+        self.saved_reports = OT.REPORTS
+        OT.REPORTS = os.path.join(self.tmp, "reports")   # never the real data\\autotest\\reports (12-02)
         self.calls = []
         self.stop_at = None
         TR.make_plan = lambda **kw: dict(kw, backup=os.path.join(self.tmp, "bk", kw["key"]))
         TR.run = self.fake_run
 
     def tearDown(self):
+        OT.REPORTS = self.saved_reports
         (bw_paths.logs, bw_paths.backups, C.game_pids, TR.make_plan, TR.run, OT.bundle_info) = self.saved
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def fake_run(self, plan, dry_run=True, log=print, safety=None, on_shot=None):
+    def fake_run(self, plan, dry_run=True, log=print, safety=None, on_shot=None, launch_authorized=False):
         key = plan["key"]
         self.calls.append(key)
         os.makedirs(plan["out"], exist_ok=True)
@@ -119,7 +122,8 @@ class ReportAndResume(unittest.TestCase):
         cfg = OT.config(bundle="fake", after="keep")
         rd = os.path.join(self.tmp, "reports")
         self.stop_at = "k_b"
-        rep = OT.run(cfg, dry_run=False, log=lambda s: None, safety=C.Safety(overlays=[]), report_dir=rd)
+        rep = OT.run(cfg, dry_run=False, log=lambda s: None, safety=C.Safety(overlays=[]), report_dir=rd,
+                     launch_authorized=True)
         self.assertFalse(rep["finished"])
         self.assertEqual(self.calls, ["k_a", "k_b"])
         st = json.load(open(OT.state_path("fake"), encoding="utf-8"))
@@ -129,7 +133,8 @@ class ReportAndResume(unittest.TestCase):
         # resume: k_a done; k_b (stopped) is run again, then k_c
         self.stop_at = None
         self.calls = []
-        rep2 = OT.run(cfg, dry_run=False, log=lambda s: None, safety=C.Safety(overlays=[]), report_dir=rd)
+        rep2 = OT.run(cfg, dry_run=False, log=lambda s: None, safety=C.Safety(overlays=[]), report_dir=rd,
+                      launch_authorized=True)
         self.assertTrue(rep2["finished"])
         self.assertEqual(rep2["run_id"], rep["run_id"])
         self.assertEqual(self.calls, ["k_b", "k_c"])
@@ -151,14 +156,14 @@ class ReportAndResume(unittest.TestCase):
               "current": "k_a", "report": rep}
         OT.save_state(st)
         rep2 = OT.run(cfg, dry_run=False, log=lambda s: None, safety=C.Safety(overlays=[]),
-                      report_dir=os.path.join(self.tmp, "r"))
+                      report_dir=os.path.join(self.tmp, "r"), launch_authorized=True)
         self.assertEqual(self.calls, [])
         self.assertEqual(rep2["maps"][0]["verdict"], "FAIL")
 
     def test_budget_skip(self):
         cfg = OT.config(bundle="fake", after="keep", hours=0.1)
         rep = OT.run(cfg, dry_run=False, log=lambda s: None, safety=C.Safety(overlays=[]),
-                     report_dir=os.path.join(self.tmp, "r"))
+                     report_dir=os.path.join(self.tmp, "r"), launch_authorized=True)
         self.assertEqual(self.calls, [])
         self.assertTrue(all(r["verdict"] == "SKIP" for r in rep["maps"]))
 

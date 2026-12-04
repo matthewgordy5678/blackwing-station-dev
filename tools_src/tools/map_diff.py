@@ -21,7 +21,7 @@ import math
 import os
 import sys
 
-CATS = ("rooms", "walls", "doors", "zombie_spawns", "player_spawns", "props", "buys", "perks", "pads")
+CATS = ("rooms", "walls", "doors", "zombie_spawns", "player_spawns", "props", "buys", "perks", "pads", "relic_spots")
 HEADER = ("map", "title", "bo7map", "bo7_title", "anchor_bo3", "anchor_bo7", "yaw", "budget", "anchor_note", "builder",
           "base_plan")
 # entity-costing categories counted per room for the budget deltas

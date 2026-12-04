@@ -23,6 +23,7 @@ from tkinter import messagebox, ttk
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import voice_maker_core as V  # noqa: E402
+import game_targets as GT  # noqa: E402  (12-01 claude-cod-coverage: one target list, data\game_targets.json)
 
 APP = "Blackwing Voice Maker"
 # same look as the Blackwing Control Panel / Character Maker
@@ -152,6 +153,17 @@ class App:
         self.b_save.pack(side="left", padx=6)
         self.b_bi = self.button(bar, "BUILD & INSTALL this operator", self.build_install, "#c0392b", 12)
         self.b_bi.pack(side="left", padx=6)
+        # 12-01 claude-bo3-char-voice-text: output game. BO7 = Kronos operator packs (unchanged); BO3 = the red button
+        # writes BO3 alias csv + plr_<char>_<event> hooks (tools\voice_bo3_export.py) to D:\zm_bo7_staging\bo3_export\voice
+        tk.Label(bar, text="Target:", bg=BG, fg=DIM, font=F(10)).pack(side="left", padx=(6, 2))
+        self.v_target = tk.StringVar(value=GT.initial_target("voice_maker"))
+        tcb = ttk.Combobox(bar, textvariable=self.v_target, values=GT.labels_for("voice_maker", only=("bo7", "bo3", "waw", "bo1")),
+                           state="readonly", width=5)
+        tcb.pack(side="left", padx=(0, 6))
+        _lab = lambda: self.b_bi.configure(  # noqa: E731
+            text=("EXPORT ALL HEROES FOR " + self.v_target.get()) if self.v_target.get() != "BO7" else "BUILD & INSTALL this operator")
+        tcb.bind("<<ComboboxSelected>>", lambda _e: _lab())
+        self.root.after(80, _lab)
         self.button(bar, "Build only", lambda: self.build_ops(install=False)).pack(side="left", padx=4)
         self.button(bar, "Build all packs", self.build_all).pack(side="left", padx=4)
         self.button(bar, "Build & install all 12", self.install_all).pack(side="left", padx=4)
@@ -160,6 +172,7 @@ class App:
         self.button(bar, "Export coverage", self.export).pack(side="left", padx=4)
         self.button(bar, "Reload", self.reload).pack(side="left", padx=4)
         self.button(bar, "Restore last backup", self.restore).pack(side="left", padx=4)
+        self.button(bar, "Check game folders", lambda: __import__("kronos_folder_check").open_check(self.root, "audio")).pack(side="left", padx=4)
         self.button(bar, "Help", self.help).pack(side="left", padx=4)
         self.state_lab = tk.Label(bar, text="", bg=BG, fg=AMB, font=F(11, True))
         self.state_lab.pack(side="right")
@@ -949,7 +962,30 @@ class App:
         self.bg(work, done, "sound budget")
 
     def build_install(self):
+        if getattr(self, "v_target", None) is not None and self.v_target.get() != "BO7":
+            return self.export_bo3()
         self.build_ops(install=True)
+
+    def export_bo3(self):
+        """Target BO3: every hero's lines -> BO3 alias csv + VO hooks in staging (never BO3 / Kronos / the game)"""
+        if GT.is_other(self.v_target.get()):        # WaW / BO1: aliases + _zm_bw_vo.gsc (oldcod_content_gen)
+            return GT.gui_export(self.root, 'voice_maker', self.v_target.get(), log=self.log, app=APP)
+        if self.m and getattr(self, "dirty", False):
+            self.qlog("note: unsaved slot picks - the BO3 export reads the SAVED plan (vo_plan.json)")
+
+        def work():
+            import voice_bo3_export
+            return voice_bo3_export.export(say=self.qlog)
+
+        def done(r):
+            if not r or r.get("ok") is False:
+                self.log("ERROR BO3 export failed: %s" % (r or {}).get("error"))
+                return
+            self.log("BO3: %d aliases, %d hooks -> %s (README.txt; %d can't map). %s" % (
+                r["aliases"], r["hooks"], r["out"], len(r["cant_map"]), (r.get("budget") or {}).get("text", "")), "ok")
+            messagebox.showinfo(APP, "%d voice aliases in %d hooks written to\n%s\n\n%d could not map (cant_map.txt)."
+                                % (r["aliases"], r["hooks"], r["out"], len(r["cant_map"])))
+        self.bg(work, done, "exporting for BO3")
 
     def build_all(self):
         if not self.m:

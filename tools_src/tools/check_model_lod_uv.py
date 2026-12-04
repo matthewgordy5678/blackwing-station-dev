@@ -54,6 +54,15 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('manifest', type=Path); p.add_argument('converted', type=Path)
     p.add_argument('--summary', action='store_true')
+    p.add_argument('--target', choices=['bo7', 'bo3'], default='bo7',
+                   help='validation target: bo7 (default) or bo3 (same LOD/UV checks plus '
+                        'BO3 emitter-consistency checks)')
+    p.add_argument('--bo3-root', default=None,
+                   help='BO3 Mod Tools root holding *.gdt files; enables the BO3 GDT check '
+                        '(needs --target bo3)')
+    p.add_argument('--bo3-xmodel-dir', default=None,
+                   help='directory holding <model>.xmodel_export files; without it the BO3 '
+                        'xmodel check is skipped, not passed')
     p.add_argument('--fix', action='store_true',
                    help='repair collapsed/non-finite UVs in the converted folder first '
                         '(model_convert_fix.repair_bundle), then re-check')
@@ -73,6 +82,18 @@ if __name__ == '__main__':
     except (OSError, ValueError, TypeError, KeyError, IndexError, AssertionError) as exc:
         print(f'LOD UV check: INCOMPLETE ({type(exc).__name__}: {exc})')
         raise SystemExit(2)
+    bo3 = None
+    if a.target == 'bo3':  # dual-target patch (BO3 dual-target piece 2)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        try:
+            import dual_target_check as _DUAL
+        except ImportError:
+            print('BO3 check: INCOMPLETE (dual_target_check.py is missing next to check_model_lod_uv.py)')
+            raise SystemExit(2)
+        if not a.bo3_root and not a.bo3_xmodel_dir:
+            print('BO3 check: INCOMPLETE (--target bo3 needs --bo3-root and/or --bo3-xmodel-dir)')
+            raise SystemExit(2)
+        bo3 = _DUAL.check_lod_uv_bo3(a.manifest, a.converted, a.bo3_root, xmodel_dir=a.bo3_xmodel_dir)
     if a.summary:
         for row in result['lods']:
             print(f"LOD{row['lod']}: {row['triangles']:,} triangles; {row['collapsed_uv_triangles']} collapsed UV triangles; "
@@ -83,6 +104,17 @@ if __name__ == '__main__':
         count = len(result['flagged_surfaces'])
         verdict = f'REVIEW ({count} flagged surfaces)' if count else 'PASS (no collapse or non-finite UVs)'
         print(f"LOD UV check: {verdict}; {result['room_count']} rooms, {len(result['lods'])} LOD(s). Offline only.")
+        if bo3 is not None:
+            for line in bo3['problems']:
+                print(f'BO3 X {line}')
+            for line in bo3['warnings']:
+                print(f'BO3 ! {line}')
+            for line in bo3['notes']:
+                print(f'BO3 i {line}')
+            bverdict = 'FAIL (%d problem(s))' % len(bo3['problems']) if bo3['problems'] else 'PASS'
+            print(f"BO3 check: {bverdict}; GDT {bo3['gdt']['status']}. Offline only.")
     else:
+        if bo3 is not None:
+            result['bo3'] = bo3
         print(json.dumps(result, indent=2))
-    raise SystemExit(1 if result['flagged_surfaces'] else 0)
+    raise SystemExit(1 if result['flagged_surfaces'] or (bo3 and bo3['problems']) else 0)

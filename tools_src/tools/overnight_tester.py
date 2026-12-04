@@ -49,7 +49,7 @@ SOLO_ROWS = {"zm_sat_ruby": 1, "zm_sat_firefly": 2, "zm_sat_mantis": 3, "zm_sat_
 LOBBY_FAIL = ("private party down", "party services not ready")
 DEFAULTS = {"plan": "maps", "bundle": "", "maps": "", "minutes": 8.0, "match_timeout": 6.0, "hours": 9.0,
             "shots_every": 60, "after": "off", "apply": False, "resume": True, "wait_free": 20.0,
-            "wall_minutes": 12.0, "survival_rows": None}
+            "wall_minutes": 12.0, "survival_rows": None, "auto_fix": True, "fix_retest": True}
 MAP_OVERHEAD_MIN = 4.0       # install, launcher, stop, restore per map (on top of match_timeout + minutes)
 
 
@@ -79,7 +79,7 @@ def config(d=None, **kw):
                 v = float(v)
             elif k == "shots_every":
                 v = int(v)
-            elif k in ("apply", "resume"):
+            elif k in ("apply", "resume", "auto_fix", "fix_retest"):
                 v = _truthy(v) if not isinstance(v, bool) else v
             elif k == "survival_rows" and isinstance(v, dict):
                 v = dict(cfg["survival_rows"], **v)
@@ -292,10 +292,13 @@ def live_results(entry, log_path, dbg_path=None):
 def summary_line(rep):
     rows = rep["maps"]
     n = {v: sum(1 for r in rows if r["verdict"] == v) for v in ("PASS", "WARN", "FAIL", "SKIP", "STOPPED")}
+    fixed = sum(1 for r in rows if r.get("before_verdict") in ("FAIL", "WARN") and r["verdict"] == "PASS")
     bad = ["%s %s" % (r["title"].split(" (")[0], (r["issues"] or ["?"])[0].split(" (")[0]) for r in rows
            if r["verdict"] == "FAIL"][:4]
-    txt = "Overnight BO7 test %s (%s): %d maps - %d PASS, %d WARN, %d FAIL%s%s" % (
-        rep["date"], rep["bundle"], len(rows), n["PASS"], n["WARN"], n["FAIL"],
+    txt = "Overnight BO7 test %s (%s): %d maps - %d PASS%s, %d WARN, %d FAIL%s%s" % (
+        rep["date"], rep["bundle"], len(rows), n["PASS"],
+        " (%d auto-fixed)" % fixed if fixed else "",
+        n["WARN"], n["FAIL"],
         ", %d skipped" % n["SKIP"] if n["SKIP"] else "", ", %d stopped" % n["STOPPED"] if n["STOPPED"] else "")
     if bad:
         txt += " (%s)" % "; ".join(bad)
@@ -320,9 +323,19 @@ def report_md(rep):
               "finished") else "NOT finished (last update %s)" % rep.get("updated"),
               ", DRY RUN" if rep.get("dry_run") else ""),
           "- Budgets: %.0f min watch per map, match wait %.0f min, %.1f h overall" % (
-              rep["cfg"]["minutes"], rep["cfg"]["match_timeout"], rep["cfg"]["hours"]), "",
-          "| Map | Host | Verdict | Walls | Jump | Doorway | Door | Pad | Nav | zspawn | unstuck | Issues |",
-          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              rep["cfg"]["minutes"], rep["cfg"]["match_timeout"], rep["cfg"]["hours"])]
+    tested = [r for r in rep["maps"] if r["verdict"] in ("PASS", "WARN", "FAIL")]
+    if tested:
+        passed = sum(1 for r in tested if r["verdict"] == "PASS")
+        fixed_n = sum(1 for r in tested if r.get("before_verdict") in ("FAIL", "WARN") and r["verdict"] == "PASS")
+        attempted_fix = sum(1 for r in tested if r.get("fixes"))
+        secs = [r["seconds"] for r in tested if isinstance(r.get("seconds"), (int, float))]
+        avg_m = (sum(secs) / len(secs) / 60.0) if secs else 0.0
+        md.append("- Health: **%.0f%% pass rate** (%d/%d), auto-fixed **%d/%d** repaired map(s), avg **%.1f min/map**"
+                  % (100.0 * passed / len(tested), passed, len(tested), fixed_n, attempted_fix, avg_m))
+    md += ["",
+           "| Map | Host | Verdict | Walls | Jump | Doorway | Door | Pad | Nav | zspawn | unstuck | Issues |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rep["maps"]:
         md.append("| %s | %s %s %s | **%s** | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
             r["key"], r.get("host") or r["bo7map"], r.get("mode") or "", r.get("row") or "", r["verdict"],
@@ -342,12 +355,29 @@ def report_md(rep):
                                                                                 r.get("badspots")))
         if r.get("crash_lines"):
             md.append("- Crash: %s" % r["crash_lines"][0])
+        if r.get("crash_file"):
+            md.append("- Crash dump: %s%s" % (_link(r["crash_file"]),
+                                              (" (`%s`)" % r["crash_sig"]) if r.get("crash_sig") else ""))
         if r.get("lobby_fail"):
             md.append("- Lobby: %d 'private party down' line(s)" % r["lobby_fail"])
+        if r.get("fixes"):
+            bf = r.get("before_verdict")
+            tag = ("%s -> %s" % (bf, r["verdict"])) if bf else r["verdict"]
+            md.append("- Auto-fixes (%s): %s" % (tag, "; ".join(r["fixes"])))
         if r.get("shots"):
             md.append("- Screenshots: " + ", ".join(_link(s) for s in r["shots"]))
         if r.get("report"):
             md.append("- Run report: " + _link(r["report"]))
+    pref = rep.get("preflight_fixes") or []
+    map_fixes = [r for r in rep["maps"] if r.get("fixes")]
+    if pref or map_fixes:
+        md += ["", "## Auto-Fixes Applied", ""]
+        for pfix in pref:
+            md.append("- **Preflight**: %s" % pfix)
+        for r in map_fixes:
+            bf = r.get("before_verdict")
+            chg = ("%s -> **%s**" % (bf, r["verdict"])) if bf else ("**%s**" % r["verdict"])
+            md.append("- **%s** (%s): %s" % (r["key"], chg, "; ".join(r["fixes"])))
     if rep.get("walls"):
         md += ["", "## Wall pieces on every host", ""]
         for h, w in rep["walls"].items():
@@ -455,7 +485,169 @@ def _est_minutes(cfg):
     return cfg["match_timeout"] + cfg["minutes"] + MAP_OVERHEAD_MIN
 
 
-def run_maps(cfg, info, bundle, rep, st, dry_run, log, safety, on_shot, t_run0):
+# ===================================================================================================== auto-fix
+def _crash_path():
+    return os.path.join(bw_paths.kronos(), "crash", "crash.txt")
+
+
+def _crash_mtime():
+    p = _crash_path()
+    try:
+        return os.path.getmtime(p) if os.path.isfile(p) else 0.0
+    except OSError:
+        return 0.0
+
+
+def _capture_crash(out_dir, prev_mtime, log):
+    """If kronos\\crash\\crash.txt was updated during this map, copy it into out_dir and return (path, signature)."""
+    p = _crash_path()
+    mt = _crash_mtime()
+    if mt <= prev_mtime or not os.path.isfile(p):
+        return None, None
+    dst = os.path.join(out_dir, "crash.txt")
+    sig = None
+    try:
+        os.makedirs(out_dir, exist_ok=True)
+        shutil.copy2(p, dst)
+        with open(dst, encoding="utf-8", errors="replace") as fh:
+            for ln in fh:
+                s = ln.strip()
+                if any(k in s for k in ("Exception", "EXCEPTION", "0xC000", "cod25-cod.exe+", "Fault", "Address")):
+                    sig = s[:160]
+                    break
+        log("  captured new crash dump -> %s%s" % (dst, (" (%s)" % sig) if sig else ""))
+        return dst, sig
+    except OSError:
+        return None, None
+
+
+def _backup_file(path, label, log):
+    """Backup a file via bw_backup (if available) or beside it as .bak_<stamp>."""
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        import bw_backup
+        bdir = bw_backup.backup([path], label=label)
+        log("  auto-fix backup: %s" % bdir)
+        return bdir
+    except Exception:  # noqa: BLE001
+        dst = "%s.bak_%s" % (path, datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
+        try:
+            shutil.copy2(path, dst)
+            return dst
+        except OSError:
+            return None
+
+
+def preflight_heal(cfg, rep, dry_run, log):
+    """Safe pre-flight repairs before overnight testing: stale GSC bundles + orphaned test mods."""
+    if not cfg.get("auto_fix"):
+        return []
+    actions = []
+    # 1. Check GSC bundles (stale bundles or loose scripts burning the 64-slot cap)
+    try:
+        import gsc_bundle as GB
+        st = GB.status() if hasattr(GB, "status") else None
+        needs_bundle = False
+        if isinstance(st, dict):
+            needs_bundle = bool(st.get("stale") or st.get("loose"))
+        if needs_bundle:
+            if dry_run:
+                actions.append("[dry-run] would run gsc_bundle.install() to rebuild stale/loose GSC bundles")
+            else:
+                log("preflight auto-fix: rebuilding stale/loose GSC bundles via gsc_bundle.install()...")
+                rc = GB.install()
+                actions.append("rebuilt GSC bundles (rc=%s)" % rc)
+    except Exception as ex:  # noqa: BLE001
+        log("preflight GSC check skipped: %s" % ex)
+    # 2. Clean orphaned wall_piece_check test mods left in kronos\mods from an earlier crash
+    mods_dir = bw_paths.kronos_mods()
+    if os.path.isdir(mods_dir):
+        for name in sorted(os.listdir(mods_dir)):
+            if name.startswith("blackwing_wpc_"):
+                full = os.path.join(mods_dir, name)
+                if dry_run:
+                    actions.append("[dry-run] would remove orphaned wall_piece_check mod %s" % name)
+                else:
+                    try:
+                        shutil.rmtree(full)
+                        actions.append("removed orphaned wall_piece_check mod %s" % name)
+                    except OSError as ex:
+                        log("preflight could not remove %s: %s" % (name, ex))
+    if actions:
+        rep.setdefault("preflight_fixes", []).extend(actions)
+        for a in actions:
+            log("  PREFLIGHT FIX: %s" % a)
+    return actions
+
+
+def auto_fix_map(entry, row, lr, cfg, rep, dry_run, log):
+    """Attempt safe, deterministic repairs for a map that finished FAIL or WARN.
+    Returns {"fixes": [str], "retest": bool}."""
+    out = {"fixes": [], "retest": False}
+    if not cfg.get("auto_fix") or row.get("verdict") not in ("FAIL", "WARN"):
+        return out
+    key = entry["key"]
+    host = entry.get("bo7map") or ""
+    proj = entry.get("project")
+    # 1. Transient lobby failure ("private party down"): wait and retry once
+    if row.get("match") == "lobby_fail" or (row.get("match") != "match" and row.get("lobby_fail")):
+        out["fixes"].append("transient BO7 lobby failure detected: queued 1 clean retry after 20s cooldown")
+        out["retest"] = True
+        if not dry_run:
+            time.sleep(20)
+        return out
+    # 2. Wall / jump / badspot failures -> run map_live_results.fix_walls + wall_piece_check.apply
+    has_wall_issue = bool(row.get("wall_fails") or row.get("failed_tiles") or (row.get("badspots") or 0) > 0)
+    if row.get("jump"):
+        parts = row["jump"].split("/")
+        if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit() and int(parts[0]) < int(parts[1]):
+            has_wall_issue = True
+    if has_wall_issue and proj and os.path.isfile(proj):
+        try:
+            import map_live_results as LR
+            import wall_piece_check as WPC
+            # First apply any already-proven host brush sources for this pack
+            ap = WPC.apply(keys=[key], bo7map=host, write=not dry_run, log=lambda s: log("    [wpc] " + s))
+            if ap.get("changes"):
+                out["fixes"].append("wall_piece_check applied %d proven brush source(s) on %s" % (len(ap["changes"]), host))
+                out["retest"] = True
+            # Run map_live_results.fix_walls to diagnose remaining wall/jump failures
+            fw = LR.fix_walls(proj, results=lr, dry_run=dry_run, log=lambda s: log("    [fix_walls] " + s))
+            if fw.get("wall_piece_check"):
+                rep.setdefault("wpc_needed", [])
+                if host and host not in rep["wpc_needed"]:
+                    rep["wpc_needed"].append(host)
+                out["fixes"].append("queued unproven wall class(es) for host %s: %s" % (
+                    host, ", ".join(sorted(fw["wall_piece_check"]))))
+            # Apply generated _wallfix.json safely over project (after backup) if wall actions were written
+            fix_out = fw.get("out")
+            wall_acts = [a["kind"] for w in (fw.get("walls") or {}).values() for a in w.get("actions") or []
+                         if a.get("kind") in ("raise_top", "swap_class", "switch_source")]
+            if wall_acts and fix_out and os.path.isfile(fix_out) and not dry_run:
+                _backup_file(proj, "overnight_wallfix_" + key, log)
+                shutil.copy2(fix_out, proj)
+                out["fixes"].append("applied %d wall fix(es) to %s (%s)" % (
+                    len(wall_acts), os.path.basename(proj), ", ".join(sorted(set(wall_acts)))))
+                # Try rebuilding the pack so the re-test runs the newly fixed geometry
+                try:
+                    import bo7_test_runner as TR
+                    mi = TR._mi()
+                    if hasattr(mi, "build_project"):
+                        rc, _ = TR._call(mi.build_project, proj)
+                        out["fixes"].append("rebuilt map pack after wall fix (rc=%s)" % rc)
+                except Exception as rex:  # noqa: BLE001
+                    log("  pack rebuild after wall fix skipped: %s" % rex)
+                out["retest"] = True
+            elif wall_acts and dry_run:
+                out["fixes"].append("[dry-run] would apply %d wall fix(es) to %s" % (len(wall_acts), os.path.basename(proj)))
+        except Exception as ex:  # noqa: BLE001
+            log("  auto-fix wall repair error on %s: %s" % (key, ex))
+    return out
+
+
+def run_maps(cfg, info, bundle, rep, st, dry_run, log, safety, on_shot, t_run0,
+             launch_authorized=False):
     import bo7_test_runner as TR
     entries = map_entries(info, cfg)
     root = os.path.join(bw_paths.logs(), "overnight", rep["run_id"])
@@ -502,7 +694,9 @@ def run_maps(cfg, info, bundle, rep, st, dry_run, log, safety, on_shot, t_run0):
         st["current_backup"] = plan["backup"]
         save_state(st)
         t0 = time.time()
-        res = TR.run(plan, dry_run=False, log=lambda s: log("  " + s), safety=safety, on_shot=on_shot)
+        crash_mt0 = _crash_mtime()
+        res = TR.run(plan, dry_run=False, log=lambda s: log("  " + s), safety=safety, on_shot=on_shot,
+                     launch_authorized=launch_authorized)
         res["seconds"] = int(time.time() - t0)
         res["out"] = out
         if res.get("stopped") or safety.stopped():       # STOP / Esc / prompt: not the map's fault, redo it on resume
@@ -515,7 +709,46 @@ def run_maps(cfg, info, bundle, rep, st, dry_run, log, safety, on_shot, t_run0):
         text = TR.read_log(logp)
         parsed = parse_map_log(text, e["key"])
         dbg = os.path.join(out, "geo_port_dbg_%s.json" % e["key"])
-        row = map_row(e, res, parsed, live_results(e, logp, dbg if os.path.isfile(dbg) else None))
+        lr = live_results(e, logp, dbg if os.path.isfile(dbg) else None)
+        row = map_row(e, res, parsed, lr)
+        cfile, csig = _capture_crash(out, crash_mt0, log)
+        if cfile:
+            row["crash_file"] = cfile
+            if csig:
+                row["crash_sig"] = csig
+        # Auto-fix broken maps + optional 1x re-test when time budget permits
+        if cfg.get("auto_fix") and row["verdict"] in ("FAIL", "WARN"):
+            fix_res = auto_fix_map(e, row, lr, cfg, rep, dry_run, log)
+            if fix_res["fixes"]:
+                row["fixes"] = fix_res["fixes"]
+                log("  AUTO-FIX %s: %s" % (e["key"], "; ".join(fix_res["fixes"])))
+            left_rt = cfg["hours"] * 60 - (time.time() - t_run0) / 60
+            if fix_res["retest"] and cfg.get("fix_retest") and left_rt >= _est_minutes(cfg):
+                log("  RE-TESTING %s after auto-fix..." % e["key"])
+                before_v = row["verdict"]
+                out_rt = os.path.join(root, e["key"] + "_retest")
+                plan_rt = TR.make_plan(bundle=bundle, key=e["key"], row=e["row"], mode=e["mode"], minutes=cfg["minutes"],
+                                       match_timeout=cfg["match_timeout"], shots_every=cfg["shots_every"],
+                                       after=cfg["after"], out=out_rt)
+                plan_rt["final_shot"] = True
+                wait_game_free(cfg, safety, log)
+                t_rt = time.time()
+                res_rt = TR.run(plan_rt, dry_run=False, log=lambda s: log("  [retest] " + s), safety=safety,
+                                on_shot=on_shot, launch_authorized=launch_authorized)
+                res_rt["seconds"] = int(time.time() - t_rt)
+                res_rt["out"] = out_rt
+                if not (res_rt.get("stopped") or safety.stopped()):
+                    logp_rt = os.path.join(out_rt, "poi_reg.log")
+                    text_rt = TR.read_log(logp_rt)
+                    parsed_rt = parse_map_log(text_rt, e["key"])
+                    dbg_rt = os.path.join(out_rt, "geo_port_dbg_%s.json" % e["key"])
+                    lr_rt = live_results(e, logp_rt, dbg_rt if os.path.isfile(dbg_rt) else None)
+                    row_rt = map_row(e, res_rt, parsed_rt, lr_rt)
+                    row_rt["fixes"] = fix_res["fixes"]
+                    row_rt["before_verdict"] = before_v
+                    row_rt["retested"] = True
+                    row = row_rt
+                    log("  RE-TEST %s: %s -> %s" % (e["key"], before_v, row["verdict"]))
         rep["maps"].append(row)
         st["current"], st["current_backup"] = None, None
         save_state(st)
@@ -705,8 +938,14 @@ def run_walls(cfg, info, rep, st, dry_run, log, safety, on_shot, t_run0):
 
 
 # ===================================================================================================== run
-def run(cfg, dry_run=True, log=print, safety=None, on_shot=None, report_dir=None):
+def run(cfg, dry_run=True, log=print, safety=None, on_shot=None, report_dir=None,
+        launch_authorized=False):
     """the whole overnight -> report dict (summary_line, maps, walls, report path)"""
+    if not dry_run and not launch_authorized:
+        message = "live overnight BO7 test refused: explicit owner authorization is required"
+        log("AUTHORIZATION REQUIRED: " + message)
+        return {"run_id": None, "maps": [], "walls": {}, "finished": False, "dry_run": False,
+                "authorization_required": True, "error": message, "summary_line": "AUTHORIZATION_REQUIRED"}
     import auto_tester_core as C
     bundle = pick_bundle(cfg, log)
     info = bundle_info(bundle)
@@ -763,10 +1002,13 @@ def run(cfg, dry_run=True, log=print, safety=None, on_shot=None, report_dir=None
                 log("resume: restored %s (map %s was cut off)" % (st["current_backup"], st["current"]))
             save_state(st)
             write_report(rep, report_dir)
+        preflight_heal(cfg, rep, dry_run, log)
         if cfg["plan"] in ("maps", "both"):
-            run_maps(cfg, info, bundle, rep, st, dry_run, log, safety, on_shot, t_run0)
-        if cfg["plan"] in ("walls", "both"):
-            run_walls(cfg, info, rep, st, dry_run, log, safety, on_shot, t_run0)
+            run_maps(cfg, info, bundle, rep, st, dry_run, log, safety, on_shot, t_run0,
+                     launch_authorized=launch_authorized)
+        if cfg["plan"] in ("walls", "both") or (cfg.get("auto_fix") and rep.get("wpc_needed")):
+            wall_cfg = dict(cfg, apply=True if cfg.get("auto_fix") else cfg["apply"])
+            run_walls(wall_cfg, info, rep, st, dry_run, log, safety, on_shot, t_run0)
         rep["finished"] = not dry_run
         rep["ended"] = datetime.datetime.now().isoformat(timespec="seconds")
     except (_Stopped, C.StopRun) as ex:

@@ -1,0 +1,30 @@
+{
+  "id": "studio_2d3d",
+  "name": "2D/3D Studio",
+  "script": "tools\\studio_2d3d.pyw",
+  "category": "maps",
+  "description": "Blackwing 2D/3D Studio (12-01) for the older CoDs (World at War T4, Black Ops 1 T5), BO3 and BO7, one Target switch for every tab. MAP DESIGNER: 2D top-down editor (grid + snap, rooms, walls, doors with price + zone + width, player spawns, zombie risers, Mystery Box, perk machines, wall-buys, Pack-a-Punch, armor wall, Wunderfizz, trap placeholders, layers, level, measure in CoD units / metres / feet, select-move, Del, undo / redo) beside a live 3D view (orbit / pan / zoom; pure Tk canvas via map_preview3d - no OpenGL lib installed). Reads and writes the SAME project as the Map Maker (data\\maps\\<key>.json, edits through map_maker_core + map_buyables), Open in Map Maker button; Export for Target = the Map Maker's exporters (BO3 export_to_bo3 / WaW + BO1 export_to_oldcod, UNVERIFIED: no T4/T5 Mod Tools here); BO7 = look-alike plan preview (build in the Map Maker). ASSETS 2D: icons / HUD pictures / faces / textures / loading screens / lobby cards; draw with our own vector symbols (perk badge or augment emblem), import, paint, resize (fit / fill / stretch) to the target (pow2 + small sizes for WaW / BO1; BO7 mod sizes: perk 64, aug / face 256, loading 1920x1080, card 1280x720), checks + image budget (BO3 512 materials; BO7 replace-by-name is safer); write to the asset library (asset_hub_core) or BO7: stage under D:\\zm_bo7_staging\\studio_2d3d\\bo7_images\\<mod>\\images, optional write into kronos\\mods\\<mod>\\images only with BO7 closed + backup. ASSETS 3D: library models viewed (model_viewer_core software renderer), tri / bone / material / texture limits per target, Simplify + re-export (Blender headless decimate, then asset_hub_core.import_asset budget fit) as <name>_<target>_lo; BO7: BO7 model browser (asset_hub_bo7, BO7's own models for look-alikes) + Open Asset Hub. Core: tools\\studio_2d3d_core.py (CLI info / check-model / image). Tests: tools\\tests\\test_studio_2d3d.py.",
+  "exe_name": "Blackwing 2D 3D Studio",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

@@ -133,6 +133,19 @@ BO7 = {
     "sat_lm_ztronjetgun_mp": ("Jet Gun (ztron4)", "ww", "wind blower (ztron4 map only)", False),
     "sat_lm_ztrondeathmachine_mp": ("Death Machine (ztron4)", "ww", "minigun (ztron4 map only)", False),
 }
+# 12-01 BO6 wonder weapons in BO7 (data/box_wonder_weapons.json): the BO6 names to TRY (built from the BO6 model names,
+# NOT verified in game: proven False). The GSC asks weaponexists() and falls back to the verified BO7 names after them.
+try:
+    _box_ww_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data",
+                                "box_wonder_weapons.json")
+    with open(_box_ww_path, encoding="utf8") as _box_ww_stream:
+        _box_ww_document = json.load(_box_ww_stream)
+    for _k, _w in _box_ww_document.get("weapons", {}).items():
+        for _s in _w.get("try", []):
+            BO7.setdefault(re.sub(r"[^a-z0-9_]", "", str(_s).lower()),
+                           (_w.get("name", _k) + " (BO6, unverified name)", "ww", "BO6 wonder weapon candidate", False))
+except (OSError, ValueError):
+    pass
 # a stem that is not proven gets a proven fall-back (the GSC takes the first stem the map can build)
 FALLBACK = {
     "sat_ar_hawk": ["sat_ar_kite"], "sat_ar_wren": ["sat_ar_kite"], "sat_sm_civet": ["sat_sm_bear"],
@@ -462,6 +475,9 @@ def rarity_of(e):
 
 
 def main():
+    if any(arg in ("-h", "--help") for arg in sys.argv[1:]):
+        print(__doc__)
+        return 0
     # 11-29 WEAPON MAKER: once the owner edited guns in tools\weapon_maker.pyw, data/weapons_map.json is the source of
     # truth; a fresh import from the BO3 files would throw those edits away, so it needs --from-bo3 on purpose.
     wlog = os.path.join(HERE, "data", "weapon_maker_log.json")
@@ -727,10 +743,135 @@ def gsc_field(s):
     return str(s).replace("|", "/").replace('"', "'").replace("\\", "")
 
 
-def stage(data):
+BOX_WW_JSON = os.path.join(HERE, "data", "box_wonder_weapons.json")
+
+
+def box_ww_data():
+    try:
+        with open(BOX_WW_JSON, encoding="utf8") as stream:
+            return json.load(stream)
+    except (OSError, ValueError):
+        return {"weapons": {}, "maps": []}
+
+
+def merge_box_ww(data):
+    """12-01: the BO6 wonder weapons of data/box_wonder_weapons.json as our guns (group ww: ARMORY 'ww' row, box roll,
+    EE reward). Stems = the BO6 names to try first, then the verified BO7 fallback. Idempotent (updates by key, a new
+    key gets the next gsc_index so existing ARMORY numbers never move). Returns the number of new guns."""
+    bw = box_ww_data()
+    by_key = {e["key"]: e for e in data["guns"]}
+    nxt = max([e.get("gsc_index", -1) for e in data["guns"]] + [-1]) + 1
+    added = 0
+    for k, w in bw.get("weapons", {}).items():
+        stems = []
+        for n in list(w.get("try", [])) + list(w.get("fallback", [])):
+            n = re.sub(r"[^a-z0-9_]", "", str(n).lower())
+            if n and n not in stems:
+                stems.append(n)
+        fb = (w.get("fallback") or ["sat_ww_raygunmark2"])[0]
+        e = by_key.get(k)
+        if e is None:
+            e = {"key": k, "bo3_id": k, "bo3_class": "ww", "map": "all", "confidence": 1, "where": [], "wall_cost": 0,
+                 "v1": False, "gsc_index": nxt}
+            nxt += 1
+            added += 1
+            data["guns"].append(e)
+        e.update({"group": "ww", "our_name": w.get("name", k), "pap_name": w.get("pap", w.get("name", k) + " (Upgraded)"),
+                  "bo7_stems": stems, "feel": "BO6 wonder weapon shipped in BO7 (BO6 name tried first, unverified)",
+                  "box_sw": 0, "box_hv": 0, "fx": w.get("fx") or "-",
+                  "fx_note": "native BO6 behaviour when the BO6 name resolves; else the fallback %s" % fb,
+                  "source": "data/box_wonder_weapons.json", "status": "mapped", "bo7_name": "BO6, else " + fb,
+                  "bo7_class": "ww", "bo7_stem": fb, "proven_give": False, "rarity": int(w.get("rarity", 5))})
+    return added
+
+
+def mapww_rows():
+    """GSC rows "match|gun key,gun key|permille|box" for bw_wp_mapww_build (one row per match text, file order)"""
+    bw = box_ww_data()
+    out = []
+    for r in bw.get("maps", []):
+        keys = [k for k in r.get("ww", []) if k in bw.get("weapons", {})]
+        if not keys:
+            continue
+        for m in r.get("match", []):
+            m = re.sub(r"[^a-z0-9_]", "", str(m).lower())
+            if m:
+                out.append("%s|%s|%d|%d" % (m, ",".join(keys), int(r.get("chance_permille", 40)), int(r.get("box", 1))))
+    return out
+
+
+BOX_LISTS_JSON = os.path.join(HERE, "data", "box_lists.json")
+# 12-01 BOX MAKER: tools/box_maker_core.py sets this to its unsaved lists while it stages (None = read BOX_LISTS_JSON)
+BOX_LISTS_DATA = None
+
+
+def boxlist_rows():
+    """GSC rows of the per-map Mystery Box lists (bw_wp_boxl_build in the template); [] = no box_lists.json = box as before"""
+    try:
+        import box_maker_core
+    except ImportError:
+        return []
+    lists = BOX_LISTS_DATA if BOX_LISTS_DATA is not None else box_maker_core.load_lists(BOX_LISTS_JSON, default_if_missing=False)
+    if not lists:
+        return []
+    return box_maker_core.gsc_rows(lists)
+
+
+# 12-01 GUN TOOL: tools/gun_tool_core.py sets this to {"gun_tool":.., "economy":.., "workbench":..} (unsaved) while it stages
+GT_DATA = None
+
+
+def gt_rows():
+    """GSC rows of the Gun Tool (wall guns, PaP, rarity, armory), Economy Maker and Workbench Maker; [] = none saved"""
+    try:
+        import gun_tool_core
+    except ImportError:
+        return []
+    return gun_tool_core.all_rows(GT_DATA)
+
+
+CLASS_MAKER_BEGIN = "// ===== BEGIN CLASS MAKER (tools\\class_core.py) ====="
+CLASS_MAKER_END = "// ===== END CLASS MAKER ====="
+
+
+def _class_maker_block(text, label):
+    """Return the single complete Class Maker block, or None when the file has none."""
+    has_start = CLASS_MAKER_BEGIN in text
+    has_end = CLASS_MAKER_END in text
+    if not has_start and not has_end:
+        return None
+    if (not has_start or not has_end or text.count(CLASS_MAKER_BEGIN) != 1
+            or text.count(CLASS_MAKER_END) != 1):
+        raise ValueError("%s has malformed or duplicate Class Maker block markers; refusing to drop its data" % label)
+    start = text.index(CLASS_MAKER_BEGIN)
+    end = text.index(CLASS_MAKER_END, start) + len(CLASS_MAKER_END)
+    return text[start:end]
+
+
+def template_with_live_class_maker_block(template, live_gsc_path):
+    """Carry the installed Class Maker block into weapon rebuilds so Gun Tool/Box Maker cannot erase it."""
+    if not live_gsc_path or not os.path.isfile(live_gsc_path):
+        return template
+    with open(live_gsc_path, encoding="utf-8") as fh:
+        live = fh.read()
+    live_block = _class_maker_block(live, live_gsc_path)
+    if live_block is None:
+        return template
+    old_block = _class_maker_block(template, "weapon generator template")
+    if old_block is None:
+        raise ValueError("weapon generator template has no Class Maker block; refusing to overwrite an installed block")
+    start = template.index(CLASS_MAKER_BEGIN)
+    end = template.index(CLASS_MAKER_END, start) + len(CLASS_MAKER_END)
+    return template[:start] + live_block + template[end:]
+
+
+def stage(data, live_gsc_path=None):
+    merge_box_ww(data)
     guns = [e for e in data["guns"] if "gsc_index" in e]
     guns.sort(key=lambda e: e["gsc_index"])
-    write_gsc(data, guns)
+    template = template_with_live_class_maker_block(
+        GSC, live_gsc_path or os.path.join(MOD, "gsc_src", "zm_blackwing_weapons.gsc"))
+    write_gsc(data, guns, gsc_template=template)
     write_lua(data, guns)
 
 
@@ -738,7 +879,7 @@ def chunk(lst, n):
     return [lst[i:i + n] for i in range(0, len(lst), n)]
 
 
-def write_gsc(data, guns):
+def write_gsc(data, guns, gsc_template=None):
     defs = ["%s|%s|%s|%s|%s|%d|%d|%d|%s" % (e["key"], gsc_field(e["our_name"]), gsc_field(e["pap_name"]), ",".join(e["bo7_stems"]),
                                             e["group"], e["box_sw"], e["box_hv"], e["rarity"], e["fx"] or "-") for e in guns]
     fns, calls = [], []
@@ -773,13 +914,36 @@ def write_gsc(data, guns):
         '    {\n        setdvar("bw_wp_give_%s", "0");\n        bw_wp_give_all(int(level.bw_gp_v) - 1);\n    }' % (k, k)
         for k, _, _ in ROWS)
     clears = "\n".join('    setdvar("bw_wp_give_%s", "0");' % k for k, _, _ in ROWS)
-    src = (GSC.replace("@@DEFCALLS@@", "\n".join(calls)).replace("@@NAMECALLS@@", "\n".join(ncalls))
+    src = ((GSC if gsc_template is None else gsc_template).replace("@@DEFCALLS@@", "\n".join(calls)).replace("@@NAMECALLS@@", "\n".join(ncalls))
            .replace("@@WALLCALLS@@", "\n".join(wcalls)).replace("@@GG@@", " ".join(data["gauntlet"]))
            .replace("@@POLLS@@", polls).replace("@@CLEARS@@", clears).replace("@@USINGS@@", "\n".join("#using %s;" % u for u in USINGS))
-           + "\n" + "\n".join(fns) + "\n" + "\n".join(nfns) + "\n" + "\n".join(wfns))
+           + "\n" + "\n".join(fns) + "\n" + "\n".join(nfns) + "\n" + "\n".join(wfns)
+           + "\n// 12-01 BO6 wonder weapons per map (data/box_wonder_weapons.json): match|gun keys|chance per 1000|box\n"
+           + "bw_wp_mapww_rows()\n{\n" + "\n".join("    level.bw_wp_mww[level.bw_wp_mww.size] = %s;" % q(r) for r in mapww_rows())
+           + "\n}\n")
+    # 12-01 BOX MAKER: per-map Mystery Box lists (data/box_lists.json), 40 rows per function
+    bfns, bcalls = [], []
+    for n, part in enumerate(chunk(boxlist_rows(), 40), 1):
+        bfns.append("bw_wp_boxl_rows_%d()\n{\n%s\n}\n" % (n, "\n".join("    level.bw_wp_bxl[level.bw_wp_bxl.size] = %s;" % q(r) for r in part)))
+        bcalls.append("    bw_wp_boxl_rows_%d();" % n)
+    # 12-01 GUN TOOL / ECONOMY / WORKBENCH rows (data/gun_tool.json, economy.json, workbench.json), 40 per function
+    gfns, gcalls = [], []
+    for n, part in enumerate(chunk(gt_rows(), 40), 1):
+        gfns.append("bw_gt_rows_%d()\n{\n%s\n}\n" % (n, "\n".join("    level.bw_gt_rows[level.bw_gt_rows.size] = %s;" % q(r) for r in part)))
+        gcalls.append("    bw_gt_rows_%d();" % n)
+    src += ("\n// 12-01 Gun Tool / Economy / Workbench rows (tools/gun_tool_core.py)\nbw_gt_rows()\n{\n" + "\n".join(gcalls) + "\n}\n"
+            + ("\n" + "\n".join(gfns) if gfns else ""))
+    src += ("\n// 12-01 Mystery Box lists (data/box_lists.json, tools/box_maker.pyw): L|list|match|scope|keep, E|list|gun|weight|ww,"
+            " B|list|BO7 stem|weight|ww\nbw_wp_boxl_rows()\n{\n" + "\n".join(bcalls) + "\n}\n" + ("\n" + "\n".join(bfns) if bfns else ""))
+    # 12-03 the CLASS MAKER block goes to the end, where class_core.inject puts it: both tools then write the same file
+    ca, cb = src.find(CLASS_MAKER_BEGIN), src.find(CLASS_MAKER_END)
+    if -1 < ca < cb:
+        cb += len(CLASS_MAKER_END)
+        src = (src[:ca].rstrip("\n") + "\n\n" + src[cb:].lstrip("\n")).rstrip("\n") + "\n" + src[ca:cb] + "\n"
     p = os.path.join(HERE, "staged", "weapons", "scripts")
     os.makedirs(p, exist_ok=True)
-    open(os.path.join(p, "zm_blackwing_weapons.gsc"), "w", encoding="utf8", newline="\n").write(src)
+    with open(os.path.join(p, "zm_blackwing_weapons.gsc"), "w", encoding="utf8", newline="\n") as fh:
+        fh.write(src)
 
 
 def lua_s(s):
@@ -797,7 +961,8 @@ def write_lua(data, guns):
         .replace("@@COUNT@@", str(len(guns)))
     p = os.path.join(HERE, "staged", "weapons", "lua")
     os.makedirs(p, exist_ok=True)
-    open(os.path.join(p, "blackwing_weapons_post.lua"), "w", encoding="utf8", newline="\n").write(src)
+    with open(os.path.join(p, "blackwing_weapons_post.lua"), "w", encoding="utf8", newline="\n") as fh:
+        fh.write(src)
 
 
 # the same #using set as the room maps (bo3_map_to_bo7.py USINGS, linked in game) + the status effects
@@ -813,17 +978,44 @@ scripts\common\ai\aitypes\shared\zombie\zombie_utils
 scripts\common\status_effects\effect_slow
 scripts\common\status_effects\effect_stun
 scripts\common\status_effects\effect_burn
-scripts\mp\zm\zm_utility""".split("\n")
+scripts\mp\zm\zm_utility
+scripts\mp\currency
+scripts\mp\pack_a_punch
+scripts\mp\loot\common_item_weapon
+scripts\mp\armor
+scripts\mp\zm\systems\zm_armor""".split("\n")
 
-GSC = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bo3_weapons_to_bo7_template.gsc"), encoding="utf8").read() \
-    if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bo3_weapons_to_bo7_template.gsc")) else ""
-LUA = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bo3_weapons_to_bo7_template.lua"), encoding="utf8").read() \
-    if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bo3_weapons_to_bo7_template.lua")) else ""
+def _read_template(filename):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), filename)
+    try:
+        with open(path, encoding="utf8") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
+GSC = _read_template("bo3_weapons_to_bo7_template.gsc")
+LUA = _read_template("bo3_weapons_to_bo7_template.lua")
 
 
 def stage_only():
-    data = json.load(open(os.path.join(HERE, "data", "weapons_map.json"), encoding="utf8"))
+    if any(arg in ("-h", "--help") for arg in sys.argv[1:]):
+        print(__doc__)
+        return 0
+    with open(os.path.join(HERE, "data", "weapons_map.json"), encoding="utf8") as stream:
+        data = json.load(stream)
+    n0 = len(data["guns"])
     stage(data)
+    if len(data["guns"]) != n0 or "--save-map" in sys.argv:   # 12-01: keep the merged BO6 wonder weapons in the map
+        data["count"] = len(data["guns"])
+        try:   # counts / default names / gsc_index exactly as the Weapon Maker derives them
+            import weapon_build
+            weapon_build.recompute(data)
+        except ImportError:
+            pass
+        with open(os.path.join(HERE, "data", "weapons_map.json"), "w", encoding="utf8") as stream:
+            json.dump(data, stream, indent=1, ensure_ascii=False)
+        write_review(data)
     print("staged from weapons_map.json: %d guns" % len([e for e in data["guns"] if "gsc_index" in e]))
 
 
@@ -835,12 +1027,23 @@ def install():
         print("installed", dst)
 
 
-if __name__ == "__main__":
+def cli(argv=None):
+    """Dispatch the legacy weapon exporter CLI; help always wins over every action flag."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    if any(arg in ("-h", "--help") for arg in args):
+        print(__doc__)
+        return 0
     if not GSC or not LUA:
-        sys.exit("template files tools/bo3_weapons_to_bo7_template.gsc / .lua missing")
-    if "--stage-only" in sys.argv:
+        print("template files tools/bo3_weapons_to_bo7_template.gsc / .lua missing", file=sys.stderr)
+        return 2
+    if "--stage-only" in args:
         stage_only()
     else:
         main()
-    if "--install" in sys.argv:
+    if "--install" in args:
         install()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(cli())

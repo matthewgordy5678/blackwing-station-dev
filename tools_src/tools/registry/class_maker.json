@@ -1,0 +1,38 @@
+{
+  "id": "class_maker",
+  "name": "Class Maker",
+  "script": "tools\\class_maker.pyw",
+  "description": "Create-a-class / loadouts for every CoD target (BO7 Kronos, BO3, WaW, BO1, BO2 Plutonium, MW2 IW4x, MW3 Plutonium IW5, CoD4): name, icon, primary + secondary gun from the Gun Tool (BO7 rarity, attachments where the game has them), lethal + tactical, our 215 perks + stock perks, field upgrade + ammo mod, start points / armor, optional hero, map rules. Option: class locks the starting loadout only, or refill on respawn; players may pick at spawn (D-pad left). BO7 = a block inside zm_blackwing_weapons.gsc (staged + acts compile GetZero 0 + pool check, main Claude installs); F7 rows in MATCH SETUP (Class / Class Mode / Give Class Now). Other games: give-loadout scripts (+ classTable-style presets for MP), UNVERIFIED when the game is not installed.",
+  "category": "content",
+  "exe_name": "Blackwing Class Maker",
+  "core": "tools\\class_core.py",
+  "data": "data\\classes\\classes.json",
+  "output": "D:\\zm_bo7_staging\\classes\\<game>\\",
+  "switch": "py -3.12 tools\\class_core.py check | build <bo7|bo3|waw|bo1|bo2|iw4x|iw5|cod4|all> [--no-pool] | menu [--apply]  (in game: dvars bw_cl_pick / bw_cl_refill / bw_cl_now / bw_cl_spick)",
+  "tests": "py -3.12 -m unittest tools/tests/test_class_maker.py",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

@@ -3,5 +3,30 @@
   "name": "Harvest Barrel Writer (Offline)",
   "script": "tools\\barrel_writer_studio.pyw",
   "category": "maps",
-  "description": "Convert the Harvest barrel handoff ZIP into a new offline prop-stream folder. Open its manifest.json with Harvest Barrel Preview. Does not write a native BO7 package or change game files."
+  "description": "Convert the Harvest barrel handoff ZIP into a new offline prop-stream folder. Open its manifest.json with Harvest Barrel Preview. Does not write a native BO7 package or change game files.",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

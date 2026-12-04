@@ -1,4 +1,4 @@
-﻿"""Perk icons v2 (12-01, player feedback: "I wish they all had unique icons so we can SEE why each is different").
+"""Perk icons v2 (12-01, player feedback: "I wish they all had unique icons so we can SEE why each is different").
 
 Every one of the 215 perks gets its OWN symbol on the menu/HUD badge bw_perk_<id>.png (the shield frame + the perk's colour
 family stay as before; the tiny 2-letter badges are gone). The symbol is the same one the perk's Augments icon
@@ -22,7 +22,7 @@ import make_augment_icons as mai  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE = r"C:\BO7 Kronos\cod25\kronos\mods\blackwing_menu\images"
-BO3_TEX = os.environ.get("BW_BO3_TEX", os.path.join(os.path.expanduser("~"), "Desktop", "zm_battlefront_outbreak", "zm_battlefront_outbreak", "texture_assets", "zm_battlefront_outbreak"))
+BO3_TEX = os.path.expanduser(r"~\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\texture_assets\zm_battlefront_outbreak")
 ICONS_JSON = os.path.join(ROOT, "data", "research", "icons.json")
 PERKS_JSON = os.path.join(ROOT, "data", "perks", "perks.json")
 

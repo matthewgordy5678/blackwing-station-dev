@@ -6,6 +6,46 @@
   "category": "test",
   "exe_name": "Blackwing Auto Tester",
   "core": "tools\\auto_tester_core.py",
-  "helpers": ["tools\\bo7_test_runner.py", "tools\\test_runner\\prep_desktop.ps1", "data\\autotest\\pack_match.json", "data\\autotest\\map_pack_test.json", "data\\autotest\\safety.json"],
-  "cli": "py -3 tools\\auto_tester_core.py --list | --validate | --dry-run <script> [--var k=v] | --run <script>; py -3.12 tools\\bo7_test_runner.py --project <json> | --bundle <name> --key <key> [--row N] [--dry-run]"
+  "helpers": [
+    "tools\\bo7_test_runner.py",
+    "tools\\test_runner\\prep_desktop.ps1",
+    "data\\autotest\\pack_match.json",
+    "data\\autotest\\map_pack_test.json",
+    "data\\autotest\\safety.json",
+    "shared_asset_review.py",
+    "asset_readiness.py",
+    "runtime_plan.py",
+    "loader_contract.py",
+    "asset_inventory.py",
+    "model_bundle_deep_check.py",
+    "prepare_handoff.py",
+    "skeleton_compat.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py",
+    "maintenance_recovery.py",
+    "studio_health.py",
+    "edit_lock.py",
+    "bw_backup.py",
+    "build_all_exes.py",
+    "verify_exes_and_drive.py",
+    "native_asset_bridge.py",
+    "tools\\bo7_native\\runtime_backend.py",
+    "tools\\bo7_native\\gate_verifier.py",
+    "tools\\bo7_native\\kronos_local_assets.py",
+    "tools\\bo7_native\\version_compatibility.py"
+  ],
+  "cli": "py -3 tools\\auto_tester_core.py --list | --validate | --dry-run <script> [--var k=v] | --run <script> --confirm-live-run [--var k=v]; py -3.12 tools\\bo7_test_runner.py --project <json> | --bundle <name> --key <key> [--row N] --dry-run or --confirm-live-run",
+  "cod_targets": [
+    "bo7"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": false,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

@@ -1,0 +1,39 @@
+{
+  "category": "content",
+  "needs": "Python 3.12 (tkinter); acts.exe for the GSC compile check",
+  "id": "workbench_maker",
+  "name": "Blackwing Workbench Maker",
+  "script": "tools\\workbench_maker.pyw",
+  "exe_name": "Blackwing Workbench Maker",
+  "icon": "tools\\workbench_maker.ico",
+  "core": "tools\\workbench_core.py",
+  "data": "data\\workbench.json",
+  "data_optional": true,
+  "description": "Crafting tables per map (world spots, glow) + recipes: armor vest, plates, max ammo, guns, points (wired in BO7 with proven calls); our 10 ammo mods + 18 field upgrades listed but NOT WIRED yet (dvar bw_gt_craft_<kind>). Costs in Salvage / Rare / Essence from the Economy Maker's economy, max per round. In game: tap Use = next recipe, hold = craft. Save & Build: data\\workbench.json + weapon GSC rows (compile GetZero 0, pool check, install when BO7 closed); Target BO3: crafting-table T7 script + spots (staging).",
+  "helpers": [
+    "workbench_core.py",
+    "gun_tool_core.py",
+    "gun_tool_tabs.py",
+    "box_maker_core.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "tests": "tools\\tests\\test_box_maker.py",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

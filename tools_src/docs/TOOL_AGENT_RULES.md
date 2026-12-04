@@ -10,7 +10,7 @@ Project: "Blackwing Station" mod for Black Ops 7 under the offline Kronos loader
 - Mod: `C:\BO7 Kronos\cod25\kronos\mods\blackwing_menu\` (`lua\`, `scripts\`, `images\`). Kronos assets: `C:\BO7 Kronos\cod25\kronos\Assets\`.
 - Live game log: `C:\BO7 Kronos\cod25\poi_reg.log` (overwritten each launch). Old logs: `D:\zm_bo7_logs\`.
 - Python with Pillow + lupa: `E:\bw_tools_build\venv\Scripts\python.exe -I`.
-- BO3 project (on hold, read only): `C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\`.
+- BO3 project (on hold, read only): `%USERPROFILE%\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\`.
 
 ## Proven BO7 facts
 - Kronos loads images, audio, Lua and GSC. **No new models, materials or collision.**

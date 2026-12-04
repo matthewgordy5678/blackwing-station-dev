@@ -252,7 +252,7 @@ Blackwing's phase-1 "17500 assumed" was low because ~22% of its collision was mi
 ### Harvest Feast full plan + streaming loader (scratch only, not installed)
 
 - Plan: `data\geo_port\harvest_all_firefly_geo.json` + `_fit.png` (assumed catalog, 2381 tiles, 367 collision boxes, whole-plan coverage 100%, no doorway blocked) and `harvest_all_firefly_ideal_scale_geo.json` (532).
-- GSC: `C:\Users\Matth\AppData\Local\Temp\claude\9519414f725d5b3e\aa99cf6d-e697-4267-ba32-6720000f2c8f\scratchpad\geo_harvest\zm_geo_harvest_all_firefly.gsc` (and `_ideal_scale`). `acts gscc` OK, GetZero 0, builtin audit clean. The real one is regenerated from the probe JSON: `geo --map harvest --rooms all --catalog <zm_sat_firefly.json> --name harvest_all_firefly [--scale-ok]`.
+- GSC: `%USERPROFILE%\AppData\Local\Temp\claude\9519414f725d5b3e\aa99cf6d-e697-4267-ba32-6720000f2c8f\scratchpad\geo_harvest\zm_geo_harvest_all_firefly.gsc` (and `_ideal_scale`). `acts gscc` OK, GetZero 0, builtin audit clean. The real one is regenerated from the probe JSON: `geo --map harvest --rooms all --catalog <zm_sat_firefly.json> --name harvest_all_firefly [--scale-ok]`.
 - The loader (every generated loader now):
   - only runs on its host map (`geo_<key>_anymap 1` overrides);
   - streams by room: one room per second, **nearest first**, by distance to the room's floor rectangle in the layout frame (`geo_<key>_radius`, default 1500; out beyond radius + 800), 16 tiles a frame;

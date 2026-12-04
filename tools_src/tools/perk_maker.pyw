@@ -1,5 +1,5 @@
-"""Blackwing Augments Maker (was: Perk Maker) - make and edit Blackwing Station PERKS, AMMO MODS and FIELD UPGRADES for
-BO7 (Kronos) without commands or code. Double-click the desktop shortcut "Blackwing Augments Maker"
+"""Blackwing Perk / Augment Maker (was: Augments Maker, Perk Maker) - make and edit Blackwing Station PERKS, AMMO MODS and FIELD UPGRADES for
+BO7 (Kronos) without commands or code. Double-click the desktop shortcut "Blackwing Perk - Augment Maker"
 (or: py -3 perk_maker.pyw). main pc helper PERK MAKER, 11-29. Ammo mods / field upgrades: tools\\items_ui.py + items_gen.py.
 
 What it edits (see tools\\perks_gen.py for the details):
@@ -32,9 +32,13 @@ import perks_gen as G  # noqa: E402
 import items_gen as IG  # noqa: E402
 import items_ui  # noqa: E402
 
-APP = "Blackwing Augments Maker"
+APP = "Blackwing Perk / Augment Maker"
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingPerkMaker")
 STAGE = os.path.join(CACHE, "stage")
+# 12-01 TARGET BO3 (claude-bo3-perks): "BO3" sends 1. Check / 2. Save & Build to perk_bo3_gen.py (a Black Ops III perk
+# pack in BO3_OUT, never into a BO3 mod); "BO7" is the build as it always was
+BO3_OUT = os.environ.get("BW_BO3_PERKS_OUT") or r"D:\zm_bo7_staging\bo3_perks"
+BO3_TOOLS = os.environ.get("BW_BO3_TOOLS") or r"D:\SteamLibrary\steamapps\common\Call of Duty Black Ops III 455130"
 THUMBS = os.path.join(CACHE, "thumbs")
 PREVIEW = os.path.join(CACHE, "preview")
 EXPORT_DIR = os.path.join(G.PERKS_DIR, "export")
@@ -96,6 +100,8 @@ class Runner:
         self.app = app
         self.q = queue.Queue()
         self.busy = False
+        self.pump_after = None
+        app.root.bind("<Destroy>", self._cancel_pump, add="+")
 
     def start(self, cmd, on_line, on_done, cwd=HERE):
         if self.busy:
@@ -127,6 +133,11 @@ class Runner:
 
     def pump(self):
         try:
+            if not self.app.root.winfo_exists():
+                return
+        except tk.TclError:
+            return
+        try:
             while True:
                 what, fn, arg = self.q.get_nowait()
                 if what == "done":
@@ -138,7 +149,21 @@ class Runner:
                         print("callback error", e)
         except queue.Empty:
             pass
-        self.app.root.after(100, self.pump)
+        try:
+            if self.app.root.winfo_exists():
+                self.pump_after = self.app.root.after(100, self.pump)
+        except tk.TclError:
+            self.pump_after = None
+
+    def _cancel_pump(self, event=None):
+        if event is not None and event.widget is not self.app.root:
+            return
+        if self.pump_after is not None:
+            try:
+                self.app.root.after_cancel(self.pump_after)
+            except tk.TclError:
+                pass
+            self.pump_after = None
 
 
 def find_py312():
@@ -849,6 +874,9 @@ class App(items_ui.ItemsMixin):
         self.undo_b = ttk.Button(bar, text="Undo last change", command=self.do_undo, state="disabled")
         self.undo_b.pack(side="left", padx=(10, 0))
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
+        ttk.Label(bar, text="Target:").pack(side="left")
+        self.target = tk.StringVar(value="BO7")
+        ttk.Combobox(bar, textvariable=self.target, values=("BO7", "BO3", "WaW", "BO1", "BO2"), state="readonly", width=5).pack(side="left", padx=(4, 8))
         self.check_b = ttk.Button(bar, text="1. Check", command=self.check)
         self.check_b.pack(side="left")
         self.build_b = ttk.Button(bar, text="2. Save & Build", style="Accent.TButton", command=self.save_build, state="disabled")
@@ -2114,10 +2142,156 @@ class App(items_ui.ItemsMixin):
                 messagebox.showwarning(APP, "Save & Build stopped - nothing was copied into the game. See the Build log tab.")
         self.runner.start(cmd, self.log_line, done)
 
+    # 12-01 TARGET BO3: the perks as they are in the window (saved or not) -> perk_bo3_gen.py -> BO3_OUT. Check = the same
+    # build + the checks; nothing goes into the BO7 game files or any BO3 mod either way.
+    def run_bo3(self, apply):
+        if not self.py312:
+            messagebox.showerror(APP, "The BO3 output needs Python 3.12 (py -3.12). It was not found on this PC.")
+            return
+        errs = self.local_errors()
+        if errs:
+            messagebox.showwarning(APP, "Fix these first (red in the Perk / Research tabs):\n\n" + "\n".join(errs[:12]))
+            return
+        os.makedirs(CACHE, exist_ok=True)
+        src = os.path.join(CACHE, "bo3_perks_src.json")
+        with open(src, "w", encoding="utf-8") as fh:
+            json.dump({"perks": self.data["perks"]}, fh, indent=1)
+        self.nb.select(self.tab_log)
+        self.log.delete("1.0", "end")
+        self.log.insert("end", "BO3 OUTPUT -> %s%s\n" % (BO3_OUT, "" if apply else " (check)"), "HEAD")
+        cmd = self.py312 + [os.path.join(HERE, "perk_bo3_gen.py"), "--perks", src, "--out", BO3_OUT, "--check"]
+        if os.path.isfile(os.path.join(BO3_TOOLS, "bin", "linker_modtools.exe")):
+            cmd += ["--link", BO3_TOOLS]
+        self.check_b.configure(state="disabled")
+        self.build_b.configure(state="disabled")
+
+        def done(code, lines):
+            self.check_b.configure(state="normal")
+            self.update_status()
+            res = {}
+            for ln in lines:
+                if ln.startswith("RESULT "):
+                    try:
+                        res = json.loads(ln[7:])
+                    except ValueError:
+                        pass
+            for w in res.get("warnings") or []:
+                self.log.insert("end", "  note: " + w + "\n")
+            for u in res.get("untranslated") or []:
+                self.log.insert("end", "  not in BO3: %s (%s)\n" % (u["id"], u["why"]), "FAIL")
+            if res.get("ok"):
+                messagebox.showinfo(APP, "BO3 perk pack written: %d of %d perks, %d icons.\n\n%s\n\nINSTALL.txt there has the steps."
+                                    % (res.get("translated", 0), res.get("perks", 0), res.get("icons", 0), BO3_OUT))
+            else:
+                messagebox.showwarning(APP, "The BO3 output found problems - see the Build log tab.")
+        self.runner.start(cmd, self.log_line, done)
+
+    # 12-01 TARGET WaW / BO1 (claude-old-cod-waw-bo1): the perks in the window -> perk_oldcod_gen.py -> one old-style
+    # zombiemode script (maps\_zm_bw_perks.gsc) under D:\zm_bo7_staging\<game>_export\perks. UNVERIFIED: no WaW / BO1
+    # Mod Tools on this PC, so Check and Save & Build are the same (build + structure checks); nothing is installed.
+    def run_oldcod(self, game):
+        if not self.py312:
+            messagebox.showerror(APP, "The %s output needs Python 3.12 (py -3.12). It was not found on this PC." % game)
+            return
+        errs = self.local_errors()
+        if errs:
+            messagebox.showwarning(APP, "Fix these first (red in the Perk / Research tabs):\n\n" + "\n".join(errs[:12]))
+            return
+        os.makedirs(CACHE, exist_ok=True)
+        src = os.path.join(CACHE, "oldcod_perks_src.json")
+        with open(src, "w", encoding="utf-8") as fh:
+            json.dump({"perks": self.data["perks"]}, fh, indent=1)
+        self.nb.select(self.tab_log)
+        self.log.delete("1.0", "end")
+        self.log.insert("end", "%s OUTPUT (UNVERIFIED: no %s Mod Tools on this PC)\n" % (game, game), "HEAD")
+        cmd = self.py312 + [os.path.join(HERE, "perk_oldcod_gen.py"), "--game", game.lower(), "--perks", src, "--check"]
+        self.check_b.configure(state="disabled")
+        self.build_b.configure(state="disabled")
+
+        def done(code, lines):
+            self.check_b.configure(state="normal")
+            self.update_status()
+            res = {}
+            for ln in lines:
+                if ln.startswith("RESULT "):
+                    try:
+                        res = json.loads(ln[7:])
+                    except ValueError:
+                        pass
+            for u in res.get("untranslated") or []:
+                self.log.insert("end", "  not in %s: %s (%s)\n" % (game, u["id"], u["why"]), "FAIL")
+            if res.get("ok"):
+                messagebox.showinfo(APP, "%s perk script written: %d of %d perks.\n\n%s\n\nREADME.txt there has the install "
+                                         "steps.\n%s" % (game, res.get("translated", 0), res.get("perks", 0), res.get("out"),
+                                                         res.get("verified", "")))
+            else:
+                messagebox.showwarning(APP, "The %s output found problems - see the Build log tab." % game)
+        self.runner.start(cmd, self.log_line, done)
+
+    # 12-01 TARGET BO2 (claude-plutonium-iw4x): the perks in the window -> perk_t6_gen.py -> one plain-text GSC for BO2
+    # zombies on Plutonium T6 (scripts/zm/bw_perks.gsc) under D:/zm_bo7_staging/bo2_plutonium_export/perks. Private
+    # server / offline only. UNVERIFIED (Plutonium not on this PC): Check and Save & Build both build + lint; nothing installed.
+    def run_t6(self):
+        if not self.py312:
+            messagebox.showerror(APP, "The BO2 output needs Python 3.12 (py -3.12). It was not found on this PC.")
+            return
+        errs = self.local_errors()
+        if errs:
+            messagebox.showwarning(APP, "Fix these first (red in the Perk / Research tabs):\n\n" + "\n".join(errs[:12]))
+            return
+        os.makedirs(CACHE, exist_ok=True)
+        src = os.path.join(CACHE, "t6_perks_src.json")
+        with open(src, "w", encoding="utf-8") as fh:
+            json.dump({"perks": self.data["perks"]}, fh, indent=1)
+        self.nb.select(self.tab_log)
+        self.log.delete("1.0", "end")
+        self.log.insert("end", "BO2 (PLUTONIUM T6) OUTPUT (UNVERIFIED: Plutonium is not on this PC)\n", "HEAD")
+        cmd = self.py312 + [os.path.join(HERE, "perk_t6_gen.py"), "--perks", src, "--check"]
+        self.check_b.configure(state="disabled")
+        self.build_b.configure(state="disabled")
+
+        def done(code, lines):
+            self.check_b.configure(state="normal")
+            self.update_status()
+            res = {}
+            for ln in lines:
+                if ln.startswith("RESULT "):
+                    try:
+                        res = json.loads(ln[7:])
+                    except ValueError:
+                        pass
+            for u in res.get("untranslated") or []:
+                self.log.insert("end", "  not in BO2: %s (%s)\n" % (u["id"], u["why"]), "FAIL")
+            if res.get("ok"):
+                messagebox.showinfo(APP, "BO2 (Plutonium) perk script written: %d of %d perks.\n\n%s\n\nREADME.txt there has "
+                                         "the install steps.\n%s" % (res.get("translated", 0), res.get("perks", 0),
+                                                                     res.get("out"), res.get("verified", "")))
+            else:
+                messagebox.showwarning(APP, "The BO2 output found problems - see the Build log tab.")
+        self.runner.start(cmd, self.log_line, done)
+
     def check(self):
+        if self.target.get() == "BO3":
+            self.run_bo3(apply=False)
+            return
+        if self.target.get() in ("WaW", "BO1"):
+            self.run_oldcod(self.target.get())
+            return
+        if self.target.get() == "BO2":
+            self.run_t6()
+            return
         self.run_build(apply=False)
 
     def save_build(self):
+        if self.target.get() == "BO3":
+            self.run_bo3(apply=True)
+            return
+        if self.target.get() in ("WaW", "BO1"):
+            self.run_oldcod(self.target.get())
+            return
+        if self.target.get() == "BO2":
+            self.run_t6()
+            return
         if not self.check_ok:
             # the wizard's "Save & Build now": check first, then build when it passes
             def then():

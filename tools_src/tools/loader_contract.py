@@ -61,5 +61,133 @@ def main():
                       'bo7_backend': 'not implemented; no verified runtime registration interface'}, indent=2))
 
 
+
+# Shared offline asset registry. Existing barrel trial API remains unchanged.
+ASSET_KINDS = frozenset({'map', 'model', 'material', 'texture', 'collision',
+    'navigation', 'character', 'skeleton', 'animation', 'weapon', 'zombie',
+    'audio', 'effect', 'ui', 'script', 'vehicle', 'perk', 'prop'})
+
+
+def validate_asset_package(folder: Path, manifest: dict | None = None) -> dict:
+    """Validate a portable manifest; never register assets in the game."""
+    import re
+    folder = Path(folder).resolve()
+    if manifest is None:
+        manifest = json.loads((folder / 'asset-package.json').read_text(encoding='utf-8'))
+    if manifest.get('schema') != 'blackwing_asset_package/1':
+        raise ValueError('Unsupported asset package schema')
+    assets = manifest.get('assets')
+    if not isinstance(assets, list) or not assets:
+        raise ValueError('Empty asset inventory')
+    inventory = {}
+    for asset in assets:
+        name = asset['id']
+        if not isinstance(name, str) or not re.fullmatch(r'[a-zA-Z0-9_.:-]+', name) or name in inventory:
+            raise ValueError(f'Invalid or duplicate asset ID: {name}')
+        if asset['kind'] not in ASSET_KINDS:
+            raise ValueError(f'Unsupported asset kind: {asset["kind"]}')
+        files = asset['files']
+        if not isinstance(files, list) or not files:
+            raise ValueError(f'No source files: {name}')
+        for entry in files:
+            relative = entry['path']
+            if not isinstance(relative, str) or '\\' in relative or ':' in relative or any(p in ('', '.', '..') for p in relative.split('/')):
+                raise ValueError(f'Unsafe asset path: {relative}')
+            path = (folder / relative).resolve()
+            if not path.is_relative_to(folder) or not path.is_file():
+                raise ValueError(f'Missing or unsafe asset file: {relative}')
+            digest = hashlib.sha256()
+            with path.open('rb') as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                    digest.update(chunk)
+            if digest.hexdigest() != entry['sha256'] or path.stat().st_size != entry['bytes']:
+                raise ValueError(f'Asset integrity mismatch: {relative}')
+        deps = asset.get('dependencies', [])
+        if not isinstance(deps, list) or any(not isinstance(d, str) for d in deps):
+            raise ValueError(f'Invalid dependencies: {name}')
+        inventory[name] = asset
+    from graphlib import TopologicalSorter
+    graph = {name: asset.get('dependencies', []) for name, asset in inventory.items()}
+    for name, deps in graph.items():
+        if set(deps) - inventory.keys():
+            raise ValueError(f'Missing dependencies for {name}: {set(deps) - inventory.keys()}')
+    order = list(TopologicalSorter(graph).static_order())
+    return {'status': 'validated_offline_only', 'registration_order': order,
+            'asset_count': len(order), 'runtime_ready': False,
+            'runtime_blocker': 'No verified supported BO7 asset registration interface'}
+
+def build_asset_package(folder: Path, specification: dict) -> dict:
+    """Build a manifest from explicit converter output paths, atomically on success."""
+    import tempfile
+    import os
+    folder = Path(folder).resolve()
+    assets = []
+    for item in specification['assets']:
+        asset = dict(item)
+        entries = []
+        for relative in item['files']:
+            if not isinstance(relative, str) or '\\' in relative or ':' in relative or any(p in ('', '.', '..') for p in relative.split('/')) or relative == 'asset-package.json':
+                raise ValueError(f'Unsafe source path: {relative}')
+            path = (folder / relative).resolve()
+            if not path.is_relative_to(folder) or not path.is_file():
+                raise ValueError(f'Missing or unsafe source: {relative}')
+            digest = hashlib.sha256()
+            size = 0
+            with path.open('rb') as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                    digest.update(chunk)
+                    size += len(chunk)
+            entries.append({'path': relative, 'bytes': size, 'sha256': digest.hexdigest()})
+        asset['files'] = entries
+        assets.append(asset)
+    manifest = {'schema': 'blackwing_asset_package/1', 'assets': assets}
+    report = validate_asset_package(folder, manifest)
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=folder, delete=False) as stream:
+            temp = Path(stream.name)
+            json.dump(manifest, stream, indent=2)
+        os.replace(temp, folder / 'asset-package.json')
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+    return report
+
+
+def package_port_export(folder: Path, report: dict) -> dict:
+    """Adapt Cross-Game Porter output; mapped exports are never native assets."""
+    folder = Path(folder)
+    source = json.loads((folder / 'asset_manifest.json').read_text(encoding='utf-8'))
+    if source.get('format') != 'blackwing_asset_manifest' or source.get('version') != 1:
+        raise ValueError('Unsupported exporter manifest')
+    kind = source['kind']
+    if kind not in ('character', 'weapon', 'map'):
+        raise ValueError('Unsupported port kind')
+    paths = [entry['file'].replace('\\', '/') for entry in source['outputs']]
+    paths = list(dict.fromkeys(paths + ['asset_manifest.json', 'port_report.json']))
+    mode = report.get('target_mode')
+    fidelity = 'stock_substitution' if report.get('result') == 'mapped' else 'unverified_export'
+    result = build_asset_package(folder, {'assets': [{'id': 'port.root', 'kind': kind,
+        'files': paths, 'dependencies': [], 'fidelity': fidelity,
+        'target_mode': mode, 'local_only': source.get('local_only', True),
+        'publish': source.get('publish', 'block')}]})
+    return dict(result, fidelity=fidelity, original_asset_verified=False)
+
+
 if __name__ == '__main__':
-    main()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] in ('build-package', 'validate-package'):
+        parser = argparse.ArgumentParser(description='Offline Blackwing package tools')
+        parser.add_argument('command', choices=['build-package', 'validate-package'])
+        parser.add_argument('folder', type=Path)
+        parser.add_argument('--spec', type=Path)
+        args = parser.parse_args()
+        if args.command == 'build-package':
+            if args.spec is None:
+                parser.error('--spec is required for build-package')
+            result = build_asset_package(args.folder, json.loads(args.spec.read_text(encoding='utf-8')))
+        else:
+            result = validate_asset_package(args.folder)
+        print(json.dumps(result, indent=2))
+    else:
+        main()

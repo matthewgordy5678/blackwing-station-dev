@@ -27,6 +27,8 @@ API for the GUI:
 CLI:  py -3.12 tools\map_ee_steps.py check  <project.json> [steps.json]
       py -3.12 tools\map_ee_steps.py export <project.json> [steps.json] --out <file>
       py -3.12 tools\map_ee_steps.py import <project.json> <ee_maker.json> [--out steps.json]
+      py -3.12 tools\map_ee_steps.py export-bo3 <project.json> [steps.json] [--out dir]   (12-01 Target BO3:
+            a T7 Easter egg script + README under D:\zm_bo7_staging\bo3_export\ee\<key>, via ee_bo3_export.py)
 """
 import argparse
 import copy
@@ -55,10 +57,10 @@ except Exception:  # noqa: BLE001
 TRIGGERS = list(EE.TRIGGERS) if EE else ["interact", "shoot", "kill", "collect", "survive", "round", "auto", "boss"]
 REWARDS = list(EE.REWARDS) if EE else ["none", "points", "powerup", "perk", "text"]
 COLOURS = list(EE.COLOURS) if EE else ["yellow", "red", "green", "blue", "cyan", "purple", "orange", "white"]
-NO_SPOT = ("round", "auto")          # triggers that need no place on the map
+NO_SPOT = ("round", "auto", "song", "relic")  # triggers that need no place on the map (song: its items are on the Songs tab)
 ICONS = {"interact": ("E", "#facc15"), "shoot": ("X", "#f87171"), "kill": ("K", "#ef4444"),
          "collect": ("+", "#22d3ee"), "survive": ("S", "#4ade80"), "round": ("R", "#94a3b8"),
-         "auto": ("A", "#94a3b8"), "boss": ("B", "#c084fc")}
+         "auto": ("A", "#94a3b8"), "boss": ("B", "#c084fc"), "song": ("S", "#b450ff"), "relic": ("R", "#fb923c")}
 
 
 def icons():
@@ -369,7 +371,7 @@ def _anchors(proj):
 
 
 def to_ee_maker(proj, steps, name=None, start_text=None, end_text=None, reward=None, boss=None,
-                allow_linearise=False):
+                allow_linearise=False, songs=None, coexist=None):
     """-> (EE Maker dict for data\\ee\\<bo7map>.json, ee_core.problems() list). Frame 'anchor': positions = BO3
     layout point minus the project's BO3 anchor, placed at the project's BO7 anchor + yaw (the import pack's own
     transform). Steps play in topological order; every step's 'next' is '' — the runner plays the list in order,
@@ -400,6 +402,10 @@ def to_ee_maker(proj, steps, name=None, start_text=None, end_text=None, reward=N
         ee["reward"] = reward
     if boss:
         ee["boss"] = copy.deepcopy(boss)     # an EE Maker boss dict (ee_core.new_boss()), arena pos in anchor units
+    if songs:
+        ee["songs"] = copy.deepcopy(songs)   # 12-01 EE Maker song Easter eggs (ee_core.new_song()), item pos in anchor units
+    if coexist:
+        ee["coexist"] = copy.deepcopy(coexist)   # 12-01 beside the map's own Easter egg (ee_core.coexist_of())
     for _k, _s in enumerate(steps):
         if not isinstance(_s, dict) or not isinstance(_s.get("id"), str) or not _s.get("id"):
             raise ValueError("step %d has no usable id (export needs a non-empty string id)" % (_k + 1))
@@ -429,6 +435,8 @@ def to_ee_maker(proj, steps, name=None, start_text=None, end_text=None, reward=N
                    "reward": copy.deepcopy(s.get("reward") or {"kind": "none", "value": ""}),
                    "next": "", "marker": s.get("trigger") not in NO_SPOT,
                    "source": "map_ee_steps %s room %s" % (proj.get("map", ""), s.get("room", ""))})
+        if s.get("song"):
+            es["song"] = s["song"]
         out_steps.append(es)
     ee["steps"] = out_steps
     probs = EE.problems(ee) if EE else []
@@ -477,6 +485,21 @@ def export(proj, steps, out, overwrite=False, allow_linearise=False, **kw):
         fh.write("\n")
     os.replace(tmp, p)
     return p, probs
+
+
+def export_bo3(proj, steps, out=None, allow_linearise=False, compile_check=True, **kw):
+    """12-01 Target BO3: the step list as a Black Ops III (T7) Easter egg script via tools\\ee_bo3_export.py. The
+    project's points ARE BO3 world units (to_ee_maker keeps bo3_anchor), so the script gets absolute BO3 points.
+    Same parallel-branch rule as export(). Writes only under D:\\zm_bo7_staging\\bo3_export\\ee\\. -> 0 ok / 1 problems"""
+    import ee_bo3_export as X3
+    ee, _probs = to_ee_maker(proj, steps, allow_linearise=allow_linearise, **kw)
+    _ordered, _cyc = order(steps)
+    drift = [] if _cyc else _linear_drift(steps, _ordered)
+    if drift and not allow_linearise:
+        raise ValueError("refusing to export: parallel branches cannot be one chain (pass --allow-linearise)")
+    out = out or os.path.join(X3.OUT_ROOT, re.sub(r"[^a-z0-9_]", "_", (proj.get("map") or "ee").lower()))
+    return X3.export_ee(ee, out, "Map Maker project %s (map_ee_steps)" % proj.get("map", ""),
+                        compile_check=compile_check)
 
 
 def from_ee_maker(ee, proj):
@@ -559,8 +582,22 @@ def main(argv=None):
     i.add_argument("project")
     i.add_argument("ee")
     i.add_argument("--out")
+    b3 = sp.add_parser("export-bo3", help="12-01 Target BO3: the steps as a Black Ops III script (ee_bo3_export.py); "
+                                          "points = the project's BO3 layout units, unchanged")
+    b3.add_argument("project")
+    b3.add_argument("steps", nargs="?")
+    b3.add_argument("--out", help="default D:\\zm_bo7_staging\\bo3_export\\ee\\<project map key>")
+    b3.add_argument("--allow-linearise", action="store_true")
+    b3.add_argument("--no-compile", action="store_true")
     a = ap.parse_args(argv)
     proj = MB.load_project(a.project)
+    if a.cmd == "export-bo3":
+        try:
+            return export_bo3(proj, _steps_from(proj, a.steps), a.out, allow_linearise=a.allow_linearise,
+                              compile_check=not a.no_compile)
+        except ValueError as exc:
+            print("error: %s" % exc, file=sys.stderr)
+            return 2
     if a.cmd == "check":
         _print(validate(proj, _steps_from(proj, a.steps)), a.info)
     elif a.cmd == "export":

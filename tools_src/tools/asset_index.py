@@ -55,6 +55,30 @@ except Exception:  # pragma: no cover - keeps the module usable on its own
     P = None
 
 VERSION = 1
+SOURCE_INDEX_SCHEMA = "blackwing.asset_source_index"
+SOURCE_INDEX_VERSION = 1
+
+# Editable source formats which are useful to the BO3/BO7 portability tools.
+# The index stores file identity and provenance; it does not claim that any of
+# these files are accepted by a BO7 runtime.
+SOURCE_SUFFIX_KINDS = {
+    ".xmodel_export": "model", ".semodel": "model", ".obj": "model",
+    ".glb": "model", ".gltf": "model",
+    ".tif": "texture", ".tiff": "texture", ".tga": "texture",
+    ".png": "texture", ".dds": "texture", ".iwi": "texture",
+    ".gdt": "material_definition", ".mtl": "material_definition",
+    ".xanim_export": "animation", ".atr": "animation", ".anim": "animation",
+    ".wav": "audio", ".ogg": "audio", ".flac": "audio", ".mp3": "audio",
+    ".wem": "audio",
+    ".gsc": "script", ".csc": "script", ".gsh": "script",
+    ".map": "map", ".nav": "navigation", ".navmesh": "navigation",
+    ".aabb": "collision", ".colmap": "collision",
+}
+SOURCE_INDEX_IGNORED_DIRS = {
+    ".git", ".hg", ".svn", "__pycache__", ".pytest_cache", "node_modules",
+    "compiled", "build", "dist", "publish", "staging", "staged", "backups",
+    "cache", "caches", "temp", "tmp", "logs", "crashdumps",
+}
 
 
 def _wb():
@@ -71,6 +95,120 @@ def _cod25():
 
 def index_path():
     return os.path.join(_wb(), "data", "assets", "index.json")
+
+
+def source_index_path():
+    """Path for the separately versioned editable BO3 source asset catalog."""
+    return os.path.join(_wb(), "data", "assets", "bo3_source_index.json")
+
+
+def scan_source_assets(roots, progress=None, cancel=None):
+    """Index supported editable source files under *roots* without modifying them.
+
+    The result intentionally includes every matching path, even when multiple
+    files share a stem. Consumers must handle conflicts instead of relying on
+    filesystem order. Hashes are deferred to selected assets so a large shared
+    texture pool can be indexed quickly.
+    """
+    if isinstance(roots, (str, os.PathLike)):
+        roots = [roots]
+    normalized = []
+    seen_roots = set()
+    for raw in roots or ():
+        try:
+            root = os.path.realpath(os.fspath(raw))
+        except (TypeError, ValueError):
+            continue
+        key = os.path.normcase(root)
+        if os.path.isdir(root) and key not in seen_roots:
+            seen_roots.add(key)
+            normalized.append(root)
+
+    rows = []
+    seen_paths = set()
+    for root_index, root in enumerate(normalized):
+        for current, directories, filenames in os.walk(root, followlinks=False):
+            directories[:] = sorted(
+                name for name in directories
+                if name.casefold() not in SOURCE_INDEX_IGNORED_DIRS
+            )
+            for filename in sorted(filenames, key=str.casefold):
+                is_cancelled = cancel() if callable(cancel) else bool(cancel.is_set()) if hasattr(cancel, "is_set") else bool(cancel)
+                if is_cancelled:
+                    raise InterruptedError("Source asset indexing cancelled")
+                extension = os.path.splitext(filename)[1].casefold()
+                kind = SOURCE_SUFFIX_KINDS.get(extension)
+                if not kind:
+                    continue
+                path = os.path.realpath(os.path.join(current, filename))
+                key = os.path.normcase(path)
+                if key in seen_paths:
+                    continue
+                seen_paths.add(key)
+                try:
+                    stat = os.stat(path)
+                except OSError:
+                    continue
+                rel = os.path.relpath(path, root).replace(os.sep, "/")
+                rows.append({
+                    "name": os.path.splitext(filename)[0],
+                    "stem": os.path.splitext(filename)[0].casefold(),
+                    "kind": kind,
+                    "extension": extension,
+                    "path": path,
+                    "root": root,
+                    "root_index": root_index,
+                    "relative_path": rel,
+                    "bytes": stat.st_size,
+                    "mtime_ns": stat.st_mtime_ns,
+                })
+        if progress:
+            progress("Indexed source root %d/%d: %s" % (root_index + 1, len(normalized), root))
+    rows.sort(key=lambda row: (row["kind"], row["stem"], row["path"].casefold()))
+    return {
+        "schema": SOURCE_INDEX_SCHEMA,
+        "version": SOURCE_INDEX_VERSION,
+        "roots": normalized,
+        "built": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "total": len(rows),
+        "counts": dict(collections.Counter(row["kind"] for row in rows)),
+        "assets": rows,
+    }
+
+
+def rebuild_source_index(roots=None, path=None, progress=None, cancel=None):
+    """Persist the editable-source index for reuse by Asset Hub and makers.
+
+    With no roots, use the configured BO3 project and Mod Tools folders. The
+    compiled BO3 game install is deliberately excluded; it is not editable
+    source and can be very large.
+    """
+    if roots is None:
+        configured = []
+        if P:
+            for key in ("bo3_project", "bo3_tools_root"):
+                value = P.get(key)
+                if value:
+                    configured.append(value)
+        roots = configured
+    doc = scan_source_assets(roots, progress=progress, cancel=cancel)
+    output = os.path.abspath(os.fspath(path or source_index_path()))
+    os.makedirs(os.path.dirname(output), exist_ok=True)
+    temp = output + ".tmp"
+    with open(temp, "w", encoding="utf-8") as stream:
+        json.dump(doc, stream, separators=(",", ":"))
+    os.replace(temp, output)
+    return {"path": output, "total": doc["total"], "counts": doc["counts"], "roots": doc["roots"]}
+
+
+def load_source_index(path=None):
+    """Read the persisted editable-source index, returning None if it is stale/missing."""
+    doc = _jload(path or source_index_path())
+    if not isinstance(doc, dict) or doc.get("schema") != SOURCE_INDEX_SCHEMA or doc.get("version") != SOURCE_INDEX_VERSION:
+        return None
+    if not isinstance(doc.get("assets"), list) or not isinstance(doc.get("roots"), list):
+        return None
+    return doc
 
 
 KIND_INFO = collections.OrderedDict([

@@ -202,6 +202,15 @@ check("flow: re-running Check 3D clears stale only for the 3D set",
       and len([p for p in app.problems if p.get("kind") == "stale"]) == 2)
 
 print("\n%d PASS, %d FAIL" % (len(PASSES), len(FAILURES)))
-if FAILURES:
-    print("Failures: %s" % ", ".join(FAILURES))
-sys.exit(1 if FAILURES else 0)
+import unittest
+
+
+class ValidateStaleRegression(unittest.TestCase):
+    def test_checklist(self):
+        self.assertFalse(FAILURES, "Regression checklist failures: " + ", ".join(FAILURES))
+
+
+if __name__ == "__main__":
+    if FAILURES:
+        print("Failures: %s" % ", ".join(FAILURES))
+    sys.exit(1 if FAILURES else 0)

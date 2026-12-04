@@ -1,4 +1,4 @@
-﻿{
+{
   "id": "control_panel",
   "name": "Blackwing Control Panel",
   "script": "tools\\blackwing_control_panel.pyw",
@@ -7,6 +7,33 @@
   "exe_name": "Blackwing Control Panel",
   "icon": "tools\\blackwing_control_panel.ico",
   "studio_page": "switches",
-  "helpers": ["blackwing_studio.pyw", "release_check.py", "bw_paths.py"],
-  "needs": "Python 3, tkinter only"
+  "helpers": [
+    "blackwing_studio.pyw",
+    "release_check.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "needs": "Python 3, tkinter only",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": false,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

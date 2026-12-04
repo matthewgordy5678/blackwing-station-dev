@@ -4,5 +4,28 @@
   "script": "tools/hud_maker.pyw",
   "description": "Move and restyle our BO7 HUD pieces (zombie counter BO3 block + theme boxes, perk row, TEST MODE tag) on a real match screenshot with BO7's own HUD shown as no-go zones; Write to mod changes only the defaults/values, after lupa + mock-LUI + GSC compile checks and a backup.",
   "category": "content",
-  "exe_name": "Blackwing HUD Maker"
+  "exe_name": "Blackwing HUD Maker",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py",
+    "tools\\kronos_folder_check.py",
+    "tools\\bo3_asset_port.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

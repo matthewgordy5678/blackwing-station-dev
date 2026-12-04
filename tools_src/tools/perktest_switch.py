@@ -3,6 +3,7 @@
     py -3 perktest_switch.py on [--full|--quick]     (default --full)
     py -3 perktest_switch.py off
     py -3 perktest_switch.py status
+    py -3 perktest_switch.py on --fx [--only <ids>]   (12-01 PERK SWEEP v2: FX check = every perk's own effect, no augments)
     py -3 perktest_switch.py on --only <ids>   (11-29 PERK MAKER: just these perks; perk ids or idx numbers, comma list;
                                                a_3 / f_19 = ammo mod 3 / field upgrade 19)
 
@@ -17,6 +18,12 @@ FULL  = all 215 perks (levels 1-6 + 9 augment slots + full loadout each) + 15 BO
 QUICK = one perk per effect kind (17) + 6 BO7 perks + 1 ammo mod + 1 field upgrade, same checks, about 11 minutes.
 ONLY  = (--only) just the listed perks: levels 1-6 + 9 augment slots + full loadout each, about a minute a perk. It writes
         the store file only (values.run = 3, values.only = "idx,idx") and removes the Lua trigger, whose "1" / "2" would win.
+FX    = (--fx) every perk's OWN effect only: the 199 kind-20 (fx engine) perks get a trigger + effect check (buy Lv.1,
+        force the trigger - real kill / hit dealt / hit taken / state tick -, read the perk script's fired + effect marks,
+        then Lv.6 must raise the level multiplier); the 16 old-kind perks get levels 1-6. No augments / BO7 / ammo / field.
+        About 20-30 minutes. Writes the store file only (values.run = 4, values.only optional). Lines "perktest: FX ...".
+        Needs the staged zm_blackwing_perks.gsc marks (bw_fx_fired / bw_fx_done / bw_fx_force); without them every
+        fx perk FAILs "trigger did not fire".
 The sweep waits for the self-test (and the geo probe) when they are on, then runs once per match.
 Results: py -3 perktest_report.py   (kronos\\blackwing_perktest_out\\results.json + "k1 mod: perktest:" in poi_reg.log)
 """
@@ -35,7 +42,7 @@ STORE_DIR = os.path.join(KRONOS, "blackwing_perktest")
 STORE = os.path.join(STORE_DIR, "settings.json")
 OUT_DIR = os.path.join(KRONOS, "blackwing_perktest_out")
 RESULTS = os.path.join(OUT_DIR, "results.json")
-MODES = {"1": "FULL", "2": "QUICK", "3": "ONLY"}
+MODES = {"1": "FULL", "2": "QUICK", "3": "ONLY", "4": "FX"}
 PERKS_LUA = os.path.join(KRONOS, "mods", "blackwing_menu", "lua", "blackwing_perks_data_post.lua")
 
 
@@ -110,9 +117,9 @@ def status():
         try:
             with open(RESULTS, encoding="utf-8") as fh:
                 v = json.load(fh).get("values", {})
-            print("last results: %s  done=%s mode=%s pass=%s fail=%s skip=%s flat=%s step=%s seconds=%s"
+            print("last results: %s  done=%s mode=%s pass=%s fail=%s skip=%s flat=%s step=%s noscript=%s seconds=%s"
                   % (RESULTS, v.get("done"), v.get("mode"), v.get("pass"), v.get("fail"), v.get("skip"), v.get("flat"),
-                     v.get("step"), v.get("seconds")))
+                     v.get("step"), v.get("noscript"), v.get("seconds")))
         except (OSError, ValueError):
             print("last results: %s (unreadable)" % RESULTS)
     else:
@@ -124,7 +131,28 @@ def main(argv):
         print(__doc__)
         return 2
     cmd = argv[0]
-    if cmd == "on" and "--only" in argv:
+    if cmd == "on" and "--fx" in argv:
+        only = []
+        if "--only" in argv:
+            i = argv.index("--only")
+            if i + 1 >= len(argv):
+                print("--only needs perk ids, e.g. --fx --only lavaheart,headhunter")
+                return 2
+            only = resolve_only(argv[i + 1])
+        if os.path.isfile(TRIGGER):
+            os.remove(TRIGGER)   # its "1" / "2" would win over run = 4
+        os.makedirs(STORE_DIR, exist_ok=True)
+        os.makedirs(OUT_DIR, exist_ok=True)
+        # 12-01 testfix: always write only / only_a / only_f. A MISSING key reads back in the GSC as a defined value
+        # ("" + it = "0"), so the FX sweep ran ONLY perk 0 + ammo mod 0 + field upgrade 0 (live: "PHASE perks: 1").
+        vals = {"run": 4, "only": "", "only_a": "", "only_f": ""}
+        if only:
+            vals["only"] = ",".join(str(n) for n in only)
+        with open(STORE, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump({"dvars": {}, "values": vals, "version": 1}, fh, indent=4)
+            fh.write("\n")
+        print("perk sweep ON (FX check: %s) for the next match load." % (("idx " + vals["only"]) if only else "all perks"))
+    elif cmd == "on" and "--only" in argv:
         i = argv.index("--only")
         if i + 1 >= len(argv):
             print("--only needs perk ids, e.g. --only lavaheart,cornucopia")
@@ -138,7 +166,7 @@ def main(argv):
         os.makedirs(STORE_DIR, exist_ok=True)
         os.makedirs(OUT_DIR, exist_ok=True)
         with open(STORE, "w", encoding="utf-8", newline="\n") as fh:
-            vals = {"run": 3, "only": ",".join(str(n) for n in only)}
+            vals = {"run": 3, "only": ",".join(str(n) for n in only), "only_a": "", "only_f": ""}   # 12-01: no missing keys
             if only_a:
                 vals["only_a"] = ",".join(str(n) for n in only_a)
             if only_f:

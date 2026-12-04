@@ -1,0 +1,39 @@
+{
+  "id": "perk_machine_maker",
+  "name": "Blackwing Perk Machine Maker",
+  "script": "tools\\perk_machine_maker.pyw",
+  "description": "Design and place PERK MACHINES per map (the perks are made in the Perk / Augment Maker): which perk (our 215, a BO7 stock perk or a random Wunderfizz-style machine with a pool), price, BO7 model (BO7 machines only), glow colour, light / fx, hint, buy sound, spot + facing on a map view. Save writes the map project perks + the start-room BO3 truth machines (edit locks, backups); Save & Build rebuilds the start room / import pack into D:\\zm_bo7_staging\\perk_machine_maker; BO3 export writes Radiant prefabs + zm_bw_perk_machines.gsc + aliases + zone + README to D:\\zm_bo7_staging\\bo3_export\\perk_machines.",
+  "category": "content",
+  "exe_name": "Blackwing Perk Machine Maker",
+  "icon": "tools\\perk_machine_maker.ico",
+  "helpers": [
+    "perk_machine_core.py",
+    "map_import.py",
+    "map_relic_spots.py",
+    "startroom\\make_startroom.py",
+    "export_to_bo3.py",
+    "edit_lock.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "tests": "tools\\tests\\test_perk_machine_maker.py",
+  "cli": "py -3.12 tools\\perk_machine_core.py list | init <key> | check <key> | apply <key> | build <key> [--full] | bo3 <key>",
+  "needs": "Python 3.12 (standard library; Pillow only to remake the icon); acts.exe for the BO3 GSC compile check",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

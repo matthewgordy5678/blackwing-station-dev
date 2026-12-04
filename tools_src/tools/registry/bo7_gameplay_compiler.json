@@ -1,0 +1,24 @@
+{
+  "id": "bo7_gameplay_compiler",
+  "name": "Blackwing Gameplay Compiler",
+  "script": "tools\\bo7_gameplay_compiler.pyw",
+  "description": "Component 4 of the BO7 Native Pipeline: validates collision geometry, navigation footprint, player spawns, zombie spawners, and lighting contracts offline.",
+  "category": "maps",
+  "exe_name": "Blackwing Gameplay Compiler",
+  "cod_targets": ["bo7", "bo3", "waw", "bo1"],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "helpers": [
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\bo7_native\\__init__.py",
+    "tools\\bo7_native\\gameplay_integration.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "data_files": ["data\\game_targets.json"]
+}

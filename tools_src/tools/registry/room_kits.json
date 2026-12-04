@@ -5,5 +5,30 @@
   "category": "maps",
   "description": "Room kit library: save rooms of a project as a reusable kit (data\\room_kits + preview PNG), list, place a kit into a COPY of a project. The Map Maker More tab has the window version.",
   "cli": "py -3.12 tools\\room_kits.py list | save <project> <rooms> <name> | place <project> <kit> <x> <y> <z> [--yaw 90] [--out x.json] | seed",
-  "needs": "Python 3.12 + Pillow"
+  "needs": "Python 3.12 + Pillow",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

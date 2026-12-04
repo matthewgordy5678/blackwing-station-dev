@@ -124,9 +124,9 @@ class GdtSlots(Tmp):
             '{\n\t"wood" ( "material.gdf" )\n\t{\n\t\t"colorMap" "i_wood_c"\n\t\t"normalMap" "i_wood_n"\n\t}\n'
             '\t"i_wood_c" ( "image.gdf" )\n\t{\n\t\t"baseImage" "images\\\\w_c.tif"\n\t}\n'
             '\t"i_wood_n" ( "image.gdf" )\n\t{\n\t\t"baseImage" "images\\\\w_n.tif"\n\t}\n}\n')
-        res, rep = gdt.resolve_slots(root, ["wood"])
-        self.assertEqual(sorted(res.get("wood", {})), ["colour"])
-        self.assertEqual(rep["slot_status"]["normal"], "unverified")
+        res, rep = gdt.resolve_slots(root, ["wood"])          # 12-02: normalMap is a confirmed field now
+        self.assertEqual(sorted(res.get("wood", {})), ["colour", "normal"])
+        self.assertEqual(rep["slot_status"]["normal"], "confirmed")
         res2, _ = gdt.resolve_slots(root, ["wood"], {"colour": "colorMap", "normal": "normalMap"})
         self.assertEqual(sorted(res2["wood"]), ["colour", "normal"])
         self.assertEqual(gdt.resolve_colours(root, ["wood"])["wood"], res["wood"]["colour"])

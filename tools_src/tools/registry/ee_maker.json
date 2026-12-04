@@ -7,9 +7,22 @@
   "exe_name": "Blackwing EE Maker",
   "icon": "tools\\ee_maker.ico",
   "core": "tools\\ee_core.py",
-  "helpers": ["ee_core.py", "ee_switch.py", "bw_paths.py", "asset_index.py"],
+  "helpers": [
+    "ee_core.py",
+    "ee_switch.py",
+    "bw_paths.py",
+    "asset_index.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
   "data": "data\\ee\\<map>.json",
-  "writes": ["cod25\\kronos\\mods\\blackwing_menu\\scripts\\zm_blackwing_ee_data.gsc", "cod25\\kronos\\blackwing_ee\\<map>.json"],
+  "writes": [
+    "cod25\\kronos\\mods\\blackwing_menu\\scripts\\zm_blackwing_ee_data.gsc",
+    "cod25\\kronos\\blackwing_ee\\<map>.json"
+  ],
   "runner": "cod25\\kronos\\mods\\blackwing_menu\\scripts\\zm_blackwing_ee_runner.gsc (OFF unless the switch / dvar bw_ee 1)",
   "cli": "py -3 tools\\ee_core.py check | compile | write | port-harvest | port-director",
   "needs": "Python 3.12, tkinter only (acts.exe for the compile check; skipped with a note if missing)",
@@ -18,11 +31,31 @@
     "title": "Easter egg test",
     "description": "Next match runs the map's Easter egg from step 1 with debug markers",
     "script": "ee_switch.py",
-    "on_args": ["on"],
-    "off_args": ["off"],
-    "status_args": ["status"],
+    "on_args": [
+      "on"
+    ],
+    "off_args": [
+      "off"
+    ],
+    "status_args": [
+      "status"
+    ],
     "store_file": "kronos\\blackwing_ee_cfg\\settings.json",
     "must_be_off_for_release": true
   },
-  "release_check_todo": "add kronos\\blackwing_ee_cfg\\settings.json (EE test switch) to tools\\release_check.py CHECKS + ZIP_BAD 'blackwing_ee_cfg/'"
+  "release_check_todo": "add kronos\\blackwing_ee_cfg\\settings.json (EE test switch) to tools\\release_check.py CHECKS + ZIP_BAD 'blackwing_ee_cfg/'",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

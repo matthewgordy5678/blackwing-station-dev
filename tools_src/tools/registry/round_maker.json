@@ -1,0 +1,47 @@
+{
+  "id": "round_maker",
+  "name": "Blackwing Round Maker",
+  "script": "tools\\round_maker.pyw",
+  "description": "Rounds and difficulty per map (or All maps) for BO7 and BO3: starting points, zombies per round (BO3 formula or your own table, drag it on the graph), zombie health (BO3 +100 to round 9 then x1.1, or a table), speed (BO3 or walk / run / sprint from round N), max alive, spawn delay, special rounds (dog / special enemy / boss rounds from the Enemy Maker's enemies). Presets Easy / BO3 Classic / Hard / Insane, live graph, Check (extreme values, entity budget ~740). Save & Build stages the Enemy Maker's GSC with the ROUND MAKER section in D:\\zm_bo7_staging\\round_maker (OFF until enabled / dvar bw_rounds 1); Export BO3 writes a T7 GSC + README.",
+  "category": "content",
+  "exe_name": "Blackwing Round Maker",
+  "icon": "tools\\round_maker.ico",
+  "helpers": [
+    "round_build.py",
+    "enemy_build.py",
+    "enemy_gsc_template.gsc",
+    "gsc_bundle.py",
+    "gsc_pool_check.py",
+    "map_zombie_settings.py",
+    "bo3_target.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "data": "data\\rounds\\rounds.json",
+  "gsc": "mods\\blackwing_menu\\gsc_src\\zm_blackwing_enemies.gsc ROUND MAKER section (bw_rm_*), generated through enemy_build.gen_gsc",
+  "switch": "rounds.json enabled, or dvar bw_rounds 1 (0 = off); debug dvar bw_rm_dbg",
+  "stage": "D:\\zm_bo7_staging\\round_maker (main Claude installs), BO3: D:\\zm_bo7_staging\\bo3_export\\rounds",
+  "tests": "tools\\tests\\test_round_maker.py",
+  "cli": "py -3.12 -I tools\\round_build.py list | show KEY | preview KEY [--rounds N] [--players N] | check | build [--quick] | bo3 | preset KEY NAME",
+  "needs": "Python 3.12 + Tk (standard library); acts.exe for the compile check",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

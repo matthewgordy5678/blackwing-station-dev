@@ -1,0 +1,30 @@
+{
+  "id": "playtest_helper",
+  "name": "Blackwing Play Test Helper",
+  "script": "tools\\playtest_helper.pyw",
+  "description": "A play test checklist that fills itself in from BO7's log while you play: right map, scripts loaded, rooms built, pulled off the pad, zombies, rounds. You answer the rest with Yes / No. Saves the result. Read only: never starts or touches the game.",
+  "category": "test",
+  "exe_name": "Blackwing Play Test Helper",
+  "helpers": [
+    "playtest_core.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "data": "data\\playtest\\checklists.json",
+  "cli": "playtest_core.py [--map mustafar] [--log FILE|live] [--json]",
+  "tests": "tools\\tests\\test_playtest_core.py",
+  "cod_targets": [
+    "bo7"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": false,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

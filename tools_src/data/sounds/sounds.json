@@ -19,7 +19,7 @@
   {
    "id": "bo3_own",
    "name": "BO3 mod - our sounds",
-   "path": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets",
+   "path": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets",
    "licence": "own",
    "credit": "",
    "skip": [
@@ -34,7 +34,7 @@
   {
    "id": "bo3_macleod",
    "name": "BO3 mod - songs (Kevin MacLeod, CC BY 4.0)",
-   "path": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets",
+   "path": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets",
    "licence": "cc-by",
    "credit": "Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0",
    "only": [
@@ -45,7 +45,7 @@
   {
    "id": "bo3_voices",
    "name": "BO3 mod - voice lines (cvox, Mustafar quotes)",
-   "path": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets",
+   "path": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets",
    "licence": "own",
    "credit": "",
    "only": [
@@ -82,7 +82,7 @@
   {
    "id": "bo3_community",
    "name": "BO3 community assets (check each pack's credits)",
-   "path": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\community_assets",
+   "path": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\community_assets",
    "licence": "community",
    "credit": "Credit the pack's author (see its folder in community_assets)"
   },
@@ -160,7 +160,7 @@
    "to": "all",
    "bo7": "BO7 plays musicbank event round_start / round_start_first / round_start_short (zm_music.gsc) = music state 8eefbd643c083aca; the alias behind that state is not cracked yet, so ours plays ON TOP from the hook.",
    "notes": "Hook: level.round_number changes.",
-   "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\log_chime.wav",
+   "source": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\log_chime.wav",
    "edit": {
     "volume_db": 0.0,
     "trim_start": 0.0,
@@ -202,7 +202,7 @@
    "to": "all",
    "bo7": "BO7 musicbank event gameover = music state b0f57d376f59c0e3 (alias not cracked).",
    "notes": "Hook: level notify game_ended.",
-   "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\laugh_dark.wav",
+   "source": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\laugh_dark.wav",
    "edit": {
     "volume_db": 0.0,
     "trim_start": 0.0,
@@ -222,7 +222,7 @@
    "hook": "notify",
    "to": "all",
    "notes": "Plays when a script of ours does level notify(#\"bw_snd_play\", \"ee_song_1\") (e.g. the EE runner's song step). station_song = Kevin MacLeod 'Space Fighter Loop' (CC BY): credit him.",
-   "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\station_song.wav",
+   "source": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\station_song.wav",
    "edit": {
     "volume_db": 0.0,
     "trim_start": 0.0,
@@ -282,7 +282,7 @@
    "hook": "notify",
    "to": "all",
    "notes": "level notify(#\"bw_snd_play\", \"boss_music\") from a boss script (none sends it yet).",
-   "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\siren_boss_wave.wav",
+   "source": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\siren_boss_wave.wav",
    "edit": {
     "volume_db": 0.0,
     "trim_start": 0.0,
@@ -553,7 +553,7 @@
    "to": "self",
    "match": "specialty_tombstone",
    "notes": "Hook: perk_bought with perk specialty_tombstone.",
-   "source": "C:\\Users\\Matth\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\perk_tombstone_jingle.wav",
+   "source": "%USERPROFILE%\\Desktop\\zm_battlefront_outbreak\\zm_battlefront_outbreak\\sound_assets\\zm_outbreak\\perk_tombstone_jingle.wav",
    "edit": {
     "volume_db": 0.0,
     "trim_start": 0.0,

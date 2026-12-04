@@ -50,6 +50,7 @@ OUT_DATA = os.path.join(PROTO, "data", "geo_port")
 OUT_GSC = os.path.join(PROTO, "scripts", "geo_port")
 sys.path.insert(0, HERE) if HERE not in sys.path else None  # PORTABLE TOOLS 11-30: folders from tools\bw_paths.py
 import bw_paths  # noqa: E402
+from bo7_native.modular_room_adapter import (MapCoordinateTransform, resolve_map_source_anchor)  # noqa: E402
 EXPORT = bw_paths.map_export()
 MAP_DIRS = [d for d in (os.path.join(bw_paths.bo3_project(), "map_source", "zm"),
                         os.path.join(bw_paths.bo3_tools_root(), "map_source", "zm") if bw_paths.bo3_tools_root() else "") if d]
@@ -861,6 +862,226 @@ def inside_obb(p, obb, pad=0.01):
     return all(abs(dot(d, axes[j])) <= hs[j] + pad for j in range(3))
 
 
+def _global_collision_sample_rows(plan, step=16.0):
+    """Return the exact per-box sample set used by global_check()."""
+    owner_rec = {}
+    for room in plan["rooms"]:
+        for box in room["boxes"]:
+            if box.get("collision") and not box.get("shared_with"):
+                owner_rec.setdefault(box["id"], box)
+    seen, rows = set(), []
+    for room in plan["rooms"]:
+        for box in room["boxes"]:
+            if not box.get("collision") or "band" not in box or (room["room"], box["id"]) in seen:
+                continue
+            if box.get("shared_with") and min(box["half"][0], box["half"][1]) < GAP:
+                continue
+            if box.get("tiling", {}).get("error"):
+                continue
+            seen.add((room["room"], box["id"]))
+            source = owner_rec.get(box["id"], box)
+            center, half, yaw = source["center"], source["half"], source.get("yaw", 0.0)
+            zlo, zhi = source["band"]
+            wallish = source["purpose"] in ("wall", "door")
+            long_axis = 0 if source["half"][0] >= source["half"][1] else 1
+            long_direction = rot_z((1.0, 0.0, 0.0) if long_axis == 0 else (0.0, 1.0, 0.0), yaw)
+            axis_points = []
+            for i in range(2):
+                limit = half[i] - GAP
+                if limit <= 0 or (wallish and i != long_axis and half[i] <= 24.0):
+                    axis_points.append([0.0])
+                    continue
+                count = max(1, int(2 * limit / step))
+                axis_points.append([-limit + 2 * limit * j / count for j in range(count + 1)])
+            z_points = ([(zlo + zhi) / 2.0] if (zhi - zlo <= 16 or source["purpose"] == "platform") else
+                        [zlo + 8 + (zhi - zlo - 16) * j / max(1, int((zhi - zlo - 16) / 24.0))
+                         for j in range(int((zhi - zlo - 16) / 24.0) + 1)])
+            for lx in axis_points[0]:
+                for ly in axis_points[1]:
+                    xy = add((center[0], center[1], 0.0), rot_z((lx, ly, 0.0), yaw))
+                    for z in z_points:
+                        rows.append(((xy[0], xy[1], z), wallish, long_direction))
+    return rows
+
+
+def prune_redundant_collision_tiles(plan, cat_full, step=16.0):
+    """Remove only collision tiles redundant for every global coverage sample.
+
+    The test mirrors global_check's coverage band, wall-picket tolerance and
+    sample grid. It makes no in-game collision claim. A failed post-check rolls
+    back to the original tile set.
+    """
+    entries = [(room_index, tile) for room_index, room in enumerate(plan["rooms"])
+               for tile in room.get("tiles", [])]
+    before = len(entries)
+    before_by_room = [len(room.get("tiles", [])) for room in plan["rooms"]]
+    samples = _global_collision_sample_rows(plan, step=step)
+    if before < 2 or not samples:
+        return {"before": before, "after": before, "pruned": 0, "samples": len(samples),
+                "status": "not_applicable", "runtime_verified": False}
+    obbs = [tile_obb(tile, cat_full[tile["cls"]]) for _room_index, tile in entries]
+    cell_size = 256.0
+    grid = {}
+    for tile_index, (center, _axes, half) in enumerate(obbs):
+        radius = math.sqrt(sum(value * value for value in half)) + PICKET / 2.0
+        for gx in range(int(math.floor((center[0] - radius) / cell_size)),
+                        int(math.floor((center[0] + radius) / cell_size)) + 1):
+            for gy in range(int(math.floor((center[1] - radius) / cell_size)),
+                            int(math.floor((center[1] + radius) / cell_size)) + 1):
+                grid.setdefault((gx, gy), []).append(tile_index)
+    tile_samples = [[] for _ in entries]
+    counts = [0] * len(samples)
+    for sample_index, (point, wallish, long_direction) in enumerate(samples):
+        candidates = grid.get((int(math.floor(point[0] / cell_size)), int(math.floor(point[1] / cell_size))), [])
+        for tile_index in candidates:
+            obb = obbs[tile_index]
+            covered = inside_obb(point, obb, 0.05)
+            if not covered and wallish and PICKET > 0:
+                center, axes, half = obb
+                axis_index = max(range(3), key=lambda axis: abs(dot(axes[axis], long_direction)))
+                if abs(dot(axes[axis_index], long_direction)) > 0.99:
+                    grown = list(half)
+                    grown[axis_index] += PICKET / 2.0
+                    covered = inside_obb(point, (center, axes, grown), 0.05)
+            if covered:
+                tile_samples[tile_index].append(sample_index)
+                counts[sample_index] += 1
+        if counts[sample_index] == 0:
+            return {"before": before, "after": before, "pruned": 0, "samples": len(samples),
+                    "status": "baseline_coverage_incomplete_no_pruning", "runtime_verified": False}
+    remove = set()
+    for tile_index in sorted(range(len(entries)), key=lambda index: (len(tile_samples[index]), index)):
+        covered_samples = tile_samples[tile_index]
+        if covered_samples and all(counts[sample_index] > 1 for sample_index in covered_samples):
+            remove.add(tile_index)
+            for sample_index in covered_samples:
+                counts[sample_index] -= 1
+    if not remove:
+        return {"before": before, "after": before, "pruned": 0, "samples": len(samples),
+                "status": "no_sample_redundant_tiles", "runtime_verified": False}
+    keep_ids = {id(tile) for index, (_room_index, tile) in enumerate(entries) if index not in remove}
+    original = [list(room.get("tiles", [])) for room in plan["rooms"]]
+    for room in plan["rooms"]:
+        room["tiles"] = [tile for tile in room.get("tiles", []) if id(tile) in keep_ids]
+    verification = global_check(plan, cat_full, step=step)
+    if verification["coverage"] < 1.0 or verification["n_below_95"]:
+        for room, rows in zip(plan["rooms"], original):
+            room["tiles"] = rows
+        return {"before": before, "after": before, "pruned": 0, "samples": len(samples),
+                "status": "postcheck_failed_rolled_back", "postcheck": verification,
+                "runtime_verified": False}
+    after = before - len(remove)
+    for room_index, room in enumerate(plan["rooms"]):
+        room_stats = room.setdefault("stats", {})
+        old_count = before_by_room[room_index]
+        new_count = len(room.get("tiles", []))
+        room_stats["tiles_before_redundancy_prune"] = old_count
+        room_stats["tiles"] = new_count
+        room_stats["tiles_pruned_as_redundant"] = old_count - new_count
+    return {"before": before, "after": after, "pruned": len(remove), "samples": len(samples),
+            "status": "offline_sampled_coverage_preserved", "postcheck": verification,
+            "runtime_verified": False}
+
+
+def alignment_validation_from_plan(plan):
+    """Run the shared Antigravity-derived alignment diagnostics on an offline geo plan."""
+    from bo7_native import modular_room_adapter as MRA
+
+    rooms, brushes, collisions, player_spawns, zombie_spawns, blocked_doors = [], [], [], [], [], []
+    bounds_rows = []
+    room_by_zone = {}
+    for room in plan.get("rooms", []):
+        bounds = room.get("bounds", {})
+        rooms.append({"id": room.get("room"), "bounds": bounds})
+        if room.get("zone"):
+            room_by_zone[str(room["zone"])] = str(room.get("room"))
+        bounds_rows.append(bounds)
+        for row in room.get("player_start_points", []):
+            player_spawns.append({**row, "room_id": room.get("room")})
+        for row in room.get("zombie_spawns", []):
+            zombie_spawns.append({**row, "room_id": room.get("room")})
+        blocked_doors.extend(room.get("stats", {}).get("doorways_blocked", []))
+        for box in room.get("boxes", []):
+            if not box.get("collision"):
+                continue
+            cx, cy, cz = box["center"]
+            hx, hy, hz = box["half"]
+            angle = math.radians(float(box.get("yaw", 0.0)))
+            ex = abs(math.cos(angle)) * hx + abs(math.sin(angle)) * hy
+            ey = abs(math.sin(angle)) * hx + abs(math.cos(angle)) * hy
+            box_bounds = [cx - ex, cy - ey, cz - hz, cx + ex, cy + ey, cz + hz]
+            rec = {"id": box["id"], "brush_id": box["id"], "purpose": box.get("purpose"),
+                   "bounds": box_bounds, "center": box["center"], "half": box["half"]}
+            brushes.append(rec)
+            collisions.append(dict(rec))
+    room_connections, source_doors, boundary_doors = [], [], []
+    for room in plan.get("rooms", []):
+        for door in room.get("doors", []):
+            left = room_by_zone.get(str(door.get("zone_a", "")))
+            right = room_by_zone.get(str(door.get("zone_b", "")))
+            target = door.get("target") or door.get("targetname") or door.get("sheet_door_id")
+            bbox = door.get("bbox")
+            bounds = ([*bbox[0], *bbox[1]] if isinstance(bbox, (list, tuple)) and len(bbox) == 2
+                      and all(isinstance(v, (list, tuple)) and len(v) == 3 for v in bbox) else None)
+            blocked = [row for row in room.get("stats", {}).get("doorways_blocked", [])
+                       if str(row.get("door", "")) == str(target)]
+            clearance = ("offline_tile_clearance_clear" if target is not None and not blocked
+                         and "doorways_blocked" in room.get("stats", {}) else "unknown")
+            source_doors.append({"door_id": target, "from_room": room.get("room"), "zone_a": door.get("zone_a"),
+                                 "zone_b": door.get("zone_b"), "bounds": bounds, "clearance": clearance,
+                                 "blocked_proxy_tiles": blocked, "runtime_verified": False})
+            if left and right and left != right:
+                room_connections.append({"id": target,
+                                         "from_room": left, "to_room": right, "route_type": "buyable_door"})
+            elif left or right:
+                boundary_doors.append({"door_id": target, "selected_room": left or right,
+                                       "outside_zone": door.get("zone_b") if left else door.get("zone_a"),
+                                       "note": "connected room is outside this selected-room package"})
+    world = {"rooms": rooms, "brushes": brushes, "collision_brushes": collisions,
+             "player_spawns": player_spawns, "zombie_spawns": zombie_spawns,
+             "room_connections": room_connections}
+    if bounds_rows:
+        world["bounds"] = {
+            "min": [min(b["x0"] for b in bounds_rows), min(b["y0"] for b in bounds_rows),
+                    min(b["floor_z"] for b in bounds_rows)],
+            "max": [max(b["x1"] for b in bounds_rows), max(b["y1"] for b in bounds_rows),
+                    max(b["ceiling_z"] for b in bounds_rows)],
+        }
+    audit = MRA.audit_map_alignment(world)
+    if source_doors:
+        audit["doorways"] = {
+            "count": len(source_doors),
+            "checks": [{"door_id": row["door_id"], "bounds_available": row["bounds"] is not None,
+                        "blocked_proxy_tiles": row["blocked_proxy_tiles"],
+                        "status": row["clearance"], "runtime_verified": False} for row in source_doors],
+            "status": "offline_tile_clearance_check; dynamic door traversal unverified",
+            "runtime_verified": False,
+        }
+    return {
+        "source": "bo7_native.modular_room_adapter.audit_map_alignment",
+        "method": "Antigravity review categories applied as offline AABB/source alignment diagnostics",
+        "audit": audit,
+        "doorway_tile_clearance": {
+            "blocked_count": len(blocked_doors), "blocked": blocked_doors,
+            "source_door_count": len(source_doors), "doors": source_doors,
+            "status": "offline_tile_clearance_check", "runtime_verified": False,
+        },
+        "door_aware_room_routing": {
+            "source": "explicit source door zones plus shared room-bound graph",
+            "door_edges": len(room_connections),
+            "boundary_door_links": boundary_doors,
+            "source_door_count": len(source_doors),
+            "audit": audit.get("room_reachability"),
+            "status": ("offline_source_door_boundary; adjacent zone not included in selected package"
+                       if boundary_doors and not room_connections else
+                       audit.get("room_reachability", {}).get("status", "unknown")),
+            "runtime_verified": False,
+        },
+        "collision_proxy_coverage": plan.get("global_check", {}),
+        "runtime_verified": False,
+    }
+
+
 def check_box(center, half, yaw, purpose, tiles, catfull, relaxed=False, floor_side=None, back_free=0.0):
     """Independent coverage test: points inside the box (shrunk by the allowed inset) must be inside a tile."""
     allow = allowances(purpose, half, relaxed)
@@ -921,31 +1142,37 @@ VISIBLE_GSC = {"blackwing": "zm_blackwing_blackwing.gsc", "harvest": "zm_blackwi
                "mustafar": "zm_blackwing_mustafar.gsc"}
 
 
-def bo3_anchor(key, override=None):
-    """The BO3 point that lands on the in-game anchor. It must be the SAME point the visible prop layer
-    (bo3_map_to_bo7.py -> blackwing_rooms) uses, or walls and props drift apart: read from that layer's generated
-    header ("offset from the BO3 start point (x,y,z)"). Fallback: the first room (alphabetical) with player starts,
-    its first start's x, y at the room's FLOOR z (bo3_map_to_bo7's rule). 11-29 phase 1b: phase 1 took the first
-    selected room's start incl. its z (28 units above the floor) or a room centre - Harvest was off by 4032 units."""
+def bo3_anchor(key, override=None, *, project_root=None):
+    """Resolve the same Map Maker map anchor used by the other exporters.
+
+    Explicit input wins, then the saved Map Maker anchor, then a generated
+    visible-layer header from older projects, and finally a source start/room
+    fallback. All fallbacks are labeled so a guessed origin is not hidden.
+    """
     if override:
         v = [float(t) for t in override.replace(",", " ").split()]
-        return v[:3], "--anchor-bo3"
+        if len(v) != 3 or not all(math.isfinite(value) for value in v):
+            raise ValueError("--anchor-bo3 must contain three finite coordinates")
+        return v, "--anchor-bo3"
+    saved, basis = resolve_map_source_anchor(key, project_root=project_root)
+    if saved is not None:
+        return saved, basis
     p = os.path.join(KRONOS, "mods", "blackwing_rooms", "scripts", VISIBLE_GSC.get(key, "-"))
     if os.path.isfile(p):
         with open(p, encoding="utf-8", errors="replace") as f:
             head = f.read(20000)
         m = re.search(r"offset from the BO3 start point \(([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\)", head)
         if m:
-            return [float(m.group(i)) for i in (1, 2, 3)], "visible layer " + os.path.basename(p)
+            return [float(m.group(i)) for i in (1, 2, 3)], "legacy visible layer " + os.path.basename(p)
     for r in all_rooms(key):
         rj = load_room(key, r)
         ps = rj.get("player_start_points") or []
         if ps:
             o = ps[0]["origin"]
-            return [float(o[0]), float(o[1]), float(rj["bounds"]["floor_z"])], "first start room " + r
+            return [float(o[0]), float(o[1]), float(rj["bounds"]["floor_z"])], "source_start_fallback:" + r
     rj = load_room(key, all_rooms(key)[0])
     b = rj["bounds"]
-    return [(b["x0"] + b["x1"]) / 2.0, (b["y0"] + b["y1"]) / 2.0, float(b["floor_z"])], "centre of " + rj["room"]
+    return [(b["x0"] + b["x1"]) / 2.0, (b["y0"] + b["y1"]) / 2.0, float(b["floor_z"])], "room_center_fallback:" + rj["room"]
 
 
 def global_check(plan, catfull, step=16.0):
@@ -1030,6 +1257,66 @@ def global_check(plan, catfull, step=16.0):
 
 
 # ---------------------------------------------------------------- geo command
+def _geo_loader_coordinate_transform(anchor, *, unit_scale=1.0):
+    """Build the canonical source-to-anchor-relative transform used by geo GSC.
+
+    The generated script still supplies the live host anchor and dvar yaw. This
+    transform only converts source positions into that anchor-relative frame;
+    it does not assert that BO3 and BO7 axes/units are runtime-verified.
+    """
+    return MapCoordinateTransform(
+        source_origin=tuple(anchor),
+        host_anchor=(0.0, 0.0, 0.0),
+        position_offset=(0.0, 0.0, 0.0),
+        yaw_degrees=0.0,
+        unit_scale=float(unit_scale),
+        source_unit="BO3_Radiant_unit",
+        target_unit="BO7_script_unit",
+        target_frame="BO7_dynamic_host_anchor_relative_unverified",
+    )
+
+
+def _geo_plan_coordinate_transform(plan):
+    """Return the loader-frame transform, rejecting double-applied host/yaw data."""
+    anchor = plan["anchor_bo3"]
+    raw = plan.get("coordinate_transform")
+    transform = (MapCoordinateTransform.from_dict(raw) if isinstance(raw, dict)
+                 else _geo_loader_coordinate_transform(anchor))
+    if any(abs(transform.source_origin[i] - float(anchor[i])) > 1e-6 for i in range(3)):
+        raise ValueError("geo loader transform source_origin must match anchor_bo3")
+    if any(abs(value) > 1e-9 for value in (*transform.host_anchor, *transform.position_offset)):
+        raise ValueError("geo loader transform must remain host-anchor-relative; GSC applies the live anchor")
+    if abs(float(transform.yaw_degrees)) > 1e-9:
+        raise ValueError("geo loader transform yaw must be zero; GSC applies the configured runtime yaw")
+    return transform
+
+
+def _geo_loader_records(plan, transform=None):
+    """Build the tile and room rows using the shared coordinate transform."""
+    transform = transform or _geo_plan_coordinate_transform(plan)
+    rows, rooms = [], []
+    for room in plan["rooms"]:
+        bounds = room["bounds"]
+        center = ((bounds["x0"] + bounds["x1"]) / 2.0,
+                  (bounds["y0"] + bounds["y1"]) / 2.0,
+                  bounds["floor_z"])
+        center_rel = transform.transform_point(center)
+        first = len(rows)
+        for tile in room["tiles"]:
+            pos = transform.transform_point(tile["pos"])
+            ang = transform.transform_angles(tile["ang"])
+            tile_scale = float(tile["scale"]) * float(transform.unit_scale)
+            rows.append("|".join([tile["cls"], "%.1f" % pos[0], "%.1f" % pos[1], "%.1f" % pos[2],
+                                  "%g" % ang[0], "%g" % ang[1], "%g" % ang[2],
+                                  "%g" % tile_scale, tile["flag"]]))
+        half_x = (bounds["x1"] - bounds["x0"]) / 2.0 * float(transform.unit_scale)
+        half_y = (bounds["y1"] - bounds["y0"]) / 2.0 * float(transform.unit_scale)
+        rooms.append("%s|%.1f|%.1f|%.1f|%d|%d|%.1f|%.1f" % (
+            room["room"], center_rel[0], center_rel[1], center_rel[2], first,
+            len(rows) - first, half_x, half_y))
+    return rows, rooms
+
+
 def run_geo(a):
     key = resolve_map(a.map)
     src = map_source(key)
@@ -1232,15 +1519,57 @@ def run_geo(a):
                  rr["stats"]["max_sticks_out"], rr["stats"]["relaxed_boxes"], rr["stats"]["forced_boxes"],
                  rr["stats"]["by_neighbours"], len(blocked),
                  ("  UNTILED %d" % len(rr["stats"]["untiled"])) if rr["stats"]["untiled"] else ""))
+    tiles_before_prune = sum(len(room.get("tiles", [])) for room in plan["rooms"])
+    tile_optimization = prune_redundant_collision_tiles(plan, catfull)
+    plan["collision_tile_optimization"] = tile_optimization
+    if tile_optimization.get("pruned"):
+        print("  redundant collision proxy removal: %d -> %d tiles; sampled coverage preserved (%d samples); %s"
+              % (tile_optimization["before"], tile_optimization["after"], tile_optimization["samples"],
+                 tile_optimization["status"]))
+    blocked_doorways = sum(len(room.get("stats", {}).get("doorways_blocked", [])) for room in plan["rooms"])
+    plan["carrier_budget"] = {
+        "schema": "blackwing.map-carrier-budget/1",
+        "collision_proxy_carriers": sum(len(room.get("tiles", [])) for room in plan["rooms"]),
+        "visual_texture_carriers": 0,
+        "collision_proxy_entities_are_stock_brush_clones": True,
+        "visual_and_collision_budgets_are_separate": True,
+        "collision_budget_before_optimization": tiles_before_prune,
+        "doorway_blockers_detected_offline": blocked_doorways,
+        "collision_coverage_status": "offline_sampled_only",
+        "catalog_evidence": "host_probe_dimensions; not a room runtime test",
+        "runtime_verified": False,
+    }
     gc = global_check(plan, catfull)
     plan["global_check"] = gc
+    plan["alignment_validation"] = alignment_validation_from_plan(plan)
     print("  global check: %d BO3 collision boxes, %d samples, coverage %.4f, worst box %.3f, %d boxes under 95%%"
           % (gc["boxes"], gc["samples"], gc["coverage"], gc["worst_box"], gc["n_below_95"]))
     for lb in gc["boxes_below_95"][:6]:
         print("    under 95%%: %s %s %s %.3f" % (lb["room"], lb["box"], lb["purpose"], lb["coverage"]))
     plan["anchor_bo3"] = anchor
+    plan["source_room_dimensions"] = [{
+        "room": room["room"],
+        "dimensions": [round(room["bounds"]["x1"] - room["bounds"]["x0"], 3),
+                       round(room["bounds"]["y1"] - room["bounds"]["y0"], 3),
+                       round(room["bounds"]["ceiling_z"] - room["bounds"]["floor_z"], 3)],
+        "units": "BO3_Radiant_unit",
+        "source_bounds_preserved": True,
+    } for room in plan["rooms"]]
+    plan["room_dimension_policy"] = "source bounds retained; runtime unit scale is applied once by shared transform"
     plan["total_tiles"] = sum(len(r["tiles"]) for r in plan["rooms"])
     name = a.name or ("%s_%s" % (key, rooms[0] if len(rooms) == 1 else "%drooms" % len(rooms)))
+    safe_name = re.sub(r"[^a-z0-9_]", "_", name.lower())
+    coordinate_transform = _geo_loader_coordinate_transform(anchor)
+    plan["coordinate_transform"] = {
+        **coordinate_transform.to_dict(),
+        "runtime_anchor_source": "level.gp_%s_base" % safe_name,
+        "runtime_yaw_source": "geo_%s_yaw" % safe_name,
+        "offline_plan_frame": "BO3_Radiant_Z_up",
+        "loader_output_frame": "BO7_dynamic_host_anchor_relative_unverified",
+        "runtime_alignment_verified": False,
+        "transform_applied_to": ["tile_positions", "room_centers", "floor_heights"],
+        "runtime_yaw_applied_by_generated_gsc": True,
+    }
     os.makedirs(OUT_DATA, exist_ok=True)
     jp = os.path.join(OUT_DATA, name + "_geo.json")
     with open(jp, "w", encoding="utf-8") as f:
@@ -1310,10 +1639,13 @@ def render_fit(plan, catfull, path):
             hull = convex_hull(pts)
             fill = (230, 140, 30, 70) if t["flag"].startswith("d:") else (40, 170, 80, 60)
             dr.polygon([P(x, y) for x, y in hull], fill=fill, outline=(20, 110, 50, 200))
-        for bx in r["boxes"]:
-            for m in bx.get("tiling", {}).get("missed", []):
-                x, y = P(m[0], m[1])
-                dr.ellipse([x - 3, y - 3, x + 3, y + 3], fill=(220, 30, 30, 255))
+        global_coverage = (plan.get("global_check") or {}).get("coverage")
+        show_missed_samples = global_coverage is None or float(global_coverage) < 0.999999
+        if show_missed_samples:
+            for bx in r["boxes"]:
+                for m in bx.get("tiling", {}).get("missed", []):
+                    x, y = P(m[0], m[1])
+                    dr.ellipse([x - 3, y - 3, x + 3, y + 3], fill=(220, 30, 30, 255))
         for d in r["doors"]:
             (lx, ly, _lz), (hx, hy, _hz) = d["bbox"]
             dr.rectangle([P(lx, hy), P(hx, ly)], outline=(230, 190, 0, 255), width=2)
@@ -1334,7 +1666,7 @@ def render_fit(plan, catfull, path):
     dr.text((8, H - 64), txt, fill=(0, 0, 0))
     dr.text((8, H - 46), "grey = BO3 wall/block brush, blue outline = BO3 clip brush, orange = door slab, "
                          "green = BO7 collision tile (brush clone)", fill=(40, 40, 40))
-    dr.text((8, H - 28), "red dot = uncovered sample, yellow box = door trigger, blue dot = player start, "
+    dr.text((8, H - 28), "red dot = globally uncovered sample when global coverage is incomplete; yellow box = door trigger, blue dot = player start, "
                          "red x = zombie spawn; 1 px = %.1f units" % (1.0 / sc), fill=(40, 40, 40))
     img.save(path)
     return True
@@ -2321,29 +2653,24 @@ PLAY_PREFIX = {"blackwing": "bw_blackwing", "harvest": "bw_harvest_feast", "must
 def gen_loader_gsc(key, plan, bo7map, snap=False, rr=None):
     key = re.sub(r"[^a-z0-9_]", "_", key.lower())
     anc = plan["anchor_bo3"]
+    transform = _geo_plan_coordinate_transform(plan)
     # import packs (snap): the room holding the BO3 anchor (the player start) loads first, whatever the radius
     start_room = -1
     if snap:
         best = None
         for i, r in enumerate(plan["rooms"]):
             b = r["bounds"]
-            dx = max(b["x0"] - anc[0], 0.0, anc[0] - b["x1"])
-            dy = max(b["y0"] - anc[1], 0.0, anc[1] - b["y1"])
+            relative_bounds = transform.transform_bounds([
+                b["x0"], b["y0"], b["floor_z"], b["x1"], b["y1"], b["ceiling_z"]])
+            dx = max(relative_bounds[0], 0.0, -relative_bounds[3])
+            dy = max(relative_bounds[1], 0.0, -relative_bounds[4])
             d = (dx * dx + dy * dy, -len(r["tiles"]))
             if best is None or d < best[0]:
                 best = (d, i)
         start_room = best[1] if best else -1
-    rows, rooms, doors = [], [], {}
+    rows, rooms = _geo_loader_records(plan, transform)
+    doors = {}
     for r in plan["rooms"]:
-        b = r["bounds"]
-        cx, cy = (b["x0"] + b["x1"]) / 2.0 - anc[0], (b["y0"] + b["y1"]) / 2.0 - anc[1]
-        first = len(rows)
-        for t in r["tiles"]:
-            p = t["pos"]
-            rows.append("|".join([t["cls"], "%.1f" % (p[0] - anc[0]), "%.1f" % (p[1] - anc[1]), "%.1f" % (p[2] - anc[2]),
-                                  "%g" % t["ang"][0], "%g" % t["ang"][1], "%g" % t["ang"][2], "%g" % t["scale"], t["flag"]]))
-        rooms.append("%s|%.1f|%.1f|%.1f|%d|%d|%.1f|%.1f" % (r["room"], cx, cy, b["floor_z"] - anc[2], first, len(rows) - first,
-                                                          (b["x1"] - b["x0"]) / 2.0, (b["y1"] - b["y0"]) / 2.0))
         for d in r.get("doors", []):
             tg = d.get("target") or d.get("sheet_door_id")
             if tg and tg not in doors:
@@ -4167,7 +4494,13 @@ def run_probe(a):
 
 # ---------------------------------------------------------------- builtin audit
 PROVEN_DIRS = [os.path.join(KRONOS, "mods", "forge_tool", "scripts"), os.path.join(KRONOS, "mods", "phantom_menu", "scripts")]
-PROVEN_EXTRA = {"playerphysicstrace": "rex_arena (zm_rex_arena.gsc, linked 11-29)"}
+PROVEN_EXTRA = {"playerphysicstrace": "rex_arena (zm_rex_arena.gsc, linked 11-29)",
+                "modelexists": "house Kino test, linked and used live 12-03 (camotest_20261203_233932)",
+                "spawnscriptable": "house Kino test, linked and used live 12-03 (camotest_20261203_233932)",
+                "freescriptable": "house Kino test, linked and used live 12-03 (camotest_20261203_233932)",
+                "getscriptablehaspart": "house Kino test, linked and used live 12-03 (camotest_20261203_233932)",
+                "getscriptableparthasstate": "house Kino test, linked and used live 12-03 (camotest_20261203_233932)",
+                "setscriptablepartstate": "house Kino test, linked and used live 12-03 (camotest_20261203_233932)"}
 _PROVEN = None
 _PROVEN_FILES = 0
 
@@ -4604,7 +4937,7 @@ def run_selftest(_a):
 
 
 # ---------------------------------------------------------------- CLI
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sp = ap.add_subparsers(dest="cmd", required=True)
     g = sp.add_parser("geo", help="BO3 room brushes -> BO7 collision tiles (JSON + PNG + GSC)")
@@ -4641,7 +4974,7 @@ def main():
     s.add_argument("--out", default=None)
     s.add_argument("--maps-config", default=None, help="JSON maps/host config (adds maps, overrides hosts)")
     sp.add_parser("selftest")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     if getattr(a, "maps_config", None):
         load_maps_config(a.maps_config)
     if a.cmd == "geo":

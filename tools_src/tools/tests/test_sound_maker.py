@@ -18,7 +18,7 @@ import voice_maker_core as V  # noqa: E402
 
 REAL = S.Paths()
 MENU = os.path.join(REAL.audio, "bw_menu_music", "hash_6526fc73ec97ec7a.ogg")
-BO3 = r"C:\Users\Matth\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\sound_assets"
+BO3 = os.path.expanduser(r"~\Desktop\zm_battlefront_outbreak\zm_battlefront_outbreak\sound_assets")
 SONG = os.path.join(BO3, "zm_outbreak", "song_empire.wav")
 CHIME = os.path.join(BO3, "zm_outbreak", "log_chime.wav")
 

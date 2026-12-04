@@ -190,7 +190,18 @@ def install(key, dry_run=True, force=False, kronos=None, bundle=None, log=print)
             log(t)
     rc = MI.one_map_install(None if key in (None, "", NONE_KEY, "-") else key, name, kronos=kronos, dry_run=dry_run,
                             force=force, log=say)
+    if rc == 0 and not dry_run and key not in (None, "", NONE_KEY, "-"):
+        _queue_test("map", key)
     return {"ok": rc == 0, "message": "\n".join(lines)}
+
+
+def _queue_test(kind, target=""):
+    """12-01 Test Everything WATCH: queue a targeted test of what was just installed (never raises)"""
+    try:
+        import test_everything_core
+        test_everything_core.enqueue(kind, target, source="map_pick install")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 # ================================================================================================= window (tkinter)

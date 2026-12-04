@@ -46,6 +46,7 @@ BAD_DIR_PARTS = [
     "zm_bo7_map_export", ".abacusai-bot", "greyhound", "graywolf", "gray_wolf", "exported files", "exported_files",
     "xmodels", "xmaterials", "ximages", "xsounds", "xanims", "visual_bundle", "bo3_pack", "bo7_dump", "cordycep",
     "decoded", "raw_rips", "frosty_export", "community_assets", "aperion", "bo3_export",
+    "_bo7_thumbs",  # 12-01 Asset Hub: renders of exported BO7 meshes (local only)
 ]
 # extensions that are game/engine data or 3D exports: we never ship these
 BAD_EXT = {
@@ -127,6 +128,112 @@ def _dyn_bad_dirs():
         pass
     out.append(os.path.normcase(os.path.normpath(os.path.join(os.path.expanduser("~"), ".abacusai-bot"))))
     return [p for p in out if len(p) > 3]
+
+
+GAMEART_HASHES = os.path.join(os.path.dirname(HERE), "data", "perk_icons_gameart_hashes.json")
+_GA = None
+
+
+def _gameart_hashes():
+    """12-01: hashes of game-art perk pictures (tools/perk_icons_bo3.py): {file sha256}, {RGBA pixel sha256}"""
+    global _GA
+    if _GA is None:
+        try:
+            d = json.load(open(GAMEART_HASHES, encoding="utf-8"))
+            _GA = (d.get("file_sha256", {}), d.get("pixel_sha256", {}))
+        except (OSError, ValueError):
+            _GA = ({}, {})
+    return _GA
+
+
+def _gameart_match(data):
+    """the label of the game-art picture these bytes are (same file or same pixels), else None"""
+    import hashlib
+    files, pixels = _gameart_hashes()
+    if not data:
+        return None
+    hit = files.get(hashlib.sha256(data).hexdigest())
+    if hit or not pixels:
+        return hit
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(data)).convert("RGBA")
+        return pixels.get(hashlib.sha256(("%dx%d:" % im.size).encode() + im.tobytes()).hexdigest())
+    except Exception:  # noqa: BLE001  (no Pillow / not a picture: the file hash check stands)
+        return None
+
+
+# 12-01 Asset Import Hub (tools/asset_hub_core.py): manifest-driven licences + hash list
+HUB_HASHES = os.path.join(os.path.dirname(HERE), "data", "asset_hub_local_only_hashes.json")
+HUB_MANIFEST = "asset_manifest.json"
+HUB_FORMAT = "blackwing_asset_manifest"
+HUB_BLOCK_LICENCES = ("game-asset-local-only", "no-redistribute", "mod-tools-raw")
+_HUB = None
+
+
+def _hub_hashes():
+    """{local_only: {head sha256: row}, attribution: {...}, cleared: {...}} from the Asset Hub (empty when absent)"""
+    global _HUB
+    if _HUB is None:
+        try:
+            with open(HUB_HASHES, encoding="utf-8") as fh:
+                d = json.load(fh)
+            _HUB = {k: d.get(k) or {} for k in ("local_only", "attribution", "cleared")}
+        except (OSError, ValueError):
+            _HUB = {"local_only": {}, "attribution": {}, "cleared": {}}
+    return _HUB
+
+
+def _credited_author(author, credit_text):
+    """CC-BY is satisfied when a credit / readme / licence file of the release names the author + the licence"""
+    a = (author or "").strip().lower()
+    t = credit_text or ""
+    return bool(a) and a in t and bool(re.search(r"creative\s+commons|cc[\s-]?by", t))
+
+
+def _hub_rules(rel, data, manifests, credit_text):
+    """-> (BLOCK reasons, OK reason or None) for one file from the Asset Hub hash list and any asset_manifest.json
+    shipped in the same release folder."""
+    bad, ok = [], None
+    if os.path.basename(rel.split("!")[-1]).lower() == HUB_MANIFEST:
+        lic = (manifests.get(_dir_key(rel)) or {}).get("id")
+        if lic in HUB_BLOCK_LICENCES:
+            bad.append("Asset Hub manifest of a %s asset (local use only)" % lic)
+    key = _dir_key(rel)
+    for mdir, lic in manifests.items():
+        if key == mdir or key.startswith(mdir + "\\"):
+            if lic.get("id") in HUB_BLOCK_LICENCES:
+                bad.append("Asset Hub: %s asset (%s) - LOCAL USE ONLY, never publish" % (lic["id"], lic.get("name", "")))
+            elif lic.get("id") == "CC-BY":
+                if _credited_author(lic.get("author"), credit_text):
+                    ok = "Asset Hub: CC-BY, credit line present (%s)" % lic.get("author")
+                else:
+                    bad.append("Asset Hub: CC-BY asset by %s WITHOUT attribution - ship a CREDITS.txt naming the "
+                               "author + Creative Commons licence" % (lic.get("author") or "?"))
+            elif lic.get("id") in ("CC0", "own"):
+                ok = "Asset Hub: %s" % lic["id"]
+            break
+    hub = _hub_hashes()
+    if data is not None and (hub["local_only"] or hub["attribution"] or hub["cleared"]):
+        import hashlib
+        h = hashlib.sha256(data).hexdigest()
+        if h in hub["local_only"]:
+            r = hub["local_only"][h]
+            bad.append("Asset Hub: %s file (%s) - LOCAL USE ONLY, never publish" % (r.get("licence"), r.get("label")))
+        elif h in hub["attribution"]:
+            r = hub["attribution"][h]
+            if _credited_author(r.get("author"), credit_text):
+                ok = ok or "Asset Hub: CC-BY by %s, credit line present" % r.get("author")
+            else:
+                bad.append("Asset Hub: CC-BY file (%s) by %s WITHOUT attribution - ship a CREDITS.txt naming the "
+                           "author + Creative Commons licence" % (r.get("label"), r.get("author") or "?"))
+        elif h in hub["cleared"]:
+            ok = ok or "Asset Hub: %s (%s)" % (hub["cleared"][h].get("licence"), hub["cleared"][h].get("label"))
+    return list(dict.fromkeys(bad)), ok
+
+
+def _dir_key(rel):
+    return os.path.dirname(rel.replace("/", "\\")).lower()
 
 
 def _finding(sev, path, why, line=None, text=None):
@@ -314,17 +421,30 @@ def scan(paths, extra_ok=None):
     _DYN = _dyn_bad_dirs()
     items = list(_iter_items(paths))
     findings, files = [], []
-    # pass 1: is a Kevin MacLeod credit line shipped anywhere in this release?
+    # pass 1: is a Kevin MacLeod credit line shipped anywhere in this release? (+ 12-01 Asset Hub: every credit
+    # text and every asset_manifest.json, for the CC-BY / local-only rules)
     credited = False
+    credit_text, manifests = [], {}
     for rel, real, rd in items:
         if rd and os.path.splitext(rel)[1].lower() in (".txt", ".md", ".html") and \
                 re.search(r"(?i)(credit|readme|licen[cs]e)", os.path.basename(rel)):
             try:
-                if CREDIT_MACLEOD.search(rd().decode("utf-8", "ignore")):
+                txt = rd().decode("utf-8", "ignore")
+                credit_text.append(txt.lower())
+                if CREDIT_MACLEOD.search(txt):
                     credited = True
-                    break
             except OSError:
                 pass
+        if rd and os.path.basename(rel.split("!")[-1]).lower() == HUB_MANIFEST:
+            try:
+                m = json.loads(rd().decode("utf-8", "ignore"))
+                if isinstance(m, dict) and m.get("format") == HUB_FORMAT:
+                    lic = dict(m.get("licence") or {})
+                    lic["name"] = m.get("name", "")
+                    manifests[_dir_key(rel)] = lic
+            except (OSError, ValueError):
+                pass
+    credit_text = "\n".join(credit_text)
     for rel, real, rd in items:
         if rd is None:
             findings.append(_finding(BLOCK, rel, "path not found"))
@@ -336,10 +456,25 @@ def scan(paths, extra_ok=None):
             files.append({"path": rel, "sev": OK, "why": "accepted by owner (allow list)"})
             continue
         bad = _path_rules(rel, real)
+        try:
+            hub_bad, hub_ok = _hub_rules(rel, rd(), manifests, credit_text)
+        except OSError:
+            hub_bad, hub_ok = [], None
+        bad += hub_bad
+        if ext in IMAGE_EXT:
+            try:
+                ga = _gameart_match(rd())
+            except OSError:
+                ga = None
+            if ga:
+                bad.append("GAME-ART picture (local use only, never public): matches %s - use the public set "
+                           "D:\\zm_bo7_staging\\perk_icons_bo3\\public" % ga)
         if bad:
             sev, why = BLOCK, "; ".join(bad)
             if any(b.startswith("SECRET") for b in bad):
                 why = "secret: " + why
+        elif hub_ok and (ext in AUDIO_EXT or ext in IMAGE_EXT):
+            sev, why = OK, hub_ok
         else:
             mr = _media_rule(name, ext, credited)
             if mr:

@@ -18,7 +18,10 @@ PROTO = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 import map_coop_check as CC  # noqa: E402
 import map_doors_auto as DA  # noqa: E402
+import map_import as MI  # noqa: E402
 import map_maker_core as M  # noqa: E402
+from bo7_native import modular_room_adapter as MRA  # noqa: E402
+from tools.startroom import make_startroom as SR  # noqa: E402
 
 MAPS = os.path.join(PROTO, "data", "maps")
 KEYS = ["imp_harvest_lf_v2", "imp_mustafar_m_lf_v2", "imp_kino_lf_v2", "imp_origins_lf_v2"]
@@ -32,6 +35,95 @@ def _md5(p):
 
 
 class Doors(unittest.TestCase):
+    def test_map_import_runtime_rows_share_anchor_offset_scale_and_deferred_yaw(self):
+        project = {
+            "map": "fixture", "anchor_bo3": [100, 200, 30], "anchor_bo7": [500, 600, 700], "yaw": 90,
+            "coordinate_transform": {"position_offset": [5, -3, 2], "unit_scale": 2},
+            "import": {"units": "in"},
+            "player_spawns": [{"id": "spawn", "pos": [110, 220, 50], "yaw": 30}],
+            "doors": [{"id": "door1", "trigger": {"center": [110, 220, 50]},
+                       "opens": ["room_a", "room_b"]}],
+            "rooms": [],
+        }
+        self.assertEqual(MI._runtime_default_anchor(project), (505.0, 597.0, 702.0))
+        self.assertEqual(MI._runtime_local_point(project, [110, 220, 50]), (20.0, 40.0, 40.0))
+        self.assertEqual(MI.player_spawn_rows(project), ["20.0,40.0,40.0,30"])
+        door_rows, _ = MI.connection_rows(project)
+        self.assertEqual(door_rows, ["door|door1|room_a|room_b|20.0|40.0|40.0"])
+        contract = MI._runtime_transform_contract(project)
+        self.assertEqual(contract["runtime_yaw_source"], "geo_fixture_yaw")
+        self.assertEqual(contract["offset_encoding"], "source_origin_relative_scaled; runtime yaw deferred")
+        self.assertFalse(contract["runtime_alignment_verified"])
+
+    def test_startroom_room_graph_connects_rooms_across_door_even_across_zones(self):
+        project = {
+            "rooms": [
+                {"id": "start", "zone": "zone_a", "bounds": {"x0": 0, "y0": 0, "x1": 288, "y1": 128,
+                                                                        "floor_z": 0}},
+                {"id": "beyond_door", "zone": "zone_b", "bounds": {"x0": 352, "y0": 0, "x1": 640,
+                                                                          "y1": 128, "floor_z": 0}},
+                {"id": "isolated", "zone": "zone_c", "bounds": {"x0": 800, "y0": 0, "x1": 928,
+                                                                        "y1": 128, "floor_z": 0}},
+            ],
+            "doors": [{"id": "door_start_b", "trigger": {"center": [320, 64, 48],
+                                                               "half": [16, 24, 48]}}],
+        }
+        graph = SR.links(project)
+        self.assertEqual(graph["start"], {"beyond_door"})
+        self.assertEqual(graph["beyond_door"], {"start"})
+        self.assertEqual(graph["isolated"], set())
+
+    def test_startroom_alignment_report_uses_shared_transform_without_mutating_input(self):
+        project = {
+            "map": "alignment_fixture", "anchor_bo3": [0, 0, 0], "anchor_bo7": [100, 200, 300], "yaw": 90,
+            "import": {"units": "in"},
+            "rooms": [{"id": "r1", "bounds": {"x0": 0, "y0": 0, "x1": 128, "y1": 128,
+                                                   "floor_z": 0, "ceiling_z": 128}}],
+            "walls": [{"id": "wall1", "purpose": "wall", "bounds": [-8, -64, 0, 8, 64, 128]}],
+            "collision_brushes": [{"id": "col1", "brush_id": "wall1",
+                                   "bounds": [-8, -64, 0, 8, 64, 128]}],
+            "doors": [{"id": "door1", "opens": ["r1"],
+                       "trigger": {"center": [0, 0, 48], "half": [8, 24, 48]}}],
+            "player_spawns": [{"id": "spawn1", "room": "r1", "pos": [16, 0, 8]}],
+            "zombie_spawns": [{"id": "zspawn1", "room": "r1", "pos": [32, 0, 8]}],
+            "navigation_waypoints": [{"id": "nav1", "room": "r1", "pos": [48, 0, 8]}],
+            "perks": [{"id": "perk1", "room": "r1", "pos": [64, 0, 8]}],
+            "lights": [{"id": "light1", "origin": [16, 0, 48], "radius": 128,
+                        "intensity": 2, "color": [1, 0.4, 0.1]}],
+            "props": [{"id": "prop1", "model": "mustafar_prop", "origin": [80, 0, 8],
+                       "angles": "0 15 0", "modelscale_vec": "1 2 1"}],
+        }
+        source_copy = copy.deepcopy(project)
+        preview = SR.coordinate_alignment_preview(project)
+        self.assertEqual(project, source_copy)
+        self.assertEqual(preview["status"], "offline_estimates_only")
+        self.assertFalse(preview["runtime_verified"])
+        self.assertEqual(preview["coordinate_transform"]["schema"],
+                         "blackwing.map-coordinate-transform/1")
+        self.assertEqual(preview["alignment_audit"]["status"], "offline_estimates_only")
+
+        generated_copy = copy.deepcopy(project)
+        attached = SR.attach_coordinate_contract(generated_copy)
+        self.assertFalse(attached["runtime_verified"])
+        self.assertFalse(generated_copy["coordinate_transform"]["runtime_anchor_is_player_relative"])
+        transformed = MRA.transform_map_maker_project(
+            project, M._project_coordinate_transform(project))
+        self.assertEqual(transformed["player_spawns"][0]["pos"], [100.0, 216.0, 308.0])
+        self.assertEqual(transformed["navigation_waypoints"][0]["pos"], [100.0, 248.0, 308.0])
+        self.assertEqual(transformed["props"][0]["origin"], [100.0, 280.0, 308.0])
+        self.assertEqual(transformed["props"][0]["modelscale_vec"], "1 2 1")
+
+    def test_map_maker_core_uses_shared_map_coordinate_transform(self):
+        project = {"anchor_bo3": [10, 20, 30], "anchor_bo7": [100, 200, 300], "yaw": 90,
+                   "coordinate_transform": {"position_offset": [5, -3, 2], "unit_scale": 2},
+                   "import": {"units": "in"}}
+        host_anchor = M.to_bo7(project, 10, 20, 30)
+        self.assertEqual(host_anchor, (105.0, 197.0, 302.0))
+        transformed = M.to_bo7(project, 11, 22, 34)
+        self.assertEqual(transformed, (101.0, 199.0, 310.0))
+        for got, expected in zip(M.from_bo7(project, *transformed), (11.0, 22.0, 34.0)):
+            self.assertAlmostEqual(got, expected)
+
     @classmethod
     def setUpClass(cls):
         cls.md5 = {k: _md5(p) for k, p in PATH.items()}

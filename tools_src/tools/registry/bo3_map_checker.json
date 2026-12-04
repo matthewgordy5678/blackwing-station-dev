@@ -1,0 +1,39 @@
+{
+  "id": "bo3_map_checker",
+  "name": "Blackwing BO3 Map Checker",
+  "script": "tools\\bo3_map_checker.pyw",
+  "description": "Checks a Black Ops III map / mod (our zm_battlefront_outbreak project) or a BO3 package from D:\\zm_bo7_staging (bo3_export\\*, bo3_perks) BEFORE you build: zone lines vs GDTs + stock lists, GDT files, #using targets, GSC brackets / missing ;, HUD materials vs 512, sound alias files + 4096 rows, image sizes, duplicate names, size estimate, stale BSP, Workshop readiness. Red / yellow / green with file, line and fix. Read only: never runs the linker.",
+  "category": "maps",
+  "exe_name": "Blackwing BO3 Map Checker",
+  "icon": "tools\\bo3_map_checker.ico",
+  "cli": "py -3.12 tools\\bo3_map_checker.py [<folder>] [--compile] [--json out.json] [--txt out.txt] [--list-packages]",
+  "helpers": [
+    "tools\\bo3_map_checker.py",
+    "tools\\bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "tests": "tools\\tests\\test_bo3_map_checker.py",
+  "needs": "Python 3.12 (stdlib + Tk; Pillow optional for image sizes); BO3 Mod Tools for the stock asset lookup",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

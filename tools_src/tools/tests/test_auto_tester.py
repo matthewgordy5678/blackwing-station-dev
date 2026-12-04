@@ -88,6 +88,13 @@ class AutoTesterTests(unittest.TestCase):
 
 
 class InputGateTests(unittest.TestCase):
+    def test_points_fit_another_screen_of_the_same_shape(self):
+        d = {"screen": [2560, 1440], "points": {"a": {"xy": [324, 572]}}}
+        self.assertEqual(C.scale_points(d, (1920, 1080)), {"screen": [1920, 1080], "points": {"a": {"xy": [243, 429]}}})
+        d = {"screen": [2560, 1440], "points": {"a": {"xy": [324, 572]}}}
+        for wh in ((1080, 1920), (1920, 1200), (2560, 1440)):
+            self.assertEqual(C.scale_points(d, wh)["screen"], [2560, 1440])
+
     """12-01 idle + foreground gate: pure decision logic + the wait loop with fakes (nothing real is read)"""
     CFG = {"idle_seconds": 120, "wait_poll_seconds": 0.05, "wait_timeout_seconds": 0.4,
            "require_landscape": True, "block_remote_session": True, "expected_screen": [2560, 1440]}

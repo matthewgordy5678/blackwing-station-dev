@@ -5,5 +5,30 @@
   "category": "maps",
   "description": "A Map Maker project -> a Black Ops III Radiant .map (rooms, walls, doors + prices, zones, spawns, buys, props) + README + zone_links.gsc under D:\\zm_bo7_staging\\bo3_export\\<key>. Offline: never runs the BO3 linker or Radiant. Also a Map Maker More tab button.",
   "cli": "py -3.12 tools\\export_to_bo3.py <map key> [--ceilings] [--imported-as clip]",
-  "needs": "Python 3.12 (standard library)"
+  "needs": "Python 3.12 (standard library)",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

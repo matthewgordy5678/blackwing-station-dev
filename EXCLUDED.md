@@ -6,6 +6,10 @@ This repository is public. It holds only work made by the Blackwing Station team
 - `forge_tool` (ZMRev), `phantom_menu` (Ares), `cursed_reimagined` (MeowRaK), `custom_perks` (gauty), `rex_arena` and `blackwater_lake` (DellxCell), `random_perk_spawns` (Spence), `first_box_bo3_mark2` (vexygottaproblem).
 - `bo3_hud`, `giant_hud` and `soe_hud` (author "Kronos"). Our `blackwing_hud`, `mustafar_hud` and `harvest_feast_hud` list `bo3_hud` in `requires`. Install it from the Kronos launcher.
 
+## Third-party loader and linker (12-04)
+- The Stock Mod Zones loader (`d3dcompiler_47.dll`), the BO7 Linker and the Custom FF Maker (`custom_ff_core.py`, `custom_ff_maker.pyw`) are other people's work. Our `bo3_*_to_ff.py` tools call `custom_ff_core.py`, so they do not run without it.
+- `tools_src/data/bo7_human_skeleton.json` (bone places read from BO7). Make your own with `bo3_character_to_ff.py --skeleton <body.cast>`.
+
 ## Game-extracted media
 - `mods/blackwing_menu/images/bw_face_*` (735 hero portraits), `bw_holo_*` (50 hologram renders), `bw_tier_*` (9 item renders) and `bw_frontend_banner.png` (a grid of portraits). These are pictures of game characters and items.
 - `mods/blackwing_hud_styles/images/` (251 files) are copies of other games' HUD art: WaW, BO1, BO2, BO4, BO6, IW, WWII, Vanguard, MWR and CS:GO.
@@ -32,3 +36,6 @@ This repository is public. It holds only work made by the Blackwing Station team
 
 ## What this means for you
 The mods in `mods/` hold the full scripts and Lua, but some pictures are missing. Where a portrait or HUD texture is gone, expect blank or missing tiles. For the full art, install the release builds from the Kronos Workshop or from https://github.com/matthewgordy5678/blackwing-station-bo7/releases.
+
+## New data files left out (12-04)
+- `tools_src/data/lookalike/*_bo3_placements.json` and the other new files in `data/`: places read from the games' maps. The tools make them again from your own install.

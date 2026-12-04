@@ -12,8 +12,21 @@ Tested in game on BO7 + Kronos v1.42: the in-match **Our Maps** pick (F7 > PLAY 
 ## Map tool: what it does
 The Map Maker brings a map's layout and gameplay (walls, doors, perks, Mystery Box, Pack-a-Punch, spawns) from BO3, Battlefront and other games into BO7 Zombies, on top of a BO7 host map. Players pick the map in the match with **F7**.
 
+## New on December 4: original BO3 models in BO7
+The **Cross-Game Copy Paste** tool (`tools/cod_clipboard.pyw`) takes original content out of **your own Black Ops 3 install** and builds BO7 model zones from it. Type a BO3 name and paste.
+
+| What | Tool behind it | State |
+|---|---|---|
+| Weapons and single models | `bo3_gun_to_ff.py` | **Live tested:** the Thunder Gun was held, fired and reloaded |
+| Rooms | `bo3_map_room_to_ff.py` | **Live tested:** the Kino lobby stood in a match and zombies walked in it. Look only |
+| Whole maps of any size, cut into pieces | `bo3_whole_map_to_ff.py` | Builds. Many pieces at the same time are not tested in the game |
+| Characters and zombies on BO7's skeleton | `bo3_character_to_ff.py` | Builds and looks right in a preview. Not tested in the game |
+| Find and export by name | `bo3_fetch.py` | Works (uses GrayWolf) |
+
+What you need, and what is **not** in this repository: GrayWolf, the BO7 Linker, the Stock Mod Zones loader and the `custom_ff_core.py` helper that came with them. They belong to their authors. The loader takes zones that have no publisher signature, so use it only offline or in private matches. No game files are in here either: the tools read them from your own install.
+
 ## Not possible yet
-BO3 visuals (models and textures): Kronos cannot load models, materials or zones, so imports are layout and gameplay only. The tool's handoff bundle is ready for a future model loader. Real player bots crash BO7 Zombies; only zombie-kind computers work.
+Pasted maps have **no solid walls, no floor and no walking zombies of their own** (no collision and no navmesh). They need a BO7 map under them. A pasted gun has no hands and no reload animation of its own. Real player bots crash BO7 Zombies; only zombie-kind computers work.
 
 ## Folder map
 

@@ -2825,7 +2825,8 @@ def fill_rooms(proj, host, pal, pieces, budget, segs, choice, log=print):
 #                 panel row sunk into the floor so only rail_h shows (BO3 open landing-pad edge; collision unchanged)
 #   floor        {"cover": "rooms", "model": name, "scales": [..], "lift": 1, "rooms": {room id: model | null}}
 #   manual       [{"label", "model", "at": [x, y], "z": floor z (default the room floor), "yaw", "scale", "sink": units
-#                  pushed under the floor, "rank": 1}]   (BO3 frame, like the project)
+#                  pushed under the floor, "rank": 1, "room": room id}]   (BO3 frame, like the project; "room" = the
+#                  unit a piece OUTSIDE every room streams with - 12-01 round B backdrop: cliffs, ridges, towers)
 #   props_max    most kitbash props in all (best match first); pillars: false drops the block pillars
 PROFILE_DIR = os.path.join(PROTO, "data", "lookalike")
 
@@ -2983,7 +2984,7 @@ def profile_walls(proj, host, pieces, segs, choice, prof, log=print, skip=()):
             out.append({"model": n, "room": rid, "level": ru["level"],
                         "pos": _scaled_at(host, n, cx, cy, ru["z0"] - sink, yaw, sc), "yaw": yaw, "at": [cx, cy], "door": "",
                         "w": pw, "seg": ru["segs"][0], "run_segs": ru["segs"], "kind": "wall", "long_y": True,
-                        "scale": round(sc, 3), "row": 1})
+                        "scale": round(sc, 3), "row": 1, **({"rail": True} if rail else {})})
         info["panels"] += k
         info["length"] += L
     log("  profile walls: %d segments merged into %d runs (%.0f in) -> %d scaled panels (%s; %d as low edge rails); "
@@ -3044,6 +3045,8 @@ def profile_manual(proj, host, prof, log=print):
         x, y = m["at"]
         rid = next((r["id"] for r in rooms if r["bounds"]["x0"] - 64 <= x <= r["bounds"]["x1"] + 64
                     and r["bounds"]["y0"] - 64 <= y <= r["bounds"]["y1"] + 64), None)
+        if rid is None and m.get("room") in {r["id"] for r in rooms}:
+            rid = m["room"]          # 12-01 round B: a far backdrop piece (cliff / ridge / tower) streams with this room
         row = {"rank": int(m.get("rank", 1)), "kind": "manual", "label": m.get("label", n), "where": rid or "-",
                "bo3": "hand-placed (look profile)", "src": [x, y]}
         if n not in ok or rid is None:
@@ -3087,14 +3090,274 @@ def apply_profile(proj, host, pieces, segs, choice, fill, cov, prof, log=print, 
         if drop:
             log("  profile props: %d kept, %d dropped (walls / floors first)" % (len(props) - len(drop), len(drop)))
         pieces = [q for q in pieces if id(q) not in drop]
-    fl, finfo = profile_floor(proj, host, prof, log)
+    fl, finfo = ([], {}) if prof.get("pad") else profile_floor(proj, host, prof, log)
     pieces += fl
+    man, mcov = profile_manual(proj, host, prof, log)
+    pieces += man
+    if prof.get("pad"):                 # 12-01 PAD RAISE: one continuous raised pad (floor + rails + landmarks lifted)
+        pieces, finfo = profile_pad(proj, host, prof, pieces, log)
     fill = {r: dict(v) for r, v in (fill or {}).items()}
     for r, v in finfo.items():
         fill.setdefault(r, {}).update(v)
-    man, mcov = profile_manual(proj, host, prof, log)
-    pieces += man
     return pieces, fill, (cov or []) + mcov
+
+
+# ------------------------------------------------------------------------------------------------ 12-01 PAD RAISE
+# Owner 12-01 (Starting Room, Mustafar on Paradox Junction): "where the landing platform" - the profile floor tiles sat
+# with their top 1 unit over the LOWEST navmesh sample, so half of them were under the host grass. A profile "pad" key
+# makes the BO3 landing pad one raised, continuous slab (still notsolid: BO7 has no new collision / navmesh, players and
+# zombies keep walking the host ground, so no ramps are needed; the slab is a look only):
+#   pad  {"rects": [[x0, y0, x1, y1], ...]  the pad footprint (BO3 frame), tiled with NO gaps (even overlaps, never
+#                                            past the outline; checkerboard +1 so overlaps never z-fight)
+#         "model": flat model, "scale": 4.0, "lift": 16  pad top over the HIGHEST host ground under each tile,
+#         "ground_fit": 32   most extra height a tile / piece gets to clear the highest ground under it (host navmesh
+#                            grid of the geo probe; the GSC snaps a piece to the lowest of 3 navmesh samples at its origin)
+#         "rail_edge": 96    rails farther than this from the pad outline are dropped (BO3 under-structure, read as clutter)
+#         "lift_kinds": ["prop", "pillar", "landmark", "rail"]  pieces on the pad raised with it (full walls stay)
+#         "trim": {"model", "scale", "show": 6, "min_gap": 96}  edge skirt where no rail runs: a panel sunk so it shows
+#                            `show` over the pad top (the slab edge from outside)}
+PAD_DIRS = [(math.cos(math.radians(a)), math.sin(math.radians(a))) for a in range(0, 360, 45)]
+
+
+def pad_ground(proj, host):
+    """host navmesh height in the PROJECT frame (BO3 units) from the geo probe grid -> (ground(x, y), snap(x, y)) or
+    None. snap = the look-alike GSC's ground snap at a piece origin (lowest of 3 samples within 64 of the highest)."""
+    try:
+        import map_maker_core as MM
+        bg = MM.host_background(host)
+    except Exception:  # noqa: BLE001
+        return None
+    if not bg or not bg.get("zmap") or not proj.get("anchor_bo7"):
+        return None
+    a3, a7 = proj["anchor_bo3"], proj["anchor_bo7"]
+    yr = math.radians(float(proj.get("yaw", 0) or 0))
+    c, s = math.cos(yr), math.sin(yr)
+    dz = a7[2] - a3[2]
+    zm, st, co = bg["zmap"], float(bg["step"]), bg["corner"]
+
+    def g7(X, Y):
+        fx, fy = (X - co[0]) / st, (Y - co[1]) / st
+        i0, j0 = int(math.floor(fx)), int(math.floor(fy))
+        acc = ws = 0.0
+        for di in (0, 1):
+            for dj in (0, 1):
+                z = zm.get((i0 + di, j0 + dj))
+                if z is not None:
+                    w = (1 - abs(fx - i0 - di)) * (1 - abs(fy - j0 - dj))
+                    acc, ws = acc + w * z, ws + w
+        if ws > 1e-6:
+            return acc / ws
+        for r in range(1, 4):
+            near = [zm[(i0 + di, j0 + dj)] for di in range(-r, r + 1) for dj in range(-r, r + 1) if (i0 + di, j0 + dj) in zm]
+            if near:
+                return sorted(near)[len(near) // 2]
+        return None
+
+    def to7(x, y):
+        ex, ey = x - a3[0], y - a3[1]
+        return a7[0] + ex * c - ey * s, a7[1] + ex * s + ey * c
+
+    def ground(x, y):
+        z = g7(*to7(x, y))
+        return None if z is None else z - dz
+
+    def snap(x, y):
+        X, Y = to7(x, y)
+        zs = [z for z in (g7(X, Y), g7(X + 48, Y + 48), g7(X - 48, Y - 48)) if z is not None]
+        if not zs:
+            return None
+        hi, lo = max(zs), min(zs)
+        return (lo if lo > hi - 64 else hi - 64) - dz
+    return ground, snap
+
+
+def profile_pad(proj, host, prof, pieces, log=print):
+    """-> (pieces with the pad floor, lifted rails / landmarks / props and edge trim; info room -> dict)"""
+    P = prof["pad"]
+    rects = [list(map(float, r)) for r in P["rects"]]
+    lift, fitmax = float(P.get("lift", 16)), float(P.get("ground_fit", 32))
+    rooms = proj["rooms"]
+    gr = pad_ground(proj, host)
+
+    def inpad(x, y, pad=0.0):
+        return any(r[0] - pad <= x <= r[2] + pad and r[1] - pad <= y <= r[3] + pad for r in rects)
+
+    def near_outline(x, y, d):
+        return inpad(x, y, d) and any(not inpad(x + d * ux, y + d * uy) for ux, uy in PAD_DIRS)
+
+    def room_of(x, y):
+        for pad in (0.0, 48.0, 160.0):
+            for r in rooms:
+                b = r["bounds"]
+                if b["x0"] - pad <= x <= b["x1"] + pad and b["y0"] - pad <= y <= b["y1"] + pad:
+                    return r
+        return min(rooms, key=lambda r: rect_dist_b(r["bounds"], x, y))
+
+    def extra(ox, oy, cx, cy, hx, hy):
+        """height a piece with origin (ox, oy) and footprint (cx, cy) +- (hx, hy) needs over its snap ground to clear
+        the highest host ground under it (0 without probe data)"""
+        if gr is None:
+            return 0.0
+        sg = gr[1](ox, oy)
+        hs = [gr[0](cx + ax * hx, cy + ay * hy) for ax in (-1, -0.5, 0, 0.5, 1) for ay in (-1, -0.5, 0, 0.5, 1)]
+        hs = [h for h in hs if h is not None]
+        if sg is None or not hs:
+            return 0.0
+        return max(0.0, min(fitmax, max(hs) - sg))
+
+    info = collections.defaultdict(dict)
+    # ---- rails: only the ones on the pad outline (inner BO3 under-structure lines read as clutter)
+    edge_d = float(P.get("rail_edge", 96))
+    keep, dropped = [], 0
+    for q in pieces:
+        if q.get("rail") and inpad(q["at"][0], q["at"][1], edge_d) and not near_outline(q["at"][0], q["at"][1], edge_d):
+            dropped += 1
+            continue
+        keep.append(q)
+    pieces = keep
+    # ---- lift what stands on the pad (full walls stay on the ground: no gap under them)
+    kinds = set(P.get("lift_kinds", ["prop", "pillar", "landmark", "rail"]))
+    lifted = 0
+    for q in pieces:
+        k = "rail" if q.get("rail") else q["kind"]
+        if k not in kinds or not inpad(q["at"][0], q["at"][1], 48.0):
+            continue
+        r = max(16.0, float(q.get("w", 64.0)) / 2.0)
+        if q.get("rail"):
+            e = extra(q["pos"][0], q["pos"][1], q["at"][0], q["at"][1], r if q["yaw"] % 180 > 45 else 24.0,
+                      24.0 if q["yaw"] % 180 > 45 else r)
+        else:
+            e = extra(q["pos"][0], q["pos"][1], q["at"][0], q["at"][1], min(r, 160.0), min(r, 160.0))
+        q["pos"] = [q["pos"][0], q["pos"][1], q["pos"][2] + lift + e]
+        q["pad_lift"] = round(lift + e, 1)
+        lifted += 1
+    # ---- the slab: every rect tiled, even spacing, no gaps, nothing past the outline
+    ok = loadable_set(host)
+    allp = all_props()
+    name, s = P.get("model"), float(P.get("scale", 4.0))
+    d = allp.get(name)
+    floor = []
+    if not d or name not in ok:
+        log("  PAD: floor model %s not loadable on %s - no slab" % (name, host))
+    else:
+        m = {"name": name, "sx": d["size"][0], "sy": d["size"][1], "sz": d["size"][2], "lo": d["lo"], "hi": d["hi"]}
+        for ri, (x0, y0, x1, y1) in enumerate(rects):
+            best = None
+            for yaw in (0.0, 90.0):
+                w, dd = (m["sx"] * s, m["sy"] * s) if yaw == 0.0 else (m["sy"] * s, m["sx"] * s)
+                nx, ny = max(1, int(math.ceil((x1 - x0) / w - 0.001))), max(1, int(math.ceil((y1 - y0) / dd - 0.001)))
+                over = max(0.0, w - (x1 - x0)) + max(0.0, dd - (y1 - y0))     # a single tile wider than the rect
+                if best is None or (nx * ny, over) < (best[0], best[1]):
+                    best = (nx * ny, over, yaw, w, dd, nx, ny)
+            _n, _o, yaw, w, dd, nx, ny = best
+            for i in range(nx):
+                cx = (x0 + x1) / 2.0 if nx == 1 else x0 + w / 2.0 + i * ((x1 - x0) - w) / (nx - 1)
+                for j in range(ny):
+                    cy = (y0 + y1) / 2.0 if ny == 1 else y0 + dd / 2.0 + j * ((y1 - y0) - dd) / (ny - 1)
+                    rm = room_of(cx, cy)
+                    q = _tile_piece(m, s, cx, cy, yaw, 0.0, rm["id"], rm.get("level", 0), "floor", True)
+                    e = extra(q["pos"][0], q["pos"][1], cx, cy, w / 2.0 * 0.95, dd / 2.0 * 0.95)
+                    top = rm["bounds"]["floor_z"] + lift + e + ((i + j + ri) % 2)
+                    q["pos"][2] += top
+                    q["pad_lift"] = round(top - rm["bounds"]["floor_z"], 1)
+                    floor.append(q)
+                    info[rm["id"]]["floor_pieces"] = info[rm["id"]].get("floor_pieces", 0) + 1
+        for rid in info:
+            info[rid].update({"floor_model": name, "floor_scale": s, "floor_tiled": 1.0, "floor_solid": top_fill(name),
+                              "floor_cov": round(top_fill(name), 2), "floor_kind": "profile"})
+    def tile_top(x, y):
+        """highest slab tile top (over its room floor) at an outline spot (24 inward)"""
+        best = None
+        for q in floor:
+            hx, hy = q["tile"][0] / 2.0, q["tile"][1] / 2.0
+            if 45 < q["yaw"] % 180 < 135:
+                hx, hy = hy, hx
+            if abs(q["at"][0] - x) <= hx + 32 and abs(q["at"][1] - y) <= hy + 32:
+                best = q["pad_lift"] if best is None else max(best, q["pad_lift"])
+        return best
+    # ---- lifted pieces never stand lower than the slab tile under them (the tile top took the highest ground)
+    for q in pieces:
+        if "pad_lift" not in q:
+            continue
+        tt = tile_top(q["at"][0], q["at"][1])
+        if tt is not None and tt > q["pad_lift"]:
+            q["pos"] = [q["pos"][0], q["pos"][1], q["pos"][2] + tt - q["pad_lift"]]
+            q["pad_lift"] = round(tt, 1)
+    # ---- edge trim: outline stretches with no rail get a skirt panel (shows `show` over the pad top)
+    trim = []
+    T = P.get("trim") or {}
+    if T.get("model") in ok:
+        tn, ts, show = T["model"], float(T.get("scale", 3.0)), float(T.get("show", 6.0))
+        tlo, thi = bo7_box(host, tn)
+        tl = max(thi[0] - tlo[0], thi[1] - tlo[1]) * ts
+        th = (thi[2] - tlo[2]) * ts
+        long_x = (thi[0] - tlo[0]) > (thi[1] - tlo[1])      # the panel runs along its own x at yaw 0
+        rails = []                  # every wall / rail panel: (centre, half length, runs along x)
+        for q in pieces:
+            if q["kind"] != "wall":
+                continue
+            qlo, qhi = bo7_box(host, q["model"])
+            lx = (qhi[0] - qlo[0]) >= (qhi[1] - qlo[1])
+            turned = 45 < q["yaw"] % 180 < 135
+            rails.append((q["at"], q["w"] / 2.0, lx != turned))
+
+        def railed(x, y, along_x):
+            """a wall / rail panel runs along this outline spot (parallel, within 64 across)"""
+            for ax, hw, rx in rails:
+                if rx != along_x:
+                    continue
+                da, dc = (abs(ax[0] - x), abs(ax[1] - y)) if along_x else (abs(ax[1] - y), abs(ax[0] - x))
+                if da <= hw + 16 and dc <= 64:
+                    return True
+            return False
+
+        # outline samples per rect edge (a sample on another rect's inside is not outline)
+        for x0, y0, x1, y1 in rects:
+            for axis, line, a0, a1, nrm in (("x", y0, x0, x1, (0, -1)), ("x", y1, x0, x1, (0, 1)),
+                                            ("y", x0, y0, y1, (-1, 0)), ("y", x1, y0, y1, (1, 0))):
+                run = []
+                t = a0 + 16
+                while t < a1:
+                    px, py = (t, line) if axis == "x" else (line, t)
+                    out = not inpad(px + nrm[0] * 24, py + nrm[1] * 24)
+                    run.append((t, out and not railed(px, py, axis == "x")))
+                    t += 32
+                seg = None
+                for t, need in run + [(a1 + 16, False)]:
+                    if need and seg is None:
+                        seg = t - 16
+                    elif not need and seg is not None:
+                        L = (t - 16) - seg
+                        if L >= float(T.get("min_gap", 96)):
+                            k = max(1, int(math.ceil(L / (tl * 0.96))))
+                            for i in range(k):
+                                tt = seg + L * (i + 0.5) / k
+                                cx, cy = (tt, line) if axis == "x" else (line, tt)
+                                along_x = axis == "x"
+                                yaw = 0.0 if along_x == long_x else 90.0
+                                rm = room_of(cx, cy)
+                                e = extra(cx, cy, cx, cy, tl / 2.0 if along_x else 24.0, 24.0 if along_x else tl / 2.0)
+                                tt_top = tile_top(cx, cy)
+                                if tt_top is not None:
+                                    e = max(e, tt_top - lift)
+                                zb = rm["bounds"]["floor_z"] + lift + e + show - th
+                                trim.append({"model": tn, "room": rm["id"], "level": rm.get("level", 0),
+                                             "pos": _scaled_at(host, tn, cx, cy, zb, yaw, ts), "yaw": yaw, "at": [cx, cy],
+                                             "door": "", "w": tl, "kind": "wall", "scale": ts, "row": 1, "trim": True,
+                                             "pad_lift": round(lift + e, 1)})
+                        seg = None
+    pieces = pieces + floor + trim
+    ex = [q["pad_lift"] - lift for q in floor]
+    log("  PAD RAISE: %d slab tiles (%s x%g) over %d rects, top = highest host ground + %g (ground fit: extra %s), "
+        "%d pieces lifted with it, %d inner rails dropped, %d edge trim panels%s"
+        % (len(floor), name, s, len(rects), lift,
+           "median %.0f / max %.0f" % (sorted(ex)[len(ex) // 2], max(ex)) if ex else "-", lifted, dropped, len(trim),
+           "" if gr else " (NO probe ground grid: flat lift only)"))
+    return pieces, dict(info)
+
+
+def rect_dist_b(b, x, y):
+    return math.hypot(max(b["x0"] - x, 0, x - b["x1"]), max(b["y0"] - y, 0, y - b["y1"]))
 
 
 # ------------------------------------------------------------------------------------------------ 12-01 LOOK SCORE

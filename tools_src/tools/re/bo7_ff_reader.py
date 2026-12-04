@@ -20,6 +20,7 @@ our own Python, not a copy of that C++.
 """
 import argparse
 import ctypes
+import json
 import struct
 import sys
 
@@ -35,6 +36,8 @@ OODLE = {6, 7, 0xC, 0xD, 0xE, 0xF, 0x10, 0x11}
 
 
 def parse_header(b):
+    if len(b) < 0xE0:
+        raise ValueError("truncated IWff header: need 0xE0 bytes")
     magic = struct.unpack_from("<Q", b, 0)[0]
     if magic & IW_FF_MASK != IW_FF_MAGIC:
         raise ValueError("not an IWff fastfile")
@@ -51,14 +54,22 @@ def parse_header(b):
 
 def find_blocks(b):
     """Offset of the first block header, the compression id, whether the file is signed."""
+    if len(b) < 0xE0:
+        raise ValueError("truncated IWff header: need 0xE0 bytes")
     pos = b.find(struct.pack("<I", IWC), 0xE0)
     if pos < 0:
         raise ValueError("no IWC marker")
     pos += 4
+    if pos + 8 > len(b):
+        raise ValueError("truncated IWC compression header")
     secure = struct.unpack_from("<I", b, pos)[0] == IWFF
     if secure:
         pos += 0x4000 + 0x4000
+    if pos + 8 > len(b):
+        raise ValueError("truncated secure header or IWC compression header")
     comp = b[pos + 7]
+    if comp not in COMP_NAMES:
+        raise ValueError("unknown fastfile compression id 0x%x" % comp)
     return pos + 8, comp, secure
 
 
@@ -85,16 +96,117 @@ def iter_blocks(b, start, secure, expected):
     while pos + 12 <= len(b):
         if secure and (n & 0x1FF) == 0x1FF:
             pos += 0x4000
+        if pos + 12 > len(b):
+            break
         if expected and total >= expected:
             break
         csize, usize, ctr = struct.unpack_from("<III", b, pos)
         if csize == 0:
             break
         data_at = pos + 12
+        if data_at + csize > len(b):
+            raise ValueError("block %d payload exceeds file bounds" % n)
         yield n, data_at, csize, usize
         total += usize
         pos = data_at + ((csize + 3) & ~3)
         n += 1
+
+
+def validate_container(b):
+    """Validate fastfile container bounds and declared block lengths without decoding.
+
+    This is structural validation only. It neither validates publisher signatures nor
+    establishes that a fastfile is accepted by BO7 or a runtime loader.
+    """
+    report = {
+        "format": "IWff BO6/BO7 fastfile container",
+        "valid": False,
+        "file_bytes": len(b),
+        "publisher_signature_validation": "not_performed",
+        "runtime_loadability": "not_tested",
+        "errors": [],
+        "warnings": [],
+        "blocks": [],
+    }
+    try:
+        h = parse_header(b)
+        start, comp, secure = find_blocks(b)
+    except (ValueError, struct.error, IndexError) as exc:
+        report["errors"].append(str(exc))
+        return report
+
+    report.update({
+        "header_version": h["header_version"],
+        "xfile_version": h["xfile_version"],
+        "flags": h["flags"],
+        "header_file_size_field": h["file_size"],
+        "declared_uncompressed_bytes": h["size"],
+        "xblock_sizes": h["block_sizes"],
+        "compression_id": comp,
+        "compression_name": COMP_NAMES[comp],
+        "secure_header_present": secure,
+        "first_block_offset": start,
+        "iwc_marker_offset": b.find(struct.pack("<I", IWC), 0xE0),
+    })
+    expected = h["size"]
+    pos, total, block_index = start, 0, 0
+    ended = False
+    while True:
+        # Current BO7 layout stores an RSA-sized chunk between periodic secure blocks.
+        # Presence/length is reported as container framing only, not signature validity.
+        if secure and block_index and (block_index & 0x1FF) == 0x1FF:
+            if pos + 0x4000 > len(b):
+                report["errors"].append("secure framing chunk exceeds file bounds before block %d" % block_index)
+                break
+            pos += 0x4000
+        if pos + 12 > len(b):
+            if total == expected:
+                ended = True
+            else:
+                report["errors"].append("truncated block header at offset 0x%x" % pos)
+            break
+        csize, usize, counter = struct.unpack_from("<III", b, pos)
+        if csize == 0:
+            ended = True
+            report["terminator_offset"] = pos
+            break
+        data_at = pos + 12
+        payload_end = data_at + csize
+        aligned_end = data_at + ((csize + 3) & ~3)
+        if payload_end > len(b) or aligned_end > len(b):
+            report["errors"].append("block %d compressed payload/alignment exceeds file bounds" % block_index)
+            break
+        if usize == 0:
+            report["errors"].append("block %d declares zero uncompressed bytes" % block_index)
+            break
+        if expected and total + usize > expected:
+            report["errors"].append("block %d makes uncompressed total exceed header declaration" % block_index)
+            break
+        report["blocks"].append({
+            "index": block_index,
+            "header_offset": pos,
+            "compressed_bytes": csize,
+            "uncompressed_bytes": usize,
+            "counter": counter,
+        })
+        total += usize
+        pos = aligned_end
+        block_index += 1
+        if expected and total == expected:
+            ended = True
+            break
+    report["block_count"] = len(report["blocks"])
+    report["observed_uncompressed_bytes"] = total
+    report["framing_complete"] = ended
+    if expected and total != expected:
+        report["errors"].append("uncompressed block total %d does not match header declaration %d" % (total, expected))
+    if not ended:
+        report["errors"].append("block stream did not reach a complete declared end")
+    if pos < len(b):
+        report["trailing_bytes"] = len(b) - pos
+        report["warnings"].append("bytes remain after the parsed block stream; their semantics are not interpreted")
+    report["valid"] = not report["errors"]
+    return report
 
 
 def decoder(comp, oodle):
@@ -246,7 +358,7 @@ def read_fp(fp_bytes, oodle):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["probe", "decompress"])
+    ap.add_argument("cmd", choices=["validate", "probe", "decompress"])
     ap.add_argument("ff")
     ap.add_argument("out", nargs="?")
     ap.add_argument("--oodle")
@@ -255,6 +367,13 @@ def main():
     a = ap.parse_args()
     with open(a.ff, "rb") as fh:
         b = fh.read()
+    report = validate_container(b)
+    if a.cmd == "validate":
+        print(json.dumps(report, indent=2))
+        return 0 if report["valid"] else 2
+    if not report["valid"]:
+        print(json.dumps(report, indent=2), file=sys.stderr)
+        return 2
     h = parse_header(b)
     start, comp, secure = find_blocks(b)
     print("header:", {k: (hex(v) if isinstance(v, int) else v) for k, v in h.items() if k != "block_sizes"})

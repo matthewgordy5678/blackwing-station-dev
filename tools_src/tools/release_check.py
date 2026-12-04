@@ -6,7 +6,7 @@ Warns about test-only switches that must not be on (or shipped) in a release:
   - TEST MODE store file   kronos\\blackwing_testmode\\settings.json      (god mode + 500k points; testmode_switch.py off)
   - self-test switch files kronos\\blackwing_selftest\\settings.json and
                            kronos\\mods\\blackwing_menu\\lua\\blackwing_selftest_on_post.lua   (selftest_switch.py off)
-  - perk test switch files kronos\\blackwing_perktest\\settings.json and
+  - perk test / PERK FX    kronos\\blackwing_perktest\\settings.json (run 1-4; perkfx_switch.py writes run 4) and
                            kronos\\mods\\blackwing_menu\\lua\\blackwing_perktest_on_post.lua   (perktest_switch.py off)
   - MODE TEST store file   kronos\\blackwing_modetest\\settings.json      (modetest_switch.py off)
   - RELIC MAKER switch     kronos\\blackwing_relics\\settings.json  values.run = 1   (relic_maker_core.py off)
@@ -121,8 +121,16 @@ CHECKS = [  # what, path, how to read it, fix
      exists, "py -3 selftest_switch.py off"),
     ("SELF-TEST Lua trigger is ON", os.path.join(MOD_LUA, "blackwing_selftest_on_post.lua"),
      exists, "py -3 selftest_switch.py off"),
-    ("PERK TEST store switch is ON", os.path.join(KRONOS, "blackwing_perktest", "settings.json"),
-     exists, "py -3 perktest_switch.py off"),
+    ("PERK TEST / PERK FX store switch is ON", os.path.join(KRONOS, "blackwing_perktest", "settings.json"),
+     exists, "py -3 perktest_switch.py off  (or perkfx_switch.py off)"),
+    ("RELIC PORTAL test is ON (a portal opens by itself)", os.path.join(KRONOS, "blackwing_relictest", "settings.json"),
+     exists, "py -3.12 relictest_switch.py off"),
+    ("OWN ART test is ON (game art pictures in the mod)", os.path.join(KRONOS, "blackwing_ownart", "settings.json"),
+     exists, "py -3.12 ownart_switch.py off"),
+    ("CAPABILITY LAB is ON (test pictures in the game)", os.path.join(KRONOS, "blackwing_caplab", "settings.json"),
+     exists, "py -3.12 bo7_capability_lab.py off"),
+    ("TRAPS / LIGHTING / POWER-UPS test is ON", os.path.join(KRONOS, "blackwing_newtest", "settings.json"),
+     exists, "py -3.12 newtest_switch.py off"),
     ("PERK TEST Lua trigger is ON", os.path.join(MOD_LUA, "blackwing_perktest_on_post.lua"),
      exists, "py -3 perktest_switch.py off"),
     ("MODE TEST is ON (every match plays one Mode Maker mode)", os.path.join(KRONOS, "blackwing_modetest", "settings.json"),

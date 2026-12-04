@@ -429,17 +429,18 @@ def simplify(pos, uv, nrm, idx, ratio):
 
 
 # ------------------------------------------------------------------------------------------------ surfaces
-def split_surface(pos, uv, nrm, tan, idx):
-    """chunks of <= MAX_SURF_TRIS triangles AND <= MAX_SURF_VERTS vertices"""
+def split_surface(pos, uv, nrm, tan, idx, max_tris=None, max_verts=None):
+    """chunks of <= MAX_SURF_TRIS triangles AND <= MAX_SURF_VERTS vertices (or the given limits)"""
+    max_tris, max_verts = max_tris or MAX_SURF_TRIS, max_verts or MAX_SURF_VERTS
     out, start = [], 0
     while start < len(idx):
-        end = min(len(idx), start + MAX_SURF_TRIS)
+        end = min(len(idx), start + max_tris)
         while True:
             part = idx[start:end]
             used = np.unique(part)
-            if len(used) <= MAX_SURF_VERTS or end - start <= 1:
+            if len(used) <= max_verts or end - start <= 1:
                 break
-            end = start + max(1, (end - start) * MAX_SURF_VERTS // len(used) - 1)
+            end = start + max(1, (end - start) * max_verts // len(used) - 1)
         remap = -np.ones(len(pos), dtype=np.int64); remap[used] = np.arange(len(used))
         out.append((pos[used], uv[used], nrm[used], tan[used], remap[part]))
         start = end
@@ -679,11 +680,33 @@ def _cast_node(nid, nhash, props, kids=()):
     return struct.pack("<IIQII", nid, 24 + len(body), nhash, len(props), len(kids)) + body
 
 
-CAST = {"root": 0x746F6F72, "model": 0x6C646F6D, "mesh": 0x6873656D, "material": 0x6C74616D, "file": 0x656C6966}
+CAST = {"root": 0x746F6F72, "model": 0x6C646F6D, "mesh": 0x6873656D, "material": 0x6C74616D, "file": 0x656C6966,
+        "skeleton": 0x6C656B73, "bone": 0x656E6F62}
+CAST_RIG = False                      # --cast-static-rig (off = the same .cast files as before)
+RIG_MAX_TRIS, RIG_MAX_VERTS = 8000, 6000   # strict importers tear or refuse bigger surfaces
 
 
-def write_cast(path, model_name, surfaces, mats):
-    """surfaces: [(pos, uv, nrm, tan, idx, mat_name)], positions in inches -> written in cm"""
+def static_rig_surfaces(surfaces):
+    """cast surfaces for strict importers: every face wound with its vertex normals, then small surfaces"""
+    out = []
+    for pos, uv, nrm, tan, idx, mname in surfaces:
+        idx = np.asarray(idx).reshape(-1, 3)
+        if len(idx):
+            p = np.asarray(pos, dtype=np.float64)[idx]
+            face = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+            bad = (face * np.asarray(nrm, dtype=np.float64)[idx].sum(axis=1)).sum(axis=1) < 0
+            idx = idx.copy()
+            idx[bad] = idx[bad][:, [0, 2, 1]]
+        out += [c + (mname,) for c in split_surface(pos, uv, nrm, tan, idx, RIG_MAX_TRIS, RIG_MAX_VERTS)]
+    return out
+
+
+def write_cast(path, model_name, surfaces, mats, rig=None):
+    """surfaces: [(pos, uv, nrm, tan, idx, mat_name)], positions in inches -> written in cm.
+    rig (default CAST_RIG): one bone "tag_origin", every vertex weighted 1.0 to it, small surfaces"""
+    rig = CAST_RIG if rig is None else rig
+    if rig:
+        surfaces = static_rig_surfaces(surfaces)
     h = [1000]
 
     def nh():
@@ -713,10 +736,19 @@ def write_cast(path, model_name, surfaces, mats):
             if _c0["present"]:
                 props.insert(-1, _cast_prop("c0", "v4", _CC.colour_layer(len(pos), _c0)))
                 props.insert(-1, _cast_prop("cl", "b", [1]))
+        if rig:
+            props[-1:-1] = [_cast_prop("mi", "b", [1]), _cast_prop("wb", "b", np.zeros(len(pos), np.uint8)),
+                            _cast_prop("wv", "f", np.ones(len(pos), np.float32))]
         if mname in mat_hash:
             props.append(_cast_prop("m", "l", [mat_hash[mname]]))
         meshes.append(_cast_node(CAST["mesh"], nh(), props))
-    model = _cast_node(CAST["model"], nh(), [_cast_prop("n", "s", model_name)], meshes + mat_nodes)
+    skel = []
+    if rig:
+        bone = _cast_node(CAST["bone"], nh(), [_cast_prop("n", "s", "tag_origin"), _cast_prop("p", "i", [0xFFFFFFFF]),
+                                               _cast_prop("lp", "v3", [0.0, 0.0, 0.0]),
+                                               _cast_prop("lr", "v4", [0.0, 0.0, 0.0, 1.0])])
+        skel = [_cast_node(CAST["skeleton"], nh(), [], [bone])]
+    model = _cast_node(CAST["model"], nh(), [_cast_prop("n", "s", model_name)], skel + meshes + mat_nodes)
     root = _cast_node(CAST["root"], nh(), [], [model])
     with open(path, "wb") as f:
         f.write(struct.pack("<IIII", 0x74736163, 1, 1, 0) + root)
@@ -927,7 +959,7 @@ def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, ou
     if _MBC is not None and _MBC.cache_enabled():
         try:
             _cache = _MBC.CacheManifest(_MBC.manifest_path_for(out))
-            _copts = {"lods": [float(x) for x in lods], "max_tex": max_tex, "dds": bool(dds), "cast": bool(cast),
+            _copts = {"lods": [float(x) for x in lods], "max_tex": max_tex, "dds": bool(dds), "cast": bool(cast), "cast_rig": bool(CAST_RIG),
                       "pow2": pow2, "mips": bool(mips), "flip_y": bool(flip_y),
                       "map_d_composite": bool(MDC is not None and MDC.OPT_IN),
                       "model_prefix": os.path.basename(os.path.normpath(bundle))}
@@ -1015,11 +1047,16 @@ def main():
     ap.add_argument("--normal-flip-y", action="store_true",
                     help="negate normal-map Y in the NOG slot (DirectX-style); recorded in material.json, convention unverified")
     ap.add_argument("--no-cast", action="store_true")
+    ap.add_argument("--cast-static-rig", action="store_true",
+                    help="the .cast files get one bone (tag_origin), weights, faces turned to their normals and surfaces of "
+                         "at most %d vertices, for importers that refuse a plain mesh" % RIG_MAX_VERTS)
     ap.add_argument("--map-d-composite", action="store_true",
                     help="opt-in (item #10): composite each material's MTL map_d onto its converted colour PNG and "
                          "write a NEW *_dissolved.png next to it; the source PNG is never overwritten")
     ap.add_argument("--out")
     a = ap.parse_args()
+    global CAST_RIG
+    CAST_RIG = a.cast_static_rig
     if a.map_d_composite:  # map_d_composite (item #10): opt-in only, default off
         if MDC is None:
             print("map_d_composite.py not found next to model_convert.py; --map-d-composite ignored")

@@ -5,5 +5,30 @@
   "category": "maps",
   "description": "Versioned backups of Map Maker projects in data\\maps_history (gzip + index): snapshot, list, diff, restore (dry run first), prune, watch. The Map Maker snapshots on every save and has a History window.",
   "cli": "py -3.12 tools\\project_history.py snapshot|list|diff|restore|prune|watch|projects ...",
-  "needs": "Python 3.12 (standard library)"
+  "needs": "Python 3.12 (standard library)",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
 }

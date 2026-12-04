@@ -1,0 +1,36 @@
+{
+  "id": "trap_maker",
+  "name": "Blackwing Trap Maker",
+  "script": "tools\\trap_maker.pyw",
+  "icon": "tools\\trap_maker.ico",
+  "category": "maps",
+  "description": "Electric / fire / spin traps on a map project (top-level 'traps' list): add, remove, list, validate (in a real room, sane height, not inside a wall, reachable from the start, power switch present when needed, use points not crowded). Save writes a <map>_traps.json COPY. DATA ONLY for now: the map_import hook (machine rows + 'Trap armed' branch) is staged for main Claude, and even then a bought trap only arms a flag - the damage / effect thread is a follow-up. BO3 = data + validation only. Muse 12-01, merged by main PC.",
+  "exe_name": "Blackwing Trap Maker",
+  "core": "tools\\trap_maker.py",
+  "data": "data\\maps\\<key>.json (read) -> <key>_traps.json (copy)",
+  "cli": "py -3.12 tools\\trap_maker.py <project> [--list] [--validate] [--rows] [--gsc] [--add-trap KIND X Y Z ...] [--remove-trap ID] [--target bo7|bo3] --out <copy.json>",
+  "staged": "D:\\zm_bo7_staging\\muse_1201\\stage\\trap_maker (map_import + map_maker_core patches, not applied)",
+  "guide": "docs\\tool_guides\\pages\\trap-maker.md",
+  "tests": "py -3.12 -m unittest tools/tests/test_trap_maker.py",
+  "needs": "Python 3.12 + Tk (standard library only)",
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": true,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ]
+}

@@ -5,6 +5,8 @@ What it edits:   data\\gums\\gums.json  (name, description, rarity, colour, acti
 Write to mod:    tools\\gum_core.py - every check, the GSC compile proof (acts gscc, 0 GetZero), a backup to
                  <backups>\\<MMDD_HHMM>_gummaker\\, then zm_blackwing_gums.gsc (generated block) + the gum icons
                  mods\\blackwing_menu\\images\\bw_gum_<id>.png. It never starts or touches the game.
+Target BO3:      (top bar) Write to mod makes a Black Ops III pack instead: tools\\gum_bo3_export.py ->
+                 D:\\zm_bo7_staging\\bo3_export\\gums\\ (T7 GSC, GDT + icons, zone lines, README). BO7 unchanged.
 Test in BO7:     writes kronos\\blackwing_gums\\settings.json (gums on, chew key, a gum for the host at spawn).
 Tkinter only (Python standard library); the icons need Pillow (found in py -3.12 by itself).
 """
@@ -131,6 +133,10 @@ class App:
         ttk.Label(top, text="   our own gums for BO7 - pick a gum on the left, change it on the right, then Write to mod",
                   foreground=DIM).pack(side="left")
         ttk.Button(top, text="Write to mod", style="Go.TButton", command=self.write_mod).pack(side="right")
+        # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\gum_bo3_export.py)
+        self.target = tk.StringVar(value="BO7")
+        ttk.Combobox(top, textvariable=self.target, values=("BO7", "BO3"), state="readonly", width=5).pack(side="right", padx=(2, 8))
+        ttk.Label(top, text="Target:", foreground=DIM).pack(side="right")
         ttk.Button(top, text="Check all", command=self.check_all).pack(side="right", padx=6)
         ttk.Button(top, text="Save", command=self.save).pack(side="right")
 
@@ -610,6 +616,9 @@ class App:
             return
         if not self.save(quiet=True):
             return
+        if self.target.get() == "BO3":
+            self.write_bo3(copy.deepcopy(self.data))
+            return
         self.busy = True
         self.say("Write to mod: checks, compile proof, backup, GSC + icons...")
         data = copy.deepcopy(self.data)
@@ -619,6 +628,36 @@ class App:
                 ok, msg = C.write_to_mod(data, log=lambda s: self.q.put(("log", s)))
             except Exception as ex:  # noqa: BLE001 - shown to the user
                 ok, msg = False, "failed: %s" % ex
+            self.q.put(("done", (ok, msg)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def write_bo3(self, data):
+        """Target BO3: tools\\gum_bo3_export.py -> D:\\zm_bo7_staging\\bo3_export\\gums (GSC + GDT + icons + zone + README).
+        Nothing in the BO7 mod or any BO3 map / mod is touched."""
+        import contextlib
+        import io
+        import json
+        import tempfile
+        import gum_bo3_export as G3
+        self.busy = True
+        self.say("BO3 target: writing the Black Ops III gum pack to %s ..." % G3.DEFAULT_OUT)
+
+        def work():
+            buf = io.StringIO()
+            try:
+                tmp = os.path.join(tempfile.gettempdir(), "bw_gums_bo3_input.json")
+                with open(tmp, "w", encoding="utf-8") as fh:
+                    json.dump(data, fh)
+                with contextlib.redirect_stdout(buf):
+                    rc = G3.export(tmp, G3.DEFAULT_OUT)
+                for ln in buf.getvalue().splitlines():
+                    if not ln.startswith("RESULT "):
+                        self.q.put(("log", ln))
+                ok = rc == 0
+                msg = ("BO3 pack written: %d gums -> %s (install steps in README.md)" % (G3.RESULT["gums"], G3.DEFAULT_OUT)
+                       if ok else "BO3 pack has problems - see the log (%s)" % G3.DEFAULT_OUT)
+            except Exception as ex:  # noqa: BLE001 - shown to the user
+                ok, msg = False, "BO3 export failed: %s" % ex
             self.q.put(("done", (ok, msg)))
         threading.Thread(target=work, daemon=True).start()
 
@@ -636,7 +675,8 @@ class App:
                         cur, self.cur = self.cur, None
                         self.fill_list(cur["id"] if cur else None)
                         self.on_pick()
-                        messagebox.showinfo(APP, msg + "\n\nTurn gums on in the 'Test in BO7' tab to try them.")
+                        messagebox.showinfo(APP, msg if msg.startswith("BO3") else
+                                            msg + "\n\nTurn gums on in the 'Test in BO7' tab to try them.")
                     else:
                         messagebox.showerror(APP, msg)
         except queue.Empty:

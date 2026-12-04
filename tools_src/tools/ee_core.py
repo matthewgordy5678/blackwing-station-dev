@@ -65,13 +65,16 @@ TRIGGERS = {
     "round": "Reach round N (count -N = N more rounds from now)",
     "auto": "Finishes by itself after seconds (story text, a pause)",
     "boss": "The boss fight (Boss tab)",
+    "song": "Wait until a song Easter egg (Songs tab) has played (song id in 'Song'; empty = every song)",
+    "relic": "Relic trial won: wait until the squad won N Relic Hunt trials in this match (count = N)",
 }
 COLOURS = ["yellow", "red", "green", "blue", "cyan", "purple", "orange", "white"]
 COLOUR_HEX = {"yellow": "#ffc83c", "red": "#ff2828", "green": "#3ce65a", "blue": "#4682ff", "cyan": "#3cdcf0",
               "purple": "#b450ff", "orange": "#ff8c1e", "white": "#ffffff"}
 REWARDS = {"none": "nothing", "points": "Essence to every player (value = amount)",
            "powerup": "a power-up at the spot (value = full_ammo, insta_kill, double_points, free_perk, full_armor)",
-           "perk": "a random free perk for every player", "text": "a message only (value = the text)"}
+           "perk": "a random free perk for every player", "text": "a message only (value = the text)",
+           "wonder": "the map's BO6 wonder weapon for every player (data/box_wonder_weapons.json; needs the menu mod weapons pack)"}
 POWERUPS = ["full_ammo", "insta_kill", "double_points", "free_perk", "full_armor"]
 ABILITIES = {"none": "only adds", "summon": "adds only (adds type + count)",
              "shockwave": "damage to players within 350 (value = damage)",
@@ -171,6 +174,18 @@ def new_ee(map_key):
             "frame": {"mode": "world", "anchor": [0.0, 0.0, 0.0], "yaw": 0, "follow": "-"},
             "start_text": "An Easter egg is active on this map.", "end_text": "",
             "reward": {"kind": "none", "value": ""}, "steps": [new_step(1)], "boss": None}
+
+
+def new_ee_any(map_key):
+    """a new Easter egg for ANY map (12-01): on a map with its own quest the coexist block is set and our markers
+    are red (yellow = the map's own EE guide). new_ee() itself is unchanged (normalize() fills old files from it)."""
+    d = new_ee(map_key)
+    if has_stock_ee(map_key):
+        d["coexist"] = {"stock_ee": True, "start": "now", "start_round": 0, "stock_flag": ""}
+        d["start_text"] = "Our Easter egg runs beside this map's own quest: follow the RED markers."
+        for s in d["steps"]:
+            s["colour"] = "red"
+    return d
 
 
 def path_of(map_key):
@@ -453,8 +468,8 @@ def problems(d, grids=None):
     if not isinstance(steps, list):
         add("error", "steps must be a list of steps")
         steps = []
-    if not steps:
-        add("error", "no steps")
+    if not steps and not songs_of(d):
+        add("error", "no steps (and no song Easter egg)")
     ids = [s.get("id") if isinstance(s, dict) else None for s in steps]
     for i, s in enumerate(steps):
         if not isinstance(s, dict):
@@ -485,7 +500,7 @@ def problems(d, grids=None):
         except (TypeError, ValueError):
             add("error", tag + ": count / seconds / radius must be numbers")
             continue
-        if tr in ("kill", "shoot") and cnt < 1:
+        if tr in ("kill", "shoot", "relic") and cnt < 1:
             add("error", tag + ": count must be 1 or more")
         if tr == "round" and cnt == 0:
             add("error", tag + ": round needs a round number (or -N for N more rounds)")
@@ -495,6 +510,12 @@ def problems(d, grids=None):
             add("warn", tag + ": holding USE more than 30 s is long")
         if tr == "boss" and not d.get("boss"):
             add("error", tag + ": boss step but the Boss tab is empty")
+        if tr == "song":
+            _sids = [g.get("id") for g in songs_of(d) if isinstance(g, dict)]
+            if not _sids:
+                add("warn", tag + ": song step but the Easter egg has no song (Songs tab): it finishes at once")
+            elif s.get("song") and s.get("song") not in _sids:
+                add("error", tag + ": song '%s' does not exist (songs: %s)" % (s.get("song"), ", ".join(map(str, _sids))))
         if tr in ("collect", "interact", "shoot") and rad > 600:
             add("warn", tag + ": radius %d is very large for this trigger" % rad)
         # needs is NOT checked here: it is checked below, in PLAY order (the
@@ -678,7 +699,7 @@ def problems(d, grids=None):
                 rad = float(s.get("radius", 0))
             except (TypeError, ValueError):
                 continue  # the step loop above already reported the bad radius
-            if s.get("trigger") in ("round", "auto", "boss") or (s.get("trigger") in ("kill", "survive") and rad < 8):
+            if s.get("trigger") in ("round", "auto", "boss", "song", "relic") or (s.get("trigger") in ("kill", "survive") and rad < 8):
                 continue
             try:
                 x, y, _z = world_xy(d, s["pos"])
@@ -702,7 +723,447 @@ def problems(d, grids=None):
             add("warn", "navmesh: step " + t + " (at the preview anchor; the in-game anchor may differ)")
     elif not grids:
         add("warn", "navmesh: no geo probe grid for %s (positions not checked; run the Wall test there)" % d.get("map"))
+    # 12-01 any map + song Easter eggs (the map's own quest is never touched; songs run beside the steps)
+    try:
+        out.extend(song_problems(d, grids))
+        out.extend(coexist_problems(d))
+    except Exception as e:  # noqa: BLE001  (the gate must never crash on the data it gates)
+        add("error", "songs / any-map checks could not run: %s" % e)
     return out
+
+
+# ===================================================================================================== any map + songs
+# 12-01 EE ANY-MAP (claude-ee-anymap): our steps on ANY map, also maps with their own Easter egg (BO7 stock main
+# quests, BO3 stock + custom maps, our maps), and BO3-style SONG Easter eggs.
+#  * Alongside, never instead: the runner only reads players / kills / shots and its own level.bwe_* / level.bwg_*
+#    fields, never a stock flag, trigger or entity. Our markers are RED on maps with their own quest (yellow = the
+#    map's own EE guide, owner 11-21), and checks warn when one of our spots sits on a known stock quest spot.
+#  * "coexist" (optional, top level): {"stock_ee": bool, "start": now|round|after_stock, "start_round": N,
+#    "stock_flag": "<BO3 level flag>"}. after_stock = BO7: dvar bw_ee_stock_done 1 (BO7 scripts expose no main
+#    quest done flag we can read) or the start_round fallback; BO3: level flag stock_flag (flag::exists + get).
+#  * "songs" (optional, top level): song Easter eggs that run from the match start, beside the steps (BO3 style):
+#    find + activate N hidden items (hold USE / shoot / melee) -> per item sound + effect -> all found = the song.
+#    A step with trigger "song" waits for one (or every) song.
+START_MODES = {"now": "our steps start with the match (beside the map's own quest)",
+               "round": "our steps start at round 'start round'",
+               "after_stock": "after the map's own Easter egg: BO7 = dvar bw_ee_stock_done 1 (or the start round "
+                              "fallback); BO3 = the level flag named in 'stock flag'"}
+SONG_ACTIVATE = {"use": "hold USE near the item (hold seconds; 0 = a press)",
+                 "shoot": "shoot the item (the shot line passes within radius)",
+                 "melee": "melee / knife the item up close (within radius)"}
+SONG_RESET = {"none": "found items stay found",
+              "wrong_order": "ordered songs: a wrong item resets every item of this song",
+              "round": "unfinished progress resets when a new round starts"}
+SONG_FX = {"glow": "a soft glow every 1.5 s (findable)", "sparkle": "a small spark every 4 s (harder to find)",
+           "none": "no effect (the model alone)"}
+SONG_MUSIC = {"on": "the song plays for everyone", "off": "no song (items + reward only; also dvar bw_ee_music 0)"}
+# BO7 music / sound aliases that exist in the game (tools\bo3_voices_to_bo7.py slot list + forge_tool's list):
+# playing one costs no sound budget (nothing is installed). map "all" = loaded on every Zombies map.
+BO7_SONG_ALIASES = [
+    ("mus_scarab_phonography_sams_dream", "zm_sat_scarab", "the map's own song Easter egg music"),
+    ("mus_ruby_rocket", "zm_sat_ruby", "ee_rocket music"),
+    ("mus_mq_evidence_room", "zm_sat_hornet", "main quest music"),
+    ("mus_constellation_loop", "zm_sat_locust", "quest music loop"),
+    ("mus_constellation_stinger", "zm_sat_locust", "quest_ww stinger"),
+    ("mus_diegetic_prison_pa", "zm_sat_locust", "diegetic PA music"),
+    ("eqp_fug_mus_mary_paris_dance_mix_17s", "all", "field upgrade dance music (17 s, every map)"),
+]
+BO7_FEEDBACK_ALIASES = [
+    ("evt_ee_unlock_relic_stinger", "all", "relic unlocked stinger"),
+    ("evt_m_mod_augment_bell", "all", "augment bell"),
+    ("ui_zm_core_purchase_success", "all", "purchase ding"),
+    ("evt_item_placed_generic", "zm_sat_ruby", "item placed"),
+    ("evt_mantis_piano_a_high", "zm_sat_mantis", "piano note"),
+]
+# BO3 (owner's style: maps\sheets\song.json + scripts\zm\outbreak_song.gsc, read only): a handheld radio on a
+# crate, a chime per relay, the song by PlayLocalSound for everybody, "Now playing: <credit>", 1000 points.
+BO3_SONG_ALIAS = "zmb_outbreak_song"
+BO3_FEEDBACK_ALIAS = "zmb_outbreak_log_chime"
+BO3_SONG_MODEL = "p7_zm_der_handheld_radio"
+BO3_SONG_STAND = "p7_crate_plastic_tech_02"
+BO3_STOCK_EE_MAPS = ("zm_zod", "zm_factory", "zm_castle", "zm_island", "zm_stalingrad", "zm_genesis", "zm_tomb",
+                     "zm_prototype", "zm_asylum", "zm_sumpf", "zm_theater", "zm_cosmodrome", "zm_temple", "zm_moon")
+OUR_MAPS = ("zm_battlefront_outbreak", "zm_mustafar", "zm_harvest_feast")
+OVERLAP_R = 160          # our spot this close to a stock quest spot = warn
+SONG_ITEM_MAX = 12
+STOCK_SPOTS_FILE = os.path.join(WORKBENCH, "data", "ee_stock_spots.json")
+_STOCK_RE = re.compile(r"(^|_)(mq|ee|quest|sq|song|easter|relic|artifact|ritual)(_|\d|$)", re.I)
+_SMALL_RE = re.compile(r"radio|teddy|bear|meteor|skull|doll|toy|phone|walkie|gramophone|record|tape|speaker|"
+                       r"lantern|mug|bottle|figur|plush|duck|book|clock|candle|bell", re.I)
+
+
+def has_stock_ee(map_key):
+    """True when the map has its own Easter egg / main quest that ours must run beside"""
+    m = str(map_key or "")
+    return m.startswith("zm_sat_") or m in BO3_STOCK_EE_MAPS or m in OUR_MAPS
+
+
+def map_kind(map_key):
+    m = str(map_key or "")
+    if m.startswith("zm_sat_"):
+        return "BO7 stock map (its own main quest runs too)"
+    if m in BO3_STOCK_EE_MAPS:
+        return "BO3 stock map (its own Easter egg runs too; Target BO3)"
+    if m in OUR_MAPS:
+        return "our map (its own quest runs too)"
+    return "custom / other map"
+
+
+def songs_of(d):
+    sg = d.get("songs") if isinstance(d, dict) else None
+    return sg if isinstance(sg, list) else []
+
+
+def coexist_of(d):
+    c = d.get("coexist") if isinstance(d, dict) else None
+    out = {"stock_ee": has_stock_ee(d.get("map") if isinstance(d, dict) else ""), "start": "now", "start_round": 0,
+           "stock_flag": ""}
+    if isinstance(c, dict):
+        out.update(c)
+    return out
+
+
+def default_song_alias(map_key):
+    for a, m, _w in BO7_SONG_ALIASES:
+        if m == map_key:
+            return a
+    return "eqp_fug_mus_mary_paris_dance_mix_17s"
+
+
+def new_song_item(pos=None):
+    return {"pos": [float(v) for v in (list(pos or [0, 0, 0]) + [0, 0, 0])[:3]], "yaw": 0, "model": "",
+            "fx": "glow", "bo3_model": ""}
+
+
+def new_song(n=1, map_key="", pos=None):
+    p = list(pos or [0.0, 0.0, 0.0])
+    return {"id": "song%d" % n, "name": "THE HIDDEN SONG", "activate": "use", "hold_s": 1, "radius": 60,
+            "ordered": False, "reset": "none", "repeat": False, "cooldown_s": 120, "hide_found": True,
+            "alias": default_song_alias(map_key), "music": "on", "feedback_alias": "evt_ee_unlock_relic_stinger",
+            "done_alias": "", "audio_file": "", "credit": "",
+            "bo3_alias": BO3_SONG_ALIAS, "bo3_feedback_alias": BO3_FEEDBACK_ALIAS,
+            "reward": {"kind": "points", "value": "1000"}, "found_text": "Found",
+            "done_text": "Something starts to play...",
+            "items": [new_song_item([p[0] + dx, p[1], p[2]]) for dx in (-200.0, 0.0, 200.0)]}
+
+
+def song_aliases(map_key):
+    """[(alias, where, what)] usable on that map first (its own + every-map ones), then the rest"""
+    own = [a for a in BO7_SONG_ALIASES if a[1] in (map_key, "all")]
+    return own + [a for a in BO7_SONG_ALIASES if a not in own]
+
+
+_bo7_index = None
+
+
+def _bo7_models():
+    global _bo7_index
+    if _bo7_index is None:
+        try:
+            with open(os.path.join(WORKBENCH, "data", "asset_hub_bo7_index.json"), encoding="utf-8") as fh:
+                _bo7_index = {m["name"]: m for m in json.load(fh).get("models", []) if isinstance(m, dict) and m.get("name")}
+        except (OSError, ValueError, KeyError):
+            _bo7_index = {}
+    return _bo7_index
+
+
+def model_on_map(name, map_key):
+    """'zone' (loaded with that map = safe to spawn), 'known' (proven spawnable somewhere / every zm map), 'forge'
+    (only in a Forge pool), 'unknown' (not in the Asset Hub index), '' (no model)"""
+    if not name:
+        return ""
+    m = _bo7_models().get(name)
+    if not m:
+        return "unknown"
+    h = m.get("hosts") or {}
+    if h.get(map_key) == "zone":
+        return "zone"
+    if m.get("known_spawnable") and ("zm_all" in h or "ingame_zm" in h):
+        return "known"
+    return "forge" if h else "unknown"
+
+
+def song_props(map_key, limit=40):
+    """small BO7 props loaded on that map (Asset Hub BO7 index: hosts[map] == zone) that fit a hidden item:
+    [(name, size text)], smallest first"""
+    out = []
+    for n, m in _bo7_models().items():
+        if model_on_map(n, map_key) not in ("zone", "known") or not _SMALL_RE.search(n):
+            continue
+        if re.search(r"_(destr|dmg|s\d_f\d|fxanim|dyn|rig)(_|$)", n):
+            continue
+        sz = m.get("size") or []
+        dim = max(sz) if sz else 999
+        if dim < 2:
+            continue
+        out.append((dim, n, ("%d units" % dim) if sz else "size ?"))
+    out.sort()
+    return [(n, t) for _d, n, t in out[:limit]]
+
+
+_stock_cache = {}
+
+
+def stock_spots(map_key, refresh=False):
+    """the map's own quest spots, shown as 'occupied' on the map view: entities whose targetname looks like a quest
+    part (mq_ / ee_ / sq_ / quest / song / relic ...) in the host dump + geo probe of that map, plus the hand-made
+    list data\\ee_stock_spots.json {"<map>": [{"name", "pos": [x, y, z], "note"}]}. [{"name", "pos", "src"}]"""
+    if map_key in _stock_cache and not refresh:
+        return _stock_cache[map_key]
+    out, seen = [], set()
+    for src in (os.path.join(KRONOS, "bw_host_dump", map_key + ".json"), os.path.join(PROBE_DIR, map_key + ".json")):
+        try:
+            with open(src, encoding="utf-8-sig") as fh:
+                vals = json.load(fh).get("values", {})
+        except (OSError, ValueError, AttributeError):
+            continue
+        for k, v in vals.items():
+            f = str(v).split("|")
+            if re.fullmatch(r"e\d+", k) and len(f) >= 5:
+                nm, xyz = f[1], f[4]
+            elif re.fullmatch(r"b\d+", k) and len(f) >= 2:
+                nm, xyz = f[0], f[1]
+            else:
+                continue
+            if not nm or nm == "-" or not _STOCK_RE.search(nm):
+                continue
+            try:
+                p = [float(t) for t in xyz.split()][:3]
+            except ValueError:
+                continue
+            if len(p) < 3 or (nm, round(p[0]), round(p[1])) in seen:
+                continue
+            seen.add((nm, round(p[0]), round(p[1])))
+            out.append({"name": nm, "pos": p, "src": os.path.basename(os.path.dirname(src))})
+    try:
+        with open(STOCK_SPOTS_FILE, encoding="utf-8-sig") as fh:
+            hand = json.load(fh).get(map_key) or []
+    except (OSError, ValueError, AttributeError):
+        hand = []
+    for h in hand:
+        try:
+            out.append({"name": str(h.get("name") or "stock quest spot"), "pos": [float(c) for c in h["pos"]][:3],
+                        "src": "ee_stock_spots.json", "note": h.get("note", "")})
+        except (TypeError, ValueError, KeyError, AttributeError):
+            continue
+    _stock_cache[map_key] = out
+    return out
+
+
+def add_stock_spot(map_key, name, pos, note=""):
+    """add one hand-placed stock quest spot (the map's own EE) to data\\ee_stock_spots.json"""
+    try:
+        with open(STOCK_SPOTS_FILE, encoding="utf-8-sig") as fh:
+            allm = json.load(fh)
+    except (OSError, ValueError):
+        allm = {"_about": "the map's OWN Easter egg spots (stock quests), shown as 'occupied' in the EE Maker so our "
+                          "steps / song items do not overlap them. World coordinates of that map."}
+    allm.setdefault(map_key, []).append({"name": name, "pos": [round(float(c), 1) for c in pos][:3], "note": note})
+    os.makedirs(os.path.dirname(STOCK_SPOTS_FILE), exist_ok=True)
+    tmp = STOCK_SPOTS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(allm, fh, indent=1)
+        fh.write("\n")
+    os.replace(tmp, STOCK_SPOTS_FILE)
+    _stock_cache.pop(map_key, None)
+    return STOCK_SPOTS_FILE
+
+
+def song_world_points(d):
+    """[(song index, item index, (x, y, z))] at the preview anchor"""
+    pts = []
+    for gi, g in enumerate(songs_of(d)):
+        if not isinstance(g, dict):
+            continue
+        for ii, it in enumerate(g.get("items") or []):
+            try:
+                pts.append((gi, ii, world_xy(d, it["pos"])))
+            except (TypeError, ValueError, IndexError, KeyError):
+                continue
+    return pts
+
+
+def _budget_note(path):
+    """(level, text) for an own replacement audio file: sound_budget.check() verdict"""
+    if not os.path.exists(path):
+        return "warn", "own audio %s not found: the song plays the alias" % path
+    try:
+        import sound_budget
+        r = sound_budget.check([path], log=lambda *_a: None)
+        v = str(r.get("verdict", "?"))
+    except Exception as e:  # noqa: BLE001
+        return "warn", "own audio %s not measured (%s): the song uses the alias" % (os.path.basename(path), e)
+    if v.upper().startswith("SAFE"):
+        return "warn", "own audio %s fits the sound budget (%s) - install it as the alias' replacement by hand" % (
+            os.path.basename(path), v)
+    return "warn", ("own audio %s does NOT fit: sound budget %s (about 0.24 s left of the calibrated limit, "
+                    "tools\\sound_budget.py) - the song plays the existing BO7 alias instead" % (os.path.basename(path), v))
+
+
+def song_problems(d, grids=None):
+    out = []
+    add = lambda lv, t: out.append((lv, t))  # noqa: E731
+    raw = d.get("songs") if isinstance(d, dict) else None
+    if raw is not None and not isinstance(raw, list):
+        return [("error", "songs must be a list of song Easter eggs")]
+    m = d.get("map") or ""
+    ids = []
+    spots = stock_spots(m) if m else []
+    for gi, g in enumerate(songs_of(d)):
+        tag = "song %d" % (gi + 1)
+        if not isinstance(g, dict):
+            add("error", tag + ": not a song (must be an object with id / items / alias)")
+            continue
+        tag = "song %d (%s)" % (gi + 1, g.get("id"))
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", str(g.get("id") or "")):
+            add("error", tag + ": id must be letters / digits / _ . -")
+        if g.get("id") in ids:
+            add("error", tag + ": id used twice")
+        ids.append(g.get("id"))
+        if g.get("activate", "use") not in SONG_ACTIVATE:
+            add("error", tag + ": activate must be one of " + ", ".join(SONG_ACTIVATE))
+        if g.get("reset", "none") not in SONG_RESET:
+            add("error", tag + ": reset must be one of " + ", ".join(SONG_RESET))
+        if g.get("reset") == "wrong_order" and not g.get("ordered"):
+            add("warn", tag + ": reset 'wrong_order' only works when 'in order' is on")
+        if g.get("music", "on") not in SONG_MUSIC:
+            add("error", tag + ": music must be on or off")
+        try:
+            hold, rad, cool = float(g.get("hold_s", 0) or 0), float(g.get("radius", 0) or 0), float(g.get("cooldown_s", 0) or 0)
+        except (TypeError, ValueError):
+            add("error", tag + ": hold seconds / radius / cooldown must be numbers")
+            hold, rad, cool = 0, 60, 120
+        if hold < 0 or hold > 30:
+            add("error", tag + ": hold seconds must be 0..30")
+        if rad > 400:
+            add("warn", tag + ": radius %d is very large for a hidden item" % rad)
+        if g.get("repeat") and cool < 10:
+            add("warn", tag + ": repeatable with a cooldown under 10 s can play over itself")
+        if g.get("music", "on") == "on":
+            al = str(g.get("alias") or "")
+            if not al:
+                add("error", tag + ": music on but no song alias")
+            else:
+                where = {a: w for a, w, _t in BO7_SONG_ALIASES}.get(al)
+                if where and where not in ("all", m) and m.startswith("zm_sat_"):
+                    add("warn", tag + ": alias %s is only loaded on %s - on %s it may be silent (pick one from the "
+                                      "list for this map)" % (al, where, m))
+                elif not where and m.startswith("zm_sat_"):
+                    add("warn", tag + ": alias %s is not in the known BO7 song list (check it plays)" % al)
+        if g.get("audio_file"):
+            add(*_budget_note(str(g["audio_file"])))
+        for lv, t in _reward_problems(g.get("reward"), tag + " reward"):
+            add(lv, t)
+        items = g.get("items")
+        if not isinstance(items, list) or not items:
+            add("error", tag + ": needs at least one item to find")
+            continue
+        if len(items) > SONG_ITEM_MAX:
+            add("warn", tag + ": %d items (more than %d is a lot to poll at 5 Hz)" % (len(items), SONG_ITEM_MAX))
+        for ii, it in enumerate(items):
+            itag = "%s item %d" % (tag, ii + 1)
+            if not isinstance(it, dict):
+                add("error", itag + ": not an item (must hold pos / model / fx)")
+                continue
+            try:
+                x, y, _z = world_xy(d, it["pos"])
+            except (TypeError, ValueError, IndexError, KeyError):
+                add("error", itag + ": position must be three numbers")
+                continue
+            if it.get("fx", "glow") not in SONG_FX:
+                add("error", itag + ": fx must be one of " + ", ".join(SONG_FX))
+            mdl = str(it.get("model") or "")
+            if not mdl and it.get("fx", "glow") == "none":
+                add("warn", itag + ": no model and no effect - nothing to find")
+            if mdl and m.startswith("zm_sat_"):
+                how = model_on_map(mdl, m)
+                if how in ("forge", "unknown"):
+                    add("warn", itag + ": model %s is not loaded with %s (Asset Hub: %s) - it may not show; pick a "
+                                       "prop from the list or use the glow" % (mdl, m, how))
+            if grids and nav_test(grids, x, y) in ("off", "nodata"):
+                add("warn", "navmesh: %s is off the probed navmesh (an item on a shelf is fine if a player can "
+                            "reach it)" % itag)
+            for sp in spots:
+                if math.hypot(sp["pos"][0] - x, sp["pos"][1] - y) < OVERLAP_R:
+                    add("warn", itag + ": within %d units of the map's own quest spot '%s' - move it so the stock "
+                                       "Easter egg's prompt / shot is never shared" % (OVERLAP_R, sp["name"]))
+                    break
+    return out
+
+
+def coexist_problems(d):
+    out = []
+    add = lambda lv, t: out.append((lv, t))  # noqa: E731
+    c = d.get("coexist") if isinstance(d, dict) else None
+    if c is not None and not isinstance(c, dict):
+        return [("error", "coexist: not an object (stock_ee / start / start_round / stock_flag)")]
+    co = coexist_of(d)
+    if co.get("start") not in START_MODES:
+        add("error", "coexist: start must be one of " + ", ".join(START_MODES))
+    try:
+        sr = int(co.get("start_round") or 0)
+    except (TypeError, ValueError):
+        add("error", "coexist: start round must be a whole number")
+        sr = 0
+    if co.get("start") == "round" and sr < 1:
+        add("error", "coexist: start 'round' needs a start round of 1 or more")
+    if co.get("start") == "after_stock":
+        add("warn", "coexist: after_stock - BO7 has no readable 'main quest done' flag: our steps start on dvar "
+                    "bw_ee_stock_done 1%s; BO3 export waits for level flag '%s'" % (
+                        (" or at round %d" % sr) if sr >= 1 else " (no round fallback set: it may never start)",
+                        co.get("stock_flag") or "-"))
+        if not co.get("stock_flag"):
+            add("warn", "coexist: after_stock without a stock flag - the BO3 export then starts at the round fallback")
+    if not co.get("stock_ee"):
+        return out
+    steps = [s for s in (d.get("steps") or []) if isinstance(s, dict)] if isinstance(d.get("steps"), list) else []
+    b = d.get("boss") if isinstance(d.get("boss"), dict) else None
+    if b and b.get("lockdown"):
+        add("warn", "coexist: boss lockdown puts players back in the arena - it can pull them away from the map's own "
+                    "quest; fine if the fight is short")
+    if any(s.get("colour") == "yellow" and s.get("marker", True) for s in steps):
+        add("warn", "coexist: yellow markers are the map's OWN Easter egg guide (owner 11-21): make ours red")
+    spots = stock_spots(d.get("map") or "")
+    for i, s in enumerate(steps):
+        if s.get("trigger") in ("round", "auto", "boss", "song", "relic"):
+            continue
+        try:
+            x, y, _z = world_xy(d, s["pos"])
+        except (TypeError, ValueError, IndexError, KeyError):
+            continue
+        for sp in spots:
+            if math.hypot(sp["pos"][0] - x, sp["pos"][1] - y) < OVERLAP_R:
+                add("warn", "coexist: step %d (%s) is within %d units of the map's own quest spot '%s' - move it"
+                    % (i + 1, s.get("id"), OVERLAP_R, sp["name"]))
+                break
+    return out
+
+
+def song_rows(d):
+    """runner rows for the any-map + song parts (empty for an Easter egg that has neither: old data unchanged)"""
+    r = {}
+    c = d.get("coexist") if isinstance(d, dict) else None
+    if isinstance(c, dict) and c:
+        co = coexist_of(d)
+        r["co"] = "|".join([clean(co.get("start", "now")), str(int(co.get("start_round") or 0)),
+                            clean(co.get("stock_flag")), "1" if co.get("stock_ee") else "0"])
+    gs = [g for g in songs_of(d) if isinstance(g, dict)]
+    if gs:
+        r["ng"] = str(len(gs))
+    for gi, g in enumerate(gs):
+        rw = g.get("reward") or {}
+        items = [it for it in (g.get("items") or []) if isinstance(it, dict)]
+        r["g%d" % (gi + 1)] = "|".join([
+            clean(g.get("id")), clean(g.get("name")), clean(g.get("activate", "use")), num(g.get("hold_s", 0)),
+            num(g.get("radius", 0)), "1" if g.get("ordered") else "0", clean(g.get("reset", "none")),
+            "1" if g.get("repeat") else "0", num(g.get("cooldown_s", 120)), "1" if g.get("hide_found", True) else "0",
+            clean(g.get("alias")), clean(g.get("music", "on")), clean(g.get("feedback_alias")),
+            clean(g.get("done_alias")), clean(rw.get("kind", "none")), clean(rw.get("value")),
+            clean(g.get("found_text")), clean(g.get("done_text")), clean(g.get("credit")), str(len(items))])
+        for ii, it in enumerate(items):
+            r["g%di%d" % (gi + 1, ii + 1)] = "|".join([vec(it.get("pos") or [0, 0, 0]), num(it.get("yaw", 0)),
+                                                       clean(it.get("model")), clean(it.get("fx", "glow"))])
+    return r
 
 
 # ===================================================================================================== rows
@@ -722,6 +1183,11 @@ def vec(p):
     return " ".join(num(c) for c in (list(p) + [0, 0, 0])[:3])
 
 
+# 12-03 "relic trial won": the runner in the game has no such trigger. It gets an "auto" step that never ends by itself
+# with the word relic in the song field; the Relic Hunt script (relic_hunt_gsc.txt, bw_rt_eestep) ends it.
+RELIC_SECS = 999999
+
+
 def rows_of(d):
     fr = d["frame"]
     rw = d.get("reward") or {}
@@ -732,11 +1198,14 @@ def rows_of(d):
     r["ns"] = str(len(d["steps"]))
     for i, s in enumerate(d["steps"]):
         rw = s.get("reward") or {}
-        r["s%d" % (i + 1)] = "|".join([clean(s["id"]), clean(s["name"]), clean(s.get("hint")), clean(s["trigger"]),
+        r["s%d" % (i + 1)] = "|".join([clean(s["id"]), clean(s["name"]), clean(s.get("hint")),
+                                       "auto" if s["trigger"] == "relic" else clean(s["trigger"]),
                                        vec(s["pos"]), num(s.get("radius", 0)), str(int(s.get("count", 1) or 0)),
-                                       num(s.get("seconds", 0)), clean(s.get("item")), clean(s.get("colour", "yellow")),
+                                       num(RELIC_SECS if s["trigger"] == "relic" else s.get("seconds", 0)), clean(s.get("item")), clean(s.get("colour", "yellow")),
                                        clean(rw.get("kind", "none")), clean(rw.get("value")), clean(s.get("next")),
-                                       "1" if s.get("marker", True) else "0"])
+                                       "1" if s.get("marker", True) else "0",
+                                       "relic" if s["trigger"] == "relic" else clean(s.get("song"))])
+    r.update(song_rows(d))
     b = d.get("boss")
     if b:
         rw = b.get("reward") or {}
