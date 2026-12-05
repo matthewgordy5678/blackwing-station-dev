@@ -86,7 +86,7 @@
         "cloud_project_sync": "not_implemented; Drive-folder publish writes a local copy and reports cloud_synced=false until remote replication is independently confirmed",
         "local_lan_access": "implemented_private_LAN_project_send_receive_with_temporary_access_code; unencrypted; private_addresses_only; not_public_Internet",
         "drive_source_archive": "Updated existing tools_source.zip in place; remote re-download SHA-256 verified. This verifies archive sync only, not cloud project collaboration or online execution.",
-        "github_source": "Pushed 15 selected source/test/doc/data files to blackwing-station-dev commit 9c7b790; publish-safety and focused repository tests passed. Other agents’ in-progress changes stayed unstaged."
+        "github_source": "Pushed 15 selected source/test/doc/data files to blackwing-station-dev commit 9c7b790; publish-safety and focused repository tests passed. Other agents\u2019 in-progress changes stayed unstaged."
       },
       "source_sync_status": {
         "drive_status": "sha256_verified",
@@ -101,7 +101,7 @@
     "cod_clipboard": {
       "current_version": "source-2026.12.04-bulk",
       "new_improvements": [
-        "Added a one-action COPY → CONVERT → BUILD PACKAGE flow in the existing GUI and CLI, with source/output selection, progress, cancellation, source-format detection for supported files, and explicit offline/runtime status.",
+        "Added a one-action COPY \u2192 CONVERT \u2192 BUILD PACKAGE flow in the existing GUI and CLI, with source/output selection, progress, cancellation, source-format detection for supported files, and explicit offline/runtime status.",
         "Editable Radiant projects use the existing batch converter and bounded BO3 asset roots; source projects remain read-only and output is kept outside the source tree.",
         "Fixed nested compatibility-test isolation by removing inherited PYTHONPATH from the restricted test subprocess and added a regression that simulates the master runner's path pollution.",
         "\"All of BO3...\": 4 gun packs (87 original guns, with magazines, one script for all) and whole Zombies maps one after the other, can be stopped.",
@@ -1020,14 +1020,15 @@
       }
     },
     "bo7_asset_compiler": {
-      "current_version": "source-2026.12.05-offline-geometry-budget-gui",
+      "current_version": "source-2026.12.05-offline-geometry-budget-gui-drive-github",
       "new_improvements": [
         "Existing Asset Compiler GUI exposes original_fidelity, balanced, and performance LOD estimate profiles plus an optional LOD0 source-triangle budget.",
         "Compilation report displays source triangle estimate and budget status; labels clearly state that this is not generated LOD geometry or a verified BO7 runtime limit."
       ],
       "pending_integrations": [
-        "Rebuild and feature-test the packaged Asset Compiler EXE.",
-        "Sync source and the rebuilt executable to the established Drive item and existing GitHub checkout; verify hashes."
+        "Manual GUI control click-through remains pending.",
+        "Official EXE destination was updated from the staged candidate; click-through remains pending.",
+        "Google Drive metadata exposes MD5, not SHA-256. Local Drive mirror SHA-256 is verified; record the checksum limitation accurately."
       ],
       "remaining_bugs": [
         "The source estimate only counts OBJ and embedded GLB; other formats report uncounted/unavailable rather than inferring geometry.",
@@ -1036,19 +1037,29 @@
       "responsible_agent": "Codex",
       "gui_integration_status": "Existing Asset Compiler GUI now exposes estimate controls and an explicit offline-only limitation.",
       "last_regression_test": {
-        "status": "passed",
+        "status": "focused_pass_full_suite_incomplete_failing",
         "at": "2026-12-05",
-        "summary": "Focused GUI forwarding, geometry budget and native pipeline tests passed 9/9; py_compile passed. No BO7 runtime or EXE feature verification.",
+        "summary": "Asset Compiler focused suite passed 10/10 in source and GitHub mirror after fixing test module isolation; py_compile passed. Full unittest discovery emitted failures/errors and a Tkinter after-callback lifecycle error before stalling; run was stopped and is not a passing result.",
         "test_files": [
           "tools.tests.test_bo7_asset_compiler_gui_budget",
           "tools.tests.test_asset_compiler_lod_budget",
           "tools.tests.test_bo7_native_pipeline"
         ]
       },
-      "exe_build_status": "candidate_built_and_feature_smoked_official_destination_not_replaced",
+      "exe_build_status": "built_candidate_copied_to_existing_drive_exe_item_packaged_feature_smoke_passed",
       "source_sync_status": {
-        "drive_status": "pending",
-        "github_status": "pending"
+        "drive_status": "updated_existing_drive_items_size_and_md5_confirmed_local_sha256_verified_remote_sha256_not_exposed_by_metadata",
+        "drive_source_zip_id": "1FnzNB-2w8vQA9HlbTmMb9SDjTlZ-CMIX",
+        "drive_exe_id": "1947ppoy-Z6YptYQcN58CGEHqmjTBmnjB",
+        "drive_source_zip_bytes": 5161775,
+        "drive_exe_bytes": 38043847,
+        "github_status": "pushed",
+        "github_repository": "matthewgordy5678/blackwing-station-dev",
+        "github_branch": "main",
+        "github_commit": "49c3bfc",
+        "drive_source_zip_md5": "f44c539584c0bef66a492a75957dadcb",
+        "drive_exe_md5": "33acda126e9e7fa9dc535c5ed58b0734",
+        "remote_sha256_status": "not_exposed_by_drive_metadata; exact uploaded-byte SHA256 is available locally"
       },
       "native_bo7_status": "unverified_no_lod_or_native_model_runtime_claim",
       "last_packaged_gui_smoke": {
@@ -1062,7 +1073,7 @@
         "tools/bo7_native/asset_compiler.py": "524BE17284008FE944231C0F04F5D953AC5D1A6B12B8EA6B7E7D059BDAAAB091",
         "tools/bo7_asset_compiler.pyw": "C63E9BF6D1F7B09BF8DE6C5155CC0873EAE546C90DEAD748A85C5EE8F78F1AC7",
         "tools/registry/bo7_asset_compiler.json": "2972E1594125544FAE825C879BA7CDC813BFA7EA7382B5892E984C5BE93C4E63",
-        "tools/tests/test_bo7_asset_compiler_gui_budget.py": "891CDAD635FA10AB410D929473DC2DF81DDC41F0B96C5708BF003DC6C8167B4A",
+        "tools/tests/test_bo7_asset_compiler_gui_budget.py": "BEBB21BD86F5C41E9278EEAAE0E5301BEFCECFAF88CC0E5C28D903832DB8E510",
         "candidate_exe": "AA9B0BAA67372CE6290EC9B1447A5748D628101D764F0BD9928CEEC9FE058B98"
       }
     }
