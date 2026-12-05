@@ -18,7 +18,7 @@ class AssetCompilerApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title("Blackwing Asset Compiler (BO7 Native Pipeline)")
-        self.geometry("820x520")
+        self.geometry("860x610")
         self.configure(bg="#111622")
         self._build_ui()
 
@@ -38,6 +38,8 @@ class AssetCompilerApp(tk.Tk):
         self.tex_v = tk.StringVar()
         self.gdt_v = tk.StringVar()
         self.out_v = tk.StringVar(value=r"D:\zm_bo7_staging\bo7_native\model_pkg")
+        self.lod_profile_v = tk.StringVar(value="balanced")
+        self.lod_budget_v = tk.StringVar()
 
         for r, (lbl, var, browse) in enumerate((
             ("Asset Name:", self.name_v, None),
@@ -50,6 +52,14 @@ class AssetCompilerApp(tk.Tk):
             ttk.Entry(frm, textvariable=var, width=56).grid(row=r, column=1, padx=6, pady=4, sticky="ew")
             if browse:
                 ttk.Button(frm, text="Browse...", command=lambda v=var, b=browse: self._pick(v, b)).grid(row=r, column=2, padx=4)
+        lod_row = 5
+        ttk.Label(frm, text="LOD estimate profile:").grid(row=lod_row, column=0, sticky="w", pady=4)
+        ttk.Combobox(frm, textvariable=self.lod_profile_v, values=("original_fidelity", "balanced", "performance"),
+                     state="readonly", width=23).grid(row=lod_row, column=1, sticky="w", padx=6, pady=4)
+        ttk.Label(frm, text="LOD0 triangle budget (optional):").grid(row=lod_row + 1, column=0, sticky="w", pady=4)
+        ttk.Entry(frm, textvariable=self.lod_budget_v, width=24).grid(row=lod_row + 1, column=1, sticky="w", padx=6, pady=4)
+        ttk.Label(frm, text="Estimate only: this package step does not generate simplified LOD meshes or prove BO7 limits.",
+                  wraplength=760).grid(row=lod_row + 2, column=0, columnspan=3, sticky="w", padx=2, pady=(2, 6))
         frm.columnconfigure(1, weight=1)
 
         ttk.Button(self, text="Compile Original Model Package (No Stock Substitution)", command=self._run).pack(pady=8)
@@ -65,10 +75,21 @@ class AssetCompilerApp(tk.Tk):
         try:
             texs = [self.tex_v.get()] if self.tex_v.get().strip() else []
             gdt = self.gdt_v.get().strip() or None
-            r = compile_model_package(self.name_v.get().strip(), self.model_v.get().strip(), self.out_v.get().strip(), textures=texs, gdt_path=gdt)
+            budget_text = self.lod_budget_v.get().strip()
+            if budget_text and (not budget_text.isdecimal() or int(budget_text) <= 0):
+                raise ValueError("LOD0 triangle budget must be a positive whole number, or leave it blank.")
+            budget = int(budget_text) if budget_text else None
+            r = compile_model_package(
+                self.name_v.get().strip(), self.model_v.get().strip(), self.out_v.get().strip(),
+                textures=texs, gdt_path=gdt, lod_profile=self.lod_profile_v.get(),
+                lod0_triangle_budget=budget,
+            )
             self.log.delete("1.0", "end")
             self.log.insert("end", json.dumps(r, indent=2))
-            messagebox.showinfo("Compiled Offline", f"Asset package written to:\n{r['out_dir']}\n\nRuntime ready: False (requires BO7 Runtime Loader interface).")
+            budget_report = r.get("geometry_budget", {})
+            status = budget_report.get("lod0_budget_status", "not_configured")
+            estimate_note = f"\nLOD estimate: {budget_report.get('lod_profile', self.lod_profile_v.get())}; source triangles: {budget_report.get('source_geometry', {}).get('triangle_count', 'unknown')}; budget: {status}. No LOD geometry was generated."
+            messagebox.showinfo("Compiled Offline", f"Asset package written to:\n{r['out_dir']}{estimate_note}\n\nRuntime ready: False (requires a verified BO7 Runtime Loader interface).")
         except Exception as e:  # noqa: BLE001
             messagebox.showerror("Compile Error", str(e))
 

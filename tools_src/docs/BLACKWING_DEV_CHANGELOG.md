@@ -51,3 +51,31 @@
 - Verification: 32 focused offline tests passed; changed Python syntax passed. No package build or BO7 test.
 - Native BO7 blank-world export remains blocked by missing world/streaming, collision, AI-map writers and an authorized registration interface.
 - Backup: `backups\codex_blank_map_ui_20261204_165844_pre`.
+
+
+## 2026-12-04 — backend SDK route and plugin scaffold
+- Added capability-based backend route profiles to the existing runtime SDK and Client Builder UI.
+- Added safe JSON-only plugin discovery/install and a disabled Ares adapter template; no plugin code is auto-executed or capability-trusted.
+- Focused tests: SDK 6/6 and Client Builder backend suite 5/5. Client Builder EXE/release synchronization status is tracked in `data/tool_upgrade_tracking.json`.
+- Backup: `backups/codex_backend_sdk_20261204_pre/`.
+
+
+## CODEX — shared runtime SDK build and release checkpoint — 2026-12-04T20:53:22-05:00
+- Capability route UI and the disabled Ares candidate adapter are integrated in the existing Client Builder; the shared SDK discovers declarative manifests only, validates adapter hashes/paths, never executes candidate plugin code, and refuses to grant unverified capabilities.
+- Focused tests passed: SDK routes/plugin safety 6/6, Client Builder backend catalog 5/5; py_compile passed for SDK, runtime backend and full pipeline.
+- Rebuilt `Blackwing Client Builder.exe`: 38230850 bytes; SHA-256 `acd2920c611f8333116864c92a1b96f909eed8278745b38d591f76d0c205a776`; PyInstaller report smoke `ok` (startup only, no feature click-through or BO7 test). Previous EXE preserved by build script at `D:\zm_bo7_publish\tools_v2\exe\build_backups`.
+- Public Ares identity remains unresolved: the accessible Ares32e BO7 repository is a Kronos GSC boss auto-start mod, not a native world/model loader. Ares scaffold remains disabled.
+- No strict world codec gate was rerun or altered. Historical aggregate remains 5/14; semantic schemas for gfx_map/gfx_map_trzone and map_ents nested payloads remain missing. Claude-owned collision/gate/live files were left untouched.
+- Drive source-bundle and EXE synchronization are pending this checkpoint. No Git checkout/remote is present in either source root, so no GitHub push is claimed. No BO7 launch or install occurred.
+
+
+## 2026-12-05 — Client Builder offline and LAN package exchange
+- Added generic, bounded, hash-checked .bwtool.zip package exchange to the existing Client Builder and browser companion; offline create/validate/restore and authenticated private-LAN map/tool package transfer.
+- Fixed LAN URL/peer filtering to exclude APIPA/link-local and public addresses. Focused tests now pass 10/10; same-PC private-interface smoke passed. Physical second-device and cloud tests remain pending.
+- HTTP is unencrypted; do not port-forward or use on untrusted networks. Public hosting, accounts, remote execution, cloud collaboration, and native BO7 runtime remain unimplemented/unverified.
+- Client Builder EXE rebuilt with packaged feature smoke passed; SHA-256 608b527c2e41075216bbbc329eda35b49bd1e729eeb579a8065c9335f9dce13b. No BO7 launch or installation was performed.
+\n- Google Drive package-exchange delivery: source, tests, docs, tracker, build report and rebuilt Client Builder EXE updated in existing entries; remote byte size and MD5 metadata match local files. Local SHA-256 manifest: docs/BLACKWING_CLIENT_BUILDER_SYNC_2026-12-05.json. GitHub unavailable without a repository checkout.\n
+## 2026-12-05 — Asset Compiler budget controls
+- Added GUI controls for existing fidelity/balanced/performance geometry estimate profiles and an optional LOD0 source-triangle budget.
+- Output remains an offline estimate; the compiler does not generate LOD meshes or assert BO7 engine limits.
+- Verification: focused GUI, budget and native-pipeline tests 9/9; Python compile passed. EXE rebuild and source sync pending.

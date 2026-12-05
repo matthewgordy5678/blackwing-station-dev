@@ -15,6 +15,8 @@ import argparse
 import datetime
 import hashlib
 import json
+import math
+import mmap
 import os
 from pathlib import Path
 from pathlib import PurePosixPath, PureWindowsPath
@@ -605,6 +607,155 @@ def _inspect_model(model_path: Path) -> dict:
     return info
 
 
+def _source_geometry_counts(model_path: Path) -> dict:
+    """Count source geometry for an offline budget estimate without changing the source.
+
+    OBJ polygon faces are counted as the fan-triangulated triangle count (n - 2).
+    GLB counts come from the declared POSITION/index accessor counts for triangle-list
+    primitives. Unsupported GLB primitive modes are reported instead of guessed.
+    These are source/package planning metrics, not rendered-triangle or BO7-runtime
+    measurements.
+    """
+    ext = model_path.suffix.casefold()
+    if ext == ".obj":
+        vertices = faces = triangles = 0
+        malformed_faces = 0
+        with model_path.open("r", encoding="utf-8", errors="replace") as stream:
+            for line in stream:
+                row = line.partition("#")[0].strip()
+                if not row:
+                    continue
+                fields = row.split()
+                if fields[0] == "v":
+                    vertices += 1
+                elif fields[0] == "f":
+                    faces += 1
+                    corners = len(fields) - 1
+                    if corners < 3:
+                        malformed_faces += 1
+                    else:
+                        triangles += corners - 2
+        return {
+            "format": ext, "vertex_count": vertices,
+            "face_count": faces, "triangle_count": triangles,
+            "count_status": "estimated_from_obj_face_arity" if not malformed_faces else "partial_malformed_faces",
+            "malformed_face_count": malformed_faces,
+            "evidence": "source OBJ records; polygon fan-triangulation estimate",
+        }
+    if ext == ".glb":
+        try:
+            from bo7_native import xmodel_payload_adapter as XPA
+            with model_path.open("rb") as stream:
+                with mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as mapped:
+                    document, binary = XPA._read_glb_json_and_bin(mapped)
+                    try:
+                        accessors = document.get("accessors") or []
+                        meshes = document.get("meshes") or []
+                        vertices = triangles = unsupported_modes = primitive_count = 0
+                        mesh_triangles: list[int] = []
+                        for mesh in meshes:
+                            mesh_triangles.append(0)
+                            for primitive in mesh.get("primitives") or []:
+                                primitive_count += 1
+                                mode = primitive.get("mode", 4)
+                                attrs = primitive.get("attributes") or {}
+                                pos_accessor = attrs.get("POSITION")
+                                if not isinstance(pos_accessor, int) or not 0 <= pos_accessor < len(accessors):
+                                    raise ValueError("GLB primitive has no valid POSITION accessor")
+                                vertex_count = accessors[pos_accessor].get("count")
+                                if not isinstance(vertex_count, int) or vertex_count < 0:
+                                    raise ValueError("GLB POSITION accessor has an invalid count")
+                                vertices += vertex_count
+                                if mode == 4:
+                                    index_accessor = primitive.get("indices")
+                                    element_count = vertex_count
+                                    if index_accessor is not None:
+                                        if not isinstance(index_accessor, int) or not 0 <= index_accessor < len(accessors):
+                                            raise ValueError("GLB primitive has an invalid index accessor")
+                                        element_count = accessors[index_accessor].get("count")
+                                    if not isinstance(element_count, int) or element_count < 0 or element_count % 3:
+                                        raise ValueError("GLB triangle-list element count is invalid")
+                                    mesh_triangles[-1] += element_count // 3
+                                    triangles += element_count // 3
+                                else:
+                                    unsupported_modes += 1
+                        mesh_reference_count = 0
+                        instanced_triangles = 0
+                        for node in document.get("nodes") or []:
+                            mesh_index = node.get("mesh") if isinstance(node, dict) else None
+                            if mesh_index is not None:
+                                if not isinstance(mesh_index, int) or not 0 <= mesh_index < len(mesh_triangles):
+                                    raise ValueError("GLB node has an invalid mesh reference")
+                                mesh_reference_count += 1
+                                instanced_triangles += mesh_triangles[mesh_index]
+                        return {
+                            "format": ext, "vertex_count": vertices,
+                            "triangle_count": triangles,
+                            "node_mesh_reference_count": mesh_reference_count,
+                            "node_referenced_triangle_count": instanced_triangles,
+                            "primitive_count": primitive_count,
+                            "unsupported_primitive_mode_count": unsupported_modes,
+                            "count_status": "accessor_counts" if not unsupported_modes else "partial_unsupported_primitive_modes",
+                            "evidence": "embedded GLB accessor counts; node references reported separately",
+                        }
+                    finally:
+                        binary.release()
+        except Exception as exc:  # malformed or unsupported source stays packageable, but uncounted
+            return {"format": ext, "vertex_count": None, "triangle_count": None,
+                    "count_status": "unavailable", "reason": str(exc),
+                    "evidence": "offline structural count unavailable; no geometry inferred"}
+    return {"format": ext, "vertex_count": None, "triangle_count": None,
+            "count_status": "unsupported_source_format",
+            "evidence": "no count inferred for this source format"}
+
+
+def _geometry_budget_report(model_path: Path, profile_name: str = "balanced", lod0_triangle_budget: int | None = None) -> dict:
+    """Build a deterministic offline per-model budget and LOD target estimate.
+
+    LOD counts are projections of the existing model_convert profile ratios. This
+    asset packager does not generate or simplify LOD geometry; actual output counts
+    belong to the model conversion report.
+    """
+    geometry = _source_geometry_counts(model_path)
+    try:
+        import model_convert as MC
+        profile = MC.quality_preset_settings(profile_name)
+    except Exception as exc:
+        raise ValueError(f"Cannot load existing model-converter LOD profile {profile_name!r}: {exc}") from exc
+    source_triangles = geometry.get("triangle_count")
+    lod_estimates = []
+    if isinstance(source_triangles, int):
+        for index, ratio in enumerate(profile["lods"]):
+            lod_estimates.append({
+                "lod": index, "configured_ratio": float(ratio),
+                "estimated_triangle_target": max(1, math.ceil(source_triangles * float(ratio))) if source_triangles else 0,
+            })
+    if lod0_triangle_budget is not None:
+        if isinstance(lod0_triangle_budget, bool) or not isinstance(lod0_triangle_budget, int) or lod0_triangle_budget <= 0:
+            raise ValueError("lod0_triangle_budget must be a positive integer")
+        budget_status = "unknown_source_count" if source_triangles is None else (
+            "over_budget" if source_triangles > lod0_triangle_budget else "within_budget")
+        remaining = None if source_triangles is None else max(0, lod0_triangle_budget - source_triangles)
+    else:
+        budget_status, remaining = "not_configured", None
+    return {
+        "schema": "blackwing_geometry_budget_report/1",
+        "evidence_level": "offline_source_estimate",
+        "model_source": str(model_path),
+        "source_geometry": geometry,
+        "lod_profile": profile["name"],
+        "lod_profile_ratios_source": "tools/model_convert.py quality_preset_settings",
+        "estimated_lod_targets": lod_estimates,
+        "lod_geometry_generated": False,
+        "lod0_triangle_budget": lod0_triangle_budget,
+        "lod0_budget_status": budget_status,
+        "lod0_triangles_remaining": remaining,
+        "runtime_measurement": False,
+        "native_bo7_verified": False,
+        "limitations": "LOD targets are ratio projections from source counts, not simplified output or BO7 draw-call/runtime counts.",
+    }
+
+
 def compile_model_package(
     asset_name: str,
     model_path: str | Path,
@@ -612,6 +763,8 @@ def compile_model_package(
     textures: list[str | Path] | None = None,
     gdt_path: str | Path | None = None,
     target: str = "bo7",
+    lod_profile: str = "balanced",
+    lod0_triangle_budget: int | None = None,
 ) -> dict:
     """Compile one original textured model + textures + optional GDT for any of the 9 supported CoD targets."""
     import cod_targets as CT
@@ -620,6 +773,9 @@ def compile_model_package(
     model_p = Path(model_path).resolve()
     if not model_p.is_file():
         raise FileNotFoundError(f"Original model file not found: {model_p}")
+
+    # Validate/profile the source before creating or modifying an output package.
+    geometry_budget = _geometry_budget_report(model_p, lod_profile, lod0_triangle_budget)
 
     out = Path(out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -682,6 +838,7 @@ def compile_model_package(
         "asset_name": asset_name,
         "out_dir": str(out),
         "model_info": model_info,
+        "geometry_budget": geometry_budget,
         "loader_contract": lc_report,
         "stock_substitution": False,
         "runtime_ready": False,
@@ -702,8 +859,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--texture", action="append", default=[])
     ap.add_argument("--gdt", default=None)
+    ap.add_argument("--lod-profile", choices=("original_fidelity", "balanced", "performance"), default="balanced",
+                    help="Use an existing model-converter LOD ratio profile for offline target-count estimates only.")
+    ap.add_argument("--lod0-triangle-budget", type=int, default=None,
+                    help="Optional project budget for source LOD0 triangles; not a verified BO7 limit.")
     args = ap.parse_args(argv)
-    r = compile_model_package(args.name, args.model, args.out, textures=args.texture, gdt_path=args.gdt)
+    r = compile_model_package(args.name, args.model, args.out, textures=args.texture, gdt_path=args.gdt,
+                              lod_profile=args.lod_profile, lod0_triangle_budget=args.lod0_triangle_budget)
     print(json.dumps(r, indent=2))
     return 0
 

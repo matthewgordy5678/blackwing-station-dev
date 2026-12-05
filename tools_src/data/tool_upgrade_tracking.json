@@ -68,8 +68,8 @@
         "summary": "Focused native-map source suite passed 12/12 for the box-only collision writer, collisiontile codec delegation and fail-closed own_map preflight. Offline tests only; no Map Maker GUI/EXE click-through, package install, aggregate strict-gate run, or BO7 runtime proof.",
         "test_files": [
           "tools.tests.test_bo7_collision_boxes",
-          "tools.tests.test_newmap_codec_collisiontile"
-          ,"tools.tests.test_own_map_package_guards"
+          "tools.tests.test_newmap_codec_collisiontile",
+          "tools.tests.test_own_map_package_guards"
         ]
       },
       "last_packaged_gui_smoke": {
@@ -211,45 +211,55 @@
       "gui_integration_status": "Shared room graph adapter is bundled and consumed by the tool pipeline; a dedicated GUI interaction for this feature remains unverified."
     },
     "blackwing_client_builder": {
-      "current_version": "source-2026.12.04-backend-security-gate",
+      "current_version": "source-2026.12.05-shared-tool-package-lan-exchange",
       "new_improvements": [
         "Shared map audit now resolves source pads, jump pads, teleporters, bridges, traversal links, explicit one-way links, unreachable rooms, and spawn-room reachability; all results remain offline estimates.",
         "Client Builder can create portable project snapshots with credential/path redaction, per-file SHA-256, local integrity verification, and restore into a separate project folder.",
         "Client Builder includes an opt-in temporary LAN browser companion for sanitized map catalog access and validated map-package upload/download. Loopback tested; real phone/second-PC access remains unverified; HTTP is unencrypted.",
-        "Client Builder now surfaces shared backend security/offline/online compatibility fields and blocks selecting the reported signature-check-omitting DLL route."
+        "Client Builder now surfaces shared backend security/offline/online compatibility fields and blocks selecting the reported signature-check-omitting DLL route.",
+        "Backends page now recommends routes by required target capabilities: limited BO7 script/UI package, native BO7 map, BO3 offline preparation, and standalone preview.",
+        "Ares adapter scaffold is visible as disabled/nonselectable; no capability or native loading claim is attached.",
+        "Shared SDK installs plugin manifests only after path/hash checks; discovery and install do not execute plugin code.",
+        "Client Builder packages outputs from any existing Blackwing tool into bounded .bwtool.zip archives with per-file SHA-256, credential filename exclusion, sensitive-JSON rejection, safe validation, non-overwriting restore, and no automatic execution.",
+        "The existing private-LAN browser companion now authenticates upload, listing, and download of validated generic tool packages alongside existing map packages; transport remains unencrypted and private-network-only.",
+        "Private-LAN companion now lists only RFC1918/ULA network addresses and rejects link-local/public peers; APIPA 169.254 addresses no longer appear as phone connection URLs."
       ],
       "pending_integrations": [
-        "Feature-specific packaged GUI controls have not been click-tested after this build.",
-        "Real phone/second-PC LAN access, public Internet accounts/collaboration, remote builds and online lobbies remain unverified or unimplemented.",
-        "Online BO7 compatibility and genuine native original-model registration remain unverified."
+        "Physical phone/second-PC transfer test remains pending; current network-interface probe uses this PC only.",
+        "Public Internet hosting, production accounts, cloud collaboration, remote builds, and browser execution of individual tools are not implemented.",
+        "GitHub synchronization is unavailable because the active source roots have no Git checkout or remote.",
+        "Native BO7 asset and independent map registration remain separate unresolved requirements."
       ],
       "remaining_bugs": [
-        "Room reachability is an offline source-graph estimate; BO7 collision, navigation, door traversal, and live gameplay remain unverified.",
-        "Native BO7 collision, navigation, door traversal, and live gameplay remain unverified.",
-        "LAN browser transport is HTTP without TLS and must only be used on a trusted private network."
+        "LAN companion transport is HTTP without TLS; use only a trusted private network and do not port-forward it.",
+        "Tool packages are data handoffs and never execute remotely; sharing original/copyrighted assets requires the user to confirm rights.",
+        "Physical cross-device use remains untested."
       ],
       "responsible_agent": "Codex",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04",
-        "summary": "Focused Client Builder backend-catalog and package-feature suite passed 4/4, including safe rejection of the non-selectable reported DLL backend.",
+        "at": "2026-12-05T02:14:21-05:00",
+        "summary": "10/10 focused checks passed: tool package create/restore, privacy rejection, tamper refusal, authenticated map/tool-package loopback transfer, client snapshots, packaged feature smoke, and private LAN address filtering. No BO7 launch.",
         "test_files": [
-          "tests.test_shared_backend_catalog",
-          "tests.test_packaged_feature_smoke"
+          "blackwing_client/tests/test_tool_packages.py",
+          "blackwing_client/tests/test_local_companion.py",
+          "blackwing_client/tests/test_client_snapshots.py",
+          "blackwing_client/tests/test_packaged_feature_smoke.py"
         ]
       },
       "last_packaged_gui_smoke": {
-        "status": "not_visually_tested_after_build",
-        "at": "2026-12-04",
-        "summary": "The EXE build reported smoke ok and focused source/package tests passed. GUI click-through after the latest backend change was not performed."
+        "status": "passed",
+        "at": "2026-12-05T02:15:56-05:00",
+        "summary": "Rebuilt EXE --bw-self-test wrote the expected success marker; this exercised package creation/integrity and authenticated LAN upload/list/download. Actual phone/second-PC GUI connection remains pending.",
+        "window_title": "Blackwing Client Builder"
       },
-      "gui_integration_status": "Project snapshot/restore and temporary private-LAN browser access are exposed in the existing overview GUI. Source API tests passed; packaged GUI click-through and physical phone access remain pending.",
+      "gui_integration_status": "Existing Client Builder Assets & Maps tab supports packaging a selected output folder from any registered tool and importing a validated package; overview exposes the existing private-LAN browser companion. No per-tool browser execution or public hosting.",
       "delivery_channels": {
-        "offline_workflow": "source_verified; existing offline project and map workflows preserved",
-        "browser_app": "implemented_inside_client_builder_local_lan_loopback_tested_phone_pending",
-        "local_lan_access": "temporary_access_code_private_peer_check_http_unencrypted_phone_pending",
-        "cloud_project_sync": "portable_snapshot_local_sha256_verified_remote_drive_sync_unverified",
-        "cross_device_copy": "validated_map_package_upload_download_loopback_tested_second_device_pending",
+        "offline_workflow": "local project management, package create/validate/restore and snapshots",
+        "browser_app": "existing opt-in private-LAN browser companion; package/map upload-list-download; loopback tested",
+        "local_lan_access": "temporary access code; RFC1918/ULA address filter; unencrypted HTTP; second device pending",
+        "cloud_project_sync": "not verified by the app; writing into Drive Desktop folder alone is not proof",
+        "cross_device_copy": "validated package data exchange; same-machine network interface probe passed; second device pending",
         "user_accounts": "not_implemented",
         "online_map_editing": "not_implemented",
         "remote_build_queue": "not_implemented",
@@ -261,18 +271,23 @@
       },
       "last_exe_build": {
         "status": "built_smoke_passed",
-        "at": "2026-12-04T05:55:25-05:00",
+        "at": "2026-12-05T02:15:56-05:00",
         "path": "D:\\zm_bo7_publish\\tools_v2\\exe\\Blackwing Client Builder.exe",
-        "sha256": "73789899f70e44ac3e53ddcf341e763dcb9cb15434ce83e6ac982325f6b4fba0",
-        "size": 38133633,
+        "sha256": "608B527C2E41075216BBBC329EDA35B49BD1E729EEB579A8065C9335F9DCE13B",
+        "size": 38318951,
         "smoke": "ok",
-        "scope": "build report smoke; no BO7 launch"
+        "scope": "Package create/validation and authenticated companion package upload/list/download; no BO7 launch."
       },
       "last_drive_sync": {
-        "status": "sha256_verified",
-        "at": "2026-12-04T06:12:00-05:00",
-        "sha256": "73789899f70e44ac3e53ddcf341e763dcb9cb15434ce83e6ac982325f6b4fba0",
-        "drive_path": "G:\\My Drive\\Blackwing\\tools\\exe (new, 12-01)\\Blackwing Client Builder.exe"
+        "status": "verified_remote_size_and_md5_match_local",
+        "at": "2026-12-05T02:21:37-05:00",
+        "sha256": "608B527C2E41075216BBBC329EDA35B49BD1E729EEB579A8065C9335F9DCE13B",
+        "drive_path": "Existing Blackwing Client source/test/docs/tracker/backlog/group_chat and EXE items; checksum manifest in docs/BLACKWING_CLIENT_BUILDER_SYNC_2026-12-05.json"
+      },
+      "exe_build_status": "built_smoke_passed",
+      "source_sync_status": {
+        "drive_status": "verified_remote_size_and_md5_match_local",
+        "github_status": "unavailable_no_git_checkout"
       }
     },
     "bo7_runtime_loader": {
@@ -932,6 +947,123 @@
         "status": "passed",
         "at": "2026-12-04",
         "summary": "Anti check tool created and schema validation functional"
+      }
+    },
+    "bo3_solid_map": {
+      "new_improvements": [
+        "--walk solid.json --stops: offline body-sized route check, names the place where a player would get stuck",
+        "CLI help now parses before loading optional NumPy/BO3 reader dependencies; analysis commands give an actionable Python 3.12 dependency message."
+      ],
+      "pending_integrations": [
+        "Live BO7 traversal of the complete Kino catwalk remains unverified; prior v116-v120 runs did not demonstrate player motion.",
+        "Rebuild and smoke-test the existing Auto Tester EXE that bundles this helper."
+      ],
+      "remaining_bugs": [
+        "Live catwalk movement is still unverified; no runtime failure cause has been confirmed."
+      ],
+      "responsible_agent": "Codex",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-05",
+        "summary": "21/21 focused solid-map and Kino-catwalk tests passed. Default Python --help succeeds with NumPy and the BO3 reader deliberately unavailable; --walk reports a clean actionable dependency error when NumPy is unavailable. Full offline Kino route is covered by the test suite; no BO7 runtime test was performed.",
+        "test_files": [
+          "tools/tests/test_bo3_own_map_catwalk.py",
+          "tools/tests/test_bo3_solid_map.py"
+        ]
+      },
+      "current_version": "source-2026.12.05-cli-dependency-help"
+    },
+    "own_map_pack": {
+      "new_improvements": [
+        "INSTALL/REPORT accept cod25, cod25/kronos or mods as the pasted folder; missing mods folder is made"
+      ],
+      "pending_integrations": [
+        "new friend ZIPs"
+      ],
+      "remaining_bugs": [],
+      "responsible_agent": "Claude",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "own_map_pack 8, solid map 9, collision boxes 9 tests OK"
+      }
+    },
+    "bo3_weapon_pack": {
+      "new_improvements": [
+        "aim: BO3 sight moved to the middle of the screen"
+      ],
+      "pending_integrations": [
+        "live proof v113"
+      ],
+      "remaining_bugs": [],
+      "responsible_agent": "Claude",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "own_map_pack 8, solid map 9, collision boxes 9 tests OK"
+      }
+    },
+    "bo3_zone_merge": {
+      "new_improvements": [
+        "points limit 8.1 million for all zones together",
+        "guns and zombies show their own colour in dark maps"
+      ],
+      "pending_integrations": [
+        "live proof of the light"
+      ],
+      "remaining_bugs": [],
+      "responsible_agent": "Claude",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "own_map_pack 8, solid map 9, collision boxes 9 tests OK"
+      }
+    },
+    "bo7_asset_compiler": {
+      "current_version": "source-2026.12.05-offline-geometry-budget-gui",
+      "new_improvements": [
+        "Existing Asset Compiler GUI exposes original_fidelity, balanced, and performance LOD estimate profiles plus an optional LOD0 source-triangle budget.",
+        "Compilation report displays source triangle estimate and budget status; labels clearly state that this is not generated LOD geometry or a verified BO7 runtime limit."
+      ],
+      "pending_integrations": [
+        "Rebuild and feature-test the packaged Asset Compiler EXE.",
+        "Sync source and the rebuilt executable to the established Drive item and existing GitHub checkout; verify hashes."
+      ],
+      "remaining_bugs": [
+        "The source estimate only counts OBJ and embedded GLB; other formats report uncounted/unavailable rather than inferring geometry.",
+        "LOD targets reuse configured model-converter ratios and are estimates; the Asset Compiler does not simplify or emit LOD geometry."
+      ],
+      "responsible_agent": "Codex",
+      "gui_integration_status": "Existing Asset Compiler GUI now exposes estimate controls and an explicit offline-only limitation.",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-05",
+        "summary": "Focused GUI forwarding, geometry budget and native pipeline tests passed 9/9; py_compile passed. No BO7 runtime or EXE feature verification.",
+        "test_files": [
+          "tools.tests.test_bo7_asset_compiler_gui_budget",
+          "tools.tests.test_asset_compiler_lod_budget",
+          "tools.tests.test_bo7_native_pipeline"
+        ]
+      },
+      "exe_build_status": "candidate_built_and_feature_smoked_official_destination_not_replaced",
+      "source_sync_status": {
+        "drive_status": "pending",
+        "github_status": "pending"
+      },
+      "native_bo7_status": "unverified_no_lod_or_native_model_runtime_claim",
+      "last_packaged_gui_smoke": {
+        "status": "passed",
+        "at": "2026-12-05",
+        "summary": "Candidate EXE startup smoke passed. Packaged bw-run loaded bundled model_convert and asset_compiler, ran the geometry budget function on a 1-triangle fixture and wrote the expected offline JSON report. GUI control click-through remains unverified.",
+        "exe_path": "F:\\BlackwingAcceptance\\asset_compiler_gui_budget_20261205\\Blackwing Asset Compiler.exe",
+        "exe_sha256": "AA9B0BAA67372CE6290EC9B1447A5748D628101D764F0BD9928CEEC9FE058B98"
+      },
+      "file_sha256": {
+        "tools/bo7_native/asset_compiler.py": "524BE17284008FE944231C0F04F5D953AC5D1A6B12B8EA6B7E7D059BDAAAB091",
+        "tools/bo7_asset_compiler.pyw": "C63E9BF6D1F7B09BF8DE6C5155CC0873EAE546C90DEAD748A85C5EE8F78F1AC7",
+        "tools/registry/bo7_asset_compiler.json": "2972E1594125544FAE825C879BA7CDC813BFA7EA7382B5892E984C5BE93C4E63",
+        "tools/tests/test_bo7_asset_compiler_gui_budget.py": "891CDAD635FA10AB410D929473DC2DF81DDC41F0B96C5708BF003DC6C8167B4A",
+        "candidate_exe": "AA9B0BAA67372CE6290EC9B1447A5748D628101D764F0BD9928CEEC9FE058B98"
       }
     }
   }

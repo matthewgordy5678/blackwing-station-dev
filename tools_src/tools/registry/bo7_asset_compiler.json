@@ -25,6 +25,7 @@
     "tools\\prepare_handoff.py",
     "tools\\bo7_native\\__init__.py",
     "tools\\bo7_native\\asset_compiler.py",
+    "model_convert.py",
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",
     "tools\\game_targets.py",
