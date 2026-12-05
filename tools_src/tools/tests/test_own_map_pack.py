@@ -70,6 +70,16 @@ class Install(unittest.TestCase):
         r = self.run_(); self.assertEqual(r.returncode, 1); self.assertIn('damaged', r.stdout)
         self.assertEqual(self.on(), {'other': False, 'mine': True})
 
+    def test_left_files_beside_the_exe_go(self):
+        g = self.d / 'game' / 'cod25'                                            # 12-04 live: without the loader's list these kept friends in Ashes
+        mine = ['kmod_bw_own_t_00.ff', 'ww_kmod_bw_own_t_00.ff', 'eng_kmod_bw_own_t_00.ff']; others = ['kmod_bw_own_other_00.ff', 'kmod_somebody.ff', 'zm_stock.ff']
+        for again in ((), ('-Remove',)):
+            for n in mine + others:
+                w(g / n)
+            self.assertEqual(self.run_(*again).returncode, 0)
+            self.assertEqual([n for n in mine if (g / n).exists()], [])
+            self.assertEqual([n for n in others if not (g / n).exists()], [])
+
     def test_inner_folders_are_fine_too(self):
         for q in ('cod25', 'cod25/kronos', 'cod25/kronos/mods'):                 # 12-04: a friend pasted the cod25 folder
             r = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(self.f / 'install.ps1'), '-Game', str(self.d / 'game' / q)], capture_output=True, text=True)
@@ -84,6 +94,19 @@ class Install(unittest.TestCase):
         self.run_('-Remove'); self.assertEqual(dll.read_text(), 'of Windows'); self.assertFalse((self.k / 'mods' / 'stock_mod_zones').exists())
         self.assertEqual(self.on(), {'other': False, 'mine': True})
 
+
+    def test_a_sound_folder_of_the_same_name_steps_aside(self):
+        g = self.d / 'guns' / 'files'                                             # 12-04 live: the class page's bw_guns sounds stopped the Kino INSTALL
+        w(g / 'mods' / 'bw_guns_smgs' / 'mod.ff'); w(g / 'audio' / 'bw_guns' / 'a.ogg', 'ours')
+        rows = [{'path': str(p.relative_to(g)), 'sha256': K.sha(p).upper()} for p in g.rglob('*') if p.is_file()]
+        w(g / 'files.json', json.dumps({'title': 'G', 'version': '1', 'way': 'go', 'note': 'installed_guns.json', 'audio': ['bw_guns'], 'folders': ['bw_guns_smgs'], 'bytes': 10, 'files': rows}))
+        shutil.copyfile(self.f / 'install.ps1', g / 'install.ps1'); self.f = g
+        had = self.k / 'Assets' / 'Audio' / 'bw_guns' / 'b.ogg'; w(had, 'before')
+        for _ in (0, 1):
+            r = self.run_(); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual((self.k / 'Assets' / 'Audio' / 'bw_guns' / 'a.ogg').read_text(), 'ours'); self.assertFalse(had.exists())
+        r = self.run_('-Remove'); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(had.read_text(), 'before'); self.assertFalse((self.k / 'Assets' / 'Audio' / 'bw_guns' / 'a.ogg').exists())
 
     def test_guns_beside_a_map(self):
         g = self.d / 'guns' / 'files'                                             # a second package: guns with sounds, loader brought by the map

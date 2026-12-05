@@ -125,6 +125,67 @@ CM = 2.54
 VOXEL = 32.0
 DEFAULT_LODS = [1.0, 0.5, 0.25, 0.10]
 
+# These presets select only converter controls that already exist and are
+# regression-tested: LOD ratios, maximum texture dimension, and mip output.
+# They describe offline package preparation; they do not imply BO7 runtime
+# support or guarantee in-game performance/fidelity.
+QUALITY_PRESETS = {
+    "original_fidelity": {
+        "label": "Original Fidelity",
+        "lods": [1.0, 0.75, 0.5, 0.25, 0.10],
+        "max_tex": 4096,
+        "pow2": "floor",
+        "mips": False,
+        "purpose": "retain full converter LOD0 and offer one gentler derived LOD step; allow textures up to 4096px",
+        "limitations": "not bit-exact: current conversion may deduplicate/repair mesh data, resize textures, and convert material channels",
+    },
+    "balanced": {
+        "label": "Balanced",
+        "lods": list(DEFAULT_LODS),
+        "max_tex": 2048,
+        "pow2": "floor",
+        "mips": False,
+        "purpose": "existing converter defaults",
+        "limitations": "offline conversion only; source textures may be resized and the exporter applies its existing mesh/material processing",
+    },
+    "performance": {
+        "label": "Performance",
+        "lods": [1.0, 0.25, 0.10],
+        "max_tex": 1024,
+        "pow2": "floor",
+        "mips": True,
+        "purpose": "smaller offline texture caps and fewer, more reduced derived LODs; runtime impact is unverified",
+        "limitations": "mip outputs and smaller files do not establish that BO7/Kronos consumes them or that runtime frame rate improves",
+    },
+}
+
+
+def quality_preset_settings(name="balanced"):
+    """Return a copy of a supported offline quality preset's existing settings."""
+    key = str(name or "balanced").strip().casefold().replace(" ", "_").replace("-", "_")
+    aliases = {"original": "original_fidelity", "fidelity": "original_fidelity"}
+    key = aliases.get(key, key)
+    if key not in QUALITY_PRESETS:
+        raise ValueError("unknown quality preset %r; choose %s" % (name, ", ".join(QUALITY_PRESETS)))
+    return {**QUALITY_PRESETS[key], "name": key, "lods": list(QUALITY_PRESETS[key]["lods"])}
+
+
+def _model_cache_options(profile_name, lods, max_tex, dds, cast, pow2, mips, flip_y, bundle):
+    """Build cache identity from the profile and all effective output switches."""
+    return {
+        "quality_profile": profile_name,
+        "lods": [float(x) for x in lods],
+        "max_tex": int(max_tex),
+        "dds": bool(dds),
+        "cast": bool(cast),
+        "cast_rig": bool(CAST_RIG),
+        "pow2": pow2,
+        "mips": bool(mips),
+        "flip_y": bool(flip_y),
+        "map_d_composite": bool(MDC is not None and MDC.OPT_IN),
+        "model_prefix": os.path.basename(os.path.normpath(bundle)),
+    }
+
 
 # ------------------------------------------------------------------------------------------------ OBJ
 def read_room_obj(path):
@@ -943,12 +1004,22 @@ def _room_output_paths(out_root, rid):
 
 
 @timed("model_convert.convert")
-def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, out=None, log=print,
-            pow2="floor", mips=False, flip_y=False):
+def convert(bundle, rooms=None, lods=None, max_tex=None, dds=True, cast=True, out=None, log=print,
+            pow2=None, mips=None, flip_y=False, quality_profile="balanced"):
     if bundle.lower().endswith(".json"):
         bundle = os.path.dirname(bundle)
     man = json.load(open(os.path.join(bundle, "manifest.json"), encoding="utf-8"))
-    lods = lods or DEFAULT_LODS
+    preset = quality_preset_settings(quality_profile)
+    lods = list(lods) if lods is not None else preset["lods"]
+    max_tex = int(max_tex if max_tex is not None else preset["max_tex"])
+    pow2 = pow2 if pow2 is not None else preset["pow2"]
+    mips = bool(mips if mips is not None else preset["mips"])
+    if not lods or any(not (0.0 < float(ratio) <= 1.0) for ratio in lods):
+        raise ValueError("LOD ratios must be in the range (0, 1]")
+    if max_tex <= 0:
+        raise ValueError("maximum texture dimension must be a positive integer")
+    if pow2 not in ("nearest", "floor"):
+        raise ValueError("pow2 mode must be 'nearest' or 'floor'")
     out = out or os.path.join(bundle, "bw_models")
     os.makedirs(out, exist_ok=True)
     _TEX_DONE.clear()
@@ -959,10 +1030,7 @@ def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, ou
     if _MBC is not None and _MBC.cache_enabled():
         try:
             _cache = _MBC.CacheManifest(_MBC.manifest_path_for(out))
-            _copts = {"lods": [float(x) for x in lods], "max_tex": max_tex, "dds": bool(dds), "cast": bool(cast), "cast_rig": bool(CAST_RIG),
-                      "pow2": pow2, "mips": bool(mips), "flip_y": bool(flip_y),
-                      "map_d_composite": bool(MDC is not None and MDC.OPT_IN),
-                      "model_prefix": os.path.basename(os.path.normpath(bundle))}
+            _copts = _model_cache_options(preset["name"], lods, max_tex, dds, cast, pow2, mips, flip_y, bundle)
         except Exception as _cache_err:  # noqa: BLE001 - the cache must never break a convert
             _cache = None
             log("room cache disabled (%s)" % _cache_err)
@@ -1009,9 +1077,19 @@ def convert(bundle, rooms=None, lods=None, max_tex=2048, dds=True, cast=True, ou
             log("room cache not saved (%s)" % _exc)
     size = sum(os.path.getsize(os.path.join(dp, fn)) for dp, _d, fs in os.walk(out) for fn in fs)
     tot = [sum(r["lods"][i][0] for r in rows) for i in range(len(lods))]
+    effective_quality = {"lods": [float(x) for x in lods], "max_texture_dimension": max_tex,
+                         "pow2": pow2, "mips": mips}
+    preset_quality = {"lods": preset["lods"], "max_texture_dimension": preset["max_tex"],
+                      "pow2": preset["pow2"], "mips": preset["mips"]}
     idx = {"format": "bw_model_index", "version": 1, "made": time.strftime("%Y-%m-%d %H:%M"), "bundle": bundle,
            "project": man.get("project"), "host": man.get("host"), "lod_ratios": lods, "models": rows,
-           "pow2_mode": pow2, "mips": mips,
+           "quality_profile": {"name": preset["name"], "label": preset["label"],
+                               "purpose": preset["purpose"], "limitations": preset["limitations"],
+                               "effective_settings": effective_quality,
+                               "overridden_settings": [key for key in preset_quality if preset_quality[key] != effective_quality[key]],
+                               "offline_only": True,
+                               "runtime_performance_verified": False},
+           "pow2_mode": pow2, "mips": mips, "max_texture_dimension": max_tex,
            "totals": {"models": len(rows), "tris_per_lod": tot, "bytes": size,
                       "textures": len(os.listdir(os.path.join(out, "textures"))) if os.path.isdir(os.path.join(out, "textures")) else 0},
            "runtime": "offline data only - not loaded by BO7; see docs/3d_models_plan.md"}
@@ -1037,11 +1115,13 @@ def main():
     ap.add_argument("cmd", choices=["convert", "convert-project"])
     ap.add_argument("path")
     ap.add_argument("--rooms")
-    ap.add_argument("--lods", default=",".join(str(x) for x in DEFAULT_LODS))
-    ap.add_argument("--max-tex", type=int, default=2048)
-    ap.add_argument("--pow2", choices=["nearest", "floor"], default="floor",
+    ap.add_argument("--quality-preset", choices=tuple(QUALITY_PRESETS), default="balanced",
+                    help="offline export settings only; does not certify BO7 runtime performance")
+    ap.add_argument("--lods", default=None, help="override preset LOD ratios, e.g. 1,0.5,0.25,0.1")
+    ap.add_argument("--max-tex", type=int, default=None, help="override preset maximum texture dimension")
+    ap.add_argument("--pow2", choices=["nearest", "floor"], default=None,
                     help="power-of-two texture sizing: floor (default, legacy sizes) or nearest (1920->2048, less detail loss)")
-    ap.add_argument("--mips", action="store_true",
+    ap.add_argument("--mips", action="store_true", default=None,
                     help="also write mip chains: PNG sidecar levels + texconv -m 0 for DDS (see texture_pow2_mips.py)")
     ap.add_argument("--no-dds", action="store_true")
     ap.add_argument("--normal-flip-y", action="store_true",
@@ -1070,8 +1150,10 @@ def main():
         if not os.path.isfile(os.path.join(path, "manifest.json")):
             print("no visual bundle yet - run visual_bundle.py export first (%s)" % path)
             return 1
-    convert(path, set(a.rooms.split(",")) if a.rooms else None, [float(x) for x in a.lods.split(",")], a.max_tex,
-            not a.no_dds, not a.no_cast, a.out, pow2=a.pow2, mips=a.mips, flip_y=a.normal_flip_y)
+    convert(path, set(a.rooms.split(",")) if a.rooms else None,
+            [float(x) for x in a.lods.split(",")] if a.lods else None, a.max_tex,
+            not a.no_dds, not a.no_cast, a.out, pow2=a.pow2, mips=a.mips, flip_y=a.normal_flip_y,
+            quality_profile=a.quality_preset)
     return 0
 
 

@@ -35,7 +35,8 @@
     "tools\\bo7_native\\runtime_backend.py",
     "tools\\bo7_native\\gate_verifier.py",
     "tools\\bo7_native\\kronos_local_assets.py",
-    "tools\\bo7_native\\version_compatibility.py"
+    "tools\\bo7_native\\version_compatibility.py",
+    "tools\\bo3_solid_map.py"
   ],
   "cli": "py -3 tools\\auto_tester_core.py --list | --validate | --dry-run <script> [--var k=v] | --run <script> --confirm-live-run [--var k=v]; py -3.12 tools\\bo7_test_runner.py --project <json> | --bundle <name> --key <key> [--row N] --dry-run or --confirm-live-run",
   "cod_targets": [

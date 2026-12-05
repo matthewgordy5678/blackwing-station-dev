@@ -40,6 +40,14 @@ import bw_material_converter as BMC  # noqa: E402
 import bw_lighting_converter as BLC  # noqa: E402
 
 
+DEFAULT_REPORTED_ZONE_POINT_REFERENCE = 8_100_000
+ZONE_POINT_REFERENCE_EVIDENCE = (
+    "The 2026-12-04 Kino handoff reports 8.0M points loaded and 8.58M returned to lobby; "
+    "bo3_zone_merge.py uses 8.1M as a stop value. This is a reported planning reference, "
+    "not a verified BO7 engine ceiling."
+)
+
+
 def _is_cancelled(cancel) -> bool:
     if cancel is None:
         return False
@@ -254,6 +262,194 @@ def _backend_route_plan(target: str) -> dict:
     return plan
 
 
+def _resolve_zone_point_reference(value: int | None = None) -> int:
+    """Resolve a configurable planning threshold; never present it as engine-certified."""
+    raw = value if value is not None else os.environ.get(
+        "BW_BO7_ZONE_POINT_REFERENCE", str(DEFAULT_REPORTED_ZONE_POINT_REFERENCE))
+    if isinstance(raw, bool):
+        raise ValueError("zone_point_reference must be a positive integer.")
+    try:
+        result = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("zone_point_reference must be a positive integer.") from exc
+    if result <= 0:
+        raise ValueError("zone_point_reference must be a positive integer.")
+    return result
+
+
+def _model_zone_point_files(search_roots) -> tuple[list[Path], list[str]]:
+    """Find generated ``bw_models.json`` count manifests only under explicit output roots."""
+    found: dict[str, Path] = {}
+    errors: list[str] = []
+    for root_value in search_roots or []:
+        root = Path(root_value).expanduser()
+        if not root.is_dir():
+            continue
+        try:
+            for candidate in root.rglob("bw_models.json"):
+                try:
+                    if candidate.is_symlink() or not candidate.is_file():
+                        continue
+                    resolved = candidate.resolve(strict=True)
+                except OSError as exc:
+                    errors.append(f"{candidate}: {type(exc).__name__}: {exc}")
+                    continue
+                found.setdefault(os.path.normcase(str(resolved)), resolved)
+        except OSError as exc:
+            errors.append(f"{root}: {type(exc).__name__}: {exc}")
+    return sorted(found.values(), key=lambda path: str(path).casefold()), errors
+
+
+def _read_model_zone_points(path: Path) -> tuple[int | None, str | None]:
+    """Read only the existing named ``models[].verts`` field used by the zone merger."""
+    try:
+        value = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        return None, f"{path}: {type(exc).__name__}: {exc}"
+    models = value.get("models") if isinstance(value, dict) else None
+    if not isinstance(models, list):
+        return None, f"{path}: missing named models array"
+    total = 0
+    for index, model in enumerate(models):
+        verts = model.get("verts") if isinstance(model, dict) else None
+        if isinstance(verts, bool) or not isinstance(verts, int) or verts < 0:
+            return None, f"{path}: models[{index}].verts is missing or invalid"
+        total += verts
+    return total, None
+
+
+def _geometry_zone_budget_report(world_summary: dict | None, search_roots, *, target: str,
+                                 zone_point_reference: int | None = None) -> dict:
+    """Report source geometry and exact generated model-zone points separately.
+
+    Source brush/plane counts are never compared to model vertex counts. The
+    8.1M default is a reported BO7 planning threshold only, and no result here
+    certifies runtime capacity or successful loading.
+    """
+    reference = _resolve_zone_point_reference(zone_point_reference)
+    canonical_target = str(target).casefold()
+    is_bo7_target = canonical_target == "bo7"
+    summary = world_summary if isinstance(world_summary, dict) else {}
+    source_keys = ("brushes", "planes", "entities", "lights", "models", "prefabs",
+                   "player_spawns", "zombie_spawns", "triggers", "open_or_invalid_brushes")
+    source_geometry = {
+        key: (summary.get(key) if isinstance(summary.get(key), int) and not isinstance(summary.get(key), bool)
+              and summary.get(key) >= 0 else None)
+        for key in source_keys
+    }
+    files, discovery_errors = _model_zone_point_files(search_roots)
+    file_results = []
+    parse_errors = []
+    for path in files:
+        points, error = _read_model_zone_points(path)
+        file_results.append({"path": str(path), "zone_points": points, "valid": error is None})
+        if error:
+            parse_errors.append(error)
+    known = [row["zone_points"] for row in file_results if row["valid"]]
+    complete = bool(files) and not discovery_errors and not parse_errors and len(known) == len(files)
+    total = sum(known) if complete else None
+    warnings = []
+    if not files:
+        warnings.append(
+            "No generated bw_models.json point manifests were found; source brush/plane counts are not model-zone point counts, so point headroom is unavailable."
+        )
+    if discovery_errors or parse_errors:
+        warnings.extend(discovery_errors + parse_errors)
+    headroom = None
+    over_reference_by = None
+    if not is_bo7_target:
+        status = "reference_not_applicable_to_target"
+    elif total is None:
+        status = "point_count_unavailable"
+    else:
+        headroom = reference - total
+        over_reference_by = max(0, -headroom)
+        if total >= reference:
+            status = "at_or_above_reported_reference"
+            warnings.append(
+                "Count meets/exceeds the reported planning reference; this is not a verified engine limit and requires controlled runtime evidence."
+            )
+        elif total >= int(reference * 0.8):
+            status = "near_reported_reference"
+            warnings.append(
+                "Less than 20% headroom remains against the reported planning reference; this is a caution, not a verified engine limit."
+            )
+        else:
+            status = "below_reported_reference"
+    return {
+        "schema": "blackwing.geometry_zone_point_budget/1",
+        "target": canonical_target,
+        "source_geometry_counts": source_geometry,
+        "model_zone_points": total,
+        "known_partial_model_zone_points": sum(known) if known else None,
+        "point_metadata_complete": complete,
+        "point_metadata_files": file_results,
+        "point_metadata_errors": discovery_errors + parse_errors,
+        "reference_points": reference,
+        "reference_kind": "configurable_reported_safety_reference_unverified_not_engine_ceiling",
+        "reference_evidence": ZONE_POINT_REFERENCE_EVIDENCE,
+        "reference_applicable": is_bo7_target,
+        "status": status,
+        "headroom_points": max(0, headroom) if headroom is not None else None,
+        "over_reference_by_points": over_reference_by,
+        "runtime_verified": False,
+        "warnings": warnings,
+        "note": "Offline source geometry counts and generated model-zone vertex counts are reported separately; no runtime capacity or playability is inferred.",
+    }
+
+
+def _aggregate_geometry_zone_budgets(reports: list[dict], *, target: str,
+                                     zone_point_reference: int) -> dict:
+    """Combine per-map point counts without treating missing metadata as zero."""
+    source_rows = list(reports or [])
+    rows = [row for row in source_rows if isinstance(row, dict)]
+    known = [row.get("model_zone_points") for row in rows
+             if isinstance(row.get("model_zone_points"), int) and not isinstance(row.get("model_zone_points"), bool)]
+    unknown_count = len(source_rows) - len(known)
+    total = sum(known) if source_rows and unknown_count == 0 else None
+    source_totals: dict[str, int] = {}
+    for row in rows:
+        for key, value in (row.get("source_geometry_counts") or {}).items():
+            if isinstance(value, int) and not isinstance(value, bool):
+                source_totals[key] = source_totals.get(key, 0) + value
+    if str(target).casefold() != "bo7":
+        status = "reference_not_applicable_to_target"
+        headroom = None
+    elif total is None:
+        status = "incomplete_point_metadata"
+        headroom = None
+    else:
+        headroom = zone_point_reference - total
+        status = ("at_or_above_reported_reference" if total >= zone_point_reference else
+                  "near_reported_reference" if total >= int(zone_point_reference * 0.8) else
+                  "below_reported_reference")
+    warnings = []
+    if unknown_count:
+        warnings.append(f"Exact model-zone point count is unavailable for {unknown_count} map(s); no aggregate headroom is claimed.")
+    if status == "at_or_above_reported_reference":
+        warnings.append("Aggregate meets/exceeds the reported planning reference; this is not a verified engine limit.")
+    elif status == "near_reported_reference":
+        warnings.append("Aggregate has less than 20% headroom against the reported planning reference; this is not a verified engine limit.")
+    return {
+        "schema": "blackwing.geometry_zone_point_budget_aggregate/1",
+        "target": str(target).casefold(),
+        "map_count": len(source_rows),
+        "maps_with_exact_point_counts": len(known),
+        "maps_without_exact_point_counts": unknown_count,
+        "model_zone_points": total,
+        "known_partial_model_zone_points": sum(known) if known else None,
+        "source_geometry_counts": source_totals,
+        "reference_points": zone_point_reference,
+        "reference_kind": "configurable_reported_safety_reference_unverified_not_engine_ceiling",
+        "reference_evidence": ZONE_POINT_REFERENCE_EVIDENCE,
+        "status": status,
+        "headroom_points": max(0, headroom) if headroom is not None else None,
+        "over_reference_by_points": max(0, -headroom) if headroom is not None else None,
+        "runtime_verified": False,
+        "warnings": warnings,
+    }
+
+
 def _prepare_source_conversion_reports(map_path: Path, output_dir: Path,
                                        cache_dir: Path | None = None) -> dict:
     """Run existing source-backed material/light analyzers when exact sidecars exist.
@@ -320,6 +516,7 @@ def run_project_pipeline(
     coordinate_transform: dict | None = None,
     cancel=None,
     progress=None,
+    zone_point_reference: int | None = None,
 ) -> dict:
     """Run the existing converters over a complete editable project.
 
@@ -332,6 +529,7 @@ def run_project_pipeline(
     workspace = Path(client_workspace).expanduser().resolve()
     target = CT.normalize_cod(dst_game)
     backend_route_plan = _backend_route_plan(target)
+    point_reference = _resolve_zone_point_reference(zone_point_reference)
     roots = [Path(p).expanduser().resolve(strict=True) for p in (dependency_roots or [])]
     if source == workspace or source in workspace.parents or workspace in source.parents:
         raise ValueError("Source project and Client workspace must be separate folders.")
@@ -398,6 +596,10 @@ def run_project_pipeline(
                 map_path.stem, map_path, world_out, target=target,
                 search_roots=[source, *roots],
             )
+            budget = _geometry_zone_budget_report(
+                zone.get("world_summary"), [map_out / "assets", world_out],
+                target=target, zone_point_reference=point_reference,
+            )
             bwr_room = _prepare_bwr_room_artifacts(world_out, map_path, project_name,
                                                    coordinate_transform=coordinate_transform,
                                                    project_root=source)
@@ -406,6 +608,7 @@ def run_project_pipeline(
                 "zone_source_file": zone.get("zone_source_file"), "runtime_ready": False,
                 "bwr_room": bwr_room,
             }
+            result["stages"]["geometry_zone_point_budget"] = budget
 
             _emit_progress(progress, index, len(rows), f"Preparing collision/navigation/gameplay inputs: {relative}")
             gameplay = compile_gameplay_contract(world_out, target=target)
@@ -454,6 +657,10 @@ def run_project_pipeline(
         "map_count": len(rows), "prepared_offline": successful, "failed": failures,
         "cancelled": cancelled or _is_cancelled(cancel), "maps": map_results,
         "selector_registration": copy_report.get("selector_registration"),
+        "geometry_zone_point_budget": _aggregate_geometry_zone_budgets(
+            [row.get("stages", {}).get("geometry_zone_point_budget") for row in map_results],
+            target=target, zone_point_reference=point_reference,
+        ),
         "backend_route_plan": backend_route_plan,
         "build_and_play_ready": False, "runtime_ready": False, "verified_in_game": False,
         "native_loading_verified": False, "missing_runtime_requirements": list(all_runtime_reqs.values()),
@@ -475,12 +682,14 @@ def run_full_pipeline(
     search_roots: list[str | Path] | None = None,
     kronos_root: str | Path | None = r"C:\BO7 Kronos\cod25\kronos",
     coordinate_transform: dict | None = None,
+    zone_point_reference: int | None = None,
 ) -> dict:
     """Execute the full Copy -> Paste -> Resolve -> Compile -> Gameplay -> Runtime Probe pipeline."""
     mp = Path(map_path).resolve()
     if not mp.is_file():
         raise FileNotFoundError(f"Source map not found: {mp}")
     tid = CT.normalize_cod(dst_game)
+    point_reference = _resolve_zone_point_reference(zone_point_reference)
     backend_route_plan = _backend_route_plan(tid)
     out = Path(out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -534,6 +743,10 @@ def run_full_pipeline(
     # Stage 3 + 4: World Compiler + Zone Package Builder
     world_dir = out / "03_world_zone"
     zone_rep = build_zone_package(project_name, mp, world_dir, target=tid, search_roots=roots)
+    geometry_zone_point_budget = _geometry_zone_budget_report(
+        zone_rep.get("world_summary"), [out / "02_assets", world_dir],
+        target=tid, zone_point_reference=point_reference,
+    )
     bwr_room = _prepare_bwr_room_artifacts(world_dir, mp, project_name,
                                            coordinate_transform=coordinate_transform,
                                            project_root=mp.parent)
@@ -564,6 +777,7 @@ def run_full_pipeline(
                 mp, out / "source_conversion", cache_dir=out / ".cache" / "lighting",
             ),
             "world_summary": zone_rep["world_summary"],
+            "geometry_zone_point_budget": geometry_zone_point_budget,
             "zone_file": zone_rep["zone_source_file"],
             "bwr_room": bwr_room,
             "offline_gameplay_valid": gameplay_rep["offline_gameplay_contract_valid"],
@@ -589,6 +803,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--to", dest="dst", default="bo7")
     ap.add_argument("--search", action="append", default=[])
     ap.add_argument("--transform-config", help="Explicit blackwing.map-coordinate-transform/1 JSON; if omitted, a project/map sidecar is checked and missing anchors are left unconfigured.")
+    ap.add_argument("--zone-point-reference", type=int, default=None,
+                    help="Configurable BO7 planning reference for generated model-zone vertices (default 8,100,000; reported/unverified, not an engine ceiling).")
     ap.add_argument("--project", action="store_true", help="Treat --map as a complete editable project folder and run all existing batch/compiler stages.")
     ap.add_argument("--client-workspace", help="Required with --project; destination workspace for imported packages and one selector record.")
     ap.add_argument("--output-root", help="Optional output folder for per-map compiler results.")
@@ -601,6 +817,7 @@ def main(argv: list[str] | None = None) -> int:
                                    output_root=args.output_root or args.out, src_game=args.src, dst_game=args.dst,
                                    dependency_roots=args.search or None,
                                    coordinate_transform=transform,
+                                   zone_point_reference=args.zone_point_reference,
                                    progress=lambda i, n, label: print(f"[{i}/{n}] {label}", flush=True))
         print(json.dumps(rep, indent=2))
         return 0 if rep["failed"] == 0 and not rep["cancelled"] else 1
@@ -608,7 +825,8 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--out is required unless --project is selected")
     transform = json.loads(Path(args.transform_config).read_text(encoding="utf-8-sig")) if args.transform_config else None
     rep = run_full_pipeline(args.name, args.map, args.out, src_game=args.src, dst_game=args.dst,
-                            search_roots=args.search, coordinate_transform=transform)
+                            search_roots=args.search, coordinate_transform=transform,
+                            zone_point_reference=args.zone_point_reference)
     print(json.dumps(rep, indent=2))
     return 0
 

@@ -47,6 +47,48 @@ def seam_grid(n=40, size=256.0):
 
 
 def main():
+    # Presets use existing validated converter switches only. The names are
+    # offline build preferences, not claims about BO7 runtime performance.
+    fidelity = mc.quality_preset_settings("Original Fidelity")
+    balanced = mc.quality_preset_settings("balanced")
+    performance = mc.quality_preset_settings("Performance")
+    assert fidelity["lods"] == [1.0, 0.75, 0.5, 0.25, 0.10]
+    assert fidelity["max_tex"] == 4096 and fidelity["mips"] is False
+    assert balanced["lods"] == mc.DEFAULT_LODS and balanced["max_tex"] == 2048 and balanced["mips"] is False
+    assert performance["lods"] == [1.0, 0.25, 0.10]
+    assert performance["max_tex"] == 1024 and performance["mips"] is True
+    try:
+        mc.quality_preset_settings("turbo")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unknown quality preset must be rejected")
+
+    # Profile identity participates in incremental cache options even when
+    # callers happen to resolve to overlapping individual switch values.
+    common = dict(lods=[1.0], max_tex=1024, dds=True, cast=True,
+                  pow2="floor", mips=False, flip_y=False, bundle="fixture")
+    fidelity_cache = mc._model_cache_options("original_fidelity", **common)
+    balanced_cache = mc._model_cache_options("balanced", **common)
+    assert fidelity_cache != balanced_cache
+    assert fidelity_cache["quality_profile"] == "original_fidelity"
+
+    # The exported build index records effective settings and limitations.
+    import json
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as raw:
+        bundle = Path(raw) / "bundle"
+        bundle.mkdir()
+        (bundle / "manifest.json").write_text(json.dumps({"rooms": []}), encoding="utf-8")
+        out, _index = mc.convert(str(bundle), out=str(Path(raw) / "out"), quality_profile="performance", log=lambda *_: None)
+        saved = json.loads((Path(out) / "index.json").read_text(encoding="utf-8"))
+        profile = saved["quality_profile"]
+        assert profile["name"] == "performance" and profile["offline_only"] is True
+        assert profile["runtime_performance_verified"] is False
+        assert profile["effective_settings"]["max_texture_dimension"] == 1024
+        assert "runtime" in profile["limitations"]
+
     pos, uv, nrm, idx = seam_grid()
     assert mc.flat_uv_count(pos, uv, idx) == 0, "source grid must start clean"
     isl = mc.uv_islands(pos, uv, idx)

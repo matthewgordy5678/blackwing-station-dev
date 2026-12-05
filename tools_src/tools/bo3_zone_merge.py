@@ -17,7 +17,8 @@ import custom_ff_core as C
 MOST = 230 * 2 ** 20                                                            # the fullest zone that ran live had 250 MB
 POINTS = 8.1e6                                                                  # Kino with 8.0 million points played live, with 10.5 million BO7 went back to the lobby (12-04)
 THIN = .35, ((.3, .7), (.2, .35))                                               # the guns of a map: walls and box, (hands, gun) while still, in the shot and reload
-LIGHT = .6                                                                      # how much lamp light guns and zombies bring along in a converted map
+LIGHT_ZOMBIES = .2                                                              # live 12-04: .6 made their clothes glow like neon and their white parts burn out
+LIGHT = .3                                                                      # how much lamp light guns and zombies bring along in a converted map
 SMALL = 70 * 2 ** 20                                                            # a zone under this is worth merging
 
 
@@ -168,7 +169,7 @@ def walkers(key, out, log=print):
         with open(os.path.join(out, 'bw_walk_' + k, 'walker.json'), encoding='utf-8') as f:
             facts[k] = json.load(f)
     old = {k: os.path.join(out, 'bw_walk_' + k, 'walker.json') for k in ks}
-    mod = merge(makes, 'bw_walk_' + key, out, 'Walking BO3 zombies', ('zm_sat_firefly',), log, LIGHT)
+    mod = merge(makes, 'bw_walk_' + key, out, 'Walking BO3 zombies', ('zm_sat_firefly',), log, LIGHT_ZOMBIES)
     with open(os.path.join(mod, 'walkers.json'), 'w', encoding='utf-8') as f:
         json.dump({k: facts[k] for k in old}, f, indent=1)
     return mod

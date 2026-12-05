@@ -12,12 +12,15 @@ touches those). Results: <logs>\\autotest\\<time>_<script>\\. Dry run only lists
 points on the newest screenshot; nothing is clicked. Tkinter only (Python standard library).
 """
 import json
+import math
 import os
 import queue
+import shutil
+import subprocess
 import sys
 import threading
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -36,6 +39,74 @@ BAD = "#f87171"
 MARK = {"pending": "  ", "run": "\u25b6", "ok": "\u2713", "fail": "\u2717", "skip": "\u2013"}
 
 
+def parse_solid_walk_stops(text):
+    """Parse at least two BO3-unit x,y,z stops for the read-only solid walk check."""
+    stops = []
+    for token in str(text or "").split():
+        parts = token.split(",")
+        if len(parts) != 3:
+            raise ValueError("Each stop must be x,y,z; separate stops with spaces.")
+        try:
+            point = tuple(float(value) for value in parts)
+        except ValueError as exc:
+            raise ValueError("Stop coordinates must be numbers in BO3 units.") from exc
+        if not all(math.isfinite(value) for value in point):
+            raise ValueError("Stop coordinates must be finite numbers.")
+        stops.append(point)
+    if len(stops) < 2:
+        raise ValueError("Enter at least two x,y,z stops.")
+    return stops
+
+
+def build_solid_walk_command(plan_path, stops_text):
+    """Build only the existing bo3_solid_map.py --walk read-only command."""
+    plan = os.path.abspath(os.path.expanduser(str(plan_path or "")))
+    if not os.path.isfile(plan):
+        raise ValueError("Choose an existing solid plan JSON file.")
+    bases = [HERE, os.getcwd(), os.path.dirname(sys.executable)]
+    if getattr(sys, "_MEIPASS", None):
+        bases.insert(0, sys._MEIPASS)
+    candidates = []
+    for base in bases:
+        candidates.extend((os.path.join(base, "bo3_solid_map.py"),
+                           os.path.join(base, "tools", "bo3_solid_map.py")))
+        parent = os.path.dirname(base)
+        candidates.extend((os.path.join(parent, "tools", "bo3_solid_map.py"),
+                           os.path.join(parent, "bo3_solid_map.py")))
+    script = next((os.path.abspath(path) for path in candidates if os.path.isfile(path)), None)
+    if script is None:
+        raise FileNotFoundError("bo3_solid_map.py is missing beside the Auto Tester sources.")
+    stops = parse_solid_walk_stops(stops_text)
+    encoded = " ".join(",".join(format(value, ".17g") for value in point) for point in stops)
+    if getattr(sys, "frozen", False):
+        launcher = shutil.which("py")
+        if not launcher:
+            raise FileNotFoundError("The packaged Auto Tester needs the Windows py launcher for this offline check.")
+        python = [launcher, "-3.12"]
+    else:
+        python = [sys.executable]
+    # Fixed read-only arguments: do not add --out, --rebuild-solid, install, or launch flags.
+    return python + [script, "--walk", plan, "--stops", encoded]
+
+
+def run_solid_walk_check(plan_path, stops_text, runner=subprocess.run):
+    """Run the existing offline CLI and return its per-leg results without writing output."""
+    command = build_solid_walk_command(plan_path, stops_text)
+    proc = runner(command, cwd=HERE, capture_output=True, text=True, timeout=120, shell=False,
+                  check=False)
+    try:
+        report = json.loads(proc.stdout)
+    except (TypeError, json.JSONDecodeError) as exc:
+        detail = (proc.stderr or proc.stdout or "no CLI output").strip()
+        raise RuntimeError("Walk check did not return JSON: " + detail[:500]) from exc
+    legs = report.get("legs")
+    if not isinstance(legs, list) or not all(isinstance(row, dict) for row in legs):
+        raise RuntimeError("Walk check output has no leg result list.")
+    report["exit_code"] = proc.returncode
+    report["command_scope"] = "offline_read_only_no_game_launch_or_install"
+    return report
+
+
 class App:
     def __init__(self, root):
         self.root = root
@@ -46,6 +117,8 @@ class App:
         self.runner = None
         self.thread = None
         self.maintenance_thread = None
+        self.walk_thread = None
+        self.walk_window = None
         self.thumbs = []
         self.script = None
         self.folder = None
@@ -123,6 +196,13 @@ class App:
                                                                             padx=(6, 0), ipady=3)
         self.maintenance_btn = self._btn(row, "Maintenance", self.maintenance_check, "#3a4056")
         self.maintenance_btn.pack(side="left", fill="x", expand=True, padx=(6, 0), ipady=3)
+
+        self.walk_btn = self._btn(left, "Offline solid-map walk check", self.open_solid_walk_check, "#31566a",
+                                  font=("Segoe UI", 10, "bold"))
+        self.walk_btn.pack(fill="x", padx=10, pady=(4, 2), ipady=3)
+        tk.Label(left, text="Read-only route estimate from a saved solid plan; never launches or installs BO7.",
+                 bg=PANEL, fg=DIM, wraplength=330, justify="left", font=("Segoe UI", 8)).pack(
+                     anchor="w", padx=10, pady=(0, 4))
 
         cal = tk.LabelFrame(left, text=" Calibrate point ", bg=PANEL, fg=FG, font=("Segoe UI", 10, "bold"))
         cal.pack(fill="x", padx=10, pady=(10, 4))
@@ -317,6 +397,31 @@ class App:
                 self.logtxt.see("end")
                 self.set_status("Maintenance complete: %d issue(s)." % len(rep.get("issues", [])),
                                 GOOD if not rep.get("issues") else WARN)
+        elif kind == "solid_walk_done":
+            if self.walk_window is not None and self.walk_window.winfo_exists():
+                self.walk_run_btn.config(state="normal")
+                self.walk_tree.delete(*self.walk_tree.get_children())
+                report = kw.get("report")
+                if report is None:
+                    self.walk_status.config(text=kw.get("error", "Walk check failed."), fg=BAD)
+                else:
+                    legs = report.get("legs", [])
+                    for index, leg in enumerate(legs, 1):
+                        passed = bool(leg.get("ok"))
+                        end = leg.get("ends")
+                        detail = "ends %s; %s route cells" % (end, leg.get("steps", 0))
+                        tag = "ok" if passed else "fail"
+                        self.walk_tree.insert("", "end", values=(index, "PASS" if passed else "STOP",
+                                                                    leg.get("from"), leg.get("to"), detail),
+                                              tags=(tag,))
+                    passed = sum(bool(row.get("ok")) for row in legs)
+                    self.walk_status.config(
+                        text="Offline plan: %d/%d legs pass. This does not verify live collision or zombie traversal."
+                        % (passed, len(legs)), fg=GOOD if passed == len(legs) else WARN)
+            if kw.get("report"):
+                self.logtxt.insert("end", "OFFLINE solid-plan walk: %d leg(s), live_verified=False; no game launched.\n"
+                                   % len(kw["report"].get("legs", [])))
+                self.logtxt.see("end")
         elif kind == "done":
             res = kw.get("result", "?")
             self.folder = kw.get("folder") or self.folder
@@ -392,6 +497,79 @@ class App:
 
         self.maintenance_thread = threading.Thread(target=worker, daemon=True)
         self.maintenance_thread.start()
+
+    def open_solid_walk_check(self):
+        """Open the isolated read-only solid plan route checker."""
+        if self.walk_window is not None and self.walk_window.winfo_exists():
+            self.walk_window.lift()
+            return
+        win = tk.Toplevel(self.root)
+        win.title("Offline solid-map walk check")
+        win.configure(bg=PANEL)
+        win.geometry("900x480")
+        self.walk_window = win
+        tk.Label(win, text="Saved solid plan JSON", bg=PANEL, fg=FG, font=("Segoe UI", 10, "bold")).grid(
+            row=0, column=0, sticky="w", padx=10, pady=(10, 4))
+        self.walk_plan_var = tk.StringVar()
+        tk.Entry(win, textvariable=self.walk_plan_var, bg="#11141a", fg=FG, insertbackground=FG).grid(
+            row=1, column=0, sticky="ew", padx=10)
+        self._btn(win, "Browse…", self.browse_solid_plan, "#3a4056", font=("Segoe UI", 9, "bold")).grid(
+            row=1, column=1, padx=(0, 10), sticky="ew")
+        tk.Label(win, text="Stops in BO3 units (x,y,z, separated by spaces)", bg=PANEL, fg=FG,
+                 font=("Segoe UI", 10, "bold")).grid(row=2, column=0, sticky="w", padx=10, pady=(10, 4))
+        self.walk_stops_var = tk.StringVar()
+        tk.Entry(win, textvariable=self.walk_stops_var, bg="#11141a", fg=FG, insertbackground=FG).grid(
+            row=3, column=0, columnspan=2, sticky="ew", padx=10)
+        tk.Label(win, text="Example: -120,0,0 0,0,0 120,0,0. This is a geometry estimate only.",
+                 bg=PANEL, fg=DIM, font=("Segoe UI", 8)).grid(row=4, column=0, columnspan=2,
+                                                               sticky="w", padx=10, pady=4)
+        self.walk_run_btn = self._btn(win, "Run offline check", self.start_solid_walk_check, "#31566a",
+                                      font=("Segoe UI", 10, "bold"))
+        self.walk_run_btn.grid(row=5, column=0, sticky="w", padx=10, pady=8)
+        self.walk_status = tk.Label(win, text="No game, mod folder, or output file will be touched.",
+                                    bg=PANEL, fg=DIM, anchor="w", justify="left")
+        self.walk_status.grid(row=5, column=1, sticky="ew", padx=10)
+        self.walk_tree = ttk.Treeview(win, columns=("leg", "status", "from", "to", "detail"), show="headings")
+        for col, width, title in (("leg", 45, "Leg"), ("status", 75, "Result"), ("from", 160, "From"),
+                                  ("to", 160, "To"), ("detail", 380, "Details")):
+            self.walk_tree.heading(col, text=title)
+            self.walk_tree.column(col, width=width, anchor="w", stretch=(col == "detail"))
+        self.walk_tree.tag_configure("ok", foreground=GOOD)
+        self.walk_tree.tag_configure("fail", foreground=BAD)
+        self.walk_tree.grid(row=6, column=0, columnspan=2, sticky="nsew", padx=10, pady=(0, 10))
+        win.grid_columnconfigure(0, weight=1)
+        win.grid_columnconfigure(1, weight=0)
+        win.grid_rowconfigure(6, weight=1)
+
+    def browse_solid_plan(self):
+        path = filedialog.askopenfilename(title="Choose a saved solid plan", filetypes=(
+            ("Solid plan JSON", "*.json"), ("All files", "*.*")))
+        if path:
+            self.walk_plan_var.set(path)
+
+    def start_solid_walk_check(self):
+        if self.walk_thread and self.walk_thread.is_alive():
+            return
+        plan_path = self.walk_plan_var.get()
+        stops_text = self.walk_stops_var.get()
+        try:
+            # Validate before starting a worker; the command can only request --walk.
+            build_solid_walk_command(plan_path, stops_text)
+        except (ValueError, FileNotFoundError) as exc:
+            messagebox.showerror(APP, str(exc), parent=self.walk_window)
+            return
+        self.walk_run_btn.config(state="disabled")
+        self.walk_status.config(text="Checking saved geometry offline…", fg=ACCENT)
+
+        def worker():
+            try:
+                report = run_solid_walk_check(plan_path, stops_text)
+                self.q.put(("solid_walk_done", {"report": report}))
+            except Exception as exc:  # noqa: BLE001
+                self.q.put(("solid_walk_done", {"error": "%s: %s" % (type(exc).__name__, exc)}))
+
+        self.walk_thread = threading.Thread(target=worker, daemon=True)
+        self.walk_thread.start()
 
     # ------------------------------------------------------------------ dry run
     def dry_run(self):

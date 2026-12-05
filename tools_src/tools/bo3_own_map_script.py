@@ -85,16 +85,18 @@ def data(i, r, plan, looks, c):
     c, p = np.array(c, float), 'bw_m%d_' % i
     R = lambda *v: vec(np.array(v, float) - c)
     buck = {}
-    for rows in (plan['floors'], plan['walls'], X.solid(r, plan, c)):
-        for k, x, y, z, a, b, g in rows:
-            q = np.array((x, y, z)) - c
-            buck.setdefault((int(q[0] // B), int(q[1] // B), int(q[2] // BZ)), []).append('%s,%g,%g,%g,%g,%g,%g' % (k, round(q[0]), round(q[1]), round(q[2], 1), round(a, 1), round(b, 1), round(g, 1)))
+    extra_solid = X.solid(r, plan, c)
+    all_solid_rows = list(plan['floors']) + list(plan['walls']) + list(extra_solid)
+    for k, x, y, z, a, b, g in all_solid_rows:
+        q = np.array((x, y, z)) - c
+        buck.setdefault((int(q[0] // B), int(q[1] // B), int(q[2] // BZ)), []).append('%s,%g,%g,%g,%g,%g,%g' % (k, round(q[0]), round(q[1]), round(q[2], 1), round(a, 1), round(b, 1), round(g, 1)))
     rows = ['    bw_a_row("%d %d %d", "%s");' % (*k, s) for k, l in sorted(buck.items()) for s in joined(l, 215)]
     P = plan['points']
     pts = ['    bw_a_pt("%s");' % s for s in joined(['%d,%d,%d,%s' % (*(np.array(q) - c).round(), ','.join(map(str, l))) for q, l in zip(P, plan['links'])], 230)]
     r1, c1 = chunks(p + 'rows', rows)
     r2, c2 = chunks(p + 'pts', pts)
-    grd = ['    bw_f_row("%d %d", "%s");' % (x, y, s) for x, y, l in plan.get('guard', ()) for s in joined(l, 230)]
+    merged_guard = X.guard_rows(r, plan)
+    grd = ['    bw_f_row("%d %d", "%s");' % (x, y, s) for x, y, l in merged_guard for s in joined(l, 230)]
     r3, c3 = chunks(p + 'grd', ['    level.bw_f_o = level.bw_a_o + (%s);' % R(*plan['guard_box'])] + grd) if grd else ([], '')
     L = []
     T = {'door': {}, 'prop': {}}                                              # the map's own models (step things)
@@ -149,6 +151,16 @@ def data(i, r, plan, looks, c):
         elif e['kind'] == 'box':
             boxes.append('%d,%d,%d,%d,%d' % (*(np.array((x, y, z)) - c).round(), e['front'], e['yaw']))
     L += X.lines(r, P, R, num)
+    for buy in X.wall_buy_rows(r):
+        # Reuse the already-present BO7 wall-buy carrier and the existing BO3
+        # gun-key handoff. The required gun pack is collected by guns_of().
+        L.append('    bw_kib_wallgun("%s", %s, %s, %d, "%s");' % (
+            KIND['ar'][0], R(*buy['pos']), num(buy['yaw']), buy['cost'], buy['display']))
+        L.append('    bw_kib_rgun("%s");' % buy['weapon'])
+    for barricade in X.barricade_rows(r):
+        for height in barricade['board_heights']:
+            L.append('    bw_m_board("%s", %s, %s, %d, %g);' % (
+                barricade['model'], R(*barricade['pos']), num(barricade['yaw']), height, barricade['scale']))
     w = r['power']
     if w and w.get('floor') is not None:
         L.append('    bw_kib_mach2("t10_zm_power_switch", %s, %s, "npower", %s, "", "Power");' % (R(w['pos'][0], w['pos'][1], w['floor']), num((w['front'] + 90) % 360), Z))
@@ -165,7 +177,7 @@ def data(i, r, plan, looks, c):
     tele = r.get('teleport') or (np.array(r['start'][:2] + [r['start_floor'] + 14]))
     fn = lambda n, body: '%s%s()\n{\n%s\n}\n' % (p, n, body)
     return N.join([
-        fn('set', '    level.bw_m_pieces = ' + str(len(plan['floors']) + len(plan['walls'])) + ';\n    level.bw_kib_o = (%s);\n    level.bw_m_start = (%s);\n    level.bw_m_c = (%s);\n    level.bw_m_title = "%s";\n    level.bw_m_low = %s;\n    level.bw_m_far = %d;\n    level.bw_m_tele = (%s);\n    level.bw_m_lamps = "%s";' % (
+        fn('set', '    level.bw_m_pieces = ' + str(len(all_solid_rows)) + ';\n    level.bw_kib_o = (%s);\n    level.bw_m_start = (%s);\n    level.bw_m_c = (%s);\n    level.bw_m_title = "%s";\n    level.bw_m_low = %s;\n    level.bw_m_far = %d;\n    level.bw_m_tele = (%s);\n    level.bw_m_lamps = "%s";' % (
             vec(stage(r)), vec(st), vec(c), re.sub(r'[^A-Za-z0-9 .\'-]', '', r['title']).upper(), num(f[2] - c[2] - 260), far + 900, vec(np.array(tele, float) - c), joined(lamp, 240, ' ')[0] if lamp else '')),
         fn('load', N.join(q for q in (c1, c2, c3) if q)), fn('looks', N.join('    bw_a_look("%s", (%s), %s);' % (n, vec(at), num(s)) for n, at, s in looks)), fn('build', N.join(L))] + r1 + r2 + r3)
 
@@ -184,14 +196,41 @@ BOX = {'zm_theater': EVERY + ' mp40 ppsh galil m16 famas garand peacekeeper razo
 def guns_of(m, r):
     """all BO3 guns of a map: start, walls, box"""
     w = [real(e['what']) for e in r['props'] if e['kind'] == 'wallbuy']
-    return list(dict.fromkeys(['mr6'] + [k for k in w if k] + BOX.get(m, '').split()))
+    authored = [q['weapon'] for q in X.wall_buy_rows(r)]
+    return list(dict.fromkeys(['mr6'] + [k for k in w if k] + BOX.get(m, '').split() + authored))
 
 
 def engine(maps, host='zm_sat_firefly', zones=ZONES):
     """maps = [(name, data text)] -> the whole script"""
-    t = open(os.path.join(HERE, 'own_map', 'engine.gsc'), encoding='utf-8').read()
+    with open(os.path.join(HERE, 'own_map', 'engine.gsc'), encoding='utf-8') as source:
+        t = source.read()
     pick = lambda f: 'bw_m_%s()\n{\n%s\n}\n' % (f, N.join('    if (level.bw_own == "%s")\n    {\n        bw_m%d_%s();\n    }' % (n, i, f) for i, (n, _d) in enumerate(maps)))
     t += N + 'bw_m_host()\n{\n    return "%s";\n}\n\nbw_m_is(n)\n{\n    return %s;\n}\n\n' % (host, ' || '.join('n == "%s"' % n for n, _d in maps))
+    if any('bw_m_board(' in d for _n, d in maps):
+        t += '''
+bw_m_board(model, x, y, z, yaw, board_z, scale)
+{
+    if (!modelexists(model))
+    {
+        return;
+    }
+    level.bw_m_ba = (90, yaw, level.bw_kia_z);
+    level.bw_m_bc = (x, y, z + board_z);
+    level.bw_m_bv = (0, -80.2, 147.35) * scale;
+    level.bw_m_bo = AnglesToForward(level.bw_m_ba) * level.bw_m_bv[0] - AnglesToRight(level.bw_m_ba) * level.bw_m_bv[1] + AnglesToUp(level.bw_m_ba) * level.bw_m_bv[2];
+    level.bw_kia_e = spawn("script_model", level.bw_kib_o + level.bw_m_bc - level.bw_m_bo);
+    if (!isdefined(level.bw_kia_e))
+    {
+        return;
+    }
+    level.bw_kia_e dontinterpolate();
+    level.bw_kia_e.angles = level.bw_m_ba;
+    level.bw_kia_e setmodel(model);
+    level.bw_kia_e setscale(scale);
+    level.bw_kia_made[level.bw_kia_made.size] = level.bw_kia_e;
+    waitframe();
+}
+'''
     t += N.join(pick(f) for f in ('set', 'load', 'looks', 'build')) + N + N.join(d for _n, d in maps)
     with open(os.path.join(HERE, 'own_map', 'walker.gsc'), encoding='utf-8') as f:
         t += N + f.read()

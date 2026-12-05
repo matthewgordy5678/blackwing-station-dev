@@ -1,5 +1,9 @@
 """Auto Tester checks that never touch the game (no clicks, no keys): py -3 -m unittest tests.test_auto_tester"""
 import os
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
 import sys
 import tempfile
 import threading
@@ -8,6 +12,12 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import auto_tester_core as C  # noqa: E402
+
+_GUI_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "auto_tester.pyw")
+_GUI_LOADER = importlib.machinery.SourceFileLoader("auto_tester_gui_for_tests", _GUI_PATH)
+_GUI_SPEC = importlib.util.spec_from_loader(_GUI_LOADER.name, _GUI_LOADER)
+GUI = importlib.util.module_from_spec(_GUI_SPEC)
+_GUI_LOADER.exec_module(GUI)
 
 
 class AutoTesterTests(unittest.TestCase):
@@ -85,6 +95,65 @@ class AutoTesterTests(unittest.TestCase):
             self.assertEqual(r.records[-1]["status"], "ok")
         finally:
             C.RESULTS_ROOT = old
+
+
+class OfflineSolidWalkGuiTests(unittest.TestCase):
+    def test_walk_command_is_fixed_read_only_cli_with_individual_stops(self):
+        with tempfile.TemporaryDirectory(prefix="bw_auto_walk_command_") as tmp:
+            plan = os.path.join(tmp, "solid.json")
+            with open(plan, "w", encoding="utf-8") as out:
+                json.dump({"floors": [], "walls": []}, out)
+            stops = GUI.parse_solid_walk_stops("-1,0,2 3.5,4,5")
+            self.assertEqual(stops, [(-1.0, 0.0, 2.0), (3.5, 4.0, 5.0)])
+            command = GUI.build_solid_walk_command(plan, "-1,0,2 3.5,4,5")
+            self.assertEqual(command[-4], "--walk")
+            self.assertEqual(command[-3], os.path.abspath(plan))
+            self.assertEqual(command[-2], "--stops")
+            self.assertEqual(command[-1], "-1,0,2 3.5,4,5")
+            self.assertNotIn("--out", command)
+            self.assertNotIn("--rebuild-solid", command)
+            self.assertNotIn("--install", command)
+            self.assertNotIn("--launch", command)
+
+    def test_cli_walk_reports_each_leg_without_touching_plan_or_game(self):
+        with tempfile.TemporaryDirectory(prefix="bw_auto_walk_cli_") as tmp:
+            plan_path = os.path.join(tmp, "solid.json")
+            plan = {"floors": [["L", 120.0 * i, 0.0, -21.0, 0.0, 0.0, 0.0] for i in range(5)],
+                    "walls": []}
+            with open(plan_path, "w", encoding="utf-8") as out:
+                json.dump(plan, out)
+            with open(plan_path, "rb") as source:
+                before = hashlib.sha256(source.read()).hexdigest()
+            report = GUI.run_solid_walk_check(plan_path, "0,0,0 240,0,0 480,0,0")
+            with open(plan_path, "rb") as source:
+                after = hashlib.sha256(source.read()).hexdigest()
+            self.assertEqual(report["command_scope"], "offline_read_only_no_game_launch_or_install")
+            self.assertFalse(report["live_walkability_verified"])
+            self.assertEqual(len(report["legs"]), 2)
+            self.assertTrue(all(row["ok"] for row in report["legs"]))
+            self.assertEqual(before, after)
+            self.assertEqual(os.listdir(tmp), ["solid.json"])
+
+    def test_cli_walk_reports_a_blocked_leg_instead_of_hiding_it(self):
+        with tempfile.TemporaryDirectory(prefix="bw_auto_walk_hole_") as tmp:
+            plan_path = os.path.join(tmp, "solid.json")
+            floors = [["L", 120.0 * i, 0.0, -21.0, 0.0, 0.0, 0.0] for i in range(5) if i != 2]
+            with open(plan_path, "w", encoding="utf-8") as out:
+                json.dump({"floors": floors, "walls": []}, out)
+            report = GUI.run_solid_walk_check(plan_path, "0,0,0 480,0,0")
+            self.assertEqual(report["exit_code"], 1)
+            self.assertEqual(len(report["legs"]), 1)
+            self.assertFalse(report["legs"][0]["ok"])
+            self.assertFalse(report["live_walkability_verified"])
+
+    def test_walk_rejects_bad_stops_before_subprocess(self):
+        with tempfile.TemporaryDirectory(prefix="bw_auto_walk_invalid_") as tmp:
+            plan_path = os.path.join(tmp, "solid.json")
+            with open(plan_path, "w", encoding="utf-8") as out:
+                json.dump({"floors": [], "walls": []}, out)
+            for stops in ("0,0,0", "0,0,nan 1,2,3", "0,0,0 1,2"):
+                with self.subTest(stops=stops), self.assertRaises(ValueError):
+                    GUI.build_solid_walk_command(plan_path, stops)
 
 
 class InputGateTests(unittest.TestCase):

@@ -105,6 +105,14 @@ function Set-OthersBack {
     Remove-Item -Force -LiteralPath $sideNote -Confirm:$false
     Write-Host "Your other mods are switched on again."
 }
+# Stock Mod Zones puts each mod.ff beside the exe (kmod_<mod>.ff, ww_kmod_..., eng_kmod_...) and keeps a list of them in its own folder. Without the list it calls a left file
+# "somebody else's" and loads nothing of that mod: the player stays in the BO7 map below (12-04, seen live). So ours go away with our mods, it puts them there again by itself.
+function Clear-Placed($names) {
+    foreach ($f in @(Get-ChildItem -LiteralPath $game25 -Filter "*kmod_bw_*.ff" -File -ErrorAction SilentlyContinue)) {
+        if ($f.Name -match '^([a-z]{2,4}_)?kmod_(bw_(own|walk|guns)_[a-z0-9_]+|bw_class_guns|bw_class_guns_start|bw_map_list)\.ff$' -and @($names) -contains $Matches[2]) { Remove-Item -Force -LiteralPath $f.FullName -Confirm:$false }
+    }
+}
+function Get-AudioBefore { Join-Path $keep ("audio_before_" + [IO.Path]::GetFileNameWithoutExtension($note)) }
 function Remove-Ours {
     if (-not (Test-Path $note)) { return $false }
     $r = [IO.File]::ReadAllText($note) | ConvertFrom-Json
@@ -115,6 +123,8 @@ function Remove-Ours {
     foreach ($m in $r.audio) {
         $p = Join-Path $audio $m
         if ($m -match '^bw_[a-z0-9_]+$' -and (Test-Path $p)) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }
+        $b = Join-Path (Get-AudioBefore) $m                  # the sound folder that was there before comes back
+        if ((Test-Path $b) -and -not (Test-Path $p)) { Move-Item -LiteralPath $b $p }
     }
     $old = Join-Path $keep $luaName
     if ($r.menu -ne $false -and (Test-Path $old) -and (Test-Path $menu)) { Copy-Item -LiteralPath $old $menu -Force }
@@ -126,11 +136,13 @@ function Remove-Ours {
     }
     if ($r.PSObject.Properties["loader"] -and $r.loader) {
         $off += "stock_mod_zones"; $p = Join-Path $mods "stock_mod_zones"; $d = Join-Path $Game "cod25\d3dcompiler_47.dll"; $o = Join-Path $keep "d3dcompiler_47.before.dll"
+        $was = Join-Path $keep "stock_mod_zones.before"; $lst = Join-Path $p "placed_files.txt"
+        if ((Test-Path $was) -and (Test-Path $lst)) { Copy-Item -LiteralPath $lst (Join-Path $was "placed_files.txt") -Force }
         if (Test-Path $p) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }
-        $was = Join-Path $keep "stock_mod_zones.before"
         if (Test-Path $was) { Move-Item -LiteralPath $was $p; $off = @($off | Where-Object { $_ -ne "stock_mod_zones" }) }
         if (Test-Path $o) { Move-Item -LiteralPath $o $d -Force } elseif (Test-Path $d) { Remove-Item -Force -LiteralPath $d -Confirm:$false }
     }
+    Clear-Placed $r.folders
     Set-Mods @() $off
     Remove-Item -Force -LiteralPath $note -Confirm:$false
     return $true
@@ -138,7 +150,7 @@ function Remove-Ours {
 if ($Remove) {
     $did = Remove-Ours
     if (-not @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -ErrorAction SilentlyContinue).Count) { Set-OthersBack }
-    if ($did) { Write-Host "$($list.title): out of BO7. Your own mods are as before." -ForegroundColor Green } else { Write-Host "Nothing of it is installed." }
+    if ($did) { Write-Host "$($list.title): out of BO7. Your own mods are as before." -ForegroundColor Green } else { Clear-Placed $list.folders; Write-Host "Nothing of it is installed." }
     exit 0
 }
 Write-Host "Checking the files..."
@@ -164,7 +176,6 @@ foreach ($x in @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -Err
     if (@($y.folders | Where-Object { $list.folders -contains $_ }).Count) { Stop-Here "Our other play-test package (guns or a map) is still in and has the same parts. Start its REMOVE first, then this INSTALL again. Nothing was changed." }
 }
 foreach ($m in $list.folders) { if (Test-Path (Join-Path $mods $m)) { Stop-Here "The mod folder $m is already there and is not from this play test. Nothing was changed." } }
-foreach ($m in $list.audio) { if (Test-Path (Join-Path $audio $m)) { Stop-Here "The sound folder $m is already there and is not from this play test. Nothing was changed." } }
 $free = (Get-PSDrive ((Resolve-Path $mods).Drive.Name)).Free
 if ($free -lt $list.bytes + 2GB) { Stop-Here ("The disk with BO7 is too full: {0:N1} GB are needed." -f (($list.bytes + 2GB) / 1GB)) }
 try {                                                                        # too little memory is the first thing that crashes BO7 with a big map
@@ -185,9 +196,15 @@ if ($need) {
     Copy-Item -LiteralPath (Join-Path $by "d3dcompiler_47.dll") $dll -Force
     if ($old) { $was = Join-Path $keep "stock_mod_zones.before"; if (Test-Path $was) { Remove-Item -Recurse -Force -LiteralPath $was -Confirm:$false }; Move-Item -LiteralPath $smz $was }
     if (-not (Test-Path $smz)) { Copy-Item -Recurse -LiteralPath (Join-Path $by "stock_mod_zones") $smz }
+    if ($old -and (Test-Path (Join-Path $was "placed_files.txt"))) { Copy-Item -LiteralPath (Join-Path $was "placed_files.txt") $smz -Force }      # the other mods' files stay known
 }
+Clear-Placed $list.folders
 $i = 0
 foreach ($m in $go) { $i++; Write-Host ("Copy {0} of {1}" -f $i, $go.Count); Copy-Item -Recurse -LiteralPath (Join-Path $here "mods\$m") (Join-Path $mods $m) }
+foreach ($m in $list.audio) {                               # a sound folder of the same name (our guns pack, the class page) steps aside, REMOVE brings it back
+    $p = Join-Path $audio $m
+    if (Test-Path $p) { $b = Get-AudioBefore; New-Item -ItemType Directory -Force $b | Out-Null; if (Test-Path (Join-Path $b $m)) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false } else { Move-Item -LiteralPath $p (Join-Path $b $m) } }
+}
 foreach ($m in $list.audio) { New-Item -ItemType Directory -Force $audio | Out-Null; Copy-Item -Recurse -LiteralPath (Join-Path $here "audio\$m") (Join-Path $audio $m) }
 if ($hasMenu) {
     Copy-Item -LiteralPath $menu (Join-Path $keep $luaName) -Force
@@ -236,7 +253,7 @@ Get-ChildItem (Join-Path $k "mods") -Directory -ErrorAction SilentlyContinue | F
     $f = Join-Path $_.FullName "mod.ff"; $s = ""; if (Test-Path $f) { $s = "mod.ff {0:N0} MB" -f ((Get-Item $f).Length/1MB) }
     Add ("{0}  {1}  {2}" -f $_.Name, $v, $s) }
 Add ""; Add "== switched on"; if (Test-Path (Join-Path $k "mods.json")) { Add ([IO.File]::ReadAllText((Join-Path $k "mods.json"))) }
-foreach ($f in @("crash\crash.txt", "Logs\stock_mod_zones.log", "..\poi_reg.log")) {
+foreach ($f in @("blackwing_own_maps_out\results.json", "crash\crash.txt", "Logs\stock_mod_zones.log", "..\poi_reg.log")) {
     $p = Join-Path $k $f
     Add ""; Add "== $f (the end of it)"
     if (Test-Path $p) { Get-Content -LiteralPath $p -Tail 150 -ErrorAction SilentlyContinue | ForEach-Object { Add $_ } } else { Add "is not there" }

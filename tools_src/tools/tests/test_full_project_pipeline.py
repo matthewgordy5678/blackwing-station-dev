@@ -15,6 +15,85 @@ from bo7_native import full_pipeline as pipeline  # noqa: E402
 
 
 class FullProjectPipelineTests(unittest.TestCase):
+    def _write_model_zone(self, root: Path, name: str, models: list[dict]) -> Path:
+        path = root / name / "bw_models.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"models": models}), encoding="utf-8")
+        return path
+
+    def test_zone_point_budget_reports_exact_counts_and_remaining_headroom(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self._write_model_zone(root, "zone_a", [{"name": "wall", "verts": 25}, {"name": "floor", "verts": 35}])
+            self._write_model_zone(root, "zone_b", [{"name": "props", "verts": 20}])
+            report = pipeline._geometry_zone_budget_report(
+                {"brushes": 12, "planes": 74, "entities": 4}, [root],
+                target="bo7", zone_point_reference=100,
+            )
+        self.assertEqual(report["model_zone_points"], 80)
+        self.assertEqual(report["source_geometry_counts"]["brushes"], 12)
+        self.assertEqual(report["source_geometry_counts"]["planes"], 74)
+        self.assertEqual(report["status"], "near_reported_reference")
+        self.assertEqual(report["headroom_points"], 20)
+        self.assertTrue(report["point_metadata_complete"])
+        self.assertFalse(report["runtime_verified"])
+        self.assertIn("unverified_not_engine_ceiling", report["reference_kind"])
+        self.assertTrue(report["warnings"])
+
+    def test_budget_warning_triggers_at_reference_and_reports_overage(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self._write_model_zone(root, "near", [{"verts": 90}])
+            near = pipeline._geometry_zone_budget_report({}, [root], target="bo7", zone_point_reference=100)
+            (root / "near" / "bw_models.json").write_text(json.dumps({"models": [{"verts": 105}]}), encoding="utf-8")
+            over = pipeline._geometry_zone_budget_report({}, [root], target="bo7", zone_point_reference=100)
+        self.assertEqual(near["status"], "near_reported_reference")
+        self.assertEqual(near["headroom_points"], 10)
+        self.assertEqual(over["status"], "at_or_above_reported_reference")
+        self.assertEqual(over["headroom_points"], 0)
+        self.assertEqual(over["over_reference_by_points"], 5)
+        self.assertIn("not a verified engine limit", over["warnings"][0])
+
+    def test_missing_zone_point_metadata_does_not_compare_source_planes_to_reference(self):
+        with tempfile.TemporaryDirectory() as temp:
+            report = pipeline._geometry_zone_budget_report(
+                {"brushes": 500, "planes": 1_000_000}, [Path(temp)],
+                target="bo7", zone_point_reference=100,
+            )
+        self.assertIsNone(report["model_zone_points"])
+        self.assertEqual(report["status"], "point_count_unavailable")
+        self.assertEqual(report["source_geometry_counts"]["planes"], 1_000_000)
+        self.assertIsNone(report["headroom_points"])
+        self.assertIn("not model-zone point counts", report["warnings"][0])
+
+    def test_invalid_model_point_manifest_is_not_counted_as_zero(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self._write_model_zone(root, "bad", [{"name": "unknown"}])
+            self._write_model_zone(root, "valid", [{"name": "known", "verts": 3}])
+            report = pipeline._geometry_zone_budget_report({}, [root], target="bo7", zone_point_reference=100)
+        self.assertIsNone(report["model_zone_points"])
+        self.assertEqual(report["known_partial_model_zone_points"], 3)
+        self.assertEqual(report["status"], "point_count_unavailable")
+        self.assertTrue(report["point_metadata_errors"])
+
+    def test_reported_bo7_reference_does_not_apply_to_other_targets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self._write_model_zone(root, "zone", [{"verts": 99}])
+            report = pipeline._geometry_zone_budget_report({}, [root], target="bo3", zone_point_reference=100)
+        self.assertEqual(report["model_zone_points"], 99)
+        self.assertFalse(report["reference_applicable"])
+        self.assertEqual(report["status"], "reference_not_applicable_to_target")
+        self.assertIsNone(report["headroom_points"])
+
+    def test_reference_is_configurable_by_argument_and_environment(self):
+        self.assertEqual(pipeline._resolve_zone_point_reference(1234), 1234)
+        with mock.patch.dict("os.environ", {"BW_BO7_ZONE_POINT_REFERENCE": "2345"}):
+            self.assertEqual(pipeline._resolve_zone_point_reference(), 2345)
+        with self.assertRaisesRegex(ValueError, "positive integer"):
+            pipeline._resolve_zone_point_reference(0)
+
     def test_backend_route_plan_keeps_preparation_separate_from_native_play(self):
         bo7 = pipeline._backend_route_plan("bo7")
         self.assertEqual(bo7["limited_package_route"]["backend_id"], "bo7_kronos_overlay")
@@ -123,7 +202,11 @@ class FullProjectPipelineTests(unittest.TestCase):
                 self.assertEqual(report["failed"], 0)
                 self.assertFalse(report["build_and_play_ready"])
                 self.assertFalse(report["native_loading_verified"])
+                self.assertEqual(report["geometry_zone_point_budget"]["status"], "incomplete_point_metadata")
+                self.assertEqual(report["geometry_zone_point_budget"]["maps_without_exact_point_counts"], 2)
                 self.assertEqual([row["status"] for row in report["maps"]], ["prepared_offline"] * 2)
+                self.assertEqual(report["maps"][0]["stages"]["geometry_zone_point_budget"]["source_geometry_counts"]["brushes"], 1)
+                self.assertIsNone(report["maps"][0]["stages"]["geometry_zone_point_budget"]["model_zone_points"])
                 self.assertEqual(report["maps"][0]["stages"]["world"]["bwr_room"]["status"],
                                  "portable_blackwing_room_package_validated_offline")
                 self.assertEqual(len(report["missing_runtime_requirements"]), 1)
@@ -132,6 +215,35 @@ class FullProjectPipelineTests(unittest.TestCase):
             finally:
                 for stage in reversed(stages):
                     stage.stop()
+
+    def test_single_map_pipeline_reports_budget_without_claiming_runtime_capacity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source_map = root / "room.map"
+            source_map.write_text("// source fixture", encoding="utf-8")
+            out = root / "output"
+            with mock.patch.object(pipeline.CC, "copy_asset", return_value={"id": "clipboard-1"}), \
+                 mock.patch.object(pipeline.CC, "paste_asset", return_value={"ok": True}), \
+                 mock.patch.object(pipeline, "resolve_map_dependencies", return_value={
+                     "found_models": {}, "totals": {"models": 0}}), \
+                 mock.patch.object(pipeline, "build_zone_package", return_value={
+                     "world_summary": {"brushes": 6, "planes": 24}, "zone_source_file": "room.csv"}), \
+                 mock.patch.object(pipeline, "_prepare_bwr_room_artifacts", return_value={
+                     "status": "portable_blackwing_room_package_validated_offline", "runtime_verified": False}), \
+                 mock.patch.object(pipeline, "compile_gameplay_contract", return_value={
+                     "offline_gameplay_contract_valid": True, "warnings": [], "bo7_runtime_launchable": False}), \
+                 mock.patch.object(pipeline, "validate_and_probe_runtime", return_value={
+                     "native_registration_status": "blocked", "runtime_ready": False,
+                     "missing_runtime_requirements": []}):
+                report = pipeline.run_full_pipeline("room", source_map, out, dst_game="bo7",
+                                                    zone_point_reference=1234)
+        budget = report["stages"]["geometry_zone_point_budget"]
+        self.assertEqual(budget["reference_points"], 1234)
+        self.assertEqual(budget["status"], "point_count_unavailable")
+        self.assertIsNone(budget["model_zone_points"])
+        self.assertEqual(budget["source_geometry_counts"]["planes"], 24)
+        self.assertFalse(budget["runtime_verified"])
+        self.assertFalse(report["build_and_play_ready"])
 
     def test_batch_manifest_shared_roots_reach_asset_and_world_compilers(self):
         with tempfile.TemporaryDirectory() as temp:
