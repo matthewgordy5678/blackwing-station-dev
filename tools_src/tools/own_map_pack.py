@@ -300,7 +300,9 @@ Only with friends, in a private party. Never in public matchmaking.
 3. One player is the host: makes the party in BO7 and invites the others.
 4. Only the host picks the map (steps above). The others just wait in the party.
 5. Everybody is moved up into the map by itself. Late joiners too: wait a few seconds in Ashes.
-Write in FEEDBACK: how many players, who was host, did everybody see the same map, any crash.
+Check on both PCs: initial spawn, zombie behavior, doors, perks, revive and round progression.
+Have the guest leave and rejoin during a round and check where they spawn.
+Write in FEEDBACK: package version, who hosted, what each player saw and any crash or disconnect.
 
 HOW TO TAKE IT OUT
 Close BO7, double-click REMOVE. Your other mods are then switched on again, as before.
@@ -420,7 +422,13 @@ WHAT TO EXPECT
 - These are the real 3D guns out of BO3, not pictures. You aim down the sights with your normal aim button, and the gun moves when you shoot and reload. It moves in steps, not as smooth as a BO7 gun.
 - The hands are the hands of BO3. They belong to the gun model, so they do not look like your operator.
 - Damage, magazine, reload time and headshots are from BO3. Guns from BO3 are weaker in high rounds: use Pack-a-Punch.
-- Play it alone first. Two PCs together are not tested yet.
+SOLO AND PRIVATE-PARTY PLAY
+Play a solo match first to check the installed guns.
+For a private-party test, everyone uses the same ZIP (version {version}).
+Turn Carry-forward off in KronosLauncher, then have the host invite the other player and start a private match.
+On both PCs, check loadout selection, shooting, reload, ammo and Pack-a-Punch.
+Have each player watch the other shoot and reload. Record any differences in FEEDBACK_GUNS.txt.
+Private-party compatibility for this package still needs a two-PC test.
 {more}
 PLEASE TELL US
 Fill in FEEDBACK_GUNS.txt and send it back, with a screenshot or a clip if you can.
