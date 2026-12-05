@@ -27,7 +27,7 @@ The source map SHA-256 before and after the GUI run was identical: `4fa8792416e4
 Selecting an individual `.map` used to pass its parent folder into the batch converter, unintentionally including sibling maps. The existing clipboard boundary now passes an explicit selected-map list; the batch converter validates that list against the source project. The GUI picker now defaults to Map and uses the selected map's stem as the name. Cline retains ownership of package/cache internals; this change is limited to the selection boundary and tests.
 
 ## Automated tests
-The focused acceptance and package recovery suites passed **39/39**. A full `unittest discover` run initially stopped at a duplicate-module import (`test_chat_report`); package-mode discovery is being run separately. Existing warnings/errors from the full suite will be reported without suppressing them.
+The focused acceptance and package recovery suites passed **39/39**. The full `unittest discover` command initially stopped at a duplicate-module import (`test_chat_report`). Package-mode discovery was then attempted. It exposed multiple unrelated failures/errors and produced a Tkinter callback error (`invalid command name "…pump"`), then stopped making progress for over a minute. The test run was interrupted; it did not complete, so there is no valid full-suite pass/fail total. The focused acceptance and recovery suite remains 39/39 passed.
 
 ## EXEs
 Three candidate EXEs were rebuilt to `F:\BlackwingAcceptance\build_20261205`; build smoke passed. Cross-Game Copy Paste was exercised through its actual GUI. Client Builder and Map Maker received startup smoke checks only.
@@ -47,3 +47,19 @@ The usual D: EXE targets were not replaced because Cline's older Copy/Paste inst
 
 ## Rollback
 Pre-edit files are in `C:\BO7 Kronos\blackwing_bo7_prototype\backups\codex_oneclick_acceptance_20261205_pre\`. Restore those copies to revert the focused selection fix.
+
+
+## Delivery verification
+The candidate source, tests and report are in the requested Blackwing Tools Drive hierarchy. Drive metadata readback matched local byte size and MD5 for each listed item; the local SHA-256 values are below (the Drive metadata endpoint exposes MD5, not SHA-256). The three EXEs were updated in place in the existing `exe (new, 12-01)` folder. The source changes and tests were pushed to the existing GitHub repository `matthewgordy5678/blackwing-station-dev`, branch `main`, commit `8a020bdb7795a41379176fe3488295959ee26fe2`.
+
+| File | Drive ID | Bytes | Local SHA-256 | Drive MD5 |
+|---|---|---:|---|---|
+| `cod_clipboard.py` | `1cBMbjqZ0l2cxQfK6lOXESFlIdL3N-G5d` | 29,914 | `914C7D29486A099A3736AE37ED2053DC03A955EC8C2A87DC759228A854E48888` | `d8a37d95291d8ddf4b254d86646ff8ff` |
+| `cod_clipboard.pyw` | `1LXg0ovQR2hlBVB5kNR8iRzYOwaneMC-j` | 24,347 | `058F7C2C94A1A1710F2A7E4DBB54741EC8EC7AE6F0EF1612FF9E8E23D78B7A8A` | `c64e41a7bba4c64986b5ced0b5c68948` |
+| `bw_batch_convert.py` | `1umqijfwKVO-lGSw1f_nPm8ndtMn7kZl5` | 9,055 | `37DD80D807A30FB5B0CF087438ABF5F679F3D5D1B4AB97FD9599D555BCE29F15` | `71eace17d21a86d85fc6ea2588d057a8` |
+| `test_dependency_classification_and_quickpath.py` | `1YJgJ2gSudZd-4yknh9KOcXdnNClh8hKs` | 9,550 | `6FD40E95399757230AE5A13BBF71121FCE716BE51CD0CF979A883752540C3677` | `cdafc875edd7f838bd20f32462a02822` |
+| `test_package_recovery.py` | `1td9TBj1YwtJXaOgx0o-tdHVgclrn5Z2v` | 7,410 | `5E8621096E3BBFA81734C0BCE4EADCE3194ACAD7BBA7B2C03F440F317EE3366C` | `8d2161e83f95b0ffa0c35041529c81cd` |
+| `Blackwing Client Builder.exe` | `1AjdEAOuD7oGF5iG9FlwYMyet77N3U6P_` | 38,356,291 | `0AD2E658DB9328F6C2775F4512868C29813646921DC4EFE113E3489C5037BECD` | `d8a92df9aac9a6c5b9970ff6e241adc0` |
+| `Blackwing Cross-Game Copy Paste.exe` | `1OMH0LXhuenXuT5lnLzJjBYT2q9frS2oM` | 40,170,452 | `3F111E678CE4B820A68A26A58200875A464063012A8BD4E69D06D53281B402A4` | `261297648f1f18600cb8dffe0cd602e4` |
+| `Blackwing Map Maker.exe` | `1CrdZM46iGg6oEE1_RH8R1_EUmTkZuldP` | 46,667,550 | `9766D8B6A521DC135AC86136BB08E0040E603E0F896ED494035C34D383387591` | `6f399df89a1f6313d419790cf49b22f8` |
+| `ONECLICK_GUI_ACCEPTANCE_2026-12-05.md` | `1r4LkgnysEFrxE9g2kFlgmUErYUOU1us7` | 4,468 | `26D3A97FD7CCC9BDFDDF5B49207E4E78B702B828990CFEEC97E1CD75F627391A` | `7a36de8b13d33430124443342d7073fb` |
