@@ -50,7 +50,7 @@ Pre-edit files are in `C:\BO7 Kronos\blackwing_bo7_prototype\backups\codex_onecl
 
 
 ## Delivery verification
-The candidate source, tests and report are in the requested Blackwing Tools Drive hierarchy. Drive metadata readback matched local byte size and MD5 for each listed item; the local SHA-256 values are below (the Drive metadata endpoint exposes MD5, not SHA-256). The three EXEs were updated in place in the existing `exe (new, 12-01)` folder. The source changes and tests were pushed to the existing GitHub repository `matthewgordy5678/blackwing-station-dev`, branch `main`, commit `8a020bdb7795a41379176fe3488295959ee26fe2`.
+The candidate source, tests and report are in the requested Blackwing Tools Drive hierarchy. Drive metadata readback matched local byte size and MD5 for each listed item; the local SHA-256 values are below (the Drive metadata endpoint exposes MD5, not SHA-256). The three EXEs were updated in place in the existing `exe (new, 12-01)` folder. The source changes and tests were pushed to the existing GitHub repository `matthewgordy5678/blackwing-station-dev`, branch `main`, source/test commit `8a020bdb7795a41379176fe3488295959ee26fe2` and report/checksum update commit `662675b96188a088b6f7f8125419d5ae0accf551`.
 
 | File | Drive ID | Bytes | Local SHA-256 | Drive MD5 |
 |---|---|---:|---|---|
@@ -63,3 +63,4 @@ The candidate source, tests and report are in the requested Blackwing Tools Driv
 | `Blackwing Cross-Game Copy Paste.exe` | `1OMH0LXhuenXuT5lnLzJjBYT2q9frS2oM` | 40,170,452 | `3F111E678CE4B820A68A26A58200875A464063012A8BD4E69D06D53281B402A4` | `261297648f1f18600cb8dffe0cd602e4` |
 | `Blackwing Map Maker.exe` | `1CrdZM46iGg6oEE1_RH8R1_EUmTkZuldP` | 46,667,550 | `9766D8B6A521DC135AC86136BB08E0040E603E0F896ED494035C34D383387591` | `6f399df89a1f6313d419790cf49b22f8` |
 | `ONECLICK_GUI_ACCEPTANCE_2026-12-05.md` | `1r4LkgnysEFrxE9g2kFlgmUErYUOU1us7` | 4,468 | `26D3A97FD7CCC9BDFDDF5B49207E4E78B702B828990CFEEC97E1CD75F627391A` | `7a36de8b13d33430124443342d7073fb` |
+
