@@ -397,20 +397,42 @@ bw_a_clean()
     }
 }
 
+// holds one player at a place until the floor there is loaded; every player has his own hold, so with friends online nobody waits for the others
 bw_a_hold(pl, at)
 {
-    level.bw_a_at = at;
-    level.bw_a_r0 = level.bw_a_rnd;
-    for (level.bw_a_hw = level.bw_kia_z; level.bw_a_hw < 160 && level.bw_a_rnd < level.bw_a_r0 + 3; level.bw_a_hw++)
+    if (!isdefined(pl))
     {
-        if (isdefined(pl) && isalive(pl))
+        return;
+    }
+    pl.bw_a_at = at;
+    level.bw_a_at = at;
+    pl.bw_a_r0 = level.bw_a_rnd;
+    pl.bw_a_hw = level.bw_kia_z;
+    while (isdefined(pl) && pl.bw_a_hw < 160 && level.bw_a_rnd < pl.bw_a_r0 + 3)
+    {
+        if (isalive(pl))
         {
             pl setorigin(at);
             pl setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
         }
         wait 0.05;
+        if (isdefined(pl))
+        {
+            pl.bw_a_hw++;
+        }
+    }
+    if (isdefined(pl))
+    {
+        pl.bw_a_at = undefined;
     }
     level.bw_a_at = undefined;
+    foreach (po in level.players)
+    {
+        if (isdefined(po) && isdefined(po.bw_a_at))
+        {
+            level.bw_a_at = po.bw_a_at;
+        }
+    }
 }
 
 bw_a_try()
@@ -1443,7 +1465,15 @@ bw_x_move(at)
         if (isdefined(tp) && isalive(tp))
         {
             playfx(level.bw_x_fe, tp.origin + (0, 0, 40), undefined, undefined, undefined, undefined, 1);
-            bw_a_hold(tp, at);
+            level thread bw_a_hold(tp, at);
+        }
+    }
+    wait 0.1;
+    foreach (tp in level.bw_x_g)
+    {
+        while (isdefined(tp) && isdefined(tp.bw_a_at))
+        {
+            wait 0.1;
         }
     }
 }
@@ -2027,7 +2057,7 @@ bw_f_guard()
         wait 0.05;
         foreach (pl in level.players)
         {
-            if (isdefined(pl) && isalive(pl) && !isdefined(level.bw_a_at))
+            if (isdefined(pl) && isalive(pl) && !isdefined(pl.bw_a_at))
             {
                 bw_f_one(pl);
             }
@@ -2088,16 +2118,16 @@ bw_kib_begin()
         wait 0.3;
         foreach (pl in level.players)
         {
-            if (isdefined(pl) && isalive(pl) && !isdefined(level.bw_a_at))
+            if (isdefined(pl) && isalive(pl) && !isdefined(pl.bw_a_at))
             {
                 bw_x_safe(pl);
             }
             // fell out of the map (or a new player): into the lobby
             if (isdefined(pl) && isalive(pl) && (pl.origin[2] < level.bw_kib_o[2] + level.bw_m_low || distance2d(pl.origin, level.bw_kib_o) > level.bw_m_far))
             {
-                if (!isdefined(level.bw_a_at))
+                if (!isdefined(pl.bw_a_at))
                 {
-                    bw_a_hold(pl, level.bw_kib_start);
+                    level thread bw_a_hold(pl, level.bw_kib_start);
                 }
             }
         }

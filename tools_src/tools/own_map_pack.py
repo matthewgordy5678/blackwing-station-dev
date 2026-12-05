@@ -291,7 +291,16 @@ WHERE TO GO TO PLAY
 4. {way4}
 5. Start it as a private match. The screen that comes first is BO7's Ashes of the Damned: our map stands high above it, you are moved there by itself. Wait until you stand in the first room.
 In the map: hold USE at doors, perk machines, wall guns and the box. F10 changes the small map (small, big, off).
-Play it alone first. Two PCs together are not tested yet.
+Play it alone first.
+
+PLAY TOGETHER ONLINE (NOT TESTED YET - please tell us how it went)
+Only with friends, in a private party. Never in public matchmaking.
+1. EVERYBODY installs the SAME ZIP (same version: {version}). A friend without it, or with an older one, sees holes or crashes.
+2. Everybody: in KronosLauncher turn "Carry-forward" OFF (the launcher says it must be off to play in a party).
+3. One player is the host: makes the party in BO7 and invites the others.
+4. Only the host picks the map (steps above). The others just wait in the party.
+5. Everybody is moved up into the map by itself. Late joiners too: wait a few seconds in Ashes.
+Write in FEEDBACK: how many players, who was host, did everybody see the same map, any crash.
 
 HOW TO TAKE IT OUT
 Close BO7, double-click REMOVE. Your other mods are then switched on again, as before.
