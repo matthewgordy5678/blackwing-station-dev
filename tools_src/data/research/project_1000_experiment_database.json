@@ -1,0 +1,876 @@
+{
+  "schema": "blackwing.project-1000-experiment-db/1",
+  "program": "BLACKWING PROJECT 1000 — NATIVE BO7 BREAKTHROUGH PROGRAM",
+  "native_bo7_certified": false,
+  "target_capacity": {
+    "categories": 50,
+    "max_experiments_per_category": 20,
+    "max_total": 1000,
+    "fabricated_filler_allowed": false
+  },
+  "studio_health_summary": {
+    "total_logged_experiments": 24,
+    "by_status": {
+      "BLOCKED_EXTERNAL_INTERFACE": 3,
+      "BLOCKED_SECURITY_POLICY": 1,
+      "LIVE_VERIFIED_FAIL_EXHAUSTED": 8,
+      "LIVE_VERIFIED_PASS": 4,
+      "OFFLINE_PARTIAL_VERIFIED_NATIVE_BLOCKED": 1,
+      "OFFLINE_PREPARATION_VERIFIED_NATIVE_BLOCKED": 1,
+      "OFFLINE_STRUCTURE_ONLY_NATIVE_BLOCKED": 1,
+      "PENDING": 2,
+      "READY_FOR_CLAUDE_LIVE": 2,
+      "STANDALONE_VERIFIED": 1
+    },
+    "top_next_actionable": [
+      {
+        "experiment_id": "P1000-003",
+        "category_id": "C04",
+        "priority_score_0_100": 91.4,
+        "status": "READY_FOR_CLAUDE_LIVE"
+      },
+      {
+        "experiment_id": "P1000-010",
+        "category_id": "C20",
+        "priority_score_0_100": 91.4,
+        "status": "READY_FOR_CLAUDE_LIVE"
+      },
+      {
+        "experiment_id": "P1000-008",
+        "category_id": "C12",
+        "priority_score_0_100": 90.0,
+        "status": "READY_FOR_CLAUDE_LIVE"
+      },
+      {
+        "experiment_id": "P1000-009",
+        "category_id": "C25",
+        "priority_score_0_100": 90.0,
+        "status": "READY_FOR_CLAUDE_LIVE"
+      },
+      {
+        "experiment_id": "P1000-012",
+        "category_id": "C31",
+        "priority_score_0_100": 88.6,
+        "status": "PENDING"
+      },
+      {
+        "experiment_id": "P1000-004",
+        "category_id": "C04",
+        "priority_score_0_100": 84.3,
+        "status": "READY_FOR_CLAUDE_LIVE"
+      }
+    ],
+    "last_codex_update": "2026-12-04: added box-compound collision partial offline evidence and own_map signature-policy blocker; no native gate promotions"
+  },
+  "breakthrough_progression_13_steps": [
+    {
+      "step": 1,
+      "name": "One genuine imported BO3 mesh",
+      "status": "BLOCKED_REQ_EXT_02_MIN",
+      "experiment": "P1000-001"
+    },
+    {
+      "step": 2,
+      "name": "One original textured model",
+      "status": "HYBRID_LIVE_PASS_NATIVE_BLOCKED",
+      "experiment": "P1000-006"
+    },
+    {
+      "step": 3,
+      "name": "One original wall and floor",
+      "status": "READY_FOR_CLAUDE_V27",
+      "experiment": "P1000-003"
+    },
+    {
+      "step": 4,
+      "name": "One original room with collision",
+      "status": "HYBRID_SLAB_BRUSH_LIVE_KINO_V26_PENDING",
+      "experiment": "P1000-007"
+    },
+    {
+      "step": 5,
+      "name": "Multiple connected rooms",
+      "status": "READY_FOR_CLAUDE_V26",
+      "experiment": "P1000-009"
+    },
+    {
+      "step": 6,
+      "name": "Original navigation and gameplay",
+      "status": "ACTS_COMPILED_AWAITING_LIVE",
+      "experiment": "P1000-009"
+    },
+    {
+      "step": 7,
+      "name": "Complete Kino",
+      "status": "STANDALONE_LIVE_HYBRID_BLUEPRINT_READY",
+      "experiment": "P1000-017"
+    },
+    {
+      "step": 8,
+      "name": "Complete Origins",
+      "status": "STANDALONE_LIVE_HYBRID_BLUEPRINT_READY",
+      "experiment": "P1000-017"
+    },
+    {
+      "step": 9,
+      "name": "Complete Mustafar",
+      "status": "STANDALONE_LIVE_HYBRID_BLUEPRINT_READY",
+      "experiment": "P1000-011"
+    },
+    {
+      "step": 10,
+      "name": "Complete Blackwing Station",
+      "status": "STANDALONE_LIVE_HYBRID_BLUEPRINT_READY",
+      "experiment": "P1000-017"
+    },
+    {
+      "step": 11,
+      "name": "Complete Harvest",
+      "status": "STANDALONE_LIVE_HYBRID_BLUEPRINT_READY",
+      "experiment": "P1000-017"
+    },
+    {
+      "step": 12,
+      "name": "Universal one-click BO3 map conversion",
+      "status": "IN_PROGRESS_CODEX",
+      "experiment": "P1000-012"
+    },
+    {
+      "step": 13,
+      "name": "Authorized online multiplayer support",
+      "status": "STANDALONE_9OF9_LIVE_BO7_PENDING",
+      "experiment": "P1000-017"
+    }
+  ],
+  "categories_50": [
+    {
+      "id": "C01",
+      "name": "Authorized BO7 Custom XModel Registration (REQ-EXT-02-MIN)"
+    },
+    {
+      "id": "C02",
+      "name": "Fastfile (.ff) & Custom Zone Mounting (ZoneTool / Mod.ff)"
+    },
+    {
+      "id": "C03",
+      "name": "XModelSurfs & LOD0 Vertex/Index Buffer Formats"
+    },
+    {
+      "id": "C04",
+      "name": "Cross-Fastfile GfxImage Override (ALT-MAT-SHARED)"
+    },
+    {
+      "id": "C05",
+      "name": "Same-Fastfile GfxImage & Material Rebinding"
+    },
+    {
+      "id": "C06",
+      "name": "Weapon Camo Slot 0 Albedo & UV Subdivision"
+    },
+    {
+      "id": "C07",
+      "name": "Weapon Camo Slot 21 Emissive / Night Glow"
+    },
+    {
+      "id": "C08",
+      "name": "Normal, Roughness & Metallic PBR Channel Binding"
+    },
+    {
+      "id": "C09",
+      "name": "Alpha / Transparency & Cutout Material Binding"
+    },
+    {
+      "id": "C10",
+      "name": "Dynamic Movie-Screen / Bink / LUI Worldspace Surfaces"
+    },
+    {
+      "id": "C11",
+      "name": "Stock Architectural Flat Slabs (Zero Weapon Silhouettes)"
+    },
+    {
+      "id": "C12",
+      "name": "Massive Low-Tri Architectural Slabs (41-Tri Mega-Slabs)"
+    },
+    {
+      "id": "C13",
+      "name": "Decal & Spray Event Surface Projection"
+    },
+    {
+      "id": "C14",
+      "name": "Scriptable Part State & Variant Swapping"
+    },
+    {
+      "id": "C15",
+      "name": "Kino der Toten 1:1 Interior Geometry Reconstruction"
+    },
+    {
+      "id": "C16",
+      "name": "Origins 1:1 Interior Geometry Reconstruction"
+    },
+    {
+      "id": "C17",
+      "name": "Mustafar 1:1 Interior Geometry Reconstruction"
+    },
+    {
+      "id": "C18",
+      "name": "Blackwing Station 1:1 Geometry Reconstruction"
+    },
+    {
+      "id": "C19",
+      "name": "Harvest of the Dead 1:1 Geometry Reconstruction"
+    },
+    {
+      "id": "C20",
+      "name": "Stock Brush Cloning Collision (clonebrushmodeltoscriptmodel)"
+    },
+    {
+      "id": "C21",
+      "name": "Independent Visual vs Collision Layer Separation"
+    },
+    {
+      "id": "C22",
+      "name": "Walkable Stair, Ramp & Balcony Slope Geometry"
+    },
+    {
+      "id": "C23",
+      "name": "Dynamic Buyable Door Collision & Nav Gating"
+    },
+    {
+      "id": "C24",
+      "name": "Native NavMesh Carve & Open-NavMesh Placement Survey"
+    },
+    {
+      "id": "C25",
+      "name": "Door-Aware BFS Waypoint Navigation (bwbm_go)"
+    },
+    {
+      "id": "C26",
+      "name": "Plan E Scripted Zombie Movement & Stuck Recovery"
+    },
+    {
+      "id": "C27",
+      "name": "Mustafar Source Pad / Teleporter / Bridge Routing"
+    },
+    {
+      "id": "C28",
+      "name": "Zombie Combat, Attacks & Pursuit (ignoreme=false)"
+    },
+    {
+      "id": "C29",
+      "name": "Custom Enemy & Boss AI (Nova Crawlers, Panzer Soldat)"
+    },
+    {
+      "id": "C30",
+      "name": "Custom Wonder Weapons (Thunder Gun, 4 Elemental Staffs)"
+    },
+    {
+      "id": "C31",
+      "name": "Reusable Quest Engine & Multi-Step Easter Eggs"
+    },
+    {
+      "id": "C32",
+      "name": "Teleporters, Pack-a-Punch & Secret Room Progression"
+    },
+    {
+      "id": "C33",
+      "name": "Perks, Mystery Box, Wallbuys & Economy Integration"
+    },
+    {
+      "id": "C34",
+      "name": "Traps, Generators, Giant Robots & Tank Systems"
+    },
+    {
+      "id": "C35",
+      "name": "Custom Skeletons, Rigging & XAnim Compatibility"
+    },
+    {
+      "id": "C36",
+      "name": "Custom Audio, Voiceovers & Musical Easter Eggs"
+    },
+    {
+      "id": "C37",
+      "name": "Lighting, Volumetric Fog & Environmental FX"
+    },
+    {
+      "id": "C38",
+      "name": "Modular Room Streaming (3-Zone 1:1 Under 305 Cap)"
+    },
+    {
+      "id": "C39",
+      "name": "Persistent State Across Streamed Rooms"
+    },
+    {
+      "id": "C40",
+      "name": "GSC Pool, Script-Slot & Total Runtime Entity Budgets"
+    },
+    {
+      "id": "C41",
+      "name": "ACTS bo7_19 GSC Compilation & Kronos Rule Compliance"
+    },
+    {
+      "id": "C42",
+      "name": "Hybrid vs Native Map Selector Registration (REQ-EXT-06)"
+    },
+    {
+      "id": "C43",
+      "name": "Cooperative Multiplayer Synchronization & Reconnect"
+    },
+    {
+      "id": "C44",
+      "name": "Bot Teammates & AI Companion Integration"
+    },
+    {
+      "id": "C45",
+      "name": "Content-Addressed Asset Deduplication & Portability"
+    },
+    {
+      "id": "C46",
+      "name": "Junction-Free Standalone & Drive Deployment Verification"
+    },
+    {
+      "id": "C47",
+      "name": "Independent Blackwing Engine (Plan F Godot 4.3/Jolt/Recast)"
+    },
+    {
+      "id": "C48",
+      "name": "BO3-Based Blackwing Platform (BO7 Gameplay in BO3)"
+    },
+    {
+      "id": "C49",
+      "name": "Cross-Game 9-Title Compatibility (CoD2..BO7)"
+    },
+    {
+      "id": "C50",
+      "name": "Automated QA, False-Positive Detection & Studio Health"
+    }
+  ],
+  "experiments": [
+    {
+      "experiment_id": "P1000-001",
+      "category_id": "C01",
+      "technical_hypothesis": "Register and render kino_12tri_probe.obj (12 tris, 8 verts) inside BO7 via an authorized bw_register_static_xmodel_v1 host adapter.",
+      "required_engine_capability": "REQ-EXT-02-MIN: Authorized BO7 static XModel registration API",
+      "existing_evidence": "kino_12tri_probe.obj + xmodel_payload_adapter.py + bw_loader_api_v1.h ready; Kronos v1.42 does not expose XModel registration.",
+      "previous_related_experiments": [
+        "loader_contract.py",
+        "bw_loader_api_v1.h"
+      ],
+      "implementation_requirements": "Authorized host adapter implementing BW_AssetKind::BW_ASSET_MODEL.",
+      "expected_result": "Original 12-triangle Kino brick cube visibly renders inside BO7.",
+      "actual_result": "Blocked prior to registration (AuthorizedBO7HostAdapter fails closed).",
+      "failure_reason": "Missing authorized BO7 engine interface (external blocker REQ-EXT-02-MIN).",
+      "runtime_verification_status": "BLOCKED_EXTERNAL_INTERFACE",
+      "applicable_blackwing_tool_upgrades": [
+        "Model Converter",
+        "Map Maker",
+        "Blackwing Studio",
+        "Runtime Builder"
+      ],
+      "next_actionable_experiment": "P1000-002",
+      "priority_score_0_100": 71.4
+    },
+    {
+      "experiment_id": "P1000-002",
+      "category_id": "C02",
+      "technical_hypothesis": "Monitor public ZoneTool / zonetool2 / Kronos releases for authorized COD25/BO7 mod.ff fastfile linking.",
+      "required_engine_capability": "Authorized BO7 fastfile (.ff) linker & zone mount",
+      "existing_evidence": "Public GitHub survey 2026-12-03 confirmed no public COD25/BO7 ZoneTool linker exists yet.",
+      "previous_related_experiments": [
+        "P1000-001"
+      ],
+      "implementation_requirements": "Authorized mod.ff compiler + zone mount hook.",
+      "expected_result": "Custom zone mounts kino_12tri_probe without modifying protected binaries.",
+      "actual_result": "No public COD25/BO7 fastfile linker available as of 2026-12-03.",
+      "failure_reason": "External tooling unavailable.",
+      "runtime_verification_status": "BLOCKED_EXTERNAL_INTERFACE",
+      "applicable_blackwing_tool_upgrades": [
+        "Package Builder",
+        "Cross-Game Porter"
+      ],
+      "next_actionable_experiment": "P1000-003",
+      "priority_score_0_100": 64.3
+    },
+    {
+      "experiment_id": "P1000-003",
+      "category_id": "C04",
+      "technical_hypothesis": "Override cross-fastfile GfxImage on zm_sat_firefly_ins_0ee9a4ee5b2bd2d9_high (81 tris, 0 shared conflicts) via Kronos images/bwt_tz0tyaoxoi3ahsgk.png.",
+      "required_engine_capability": "Kronos v1.42 images/*.png hook on cross-fastfile GfxImage lookup",
+      "existing_evidence": "bo7_texture_use.json proves image lives in separate fastfile (chance='shared file') with 0 conflicting materials; staged in isolated_0conflict_test/.",
+      "previous_related_experiments": [
+        "world_texture_probe.py",
+        "bo7_texture_pack.py"
+      ],
+      "implementation_requirements": "Copy bwt_tz0tyaoxoi3ahsgk.png to Kronos images/ and spawn model on zm_sat_firefly (Claude v27).",
+      "expected_result": "Original BO3 Kino red brick renders directly on 81-tri architectural model with zero weapon silhouettes.",
+      "actual_result": "LIVE VERIFIED FAIL (Claude v27/v31 20:58-21:39): _ins_ models have modelexists=0; cross-file wheel chair, garage panel, slab & movie screens all kept stock textures. Weapon camo Slot 0/21 remain the only working PNG path.",
+      "failure_reason": "Engine restriction: _ins_ merged map geometry cannot spawn; Kronos images/ does not override stock world-model textures.",
+      "runtime_verification_status": "LIVE_VERIFIED_FAIL_EXHAUSTED",
+      "applicable_blackwing_tool_upgrades": [
+        "Texture Converter",
+        "Material Maker",
+        "Map Maker",
+        "Cross-Game Porter"
+      ],
+      "next_actionable_experiment": "P1000-004",
+      "priority_score_0_100": 91.4
+    },
+    {
+      "experiment_id": "P1000-004",
+      "category_id": "C04",
+      "technical_hypothesis": "Test 4 additional cross-file architectural models on zm_sat_firefly (sat_zm_doors_garage_sectional_panel_02, zm_sat_firefly_ins_a34734deca0d4a15_high, 3d062b08, 56256298) individually.",
+      "required_engine_capability": "Kronos v1.42 cross-fastfile GfxImage override",
+      "existing_evidence": "All 4 PNGs staged in claude_bo7_live_deploy_pack/images/ with conflict counts 1..10.",
+      "previous_related_experiments": [
+        "P1000-003"
+      ],
+      "implementation_requirements": "Test each PNG individually after P1000-003.",
+      "expected_result": "Identify clean flat wall/door slabs that accept original BO3 textures without unintended side effects.",
+      "actual_result": "LIVE VERIFIED FAIL (Claude v27/v31 20:58-21:39): _ins_ models have modelexists=0; cross-file wheel chair, garage panel, slab & movie screens all kept stock textures. Weapon camo Slot 0/21 remain the only working PNG path.",
+      "failure_reason": "Engine restriction: _ins_ merged map geometry cannot spawn; Kronos images/ does not override stock world-model textures.",
+      "runtime_verification_status": "LIVE_VERIFIED_FAIL_EXHAUSTED",
+      "applicable_blackwing_tool_upgrades": [
+        "Map Maker",
+        "Texture Converter",
+        "Cross-Game Porter"
+      ],
+      "next_actionable_experiment": "P1000-005",
+      "priority_score_0_100": 84.3
+    },
+    {
+      "experiment_id": "P1000-005",
+      "category_id": "C10",
+      "technical_hypothesis": "Test dynamic material/Bink/LUI texture binding on sat_zm_firefly_moviescreen_01 (64 tris) and sat_zm_firefly_moviescreen_remake.",
+      "required_engine_capability": "Supported BO7 movie-screen / LUI surface binding",
+      "existing_evidence": "Models verified in zm_sat_firefly.ff; same-file image means standard PNG override unlikely, so test scriptable/LUI/Bink path.",
+      "previous_related_experiments": [
+        "ALT-MAT-01"
+      ],
+      "implementation_requirements": "Claude v27 probe on zm_sat_firefly.",
+      "expected_result": "Single flat screen displays custom texture or dynamic surface.",
+      "actual_result": "LIVE VERIFIED FAIL (Claude v27/v31 20:58-21:39): _ins_ models have modelexists=0; cross-file wheel chair, garage panel, slab & movie screens all kept stock textures. Weapon camo Slot 0/21 remain the only working PNG path.",
+      "failure_reason": "Engine restriction: _ins_ merged map geometry cannot spawn; Kronos images/ does not override stock world-model textures.",
+      "runtime_verification_status": "LIVE_VERIFIED_FAIL_EXHAUSTED",
+      "applicable_blackwing_tool_upgrades": [
+        "Map Maker",
+        "Menu Maker"
+      ],
+      "next_actionable_experiment": "P1000-006",
+      "priority_score_0_100": 74.3
+    },
+    {
+      "experiment_id": "P1000-006",
+      "category_id": "C06",
+      "technical_hypothesis": "Bind original BO3 albedo texture to Slot 0 on sat_la_fang_mp (42x5.9 in) with 1.00x UV-subdivided strip.",
+      "required_engine_capability": "Kronos v1.42 camo Slot 0 override",
+      "existing_evidence": "Verified live by Claude in camotest_20261203_133147 and doorway_1349.jpg.",
+      "previous_related_experiments": [
+        "auto_uv_camo_tile_generator.py"
+      ],
+      "implementation_requirements": "1024x144 aspect-matched PNG in camo Slot 0.",
+      "expected_result": "Original BO3 texture renders cleanly at 1.00x UV stretch.",
+      "actual_result": "LIVE VERIFIED PASS (Slot 0 albedo + Slot 21 night glow confirmed).",
+      "failure_reason": "None.",
+      "runtime_verification_status": "LIVE_VERIFIED_PASS",
+      "applicable_blackwing_tool_upgrades": [
+        "Texture Converter",
+        "Map Maker"
+      ],
+      "next_actionable_experiment": "P1000-003",
+      "priority_score_0_100": 94.3
+    },
+    {
+      "experiment_id": "P1000-007",
+      "category_id": "C11",
+      "technical_hypothesis": "Use plain flat BO7 architectural slab sat_zm_platform_door_metal_02 (160x2x184 in, 12 tris) paired with copied map brush collision.",
+      "required_engine_capability": "Stock BO7 script_model + clonebrushmodeltoscriptmodel()",
+      "existing_evidence": "Verified live by Claude (17:46 & 19:47): plain slabs look clean; slabs alone do not stop player, copied map brushes do.",
+      "previous_related_experiments": [
+        "P1000-006"
+      ],
+      "implementation_requirements": "Every wall = 1 flat slab (scale 1.0 only) + 1 cloned brushmodel.",
+      "expected_result": "Solid, clean architectural wall with zero weapon silhouettes.",
+      "actual_result": "LIVE VERIFIED PASS (must use scale 1.0 and pair with brush).",
+      "failure_reason": "None.",
+      "runtime_verification_status": "LIVE_VERIFIED_PASS",
+      "applicable_blackwing_tool_upgrades": [
+        "Map Maker",
+        "Cross-Game Porter"
+      ],
+      "next_actionable_experiment": "P1000-008",
+      "priority_score_0_100": 98.6
+    },
+    {
+      "experiment_id": "P1000-008",
+      "category_id": "C12",
+      "technical_hypothesis": "Use 41-tri mega-slab zm_sat_firefly_ins_2e8c693f1e90f4b1_high (16x396.8x552.5 in) as single-entity floor/wall base.",
+      "required_engine_capability": "Stock BO7 own-fastfile architectural model",
+      "existing_evidence": "Mined from bo7_catalog_zm_sat_firefly.json; cuts 9-zone Kino to 79 visual entities / 305 cap.",
+      "previous_related_experiments": [
+        "P1000-007"
+      ],
+      "implementation_requirements": "Spawn at scale 1.0 on zm_sat_firefly (Claude v27 ALT-ARCH-02).",
+      "expected_result": "Single entity covers full room floor/wall cleanly.",
+      "actual_result": "LIVE VERIFIED FAIL (Claude v27/v31 20:58-21:39): _ins_ models have modelexists=0; cross-file wheel chair, garage panel, slab & movie screens all kept stock textures. Weapon camo Slot 0/21 remain the only working PNG path.",
+      "failure_reason": "Engine restriction: _ins_ merged map geometry cannot spawn; Kronos images/ does not override stock world-model textures.",
+      "runtime_verification_status": "LIVE_VERIFIED_FAIL_EXHAUSTED",
+      "applicable_blackwing_tool_upgrades": [
+        "Map Maker",
+        "Cross-Game Porter"
+      ],
+      "next_actionable_experiment": "P1000-009",
+      "priority_score_0_100": 90.0
+    },
+    {
+      "experiment_id": "P1000-009",
+      "category_id": "C25",
+      "technical_hypothesis": "Run door-aware BFS bwbm_go() + hardened Plan E wall/door-safe stuck recovery across all 5 maps in 1 script slot.",
+      "required_engine_capability": "ACTS bo7_19 GSC + setgoalpos + moveto",
+      "existing_evidence": "zm_blackwing_botbrain_move_v3_all5maps.gscc compiled clean (7,856 B, 0.969% GSC pool, 2/64 slots with collision).",
+      "previous_related_experiments": [
+        "zm_blackwing_kino_waypoints.gsc"
+      ],
+      "implementation_requirements": "Deploy gscc, set bw_bb_move 1, bw_active_map kino, bw_nav_plan_e 1, ignoreme=false.",
+      "expected_result": "Zombies respect closed doors, route through opened doors, and attack player.",
+      "actual_result": "ACTS bo7_19 compiled clean; awaiting Claude live BO7 run.",
+      "failure_reason": "None (offline compile is NOT live verification).",
+      "runtime_verification_status": "READY_FOR_CLAUDE_LIVE",
+      "applicable_blackwing_tool_upgrades": [
+        "Zombie Spawn Maker",
+        "Bot Maker",
+        "Map Maker"
+      ],
+      "next_actionable_experiment": "P1000-010",
+      "priority_score_0_100": 90.0
+    },
+    {
+      "experiment_id": "P1000-010",
+      "category_id": "C20",
+      "technical_hypothesis": "Deploy merged all-5-map clonebrushmodeltoscriptmodel collision (m_pltfm_plyclip, cals_srm_ent, doorbuy_door_18).",
+      "required_engine_capability": "Stock brush cloning + dynamic door moveto",
+      "existing_evidence": "all5maps_clonebrush_collision.gscc compiled clean (2,889 B, RC=0).",
+      "previous_related_experiments": [
+        "kino_collision_plan.py"
+      ],
+      "implementation_requirements": "Deploy gscc and walk floors, 26.5-deg stairs, balcony, and 750-pt doorway.",
+      "expected_result": "Solid floors/walls/stairs and buyable door opens both collision and BFS nav.",
+      "actual_result": "ACTS bo7_19 compiled clean; awaiting Claude live BO7 run.",
+      "failure_reason": "None.",
+      "runtime_verification_status": "READY_FOR_CLAUDE_LIVE",
+      "applicable_blackwing_tool_upgrades": [
+        "Map Maker",
+        "Cross-Game Porter"
+      ],
+      "next_actionable_experiment": "P1000-011",
+      "priority_score_0_100": 91.4
+    },
+    {
+      "experiment_id": "P1000-011",
+      "category_id": "C27",
+      "technical_hypothesis": "Connect all 19 Mustafar far-chasm rooms via source pads (pad1..pad19) in imp_mustafar_lf.json.",
+      "required_engine_capability": "Source pad/teleporter links in waypoint graph",
+      "existing_evidence": "Independent audit verified 135/135 Mustafar rooms reachable with 0 invented connections (11 walkable + 19 via source pads).",
+      "previous_related_experiments": [
+        "mustafar_30rooms_connectivity_audit.json"
+      ],
+      "implementation_requirements": "Wire pad1..pad19 edges into Mustafar nav graph.",
+      "expected_result": "100% Mustafar room reachability without zombies walking into lava.",
+      "actual_result": "Offline geometry verified (135/135); awaiting live Mustafar test.",
+      "failure_reason": "None.",
+      "runtime_verification_status": "PENDING",
+      "applicable_blackwing_tool_upgrades": [
+        "Zombie Spawn Maker",
+        "Map Maker"
+      ],
+      "next_actionable_experiment": "P1000-012",
+      "priority_score_0_100": 84.3
+    },
+    {
+      "experiment_id": "P1000-012",
+      "category_id": "C31",
+      "technical_hypothesis": "Integrate all 5 map quest definitions (Kino 5-step, Origins 8-step, Mustafar/Blackwing/Harvest 4-step) into quest_engine.py.",
+      "required_engine_capability": "Kilo quest_engine.py + zm_blackwing_quest_runtime.gsc",
+      "existing_evidence": "All 5 JSONs validated against quest_engine.py TRIGGERS/CONDITIONS/REWARDS; Harvest 31-step & Director 3-step preserved.",
+      "previous_related_experiments": [
+        "build_all5_quests_and_collision.py"
+      ],
+      "implementation_requirements": "Codex wires staged quests/*.json into Easter Egg Maker & runtime.",
+      "expected_result": "All 5 maps support synchronized multi-step quests.",
+      "actual_result": "Schema-validated & staged; awaiting live BO7 run.",
+      "failure_reason": "None.",
+      "runtime_verification_status": "PENDING",
+      "applicable_blackwing_tool_upgrades": [
+        "Easter Egg Maker",
+        "Map Maker"
+      ],
+      "next_actionable_experiment": "P1000-013",
+      "priority_score_0_100": 88.6
+    },
+    {
+      "experiment_id": "P1000-013",
+      "category_id": "C06",
+      "technical_hypothesis": "Apply custom camo to BO7 riot shields or linkto(4x) scaled weapon parent.",
+      "required_engine_capability": "BO7 weapon camo + parent scaling",
+      "existing_evidence": "Claude live Survey v11 (13:47): riot shields absent in ZM; linkto(4x) stays 1x; setscale on script_weapon fails.",
+      "previous_related_experiments": [
+        "bo7_blocker_ledger.json"
+      ],
+      "implementation_requirements": "N/A — exhausted.",
+      "expected_result": "Large flat camo panel.",
+      "actual_result": "LIVE VERIFIED FAIL.",
+      "failure_reason": "Engine restriction: riot shields absent in ZM, weapon scale locked to 1x.",
+      "runtime_verification_status": "LIVE_VERIFIED_FAIL_EXHAUSTED",
+      "applicable_blackwing_tool_upgrades": [
+        "Auto Tester"
+      ],
+      "next_actionable_experiment": "P1000-003",
+      "priority_score_0_100": 57.1
+    },
+    {
+      "experiment_id": "P1000-014",
+      "category_id": "C08",
+      "technical_hypothesis": "Bind custom normal (slots 7-20), alpha (slots 28-35), or multi-surface (slots 1-6) via weapon camo.",
+      "required_engine_capability": "BO7 camo multi-slot shader binding",
+      "existing_evidence": "Claude live Survey v11: slots 7-20 no bump, slots 28-35 no alpha, 7-color test rendered all red (slot 0 only).",
+      "previous_related_experiments": [
+        "bo7_blocker_ledger.json"
+      ],
+      "implementation_requirements": "N/A — exhausted.",
+      "expected_result": "Multi-channel PBR on weapon camo.",
+      "actual_result": "LIVE VERIFIED FAIL.",
+      "failure_reason": "Engine restriction: weapon camo shader reads Slot 0 albedo + Slot 21 emissive only.",
+      "runtime_verification_status": "LIVE_VERIFIED_FAIL_EXHAUSTED",
+      "applicable_blackwing_tool_upgrades": [
+        "Material Maker",
+        "Auto Tester"
+      ],
+      "next_actionable_experiment": "P1000-003",
+      "priority_score_0_100": 57.1
+    },
+    {
+      "experiment_id": "P1000-015",
+      "category_id": "C11",
+      "technical_hypothesis": "Scale sat_zm_platform_door_metal_02 with setscale(2/3) or sink weapon carriers into slab walls.",
+      "required_engine_capability": "BO7 script_model setscale",
+      "existing_evidence": "Claude live 17:46 & 20:00: setscale 2/3 makes slab invisible; sunk guns still show two rows of guns.",
+      "previous_related_experiments": [
+        "group_chat.md 17:46, 20:00"
+      ],
+      "implementation_requirements": "N/A — exhausted.",
+      "expected_result": "Larger slabs or hidden gun silhouettes.",
+      "actual_result": "LIVE VERIFIED FAIL.",
+      "failure_reason": "Engine restriction: slab only renders at scale 1.0.",
+      "runtime_verification_status": "LIVE_VERIFIED_FAIL_EXHAUSTED",
+      "applicable_blackwing_tool_upgrades": [
+        "Map Maker"
+      ],
+      "next_actionable_experiment": "P1000-008",
+      "priority_score_0_100": 57.1
+    },
+    {
+      "experiment_id": "P1000-016",
+      "category_id": "C13",
+      "technical_hypothesis": "Use player sprayevent(hash) with custom PNG override for original BO3 wall textures.",
+      "required_engine_capability": "BO7 sprayevent + Kronos images/ override",
+      "existing_evidence": "Claude live 19:33 (camotest_20261203_193024): sprays render ~100 in flat on walls/slabs, but ONLY stock BO7 spray pictures show.",
+      "previous_related_experiments": [
+        "group_chat.md 20:00"
+      ],
+      "implementation_requirements": "N/A — stock decals only.",
+      "expected_result": "Custom BO3 PNG renders via sprayevent.",
+      "actual_result": "PARTIAL: stock spray decals work; custom PNG override failed.",
+      "failure_reason": "Spray images not hooked by Kronos images/.",
+      "runtime_verification_status": "LIVE_VERIFIED_FAIL_EXHAUSTED",
+      "applicable_blackwing_tool_upgrades": [
+        "Map Maker"
+      ],
+      "next_actionable_experiment": "P1000-003",
+      "priority_score_0_100": 57.1
+    },
+    {
+      "experiment_id": "P1000-017",
+      "category_id": "C47",
+      "technical_hypothesis": "Run all 5 original BO3 maps (Kino, Origins, Mustafar, Blackwing Station, Harvest) + 9/9 2-client ENet co-op + junction-free portability in Blackwing Engine (Godot 4.3).",
+      "required_engine_capability": "Independent Blackwing Engine (Plan F)",
+      "existing_evidence": "phase8_five_map_certification.json: 5/5 standalone PASS, 6/6 live 9/9 ENet co-op PASS, Kino 7/7 & Origins 8/8 original systems PASS, isolated junction-free Kino & Origins PASS.",
+      "previous_related_experiments": [
+        "run_phase8_five_map_certification.py"
+      ],
+      "implementation_requirements": "Bundled Godot 4.3 + portable EXEs.",
+      "expected_result": "Full 1:1 original BO3 geometry, textures, quests, and co-op playable standalone.",
+      "actual_result": "STANDALONE VERIFIED LIVE (5/5 maps, 6/6 co-op, 0 errors).",
+      "failure_reason": "None (not BO7 native).",
+      "runtime_verification_status": "STANDALONE_VERIFIED",
+      "applicable_blackwing_tool_upgrades": [
+        "Client Builder",
+        "Runtime Builder",
+        "World Selector",
+        "Package Builder"
+      ],
+      "next_actionable_experiment": "P1000-001",
+      "priority_score_0_100": 97.1
+    },
+    {
+      "experiment_id": "P1000-018",
+      "category_id": "C02",
+      "technical_hypothesis": "Evaluate Hinatyu BO3->MW2019(IW8)->BO7 intermediate conversion (XModelSurfs + XPAK) against existing xmodel_payload_adapter.py.",
+      "required_engine_capability": "REQ-EXT-02-MIN: Authorized BO7 custom zone / XPAK / XModel registration interface",
+      "existing_evidence": "Audited ProjectHiNAtyu public repos & dev diaries (2026-12-03): MW2019 intermediate format is technically valid, but ZERO public BO7 ZoneTool linker, XPAK builder, or authorized BO7 zone-mount API exists.",
+      "previous_related_experiments": [
+        "P1000-001",
+        "P1000-002"
+      ],
+      "implementation_requirements": "Do NOT build a redundant offline MW2019/XPAK serializer until Kronos or official BO7 exposes an authorized zone/XModel mount.",
+      "expected_result": "Identify whether public authorized MW2019->BO7 components can remove REQ-EXT-02-MIN.",
+      "actual_result": "CONFIRMED BLOCKED: private/unreleased BO7 zone loader required; loading unsigned .ff/XPAK without an authorized host hook violates security rules.",
+      "failure_reason": "Missing authorized BO7 zone/XModel registration interface (REQ-EXT-02-MIN).",
+      "runtime_verification_status": "BLOCKED_EXTERNAL_INTERFACE",
+      "applicable_blackwing_tool_upgrades": [
+        "Model Converter",
+        "Cross-Game Porter",
+        "Runtime Builder"
+      ],
+      "next_actionable_experiment": "P1000-003",
+      "priority_score_0_100": 64.3
+    },
+    {
+      "experiment_id": "P1000-019",
+      "category_id": "C01",
+      "technical_hypothesis": "Scan all 4,264 BO7 GSC builtins in bo7_api.json and stock_hashed near sprayevent/setsticker/clonebrushmodeltoscriptmodel/loadinfiltransient for any overlooked XModel, decal, or nav builtin.",
+      "required_engine_capability": "BO7 GSC builtin table",
+      "existing_evidence": "Full scan of 4,264 builtins + stock_hashed completed 2026-12-03.",
+      "previous_related_experiments": [
+        "P1000-001",
+        "P1000-016"
+      ],
+      "implementation_requirements": "Read-only static audit (completed).",
+      "expected_result": "Identify any hidden XModel/decal/nav builtin.",
+      "actual_result": "CONFIRMED: 0 custom XModel/Material/GfxImage registration builtins exist across all 4,264 BO7 builtins. Found 2 useful builtins: getclosestreachablepointonnavmesh (nav reachability!) and setrefimage/setshader. Exact stock_hashed lines logged for Claude.",
+      "failure_reason": "No native XModel registration builtin exists in BO7 GSC (confirms REQ-EXT-02-MIN requires host/zone extension).",
+      "runtime_verification_status": "LIVE_VERIFIED_PASS",
+      "applicable_blackwing_tool_upgrades": [
+        "Zombie Spawn Maker",
+        "Map Maker",
+        "Auto Tester"
+      ],
+      "next_actionable_experiment": "P1000-003",
+      "priority_score_0_100": 94.3
+    },
+    {
+      "experiment_id": "P1000-020",
+      "category_id": "C15",
+      "technical_hypothesis": "Run full 8-9 zone Hybrid Kino (doors, power, 5 perks, box, teleporter, PaP, rounds 1-7) in BO7 Ashes Lake House theatre (v32/v36).",
+      "required_engine_capability": "Stock BO7 slabs/house + mp_agent::spawnnewagentaitype + spawnscriptable perks",
+      "existing_evidence": "Claude live v32 (camotest_20261203_214055, 74-77 FPS, rounds 1-7) & v36 Lake House cinema (camotest_20261203_222907/225318, 60-80 entities, rounds 1-5, zombies reached player in all 6 rooms).",
+      "previous_related_experiments": [
+        "P1000-007",
+        "P1000-009"
+      ],
+      "implementation_requirements": "Codex integrates kino_house.py + mp_agent spawner + spawnscriptable perks into Map Maker.",
+      "expected_result": "Playable multi-room Hybrid Kino inside BO7.",
+      "actual_result": "LIVE VERIFIED PASS (HYBRID BO7 — NOT native BO3 XModel; native_bo7_certified remains false).",
+      "failure_reason": "None for Hybrid BO7.",
+      "runtime_verification_status": "LIVE_VERIFIED_PASS",
+      "applicable_blackwing_tool_upgrades": [
+        "Map Maker",
+        "Zombie Spawn Maker",
+        "Perk Maker",
+        "Auto Tester"
+      ],
+      "next_actionable_experiment": "P1000-001",
+      "priority_score_0_100": 98.0
+    },
+    {
+      "experiment_id": "P1000-021",
+      "category_id": "C03",
+      "technical_hypothesis": "Can the existing Native Asset Bridge extract one source-traceable original Kino map surface into a dependency-complete offline sample while preserving its triangle data, UVs, normals, material name, and source texture channels?",
+      "required_engine_capability": "No game capability for offline preparation; native acceptance still requires authorized REQ-EXT-02 model and REQ-EXT-01/03 material registration.",
+      "existing_evidence": "D:/zm_bo7_map_export/kino/graywolf/bo3/maps/zm_theater.glb; node world/t7_wood_burned; GLB SHA256 AFD236E668287E81B1E53927F4792D91D0DBA68AEF00002BD12C66942331EE7B; source manifest kino_source.json identifies graywolf_map and the same GLB.",
+      "previous_related_experiments": [
+        "P1000-002",
+        "P1000-003"
+      ],
+      "implementation_requirements": "Use existing xmodel_payload_adapter and Native Asset Bridge; preserve source files; copy only resolved source texture channels with hashes; no zone writing or registration.",
+      "expected_result": "A reproducible offline sample with exact source geometry attributes, material linkage, texture hashes, package integrity checks, and native status blocked.",
+      "actual_result": "OFFLINE PREPARATION PASS: 12 triangles, 16 payload vertices, original material t7_wood_burned, original UVs/normals, albedo and normal files resolved; package dependency/SHA validation passed. The surface is not a standalone XModel.",
+      "failure_reason": "No authorized BO7 custom XModel/material registration host interface. Offline sample does not clear native acceptance.",
+      "runtime_verification_status": "OFFLINE_PREPARATION_VERIFIED_NATIVE_BLOCKED",
+      "applicable_blackwing_tool_upgrades": [
+        "Native Asset Bridge",
+        "Model Maker",
+        "Map Maker",
+        "Cross-Game Porter"
+      ],
+      "next_actionable_experiment": "P1000-001: revisit only when a documented authorized BO7 registration interface or linker becomes available; meanwhile locate a genuine standalone Kino model with traceable provenance.",
+      "priority_score_0_100": 90.0
+    },
+    {
+      "experiment_id": "P1000-022",
+      "category_id": "C02",
+      "technical_hypothesis": "Can Blackwing validate IWff version-0x19 fastfile framing and block bounds offline without decompression, signature verification, DLL execution, or any runtime registration claim?",
+      "required_engine_capability": "No runtime capability for structural parsing; internal asset dependency enumeration would require a verified BO7 zone/asset-pool parser.",
+      "existing_evidence": "Synthetic valid/malformed fixtures and 10 small installed local .ff containers; existing tools/re/bo7_ff_reader.py and Native Asset Bridge integration.",
+      "previous_related_experiments": [
+        "P1000-003",
+        "P1000-018"
+      ],
+      "implementation_requirements": "Bounds-check 0xE0 header, IWC framing, known compression IDs, secure framing extent, block payload/alignment, and declared uncompressed totals; explicitly mark signature and runtime checks not performed.",
+      "expected_result": "Malformed containers fail closed; structurally consistent containers get an honest offline report only.",
+      "actual_result": "OFFLINE STRUCTURE PASS: 7 synthetic validator/CLI tests passed; 10 small local BO7-style containers passed framing and length checks. No decompression, signature validation, internal dependency enumeration, or runtime load was attempted.",
+      "failure_reason": "Internal asset dependencies cannot be proven from the outer container header/block table; requires a verified asset-pool parser and reference semantics.",
+      "runtime_verification_status": "OFFLINE_STRUCTURE_ONLY_NATIVE_BLOCKED",
+      "applicable_blackwing_tool_upgrades": [
+        "Native Asset Bridge",
+        "Map Package Inspector",
+        "Studio Health"
+      ],
+      "next_actionable_experiment": "P1000-001: require an authorized asset-pool/dependency parser before claiming fastfile dependencies; do not run unsigned loaders or claim signature validity.",
+      "priority_score_0_100": 73.0
+    },
+    {
+      "experiment_id": "P1000-023",
+      "category_id": "C21",
+      "technical_hypothesis": "Can BO7 collision tiles be authored offline for a bounded subset by encoding Havok compound roots composed only of box shapes?",
+      "required_engine_capability": "BO7-compatible collisiontile wrapper plus supported runtime registration/loading for collision; current writer only covers box compounds offline.",
+      "existing_evidence": "Claude shared group_chat.md at 2026-12-04 19:25: tools/bo7_collision_boxes.py; local zm_sat_ruby stock tiles 7 (24 boxes) and 12 (1 box); tools/tests/test_bo7_collision_boxes.py.",
+      "previous_related_experiments": [
+        "P1000-001",
+        "P1000-021"
+      ],
+      "implementation_requirements": "Preserve the existing box-only writer; add no claims or other shapes without named field evidence and byte-identical stock round trips. Keep Claude ownership of the codec/gate respected.",
+      "expected_result": "Offline decode/encode preserves supported stock tiles byte-for-byte and generated box collision passes geometric checks; BO7 live load is a separate acceptance test.",
+      "actual_result": "PARTIAL OFFLINE PASS: Claude reports byte-identical round trips for two compound-of-box stock tiles and ray-tested floor, wall, stairs, ramp, and catwalk shapes. Codex targeted suite passed 12/12 across the collision writer, codec delegation, and fail-closed package guards. No BO7 load or package integration.",
+      "failure_reason": "Compressed-mesh roots (0x207), non-box shape types, and tiles with pre-TAG0 data are refused. Collision has not been registered or tested in BO7.",
+      "runtime_verification_status": "OFFLINE_PARTIAL_VERIFIED_NATIVE_BLOCKED",
+      "applicable_blackwing_tool_upgrades": [
+        "Map Maker",
+        "Native Development Kit",
+        "Auto Tester"
+      ],
+      "next_actionable_experiment": "After Claude releases the shared test window, test the collision codec on an isolated copied fixture through the strict per-type gate, without overwriting the shared score. Do not integrate package output until the remaining world assets and authorized signature-preserving route are established.",
+      "priority_score_0_100": 88.0
+    },
+    {
+      "experiment_id": "P1000-024",
+      "category_id": "C42",
+      "technical_hypothesis": "Can the installed Stock Mod Zones v4.10 own_map route be used for an independent Blackwing map without disabling publisher signature verification?",
+      "required_engine_capability": "A documented, authorized, signature-preserving own_map registration configuration compatible with installed Kronos; plus valid map assets.",
+      "existing_evidence": "Read-only audit of installed Stock Mod Zones v4.10 README/mod.json and loader contract; local contract labels the route offline-only and names Kronos v1.41. The mod.json states mod.ff checks exempt the publisher signature.",
+      "previous_related_experiments": [
+        "P1000-018",
+        "P1000-022"
+      ],
+      "implementation_requirements": "Use only the documented interface while publisher signature verification remains enabled. Do not install or launch until an authorized configuration is identified and approved for a live test.",
+      "expected_result": "An own_map package receives a distinct map ID and can be selected without bypassing publisher signatures.",
+      "actual_result": "BLOCKED BY SECURITY POLICY: the available installed config explicitly exempts publisher-signature checking. README documents settings but does not establish that this exception is optional. No install or runtime test performed.",
+      "failure_reason": "The only inspected own_map implementation conflicts with the project rule forbidding signature bypass; no signature-preserving alternative or Kronos v1.42 compatibility evidence was found.",
+      "runtime_verification_status": "BLOCKED_SECURITY_POLICY",
+      "applicable_blackwing_tool_upgrades": [
+        "Blackwing Client",
+        "Custom Map Registration",
+        "Studio Health"
+      ],
+      "next_actionable_experiment": "Look for a newly documented, authorized, signature-preserving registration interface. Revisit this route only if its config can preserve publisher verification; otherwise keep it disabled.",
+      "priority_score_0_100": 83.0
+    }
+  ]
+}

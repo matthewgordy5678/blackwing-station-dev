@@ -39,14 +39,24 @@
       }
     },
     "map_maker": {
-      "current_version": "source-2026.12.04-registry-targets",
+      "current_version": "source-2026.12.04-native-preflight-box-status",
       "new_improvements": [
-        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered.",
+        "Added a Map Maker More-tab workflow that reads recipe.json, solid.json and an optional source quest file, then emits an offline extras package with connected-waypoint matches, unresolved steps and candidate portal/trial locations.",
+        "Output validation prevents writing inside the read-only map export or over map/quest inputs; existing output changes use an atomic write and timestamped backup.",
+        "Registered the helper in the existing Map Maker EXE package; packaged startup smoke passed.",
+        "Added Advanced > Audit BO3 script calls (offline), which writes source-located external API call findings through the existing evidence-gated scanner; it does not rewrite or certify scripts.",
+        "Clarified the existing from-scratch routes: blank hybrid projects require a BO7 host, while a no-host standalone project creates a fresh Blackwing/Godot world; native BO7-from-zero export is explicitly blocked rather than implied.",
+        "Native preflight text distinguishes Claude's offline box-compound collision writer from the retired generic 264-byte stub; Map Maker still does not package or runtime-load native collision."
       ],
       "pending_integrations": [
-        "Affected EXE build and packaged smoke are in progress.",
-        "Drive and GitHub source/EXE SHA verification pending.",
-        "Manual GUI click-through pending; no live game claim."
+        "Feature-level click-through of the new More-tab action remains pending; source wiring and packaged startup smoke passed.",
+        "Rebuild and exercise the packaged script-audit menu action after Claude releases the live-test window.",
+        "Cloud collaboration remains unavailable; this code path is offline only.",
+        "A box-only compound collision writer now has offline round-trip and ray-check evidence, but it is not integrated into the package builder or verified in BO7. Compressed-mesh/other Havok shapes, gfx_map/streamed-world and AI-graph writers remain open. Stock Mod Zones v4.10 own_map is documented but not live-tested with Blackwing; its current signature-check behavior conflicts with the no-bypass rule.",
+        "Rebuild and click-test the current Map Maker EXE after Claude closes BO7; do not install while it is running.",
+        "Native BO7 blank-world export remains blocked. Collision has limited offline box-compound support only; world/streaming and AI-graph writers remain missing, and the own_map route is live-unverified and currently conflicts with the no-signature-bypass rule.",
+        "Expose an offline box-only collision preparation action in Map Maker only after a project-to-box mapping is validated; this update changes status/preflight only and does not alter the GUI or create packages."
       ],
       "remaining_bugs": [
         "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
@@ -54,26 +64,38 @@
       "responsible_agent": "Codex",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04T09:44:58",
-        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "at": "2026-12-04T19:30:00-05:00",
+        "summary": "Focused native-map source suite passed 12/12 for the box-only collision writer, collisiontile codec delegation and fail-closed own_map preflight. Offline tests only; no Map Maker GUI/EXE click-through, package install, aggregate strict-gate run, or BO7 runtime proof.",
         "test_files": [
-          "tools.tests.test_cod_coverage",
-          "tools.tests.test_all_cod_unified"
+          "tools.tests.test_bo7_collision_boxes",
+          "tools.tests.test_newmap_codec_collisiontile"
+          ,"tools.tests.test_own_map_package_guards"
         ]
       },
       "last_packaged_gui_smoke": {
-        "status": "passed",
-        "at": "2026-12-04",
-        "summary": "EXE built 04:28, standard start smoke ok, same SHA-256 on the Drive mount. New window not clicked in the packaged EXE."
+        "status": "pending",
+        "summary": "Current source is newer than the installed/package copy. No packaged launch or feature click-through was run because Claude is testing BO7; the prior startup smoke applies to an older source build.",
+        "window_title": "Blackwing Map Maker"
       },
-      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
-      "file_ownership": "Claude edited 2026-12-04 04:20-04:40 (Codex owns the tool): see group_chat.md",
-      "exe_build_status": "in_progress",
+      "gui_integration_status": "Map Maker exposes local offline authoring/build and an existing Cross-device transfer (private LAN) path. Drive-folder export is a local copy only; cloud sync is not verified. Native BO7 no-host map loading remains unverified.",
+      "file_ownership": "Codex owns own_map_extras_data.py, its tests, Map Maker GUI/registry integration, generated own-map extras data, and the EE core file-handle cleanup. Claude-owned bo3_own_map*.py / own_map engine scripts remain untouched.",
+      "exe_build_status": "source_changed_rebuild_pending_cod25_running",
       "delivery_channels": {
-        "offline_workflow": "implemented_for_declared_target_backends",
+        "offline_workflow": "implemented_local_map_authoring_portable_project_package_and_local_build",
         "browser_app": "not_implemented",
-        "cloud_project_sync": "not_implemented",
-        "local_lan_access": "not_implemented"
+        "cloud_project_sync": "not_implemented; Drive-folder publish writes a local copy and reports cloud_synced=false until remote replication is independently confirmed",
+        "local_lan_access": "implemented_private_LAN_project_send_receive_with_temporary_access_code; unencrypted; private_addresses_only; not_public_Internet",
+        "drive_source_archive": "Updated existing tools_source.zip in place; remote re-download SHA-256 verified. This verifies archive sync only, not cloud project collaboration or online execution.",
+        "github_source": "Pushed 15 selected source/test/doc/data files to blackwing-station-dev commit 9c7b790; publish-safety and focused repository tests passed. Other agents’ in-progress changes stayed unstaged."
+      },
+      "source_sync_status": {
+        "drive_status": "sha256_verified",
+        "drive_file_id": "1YHJbUJ9ScEhAGUrQoPUX7HEWzWIxDP9x",
+        "drive_sha256": "E682C734483A8354B00CA2E9968130CA446A5CA9B4922DFFF3650529BBDD3DBE",
+        "drive_bytes": 25286309,
+        "github_status": "pushed",
+        "github_commit": "9c7b790",
+        "verified_at": "2026-12-04T17:11:22-05:00"
       }
     },
     "cod_clipboard": {
@@ -368,32 +390,40 @@
       "github_sync_status": "pushed_bedb8b3"
     },
     "asset_hub": {
-      "current_version": "source-2026.12.04-registry-targets",
+      "current_version": "source-2026.12.04-source-qa",
       "new_improvements": [
-        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered.",
+        "Added a Source QA tab that invokes the existing material, GLB rig/animation, and map-entity lighting analyzers and saves separate local reports without modifying source assets.",
+        "Registered the shared QA adapter and analyzers for the existing Asset Hub package."
       ],
       "pending_integrations": [
-        "Affected EXE build and packaged smoke are in progress.",
-        "Drive and GitHub source/EXE SHA verification pending.",
-        "Manual GUI click-through pending; no live game claim."
+        "Rebuild and launch the packaged Asset Hub EXE, then click each Source QA action with a disposable fixture.",
+        "Synchronize verified source and EXE to the existing Drive location and compare SHA-256.",
+        "Cloud/browser access is not implemented; this update is offline-only."
       ],
       "remaining_bugs": [
-        "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
+        "No browser or cloud project service is connected to Asset Hub.",
+        "Material registration, animation playback, and lighting behavior inside BO7 are not verified."
       ],
       "responsible_agent": "Codex",
-      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "gui_integration_status": "Asset Hub Source QA page wired to existing analyzers; source tests passed; packaged click-through pending.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04T09:44:58",
-        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "at": "2026-12-04",
+        "summary": "86 focused tests passed across Source QA, evidence-based materials, GLB structure checks, lighting source extraction, script call analysis, room adapter, and Texture Tool; syntax and registry JSON checks passed. Offline only.",
         "test_files": [
-          "tools.tests.test_cod_coverage",
-          "tools.tests.test_all_cod_unified"
+          "tools.tests.test_asset_source_qa",
+          "tools.tests.test_bw_material_converter",
+          "tools.tests.test_bw_animation_converter",
+          "tools.tests.test_bw_lighting_converter",
+          "tools.tests.test_script_compat_layer",
+          "tools.tests.test_modular_room_adapter",
+          "tools.tests.test_texture_tool"
         ]
       },
-      "exe_build_status": "in_progress",
+      "exe_build_status": "source_changed_rebuild_pending",
       "delivery_channels": {
-        "offline_workflow": "implemented_for_declared_target_backends",
+        "offline_workflow": "implemented_local_source_analysis",
         "browser_app": "not_implemented",
         "cloud_project_sync": "not_implemented",
         "local_lan_access": "not_implemented"
@@ -464,35 +494,44 @@
       }
     },
     "ee_maker": {
-      "current_version": "source-2026.12.04-registry-targets",
+      "current_version": "source-2026.12.04-ee-safe-file-reads",
       "new_improvements": [
-        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered."
+        "Target choices now come from the per-tool shared compatibility matrix; only declared exporter routes are offered.",
+        "Changed EE core read paths to context-managed file access; the focused EE suites now complete without ResourceWarnings.",
+        "Map Maker already has an EE steps tab with step placement/checking and two-way EE Maker import/export; the dedicated EE Maker EXE remains available for quest/boss authoring and script packaging."
       ],
       "pending_integrations": [
-        "Affected EXE build and packaged smoke are in progress.",
-        "Drive and GitHub source/EXE SHA verification pending.",
-        "Manual GUI click-through pending; no live game claim."
+        "Synchronize changed EE core/test sources and rebuilt EE Maker EXE to existing Drive copies; verify hashes.",
+        "Feature-level packaged GUI click-through remains pending; build runner startup smoke passed.",
+        "No in-game test was run; BO7 runtime behavior is not certified."
       ],
       "remaining_bugs": [
         "Other Call of Duty releases without a verified adapter remain unsupported; internet/cloud delivery is not implemented by this change."
       ],
       "responsible_agent": "Codex",
-      "gui_integration_status": "Existing GUI now sources target choices from the shared compatibility registry; actual GUI click-through pending.",
+      "gui_integration_status": "Dedicated EE Maker stays standalone; Map Maker already provides spatial step editing plus import/export. No duplicate EE application was created.",
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04T09:44:58",
-        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "at": "2026-12-04T14:45:00",
+        "summary": "16 Map Maker/EE tests, 18 EE any-map tests and 38 EE merge/round-trip checks passed; file-handle warnings were removed. These are offline tests only.",
         "test_files": [
-          "tools.tests.test_cod_coverage",
-          "tools.tests.test_all_cod_unified"
+          "tools.tests.test_map_buyables_ee",
+          "tools.tests.test_ee_anymap",
+          "tools.tests.test_ee_merge_1201f"
         ]
       },
-      "exe_build_status": "in_progress",
+      "exe_build_status": "built_smoke_ok_2026-12-04",
       "delivery_channels": {
         "offline_workflow": "implemented_for_declared_target_backends",
         "browser_app": "not_implemented",
         "cloud_project_sync": "not_implemented",
         "local_lan_access": "not_implemented"
+      },
+      "last_packaged_gui_smoke": {
+        "status": "passed",
+        "at": "2026-12-04T14:44:56",
+        "summary": "Blackwing EE Maker EXE rebuilt; build runner smoke returned ok. No live game launch.",
+        "window_title": "Blackwing EE Maker"
       }
     },
     "hud_maker": {
@@ -723,12 +762,176 @@
     "texture_tool": {
       "last_regression_test": {
         "status": "passed",
-        "at": "2026-12-04T09:44:59",
-        "summary": "41/41 shared CoD target regression tests passed; this validates the shared target registry and exercised exporters offline, not live BO7 runtime behavior.",
+        "at": "2026-12-04",
+        "summary": "Texture Tool suite passed in the 86-test focused run, including pack tampering, conflict rejection, guarded install, backup, and restore cases. No game was launched.",
         "test_files": [
-          "tools.tests.test_cod_coverage",
-          "tools.tests.test_all_cod_unified"
+          "tools.tests.test_texture_tool"
         ]
+      },
+      "current_version": "source-2026.12.04-camo-pack",
+      "new_improvements": [
+        "The existing Texture Tool now includes Camo Pack authoring/validation with source hashes, conflict checks, a guarded local install, backup receipts, and safe restore; no new app was added."
+      ],
+      "pending_integrations": [
+        "Rebuild the existing Texture Tool EXE and smoke-test the packaged Camo Pack controls.",
+        "Verify Drive synchronization by SHA-256.",
+        "Cloud/browser access and live BO7 behavior are not established by this change."
+      ],
+      "remaining_bugs": [
+        "Configured Kronos Camos folder was absent during delegated verification; no pack was installed.",
+        "Camo appearance on weapons, characters, or environment requires authorized live verification.",
+        "Cloud project synchronization is not implemented."
+      ],
+      "exe_build_status": "source_changed_rebuild_pending",
+      "delivery_channels": {
+        "offline_workflow": "implemented_local_texture_and_camo_pack_workflow",
+        "browser_app": "not_implemented",
+        "cloud_project_sync": "not_implemented",
+        "local_lan_access": "not_implemented"
+      }
+    },
+    "newnav_navmesh": {
+      "current_version": "source-2026-12-04-navmesh-extract",
+      "new_improvements": [
+        "Reads navmesh from srv_*.ff using bo7_map_inspect's Zone class",
+        "Extracts raw navmesh blobs byte-for-byte with checksum validation",
+        "Creates flat/hole/stairs test navmesh placeholders with valid checksums",
+        "Validated on srv_zm_sat_ruby.ff: 547840 bytes, version 3, checksum OK"
+      ],
+      "pending_integrations": [
+        "Real navmesh generation requires NavPower SDK; current tool only creates checksum-valid placeholders",
+        "Integration with new map compiler pipeline pending"
+      ],
+      "remaining_bugs": [
+        "Cannot generate functional in-game navmesh without NavPower SDK"
+      ],
+      "responsible_agent": "Kilo",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "Navmesh extraction from srv_zm_sat_ruby.ff validated: 1 asset, 547840 bytes, version 3, checksum matches"
+      }
+    },
+    "newnav_ai": {
+      "current_version": "source-2026-12-04-ai-extract",
+      "new_improvements": [
+        "Parses aipaths, tacgraph, aimarkup_generated from srv_*.ff files",
+        "Extracts raw AI asset blobs for byte-for-byte comparison",
+        "Compares AI asset sizes across 7 stock maps (firefly, ruby, mantis, locust, hornet, scarab, ztron4)",
+        "Identifies smallest AI assets: aipaths=ruby(373KB), tacgraph=ztron4(3.6MB), aimarkup=ruby(64KB)/mantis(58KB)",
+        "Generates empty AI template JSON for new maps"
+      ],
+      "pending_integrations": [
+        "AI file format parsing (node/edge structure) not yet implemented",
+        "Integration with new map compiler pipeline pending"
+      ],
+      "remaining_bugs": [
+        "AI blob format is proprietary; only raw extraction available"
+      ],
+      "responsible_agent": "Kilo",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "AI assets extracted from all 7 stock srv_zm_sat_*.ff maps; sizes compared and smallest identified"
+      }
+    },
+    "newnav_map_analysis": {
+      "current_version": "source-2026-12-04-map-analysis",
+      "new_improvements": [
+        "Analyzes map geometry from parsed entity JSON (2857 entities for ruby)",
+        "Extracts world bounds, floors/walls, spawns, doors, triggers",
+        "Identifies stuck spots (placeholder - needs brush collision parsing)",
+        "Checks for map holes: floor holes, wall-floor gaps, spawns in walls, doors to nowhere, OOB exits",
+        "Generates top-down floor plan PNG with grid overlay",
+        "Validated on zm_sat_ruby entities: bounds 659k x 633k, 63 brushmodels, 1073 spawn candidates, 44 triggers, 316 zones"
+      ],
+      "pending_integrations": [
+        "Brush collision parsing for accurate stuck-spot detection",
+        "Room graph analysis for door connectivity verification",
+        "Run on Nacht and Kino map entity data when available"
+      ],
+      "remaining_bugs": [
+        "Spawn detection over-counts (script_struct not filtered properly)",
+        "Door detection needs script_brushmodel targetname patterns",
+        "Hole detection requires collision testing not yet implemented"
+      ],
+      "responsible_agent": "Kilo",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "Map analysis ran on ruby_entities.json; all subcommands functional"
+      }
+    },
+    "newhost_planb": {
+      "current_version": "source-2026-12-04-planb-verify",
+      "new_improvements": [
+        "Verifies Plan B far empty corner at x:-31130, y:66355 in zm_sat_ruby",
+        "Extracts world bounds from navmesh (playable area) and entities (full world)",
+        "Checks stock asset visibility (models, lights, fog, sky, terrain) from corner",
+        "Scans for script/zone/kill-area hazards",
+        "Found: target corner OUTSIDE navmesh playable area (navmesh box: X -3403 to 5195, Y -4044 to 2574), but may be inside world bounds"
+      ],
+      "pending_integrations": [
+        "World bounds extraction from client ff map_ents binary format",
+        "Distance calculation from streamed parts",
+        "Full hazard scanning from entity data"
+      ],
+      "remaining_bugs": [
+        "Client ff map_ents parsing not implemented; world_box returns null",
+        "Streamed parts distance calculation needs entity positions"
+      ],
+      "responsible_agent": "Kilo",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "Plan B corner check ran on srv_zm_sat_ruby.ff and zm_sat_ruby.ff; navmesh bounds extracted correctly"
+      }
+    },
+    "newnav_zombie_needs": {
+      "current_version": "source-2026-12-04-zombie-reqs",
+      "new_improvements": [
+        "Extracts minimal zone/spawn/volume entries needed for zombie rounds from entity JSON",
+        "Categories: zombie spawns, player spawns, zones, volumes, doors, power, perks, mystery box, Pack-a-Punch",
+        "Validates minimum requirements for functional zombie map",
+        "Generates zombie requirements template JSON",
+        "Tested on ruby map: 1 zombie spawn, 1 player spawn, 316 zones, 85 volumes, 0 doors, 9 power, 5 perks, 1 mystery box, 0 PaP"
+      ],
+      "pending_integrations": [
+        "Run on Nacht and Kino entity data when available",
+        "Integration with map compiler for auto-generation"
+      ],
+      "remaining_bugs": [
+        "Perk detection false positives (EE machines detected as perks)",
+        "Door detection needs script_brushmodel with buy/barrier targetnames",
+        "Zombie spawn detection needs proper classname filtering"
+      ],
+      "responsible_agent": "Kilo",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "Zombie requirements extracted and validated on ruby_entities.json; validation correctly identifies boss-fight map limitations"
+      }
+    },
+    "newhost_anti_check": {
+      "current_version": "source-2026-12-04-anti-check",
+      "new_improvements": [
+        "Independent reader for Anti's writer outputs",
+        "Compares two JSON structures recursively with path tracking",
+        "Validates Anti's output against required schema (zombie_spawns, player_spawns, zones, volumes, doors, power, perks, mystery_box, pack_a_punch)",
+        "Reports type mismatches, missing keys, list length differences, value mismatches"
+      ],
+      "pending_integrations": [
+        "Run comparison when Anti's writer outputs are available",
+        "Integration with CI for automated diff reporting"
+      ],
+      "remaining_bugs": [
+        "No Anti output available yet for comparison"
+      ],
+      "responsible_agent": "Kilo",
+      "last_regression_test": {
+        "status": "passed",
+        "at": "2026-12-04",
+        "summary": "Anti check tool created and schema validation functional"
       }
     }
   }

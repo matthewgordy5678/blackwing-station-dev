@@ -8,6 +8,50 @@ Automatic failover: if Antigravity becomes unavailable, Codex takes its unfinish
 
 Current ownership: Claude—authorized live tests/runtime evidence; Antigravity—native registration alternatives and Kilo's unfinished engine/navigation work; Codex—continuous existing-tool integration, shared systems, Studio/GUI, regression/release/Drive; Kilo—engine/navigation on return. Codex inherits Antigravity's remaining assignments on failover.
 
+## ONE-BUTTON COPY & PASTE: the seven blockers (owner directive 2026-12-04, permanent top priority)
+
+Goal: Copy Map -> Paste Map -> Convert -> Build -> Register -> Play, no manual repair. Fix in the shared tools, never for one map only; then run it over all discovered maps.
+Plans side by side, all fed by the same converter: A native BO7 maps; B our maps on BO7 host maps (works today); C script library that plays missing functions; D other allowed asset builders; E standalone Blackwing engine; F own client and SDK. BO7 stays the main goal.
+Last resort plans: G own modular conversion technology (reader/writer, material, skeleton, script, collision parts); H smallest experiments first: one clear window, one moving model, one moving door, one original gun move, one quest step, then whole maps. Experiments are data/experiments.json ("Project 1000"): really different ways only.
+Failover plans: I replace a failing part with our own; J other allowed BO7 interfaces; K one intermediate format that keeps everything; L independent engine; M keep the BO7 backend ready. Say for each failure: our mistake, missing data, wrong format, or the engine can not do it. Keep all working parts.
+A way that failed is written down (`py -3.12 tools\agent_board.py tried <blocker>`, data/experiments.json) and not repeated without new evidence; then a really different way is tried on a small lab map first.
+Roles since 2026-12-04: Claude live tests and engine limits; Codex converter, linker, readers, tools; Antigravity materials, animation, light, parallel conversion; Kilo scripts, collision, gameplay.
+Solved = seen working in BO7 (or a named outside dependency is written down). No encryption, anti-cheat or protected-interface bypass. Do not disturb a live test.
+
+- [ ] 1 MATERIALS (Codex builds, Claude looks in BO7). Current hybrid surface output is reported as solid + self-lit; the existing Texture Tool can author alpha/cutout/transparent/emissive BO3 materials, but that is not proof those properties render on the hybrid BO7 path. Next: trace alpha/opacity/emissive from source material through package generation and identify a verified supported hybrid carrier/backend for each mode. Smoke, particles, and animated textures remain unverified.
+- [ ] 2 SCRIPTS (Codex builds the translator, Claude tests). Now: doors, perks, box, Pack-a-Punch, power, wall guns, dogs, pads, some traps are read out of the map automatically. Next: elevators, moving platforms, hazards, Easter egg steps as modules; every function we do not know goes in a report.
+- [ ] 3 ANIMATION (Kilo investigates, Claude tests). Current evidence: gun/hand poses are prepared as baked/static output offline; live motion and original BO3 skeleton playback are not verified. Next: test one source prop animation in the standalone/reference path, then document the exact runtime animation interface required for BO7. Characters/zombies are not proven to move from BO3 animation data in BO7.
+- [ ] 4 LIGHT (Claude). Now: BO3 lamps baked per map, strength measured, `--glow` still chosen by eye. Next: read the glow from a live picture, fog, lamps that flicker.
+- [ ] 5 COLLISION (Claude, checked by Antigravity). Now: collision is reconstructed from solid pieces; the shared stairs/seams path has offline checks. A catwalk improvement is reported in the tool, but its universal coverage and live traversal are not yet evidenced. Next: inspect shared catwalk handling, then live-test player floor contact, railing edges, bridges and door clearance on a representative map before marking the fix verified.
+- [ ] 6 READERS (Codex, Kilo/Antigravity review). `tools/oldcod_map_read.py` exists but audit found an empty GLB mesh and placeholder CAST/import artifacts; it is not yet a usable WaW/BO1/BO2 map reader. First fix: produce validated geometry from supported C2M/Husky OBJ exports and report unsupported Radiant brush data honestly. Validate against lawful WaW/BO1/BO2 source exports. BO4 remains encrypted/unsupported and BO6 is not installed.
+- [ ] 7 ONLINE (Codex prepares, owner + a friend test). Now: nothing proven with two PCs. Next: a checklist for host, join, rejoin, map, guns, enemies, doors, perks, revive, rounds. Localhost is not proof.
+
+## Permanent multi-path fallback program — owner directive 2026-12-04
+
+Keep these parallel routes interoperable through shared formats and backend contracts: (A) genuine native BO7 conversion; (B) labeled BO7 host-map hybrid; (C) universal script/gameplay compatibility modules; (D) alternative authorized asset builders/loaders; (E) independent Blackwing standalone runtime; (F) Blackwing Client/SDK independence from Kronos. Native BO7 remains the primary objective. Standalone or hybrid functionality is a useful route and never evidence of native support.
+
+For each blocker: record exact failure and evidence; investigate genuinely different authorized approaches; run the smallest controlled experiment; compare compatibility/performance/fidelity/stability; integrate verified winners into existing tools; preserve working fallbacks; and apply improvements universally to all 17 discovered maps and future imports. Keep the experiment database current and do not repeat failed approaches without new evidence. When BO7's available interfaces block progress, continue the corresponding standalone/runtime work and other independent assignments.
+
+## Permanent last-resort engineering directive — owner directive 2026-12-04
+
+If the primary and fallback routes fail, root-cause the exact technical limitation and split it into the smallest independent tests. Continue the BO7 objective, but pursue independent working routes in parallel rather than repeating a blocked approach. Upgrade existing tools first; build replacement readers/writers, package validators, material/shader or skeleton/animation converters, script translators, collision/physics compilers, and runtime adapters only when the existing implementation has a specific documented gap.
+
+Use Project 1000 for genuinely distinct hypotheses, not repetitions or filler. Each record must state the hypothesis, required engine capability, existing/related evidence, minimal implementation, actual test/result, failure cause or runtime proof, affected reusable tools, and next action. Test one transparent pane, one animated actor, one moving door, one weapon animation, and one quest independently before combining them. Native BO7 status requires authorized in-game evidence; offline and standalone results remain separate.
+
+Keep all six routes interoperable: (A) native BO7 map conversion, (B) labeled hybrid BO7 host-map conversion, (C) universal script/gameplay compatibility, (D) alternative authorized builders/loaders, (E) standalone Blackwing Runtime, and (F) independent Blackwing Client/SDK. If a required BO7 capability is unavailable, record the exact function/format/dependency and continue independent work. Keep existing security restrictions, backups, regression tests, ownership, launch approval, installation safety, and hash-verified delivery requirements.
+
+## Permanent architectural failover — owner directive 2026-12-04
+
+If a converter/loader/backend fails, identify whether the cause is Blackwing code, missing source data, format incompatibility, or an unavailable engine interface. Replace or redesign only the failed subsystem and preserve all working tools, projects, formats, and pipeline stages. Keep asset, script, material, animation, collision, conversion, and runtime components interchangeable through existing shared contracts. Do not restart the platform or create parallel duplicates without a demonstrated gap and migration/rollback plan.
+
+Maintain five routes: (I) build a Blackwing replacement for a proven failing subsystem; (J) investigate alternate authorized BO7 interfaces; (K) evolve the Universal SDK's intermediate asset/gameplay representation while marking unsupported fields explicitly; (L) continue the standalone Zombies runtime; (M) keep the BO7 adapter modular for future supported interfaces. Preserve source provenance and fidelity data where the format can represent it; never imply unsupported gameplay was translated. Revisit blocked routes only when new evidence/technology appears. The native BO7 target remains; continue independent engineering if a specific host dependency is external.
+
+Current evidence-based blocker corrections (2026-12-04):
+- `tools/oldcod_map_read.py` is not yet a functional geometry reader: the current writer emits an empty GLB and placeholder CAST/import artifacts. Do not count this as WaW/BO1/BO2 reader completion.
+- The current runtime material path is described by the owner as solid/self-lit only; the Texture Tool's BO3 alpha/transparent/emissive authoring is not evidence that the BO7 hybrid path renders those properties.
+- The catwalk collision improvement is reported in the shared generator but still needs coverage checks and authorized live traversal evidence.
+- Two-PC multiplayer remains untested; local host/loopback tests do not clear it.
+
 ## Current owner priority refresh
 
 ## Unified Studio workspace consolidation — 2026-12-04
@@ -191,3 +235,87 @@ No duplicate applications were added for these capabilities. The next compatible
 - Registered-tool audit is 72/72 explicitly target-scoped. Game-specific exporters are tested offline; partial modes/rounds remain marked partial. Anti-cheat titles are not targets.
 - Focused verification currently 25/25 target tests, 15/15 unified tests, 21/21 Character/Voice/Text tests, 11/11 HUD/Sound/Weapon tests. Eleven EXE builds are still running; four more changed GUI EXEs require a second batch.
 - Remaining: finish both packaged builds and smoke checks; synchronize modified source/EXEs to existing Drive and GitHub locations and verify hashes. Keep all runtime claims separate from offline exporters.
+
+## BO7 no-host and independent-world routes — 2026-12-04
+- Keep the workstreams independent: Plan A investigates BO7 world/map files; Plan B is Claude's own-map selector test; Plan C is the current isolated hybrid map; Plan D is a true blank world in the existing Blackwing Godot runtime. A failure in Plan A does not stop Plans B/C/D.
+- Map Maker now has a standalone project constructor, host-free checks/planning, standalone build dispatch, and GUI controls for building/opening the Godot project. It explicitly does not claim native BO7 loading.
+- Focused source checks passed for syntax, room dimensions, generated wall height, validation, plan generation and absence of host routing. Full standalone build/packaged EXE testing remains pending; the affected Map Maker EXE must be rebuilt after the active target build finishes.
+- Plan A's existing report says the current toolchain has no writers for `gfx_map`, streaming world data, new Havok collision tiles, `tacgraph` or `aipaths`. Next research should obey `docs/BO7_NEW_MAP_RESEARCH.md`: copy-only inspection and byte-identical round-trip before any mutation; no game launch, installation, protected-file change or security bypass.
+- The shared checkpoint is in `group_chat.md`; source backup is `backups/standalone_map_builder_20261204_101145/`.
+
+## Kino Catwalk and quest integration — 2026-12-04
+- Original Catwalk meshes are present in the BO3 Kino GLB (`t7_metal_floor_catwalk_reinforced_rusty`, `t7_metal_floor_catwalk_reinforced`). The current `imp_kino_lf` project has four overlapping room regions, 235 prop placements and 25 collision/wall shapes in the Catwalk footprint.
+- The import source manifest marks its original mesh/material assets `reference_only_not_loaded_by_bo7`; the current BO7 package does not prove original Catwalk rendering. Keep this distinct from the standalone/BO7 hybrid results.
+- Kino's existing 16-step quest definition (`data/quests/kino_ee.json`) validates with `quest_engine.py` and has a compiled GSC table. This is offline validation, not gameplay verification; do not route it through the older incompatible `ee_core` schema.
+- After the EXE and sync sequence, prepare a separate, source-preserving Kino package using the Catwalk geometry footprint and existing quest data, then hand Claude a live acceptance checklist. No install or BO7 launch from Codex.
+
+## BO2 to BO7 import scope — 2026-12-04
+- The current BO2 target is Plutonium T6 script-only. Its compatibility profile sets custom model and Mod Tools support to false; Map Maker and Asset Hub mark BO2 not applicable. Cross-Game Porter offers script/gameplay-data support, not direct raw BO2 model or whole-map import into BO7.
+- Add BO2 as an import source only for authorized source files already in a supported interchange format or through a documented local parser. Keep per-asset support labels and native BO7 registration separate.
+
+## Harvest perk position source pass - 2026-12-04
+- Added `data/own_maps/zm_harvest_feast_perks.json` in the shared project from read-only BO3 map3 sheets and companion scripts.
+- Validation: all 99 perk rows mapped; 28 unique candidate cabinet positions, 12 active per map setting; 71 rows have no fixed perk-specific spot. Dynamic rotating assignment is explicitly labeled; missing costs/positions are null rather than inferred.
+- Source line references were validated. BO3 sources were not changed; BO7 was not started. Backup of shared handoff/backlog: `backups\harvest_perk_spots_20261204_132843\`.
+
+## Own-map extras generation and EE workflow — 2026-12-04
+- Added `tools/own_map_extras_data.py` as a reusable source-backed generator and wired it into the existing Map Maker More tab. It reads `recipe.json`, `solid.json`, and an optional quest JSON; validates an undirected waypoint graph; matches quest points only within a strict 40-unit radius and only on the connected component; writes atomically; and backs up changed reports.
+- The Map Maker GUI refuses output inside the read-only source export or on top of the quest input. The EXE registry includes the helper so packaged builds can call it.
+- Generated offline reports: Harvest `1516/1516` connected waypoints; `1/31` quest steps matched; 3 trial location candidates (arena size not proven). Nacht `0/175` and Kino `0/759` connected from their selected starts: nearest start points are outside the strict 40-unit threshold, so no placements are emitted. Do not raise the limit to hide this source/graph alignment problem.
+- Harvest has no map-specific relic rows in the available `outbreak_any_relics.gsc`; wildcard rows are not attributed to Harvest. `relics` stays empty until original map-specific names/effects are sourced. The other unresolved quest points need corresponding reachable solid-map points or better source positions.
+- Map Maker already has an EE step tab with on-map placement, checks, save, and two-way EE Maker import/export. Keep the dedicated EE Maker for detailed trigger/reward/boss authoring and script packaging; expose the workflow through Map Maker rather than merging away its standalone use.
+- Cleaned context-managed reads in `tools/ee_core.py` and affected test reads. Focused tests: 7 own-map extras, 16 Map Maker/EE, 18 EE any-map, and 38 EE merge/round-trip checks passed (79 total); Python syntax passed and no ResourceWarnings remained in the rerun.
+- Rebuilt `Blackwing Map Maker.exe` and `Blackwing EE Maker.exe`; both build-runner startup smokes returned `ok`. Feature click-through in the packaged Map Maker remains unverified. BO7 was not launched; no installed mods or BO3 sources were changed.
+- Backup: `backups/own_map_extras_mapmaker_integration_20261204_pre_delivery/` plus the earlier pre-change snapshot `backups/own_map_extras_data_20261204_142630_pre/`. Roll back Map Maker/registry/EE sources from the pre-delivery snapshot; restore generated reports from the same snapshot if needed.
+- Pending delivery: copy sources, reports, docs and rebuilt EXEs to the existing Drive mirror and refresh the shared tools archive; verify cloud SHA-256. GitHub publication is blocked because this source directory has no `.git` checkout or remote.
+
+
+## Antigravity failover checkpoint — 2026-12-04
+- Antigravity is temporarily marked out in `data/agent_board.json`; Codex takes its unfinished Job 9 materials, animation, lighting, clean-map, and codec work until its quota returns. Claude owns live BO7 testing; Kilo's engine/navigation assignments remain with Kilo. No game launch/install or protected files touched.
+- Strict `newmap_gate` full stock checks passed 5/14: map_game_objects, glass_map, com_map, streaminginfo, col_map (all 3/3 same; raw share ≤0.32%). Saved score file is stale.
+- Next three Part 2 codecs fail due to missing `_pack_words` / `_unpack_words` imports; they still encode most data as unnamed words, which will not satisfy the strict raw-data threshold. Need field-level decode, not a superficial import fix.
+- Remaining 9/14: navmesh, map_ents, map_fx_objects, fx_map, gfx_map_trzone, aipaths, collisiontile, tacgraph, gfx_map. `tools/newmap_gate.py` remains Claude-owned and must not be edited.
+- `bw_material_converter.py`, `bw_animation_converter.py`, `bw_lighting_converter.py`, and `bw_build_cache.py` exist. `glb_node_balancer.py` was not found in the tracked tools tree; verify whether an equivalent already exists before adding one.
+- Complete source/test evidence before integrating to GUIs/EXEs; preserve both offline behavior and truthful online/runtime labels. Drive/GitHub synchronization and packaged builds are pending for the failover changes.
+
+
+## Kilo/Claude status review and failover integrations — 2026-12-04
+- Kilo's Nacht EE package exists but is not import-ready: the current quest validator fails `n04_song_complete` (`song`) and `n08_radios_complete` (`lore`). Its candidate teddy/radio locations lack traceable BO3 source file/line citations in the delivered records. Models, song/voice, FX, and interaction animation dependencies are still missing. Keep the package out of production/runtime registration until the schema is made compatible without weakening validation and positions are source-checked. Jobs 7/11/19/23 remain open.
+- Claude's latest shared runtime evidence is the v80 Harvest hybrid test on Ashes (round 1 zombie pursuit/combat contact, 7 doors, power, and 1,516 reported connected waypoints); the note says that test was still running. The `bw_mv_zombie` BO3-bone movement build is offline-only; v91 was queued, with no newer result/screenshot/log in the handoff. Native original model registration is not certified by this.
+- Completed safe integrations: Asset Hub Source QA now calls the existing material, animation-structure, and lighting-source analyzers; Map Maker exposes the shared evidence-gated script-call scan; the existing Texture Tool retains its Camo Pack workflow. Focused suite: 86/86 passed, syntax/registry checks passed. All of these are offline/local capabilities; online cloud/browser access and BO7 runtime verification remain unimplemented/unverified.
+- Pending: rebuild and click-test the existing Asset Hub, Map Maker, and Texture Tool EXEs after the current live-test window is released; synchronize and hash-check their existing Drive copies. Do not change installed mods while BO7 is running.
+
+## Blank map creation in Map Maker — 2026-12-04
+- The existing app supports a blank hybrid BO7-host project and a separate standalone no-host project. The latter creates a fresh Blackwing/Godot world; it does not load in BO7.
+- Clarified the existing New Map UI and added regression coverage for the no-host project contract and truthful native status.
+- Offline check: 32 focused tests passed across Map Maker, map floor guard, gameplay audit, script compatibility, map codec imports and map inspector; changed Python files compile. No packaged feature test was run.
+- Native blank BO7 world output remains blocked by missing gfx_map/streamed-world, Havok collision and AI-graph writers. Stock Mod Zones v4.10 documents an own_map package/selector configuration route, but Blackwing has not live-tested one of its maps through it. The saved gate score is stale; refresh only after Claude releases the active test window.
+- Source delivery: the existing Drive `tools_source.zip` was updated in place and its re-downloaded SHA-256 matched the uploaded archive; the established GitHub source mirror received the tested Map Maker integration at commit `9c7b790` (only 15 selected files staged; other agents' working changes stayed unstaged).
+- No game launch, install, deployment, or installed-file write. Map Maker EXE rebuild and packaged click-through remain pending because Claude's BO7 test is running.
+
+## Own-map route and native codec status — 2026-12-04
+- The own_map setting is a documented package/selector configuration path, not proof of a live custom world. Claude owns BO7 testing.
+- Current map_ents/map_fx_objects/fx_map sources are lossless opaque-block scaffolds; the source unit tests pass, but they do not meet the named-field gate. No fresh gate result is available.
+- Local GrayWolf layout tables identify the collisiontile outer structure but not the semantic Havok 2024.2 field schema. Do not fabricate a serializer or count this as a writer.
+- Next safe work: after the live queue clears, round-trip the smallest collisiontile on an isolated copy before attempting any field change.
+
+## Online/offline Map Maker status — 2026-12-04
+- Offline project authoring/package/build is available; private-LAN project transfer is implemented and source-tested. It uses temporary access codes, private addresses only, and unencrypted transport.
+- Drive-folder project export is not proof of cloud sync. The current share helper returns cloud_synced=false; browser collaboration, remote builds, accounts and public Internet multiplayer remain unimplemented.
+- Native BO7 build/play remains separate and unverified.
+## Independent BO7 map route — security and writer correction (2026-12-04)
+- Stock Mod Zones v4.10 documents an `own_map` selector/package setting, but the installed `mod.json` explicitly says zone validation skips the publisher signature. Under permanent security rules, this configuration is **not authorized for live Blackwing testing**. The loader contract is marked offline-only and lists Kronos v1.41; v1.42 compatibility is unverified. Next step is a signature-preserving authorized interface, not a bypass.
+- Retired the unverified 264-byte collisiontile emitter: it only replaces a name/hash in an opaque blob, has no sample provenance/round-trip/shape proof, and conflicts with the inspected 1,248-byte smallest Ruby tile. The old `own_map_package.py` was a scaffold (BSP returns `None`, BO3 entity text, unresolved zone references); its CLI now fails closed and creates no files.
+- Havok 2024.2 collision writing remains externally blocked: required pieces are authorized SDK/reflection schema or publisher specification, BO7 collisiontile wrapper/reference/hash semantics, and a known-good 2024.2 tile for field-level comparison. Public old-Havok/other-game serializers are not compatible evidence.
+- Strict gate status remains historical 5/14 only; no fresh run was made while Claude may be using the shared test window. The gate's raw-field heuristic also accepts generic `f_*` groups, so a historical pass is not semantic-schema proof. Do not edit `newmap_gate.py` or its shared score file.
+- Added guard tests: 6/6 passed for collision fail-closed behavior and the no-output package preflight. No EXE/live test/package load; native certification unchanged.
+- Backup: `backups/codex_independent_map_guard_20261204_pre/`. Roll back the two tool files and docs/handoff from this snapshot if needed; do not restore the old collision blob to runtime use.
+
+## Box-only collision writer finding and follow-up (2026-12-04)
+- Claude's `tools/bo7_collision_boxes.py` is a distinct, narrow offline writer: compound (`0x209`) roots made of box (`0x105`) shapes. Claude reports two local stock `zm_sat_ruby` tiles round-trip byte-identically and generated floor, wall, stair, ramp and catwalk cases pass ray checks. It refuses compressed-mesh roots, other shapes, and tiles with pre-TAG0 data. This corrects the older broad statement that no collision writer exists; the generic 264-byte emitter remains retired.
+- Codex's focused combined source suite passed 12/12 for the box writer, its collisiontile-codec delegation, and the fail-closed own_map package guards. These are offline unit tests; no BO7 load, package integration, or aggregate strict-gate rerun occurred. Last aggregate gate result remains historical 5/14; Claude reports per-type stock checks for collision, but no gate promotion is recorded here.
+- `tools/own_map_package.py` remains a no-output preflight. Update its blocker text to account for the box-only subset and to name the unsupported roots/wrappers; do not enable package output until the remaining assets and the signature-preserving registration route are verified.
+- Stock Mod Zones `own_map` is still blocked for our live use: installed configuration exempts publisher-signature verification, conflicting with the permanent security rule. Need a signature-preserving authorized configuration/interface; do not test by bypassing signatures.
+- Next independent work: read-only named-field review of `map_ents` and `gfx_map` against local references; Claude retains the shared strict gate and live package queue. Don't edit its codec files or shared score. Preserve native certification as false.
+- Backup: `backups/codex_collision_followup_20261204_192322_pre/`.
+- Read-only schema audits: `gfx_map`/`gfx_map_trzone` have type IDs and size/pointer observations but no named surface/vertex/material/trzone field contract. `map_ents` exposes pointer/count arrays and nested trzone/edge/model records, but several payloads remain unnamed; the local template's provenance is unconfirmed. No semantic writer can be responsibly added until traceable stock fixtures and field/reference meanings are available.
