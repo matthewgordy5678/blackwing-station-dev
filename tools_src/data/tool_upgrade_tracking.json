@@ -1057,9 +1057,8 @@
         "github_repository": "matthewgordy5678/blackwing-station-dev",
         "github_branch": "main",
         "github_commit": "49c3bfc",
-        "drive_source_zip_md5": "f44c539584c0bef66a492a75957dadcb",
-        "drive_exe_md5": "33acda126e9e7fa9dc535c5ed58b0734",
-        "remote_sha256_status": "not_exposed_by_drive_metadata; exact uploaded-byte SHA256 is available locally"
+        "remote_sha256_status": "not exposed by Drive metadata; local synced mirror SHA-256 matches build candidate",
+        "drive_checksum_note": "Drive metadata exposes MD5 rather than SHA-256; compare its MD5 with the local mirror after upload. Local source ZIP and EXE SHA-256 are recorded separately."
       },
       "native_bo7_status": "unverified_no_lod_or_native_model_runtime_claim",
       "last_packaged_gui_smoke": {
