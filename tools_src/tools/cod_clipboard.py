@@ -356,11 +356,24 @@ def paste_asset(
             batch = bw_batch_convert.convert_project(
                 project_root, converted, cancel=cancel, progress=progress,
                 dependency_roots=roots,
+                selected_maps=[source] if source.is_file() else None,
             )
             rows = batch.get("maps", [])
             failed = [row for row in rows if row.get("status") not in {"converted", "unchanged"}]
             if not rows:
                 failed.append({"status": "failed", "error": "No editable Radiant .map files were found in the selected project."})
+            registration, registration_error = None, None
+            if rows and not failed and not (cancel and cancel()):
+                # Stage the one-entry catalog record beside the packages (never in the game
+                # folder), so the quick path produces the same registration output as copy_project.
+                try:
+                    import bw_map_copy_paste
+                    meta = batch.get("selector_registration") or bw_compat.selector_registration(
+                        project_root, batch.get("selected_map_paths", []))
+                    registration = bw_map_copy_paste.register_converted(
+                        project_root.resolve(), base_out / "staged_registration", converted, batch, meta)
+                except Exception as exc:  # noqa: BLE001 - reported, packages are kept
+                    registration_error = f"{type(exc).__name__}: {exc}"
             transfer = {
                 "schema": "blackwing.cross_game_map_transfer/1",
                 "name": item["name"],
@@ -386,6 +399,13 @@ def paste_asset(
                     "target_game_build_and_runtime_not_verified"
                 ),
                 "failed_maps": failed,
+                "staged_registration": {
+                    "catalog": str(base_out / "staged_registration" / "data" / "client_state.json") if registration else None,
+                    "map_id": ((registration or {}).get("selector_registration") or {}).get("id"),
+                    "in_game_menu_visible": False,
+                    "installed_to_game": False,
+                    "error": registration_error,
+                },
             }
             (base_out / "cross_game_map_transfer.json").write_text(
                 json.dumps(transfer, indent=2, ensure_ascii=False), encoding="utf-8"
@@ -393,6 +413,9 @@ def paste_asset(
             result["details"] = transfer
             result["ok"] = not failed and not (cancel and cancel())
             result["conversion_status"] = "offline_intermediate_packages" if result["ok"] else "incomplete_or_cancelled"
+            if result["ok"] and registration_error:
+                result["conversion_status"] = "offline_intermediate_packages_registration_failed"
+                result["registration_warning"] = registration_error
             if not result["ok"]:
                 result["error"] = ("Conversion was cancelled." if cancel and cancel()
                                    else f"{len(failed)} map package(s) failed; inspect failed_maps in the report.")

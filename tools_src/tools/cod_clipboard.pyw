@@ -23,6 +23,17 @@ import cod_clipboard as CC  # noqa: E402
 import cod_targets as CT  # noqa: E402
 
 
+def selection_defaults(path: str, current_kind: str, current_name: str) -> tuple[str, str]:
+    """Infer the map workflow and title when the user selects one Radiant map file."""
+    chosen = Path(path)
+    if chosen.suffix.casefold() != ".map":
+        return current_kind, current_name
+    name = current_name.strip()
+    if not name or name.casefold() in {"blackwing_asset", "imported_map"}:
+        name = chosen.stem
+    return "map", name
+
+
 class ClipboardApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
@@ -142,6 +153,9 @@ class ClipboardApp(tk.Tk):
     def _browse(self) -> None:
         p = filedialog.askopenfilename(title="Pick Asset / Map / Texture / Model File")
         if p:
+            kind, name = selection_defaults(p, self.kind_var.get(), self.name_var.get())
+            self.kind_var.set(kind)
+            self.name_var.set(name)
             self.path_var.set(p)
 
     def _by_name(self) -> bool:
