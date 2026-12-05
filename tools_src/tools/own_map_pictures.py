@@ -317,6 +317,9 @@ def compose(im, size, title, whole=False):
         m = Image.new('L', p.size, 0)
         m.paste(255, (e, e, p.width - e, p.height - e))
         out.paste(p, ((W - p.width) // 2, round(16 * k)), m.filter(ImageFilter.GaussianBlur(e / 2.5)))
+    if size == LOADING:
+        # BO7 draws its own loading text over this background.
+        return out
     d = ImageDraw.Draw(out)
     title = ' '.join(title.split()).upper()
     n = round(118 * k)

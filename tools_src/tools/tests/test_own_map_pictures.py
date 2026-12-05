@@ -56,6 +56,14 @@ class Make(unittest.TestCase):
         picture(w, w * 9 // 16).save(p)
         return p
 
+    def test_loading_background_has_no_baked_labels(self):
+        art = picture(640, 360)
+        loading = P.compose(art, P.LOADING, "Nacht der Untoten")
+        self.assertEqual(loading.getpixel((960, 950)), P.DARK)
+        self.assertTrue(np.all(np.asarray(loading)[840:] == P.DARK))
+        card = P.compose(art, P.CARD, "Nacht der Untoten")
+        self.assertTrue(np.any(np.asarray(card)[560:] != P.DARK))
+
     def test_bo3_art_is_first(self):
         with mock.patch.object(P, "art", return_value=self.art(1280)), mock.patch.object(P, "render") as r:
             self.check("zm_factory", P.make({"map": "zm_factory", "title": "The Giant"}, self.out, **QUIET))
