@@ -26,7 +26,13 @@
     "tools\\bo7_native\\bw_loader_api_v1.h",
     "tools\\bo7_native\\xmodel_payload_adapter.py",
     "tools\\bo7_native\\geometry_reconciliation.py",
-    "tools\\re\\bo7_ff_reader.py"
+    "tools\\re\\bo7_ff_reader.py",
+    "tools\\bo7_native\\multi_backend_sdk.py",
+    "tools\\bo7_native\\script_compat_layer.py",
+    "tools\\bw_material_converter.py",
+    "tools\\bw_lighting_converter.py",
+    "tools\\bw_build_cache.py",
+    "tools\\map_build_cache.py"
   ],
   "needs": "Python 3.12; Kronos cod25\\kronos folder; optional original editable model and texture files",
   "cod_targets": [

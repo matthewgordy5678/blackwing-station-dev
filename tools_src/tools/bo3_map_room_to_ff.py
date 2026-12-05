@@ -375,7 +375,7 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
     os.makedirs(tex)
     rows, refs, notes, S, seen = [], {}, [], [], {}
     if baked:                                                                # {'rays', 'sky', 'gain', 'size', 'colors', 'most', 'tone'}: the light of the BO3 map itself
-        from bo3_map_light import Light
+        from bo3_map_light import Light, lift
         li = Light(glb, lo, hi, baked.get('rays', 48), baked.get('sky', (.55, .62, .75)), log=log, later=True)
         G, E, W = {}, [], []
         for m, l in parts.items():
@@ -408,6 +408,7 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
         e = e[:, :3] + e[:, 3:] * baked.get('sky_gain', 1.0)
         log('%d faces after splitting, light middle/80/99%%: %s' % (len(w), np.percentile(e.max(1), [50, 80, 99]).round(3)))
         e = smooth_light(np.concatenate([G[m][0][G[m][3]] for m in parts]), np.concatenate([q[1] for q in E]), w, e, baked.get('smooth', 4)) * baked.get('gain', 1.0)
+        e = lift(e, baked.get('lift', 1.0))
         e = e / (1 + e.max(1)[:, None])                                      # very bright places get flatter, the colour stays
         x = li.space(e)
         pal = li.palette(e, w, baked.get('colors', 32))

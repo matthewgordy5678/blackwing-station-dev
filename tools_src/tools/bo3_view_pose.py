@@ -106,23 +106,90 @@ def bent(bones, meshes, W):
     return out
 
 
-def hold(hands, gun, move, f=0, mag=None):
+def charts(n, f):
+    """the number of the picture piece (all that hangs together) of every point"""
+    c = np.arange(n)
+    while True:
+        low = c[f].min(1)
+        d = c.copy()
+        for k in range(3):
+            np.minimum.at(d, f[:, k], low)
+        d = d[d]
+        if (d == c).all():
+            return c
+        c = d
+
+
+def fewer(m, keep):
+    """a mesh of a cast with only that part of its triangles. Places and bones are old ones. Points on one place count as one point,
+    so the body does not tear open where two pieces of the picture meet (that gave holes in the first walking zombie, live 12-04)"""
+    try:
+        import fast_simplification as FS
+    except ImportError:
+        return m                                                                # works without it, the guns are only bigger
+    p, f = m['vp'].astype(np.float64).reshape(-1, 3), m['f'].reshape(-1, 3).astype(np.int64)
+    if keep >= 1 or len(f) < 300:
+        return m
+    _r, rep, weld = np.unique(np.round(p, 4), axis=0, return_index=True, return_inverse=True)
+    weld, w = weld.ravel(), p[rep]
+    wf = weld[f]
+    ok = (wf[:, 0] != wf[:, 1]) & (wf[:, 1] != wf[:, 2]) & (wf[:, 0] != wf[:, 2])
+    wf, f0 = wf[ok], f[ok]
+    _p, _f, c = FS.simplify(w, wf, 1 - keep, return_collapses=True)
+    q, g, to = FS.replay_simplification(w, wf, c)
+    q, g, to = np.asarray(q), np.asarray(g).reshape(-1, 3), np.asarray(to)
+    d = np.linalg.norm(w - q[np.clip(to, 0, len(q) - 1)], axis=1)
+    o = np.lexsort((d, to))
+    o = o[(to[o] >= 0) & (to[o] < len(q))]
+    n, i = np.unique(to[o], return_index=True)
+    old = np.full(len(q), -1)
+    old[n] = o[i]                                                               # new point -> the nearest of the old places that went into it
+    g = old[g[(old[g] >= 0).all(1)]]
+    g = g[(g[:, 0] != g[:, 1]) & (g[:, 1] != g[:, 2]) & (g[:, 0] != g[:, 2])]
+    # the picture piece of a triangle is the one of the nearest old triangle
+    ch = charts(len(p), f0)
+    mid, want = p[f0].mean(1), w[g].mean(1)
+    nrm = lambda a: np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])
+    unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-12)
+    n0, n1, piece = unit(nrm(p[f0])), unit(nrm(w[g])), np.zeros(len(g), np.int64)
+    size = np.linalg.norm(p.max(0) - p.min(0))
+    for a in range(0, len(g), 256):
+        far = ((want[a:a + 256, None] - mid[None]) ** 2).sum(2) + (1 - n1[a:a + 256] @ n0.T) * (size * .01) ** 2
+        piece[a:a + 256] = ch[f0[far.argmin(1), 0]]
+    corner = np.stack([g.ravel(), np.repeat(piece, 3)], 1)
+    pair, g = np.unique(corner, axis=0, return_inverse=True)
+    src = np.zeros(len(pair), np.int64)                                         # whose picture place and light direction a point takes
+    for k in np.unique(pair[:, 1]):
+        mine, pts = np.where(pair[:, 1] == k)[0], np.where(ch == k)[0]
+        for a in range(0, len(mine), 512):
+            b = mine[a:a + 512]
+            src[b] = pts[((w[pair[b, 0]][:, None] - p[pts][None]) ** 2).sum(2).argmin(1)]
+    at, out = rep[pair[:, 0]], dict(m)
+    for k in ('vp', 'vn', 'u0', 'wb', 'wv'):
+        if k in m and len(m[k]):
+            out[k] = m[k].reshape(len(p), -1)[src if k in ('vn', 'u0') else at].ravel()
+    out['f'] = g.reshape(-1, 3)
+    return out
+
+
+def hold(hands, gun, move, f=0, mag=None, keep=(1, 1)):
     """hands, gun, mag = folders of models, move = (curves, last) -> ([(places in inches, normals, uv, faces, material, folder)], {bone: matrix})"""
     from bo3_weapon_pack import cast_of
     mv, out, where = move[0], [], {}
     hb, hm = CH.read(cast_of(hands))
+    hm, small = [fewer(m, keep[0]) for m in hm], lambda ms: [fewer(m, keep[1]) for m in ms]
     W = posed(hb, mv, f)
     where.update({b[0]: w for b, w in zip(hb, W)})
     out += [x + (hands,) for x in bent(hb, hm, W)]
     gb, gm = CH.read(cast_of(gun))
     G = posed(gb, mv, f, where['tag_weapon_right'], skip=(gb[0][0],) if gb[0][0] in ('tag_weapon', 'tag_weapon_right') else ())
     where.update({b[0]: w for b, w in zip(gb, G) if b[0] not in where})
-    out += [x + (gun,) for x in bent(gb, gm, G)]
+    out += [x + (gun,) for x in bent(gb, small(gm), G)]
     if mag:
         for k in ('tag_clip', 'tag_mag', 'tag_clip_animate', 'tag_mag_animate', 'tag_fastmag'):
             if k in where:
                 mb, mm = CH.read(cast_of(mag))
-                out += [x + (mag,) for x in bent(mb, mm, posed(mb, {}, 0, where[k]))]
+                out += [x + (mag,) for x in bent(mb, small(mm), posed(mb, {}, 0, where[k]))]
                 break
     return [(p / 2.54, n, u, fa, m, d) for p, n, u, fa, m, d in out], where
 

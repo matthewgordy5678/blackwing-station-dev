@@ -22,6 +22,29 @@ _IDENTIFIER = re.compile(r"^(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*$")
 _CONTROL = {"if", "while", "for", "foreach", "switch", "function", "case", "else", "do", "thread",
             "childthread", "return", "sizeof", "waittillframeend"}
 _SOURCE_MACROS = {"is_true"}
+_GAMEPLAY_CATEGORY_ORDER = ("trap", "special_round", "boss", "song", "easter_egg_step")
+_GAMEPLAY_CATEGORY_PATTERNS = {
+    "trap": re.compile(r"(?:^|_)trap(?:_|$)"),
+    "special_round": re.compile(r"(?:^|_)special_?round(?:_|$)"),
+    "boss": re.compile(r"(?:^|_)boss(?:_|$)"),
+    "song": re.compile(r"(?:^|_)(?:song|music)(?:_|$)"),
+}
+_EE_MARKER = re.compile(r"(?:^|_)(?:easter_?egg|ee)(?:_|$)")
+_EE_STEP_MARKER = re.compile(r"(?:^|_)(?:step|stage)(?:_|$)")
+
+
+def classify_gameplay_call(symbol: str) -> list[str]:
+    """Conservatively classify an API call from its symbol spelling only.
+
+    These labels help organize reports and evidence-backed catalog entries; they
+    do not establish behavior or imply a BO7 equivalent.
+    """
+    normalized = re.sub(r"[^a-z0-9]+", "_", str(symbol).casefold()).strip("_")
+    found = {category for category, pattern in _GAMEPLAY_CATEGORY_PATTERNS.items()
+             if pattern.search(normalized)}
+    if _EE_MARKER.search(normalized) and _EE_STEP_MARKER.search(normalized):
+        found.add("easter_egg_step")
+    return [category for category in _GAMEPLAY_CATEGORY_ORDER if category in found]
 
 
 _T7_REPLACEMENTS = [
@@ -202,6 +225,13 @@ def analyze_external_calls(source_text: str, catalog_path=None, api_db_path=None
         if name in definitions and (not qualifier or qualifier == local_namespace):
             continue
         row, status = _catalog_entry(mappings, symbol)
+        gameplay_categories = classify_gameplay_call(symbol)
+        if status == "verified_catalog_mapping" and gameplay_categories:
+            catalog_category = str(row.get("gameplay_category", "")).strip().lower()
+            if not catalog_category:
+                status = "catalog_gameplay_category_missing"
+            elif catalog_category not in gameplay_categories:
+                status = "catalog_gameplay_category_mismatch"
         stock_match = stock_names.get(symbol.lower()) or stock_names.get(name)
         if status == "no_verified_equivalent" and stock_match:
             status = "same_name_seen_semantics_unverified"
@@ -213,12 +243,16 @@ def analyze_external_calls(source_text: str, catalog_path=None, api_db_path=None
             "column": match.start() - line_start + 1,
             "status": status,
             "translation_applied": False,
+            "gameplay_categories": gameplay_categories,
+            "category_evidence": "symbol_name_heuristic" if gameplay_categories else None,
+            "category_semantics_verified": False,
         }
         if row is not None:
             finding["catalog_entry"] = {
                 "target_symbol": row.get("target_symbol"),
                 "evidence_ref": row.get("evidence_ref") or row.get("evidence"),
                 "regression_fixture": row.get("regression_fixture"),
+                "gameplay_category": row.get("gameplay_category"),
             }
         if stock_match:
             finding["stock_name_evidence"] = {
@@ -237,6 +271,10 @@ def analyze_external_calls(source_text: str, catalog_path=None, api_db_path=None
         "calls": findings,
         "external_call_count": len(findings),
         "verified_mapping_count": sum(1 for row in findings if row["status"] == "verified_catalog_mapping"),
+        "verified_gameplay_mapping_count": sum(1 for row in findings if row["status"] == "verified_catalog_mapping"
+                                                and row["gameplay_categories"]),
+        "gameplay_category_counts": {category: sum(1 for row in findings if category in row["gameplay_categories"])
+                                     for category in _GAMEPLAY_CATEGORY_ORDER},
         "unverified_call_count": sum(1 for row in findings if row["status"] not in
                                       ("verified_catalog_mapping", "source_macro_expansion")),
         "catalog_error": catalog_error,
@@ -265,7 +303,9 @@ def _translate(source_text: str, catalog_path=None, api_db_path=None) -> dict:
         applied_api.append({"source_symbol": finding["source_symbol"], "target_symbol": finding["target_symbol"],
                             "line": finding["line"],
                             "evidence_ref": finding["catalog_entry"]["evidence_ref"],
-                            "regression_fixture": finding["catalog_entry"]["regression_fixture"]})
+                            "regression_fixture": finding["catalog_entry"]["regression_fixture"],
+                            "gameplay_categories": finding.get("gameplay_categories", []),
+                            "catalog_gameplay_category": finding["catalog_entry"].get("gameplay_category")})
     for pat, repl in _T7_REPLACEMENTS:
         new_out, n = pat.subn(repl, out)
         if n:
@@ -296,6 +336,8 @@ def _translate(source_text: str, catalog_path=None, api_db_path=None) -> dict:
         "api_findings": analysis["calls"],
         "external_call_count": analysis["external_call_count"],
         "verified_mapping_count": analysis["verified_mapping_count"],
+        "verified_gameplay_mapping_count": analysis["verified_gameplay_mapping_count"],
+        "gameplay_category_counts": analysis["gameplay_category_counts"],
         "unverified_call_count": analysis["unverified_call_count"],
         "stock_api_index_error": analysis["stock_api_index_error"],
         "semantic_equivalence_inferred": False,

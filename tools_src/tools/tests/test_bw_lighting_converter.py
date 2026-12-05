@@ -106,6 +106,33 @@ class LightingConverterTests(unittest.TestCase):
                 converter.convert_lighting_from_map_ents(str(source), str(source))
             self.assertEqual(source.read_text(encoding="utf-8"), original)
 
+    def test_optional_cache_reuses_report_and_invalidates_on_source_change(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "source.map_ents"
+            output = root / "report.json"
+            cache_dir = root / "cache"
+            source.write_text(
+                '{ "classname" "light" "origin" "1 2 3" "light" "32" }\n',
+                encoding="utf-8",
+            )
+            first = converter.convert_lighting_from_map_ents(str(source), str(output), cache_root=cache_dir)
+            second = converter.convert_lighting_from_map_ents(str(source), str(output), cache_root=cache_dir)
+            self.assertFalse(first["cache_hit"])
+            self.assertTrue(second["cache_hit"])
+            self.assertEqual(second["light_count"], 1)
+            self.assertFalse(json.loads(output.read_text(encoding="utf-8"))["runtime_verified"])
+
+            source.write_text(
+                '{ "classname" "light" "origin" "1 2 3" "light" "64" }\n',
+                encoding="utf-8",
+            )
+            third = converter.convert_lighting_from_map_ents(str(source), str(output), cache_root=cache_dir)
+            self.assertFalse(third["cache_hit"])
+            report = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(report["lights"][0]["bo3_intensity"], 64.0)
+            self.assertFalse(third["runtime_verified"])
+
 
 if __name__ == "__main__":
     unittest.main()

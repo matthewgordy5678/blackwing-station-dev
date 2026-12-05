@@ -1,10 +1,11 @@
 r"""own_map_pack.py (12-04): one folder a friend can play-test an own map with: the map, INSTALL, REMOVE, how to start and a feedback page.
 
   py -3.12 tools\own_map_pack.py zm_prototype --out "G:\My Drive\Blackwing\PLAYTEST_NACHT" [--source tools.zip]
+  py -3.12 tools\own_map_pack.py guns --packs rifles,smgs,heavy,fx --out F:\x\PLAYTEST_GUNS     the original BO3 guns instead of a map, only these packs
   py -3.12 tools\own_map_pack.py check "G:\My Drive\Blackwing\PLAYTEST_NACHT"          every file against its SHA-256
 
 For a few friends in private: the map parts are made out of BO3, so everybody needs their own BO3 and BO7. Never put this folder on a public page.
-The mod "Stock Mod Zones" is not ours and is not in the folder: the friend gets it from its maker, INSTALL checks for it.
+The mod "Stock Mod Zones" is not ours. Only with --loader it goes along, unchanged and with its maker's README; without it the friend gets it from its maker.
 OFFLINE: the friend plays solo. ONLINE with two PCs is not tested. Writes only into --out, never into the game."""
 import argparse, hashlib, json, os, re, shutil, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,8 +35,9 @@ def sha(p):
 
 
 INSTALL = r'''# puts the Blackwing play-test map into Kronos, or takes it out again (-Remove). Changes nothing else.
-param([string]$Game = "", [switch]$Remove)
+param([string]$Game = "", [switch]$Remove, [switch]$KeepOthers, [switch]$OthersOff)
 $ErrorActionPreference = "Stop"
+$asked = -not $Game
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 function Stop-Here($t) { Write-Host ""; Write-Host $t -ForegroundColor Yellow; exit 1 }
 if (Get-Process -Name "cod25-cod" -ErrorAction SilentlyContinue) { Stop-Here "BO7 is running. Close it, then start this again." }
@@ -48,10 +50,13 @@ if (-not $Game) {
     }
 }
 if (-not $Game) { $Game = (Read-Host "Where is BO7 with Kronos? Paste the folder that has KronosLauncher.exe in it").Trim('"') }
+foreach ($up in "", "..", "..\..", "..\..\..") { $p = Join-Path $Game $up; if (Test-Path (Join-Path $p "cod25\kronos")) { $Game = (Resolve-Path $p).ProviderPath; break } }  # cod25, kronos or mods pasted: fine too
 $k = Join-Path $Game "cod25\kronos"; $mods = Join-Path $k "mods"
+if ((Test-Path $k) -and -not (Test-Path $mods)) { New-Item -ItemType Directory $mods | Out-Null }
 if (-not (Test-Path $mods)) { Stop-Here "No Kronos in $Game (cod25\kronos\mods is missing). Start Kronos once, then try again." }
 Write-Host "BO7: $Game"
-$keep = Join-Path $k "blackwing_playtest"; $note = Join-Path $keep "installed.json"; $cfg = Join-Path $k "mods.json"
+$list = [IO.File]::ReadAllText((Join-Path $here "files.json")) | ConvertFrom-Json
+$keep = Join-Path $k "blackwing_playtest"; $note = Join-Path $keep $list.note; $audio = Join-Path $k "Assets\Audio"; $cfg = Join-Path $k "mods.json"
 $luaName = "blackwing_native_modes_post.lua"; $menu = Join-Path $mods "blackwing_menu\lua\$luaName"
 function Write-Text($p, $t) { [IO.File]::WriteAllText($p, $t, (New-Object Text.UTF8Encoding($false))) }
 function Set-Mods($on, $off) {
@@ -61,27 +66,81 @@ function Set-Mods($on, $off) {
     foreach ($m in $on) { $j.enabled | Add-Member NoteProperty $m $true -Force }
     Write-Text $cfg ($j | ConvertTo-Json -Depth 20)
 }
+# Other mods can crash BO7 while our map loads (12-04, a friend: the old Ztron loader pdh.dll / ztron_share.dll). They are only switched off, and REMOVE switches them on again.
+$side = Join-Path $keep "others_off"; $sideNote = Join-Path $side "others.json"; $game25 = Join-Path $Game "cod25"
+$loaders = "pdh.dll", "hid.dll", "tbs.dll", "ztron_share.dll"
+function Get-Others {
+    @(Get-ChildItem -LiteralPath $mods -Directory | Where-Object { $_.Name -notmatch '^(bw_own_[a-z0-9_]+|bw_walk_[a-z0-9_]+|blackwing_own_maps|bw_map_list|bw_guns_[a-z]+|bw_class_guns|bw_class_guns_start|stock_mod_zones|blackwing_menu)$' } | ForEach-Object { $_.Name })
+}
+function Set-OthersOff {
+    if (Test-Path $sideNote) { return }
+    New-Item -ItemType Directory -Force $side | Out-Null
+    if (Test-Path $cfg) { $j = [IO.File]::ReadAllText($cfg) | ConvertFrom-Json } else { $j = New-Object PSObject }
+    if (-not $j.PSObject.Properties["enabled"]) { $j | Add-Member NoteProperty enabled (New-Object PSObject) }
+    $was = @{}; $dlls = @()
+    foreach ($m in Get-Others) {
+        if ($j.enabled.PSObject.Properties[$m]) { $was[$m] = [bool]$j.enabled.$m } else { $was[$m] = "none" }
+    }
+    foreach ($d in $loaders) { if (Test-Path (Join-Path $game25 $d)) { $dlls += $d } }
+    Write-Text $sideNote (@{ mods = $was; dlls = $dlls } | ConvertTo-Json)
+    foreach ($d in $dlls) { Move-Item -LiteralPath (Join-Path $game25 $d) (Join-Path $side $d) -Force }
+    foreach ($m in $was.Keys) { $j.enabled | Add-Member NoteProperty $m $false -Force }
+    Write-Text $cfg ($j | ConvertTo-Json -Depth 20)
+    Write-Host ("Switched off until REMOVE: {0} mods, {1} loader files" -f $was.Count, $dlls.Count)
+}
+function Set-OthersBack {
+    if (-not (Test-Path $sideNote)) { return }
+    $r = [IO.File]::ReadAllText($sideNote) | ConvertFrom-Json
+    foreach ($d in $r.dlls) {
+        $a = Join-Path $side $d; $b = Join-Path $game25 $d
+        if ((Test-Path $a) -and -not (Test-Path $b)) { Move-Item -LiteralPath $a $b }
+    }
+    if (Test-Path $cfg) {
+        $j = [IO.File]::ReadAllText($cfg) | ConvertFrom-Json
+        foreach ($x in $r.mods.PSObject.Properties) {
+            if ($x.Value -is [string]) { $j.enabled.PSObject.Properties.Remove($x.Name) } else { $j.enabled | Add-Member NoteProperty $x.Name ([bool]$x.Value) -Force }
+        }
+        Write-Text $cfg ($j | ConvertTo-Json -Depth 20)
+    }
+    Remove-Item -Force -LiteralPath $sideNote -Confirm:$false
+    Write-Host "Your other mods are switched on again."
+}
 function Remove-Ours {
     if (-not (Test-Path $note)) { return $false }
     $r = [IO.File]::ReadAllText($note) | ConvertFrom-Json
     foreach ($m in $r.folders) {
         $p = Join-Path $mods $m
-        if ($m -match '^(bw_own_[a-z0-9_]+|blackwing_own_maps|bw_map_list)$' -and (Test-Path $p)) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }
+        if ($m -match '^(bw_own_[a-z0-9_]+|bw_walk_[a-z0-9_]+|blackwing_own_maps|bw_map_list|bw_guns_[a-z]+|bw_class_guns|bw_class_guns_start)$' -and (Test-Path $p)) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }
+    }
+    foreach ($m in $r.audio) {
+        $p = Join-Path $audio $m
+        if ($m -match '^bw_[a-z0-9_]+$' -and (Test-Path $p)) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }
     }
     $old = Join-Path $keep $luaName
-    if ((Test-Path $old) -and (Test-Path $menu)) { Copy-Item -LiteralPath $old $menu -Force }
-    Set-Mods @() $r.folders
+    if ($r.menu -ne $false -and (Test-Path $old) -and (Test-Path $menu)) { Copy-Item -LiteralPath $old $menu -Force }
+    $off = @($r.folders)
+    $other = @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" | Where-Object { $_.FullName -ne $note })
+    if ($r.loader -and $other.Count) {                       # another play-test package still needs the loader: it takes it over
+        $x = [IO.File]::ReadAllText($other[0].FullName) | ConvertFrom-Json
+        $x | Add-Member NoteProperty loader $true -Force; Write-Text $other[0].FullName ($x | ConvertTo-Json); $r.loader = $false
+    }
+    if ($r.PSObject.Properties["loader"] -and $r.loader) {
+        $off += "stock_mod_zones"; $p = Join-Path $mods "stock_mod_zones"; $d = Join-Path $Game "cod25\d3dcompiler_47.dll"; $o = Join-Path $keep "d3dcompiler_47.before.dll"
+        if (Test-Path $p) { Remove-Item -Recurse -Force -LiteralPath $p -Confirm:$false }
+        $was = Join-Path $keep "stock_mod_zones.before"
+        if (Test-Path $was) { Move-Item -LiteralPath $was $p; $off = @($off | Where-Object { $_ -ne "stock_mod_zones" }) }
+        if (Test-Path $o) { Move-Item -LiteralPath $o $d -Force } elseif (Test-Path $d) { Remove-Item -Force -LiteralPath $d -Confirm:$false }
+    }
+    Set-Mods @() $off
     Remove-Item -Force -LiteralPath $note -Confirm:$false
     return $true
 }
 if ($Remove) {
-    if (Remove-Ours) { Write-Host "The play-test map is out. Your own mods are as before." -ForegroundColor Green } else { Write-Host "Nothing of it is installed." }
+    $did = Remove-Ours
+    if (-not @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -ErrorAction SilentlyContinue).Count) { Set-OthersBack }
+    if ($did) { Write-Host "$($list.title): out of BO7. Your own mods are as before." -ForegroundColor Green } else { Write-Host "Nothing of it is installed." }
     exit 0
 }
-if (-not (Test-Path (Join-Path $mods "stock_mod_zones\mod.json")) -or -not (Test-Path (Join-Path $Game "cod25\d3dcompiler_47.dll"))) {
-    Stop-Here "The mod 'Stock Mod Zones' is missing. BO7 can not load our map without it. It is not ours, so it is not in this folder: ask the friend who sent you this where to get it, put it in, then start INSTALL again."
-}
-$list = [IO.File]::ReadAllText((Join-Path $here "files.json")) | ConvertFrom-Json
 Write-Host "Checking the files..."
 foreach ($f in $list.files) {
     $p = Join-Path $here $f.path
@@ -89,23 +148,106 @@ foreach ($f in $list.files) {
     if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $f.sha256) { Stop-Here "A file is damaged: $($f.path). Download it again." }
 }
 $null = Remove-Ours
+$dll = Join-Path $Game "cod25\d3dcompiler_47.dll"; $smz = Join-Path $mods "stock_mod_zones"; $by = Join-Path $here "stock_mod_zones_by_its_maker"
+$need = -not (Test-Path (Join-Path $smz "mod.json")) -or -not (Test-Path $dll)
+function Get-Ver($p) { try { [version](([IO.File]::ReadAllText((Join-Path $p "mod.json")) | ConvertFrom-Json).version) } catch { [version]"0.0" } }
+$old = $false
+if (-not $need -and (Test-Path (Join-Path $by "d3dcompiler_47.dll"))) {
+    $v1 = Get-Ver $smz; $v2 = Get-Ver (Join-Path $by "stock_mod_zones")
+    if ($v1 -lt $v2) { Write-Host "Your Stock Mod Zones is version $v1. Ours is $v2 and the files need it: it goes in, REMOVE puts yours back." -ForegroundColor Yellow; $need = $true; $old = $true }
+}
+if ($need -and -not (Test-Path (Join-Path $by "d3dcompiler_47.dll"))) {
+    Stop-Here "The mod 'Stock Mod Zones' is missing. BO7 can not load our files without it. It is not ours and not in this folder: ask the friend who sent you this where to get it, put it in, then start INSTALL again."
+}
+foreach ($x in @(Get-ChildItem -LiteralPath $keep -Filter "installed*.json" -ErrorAction SilentlyContinue)) {
+    $y = [IO.File]::ReadAllText($x.FullName) | ConvertFrom-Json
+    if (@($y.folders | Where-Object { $list.folders -contains $_ }).Count) { Stop-Here "Our other play-test package (guns or a map) is still in and has the same parts. Start its REMOVE first, then this INSTALL again. Nothing was changed." }
+}
 foreach ($m in $list.folders) { if (Test-Path (Join-Path $mods $m)) { Stop-Here "The mod folder $m is already there and is not from this play test. Nothing was changed." } }
+foreach ($m in $list.audio) { if (Test-Path (Join-Path $audio $m)) { Stop-Here "The sound folder $m is already there and is not from this play test. Nothing was changed." } }
 $free = (Get-PSDrive ((Resolve-Path $mods).Drive.Name)).Free
 if ($free -lt $list.bytes + 2GB) { Stop-Here ("The disk with BO7 is too full: {0:N1} GB are needed." -f (($list.bytes + 2GB) / 1GB)) }
+try {                                                                        # too little memory is the first thing that crashes BO7 with a big map
+    $os = Get-CimInstance Win32_OperatingSystem; $have = $os.FreeVirtualMemory / 1MB
+    if ($list.memory_gb -and $have -lt $list.memory_gb) {
+        Write-Host ("WARNING: BO7 needs about {0:N0} GB of memory with this, Windows has {1:N0} GB free now. It may crash while it loads." -f $list.memory_gb, $have) -ForegroundColor Yellow
+        Write-Host "What helps: close Chrome, Discord and other games, and give Windows a bigger page file (READ ME, part IF IT CRASHES)." -ForegroundColor Yellow
+    }
+} catch {}
 New-Item -ItemType Directory -Force $keep | Out-Null
 if (Test-Path $cfg) { Copy-Item -LiteralPath $cfg (Join-Path $keep ("mods_before_{0:yyyyMMdd_HHmmss}.json" -f (Get-Date))) }
-$hasMenu = Test-Path $menu
+$hasMenu = (Test-Path $menu) -and (Test-Path (Join-Path $here "for_blackwing_menu\$luaName"))
 $go = @($list.folders | Where-Object { -not ($hasMenu -and $_ -eq "bw_map_list") })
-Write-Text $note (@{ folders = $go; version = $list.version } | ConvertTo-Json)
+Write-Text $note (@{ folders = $go; audio = @($list.audio); menu = [bool]$hasMenu; version = $list.version; loader = [bool]$need } | ConvertTo-Json)
+if ($need) {
+    Write-Host "Stock Mod Zones was missing, it goes in too"
+    if (Test-Path $dll) { Copy-Item -LiteralPath $dll (Join-Path $keep "d3dcompiler_47.before.dll") -Force }
+    Copy-Item -LiteralPath (Join-Path $by "d3dcompiler_47.dll") $dll -Force
+    if ($old) { $was = Join-Path $keep "stock_mod_zones.before"; if (Test-Path $was) { Remove-Item -Recurse -Force -LiteralPath $was -Confirm:$false }; Move-Item -LiteralPath $smz $was }
+    if (-not (Test-Path $smz)) { Copy-Item -Recurse -LiteralPath (Join-Path $by "stock_mod_zones") $smz }
+}
 $i = 0
 foreach ($m in $go) { $i++; Write-Host ("Copy {0} of {1}" -f $i, $go.Count); Copy-Item -Recurse -LiteralPath (Join-Path $here "mods\$m") (Join-Path $mods $m) }
+foreach ($m in $list.audio) { New-Item -ItemType Directory -Force $audio | Out-Null; Copy-Item -Recurse -LiteralPath (Join-Path $here "audio\$m") (Join-Path $audio $m) }
 if ($hasMenu) {
     Copy-Item -LiteralPath $menu (Join-Path $keep $luaName) -Force
     Copy-Item -LiteralPath (Join-Path $here "for_blackwing_menu\$luaName") $menu -Force
-} elseif (Test-Path (Join-Path $keep $luaName)) { Remove-Item -Force -LiteralPath (Join-Path $keep $luaName) -Confirm:$false }
-Set-Mods $go @()
+} elseif ($list.note -eq "installed.json" -and (Test-Path (Join-Path $keep $luaName))) { Remove-Item -Force -LiteralPath (Join-Path $keep $luaName) -Confirm:$false }
+Set-Mods ($go + "stock_mod_zones") @()
+$n = @(Get-Others).Count + @($loaders | Where-Object { Test-Path (Join-Path $game25 $_) }).Count
+if ($n -and -not $KeepOthers -and -not (Test-Path $sideNote)) {
+    $yes = $OthersOff
+    if (-not $yes -and $asked) {
+        Write-Host ""
+        Write-Host "You have $n other mods. They can crash BO7 together with this, or stop our map from starting." -ForegroundColor Yellow
+        $yes = (Read-Host "Switch them off for this test? REMOVE switches them on again. Press Enter for yes, or type n") -notmatch '^\s*n'
+    }
+    if ($yes) { Set-OthersOff }
+}
 Write-Host ""
 Write-Host "$($list.title) is in. Start KronosLauncher.exe, then: $($list.way)" -ForegroundColor Green
+'''
+REPORT = r'''# writes one text file on the Desktop that shows why BO7 crashed. Only reads. Sends nothing: you decide who gets the file.
+param([string]$Game = "", [string]$To = "")
+$ErrorActionPreference = "Continue"
+if (-not $Game) {
+    foreach ($d in (Get-PSDrive -PSProvider FileSystem)) {
+        foreach ($n in "BO7 Kronos", "Kronos", "Games\BO7 Kronos", "Games\Kronos") {
+            $p = Join-Path $d.Root $n
+            if (-not $Game -and (Test-Path (Join-Path $p "cod25\kronos\mods"))) { $Game = $p }
+        }
+    }
+}
+if (-not $Game) { $Game = (Read-Host "Where is BO7 with Kronos? Paste the folder that has KronosLauncher.exe in it").Trim('"') }
+foreach ($up in "", "..", "..\..", "..\..\..") { $p = Join-Path $Game $up; if (Test-Path (Join-Path $p "cod25\kronos")) { $Game = (Resolve-Path $p).ProviderPath; break } }  # cod25, kronos or mods pasted: fine too
+$k = Join-Path $Game "cod25\kronos"
+$o = New-Object Collections.Generic.List[string]
+function Add($t) { $o.Add([string]$t) }
+Add ("Blackwing report " + (Get-Date -Format "yyyy-MM-dd HH:mm"))
+$os = Get-CimInstance Win32_OperatingSystem
+Add ("Windows " + $os.Version + ", RAM {0:N0} GB, free {1:N0} GB, with page file {2:N0} GB, free {3:N0} GB" -f ($os.TotalVisibleMemorySize/1MB), ($os.FreePhysicalMemory/1MB), ($os.TotalVirtualMemorySize/1MB), ($os.FreeVirtualMemory/1MB))
+Get-CimInstance Win32_VideoController | ForEach-Object { Add ("Graphics " + $_.Name + ", driver " + $_.DriverVersion) }
+$dr = (Get-Item (Join-Path $Game "cod25") -ErrorAction SilentlyContinue).PSDrive
+if ($dr) { Add ("Disk of the game: {0:N0} GB free" -f ($dr.Free/1GB)) }
+Get-ChildItem $Game, (Join-Path $Game "cod25"), $k -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in ".exe", ".dll" } | ForEach-Object { Add ("file {0}  {1} bytes  {2:yyyy-MM-dd}  version {3}" -f $_.Name, $_.Length, $_.LastWriteTime, $_.VersionInfo.FileVersion) }
+Add ""; Add "== mods"
+Get-ChildItem (Join-Path $k "mods") -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+    $v = ""; try { $v = ([IO.File]::ReadAllText((Join-Path $_.FullName "mod.json")) | ConvertFrom-Json).version } catch {}
+    $f = Join-Path $_.FullName "mod.ff"; $s = ""; if (Test-Path $f) { $s = "mod.ff {0:N0} MB" -f ((Get-Item $f).Length/1MB) }
+    Add ("{0}  {1}  {2}" -f $_.Name, $v, $s) }
+Add ""; Add "== switched on"; if (Test-Path (Join-Path $k "mods.json")) { Add ([IO.File]::ReadAllText((Join-Path $k "mods.json"))) }
+foreach ($f in @("crash\crash.txt", "Logs\stock_mod_zones.log", "..\poi_reg.log")) {
+    $p = Join-Path $k $f
+    Add ""; Add "== $f (the end of it)"
+    if (Test-Path $p) { Get-Content -LiteralPath $p -Tail 150 -ErrorAction SilentlyContinue | ForEach-Object { Add $_ } } else { Add "is not there" }
+}
+$t = $o -join "`r`n"
+if ($env:USERNAME) { $t = $t -replace [regex]::Escape($env:USERNAME), "USER" }
+if ($env:COMPUTERNAME) { $t = $t -replace [regex]::Escape($env:COMPUTERNAME), "PC" }
+if (-not $To) { $To = Join-Path ([Environment]::GetFolderPath("Desktop")) "blackwing_report.txt" }
+[IO.File]::WriteAllText($To, $t)
+Write-Host "Done: $To" -ForegroundColor Green
+Write-Host "Send this file to the friend you got the mod from. You can read it first, it is plain text."
 '''
 CMD = '@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\\install.ps1"{0}\r\necho.\r\npause\r\n'
 START = '''{title} in BO7: private play test
@@ -113,26 +255,42 @@ Version {version}
 
 YOU NEED
 1. BO7 with Kronos (made and tested with Kronos v1.42)
-2. Your own Black Ops 3. The map is made out of its files. Please do not pass this folder on and do not put it on a public page.
-3. The mod "Stock Mod Zones" in Kronos. It is not ours, so it is not in here. INSTALL tells you if it is missing.
+2. Black Ops 3 does not have to be installed. But the map is made out of its files, so it is only for friends who own it. Please do not pass this folder on and do not put it on a public page.
+3. The mod "Stock Mod Zones". {loader}
 4. {gb} GB free where BO7 is
+5. A lot of memory: BO7 takes about {mem} GB with this map. A PC with 16 GB needs a big page file (see IF IT CRASHES)
 
 HOW TO INSTALL
-1. Download this whole folder to your PC (not only INSTALL)
+1. Download the ZIP to your PC, right-click it, Extract All. Open the folder that comes out of it
 2. Close BO7
 3. Double-click INSTALL. Windows may warn because it is a small script of ours: you can read it first, files\\install.ps1
+   Only one of our maps is in at a time. To change the map, just run the INSTALL of the other one: it takes the first one out.
 4. Start KronosLauncher.exe
 
-HOW TO PLAY
-{way}
+WHERE TO GO TO PLAY
+1. In BO7 pick Zombies
+2. Choose Select Match
+3. At the top, go to the tab CUSTOM MAPS
+4. {way4}
+5. Start it as a private match. The screen that comes first is BO7's Ashes of the Damned: our map stands high above it, you are moved there by itself. Wait until you stand in the first room.
+In the map: hold USE at doors, perk machines, wall guns and the box. F10 changes the small map (small, big, off).
 Play it alone first. Two PCs together are not tested yet.
 
 HOW TO TAKE IT OUT
-Close BO7, double-click REMOVE. Your other mods stay as they were.
+Close BO7, double-click REMOVE. Your other mods are then switched on again, as before.
+
+SENT BACK TO THE LOBBY?
+Just start the same map again. The first try can fail, the second try worked for our first tester.
+
+IF IT CRASHES
+1. Close everything else (browser, other games) and try once more
+2. Give Windows more memory: Start > type "advanced system settings" > Performance, Settings > Advanced > Virtual memory, Change > tick "Automatically manage", or set 32000 MB on a disk with space. Then restart the PC
+3. Switch your other Kronos mods off and try again
+4. Still no? Double-click REPORT (after a crash) and send the file blackwing_report.txt from your Desktop to your friend
 
 WHAT TO EXPECT
 - The rooms, pictures and light are BO3's, made into BO7 files. It is not BO7's own map.
-- The zombies, the perk machines and the guns are still BO7's.
+- {alive}
 - Glass, leaves and smoke are missing.
 {more}
 PLEASE TELL US
@@ -159,15 +317,182 @@ Highest round you reached:
 '''
 
 
-def build(maps, out, zones=P.ZONES, staged=P.STAGED, source='', more='', log=print):
+def put(p, t):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, 'w', encoding='utf-8', newline='') as f:
+        f.write(t)
+
+
+def memory(folders):
+    """GB that BO7 takes with these zones. Measured live 12-04: 20.5 GB with Kino's 14 zones; one zone takes 0.39 GB (Stock Mod Zones README)"""
+    return round(15 + .39 * sum(bool(re.match('bw_(own|walk|guns)_(?!hud)', f)) for f in folders), 1)
+
+
+def finish(out, title, ver, way, folders, start, feedback, words, loader, game, source, log, audio=(), note='installed.json',
+           readme='0 READ ME FIRST - how to install and play.txt', feedname='FEEDBACK.txt'):
+    """INSTALL, REMOVE, the loader, the list of files and the texts: the same for maps and guns"""
+    files, audio = os.path.join(out, 'files'), list(audio)
+    put(os.path.join(files, 'install.ps1'), INSTALL.replace('\n', '\r\n'))
+    put(os.path.join(out, 'INSTALL.cmd'), CMD.format(''))
+    put(os.path.join(out, 'REMOVE.cmd'), CMD.format(' -Remove'))
+    put(os.path.join(files, 'report.ps1'), REPORT.replace('\n', '\r\n'))
+    put(os.path.join(out, 'REPORT (after a crash).cmd'), CMD.format('').replace('install.ps1', 'report.ps1'))
+    by = os.path.join(files, 'stock_mod_zones_by_its_maker')
+    shutil.rmtree(by, ignore_errors=True)
+    if loader:
+        shutil.copytree(os.path.join(game, 'cod25', 'kronos', 'mods', 'stock_mod_zones'), os.path.join(by, 'stock_mod_zones'), ignore=shutil.ignore_patterns('placed_files.txt'))
+        shutil.copyfile(os.path.join(game, 'cod25', 'd3dcompiler_47.dll'), os.path.join(by, 'd3dcompiler_47.dll'))
+    rows, total = [], 0
+    for d, _ds, fs in os.walk(files):
+        for n in sorted(fs):
+            p = os.path.join(d, n)
+            r = os.path.relpath(p, files)
+            if r in ('files.json', 'install.ps1'):
+                continue
+            total += os.path.getsize(p)
+            rows.append({'path': r, 'sha256': sha(p).upper()})
+    put(os.path.join(files, 'files.json'), json.dumps({'title': title, 'version': ver, 'way': way, 'folders': folders, 'audio': audio, 'note': note, 'bytes': total, 'memory_gb': memory(folders), 'two_players_tested': False, 'files': rows}, indent=1))
+    f = dict(words, title=title, version=ver, gb='%.1f' % (total / 2 ** 30 + 2), mem='%.0f' % memory(folders), loader='It is in this folder, unchanged, with the README of its maker (it is not our work). INSTALL only puts it in when you do not have it.' if loader else 'It is not ours, so it is not in here. INSTALL tells you if it is missing.')
+    put(os.path.join(out, readme), start.format(**f).replace('\n', '\r\n'))
+    put(os.path.join(out, feedname), feedback.format(**f).replace('\n', '\r\n'))
+    if source:
+        shutil.copyfile(source, os.path.join(out, 'tools_source.zip'))
+    log('%s: %d parts, %.2f GB in %s' % (title, len(folders), total / 2 ** 30, out))
+    return out
+
+
+
+GUNS_START = '''{title} in BO7: private play test
+Version {version}
+
+YOU NEED
+1. BO7 with Kronos (made and tested with Kronos v1.42)
+2. Black Ops 3 does not have to be installed. But the guns are made out of its files, so they are only for friends who own it. Please do not pass this folder on and do not put it on a public page.
+3. The mod "Stock Mod Zones". {loader}
+4. {gb} GB free where BO7 is
+
+HOW TO INSTALL
+1. Download the ZIP to your PC, right-click it, Extract All. Open the folder that comes out of it
+2. Close BO7
+3. Double-click INSTALL. Windows may warn because it is a small script of ours: you can read it first, files\\install.ps1
+4. Start KronosLauncher.exe
+It goes together with our play-test maps, in any order. If you take a map out later and the guns are gone, start INSTALL of the guns again.
+
+WHERE TO FIND THE GUNS
+1. In BO7 pick Zombies, then your loadout (CUSTOM LOADOUT)
+2. Pick a weapon slot and go through the weapon tabs: our guns are there with the words BLACK OPS 3 above them
+3. Pick one, then start a private match. You get the gun a few seconds after you can move
+
+THE GUNS ({count})
+{guns}
+
+HOW TO TAKE IT OUT
+Close BO7, double-click REMOVE. Your other mods stay as they were.
+
+WHAT TO EXPECT
+- The guns, hands, names, ammo numbers and sounds are from BO3.
+- These are the real 3D guns out of BO3, not pictures. You aim down the sights with your normal aim button, and the gun moves when you shoot and reload. It moves in steps, not as smooth as a BO7 gun.
+- The hands are the hands of BO3. They belong to the gun model, so they do not look like your operator.
+- Damage, magazine, reload time and headshots are from BO3. Guns from BO3 are weaker in high rounds: use Pack-a-Punch.
+- Play it alone first. Two PCs together are not tested yet.
+{more}
+PLEASE TELL US
+Fill in FEEDBACK_GUNS.txt and send it back, with a screenshot or a clip if you can.
+'''
+GUNS_FEEDBACK = '''FEEDBACK: {title}, version {version}
+Write after the colon. Short answers are fine.
+
+Your name or nickname:
+Kronos version (bottom right in the game):
+Graphics card and how many FPS:
+
+1. Did it install without a problem? If not, what did it say:
+2. Did you find the guns in your loadout:
+3. Which guns did you try:
+4. A gun that did not come, or was invisible. If Kronos refused something, the exact words (a photo is best):
+5. A gun that sits wrong in the hands, on the screen or when you aim:
+6. A gun that is too weak or too strong:
+7. Sound missing or wrong:
+8. Crash or error text (a photo is best):
+9. What did you like, what should we do next:
+'''
+
+
+def build_guns(packs, out, more='', loader=False, ff=None, staged=P.STAGED, game=P.GAME, log=print):
+    """the original BO3 guns of these packs, in BO7's own class page. Only guns that are in the packs show up there"""
+    import class_page_core as K, bo3_weapon_pack as W
+    ff = ff or K.FF
+    files = os.path.join(out, 'files')
+    mods, work = os.path.join(files, 'mods'), os.path.join(os.path.dirname(os.path.abspath(out)), '_guns_ff')
+    shutil.rmtree(mods, ignore_errors=True)
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(mods)
+    names = ['bw_guns_' + p for p in packs]
+    for n in names:                                                             # the script and the page are made for exactly these packs
+        if not os.path.isfile(os.path.join(ff, n, 'mod.ff')):
+            raise P.Stop('no such gun pack: ' + n)
+        os.makedirs(os.path.join(work, n))
+        os.makedirs(os.path.join(mods, n))
+        for x in ('mod.ff', 'mod.json'):
+            shutil.copyfile(os.path.join(ff, n, x), os.path.join(mods, n, x))
+        if os.path.isfile(os.path.join(ff, n, 'guns.json')):
+            shutil.copyfile(os.path.join(ff, n, 'guns.json'), os.path.join(work, n, 'guns.json'))
+    if os.path.isfile(os.path.join(ff, '_gun_sounds', 'sounds.json')):
+        os.makedirs(os.path.join(work, '_gun_sounds'))
+        shutil.copyfile(os.path.join(ff, '_gun_sounds', 'sounds.json'), os.path.join(work, '_gun_sounds', 'sounds.json'))
+    _d, rs = K.make(mods, ff=work)
+    K.make_script(mods, work)
+    hud = os.path.join(staged, 'bw_guns_hud')
+    shutil.copytree(hud, os.path.join(mods, 'bw_guns_hud'))
+    audio, snd = [], os.path.join(ff, '_class_page', 'sounds', 'bw_guns')       # already under the names BO7 plays
+    shutil.rmtree(os.path.join(files, 'audio'), ignore_errors=True)
+    if os.path.isdir(snd):
+        shutil.copytree(snd, os.path.join(files, 'audio', 'bw_guns'))
+        audio = ['bw_guns']
+    shutil.rmtree(work)
+    by = {}
+    for r in rs:
+        by.setdefault(r[1], []).append(r[2])
+    guns = '\n'.join('- %s: %s' % (n.capitalize(), ', '.join(by[c])) for c, n in K.CATS if c in by)
+    return finish(out, 'BO3 guns', time.strftime('%Y-%m-%d %H:%M'), 'Zombies > your loadout > a weapon slot > the tabs BLACK OPS 3', names + [K.MOD, K.GUNMOD, 'bw_guns_hud'], GUNS_START, GUNS_FEEDBACK,
+                  {'more': more, 'count': len(rs), 'guns': guns}, loader, game, '', log, audio, 'installed_guns.json', '0 READ ME FIRST - the guns.txt', 'FEEDBACK_GUNS.txt')
+
+
+def guns_in(mods, maps, zones, staged):
+    """BO3's own guns inside a map package: the script for exactly these guns, the sounds, the flashes, the HUD line -> (mod folders, sound folders)"""
+    import bo3_own_map_script as X, bo3_weapon_pack as W, class_page_core as K
+    work = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(mods))), '_guns_ff')
+    shutil.rmtree(work, ignore_errors=True)
+    want = {k for m in maps for k in X.guns_of(m, P.recipe(m, zones))}
+    put(os.path.join(work, 'bw_guns_map', 'guns.json'), json.dumps({k: v for k, v in W.facts_of(zones).items() if k in want}))
+    os.makedirs(os.path.join(work, '_gun_sounds'))
+    shutil.copyfile(os.path.join(zones, '_gun_sounds', 'sounds.json'), os.path.join(work, '_gun_sounds', 'sounds.json'))
+    K.make_script(mods, work)
+    shutil.rmtree(work)
+    for n, a in (('bw_guns_hud', staged), ('bw_guns_fx', zones)):
+        shutil.rmtree(os.path.join(mods, n), ignore_errors=True)
+        shutil.copytree(os.path.join(a, n), os.path.join(mods, n), ignore=shutil.ignore_patterns('*.log', '*.cast'))
+    to = os.path.join(os.path.dirname(mods), 'audio', 'bw_guns')
+    shutil.rmtree(to, ignore_errors=True)
+    shutil.copytree(os.path.join(zones, '_class_page', 'sounds', 'bw_guns'), to)
+    return [K.GUNMOD, 'bw_guns_hud', 'bw_guns_fx'], ['bw_guns']
+
+
+def build(maps, out, zones=P.ZONES, staged=P.STAGED, source='', more='', loader=False, game=P.GAME, log=print, walk=False, guns=False):
     import bo3_own_map_script as X, own_map_mini as M
+    if len(maps) > 1:
+        log('CAREFUL: all maps of one package are loaded at once. A friend of ours crashed with two (12-04): better one package for each map')
+    if not walk:
+        X.WALK = {}                                                               # BO3 zombies only when they were tested in this map
     rs = {m: P.recipe(m, zones) for m in maps}
     title = ', '.join(r['title'] for r in rs.values())
     files = os.path.join(out, 'files')
     mods = os.path.join(files, 'mods')
     os.makedirs(mods, exist_ok=True)
     ver = time.strftime('%Y-%m-%d %H:%M')
-    parts = sorted({f for m in maps for f in P.need(m, zones)})
+    import bo3_zone_merge as Z
+    mine = {Z.guns_folder(m) for m in maps}
+    parts = sorted({f for m in maps for f in P.need(m, zones) if guns or f not in mine})
     for n in os.listdir(mods):                                                  # an older pack: only our own folders in it
         if n not in parts and (P.ours(n) or n == MENU):
             shutil.rmtree(os.path.join(mods, n))
@@ -183,16 +508,11 @@ def build(maps, out, zones=P.ZONES, staged=P.STAGED, source='', more='', log=pri
     for d in ('scripts', 'lua', 'images'):
         os.makedirs(os.path.join(dst, d), exist_ok=True)
 
-    def put(p, t):
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, 'w', encoding='utf-8', newline='') as f:
-            f.write(t)
-
     def get(p):
         with open(p, encoding='utf-8', newline='') as f:
             return f.read()
     data = [(m, get(os.path.join(zones, '_own', m, 'data.gsc')).replace('bw_m0_', 'bw_m%d_' % i)) for i, m in enumerate(maps)]
-    put(os.path.join(dst, 'scripts', 'zm_blackwing_own_maps.gsc'), X.engine(data))   # only these maps
+    put(os.path.join(dst, 'scripts', 'zm_blackwing_own_maps.gsc'), X.engine(data, zones=zones))   # only these maps
     put(os.path.join(dst, 'lua', 'blackwing_own_maps_post.lua'), get(os.path.join(HERE, 'own_map_loading_template.lua')).replace('--MAPS', ', '.join('["%s"] = true' % m for m in maps)))
     put(os.path.join(dst, 'lua', 'blackwing_own_minimap_post.lua'), get(os.path.join(HERE, 'own_map_minimap_template.lua')).replace('--PACKS', '\n    '.join(M.lua_pack(m, r) for m, r in rs.items() if r.get('mini'))))
     put(os.path.join(dst, 'mod.json'), json.dumps({'name': 'Blackwing own maps', 'author': 'Blackwing', 'version': '1', 'type': 'ui', 'requires': ['stock_mod_zones'], 'description': 'Play test: ' + title + '. Private matches.'}, indent=4))
@@ -207,27 +527,30 @@ def build(maps, out, zones=P.ZONES, staged=P.STAGED, source='', more='', log=pri
     bad = R.lua_error(lite(t))
     if bad and bad != 'not checked':
         raise P.Stop('the map list for friends has a mistake: ' + str(bad))
-    put(os.path.join(files, 'install.ps1'), INSTALL.replace('\n', '\r\n'))
-    put(os.path.join(out, 'INSTALL.cmd'), CMD.format(''))
-    put(os.path.join(out, 'REMOVE.cmd'), CMD.format(' -Remove'))
-    way = 'Zombies > Select Match > the tab CUSTOM MAPS > ' + ' or '.join('%s > %s' % ({'WaW': 'World at War', 'BO1': 'Black Ops 1', 'BO2': 'Black Ops 2', 'BO3': 'Black Ops 3', 'Blackwing': 'Blackwing Maps'}.get(R.FIRST_GAME.get(m, r['game']), r['game']), r['title']) for m, r in rs.items())
-    rows, total = [], 0
-    for d, _ds, fs in os.walk(files):
-        for n in sorted(fs):
-            p = os.path.join(d, n)
-            r = os.path.relpath(p, files)
-            if r in ('files.json', 'install.ps1'):
-                continue
-            total += os.path.getsize(p)
-            rows.append({'path': r, 'sha256': sha(p).upper()})
-    put(os.path.join(files, 'files.json'), json.dumps({'title': title, 'version': ver, 'way': way, 'folders': parts + [P.SCRIPTS, MENU], 'bytes': total, 'two_players_tested': False, 'files': rows}, indent=1))
-    f = {'title': title, 'version': ver, 'way': way, 'gb': '%.1f' % (total / 2 ** 30 + 2), 'more': more}
-    put(os.path.join(out, 'START HERE.txt'), START.format(**f).replace('\n', '\r\n'))
-    put(os.path.join(out, 'FEEDBACK.txt'), FEEDBACK.format(**f).replace('\n', '\r\n'))
-    if source:
-        shutil.copyfile(source, os.path.join(out, 'tools_source.zip'))
-    log('%s: %d parts, %.2f GB in %s' % (title, len(parts), total / 2 ** 30, out))
-    return out
+    way4 = ' or '.join('%s > %s' % ({'WaW': 'World at War', 'BO1': 'Black Ops 1', 'BO2': 'Black Ops 2', 'BO3': 'Black Ops 3', 'Blackwing': 'Blackwing Maps'}.get(R.FIRST_GAME.get(m, r['game']), r['game']), r['title']) for m, r in rs.items())
+    way = 'Zombies > Select Match > the tab CUSTOM MAPS > ' + way4
+    xs, audio = guns_in(mods, maps, zones, staged) if guns else ([], [])
+    return finish(out, title, ver, way, parts + [P.SCRIPTS, MENU] + xs, START, FEEDBACK, {'way4': 'Pick ' + way4.replace(' > ', ', then '), 'more': more, 'alive': '%s%s are still from BO7.' % (
+        '' if walk else 'The zombies, ', 'The perk machines' if guns and walk else 'the perk machines' if guns else 'the perk machines and the guns')}, loader, game, source, log, audio)
+
+
+def zipped(out, to, source='', log=print):
+    """one ZIP for the friend, and beside it the instructions, so they are the first thing to see"""
+    import zipfile
+    out = os.path.normpath(out)
+    name = os.path.basename(out)
+    os.makedirs(to, exist_ok=True)
+    tmp = out + '.zip'
+    with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+        for d, _ds, fs in os.walk(out):
+            for n in sorted(fs):
+                z.write(os.path.join(d, n), os.path.relpath(os.path.join(d, n), os.path.dirname(out)))
+    for p in [tmp] + [os.path.join(out, n) for n in os.listdir(out) if n.endswith('.txt')] + ([source] if source else []):
+        q = os.path.join(to, os.path.basename(p))
+        shutil.copyfile(p, q)
+        if sha(p) != sha(q):
+            raise P.Stop('the copy is damaged: ' + q)
+    log('%s.zip %.2f GB, sha256 %s' % (name, os.path.getsize(tmp) / 2 ** 30, sha(tmp)))
 
 
 def check(out):
@@ -242,6 +565,11 @@ def main(a=None):
     ap.add_argument('maps', nargs='+')
     ap.add_argument('--out')
     ap.add_argument('--source', default='', help='a ZIP with the tools source that goes along')
+    ap.add_argument('--zip-to', default='', help='then one ZIP and the instructions into this folder')
+    ap.add_argument('--loader', action='store_true', help='Stock Mod Zones goes along, unchanged')
+    ap.add_argument('--packs', default='rifles,smgs,heavy,fx', help='guns: which packs')
+    ap.add_argument('--walk', action='store_true', help='the walking BO3 zombies go along')
+    ap.add_argument('--guns', action='store_true', help="the map's own BO3 guns go along (walls, box, start pistol)")
     ap.add_argument('--more', default='', help='one more line for WHAT TO EXPECT')
     o = ap.parse_args(a)
     try:
@@ -251,7 +579,12 @@ def main(a=None):
             return 1 if bad else 0
         if not o.out:
             raise P.Stop('--out is missing')
-        build(o.maps, o.out, source=o.source, more=o.more)
+        if o.maps[0] == 'guns':
+            build_guns(o.packs.split(','), o.out, o.more and o.more + chr(10), o.loader)
+        else:
+            build(o.maps, o.out, more=o.more and o.more + chr(10), loader=o.loader, source='' if o.zip_to else o.source, walk=o.walk, guns=o.guns)
+        if o.zip_to:
+            zipped(o.out, o.zip_to, o.source)
     except P.Stop as e:
         sys.exit(str(e))
 

@@ -52,7 +52,13 @@
     "tools\\optimize_camo_wall_packing.py",
     "tools\\bo7_native\\geometry_reconciliation.py",
     "tools\\world_selector.py",
-    "tools\\native_asset_bridge.py"
+    "tools\\native_asset_bridge.py",
+    "tools\\bo7_native\\multi_backend_sdk.py",
+    "tools\\bo7_native\\script_compat_layer.py",
+    "tools\\bw_material_converter.py",
+    "tools\\bw_lighting_converter.py",
+    "tools\\bw_build_cache.py",
+    "tools\\map_build_cache.py"
   ],
   "tests": "tools\\tests\\test_cross_porter.py",
   "needs": "Python 3.12 + numpy + Pillow (Blender only for FBX input)",

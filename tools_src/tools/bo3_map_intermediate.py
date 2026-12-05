@@ -125,6 +125,38 @@ def _ent_dict(ent):
     return out
 
 
+def _parse_prefab_dependencies(path):
+    """Read only prefab references, materials and placements from an IWMap.
+
+    Prefab dependency discovery does not need reconstructed brush polyhedra.
+    Using `parse_map()` here rebuilt every child brush and retained large geometry
+    documents while traversing nested prefabs. This lightweight scan preserves
+    the source hierarchy and exact entity-local placement fields for packaging.
+    """
+    path = Path(path).resolve(strict=True)
+    raw = path.read_text(encoding="utf-8-sig", errors="replace")
+    if not raw.lstrip().startswith("iwmap"):
+        raise ValueError(f"Not an editable IWMap source: {path}")
+    parsed = radiant.parse(raw)
+    materials, models = set(), []
+    for ei, ent in enumerate(parsed):
+        keys = _ent_dict(ent)
+        model = keys.get("model")
+        if model:
+            models.append({
+                "entity": f"e{ei}", "model": model,
+                "origin": list(radiant.vec(keys["origin"])) if keys.get("origin") else None,
+                "angles": keys.get("angles"),
+                "scale": keys.get("modelscale_vec") or keys.get("modelscale") or keys.get("scale"),
+            })
+        for faces in ent.get("brushes", []):
+            for face in faces:
+                match = radiant.FACE_RE.match(face) if hasattr(radiant, "FACE_RE") else None
+                if match:
+                    materials.add(match.group(2))
+    return {"source": str(path), "materials": sorted(materials), "model_refs": models}
+
+
 def parse_map(path):
     path = Path(path).resolve(strict=True)
     raw = path.read_text(encoding="utf-8-sig", errors="replace")
@@ -319,12 +351,17 @@ def build_dependency_index(source_maps, source_roots=None):
     return result
 
 
-def _prefab_candidates(reference, current_map, by_stem, all_files):
+def _prefab_candidates(reference, current_map, by_stem, all_files, map_files=None):
     raw = reference.replace("\\", "/").strip()
     wanted = raw.casefold().lstrip("/")
     if not Path(wanted).suffix:
         wanted += ".map"
-    maps = [p for _root, p in all_files if p.suffix.casefold() == ".map" and p.resolve() != current_map.resolve()]
+    # Build this once per dependency traversal. Rebuilding the map list for
+    # every prefab instance multiplied work by the number of map references.
+    maps = map_files if map_files is not None else [
+        p for _root, p in all_files if p.suffix.casefold() == ".map"
+    ]
+    maps = [p for p in maps if p.resolve() != current_map.resolve()]
     exact = [p for p in maps if p.as_posix().casefold().endswith("/" + wanted) or p.as_posix().casefold() == wanted]
     if exact:
         return sorted(set(exact), key=lambda p: str(p).casefold())
@@ -340,7 +377,13 @@ def _expand_prefabs(source_map, parsed, by_stem, all_files, max_depth=16):
     angles and scale are retained so the original hierarchy remains recoverable.
     """
     resolved, missing, asset_refs = [], [], []
-    queue = [(Path(source_map).resolve(), parsed, 0, (Path(source_map).resolve(),))]
+    source_path = Path(source_map).resolve()
+    map_files = [p for _root, p in all_files if p.suffix.casefold() == ".map"]
+    queue = [(source_path, parsed, 0, (source_path,))]
+    # Keep every prefab instance edge and its entity-local transform, while
+    # parsing each prefab definition once. Source prefab files are packaged,
+    # so nested placements remain represented by their original hierarchy.
+    expanded = {source_path}
     while queue:
         parent_path, parent_doc, depth, ancestry = queue.pop(0)
         for row in parent_doc.get("model_refs", []):
@@ -354,7 +397,7 @@ def _expand_prefabs(source_map, parsed, by_stem, all_files, max_depth=16):
                 missing.append({"kind": "prefab_map", "reference": ref, "source_map": str(parent_path),
                                 "entity": row.get("entity"), "reason": "maximum prefab depth reached"})
                 continue
-            candidates = _prefab_candidates(ref, parent_path, by_stem, all_files)
+            candidates = _prefab_candidates(ref, parent_path, by_stem, all_files, map_files)
             if len(candidates) != 1:
                 missing.append({"kind": "prefab_map", "reference": ref, "source_map": str(parent_path),
                                 "entity": row.get("entity"),
@@ -368,13 +411,16 @@ def _expand_prefabs(source_map, parsed, by_stem, all_files, max_depth=16):
             if target in ancestry:
                 resolved[-1]["cycle"] = True
                 continue
+            if target in expanded:
+                continue
             try:
-                child = parse_map(target)
+                child = _parse_prefab_dependencies(target)
             except (OSError, ValueError) as exc:
                 missing.append({"kind": "prefab_map", "reference": ref, "source_map": str(parent_path),
                                 "resolved_path": str(target), "reason": f"could not parse prefab: {exc}"})
                 continue
             asset_refs.extend(("radiant_material", material.casefold()) for material in child["materials"])
+            expanded.add(target)
             queue.append((target, child, depth + 1, ancestry + (target,)))
     return resolved, missing, asset_refs
 

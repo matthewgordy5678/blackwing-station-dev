@@ -1,6 +1,6 @@
 """bo3_own_map_script.py (12-04): the game script of bo3_own_map.py. engine(...) = own_map/engine.gsc (how it plays, the same for all maps) + the data of each map.
 One script for ALL own maps, because Kronos has only 64 script places. GSC rules of Kronos: no plain 0, texts up to 255 letters, no array literals."""
-import os, re
+import json, os, re
 import numpy as np
 import bo3_own_map_extras as X
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +20,33 @@ KIND = {'smg': ('sat_sm_otter_mp', 1000), 'ar': ('sat_ar_eagle_mp', 1200), 'shot
         'pistol': ('sat_sm_gecko_mp', 750)}
 COST = {'smg_fastfire': 1000, 'smg_standard': 1000, 'ar_standard': 1200, 'ar_accurate': 1200, 'smg_versatile': 1250, 'pistol_fullauto': 750, 'smg_burst': 1000, 'shotgun_precision': 1100,
         'ar_marksman': 500, 'ar_longburst': 1500, 'shotgun_pump': 500, 'pistol_burst': 500, 'ar_cqb': 1000, 'sniper_fastbolt': 1500}
+
+
+# the BO3 zombies (bo3_walker.py) of a map; without their zone the map plays with BO7's zombies
+WALK = {'zm_prototype': ('der1', 'der2'), 'zm_theater': ('der1', 'der2')}
+ZONES = r'E:\zm_bo7_custom_ff'
+
+
+def walk_zones(m, zones=ZONES):
+    """their zones; one for all of them when bo3_zone_merge.py put them together"""
+    ks = [k for k, _t in walkers(m, zones)]
+    one = {k.rstrip('0123456789') for k in ks}
+    q = os.path.join(zones, 'bw_walk_' + ''.join(one))
+    if len(one) == 1 and os.path.isfile(os.path.join(q, 'walkers.json')) and os.path.isfile(os.path.join(q, 'mod.ff')):
+        return [os.path.basename(q)]
+    return ['bw_walk_' + k for k in ks]
+
+
+def walkers(m, zones=ZONES):
+    """-> [(short, text for bw_wk_kind)] of the zones that are ready"""
+    L = []
+    for k in WALK.get(m, ()):
+        d = os.path.join(zones, 'bw_walk_' + k)
+        if os.path.isfile(os.path.join(d, 'mod.ff')) and os.path.isfile(os.path.join(d, 'walker.json')):
+            with open(os.path.join(d, 'walker.json'), encoding='utf-8') as f:
+                v = json.load(f)['moves']
+            L.append((k, ' '.join('%d %g' % (v[q]['steps'], v[q]['way' if q in 'wr' else 'seconds']) for q in 'wrad')))
+    return L
 
 
 def num(q):
@@ -117,6 +144,8 @@ def data(i, r, plan, looks, c):
             k = KIND.get(e['what'].split('_')[0])
             if k:
                 L.append('    bw_kib_wallgun("%s", %s, %s, %d, "gun");' % (k[0], R(x, y, f), num((e['front'] + 180) % 360), COST.get(e['what'], k[1])))
+                if real(e['what']):
+                    L.append('    bw_kib_rgun("%s");' % real(e['what']))
         elif e['kind'] == 'box':
             boxes.append('%d,%d,%d,%d,%d' % (*(np.array((x, y, z)) - c).round(), e['front'], e['yaw']))
     L += X.lines(r, P, R, num)
@@ -126,6 +155,8 @@ def data(i, r, plan, looks, c):
     else:
         L.append('    bw_kib_power();')                                       # this map has no switch: BO3 has the power on from the start
     if boxes:
+        if r.get('map') in BOX:
+            L.append('    level.bw_m_boxguns = "%s";' % BOX[r['map']])
         L.append('    level.bw_kib_bx = strtok("%s", "|");' % '|'.join(boxes[:9]))
     lamp = [str(j) for j, q in enumerate(P) if (q[0] // 96) % 4 == 0 and (q[1] // 96) % 4 == 0]
     f = r['floor_box']
@@ -139,12 +170,34 @@ def data(i, r, plan, looks, c):
         fn('load', N.join(q for q in (c1, c2, c3) if q)), fn('looks', N.join('    bw_a_look("%s", (%s), %s);' % (n, vec(at), num(s)) for n, at, s in looks)), fn('build', N.join(L))] + r1 + r2 + r3)
 
 
-def engine(maps, host='zm_sat_firefly'):
+def real(what):
+    """BO3's weapon file name of a wall gun -> our gun (tools/bo3_gun_stats.py)"""
+    import bo3_gun_stats as S
+    return next((k for k, w in S.WEAPON.items() if w == what), None)
+
+
+# what the box gives: the guns every BO3 Zombies map has + the ones in the files of the map itself (weapon_stats of zm_theater / zm_prototype)
+EVERY = 'kn44 icr1 hvk30 m8a7 manowar sheiva vmp weevil vesper pharo kuda brm dingo gorgon dredge brecci haymaker argus krm262 drakon svg100 locus lcar9 xm53 raygun raygun2 thundergun'
+BOX = {'zm_theater': EVERY + ' mp40 ppsh galil m16 famas garand peacekeeper razorback', 'zm_prototype': EVERY + ' mp40 ppsh stg44 thompson famas garand peacekeeper razorback'}
+
+
+def guns_of(m, r):
+    """all BO3 guns of a map: start, walls, box"""
+    w = [real(e['what']) for e in r['props'] if e['kind'] == 'wallbuy']
+    return list(dict.fromkeys(['mr6'] + [k for k in w if k] + BOX.get(m, '').split()))
+
+
+def engine(maps, host='zm_sat_firefly', zones=ZONES):
     """maps = [(name, data text)] -> the whole script"""
     t = open(os.path.join(HERE, 'own_map', 'engine.gsc'), encoding='utf-8').read()
     pick = lambda f: 'bw_m_%s()\n{\n%s\n}\n' % (f, N.join('    if (level.bw_own == "%s")\n    {\n        bw_m%d_%s();\n    }' % (n, i, f) for i, (n, _d) in enumerate(maps)))
     t += N + 'bw_m_host()\n{\n    return "%s";\n}\n\nbw_m_is(n)\n{\n    return %s;\n}\n\n' % (host, ' || '.join('n == "%s"' % n for n, _d in maps))
     t += N.join(pick(f) for f in ('set', 'load', 'looks', 'build')) + N + N.join(d for _n, d in maps)
+    with open(os.path.join(HERE, 'own_map', 'walker.gsc'), encoding='utf-8') as f:
+        t += N + f.read()
+    walk = [(n, walkers(n, zones)) for n, _d in maps]
+    rows = [['    if (level.bw_own == "%s")' % n, '    {'] + ['        bw_wk_kind("%s", "%s");' % w for w in ws] + ['    }'] for n, ws in walk if ws]
+    t += N + N.join(['bw_m_walk()', '{'] + sum(rows, []) + ['}', ''])
     import nozero
     t, _n = nozero.fix(t, Z)
     bad = [s for s in re.findall(r'"([^"\n]*)"', t) if len(s) > 255]

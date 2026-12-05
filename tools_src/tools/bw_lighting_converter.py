@@ -94,7 +94,7 @@ def _atomic_json_write(path: Path, payload: dict) -> None:
         raise
 
 
-def convert_lighting_from_map_ents(map_ents_path: str, out_path: str) -> dict:
+def _convert_lighting_uncached(map_ents_path: str, out_path: str) -> dict:
     """Extract source lighting and environment records without inventing values.
 
     Kept the existing function name and top-level report fields for callers. New
@@ -224,7 +224,62 @@ def convert_lighting_from_map_ents(map_ents_path: str, out_path: str) -> dict:
             "runtime_verified": False, "source_sha256": report["source_sha256"]}
 
 
+def convert_lighting_from_map_ents(map_ents_path: str, out_path: str, *,
+                                   cache_root: str | os.PathLike | None = None,
+                                   use_cache: bool = True) -> dict:
+    """Extract source lighting, optionally reusing a verified local cache.
+
+    Cache identity covers the input's shared SHA-256 identity, this converter's
+    source hash, and the report schema/options. A hit is accepted only after
+    cached output SHA-256 verification. The report remains source extraction
+    only and never claims BO7 light registration or runtime fidelity. Set
+    ``use_cache=False`` to preserve the direct uncached path.
+    """
+    if not use_cache:
+        return _convert_lighting_uncached(map_ents_path, out_path)
+
+    source_resolved = Path(map_ents_path).expanduser().resolve(strict=True)
+    output_resolved = Path(out_path).expanduser().resolve()
+    selected_cache = (cache_root or os.environ.get("BW_LIGHTING_CACHE_DIR") or
+                      (Path(os.environ.get("LOCALAPPDATA") or (Path.home() / ".blackwing")) /
+                       "Blackwing" / "cache" / "lighting"))
+
+    try:
+        import bw_build_cache
+    except ImportError:  # package-style import when tools is imported as a package
+        from . import bw_build_cache
+
+    converter_hash = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    cached = bw_build_cache.run_cached(
+        "lighting-report", map_ents_path, out_path,
+        lambda source, output: _convert_lighting_uncached(source, output),
+        tool_version=converter_hash,
+        options={"report_schema": "blackwing.universal-lighting-converter/1",
+                 "source_preservation": True,
+                 # The report contains these paths; include them so a shared
+                 # content-addressed cache cannot replay a stale path string.
+                 "source_path": str(source_resolved),
+                 "output_path": str(output_resolved)},
+        cache_root=selected_cache,
+    )
+    report = json.loads(output_resolved.read_text(encoding="utf-8-sig"))
+    return {
+        "light_count": report.get("light_count", 0),
+        "out": str(output_resolved),
+        "warnings": len(report.get("warnings", [])),
+        "runtime_verified": False,
+        "source_sha256": report.get("source_sha256"),
+        "cache_hit": bool(cached.get("cache_hit")),
+        "cache_ms": cached.get("ms"),
+    }
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit("Usage: py -3.12 tools/bw_lighting_converter.py <map.map_ents> <output.json>")
-    print(json.dumps(convert_lighting_from_map_ents(sys.argv[1], sys.argv[2]), indent=2))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("map_ents_path")
+    parser.add_argument("out_path")
+    parser.add_argument("--cache-dir", help="Optional content-verified cache folder.")
+    args = parser.parse_args()
+    print(json.dumps(convert_lighting_from_map_ents(args.map_ents_path, args.out_path,
+                                                    cache_root=args.cache_dir), indent=2))

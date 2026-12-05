@@ -100,7 +100,7 @@ def brush(mp, name):
     return out
 
 
-def make(glb, r, folder, out, gain=4.0, sky_gain=12.0, sky=(.55, .62, .75), cap=512, pixels=190e6, src=None, log=print):
+def make(glb, r, folder, out, gain=4.0, sky_gain=12.0, sky=(.55, .62, .75), cap=512, pixels=190e6, src=None, log=print, lifted=1.0):
     """-> {thing name: {'model', 'at', 'use'}}, the zone is written to out/folder"""
     import bo3_fetch as F
     mp, work = R.Map(glb), os.path.join(out, '_work_' + folder)
@@ -138,7 +138,7 @@ def make(glb, r, folder, out, gain=4.0, sky_gain=12.0, sky=(.55, .62, .75), cap=
         if own_src:
             src.close()
     # the light of the place: what the faces of the thing get there, all together one colour
-    from bo3_map_light import Light
+    from bo3_map_light import Light, lift
     b = np.concatenate([np.concatenate([s[0] for s in S]) + (0 if t['at'] else 0) for t, S in things if t['at']] + [np.array(w, float)[None] for t, _S in things for w in t.get('where', [])])
     li = Light(glb, b.min(0) - 400, b.max(0) + 400, 24, sky, log=log, later=True)
     li.prepare()
@@ -154,6 +154,7 @@ def make(glb, r, folder, out, gain=4.0, sky_gain=12.0, sky=(.55, .62, .75), cap=
         n = 10 * len(t.get('where') or [0])
         x = np.sort(e[k:k + n], axis=0)[n // 4:].mean(0) * gain                # places inside a wall are black: the brighter part counts
         k += n
+        x = lift(x[None], lifted)[0]
         light = x / (1 + x.max())
         mod = '%s_%s' % (folder, t['name'])
         surfs = []

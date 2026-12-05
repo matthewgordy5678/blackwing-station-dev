@@ -276,6 +276,60 @@ def patch(rows, seen, lo, log=print):
     return rows + add
 
 
+def floor_coverage(rows, seen, lo, tolerance=14.0, include_cells=False):
+    """Check every source walkable cell against the generated carrier tops.
+
+    A carrier within ``tolerance`` of the source surface counts as covered.
+    Cells with no nearby carrier, a low top, or only a high top are kept
+    distinct: a high collision surface can be a step/obstruction and should
+    not be silently treated as a repaired floor.
+    """
+    lo = np.asarray(lo, dtype=float)
+    counts = {'covered': 0, 'missing': 0, 'low': 0, 'high': 0}
+    details = {key: [] for key in ('missing', 'low', 'high')}
+    if rows:
+        tops = Tops(rows)
+    else:
+        tops = None
+    for x, y, z in sorted(seen):
+        X = lo[0] + (x + .5) * CELL
+        Y = lo[1] + (y + .5) * CELL
+        Z = lo[2] + (z + .5) * VZ
+        heights = np.zeros(0) if tops is None else tops.all(X, Y)
+        near = heights[np.abs(heights - Z) <= tolerance]
+        if len(near):
+            counts['covered'] += 1
+            continue
+        below = heights[heights < Z - tolerance]
+        above = heights[heights > Z + tolerance]
+        if len(above):
+            key = 'high'
+            closest = float(above[np.argmin(np.abs(above - Z))])
+        elif len(below):
+            key = 'low'
+            closest = float(below[np.argmax(below)])
+        else:
+            key = 'missing'
+            closest = None
+        counts[key] += 1
+        if include_cells:
+            details[key].append({
+                'cell': [int(x), int(y), int(z)],
+                'source_z': round(float(Z), 2),
+                'nearest_carrier_top': None if closest is None else round(closest, 2),
+            })
+    result = {
+        'cell_count': len(seen),
+        **counts,
+        'tolerance': float(tolerance),
+        'complete': counts['missing'] == 0 and counts['low'] == 0 and counts['high'] == 0,
+        'samples': {key: details[key][:32] if include_cells else [] for key in details},
+    }
+    if include_cells:
+        result['cells'] = details
+    return result
+
+
 def seams(rows, seen, lo, log=print):
     """stairs: the leaning pieces leave a notch where two of them meet, deep enough to stop a player. A piece goes over every notch, and then once more"""
     cells = columns(seen)
@@ -370,13 +424,26 @@ def graph(seen, lo, every=3, big=False):
             h = [z for z in S.get((p[0] + dx, p[1] + dy), ()) if abs(z - p[2]) <= 3]
             if h:
                 yield (p[0] + dx, p[1] + dy, min(h, key=lambda z: abs(z - p[2])))
+    def spread():
+        while q:
+            p = q.popleft()
+            for o in nb(p):
+                if o not in owner:
+                    owner[o] = owner[p]
+                    q.append(o)
+
+    spread()
+    # Narrow rooms and small disconnected islands can miss the modulo-based
+    # sampling pattern above. Give every remaining traversable component one
+    # deterministic anchor so it is represented in the waypoint output.
+    for seed in sorted(seen):
+        if seed in owner:
+            continue
+        owner[seed] = len(pick)
+        pick.append(seed)
+        q.append(seed)
+        spread()
     links = [set() for _ in pick]
-    while q:
-        p = q.popleft()
-        for o in nb(p):
-            if o not in owner:
-                owner[o] = owner[p]
-                q.append(o)
     for p in owner:
         for o in nb(p):
             if o in owner and owner[o] != owner[p]:
@@ -384,6 +451,30 @@ def graph(seen, lo, every=3, big=False):
                 links[owner[o]].add(owner[p])
     P = [(lo[0] + (x + .5) * CELL, lo[1] + (y + .5) * CELL, lo[2] + (z + .5) * VZ) for x, y, z in pick]
     return P, [sorted(l) for l in links]
+
+
+def graph_components(links):
+    """Return waypoint component sizes, including one-point/unlinked regions."""
+    count = len(links)
+    seen = set()
+    sizes = []
+    for root in range(count):
+        if root in seen:
+            continue
+        stack, size = [root], 0
+        seen.add(root)
+        while stack:
+            node = stack.pop()
+            size += 1
+            for raw in links[node]:
+                nxt = int(raw)
+                if nxt < 0 or nxt >= count:
+                    raise ValueError(f'waypoint link {node}->{nxt} is out of range')
+                if nxt not in seen:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        sizes.append(size)
+    return sorted(sizes, reverse=True)
 
 
 class Body:
@@ -399,6 +490,75 @@ class Body:
         n = np.flatnonzero(np.linalg.norm(self.C - p, axis=1) < 190)
         q = np.einsum('nji,knj->kni', self.R[n], (np.array(p, float) + self.G)[:, None] - self.C[n])
         return bool((np.abs(q) < self.H[n] - .5).all(2).any())
+
+
+class Walk:
+    """offline: can a player's body walk between two places on the solid pieces? (12-04: the Kino catwalk looked blocked in three live tests; the test points stood in walls).
+    The pieces are the ones of solid.json; the script spawns them `lift` higher. Not a live proof: BO7 must still be walked."""
+    def __init__(self, rows, lift=5):
+        rows = [[r[0], r[1], r[2], r[3] + lift, *r[4:]] for r in rows]
+        self.B, self.T, self.seen = Body(rows), Tops(rows), {}
+
+    def floor(self, x, y, z):
+        """the highest top under the feet a player can step on or drop to; a body is wide, so it passes narrow cracks"""
+        k = (x, y)
+        if k not in self.seen:
+            self.seen[k] = np.concatenate([self.T.all(x + i, y + j) for i in (-11, 0, 11) for j in (-11, 0, 11)])
+        t = self.seen[k]
+        t = t[(t < z + 19) & (t > z - 60)]
+        return float(t.max()) if len(t) else None
+
+    def stand(self, p, far=80):
+        """the nearest place beside p where a body stands free, or None"""
+        for r in range(0, far + 1, 8):
+            for x in range(-r, r + 1, 8):
+                for y in range(-r, r + 1, 8):
+                    if max(abs(x), abs(y)) == r:
+                        z = self.floor(p[0] + x, p[1] + y, p[2] + 10)
+                        if z is not None and abs(z - p[2]) < 30 and not self.B.hit((p[0] + x, p[1] + y, z)):
+                            return (p[0] + x, p[1] + y, z)
+
+    def route(self, a, b, step=8, most=60000):
+        """(reached, [places on the way to the nearest point that can be reached])"""
+        import heapq
+        a, b = self.stand(a), self.stand(b)
+        if a is None or b is None:
+            return False, []
+        Z, D, P, best = {(0, 0): a[2]}, {(0, 0): 0.0}, {}, (1e9, (0, 0))
+        Q = [(0.0, (0, 0))]
+        while Q and len(D) < most:
+            k = heapq.heappop(Q)[1]
+            x, y = a[0] + k[0] * step, a[1] + k[1] * step
+            d = float(np.hypot(x - b[0], y - b[1]) + abs(Z[k] - b[2]))
+            best = min(best, (d, k))
+            if d < step * 2:
+                break
+            for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                n, g = (k[0] + i, k[1] + j), D[k] + float(np.hypot(i, j)) * step
+                if n in D and D[n] <= g + 1e-6:
+                    continue
+                if n not in D:
+                    X, Y = a[0] + n[0] * step, a[1] + n[1] * step
+                    z = self.floor(X, Y, Z[k])
+                    if z is None or self.B.hit((X, Y, z)):
+                        continue
+                    Z[n] = z
+                D[n], P[n] = g, k
+                heapq.heappush(Q, (g + float(np.hypot(a[0] + n[0] * step - b[0], a[1] + n[1] * step - b[1])), n))
+        k, way = best[1], []
+        while k is not None:
+            way.append((a[0] + k[0] * step, a[1] + k[1] * step, Z[k]))
+            k = P.get(k)
+        return best[0] < step * 2, way[::-1]
+
+
+def check_walk(data, stops):
+    """the stops one after another, in BO3 units: what is blocked and where it ends"""
+    w, out = Walk(data['floors'] + data['walls']), []
+    for a, b in zip(stops, stops[1:]):
+        ok, way = w.route(a, b)
+        out.append({'from': list(a), 'to': list(b), 'ok': ok, 'ends': [round(v) for v in way[-1]] if way else None, 'steps': len(way)})
+    return out
 
 
 def clear(points, rows, log=print):
@@ -424,7 +584,10 @@ def clear(points, rows, log=print):
 def plan(seen, lo, log=print):
     f = floors(seen, lo, log=log)
     f = seams(patch(f, seen, lo, log), seen, lo, log)
-    patch(f, seen, lo, log)
+    # Keep the final repair pass. Previously this returned repaired carriers
+    # but its result was discarded, leaving seams-created gaps in every map.
+    f = patch(f, seen, lo, log)
+    coverage = floor_coverage(f, seen, lo)
     log('floor pieces %d' % len(f))
     w = walls(seen, lo, log=log)
     log('wall pieces %d' % len(w))
@@ -432,9 +595,71 @@ def plan(seen, lo, log=print):
     if len(P) > 1000:                                                         # the script looks through them all: open fields need fewer
         P, L = graph(seen, lo, big=True)
     P = clear(P, f + w, log)
-    log('way points %d, alone %d' % (len(P), sum(not l for l in L)))
+    component_sizes = graph_components(L)
+    log('way points %d, alone %d, nav components %d' % (len(P), sum(not l for l in L), len(component_sizes)))
+    log('floor coverage: %d/%d covered, missing %d, low %d, high %d' %
+        (coverage['covered'], coverage['cell_count'], coverage['missing'], coverage['low'], coverage['high']))
     rd = lambda r: [r[0]] + [round(float(v), 1) for v in r[1:]]
-    return {'format': 'blackwing_solid_map', 'tiles': TILES, 'floors': [rd(r) for r in f], 'walls': [rd(r) for r in w], 'points': [[round(v) for v in p] for p in P], 'links': L}
+    return {
+        'format': 'blackwing_solid_map', 'tiles': TILES,
+        'floors': [rd(r) for r in f], 'walls': [rd(r) for r in w],
+        'points': [[round(v) for v in p] for p in P], 'links': L,
+        'audit': {
+            'scope': 'offline_source_walkable_cells',
+            'floor_coverage': coverage,
+            'navigation_component_sizes': component_sizes,
+            'navigation_component_count': len(component_sizes),
+            'live_walkability_verified': False,
+        },
+    }
+
+
+def decode_guard(guard_rows, lo):
+    """Reconstruct source floor cells from the compact own-map floor guard."""
+    if not isinstance(guard_rows, list):
+        raise ValueError('guard must be an array')
+    cells = set()
+    for row_index, row in enumerate(guard_rows):
+        if not isinstance(row, list) or len(row) != 3 or not isinstance(row[2], list):
+            raise ValueError(f'guard row {row_index} must be [block_x, block_y, entries]')
+        bx, by = int(row[0]), int(row[1])
+        for entry in row[2]:
+            parts = str(entry).split(',')
+            if len(parts) < 3 or (len(parts) - 1) % 2:
+                raise ValueError(f'guard row {row_index} has malformed entry {entry!r}')
+            values = [int(value) for value in parts]
+            local = values[0]
+            if not 0 <= local < 16:
+                raise ValueError(f'guard row {row_index} has invalid local cell {local}')
+            x = bx * 4 + local // 4
+            y = by * 4 + local % 4
+            for offset in range(1, len(values), 2):
+                z = int(round(values[offset] / VZ - .5))
+                cells.add((x, y, z))
+    return cells
+
+
+def audit_solid_data(data, include_cells=True):
+    """Audit a saved Blackwing solid plan without modifying it or its package."""
+    if not isinstance(data, dict) or data.get('format') != 'blackwing_solid_map':
+        raise ValueError('solid data format must be blackwing_solid_map')
+    lo = data.get('guard_box')
+    if not isinstance(lo, list) or len(lo) < 3:
+        raise ValueError('solid data has no guard_box origin')
+    cells = decode_guard(data.get('guard'), lo)
+    coverage = floor_coverage(data.get('floors', []), cells, lo[:3], include_cells=include_cells)
+    sizes = graph_components(data.get('links', []))
+    return {
+        'schema': 'blackwing_solid_map_audit/1',
+        'source': 'saved_floor_guard_and_solid_plan',
+        'source_cells': len(cells),
+        'floor_coverage': coverage,
+        'waypoints': len(data.get('points', [])),
+        'navigation_component_sizes': sizes,
+        'navigation_component_count': len(sizes),
+        'disconnected_navigation_requires_source_connection_review': len(sizes) > 1,
+        'live_walkability_verified': False,
+    }
 
 
 def guard(seen):
@@ -474,13 +699,55 @@ def picture(seen, free, lo, path, marks=()):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('glb')
-    ap.add_argument('--start', type=float, nargs=3, required=True)
-    ap.add_argument('--box', type=float, nargs=6, required=True)
+    ap.add_argument('glb', nargs='?')
+    ap.add_argument('--start', type=float, nargs=3)
+    ap.add_argument('--box', type=float, nargs=6)
     ap.add_argument('--grid', default='solid_grid.npz')
     ap.add_argument('--png')
     ap.add_argument('--out')
+    ap.add_argument('--walk', help='solid.json: can a body walk the --stops one after another? offline, changes nothing')
+    ap.add_argument('--stops', help='x,y,z x,y,z ... in BO3 units')
+    ap.add_argument('--audit-solid', help='audit an existing solid.json offline without modifying it')
+    ap.add_argument('--rebuild-solid', help='rebuild a new plan from an existing solid.json floor guard; writes only to --out')
     o = ap.parse_args()
+    if o.walk:
+        stops = [tuple(map(float, q.split(','))) for q in (o.stops or '').split()]
+        if len(stops) < 2 or any(len(q) != 3 for q in stops):
+            ap.error('--walk needs --stops with two or more x,y,z')
+        with open(o.walk, encoding='utf-8-sig') as source:
+            found = check_walk(json.load(source), stops)
+        print(json.dumps({'live_walkability_verified': False, 'legs': found}, indent=1))
+        raise SystemExit(0 if all(q['ok'] for q in found) else 1)
+    if o.audit_solid or o.rebuild_solid:
+        source_path = o.rebuild_solid or o.audit_solid
+        with open(source_path, encoding='utf-8-sig') as source:
+            saved = json.load(source)
+        if o.rebuild_solid:
+            if not o.out:
+                ap.error('--rebuild-solid requires --out; the input plan is never overwritten')
+            origin = saved.get('guard_box')
+            if not isinstance(origin, list) or len(origin) < 3:
+                ap.error('--rebuild-solid input has no guard_box')
+            cells = decode_guard(saved.get('guard'), origin)
+            rebuilt = plan(cells, origin[:3])
+            rebuilt['guard'] = saved['guard']
+            rebuilt['guard_box'] = saved['guard_box']
+            rebuilt['audit']['source'] = 'offline_rebuild_from_saved_floor_guard'
+            Path(o.out).parent.mkdir(parents=True, exist_ok=True)
+            with open(o.out, 'w', encoding='utf-8') as target:
+                json.dump(rebuilt, target, indent=2)
+            report = audit_solid_data(rebuilt, include_cells=True)
+            report['rebuilt_plan'] = str(Path(o.out).resolve())
+        else:
+            report = audit_solid_data(saved, include_cells=True)
+        if o.out:
+            if not o.rebuild_solid:
+                with open(o.out, 'w', encoding='utf-8') as target:
+                    json.dump(report, target, indent=2)
+        print(json.dumps(report, indent=2))
+        raise SystemExit(0)
+    if not o.glb or o.start is None or o.box is None:
+        ap.error('provide GLB, --start and --box, or use --audit-solid FILE')
     lo, hi = o.box[:3], o.box[3:]
     if os.path.isfile(o.grid):
         z = np.load(o.grid); fl, fu = z['fl'], z['fu']

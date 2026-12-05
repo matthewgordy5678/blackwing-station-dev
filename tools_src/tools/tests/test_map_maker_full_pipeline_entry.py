@@ -112,6 +112,23 @@ class MapMakerPipelineEntryTests(unittest.TestCase):
         self.assertIn("does not export a native BO7 world", text)
         self.assertIn("Native BO7-from-zero export is still blocked", text)
 
+    def test_portable_offline_and_private_lan_project_transfer_are_exposed(self):
+        text = MAP_MAKER.read_text(encoding="utf-8-sig")
+        self.assertIn("Export portable project package...", text)
+        self.assertIn("Import portable project package...", text)
+        self.assertIn("Share project on home network...", text)
+        self.assertIn("Receive from home network...", text)
+        self.assertIn("not encrypted", text)
+        self.assertIn("External assets are not included", text)
+        registry = json.loads((ROOT / "tools" / "registry" / "map_maker.json").read_text(encoding="utf-8-sig"))
+        helpers = set(registry.get("helpers", []))
+        for relative in ("tools\\map_project_sync.py", "tools\\own_map_share.py"):
+            self.assertIn(relative, helpers)
+            self.assertTrue((ROOT / Path(relative)).is_file())
+        status = registry["online_offline_status"]
+        self.assertIn("private_lan_project_send_receive_added", status["online"])
+        self.assertEqual(status["cloud_project_sync"], "not_implemented")
+
 
 if __name__ == "__main__":
     unittest.main()

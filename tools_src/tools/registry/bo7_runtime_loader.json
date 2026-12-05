@@ -39,7 +39,13 @@
     "tools\\loader_contract.py",
     "tools\\bo7_native\\bw_loader_api_v1.h",
     "tools\\bo7_native\\xmodel_payload_adapter.py",
-    "tools\\bo7_native\\geometry_reconciliation.py"
+    "tools\\bo7_native\\geometry_reconciliation.py",
+    "tools\\bo7_native\\multi_backend_sdk.py",
+    "tools\\bo7_native\\script_compat_layer.py",
+    "tools\\bw_material_converter.py",
+    "tools\\bw_lighting_converter.py",
+    "tools\\bw_build_cache.py",
+    "tools\\map_build_cache.py"
   ],
   "data_files": [
     "data\\game_targets.json"

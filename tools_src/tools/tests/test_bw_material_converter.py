@@ -95,6 +95,31 @@ class MaterialEvidenceTests(unittest.TestCase):
         self.assertEqual(row["emissive_status"], "source_emissive_map_resolved")
         self.assertEqual(row["bo7_support"], "blocked_no_verified_custom_bo7_material_registration")
 
+    def test_smoke_blend_preserves_alpha_but_does_not_claim_particle_conversion(self):
+        albedo = self.rgba("smoke.png", np.where(np.indices((8, 8))[0] < 4, 0, 120).astype("uint8"))
+        row = MC.classify_material({"name": "smoke_billboard", "alpha_mode": "blend",
+                                    "albedo": {"path": albedo}}, self.root)
+        self.assertEqual(row["alpha_mode"], "BLEND")
+        self.assertEqual(row["godot_material_plan"]["properties"]["transparency"], "alpha")
+        self.assertEqual(row["effect_conversion_requirements"]["family_hint"], "SMOKE_PARTICLE")
+        self.assertEqual(row["effect_conversion_requirements"]["particle_behavior"],
+                         "not_converted_requires_source_effect_system_data")
+        self.assertEqual(row["effect_conversion_requirements"]["bo7_runtime_status"],
+                         "blocked_no_verified_effect_registration")
+
+    def test_film_and_scrolling_texture_hints_report_unconverted_behavior(self):
+        albedo = self.rgb("screen.png")
+        film = MC.classify_material({"name": "projector_film_screen", "albedo": {"path": albedo}}, self.root)
+        self.assertEqual(film["category"], "NON_SOLID_CANDIDATE_UNVERIFIED")
+        self.assertEqual(film["effect_conversion_requirements"]["family_hint"], "FILM_SCREEN")
+        self.assertEqual(film["effect_conversion_requirements"]["film_reel_playback"],
+                         "not_converted_requires_source_sequence_or_playback_data")
+
+        scrolling = MC.classify_material({"name": "wall_scroll_pan", "albedo": {"path": albedo}}, self.root)
+        self.assertEqual(scrolling["category_hint_from_name_only"], "ANIMATED_SCROLL")
+        self.assertEqual(scrolling["effect_conversion_requirements"]["time_varying_uv_or_frame_animation"],
+                         "not_converted_no_verified_sidecar_fields")
+
     def test_alpha_and_emission_can_coexist_without_dropping_either(self):
         albedo = self.rgba("sign.png", np.where(np.indices((8, 8))[0] < 4, 0, 255).astype("uint8"))
         emissive = self.rgb("sign_emit.png")

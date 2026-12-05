@@ -52,6 +52,10 @@ def need(m, zones=ZONES):
         fs.append(r['sky']['folder'])
     if r.get('things_folder'):
         fs.append(r['things_folder'])
+    import bo3_own_map_script as X, bo3_zone_merge as Z
+    fs = Z.instead(r, fs) + X.walk_zones(m, zones)
+    if os.path.isfile(os.path.join(zones, Z.guns_folder(m), 'mod.ff')):          # BO3's own guns of this map
+        fs.append(Z.guns_folder(m))
     miss = [f for f in fs if not os.path.isfile(os.path.join(zones, f, 'mod.ff'))]
     if not fs or miss:
         raise Stop('%s is not finished: %s' % (r.get('title', m), '%d of %d parts are missing' % (len(miss), len(fs)) if fs else 'it has no parts yet'))
@@ -92,7 +96,7 @@ def settings(k, on, off=()):
 
 
 def ours(n):
-    return n == SCRIPTS or re.match(r'^bw_own_[a-z0-9_]+$', n)
+    return n == SCRIPTS or re.match(r'^bw_(own|walk)_[a-z0-9_]+$', n)
 
 
 def menu_text(maps, zones, staged):

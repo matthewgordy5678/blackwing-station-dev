@@ -52,7 +52,13 @@
     "bo3_whole_map_to_ff.py",
     "prop_match.py",
     "bo3_weapon_pack.py",
-    "bo3_all_maps.py"
+    "bo3_all_maps.py",
+    "tools\\bo7_native\\multi_backend_sdk.py",
+    "tools\\bo7_native\\script_compat_layer.py",
+    "tools\\bw_material_converter.py",
+    "tools\\bw_lighting_converter.py",
+    "tools\\bw_build_cache.py",
+    "tools\\map_build_cache.py"
   ],
   "data_files": [
     "data\\game_targets.json",

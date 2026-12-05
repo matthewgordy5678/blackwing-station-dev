@@ -90,7 +90,14 @@
     "tools\\prop_match.py",
     "tools\\custom_ff_core.py",
     "tools\\bo3_character_to_ff.py",
-    "tools\\bo3_gun_to_ff.py"
+    "tools\\bo3_gun_to_ff.py",
+    "tools\\map_project_sync.py",
+    "tools\\own_map_share.py",
+    "tools\\bo7_native\\multi_backend_sdk.py",
+    "tools\\bw_material_converter.py",
+    "tools\\bw_lighting_converter.py",
+    "tools\\bw_build_cache.py",
+    "tools\\map_build_cache.py"
   ],
   "cod_targets": [
     "bo7",
@@ -123,8 +130,9 @@
     "data\\world_selector_hybrid_maps.json"
   ],
   "online_offline_status": {
-    "offline": "implemented_local_map_authoring_and_source_script_audit",
-    "online": "audit_reports_can_be_shared_through_the_configured_Google_Drive_folder; remote_execution_and_cloud_collaboration_not_implemented",
+    "offline": "local_map_authoring_and_builds_preserved; portable_bwproject_export_import_added",
+    "online": "private_lan_project_send_receive_added_in_map_maker; temporary_code_private_ipv4_only_unencrypted_http; loopback_tests_passed; real_second_device_test_pending",
+    "cloud_project_sync": "not_implemented",
     "cloud_replication_verified": false,
     "native_map_loading": "unverified"
   }

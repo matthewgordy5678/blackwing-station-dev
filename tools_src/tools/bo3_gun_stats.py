@@ -78,6 +78,23 @@ def numbers(rows):
                 other_maps=[list(k[:2]) for k in n if k[:2] != best[:2]])
 
 
+def shot(rows, g, k):
+    """what one shot does in BO3 -> {damage, pellets, rpm, reload, head}; only what the file really says, the rest stays as in PACKS"""
+    z = collections.Counter((int(num(r['damage_1'])), max(1, int(num(r['shot_count']))), round(num(r['rpm'])), int(num(r['reload_ms'])), num(r['hit_head']),
+                             int(num(r['burst_count'])), r['segmented_reload']) for r in rows).most_common(1)[0][0]
+    dmg, n, rpm, rel, head, burst, seg = z
+    e = {}
+    if g[2] in 'as' and dmg >= 60:
+        e['damage'], e['pellets'] = (dmg, n) if n > 1 or g[7] == 1 else (round(dmg / g[7]), g[7])
+    if g[2] in 'as' and 1 < head <= 12:
+        e['head'] = head
+    if g[2] == 'a' and 300 <= rpm <= 1200 and burst < 2:                # a pump or a bolt needs longer than the file's shot time: by hand
+        e['rpm'] = rpm
+    if rel >= 1000 and seg not in ('1', 'true', 'True') and g[2] != 'm':
+        e['reload_ms'] = rel
+    return e
+
+
 def facts(packs, gw=GW):
     rows, name = load(gw)
     out = {}
@@ -117,6 +134,7 @@ def facts(packs, gw=GW):
                 e['pap_name'], s['pap_name'] = TEXT[k], 'bo3 text'
             else:
                 e['pap_name'], s['pap_name'] = e['name'] + ' +', 'unverified'
+        e.update(shot(rows[a], g, k) if base else {})
         e['pap_in_bo3'] = bool(b) and k not in NO_PAP
         e['can_pap'] = ammo and k not in NO_PAP
         if not e['can_pap']:                                    # BO3 does not upgrade it, so neither do we

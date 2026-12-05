@@ -60,6 +60,7 @@ NOT_IN_HASH_2 = {"sky": ("picture", "folder", "radius"), "power": ("floor", "fro
 
 MAX_PACKAGE, MAX_MEMBER, MAX_ENTRIES = 4 << 20, 4 << 20, 16
 MAX_EXPANDED = 12 << 20
+MAX_LAN_TRANSFER = 20 << 20
 MAX_NODES, MAX_DEPTH, MAX_TEXT = 400_000, 12, 400
 HOST_SECONDS, WRONG_CODES, MAX_CONNECTIONS = 30 * 60, 20, 8
 LETTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"       # no 0 1 I O: "0000" = not built
@@ -878,12 +879,24 @@ class _Server(ThreadingHTTPServer):
 
 
 class HostSession:
-    """hands out one .bwmap and its share.json. start(), info(), running, wait(), stop()"""
+    """hands out a validated .bwmap or a caller-validated small project package over private LAN.
 
-    def __init__(self, package, address=None, port=0, seconds=HOST_SECONDS):
-        p = inspect_package(package)
-        self._files = {"/map.bwmap": (package, "application/octet-stream"), "/share.json": (_dump(p["share"]), "application/json; charset=utf-8")}
-        self.map, self.title, self.map_code = p["recipe"]["map"], p["recipe"]["title"], p["share"]["code"]
+    start(), info(), running, wait(), stop(). The generic file route is for existing Blackwing tools to reuse
+    this transport; callers remain responsible for validating the package before it is served or imported.
+    """
+
+    def __init__(self, package, address=None, port=0, seconds=HOST_SECONDS, *, _files=None, _label=None, _title=None):
+        if _files is None:
+            p = inspect_package(package)
+            self._files = {"/map.bwmap": (package, "application/octet-stream"), "/share.json": (_dump(p["share"]), "application/json; charset=utf-8")}
+            self.map, self.title, self.map_code = p["recipe"]["map"], p["recipe"]["title"], p["share"]["code"]
+        else:
+            self._files = self._validate_host_files(_files)
+            self.map = map_id(_label)
+            self.title = str(_title or self.map)[:80]
+            if not self.title.strip():
+                raise ShareError("The shared project needs a title.")
+            self.map_code = ""
         address = address or next(iter(lan_addresses()), None)
         if not address or not _is_lan(address):
             raise ShareError("No home network was found on this PC. Offline way: export the .bwmap and give it to your friend."
@@ -893,6 +906,32 @@ class HostSession:
         self.address, self.port, self.seconds = address, int(port), seconds
         self.access_code = None
         self._wrong, self._lock, self._server, self._timer, self._ended = 0, threading.Lock(), None, None, threading.Event()
+
+    @staticmethod
+    def _validate_host_files(files):
+        if not isinstance(files, dict) or not files or len(files) > 3:
+            raise ShareError("A LAN share can contain one to three named files.")
+        clean, total = {}, 0
+        for route, value in files.items():
+            if not isinstance(route, str) or not re.fullmatch(r"/[A-Za-z0-9_.-]{1,80}", route) or ".." in route:
+                raise ShareError("A LAN share has an invalid file name.")
+            if not isinstance(value, tuple) or len(value) != 2:
+                raise ShareError("A LAN share file needs bytes and a content type.")
+            raw, kind = value
+            if not isinstance(raw, bytes) or not isinstance(kind, str) or not re.fullmatch(r"[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+(?:; charset=utf-8)?", kind):
+                raise ShareError("A LAN share file has an invalid content type or data.")
+            if len(raw) > MAX_LAN_TRANSFER:
+                raise ShareError("A LAN share file is too large.")
+            total += len(raw)
+            clean[route] = (raw, kind)
+        if total > MAX_LAN_TRANSFER:
+            raise ShareError("The LAN share is too large.")
+        return clean
+
+    @classmethod
+    def from_files(cls, files, label, title, address=None, port=0, seconds=HOST_SECONDS):
+        """Share bytes prepared by another existing Blackwing tool using the same private-LAN controls."""
+        return cls(None, address, port, seconds, _files=files, _label=label, _title=title)
 
     @property
     def running(self):
@@ -976,6 +1015,42 @@ def host_map(name, paths=Paths(), address=None, port=0, seconds=HOST_SECONDS, ex
     s = HostSession(build_package(name, paths, extra, extra_names)[0], address, port, seconds)
     s.start()
     return s
+
+
+def fetch_shared_file(address, code, path, limit=MAX_LAN_TRANSFER, timeout=10):
+    """Fetch one named file from a temporary HostSession. LAN only, no proxy, redirects, DNS, or writes."""
+    m = re.fullmatch(r"(?:http://)?(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})/?", str(address).strip())
+    if not m or not _is_lan(m[1]) or not 0 < int(m[2]) < 65536:
+        raise ShareError("The address must be an IPv4 address on your own network, like 192.168.1.20:50123.")
+    if not isinstance(path, str) or not re.fullmatch(r"/[A-Za-z0-9_.-]{1,80}", path) or ".." in path:
+        raise ShareError("That shared file name is not allowed.")
+    code = str(code).strip().upper()
+    if not re.fullmatch(r"[%s]{5}-?[%s]{5}" % (LETTERS, LETTERS), code):
+        raise ShareError("The access code looks like ABCDE-FGHJK.")
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 0 < limit <= MAX_LAN_TRANSFER:
+        raise ShareError("The requested file size limit is not allowed.")
+    c = http.client.HTTPConnection(m[1], int(m[2]), timeout=timeout)       # no proxy, redirects, or DNS
+    try:
+        c.request("GET", path, headers={"Authorization": "Bearer " + code})
+        r = c.getresponse()
+        if r.status == 401:
+            raise ShareError("The access code is wrong or old.")
+        if r.status != 200:
+            raise ShareError("Your friend's PC did not give that file (answer %d)." % r.status)
+        if r.length is not None and r.length > limit:
+            raise ShareError("The shared file is too large. Nothing was saved.")
+        declared = r.length
+        deadline = time.monotonic() + 60
+        raw = r.read(limit + 1)                                      # Content-Length bounds this read; timeout bounds stalls
+        if len(raw) > limit or time.monotonic() > deadline:
+            raise ShareError("The answer is too big or takes too long. Nothing was saved.")
+        if declared is not None and len(raw) != declared:
+            raise ShareError("The connection ended early. Nothing was saved.")
+        return raw
+    except (OSError, http.client.HTTPException, ValueError):
+        raise ShareError("Your friend's PC did not answer. Check the address, code, and private home network.") from None
+    finally:
+        c.close()
 
 
 def join(address, code, paths=Paths(), overwrite=False, timeout=10):

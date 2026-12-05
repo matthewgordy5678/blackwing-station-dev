@@ -2,13 +2,33 @@
   "id": "blackwing_client_builder",
   "name": "Blackwing Client Builder",
   "script": "tools\\client_builder.pyw",
-  "smoke_args": ["--bw-self-test"],
-  "python_paths": ["..\\blackwing_client"],
+  "smoke_args": [
+    "--bw-self-test"
+  ],
+  "python_paths": [
+    "..\\blackwing_client"
+  ],
   "package_files": [
-    {"path": "..\\blackwing_client\\blackwing_client\\__init__.py", "destination": "blackwing_client/__init__.py"},
-    {"path": "..\\blackwing_client\\blackwing_client\\app.py", "destination": "blackwing_client/app.py"},
-    {"path": "..\\blackwing_client\\blackwing_client\\core.py", "destination": "blackwing_client/core.py"},
-    {"path": "..\\blackwing_client\\blackwing_client\\companion.py", "destination": "blackwing_client/companion.py"}
+    {
+      "path": "..\\blackwing_client\\blackwing_client\\__init__.py",
+      "destination": "blackwing_client/__init__.py"
+    },
+    {
+      "path": "..\\blackwing_client\\blackwing_client\\app.py",
+      "destination": "blackwing_client/app.py"
+    },
+    {
+      "path": "..\\blackwing_client\\blackwing_client\\core.py",
+      "destination": "blackwing_client/core.py"
+    },
+    {
+      "path": "..\\blackwing_client\\blackwing_client\\companion.py",
+      "destination": "blackwing_client/companion.py"
+    },
+    {
+      "path": "..\\blackwing_client\\backends\\ares_adapter_template.json",
+      "destination": "backends/ares_adapter_template.json"
+    }
   ],
   "description": "Build independent Blackwing Client projects, inspect intermediate maps, manage local mod packages, choose a declared backend, view diagnostics, create portable SHA-256 project snapshots, and optionally use an access-code protected private-LAN browser companion for map package transfer. Native BO7 custom asset loading remains unverified.",
   "category": "development",
@@ -50,7 +70,12 @@
     "tools\\bo7_native\\geometry_reconciliation.py",
     "tools\\bo7_hybrid_surface.py",
     "tools\\optimize_camo_wall_packing.py",
-    "tools\\world_selector.py"
+    "tools\\world_selector.py",
+    "tools\\bo7_native\\multi_backend_sdk.py",
+    "tools\\bw_material_converter.py",
+    "tools\\bw_lighting_converter.py",
+    "tools\\bw_build_cache.py",
+    "tools\\map_build_cache.py"
   ],
   "needs": "Python 3.12",
   "cod_targets": [

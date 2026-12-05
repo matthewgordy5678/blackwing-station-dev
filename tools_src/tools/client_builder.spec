@@ -30,7 +30,8 @@ for raw in [*(registry.get("helpers") or []), *(registry.get("data_files") or []
 datas = list(dict.fromkeys(registered))
 hiddenimports = [
     "blackwing_client.app", "blackwing_client.core", "blackwing_client.companion",
-    "bo7_native.runtime_sdk", "bo7_native.modular_room_adapter", "bo7_native.world_compiler", "bo7_native.xmodel_payload_adapter",
+    "bo7_native.runtime_sdk", "bo7_native.multi_backend_sdk", "bo7_native.modular_room_adapter", "bo7_native.world_compiler", "bo7_native.full_pipeline", "bo7_native.script_compat_layer", "bo7_native.xmodel_payload_adapter",
+    "bw_material_converter", "bw_lighting_converter", "bw_build_cache", "map_build_cache",
     "loader_contract", "prepare_handoff", "bo3_map_intermediate", "port_bo3_map_oldcod", "bw_compat", "bw_paths",
     "bo7_hybrid_surface", "optimize_camo_wall_packing", "world_selector",
 ]
@@ -43,13 +44,19 @@ for item in registry.get("package_files") or []:
     if not isinstance(item, dict):
         continue
     source = (repo / str(item.get("path", ""))).resolve()
-    destination = Path(str(item.get("destination", "")))
-    if source.is_file() and destination.suffix.casefold() == ".py":
+    destination = Path(str(item.get("destination", "").replace("\\", "/")))
+    if destination.is_absolute() or ".." in destination.parts:
+        raise ValueError(f"Unsafe Client Builder package destination: {destination}")
+    if not source.is_file():
+        continue
+    if destination.suffix.casefold() == ".py":
         module = ".".join(destination.with_suffix("").parts)
         if module.endswith(".__init__"):
             module = module[:-len(".__init__")]
         if module and module not in hiddenimports:
             hiddenimports.append(module)
+    else:
+        datas.append((str(source), destination.parent.as_posix()))
 a = Analysis([str(tools / "client_builder.pyw")],
              pathex=pathex, binaries=[], datas=datas, hiddenimports=hiddenimports,
              hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=["matplotlib", "scipy", "pandas", "pytest"], noarchive=False)

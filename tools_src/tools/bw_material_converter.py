@@ -39,6 +39,7 @@ _FAMILY_HINTS = {
                             "chainlink", "wire", "ivy", "grass"),
     "SMOKE_PARTICLE": ("smoke", "fog", "cloud", "steam", "dust", "mist", "particle", "fx_"),
     "ANIMATED_SCROLL": ("scroll", "anim", "flicker", "pan"),
+    "FILM_SCREEN": ("film", "projector", "reel", "movie_screen"),
     "EMISSIVE_GLOW": ("emissive", "neon", "lamp", "light", "bulb", "glow", "lava", "fire", "sign", "screen"),
 }
 
@@ -177,6 +178,48 @@ def _family_hint(name: str) -> str | None:
     return None
 
 
+def _effect_requirements(name_hint: str | None) -> dict:
+    """Report effect work that cannot be inferred from a material row alone.
+
+    This deliberately does not try to parse guessed animation/particle field
+    names. The existing material sidecar schema has no verified representation
+    for particle emitters, film playback, or time-varying UVs.
+    """
+    if name_hint == "SMOKE_PARTICLE":
+        return {
+            "family_hint": name_hint,
+            "evidence": "material_name_only",
+            "material_alpha_can_be_mapped_offline": True,
+            "particle_behavior": "not_converted_requires_source_effect_system_data",
+            "animated_motion": "not_in_material_sidecar_contract",
+            "bo7_runtime_status": "blocked_no_verified_effect_registration",
+        }
+    if name_hint == "ANIMATED_SCROLL":
+        return {
+            "family_hint": name_hint,
+            "evidence": "material_name_only",
+            "static_texture_can_be_mapped_offline": True,
+            "time_varying_uv_or_frame_animation": "not_converted_no_verified_sidecar_fields",
+            "bo7_runtime_status": "blocked_no_verified_custom_material_registration",
+        }
+    if name_hint == "FILM_SCREEN":
+        return {
+            "family_hint": name_hint,
+            "evidence": "material_name_only",
+            "static_screen_texture_can_be_mapped_offline": True,
+            "film_reel_playback": "not_converted_requires_source_sequence_or_playback_data",
+            "bo7_runtime_status": "blocked_no_verified_effect_registration",
+        }
+    if name_hint in {"TRANSPARENT_GLASS", "ALPHA_TEST_FOLIAGE"}:
+        return {
+            "family_hint": name_hint,
+            "evidence": "material_name_only",
+            "alpha_behavior": "requires_explicit_source_alpha_mode_and_resolved_alpha_data",
+            "bo7_runtime_status": "blocked_no_verified_custom_material_registration",
+        }
+    return {"family_hint": name_hint, "evidence": "material_name_only" if name_hint else "none"}
+
+
 def classify_material(mat: dict, source_root: str | os.PathLike[str] | None = None) -> dict:
     """Return a source-evidenced offline target plan; no native BO7 success is implied.
 
@@ -229,7 +272,8 @@ def classify_material(mat: dict, source_root: str | os.PathLike[str] | None = No
         category = "EMISSIVE_GLOW"
     elif alpha_mode == "OPAQUE":
         category = "EMISSIVE_GLOW" if emissive_declared else "SOLID"
-    elif name_hint in ("TRANSPARENT_GLASS", "ALPHA_TEST_FOLIAGE", "SMOKE_PARTICLE"):
+    elif name_hint in ("TRANSPARENT_GLASS", "ALPHA_TEST_FOLIAGE", "SMOKE_PARTICLE",
+                       "ANIMATED_SCROLL", "FILM_SCREEN"):
         category = "NON_SOLID_CANDIDATE_UNVERIFIED"
     else:
         category = "SOLID_CANDIDATE"
@@ -317,6 +361,7 @@ def classify_material(mat: dict, source_root: str | os.PathLike[str] | None = No
         "name": name,
         "category": category,
         "category_hint_from_name_only": name_hint,
+        "effect_conversion_requirements": _effect_requirements(name_hint),
         # Compatibility alias retained for existing consumers of schema v1.
         # Unlike the old classifier, it reports source evidence rather than
         # inferring BLEND/MASK from a material name.

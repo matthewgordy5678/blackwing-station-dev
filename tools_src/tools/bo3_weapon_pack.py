@@ -134,6 +134,9 @@ WIDE = 1.16                                                                    #
 NEAR = 2.5                                                                     # inches: what is nearer to the eye is never seen in BO3 either
 
 
+KEEP = (.35, 1), (.25, .5)                                                      # 12-04 live: 9 million points in the gun packs and BO7 crashed at the start. (hands, gun) while still, (hands, gun) in the shot and the reload
+
+
 def view_name(short, pose=''):
     return 'bw_v_' + short + pose
 
@@ -155,7 +158,7 @@ def poses(short, src):
     if i is None:
         return out
     out.append(('', i, 0))
-    a = move('ads_up')
+    a = move('ads_up') if short in SHOT else None                              # the others: aim_of()
     if a and short not in ('bow_base', 'bow_storm', 'bow_demon', 'bow_rune', 'bow_wolf'):
         out.append(('_a', a, a[1]))
     if short in SHOT:
@@ -165,6 +168,45 @@ def poses(short, src):
         if r and r[1] > 12:
             out += [('_r%d' % (k + 1), r, r[1] * (k + 1) / 13) for k in range(12)]
     return out
+
+
+def aim_of(short, base, src):
+    """how far the gun in the hands has to go so that its sight stands in the middle of the screen: [left, up] in inches. BO3's own aiming moves only have the change, not the place
+    (3 of 60 guns had one and it threw the gun to the floor), but every gun points straight forward in its hold: the highest point over its middle line is the sight"""
+    import bo3_fetch as F
+    import bo3_view_pose as V
+    try:
+        mv = V.curves(src.move('vm_%s_idle' % MOVE[short]))
+        hs, gun = src.model(V.HANDS), src.model('wpn_%s_view' % base)
+        ms, where = V.hold(hs, gun, mv, 0)
+    except (KeyError, ValueError, F.NotFound, C.BadInput):
+        return None
+    at = where['tag_weapon_right'][:3, 3] / 2.54
+    if where['tag_weapon_right'][0, 0] < .97:                                   # held across the body: there is nothing to look along
+        return None
+    p = np.concatenate([m[0] for m in ms if m[5] == gun])
+    p = p[abs(p[:, 1] - at[1]) < .35]
+    return [round(float(-at[1] * WIDE), 1), round(float(-p[:, 2].max() * WIDE), 1)] if len(p) else None
+
+
+def aims(out, log=print):
+    """puts the aiming place of every gun that is already built into its guns.json, the zones stay as they are"""
+    import bo3_fetch as F
+    src = F.Source()
+    try:
+        for pack, g in PACKS.items():
+            q = os.path.join(out, 'bw_guns_' + pack, 'guns.json')
+            if not os.path.isfile(q):
+                continue
+            with open(q, encoding='utf-8') as f:
+                j = json.load(f)
+            for k in j:
+                j[k]['aim'] = aim_of(k, g[k][0], src) if k in g and k in MOVE and g[k][2] != 'm' else None
+                log('%-12s %s' % (k, j[k]['aim']))
+            with open(q, 'w', encoding='utf-8') as f:
+                json.dump(j, f, indent=1)
+    finally:
+        src.close()
 
 
 def model_name(short):
@@ -225,8 +267,10 @@ def lighter(rows, gamma=.72, shade=.45):
     return len(done)
 
 
-def build(pack, out, folder=None, cap=512, only=None, src=None, author='Blackwing', log=print):
+def build(pack, out, folder=None, cap=512, only=None, src=None, author='Blackwing', log=print, thin=None):
+    """thin = (part of the triangles of the guns on walls and in the box, like KEEP for the hands): for guns that share BO7's memory with a big map"""
     import bo3_fetch as F
+    keep = thin[1] if thin else KEEP
     guns = {k: v for k, v in PACKS[pack].items() if not only or k in only}
     folder = folder or 'bw_guns_' + pack
     C.check_folder_name(folder)
@@ -280,7 +324,7 @@ def build(pack, out, folder=None, cap=512, only=None, src=None, author='Blackwin
         done, out = [], {}
         for pose, mv, fr in poses(short, src):
             try:
-                ms, where = V.hold(src.model(V.HANDS), src.model(vn), mv, fr, mag)
+                ms, where = V.hold(src.model(V.HANDS), src.model(vn), mv, fr, mag, keep[pose[:2] in ('_f', '_r')])
             except (KeyError, ValueError, C.BadInput) as e:
                 log('  %s%s: no hands (%s)' % (short, pose, e))
                 break
@@ -314,7 +358,11 @@ def build(pack, out, folder=None, cap=512, only=None, src=None, author='Blackwin
                 parts.append((mag[0], mag[1]))
             meshes = []
             for pd, at in parts:
-                meshes += [(m['vp'] / 2.54 + at, m['vn'], m['u0'], m['f'], m['m'], pd) for m in C.read_cast(cast_of(pd))['meshes']]
+                ms = C.read_cast(cast_of(pd))['meshes']
+                if thin:
+                    import bo3_view_pose as V
+                    ms = [V.fewer(m, thin[0]) for m in ms]
+                meshes += [(np.reshape(m['vp'], (-1, 3)) / 2.54 + at, np.reshape(m['vn'], (-1, 3)), np.reshape(m['u0'], (-1, 2)), np.reshape(m['f'], (-1, 3)), m['m'], pd) for m in ms]
             surfs, v, f_, lo, hi = surfaces(meshes)
             if not surfs:
                 notes.append(short + ': nothing solid')
@@ -325,6 +373,7 @@ def build(pack, out, folder=None, cap=512, only=None, src=None, author='Blackwin
                             'sight': round(float(t.get('tag_sights_on', t.get('tag_sights_up', np.array([0, 0, hi[2]])))[2]), 1),
                             'size': [round(float(x), 1) for x in hi - lo], 'back': round(float(lo[0]), 1), 'tris': f_}
             facts[short].update(hands(short, g[0]))
+            facts[short]['aim'] = aim_of(short, g[0], src) if short in MOVE and g[2] != 'm' else None
             log('  %-12s %-22s %6d tris, %d surfaces, magazine %s' % (short, g[1], f_, len(surfs), facts[short]['magazine']) + (', hands: %d poses' % len(facts[short]['poses']) if facts[short].get('poses') else ''))
     finally:
         if own_src:
@@ -389,12 +438,14 @@ def script(out, where=None):
         for k, g in pack.items():
             if k in facts:
                 x, e = facts[k], real.get(k) or {'name': g[1], 'clip': g[4], 'reserve': g[5]}
-                rows.append('    bw_rg_add("%s", "%s", "%s", "%d %d %d %d %d %d %d %d %d %d", "%s", "%s");' % (
-                    k, e['name'], g[2], g[3], e['clip'], e['reserve'], g[6], g[7], g[8], g[9], round(x['muzzle'][0]), round(x['sight'] * 10), round(-x['back']), snd.get(k, '-'), LOOK.get(k, 'p')))
+                rows.append('    bw_rg_add("%s", "%s", "%s", "%d %d %d %d %d %d %d %d %d %d %d", "%s", "%s");' % (
+                    k, e['name'], g[2], e.get('rpm', g[3]), e['clip'], e['reserve'], round(e['reload_ms'] / 100) if 'reload_ms' in e else g[6], e.get('pellets', g[7]), g[8], e.get('damage', g[9]),
+                    round(x['muzzle'][0]), round(x['sight'] * 10), round(-x['back']), round(e.get('head', 2) * 10), snd.get(k, '-'), LOOK.get(k, 'p')))
                 if x.get('poses'):
                     q, po = x.get('view_muzzle') or [24, -4, -5], x['poses']
-                    rows.append('    bw_rg_view("%s", "%s %s %s %d %d %d %s");' % (k, 'a' if '_a' in po else '-', 'f' if '_f3' in po else '-', 'r' if '_r12' in po else '-',
-                                                                                  round(q[0]), round(-q[1]), round(-q[2]), LIGHT.get(k, 'y')))
+                    am = [0, 0] if k.startswith(('bow_', 'staff')) else x.get('aim') or [0, 0]
+                    rows.append('    bw_rg_view("%s", "%s %s %s %d %d %d %s %d %d");' % (k, 'a' if '_a' in po and k in SHOT else '-', 'f' if '_f3' in po else '-', 'r' if '_r12' in po else '-',
+                                                                                  round(q[0]), round(-q[1]), round(-q[2]), LIGHT.get(k, 'y'), round(am[0] * 10), round(am[1] * 10)))
                 if 'pap_name' in e:
                     rows.append('    bw_rg_upg("%s", "%s", "%d %d %d %s");' % (k, e['pap_name'], e['pap_clip'], e['pap_reserve'], e['pap_damage_x10'], 'p' if e['can_pap'] else '-'))
     with open(os.path.join(HERE, 'bo3_guns_template.gsc'), encoding='utf-8') as f:
@@ -409,7 +460,7 @@ def script(out, where=None):
 
 def main(a=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('what', choices=('list', 'build', 'script'))
+    ap.add_argument('what', choices=('list', 'build', 'script', 'aim'))
     ap.add_argument('pack', nargs='?', choices=list(PACKS) + ['all'])
     ap.add_argument('--out', default=r'E:\zm_bo7_custom_ff')
     ap.add_argument('--only', help='gun,gun')
@@ -420,6 +471,8 @@ def main(a=None):
         for p, g in PACKS.items():
             print('%s (%d): %s' % (p, len(g), ', '.join('%s = %s' % (k, v[1]) for k, v in g.items())))
         return 0
+    if o.what == 'aim':
+        aims(o.out)
     if o.what == 'build':
         if not o.pack:
             ap.error('which pack?')

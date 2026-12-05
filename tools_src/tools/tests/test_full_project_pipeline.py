@@ -15,6 +15,52 @@ from bo7_native import full_pipeline as pipeline  # noqa: E402
 
 
 class FullProjectPipelineTests(unittest.TestCase):
+    def test_backend_route_plan_keeps_preparation_separate_from_native_play(self):
+        bo7 = pipeline._backend_route_plan("bo7")
+        self.assertEqual(bo7["limited_package_route"]["backend_id"], "bo7_kronos_overlay")
+        self.assertEqual(bo7["native_map_route"]["status"], "blocked")
+        self.assertFalse(bo7["runtime_launch_enabled"])
+
+        bo3 = pipeline._backend_route_plan("bo3")
+        self.assertEqual(bo3["preparation_route"]["backend_id"], "bo3_t7_modtools")
+        self.assertFalse(bo3["runtime_launch_enabled"])
+
+        standalone = pipeline._backend_route_plan("standalone")
+        self.assertEqual(standalone["preparation_route"]["backend_id"], "standalone_viewer_engine")
+        self.assertFalse(standalone["runtime_launch_enabled"])
+
+    def test_source_material_and_lighting_reports_run_only_from_exact_sidecars(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            map_path = root / "test_room.map"
+            map_path.write_text("original map bytes stay untouched", encoding="utf-8")
+            original = map_path.read_bytes()
+            output = root / "output"
+
+            missing = pipeline._prepare_source_conversion_reports(map_path, output)
+            self.assertEqual(missing["material_report"]["status"], "source_sidecar_missing")
+            self.assertEqual(missing["lighting_report"]["status"], "source_sidecar_missing")
+
+            materials = map_path.with_suffix(".materials.json")
+            materials.write_text(json.dumps({"materials": [{"name": "stone", "alpha_mode": "opaque"}]}),
+                                 encoding="utf-8")
+            map_ents = map_path.with_suffix(".map_ents")
+            map_ents.write_text(
+                '{ "classname" "worldspawn" "suncolor" "0.5 0.6 0.7" }\n'
+                '{ "classname" "light" "origin" "1 2 3" "light" "32" }\n',
+                encoding="utf-8",
+            )
+            report = pipeline._prepare_source_conversion_reports(map_path, output, cache_dir=root / "cache")
+            self.assertEqual(report["material_report"]["status"], "offline_source_material_report_ready")
+            self.assertEqual(report["lighting_report"]["status"], "offline_source_lighting_report_ready")
+            self.assertFalse(report["runtime_verified"])
+            self.assertFalse(json.loads(Path(report["material_report"]["report"]).read_text(encoding="utf-8"))[
+                "native_bo7_verified"])
+            light_report = json.loads(Path(report["lighting_report"]["report"]).read_text(encoding="utf-8"))
+            self.assertEqual(light_report["light_count"], 1)
+            self.assertFalse(light_report["runtime_verified"])
+            self.assertEqual(map_path.read_bytes(), original)
+
     def _fixture(self, root: Path, names=("maps/a.map", "maps/b.map")):
         source = root / "source"
         workspace = root / "client"
@@ -86,6 +132,48 @@ class FullProjectPipelineTests(unittest.TestCase):
             finally:
                 for stage in reversed(stages):
                     stage.stop()
+
+    def test_batch_manifest_shared_roots_reach_asset_and_world_compilers(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source, workspace, batch_path = self._fixture(root, ("maps/a.map",))
+            shared_a, shared_b = root / "shared_models", root / "shared_textures"
+            shared_a.mkdir()
+            shared_b.mkdir()
+            batch = json.loads(batch_path.read_text(encoding="utf-8"))
+            batch["dependency_roots"] = [str(shared_a), str(source), str(shared_b), str(shared_a)]
+            batch_path.write_text(json.dumps(batch), encoding="utf-8")
+            stages = self._mock_stages()
+            mocks = [stage.start() for stage in stages]
+            try:
+                with mock.patch.object(pipeline.bw_map_copy_paste, "copy_project",
+                                       return_value=self._copy_report(batch_path)) as copy_project:
+                    report = pipeline.run_project_pipeline(
+                        "Sample", source, workspace, dependency_roots=[shared_a, shared_a])
+                expected = [source.resolve(), shared_a.resolve(), shared_b.resolve()]
+                self.assertEqual(mocks[0].call_args.kwargs["source_roots"], expected)
+                self.assertFalse(mocks[0].call_args.kwargs["include_configured"])
+                self.assertEqual(mocks[1].call_args.kwargs["search_roots"], expected)
+                self.assertEqual(report["dependency_roots"], [str(shared_a.resolve()), str(shared_b.resolve())])
+                self.assertEqual(copy_project.call_count, 1)
+                self.assertFalse(report["native_loading_verified"])
+            finally:
+                for stage in reversed(stages):
+                    stage.stop()
+
+    def test_missing_manifest_dependency_root_fails_before_compilation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source, workspace, batch_path = self._fixture(root, ("maps/a.map",))
+            batch = json.loads(batch_path.read_text(encoding="utf-8"))
+            batch["dependency_roots"] = [str(root / "missing_assets")]
+            batch_path.write_text(json.dumps(batch), encoding="utf-8")
+            with mock.patch.object(pipeline.bw_map_copy_paste, "copy_project",
+                                   return_value=self._copy_report(batch_path)), \
+                 mock.patch.object(pipeline, "compile_map_assets") as compile_assets:
+                with self.assertRaisesRegex(ValueError, "batch manifest dependency root is missing"):
+                    pipeline.run_project_pipeline("Sample", source, workspace)
+            compile_assets.assert_not_called()
 
     def test_map_stage_failure_is_reported_without_claiming_playable(self):
         with tempfile.TemporaryDirectory() as temp:

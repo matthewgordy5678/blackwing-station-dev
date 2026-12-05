@@ -93,6 +93,14 @@ def models():
     return m
 
 
+def spread(p, n):
+    """a place on the picture for every point. The pictures are one colour, but BO7 works out from these places how big the picture is on the model and
+    crashed at the start (live 12-04, exe+a7c48fa) when all of them were the same"""
+    a = np.abs(n).argmax(1)
+    q = np.stack([np.where(a == 0, p[:, 1], p[:, 0]), np.where(a == 2, p[:, 1], p[:, 2])], 1)
+    return (q / 16 + np.random.default_rng(5).uniform(-.02, .02, q.shape)).astype(np.float32)
+
+
 def build(out, log=print):
     work = os.path.join(out, '_work_' + FOLDER)
     shutil.rmtree(work, ignore_errors=True)
@@ -101,7 +109,7 @@ def build(out, log=print):
 
     def flat(n, c):
         p = os.path.join(tex, n + '.png')
-        Image.new('RGBA', (16, 16), tuple(c) + (255,)).save(p)
+        Image.new('RGBA', (64, 64), tuple(c) + (255,)).save(p)
         return p
     nrm, gls, occ = flat('nrm', (128, 128, 255)), flat('gls', (40, 40, 40)), flat('occ', (255, 255, 255))
     rows, refs, power = [], {}, {}
@@ -121,7 +129,7 @@ def build(out, log=print):
                     o += len(p)
             P, N, F = np.concatenate(P).astype(np.float32), np.concatenate(N).astype(np.float32), np.concatenate(F)
             F, _t = C.orient_faces(P, N, F)
-            surfs += [(P[i], N[i], np.full((len(i), 2), .5, np.float32), f, C.material_name(FOLDER, 'glow_' + k)) for i, f in C.split_surface(len(P), F)]
+            surfs += [(P[i], N[i], spread(P[i], N[i]), f, C.material_name(FOLDER, 'glow_' + k)) for i, f in C.split_surface(len(P), F)]
         cast = os.path.join(work, name + '.cast')
         C.write_cast(cast, name, surfs, {s[4]: refs[s[4]] for s in surfs})
         al = np.concatenate([s[0] for s in surfs])

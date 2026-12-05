@@ -66,6 +66,7 @@ sys.path.insert(0, HERE)
 import map_asset_names
 import map_maker_core as M  # noqa: E402
 import bo7_hybrid_surface as HS  # noqa: E402
+import map_project_sync as MPS  # noqa: E402
 from bo7_native import modular_room_adapter as MRA  # noqa: E402
 try:
     import validate_harden as _VH  # noqa: E402  12-01 validate harden (Muse, merged by Claude): safe_res, never free=0
@@ -3753,12 +3754,172 @@ class EaseMixin:
             am.add_command(label=t, command=fn)
         return am
 
+    def export_portable_project(self):
+        if not self.proj:
+            messagebox.showinfo(APP, "Open a map project first.")
+            return
+        default = str(self.proj.get("map") or "map") + ".bwproject"
+        out = filedialog.asksaveasfilename(parent=self.root, title="Export portable Map Maker project",
+                                           initialdir=M.MAPS_DIR,
+                                           initialfile=default, defaultextension=".bwproject",
+                                           filetypes=[("Blackwing project package", "*.bwproject")])
+        if not out:
+            return
+        try:
+            result = MPS.export_package(copy.deepcopy(self.proj), out)
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror(APP, "Project package was not written:\n%s" % exc)
+            return
+        stripped = result["manifest"].get("stripped_local_path_fields", [])
+        note = "Only Map Maker project data is included; external models, textures and game files are not bundled."
+        if stripped:
+            note += "\n\nLocal-only path fields were removed: %s" % ", ".join(stripped[:8])
+        messagebox.showinfo(APP, "Portable project saved:\n%s\n\nSHA-256: %s\n%s" %
+                            (result["path"], result["sha256"], note))
+        self.set_status("Portable project exported; offline package ready. External assets are not included.")
+
+    @staticmethod
+    def _new_received_project_path(project):
+        key = str(project.get("map") or "shared_map")
+        path = Path(M.MAPS_DIR) / (key + ".json")
+        suffix = 2
+        while path.exists():
+            tail = "_%d" % suffix
+            path = Path(M.MAPS_DIR) / (key[:48 - len(tail)] + tail + ".json")
+            suffix += 1
+        project["map"] = path.stem
+        return path
+
+    def _accept_project_package(self, source):
+        try:
+            package = MPS.inspect_package(source)
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror(APP, "That Map Maker project could not be accepted:\n%s" % exc)
+            return
+        if not self.confirm_discard():
+            return
+        manifest = package["manifest"]
+        info = ("Map: %s\nSize: %.1f KB\nPackage contents: map project JSON only. External models/textures are not included.\n"
+                "Native BO7 loading is not implied by importing this project." %
+                (manifest["title"], package["size"] / 1024.0))
+        stripped = manifest.get("stripped_local_path_fields", [])
+        if stripped:
+            info += "\nLocal-only references removed: %s" % ", ".join(stripped[:8])
+        if not messagebox.askyesno(APP, "Import as a new Map Maker project?\n\n" + info):
+            return
+        project = copy.deepcopy(package["project"])
+        path = self._new_received_project_path(project)
+        try:
+            saved = MPS.save_received(project, path)
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror(APP, "The project was not imported:\n%s" % exc)
+            return
+        self.open_path(saved["path"])
+        self.set_status("Imported %s as a new local project. External assets may need to be relinked." % manifest["title"])
+
+    def import_portable_project(self):
+        source = filedialog.askopenfilename(parent=self.root, title="Open a portable Map Maker project",
+                                            filetypes=[("Blackwing project package", "*.bwproject")])
+        if source:
+            self._accept_project_package(source)
+
+    def share_project_lan(self):
+        if not self.proj:
+            messagebox.showinfo(APP, "Open a map project first.")
+            return
+        if self.dirty or not self.path or not os.path.isfile(self.path):
+            if not messagebox.askyesno(APP, "Save this project before sharing its current version?"):
+                return
+            if not self.save():
+                return
+        current = getattr(self, "project_share_session", None)
+        if current and current.running:
+            messagebox.showinfo(APP, "A project share is already running. Close its share window to stop it first.")
+            return
+        disclosure = ("This temporarily sends the Map Maker project JSON over your private home network using plain HTTP (not encrypted). "
+                      "Only use a trusted home network. Do not use public Wi-Fi, port-forward it, or share the code publicly.\n\n"
+                      "It does not send external models, textures, credentials, or game files. The code expires within 30 minutes. Start sharing?")
+        if not messagebox.askyesno(APP, disclosure, icon="warning"):
+            return
+        try:
+            session = MPS.host_project(copy.deepcopy(self.proj))
+            info = session.start()
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror(APP, "Could not start the private-LAN share:\n%s" % exc)
+            return
+        self.project_share_session = session
+        win = tk.Toplevel(self.root)
+        win.title("Map Maker home-network share")
+        win.configure(bg=PANEL)
+        win.transient(self.root)
+        win.resizable(False, False)
+        self.project_share_window = win
+        ttk.Label(win, text="Share this project with another Blackwing PC on your home network", style="Head.TLabel").pack(
+            anchor="w", padx=12, pady=(12, 6))
+        ttk.Label(win, text="Address: http://%s" % info["address"], font=("Consolas", 12, "bold")).pack(anchor="w", padx=12, pady=4)
+        ttk.Label(win, text="One-time code: %s" % info["access_code"], font=("Consolas", 16, "bold")).pack(anchor="w", padx=12, pady=4)
+        ttk.Label(win, text="Expires in up to 30 minutes. HTTP is not encrypted.\nProject JSON only; external assets are not included.",
+                  style="Dim.TLabel", justify="left").pack(anchor="w", padx=12, pady=4)
+
+        def stop():
+            session.stop()
+            self.project_share_session = None
+            try:
+                win.destroy()
+            except tk.TclError:
+                pass
+            self.set_status("Private-LAN project share stopped; its code is void.")
+
+        ttk.Button(win, text="Stop sharing", command=stop).pack(anchor="e", padx=12, pady=12)
+        win.protocol("WM_DELETE_WINDOW", stop)
+        self.set_status("Private-LAN project share active for up to 30 minutes; no cloud sync or public Internet.")
+
+    def receive_project_lan(self):
+        if not self.confirm_discard():
+            return
+        address = simpledialog.askstring(APP, "Friend's private home-network address (for example 192.168.1.20:50123):",
+                                         parent=self.root)
+        if not address:
+            return
+        code = simpledialog.askstring(APP, "One-time access code:", parent=self.root)
+        if not code:
+            return
+
+        def received(package):
+            if not package:
+                return
+            info = package["manifest"]
+            if not messagebox.askyesno(APP, "Receive %s as a new Map Maker project?\n\n"
+                                           "Only project JSON is transferred. External assets are not included.\n"
+                                           "The connection used unencrypted HTTP on your private home network." % info["title"],
+                                       icon="warning"):
+                return
+            project = copy.deepcopy(package["project"])
+            path = self._new_received_project_path(project)
+            try:
+                saved = MPS.save_received(project, path)
+            except Exception as exc:  # noqa: BLE001
+                messagebox.showerror(APP, "The received project was not saved:\n%s" % exc)
+                return
+            self.open_path(saved["path"])
+            self.set_status("Received %s from a private-LAN share; external assets may need relinking." % info["title"])
+
+        self.run_fn("Receive Map Maker project over home network",
+                    lambda _log: MPS.join_project(address, code), received)
+
     def build_menus(self):
         mb = tk.Menu(self.root)
         fm = tk.Menu(mb, tearoff=0)
         fm.add_command(label="New map...", accelerator="Ctrl+N", command=self.new_map_dialog)
         fm.add_command(label="Open...", accelerator="Ctrl+O", command=self.open_dialog)
         fm.add_command(label="Save", accelerator="Ctrl+S", command=self.save)
+        fm.add_separator()
+        fm.add_command(label="Export portable project package...", command=self.export_portable_project)
+        fm.add_command(label="Import portable project package...", command=self.import_portable_project)
+        share = tk.Menu(fm, tearoff=0)
+        share.add_command(label="Share project on home network...", command=self.share_project_lan)
+        share.add_command(label="Receive from home network...", command=self.receive_project_lan)
+        fm.add_cascade(label="Cross-device transfer (private LAN)", menu=share)
         fm.add_separator()
         fm.add_command(label="Quit", command=self.quit)
         mb.add_cascade(label="File", menu=fm)
@@ -4516,6 +4677,8 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         root.geometry("1500x900")
         root.configure(bg=BG)
         self.proj, self.path, self.dirty = None, None, False
+        self.project_share_session = None
+        self.project_share_window = None
         self.undo = []
         self.redo = []                    # 12-01 redo stack (cleared by every new edit)
         self.marks = []                   # 12-01 failing walls from BO7 tests: (wall id, label, bo7 [x, y] or None)
@@ -5261,6 +5424,10 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
     def quit(self):
         if self.confirm_discard():
             self.live_stop()
+            session = getattr(self, "project_share_session", None)
+            if session:
+                session.stop()
+                self.project_share_session = None
             self.drop_lock()              # 12-01 final wire: release the edit lock
             self.root.destroy()
 

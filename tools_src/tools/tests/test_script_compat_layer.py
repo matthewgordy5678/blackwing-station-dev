@@ -10,10 +10,104 @@ TOOLS = Path(__file__).resolve().parents[1]
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from bo7_native.script_compat_layer import analyze_external_calls, translate_bo3_gsc_to_bo7, _translate  # noqa: E402
+from bo7_native.script_compat_layer import analyze_external_calls, classify_gameplay_call, translate_bo3_gsc_to_bo7, _translate  # noqa: E402
 
 
 class ScriptCompatibilityEvidenceTests(unittest.TestCase):
+    def test_gameplay_categories_are_conservative_labels_not_equivalences(self):
+        source = (
+            "function main() {\n"
+            "  trap::activate_trap();\n"
+            "  special_round::begin();\n"
+            "  boss::start_boss();\n"
+            "  zm_music::play_song();\n"
+            "  easter_egg::complete_step();\n"
+            "  helper::run();\n"
+            "}\n"
+        )
+        report = analyze_external_calls(source)
+        by_symbol = {row["source_symbol"]: row for row in report["calls"]}
+        expected = {
+            "trap::activate_trap": ["trap"],
+            "special_round::begin": ["special_round"],
+            "boss::start_boss": ["boss"],
+            "zm_music::play_song": ["song"],
+            "easter_egg::complete_step": ["easter_egg_step"],
+            "helper::run": [],
+        }
+        for symbol, categories in expected.items():
+            self.assertEqual(by_symbol[symbol]["gameplay_categories"], categories)
+            self.assertFalse(by_symbol[symbol]["category_semantics_verified"])
+        self.assertEqual(report["gameplay_category_counts"], {
+            "trap": 1, "special_round": 1, "boss": 1, "song": 1, "easter_egg_step": 1,
+        })
+        self.assertEqual(report["verified_gameplay_mapping_count"], 0)
+        self.assertEqual(classify_gameplay_call("zm_misc::activate_switch"), [])
+
+    def test_each_gameplay_category_translates_only_with_explicit_catalog_evidence(self):
+        source_calls = {
+            "trap::activate_trap": "bo7_trap::activate",
+            "special_round::begin": "bo7_round::begin_special",
+            "boss::start_boss": "bo7_boss::start",
+            "zm_music::play_song": "bo7_music::play_song",
+            "easter_egg::complete_step": "bo7_quest::complete_step",
+        }
+        categories = {
+            "trap::activate_trap": "trap",
+            "special_round::begin": "special_round",
+            "boss::start_boss": "boss",
+            "zm_music::play_song": "song",
+            "easter_egg::complete_step": "easter_egg_step",
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            catalog = Path(temp) / "catalog.json"
+            catalog.write_text(json.dumps({
+                "schema": "blackwing.gsc_translation_catalog/1",
+                "mappings": {
+                    source: {
+                        "target_symbol": target,
+                        "gameplay_category": categories[source],
+                        "evidence_ref": "verified-evidence.md#" + categories[source],
+                        "regression_fixture": "tools/tests/fixtures/script_compat/" + categories[source] + ".gsc",
+                    }
+                    for source, target in source_calls.items()
+                },
+            }), encoding="utf-8")
+            source = "function main() {\n" + "\n".join(f"  {symbol}();" for symbol in source_calls) + "\n}\n"
+            report = _translate(source, str(catalog))
+        self.assertEqual(report["verified_gameplay_mapping_count"], 5)
+        self.assertEqual(report["verified_mapping_count"], 5)
+        for target in source_calls.values():
+            self.assertIn(target + "()", report["translated_gsc"])
+        self.assertTrue(all(row.get("catalog_gameplay_category") in categories.values()
+                            for row in report["verified_api_mappings_applied"]))
+
+    def test_gameplay_mapping_without_matching_category_is_not_applied(self):
+        source = "function main() { trap::activate_trap(); }\n"
+        with tempfile.TemporaryDirectory() as temp:
+            catalog = Path(temp) / "catalog.json"
+            catalog.write_text(json.dumps({"mappings": {"trap::activate_trap": {
+                "target_symbol": "bo7_trap::activate",
+                "evidence_ref": "verified-evidence.md#trap",
+                "regression_fixture": "fixture.gsc",
+            }}}), encoding="utf-8")
+            report = _translate(source, str(catalog))
+        self.assertIn("trap::activate_trap()", report["translated_gsc"])
+        self.assertEqual(report["api_findings"][0]["status"], "catalog_gameplay_category_missing")
+        self.assertEqual(report["verified_gameplay_mapping_count"], 0)
+
+        with tempfile.TemporaryDirectory() as temp:
+            catalog = Path(temp) / "catalog.json"
+            catalog.write_text(json.dumps({"mappings": {"trap::activate_trap": {
+                "target_symbol": "bo7_trap::activate",
+                "gameplay_category": "boss",
+                "evidence_ref": "verified-evidence.md#boss",
+                "regression_fixture": "fixture.gsc",
+            }}}), encoding="utf-8")
+            mismatch = _translate(source, str(catalog))
+        self.assertIn("trap::activate_trap()", mismatch["translated_gsc"])
+        self.assertEqual(mismatch["api_findings"][0]["status"], "catalog_gameplay_category_mismatch")
+
     def test_finds_external_calls_with_original_locations_and_ignores_comments_strings_and_local_calls(self):
         source = (
             "#namespace kino;\n"

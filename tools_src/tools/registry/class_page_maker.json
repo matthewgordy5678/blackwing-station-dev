@@ -16,7 +16,9 @@
     "custom_ff_core.py",
     "bo3_fetch.py",
     "prop_match.py",
-    "voice_maker_core.py"
+    "voice_maker_core.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py"
   ],
   "data_files": [
     "tools\\class_page_template.lua",

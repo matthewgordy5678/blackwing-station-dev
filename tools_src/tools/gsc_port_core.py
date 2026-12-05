@@ -440,6 +440,11 @@ def check(path, db=None, work=None, names=None, siblings=(), seen=None):
                 if n not in s["defs"] and hx(n) in db["builtins"] and b and not set(v) <= set(b):
                     res["missing"].append({"call": n, "args": None, "times": 1, "why": "BO7 only has it as %s" % (
                         "entity %s()" % n if b == "m" else "%s() alone, not on an entity" % n)})
+        if src:                                             # a function of ours that is called but is nowhere (bw_rg_hitat, live 12-04): BO7 looks for it in the engine and refuses the file
+            plain = re.sub(r'//[^\n]*|/\*.*?\*/|"(?:[^"\\\n]|\\.)*"', ' ', src, flags=re.S)
+            own = set(re.findall(r'(?m)^(?:(?:function|autoexec|private)\s+)*(\w+)\s*\([^;{]*\)\s*\{?\s*$', plain))
+            for n in sorted(set(re.findall(r'(?<![\w:.&])(bw_\w+)\s*\(', plain)) - own):
+                res["missing"].append({"call": n, "args": None, "times": 1, "why": "a function of ours that is not in this script"})
         res["only_on"] = sorted(need) if need is not None else None
         res["ok"] = not res["missing"]
         return res

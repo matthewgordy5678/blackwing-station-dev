@@ -158,6 +158,14 @@ def sky_of(sky):
     return at
 
 
+def lift(e, g=1.0, top=.9, floor=.02):
+    """brighter shadows, the bright places stay (12-04, Kino live: corners were black). g = 1 changes nothing, .6 is a good value. The colour of the light stays"""
+    if g == 1:
+        return e
+    m = e.max(1)[:, None]
+    return e * np.maximum(((m + floor) / top).clip(max=1) ** (g - 1), 1) + floor * (m < floor) * (1 - m / floor)
+
+
 class Light:
     """prepare once for a map, then ask .at(points, normals)"""
 

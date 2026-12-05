@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -29,7 +30,14 @@ from bo7_native.zone_package_builder import build_zone_package  # noqa: E402
 from bo7_native import modular_room_adapter as MRA  # noqa: E402
 from bo7_native.modular_room_adapter import build_modular_room_plan  # noqa: E402
 from bo7_native.runtime_sdk import read_bwzone, report_bo7_capability, write_bwzone  # noqa: E402
+from bo7_native.multi_backend_sdk import (  # noqa: E402
+    BackendSelectionError,
+    recommend_route_profile,
+    select_backend_for_capabilities,
+)
 import bw_map_copy_paste  # noqa: E402
+import bw_material_converter as BMC  # noqa: E402
+import bw_lighting_converter as BLC  # noqa: E402
 
 
 def _is_cancelled(cancel) -> bool:
@@ -49,6 +57,33 @@ def _emit_progress(callback, current: int, total: int, label: str) -> None:
         callback(current, total, label)
     except TypeError:
         callback(label)
+
+
+def _merge_dependency_roots(source_root: Path, explicit_roots, manifest_roots) -> list[Path]:
+    """Keep roots found during Copy/Batch available to later compilers, validating the manifest boundary."""
+    if manifest_roots is None:
+        manifest_roots = []
+    if not isinstance(manifest_roots, list):
+        raise ValueError("The batch manifest dependency_roots field must be a list.")
+    merged, seen = [], {os.path.normcase(str(source_root.resolve()))}
+    for origin, values in (("caller", explicit_roots or []), ("batch manifest", manifest_roots)):
+        if not isinstance(values, (list, tuple)):
+            raise ValueError("The %s dependency roots must be a list." % origin)
+        for value in values:
+            if not isinstance(value, (str, os.PathLike)) or not str(value).strip():
+                raise ValueError("The %s contains an invalid dependency root." % origin)
+            try:
+                path = Path(value).expanduser().resolve(strict=True)
+            except (OSError, RuntimeError):
+                raise ValueError("A %s dependency root is missing or cannot be resolved: %s" % (origin, value)) from None
+            if not path.is_dir():
+                raise ValueError("A %s dependency root is not a folder: %s" % (origin, path))
+            key = os.path.normcase(str(path))
+            if key in seen:
+                continue
+            seen.add(key)
+            merged.append(path)
+    return merged
 
 
 def _coordinate_transform_for_map(map_path: Path, world: dict, explicit=None,
@@ -159,6 +194,119 @@ def _prepare_bwr_room_artifacts(world_dir: Path, map_path: Path, project_name: s
     }
 
 
+def _backend_route_plan(target: str) -> dict:
+    """Report capability-selected preparation and runtime routes without executing loaders.
+
+    A preparation/package route is not a runtime registration route. For BO7 the
+    limited script/UI package remains separately reportable while native map
+    registration fails closed until a verified adapter exists.
+    """
+    raw_target = str(target).strip().casefold()
+    target = "standalone" if raw_target in {"standalone", "blackwing_standalone"} else CT.normalize_cod(raw_target)
+    plan = {"target": target, "selection_performed": False, "runtime_launch_enabled": False}
+    if target == "bo7":
+        package_backend, package_boundary = recommend_route_profile("bo7_scripts_ui_package")
+        plan["limited_package_route"] = {
+            "status": package_backend.status,
+            "backend_id": package_backend.id,
+            "boundary": package_boundary,
+        }
+        try:
+            native_backend, native_boundary = recommend_route_profile("bo7_native_custom_map")
+        except (BackendSelectionError, ValueError) as exc:
+            plan["native_map_route"] = {
+                "status": "blocked",
+                "backend_id": None,
+                "reason": str(exc),
+                "boundary": "Preparation output cannot be treated as registered or playable in BO7.",
+            }
+        else:  # pragma: no cover - requires independently reviewed native capability data
+            plan["native_map_route"] = {
+                "status": native_backend.status,
+                "backend_id": native_backend.id,
+                "boundary": native_boundary,
+            }
+            plan["runtime_launch_enabled"] = native_backend.status == "available_native_verified"
+        return plan
+
+    if target == "standalone":
+        backend, boundary = recommend_route_profile("standalone_world_preview")
+        plan["preparation_route"] = {"status": backend.status, "backend_id": backend.id, "boundary": boundary}
+        plan["runtime_launch_enabled"] = False
+        return plan
+
+    if target == "bo3":
+        backend, boundary = recommend_route_profile("bo3_offline_map_preparation")
+        plan["preparation_route"] = {"status": backend.status, "backend_id": backend.id, "boundary": boundary}
+        plan["runtime_launch_enabled"] = False
+        return plan
+
+    try:
+        backend = select_backend_for_capabilities(target, ["custom_models", "world_geometry"], "offline_build")
+    except (BackendSelectionError, ValueError) as exc:
+        plan["preparation_route"] = {"status": "blocked", "backend_id": None, "reason": str(exc)}
+    else:
+        plan["preparation_route"] = {
+            "status": backend.status,
+            "backend_id": backend.id,
+            "boundary": "Offline asset/world preparation only; runtime registration and launching are not implied.",
+        }
+    return plan
+
+
+def _prepare_source_conversion_reports(map_path: Path, output_dir: Path,
+                                       cache_dir: Path | None = None) -> dict:
+    """Run existing source-backed material/light analyzers when exact sidecars exist.
+
+    This adds no inferred inputs: the converter is skipped when the project does
+    not contain the corresponding named sidecar. Reports live under the output
+    tree and remain offline analysis, never BO7 runtime proof.
+    """
+    material_input = map_path.with_suffix(".materials.json")
+    light_input = map_path.with_suffix(".map_ents")
+    result = {
+        "material_report": {"status": "source_sidecar_missing", "source": str(material_input),
+                             "runtime_verified": False},
+        "lighting_report": {"status": "source_sidecar_missing", "source": str(light_input),
+                            "runtime_verified": False},
+        "runtime_verified": False,
+    }
+    output_dir.mkdir(parents=True, exist_ok=True)
+    if material_input.is_file():
+        report_path = output_dir / "materials_conversion.json"
+        try:
+            material_summary = BMC.convert_materials_file(str(material_input), str(report_path))
+        except Exception as exc:  # preserve the other pipeline stages and surface the failure
+            result["material_report"] = {
+                "status": "failed", "source": str(material_input),
+                "error": f"{type(exc).__name__}: {exc}", "runtime_verified": False,
+            }
+        else:
+            result["material_report"] = {
+                "status": "offline_source_material_report_ready",
+                "source": str(material_input), "report": str(report_path),
+                "summary": material_summary, "runtime_verified": False,
+            }
+    if light_input.is_file():
+        report_path = output_dir / "lighting_conversion.json"
+        try:
+            light_summary = BLC.convert_lighting_from_map_ents(
+                str(light_input), str(report_path), cache_root=cache_dir,
+            )
+        except Exception as exc:  # preserve the other pipeline stages and surface the failure
+            result["lighting_report"] = {
+                "status": "failed", "source": str(light_input),
+                "error": f"{type(exc).__name__}: {exc}", "runtime_verified": False,
+            }
+        else:
+            result["lighting_report"] = {
+                "status": "offline_source_lighting_report_ready",
+                "source": str(light_input), "report": str(report_path),
+                "summary": light_summary, "runtime_verified": False,
+            }
+    return result
+
+
 def run_project_pipeline(
     project_name: str,
     source_root: str | Path,
@@ -183,6 +331,7 @@ def run_project_pipeline(
     source = Path(source_root).expanduser().resolve(strict=True)
     workspace = Path(client_workspace).expanduser().resolve()
     target = CT.normalize_cod(dst_game)
+    backend_route_plan = _backend_route_plan(target)
     roots = [Path(p).expanduser().resolve(strict=True) for p in (dependency_roots or [])]
     if source == workspace or source in workspace.parents or workspace in source.parents:
         raise ValueError("Source project and Client workspace must be separate folders.")
@@ -194,6 +343,7 @@ def run_project_pipeline(
     )
     batch_path = Path(copy_report["selector_registration"]["package_manifest"])
     batch = json.loads(batch_path.read_text(encoding="utf-8-sig"))
+    roots = _merge_dependency_roots(source, roots, batch.get("dependency_roots", []))
     rows = [row for row in batch.get("maps", []) if row.get("status") in {"converted", "unchanged"}]
     base_out = Path(output_root).expanduser().resolve() if output_root else batch_path.parent / "pipeline"
     base_out.mkdir(parents=True, exist_ok=True)
@@ -218,7 +368,12 @@ def run_project_pipeline(
             _emit_progress(progress, index, len(rows), f"Compiling original assets: {relative}")
             assets = compile_map_assets(
                 map_path, map_out / "assets", source_roots=[source, *roots], target=target,
-                cancel=cancel,
+                # `roots` already contains the editable project roots and the
+                # configured BO3 source subfolders discovered by Copy/Paste.
+                # Re-reading `bw_paths.bo3_tools_root` here can add the entire
+                # Steam Mod Tools tree, causing redundant scans and runaway
+                # memory use. Keep this build scoped to the resolved manifest.
+                include_configured=False, cancel=cancel,
                 progress=lambda message, current=None, stage_total=None: _emit_progress(
                     progress, index, len(rows), f"{relative}: {message}"
                 ),
@@ -229,6 +384,9 @@ def run_project_pipeline(
                 "ambiguous_references": len(assets.get("ambiguous_references", [])),
                 "package_path": assets.get("package_path"), "native_ready": False,
             }
+            result["stages"]["source_materials_and_lighting"] = _prepare_source_conversion_reports(
+                map_path, map_out / "source_conversion", cache_dir=base_out / ".cache" / "lighting",
+            )
             if _is_cancelled(cancel):
                 cancelled = True
                 map_results.append({**result, "status": "cancelled_after_assets"})
@@ -291,10 +449,12 @@ def run_project_pipeline(
         "ran_at": datetime.datetime.now().isoformat(timespec="seconds"),
         "project_name": project_name, "source_root": str(source), "client_workspace": str(workspace),
         "from": src_game, "to": target, "output_root": str(base_out),
+        "dependency_roots": [str(path) for path in roots],
         "copy_paste_report": copy_report,
         "map_count": len(rows), "prepared_offline": successful, "failed": failures,
         "cancelled": cancelled or _is_cancelled(cancel), "maps": map_results,
         "selector_registration": copy_report.get("selector_registration"),
+        "backend_route_plan": backend_route_plan,
         "build_and_play_ready": False, "runtime_ready": False, "verified_in_game": False,
         "native_loading_verified": False, "missing_runtime_requirements": list(all_runtime_reqs.values()),
         "stock_substitution": False, "original_source_modified": False,
@@ -321,6 +481,7 @@ def run_full_pipeline(
     if not mp.is_file():
         raise FileNotFoundError(f"Source map not found: {mp}")
     tid = CT.normalize_cod(dst_game)
+    backend_route_plan = _backend_route_plan(tid)
     out = Path(out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
 
@@ -393,11 +554,15 @@ def run_full_pipeline(
         "from": src_game,
         "to": tid,
         "out_dir": str(out),
+        "backend_route_plan": backend_route_plan,
         "stages": {
             "clipboard_paste_ok": bool(paste_rep.get("ok")),
             "dependencies": dep_rep["totals"],
             "compiled_models": len(compiled_models),
             "translated_scripts": len(translated_scripts),
+            "source_materials_and_lighting": _prepare_source_conversion_reports(
+                mp, out / "source_conversion", cache_dir=out / ".cache" / "lighting",
+            ),
             "world_summary": zone_rep["world_summary"],
             "zone_file": zone_rep["zone_source_file"],
             "bwr_room": bwr_room,
