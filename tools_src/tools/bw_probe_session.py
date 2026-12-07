@@ -55,6 +55,8 @@ SESSION_FILES = (
 
 # test packages: always written explicitly, OFF unless armed
 TEST_PREFIXES = ("bw_coll_probe", "bw_native_test", "bw_own_theater_coll")
+# 192b: pure probes (never a live map package); the only keys a restore with an UNREADABLE state switches off
+PURE_PROBE_PREFIXES = ("bw_coll_probe", "bw_native_test")
 # PRELIVE-NACHT-102 v2 (Claude 10; Claude 1 decision 12-07): own-map floor packages bw_own_<map>_coll* (Nacht, Harvest and later
 # maps; Kino's bw_own_theater_coll* as before) are test packages too: arm accepts them, force_tests_off / restore switch them OFF.
 OWN_COLL_RE = re.compile(r"^bw_own_[a-z0-9]+_coll")
@@ -503,13 +505,18 @@ def cmd_arm(a):
     if a.helper:
         e[a.helper] = True
     pre_arm = {k: pre.get(k) for k in sorted(set(e) | set(pre)) if (k in pre) != (k in e) or pre.get(k) != e.get(k)}
-    save(d)
+    # 192b (Claude 8): everything that can fail first (sha8), then the state file ATOMICALLY, and only then mods.json.
+    # A failure before save(d) leaves mods.json un-armed; restore then writes the pre-arm values = no change.
+    ff8 = sha8(os.path.join(dst, "mod.ff"))
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    with open(STATE, "w", encoding="utf-8") as f:
+    tmp = STATE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump({"armed": a.name, "helper": a.helper, "backup": bk, "theater_was": theater_was,
                    "isolate_was": isolate_was, "pre_arm": pre_arm,
-                   "sha8": sha8(os.path.join(dst, "mod.ff")), "time": time.strftime("%Y-%m-%d %H:%M:%S")}, f, indent=1)
-    print("ARMED %s (mod.ff %s), helper %s, theater %s; backup %s" % (a.name, sha8(os.path.join(dst, "mod.ff")),
+                   "sha8": ff8, "time": time.strftime("%Y-%m-%d %H:%M:%S")}, f, indent=1)
+    os.replace(tmp, STATE)
+    save(d)
+    print("ARMED %s (mod.ff %s), helper %s, theater %s; backup %s" % (a.name, ff8,
                                                                    a.helper, "kept" if a.keep_theater else "OFF", bk))
     if a.isolate:
         print("ISOLATED (OFF until restore): %s" % (", ".join(sorted(isolate_was)) or "none present"))
@@ -528,8 +535,8 @@ def restore():
             if not isinstance(st, dict):
                 raise ValueError("state is not an object")
         except (OSError, ValueError) as ex:
-            print("WARNING: state file unreadable (%s); test packages still forced OFF, theater zones left as they are"
-                  % ex)
+            print("WARNING: state file unreadable (%s); pure probe packages forced OFF, theater zones and "
+                  "bw_own_*_coll packages left as they are" % ex)
             st = {}
     d = load()
     e = d.setdefault("enabled", {})
@@ -547,12 +554,10 @@ def restore():
                     e.pop(k, None)
             else:
                 e[k] = v
-        # test packages arm never saw (installed while armed): OFF, unless the owner set them ON explicitly meanwhile
-        names = sorted(n for n in set(test_folders()) | {k for k in e if is_test_name(k)} if n not in pre_arm and e.get(n) is not True)
-        for n in names:
-            e[n] = False
+        names = []   # 192b: only keys this tool changed are touched; an installed live package (coll2d) stays as it is
     elif st:
-        # unreadable backup in an old state: the pre-192 behaviour (theater + isolate back, every test package OFF)
+        # old state whose arm backup is unreadable: theater + isolate back, and OFF only what that session itself
+        # turned on (its armed package + helper); other test packages, e.g. a live Kino coll2d, are left alone
         for k, v in st.get("theater_was", {}).items():
             e[k] = v
         for k, v in (st.get("isolate_was") or {}).items():
@@ -562,16 +567,19 @@ def restore():
                 e.pop(k, None)
             else:
                 e[k] = v
-        names = force_tests_off(d)
-    elif st == {}:
-        names = force_tests_off(d)     # unreadable state: we know nothing, so the safe side (as before)
-    else:
-        # nothing armed: the safety net stays (every test package OFF, e.g. a probe switched on by hand), EXCEPT the
-        # keys the last completed restore deliberately put back to True (its .done state), so a 2nd restore is a no-op
-        keep = {k for k, v in (pre_arm_of(last_done_state()) or {}).items() if v is True and e.get(k) is True}
-        names = sorted(n for n in set(test_folders()) | {k for k in e if is_test_name(k)} if n not in keep)
+        names = sorted(n for n in (st.get("armed"), st.get("helper")) if n and is_test_name(n))
         for n in names:
             e[n] = False
+    elif st == {}:
+        # unreadable state: we cannot know what was armed. OFF only the pure probe packages (never a live map package
+        # bw_own_<map>_coll*); say so, so the bw_own_*_coll keys get a look by hand
+        names = sorted(k for k in set(test_folders()) | set(e) if k.startswith(PURE_PROBE_PREFIXES))
+        for n in names:
+            e[n] = False
+        print("WARNING: check the bw_own_*_coll keys by hand (left as they are): %s" %
+              (", ".join("%s=%s" % (k, e[k]) for k in sorted(e) if is_test_name(k) and k not in names) or "none"))
+    else:
+        names = []   # 192b (Claude 1): nothing armed -> restore / watch change NOTHING (no-op)
     changed = {k: (before.get(k), e.get(k)) for k in sorted(set(before) | set(e))
                if (k in before) != (k in e) or before.get(k) != e.get(k)}
     if changed:
@@ -585,23 +593,6 @@ def restore():
     if names:
         print("  test packages explicitly OFF: %s" % ", ".join(names))
     return 0
-
-
-def last_done_state():
-    """the newest completed session state (probe_session.json.done_*), or None"""
-    d, base = os.path.split(STATE)
-    try:
-        done = [os.path.join(d, n) for n in os.listdir(d or ".") if n.startswith(base + ".done_")]
-    except OSError:
-        return None
-    for p in sorted(done, key=os.path.getmtime, reverse=True):
-        try:
-            with open(p, encoding="utf-8") as f:
-                st = json.load(f)
-            return st if isinstance(st, dict) else None
-        except (OSError, ValueError):
-            return None
-    return None
 
 
 def pre_arm_of(st):

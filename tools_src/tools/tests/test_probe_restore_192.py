@@ -118,6 +118,68 @@ class OldState(Mirror):
         self.assertEqual(self.mods()["enabled"], want)
 
 
+class Fix192b(Mirror):
+    """Claude 8 verify of 192 (PARTIAL): a 2nd restore / watch with nothing armed after a THEATER session set coll2d
+    true -> false. And arm must not leave mods.json armed with no state when it fails half way."""
+
+    def test_second_restore_after_theater_session_is_a_no_op(self):
+        want = self.before()                                   # coll2d true
+        rc, out = self.run_main("arm", "bw_own_theater_coll2d", "--keep-theater")
+        self.assertEqual(rc, 0, out)
+        self.assertIs(self.mods()["enabled"]["bw_own_theater_coll2d"], True)
+        self.run_main("restore")
+        self.assertEqual(self.mods()["enabled"], want)
+        b = self.mods_json.read_bytes()
+        rc, out = self.run_main("restore")                     # nothing armed now
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.mods_json.read_bytes(), b)
+        self.assertIn("0 key(s) changed", out)
+        self.assertIs(self.mods()["enabled"]["bw_own_theater_coll2d"], True)
+
+    def test_watch_with_nothing_armed_changes_nothing(self):
+        self.before()
+        b = self.mods_json.read_bytes()
+        seq = iter([False, True, False, False])
+        self.running.side_effect = lambda: next(seq, False)
+        with mock.patch.object(self.m.time, "sleep"):
+            rc, _ = self.run_main("watch", "--start-timeout", "5", "--no-logs", "--grace", "0", "--poll", "0")
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.mods_json.read_bytes(), b)
+
+    def test_exception_in_save_leaves_mods_unarmed_and_restore_is_harmless(self):
+        want = self.before()
+        b = self.mods_json.read_bytes()
+        with mock.patch.object(self.m, "save", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                self.run_main("arm", "bw_own_harvest_coll")
+        self.assertEqual(self.mods_json.read_bytes(), b)        # mods.json never armed
+        self.assertTrue(self.state.exists())                   # state written first, atomically
+        self.assertFalse(os.path.exists(str(self.state) + ".tmp"))
+        self.run_main("restore")
+        self.assertEqual(self.mods()["enabled"], want)
+
+    def test_exception_in_sha8_writes_nothing(self):
+        self.before()
+        b = self.mods_json.read_bytes()
+        with mock.patch.object(self.m, "sha8", side_effect=OSError("mod.ff unreadable")):
+            with self.assertRaises(OSError):
+                self.run_main("arm", "bw_own_harvest_coll")
+        self.assertEqual(self.mods_json.read_bytes(), b)
+        self.assertFalse(self.state.exists())
+
+    def test_unreadable_state_turns_off_pure_probes_only(self):
+        e = self.before()
+        e["bw_coll_probe4"] = True
+        self.write_mods(e)
+        self.state.parent.mkdir(parents=True)
+        self.state.write_text("{half", encoding="utf-8")
+        rc, out = self.run_main("restore")
+        got = self.mods()["enabled"]
+        self.assertIs(got["bw_coll_probe4"], False)
+        self.assertIs(got["bw_own_theater_coll2d"], True)       # a live map package is never forced off
+        self.assertIn("check the bw_own_*_coll keys by hand", out)
+
+
 if __name__ == "__main__":
     import unittest
     unittest.main()

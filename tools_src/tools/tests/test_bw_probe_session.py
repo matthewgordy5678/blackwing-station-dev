@@ -175,21 +175,22 @@ class ArmRestore(Base):
 
 
 class Restore(Base):
-    def test_restore_without_state_forces_all_tests_off(self):
+    # PROBE-RESTORE-192b (Claude 1 decision 12-07): a restore with NOTHING armed changes nothing at all (it used to
+    # force every test package OFF, which also killed the live Kino tiles package bw_own_theater_coll2d).
+    def test_restore_without_state_is_a_no_op(self):
         self.folder("bw_coll_probe3")
         self.folder("bw_native_test")
         self.write_mods({"bw_coll_probe3": True, "other": True})
+        before = self.mods_json.read_bytes()
         rc, out = self.run_main("restore")
         self.assertEqual(rc, 0)
-        e = self.mods()["enabled"]
-        self.assertIs(e["bw_coll_probe3"], False)
-        self.assertIs(e["bw_native_test"], False)
-        self.assertTrue(e["other"])
+        self.assertEqual(self.mods_json.read_bytes(), before)
+        self.assertIn("0 key(s) changed", out)
 
-    def test_restore_with_key_but_no_folder(self):
+    def test_restore_with_key_but_no_folder_is_a_no_op_without_state(self):
         self.write_mods({"bw_coll_probe_gone": True})
         self.run_main("restore")
-        self.assertIs(self.mods()["enabled"]["bw_coll_probe_gone"], False)
+        self.assertIs(self.mods()["enabled"]["bw_coll_probe_gone"], True)
 
     def test_restore_when_backup_file_is_gone_still_turns_probes_off(self):
         self.folder("bw_coll_probe4")
@@ -302,8 +303,11 @@ class Bo7Running(Base):
             self.assertFalse(self.orig_bo7_running())
 
     def test_watch_restores_after_close(self):
-        self.write_mods({"bw_coll_probe4": True})
+        # 192b: watch restores an ARMED session (with nothing armed it changes nothing)
+        self.write_mods({"bw_coll_probe4": False})
         self.folder("bw_coll_probe4")
+        self.assertEqual(self.run_main("arm", "bw_coll_probe4")[0], 0)
+        self.assertIs(self.mods()["enabled"]["bw_coll_probe4"], True)
         seq = iter([False, True, True, False, False])
         self.running.side_effect = lambda: next(seq)
         with mock.patch.object(self.m.time, "sleep"):
