@@ -557,9 +557,14 @@ def launcher_pids():
     return pids
 
 
+PREFLIGHT_LAUNCHER_LINE = "Close the Kronos launcher, or start it as admin, then retry."
+
+
 def preflight_problems(script, elevated, game_running, launcher_running, problems=None):
     """PURE: plain-English lines that stop a live run before any waiting. [] = go on (to the usual gates).
-    problems = validate_script() output (None = validate here)."""
+    launcher_running: list of the open launchers' elevation (True / False / None = Windows will not say), or a bool
+    (True = open, elevation unknown). 170b (Claude 1): an open launcher is fine only when this tester AND every open
+    launcher are elevated; unknown = refuse (fail closed). problems = validate_script() output (None = validate here)."""
     steps = list(script.get("steps") or []) + list(script.get("finally") or [])
     bad = validate_script(script) if problems is None else problems
     out = []
@@ -571,8 +576,10 @@ def preflight_problems(script, elevated, game_running, launcher_running, problem
                    + PREFLIGHT_ADMIN_LINE)
     if launches and game_running:
         out.append("BO7 is already running. Close it first (or wait if the owner is playing).")
-    if launches and launcher_running:
-        out.append("The Kronos launcher is already open. Close it first so the tester can start its own admin copy.")
+    lstate = launcher_running if isinstance(launcher_running, (list, tuple)) else ([None] if launcher_running else [])
+    if launches and elevated and lstate and not all(x is True for x in lstate):
+        why = "is not admin" if False in lstate else "could not be checked for admin rights"
+        out.append("The Kronos launcher is already open and %s. %s" % (why, PREFLIGHT_LAUNCHER_LINE))
     return out
 
 
@@ -2029,7 +2036,7 @@ class Runner:
                            list(self.script.get("steps") or []) + list(self.script.get("finally") or []))
                 # only a script that starts BO7 asks Windows about admin / processes; others just get the script check
                 pf = preflight_problems(self.script, bool(pid_elevated(os.getpid())) if live else True,
-                                        bool(game_pids()) if live else False, bool(launcher_pids()) if live else False)
+                                        bool(game_pids()) if live else False, [pid_elevated(x) for x in launcher_pids()] if live else [])
                 if pf:
                     self.stop("PREFLIGHT: " + pf[0])
                     raise StopRun("PREFLIGHT: " + " | ".join(pf))

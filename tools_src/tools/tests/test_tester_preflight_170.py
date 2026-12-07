@@ -32,9 +32,31 @@ class Rules(unittest.TestCase):
         for bad in ("runas", "shellexecute", "i will elevate", "elevating now"):
             self.assertNotIn(bad, low)
 
-    def test_bo7_or_launcher_already_running(self):
+    def test_bo7_running_always_refuses(self):
         self.assertIn("BO7 is already running", self.pf(LAUNCH, game=True)[0])
-        self.assertIn("launcher is already open", self.pf(LAUNCH, launcher=True)[0])
+        self.assertIn("BO7 is already running", " ".join(self.pf(LAUNCH, game=True, launcher=[True])))
+
+    # 170b (Claude 1): an open launcher is fine only if the tester AND the launcher are elevated; unknown = refuse
+    def test_elevated_tester_and_admin_launcher_go_on(self):
+        self.assertEqual(self.pf(LAUNCH, launcher=[True]), [])
+
+    def test_elevated_tester_and_non_admin_launcher_refuse(self):
+        out = self.pf(LAUNCH, launcher=[False])
+        self.assertEqual(len(out), 1)
+        self.assertIn("is not admin", out[0])
+        self.assertIn("Close the Kronos launcher, or start it as admin, then retry", out[0])
+
+    def test_launcher_elevation_unknown_refuses(self):
+        out = self.pf(LAUNCH, launcher=[None])
+        self.assertIn("could not be checked", out[0])
+        self.assertIn("Close the Kronos launcher, or start it as admin, then retry", out[0])
+        self.assertTrue(self.pf(LAUNCH, launcher=True))          # old bool form = open, unknown -> refuse
+        self.assertTrue(self.pf(LAUNCH, launcher=[True, None]))  # every open launcher must be admin
+
+    def test_non_elevated_tester_gets_the_admin_line(self):
+        out = self.pf(LAUNCH, elevated=False, launcher=[True])
+        self.assertEqual(len(out), 1)
+        self.assertIn("Start Auto Tester (admin).cmd", out[0])
 
     def test_launch_in_finally_or_pack_test_counts(self):
         self.assertTrue(self.pf({"steps": [], "finally": [{"type": "launch"}]}, elevated=False))
@@ -97,6 +119,14 @@ class InRunner(unittest.TestCase):
         sub.safety.check_security = lambda *a, **k: None
         sub.safety.watch_esc = lambda *a, **k: False
         self.assertNotEqual(sub.run(), "STOPPED")
+
+    def test_open_admin_launcher_passes_in_the_runner(self):
+        with mock.patch.object(C, "pid_elevated", lambda pid: True), mock.patch.object(C, "launcher_pids", lambda: [4242]):
+            self.assertNotEqual(self.runner(LAUNCH).run(), "STOPPED")
+        with mock.patch.object(C, "pid_elevated", lambda pid: None if pid == 4242 else True),                 mock.patch.object(C, "launcher_pids", lambda: [4242]):
+            r = self.runner(LAUNCH)
+            self.assertEqual(r.run(), "STOPPED")
+            self.assertIn("then retry", r.records[0]["detail"])
 
     def test_gate_code_unchanged(self):
         self.assertIn('need = float(cfg.get("idle_seconds", 120) or 0)', inspect.getsource(C.input_gate))
