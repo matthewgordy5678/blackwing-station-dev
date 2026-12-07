@@ -484,6 +484,8 @@ def cmd_arm(a):
         return 2
     bk = backup("arm_" + a.name)
     d = load()
+    # PROBE-RESTORE-192: the pre-arm value of EVERY key arm changes (None = key missing) so restore can put it back
+    pre = dict(d.get("enabled", {}))
     force_tests_off(d)
     e = d["enabled"]
     theater_was = {k: v for k, v in e.items() if k.startswith(THEATER_PREFIX) and not is_test_name(k)}
@@ -500,11 +502,12 @@ def cmd_arm(a):
     e[a.name] = True
     if a.helper:
         e[a.helper] = True
+    pre_arm = {k: pre.get(k) for k in sorted(set(e) | set(pre)) if (k in pre) != (k in e) or pre.get(k) != e.get(k)}
     save(d)
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
     with open(STATE, "w", encoding="utf-8") as f:
         json.dump({"armed": a.name, "helper": a.helper, "backup": bk, "theater_was": theater_was,
-                   "isolate_was": isolate_was,
+                   "isolate_was": isolate_was, "pre_arm": pre_arm,
                    "sha8": sha8(os.path.join(dst, "mod.ff")), "time": time.strftime("%Y-%m-%d %H:%M:%S")}, f, indent=1)
     print("ARMED %s (mod.ff %s), helper %s, theater %s; backup %s" % (a.name, sha8(os.path.join(dst, "mod.ff")),
                                                                    a.helper, "kept" if a.keep_theater else "OFF", bk))
@@ -528,24 +531,94 @@ def restore():
             print("WARNING: state file unreadable (%s); test packages still forced OFF, theater zones left as they are"
                   % ex)
             st = {}
-    # the CURRENT mods.json is kept (anything toggled while armed survives); only the theater zones go back to
-    # their pre-arm values and every test package is forced OFF. The arm-time backup stays on F: for manual rollback.
     d = load()
-    for k, v in (st or {}).get("theater_was", {}).items():
-        d.setdefault("enabled", {})[k] = v
-    for k, v in ((st or {}).get("isolate_was") or {}).items():
-        if k not in ISOLATE_MODS:
-            continue  # only the known isolate list is ever written back
-        if v is None:
-            d.setdefault("enabled", {}).pop(k, None)  # the key was missing before arm: missing again
-        else:
-            d.setdefault("enabled", {})[k] = v
-    names = force_tests_off(d)
-    save(d)
-    if st is not None:
+    e = d.setdefault("enabled", {})
+    before = dict(e)
+    pre_arm = pre_arm_of(st)
+    if pre_arm is not None:
+        # PROBE-RESTORE-192: every key arm changed goes back to its exact pre-arm value. A key that was missing is
+        # removed again, except a test package (a missing key = ON for Kronos): that one gets an explicit False.
+        # Keys arm did not touch keep their current value (anything toggled while armed survives).
+        for k, v in pre_arm.items():
+            if v is None:
+                if is_test_name(k):
+                    e[k] = False
+                else:
+                    e.pop(k, None)
+            else:
+                e[k] = v
+        # test packages arm never saw (installed while armed): OFF, unless the owner set them ON explicitly meanwhile
+        names = sorted(n for n in set(test_folders()) | {k for k in e if is_test_name(k)} if n not in pre_arm and e.get(n) is not True)
+        for n in names:
+            e[n] = False
+    elif st:
+        # unreadable backup in an old state: the pre-192 behaviour (theater + isolate back, every test package OFF)
+        for k, v in st.get("theater_was", {}).items():
+            e[k] = v
+        for k, v in (st.get("isolate_was") or {}).items():
+            if k not in ISOLATE_MODS:
+                continue
+            if v is None:
+                e.pop(k, None)
+            else:
+                e[k] = v
+        names = force_tests_off(d)
+    elif st == {}:
+        names = force_tests_off(d)     # unreadable state: we know nothing, so the safe side (as before)
+    else:
+        # nothing armed: the safety net stays (every test package OFF, e.g. a probe switched on by hand), EXCEPT the
+        # keys the last completed restore deliberately put back to True (its .done state), so a 2nd restore is a no-op
+        keep = {k for k, v in (pre_arm_of(last_done_state()) or {}).items() if v is True and e.get(k) is True}
+        names = sorted(n for n in set(test_folders()) | {k for k in e if is_test_name(k)} if n not in keep)
+        for n in names:
+            e[n] = False
+    changed = {k: (before.get(k), e.get(k)) for k in sorted(set(before) | set(e))
+               if (k in before) != (k in e) or before.get(k) != e.get(k)}
+    if changed:
+        save(d)
+    if st is not None and os.path.exists(STATE):
         os.replace(STATE, STATE + ".done_" + time.strftime("%H%M%S"))
-    print("RESTORED: test packages explicitly OFF: %s" % ", ".join(names))
+    print("RESTORED (%s): %d key(s) changed" % ("exact pre-arm values" if pre_arm is not None else
+                                              "no pre-arm record" if not st else "old state", len(changed)))
+    for k, (b, a_) in changed.items():
+        print("  %-30s %s -> %s" % (k, "MISSING" if b is None and k not in before else b, "MISSING" if k not in e else a_))
+    if names:
+        print("  test packages explicitly OFF: %s" % ", ".join(names))
     return 0
+
+
+def last_done_state():
+    """the newest completed session state (probe_session.json.done_*), or None"""
+    d, base = os.path.split(STATE)
+    try:
+        done = [os.path.join(d, n) for n in os.listdir(d or ".") if n.startswith(base + ".done_")]
+    except OSError:
+        return None
+    for p in sorted(done, key=os.path.getmtime, reverse=True):
+        try:
+            with open(p, encoding="utf-8") as f:
+                st = json.load(f)
+            return st if isinstance(st, dict) else None
+        except (OSError, ValueError):
+            return None
+    return None
+
+
+def pre_arm_of(st):
+    """the pre-arm values to restore, or None. New states carry pre_arm; an old (pre-192) state gets them from its
+    arm-time mods.json backup, for the keys arm touches (test packages, Kino zones, isolate mods)."""
+    if not st:
+        return None
+    if isinstance(st.get("pre_arm"), dict):
+        return st["pre_arm"]
+    try:
+        with open(st.get("backup") or "", encoding="utf-8") as f:
+            old = json.load(f).get("enabled", {})
+    except (OSError, ValueError, AttributeError):
+        return None
+    cur = load().get("enabled", {})
+    keys = {k for k in set(old) | set(cur) if is_test_name(k)} | set(st.get("theater_was") or {}) |         set(st.get("isolate_was") or {})
+    return {k: old.get(k) for k in sorted(keys)}
 
 
 def cmd_restore(_a):
