@@ -34,14 +34,32 @@ class GeoPortSharedTransformTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, 0)
 
     def test_brush_geo_port_uses_same_saved_map_maker_anchor(self):
+        # MUSTAFAR-ANCHOR-220c: Mustafar is pinned to its room.json frame, so the saved-anchor path is tested on Harvest
+        with tempfile.TemporaryDirectory() as temp:
+            maps = os.path.join(temp, "data", "maps")
+            os.makedirs(maps)
+            with open(os.path.join(maps, "imp_harvest_start.json"), "w", encoding="utf-8") as fh:
+                json.dump({"anchor_bo3": [-320, -256, 0]}, fh)
+            anchor, basis = geo.bo3_anchor("harvest", project_root=temp)
+        self.assertEqual(anchor, [-320.0, -256.0, 0.0])
+        self.assertEqual(basis, "map_project:imp_harvest_start.json")
+
+    def test_mustafar_geo_anchor_is_the_room_json_frame_not_the_saved_anchor(self):   # MUSTAFAR-ANCHOR-220c
         with tempfile.TemporaryDirectory() as temp:
             maps = os.path.join(temp, "data", "maps")
             os.makedirs(maps)
             with open(os.path.join(maps, "imp_mustafar.json"), "w", encoding="utf-8") as fh:
                 json.dump({"anchor_bo3": [-944, -3504, 118]}, fh)
             anchor, basis = geo.bo3_anchor("mustafar", project_root=temp)
-        self.assertEqual(anchor, [-944.0, -3504.0, 118.0])
-        self.assertEqual(basis, "map_project:imp_mustafar.json")
+        self.assertEqual(anchor, [-960.0, -3520.0, 128.0])
+        self.assertEqual(basis, "room_json_start_frame")
+        self.assertEqual(geo.bo3_anchor("mustafar", "1 2 3"), ([1.0, 2.0, 3.0], "--anchor-bo3"))
+
+    def test_mustafar_frame_is_the_same_in_all_three_generators(self):   # MUSTAFAR-ANCHOR-220b/c
+        import bo3_map_to_bo7, mustafar_to_kronos
+        frame = tuple(geo.ROOM_JSON_FRAME["mustafar"])
+        self.assertEqual(tuple(bo3_map_to_bo7.PRESETS["mustafar"]["anchor_bo3"]), frame)
+        self.assertEqual(tuple(mustafar_to_kronos.ORIGIN), frame)
 
     def _plan(self, *, scale=1.0):
         anchor = [100.0, 200.0, 30.0]

@@ -90,5 +90,24 @@ class LegacyExporterCoordinateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-3000:])
 
 
+
+class MustafarAnchor220bTests(unittest.TestCase):
+    """MUSTAFAR-ANCHOR-220b: the Mustafar preset pins the room.json frame's start point, so a saved Map Maker anchor in
+    data/maps/imp_mustafar.json (OBJ frame) can no longer shift the generated rows."""
+
+    def test_mustafar_preset_pins_the_room_json_start_frame(self):
+        self.assertEqual(exporter.PRESETS["mustafar"]["anchor_bo3"], (-960.0, -3520.0, 128.0))
+
+    def test_preset_anchor_wins_over_a_saved_map_project_anchor(self):
+        with tempfile.TemporaryDirectory() as temp:
+            maps = os.path.join(temp, "data", "maps")
+            os.makedirs(maps)
+            with open(os.path.join(maps, "imp_mustafar.json"), "w", encoding="utf-8") as fh:
+                json.dump({"anchor_bo3": [-944, -3504, 118]}, fh)
+            anchor, basis = exporter.resolve_source_map_anchor(
+                "mustafar", [-960, -3520, 128], exporter.PRESETS["mustafar"]["anchor_bo3"], project_root=temp)
+        self.assertEqual(anchor, [-960.0, -3520.0, 128.0])
+        self.assertEqual(basis, "explicit_transform_config")
+
 if __name__ == "__main__":
     unittest.main()

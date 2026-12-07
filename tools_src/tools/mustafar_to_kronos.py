@@ -13,7 +13,7 @@ import argparse, json, math, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
 import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
-from bo7_native.modular_room_adapter import MapCoordinateTransform, resolve_map_source_anchor  # noqa: E402
+from bo7_native.modular_room_adapter import MapCoordinateTransform  # noqa: E402
 EXPORT = os.path.join(bw_paths.map_export(), "mustafar", "rooms")
 KRONOS = bw_paths.kronos_mods()
 PROTO = bw_paths.workbench()
@@ -27,10 +27,13 @@ MAP = "zm_sat_hornet"   # Kowakujo
 ROOMS = ["hangar", "pad_overlook", "hangar_ramp", "hangar_halls", "hall_ribbed_1", "control",
          "control_middle", "control2_stairs", "control02", "walkway", "lava_stairs", "lava_hall"]
 
-ORIGIN = (-960.0, -3520.0, 128.0)   # Legacy fallback; saved Map Maker source anchor is preferred.
+ORIGIN = (-960.0, -3520.0, 128.0)   # The room.json frame's start point (installed blackwing_rooms frame; MUSTAFAR-ANCHOR-220b).
 
-# Floor panel: me_corrugated_metal4x8 assumed 48 x 96 x ~2 lying flat (check in game).
+# Floor panel: me_corrugated_metal4x8, 48 x 1.5 x 96 with the 96 along LOCAL Z (LOD0 lo (-24,-1,-48) hi (24,0.5,48), data/assets/index.json).
+# MUSTAFAR-FLOOR-216b (Dependency, 12-07; same fix as STATION-FLOOR-214): angles (0,0,0) stood it upright; roll 90 lays it flat
+# (96 along y) and its top is then 0.5 x scale above the row z, so z = floor_z - FLOOR_TOP x scale puts the walk surface at floor_z.
 FLOOR = "me_corrugated_metal4x8"; FLOOR_W, FLOOR_L, FLOOR_S = 48.0, 96.0, 8.0   # -> 384 x 768 tiles
+FLOOR_ROLL, FLOOR_TOP = 90, 0.5
 POST = "jup_pillar_stone_ornate_24x24x128"; POST_STEP = 640.0                     # room edge posts
 DOOR = "t10_zm_door_metal_gate_01"
 MARK = {"start": "prop_flag_neutral", "perk": "sat_zm_large_ammo_crate", "wallbuy": "military_dom_flag_neutral",
@@ -58,10 +61,13 @@ def loadable():
 
 
 def map_project_origin(project_root=None):
-    """Use the saved Mustafar Map Maker source anchor, falling back to the legacy converter origin."""
-    return resolve_map_source_anchor("mustafar", project_root=project_root,
-                                     fallback=ORIGIN,
-                                     fallback_basis="legacy_converter_origin_fallback")
+    """MUSTAFAR-ANCHOR-220b: the source origin of the export room.json frame every row here is built from.
+
+    The rows use room.json bounds (hangar floor_z 128), so the origin is that frame's start point ORIGIN, the frame of the
+    installed blackwing_rooms Mustafar. The saved Map Maker anchor (data/maps/imp_mustafar.json, measured from the OBJ:
+    -944,-3504,118) belongs to the Map Maker / import-pack frame; using it here moved every row by (-16,-16,+10).
+    A --transform-config source_origin still overrides this. project_root is kept for callers and is not read."""
+    return list(ORIGIN), "room_json_start_frame"
 
 
 def build_coordinate_transform(config=None, *, project_root=None):
@@ -133,7 +139,7 @@ def main(argv=None):
             for j in range(ny):
                 cx = x0 + (i + 0.5) * (x1 - x0) / nx; cy = y0 + (j + 0.5) * (y1 - y0) / ny
                 sc = round(min(FLOOR_S, (x1 - x0) / nx / FLOOR_W * 1.02, (y1 - y0) / ny / FLOOR_L * 1.02), 2)
-                floor.append(row(FLOOR, cx, cy, fz - 2, 0, 0, 0, sc, coordinate_transform))
+                floor.append(row(FLOOR, cx, cy, fz - FLOOR_TOP * sc, 0, 0, FLOOR_ROLL, sc, coordinate_transform))
                 boxes.append(("floor", cx - FLOOR_W * sc / 2, cy - FLOOR_L * sc / 2, cx + FLOOR_W * sc / 2, cy + FLOOR_L * sc / 2))
         # edge posts (corners + every POST_STEP), outline the room footprint
         for (ax, ay, bx, by) in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)):

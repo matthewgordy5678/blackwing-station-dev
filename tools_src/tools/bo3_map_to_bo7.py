@@ -29,7 +29,11 @@ PERKS_GSC = os.path.join(KRONOS, r"blackwing_menu\gsc_src\zm_blackwing_perks.gsc
 
 # Built-in presets (anything can be overridden on the command line).
 PRESETS = {
+    # MUSTAFAR-ANCHOR-220b: the rows come from the export room.json (hangar floor_z 128), so the source anchor is that
+    # frame's start point = the installed blackwing_rooms frame. Without it the shared resolver picks the saved Map Maker
+    # anchor (data/maps/imp_mustafar.json, OBJ frame, -944,-3504,118) and every row moves by (-16,-16,+10).
     "mustafar": dict(folder="mustafar", bo7map="zm_sat_hornet", title="Mustafar",
+                     anchor_bo3=(-960.0, -3520.0, 128.0),
                      rooms=["hangar", "pad_overlook", "hangar_ramp", "hangar_halls", "hall_ribbed_1", "control",
                             "control_middle", "control2_stairs", "control02", "walkway", "lava_stairs", "lava_hall"]),
     # Blackwing Station: Star-Destroyer-style interiors -> Paradox Junction-style sci-fi map (zm_sat_ruby:
@@ -42,6 +46,10 @@ PRESETS = {
 PRESETS["harvest"] = PRESETS["harvest_feast"]
 
 FLOOR = "me_corrugated_metal4x8"; FLOOR_W, FLOOR_L, FLOOR_S = 48.0, 96.0, 8.0   # Every mode; 384 x 768 tiles
+# STATION-FLOOR-214 (Dependency, 12-07): the model is 48 x 1.5 x 96 with the 96 along LOCAL Z (LOD0 lo (-24,-1,-48) hi (24,0.5,48),
+# data/assets/index.json), so angles (0,0,0) stand it upright. Roll 90 lays it flat (96 along y); its top is then local hi_y
+# 0.5 x scale above the row z, so z = floor_z - FLOOR_TOP x scale puts the walk surface exactly at floor_z.
+FLOOR_ROLL, FLOOR_TOP = 90, 0.5
 POST_STEP = 640.0
 POSTS = {"zm_sat_hornet": "jup_pillar_stone_ornate_24x24x128", "zm_sat_ruby": "me_pillar_stone_ornate_corinthian_01",
          "zm_sat_firefly": "building_support_wood_beam_05"}
@@ -430,7 +438,7 @@ def floor_rows(d):
         for j in range(ny):
             cx = x0 + (i + 0.5) * (x1 - x0) / nx; cy = y0 + (j + 0.5) * (y1 - y0) / ny
             sc = round(min(FLOOR_S, (x1 - x0) / nx / FLOOR_W * 1.02, (y1 - y0) / ny / FLOOR_L * 1.02), 2)
-            tiles.append((cx, cy, fz - 2, sc))
+            tiles.append((cx, cy, fz - FLOOR_TOP * sc, sc))
     for (ax, ay, bx, by) in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)):
         n = max(1, int(math.hypot(bx - ax, by - ay) // POST_STEP))
         for k in range(n):
@@ -522,6 +530,23 @@ def wall_price(key, what, default):
     if t and what not in t:
         raise ValueError("G4: no wall-buy price for %s on %s" % (what, key))
     return t.get(what, default)
+
+
+PLAYED_WALLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "research", "wallbuy_prices_083.json")
+PLAYED_WALL_MAP = {"mustafar": "mustafar"}
+
+
+def played_walls(key):
+    """WALLBUY-PLAYED-220E: set of wall weapons on the played map (Claude 5 table 083, played-ff list), or None = no filter.
+    Fails closed for a listed map: missing file or a list that is not from the played ff raises."""
+    m = PLAYED_WALL_MAP.get(key)
+    if m is None:
+        return None
+    with open(PLAYED_WALLS, encoding="utf-8") as fh:
+        rows = [r for r in json.load(fh)["rows"] if r["map"] == m]
+    if not rows or not all("played ff" in r.get("weapon_list_source", "") for r in rows):
+        raise ValueError("220e: no played-ff wall list for %s in %s" % (m, PLAYED_WALLS))
+    return {r["weapon"] for r in rows}
 
 
 def weapon_for(name):
@@ -622,7 +647,8 @@ def main(argv=None):
         d0 = rooms[names[0]]; b = d0["bounds"]
         origin = ((b["x0"] + b["x1"]) / 2, (b["y0"] + b["y1"]) / 2, float(b["floor_z"])); start_zone = d0.get("zone") or "start_zone"
 
-    source_anchor, anchor_basis = resolve_source_map_anchor(key, origin, a.anchor_bo3)
+    anchor_in = a.anchor_bo3 if a.anchor_bo3 is not None else pre.get("anchor_bo3")   # MUSTAFAR-ANCHOR-220b: preset anchor
+    source_anchor, anchor_basis = resolve_source_map_anchor(key, origin, anchor_in)
     coordinate_transform = build_coordinate_transform(
         source_anchor, yaw_degrees=a.yaw_degrees, unit_scale=a.unit_scale, position_offset=a.position_offset)
     print("source map anchor %s (%s)" % (" ".join("%g" % value for value in source_anchor), anchor_basis))
@@ -638,15 +664,19 @@ def main(argv=None):
     floor, mrows, props, l2plan, boxes, mdata = [], [], [], [], [], []
     doors, mach, zsp, seen_doors = [], [], [], set()
     has_power = False
+    played, dropped_walls = played_walls(key), []
     for name, d in rooms.items():
         fz = d["bounds"]["floor_z"]; zone = d.get("zone") or name
         tiles, posts = floor_rows(d)
         for cx, cy, z, sc in tiles:
-            floor.append(row(FLOOR, cx, cy, z, 0, 0, 0, sc))
+            floor.append(row(FLOOR, cx, cy, z, 0, 0, FLOOR_ROLL, sc))
             boxes.append(("floor", cx - FLOOR_W * sc / 2, cy - FLOOR_L * sc / 2, cx + FLOOR_W * sc / 2, cy + FLOOR_L * sc / 2))
         for px, py, z in posts:
             floor.append(row(post, px, py, z)); boxes.append(("post", px - 16, py - 16, px + 16, py + 16))
         for kind, what, o, e in room_items(d):
+            if kind == "wallbuy" and played is not None and str(what) not in played:
+                dropped_walls.append("%s %s" % (what, off(o[0], o[1], o[2])))
+                continue                                    # 220e: export-only wall-buy, never on the played map
             z = zfix(o, fz)
             if kind == "door":
                 k = (round(o[0] / 32), round(o[1] / 32))
@@ -717,6 +747,8 @@ def main(argv=None):
     play_n = len(doors) + len(mach)
     total = len(floor) + max(len(mrows), play_n) + len(props)
     print("%s on %s: %d rooms %s" % (title, bo7map, len(rooms), names))
+    if dropped_walls:
+        print("220e: left out %d export-only wall-buy(s) not on the played map: %s" % (len(dropped_walls), "; ".join(dropped_walls)))
     print("floor plan %d, markers %d, props %d, play %d (doors %d, machines %d), zombie spots %d -> max live %d / budget %d"
           % (len(floor), len(mrows), len(props), play_n, len(doors), len(mach), len(zsp), total, a.budget))
 

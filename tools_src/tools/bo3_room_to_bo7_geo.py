@@ -1140,12 +1140,17 @@ def check_box(center, half, yaw, purpose, tiles, catfull, relaxed=False, floor_s
 
 VISIBLE_GSC = {"blackwing": "zm_blackwing_blackwing.gsc", "harvest": "zm_blackwing_harvest_feast.gsc",
                "mustafar": "zm_blackwing_mustafar.gsc"}
+# MUSTAFAR-ANCHOR-220c: maps whose visible layer is built in the export room.json frame. The geo port reads the same
+# room.json, and its anchor must be the visible layer's, so the saved Map Maker anchor (data/maps/imp_mustafar.json, OBJ
+# frame, -944,-3504,118) must not win here: it moved every tile by (-16,-16,+10). Equal to bo3_map_to_bo7 PRESETS
+# ["mustafar"]["anchor_bo3"] and mustafar_to_kronos.ORIGIN (MUSTAFAR-ANCHOR-220b; a test keeps the three equal).
+ROOM_JSON_FRAME = {"mustafar": (-960.0, -3520.0, 128.0)}
 
 
 def bo3_anchor(key, override=None, *, project_root=None):
     """Resolve the same Map Maker map anchor used by the other exporters.
 
-    Explicit input wins, then the saved Map Maker anchor, then a generated
+    Explicit input wins, then a map's pinned room.json frame (ROOM_JSON_FRAME), then the saved Map Maker anchor, then a generated
     visible-layer header from older projects, and finally a source start/room
     fallback. All fallbacks are labeled so a guessed origin is not hidden.
     """
@@ -1154,6 +1159,8 @@ def bo3_anchor(key, override=None, *, project_root=None):
         if len(v) != 3 or not all(math.isfinite(value) for value in v):
             raise ValueError("--anchor-bo3 must contain three finite coordinates")
         return v, "--anchor-bo3"
+    if key in ROOM_JSON_FRAME:
+        return list(ROOM_JSON_FRAME[key]), "room_json_start_frame"
     saved, basis = resolve_map_source_anchor(key, project_root=project_root)
     if saved is not None:
         return saved, basis

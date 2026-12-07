@@ -35,7 +35,7 @@ class MustafarTransformTests(unittest.TestCase):
                            coordinate_transform=transform)
         self.assertEqual(row, "fixture,10.0,20.0,30.0,0,0,0,1")
 
-    def test_default_origin_uses_saved_map_maker_anchor(self):
+    def test_saved_map_maker_anchor_is_not_used_for_room_json_rows(self):   # MUSTAFAR-ANCHOR-220b
         with tempfile.TemporaryDirectory() as temp:
             maps = os.path.join(temp, "data", "maps")
             os.makedirs(maps)
@@ -43,14 +43,14 @@ class MustafarTransformTests(unittest.TestCase):
                 import json
                 json.dump({"anchor_bo3": [-944, -3504, 118]}, f)
             origin, basis = mustafar.map_project_origin(temp)
-        self.assertEqual(origin, [-944.0, -3504.0, 118.0])
-        self.assertEqual(basis, "map_project:imp_mustafar.json")
+        self.assertEqual(origin, [-960.0, -3520.0, 128.0])
+        self.assertEqual(basis, "room_json_start_frame")
 
-    def test_missing_map_project_anchor_uses_labeled_legacy_fallback(self):
+    def test_missing_map_project_anchor_gives_the_same_room_json_frame(self):
         with tempfile.TemporaryDirectory() as temp:
             origin, basis = mustafar.map_project_origin(temp)
         self.assertEqual(origin, list(mustafar.ORIGIN))
-        self.assertEqual(basis, "legacy_converter_origin_fallback")
+        self.assertEqual(basis, "room_json_start_frame")
 
     def test_cli_help_exits_before_asset_probe_or_any_write(self):
         with mock.patch.object(mustafar, "loadable", side_effect=AssertionError("asset probe must not run")):

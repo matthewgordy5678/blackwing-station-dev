@@ -1,0 +1,83 @@
+{
+ "format": "blackwing_wallbuy_prices/1",
+ "source": "data/research/wallbuy_prices_083.json (Claude 5, G4-PRICES-083)",
+ "scale": "x1 base; difficulty wall_cost_scale stays runtime",
+ "maps": {
+  "zm_factory": {
+   "ar_cqb": 1600,
+   "ar_longburst": 1500,
+   "ar_marksman": 500,
+   "ar_standard": 1400,
+   "bouncingbetty": 1000,
+   "bowie_knife": 3000,
+   "frag_grenade": 250,
+   "pistol_burst": 500,
+   "pistol_fullauto": 750,
+   "shotgun_pump": 750,
+   "smg_fastfire": 1250,
+   "smg_standard": 1250,
+   "smg_versatile": 1300
+  },
+  "zm_prototype": {
+   "ar_marksman": 500,
+   "ar_standard": 1400,
+   "frag_grenade": 250,
+   "pistol_burst": 500,
+   "shotgun_precision": 1100,
+   "shotgun_pump": 750,
+   "smg_burst": 700,
+   "smg_standard": 1250,
+   "sniper_fastbolt": 5000
+  },
+  "zm_theater": {
+   "ar_accurate": 1500,
+   "ar_longburst": 1500,
+   "ar_marksman": 500,
+   "ar_standard": 1400,
+   "bouncingbetty": 1000,
+   "bowie_knife": 3000,
+   "frag_grenade": 250,
+   "pistol_burst": 500,
+   "pistol_fullauto": 750,
+   "shotgun_precision": 1100,
+   "smg_burst": 700,
+   "smg_fastfire": 1250,
+   "smg_standard": 1250,
+   "smg_versatile": 1300
+  },
+  "zm_harvest_feast": {
+   "ar_cqb": 1600,
+   "ar_garand": 2000,
+   "ar_longburst": 1500,
+   "ar_marksman": 500,
+   "ar_standard": 1400,
+   "pistol_burst": 500,
+   "pistol_energy": 500,
+   "pistol_fullauto": 750,
+   "shotgun_pump": 750,
+   "smg_fastfire": 1250,
+   "smg_mp40": 1500,
+   "smg_standard": 1250,
+   "smg_sten": 1500,
+   "smg_thompson": 1750,
+   "smg_versatile": 1300,
+   "t4_ppsh": 1500
+  },
+  "zm_battlefront_mustafar": {
+   "ar_cqb": 1600,
+   "ar_famas": 2000,
+   "ar_marksman": 500,
+   "ar_peacekeeper": 2000,
+   "ar_standard": 1400,
+   "pistol_burst": 500,
+   "pistol_fullauto": 750,
+   "shotgun_pump": 750,
+   "smg_fastfire": 1250,
+   "smg_mp40": 1500,
+   "smg_ppsh": 1500,
+   "smg_standard": 1250,
+   "smg_thompson": 1750,
+   "smg_versatile": 1300
+  }
+ }
+}
