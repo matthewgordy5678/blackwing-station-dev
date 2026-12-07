@@ -535,6 +535,47 @@ def input_gate(idle_s, front_exe, screen_wh, remote, cfg, need_front=None, expec
     return True, "ready (idle %s s, %dx%d)" % ("?" if idle_s is None else "%.0f" % idle_s, w, h)
 
 
+# ------------------------------------------------------------------ TESTER-PREFLIGHT-170 (Claude 4, 12-07) -------
+# Run G (12-07) waited ~12 min at the idle gate, then failed at step 1 because the Kronos launcher was not admin.
+# So BEFORE the input gate: fail at once, with one plain line, on things that would fail anyway. Never elevates and
+# never offers to; the idle gate itself is unchanged (it still runs after this).
+LAUNCH_STEPS = ("launch", "pack_test", "overnight")   # pack_test / overnight start BO7 through their own launch steps
+PREFLIGHT_ADMIN_LINE = "Start 'Start Auto Tester (admin).cmd' and approve the Windows prompt (agents never elevate)."
+
+
+def launcher_pids():
+    """pids of running Kronos launcher processes (any window state), via tasklist"""
+    if not IS_WIN:
+        return []
+    out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True,
+                         creationflags=0x08000000).stdout
+    pids = []
+    for line in out.splitlines():
+        f = [x.strip('"') for x in line.split('","')]
+        if len(f) > 1 and LAUNCHER_RE.search(f[0]) and f[1].isdigit():
+            pids.append(int(f[1]))
+    return pids
+
+
+def preflight_problems(script, elevated, game_running, launcher_running, problems=None):
+    """PURE: plain-English lines that stop a live run before any waiting. [] = go on (to the usual gates).
+    problems = validate_script() output (None = validate here)."""
+    steps = list(script.get("steps") or []) + list(script.get("finally") or [])
+    bad = validate_script(script) if problems is None else problems
+    out = []
+    if bad:
+        out.append("The test script has %d problem(s), first: %s" % (len(bad), bad[0]))
+    launches = any(st.get("type") in LAUNCH_STEPS for st in steps)
+    if launches and not elevated:
+        out.append("This tester is not running as admin, and this script starts BO7 (Kronos needs admin). "
+                   + PREFLIGHT_ADMIN_LINE)
+    if launches and game_running:
+        out.append("BO7 is already running. Close it first (or wait if the owner is playing).")
+    if launches and launcher_running:
+        out.append("The Kronos launcher is already open. Close it first so the tester can start its own admin copy.")
+    return out
+
+
 def crash_window():
     """title of a visible 'Crash handler' window (codCrashHandler also runs with a healthy game: only its window
     counts) or None"""
@@ -1981,6 +2022,17 @@ class Runner:
         t_start = time.time()
         idx = 0
         try:
+            # TESTER-PREFLIGHT-170: before the input gate, fail fast. Top-level runs only: a sub-run (pack_test clicks)
+            # shares its parent's Safety and may legitimately find the launcher open on a retry.
+            if not self.dry and IS_WIN and self._own_safety:
+                live = any(x.get("type") in LAUNCH_STEPS for x in
+                           list(self.script.get("steps") or []) + list(self.script.get("finally") or []))
+                # only a script that starts BO7 asks Windows about admin / processes; others just get the script check
+                pf = preflight_problems(self.script, bool(pid_elevated(os.getpid())) if live else True,
+                                        bool(game_pids()) if live else False, bool(launcher_pids()) if live else False)
+                if pf:
+                    self.stop("PREFLIGHT: " + pf[0])
+                    raise StopRun("PREFLIGHT: " + " | ".join(pf))
             if not self.dry and any(s.get("type") in INPUT_STEPS for s in self.steps):
                 why_not = (owner_session_reason(game_pids()) or live_auth_reason()) if IS_WIN else None
                 if why_not:
