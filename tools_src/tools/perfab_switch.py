@@ -1,7 +1,8 @@
 """Switch the own-maps TEST SETTINGS FILE on / off with no clicks (KINO-PERF-AB-150b, Claude 10, 12-07). Run it BEFORE
 BO7 starts; it never starts or touches the game.
 
-    py -3 perfab_switch.py on [--no-ab] [--set bw_zcap=18 ...] [--phase 60] [--start 30] [--b WORDS] [--c WORDS] [--zombies]
+    py -3 perfab_switch.py on [--no-ab] [--set bw_zcap=18 ...] [--room-cull 0|1] [--phase 60] [--start 30]
+                              [--b WORDS] [--c WORDS] [--zombies]
     py -3 perfab_switch.py off
     py -3 perfab_switch.py status
 
@@ -15,19 +16,32 @@ when an own map (bwown=...) starts:
                       tester's wait_log) and to kronos\\blackwing_own_maps_out\\results.json (w_perfab_*, v_perf).
   values.set          "bw_zcap=18 ..." from every --set: bw_ dvars set once at the match start (bw_ names only).
                       bw_zcap from the file also counts in the zombie cap even if the dvar did not take.
---no-ab writes only the --set values (e.g. the KINO-ZOMBIE-152c test: on --no-ab --set bw_zcap=18).
+  values.room_cull    --room-cull 0|1 (KINO-FPS-189, Claude 2's room cull; 1 = on). The cull releases itself while the
+                      A/B hides things (phases B / C).
+--no-ab writes only --set / --room-cull (e.g. KINO-ZOMBIE-152c: on --no-ab --set bw_zcap=18).
 
 The file is SHARED with other own-maps switches (e.g. KINO-DOORBUY-163a reads buy_hold / door_native from it): 'on'
-only writes this tool's keys (set, run_ab, hold, phase_s, start_s, ab_b, ab_c) and keeps every other key.
-'off' first copies the file aside (settings_off_<time>.json, same folder; Kronos only reads settings.json), then
-removes only this tool's keys; when no other key is left, the file itself is moved aside = no file = no change.
-Nothing is deleted. An unreadable file is never overwritten (the tool refuses, rc 1).
+only writes this tool's keys and keeps every other key. Which keys this tool wrote is recorded in values.perfab_keys;
+when --room-cull replaces a room_cull that was already there (e.g. set by staged/kino_roomcull_189/roomcull_switch.py),
+the old value is kept in values.perfab_prev_room_cull and put back by 'off'.
+'off' first copies the file aside (settings_off_<time>.json, same folder; Kronos only reads settings.json, an earlier
+copy is never overwritten), then removes only the keys this tool wrote (and restores a replaced room_cull); when no
+other key is left, the file itself is moved aside = no file = no change. Nothing is deleted.
+An unreadable file is never overwritten (rc 1). Every write is atomic (temp file + os.replace). 'on' is refused while
+BO7 (cod25-cod.exe) runs (rc 3): the game reads the file only at match start, so a change then would silently apply to
+the NEXT match. 'off' is always allowed (Claude 1, 12-07: the safe direction; the auto tester's finally step must be
+able to switch it off after a failed run); an 'off' while BO7 runs is noted in perfab_switch.log next to the file.
+'off' removes / restores ONLY the keys recorded in values.perfab_keys (a v2b file without the book: its core keys),
+and only while a key still has the value this tool wrote (recorded in values.perfab_vals): a key someone changed or
+removed since then is left exactly as it is, logged ("changed since perfab set it, left as is") and dropped from the
+book (v2d, Claude 1 12-07). Claude 1 decision 12-07: this tool is the only installed one that sets room_cull.
 No file = the game behaves exactly as without this switch. TURN IT OFF BEFORE A RELEASE OR A NORMAL MATCH.
 """
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 
@@ -40,10 +54,29 @@ except ImportError:
 STORE_DIR = os.path.join(KRONOS, "blackwing_own_maps_cfg")
 STORE = os.path.join(STORE_DIR, "settings.json")
 RESULTS = os.path.join(KRONOS, "blackwing_own_maps_out", "results.json")
-OWN_KEYS = ("set", "run_ab", "hold", "phase_s", "start_s", "ab_b", "ab_c")
+LOG_NAME = "perfab_switch.log"   # next to settings.json; Kronos only reads settings.json
+
+
+def log_path():
+    return os.path.join(STORE_DIR, LOG_NAME)
+CORE_KEYS = ("set", "run_ab", "hold", "phase_s", "start_s", "ab_b", "ab_c")   # always this tool's
+SHARED_KEYS = ("room_cull",)              # may also be written by another switch: owned only when recorded
+BOOK_KEYS = ("perfab_keys", "perfab_vals", "perfab_prev_room_cull")
 NAME_RE = r"bw_[a-z0-9_]{1,40}"
 VALUE_RE = r"[A-Za-z0-9_.\-]{1,40}"
 WORDS_RE = r"[a-z0-9_]+( [a-z0-9_]+){0,11}"
+GAME_EXE = "cod25-cod.exe"
+NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def game_running():
+    """True when BO7 runs (tasklist); a failed tasklist counts as running (refuse rather than guess)"""
+    try:
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq %s" % GAME_EXE, "/NH"], capture_output=True,
+                             text=True, timeout=30, creationflags=NOWIN).stdout
+    except (OSError, subprocess.SubprocessError):
+        return True
+    return GAME_EXE.lower() in out.lower()
 
 
 def read_json(path):
@@ -56,19 +89,40 @@ def read_json(path):
         return {"values": {"_": "unreadable"}}
 
 
+def owned_keys(v):
+    """the keys this tool wrote = values.perfab_keys (the book decides; Claude 1 condition 12-07). Only a file written by
+    v2b, which had no book, falls back to the core keys (v2b wrote nothing else)."""
+    if "perfab_keys" in v:
+        rec = str(v.get("perfab_keys", "")).split()
+        return [k for k in rec if k in v and k in CORE_KEYS + SHARED_KEYS]
+    return [k for k in CORE_KEYS if k in v]
+
+
+def written_values(v):
+    """{key: the value this tool wrote} from values.perfab_vals (a JSON text, so the store stays all strings);
+    None when the file has no such record (a v2b file, or a broken record)"""
+    try:
+        w = json.loads(str(v["perfab_vals"]))
+    except (KeyError, ValueError):
+        return None
+    return w if isinstance(w, dict) else None
+
+
 def status():
     d = read_json(STORE)
     v = (d or {}).get("values", {}) if isinstance(d, dict) else {}
     if d is None:
         print("perfab file : OFF (no %s)" % STORE)
     else:
-        others = sorted(k for k in v if k not in OWN_KEYS)
+        mine = owned_keys(v)
+        others = sorted(k for k in v if k not in mine and k not in BOOK_KEYS)
         if others:
             print("other keys  : %s (kept; not this tool's)" % ", ".join("%s=%s" % (k, v[k]) for k in others))
-        if any(k in v for k in OWN_KEYS):
-            print("perfab file : ON  run_ab=%s hold=%s phase_s=%s start_s=%s ab_b=[%s] ab_c=[%s] set=[%s]  %s" % (
+        if mine:
+            print("perfab file : ON  run_ab=%s hold=%s phase_s=%s start_s=%s ab_b=[%s] ab_c=[%s] set=[%s] room_cull=%s  %s" % (
                 v.get("run_ab"), v.get("hold"), v.get("phase_s"), v.get("start_s"), v.get("ab_b", ""),
-                v.get("ab_c", ""), v.get("set", ""), STORE))
+                v.get("ab_c", ""), v.get("set", ""), v.get("room_cull") if "room_cull" in mine else "(not set by perfab)",
+                STORE))
         else:
             print("perfab file : OFF (no perfab keys in %s)" % STORE)
     r = read_json(RESULTS)
@@ -76,7 +130,7 @@ def status():
         print("last results: (none yet: %s)" % RESULTS)
     else:
         rv = r.get("values", r)
-        keys = sorted(k for k in rv if k.startswith("w_") or k == "v_perf")
+        keys = sorted(k for k in rv if k.startswith("w_") or k in ("v_perf", "v_cull"))
         print("last results: %s" % RESULTS)
         for k in keys:
             print("  %-14s %s" % (k, str(rv[k])[:200]))
@@ -105,38 +159,92 @@ def load_store_for_edit():
     return doc
 
 
-def turn_on(run_ab, sets, phase, start, ab_b, ab_c, hold):
+def drop_own(v):
+    """remove what this tool wrote and put back a room_cull it had replaced, but ONLY for a key whose value is still the
+    one this tool wrote (Claude 1 12-07, v2d). A key that someone changed or removed since then is left exactly as it
+    is (also no restore), logged, and dropped from the book. -> list of the keys left that way"""
+    if "perfab_keys" in v:   # every booked key, also one someone removed since (then nothing is restored)
+        booked_names = [k for k in str(v.get("perfab_keys", "")).split() if k in CORE_KEYS + SHARED_KEYS]
+    else:                    # v2b file without a book: its core keys
+        booked_names = owned_keys(v)
+    wrote = written_values(v)
+    left = []
+    for k in booked_names:
+        if wrote is not None and k in wrote and (k not in v or str(v[k]) != str(wrote[k])):
+            left.append(k)
+            log_line("%s changed since perfab set it (perfab wrote %r, now %s), left as is" % (
+                k, wrote[k], repr(v[k]) if k in v else "removed"))
+            continue
+        if k in v:
+            v.pop(k)
+            if k == "room_cull" and "perfab_prev_room_cull" in v:
+                v["room_cull"] = v.pop("perfab_prev_room_cull")
+    for k in BOOK_KEYS:
+        v.pop(k, None)
+    if left:
+        print("perfab_switch: changed since perfab set it, left as is: %s (logged in %s)" % (", ".join(left), log_path()))
+    return left
+
+
+def turn_on(run_ab, sets, phase, start, ab_b, ab_c, hold, room_cull):
     values = {"set": " ".join("%s=%s" % kv for kv in sets), "run_ab": "1" if run_ab else "0"}
     if run_ab:
         values.update({"hold": "1" if hold else "0", "phase_s": str(phase), "start_s": str(start),
                        "ab_b": ab_b, "ab_c": ab_c})
     doc = load_store_for_edit()
-    for k in OWN_KEYS:   # a new 'on' replaces this tool's whole earlier state (e.g. --no-ab drops hold / phase_s)
-        doc["values"].pop(k, None)
-    doc["values"].update(values)
+    v = doc["values"]
+    drop_own(v)   # a new 'on' replaces this tool's whole earlier state (e.g. --no-ab drops hold / phase_s)
+    keys = list(values)
+    if room_cull is not None:
+        if "room_cull" in v:
+            v["perfab_prev_room_cull"] = v["room_cull"]
+        values["room_cull"] = room_cull
+        keys.append("room_cull")
+    v.update(values)
+    v["perfab_keys"] = " ".join(keys)
+    v["perfab_vals"] = json.dumps({k: values[k] for k in keys}, sort_keys=True)
     write_store(doc)
+
+
+def aside_name():
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    aside = os.path.join(STORE_DIR, "settings_off_%s.json" % stamp)
+    n = 1
+    while os.path.exists(aside) or os.path.exists(aside[:-5] + "_moved.json"):   # never overwrite an earlier copy
+        n += 1
+        aside = os.path.join(STORE_DIR, "settings_off_%s_%d.json" % (stamp, n))
+    return aside
+
+
+def log_line(text):
+    try:
+        os.makedirs(STORE_DIR, exist_ok=True)
+        with open(log_path(), "a", encoding="utf-8", newline="\n") as fh:
+            fh.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), text))
+    except OSError:
+        pass
 
 
 def turn_off():
     """-> text of what happened"""
+    if game_running():
+        # Claude 1 12-07: 'off' stays allowed while BO7 runs (the store is read only at match start), but it is logged
+        log_line("off while BO7 (%s) was running: the running match keeps what it read; this only affects the next "
+                 "match" % GAME_EXE)
+        print("perfab_switch: NOTE BO7 is running; switching off anyway (logged in %s). The running match keeps what "
+              "it read at its start." % log_path())
     if not os.path.isfile(STORE):
         return "there was no file"
     doc = load_store_for_edit()
-    if not any(k in doc["values"] for k in OWN_KEYS):
+    v = doc["values"]
+    if not owned_keys(v) and not any(k in v for k in BOOK_KEYS):
         return "the file has no perfab keys, left as it is"
-    stamp = time.strftime("%Y%m%d_%H%M%S")
-    aside = os.path.join(STORE_DIR, "settings_off_%s.json" % stamp)
-    n = 1
-    while os.path.exists(aside) or os.path.exists(aside[:-5] + "_moved.json"):   # never overwrite an earlier aside copy
-        n += 1
-        aside = os.path.join(STORE_DIR, "settings_off_%s_%d.json" % (stamp, n))
+    aside = aside_name()
     shutil.copy2(STORE, aside)
-    for k in OWN_KEYS:
-        doc["values"].pop(k, None)
-    if doc["values"]:
+    drop_own(v)
+    if v:
         write_store(doc)
-        return "perfab keys removed, other keys kept (%s); the old file copied to %s" % (
-            ", ".join(sorted(doc["values"])), aside)
+        return "perfab keys removed, other keys kept (%s); the old file copied to %s" % (", ".join(sorted(v)), aside)
     moved = aside[:-5] + "_moved.json"
     os.replace(STORE, moved)
     return "no other keys: the file moved aside to %s (copy %s)" % (moved, aside)
@@ -166,7 +274,9 @@ def parse_on(argv):
             seen.add(m.group(1))
             sets.append((m.group(1), m.group(2)))
             i += 2
-        elif a in ("--phase", "--start", "--b", "--c"):
+        elif a in ("--phase", "--start", "--b", "--c", "--room-cull"):
+            if argv.count(a) > 1:
+                raise ValueError("%s given twice" % a)
             i += 2
         elif a in ("--no-ab", "--zombies"):
             i += 1
@@ -181,10 +291,15 @@ def parse_on(argv):
     for w in (ab_b, ab_c):
         if not re.fullmatch(WORDS_RE, w):
             raise ValueError("--b / --c: 1..12 lowercase words (a-z 0-9 _) split by single spaces, got %r" % w)
+    room_cull = None
+    if "--room-cull" in argv:
+        room_cull = arg_after(argv, "--room-cull")
+        if room_cull not in ("0", "1"):
+            raise ValueError("--room-cull must be 0 or 1, got %r" % room_cull)
     run_ab = "--no-ab" not in argv
-    if not run_ab and not sets:
-        raise ValueError("--no-ab without --set would change nothing")
-    return run_ab, sets, phase, start, ab_b, ab_c, "--zombies" not in argv
+    if not run_ab and not sets and room_cull is None:
+        raise ValueError("--no-ab without --set or --room-cull would change nothing")
+    return run_ab, sets, phase, start, ab_b, ab_c, "--zombies" not in argv, room_cull
 
 
 def main(argv):
@@ -197,13 +312,18 @@ def main(argv):
         except ValueError as e:
             print("perfab_switch: %s" % e)
             return 2
+        if game_running():
+            print("perfab_switch: BO7 (%s) is running; 'on' refused. The game reads the file only at match start, so "
+                  "close BO7 first (or check tasklist)." % GAME_EXE)
+            return 3
         try:
             turn_on(*opts)
         except (OSError, ValueError) as e:
             print("perfab_switch: %s is not readable / writable (%s); refusing to overwrite it" % (STORE, e))
             return 1
-        print("perfab ON for the next own-map start (A/B %s, set [%s])." % (
-            "on" if opts[0] else "off", " ".join("%s=%s" % kv for kv in opts[1])))
+        print("perfab ON for the next own-map start (A/B %s, set [%s]%s)." % (
+            "on" if opts[0] else "off", " ".join("%s=%s" % kv for kv in opts[1]),
+            "" if opts[7] is None else ", room_cull " + opts[7]))
     elif argv[0] == "off":
         try:
             what = turn_off()
