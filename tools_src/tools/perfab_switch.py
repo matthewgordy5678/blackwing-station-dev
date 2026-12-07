@@ -1,8 +1,9 @@
 """Switch the own-maps TEST SETTINGS FILE on / off with no clicks (KINO-PERF-AB-150b, Claude 10, 12-07). Run it BEFORE
 BO7 starts; it never starts or touches the game.
 
-    py -3 perfab_switch.py on [--no-ab] [--set bw_zcap=18 ...] [--room-cull 0|1] [--phase 60] [--start 30]
-                              [--b WORDS] [--c WORDS] [--zombies]
+    py -3 perfab_switch.py on [--no-ab] [--set bw_zcap=18 ...] [--room-cull 0|1] [--ring-cull 0|1]
+                              [--things-cull 0|1] [--zombie-cull 0|1] [--phase 60] [--start 30]
+                              [--b WORDS] [--c WORDS] [--zombies] [--spot dining|alleyway]
     py -3 perfab_switch.py off
     py -3 perfab_switch.py status
 
@@ -18,7 +19,16 @@ when an own map (bwown=...) starts:
                       bw_zcap from the file also counts in the zombie cap even if the dvar did not take.
   values.room_cull    --room-cull 0|1 (KINO-FPS-189, Claude 2's room cull; 1 = on). The cull releases itself while the
                       A/B hides things (phases B / C).
---no-ab writes only --set / --room-cull (e.g. KINO-ZOMBIE-152c: on --no-ab --set bw_zcap=18).
+  values.ab_spot      --spot dining|alleyway (KINO-PERFAB-SPOT-150c; needs the after-161 GSC with 150c, an older GSC
+                      ignores it): right before A1, player 1 goes to Claude 2's walk point (dining 683 / alleyway 78,
+                      where the room cull hides 4 of 8 parts instead of 1 at the foyer) and stays frozen until the A/B
+                      is over. Only with the A/B and the zombies held (not with --no-ab / --zombies).
+  values.ring_cull / things_cull / zombie_cull   --ring-cull / --things-cull / --zombie-cull 0|1 (KINO-FPS-202, Claude 2;
+                      PERFAB-CULL-217): ring = Kino's outside ring parts no zone keeps; things = wall guns / machine
+                      bodies in a culled room; zombie = walker models in a culled room. things / zombie need
+                      --room-cull 1 in the same command (the game ignores them otherwise). Like room_cull: booked,
+                      a value that was there before is kept in perfab_prev_<key> and given back by 'off'.
+--no-ab writes only --set / the cull flags (e.g. KINO-ZOMBIE-152c: on --no-ab --set bw_zcap=18).
 
 The file is SHARED with other own-maps switches (e.g. KINO-DOORBUY-163a reads buy_hold / door_native from it): 'on'
 only writes this tool's keys and keeps every other key. Which keys this tool wrote is recorded in values.perfab_keys;
@@ -59,9 +69,15 @@ LOG_NAME = "perfab_switch.log"   # next to settings.json; Kronos only reads sett
 
 def log_path():
     return os.path.join(STORE_DIR, LOG_NAME)
-CORE_KEYS = ("set", "run_ab", "hold", "phase_s", "start_s", "ab_b", "ab_c")   # always this tool's
-SHARED_KEYS = ("room_cull",)              # may also be written by another switch: owned only when recorded
-BOOK_KEYS = ("perfab_keys", "perfab_vals", "perfab_prev_room_cull")
+CORE_KEYS = ("set", "run_ab", "hold", "phase_s", "start_s", "ab_b", "ab_c", "ab_spot")   # always this tool's
+SPOTS = ("dining", "alleyway")   # KINO-PERFAB-SPOT-150c: Claude 2's walk points 683 / 78 (the GSC knows the places)
+# the cull keys (KINO-FPS-189 room_cull, KINO-FPS-202 ring / things / zombie): owned only when recorded; a value that was
+# there before 'on' is kept in perfab_prev_<key> and given back by 'off' (v2d rules). PERFAB-CULL-217 (Claude 10, 12-07)
+SHARED_KEYS = ("room_cull", "ring_cull", "things_cull", "zombie_cull")
+CULL_FLAGS = {"--room-cull": "room_cull", "--ring-cull": "ring_cull", "--things-cull": "things_cull",
+              "--zombie-cull": "zombie_cull"}
+NEEDS_ROOM = ("things_cull", "zombie_cull")   # the GSC (202) ignores these unless room_cull is "1"
+BOOK_KEYS = ("perfab_keys", "perfab_vals") + tuple("perfab_prev_" + k for k in SHARED_KEYS)
 NAME_RE = r"bw_[a-z0-9_]{1,40}"
 VALUE_RE = r"[A-Za-z0-9_.\-]{1,40}"
 WORDS_RE = r"[a-z0-9_]+( [a-z0-9_]+){0,11}"
@@ -119,10 +135,14 @@ def status():
         if others:
             print("other keys  : %s (kept; not this tool's)" % ", ".join("%s=%s" % (k, v[k]) for k in others))
         if mine:
-            print("perfab file : ON  run_ab=%s hold=%s phase_s=%s start_s=%s ab_b=[%s] ab_c=[%s] set=[%s] room_cull=%s  %s" % (
-                v.get("run_ab"), v.get("hold"), v.get("phase_s"), v.get("start_s"), v.get("ab_b", ""),
-                v.get("ab_c", ""), v.get("set", ""), v.get("room_cull") if "room_cull" in mine else "(not set by perfab)",
-                STORE))
+            print("perfab file : ON  run_ab=%s hold=%s phase_s=%s start_s=%s ab_b=[%s] ab_c=[%s] set=[%s] room_cull=%s "
+                  "%sab_spot=%s  %s" % (
+                      v.get("run_ab"), v.get("hold"), v.get("phase_s"), v.get("start_s"), v.get("ab_b", ""),
+                      v.get("ab_c", ""), v.get("set", ""),
+                      v.get("room_cull") if "room_cull" in mine else "(not set by perfab)",
+                      "".join("%s=%s " % (k, v[k]) for k in SHARED_KEYS[1:] if k in mine),
+                      v.get("ab_spot", "spawn") if "ab_spot" in mine or "ab_spot" not in v else "(not set by perfab)",
+                      STORE))
         else:
             print("perfab file : OFF (no perfab keys in %s)" % STORE)
     r = read_json(RESULTS)
@@ -177,8 +197,8 @@ def drop_own(v):
             continue
         if k in v:
             v.pop(k)
-            if k == "room_cull" and "perfab_prev_room_cull" in v:
-                v["room_cull"] = v.pop("perfab_prev_room_cull")
+            if k in SHARED_KEYS and "perfab_prev_" + k in v:
+                v[k] = v.pop("perfab_prev_" + k)
     for k in BOOK_KEYS:
         v.pop(k, None)
     if left:
@@ -186,20 +206,24 @@ def drop_own(v):
     return left
 
 
-def turn_on(run_ab, sets, phase, start, ab_b, ab_c, hold, room_cull):
+def turn_on(run_ab, sets, phase, start, ab_b, ab_c, hold, culls, spot=None):
+    """culls = {cull key: "0"/"1"} (only the flags that were given)"""
     values = {"set": " ".join("%s=%s" % kv for kv in sets), "run_ab": "1" if run_ab else "0"}
     if run_ab:
         values.update({"hold": "1" if hold else "0", "phase_s": str(phase), "start_s": str(start),
                        "ab_b": ab_b, "ab_c": ab_c})
+        if spot is not None:
+            values["ab_spot"] = spot
     doc = load_store_for_edit()
     v = doc["values"]
     drop_own(v)   # a new 'on' replaces this tool's whole earlier state (e.g. --no-ab drops hold / phase_s)
     keys = list(values)
-    if room_cull is not None:
-        if "room_cull" in v:
-            v["perfab_prev_room_cull"] = v["room_cull"]
-        values["room_cull"] = room_cull
-        keys.append("room_cull")
+    for k in SHARED_KEYS:   # fixed order, so the book reads the same every time
+        if k in culls:
+            if k in v:
+                v["perfab_prev_" + k] = v[k]
+            values[k] = culls[k]
+            keys.append(k)
     v.update(values)
     v["perfab_keys"] = " ".join(keys)
     v["perfab_vals"] = json.dumps({k: values[k] for k in keys}, sort_keys=True)
@@ -274,7 +298,7 @@ def parse_on(argv):
             seen.add(m.group(1))
             sets.append((m.group(1), m.group(2)))
             i += 2
-        elif a in ("--phase", "--start", "--b", "--c", "--room-cull"):
+        elif a in ("--phase", "--start", "--b", "--c", "--spot") + tuple(CULL_FLAGS):
             if argv.count(a) > 1:
                 raise ValueError("%s given twice" % a)
             i += 2
@@ -291,15 +315,29 @@ def parse_on(argv):
     for w in (ab_b, ab_c):
         if not re.fullmatch(WORDS_RE, w):
             raise ValueError("--b / --c: 1..12 lowercase words (a-z 0-9 _) split by single spaces, got %r" % w)
-    room_cull = None
-    if "--room-cull" in argv:
-        room_cull = arg_after(argv, "--room-cull")
-        if room_cull not in ("0", "1"):
-            raise ValueError("--room-cull must be 0 or 1, got %r" % room_cull)
+    culls = {}
+    for flag, key in CULL_FLAGS.items():
+        if flag in argv:
+            culls[key] = arg_after(argv, flag)
+            if culls[key] not in ("0", "1"):
+                raise ValueError("%s must be 0 or 1, got %r" % (flag, culls[key]))
+    for key in NEEDS_ROOM:   # 202: things / zombie cull work only on top of the room cull
+        if culls.get(key) == "1" and culls.get("room_cull") != "1":
+            raise ValueError("--%s 1 needs --room-cull 1 in the same command (the game ignores it otherwise)"
+                             % key.replace("_", "-"))
     run_ab = "--no-ab" not in argv
-    if not run_ab and not sets and room_cull is None:
-        raise ValueError("--no-ab without --set or --room-cull would change nothing")
-    return run_ab, sets, phase, start, ab_b, ab_c, "--zombies" not in argv, room_cull
+    if not run_ab and not sets and not culls:
+        raise ValueError("--no-ab without --set or a cull flag would change nothing")
+    spot = None
+    if "--spot" in argv:
+        spot = arg_after(argv, "--spot")
+        if spot not in SPOTS:
+            raise ValueError("--spot must be one of %s, got %r" % ("/".join(SPOTS), spot))
+        if not run_ab:
+            raise ValueError("--spot moves the player for the A/B, so it can not go with --no-ab")
+        if "--zombies" in argv:
+            raise ValueError("--spot freezes the player during the A/B, so it can not go with --zombies")
+    return run_ab, sets, phase, start, ab_b, ab_c, "--zombies" not in argv, culls, spot
 
 
 def main(argv):
@@ -323,7 +361,11 @@ def main(argv):
             return 1
         print("perfab ON for the next own-map start (A/B %s, set [%s]%s)." % (
             "on" if opts[0] else "off", " ".join("%s=%s" % kv for kv in opts[1]),
-            "" if opts[7] is None else ", room_cull " + opts[7]))
+            "".join(", %s %s" % (k, opts[7][k]) for k in SHARED_KEYS if k in opts[7])) +
+            ("" if opts[8] is None else ", spot " + opts[8]))
+        if opts[7].get("zombie_cull") == "1" and opts[0] and opts[6]:
+            print("perfab_switch: NOTE zombie_cull with the A/B holding the zombies shows nothing to cull during the "
+                  "A/B; for its test use --zombies (or --no-ab).")
     elif argv[0] == "off":
         try:
             what = turn_off()
