@@ -507,11 +507,12 @@ def one_piece(o, r, i, p, only=False):
     tell('piece', i + 1, 'of', len(r['pieces']), p)
     cap = getattr(o, 'cap', 0) or (512 if not p['ring'] else 256)            # KINO-ZONE-ONE-006: --cap raises the picture size (default unchanged)
     R.build(glb, fo, lo, hi, at, o.out, p['tris'], 260 if not p['ring'] else 150, cap, skip=moving(r), shown='%s %d' % (r['title'], i + 1),
-            maps=(r['host'],), detail=p['detail'], baked=bake, log=tell, **({'prio': o.prio} if getattr(o, 'prio', None) else {}))
+            maps=(r['host'],), detail=p['detail'], baked=bake, log=tell, **({'prio': o.prio} if getattr(o, 'prio', None) else {}),
+            **({'chunk': o.chunk, 'chunk_from': o.chunk_from} if getattr(o, 'chunk', 0) else {}))
     if only:
         return fo
     with open(os.path.join(o.out, fo, 'bw_models.json'), encoding='utf-8') as f:
-        m = [(q['name'], (at - center(r)).tolist(), q.get('radius', 1500)) for q in json.load(f)['models']]
+        m = [(q['name'], ((at - center(r)) + q['at']).tolist() if 'at' in q else (at - center(r)).tolist(), q.get('radius', 1500)) for q in json.load(f)['models']]   # 149b: chunk origin
     with open(os.path.join(o.out, fo, 'place.json'), 'w') as f:
         json.dump(m, f)
     shutil.rmtree(os.path.join(o.out, '_work_' + fo), ignore_errors=True)
@@ -788,6 +789,8 @@ def main(argv=None):
     a.add_argument('--scratch-check', action='store_true', help='only print where this run would write (and whether that is the live folder); writes nothing')
     a.add_argument('--only-zone', default=None, help='rebuild only this existing zone folder (e.g. bw_own_theater_03) into --out; needs --out outside kronos/mods')
     a.add_argument('--prio', type=prio_arg, default=None, help='opt-in: x,y,z,r[;x,y,z,r...] BO3 spots whose materials are kept first (same limits)')
+    a.add_argument('--chunk', type=int, default=0, help='opt-in (KINO-PERF-149b): grid cell size in units for the room models (0 = as before)')
+    a.add_argument('--chunk-from', type=int, default=0, help='with --chunk: materials with fewer faces than this stay whole')
     a.add_argument('--cap', type=int, default=0, help='largest picture side of the zone pictures (0 = 512, ring 256 as before)')
     a.add_argument('--relight', action='store_true', help='same rooms, only another --gain / --sky / --glow (quick: the light rays are kept)')
     a.add_argument('--jobs', type=int, default=0, help='pieces made at the same time (0 = what the PC can take)')

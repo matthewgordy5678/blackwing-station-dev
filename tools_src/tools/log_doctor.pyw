@@ -57,6 +57,10 @@ try:
 except Exception:  # noqa: BLE001
     LDC = None
 try:
+    import bw_mods_ff_guard as MFFG  # ALLEN-SALVAGE-141: enabled mods' .ff must be real BO7 fastfiles
+except Exception:  # noqa: BLE001
+    MFFG = None
+try:
     import maintenance_recovery as MR  # noqa: E402
 except Exception:  # noqa: BLE001
     MR = None
@@ -593,6 +597,23 @@ def analyze(path, rules=None, prev_path="auto", session=-1, _depth=0, crash_path
 
     # image files of our mods that never loaded (compared with today's folders)
     loaded = set()
+    if MFFG and os.path.isdir(MODS):  # ALLEN-SALVAGE-141: the mods folder NOW (not as it was in an old log)
+        try:
+            ffres = MFFG.scan(MODS, MODS_JSON)
+        except Exception:  # noqa: BLE001 - the check never breaks an analysis
+            ffres = None
+        res["mods_ff"] = {"result": ffres["result"], "files": ffres["files"], "fail": ffres["fail"]} if ffres else None
+        if ffres and ffres["fail"]:
+            bad = [r for r in ffres["rows"] if r["result"] == "FAIL"]
+            p = add("mods_ff_not_fastfile", "Mod file broken", 95, 0, "(mods folder now) " + bad[0]["file"],
+                    "%d .ff file(s) in enabled mods are not BO7 fastfiles, so BO7 stops when it loads them: %s" % (
+                        len(bad), "; ".join("%s (%s)" % (r["file"], r["detail"]) for r in bad[:4])),
+                    "Close BO7. Turn that mod off in mods.json (or move it to F:\\Blackwing_Backups\\holding) and ask its "
+                    "author for a real BO7 fastfile. Check: py -3.12 tools\\bw_mods_ff_guard.py",
+                    "", "", "mods_ff:" + bad[0]["file"],
+                    title="Mod .ff is not a BO7 fastfile: %s" % bad[0]["file"])
+            p["extra"] = [r["file"] for r in bad[:60]]
+
     img_summary = False
     for t in texts:
         m = re.match(r"^images: (\S+) texture ", t)

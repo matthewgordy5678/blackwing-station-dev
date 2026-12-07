@@ -455,7 +455,7 @@ def weld(pos, nrm, uv, t):
     return pos[u], nrm[u], uv[u], np.asarray(inv).reshape(-1, 3)
 
 
-def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surfs_per_model=40, tris_per_model=60000, skip=(), shown=None, bright=1.0, maps=(), detail=0, sharp=False, light=None, baked=None, log=print, prio=None):
+def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surfs_per_model=40, tris_per_model=60000, skip=(), shown=None, bright=1.0, maps=(), detail=0, sharp=False, light=None, baked=None, log=print, prio=None, chunk=0, chunk_from=0):
     C.check_folder_name(folder)
     mp = Map(glb)
     origin = np.array(origin, float)
@@ -522,6 +522,7 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
         glow = light_sizes({k: (l[0][4], wh[k[0]]) for k, l in new.items()}, baked.get('pixels', 230e6))
         log('light pictures: %s' % dict(collections.Counter(glow.values())))
     cache = {} if baked else None
+    pend = []
     for m, l in parts.items():
         lit, gl = light, None
         if baked:
@@ -542,6 +543,9 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
             P.append(v); N.append(n); U.append(uv); T.append(t + o)
             o += len(v)
         P, N, U, T = np.concatenate(P).astype('f4'), np.concatenate(N).astype('f4'), np.concatenate(U).astype('f4'), np.concatenate(T)
+        if chunk:                                                            # KINO-PERF-149b: cut per grid cell later (all materials first)
+            pend.append((m, own, P, N, U, T))
+            continue
         N, T, fixed, dropped = fix_normals(P, N, T)
         if fixed or dropped:
             log('normals %s: %d repaired, %d degenerate triangles dropped' % (own, fixed, dropped))
@@ -549,6 +553,9 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
         T = T[np.lexsort(np.floor(P[T].mean(1) / 200).T)]                  # neighbours together: each surface is one place
         for old, f in C.split_surface(len(P), T):
             S.append((P[old], N[old], U[old], f, own))
+    if chunk:
+        S, keys = chunk_surfaces(pend, origin, chunk, chunk_from, log)
+        return finish(S, rows, refs, notes, work, out, folder, glb, shown, maps, surfs_per_model, tris_per_model, log, keys=keys)
     return finish(S, rows, refs, notes, work, out, folder, glb, shown, maps, surfs_per_model, tris_per_model, log)
 
 
@@ -577,15 +584,99 @@ def fix_normals(P, N, T):
     return N, T[~drop], int(ok.sum()), int(drop.sum())
 
 
-def finish(S, rows, refs, notes, work, out, folder, source, shown=None, maps=(), surfs_per_model=40, tris_per_model=60000, log=print):
-    """surfaces (corners, normals, uv, faces, material) + material rows -> models in one zone, ready as a mod folder"""
-    S.sort(key=lambda s: tuple(np.floor(s[0].mean(0)[:2] / 400)))
-    models, cur, n = [], [], 0
-    for s in S:
-        if cur and (len(cur) >= surfs_per_model or n + len(s[3]) > tris_per_model):
-            models.append(cur); cur, n = [], 0
-        cur.append(s); n += len(s[3])
-    models.append(cur)
+WHOLE = 'whole'
+
+
+def cell_keys(cen, chunk):
+    """map-space face centres -> grid key 'x_y' (grid anchored at map 0,0, 2D)"""
+    c = np.floor(cen[:, :2] / chunk).astype(np.int64)
+    return np.array(['%d_%d' % (a, b) for a, b in c])
+
+
+def fold_keys(tris, small=3000):
+    """keys with fewer than `small` tris join the 8-neighbour key with the most tris (repeated until stable) -> {key: target}"""
+    tris = dict(tris)
+    to = {k: k for k in tris}
+    for k in sorted(tris, key=lambda k: tris[k]):
+        if k == WHOLE or k not in tris or tris[k] >= small:
+            continue
+        x, y = map(int, k.split('_'))
+        nb = ['%d_%d' % (x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (a or b)]
+        nb = [q for q in nb if q in tris]
+        if not nb:
+            continue
+        t = max(nb, key=lambda q: (tris[q], q))
+        tris[t] += tris.pop(k)
+        for q, v in to.items():
+            if v == k:
+                to[q] = t
+    return to
+
+
+def chunk_surfaces(pend, origin, chunk, chunk_from, log=print):
+    """KINO-PERF-149b (Claude 3): cut every material into grid cells after light grouping (the per-face light is unchanged)
+    -> (S, key per surface). Materials with fewer than chunk_from faces (all light groups together) stay 'whole'."""
+    total = collections.Counter()
+    for m, own, P, N, U, T in pend:
+        total[m] += len(T)
+    fk, tris = [], collections.Counter()
+    for m, own, P, N, U, T in pend:
+        k = cell_keys(P[T].mean(1).astype(np.float64) + origin, chunk) if total[m] >= chunk_from else np.full(len(T), WHOLE)
+        fk.append(k)
+        for q, c in zip(*np.unique(k, return_counts=True)):
+            tris[q] += int(c)
+    to = fold_keys(tris)
+    S, keys, rep = [], [], collections.Counter()
+    for (m, own, P, N, U, T), k in zip(pend, fk):
+        k = np.array([to[q] for q in k])
+        for q in sorted(set(k)):
+            t = T[k == q]
+            u, inv = np.unique(t, return_inverse=True)
+            p, n, uv, t = P[u], N[u], U[u], np.asarray(inv).reshape(-1, 3)
+            n, t, fixed, dropped = fix_normals(p, n, t)
+            if fixed or dropped:
+                log('normals %s %s: %d repaired, %d degenerate triangles dropped' % (own, q, fixed, dropped))
+            t, _n = C.orient_faces(p, n, t)
+            t = t[np.lexsort(np.floor(p[t].mean(1) / 200).T)]
+            for old, f in C.split_surface(len(p), t):
+                S.append((p[old], n[old], uv[old], f, own)); keys.append(q); rep[q] += len(f)
+    log('chunk %d from %d: %d keys (%d before folding), %d surfaces' % (chunk, chunk_from, len(rep), len(tris), len(S)))
+    return S, keys
+
+
+def finish(S, rows, refs, notes, work, out, folder, source, shown=None, maps=(), surfs_per_model=40, tris_per_model=60000, log=print, keys=None):
+    """surfaces (corners, normals, uv, faces, material) + material rows -> models in one zone, ready as a mod folder.
+    keys (KINO-PERF-149b): one grid key per surface -> models never mix keys, each key gets its own whole-unit origin."""
+    ats = {}
+    if keys is None:
+        S.sort(key=lambda s: tuple(np.floor(s[0].mean(0)[:2] / 400)))
+        groups = [S]
+    else:
+        by = collections.defaultdict(list)
+        for s, k in zip(S, keys):
+            by[k].append(s)
+        order = sorted(k for k in by if k != WHOLE) + ([WHOLE] if WHOLE in by else [])
+        groups = []
+        for k in order:
+            g = by[k]
+            if k == WHOLE:
+                at = np.zeros(3)
+            else:
+                v = np.concatenate([s[0] for s in g]).astype(np.float64)
+                at = np.round((v.min(0) + v.max(0)) / 2)
+            g = [((s[0] - at).astype('f4'),) + tuple(s[1:]) for s in g]
+            g.sort(key=lambda s: tuple(np.floor((s[0].mean(0) + at)[:2] / 400)))
+            groups.append(g)
+            ats[id(g)] = (k, at)
+    models, mkey = [], []
+    for g in groups:
+        cur, n = [], 0
+        for s in g:
+            if cur and (len(cur) >= surfs_per_model or n + len(s[3]) > tris_per_model):
+                models.append(cur); mkey.append(ats.get(id(g))); cur, n = [], 0
+            cur.append(s); n += len(s[3])
+        if cur or keys is None:
+            models.append(cur); mkey.append(ats.get(id(g)))
     side = os.path.join(work, 'materials.json')
     json.dump({'materials': rows}, open(side, 'w', encoding='utf-8'), indent=1)
     infos = []
@@ -596,6 +687,9 @@ def finish(S, rows, refs, notes, work, out, folder, source, shown=None, maps=(),
         far = max(float(np.linalg.norm(s[0], axis=1).max()) for s in ss)
         infos.append({'name': name, 'source': os.path.basename(source), 'cast': c, 'radius': far, 'placement': None, 'surfaces': len(ss),
                       'verts': sum(len(s[0]) for s in ss), 'tris': sum(len(s[3]) for s in ss), 'turned': 0})
+        if mkey[i] is not None:
+            v = np.concatenate([s[0] for s in ss])
+            infos[-1].update(at=[int(x) for x in mkey[i][1]], lo=v.min(0).round(2).tolist(), hi=v.max(0).round(2).tolist(), chunk=mkey[i][0])
         log('%s: %d surfaces, %d verts, %d tris' % (name, len(ss), infos[-1]['verts'], infos[-1]['tris']))
     zone, lk = 'kmod_' + folder, C.linker_exe()
     ff, _p = C.linker_build(lk, C.linker_profile(lk), zone, side, infos, os.path.join(work, 'build'), log)

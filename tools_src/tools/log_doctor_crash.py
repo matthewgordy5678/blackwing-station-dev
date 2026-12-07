@@ -14,6 +14,9 @@ def crash_diagnosis(code, rules):
         return None
     table = (rules or {}).get("crash_codes") or {}
     entry = table.get(str(code).upper())
+    if not entry:  # ALLEN-SALVAGE-141: "0x1338" / "00001338" / "1338" are the same code
+        want = norm_code(code)
+        entry = next((v for k, v in table.items() if not k.startswith("_") and norm_code(k) == want), None)
     if not entry:
         return None
     return {"cause": entry.get("cause", ""),
@@ -21,6 +24,14 @@ def crash_diagnosis(code, rules):
             "kind": entry.get("kind", "Crash"),
             "lesson": entry.get("lesson", ""),
             "severity": int(entry.get("severity", 100))}
+
+
+def norm_code(code):
+    """'0x1338' / '00001338' / '1338' -> '1338'; 'c0000374' -> 'C0000374'"""
+    s = str(code or "").strip().upper()
+    if s.startswith("0X"):
+        s = s[2:]
+    return s.lstrip("0") or "0"
 
 
 def code_of(crash_line):

@@ -51,6 +51,7 @@
     "tools\\bw_probe_result.py",
     "tools\\bw_probe_smz.py",
     "tools\\bw_hand_button.pyw",
+    "tools\\bw_mods_ff_guard.py",
     "tools\\re\\bw_undef_ref_scan.py",
     "tools\\re\\bo7_native_map.py",
     "tools\\bo7_map_inspect.py"

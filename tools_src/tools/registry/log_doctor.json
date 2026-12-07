@@ -25,7 +25,8 @@
     "tools\\bo7_native\\version_compatibility.py",
     "storage_manager.py",
     "tools\\log_doctor_smz.py",
-    "tools\\bw_probe_smz.py"
+    "tools\\bw_probe_smz.py",
+    "tools\\bw_mods_ff_guard.py"
   ],
   "cod_targets": [
     "bo7",

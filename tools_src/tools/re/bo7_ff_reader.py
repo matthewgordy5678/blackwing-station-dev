@@ -24,7 +24,7 @@ import json
 import struct
 import sys
 
-IW_FF_MAGIC = 0x3030310066665749          # "IWff?100", byte 5 = platform letter
+IW_FF_MAGIC = 0x3030310066665749          # "IWff?100", byte 4 = platform letter (masked out below)
 IW_FF_MASK = 0xFFFFFF00FFFFFFFF
 IWC = 0x43574902                          # "\x02IWC"
 IWFF = 0x66665749                         # "IWff"
@@ -47,7 +47,7 @@ def parse_header(b):
     size, preload = struct.unpack_from("<QQ", b, 0x38)
     blocks = list(struct.unpack_from("<16Q", b, 0x48))
     encrypted = struct.unpack_from("<I", b, 0xC8)[0]
-    return dict(platform=chr(b[5]), header_version=hv, xfile_version=xv, flags=flags,
+    return dict(platform=chr(b[4]), header_version=hv, xfile_version=xv, flags=flags,
                 file_size=file_size, size=size, preload_walk=preload, block_sizes=blocks,
                 encrypted=encrypted)
 
