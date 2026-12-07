@@ -12,6 +12,8 @@
     "data\\autotest\\pack_match.json",
     "data\\autotest\\map_pack_test.json",
     "data\\autotest\\safety.json",
+    "data\\autotest\\kino_perf_ab.json",
+    "tools\\perfab_switch.py",
     "shared_asset_review.py",
     "asset_readiness.py",
     "runtime_plan.py",
