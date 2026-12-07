@@ -9,8 +9,8 @@ import sys
 import tempfile
 import unittest
 
-TOOLS = Path(r"C:\BO7 Kronos\blackwing_bo7_prototype\tools")
-DATA = Path(r"C:\BO7 Kronos\blackwing_bo7_prototype\data")
+TOOLS = Path(__file__).resolve().parents[1]
+DATA = Path(__file__).resolve().parents[2] / "data"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 

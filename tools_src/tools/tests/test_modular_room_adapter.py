@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-PROJECT = Path(r"C:\BO7 Kronos\blackwing_bo7_prototype")
+PROJECT = Path(__file__).resolve().parents[2]
 TOOLS = PROJECT / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))

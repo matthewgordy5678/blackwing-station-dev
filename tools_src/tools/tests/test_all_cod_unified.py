@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-TOOLS = Path(r"C:\BO7 Kronos\blackwing_bo7_prototype\tools")
+TOOLS = Path(__file__).resolve().parents[1]
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
