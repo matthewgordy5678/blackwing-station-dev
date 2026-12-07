@@ -1,5 +1,8 @@
 """Offline checks for reusable authored surfaces in the existing own-map pipeline."""
 import json
+import os
+import shutil
+import tempfile
 from pathlib import Path
 import subprocess
 import sys
@@ -75,11 +78,20 @@ class KinoCatwalkOfflineTests(unittest.TestCase):
         }
         generated = script.data(0, recipe, plan, [], [0, 0, 0])
         old_walk = script.WALK
+        # 12-07 (Claude 4): the engine reads <recipes>/<map>/recipe.json for its field steps (wall-buy repricing etc.).
+        # Without recipes= it read the REAL E:/_own Kino recipe (11 wall-buys) against this fixture's data (0 wall guns)
+        # -> "0 wall guns vs 11 recipe wall-buys" since APPLY-086. Give it this fixture's own recipe, and no overlays
+        # (the live Kino overlay's base is for the real map, not for this synthetic one). Generator unchanged.
+        rdir = tempfile.mkdtemp(prefix="catwalk_recipe_")
+        os.makedirs(os.path.join(rdir, "zm_theater"))
+        with open(os.path.join(rdir, "zm_theater", "recipe.json"), "w", encoding="utf-8") as f:
+            json.dump(recipe, f)
         try:
             script.WALK = {}
-            engine = script.engine([("zm_theater", generated)])
+            engine = script.engine([("zm_theater", generated)], overlays="", recipes=rdir)
         finally:
             script.WALK = old_walk
+            shutil.move(rdir, rdir + "_done")   # no deletions (project rule); temp dir left for OS cleanup
         self.assertIn("bw_m_board(model, x, y, z, yaw, board_z, scale)", engine)
         self.assertEqual(engine.count('bw_m_board("p7_zm_der_teleporter_mf_ladder"'), 12)
 
