@@ -14,7 +14,7 @@ ROOT = TOOLS.parent
 OWN = Path(r"E:\zm_bo7_custom_ff\_own")
 REAL_CASES = (
     ("zm_harvest_feast", ROOT / "data/quests/harvest_remedy.json", "offline_connected_component"),
-    ("zm_prototype", ROOT / "data/quests/nacht_ee.json", "blocked_no_start_waypoint_within_snap_limit"),
+    ("zm_prototype", ROOT / "data/quests/nacht_ee.json", "offline_connected_component"),  # NACHT-003: per-map start snap 50
     ("zm_theater", ROOT / "data/quests/kino_ee.json", "blocked_no_start_waypoint_within_snap_limit"),
 )
 

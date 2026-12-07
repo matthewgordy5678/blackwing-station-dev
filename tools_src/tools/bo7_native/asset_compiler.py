@@ -254,6 +254,11 @@ def compile_map_asset_package(
     format. Source files are copied unchanged; conversion/reporting is explicitly
     offline. Existing output directories are left untouched.
     """
+    try:
+        import storage_manager as _sm
+        _sm.require_space(out_dir, _sm._SPACE_MINIMUMS["conversion_gb"], "asset compilation")
+    except ImportError:
+        pass
     import cod_targets as CT
     import asset_index
     import bo3_map_intermediate as MI
@@ -767,6 +772,11 @@ def compile_model_package(
     lod0_triangle_budget: int | None = None,
 ) -> dict:
     """Compile one original textured model + textures + optional GDT for any of the 9 supported CoD targets."""
+    try:
+        import storage_manager as _sm
+        _sm.require_space(out_dir, _sm._SPACE_MINIMUMS["conversion_gb"], "model compilation")
+    except ImportError:
+        pass
     import cod_targets as CT
     tid = CT.normalize_cod(target)
     compat = CT.check_compatibility("model", "bo3", tid)

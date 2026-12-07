@@ -216,7 +216,7 @@ class App(tk.Tk):
         m = self.map()
         if not m or play and not self.closed():
             return
-        jobs = [] if self.all[m][2] in ('IN BO7', 'ready') else [('Copying %s out of BO3' % self.all[m][0], command('bo3_own_map', m))]
+        jobs = [] if self.all[m][2] in ('IN BO7', 'ready') else [('Copying %s out of BO3' % self.all[m][0], command('bo3_own_map', m, '--allow-live-out'))]
         if play:
             jobs.append(('Putting it into BO7', command('own_map_play', 'play', m)))
         if not jobs:
@@ -226,7 +226,7 @@ class App(tk.Tk):
     def relight(self):
         m = self.map()
         if m and self.all[m][2] in ('IN BO7', 'ready'):
-            self.run([('Making the new light', command('bo3_own_map', m, '--relight', '--gain', self.gain.get(), '--sky', self.sky.get()))], 'Ready. Press COPY AND PLAY to see the new light.')
+            self.run([('Making the new light', command('bo3_own_map', m, '--relight', '--gain', self.gain.get(), '--sky', self.sky.get(), '--allow-live-out'))], 'Ready. Press COPY AND PLAY to see the new light.')
         else:
             self.info.config(text='Copy the map first. These numbers are then changed for that map.')
 
@@ -238,7 +238,7 @@ class App(tk.Tk):
         m = simpledialog.askstring('A map from your BO3', 'Name of the map, as its folder or file is called (for example zm_moon, or zm_mymap of a usermap):', parent=self)
         if m:
             m = os.path.basename(m.strip().lower()).removesuffix('.ff')
-            self.run([('Copying %s out of BO3' % m, command('bo3_own_map', m))], 'Ready. It is in the list now.')
+            self.run([('Copying %s out of BO3' % m, command('bo3_own_map', m, '--allow-live-out'))], 'Ready. It is in the list now.')
 
     def friend_file(self):
         p = filedialog.askopenfilename(title='Map file from a friend', filetypes=[('Blackwing map', '*.bwmap'), ('all', '*.*')])

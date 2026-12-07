@@ -62,7 +62,9 @@ EMITTED_KEYS = ("bank", "vision", "sun", "sundir", "pfx")
 # labels, not game FX names: no repo source proves any of them as an
 # in-game effect. Free text is allowed too; the label is stored as-is.
 SPOT_EFFECT_CHOICES = ("fog", "embers", "dust", "rain", "snow",
-                       "fireflies", "smoke", "custom")
+                       "fireflies", "smoke", "fire", "glow", "spark",
+                       "flare", "lightning", "erupt", "spore_burst",
+                       "eye_beams", "fire_patch", "loop", "custom")
 
 UNPROVEN_SPOTS = ("plan-only spots: this maker emits no GSC for them. The "
                   "proven per-room fx/sound path is map_mood.py preset 'amb' "

@@ -54,6 +54,12 @@ def convert_project(source_root, output_root, cancel=None, progress=None, depend
  out=Path(output_root).resolve()
  if out == src or src in out.parents:
   raise ValueError("Output folder must be outside the original map project; source files are read-only.")
+ try:
+  import storage_manager as _sm
+ except ImportError:
+  _sm=None
+ if _sm is not None:
+  _sm.require_space(out, _sm._SPACE_MINIMUMS["conversion_gb"], "batch conversion output")
  out.mkdir(parents=True,exist_ok=True)
  inventory=bw_compat.discover_project(src); discovered_maps=[Path(x).resolve() for x in inventory['maps']]
  if selected_maps is None:

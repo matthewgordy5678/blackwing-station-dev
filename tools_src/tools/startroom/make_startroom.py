@@ -105,7 +105,7 @@ MAPS = {
                  #         our pad is ~1421 from the Cul-de-sac, so every live player gets out-of-bounds immunity
                  #         (outofbounds::enableoobimmunity, the call BO7 World Builder's "nooob" map rule uses)
                  "gameplay": {"mantis": {"pts": 500, "r1h": 150, "swz": "trooper_white:30,trooper_heavy:15,droid:25",
-                                         "hud": "MUSTAFAR", "nooob": 1}}},
+                                         "hud": "MUSTAFAR", "nooob": 1, "bound": [-1184, 1184, -1440, 1440]}}},
     "harvest": {"src": "imp_harvest_lf", "title": "Harvest Feast", "start": "village square"},
     "giant": {"src": "imp_giant_fb_lf", "title": "The Giant", "start": "teleporter courtyard"},
 }
@@ -1190,6 +1190,7 @@ bw_sr_main()
 
 def gen_hook(keys, maps, hosts):
     """keys: every built start-room loader key (imp_<map>_start_<hostmap>)"""
+    keys = sorted(set(keys))
     rnd = []
     for i, m in enumerate(maps):
         rnd.append('                %sif (level.bw_sr_ri == %s)\n                {\n                    level.bw_sr_rand = "%s";\n'
@@ -1302,15 +1303,86 @@ bw_sr_gp()
         for (level.bw_sr_gp_i = int("0"); level.bw_sr_gp_i < level.players.size; level.bw_sr_gp_i++)
         {
             level.bw_sr_gp_p = level.players[level.bw_sr_gp_i];
-            if (!isdefined(level.bw_sr_gp_p) || !isalive(level.bw_sr_gp_p) || !isdefined(level.bw_sr_gp_p.oob))
+            if (!isdefined(level.bw_sr_gp_p) || !isalive(level.bw_sr_gp_p))
             {
                 continue;
+            }
+            // 12-06 live (mustafar_oob_full 09:07): the red out-of-bounds screen came and the player was put back, but
+            // bw_sr_oob_st never appeared: p.oob was not defined in this mode, so the old "isdefined(p.oob)" guard
+            // skipped every player. The immunity count alone prevents repeats. bw_sr_oob_watch = the state seen.
+            level.bw_sr_gp_ws = "player " + level.bw_sr_gp_i + " oob " + isdefined(level.bw_sr_gp_p.oob) + ", immunity ";
+            if (isdefined(level.bw_sr_gp_p.oobimmunity))
+            {
+                level.bw_sr_gp_ws = level.bw_sr_gp_ws + level.bw_sr_gp_p.oobimmunity;
+            }
+            else
+            {
+                level.bw_sr_gp_ws = level.bw_sr_gp_ws + "none";
+            }
+            if (!isdefined(level.bw_sr_gp_wl) || level.bw_sr_gp_wl != level.bw_sr_gp_ws)
+            {
+                level.bw_sr_gp_wl = level.bw_sr_gp_ws;
+                setdvar(@"bw_sr_oob_watch", level.bw_sr_gp_ws + " (" + int(gettime() / 1000) + " s)");
+            }
+            // 12-06 10:49 live: oob stayed 0 with immunity 1 and the player was STILL put back (jumped 1421 in 96 ms, 17 s in):
+            // that is BO7's playable-area check, not out-of-bounds. Its own off switch is the player field
+            // b_ignore_playable_area_check (BO7 jump pads / spectating set it; our relic trials use it live).
+            if (!isdefined(level.bw_sr_gp_p.b_ignore_playable_area_check) || !level.bw_sr_gp_p.b_ignore_playable_area_check)
+            {
+                level.bw_sr_gp_p.b_ignore_playable_area_check = 1;
+                setdvar(@"bw_sr_pa_st", "playable-area check off for player " + level.bw_sr_gp_i + " (" + level.bw_sr_cur + ", " + int(gettime() / 1000) + " s)");
             }
             if (!isdefined(level.bw_sr_gp_p.oobimmunity) || level.bw_sr_gp_p.oobimmunity < 1)
             {
                 outofbounds::enableoobimmunity(level.bw_sr_gp_p);
                 level.bw_sr_gp_ont = level.bw_sr_gp_ont + 1;
                 setdvar(@"bw_sr_oob_st", "out-of-bounds immunity given " + level.bw_sr_gp_ont + " times (player " + level.bw_sr_gp_i + " last, " + level.bw_sr_cur + ")");
+            }
+        }
+    }
+    // 12-07 MUSTAFAR-BOUNDARY-002 (opt-in / Mustafar-only): cloned start-room walls have 0 collision, so keep players
+    // inside the room's layout-frame box around level.bwl_mustafar_start_zm_sat_mantis_base (disable with bw_sr_bound_off 1).
+    if (level.bw_sr_gp_bound >= 1 && getdvar(@"bw_sr_bound_off", "") != "1" && isdefined(level.bwl_mustafar_start_zm_sat_mantis_base))
+    {
+        if (!isdefined(level.bw_sr_gp_bnt))
+        {
+            level.bw_sr_gp_bnt = int("0");
+        }
+        level.bw_sr_gp_ry = float(getdvar(@"geo_imp_startroom_yaw", "0"));
+        level.bw_sr_gp_rc = cos(level.bw_sr_gp_ry);
+        level.bw_sr_gp_rs = sin(level.bw_sr_gp_ry);
+        for (level.bw_sr_gp_i = int("0"); level.bw_sr_gp_i < level.players.size; level.bw_sr_gp_i++)
+        {
+            level.bw_sr_gp_p = level.players[level.bw_sr_gp_i];
+            if (!isdefined(level.bw_sr_gp_p) || !isalive(level.bw_sr_gp_p))
+            {
+                continue;
+            }
+            level.bw_sr_gp_pv = level.bw_sr_gp_p.origin - level.bwl_mustafar_start_zm_sat_mantis_base;
+            level.bw_sr_gp_lx = level.bw_sr_gp_pv[int("0")] * level.bw_sr_gp_rc + level.bw_sr_gp_pv[1] * level.bw_sr_gp_rs;
+            level.bw_sr_gp_ly = level.bw_sr_gp_pv[1] * level.bw_sr_gp_rc - level.bw_sr_gp_pv[int("0")] * level.bw_sr_gp_rs;
+            if (level.bw_sr_gp_lx >= level.bw_sr_gp_bx0 && level.bw_sr_gp_lx <= level.bw_sr_gp_bx1 && level.bw_sr_gp_ly >= level.bw_sr_gp_by0 && level.bw_sr_gp_ly <= level.bw_sr_gp_by1)
+            {
+                level.bw_sr_gp_p.bw_sr_gp_ok = level.bw_sr_gp_p.origin;
+                level.bw_sr_gp_p.bw_sr_gp_left = undefined;
+            }
+            else if (isdefined(level.bw_sr_gp_p.bw_sr_gp_ok))
+            {
+                // 12-07 MUSTAFAR-BOUNDARY-002b (after VERIFY-MUSTAFAR-BOUND-002): release ONLY on explicit exit/teleport
+                // flags (never on distance alone, because bw_sr_gp runs at 1 Hz and a sprint/slide/fall covers >250 u/s).
+                if (isdefined(level.bw_sr_gp_p.bw_x_out) || isdefined(level.bw_sr_gp_p.bw_sr_out) || isdefined(level.bw_sr_exit_open) || isdefined(level.bw_sr_gp_p.bw_sr_gp_left))
+                {
+                    level.bw_sr_gp_p.bw_sr_gp_left = 1;
+                    level.bw_sr_gp_p.bw_sr_gp_ok = undefined;
+                    setdvar(@"bw_sr_bound_st", "released player " + level.bw_sr_gp_i + " (explicit exit flag, " + level.bw_sr_cur + ")");
+                }
+                else
+                {
+                    level.bw_sr_gp_p setorigin(level.bw_sr_gp_p.bw_sr_gp_ok);
+                    level.bw_sr_gp_p setvelocity((int("0"), int("0"), int("0")));
+                    level.bw_sr_gp_bnt = level.bw_sr_gp_bnt + 1;
+                    setdvar(@"bw_sr_bound_st", "pushed back " + level.bw_sr_gp_bnt + " times (player " + level.bw_sr_gp_i + ", " + level.bw_sr_cur + ")");
+                }
             }
         }
     }
@@ -1375,6 +1447,7 @@ def gen_gameplay(keys):
     """12-01 claude-mus-gameplay: bw_sr_gp_set() (the per-variant values) + GP_TAIL"""
     rows = ['bw_sr_gp_set()\n{\n    level.bw_sr_gp_pts = int("0");\n    level.bw_sr_gp_r1h = int("0");\n'
             '    level.bw_sr_gp_swz = "";\n    level.bw_sr_gp_hud = "";\n    level.bw_sr_gp_nooob = int("0");\n'
+            '    level.bw_sr_gp_bound = int("0");\n'
             '    if (!isdefined(level.bw_sr_cur))\n    {\n'
             '        return;\n    }']
     for m, info in MAPS.items():
@@ -1393,6 +1466,13 @@ def gen_gameplay(keys):
                 body.append('        level.bw_sr_gp_hud = "%s";' % re.sub(r"[^A-Za-z0-9_ ]", "", g["hud"]))
             if int(g.get("nooob") or 0) >= 1:
                 body.append("        level.bw_sr_gp_nooob = 1;")
+            if g.get("bound") and len(g["bound"]) == 4:
+                bx0, bx1, by0, by1 = [int(v) for v in g["bound"]]
+                body.append("        level.bw_sr_gp_bound = 1;")
+                body.append("        level.bw_sr_gp_bx0 = %d;" % bx0)
+                body.append("        level.bw_sr_gp_bx1 = %d;" % bx1)
+                body.append("        level.bw_sr_gp_by0 = %d;" % by0)
+                body.append("        level.bw_sr_gp_by1 = %d;" % by1)
             if body:
                 rows.append('    if (level.bw_sr_cur == "%s")\n    {\n%s\n    }' % (key, "\n".join(body)))
     return "\n" + "\n".join(rows) + "\n}\n" + GP_TAIL

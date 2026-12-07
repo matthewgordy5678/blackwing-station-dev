@@ -967,6 +967,11 @@ def write_checklist(bud, nav, plan, layers):
 
 # ---------------------------------------------------------------- build
 def run_build(a):
+    try:
+        import storage_manager as _sm
+        _sm.require_space(a.mod_dir, _sm._SPACE_MINIMUMS["conversion_gb"], "harvest pack build")
+    except ImportError:
+        pass
     if a.plan:
         plan = json.load(open(a.plan, encoding="utf-8"))
         jp = a.plan

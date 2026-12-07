@@ -22,7 +22,10 @@
     "native_asset_bridge.py",
     "tools\\bo7_native\\runtime_backend.py",
     "tools\\bo7_native\\gate_verifier.py",
-    "tools\\bo7_native\\version_compatibility.py"
+    "tools\\bo7_native\\version_compatibility.py",
+    "storage_manager.py",
+    "tools\\log_doctor_smz.py",
+    "tools\\bw_probe_smz.py"
   ],
   "cod_targets": [
     "bo7",
@@ -41,5 +44,15 @@
   "kronos_optional": true,
   "data_files": [
     "data\\game_targets.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

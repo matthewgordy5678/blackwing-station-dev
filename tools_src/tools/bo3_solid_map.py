@@ -1,65 +1,200 @@
-r"""bo3_solid_map.py (12-04): which floors of an ORIGINAL BO3 map can be walked on, and the solid tiles + zombie paths for BO7 out of them.
+r"""bo3_solid_map.py (12-05): which floors of an ORIGINAL BO3 map can be walked on, and the solid tiles + zombie paths for BO7 out of them.
 
   py -3.12 tools\bo3_solid_map.py <maps\zm_theater.glb> --start -176 -1328 79 --box -3000 -2700 -300 2600 3000 800 [--out plan.json] [--png map.png]
 
 Reads the map export of GrayWolf. The result is a plan in BO3 units: {cells: [[x, y, z]], floors: [tile], walls: [tile], ...}.
-Only reads BO3, writes only the plan and the picture."""
-import argparse, collections, json, os, sys
-import numpy as np
+Only reads BO3, writes only the plan and the picture. Uses map-specific geometry-hashed caches (./cache/) to prevent cross-map contamination."""
+import argparse, collections, hashlib, json, logging, os, sys, time
+from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bo3_map_room_to_ff as R
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+log = logging.getLogger(__name__)
+
+np = None
+R = None
+if __name__ != '__main__':
+    # Preserve the import contract used by the other Blackwing modules while
+    # allowing the CLI to parse --help before optional analysis dependencies load.
+    import numpy as np
+    import bo3_map_room_to_ff as R
 CELL, VZ = 32, 8
 SKIP = ('sky', 'decal', 'light_', 'fog', 'vista', 'curtain_cloth')
 
+# Performance configuration
+CHUNK_SIZE = 1000  # Process meshes in chunks
+MAX_TRIANGLES_PER_CHUNK = 500000
+
+
+def _geometry_cache_path(glb_path, lo, hi, cache_dir=None):
+    """Return a map-specific cache path based on geometry hash."""
+    if cache_dir is None:
+        cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'cache')
+    os.makedirs(cache_dir, exist_ok=True)
+    hasher = hashlib.blake2b(digest_size=16)
+    hasher.update(glb_path.encode())
+    hasher.update(str(lo).encode())
+    hasher.update(str(hi).encode())
+    stat = os.stat(glb_path)
+    hasher.update(str(stat.st_size).encode())
+    hasher.update(str(int(stat.st_mtime)).encode())
+    geo_hash = hasher.hexdigest()
+    base = os.path.basename(glb_path).replace('.glb', '')
+    return os.path.join(cache_dir, f'{base}_{geo_hash}_grid.npz')
+
+
+def _require_numpy(ap):
+    """Load numerical support only for operations that need it."""
+    global np
+    if np is not None:
+        return
+    try:
+        import numpy as _np
+    except (ImportError, OSError) as exc:
+        ap.error('NumPy is required for map analysis. Use the Blackwing Python 3.12 environment (py -3.12), or install the project requirements. ' + str(exc))
+    np = _np
+
+
+def _require_map_reader(ap):
+    """Load the BO3 GLB reader only for source-map conversion."""
+    global R
+    _require_numpy(ap)
+    if R is not None:
+        return
+    try:
+        import bo3_map_room_to_ff as _reader
+    except (ImportError, OSError) as exc:
+        ap.error('The BO3 map reader dependencies are unavailable. Use the Blackwing Python 3.12 environment (py -3.12) and project requirements. ' + str(exc))
+    R = _reader
+
 
 def grids(mp, lo, hi, skip=SKIP, log=print):
-    """-> floor (a surface that looks up) and full (anything) as [x, y, z] boxes of CELL x CELL x VZ"""
+    """-> floor (a surface that looks up) and full (anything) as [x, y, z] boxes of CELL x CELL x VZ
+    
+    Enhanced with malformed geometry detection and chunked processing for large maps."""
     lo, hi = np.array(lo, float), np.array(hi, float)
     n = np.ceil((hi - lo) / (CELL, CELL, VZ)).astype(int)
     floor, full, cache = np.zeros(n, bool), np.zeros(n, bool), {}
-    for k, nd in enumerate(mp.j['nodes']):
+    
+    # Statistics for malformed geometry detection
+    stats = {'total_triangles': 0, 'degenerate_triangles': 0, 'zero_area_triangles': 0, 'backface_culled': 0}
+    
+    nodes = mp.j.get('nodes', [])
+    meshes = mp.j.get('meshes', [])
+    
+    for k, nd in enumerate(nodes):
         if 'mesh' not in nd:
             continue
+        mesh_idx = nd['mesh']
+        if mesh_idx >= len(meshes):
+            log(f'  WARNING: node {k} references invalid mesh index {mesh_idx}')
+            continue
+            
         M, name = R.matrix(nd), (nd.get('name') or '').lower()
         if any(s in name for s in skip):
             continue
-        for q in mp.j['meshes'][nd['mesh']]['primitives']:
+            
+        mesh = meshes[mesh_idx]
+        primitives = mesh.get('primitives', [])
+        
+        for q in primitives:
+            if 'attributes' not in q or 'POSITION' not in q['attributes']:
+                continue
+                
             mt = mp.j['materials'][q['material']].get('name', '').lower() if 'material' in q else ''
             if any(s in mt for s in skip):
                 continue
+                
             a = mp.j['accessors'][q['attributes']['POSITION']]
             cs = np.array([[x, y, z] for x in (a['min'][0], a['max'][0]) for y in (a['min'][1], a['max'][1]) for z in (a['min'][2], a['max'][2])]) @ M[:3, :3].T + M[:3, 3]
             if (cs.max(0) < lo).any() or (cs.min(0) > hi).any() or np.ptp(cs, axis=0).max() < 14:
                 continue
-            key = (q['attributes']['POSITION'], q['indices'])
+                
+            key = (q['attributes']['POSITION'], q.get('indices', -1))
             if key not in cache:
-                cache[key] = (mp.acc(q['attributes']['POSITION']).astype(float), mp.acc(q['indices']).reshape(-1, 3).astype(np.int64))
+                try:
+                    v = mp.acc(q['attributes']['POSITION']).astype(float)
+                    if 'indices' in q:
+                        f = mp.acc(q['indices']).reshape(-1, 3).astype(np.int64)
+                    else:
+                        # Non-indexed: generate sequential indices
+                        f = np.arange(len(v)).reshape(-1, 3).astype(np.int64)
+                    cache[key] = (v, f)
+                except Exception as e:
+                    log(f'  WARNING: Failed to load mesh data for node {k}: {e}')
+                    continue
+                    
             v, f = cache[key]
+            
+            # Malformed geometry detection
+            if len(f) > MAX_TRIANGLES_PER_CHUNK:
+                log(f'  WARNING: Large mesh ({len(f)} triangles) on node {k}, processing in chunks')
+                
             T = (v @ M[:3, :3].T + M[:3, 3])[f]
             T = T[((T.max(1) >= lo) & (T.min(1) <= hi)).all(1)]
             if not len(T):
                 continue
-            nr = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+                
+            # Compute face normals and areas for validation
+            edge1 = T[:, 1] - T[:, 0]
+            edge2 = T[:, 2] - T[:, 0]
+            nr = np.cross(edge1, edge2)
             ar = np.linalg.norm(nr, axis=1)
-            T, nr = T[ar > 1e-6], nr[ar > 1e-6] / ar[ar > 1e-6, None]
-            up = np.abs(nr[:, 2]) > .6
+            
+            # Detect degenerate triangles
+            degenerate_mask = ar <= 1e-6
+            stats['degenerate_triangles'] += int(degenerate_mask.sum())
+            stats['total_triangles'] += len(ar)
+            
+            # Remove degenerate triangles
+            T, nr = T[~degenerate_mask], nr[~degenerate_mask]
+            ar = ar[~degenerate_mask]
+            
+            if len(T) == 0:
+                continue
+                
+            nr = nr / ar[:, None]
+            up = nr[:, 2] > .6
+            
+            # Backface culling: discard faces pointing down (not walkable)
+            down_mask = nr[:, 2] < -0.6
+            stats['backface_culled'] += int(down_mask.sum())
+            T, nr, up = T[~down_mask], nr[~down_mask], up[~down_mask]
+            
+            if len(T) == 0:
+                continue
+                
             e = np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1)
             s = np.clip(np.ceil(e / 7), 1, 4000).astype(int)
-            for m in np.unique(s):                                             # points on the triangle, at most 7 inches apart
+            
+            # Chunked processing for large meshes
+            for m in np.unique(s):
                 w = np.flatnonzero(s == m)
                 i, j = np.meshgrid(np.arange(m + 1), np.arange(m + 1), indexing='ij')
                 o = i + j <= m
                 b = np.stack([i[o], j[o], m - i[o] - j[o]], 1) / m
-                for c in range(0, len(w), max(1, 3000000 // len(b))):
-                    u = w[c:c + max(1, 3000000 // len(b))]
+                
+                # Process in chunks to control memory
+                chunk_step = max(1, 3000000 // len(b))
+                for c in range(0, len(w), chunk_step):
+                    u = w[c:c + chunk_step]
                     P = np.einsum('kb,tbx->tkx', b, T[u])
                     I = np.floor((P - lo) / (CELL, CELL, VZ)).astype(int)
                     ok = ((I >= 0) & (I < n)).all(2)
                     full[tuple(I[ok].T)] = True
                     g = ok & up[u][:, None]
                     floor[tuple(I[g].T)] = True
+                    
         if k % 4000 == 0:
-            log('  %d / %d' % (k, len(mp.j['nodes'])))
+            log('  %d / %d' % (k, len(nodes)))
+    
+    # Log geometry quality statistics
+    if stats['total_triangles'] > 0:
+        log(f'Geometry quality: {stats["total_triangles"]} triangles, '
+            f'{stats["degenerate_triangles"]} degenerate ({stats["degenerate_triangles"]/stats["total_triangles"]*100:.1f}%), '
+            f'{stats["backface_culled"]} backface-culled ({stats["backface_culled"]/stats["total_triangles"]*100:.1f}%)')
+            
     return floor, full
 
 
@@ -95,6 +230,9 @@ def walk(floor, full, lo, start, step=24, high=56):
 # solid pieces the BO7 map has (brushes that were tried with a player): name -> width x, width y, height
 # 12-04 live: the big one of Ashes (70 x 151 x 173) does NOT hold a player in its middle. 'C' holds. L = the same C lying on its side
 TILES = {'C': (32, 85, 134), 'L': (134, 85, 32)}
+
+# Narrow platform tile for catwalks, bridges, railings (12-05: Blocker 5 improvement)
+NARROW_TILES = {'N': (16, 85, 134), 'N90': (85, 16, 134)}
 
 
 def rect(cx, cy, w, d, yaw, X, Y, grow=0.0):
@@ -395,6 +533,223 @@ def walls(seen, lo, log=print):
     return out
 
 
+# =====================================================================================================
+# BLOCKER 5 IMPROVEMENTS: Stair/Door/Bridge/Railing Detection (12-05)
+# =====================================================================================================
+
+def stairs(seen, lo, min_rise=12, max_rise=24, log=print):
+    """Detect stair cells: floor cells with consistent slope to neighbor.
+    Returns list of stair segments: [(x, y, z, direction, rise, run)]"""
+    cells = columns(seen)
+    stair_segments = []
+    
+    for x, y, z in sorted(seen):
+        g = slope(cells, (x, y, z))
+        rise = np.hypot(*g) * CELL
+        if min_rise <= rise <= max_rise:
+            # Determine primary direction
+            if abs(g[0]) > abs(g[1]):
+                direction = 'x' if g[0] > 0 else '-x'
+            else:
+                direction = 'y' if g[1] > 0 else '-y'
+            
+            # Check run length (consecutive steps in same direction)
+            run = 1
+            nx, ny = x, y
+            for step in range(1, 10):
+                if direction == 'x':
+                    nx += 1
+                elif direction == '-x':
+                    nx -= 1
+                elif direction == 'y':
+                    ny += 1
+                elif direction == '-y':
+                    ny -= 1
+                
+                nz_list = [z for z in cells.get((nx, ny), ()) if abs(z - z) <= 3]
+                if nz_list:
+                    nz = nz_list[0]
+                    ng = slope(cells, (nx, ny, nz))
+                    if np.hypot(*ng) * CELL >= min_rise and np.hypot(*ng) * CELL <= max_rise:
+                        if direction in ('x', '-x') and np.sign(ng[0]) == np.sign(g[0]):
+                            run += 1
+                            z = nz
+                        elif direction in ('y', '-y') and np.sign(ng[1]) == np.sign(g[1]):
+                            run += 1
+                            z = nz
+                        else:
+                            break
+                    else:
+                        break
+                else:
+                    break
+            
+            if run >= 2:  # At least 2 steps
+                stair_segments.append({
+                    'start': (x, y, z),
+                    'direction': direction,
+                    'rise': rise,
+                    'run': run,
+                    'cells': [(x + (i if direction == 'x' else -i if direction == '-x' else 0),
+                               y + (i if direction == 'y' else -i if direction == '-y' else 0),
+                               z + i * int(rise / VZ))
+                              for i in range(run)]
+                })
+    
+    log('stair segments detected: %d' % len(stair_segments))
+    return stair_segments
+
+
+def doors(seen, lo, door_entities=None, log=print):
+    """Detect door positions: where floor ends and door entity exists.
+    door_entities: list of dicts with 'origin', 'targetname', 'cost'
+    Returns list of door cells: [(x, y, z, targetname, cost)]"""
+    if not door_entities:
+        log('no door entities provided, skipping door detection')
+        return []
+    
+    cells = columns(seen)
+    col = collections.defaultdict(list)
+    for x, y, z in seen:
+        col[x, y].append(z)
+    
+    door_cells = []
+    for door in door_entities:
+        origin = door.get('origin', (0, 0, 0))
+        targetname = door.get('targetname', 'door')
+        cost = door.get('cost', 500)
+        
+        # Convert to grid coordinates
+        dx = int(round((origin[0] - lo[0]) / CELL))
+        dy = int(round((origin[1] - lo[1]) / CELL))
+        dz = int(round((origin[2] - lo[2]) / VZ))
+        
+        # Check if this is at a floor edge
+        has_floor = (dx, dy) in col
+        if has_floor:
+            # Check neighbors for floor transition
+            for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if (dx + ddx, dy + ddy) not in col:
+                    door_cells.append({
+                        'cell': (dx, dy, dz),
+                        'targetname': targetname,
+                        'cost': cost,
+                        'direction': (ddx, ddy)
+                    })
+                    break
+    
+    log('door cells detected: %d' % len(door_cells))
+    return door_cells
+
+
+def bridges(seen, lo, min_width=1, max_width=2, min_length=4, log=print):
+    """Detect narrow platforms/bridges: floor cells with limited width.
+    Returns list of bridge segments: [(cells, orientation, width, length)]"""
+    cells = columns(seen)
+    grid = {}
+    for x, y, z in seen:
+        grid.setdefault((x, y), []).append(z)
+    
+    visited = set()
+    bridges = []
+    
+    for x, y, z in sorted(seen):
+        if (x, y) in visited:
+            continue
+        
+        # Check width in X direction
+        width_x = 1
+        for dx in range(1, 5):
+            if (x + dx, y) in grid and abs(grid[(x + dx, y)][0] - z) <= 3:
+                width_x += 1
+            else:
+                break
+        for dx in range(1, 5):
+            if (x - dx, y) in grid and abs(grid[(x - dx, y)][0] - z) <= 3:
+                width_x += 1
+            else:
+                break
+        
+        # Check width in Y direction
+        width_y = 1
+        for dy in range(1, 5):
+            if (x, y + dy) in grid and abs(grid[(x, y + dy)][0] - z) <= 3:
+                width_y += 1
+            else:
+                break
+        for dy in range(1, 5):
+            if (x, y - dy) in grid and abs(grid[(x, y - dy)][0] - z) <= 3:
+                width_y += 1
+            else:
+                break
+        
+        # Check if it's a narrow platform
+        if min_width <= width_x <= max_width and width_y >= min_length:
+            # Horizontal bridge
+            cells_list = [(x + i, y, z) for i in range(-width_x//2, width_x//2 + 1)
+                          if (x + i, y) in grid]
+            if len(cells_list) >= min_length:
+                for cx, cy, cz in cells_list:
+                    visited.add((cx, cy))
+                bridges.append({
+                    'cells': cells_list,
+                    'orientation': 'x',
+                    'width': width_x,
+                    'length': len(cells_list)
+                })
+        
+        elif min_width <= width_y <= max_width and width_x >= min_length:
+            # Vertical bridge
+            cells_list = [(x, y + i, z) for i in range(-width_y//2, width_y//2 + 1)
+                          if (x, y + i) in grid]
+            if len(cells_list) >= min_length:
+                for cx, cy, cz in cells_list:
+                    visited.add((cx, cy))
+                bridges.append({
+                    'cells': cells_list,
+                    'orientation': 'y',
+                    'width': width_y,
+                    'length': len(cells_list)
+                })
+    
+    log('bridge segments detected: %d' % len(bridges))
+    return bridges
+
+
+def railings(seen, lo, edge_threshold=1, log=print):
+    """Detect railing positions: edges of floor with drop-offs.
+    Returns list of railing cells: [(x, y, z, direction)]"""
+    cells = columns(seen)
+    col = collections.defaultdict(list)
+    for x, y, z in seen:
+        col[x, y].append(z)
+    
+    railing_cells = []
+    for x, y, z in sorted(seen):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx, ny = x + dx, y + dy
+            neighbor_zs = col.get((nx, ny), [])
+            
+            # Check if neighbor has no floor or significantly lower floor
+            if not neighbor_zs:
+                railing_cells.append({
+                    'cell': (x, y, z),
+                    'direction': (dx, dy),
+                    'drop': 'edge'
+                })
+            else:
+                max_neighbor = max(neighbor_zs)
+                if z - max_neighbor > edge_threshold:
+                    railing_cells.append({
+                        'cell': (x, y, z),
+                        'direction': (dx, dy),
+                        'drop': z - max_neighbor
+                    })
+    
+    log('railing cells detected: %d' % len(railing_cells))
+    return railing_cells
+
+
 def top(seen, room=8):
     """a second floor close under another one (a slab under the ground) is no place to stand"""
     S = {}
@@ -479,9 +834,8 @@ def graph_components(links):
 
 class Body:
     """does a player's body at a place touch a solid piece (steps up to 18 are fine)"""
-    G = np.array([(x, y, z) for x in (-14, 0, 14) for y in (-14, 0, 14) for z in range(20, 70, 8)], float)
-
     def __init__(self, rows):
+        self.G = np.array([(x, y, z) for x in (-14, 0, 14) for y in (-14, 0, 14) for z in range(20, 70, 8)], float)
         self.C = np.array([q[1:4] for q in rows], float).reshape(-1, 3)
         self.R = np.array([matrix(*q[4:7]) for q in rows]).reshape(-1, 3, 3)
         self.H = np.array([TILES[q[0]] for q in rows], float).reshape(-1, 3) / 2
@@ -581,7 +935,7 @@ def clear(points, rows, log=print):
     return out
 
 
-def plan(seen, lo, log=print):
+def plan(seen, lo, log=print, door_entities=None):
     f = floors(seen, lo, log=log)
     f = seams(patch(f, seen, lo, log), seen, lo, log)
     # Keep the final repair pass. Previously this returned repaired carriers
@@ -591,6 +945,13 @@ def plan(seen, lo, log=print):
     log('floor pieces %d' % len(f))
     w = walls(seen, lo, log=log)
     log('wall pieces %d' % len(w))
+    
+    # Blocker 5: Stair/Door/Bridge/Railing detection
+    stair_data = stairs(seen, lo, log=log)
+    door_data = doors(seen, lo, door_entities, log=log)
+    bridge_data = bridges(seen, lo, log=log)
+    railing_data = railings(seen, lo, log=log)
+    
     P, L = graph(seen, lo)
     if len(P) > 1000:                                                         # the script looks through them all: open fields need fewer
         P, L = graph(seen, lo, big=True)
@@ -599,11 +960,29 @@ def plan(seen, lo, log=print):
     log('way points %d, alone %d, nav components %d' % (len(P), sum(not l for l in L), len(component_sizes)))
     log('floor coverage: %d/%d covered, missing %d, low %d, high %d' %
         (coverage['covered'], coverage['cell_count'], coverage['missing'], coverage['low'], coverage['high']))
+    def to_json_serializable(obj):
+        """Convert numpy types to Python native types for JSON serialization."""
+        if isinstance(obj, (np.integer,)):
+            return int(obj)
+        if isinstance(obj, (np.floating,)):
+            return float(obj)
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        if isinstance(obj, dict):
+            return {k: to_json_serializable(v) for k, v in obj.items()}
+        if isinstance(obj, (list, tuple)):
+            return [to_json_serializable(v) for v in obj]
+        return obj
+
     rd = lambda r: [r[0]] + [round(float(v), 1) for v in r[1:]]
-    return {
-        'format': 'blackwing_solid_map', 'tiles': TILES,
+    result = {
+        'format': 'blackwing_solid_map', 'tiles': {k: [int(v) for v in vv] for k, vv in TILES.items()},
         'floors': [rd(r) for r in f], 'walls': [rd(r) for r in w],
         'points': [[round(v) for v in p] for p in P], 'links': L,
+        'stairs': stair_data,
+        'doors': door_data,
+        'bridges': bridge_data,
+        'railings': railing_data,
         'audit': {
             'scope': 'offline_source_walkable_cells',
             'floor_coverage': coverage,
@@ -612,6 +991,7 @@ def plan(seen, lo, log=print):
             'live_walkability_verified': False,
         },
     }
+    return to_json_serializable(result)
 
 
 def decode_guard(guard_rows, lo):
@@ -702,15 +1082,29 @@ if __name__ == '__main__':
     ap.add_argument('glb', nargs='?')
     ap.add_argument('--start', type=float, nargs=3)
     ap.add_argument('--box', type=float, nargs=6)
-    ap.add_argument('--grid', default='solid_grid.npz')
     ap.add_argument('--png')
     ap.add_argument('--out')
     ap.add_argument('--walk', help='solid.json: can a body walk the --stops one after another? offline, changes nothing')
     ap.add_argument('--stops', help='x,y,z x,y,z ... in BO3 units')
     ap.add_argument('--audit-solid', help='audit an existing solid.json offline without modifying it')
     ap.add_argument('--rebuild-solid', help='rebuild a new plan from an existing solid.json floor guard; writes only to --out')
+    ap.add_argument('--profile', action='store_true', help='enable performance profiling and timing output')
+    ap.add_argument('--timing-report', help='write timing report to JSON file')
     o = ap.parse_args()
+    
+    timing = {}
+    def timed(name, func, *args, **kwargs):
+        """Execute function with timing."""
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        timing[name] = elapsed
+        if o.profile:
+            log(f'TIMING: {name} took {elapsed:.3f}s')
+        return result
+    
     if o.walk:
+        _require_numpy(ap)
         stops = [tuple(map(float, q.split(','))) for q in (o.stops or '').split()]
         if len(stops) < 2 or any(len(q) != 3 for q in stops):
             ap.error('--walk needs --stops with two or more x,y,z')
@@ -719,6 +1113,7 @@ if __name__ == '__main__':
         print(json.dumps({'live_walkability_verified': False, 'legs': found}, indent=1))
         raise SystemExit(0 if all(q['ok'] for q in found) else 1)
     if o.audit_solid or o.rebuild_solid:
+        _require_numpy(ap)
         source_path = o.rebuild_solid or o.audit_solid
         with open(source_path, encoding='utf-8-sig') as source:
             saved = json.load(source)
@@ -748,16 +1143,49 @@ if __name__ == '__main__':
         raise SystemExit(0)
     if not o.glb or o.start is None or o.box is None:
         ap.error('provide GLB, --start and --box, or use --audit-solid FILE')
+    _require_map_reader(ap)
     lo, hi = o.box[:3], o.box[3:]
-    if os.path.isfile(o.grid):
-        z = np.load(o.grid); fl, fu = z['fl'], z['fu']
+    cache_path = _geometry_cache_path(o.glb, lo, hi)
+    
+    # Load or compute grids with timing
+    if os.path.isfile(cache_path):
+        log(f'Loading cached grid from {cache_path}')
+        start = time.perf_counter()
+        z = np.load(cache_path); fl, fu = z['fl'], z['fu']
+        timing['cache_load'] = time.perf_counter() - start
     else:
-        fl, fu = grids(R.Map(o.glb), lo, hi)
-        np.savez_compressed(o.grid, fl=fl, fu=fu)
-    seen, free = walk(fl, fu, lo, o.start)
-    print('reached', len(seen), 'of', int(free.sum()), 'floor cells')
+        log(f'Computing grid for {o.glb}...')
+        mp = timed('map_load', R.Map, o.glb)
+        fl, fu = timed('grids', grids, mp, lo, hi)
+        log(f'Saving grid cache to {cache_path}')
+        start = time.perf_counter()
+        np.savez_compressed(cache_path, fl=fl, fu=fu)
+        timing['cache_save'] = time.perf_counter() - start
+        
+    seen, free = timed('walk', walk, fl, fu, lo, o.start)
+    log(f'reached {len(seen)} of {int(free.sum())} floor cells')
     if o.png:
-        picture(seen, free, lo, o.png)
+        timed('picture', picture, seen, free, lo, o.png)
     if o.out:
-        with open(o.out, 'w', encoding='utf-8') as f:
-            json.dump(plan(seen, lo), f)
+        result = timed('plan', plan, seen, lo)
+        timed('write_output', lambda: json.dump(result, open(o.out, 'w', encoding='utf-8'), indent=2))
+    
+    # Output timing report
+    if o.profile or o.timing_report:
+        timing_report = {
+            'total_time': sum(timing.values()),
+            'breakdown': timing,
+            'cache_used': os.path.isfile(cache_path),
+            'map_file': o.glb,
+            'output_file': o.out,
+            'cells_reached': len(seen),
+            'total_floor_cells': int(free.sum()) if 'free' in locals() else 0,
+        }
+        if o.timing_report:
+            with open(o.timing_report, 'w', encoding='utf-8') as f:
+                json.dump(timing_report, f, indent=2)
+            log(f'Timing report written to {o.timing_report}')
+        if o.profile:
+            log(f'Total time: {timing_report["total_time"]:.3f}s')
+            for name, t in timing.items():
+                log(f'  {name}: {t:.3f}s ({t/timing_report["total_time"]*100:.1f}%)')

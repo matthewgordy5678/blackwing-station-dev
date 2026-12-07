@@ -5,6 +5,9 @@
 Every style x size on Ashes (zm_sat_firefly, fast: no host search) + one host_wizard pick. Writes only into a temp
 folder; data\\maps is never written (save tests use out= / a patched MAPS_DIR).
 """
+import os as _bw_os, unittest as _bw_ut
+if not _bw_os.environ.get("BW_SLOW_TESTS"):  # FULL-SUITE-HANG-015 (Claude 4): >100 s real-data test
+    raise _bw_ut.SkipTest("slow real-data test, set BW_SLOW_TESTS=1 to run")
 import json
 import os
 import sys

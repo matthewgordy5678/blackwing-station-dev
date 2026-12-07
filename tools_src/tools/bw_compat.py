@@ -50,7 +50,11 @@ def auto_asset_roots(source_root: str | Path) -> list[str]:
         # Index only known asset-bearing subfolders instead of walking the whole
         # installation (which previously could include a drive root by accident).
         for key, folders in (
-            ("bo3_tools_root", ("map_source", "raw", "zone_source", "usermaps", "source_data", "texture_assets", "model_export", "sound_assets")),
+            # art_assets holds Treyarch's shipped texture library and GDTs (t6_legacy, material_library):
+            # that is where stock materials such as core_* live, so it must be searched, but only its
+            # asset-bearing subfolders (never a drive or install root).
+            ("bo3_tools_root", ("map_source", "raw", "zone_source", "usermaps", "source_data", "texture_assets", "model_export", "sound_assets",
+                                "art_assets/t6_legacy/texture_assets", "art_assets/material_library")),
             ("bo3_root", ("sound_assets", "raw", "texture_assets", "model_export")),
         ):
             value=bw_paths.get(key)

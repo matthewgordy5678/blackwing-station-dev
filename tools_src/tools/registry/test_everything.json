@@ -30,7 +30,7 @@
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",
     "tools\\game_targets.py",
-    "tools\\test_chat_report.py",
+    "tools\\\\chat_report.py",
     "tools\\relictest_switch.py",
     "tools\\selftest_switch.py",
     "data\\test_everything\\bo7_tools.json",
@@ -82,5 +82,15 @@
     "data\\gsc_port\\bo7_seen.json",
     "data\\capability_lab\\matrix.json",
     "data\\hybrid_surface\\carrier_profiles.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

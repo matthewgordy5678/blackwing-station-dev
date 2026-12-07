@@ -5,7 +5,7 @@ below and docs in the runner header (cod25\\kronos\\mods\\blackwing_menu\\script
 "Write to mod" makes
   mods\\blackwing_menu\\scripts\\zm_blackwing_ee_data.gsc   (generated table, every map; inert without the runner switch)
   kronos\\blackwing_ee\\<map>.json                           (Kronos store copy: the runner reads it first, no recompile)
-after the checks (acts gscc -g bo7_19 -p pc compile, gscd 0 GetZero, every bare builtin seen in a working mod) and a
+after the checks (acts gscc -g bo7 -p pc compile, gscd 0 GetZero, every bare builtin seen in a working mod) and a
 backup to <backups>\\<MMDD_HHMM>_eemaker\\. It never starts or touches the game.
 The runner is OFF unless the switch is on: tools\\ee_switch.py on|off|status (kronos\\blackwing_ee_cfg\\settings.json).
 
@@ -1327,13 +1327,13 @@ def compile_check(path, log=print):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     for f in glob.glob(out + ".gscc"):
         os.remove(f)
-    r = subprocess.run([acts, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", out, path], capture_output=True,
+    r = subprocess.run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", out, path], capture_output=True,
                        text=True, cwd=os.path.dirname(acts), creationflags=NOWIN, errors="replace")
     gscc = out + ".gscc"
     if r.returncode != 0 or not os.path.isfile(gscc):
         res.append((False, name + ": COMPILE FAILED: " + ((r.stdout or "") + (r.stderr or "")).strip()[-900:]))
         return res
-    res.append((True, name + ": compiles (acts gscc -g bo7_19 -p pc, %d bytes)" % os.path.getsize(gscc)))
+    res.append((True, name + ": compiles (acts gscc -g bo7 -p pc, %d bytes)" % os.path.getsize(gscc)))
     asm = out + "_asm"
     shutil.rmtree(asm, ignore_errors=True)
     subprocess.run([acts, "-t", "gscd", "-a", "-o", asm, gscc], capture_output=True, text=True,

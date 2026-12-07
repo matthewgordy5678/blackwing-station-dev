@@ -230,5 +230,80 @@ class MainMonitor(unittest.TestCase):
         self.assertTrue(C.on_main((-8, -8, 2568, 1448), (2560, 1440)))
 
 
+
+class OwnerPlayingModeTests(unittest.TestCase):
+    """owner 12-06: background automation never interrupts the owner's own BO7 session"""
+
+    def test_flag_on_blocks_every_run(self):
+        self.assertIn("Owner Playing Mode is ON", C.owner_session_reason([], flag_on=True, launched=set()))
+
+    def test_bo7_not_started_by_the_tester_is_the_owners(self):
+        why = C.owner_session_reason([4242], flag_on=False, launched={1})
+        self.assertIn("4242", why)
+        self.assertIn("owner's session", why)
+
+    def test_own_launch_or_no_game_may_run(self):
+        self.assertIsNone(C.owner_session_reason([7], flag_on=False, launched={7}))
+        self.assertIsNone(C.owner_session_reason([], flag_on=False, launched=set()))
+
+    def test_flag_file_round_trip(self):
+        with tempfile.TemporaryDirectory() as td:
+            old = C.OWNER_PLAYING_FLAG
+            C.OWNER_PLAYING_FLAG = os.path.join(td, "owner_playing.flag")
+            try:
+                C.set_owner_playing(True, "test")
+                self.assertTrue(C.owner_playing_on())
+                C.set_owner_playing(False)
+                self.assertFalse(C.owner_playing_on())
+            finally:
+                C.OWNER_PLAYING_FLAG = old
+
+
+class LiveAuthTests(unittest.TestCase):
+    """owner 12-06 08:10: 'PC inactivity alone does not override owner authorization for game testing'"""
+
+    def test_missing_file_means_no_live_test(self):
+        old = C.LIVE_AUTH_FILE
+        C.LIVE_AUTH_FILE = os.path.join(tempfile.gettempdir(), "bw_no_such_auth_%d.json" % os.getpid())
+        try:
+            why = C.live_auth_reason()
+            self.assertIn("an idle PC is not permission", why)
+        finally:
+            C.LIVE_AUTH_FILE = old
+
+    def test_expired_or_not_owner_is_refused(self):
+        self.assertIn("expired", C.live_auth_reason(now=200, auth={"by": "owner", "until": 100}))
+        self.assertIn("not given by the owner", C.live_auth_reason(now=50, auth={"by": "claude", "until": 100}))
+        self.assertIn("unreadable", C.live_auth_reason(now=50, auth={"by": "owner", "until": "soon"}))
+
+    def test_valid_owner_grant_allows_and_revoke_removes(self):
+        with tempfile.TemporaryDirectory() as td:
+            old = C.LIVE_AUTH_FILE
+            C.LIVE_AUTH_FILE = os.path.join(td, "auth.json")
+            try:
+                d = C.grant_live_auth(1, "owner said: test now")
+                self.assertIsNone(C.live_auth_reason())
+                self.assertLessEqual(d["until"] - time_now(), 3600 + 5)
+                C.revoke_live_auth()
+                self.assertIsNotNone(C.live_auth_reason())
+            finally:
+                C.LIVE_AUTH_FILE = old
+
+    def test_grant_is_capped_at_24_hours(self):
+        with tempfile.TemporaryDirectory() as td:
+            old = C.LIVE_AUTH_FILE
+            C.LIVE_AUTH_FILE = os.path.join(td, "auth.json")
+            try:
+                d = C.grant_live_auth(500, "x")
+                self.assertLessEqual(d["until"] - time_now(), 24 * 3600 + 5)
+            finally:
+                C.LIVE_AUTH_FILE = old
+
+
+def time_now():
+    import time
+    return time.time()
+
+
 if __name__ == "__main__":
     unittest.main()

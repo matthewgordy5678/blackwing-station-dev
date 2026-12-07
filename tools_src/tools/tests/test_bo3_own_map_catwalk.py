@@ -124,6 +124,50 @@ class KinoCatwalkOfflineTests(unittest.TestCase):
         self.assertIn("bw_a_row(", generated)
         self.assertIn("bw_f_row(", generated)
 
+    def test_help_is_available_without_optional_analysis_dependencies(self):
+        script_path = str(TOOLS / "bo3_solid_map.py")
+        argv = [script_path, "--help"]
+        runner = (
+            "import builtins, runpy, sys\n"
+            "original_import = builtins.__import__\n"
+            "def blocked(name, *args, **kwargs):\n"
+            "    if name in {'numpy', 'bo3_map_room_to_ff'}:\n"
+            "        raise ModuleNotFoundError('blocked for dependency-free help check')\n"
+            "    return original_import(name, *args, **kwargs)\n"
+            "builtins.__import__ = blocked\n"
+            f"sys.argv = {argv!r}\n"
+            "try:\n"
+            "    runpy.run_path(sys.argv[0], run_name='__main__')\n"
+            "except SystemExit as exc:\n"
+            "    sys.exit(exc.code)\n"
+        )
+        result = subprocess.run([sys.executable, "-c", runner], capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("usage:", result.stdout.lower())
+
+    def test_walk_reports_missing_numpy_as_actionable_cli_error(self):
+        script_path = str(TOOLS / "bo3_solid_map.py")
+        stops = " ".join(",".join(str(value) for value in point) for point in self.payload["walk_stops"][:2])
+        argv = [script_path, "--walk", str(SIDE), "--stops", stops]
+        runner = (
+            "import builtins, runpy, sys\n"
+            "original_import = builtins.__import__\n"
+            "def blocked(name, *args, **kwargs):\n"
+            "    if name == 'numpy':\n"
+            "        raise ModuleNotFoundError('blocked for dependency diagnostic check')\n"
+            "    return original_import(name, *args, **kwargs)\n"
+            "builtins.__import__ = blocked\n"
+            f"sys.argv = {argv!r}\n"
+            "try:\n"
+            "    runpy.run_path(sys.argv[0], run_name='__main__')\n"
+            "except SystemExit as exc:\n"
+            "    sys.exit(exc.code)\n"
+        )
+        result = subprocess.run([sys.executable, "-c", runner], capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 2, result.stderr + result.stdout)
+        self.assertIn("NumPy is required", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_offline_walk_cli_passes_entire_candidate_route(self):
         stops = " ".join(",".join(str(value) for value in point) for point in self.payload["walk_stops"])
         result = subprocess.run(

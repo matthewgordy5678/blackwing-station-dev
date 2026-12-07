@@ -303,7 +303,10 @@ def live_name_index(root_map=None, refresh=False):
         folder = rm.get(name)
         if not folder or not os.path.isdir(folder):
             continue
+        copies = _norm(os.path.join(folder, "backups")) + os.sep   # old copies are never the live file
         for p in _walk_files(folder):
+            if _norm(p).startswith(copies):
+                continue
             idx.setdefault(os.path.basename(p).lower(), []).append(os.path.normpath(p))
     k = rm.get("kronos")
     if k and os.path.isdir(k):

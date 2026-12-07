@@ -71,7 +71,8 @@ LOG = os.path.join(COD25, "poi_reg.log")
 MAPS = {
     "harvest": dict(host="zm_sat_firefly", theme="harvest", bo3="zm_harvest_feast",
                     zpkg=["zone_source/zm_harvest_feast_models.zpkg"]),
-    "mustafar": dict(host="zm_sat_hornet", theme="mustafar", bo3="zm_battlefront_mustafar", zpkg=[]),
+    "mustafar": dict(host="zm_sat_hornet", theme="mustafar", bo3="zm_battlefront_mustafar", zpkg=[],
+                     map_models=True, map_actor_models=True),   # WIRING-019b: on for Mustafar only
     "blackwing": dict(host="zm_sat_ruby", theme="blackwing", bo3="zm_battlefront_outbreak", zpkg=[]),
 }
 # Stock BO3 prefabs our maps place (their machines): BO7's own machine of the host map stands in (no prop needed)
@@ -115,6 +116,30 @@ def _jload(p, default=None):
 
 # ------------------------------------------------------------------------------------------------ BO3 inventory
 _INVC = {}
+
+
+def _map_models(path):
+    """(classname, model) for every top-level entity with a "model" key in a Radiant .map (brush blocks skipped)."""
+    out, depth, cur = [], 0, None
+    for line in open(path, encoding="utf-8", errors="replace"):
+        s = line.strip()
+        if s == "{":
+            depth += 1
+            if depth == 1:
+                cur = {}
+        elif s == "}":
+            if depth == 1 and cur is not None and "model" in cur:
+                out.append((cur.get("classname", ""), cur["model"]))
+            depth -= 1
+        elif depth == 1:
+            m = re.match(r'"([^"]+)"\s+"([^"]*)"', s)
+            if m:
+                cur[m.group(1)] = m.group(2)
+    return out
+
+
+# placeholder / test models that stay out of every shipped map (MUSTAFAR-REFS-013: Claude 1 decision 2026-12-07)
+NOT_SHIPPED = {"c_zom_test_body1"}
 
 
 def bo3_inventory(mapkey):
@@ -161,6 +186,18 @@ def _bo3_inventory(mapkey):
                         add(nm, "model", "zone (script-spawned)", 0)
                     elif "zone (script-spawned)" not in inv[nm]["sources"]:
                         inv[nm]["sources"].append("zone (script-spawned)")
+    # MUSTAFAR-WIRING-019b: models placed in the BO3 .map but not in the room export. OPT-IN per map (MAPS[...]["map_models"]),
+    # because on Harvest / Blackwing they are wallbuy display structs that the room export already handles another way.
+    # Actor spawners (AI models, e.g. zombie_wolf on the dog spawner) are a separate opt-in ("map_actor_models"): an AI is not
+    # placed geometry. Prefabs and NOT_SHIPPED names stay out.
+    if MAPS[mapkey].get("map_models"):
+        mp = os.path.join(BO3, "map_source", "zm", MAPS[mapkey]["bo3"] + ".map")
+        for cls, nm in (_map_models(mp) if os.path.isfile(mp) else ()):
+            if nm.lower().endswith(".map") or "/" in nm or nm in NOT_SHIPPED or nm in inv:
+                continue
+            if cls.startswith("actor_") and not MAPS[mapkey].get("map_actor_models"):
+                continue
+            add(nm, "model", "placed (.map, not in the room export)", 0)
     cat = _jload(os.path.join(PM_OUT, "bo3_catalog_%s.json" % mapkey), {}) or {}
     for nm, d in (cat.get("materials") or {}).items():
         add(nm, "material", "brush material (.map)", 0)
@@ -609,9 +646,77 @@ def _xmodel_export_path(name):
     global _XEIDX
     if _XEIDX is None:
         _XEIDX = {}
-        for p in glob.glob(os.path.join(BO3, "model_export", "*", "*.xmodel_export")):
-            _XEIDX.setdefault(os.path.basename(p)[:-len(".xmodel_export")].lower(), p)
+        # MUSTAFAR-REFS-013/PROPS-017: recurse and match the extension case-insensitively; also the Mod Tools model_export
+        for root in (os.path.join(BO3, "model_export"), _modtools_model_export()):
+            for dp, _dn, fs in (os.walk(root) if root and os.path.isdir(root) else ()):
+                for f in fs:
+                    if f.lower().endswith(".xmodel_export"):
+                        k = f[:-len(".xmodel_export")].lower()
+                        _XEIDX.setdefault(k, os.path.join(dp, f))
+                        if k.endswith("_lod0"):
+                            _XEIDX.setdefault(k[:-len("_lod0")], os.path.join(dp, f))
     return _XEIDX.get(name.lower())
+
+
+_XBIDX = None
+
+
+def _modtools_model_export():
+    """The BO3 Mod Tools model_export folder (read only)."""
+    r = _bw("bo3_modtools", "") or "D:/SteamLibrary/steamapps/common/Call of Duty Black Ops III 455130"
+    return os.path.join(r, "model_export")
+
+
+def _xmodel_bin_path(name):
+    """A Mod Tools .xmodel_bin for the name (lod0 preferred), or None."""
+    global _XBIDX
+    if _XBIDX is None:
+        _XBIDX = {}
+        root = _modtools_model_export()
+        for dp, _dn, fs in (os.walk(root) if os.path.isdir(root) else ()):
+            for f in fs:
+                if f.lower().endswith(".xmodel_bin"):
+                    k = f[:-len(".xmodel_bin")].lower()
+                    if k.endswith("_lod0"):
+                        _XBIDX[k[:-len("_lod0")]] = os.path.join(dp, f)
+                    else:
+                        _XBIDX.setdefault(k, os.path.join(dp, f))
+    return _XBIDX.get(name.lower())
+
+
+def read_xmodel_bin(path):
+    """Mod Tools .xmodel_bin -> prop_match mesh list (inches, Z up). Winding is checked against the stored vertex normals
+    and flipped when most faces disagree (Mod Tools props: all disagree). Colour map: <material>_c.tif next to it -> PNG
+    beside the pack (write_glb embeds PNG only). Verified in MUSTAFAR-PROPS-017 on kiosk / radio / zombie_wolf."""
+    import xmodel_bin_reader as XB
+    m = XB.read(path, to_cm=False)
+    d = os.path.dirname(path)
+    out = []
+    for me in m["meshes"]:
+        idx = me.get("indices") or []
+        if not idx:
+            continue
+        p, n = me["positions"], me.get("normals") or []
+        tris = [tuple(idx[i:i + 3]) for i in range(0, len(idx) - 2, 3)]
+        agree = 0
+        for a, b, c in (tris if n else ()):
+            u = [p[b][k] - p[a][k] for k in range(3)]; v = [p[c][k] - p[a][k] for k in range(3)]
+            g = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+            agree += sum(g[k] * (n[a][k] + n[b][k] + n[c][k]) for k in range(3)) > 0
+        if n and agree < len(tris) / 2:
+            tris = [(a, c, b) for a, b, c in tris]
+        mat = me.get("material") or "?"
+        fs = os.listdir(d)
+        c = [f for f in fs if f.lower().endswith("_c.tif") and mat.lower().replace("mtl_", "") in f.lower()] or             [f for f in fs if f.lower().endswith("_c.tif")]
+        tex = None
+        if c:
+            tex = os.path.join(PACK or d, "_tex", os.path.splitext(c[0])[0] + ".png")
+            if not os.path.isfile(tex):
+                from PIL import Image
+                os.makedirs(os.path.dirname(tex), exist_ok=True)
+                Image.open(os.path.join(d, c[0])).convert("RGBA").save(tex)
+        out.append(dict(pos=p, uv=me.get("uvs") or [(0.5, 0.5)] * len(p), tris=tris, mat=mat, tex=tex, alpha="opaque", vflip=False))
+    return out
 
 
 def read_xmodel_export(path):
@@ -753,6 +858,8 @@ def path_c(name, mapkey=None, convert=False):
         st = PMX.bo3_stock_cast(name) if hasattr(PMX, "bo3_stock_cast") else None
         if st:
             src, reader, kind = st, PMX.read_cast, "cast (GrayWolf export of the BO3 game files)"
+    if not src and _xmodel_bin_path(name):
+        src, reader, kind = _xmodel_bin_path(name), read_xmodel_bin, "xmodel_bin (BO3 Mod Tools model_export)"
     tex = _bo3_textures(name, mapkey)
     out = dict(status="missing", source=src, source_kind=kind, textures=tex, glb=None,
                missing=[], loader_needs="BO7 XModel + XModelSurfs + XSurface + Material built in memory (no public "

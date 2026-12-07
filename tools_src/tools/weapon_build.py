@@ -16,7 +16,7 @@ pending.json (written by weapon_maker.pyw): {"guns": {key: gun | null}, "order":
   Only those guns / the gauntlet change; everything else is read fresh from weapons_map.json at build time.
 Build steps: 1 merge  2 checks (names, stems, Harvest rule, effect values, gauntlet)  3 stage (weapons_map.json, review,
   zm_blackwing_weapons.gsc, blackwing_weapons_post.lua)  4 lupa (Lua 5.1) runs the Lua (rows + gun count, no new
-  globals), acts gscc -g bo7_19 -p pc compiles the GSC, gscd -a shows 0 GetZero  5 (--apply) backup to
+  globals), acts gscc -g bo7 -p pc compiles the GSC, gscd -a shows 0 GetZero  5 (--apply) backup to
   <backups>\\<MMDD_HHMM>_weaponmaker\\ (+RESTORE.txt), copy, verify, py -3 make_drive_zip.py.
 The last line printed is "RESULT <json>".
 """
@@ -621,12 +621,12 @@ def check_gsc(data, st):
         return
     base = os.path.join(st, "compiled", "zm_blackwing_weapons")
     os.makedirs(os.path.dirname(base), exist_ok=True)
-    code, txt = run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, p], cwd=os.path.dirname(ACTS))
+    code, txt = run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, p], cwd=os.path.dirname(ACTS))
     gscc = base + ".gscc"
     if code != 0 or not os.path.isfile(gscc):
         step("GSC compiles: " + GSC_NAME, False, txt.strip()[-800:])
         return
-    step("GSC compiles: " + GSC_NAME + " (acts gscc -g bo7_19 -p pc)", True, "%d bytes" % os.path.getsize(gscc))
+    step("GSC compiles: " + GSC_NAME + " (acts gscc -g bo7 -p pc)", True, "%d bytes" % os.path.getsize(gscc))
     asm = base + "_asm"
     if os.path.isdir(asm):
         shutil.rmtree(asm)

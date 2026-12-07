@@ -113,5 +113,32 @@ class AnimationConverterValidationTests(unittest.TestCase):
                             for e in report["structural_validation"]["errors"]))
 
 
+OLD = Path("E:/Blackwing_Temp/bo3_glb/_pre_winding_20261206/raygun_reload.glb")
+NEW = Path("E:/Blackwing_Temp/bo3_glb/raygun_reload.glb")
+
+
+@unittest.skipUnless(OLD.is_file() and NEW.is_file(), "original BO3 Ray Gun GLBs (old + rebuilt) not on this PC")
+class PoseValidationOnOriginalAssets(unittest.TestCase):
+    """Modernization (Claude 2, 2026-12-06): old vs upgraded output of the same original Ray Gun reload."""
+
+    def _run(self, glb):
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp) / "r.json"
+            result = animation.inspect_glb_rig(str(glb), str(out))
+            return result, json.loads(out.read_text(encoding="utf-8"))["pose_validation"]
+
+    def test_old_inside_out_build_is_reported(self):
+        result, pose = self._run(OLD)
+        self.assertEqual(result["pose_status"], "problems_found")
+        self.assertIn("inside_out_faces", pose["problems"])
+
+    def test_rebuilt_reload_passes_and_keeps_intentional_battery_hides(self):
+        result, pose = self._run(NEW)
+        self.assertEqual(result["pose_status"], "checked")
+        self.assertGreater(pose["faces"]["share"], 0.99)
+        self.assertIn("tag_battery_2_animate", pose["intentional_jump_bones"])
+        self.assertEqual(pose["anim_conventions"]["anim_space"], "local")
+
+
 if __name__ == "__main__":
     unittest.main()

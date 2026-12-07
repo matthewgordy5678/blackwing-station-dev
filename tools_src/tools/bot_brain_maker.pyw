@@ -120,10 +120,7 @@ class App:
         ttk.Button(bar, text="Check", command=self.check).pack(side="left", padx=6)
         ttk.Button(bar, text="Write to mod", style="Accent.TButton", command=self.write_clicked).pack(side="left", padx=6)
         # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\bot_bo3_export.py)
-        self.target = tk.StringVar(value=GT.initial_target("bot_brain_maker"))
-        ttk.Label(bar, text="Target:").pack(side="left", padx=(4, 2))
-        ttk.Combobox(bar, textvariable=self.target, values=GT.labels_for("bot_brain_maker"), state="readonly", width=8).pack(
-            side="left", padx=(2, 6))
+        self.target = K3.target_combo(bar, tool="bot_brain_maker")
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         self.v_looks = tk.IntVar(value=0)
         self.v_move = tk.IntVar(value=0)
@@ -944,6 +941,11 @@ class App:
         except ValueError as exc:
             messagebox.showerror(APP, str(exc))
             return
+        if self.target.get() != "BO7" and GT.is_other(self.target.get()):
+            # Cross-game exporters are staging-only and consume this in-memory draft.
+            if not self.save():
+                return
+            return GT.gui_export(self.root, "bot_brain_maker", target, log=self.say, app=APP)
         if target == "bo3":
             return self.write_bo3()
         if target == "bo2":

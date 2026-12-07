@@ -3,10 +3,15 @@
 // model is held in front of the player, and the shots are BO7 bullets fired by script. No hands, no own reload move.
 // Give: set dvar bw_rg_want to a short name (raygun, mp40 ...) = player 1 gets it; "next" = the next gun. Or self.bw_rg_ask = name, then
 // self thread [[ level.bw_rg_give ]]();  Dvars: bw_rg_st (status), bw_rg_mode 1 = BO7 bullets, 2 = the script does the damage.
+// Pack-a-Punch: bw_rg_want "pap", or self thread [[ level.bw_rg_pap ]]();  (both free). At BO7's own machines: use it with the BO3 gun out (5000,
+// full ammo again 2500). Other scripts that call the shared function pack_a_punch / pap_weapon get the BO3 gun upgraded too.
+// The HUD reads the dvar bw_rg_hud = "on|name|clip|reserve|clip size|upgraded 0-1|kind|count|key" (mod bw_guns_hud); empty = no BO3 gun is out.
 #using scripts\common\utility;
 #using scripts\common\trace;
 #using scripts\common\weapon;
 #using scripts\mp\zm\zm_utility;
+#using scripts\mp\pack_a_punch;
+#using script_2301d27669c5a079;
 
 autoexec bw_rg_init()
 {
@@ -26,21 +31,93 @@ bw_rg_main()
     }
     level.bw_rg_z = int("0");
     level.bw_rg_key = [];
+    level.bw_rg_vw = [];
     level.bw_rg_nam = [];
     level.bw_rg_knd = [];
     level.bw_rg_num = [];
+    level.bw_rg_pnm = [];
+    level.bw_rg_pnu = [];
     level.bw_rg_hst = "sat_sh_akita_mp";
     level.bw_rg_wc = trace::create_world_contents();
+    level.bw_rg_snd = [];
+    level.bw_rg_fxk = [];
     level.bw_rg_fx = loadfxasset("vfx_jup_ob_gameplay_zm_weapons_perk_pdh_explo_med");
+    level.bw_rg_fxa = [];                  // BO3's own effects cannot be read. BO7's nearest ones, by kind
+    level.bw_rg_fxa["p"] = level.bw_rg_fx;
+    level.bw_rg_fxa["e"] = loadfxasset("vfx_jup_ob_gameplay_zm_tesla_shock_zmb");
+    level.bw_rg_fxa["i"] = loadfxasset("vfx_t10_gameplay_zm_weapons_frost_blast_explo");
+    level.bw_rg_fxa["f"] = loadfxasset("vfx_sat_gameplay_zm_weapons_fld_wf_wild_fire_ball_explo");
+    level.bw_rg_fxa["v"] = loadfxasset("vfx_jup_ob_gameplay_zm_rampage_inducer_despawn");
+    level.bw_rg_fxa["y"] = loadfxasset("vfx_sat_zm_weapons_fireworks_burst_ch_yellow");
     bw_rg_list();
     level.bw_rg_give = &bw_rg_dogive;
+    level.bw_rg_pap = &bw_rg_dopap;
+    level.bw_rg_own = &bw_rg_owns;
+    level.bw_rg_fill = &bw_rg_fillup;
+    setdvar("bw_rg_hud", "");
     setdvar("bw_rg_want", "");
     setdvar("bw_rg_st", "ready, guns " + level.bw_rg_key.size);
     level thread bw_rg_dvar();
+    level thread bw_rg_mach();
+    level thread bw_rg_near();
+    utility::registersharedfunc(#"pack_a_punch", #"pap_weapon", &bw_rg_shared);
+    level thread bw_rg_class();
+}
+
+// the gun picked in BO7's own class page (mod bw_class_guns): kronos_bo6_var has "bwgun=<gun>.<slot>". The host gets it at every spawn
+bw_rg_class()
+{
+    while (true)
+    {
+        wait 0.5;
+        if (!isdefined(level.players) || level.players.size < 1)
+        {
+            continue;
+        }
+        level.bw_rg_h = level.players[level.bw_rg_z];
+        if (!isdefined(level.bw_rg_h))
+        {
+            continue;
+        }
+        if (!isalive(level.bw_rg_h))
+        {
+            level.bw_rg_h.bw_rg_got = undefined;
+            continue;
+        }
+        if (isdefined(level.bw_rg_h.bw_rg_got))
+        {
+            continue;
+        }
+        level.bw_rg_h.bw_rg_got = 1;
+        wait 3;
+        level.bw_rg_c = undefined;
+        foreach (part in strtok(getdvar(@"kronos_bo6_var", ""), ";"))
+        {
+            if (issubstr(part, "bwgun="))
+            {
+                level.bw_rg_c = strtok(part, "=.");
+            }
+        }
+        if (!isdefined(level.bw_rg_c) || level.bw_rg_c.size < 2 || level.bw_rg_c[1] == "none" || !isdefined(level.bw_rg_h) || !isalive(level.bw_rg_h))
+        {
+            setdvar("bw_rg_cp", "no pick");
+            continue;
+        }
+        setdvar("bw_rg_cp", "pick " + level.bw_rg_c[1]);
+        level.bw_rg_h.bw_rg_ask = level.bw_rg_c[1];
+        level.bw_rg_h thread bw_rg_dogive();
+    }
+}
+
+// the borrowed sound names
+bw_rg_names()
+{
+    level.bw_rg_aka = [];
+//SOUNDS
 }
 
 // only guns whose pack is loaded
-bw_rg_add(key, nam, knd, num)
+bw_rg_add(key, nam, knd, num, snd, fxk)
 {
     if (!modelexists("bw_g_" + key))
     {
@@ -48,9 +125,150 @@ bw_rg_add(key, nam, knd, num)
     }
     level.bw_rg_i = level.bw_rg_key.size;
     level.bw_rg_key[level.bw_rg_i] = key;
+    level.bw_rg_vw[level.bw_rg_i] = "- - - 24 4 5 y 0 0";
     level.bw_rg_nam[level.bw_rg_i] = nam;
     level.bw_rg_knd[level.bw_rg_i] = knd;
     level.bw_rg_num[level.bw_rg_i] = num;
+    level.bw_rg_snd[level.bw_rg_i] = snd;
+    level.bw_rg_fxk[level.bw_rg_i] = fxk;
+    level.bw_rg_pnm[level.bw_rg_i] = nam;
+    level.bw_rg_pnu[level.bw_rg_i] = "1 1 10 -";
+}
+
+// BO3's own hands for the gun added last (models bw_v_*, tools/bo3_view_pose.py): "a f r x y z c" = has an aiming pose, pictures of the shot,
+// of the reload, where the muzzle is in front of the eye (forward, right, down), colour of the light at the muzzle
+bw_rg_view(key, txt)
+{
+    level.bw_rg_i = level.bw_rg_key.size - 1;
+    if (level.bw_rg_i >= level.bw_rg_z && level.bw_rg_key[level.bw_rg_i] == key && modelexists("bw_v_" + key))
+    {
+        level.bw_rg_vw[level.bw_rg_i] = txt;
+    }
+}
+
+// a glowing model (tools/bo3_gun_fx.py) for a moment
+bw_rg_glow(mod, at, ang, secs)
+{
+    if (modelexists(mod))
+    {
+        self.bw_rg_gl = spawn("script_model", at);
+        self.bw_rg_gl setmodel(mod);
+        self.bw_rg_gl.angles = ang;
+        self.bw_rg_gl notsolid();
+        self.bw_rg_gl thread bw_rg_gone(secs);
+    }
+}
+
+bw_rg_gone(secs)
+{
+    wait secs;
+    self delete();
+}
+
+// lightning between two places, out of pieces
+bw_rg_zap(from, to, secs)
+{
+    self.bw_rg_zl = distance(from, to);
+    self.bw_rg_zf = vectornormalize(to - from);
+    self.bw_rg_za = vectortoangles(to - from);
+    self.bw_rg_zp = from;
+    for (self.bw_rg_zi = level.bw_rg_z; self.bw_rg_zi < 12 && self.bw_rg_zl > 20; self.bw_rg_zi++)
+    {
+        self.bw_rg_zs = 512;
+        while (self.bw_rg_zs > 64 && self.bw_rg_zs > self.bw_rg_zl + 12)
+        {
+            self.bw_rg_zs = int(self.bw_rg_zs / 2);
+        }
+        self.bw_rg_zt = "a";
+        if (randomint(2) == 1)
+        {
+            self.bw_rg_zt = "b";
+        }
+        self bw_rg_glow("bw_fx_zap_" + self.bw_rg_zs + self.bw_rg_zt, self.bw_rg_zp, combineangles(self.bw_rg_za, (level.bw_rg_z, level.bw_rg_z, randomint(360))), secs);
+        self.bw_rg_zp = self.bw_rg_zp + self.bw_rg_zf * self.bw_rg_zs;
+        self.bw_rg_zl = self.bw_rg_zl - self.bw_rg_zs;
+    }
+}
+
+// the Thunder Gun's air: rings that run away from the gun and grow (BO3: no lightning)
+bw_rg_air(from, ang)
+{
+    self endon(#"disconnect");
+    self.bw_rg_af = anglestoforward(ang);
+    for (self.bw_rg_ai = 1; self.bw_rg_ai < 8; self.bw_rg_ai++)
+    {
+        self bw_rg_glow("bw_fx_air_" + self.bw_rg_ai, from + self.bw_rg_af * (self.bw_rg_ai * 62 - 50), combineangles(ang, (level.bw_rg_z, level.bw_rg_z, self.bw_rg_ai * 47)), 0.1);
+        wait 0.05;
+    }
+}
+
+// where the muzzle is now
+bw_rg_muz()
+{
+    self.bw_rg_mv = strtok(level.bw_rg_vw[self.bw_rg_no], " ");
+    return self.bw_rg_e + self.bw_rg_ff * int(self.bw_rg_mv[3]) + self.bw_rg_rr * (int(self.bw_rg_mv[4]) - self.bw_rg_al) + self.bw_rg_uu * (self.bw_rg_au - int(self.bw_rg_mv[5]));
+}
+
+// the upgrade of the gun added last: name, "clip reserve damage*10 p" (p = BO3 upgrades it, - = it does not)
+bw_rg_upg(key, nam, num)
+{
+    level.bw_rg_i = level.bw_rg_key.size - 1;
+    if (level.bw_rg_i < level.bw_rg_z || level.bw_rg_key[level.bw_rg_i] != key)
+    {
+        return;
+    }
+    level.bw_rg_pnm[level.bw_rg_i] = nam;
+    level.bw_rg_pnu[level.bw_rg_i] = num;
+}
+
+// the original sound of the gun in the hand (Kronos Assets\Audio\bw_guns, made by tools/bo3_gun_sounds.py): f = shot, i = hit, r = reload
+// BO7 plays only sound names it already has, so every sound borrows one that zombies never use (tools/bo3_sound_names.py)
+bw_rg_play(part)
+{
+    if (issubstr(level.bw_rg_snd[self.bw_rg_no], part) && getdvarint("bw_rg_quiet", int("0")) < 1)
+    {
+        level.bw_rg_sn = level.bw_rg_key[self.bw_rg_no] + "_" + part;
+        if (isdefined(level.bw_rg_aka) && isdefined(level.bw_rg_aka[level.bw_rg_sn]))
+        {
+            self playsoundtoplayer(level.bw_rg_aka[level.bw_rg_sn], self);
+        }
+    }
+}
+
+bw_rg_boom(kind, at)
+{
+    if (isdefined(level.bw_rg_fxa[kind]))
+    {
+        playfx(level.bw_rg_fxa[kind], at);
+    }
+}
+
+// the Ray Guns: BO7's own ray gun shot flies (its light, its trail, its splash)
+bw_rg_ray(kind, from, to)
+{
+    self.bw_rg_rw = "sat_ww_raygun_mp";
+    if (kind == "2")
+    {
+        self.bw_rg_rw = "sat_ww_raygunmark2_mp";
+    }
+    self.bw_rg_rb = weapon::buildweapon(self.bw_rg_rw, getweapondefaultattachments(self.bw_rg_rw));
+    if (isdefined(self.bw_rg_rb) && !isnullweapon(self.bw_rg_rb))
+    {
+        self.bw_rg_rs = magicbullet(self.bw_rg_rb, from, to, self);
+    }
+}
+
+// the hit comes when the shot is there
+bw_rg_land(kind, at, secs, dmg, far)
+{
+    self endon(#"disconnect");
+    wait secs;
+    if (kind != "1" && kind != "2")
+    {
+        self bw_rg_boom(kind, at);
+    }
+    self bw_rg_play("i");
+    radiusdamage(at, far, dmg, dmg / 2, self, "MOD_EXPLOSIVE");
 }
 
 bw_rg_list()
@@ -70,6 +288,19 @@ bw_rg_dvar()
         }
         setdvar("bw_rg_want", "");
         level.bw_rg_p = level.players[level.bw_rg_z];
+        if (isdefined(level.bw_rg_p) && isalive(level.bw_rg_p) && level.bw_rg_w == "pap")
+        {
+            level.bw_rg_p thread bw_rg_dopap();
+            continue;
+        }
+        if (isdefined(level.bw_rg_p) && isalive(level.bw_rg_p) && level.bw_rg_w == "swap")
+        {
+            if (isdefined(level.bw_rg_p.bw_rg_bag))
+            {
+                level.bw_rg_p thread bw_rg_swap();
+            }
+            continue;
+        }
         if (isdefined(level.bw_rg_p) && isalive(level.bw_rg_p))
         {
             level.bw_rg_p.bw_rg_ask = level.bw_rg_w;
@@ -118,6 +349,20 @@ bw_rg_dogive()
         setdvar("bw_rg_st", "not there " + self.bw_rg_ask);
         return;
     }
+    // two BO3 guns like in BO3: the one in the hand goes into the bag when the bag is empty, else the new one takes its place
+    if (isdefined(self.bw_rg_gun) && !(self hasweapon(self.bw_rg_gun)))
+    {
+        self.bw_rg_bag = undefined;          // died or lost them
+        self.bw_rg_no = level.bw_rg_z - 1;
+    }
+    if (self.bw_rg_no > level.bw_rg_z - 1 && isdefined(self.bw_rg_nm) && self.bw_rg_no != self.bw_rg_f && !isdefined(self.bw_rg_bag))
+    {
+        self.bw_rg_bag = self bw_rg_pack();
+    }
+    else if (isdefined(self.bw_rg_bag) && self.bw_rg_bag[level.bw_rg_z] == self.bw_rg_f)
+    {
+        self.bw_rg_bag = undefined;          // never the same gun twice
+    }
     // the same model is shown by one holder only
     self bw_rg_putback();
     self.bw_rg_gun = undefined;
@@ -139,6 +384,128 @@ bw_rg_dogive()
     }
     self switchtoweaponimmediate(self.bw_rg_gun);
     self.bw_rg_no = self.bw_rg_f;
+    if (isdefined(self.bw_rg_x))     // the carrier gun is the same for all of them: the old model came back while this one was being given
+    {
+        self.bw_rg_x delete();
+        self.bw_rg_x = undefined;
+    }
+    self bw_rg_set();
+    self iprintlnbold(self.bw_rg_nm);
+    self bw_rg_ammo();
+    setdvar("bw_rg_st", "given " + level.bw_rg_key[self.bw_rg_no]);
+    if (!isdefined(self.bw_rg_on))
+    {
+        self.bw_rg_on = 1;
+        self thread bw_rg_hold();
+    }
+}
+
+// what is in the hand, for the bag
+bw_rg_pack()
+{
+    a = [];
+    a[a.size] = self.bw_rg_no;
+    a[a.size] = self.bw_rg_cl;
+    a[a.size] = self.bw_rg_re;
+    a[a.size] = isdefined(self.bw_rg_pk);
+    return a;
+}
+
+// the other BO3 gun into the hand
+bw_rg_swap()
+{
+    self.bw_rg_bt = self.bw_rg_bag;
+    self.bw_rg_bag = self bw_rg_pack();
+    self.bw_rg_no = self.bw_rg_bt[level.bw_rg_z];
+    self bw_rg_set();
+    if (self.bw_rg_bt[3])
+    {
+        self bw_rg_up1();
+    }
+    self.bw_rg_cl = self.bw_rg_bt[1];
+    self.bw_rg_re = self.bw_rg_bt[2];
+    if (isdefined(self.bw_rg_x))
+    {
+        self.bw_rg_x delete();
+        self.bw_rg_x = undefined;
+    }
+    self iprintln(self.bw_rg_nm);
+    self bw_rg_ammo();
+    setdvar("bw_rg_st", "swap " + level.bw_rg_key[self.bw_rg_no]);
+    wait 0.35;
+}
+
+// 1 = has the gun self.bw_rg_ask, 2 = has it upgraded
+bw_rg_owns()
+{
+    self.bw_rg_ow = level.bw_rg_z;
+    if (!isdefined(self.bw_rg_no) || self.bw_rg_no < level.bw_rg_z || !isdefined(self.bw_rg_gun) || !(self hasweapon(self.bw_rg_gun)))
+    {
+        return self.bw_rg_ow;
+    }
+    if (level.bw_rg_key[self.bw_rg_no] == self.bw_rg_ask)
+    {
+        self.bw_rg_ow = 1 + isdefined(self.bw_rg_pk);
+    }
+    else if (isdefined(self.bw_rg_bag) && level.bw_rg_key[self.bw_rg_bag[level.bw_rg_z]] == self.bw_rg_ask)
+    {
+        self.bw_rg_ow = 1 + self.bw_rg_bag[3];
+    }
+    return self.bw_rg_ow;
+}
+
+// how much spare ammo gun no has when full
+bw_rg_most(no, up)
+{
+    if (up)
+    {
+        self.bw_rg_mo = strtok(level.bw_rg_pnu[no], " ");
+        return int(self.bw_rg_mo[1]);
+    }
+    self.bw_rg_mo = strtok(level.bw_rg_num[no], " ");
+    return int(self.bw_rg_mo[2]);
+}
+
+// full spare ammo: key = one gun (bought at its wall), "" = all (Max Ammo)
+bw_rg_fillup(key)
+{
+    if (!isdefined(self.bw_rg_no) || self.bw_rg_no < level.bw_rg_z)
+    {
+        return;
+    }
+    if (key == "" || level.bw_rg_key[self.bw_rg_no] == key)
+    {
+        self.bw_rg_re = self bw_rg_most(self.bw_rg_no, isdefined(self.bw_rg_pk));
+    }
+    if (isdefined(self.bw_rg_bag) && (key == "" || level.bw_rg_key[self.bw_rg_bag[level.bw_rg_z]] == key))
+    {
+        self.bw_rg_bag[2] = self bw_rg_most(self.bw_rg_bag[level.bw_rg_z], self.bw_rg_bag[3]);
+    }
+    self bw_rg_ammo();
+    setdvar("bw_rg_st", "full ammo " + key);
+}
+
+// BO7's Max Ammo and ammo boxes fill the carrier gun, which always has 1 spare: more than that = our guns get theirs
+bw_rg_maxed()
+{
+    if (!isdefined(self.bw_rg_gun) || !(self hasweapon(self.bw_rg_gun)) || !isdefined(self.bw_rg_as) || gettime() < self.bw_rg_as + 700)
+    {
+        return;
+    }
+    if (!isdefined(self.bw_rg_ab))             // what BO7 really left in it (it may not take the 1)
+    {
+        self.bw_rg_ab = self getweaponammostock(self.bw_rg_gun);
+        return;
+    }
+    if (self getweaponammostock(self.bw_rg_gun) > self.bw_rg_ab)
+    {
+        self bw_rg_fillup("");
+    }
+}
+
+// the numbers of gun self.bw_rg_no, fresh
+bw_rg_set()
+{
     self.bw_rg_k = level.bw_rg_knd[self.bw_rg_no];
     self.bw_rg_v = strtok(level.bw_rg_num[self.bw_rg_no], " ");
     self.bw_rg_gap = 60000 / int(self.bw_rg_v[level.bw_rg_z]);
@@ -152,20 +519,19 @@ bw_rg_dogive()
     self.bw_rg_mz = int(self.bw_rg_v[7]);
     self.bw_rg_si = int(self.bw_rg_v[8]) / 10;
     self.bw_rg_bk = int(self.bw_rg_v[9]);
+    self.bw_rg_hd = int(self.bw_rg_v[10]) / 10;         // a hit in the head counts so many times
+    self.bw_rg_pk = undefined;         // a fresh gun is not upgraded
+    self.bw_rg_nm = level.bw_rg_nam[self.bw_rg_no];
+    self.bw_rg_cf = 1200;
+    self.bw_rg_cx = 10;
     self.bw_rg_t = level.bw_rg_z;
     self.bw_rg_n = level.bw_rg_z;
     self.bw_rg_rl = level.bw_rg_z;
     self.bw_rg_dn = 14;
     self.bw_rg_ad = level.bw_rg_z;
+    self.bw_rg_al = level.bw_rg_z;
+    self.bw_rg_au = level.bw_rg_z;
     self.bw_rg_up = 1;
-    self iprintlnbold(level.bw_rg_nam[self.bw_rg_no]);
-    self bw_rg_ammo();
-    setdvar("bw_rg_st", "given " + level.bw_rg_key[self.bw_rg_no]);
-    if (!isdefined(self.bw_rg_on))
-    {
-        self.bw_rg_on = 1;
-        self thread bw_rg_hold();
-    }
 }
 
 bw_rg_held()
@@ -183,12 +549,286 @@ bw_rg_held()
 
 bw_rg_ammo()
 {
+    self setweaponammostock(self.bw_rg_gun, 1);
+    self.bw_rg_as = gettime();
+    self.bw_rg_ab = undefined;
     if (self.bw_rg_k == "m")
     {
         return;
     }
-    self setweaponammostock(self.bw_rg_gun, self.bw_rg_re);
-    self iprintln(level.bw_rg_nam[self.bw_rg_no] + "  " + self.bw_rg_cl + " / " + self.bw_rg_re);
+    if (getdvarint("bw_rg_txt", 1) > level.bw_rg_z)       // the text line from before the HUD mod; bw_rg_txt 0 = off
+    {
+        self iprintln(self.bw_rg_nm + "  " + self.bw_rg_cl + " / " + self.bw_rg_re);
+    }
+}
+
+// the BO3 gun is out and in the hand
+bw_rg_out()
+{
+    return isdefined(self.bw_rg_off) && isdefined(self.bw_rg_no) && self bw_rg_held();
+}
+
+// what the HUD shows. Player 1 = the host reads this dvar in lua
+bw_rg_hud(txt)
+{
+    if (isdefined(self.bw_rg_hs) && self.bw_rg_hs == txt)
+    {
+        return;
+    }
+    self.bw_rg_hs = txt;
+    if (isdefined(level.players) && level.players.size > level.bw_rg_z && level.players[level.bw_rg_z] == self)
+    {
+        setdvar("bw_rg_hud", txt);
+        return;
+    }
+    self thread bw_rg_net(txt);
+}
+
+// online: the other players' own games get their own line (own thread: if the game refuses it, only this stops)
+bw_rg_net(txt)
+{
+    self endon(#"disconnect");
+    self setclientdvar("bw_rg_hud", txt);
+}
+
+bw_rg_hudnow()
+{
+    self.bw_rg_pz = level.bw_rg_z;
+    if (isdefined(self.bw_rg_pk))
+    {
+        self.bw_rg_pz = 1;
+    }
+    self bw_rg_hud("on|" + self.bw_rg_nm + "|" + self.bw_rg_cl + "|" + self.bw_rg_re + "|" + self.bw_rg_cm + "|" + self.bw_rg_pz + "|" + self.bw_rg_k + "|" + self.bw_rg_no + "|" + level.bw_rg_key[self.bw_rg_no]);
+}
+
+// the upgraded look is its own model (packs bw_gunup_*). Not loaded = the normal one stays
+bw_rg_model()
+{
+    if (modelexists("bw_v_" + level.bw_rg_key[self.bw_rg_no]) && getdvarint("bw_rg_hands", 1) == 1)
+    {
+        self.bw_rg_vp = strtok(level.bw_rg_vw[self.bw_rg_no], " ");
+        self.bw_rg_vm = "bw_v_" + level.bw_rg_key[self.bw_rg_no];
+        if (self.bw_rg_rl > level.bw_rg_z)
+        {
+            self.bw_rg_vi = int((self.bw_rg_rt - self.bw_rg_rl + gettime()) * 12 / self.bw_rg_rt) + 1;
+            if (self.bw_rg_vp[2] == "r" && self.bw_rg_vi > level.bw_rg_z && self.bw_rg_vi < 13)
+            {
+                return self.bw_rg_vm + "_r" + self.bw_rg_vi;
+            }
+            return self.bw_rg_vm;
+        }
+        if (self.bw_rg_vp[1] == "f" && self.bw_rg_n > level.bw_rg_z && gettime() - self.bw_rg_t < 210)
+        {
+            return self.bw_rg_vm + "_f" + (int((gettime() - self.bw_rg_t) / 70) + 1);
+        }
+        if (self.bw_rg_vp[level.bw_rg_z] == "a" && self adsbuttonpressed())
+        {
+            return self.bw_rg_vm + "_a";
+        }
+        return self.bw_rg_vm;
+    }
+    if (isdefined(self.bw_rg_pk) && modelexists("bw_g_" + level.bw_rg_key[self.bw_rg_no] + "_up"))
+    {
+        return "bw_g_" + level.bw_rg_key[self.bw_rg_no] + "_up";
+    }
+    return "bw_g_" + level.bw_rg_key[self.bw_rg_no];
+}
+
+bw_rg_up1()
+{
+    self.bw_rg_pv = strtok(level.bw_rg_pnu[self.bw_rg_no], " ");
+    self.bw_rg_pk = 1;
+    self.bw_rg_nm = level.bw_rg_pnm[self.bw_rg_no];
+    self.bw_rg_cm = int(self.bw_rg_pv[level.bw_rg_z]);
+    self.bw_rg_dm = int(self.bw_rg_dm * int(self.bw_rg_pv[2]) / 10);
+    self.bw_rg_cf = 1800;
+    self.bw_rg_cx = 15;
+}
+
+// Pack-a-Punch, free. self = player. An upgraded gun gets full ammo. -> did something
+bw_rg_dopap()
+{
+    if (!(self bw_rg_out()))
+    {
+        self iprintlnbold("No BO3 gun in the hand");
+        setdvar("bw_rg_st", "pap: no BO3 gun out");
+        return false;
+    }
+    self.bw_rg_pv = strtok(level.bw_rg_pnu[self.bw_rg_no], " ");
+    if (!isdefined(self.bw_rg_pk) && self.bw_rg_pv[3] == "p")
+    {
+        self bw_rg_up1();
+        if (isdefined(self.bw_rg_x))          // the holding loop makes the new model in the next frame
+        {
+            self.bw_rg_x delete();
+            self.bw_rg_x = undefined;
+        }
+    }
+    self.bw_rg_cl = self.bw_rg_cm;
+    self.bw_rg_re = int(self.bw_rg_v[2]);
+    if (isdefined(self.bw_rg_pk))
+    {
+        self.bw_rg_re = int(self.bw_rg_pv[1]);
+    }
+    self.bw_rg_rl = level.bw_rg_z;
+    self.bw_rg_t = gettime();
+    self iprintlnbold(self.bw_rg_nm);
+    self bw_rg_ammo();
+    setdvar("bw_rg_st", "pap " + level.bw_rg_key[self.bw_rg_no] + " = " + self.bw_rg_nm + ", model " + self bw_rg_model());
+    return true;
+}
+
+// at a machine of the map: pay and upgrade
+bw_rg_buy()
+{
+    if (isdefined(self.bw_rg_bz) && gettime() < self.bw_rg_bz)
+    {
+        return;
+    }
+    self.bw_rg_bz = gettime() + 3000;
+    self.bw_rg_pv = strtok(level.bw_rg_pnu[self.bw_rg_no], " ");
+    if (self.bw_rg_pv[3] != "p")
+    {
+        self iprintlnbold("This gun has no upgrade");
+        return;
+    }
+    self.bw_rg_co = 5000;
+    if (isdefined(self.bw_rg_pk))
+    {
+        self.bw_rg_co = 2500;
+    }
+    self.bw_rg_es = self namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+    if (!isdefined(self.bw_rg_es) || self.bw_rg_es < self.bw_rg_co)
+    {
+        self iprintlnbold("Pack-a-Punch costs " + self.bw_rg_co);
+        return;
+    }
+    if (self bw_rg_dopap())
+    {
+        self namespace_c40c7bec6c50de09::function_40dc4b206b63ac2e(self.bw_rg_es - self.bw_rg_co);
+    }
+}
+
+// the use of a stock machine. self = its use spot
+bw_rg_use(spot, player)
+{
+    if (isdefined(player) && isplayer(player) && player bw_rg_out())
+    {
+        player thread bw_rg_buy();
+        return;
+    }
+    if (isdefined(self.bw_rg_old))
+    {
+        return [[ self.bw_rg_old ]](spot, player);
+    }
+    self.use_override = undefined;             // BO7's own gun: BO7's own way
+    self pack_a_punch::on_use_pap_machine(player);
+    self.use_override = &bw_rg_use;
+}
+
+// BO7's machines of this map (also the ones that come later)
+bw_rg_mach()
+{
+    while (true)
+    {
+        wait 1;
+        if (!isdefined(level.var_db52bcfd04d45a7a))
+        {
+            continue;
+        }
+        foreach (pap in level.var_db52bcfd04d45a7a)
+        {
+            if (!isdefined(pap) || !isdefined(pap.var_370acb837a3a86c3) || !isdefined(pap.var_370acb837a3a86c3.interact))
+            {
+                continue;
+            }
+            level.bw_rg_ms = pap.var_370acb837a3a86c3.interact;
+            if (isdefined(level.bw_rg_ms.bw_rg_mine) && isdefined(level.bw_rg_ms.use_override))
+            {
+                continue;
+            }
+            if (!isdefined(level.bw_rg_ms.bw_rg_mine) && isdefined(level.bw_rg_ms.use_override))
+            {
+                level.bw_rg_ms.bw_rg_old = level.bw_rg_ms.use_override;      // a map's own rule stays in force
+            }
+            level.bw_rg_ms.bw_rg_mine = 1;
+            level.bw_rg_ms.use_override = &bw_rg_use;
+        }
+    }
+}
+
+// BO7 may show no prompt while its weapons are off: near a machine, hold the use button. bw_rg_papnear 0 = off
+bw_rg_near()
+{
+    while (true)
+    {
+        wait 0.15;
+        if (!isdefined(level.players) || !isdefined(level.var_db52bcfd04d45a7a) || getdvarint("bw_rg_papnear", 1) < 1)
+        {
+            continue;
+        }
+        foreach (pl in level.players)
+        {
+            if (!isdefined(pl) || !(pl bw_rg_out()))
+            {
+                continue;
+            }
+            pl.bw_rg_nr = undefined;
+            foreach (pap in level.var_db52bcfd04d45a7a)
+            {
+                if (isdefined(pap) && isdefined(pap.var_370acb837a3a86c3) && isdefined(pap.var_370acb837a3a86c3.interact) && distance(pap.var_370acb837a3a86c3.origin, pl.origin) < 95 && bw_rg_power(pap.var_370acb837a3a86c3.interact))
+                {
+                    pl.bw_rg_nr = 1;
+                }
+            }
+            if (!isdefined(pl.bw_rg_nr))
+            {
+                pl.bw_rg_ns = undefined;
+                pl.bw_rg_nh = level.bw_rg_z;
+                continue;
+            }
+            if (!isdefined(pl.bw_rg_ns))
+            {
+                pl.bw_rg_ns = 1;
+                pl.bw_rg_nh = level.bw_rg_z;
+                pl.bw_rg_pv = strtok(level.bw_rg_pnu[pl.bw_rg_no], " ");
+                if (isdefined(pl.bw_rg_pk))
+                {
+                    pl iprintlnbold("Hold use: full ammo, 2500");
+                }
+                else if (pl.bw_rg_pv[3] == "p")
+                {
+                    pl iprintlnbold("Hold use: Pack-a-Punch, 5000");
+                }
+            }
+            if (!(pl usebuttonpressed()))
+            {
+                pl.bw_rg_nh = level.bw_rg_z;
+                continue;
+            }
+            pl.bw_rg_nh++;
+            if (pl.bw_rg_nh == 4)
+            {
+                pl thread bw_rg_buy();
+            }
+        }
+    }
+}
+
+bw_rg_power(spot)
+{
+    return !isdefined(spot.var_9f9432741e058419) || !isdefined(spot.var_9f9432741e058419.script_power) || utility::flag(spot.var_9f9432741e058419.script_power);
+}
+
+// the shared function "pack_a_punch / pap_weapon" (Kino's machine calls it and has taken the money): a BO3 gun in the hand gets its own upgrade
+bw_rg_shared(w, lvl, cost, a, b, c, d, e)
+{
+    if (isplayer(self) && self bw_rg_out())
+    {
+        self bw_rg_dopap();
+        return self.bw_rg_gun;
+    }
+    return self pack_a_punch::pap_weapon(w, lvl, cost, a, b, c, d, e);
 }
 
 bw_rg_putback()
@@ -213,13 +853,14 @@ bw_rg_hold()
         if (!(self bw_rg_held()))
         {
             self bw_rg_putback();
+            self bw_rg_hud("");
             wait 0.1;
             continue;
         }
         if (!isdefined(self.bw_rg_x))
         {
             self.bw_rg_x = spawn("script_model", self geteye());
-            self.bw_rg_x setmodel("bw_g_" + level.bw_rg_key[self.bw_rg_no]);
+            self.bw_rg_x setmodel(self bw_rg_model());
             self.bw_rg_x notsolid();
             self.bw_rg_x showonlytoplayer(self);
             self.bw_rg_dn = 14;
@@ -229,14 +870,21 @@ bw_rg_hold()
             self.bw_rg_off = 1;
             self disableweapons();
         }
+        self bw_rg_maxed();
         if (self weaponswitchbuttonpressed())
         {
+            if (isdefined(self.bw_rg_bag))
+            {
+                self bw_rg_swap();
+                continue;
+            }
             self bw_rg_other();
             continue;
         }
         self bw_rg_trigger();
         self bw_rg_load();
         self bw_rg_follow();
+        self bw_rg_hudnow();
         waitframe();
     }
 }
@@ -267,6 +915,12 @@ bw_rg_trigger()
     self.bw_rg_rr = anglestoright(self getplayerangles());
     self.bw_rg_uu = anglestoup(self getplayerangles());
     self.bw_rg_e = self geteye();
+    self bw_rg_play("f");
+    self.bw_rg_mz = self bw_rg_muz();
+    if (self.bw_rg_k != "m" && self.bw_rg_k != "f" && !(self adsbuttonpressed()))
+    {
+        self bw_rg_glow("bw_fx_flash_" + self.bw_rg_mv[6], self.bw_rg_mz, combineangles(self getplayerangles(), (level.bw_rg_z, level.bw_rg_z, randomint(360))), 0.05);
+    }
     self bw_rg_shot();
     if (self.bw_rg_cl < 1)
     {
@@ -280,24 +934,40 @@ bw_rg_shot()
     switch (self.bw_rg_k)
     {
         case "t":
-            self bw_rg_cone(1200, 0.6, 100000, 12);
-            playfx(level.bw_rg_fx, self.bw_rg_e + self.bw_rg_ff * 110);
+            self bw_rg_cone(self.bw_rg_cf, 0.6, 100000, 12);
+            self thread bw_rg_air(self bw_rg_muz(), self getplayerangles());
             earthquake(0.6, 0.8, self.origin, 400);
             return;
         case "f":
             self bw_rg_cone(450, 0.9, self.bw_rg_dm, 4);
+            if (self.bw_rg_n % 3 == 1)
+            {
+                self bw_rg_hitat();
+                if (distance(self.bw_rg_h, self.bw_rg_e) > 260)
+                {
+                    self.bw_rg_h = self.bw_rg_e + self.bw_rg_ff * 260;
+                }
+                self bw_rg_boom("f", self.bw_rg_h);
+            }
             return;
         case "m":
             self bw_rg_cone(95, 0.5, self.bw_rg_dm, 2);
             return;
         case "w":
             self bw_rg_hitat();
+            self bw_rg_zap(self bw_rg_muz(), self.bw_rg_h, 0.2);
+            self bw_rg_boom("e", self.bw_rg_h);
+            self bw_rg_play("i");
             self thread bw_rg_chain(self.bw_rg_h);
             return;
         case "r":
             self bw_rg_hitat();
-            playfx(level.bw_rg_fx, self.bw_rg_h);
-            radiusdamage(self.bw_rg_h, 130, self.bw_rg_dm, self.bw_rg_dm / 2, self, "MOD_EXPLOSIVE");
+            self.bw_rg_fk = level.bw_rg_fxk[self.bw_rg_no];
+            if (self.bw_rg_fk == "1" || self.bw_rg_fk == "2")
+            {
+                self thread bw_rg_ray(self.bw_rg_fk, self.bw_rg_e + self.bw_rg_ff * 30 - self.bw_rg_uu * 5 + self.bw_rg_rr * 4, self.bw_rg_h);
+            }
+            self thread bw_rg_land(self.bw_rg_fk, self.bw_rg_h, 0.05 + distance(self.bw_rg_h, self.bw_rg_e) / 4000, self.bw_rg_dm, 130);
             return;
     }
     self.bw_rg_w = self.bw_rg_sp;
@@ -305,17 +975,105 @@ bw_rg_shot()
     {
         self.bw_rg_w = self.bw_rg_sp / 4;
     }
+    self.bw_rg_tz = [];
+    self.bw_rg_tw = [];
+    self.bw_rg_th = [];
+    self.bw_rg_tp = [];
     for (self.bw_rg_q = level.bw_rg_z; self.bw_rg_q < self.bw_rg_pl; self.bw_rg_q++)
     {
         self.bw_rg_g = self.bw_rg_e + self.bw_rg_ff * 1000 + self.bw_rg_rr * randomfloatrange(level.bw_rg_z - self.bw_rg_w, self.bw_rg_w) + self.bw_rg_uu * randomfloatrange(level.bw_rg_z - self.bw_rg_w, self.bw_rg_w);
         self.bw_rg_g = self.bw_rg_e + (self.bw_rg_g - self.bw_rg_e) * 5;
         if (getdvarint("bw_rg_mode", 1) == 1)
         {
+            self bw_rg_aim(self.bw_rg_g, self.bw_rg_dm);
             magicbullet(self.bw_rg_gun, self.bw_rg_e + self.bw_rg_ff * 12, self.bw_rg_g, self);
         }
         else
         {
-            self bw_rg_hurt(self.bw_rg_g, self.bw_rg_dm);
+            self bw_rg_aim(self.bw_rg_g, self.bw_rg_dm);
+        }
+    }
+    if (self.bw_rg_tz.size > level.bw_rg_z)
+    {
+        self thread bw_rg_rest(self.bw_rg_tz, self.bw_rg_tw, self.bw_rg_th, self.bw_rg_tp, self.bw_rg_e);
+    }
+}
+
+// who stands in the way of this bullet, and how much it has to do there
+bw_rg_aim(to, dmg)
+{
+    self.bw_rg_o = trace::ray_trace(self.bw_rg_e, to, self);
+    if (!isdefined(self.bw_rg_o) || !isdefined(self.bw_rg_o["entity"]) || !isai(self.bw_rg_o["entity"]) || !isalive(self.bw_rg_o["entity"]))
+    {
+        return;
+    }
+    self.bw_rg_az = self.bw_rg_o["entity"];
+    if (isdefined(self.bw_rg_o["position"]) && self.bw_rg_o["position"][2] - self.bw_rg_az.origin[2] > 58)
+    {
+        dmg = dmg * self.bw_rg_hd;
+    }
+    for (self.bw_rg_ai = level.bw_rg_z; self.bw_rg_ai < self.bw_rg_tz.size; self.bw_rg_ai++)
+    {
+        if (self.bw_rg_tz[self.bw_rg_ai] == self.bw_rg_az)
+        {
+            self.bw_rg_tw[self.bw_rg_ai] = self.bw_rg_tw[self.bw_rg_ai] + dmg;
+            return;
+        }
+    }
+    if (!isdefined(self.bw_rg_az.bw_rg_py))
+    {
+        self.bw_rg_az.bw_rg_py = level.bw_rg_z;
+    }
+    self.bw_rg_ai = self.bw_rg_tz.size;
+    self.bw_rg_tz[self.bw_rg_ai] = self.bw_rg_az;
+    self.bw_rg_tw[self.bw_rg_ai] = dmg;
+    self.bw_rg_th[self.bw_rg_ai] = self.bw_rg_az.health;
+    self.bw_rg_tp[self.bw_rg_ai] = self.bw_rg_az.bw_rg_py;
+}
+
+// BO7's bullet does what the BO7 gun does. What is missing to BO3's damage comes on top. BO7 lets only a part of a script's bullet through
+// (12-04 live: 110 became 11): what really arrived is measured and made up for with the next one
+bw_rg_rest(zs, want, had, paid, from)
+{
+    self endon("disconnect");
+    wait 0.05;
+    if (!isdefined(self.bw_rg_ds))
+    {
+        self.bw_rg_ds = 8;
+    }
+    for (i = level.bw_rg_z; i < zs.size; i++)
+    {
+        z = zs[i];
+        if (!isdefined(z) || !isalive(z))
+        {
+            continue;
+        }
+        got = had[i] - z.health - (z.bw_rg_py - paid[i]);
+        self.bw_rg_gt = got;                                // for tests: what BO7's bullet did
+        more = want[i] - got;
+        if (more < 5)
+        {
+            continue;
+        }
+        h = z.health;
+        z dodamage(int(more * self.bw_rg_ds), from, self, self, "MOD_RIFLE_BULLET");
+        if (!isdefined(z) || !isalive(z))
+        {
+            continue;
+        }
+        if (z.health < h)
+        {
+            z.bw_rg_py = z.bw_rg_py + h - z.health;
+            self.bw_rg_gm = h - z.health;                   // for tests: what came on top
+            self.bw_rg_ds = self.bw_rg_ds * more / (h - z.health);
+            if (self.bw_rg_ds < 1)
+            {
+                self.bw_rg_ds = 1;
+            }
+            if (self.bw_rg_ds > 25)
+            {
+                self.bw_rg_ds = 25;
+            }
         }
     }
 }
@@ -328,15 +1086,6 @@ bw_rg_hitat()
     if (isdefined(self.bw_rg_o) && isdefined(self.bw_rg_o["position"]))
     {
         self.bw_rg_h = self.bw_rg_o["position"] - self.bw_rg_ff * 6;
-    }
-}
-
-bw_rg_hurt(to, dmg)
-{
-    self.bw_rg_o = trace::ray_trace(self.bw_rg_e, to, self);
-    if (isdefined(self.bw_rg_o) && isdefined(self.bw_rg_o["entity"]) && isai(self.bw_rg_o["entity"]) && isalive(self.bw_rg_o["entity"]))
-    {
-        self.bw_rg_o["entity"] dodamage(dmg, self.bw_rg_e, self, self, "MOD_RIFLE_BULLET");
     }
 }
 
@@ -367,13 +1116,13 @@ bw_rg_cone(far, cosine, dmg, most)
     }
 }
 
-// the lightning: the nearest zombie, then the next one from there, up to 10
+// the lightning: the nearest zombie, then the next one from there, up to 10 (upgraded 15)
 bw_rg_chain(at)
 {
     self endon(#"disconnect");
     self.bw_rg_ca = at;
     self.bw_rg_cr = 200;
-    for (self.bw_rg_cn = level.bw_rg_z; self.bw_rg_cn < 10; self.bw_rg_cn++)
+    for (self.bw_rg_cn = level.bw_rg_z; self.bw_rg_cn < self.bw_rg_cx; self.bw_rg_cn++)
     {
         self.bw_rg_cb = undefined;
         self.bw_rg_cd = self.bw_rg_cr;
@@ -390,9 +1139,10 @@ bw_rg_chain(at)
         {
             return;
         }
+        self bw_rg_zap(self.bw_rg_ca + (level.bw_rg_z, level.bw_rg_z, 40), self.bw_rg_cb.origin + (level.bw_rg_z, level.bw_rg_z, 40), 0.25);
         self.bw_rg_ca = self.bw_rg_cb.origin;
         self.bw_rg_cr = 300;
-        playfx(level.bw_rg_fx, self.bw_rg_ca + (int("0"), int("0"), 40));
+        self bw_rg_boom("e", self.bw_rg_ca + (int("0"), int("0"), 40));
         self.bw_rg_cb dodamage(self.bw_rg_cb.health + 666, self.origin, self, self, "MOD_EXPLOSIVE");
         wait 0.15;
     }
@@ -419,6 +1169,7 @@ bw_rg_load()
     if (self.bw_rg_k != "m" && self.bw_rg_cl < self.bw_rg_cm && self.bw_rg_re > level.bw_rg_z && gettime() - self.bw_rg_t > 250 && (self.bw_rg_cl < 1 || self reloadbuttonpressed()))
     {
         self.bw_rg_rl = gettime() + self.bw_rg_rt;
+        self bw_rg_play("r");
     }
 }
 
@@ -426,6 +1177,7 @@ bw_rg_load()
 bw_rg_other()
 {
     self bw_rg_putback();
+    self bw_rg_hud("");
     wait 0.1;
     self.bw_rg_l = self getweaponslistprimaries();
     for (self.bw_rg_j = level.bw_rg_z; self.bw_rg_j < self.bw_rg_l.size; self.bw_rg_j++)
@@ -442,18 +1194,25 @@ bw_rg_other()
 // in the hand: right and low; aiming: the sight in the middle of the screen
 bw_rg_follow()
 {
+    self.bw_rg_nw = self bw_rg_model();
+    if (!isdefined(self.bw_rg_x.bw_rg_is) || self.bw_rg_x.bw_rg_is != self.bw_rg_nw)
+    {
+        self.bw_rg_x.bw_rg_is = self.bw_rg_nw;
+        self.bw_rg_x setmodel(self.bw_rg_nw);
+    }
     self.bw_rg_aa = self getplayerangles();
     self.bw_rg_ff = anglestoforward(self.bw_rg_aa);
     self.bw_rg_ll = anglestoleft(self.bw_rg_aa);
     self.bw_rg_uu = anglestoup(self.bw_rg_aa);
     self.bw_rg_go = level.bw_rg_z;
-    if (self.bw_rg_rl > level.bw_rg_z)
+    self.bw_rg_hv = issubstr(self.bw_rg_nw, "bw_v_");
+    if (self.bw_rg_rl > level.bw_rg_z && !(issubstr(self.bw_rg_nw, "_r")))
     {
         self.bw_rg_go = 14;
     }
     self.bw_rg_dn = self.bw_rg_dn + (self.bw_rg_go - self.bw_rg_dn) * 0.2;
     self.bw_rg_go = level.bw_rg_z;
-    if (self adsbuttonpressed() && self.bw_rg_rl < 1 && self.bw_rg_k != "m")
+    if ((self adsbuttonpressed() || isdefined(self.bw_rg_tad)) && self.bw_rg_rl < 1 && self.bw_rg_k != "m")
     {
         self.bw_rg_go = 1;
     }
@@ -475,9 +1234,34 @@ bw_rg_follow()
     {
         self.bw_rg_bb = sin(gettime() * 0.6) * 0.4;
     }
+    if (self.bw_rg_hv)                                     // BO3's hands: the model is already in front of the eye
+    {
+        self.bw_rg_kk = self.bw_rg_kk * 0.4;
+        if (issubstr(self.bw_rg_nw, "_f"))
+        {
+            self.bw_rg_kk = level.bw_rg_z;
+        }
+        // aiming: the whole picture moves until the sight stands in the middle (a wonder gun has its own aiming picture)
+        self.bw_rg_vp = strtok(level.bw_rg_vw[self.bw_rg_no], " ");
+        self.bw_rg_al = int(self.bw_rg_vp[7]) / 10 * self.bw_rg_ad;
+        self.bw_rg_au = int(self.bw_rg_vp[8]) / 10 * self.bw_rg_ad;
+        if (self.bw_rg_vp[level.bw_rg_z] == "a")
+        {
+            self.bw_rg_al = level.bw_rg_z;
+            self.bw_rg_au = level.bw_rg_z;
+        }
+        self.bw_rg_x.origin = self geteye() - self.bw_rg_ff * self.bw_rg_kk + self.bw_rg_ll * self.bw_rg_al + self.bw_rg_uu * (self.bw_rg_bb * 0.5 - self.bw_rg_dn + self.bw_rg_au);
+        self.bw_rg_x.angles = combineangles(self.bw_rg_aa, (level.bw_rg_z - self.bw_rg_kk * 0.5, level.bw_rg_z, level.bw_rg_z));
+        return;
+    }
     self.bw_rg_ow = getdvarfloat("bw_rg_fwd", 14) + self.bw_rg_bk * 0.4 - self.bw_rg_kk;
     self.bw_rg_ol = (level.bw_rg_z - getdvarfloat("bw_rg_right", 6)) * (1 - self.bw_rg_ad);
-    self.bw_rg_ou = (level.bw_rg_z - getdvarfloat("bw_rg_low", 10)) * (1 - self.bw_rg_ad) - (self.bw_rg_si + 0.3) * self.bw_rg_ad;
+    self.bw_rg_ou = (level.bw_rg_z - getdvarfloat("bw_rg_low", 8)) * (1 - self.bw_rg_ad) - (self.bw_rg_si + 0.3) * self.bw_rg_ad;
     self.bw_rg_x.origin = self geteye() + self.bw_rg_ff * self.bw_rg_ow + self.bw_rg_ll * self.bw_rg_ol + self.bw_rg_uu * (self.bw_rg_ou - self.bw_rg_dn + self.bw_rg_bb);
-    self.bw_rg_x.angles = combineangles(self.bw_rg_aa, (level.bw_rg_z - self.bw_rg_kk, level.bw_rg_z, level.bw_rg_z));
+    self.bw_rg_tl = level.bw_rg_z - self.bw_rg_kk;
+    if (level.bw_rg_key[self.bw_rg_no] == "staff")         // the staff model stands upright
+    {
+        self.bw_rg_tl = self.bw_rg_tl + 62;
+    }
+    self.bw_rg_x.angles = combineangles(self.bw_rg_aa, (self.bw_rg_tl, level.bw_rg_z, level.bw_rg_z));
 }

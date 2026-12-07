@@ -816,6 +816,9 @@ def _load_inputs(characters_path, hero_bodies_path):
 def _cli(argv):
     import argparse
     ap = argparse.ArgumentParser(description="Route B body re-match for Blackwing Character Maker")
+    ap.add_argument("--config", help="JSON config file for scoring thresholds and filters")
+    ap.add_argument("--profile", action="store_true", help="enable performance profiling")
+    ap.add_argument("--timing-report", help="write timing report to JSON file")
     sub = ap.add_subparsers(dest="cmd", required=True)
     ck = sub.add_parser("check", help="audit a roster")
     ck.add_argument("characters")
@@ -834,10 +837,29 @@ def _cli(argv):
     rp.add_argument("--hero-bodies")
     rp.add_argument("--out")
     a = ap.parse_args(argv)
-
-    heroes, data, bodies = _load_inputs(a.characters, getattr(a, "hero_bodies", None))
-    rows, summary = audit(heroes, bodies)
-    mismatches = mismatch_rows(heroes, bodies)
+    
+    # Load config
+    config = load_config(a.config) if a.config else None
+    
+    # Apply profile settings from config
+    if config and config.get("performance", {}).get("profile"):
+        a.profile = True
+    if config and config.get("performance", {}).get("timing_report"):
+        a.timing_report = config["performance"]["timing_report"]
+    
+    timing = {}
+    def timed(name, func, *args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        timing[name] = elapsed
+        if a.profile:
+            log.info(f'TIMING: {name} took {elapsed:.3f}s')
+        return result
+    
+    heroes, data, bodies = timed("load_inputs", _load_inputs, a.characters, getattr(a, "hero_bodies", None))
+    rows, summary = timed("audit", audit, heroes, bodies)
+    mismatches = timed("mismatch_rows", mismatch_rows, heroes, bodies)
 
     if a.cmd == "check":
         text = render_report(rows, summary, mismatches=mismatches)
@@ -851,6 +873,7 @@ def _cli(argv):
                  summary["zombie_body_human"], summary["headless_body"],
                  summary["not_in_zombies"], summary["junk_body"],
                  summary["needs_rematch"], summary["body_mismatch"]))
+        _output_timing(a, timing)
         return 1 if summary["needs_rematch"] or summary["body_mismatch"] else 0
 
     if a.cmd == "report":
@@ -861,21 +884,22 @@ def _cli(argv):
             print("wrote %s" % a.out)
         else:
             print(text, end="")
+        _output_timing(a, timing)
         return 0
 
     # rematch
     if getattr(a, "pool_lua", None):
-        pool = load_lua_pool(a.pool_lua)
+        pool = timed("load_lua_pool", load_lua_pool, a.pool_lua)
         pool_name = "forge-pool"
     else:
-        pool = load_observed_pool(heroes, bodies)
+        pool = timed("load_observed_pool", load_observed_pool, heroes, bodies)
         pool_name = "observed"
-    fix, nogood, stats = rematch(heroes, bodies, pool, pool_name)
+    fix, nogood, stats = timed("rematch", rematch, heroes, bodies, pool, pool_name)
     # After-summary must audit against the FIXED hero_bodies too:
     # a fixed hero's old entry still says zombies False / old body.
-    new_data, new_bodies, n_changed, n_mis = apply_fix(data, bodies, fix)
+    new_data, new_bodies, n_changed, n_mis = timed("apply_fix", apply_fix, data, bodies, fix)
     fixed_heroes = new_data.get("heroes") if isinstance(new_data, dict) else new_data
-    _rows_after, after = audit([h for h in fixed_heroes if isinstance(h, dict) and h.get("idx") != 0],
+    _rows_after, after = timed("audit_after", audit, [h for h in fixed_heroes if isinstance(h, dict) and h.get("idx") != 0],
                                new_bodies)
     text = render_report(rows, summary, fix=fix, nogood=nogood,
                          stats=stats, mismatches=mismatches)
@@ -902,7 +926,26 @@ def _cli(argv):
              after["zombie_body_human"], summary["zombie_body_human"],
              after["headless_body"], summary["headless_body"],
              after["not_in_zombies"], summary["not_in_zombies"]))
+    _output_timing(a, timing)
     return 0
+
+
+def _output_timing(a, timing):
+    """Output timing report if requested."""
+    if a.profile or a.timing_report:
+        timing_report = {
+            "total_time": sum(timing.values()),
+            "breakdown": timing,
+            "config_used": a.config is not None,
+        }
+        if a.timing_report:
+            with open(a.timing_report, 'w', encoding='utf-8') as f:
+                json.dump(timing_report, f, indent=2)
+            log.info(f'Timing report written to {a.timing_report}')
+        if a.profile:
+            log.info(f'Total time: {timing_report["total_time"]:.3f}s')
+            for name, t in timing.items():
+                log.info(f'  {name}: {t:.3f}s ({t/timing_report["total_time"]*100:.1f}%)')
 
 
 if __name__ == "__main__":

@@ -769,7 +769,7 @@ def _run(cmd, env=None, timeout=1500, cwd=None):
 
 
 def compile_one(path, work):
-    """acts gscc -g bo7_19 -p pc + gscd GetZero count -> (ok, detail)"""
+    """acts gscc -g bo7 -p pc + gscd GetZero count -> (ok, detail)"""
     acts = _acts()
     if not acts or not os.path.isfile(acts):
         return None, "acts.exe not found: not compiled"
@@ -777,7 +777,7 @@ def compile_one(path, work):
     base = os.path.join(work, os.path.splitext(os.path.basename(path))[0] + "_pc")
     if os.path.isfile(base + ".gscc"):
         os.remove(base + ".gscc")
-    code, out = _run([acts, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, path], cwd=os.path.dirname(acts))
+    code, out = _run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, path], cwd=os.path.dirname(acts))
     if code != 0 or not os.path.isfile(base + ".gscc"):
         return False, "compile failed: " + out.strip()[-1200:]
     asm = base + "_asm"
@@ -840,7 +840,7 @@ def build(full=True, log=print, stage_root=None):
     except Exception as e:  # noqa: BLE001
         step("builtin audit", None, repr(e))
     ok, det = compile_one(gsc_path, os.path.join(root, "work", "single"))
-    if not step("compiles alone (acts bo7_19), no literal zero", ok if ok is not None else None, det) and ok is False:
+    if not step("compiles alone (acts bo7), no literal zero", ok if ok is not None else None, det) and ok is False:
         return res
     if full:
         kr = _kronos()

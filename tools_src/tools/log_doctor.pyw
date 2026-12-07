@@ -740,6 +740,11 @@ def analyze(path, rules=None, prev_path="auto", session=-1, _depth=0, crash_path
     res["problems"] = plist
     res["error_count"] = sum(1 for p in plist if p["severity"] >= 70)
     res["warn_count"] = sum(1 for p in plist if 30 <= p["severity"] < 70)
+    try:  # TOOL-UPGRADE-103 (Claude 4): Stock Mod Zones served/accepted/loaded per kmod zone, pid freshness checked
+        import log_doctor_smz
+        res["smz"] = log_doctor_smz.smz_section(path, pid)
+    except Exception as e:  # noqa: BLE001 - never let the SMZ section break the analysis
+        res["smz"] = {"found": False, "why": "%s: %s" % (type(e).__name__, e)}
 
     # ---- diff -----------------------------------------------------------------------------------------------
     res["diff"] = None
@@ -848,6 +853,10 @@ def report_text(res, max_rows=40):
     if md["disabled_now_mods_json"]:
         o.append("- Disabled in mods.json (today): %s" % ", ".join(md["disabled_now_mods_json"]))
     o.append("- Menus opened: %s" % ("; ".join(m["label"] for m in res["menus"]) or "(none seen)"))
+    if res.get("smz") is not None:
+        import log_doctor_smz
+        o.append("")
+        o.extend(log_doctor_smz.report_lines(res["smz"]))
     if res["matches"]:
         for i, m in enumerate(res["matches"], 1):
             o.append("- Match %d (line %d): %s, mode %s%s" % (i, m["line"], m["map_label"], m["mode"] or "?",
@@ -1178,6 +1187,11 @@ def gui():
         put(t_sum, "Log        %s\n" % res["log"])
         put(t_sum, "pid        %s   started %s  (%s)\n" % (res["pid"], res["start"], res["start_source"]))
         put(t_sum, "Size       %s KB, %s lines, last write %s\n" % (res["size_kb"], res["line_count"], res["last_write"]))
+        if res.get("smz") is not None:
+            import log_doctor_smz
+            for ln in log_doctor_smz.report_lines(res["smz"]):
+                put(t_sum, ("Stock Mod Zones\n" if ln.startswith("##") else "SMZ        " + ln[2:] + "\n"),
+                    "h" if ln.startswith("##") else None)
         put(t_sum, "Ended      ")
         put(t_sum, res["ending"]["text"] + "\n\n", "FAIL" if endk in ("crash", "error") else
             ("WAIT" if endk == "running" else "PASS"))

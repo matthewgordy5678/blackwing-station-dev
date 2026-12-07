@@ -29,7 +29,7 @@ for raw in [*(registry.get("helpers") or []), *(registry.get("data_files") or []
         registered.append((str(path), bundle_destination(path)))
 datas = list(dict.fromkeys(registered))
 hiddenimports = [
-    "blackwing_client.app", "blackwing_client.core", "blackwing_client.companion",
+    "blackwing_client.app", "blackwing_client.core", "blackwing_client.companion", "blackwing_client.tool_packages",
     "bo7_native.runtime_sdk", "bo7_native.multi_backend_sdk", "bo7_native.modular_room_adapter", "bo7_native.world_compiler", "bo7_native.full_pipeline", "bo7_native.script_compat_layer", "bo7_native.xmodel_payload_adapter",
     "bw_material_converter", "bw_lighting_converter", "bw_build_cache", "map_build_cache",
     "loader_contract", "prepare_handoff", "bo3_map_intermediate", "port_bo3_map_oldcod", "bw_compat", "bw_paths",

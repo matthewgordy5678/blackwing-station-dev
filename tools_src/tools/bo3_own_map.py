@@ -253,6 +253,15 @@ class Solid:
                 if best is None or c[0] < best[0]:
                     best = c
         if best is None:
+            # HARVEST-RECIPE-057 (Claude 6, 12-07): `at` is the door brush CENTRE; a brush taller than ~220 puts it more
+            # than 110 above its own floor, so no column matched (Harvest door_docks / door_fields, 256 tall).
+            # Retry once from 96 lower; doors that already found an opening never reach this line.
+            if not getattr(self, '_bw_low', False):
+                self._bw_low = True
+                try:
+                    return self.opening(x, y, z - 96)
+                finally:
+                    self._bw_low = False
             return None
         _c, al, mx, my, w = best
         return {'along': al, 'pos': [round(float(mx), 1), round(float(my), 1)], 'width': int(w), 'z': self.floor(mx, my, z, up=130)}
@@ -260,6 +269,23 @@ class Solid:
 
 def folder(o, *p):
     return os.path.join(o.out, '_own', o.map, *p)
+
+
+def live_out_report(o, live):
+    """--scratch-check: where a run of this map would write; nothing is written."""
+    f = folder(o)
+    rows = ['bo3_own_map scratch-check for %s' % o.map,
+            '  --out      %s%s' % (o.out, '   <- LIVE default recipe folder (needs --allow-live-out)' if live else '   (not the live folder)'),
+            '  writes     %s  (recipe.json, solid.json, data.gsc, pictures, logs)' % f,
+            '  mods       %s' % o.mods]
+    if os.path.isdir(f):
+        for n in sorted(os.listdir(f))[:40]:
+            q = os.path.join(f, n)
+            if os.path.isfile(q):
+                rows.append('  exists     %-28s %10d bytes  would be rewritten by its step' % (n, os.path.getsize(q)))
+    else:
+        rows.append('  (folder does not exist yet)')
+    return '\n'.join(rows)
 
 
 def save(o, r):
@@ -438,6 +464,16 @@ def center(r):
     return np.array([round((f[0] + f[3]) / 2), round((f[1] + f[4]) / 2), round(r['start_floor'])], float)
 
 
+def glow_arg(t):
+    """--glow: one number, or "r,g,b" (a colour tint of all light pictures; custom_ff_core.glow_strength takes both)"""
+    v = [float(x) for x in str(t).split(',')]
+    if len(v) == 1:
+        return v[0]
+    if len(v) != 3 or min(v) < 0:
+        raise argparse.ArgumentTypeError('--glow takes one number or r,g,b')
+    return tuple(v)
+
+
 def shine(o):
     import custom_ff_core as C
     C.MATERIAL_PATCH = C.glow_strength(o.glow)
@@ -469,8 +505,9 @@ def one_piece(o, r, i, p, only=False):
             'most': 5 if not p['ring'] else 2, 'gain': o.gain, 'lift': o.lift, 'sky_gain': o.sky, 'pixels': 230e6 if not p['ring'] else 90e6, 'only': only}
     tell = lambda *a: say('[%d]' % (i + 1), *a)
     tell('piece', i + 1, 'of', len(r['pieces']), p)
-    R.build(glb, fo, lo, hi, at, o.out, p['tris'], 260 if not p['ring'] else 150, 512 if not p['ring'] else 256, skip=moving(r), shown='%s %d' % (r['title'], i + 1),
-            maps=(r['host'],), detail=p['detail'], baked=bake, log=tell)
+    cap = getattr(o, 'cap', 0) or (512 if not p['ring'] else 256)            # KINO-ZONE-ONE-006: --cap raises the picture size (default unchanged)
+    R.build(glb, fo, lo, hi, at, o.out, p['tris'], 260 if not p['ring'] else 150, cap, skip=moving(r), shown='%s %d' % (r['title'], i + 1),
+            maps=(r['host'],), detail=p['detail'], baked=bake, log=tell, **({'prio': o.prio} if getattr(o, 'prio', None) else {}))
     if only:
         return fo
     with open(os.path.join(o.out, fo, 'bw_models.json'), encoding='utf-8') as f:
@@ -493,8 +530,29 @@ def side_by_side(o):
     return max(1, min(4, int(free // 3), (os.cpu_count() or 4) // 4))
 
 
+def one_zone(o, r):
+    """KINO-ZONE-ONE-006: rebuild ONE existing zone (--only-zone bw_own_theater_03) with the recorded pieces and build settings,
+    into --out (staging only); the recipe is not saved, no other zone is touched"""
+    rows = sorted(r.get('pieces') or [], key=lambda p: bool(p['ring']))
+    hit = [(i, p) for i, p in enumerate(rows) if p.get('folder') == o.only_zone]
+    if not hit:
+        raise SystemExit('no zone %s in the recipe (zones: %s)' % (o.only_zone, ', '.join(p.get('folder', '?') for p in rows)))
+    b = r.get('build') or {}
+    for k in ('gain', 'sky', 'glow', 'lift'):
+        if k in b and not (k == 'gain' and o.gain):
+            setattr(o, k, b[k])
+    if not o.gain:
+        raise SystemExit('the recipe has no measured gain; give --gain')
+    o.relight = True
+    for i, p in hit:
+        one_piece(o, r, i, p)
+    return hit[0][1]['folder']
+
+
 def step_look(o):
     r = load(o)
+    if getattr(o, 'only_zone', None):
+        return one_zone(o, r)
     if not r.get('pieces') or o.again == 'look':
         r['pieces'] = pieces(o, r)
         save(o, r)
@@ -715,17 +773,43 @@ def run(o):
             say('=====', s, 'ready in %d s' % (time.time() - t))
 
 
+def prio_arg(s):
+    out = [tuple(float(v) for v in q.split(',')) for q in s.split(';') if q.strip()]
+    if not out or any(len(q) != 4 or q[3] <= 0 for q in out):
+        raise argparse.ArgumentTypeError('spots are x,y,z,radius separated by ;')
+    return out
+
+
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('map'); a.add_argument('--out', default=OUT); a.add_argument('--mods', default=MODS); a.add_argument('--step', choices=STEPS); a.add_argument('--again', choices=STEPS)
     a.add_argument('--look-only', action='store_true')
+    a.add_argument('--allow-live-out', action='store_true', help='write into the LIVE default --out (%s): recipe.json / data.gsc / pictures of _own/<map> are the ones every later build reads' % OUT)
+    a.add_argument('--scratch-check', action='store_true', help='only print where this run would write (and whether that is the live folder); writes nothing')
+    a.add_argument('--only-zone', default=None, help='rebuild only this existing zone folder (e.g. bw_own_theater_03) into --out; needs --out outside kronos/mods')
+    a.add_argument('--prio', type=prio_arg, default=None, help='opt-in: x,y,z,r[;x,y,z,r...] BO3 spots whose materials are kept first (same limits)')
+    a.add_argument('--cap', type=int, default=0, help='largest picture side of the zone pictures (0 = 512, ring 256 as before)')
     a.add_argument('--relight', action='store_true', help='same rooms, only another --gain / --sky / --glow (quick: the light rays are kept)')
     a.add_argument('--jobs', type=int, default=0, help='pieces made at the same time (0 = what the PC can take)')
     a.add_argument('--zones', type=int, default=4, help='zones for the rooms themselves'); a.add_argument('--tris', type=int, default=420000, help='triangles of one zone')
     a.add_argument('--reach', type=int, default=1500, help='how much country around the rooms'); a.add_argument('--gain', type=float, default=0, help='how strong the BO3 lamps are, 0 = measured for this map'); a.add_argument('--sky', type=float, default=12)
     a.add_argument('--lift', type=float, default=1.0, help='brighter shadows: 1 = as measured, .6 = much brighter corners')
-    a.add_argument('--glow', type=float, default=GLOW, help='how strong the light pictures shine in BO7')
+    a.add_argument('--glow', type=glow_arg, default=GLOW, help='how strong the light pictures shine in BO7: one number, or r,g,b to tint the whole map (12-06 lighting overhaul, e.g. warm Kino .014,.010,.0062)')
     o = a.parse_args(argv)
+    # TOOL-UPGRADE-103 item 7 (Claude 4, 2026-12-07): side outputs (recipe.json, data.gsc, pictures) land in
+    # --out/_own/<map>; with the default --out that is the LIVE recipe folder every later build reads. Refuse it
+    # unless --allow-live-out is given; --scratch-check only prints the targets.
+    live = os.path.normcase(os.path.abspath(o.out)) == os.path.normcase(os.path.abspath(OUT))
+    if o.scratch_check:
+        print(live_out_report(o, live))
+        return
+    if live and o.map != 'list' and not o.only_zone and not o.allow_live_out:
+        raise SystemExit('refused: --out is the LIVE recipe folder %s (writes %s). For a test use --out <scratch folder>; '
+                         'for a real build add --allow-live-out. --scratch-check lists the targets.' % (OUT, folder(o)))
+    if o.only_zone:
+        if os.path.normcase(os.path.abspath(o.out)) == os.path.normcase(os.path.abspath(OUT)) or 'kronos' in o.out.lower().replace(chr(92), '/').split('/'):
+            raise SystemExit('--only-zone needs a staging --out (not the default output, not kronos/mods)')
+        o.step = 'look'
     if o.map == 'list':
         for n_ in sorted(NAMES):
             o.map = n_

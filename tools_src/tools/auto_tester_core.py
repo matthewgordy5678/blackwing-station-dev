@@ -17,6 +17,10 @@ Step types (every step may have "label", "optional": true = a failure does not s
   focus_game    {}                                       Alt-tap + SetForegroundWindow on the BO7 window, verified
   wait_log      {"regex", "timeout", "from":"mark"|"start", "fail_on":"Com_ERROR"}   wait for a poi_reg.log line
   check_log     {"regex", "expect":"present"|"absent", "from":"mark"|"start"}
+                wait_log / check_log + "log":"smz" (PROBE-TOOLING-099): read kronos\\Logs\\stock_mod_zones.log instead, where
+                Stock Mod Zones writes served / accepted / loaded zone lines (they never reach poi_reg.log). That log is
+                rewritten at every BO7 start and is read whole ("from" is ignored); a log naming another BO7 pid, or older
+                than this run when the pid is unknown, fails the step as stale.
   mark          {}                                       log mark = end of poi_reg.log now (wait_log/check_log
                                                          "from":"mark" only see newer lines)
   click         {"at":"<point name>" | [x,y], "clicks":1, "interval":0.4, "hover":false, "space":"screen"}
@@ -88,13 +92,16 @@ except ImportError:  # pragma: no cover
 SCRIPTS_DIR = os.path.join(WORKBENCH, "data", "autotest")
 POINTS_FILE = os.path.join(SCRIPTS_DIR, "points.json")
 LOG_FILE = os.path.join(COD25, "poi_reg.log")
+SMZ_LOG = os.path.join(COD25, "kronos", "Logs", "stock_mod_zones.log")   # PROBE-TOOLING-099: Stock Mod Zones' own log
+LOG_KINDS = ("game", "smz")
 RESULTS_ROOT = os.environ.get("BW_AUTOTEST_RESULTS") or (
     os.path.join(globals()["bw_paths"].logs(), "autotest") if globals().get("bw_paths") else os.path.join(WORKBENCH, "autotest_results"))
 LOG_DOCTOR = os.path.join(HERE, "log_doctor.pyw")
+HAND_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "autotest", "hand")
 GAME_EXE = "cod25-cod.exe"
 LAUNCHER_RE = re.compile(r"kronos.*launcher", re.I)
 SAFETY_FILE = os.path.join(SCRIPTS_DIR, "safety.json")
-NOT_SCRIPTS = ("points.json", "safety.json")
+NOT_SCRIPTS = ("points.json", "safety.json", "launched_pids.json")
 
 
 def _load_safety():
@@ -126,8 +133,13 @@ SECURITY_TITLE_RE = re.compile(SAFETY["block_title_regex"], re.I)
 SECURITY_EXES = {p.lower() + ".exe" for p in SAFETY["block_processes"]}
 SECURITY_RUNNING = {p.lower() + ".exe" for p in SAFETY["block_running"]}
 STEP_TYPES = ("launch", "focus_game", "wait_log", "check_log", "mark", "click", "key", "wait", "screenshot",
-              "check_pixel", "switch", "close_game", "pack_test", "overnight", "look", "hand")
-INPUT_STEPS = ("launch", "focus_game", "click", "key", "close_game", "pack_test", "overnight", "look", "hand")
+              "check_pixel", "switch", "close_game", "pack_test", "overnight", "look", "hand", "perf", "scroll")
+INPUT_STEPS = ("launch", "focus_game", "click", "scroll", "key", "close_game", "pack_test", "overnight", "look", "hand")
+# TESTER-FALSEPASS-125 (Claude 10, 2026-12-07): steps that only mean something while the BO7 this run launched still runs.
+# Once that BO7 is gone without a close_game step they are skipped (no input, no screenshot of a closed game) and the run
+# ends INCOMPLETE, never PASS. A hand step that times out (no "done") is INCOMPLETE too. Run B 12-07 printed PASS after both.
+LIVE_STEPS = ("focus_game", "click", "scroll", "key", "look", "hand", "perf", "screenshot", "check_pixel", "wait")
+GONE_RECHECK_S = 1.0   # a second tasklist look before "gone": one failed tasklist call alone does not end a run
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 # test switches: tools\<name>_switch.py, what 'on' gets, which log line means "result is in", how long to wait
@@ -585,14 +597,32 @@ def alt_tap():
     INPUT_TRACKER.end(t0)
 
 
-def bring_to_front(hwnd):
-    if user32.IsIconic(hwnd):
-        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
-    alt_tap()  # lets SetForegroundWindow work from a background process
-    time.sleep(0.1)
-    user32.SetForegroundWindow(hwnd)
-    time.sleep(0.6)
-    return user32.GetForegroundWindow() == hwnd
+def bring_to_front(hwnd, tries=5):
+    """Foreground a window. A just-started window (e.g. a freshly launched Kronos) can refuse the first attempts,
+    so retry; after the first miss also attach to the current foreground thread's input queue (the documented way
+    a background process may hand focus over), then detach again."""
+    for i in range(max(1, tries)):
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        alt_tap()  # lets SetForegroundWindow work from a background process
+        time.sleep(0.1)
+        attached = None
+        if i:
+            fg = user32.GetForegroundWindow()
+            fg_tid = user32.GetWindowThreadProcessId(fg, None) if fg else 0
+            me_tid = ctypes.windll.kernel32.GetCurrentThreadId()
+            if fg_tid and fg_tid != me_tid and user32.AttachThreadInput(me_tid, fg_tid, True):
+                attached = (me_tid, fg_tid)
+            user32.ShowWindow(hwnd, 5)  # SW_SHOW
+            user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+        if attached:
+            user32.AttachThreadInput(attached[0], attached[1], False)
+        time.sleep(0.6)
+        if user32.GetForegroundWindow() == hwnd:
+            return True
+        time.sleep(1.0)
+    return False
 
 
 def do_click(x, y, hover=False):
@@ -626,6 +656,26 @@ def _do_click(x, y, hover):
     user32.mouse_event(0xC004, ax, ay, 0, 0)  # + LEFTUP
 
 
+def do_scroll(x, y, notches):
+    """mouse wheel at screen (x, y): slide onto the spot (hover) first, then notches x 120 (negative = down)."""
+    t0 = INPUT_TRACKER.begin()
+    try:
+        vx, vy, vw, vh = (user32.GetSystemMetrics(i) for i in (76, 77, 78, 79))
+        ax = int((float(x) - vx) * 65535 / max(1, vw - 1))
+        ay = int((float(y) - vy) * 65535 / max(1, vh - 1))
+        for i in range(4):
+            user32.mouse_event(0xC001, ax + i * 6, ay, 0, 0)
+            time.sleep(0.11)
+        user32.mouse_event(0xC001, ax, ay, 0, 0)
+        time.sleep(0.3)
+        step = -1 if notches < 0 else 1
+        for _ in range(abs(int(notches))):
+            user32.mouse_event(0x0800, 0, 0, ctypes.c_uint32(step * 120 & 0xFFFFFFFF).value, 0)  # WHEEL
+            time.sleep(0.25)
+    finally:
+        INPUT_TRACKER.end(t0)
+
+
 def do_key(vk, hold=0.06):
     t0 = INPUT_TRACKER.begin()
     scan = user32.MapVirtualKeyW(vk, 0)
@@ -651,6 +701,37 @@ def pixel_at(x, y):
     finally:
         user32.ReleaseDC(None, dc)
     return c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF
+
+
+# 12-07 LAUNCH-CLICK-FIX-009 (Claude 4): the owner's 10:04 probe3b run clicked empty space at (349,635) because the
+# Play offset was measured from the window TOP for a small Kronos window, and the launcher was maximized (2560x1440,
+# rect l=t=-8). Kronos draws Play near the window BOTTOM: in that screenshot its centre was y=1284 with the window
+# bottom at 1400, so y = bottom - 116 (x stays left + 357). A two-pixel check on the button (light) against the
+# background (dark) runs before the click, so a wrong spot fails with a message instead of a blind click.
+LAUNCHER_PLAY_FROM_BOTTOM = 116
+LAUNCHER_MIN_SIZE = (480, 400)
+PLAY_CHECK_DX = 45            # sample left and right of the "Play" text (the button is ~220 px wide)
+
+
+def launcher_play_point(rect, points):
+    """(x, y, how) of the Kronos launcher Play button for this window rect; ValueError when the window cannot hold it"""
+    l, t, r, b = [int(v) for v in rect]
+    w, h = r - l, b - t
+    if w < LAUNCHER_MIN_SIZE[0] or h < LAUNCHER_MIN_SIZE[1]:
+        raise ValueError("Kronos launcher window is %dx%d (minimized or too small, need at least %dx%d): restore it, "
+                         "nothing clicked" % (w, h, LAUNCHER_MIN_SIZE[0], LAUNCHER_MIN_SIZE[1]))
+    off = points.get("launcher_play_offset", [357, 643])
+    fb = int(points.get("launcher_play_from_bottom", LAUNCHER_PLAY_FROM_BOTTOM))
+    return l + int(off[0]), b - fb, "left+%d, bottom-%d of a %dx%d window" % (int(off[0]), fb, w, h)
+
+
+def play_button_problem(samples):
+    """None when every sampled pixel looks like the light Play button; else why not (rgb tuples)"""
+    dark = [c for c in samples if c is None or min(c) < 150]
+    if dark:
+        return "pixels %s are not the light Play button (expected all channels >= 150)" % (
+            ", ".join("rgb%s" % (tuple(c),) if c is not None else "unreadable" for c in samples))
+    return None
 
 
 def esc_down():
@@ -825,10 +906,22 @@ def expand(obj, vars_):
     return obj
 
 
+def collect_problem(row):
+    """TESTER-HAND-BUTTON-125b: None when a "collect" row is a plain file under cod25 and a plain target name"""
+    if not isinstance(row, dict) or not row.get("from"):
+        return "needs {\"from\": \"<path under cod25>\", \"as\": \"<file name>\"}"
+    src = str(row["from"]).replace("\\", "/")
+    if os.path.isabs(src) or re.match(r"^[A-Za-z]:", src) or ".." in src.split("/"):
+        return "from must be a path inside cod25 (no drive, no ..)"
+    if row.get("as") is not None and not re.fullmatch(r"[A-Za-z0-9_.\-]+", str(row["as"])):
+        return "as must be a plain file name"
+    return None
+
+
 def validate_script(script, points=None):
     """list of problems ([] = fine)"""
     points = points or load_points()
-    probs = []
+    probs = ["collect: " + p for p in (collect_problem(r) for r in (script.get("collect") or [])) if p]
     for part in ("steps", "finally"):
         for i, st in enumerate(script.get(part) or []):
             t = st.get("type")
@@ -852,6 +945,21 @@ def validate_script(script, points=None):
                         probs.append(where + ": bad regex: %s" % e)
                 if not st.get("regex"):
                     probs.append(where + ": regex missing")
+            if t in ("wait_log", "check_log") and st.get("log", "game") not in LOG_KINDS:
+                probs.append(where + ": log must be one of %s" % "/".join(LOG_KINDS))
+            if t == "hand":  # TESTER-HAND-BUTTON-125b
+                try:
+                    if float(st.get("min_s", 0) or 0) > min(1800.0, float(st.get("timeout", 600))):
+                        probs.append(where + ": min_s is longer than the timeout")
+                except (TypeError, ValueError):
+                    probs.append(where + ": timeout and min_s must be numbers")
+                if st.get("until_log"):
+                    try:
+                        re.compile(st["until_log"])
+                    except re.error as e:
+                        probs.append(where + ": bad until_log regex: %s" % e)
+            if t == "perf" and not re.match(r"^[A-Za-z0-9_\-]{1,64}$", str(st.get("process", "cod25-cod"))):
+                probs.append(where + ": perf process must be a plain process name")
             if t == "key" and vk_of(st.get("name", "")) is None:
                 probs.append(where + ": unknown key %r" % st.get("name"))
             if t == "switch" and not re.fullmatch(r"[a-z0-9]+|\$\{\w+\}", str(st.get("name", ""))):
@@ -874,12 +982,116 @@ def validate_script(script, points=None):
 
 
 # -------------------------------------------------------------------------------------------- the runner --------
+# ---- Owner Playing Mode (owner 12-06): background automation never interrupts the owner's own BO7 session.
+OWNER_PLAYING_FLAG = os.path.join(os.path.dirname(HERE), "data", "autotest", "owner_playing.flag")
+LAUNCHED_PIDS_FILE = os.path.join(os.path.dirname(HERE), "data", "autotest", "launched_pids.json")
+
+
+def owner_playing_on():
+    return os.path.isfile(OWNER_PLAYING_FLAG)
+
+
+def set_owner_playing(on, note=""):
+    """Owner Playing Mode ON = every Auto Tester run stops before any input, launch or close."""
+    if on:
+        os.makedirs(os.path.dirname(OWNER_PLAYING_FLAG), exist_ok=True)
+        with open(OWNER_PLAYING_FLAG, "w", encoding="utf-8") as f:
+            f.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), note))
+    elif os.path.isfile(OWNER_PLAYING_FLAG):
+        os.remove(OWNER_PLAYING_FLAG)
+
+
+def _launched_pids():
+    try:
+        with open(LAUNCHED_PIDS_FILE, encoding="utf-8") as f:
+            return set(int(p) for p in json.load(f))
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
+def remember_launched_pid(pid):
+    """the BO7 pids this Auto Tester started; any other running BO7 belongs to the owner"""
+    if not pid:
+        return
+    keep = sorted((_launched_pids() | {int(pid)}))[-20:]
+    try:
+        os.makedirs(os.path.dirname(LAUNCHED_PIDS_FILE), exist_ok=True)
+        with open(LAUNCHED_PIDS_FILE, "w", encoding="utf-8") as f:
+            json.dump(keep, f)
+    except OSError:
+        pass
+
+
+# ---- Live test authorization (owner 12-06 08:10: "PC inactivity alone does not override owner authorization for game
+# testing"). An idle PC is NOT permission: every run that launches, clicks in or closes BO7 needs this file, written only
+# after the owner's explicit OK, with an end time. Missing, expired or unreadable = no live test.
+LIVE_AUTH_FILE = os.path.join(os.path.dirname(HERE), "data", "autotest", "live_test_authorization.json")
+
+
+def live_auth_reason(now=None, auth=None):
+    """None = the owner has authorized live game testing right now; otherwise why not. auth = the file's dict (tests)."""
+    now = time.time() if now is None else now
+    if auth is None:
+        try:
+            with open(LIVE_AUTH_FILE, encoding="utf-8") as f:
+                auth = json.load(f)
+        except (OSError, ValueError):
+            return ("no owner authorization for live game testing (%s missing) - an idle PC is not permission; "
+                    "nothing launched or pressed" % LIVE_AUTH_FILE)
+    try:
+        until = float(auth.get("until", 0))
+    except (TypeError, ValueError, AttributeError):
+        return "live test authorization unreadable - nothing launched or pressed"
+    if auth.get("by") != "owner":
+        return "live test authorization was not given by the owner - nothing launched or pressed"
+    if now >= until:
+        return "live test authorization expired %s - nothing launched or pressed" % time.strftime(
+            "%Y-%m-%d %H:%M", time.localtime(until))
+    return None
+
+
+def grant_live_auth(hours, note):
+    """Write the authorization ONLY after the owner's explicit OK (note = their words / where they gave it)."""
+    hours = max(0.25, min(float(hours), 24.0))
+    data = {"by": "owner", "granted": time.strftime("%Y-%m-%d %H:%M:%S"), "until": time.time() + hours * 3600,
+            "note": str(note)[:300]}
+    os.makedirs(os.path.dirname(LIVE_AUTH_FILE), exist_ok=True)
+    with open(LIVE_AUTH_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+    return data
+
+
+def revoke_live_auth():
+    if os.path.isfile(LIVE_AUTH_FILE):
+        os.remove(LIVE_AUTH_FILE)
+
+
+def owner_session_reason(running_pids, flag_on=None, launched=None):
+    """PURE: why a run must not start (None = may start). Running BO7 not launched by the Auto Tester = owner's."""
+    flag_on = owner_playing_on() if flag_on is None else flag_on
+    if flag_on:
+        return "Owner Playing Mode is ON (%s) - nothing pressed, launched or closed" % OWNER_PLAYING_FLAG
+    launched = _launched_pids() if launched is None else launched
+    theirs = [p for p in (running_pids or []) if p not in launched]
+    if theirs:
+        return "BO7 pid %s was not started by the Auto Tester (the owner's session) - nothing pressed or closed" % ", ".join(str(p) for p in theirs)
+    return None
+
+
 class StopRun(Exception):
     pass
 
 
 class StepFail(Exception):
     pass
+
+
+class StepSkip(StepFail):
+    """TESTER-FALSEPASS-125: a step that needs the game, after BO7 is gone: not run (status skip, the run is INCOMPLETE)"""
+
+
+class StepIncomplete(StepFail):
+    """TESTER-FALSEPASS-125: the step could not do its job (hand step timed out, BO7 gone during it): status incomplete"""
 
 
 class Safety:
@@ -930,9 +1142,11 @@ class Safety:
         front = foreground()[2] if (need_front and IS_WIN) else ""
         return idle, front, screen_size(), remote_session_report()
 
-    def wait_input_ok(self, need_front=None, log=None, cfg=None, clock=time.time):
+    def wait_input_ok(self, need_front=None, log=None, cfg=None, clock=time.time, need_idle=True):
         """block until input_gate says ready: poll every wait_poll_seconds (STOP still works, security prompts still
-        stop at once), log each new reason; StopRun after wait_timeout_seconds. Returns the 'ready' text."""
+        stop at once), log each new reason; StopRun after wait_timeout_seconds. Returns the 'ready' text.
+        need_idle=False (TESTER-HAND-BUTTON-125b, the hand step only): the owner is SUPPOSED to be active, so the idle
+        check is left out; screen, remote session, security prompts, Owner Playing Mode and authorization still count."""
         cfg = cfg or SAFETY
         poll = max(0.05, float(cfg.get("wait_poll_seconds", 10)))
         limit = float(cfg.get("wait_timeout_seconds", 1800))
@@ -944,10 +1158,17 @@ class Safety:
             self.check()
             if IS_WIN and cfg is SAFETY:
                 self.check_security()
+                # 12-06: the owner can take the PC back while a run waits: Owner Playing Mode or a revoked / expired
+                # authorization ends the wait at once (an idle PC never re-opens it)
+                held = (("Owner Playing Mode is ON - nothing pressed, launched or closed") if owner_playing_on()
+                        else live_auth_reason())
+                if held:
+                    self.stop(held)
+                    raise StopRun(self.reason)
             idle, front, wh, remote = self.probe(need_front)
             if cfg is SAFETY:  # a monitor was switched off or on while waiting: the points are fitted to the new screen
                 exp = expected_screen()
-            ok, why = input_gate(idle, front, wh, remote, cfg, need_front, exp)
+            ok, why = input_gate(idle if need_idle else float("inf"), front, wh, remote, cfg, need_front, exp)
             if ok:
                 if last is not None and log:
                     log("input gate open: " + why)
@@ -1007,7 +1228,7 @@ class Safety:
 
 class Runner:
     """runs one script. emit(kind, **kw) is called from the runner thread:
-       ('begin', steps=[(i, label)]), ('step', i=, status='run'|'ok'|'fail'|'skip', detail=), ('shot', path=, small=),
+       ('begin', steps=[(i, label)]), ('step', i=, status='run'|'ok'|'fail'|'skip'|'incomplete', detail=), ('shot', path=, small=),
        ('log', text=), ('done', result=, folder=)
        safety = a shared Safety (sub-runs); folder = results folder (default <logs>\\autotest\\<time>_<name>);
        report = False skips the poi_reg.log copy + Log Doctor at the end (sub-runs)."""
@@ -1034,6 +1255,9 @@ class Runner:
         self.records = []
         self.shots = []
         self.game_pid = None
+        self.game_gone = None      # TESTER-FALSEPASS-125: why the launched BO7 is no longer there (first time seen)
+        self.incomplete = []       # reasons this run can not be PASS (result becomes INCOMPLETE)
+        self.run_t0 = time.time()
         self._phase_final = False
         self._log_lines = []
 
@@ -1109,6 +1333,26 @@ class Runner:
     def guard_click(self, x, y, allowed_exes, allowed_pid=None):
         self.safety.guard_click(x, y, allowed_exes, allowed_pid)
 
+    # ---------------------------------------------------------------- game gone (TESTER-FALSEPASS-125)
+    def _game_gone_now(self, when=""):
+        """True once the BO7 this run launched or focused (self.game_pid) has no process any more and no close_game step
+        ended it. The first time it is logged and noted as an INCOMPLETE reason. Dry runs and runs without a game: never."""
+        if self.game_gone:
+            return True
+        if self.dry or not self.game_pid:
+            return False
+        if self.game_pid in game_pids():
+            return False
+        time.sleep(GONE_RECHECK_S)
+        if self.game_pid in game_pids():
+            return False
+        self.game_gone = "BO7 (pid %s) was gone %s at %s" % (self.game_pid, when or "before the end",
+                                                          datetime.datetime.now().strftime("%H:%M:%S"))
+        self.incomplete.append(self.game_gone[:200] + ", with no close_game step")
+        self.log("GAME GONE: %s. Steps that need the game are skipped, no screenshots; the result can not be PASS"
+                 % self.game_gone)
+        return True
+
     # ---------------------------------------------------------------- log
     def log_size(self):
         try:
@@ -1124,6 +1368,22 @@ class Runner:
         except OSError:
             return pos, ""
         return pos + len(data), data.decode("utf-8", errors="replace")
+
+    def smz_text(self):
+        """PROBE-TOOLING-099: the whole stock_mod_zones.log of THIS BO7 start (StepFail when missing or stale)"""
+        try:
+            with open(SMZ_LOG, "rb") as fh:
+                text = fh.read().decode("utf-8", errors="replace")
+            mtime = os.path.getmtime(SMZ_LOG)
+        except OSError as e:
+            raise StepFail("no stock_mod_zones.log (%s)" % e)
+        m = re.search(r"\bpid (\d+)\s*$", text.split("\n", 1)[0].strip())
+        log_pid = int(m.group(1)) if m else None
+        if self.game_pid and log_pid and log_pid != self.game_pid:
+            raise StepFail("stale stock_mod_zones.log: it names pid %s, BO7 is pid %s" % (log_pid, self.game_pid))
+        if not (self.game_pid and log_pid) and mtime < self.run_t0:
+            raise StepFail("stale stock_mod_zones.log: written before this run started (pid unknown)")
+        return text
 
     def start_pos(self, frm):
         size = self.log_size()
@@ -1142,12 +1402,46 @@ class Runner:
                 return "BO7 is already running (pid %s): not launched again" % self.game_pid
             raise StepFail("BO7 is already running; close it first (or use if_running: ok)")
         ls = launcher_windows()
+        if ls and st.get("fresh_launcher") and not game_pids():
+            # 12-06: a launcher left open for hours stuck at "Starting the game..." (no BO7 process). BO7 is not running
+            # (checked above and here), so close every launcher copy and start a fresh one below.
+            for w in ls:
+                subprocess.run(["taskkill", "/PID", str(w[1]), "/F"], capture_output=True, timeout=20)
+            time.sleep(3)
+            ls = launcher_windows()
+            self.log("fresh_launcher: closed the old Kronos launcher (BO7 was not running)")
+        me_admin = bool(pid_elevated(os.getpid()))
+        if ls and st.get("start_launcher") and me_admin and pid_elevated(ls[0][1]) is False:
+            # Kronos started without admin cannot start its driver ("the driver needs admin rights"); when this run
+            # is elevated, close that copy (BO7 is not running, checked above) and start our own elevated copy.
+            subprocess.run(["taskkill", "/PID", str(ls[0][1]), "/F"], capture_output=True, timeout=20)
+            time.sleep(2)
+            ls = launcher_windows()
+        if not ls and st.get("start_launcher"):
+            exe = os.path.join(os.path.dirname(COD25), "KronosLauncher.exe")
+            if not os.path.isfile(exe):
+                raise StepFail("KronosLauncher.exe not found at %s" % exe)
+            subprocess.Popen([exe], cwd=os.path.dirname(exe))
+            end = time.time() + float(st.get("launcher_timeout", 60))
+            while time.time() < end and not ls:
+                time.sleep(2)
+                ls = launcher_windows()
+            time.sleep(3)                                # let the launcher finish drawing before the Play click
+            ls = launcher_windows()
         if not ls:
             raise StepFail("no Kronos launcher window found (process name like 'KronosLauncher'); start it first")
         hwnd, pid, exe, title, rect = ls[0]
         if not pid_elevated(os.getpid()) and pid_elevated(pid) is not False:
             raise StepFail("the only Kronos launcher window (pid %d) runs as admin; Windows drops clicks from this "
                            "non-admin tool into it. Open our non-admin launcher, or start the Auto Tester as admin" % pid)
+        # 12-06 AUTOTEST-ADMIN-001 (Claude 4): a non-admin launcher cancels the launch ("the driver needs admin rights"),
+        # so a non-admin tester + non-admin launcher is a doomed click: fail fast with the owner-start instructions.
+        # step option allow_nonadmin_launch:true keeps the old behaviour (e.g. the driver is already loaded).
+        if not st.get("allow_nonadmin_launch"):
+            from auto_tester_admin import launch_elevation_problem
+            why = launch_elevation_problem(bool(pid_elevated(os.getpid())), pid_elevated(pid))
+            if why:
+                raise StepFail(why)
         self.check_security()
         if not bring_to_front(hwnd):
             self.stop("could not bring the Kronos launcher to the front (%r) - stopped" % title)
@@ -1161,7 +1455,16 @@ class Runner:
             do_click(tx, ty)
             self.log("clicked the launcher's Play tab at (%d,%d)" % (tx, ty))
             self.sleep(2)
-        x, y = l + int(off[0]), t + int(off[1])
+        try:
+            x, y, how = launcher_play_point((l, t, r, b), self.points)
+        except ValueError as e:
+            raise StepFail(str(e))
+        if not st.get("skip_play_check"):
+            why = play_button_problem([pixel_at(x - PLAY_CHECK_DX, y), pixel_at(x + PLAY_CHECK_DX, y)])
+            if why:
+                raise StepFail("Play button not where expected at (%d,%d) = %s: %s - nothing clicked. Fix "
+                               "launcher_play_offset[0] / launcher_play_from_bottom in data/autotest/points.json" % (x, y, how, why))
+        self.log("Play button at (%d,%d) = %s, pixel check ok" % (x, y, how))
         self.guard_click(x, y, (exe,), pid)
         t0 = time.time()
         old_mtime = os.path.getmtime(LOG_FILE) if os.path.isfile(LOG_FILE) else 0
@@ -1172,6 +1475,7 @@ class Runner:
             ps = game_pids()
             if ps:
                 self.game_pid = ps[0]
+                remember_launched_pid(ps[0])
                 break
         else:
             raise StepFail("%s did not start within %ds" % (GAME_EXE, timeout))
@@ -1202,6 +1506,8 @@ class Runner:
         rx = re.compile(st["regex"])
         fail_rx = re.compile(st.get("fail_on", "Com_ERROR")) if st.get("fail_on", "Com_ERROR") else None
         timeout = float(st.get("timeout", 60))
+        if st.get("log", "game") == "smz":
+            return self._wait_smz(st, rx, fail_rx, timeout)
         pos = self.start_pos(st.get("from", "mark"))
         buf = ""
         t0 = time.time()
@@ -1226,16 +1532,45 @@ class Runner:
                     raise StepFail("BO7 closed while waiting for /%s/" % st["regex"])
             self.sleep(0.5)
 
+    def _wait_smz(self, st, rx, fail_rx, timeout):
+        """wait_log on stock_mod_zones.log: re-read the whole (small) log until a line matches"""
+        t0 = time.time()
+        last_alive = t0
+        while True:
+            try:
+                text = self.smz_text()
+            except StepFail:
+                if time.time() - t0 > timeout:
+                    raise
+                text = ""
+            for ln in text.splitlines():
+                if rx.search(ln):
+                    return "found in stock_mod_zones.log after %ds: %s" % (time.time() - t0, ln.strip()[:200])
+                if fail_rx and fail_rx.search(ln):
+                    raise StepFail("error line in stock_mod_zones.log: %s" % ln.strip()[:200])
+            if time.time() - t0 > timeout:
+                raise StepFail("no /%s/ in stock_mod_zones.log within %ds" % (st["regex"], timeout))
+            if time.time() - last_alive > 3:
+                last_alive = time.time()
+                if self.game_pid and not game_pids():
+                    raise StepFail("BO7 closed while waiting for /%s/ in stock_mod_zones.log" % st["regex"])
+            self.sleep(1)
+
     def st_check_log(self, st):
         rx = re.compile(st["regex"])
-        _pos, text = self.read_log_from(self.start_pos(st.get("from", "mark")))
+        smz = st.get("log", "game") == "smz"
+        if smz:
+            text = self.smz_text()
+        else:
+            _pos, text = self.read_log_from(self.start_pos(st.get("from", "mark")))
         hits = [ln for ln in text.splitlines() if rx.search(ln)]
+        where = "stock_mod_zones.log" if smz else "the log"
         if st.get("expect", "present") == "absent":
             if hits:
                 raise StepFail("%d line(s) that should not be there, first: %s" % (len(hits), hits[0].strip()[:200]))
             return "absent, as expected"
         if not hits:
-            raise StepFail("no /%s/ in the log" % st["regex"])
+            raise StepFail("no /%s/ in %s" % (st["regex"], where))
         return "%d line(s), last: %s" % (len(hits), hits[-1].strip()[:200])
 
     def st_mark(self, st):
@@ -1255,6 +1590,16 @@ class Runner:
                 self.sleep(float(st.get("interval", 0.4)))
         return "clicked %s at (%d,%d)%s" % (name, x, y, " x%d" % n if n > 1 else "")
 
+    def st_scroll(self, st):
+        """{"type":"scroll","at":"<point>","notches":-3}  mouse wheel over a point (negative = down)."""
+        x, y, name, cal = self.point(st["at"], st.get("space"))
+        if cal:
+            raise StepFail("point %r is not calibrated yet (a guess)" % name)
+        n = int(st.get("notches", -3))
+        self.guard_click(x, y, (GAME_EXE,))
+        do_scroll(x, y, n)
+        return "scrolled %d at %s (%d,%d)" % (n, name, x, y)
+
     def st_key(self, st):
         vk = vk_of(st["name"])
         if vk is None:
@@ -1264,6 +1609,35 @@ class Runner:
             do_key(vk, st.get("hold", 0.06))
             self.sleep(float(st.get("interval", 0.3)) if k + 1 < int(st.get("times", 1)) else 0)
         return "pressed %s" % st["name"]
+
+    def st_perf(self, st):
+        """Read-only measurement (no input): tools/bo7_perf_monitor.run for one process - RAM, VRAM, GPU%, CPU% and,
+        with PresentMon (tools/third_party/PresentMon, needs this run to be elevated), FPS / 1% low / frame times.
+        {"process": "cod25-cod", "seconds": 60, "label": "x", "graphics": "preset text", "require_fps": true}"""
+        sys.path.insert(0, HERE)
+        import bo7_perf_monitor as pm
+        proc = str(st.get("process", pm.BO7_PROCESS))
+        res = pm.run(proc, int(st.get("seconds", 60)), float(st.get("interval", 1.0)), str(st.get("label", "autotest")),
+                     pm.DEFAULT_OUT, st.get("graphics"))
+        if not res.get("ok"):
+            raise StepFail("perf: " + str(res.get("error")))
+        try:
+            shutil.copy2(os.path.join(res["out_dir"], "summary.json"), os.path.join(self.folder, "perf_%s.json" % res["label"]))
+        except (OSError, KeyError):
+            pass
+        f, r = res.get("frames") or {}, res.get("resources") or {}
+        ws = (r.get("working_set_mb") or {}).get("avg")
+        if f.get("fps_status") == "MEASURED":
+            msg = ("%s: %.1f avg FPS, %.1f 1%% low, frame time avg %.2f / p99 %.2f ms, %d frames, RAM %s MB -> %s"
+                   % (proc, f["avg_fps"], f["low_1pct_fps"], f["frametime_avg_ms"], f["frametime_p99_ms"],
+                      f["frames"], ws, res["out_dir"]))
+        else:
+            msg = "%s: FPS UNAVAILABLE (%s), RAM %s MB -> %s" % (proc, (f.get("reason") or "")[:160], ws, res["out_dir"])
+            if st.get("require_fps"):
+                raise StepFail("perf: " + msg)
+        if res.get("exited_during_run"):
+            raise StepFail("perf: %s exited during the measurement -> %s" % (proc, res["out_dir"]))
+        return msg
 
     def st_look(self, st):
         """12-01 Test Everything: turn the view (relative mouse moves, no buttons), front window checked each move"""
@@ -1283,20 +1657,64 @@ class Runner:
     def st_hand(self, st):
         """12-04 hand control: simple orders out of data\\autotest\\hand\\cmd.txt, one per line, for at most `timeout` s. Only
         "click X Y", "move X Y", "wheel N", "key NAME", "shot NAME", "wait S", "done". Every order goes through the same checks as the other steps: only
-        inside the BO7 window, only while it is in front. Answers: hand\\out.txt"""
-        d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "autotest", "hand")
+        inside the BO7 window, only while it is in front. Answers: hand\\out.txt
+        TESTER-HAND-BUTTON-125b (Claude 10), all optional:
+          "text"      what the owner should do (out.txt "SAY ..." and the DONE window)
+          "min_s"     a 'done' sooner than this many seconds after the step started is answered "EARLY n s left" and ignored
+          "until_log" regex: the step ends OK by itself as soon as the game log shows it after the mark (e.g. the match line)
+          "button"    true: opens tools\\bw_hand_button.pyw, the owner's big DONE button (it only writes 'done' into cmd.txt),
+                      and closes it when the step ends"""
+        d = HAND_DIR
         os.makedirs(d, exist_ok=True)
         cmd, out = os.path.join(d, "cmd.txt"), os.path.join(d, "out.txt")
         if os.path.exists(cmd):
             os.remove(cmd)
         with open(out, "w", encoding="utf-8") as fh:
             fh.write("READY %s\n" % self.folder)
-        end, n = time.time() + min(1800.0, float(st.get("timeout", 600))), 0
+        limit = min(1800.0, float(st.get("timeout", 600)))
+        min_s = max(0.0, min(limit, float(st.get("min_s", 0) or 0)))   # TESTER-HAND-BUTTON-125b
+        text = str(st.get("text") or "")
+        until = re.compile(st["until_log"]) if st.get("until_log") else None
+        t_hand = time.time()
+        end, n = t_hand + limit, 0
+        last_alive = t_hand
+        log_pos, log_buf, last_log = self.start_pos(st.get("from", "mark")), "", 0.0
 
         def say(s):
             with open(out, "a", encoding="utf-8") as fh:
                 fh.write(s + "\n")
+        if text:
+            say("SAY " + text)
+        if min_s:
+            say("WAIT 'done' is taken after %ds" % min_s)
+        btn = self._hand_button(d, text, min_s, limit) if st.get("button") and not self.dry else None
+        try:
+            return self._hand_loop(st, cmd, say, t_hand, end, limit, min_s, until, log_pos, log_buf, last_log, last_alive)
+        finally:
+            if btn is not None:
+                self._close_hand_button(btn)
+
+    def _hand_loop(self, st, cmd, say, t_hand, end, limit, min_s, until, log_pos, log_buf, last_log, last_alive):
+        n = 0
         while time.time() < end:
+            if time.time() - last_alive > 2:  # TESTER-FALSEPASS-125: the game must still be there
+                last_alive = time.time()
+                if self._game_gone_now("during the hand step"):
+                    say("GONE " + self.game_gone)
+                    raise StepIncomplete("BO7 closed during the hand step (after %ds, %d orders): %s"
+                                         % (time.time() - t_hand, n, self.game_gone))
+            if until is not None and time.time() - last_log >= 1.0:  # TESTER-HAND-BUTTON-125b: ends by itself on the log line
+                last_log = time.time()
+                if self.log_size() < log_pos:  # overwritten (game restarted)
+                    log_pos, log_buf = 0, ""
+                log_pos, txt = self.read_log_from(log_pos)
+                parts = (log_buf + txt).split("\n")
+                log_buf = parts.pop()
+                hit = next((ln for ln in parts if until.search(ln)), None)
+                if hit:
+                    say("MATCH " + hit.strip()[:200])
+                    return "the game log shows /%s/ after %ds (%d orders): %s" % (
+                        st["until_log"], time.time() - t_hand, n, hit.strip()[:160])
             if not os.path.exists(cmd):
                 self.sleep(0.25)
                 continue
@@ -1310,6 +1728,10 @@ class Runner:
                     continue
                 n += 1
                 if w[0] == "done":
+                    left = min_s - (time.time() - t_hand)
+                    if left > 0:  # TESTER-HAND-BUTTON-125b: not before min_s
+                        say("EARLY %d s left" % (int(left) + 1))
+                        continue
                     say("DONE")
                     return "%d orders" % n
                 try:
@@ -1340,7 +1762,33 @@ class Runner:
                     say("OK " + ln)
                 except (StepFail, ValueError, IndexError) as e:
                     say("NO %s: %s" % (ln, e))
-        return "time is over, %d orders" % n
+        say("TIMEOUT")
+        raise StepIncomplete("time is over after %ds with no 'done' (no hand-back), %d orders" % (limit, n))
+
+    def _hand_button(self, hand_dir, text, min_s, limit):
+        """TESTER-HAND-BUTTON-125b: the owner's DONE window (a separate process that only writes 'done' into hand\\cmd.txt)"""
+        tool = os.path.join(HERE, "bw_hand_button.pyw")
+        if not os.path.isfile(tool):
+            self.log("hand: no DONE window (tools\\bw_hand_button.pyw missing): 'done' goes into %s" % os.path.join(hand_dir, "cmd.txt"))
+            return None
+        args = [sys.executable, tool, "--hand-dir", hand_dir, "--text", text, "--min-s", "%g" % min_s,
+                "--deadline-s", "%g" % (limit + 30), "--title", "Auto Tester - hand back (%s)" % self.script.get("name", "")]
+        try:
+            p = subprocess.Popen(args, creationflags=NOWIN)   # the packaged exe reruns it as '<exe> --bw-run' (bw_paths)
+        except OSError as e:
+            self.log("hand: the DONE window did not start (%s): 'done' goes into %s" % (e, os.path.join(hand_dir, "cmd.txt")))
+            return None
+        self.log("hand: DONE window open%s" % (" (DONE is taken after %ds)" % min_s if min_s else ""))
+        return p
+
+    @staticmethod
+    def _close_hand_button(p):
+        try:
+            if p.poll() is None:
+                p.terminate()
+                p.wait(timeout=5)
+        except Exception:  # noqa: BLE001 - a window that is already gone is fine
+            pass
 
     def st_wait(self, st):
         self.sleep(float(st.get("s", 1)))
@@ -1348,6 +1796,8 @@ class Runner:
 
     def st_screenshot(self, st, auto=False):
         name = re.sub(r"[^\w\-]+", "_", str(st.get("name") or "shot"))
+        if self._game_gone_now("before screenshot %s" % name):  # TESTER-FALSEPASS-125
+            raise StepSkip("no screenshot: %s" % self.game_gone)
         path = os.path.join(self.folder, "%02d_%s.png" % (len(self.shots) + 1, name))
         full, small = save_screenshot(path)
         self.shots.append(full)
@@ -1485,12 +1935,14 @@ class Runner:
                    if st.get("tab") else "")
             ls = launcher_windows() if IS_WIN else []
             if ls:
-                l, tp = ls[0][4][0], ls[0][4][1]
-                return ("launch: front %r (%s pid %d), click %sPlay at (%d,%d) = L+%d,T+%d" % (
-                    ls[0][3], ls[0][2], ls[0][1], tab, l + off[0], tp + off[1], off[0], off[1]),
-                    (l + off[0], tp + off[1], "launcher Play"), False)
-            return ("launch: front the Kronos launcher, click %sPlay at window L+%d,T+%d (no launcher window now)" % (
-                (tab,) + tuple(off)), None, False)
+                try:
+                    px, py, how = launcher_play_point(ls[0][4], self.points)
+                except ValueError as e:
+                    return ("launch: front %r (%s pid %d): %s" % (ls[0][3], ls[0][2], ls[0][1], e), None, False)
+                return ("launch: front %r (%s pid %d), click %sPlay at (%d,%d) = %s (pixel-checked first)" % (
+                    ls[0][3], ls[0][2], ls[0][1], tab, px, py, how), (px, py, "launcher Play"), False)
+            return ("launch: front the Kronos launcher, click %sPlay at window left+%d, bottom-%d (no launcher window now)" % (
+                tab, off[0], int(self.points.get("launcher_play_from_bottom", LAUNCHER_PLAY_FROM_BOTTOM))), None, False)
         return self.label(st) + ("" if t in ("click",) else "  " + json.dumps(
             {k: v for k, v in st.items() if k not in ("type", "label")})), None, False
 
@@ -1530,6 +1982,10 @@ class Runner:
         idx = 0
         try:
             if not self.dry and any(s.get("type") in INPUT_STEPS for s in self.steps):
+                why_not = (owner_session_reason(game_pids()) or live_auth_reason()) if IS_WIN else None
+                if why_not:
+                    self.stop(why_not)
+                    raise StopRun(why_not)
                 self.safety.wait_input_ok(None, self.log)  # session gate: idle, screen, remote (game may be closed)
             for idx, st in enumerate(self.steps):
                 if "when" in st and str(st["when"]).strip().lower() in ("", "0", "false", "no", "off", "none"):
@@ -1548,6 +2004,10 @@ class Runner:
                                  "detail": str(e)})
             self.emit("step", i=idx, status="fail", detail="STOPPED: %s" % e)
             self.log("STOPPED: %s" % e)
+        if result in ("PASS", "PASS (optional steps failed)"):  # 125 v2 (Claude 9): BO7 died DURING the last step
+            self._game_gone_now("at the end of the run (after the last step)")   # no-op without a game / after close_game
+        if result in ("PASS", "PASS (optional steps failed)") and self.incomplete:  # TESTER-FALSEPASS-125: never PASS
+            result = "INCOMPLETE: " + "; ".join(self.incomplete)
         # finally: always (switch off etc.); never input
         self._phase_final = True
         if watching:
@@ -1566,12 +2026,23 @@ class Runner:
         try:
             if final and t in INPUT_STEPS:
                 raise StepFail("input steps are not allowed in finally")
+            if not final and t != "launch" and self._game_gone_now("before step %d (%s)" % (i + 1, self.label(st))) \
+                    and t in LIVE_STEPS:  # TESTER-FALSEPASS-125
+                raise StepSkip("skipped: %s (no input, no screenshot of a closed game)" % self.game_gone)
             if not final and t in INPUT_STEPS:
                 self.check_security()
                 if not self.dry:  # burst gate; BO7 must be in front for click/key (launch/focus bring it there)
-                    self.safety.wait_input_ok((GAME_EXE,) if t in ("click", "key", "look") else None, self.log)
+                    if t == "hand":  # TESTER-HAND-BUTTON-125b: the owner acts in a hand step; no idle wait
+                        self.safety.wait_input_ok(None, self.log, need_idle=False)
+                    else:
+                        self.safety.wait_input_ok((GAME_EXE,) if t in ("click", "key", "look") else None, self.log)
             detail = getattr(self, "st_" + t)(st)
             status = "ok"
+        except StepSkip as e:
+            detail, status = str(e), "skip"
+        except StepIncomplete as e:
+            detail, status = str(e), "incomplete"
+            self.incomplete.append(("step %d (%s): %s" % (i + 1, self.label(st), e))[:240])
         except StepFail as e:
             detail, status = str(e), "fail"
         except StopRun:
@@ -1591,7 +2062,28 @@ class Runner:
                 self.st_screenshot({"name": "FAIL_step%02d" % (i + 1)})
             except Exception:  # noqa: BLE001
                 pass
-        return status == "ok"
+        return status in ("ok", "skip", "incomplete")  # skip / incomplete are not failures: they make the run INCOMPLETE
+
+    def _collect(self, row):
+        """TESTER-HAND-BUTTON-125b: one row of a script's "collect": [{"from": "<path under cod25>", "as": "<file name>"}],
+        copied into the run folder (with its time) so the run folder reads like a bw_probe_session session folder"""
+        why = collect_problem(row)
+        if why:
+            self.log("collect: refused %r: %s" % (row, why))
+            return {"from": str(row), "copied": False, "reason": why}
+        src = os.path.normpath(os.path.join(COD25, str(row["from"])))
+        name = str(row.get("as") or os.path.basename(src))
+        if not os.path.isfile(src):
+            self.log("collect: %s is not there" % row["from"])
+            return {"from": row["from"], "as": name, "copied": False, "reason": "missing"}
+        try:
+            shutil.copy2(src, os.path.join(self.folder, name))
+        except OSError as e:
+            self.log("collect: %s could not be copied: %s" % (row["from"], e))
+            return {"from": row["from"], "as": name, "copied": False, "reason": str(e)}
+        when = datetime.datetime.fromtimestamp(os.path.getmtime(src)).strftime("%Y-%m-%d %H:%M:%S")
+        self.log("collect: %s -> %s (written %s)" % (row["from"], name, when))
+        return {"from": row["from"], "as": name, "copied": True, "mtime": when}
 
     def _finish(self, result, t_start):
         if self.report and os.path.isfile(LOG_FILE):
@@ -1599,6 +2091,12 @@ class Runner:
                 shutil.copy2(LOG_FILE, os.path.join(self.folder, "poi_reg.log"))
             except OSError as e:
                 self.log("could not copy poi_reg.log: %s" % e)
+        if self.report and os.path.isfile(SMZ_LOG):   # PROBE-TOOLING-099: rewritten at the next BO7 start, so keep it
+            try:
+                shutil.copy2(SMZ_LOG, os.path.join(self.folder, "stock_mod_zones.log"))
+            except OSError as e:
+                self.log("could not copy stock_mod_zones.log: %s" % e)
+        collected = [self._collect(row) for row in (self.script.get("collect") or [])] if self.report else []
         doctor = run_log_doctor(self.folder) if self.report else None
         if doctor:
             self.log(doctor)
@@ -1606,7 +2104,8 @@ class Runner:
                    "stop_reason": self.stop_reason, "seconds": round(time.time() - t_start),
                    "started": datetime.datetime.fromtimestamp(t_start).isoformat(timespec="seconds"),
                    "steps": self.records, "screenshots": [os.path.basename(s) for s in self.shots],
-                   "pack_tests": self.pack_results}
+                   "pack_tests": self.pack_results, "incomplete": self.incomplete, "game_gone": self.game_gone,
+                   "collected": collected}
         with open(os.path.join(self.folder, "steps.json"), "w", encoding="utf-8") as fh:
             json.dump(summary, fh, indent=2)
         self.log("RESULT %s (%ds) - %s" % (result, time.time() - t_start, self.folder))

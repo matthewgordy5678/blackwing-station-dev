@@ -10,7 +10,10 @@
     "tools\\asset_loading_backends.py",
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",
-    "tools\\game_targets.py"
+    "tools\\game_targets.py",
+    "tools\\bo3_model_map.py",
+    "tools\\bw_paths.py",
+    "tools\\export_to_bo3.py"
   ],
   "cod_targets": [
     "bo7",
@@ -29,5 +32,15 @@
   "kronos_optional": true,
   "data_files": [
     "data\\game_targets.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

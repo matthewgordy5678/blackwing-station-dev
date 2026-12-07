@@ -3,7 +3,7 @@
 Data: data\\bots\\brain.json (profiles Rookie / Veteran / Elite / Custom, assignment for computers 1-71, perks, wall
 guns, chat lines, global numbers). "Write to mod" makes the Kronos store kronos\\blackwing_botbrain\\brain.json, which
 mods\\blackwing_menu\\scripts\\zm_blackwing_botbrain.gsc (brain + heroes on computers, one file) reads
-at match load - no recompile needed for data changes. The GSC is compile-checked (acts gscc -g bo7_19 -p pc, gscd 0
+at match load - no recompile needed for data changes. The GSC is compile-checked (acts gscc -g bo7 -p pc, gscd 0
 GetZero, every bare builtin used by a working mod OTHER than our own bot files) before anything is written, and every
 file is backed up first with tools\\bw_backup.py.
 Switches (all OFF by default): kronos\\blackwing_botbrain_cfg\\settings.json values run / looks / move / debug;
@@ -927,13 +927,13 @@ def compile_check(path, allow_unproven=()):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     for f in glob.glob(out + ".gscc"):
         os.remove(f)
-    r = subprocess.run([acts, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", out, path], capture_output=True,
+    r = subprocess.run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", out, path], capture_output=True,
                        text=True, cwd=os.path.dirname(acts), creationflags=NOWIN, errors="replace")
     gscc = out + ".gscc"
     if r.returncode != 0 or not os.path.isfile(gscc):
         res.append((False, name + ": COMPILE FAILED: " + ((r.stdout or "") + (r.stderr or "")).strip()[-900:]))
         return res
-    res.append((True, name + ": compiles (acts gscc -g bo7_19 -p pc, %d bytes)" % os.path.getsize(gscc)))
+    res.append((True, name + ": compiles (acts gscc -g bo7 -p pc, %d bytes)" % os.path.getsize(gscc)))
     asm = out + "_asm"
     shutil.rmtree(asm, ignore_errors=True)
     subprocess.run([acts, "-t", "gscd", "-a", "-o", asm, gscc], capture_output=True, text=True,

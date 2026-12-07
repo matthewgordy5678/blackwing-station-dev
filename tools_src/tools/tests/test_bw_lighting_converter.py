@@ -133,6 +133,18 @@ class LightingConverterTests(unittest.TestCase):
             self.assertEqual(report["lights"][0]["bo3_intensity"], 64.0)
             self.assertFalse(third["runtime_verified"])
 
+    def test_visual_extras_volumes_world_settings_and_fx(self):
+        _r, report, _ = self.convert_fixture('''
+        { "classname" "worldspawn" "lutmaterial" "luts_x" "fsi" "fog_a" }
+        { "classname" "volume_exposure" "name" "v1" "origin" "0 0 0" "evmin" "5" "evmax" "9" }
+        { "classname" "fx" "fxdef" "x/fx_lamp_glow" }
+        { "classname" "fx" "fxdef" "x/fx_lamp_glow" }
+        ''')
+        self.assertEqual(report["world_settings"], {"fsi": "fog_a", "lutmaterial": "luts_x"})
+        self.assertEqual(report["visual_extras"]["volumes"][0]["evmin"], "5")
+        self.assertEqual(report["visual_extras"]["lamp_like_fx_definitions"], {"x/fx_lamp_glow": 2})
+        self.assertFalse(report["sun_values_in_map_ents"])
+
 
 if __name__ == "__main__":
     unittest.main()

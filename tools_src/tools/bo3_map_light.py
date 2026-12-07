@@ -6,11 +6,14 @@ of BO3 and not the light of the BO7 map they stand on.
 
 Needs embreex (py -3.12 -m pip install embreex --no-deps --target D:\zm_bo7_work\pylibs). Writes one picture: how the place looks in BO3. No game."""
 import argparse, os, sys, time
-import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 LIBS = r'D:\zm_bo7_work\pylibs'
 if os.path.isdir(LIBS) and LIBS not in sys.path:
     sys.path.append(LIBS)
+try:
+    import numpy as np
+except ImportError:
+    raise SystemExit("bo3_map_light needs numpy: py -3.12 -m pip install numpy")
 import bo3_map_room_to_ff as R
 
 

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import test_chat_report as R  # noqa: E402
+import chat_report as R  # noqa: E402
 import test_everything_core as T  # noqa: E402
 
 TOOLS = [({"id": "a", "name": "Blackwing Good Maker", "script": "tools/good.pyw"}, {"state": "bo7", "why": ""}),

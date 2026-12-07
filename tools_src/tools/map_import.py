@@ -4493,30 +4493,24 @@ gp_@KEY@_st_reference()
             {
                 continue;
             }
-            level.gp_@KEY@_st2 = spawn("script_model", level.gp_@KEY@_sref);
+            // COLLABORATOR BREAKTHROUGH: Use proven spawn sequence
+            level.gp_@KEY@_salt_h = level.gp_@KEY@_salt getboundshalfsize();
+            level.gp_@KEY@_donor_mid = level.gp_@KEY@_salt getboundsmidpoint();
+            level.gp_@KEY@_yaw = int("0");
+            
+            level.gp_@KEY@_fwd = anglestoforward((float("0"), level.gp_@KEY@_yaw, float("0")));
+            level.gp_@KEY@_off = (level.gp_@KEY@_donor_mid[int("0")] * level.gp_@KEY@_fwd[int("0")] - level.gp_@KEY@_donor_mid[1] * level.gp_@KEY@_fwd[1],
+                                  level.gp_@KEY@_donor_mid[int("0")] * level.gp_@KEY@_fwd[1] + level.gp_@KEY@_donor_mid[1] * level.gp_@KEY@_fwd[int("0")],
+                                  level.gp_@KEY@_donor_mid[2]);
+            
+            level.gp_@KEY@_st2 = spawn("script_model", level.gp_@KEY@_sref - level.gp_@KEY@_off);
             if (!isdefined(level.gp_@KEY@_st2))
             {
                 continue;
             }
+            level.gp_@KEY@_st2 dontinterpolate();
+            level.gp_@KEY@_st2.angles = level.gp_@KEY@_salt.angles + (float("0"), level.gp_@KEY@_yaw, float("0"));
             level.gp_@KEY@_st2 clonebrushmodeltoscriptmodel(level.gp_@KEY@_salt);
-            level.gp_@KEY@_sm = level.gp_@KEY@_st2 getboundsmidpoint();
-            level.gp_@KEY@_srh = level.gp_@KEY@_st2 getboundshalfsize();
-            level.gp_@KEY@_sreft = level.gp_@KEY@_sref + (float("0"), float("0"), float("99"));
-            if (isdefined(level.gp_@KEY@_srh))
-            {
-                level.gp_@KEY@_sreft = level.gp_@KEY@_sref + (float("0"), float("0"), level.gp_@KEY@_srh[2] - 8);
-            }
-            if (isdefined(level.gp_@KEY@_sm))
-            {
-                if (distance(level.gp_@KEY@_sm, level.gp_@KEY@_st2.origin) <= distance(level.gp_@KEY@_sm, (float("0"), float("0"), float("0"))))
-                {
-                    level.gp_@KEY@_st2.origin = level.gp_@KEY@_st2.origin + (level.gp_@KEY@_sreft - level.gp_@KEY@_sm);
-                }
-                else
-                {
-                    level.gp_@KEY@_st2.origin = level.gp_@KEY@_sreft - level.gp_@KEY@_sm;
-                }
-            }
             level.gp_@KEY@_st2 solid();
             wait 0.1;
             gp_@KEY@_st_push();
@@ -4561,24 +4555,24 @@ gp_@KEY@_st_altsrc()
         {
             continue;
         }
-        level.gp_@KEY@_st2 = spawn("script_model", level.gp_@KEY@_tc);
+        // COLLABORATOR BREAKTHROUGH: Use proven spawn sequence
+        level.gp_@KEY@_salt_h = level.gp_@KEY@_salt getboundshalfsize();
+        level.gp_@KEY@_donor_mid = level.gp_@KEY@_salt getboundsmidpoint();
+        level.gp_@KEY@_yaw = int("0");
+        
+        level.gp_@KEY@_fwd = anglestoforward((float("0"), level.gp_@KEY@_yaw, float("0")));
+        level.gp_@KEY@_off = (level.gp_@KEY@_donor_mid[int("0")] * level.gp_@KEY@_fwd[int("0")] - level.gp_@KEY@_donor_mid[1] * level.gp_@KEY@_fwd[1],
+                              level.gp_@KEY@_donor_mid[int("0")] * level.gp_@KEY@_fwd[1] + level.gp_@KEY@_donor_mid[1] * level.gp_@KEY@_fwd[int("0")],
+                              level.gp_@KEY@_donor_mid[2]);
+        
+        level.gp_@KEY@_st2 = spawn("script_model", level.gp_@KEY@_tc - level.gp_@KEY@_off);
         if (!isdefined(level.gp_@KEY@_st2))
         {
             return;
         }
+        level.gp_@KEY@_st2 dontinterpolate();
+        level.gp_@KEY@_st2.angles = level.gp_@KEY@_salt.angles + (float("0"), level.gp_@KEY@_yaw, float("0"));
         level.gp_@KEY@_st2 clonebrushmodeltoscriptmodel(level.gp_@KEY@_salt);
-        level.gp_@KEY@_sm = level.gp_@KEY@_st2 getboundsmidpoint();
-        if (isdefined(level.gp_@KEY@_sm))
-        {
-            if (distance(level.gp_@KEY@_sm, level.gp_@KEY@_st2.origin) <= distance(level.gp_@KEY@_sm, (float("0"), float("0"), float("0"))))
-            {
-                level.gp_@KEY@_st2.origin = level.gp_@KEY@_st2.origin + (level.gp_@KEY@_tc - level.gp_@KEY@_sm);
-            }
-            else
-            {
-                level.gp_@KEY@_st2.origin = level.gp_@KEY@_tc - level.gp_@KEY@_sm;
-            }
-        }
         level.gp_@KEY@_st2 solid();
         level.gp_@KEY@_te notsolid();
         wait 0.1;

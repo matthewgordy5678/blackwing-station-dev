@@ -441,31 +441,27 @@ bw_wpc_clone_test()
     level.wpc_sg = level.wpc_spg[level.wpc_si];
     level.wpc_sfw = level.wpc_spf[level.wpc_si];
     level.wpc_sref = level.wpc_spr[level.wpc_si];
-    level.wpc_c = spawn("script_model", level.wpc_sref);
+    
+    // COLLABORATOR BREAKTHROUGH: Use proven spawn sequence
+    // Spawn at FINAL position using donor midpoint (origin-relative, no double-offset)
+    level.wpc_src_h = level.wpc_src getboundshalfsize();
+    level.wpc_donor_mid = level.wpc_src getboundsmidpoint();
+    level.wpc_yaw = 0; // wall pieces are axis-aligned
+    
+    level.wpc_fwd = anglestoforward((0, level.wpc_yaw, 0));
+    level.wpc_off = (level.wpc_donor_mid[0] * level.wpc_fwd[0] - level.wpc_donor_mid[1] * level.wpc_fwd[1],
+                      level.wpc_donor_mid[0] * level.wpc_fwd[1] + level.wpc_donor_mid[1] * level.wpc_fwd[0],
+                      level.wpc_donor_mid[2]);
+    
+    level.wpc_c = spawn("script_model", level.wpc_sref - level.wpc_off);
     if (!isdefined(level.wpc_c))
     {
         bw_wpc_row(level.wpc_spa[level.wpc_si], "nospawn");
         return;
     }
+    level.wpc_c dontinterpolate();
+    level.wpc_c.angles = level.wpc_src.angles + (0, level.wpc_yaw, 0);
     level.wpc_c clonebrushmodeltoscriptmodel(level.wpc_src);
-    level.wpc_m = level.wpc_c getboundsmidpoint();
-    level.wpc_h = level.wpc_c getboundshalfsize();
-    level.wpc_tgt = level.wpc_sref + (float("0"), float("0"), float("99"));
-    if (isdefined(level.wpc_h))
-    {
-        level.wpc_tgt = level.wpc_sref + (float("0"), float("0"), level.wpc_h[2] - 8);
-    }
-    if (isdefined(level.wpc_m))
-    {
-        if (distance(level.wpc_m, level.wpc_c.origin) <= distance(level.wpc_m, (float("0"), float("0"), float("0"))))
-        {
-            level.wpc_c.origin = level.wpc_c.origin + (level.wpc_tgt - level.wpc_m);
-        }
-        else
-        {
-            level.wpc_c.origin = level.wpc_tgt - level.wpc_m;
-        }
-    }
     level.wpc_c solid();
     wait 0.1;
     bw_wpc_push();

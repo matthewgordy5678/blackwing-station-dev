@@ -21,7 +21,7 @@ SOURCE OF TRUTH: data\\modes\\modes.json. It writes:
 Checks: unique ids / indices / row blocks, value ranges from the rule catalogue, picture exists, template mode is
 one BO7 has, text length + characters, GSC support of every rule (a rule no GSC reads = WARNING "GSC can't do it
 yet"), lupa runs the whole Lua file (stubs) + makes no new global, the block alone gives back exactly the JSON
-modes, acts gscc -g bo7_19 compiles the GSC + 0 GetZero.
+modes, acts gscc -g bo7 compiles the GSC + 0 GetZero.
 The last line printed is "RESULT <json>".
 """
 import copy
@@ -813,12 +813,12 @@ def check_gsc(data, st):
         return
     base = os.path.join(st, "compiled", "zm_blackwing_modemaker")
     os.makedirs(os.path.dirname(base), exist_ok=True)
-    code, txt = run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, p], cwd=os.path.dirname(ACTS))
+    code, txt = run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, p], cwd=os.path.dirname(ACTS))
     gscc = base + ".gscc"
     if code != 0 or not os.path.isfile(gscc):
         step("GSC compiles: " + GSC_NAME, False, txt.strip()[-800:])
         return
-    step("GSC compiles: " + GSC_NAME + " (acts gscc -g bo7_19 -p pc)", True, "%d bytes" % os.path.getsize(gscc))
+    step("GSC compiles: " + GSC_NAME + " (acts gscc -g bo7 -p pc)", True, "%d bytes" % os.path.getsize(gscc))
     asm = base + "_asm"
     if os.path.isdir(asm):
         shutil.rmtree(asm)

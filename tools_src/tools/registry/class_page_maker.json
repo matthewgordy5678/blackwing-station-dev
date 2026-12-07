@@ -18,13 +18,24 @@
     "prop_match.py",
     "voice_maker_core.py",
     "tools\\bw_target.py",
-    "tools\\asset_loading_backends.py"
+    "tools\\asset_loading_backends.py",
+    "storage_manager.py"
   ],
   "data_files": [
     "tools\\class_page_template.lua",
-    "tools\bo3_guns_template.gsc"
+    "tools\\bo3_guns_template.gsc"
   ],
   "cod_targets": [
     "bo7"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

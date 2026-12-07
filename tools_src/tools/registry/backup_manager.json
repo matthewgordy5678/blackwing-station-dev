@@ -8,8 +8,41 @@
   "helpers": [
     "bw_backup.py",
     "bw_paths.py",
-    "bo7_live_view.py"
+    "bo7_live_view.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
   ],
   "tests": "tools\\tests\\test_backup_manager.py",
-  "needs": "Python 3.12, standard library only"
+  "needs": "Python 3.12, standard library only",
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": false,
+  "kronos_optional": true,
+  "data_files": [
+    "data\\game_targets.json"
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

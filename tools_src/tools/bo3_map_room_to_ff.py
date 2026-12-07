@@ -36,7 +36,43 @@ class Map:
 
     def img(self, rel):
         p = os.path.normpath(os.path.join(os.path.dirname(self.path), rel))
-        return p if os.path.isfile(p) else None
+        return p if os.path.isfile(p) else substitute(p)
+
+
+SUBS, SUBS_OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'own_map_texture_subs.json'), r'E:\zm_bo7_propmatch\gw\_subs'
+
+
+def substitute(p):
+    """12-06: a BO3 colour picture GrayWolf never exported -> the closest real picture of the same map (data/own_map_texture_subs.json), else None (= grey)"""
+    try:
+        with open(SUBS, encoding='utf-8') as f:
+            s = json.load(f).get(os.path.basename(p))
+    except (OSError, ValueError):
+        return None
+    if isinstance(s, dict) and s.get('color') and not s.get('use'):          # no fitting picture (atlas with another layout): one plain colour
+        out = os.path.join(SUBS_OUT, os.path.basename(p))
+        if not os.path.isfile(out):
+            from PIL import Image
+            os.makedirs(SUBS_OUT, exist_ok=True)
+            Image.new('RGB', (64, 64), tuple(int(255 * v) for v in s['color'][:3])).save(out + '.tmp.png')
+            os.replace(out + '.tmp.png', out)
+        return out
+    if not isinstance(s, dict) or not s.get('use'):
+        return None
+    q = os.path.join(os.path.dirname(p), s['use'])
+    if not os.path.isfile(q):
+        return None
+    if not s.get('tint'):
+        return q
+    out = os.path.join(SUBS_OUT, os.path.basename(p))
+    if not os.path.isfile(out):
+        from PIL import Image
+        os.makedirs(SUBS_OUT, exist_ok=True)
+        with Image.open(q) as im:
+            a = np.asarray(im.convert('RGB'), np.float32) * np.array(s['tint'][:3], np.float32)
+        Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(out + '.tmp.png')
+        os.replace(out + '.tmp.png', out)
+    return out
 
 
 def matrix(nd):
@@ -109,10 +145,26 @@ def collect(mp, lo, hi, skip, log, detail=0):
     return out
 
 
-def budget(parts, tris, nmat, log):
-    """the big surfaces first: pieces with the fewest triangles per area stay, until the budget is full"""
+def near_spots(p, spots):
+    """KINO-MATERIALS-008: True when any triangle centre of the piece is within a spot's radius ((x, y, z, r) in BO3 units)"""
+    if not spots:
+        return False
+    k = p[0][p[3]].mean(1)
+    return any((np.linalg.norm(k - np.array(s[:3], float), axis=1) < s[3]).any() for s in spots)
+
+
+def budget(parts, tris, nmat, log, prio=None, has_picture=None):
+    """the big surfaces first: pieces with the fewest triangles per area stay, until the budget is full.
+    prio (opt-in, KINO-MATERIALS-008): list of (x, y, z, radius); pieces near a spot go first, and materials near a spot
+    with a real colour picture rank first, without a picture last. Same tris / nmat limits. None = the old order."""
     allp = [(p[4] / len(p[3]), m, i) for m, l in parts.items() for i, p in enumerate(l)]
-    allp.sort(reverse=True)
+    if prio:
+        nr = {(m, i): near_spots(p, prio) for m, l in parts.items() for i, p in enumerate(l)}
+        allp = [(nr[m, i], d, m, i) for d, m, i in allp]
+        allp.sort(reverse=True)
+        allp = [(d, m, i) for _n, d, m, i in allp]
+    else:
+        allp.sort(reverse=True)
     used, keep = 0, collections.defaultdict(list)
     for d, m, i in allp:
         p = parts[m][i]
@@ -120,10 +172,28 @@ def budget(parts, tris, nmat, log):
             used += len(p[3])
             keep[m].append(p)
     big = sorted(keep, key=lambda m: -sum(p[4] for p in keep[m]))
+    if prio:
+        pic = has_picture or (lambda m: True)
+        near = {m: any(near_spots(p, prio) for p in keep[m]) for m in keep}
+        big.sort(key=lambda m: (not pic(m), not near[m]))                    # stable: inside each group still by area
+        log('prio: %d of %d kept materials near the spots, %d without a picture' % (sum(near.values()), len(big), sum(not pic(m) for m in big)))
     for m in big[nmat:]:
         used -= sum(len(p[3]) for p in keep[m])
     log('%d tris of %d, %d materials of %d' % (used, sum(len(p[3]) for l in parts.values() for p in l), min(nmat, len(big)), len(parts)))
     return {m: keep[m] for m in big[:nmat]}
+
+
+def has_picture(mp, name):
+    """a real colour picture (not a $ placeholder, file present)"""
+    gm = next((g for g in mp.j['materials'] if g['name'] == name), {})
+    m = mp.mats.get(name) or {}
+    if mp.img((m.get('albedo') or {}).get('path') or '-'):
+        return True
+    t = (gm.get('pbrMetallicRoughness') or {}).get('baseColorTexture')
+    if not t:
+        return False
+    u = mp.j['images'][mp.j['textures'][t['index']]['source']].get('uri', '')
+    return '%24' not in u and bool(mp.img(u))
 
 
 def small(im, cap):
@@ -142,6 +212,23 @@ def tiled(path, size, scale, cap_min=8):
     a = np.asarray(Image.open(path).convert('RGBA').resize((w, h), Image.LANCZOS), np.float32) / 255
     a = np.tile(a, (-(-size[1] // h), -(-size[0] // w), 1))[:size[1], :size[0]]
     return np.dstack([a[..., :3] ** 2.2, a[..., 3]])
+
+
+FACTOR_FLAT = os.environ.get("BW_ROOM_FACTOR_FLAT", "0") == "1"     # KINO-TEX-003 (Claude 3): OPT-IN (review 015: default on would change existing Asylum/Moon/Tomb builds)
+
+
+def factor_rgb(gm):
+    """glTF baseColorFactor (linear) -> sRGB 0-255, None when absent or white (gamma 2.2 = estimate of the sRGB curve)"""
+    f = (gm.get('pbrMetallicRoughness') or {}).get('baseColorFactor')
+    if not f or len(f) < 3 or all(abs(c - 1.0) < 0.02 for c in f[:3]):
+        return None
+    return tuple(int(round(min(1.0, max(0.0, c)) ** (1 / 2.2) * 255)) for c in f[:3])
+
+
+def fallback_colour(gm, on=None):
+    """colour of a material without any picture: its factor colour when the flag is on, else the old grey"""
+    fc = factor_rgb(gm) if (FACTOR_FLAT if on is None else on) else None
+    return fc or (110, 105, 95)
 
 
 def bake(mp, m, gm, cap):
@@ -254,7 +341,11 @@ def material(mp, gm, own, tex, cap, bright=1.0, sharp=False, light=None, share=N
     m = mp.mats.get(gm['name']) or {}
     col = bake(mp, m, gm, cap)
     note = None if col else gm['name'] + ': no colour picture, grey'
-    col = col or Image.new('RGB', (64, 64), (110, 105, 95))
+    if col is None:                                                          # KINO-TEX-003: opt-in factor colour (BW_ROOM_FACTOR_FLAT=1), default the old grey
+        fc = fallback_colour(gm)
+        col = Image.new('RGB', (64, 64), fc)
+        if fc != (110, 105, 95):
+            note = gm['name'] + ': no colour picture, base colour %s' % (fc,)
     solid, hole = holes(mp, m)
     if hole is not None and 0 < solid < 1:                                   # torn edges: the cloth goes on instead of a black hole
         k = np.asarray(Image.fromarray((hole * 255).astype(np.uint8)).resize(col.size, Image.BILINEAR), float)[..., None] / 255
@@ -364,11 +455,14 @@ def weld(pos, nrm, uv, t):
     return pos[u], nrm[u], uv[u], np.asarray(inv).reshape(-1, 3)
 
 
-def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surfs_per_model=40, tris_per_model=60000, skip=(), shown=None, bright=1.0, maps=(), detail=0, sharp=False, light=None, baked=None, log=print):
+def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surfs_per_model=40, tris_per_model=60000, skip=(), shown=None, bright=1.0, maps=(), detail=0, sharp=False, light=None, baked=None, log=print, prio=None):
     C.check_folder_name(folder)
     mp = Map(glb)
     origin = np.array(origin, float)
-    parts = budget(collect(mp, np.array(lo, float), np.array(hi, float), skip, log, detail), tris, nmat, log)
+    if prio:
+        parts = budget(collect(mp, np.array(lo, float), np.array(hi, float), skip, log, detail), tris, nmat, log, prio, lambda m: has_picture(mp, m))
+    else:
+        parts = budget(collect(mp, np.array(lo, float), np.array(hi, float), skip, log, detail), tris, nmat, log)
     work = os.path.join(out, '_work_' + folder)
     shutil.rmtree(work, ignore_errors=True)
     tex = os.path.join(work, 'textures')
@@ -448,11 +542,39 @@ def build(glb, folder, lo, hi, origin, out, tris=350000, nmat=120, cap=512, surf
             P.append(v); N.append(n); U.append(uv); T.append(t + o)
             o += len(v)
         P, N, U, T = np.concatenate(P).astype('f4'), np.concatenate(N).astype('f4'), np.concatenate(U).astype('f4'), np.concatenate(T)
+        N, T, fixed, dropped = fix_normals(P, N, T)
+        if fixed or dropped:
+            log('normals %s: %d repaired, %d degenerate triangles dropped' % (own, fixed, dropped))
         T, _n = C.orient_faces(P, N, T)
         T = T[np.lexsort(np.floor(P[T].mean(1) / 200).T)]                  # neighbours together: each surface is one place
         for old, f in C.split_surface(len(P), T):
             S.append((P[old], N[old], U[old], f, own))
     return finish(S, rows, refs, notes, work, out, folder, glb, shown, maps, surfs_per_model, tris_per_model, log)
+
+
+NORMAL_MIN = 1e-3                                                         # KINO-NORMALS-058: below this length the linker says BO7_NORMAL_INVALID
+
+
+def fix_normals(P, N, T):
+    """KINO-NORMALS-058 (Claude 3): vertex normals of (near) zero length -> the area-weighted normal of their faces.
+    Only a degenerate triangle (zero area) that leaves such a vertex without a normal is dropped. Untouched when every
+    normal is fine (so earlier builds stay byte-identical). -> (N, T, repaired, dropped)"""
+    ln = np.linalg.norm(N.astype(np.float64), axis=1)
+    bad = ln < NORMAL_MIN
+    if not bad.any():
+        return N, T, 0, 0
+    p = P.astype(np.float64)
+    fn = np.cross(p[T[:, 1]] - p[T[:, 0]], p[T[:, 2]] - p[T[:, 0]])
+    acc = np.zeros((len(P), 3))
+    for k in range(3):
+        np.add.at(acc, T[:, k], fn)
+    al = np.linalg.norm(acc, axis=1)
+    ok = bad & (al > 1e-12)
+    N = N.copy()
+    N[ok] = (acc[ok] / al[ok][:, None]).astype(N.dtype)
+    still = bad & ~ok                                                        # only degenerate faces touch these vertices
+    drop = still[T].any(1)
+    return N, T[~drop], int(ok.sum()), int(drop.sum())
 
 
 def finish(S, rows, refs, notes, work, out, folder, source, shown=None, maps=(), surfs_per_model=40, tris_per_model=60000, log=print):

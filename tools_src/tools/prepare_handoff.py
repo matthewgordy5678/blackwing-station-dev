@@ -79,6 +79,11 @@ def prepare(source, out):
                                 'Documented offline load and spawn by name'],
         'offline_match_test': 'At a verified BO7 host location, show bw_barrel with its original geometry and both textures. Not run.',
     }
+    try:
+        import storage_manager as _sm
+        _sm.require_space(out, 0.5, "loader handoff output")
+    except ImportError:
+        pass
     out.mkdir(parents=True, exist_ok=False)
     (out / 'bw_barrel.source.glb').write_bytes(data)
     (out / 'loader-handoff.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')

@@ -45,7 +45,13 @@ def unpack_ff(path, acts=None):
 
 def read_ai_asset(data, zone, asset):
     """Read a single AI asset blob."""
-    blob = data[asset['offset']:asset['offset'] + asset['size']]
+    offset, size = asset.get('offset'), asset.get('size')
+    if not isinstance(offset, int) or not isinstance(size, int) or offset < 0 or size < 0:
+        raise RuntimeError('AI asset %s in %s has an invalid offset/size' % (asset.get('type'), zone))
+    blob = data[offset:offset + size]
+    if len(blob) != size:
+        raise RuntimeError('AI asset %s in %s is truncated (%d of %d bytes)'
+                           % (asset.get('type'), zone, len(blob), size))
     if len(blob) < 8:
         return None
     # AI assets typically have a simple header

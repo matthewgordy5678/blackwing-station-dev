@@ -2,7 +2,7 @@
 The window is tools\\enemy_maker.pyw. Standard library only (acts.exe does the compile check).
 
     py -3 enemy_build.py check                     checks of data\\enemies\\enemies.json (nothing written)
-    py -3 enemy_build.py build [--stage <dir>]     writes the GSC into a stage folder, compiles it (acts gscc -g bo7_19
+    py -3 enemy_build.py build [--stage <dir>]     writes the GSC into a stage folder, compiles it (acts gscc -g bo7
                                                    -p pc), gscd -a must show 0 GetZero, builtin audit vs Forge / Phantom
     py -3 enemy_build.py build --apply             the same, then (all checks passed) backup + copy into
                                                    mods\\blackwing_menu\\scripts\\zm_blackwing_enemies.gsc
@@ -481,12 +481,12 @@ def compile_check(path, work):
     for old in (base + ".gscc",):
         if os.path.isfile(old):
             os.remove(old)
-    code, txt = run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, path], cwd=os.path.dirname(ACTS))
+    code, txt = run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, path], cwd=os.path.dirname(ACTS))
     gscc = base + ".gscc"
     if code != 0 or not os.path.isfile(gscc):
         step("GSC compiles: " + GSC_NAME, False, txt.strip()[-1500:])
         return
-    step("GSC compiles: %s (acts gscc -g bo7_19 -p pc)" % GSC_NAME, True, "%d bytes" % os.path.getsize(gscc))
+    step("GSC compiles: %s (acts gscc -g bo7 -p pc)" % GSC_NAME, True, "%d bytes" % os.path.getsize(gscc))
     asm = base + "_asm"
     if os.path.isdir(asm):
         shutil.rmtree(asm)

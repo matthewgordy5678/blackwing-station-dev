@@ -94,6 +94,50 @@ def _atomic_json_write(path: Path, payload: dict) -> None:
         raise
 
 
+_VOLUME_CLASSES = ("volume_exposure", "volume_litfog", "volume_worldfog")
+_SPOT_KEYS = ("def", "PRIMARY_TYPE", "fov_outer", "stops", "cut_on", "bake_intensity_scale",
+              "falloffdistance", "shadowUpdate", "superellipse", "lightingstate1")
+_WORLD_SETTING_KEYS = ("fsi", "lutmaterial", "skyboxmodel", "newsun", "lightingquality", "samplescale",
+                       "sky_intensity_factor0", "sky_intensity_factor1", "numSpotShadowSlices", "numOmniShadowSlices")
+_LAMP_WORDS = ("lamp", "light", "glow", "flicker", "chand", "candle", "torch", "lantern", "spark", "fire", "flame", "bulb")
+
+
+def _volume_bounds(entity: dict) -> dict | None:
+    """Axis-aligned box from the 6 brush planes (+-x/y/z, distance = half extent) around origin."""
+    try:
+        ox, oy, oz = (float(v) for v in entity["origin"].split())
+        d = []
+        for i in range(6):
+            d.append(float(entity[f"plane{i}"].split()[3]))
+    except (KeyError, ValueError, IndexError):
+        return None
+    # plane0 -x, plane1 +x, plane2 -y, plane3 +y, plane4 -z, plane5 +z (as exported by Radiant)
+    return {"min": [ox - d[0] + 0.0, oy - d[2], oz - d[4]], "max": [ox + d[1], oy + d[3], oz + d[5]],
+            "note": "approximate: planes read as offsets from origin, source-derived not runtime-verified"}
+
+
+def _extract_visual_extras(entities: list[dict]) -> dict:
+    """Source-only additions (12-06 Claude 3): exposure/fog volumes, world settings, lamp-like fx, spot params."""
+    volumes = []
+    fxdefs: dict[str, int] = {}
+    for e in entities:
+        cn = (e.get("classname") or "").casefold()
+        if cn in _VOLUME_CLASSES:
+            row = {"classname": cn, "name": e.get("name"), "origin": e.get("origin"),
+                   "bounds": _volume_bounds(e)}
+            for k in ("evmin", "evmax", "evcmp", "priority", "fogtime", "fsi", "fsi_1", "fsi_2",
+                      "ambientIntensity", "ambientColor", "ENABLE_SUN", "ENABLE_SUN_FOG", "DISABLE_FOG"):
+                if k in e:
+                    row[k] = e[k]
+            volumes.append(row)
+        elif cn == "fx" and e.get("fxdef"):
+            fxdefs[e["fxdef"]] = fxdefs.get(e["fxdef"], 0) + 1
+    lamp_like = {k: v for k, v in sorted(fxdefs.items(), key=lambda kv: -kv[1])
+                 if any(w in k.casefold() for w in _LAMP_WORDS)}
+    return {"volumes": volumes, "fx_definitions": dict(sorted(fxdefs.items(), key=lambda kv: -kv[1])),
+            "lamp_like_fx_definitions": lamp_like}
+
+
 def _convert_lighting_uncached(map_ents_path: str, out_path: str) -> dict:
     """Extract source lighting and environment records without inventing values.
 
@@ -160,6 +204,7 @@ def _convert_lighting_uncached(map_ents_path: str, out_path: str) -> dict:
                 "intensity_mapping_status": "heuristic_unverified_not_live_calibrated",
                 "radius_in": radius,
                 "radius_source_text": entity.get("radius"),
+                "spot_parameters": {k: entity[k] for k in _SPOT_KEYS if k in entity},
                 "source_properties": entity,
                 "runtime_verified": False,
             })
@@ -199,6 +244,9 @@ def _convert_lighting_uncached(map_ents_path: str, out_path: str) -> dict:
         "worldspawn_defaults_applied": defaults_applied,
         "worldspawn_environment_source_values": source_environment,
         "fog_source_values": fog_keys,
+        "world_settings": {k: worldspawn[k] for k in _WORLD_SETTING_KEYS if k in worldspawn},
+        "visual_extras": _extract_visual_extras(entities),
+        "sun_values_in_map_ents": any(k in worldspawn for k in ("suncolor", "sunlight", "sundirection")),
         "fog_conversion_status": "source_preserved_not_mapped_to_runtime",
         "emissive_materials": emissive_material_status,
         "light_count": len(lights),

@@ -26,11 +26,15 @@
       "destination": "blackwing_client/companion.py"
     },
     {
+      "path": "..\\blackwing_client\\blackwing_client\\tool_packages.py",
+      "destination": "blackwing_client/tool_packages.py"
+    },
+    {
       "path": "..\\blackwing_client\\backends\\ares_adapter_template.json",
       "destination": "backends/ares_adapter_template.json"
     }
   ],
-  "description": "Build independent Blackwing Client projects, inspect intermediate maps, manage local mod packages, choose a declared backend, view diagnostics, create portable SHA-256 project snapshots, and optionally use an access-code protected private-LAN browser companion for map package transfer. Native BO7 custom asset loading remains unverified.",
+  "description": "Build independent Blackwing Client projects, inspect intermediate maps, manage local mod packages, choose a declared backend, view diagnostics, create portable SHA-256 project snapshots, package outputs from any Blackwing tool, and use an access-code protected private-LAN browser companion for validated map/tool package exchange. Offline use remains available; private-LAN transport is unencrypted and public hosting/cloud collaboration are not implemented. Native BO7 custom asset loading remains unverified.",
   "category": "development",
   "exe_name": "Blackwing Client Builder",
   "helpers": [
@@ -75,7 +79,8 @@
     "tools\\bw_material_converter.py",
     "tools\\bw_lighting_converter.py",
     "tools\\bw_build_cache.py",
-    "tools\\map_build_cache.py"
+    "tools\\map_build_cache.py",
+    "storage_manager.py"
   ],
   "needs": "Python 3.12",
   "cod_targets": [
@@ -107,5 +112,14 @@
     "data\\hybrid_surface\\kino_resolution_pack\\source\\kino_blocker2_texture_pack\\03_alpha_kino_chandelier_a.png",
     "data\\hybrid_surface\\kino_resolution_pack\\source\\kino_blocker2_texture_pack\\04_emissive_kino_console_e.png",
     "data\\world_selector_hybrid_maps.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "Local project editing, package creation, validation, and restore are available without a network connection.",
+    "online": "The existing temporary access-code browser companion supports validated map and generic tool-package upload/list/download over trusted private LAN. Local RFC1918 interface probe passed; loopback tested; physical second-device use is not verified. HTTP is unencrypted.",
+    "cloud_replication_verified": false,
+    "public_internet_hosting": false,
+    "user_accounts": false,
+    "remote_tool_execution": false,
+    "native_bo7_runtime_verified": false
+  }
 }

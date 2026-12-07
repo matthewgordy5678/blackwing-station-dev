@@ -1,6 +1,7 @@
 import tempfile, unittest, sys, struct
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parent))  # make_test_bundle lives next to this test (tools/tests)
 from make_test_bundle import make_bundle
 from loader_contract import build_asset_package
 from asset_readiness import audit

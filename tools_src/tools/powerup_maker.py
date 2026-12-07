@@ -726,7 +726,7 @@ def _run(argv, cwd=None, env=None, timeout=600):
 
 
 def compile_check(gsc_path):
-    """acts gscc -g bo7_19 -p pc + gscd -a -> {"ok": True/False/None, "bytes", "getzero", "log"} (None = no acts)."""
+    """acts gscc -g bo7 -p pc + gscd -a -> {"ok": True/False/None, "bytes", "getzero", "log"} (None = no acts)."""
     acts = _acts()
     res = {"ok": None, "bytes": 0, "getzero": None, "log": ""}
     if not os.path.isfile(acts):
@@ -735,7 +735,7 @@ def compile_check(gsc_path):
     work = tempfile.mkdtemp(prefix="bw_pu_cc_")
     try:
         base = os.path.join(work, "zm_blackwing_powerups")
-        code, txt = _run([acts, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, gsc_path], cwd=os.path.dirname(acts))
+        code, txt = _run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, gsc_path], cwd=os.path.dirname(acts))
         res["log"] = txt.strip()[-1200:]
         if code != 0 or not os.path.isfile(base + ".gscc"):
             res["ok"] = False

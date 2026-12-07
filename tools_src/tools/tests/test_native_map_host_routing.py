@@ -38,6 +38,9 @@ class NativeMapHostRoutingTests(unittest.TestCase):
                 "mustafar": "Battlefront: Mustafar",
                 "harvest_feast": "Harvest Feast",
                 "kino": "Kino der Toten (Hybrid)",
+                "kino_real": "Kino der Toten",
+                "giant": "The Giant (Hybrid)",       # 12-06 hybrid rows (arm route)
+                "origins": "Origins (Hybrid)",
             },
         )
         self.assertEqual(
@@ -47,6 +50,9 @@ class NativeMapHostRoutingTests(unittest.TestCase):
                 "mustafar": "zm_sat_hornet",      # Kowakujo
                 "harvest_feast": "zm_sat_firefly",  # Ashes of the Damned
                 "kino": "zm_sat_firefly",          # explicitly labeled BO7 host-map hybrid
+                "kino_real": "zm_sat_firefly",     # original BO3 models on BO7 host (hybrid)
+                "giant": "zm_sat_mantis",          # Paradox Junction (live 12-06 07:12)
+                "origins": "zm_sat_locust",        # Totenreich
             },
         )
         self.assertEqual(
@@ -117,17 +123,31 @@ class NativeMapHostRoutingTests(unittest.TestCase):
         maps = custom_maps(table_block(self.source, "local CUSTOM = {", "local SR_CUSTOM = {"))
         sr_maps = custom_maps(table_block(self.source, "local SR_CUSTOM = {", "local OLD_ROWS = {"))
 
+        # Mirrors the Lua (12-06): mode lists take the six official hosts plus every CUSTOM row WITHOUT `only`, at
+        # slot 6 + s - 1; a section takes a row when it has no `only` or its `only` names that section, at
+        # `row_base` when set (Giant 560 / Origins 562) or base + (s - 1) * 2. Starting Room gets SR_CUSTOM only.
+        section_refs = re.findall(r'\{\s*ref\s*=\s*"([^"]+)"\s*,\s*base\s*=\s*\d+', sections)
         generated_rows = []
-        # Mode rows cover six official hosts followed by every registered custom map.
+        keys = list(maps)
         for base in mode_bases:
-            for slot in range(6 + len(maps)):
+            slots = list(range(6)) + [6 + s for s, k in enumerate(keys) if "only" not in maps[k]["fields"]]
+            self.assertLess(max(slots) * 2 + 1, 24, "mode rows must stay inside the 24-id block")
+            for slot in slots:
                 generated_rows.extend((base + slot * 2, base + slot * 2 + 1))
-        # Each normal section gets the registered map rows; Starting Room gets SR_CUSTOM only.
-        for i, base in enumerate(section_bases):
-            count = len(sr_maps) if i == len(section_bases) - 1 else len(maps)
-            for slot in range(count):
-                generated_rows.extend((base + slot * 2, base + slot * 2 + 1))
-        self.assertEqual(len(generated_rows), len(set(generated_rows)))
+        for i, (ref, base) in enumerate(zip(section_refs, section_bases)):
+            if i == len(section_bases) - 1:
+                pool = list(sr_maps.values())
+            else:
+                pool = list(maps.values())
+            for s, row in enumerate(pool):
+                only = re.search(r'only\s*=\s*\{([^}]*)', row["fields"])  # custom_maps cuts at the first '},'
+                if only and ref not in only.group(1):
+                    continue
+                rb = re.search(r'row_base\s*=\s*(\d+)', row["fields"])
+                first = int(rb.group(1)) if rb else base + s * 2
+                generated_rows.extend((first, first + 1))
+        dupes = sorted({r for r in generated_rows if generated_rows.count(r) > 1})
+        self.assertEqual(dupes, [], "row ids used twice: %s" % dupes)
 
         old_rows = table_block(self.source, "local OLD_ROWS = {", "local OLD_FAMILY = {")
         legacy_ids = [int(v) for v in re.findall(r'\{\s*(\d+)\s*,\s*\d+\s*,\s*"[^"]+"\s*\}', old_rows)]

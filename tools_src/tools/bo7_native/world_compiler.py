@@ -204,6 +204,11 @@ def compile_world_room(room_name: str, map_path: str | Path, out_dir: str | Path
     out = Path(out_dir).resolve()
     if out == mp.parent or mp.parent in out.parents:
         raise ValueError("Output folder must be outside the original BO3 source tree")
+    try:
+        import storage_manager as _sm
+        _sm.require_space(out, _sm._SPACE_MINIMUMS["conversion_gb"], "world compilation")
+    except ImportError:
+        pass
     out.mkdir(parents=True, exist_ok=True)
     world_dir = out / "world"
     world_dir.mkdir(parents=True, exist_ok=True)
@@ -323,6 +328,11 @@ def compile_world_project(source_root: str | Path, out_dir: str | Path,
     out = Path(out_dir).resolve()
     if out == src or src in out.parents:
         raise ValueError("Output folder must be outside the original BO3 project")
+    try:
+        import storage_manager as _sm
+        _sm.require_space(out, _sm._SPACE_MINIMUMS["conversion_gb"], "world project compilation")
+    except ImportError:
+        pass
     import bw_batch_convert  # imported lazily to avoid adding a UI dependency
     report = bw_batch_convert.convert_project(
         src, out, cancel=cancel, progress=progress, dependency_roots=list(asset_roots or [])

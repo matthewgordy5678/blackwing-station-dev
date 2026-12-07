@@ -34,13 +34,20 @@ class OfflineRegistry:
 
 def load_handoff(folder: Path, registry: WorldRegistry) -> WorldProp:
     receipt = json.loads((folder / 'loader-handoff.json').read_text(encoding='utf-8'))
-    if (receipt['output_kind'], receipt['requested_model_name']) != ('maintainer_input_not_a_bo7_package', 'bw_barrel'):
+    if not isinstance(receipt, dict):
+        raise ValueError('Handoff receipt must be a JSON object')
+    if (receipt.get('output_kind'), receipt.get('requested_model_name')) != ('maintainer_input_not_a_bo7_package', 'bw_barrel'):
         raise ValueError('Expected the offline Harvest barrel handoff')
-    src = receipt['input']
-    if src['file'] != 'bw_barrel.source.glb' or src['triangles'] != 512 or src['materials'].keys() != EXPECTED.keys():
+    src = receipt.get('input')
+    if not isinstance(src, dict):
+        raise ValueError('Handoff receipt has no input inventory')
+    materials = src.get('materials')
+    if not isinstance(materials, dict):
+        raise ValueError('Handoff receipt has no material inventory')
+    if src.get('file') != 'bw_barrel.source.glb' or src.get('triangles') != 512 or set(materials) != set(EXPECTED):
         raise ValueError('Unexpected Harvest input inventory')
     data = (folder / 'bw_barrel.source.glb').read_bytes()
-    if hashlib.sha256(data).hexdigest() != src['sha256']:
+    if hashlib.sha256(data).hexdigest() != src.get('sha256'):
         raise ValueError('GLB checksum mismatch')
     # Re-derive the image hashes from the GLB; do not trust editable receipt bindings.
     slots = inspect_glb(data)
@@ -121,8 +128,12 @@ def build_asset_package(folder: Path, specification: dict) -> dict:
     import tempfile
     import os
     folder = Path(folder).resolve()
+    if not isinstance(specification, dict) or not isinstance(specification.get('assets'), list) or not specification['assets']:
+        raise ValueError('Asset specification must contain a non-empty assets list')
     assets = []
     for item in specification['assets']:
+        if not isinstance(item, dict) or not isinstance(item.get('files'), list) or not item['files']:
+            raise ValueError('Each asset specification needs a non-empty files list')
         asset = dict(item)
         entries = []
         for relative in item['files']:

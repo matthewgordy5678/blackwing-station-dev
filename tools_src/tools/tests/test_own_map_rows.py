@@ -282,8 +282,18 @@ class MenuTests(Base):
             recipe("zm_asylum", "Verruckt", "WaW", "zm_sat_hornet"), recipe("zm_moon", "Moon", "BO1"),
             recipe("zm_tomb", "Origins", "BO2"), recipe("zm_libertyfalls", "Liberty Falls", "BO6")]
 
+    # 12-06: the owner moved our maps out of Standard into their game groups (GROUPS.maps_only = true, live).
+    # This class keeps proving the old placement, which stays in the file as the maps_only = false fallback;
+    # GroupedMenuTests below proves the live layout.
+    MAPS_ONLY = False
+
     def menu(self, *recipes, setup=""):
-        return Menu(self.text(*recipes), setup)
+        text = self.text(*recipes)
+        flag = "  GROUPS.maps_only = true"
+        self.assertIn(flag, text)
+        if not self.MAPS_ONLY:
+            text = text.replace(flag, "  GROUPS.maps_only = false")
+        return Menu(text, setup)
 
     def heads(self, m, ref=CLASSIC):
         """headings in list order, repeated if a heading is split in two"""
@@ -439,12 +449,21 @@ class MenuTests(Base):
 
     def test_old_rows_are_as_in_v18(self):
         old = json.loads(GOLDEN.read_text(encoding="utf-8"))
+        # v19: kino_real replaced Blackwing Station at rows 1000000508/509
+        self.assertEqual(old["1000000508"]["sub"], "BLACK OPS")
+        self.assertEqual(old["1000000509"]["sub"], "BLACK OPS")
+        hybrid = {"1000000560": "The Giant (Hybrid)", "1000000561": "The Giant (Hybrid)",
+                  "1000000562": "Origins (Hybrid)", "1000000563": "Origins (Hybrid)"}  # 12-06 rows, after v1.8
+
+        def without_hybrid(snap):
+            for r, title in hybrid.items():
+                self.assertEqual(snap.pop(r)["title"], title)
+            for r in ("1000000508", "1000000509"):  # kino stands after the 4 hybrid rows
+                snap[r]["place"] -= 4
+            return snap
+        self.assertEqual(without_hybrid(snapshot(self.menu())), old)
+        now = without_hybrid(snapshot(self.menu(*self.MAPS)))
         for r in ("1000000508", "1000000509"):
-            self.assertEqual(old[r]["sub"], "BLACKWING STATION")
-            old[r]["sub"] = "BLACK OPS"  # the one wanted change
-        self.assertEqual(snapshot(self.menu()), old)
-        now = snapshot(self.menu(*self.MAPS))
-        for r in ("1000000508", "1000000509"):  # WORLD AT WAR comes before it now
             self.assertEqual(now[r].pop("place") - old[r].pop("place"), 4)
         self.assertEqual(now, old)
 
@@ -456,6 +475,68 @@ class MenuTests(Base):
     def test_the_real_file_runs(self):
         m = Menu(T.read_text(str(SRC)))
         self.assertTrue(any("v1.9 installed" in x for x in m.log), m.log)
+
+
+class GroupedMenuTests(Base):
+    """The LIVE layout (GROUPS.maps_only = true, owner 12-06): Standard shows only BO7's own maps; every map of ours
+    stands only in its game's list on the Custom Maps tab. The start rules (handoff, isolation) must hold there too."""
+    MAPS = MenuTests.MAPS
+
+    def menu(self, *recipes):
+        text = self.text(*recipes)
+        self.assertIn("  GROUPS.maps_only = true", text)
+        return Menu(text)
+
+    def test_standard_has_only_bo7_maps(self):
+        m = self.menu(*self.MAPS)
+        self.assertEqual({r["subCategoryName"] for r in m.rows(CLASSIC)}, {"STOCK"})
+        # BO7's own maps only (the Kronos launcher lists some of them with ids from 1000000000)
+        self.assertEqual({r["mapName"] for r in m.rows(CLASSIC)},
+                         {"zm_sat_ruby", "zm_sat_firefly", "zm_sat_mantis", "zm_sat_locust", "zm_sat_hornet", "zm_sat_scarab"})
+        self.assertFalse({r["name"] for r in m.rows(CLASSIC)} & {"Nacht der Untoten", "Kino der Toten", "Moon",
+                                                                 "The Giant (Hybrid)", "Origins (Hybrid)"})
+
+    def test_each_map_only_in_its_game(self):
+        m = self.menu(*self.MAPS)
+        where = {}
+        for ref in m.cats():
+            if ref == CLASSIC:
+                continue
+            for r in m.rows(ref):
+                if r["ID"] >= 1000000000 and "_maps_" in ref:
+                    where.setdefault(r["name"], set()).add(ref)
+        for name, ref in (("Nacht der Untoten", "bw_zm_category_maps_waw"), ("Moon", "bw_zm_category_maps_bo1"),
+                          ("Kino der Toten", "bw_zm_category_maps_bo1"), ("Liberty Falls", "bw_zm_category_maps_bo6"),
+                          ("The Giant (Hybrid)", "bw_zm_category_maps_bo3")):
+            self.assertEqual(where.get(name), {ref}, name)
+        ids = [r["ID"] for ref in m.cats() for r in m.rows(ref)]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_handoff_is_written_and_cleared(self):
+        m = self.menu(*self.MAPS)
+        nacht = [r["ID"] for r in m.rows("bw_zm_category_maps_waw") if r["name"] == "Nacht der Untoten"]
+        self.assertEqual(len(nacht), 2)
+        for row in nacht:
+            m.start(row)
+            h = m.handoff()
+            self.assertEqual((h["bwown"], h["bwkino"], h["bwsr"], h["bwmap"]), ("zm_prototype", "-", "-", "-"))
+            self.assertEqual(m.L.globals().LUMEN_ZM_LOCAL_START.request.bw_native_title, "Nacht der Untoten")
+            self.assertEqual(m.start(58), 58)  # BO7's own Ashes of the Damned clears it
+            self.assertEqual(m.handoff()["bwown"], "-")
+        kino = [r["ID"] for r in m.rows("bw_zm_category_maps_bo1") if r["name"] == "Kino der Toten"]
+        self.assertTrue(kino)
+        for row in kino:
+            m.start(nacht[0])
+            m.start(row)
+            self.assertEqual((m.handoff()["bwown"], m.handoff()["bwkino"], m.DV["bw_kino_real"]), ("-", "2", "1"))
+
+    def test_waiting_import_pick_is_not_used_by_an_own_map(self):
+        m = self.menu(*self.MAPS)
+        m.DV["bw_import_pick"] = "imp_blackwing_ashes_v2"
+        nacht = [r["ID"] for r in m.rows("bw_zm_category_maps_waw") if r["name"] == "Nacht der Untoten"]
+        m.start(nacht[0])
+        self.assertEqual((m.handoff()["bwmap"], m.handoff()["bwown"]), ("-", "zm_prototype"))
+        self.assertEqual(m.DV["bw_import_pick"], "imp_blackwing_ashes_v2")
 
 
 if __name__ == "__main__":

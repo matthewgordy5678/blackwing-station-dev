@@ -387,10 +387,7 @@ class App:
         ttk.Button(bar, text="Check (no write)", command=lambda: self.run_build(False)).pack(side="right", padx=6)
         ttk.Button(bar, text="Undo edit", command=self.do_undo).pack(side="right")
         # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\mode_bo3_export.py)
-        self.target = tk.StringVar(value=GT.initial_target("mode_maker"))
-        ttk.Label(bar, text="Target:").pack(side="right", padx=(8, 2))
-        ttk.Combobox(bar, textvariable=self.target, values=GT.labels_for("mode_maker"), state="readonly", width=9).pack(
-            side="right", padx=(0, 10))
+        self.target = K3.target_combo(bar, side="right", padx=(8, 2), tool="mode_maker")
         self.root.bind("<Control-z>", lambda e: self.do_undo())
         self.root.bind("<Control-s>", lambda e: self.run_build(True))
 
@@ -804,12 +801,12 @@ class App:
         except ValueError as exc:
             messagebox.showerror(APP, str(exc))
             return
-        if apply and target == "bo3":
-            return self.write_bo3()
-        if apply and target not in ("bo7", "bo3"):
+        if self.target.get() != "BO7" and GT.is_other(self.target.get()):
             # Cross-game exporters are staging-only and consume this in-memory draft.
             return GT.gui_export(self.root, "mode_maker", target, log=lambda line: self.say(line), app=APP,
                                  data=copy.deepcopy(self.data))
+        if apply and target == "bo3":
+            return self.write_bo3()
         if not self.py:
             messagebox.showerror(APP, "The checks need a Python with lupa (py -3.12). It was not found on this PC."
                                  if self.py is not None else "Still looking for Python - try again in a moment.")

@@ -10,7 +10,7 @@ It wraps the tools that already exist and calls them, it does not copy them:
   2 test switches OFF      every tools\\*_switch.py + harvest_pack.py: 'status' (dry) / 'off' (Do it); then no
                            *_on_post.lua trigger may be left in kronos\\mods
   3 release check          tools\\release_check.py (its CHECKS rows green/red + its own verdict)
-  4 compile checks         acts gscc -g bo7_19 + gscd -a (0 GetZero) for every .gsc of the shipped mods; lupa (Lua 5.1)
+  4 compile checks         acts gscc -g bo7 + gscd -a (0 GetZero) for every .gsc of the shipped mods; lupa (Lua 5.1)
                            loadstring syntax check for every .lua
   5 backup                 the shipped mod folders (+ the previous zip) to <backups>\\<MMDD_HHMM>_release\\
   6 Drive zip              <publish>\\make_drive_zip.py (dry run: the same script, its zip redirected to TEMP and
@@ -66,6 +66,10 @@ TEMP = os.path.join(os.environ.get("TEMP") or os.environ.get("TMP") or HERE, "Bl
 GROWTH_LIMIT = 0.10
 FALLBACK_SHIPPED = ("blackwing_menu", "blackwing_hud_styles", "blackwing_rooms")
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# acts gscc target. "bo7_19" writes header byte 0x19, which the current BO7 (Kronos v1.42) rejects as
+# "not a BO7 gscc"; "bo7" writes 1A 47 53 43 (group_chat 2026-12-06 00:27, live-verified by Claude).
+GSC_TARGET = "bo7"
+GSC_MAGIC = b"\x1aGSC"
 
 
 # ---------------------------------------------------------------- small helpers
@@ -455,10 +459,15 @@ def gsc_one(path):
         shutil.rmtree(base + "_asm", ignore_errors=True)
     if os.path.isfile(base + ".gscc"):
         os.remove(base + ".gscc")
-    code, out = run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, path], cwd=os.path.dirname(ACTS))
+    code, out = run([ACTS, "-t", "gscc", "-g", GSC_TARGET, "-p", "pc", "-o", base, path], cwd=os.path.dirname(ACTS))
     gscc = base + ".gscc"
     if code != 0 or not os.path.isfile(gscc):
         return path, False, None, out.strip()[-600:]
+    with open(gscc, "rb") as fh:
+        magic = fh.read(4)
+    if magic != GSC_MAGIC:
+        return path, False, None, "wrong .gscc header %s (BO7 needs %s; acts -g %s)" % (
+            magic.hex(" "), GSC_MAGIC.hex(" "), GSC_TARGET)
     run([ACTS, "-t", "gscd", "-a", "-o", base + "_asm", gscc], cwd=os.path.dirname(ACTS))
     zero, n = 0, 0
     for root, _d, fs in os.walk(base + "_asm"):

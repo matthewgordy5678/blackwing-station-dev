@@ -31,6 +31,7 @@ CRASH code c0000005 at 7ff709f0dbce (cod25-cod.exe+94dbce) addr 1533aa300f8
 """ % {"k": K}
 
 
+@unittest.skipUnless(os.path.isfile(REAL_PROJ), "external Barn fixture not present on this machine")
 class T(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="mlr_")

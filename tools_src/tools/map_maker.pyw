@@ -67,6 +67,21 @@ import map_asset_names
 import map_maker_core as M  # noqa: E402
 import bo7_hybrid_surface as HS  # noqa: E402
 import map_project_sync as MPS  # noqa: E402
+
+
+def friend_pack_game_dir():
+    """FRIEND-PACK-109: the cod25 folder of THIS PC (bw_paths config / detection), or None when it has no kronos folder"""
+    try:
+        g = bw_paths.cod25()
+    except Exception:  # noqa: BLE001  a friend's PC may have no config yet: the window asks
+        return None
+    return g if g and os.path.isdir(os.path.join(g, "kronos")) else None
+
+
+def friend_pack_check(pack_path, game_dir):
+    """read-only: own_map_share.verify_friend_pack on this PC -> {match, lines, differences}"""
+    import own_map_share as OMS
+    return OMS.verify_friend_pack(OMS.load_friend_pack(pack_path), game_dir)
 from bo7_native import modular_room_adapter as MRA  # noqa: E402
 try:
     import validate_harden as _VH  # noqa: E402  12-01 validate harden (Muse, merged by Claude): safe_res, never free=0
@@ -276,6 +291,11 @@ TIPS = {
     "Save steps": "Save the steps to data\\ee_steps\\<map>.json (never the project or the EE Maker's live files).",
     "Export to EE Maker...": "Write an EE Maker file copy to a path you pick (live data\\ee files refused).",
     "Import from EE Maker...": "Replace the steps with an EE Maker file's steps.",
+    "Show step types": "Show all 35 EE step types from the universal BO3 script catalog (or filtered by map).",
+    "Show wonder weapon": "Show the wonder weapon configuration for this map from the universal catalog.",
+    "Show boss": "Show the boss encounter configuration for this map from the universal catalog.",
+    "Generate EE script": "Generate a complete EE GSC script using the universal catalog for this map.",
+    "Export catalog": "Export the full BO3 script catalog (885 functions, 35 step types, 4 WW, 4 bosses) to JSON.",
     "All paths...": "The full shared Settings > Paths window (every tool's folders).",
     "Use this host (write a copy)": "Write a copy of the project on the chosen host + anchor.",
     "Set as default host for this map": "Remember this host for this map (Settings).",
@@ -541,6 +561,19 @@ class W2Mixin:
             ttk.Button(g, text=t, command=fn).grid(row=i // 3, column=i % 3, sticky="ew", padx=2, pady=2)
         for c in range(3):
             g.columnconfigure(c, weight=1)
+
+        # Universal Script Catalog integration (Blocker 2)
+        gc = ttk.Frame(f)
+        gc.pack(fill="x", padx=4, pady=(0, 4))
+        for i, (t, fn) in enumerate((("Show step types", self.ee_show_step_types),
+                                     ("Show wonder weapon", self.ee_show_wonder_weapon),
+                                     ("Show boss", self.ee_show_boss),
+                                     ("Generate EE script", self.ee_generate_script),
+                                     ("Export catalog", self.ee_export_catalog))):
+            ttk.Button(gc, text=t, command=fn).grid(row=i // 3, column=i % 3, sticky="ew", padx=2, pady=2)
+        for c in range(3):
+            gc.columnconfigure(c, weight=1)
+
         self.ee_lab = ttk.Label(f, style="Dim.TLabel", wraplength=430, justify="left")
         self.ee_lab.pack(fill="x", padx=6, pady=(0, 6))
 
@@ -961,6 +994,130 @@ class W2Mixin:
             return
         self.ee_steps = steps
         self.ee_changed("%d EE step(s) imported from %s (not saved yet)." % (len(steps), os.path.basename(p)))
+
+    # ------------------------------------------------------------------ Universal Script Catalog integration (Blocker 2)
+    def ee_show_step_types(self):
+        """Show all available EE step types from the universal script catalog."""
+        if not self.proj:
+            return
+        map_name = self.proj.get("map", "")
+        steps = M.ee_get_map_step_types(map_name) if map_name else M.ee_get_step_types()
+        if not steps:
+            messagebox.showinfo(APP, "Universal script library not available or no step types found.")
+            return
+        w = tk.Toplevel(self.root)
+        w.title("EE Step Types - %s" % (map_name or "All maps"))
+        w.configure(bg=BG)
+        w.geometry("800x600")
+        w.transient(self.root)
+        tv = ttk.Treeview(w, columns=("title", "kind", "cap", "words", "needs", "maps"), show="tree headings")
+        tv.heading("#0", text="id")
+        tv.column("#0", width=100)
+        for c, t, wd in (("title", "title", 180), ("kind", "kind", 70), ("cap", "cap", 50),
+                         ("words", "words", 150), ("needs", "needs", 100), ("maps", "maps used", 120)):
+            tv.heading(c, text=t)
+            tv.column(c, width=wd, stretch=(c in ("words", "maps")))
+        tv.pack(fill="both", expand=True, padx=8, pady=8)
+        for st in steps:
+            tv.insert("", "end", iid=st["id"], text=st["id"], values=(
+                st["title"], st["kind"], st["cap"], st["words"],
+                ", ".join(st.get("needs", [])) if st.get("needs") else "",
+                ", ".join(st.get("maps_used", [])) if st.get("maps_used") else ""))
+        ttk.Button(w, text="Close", command=w.destroy).pack(pady=(0, 8))
+        apply_tips(w)
+
+    def ee_show_wonder_weapon(self):
+        """Show wonder weapon configuration for this map."""
+        if not self.proj:
+            return
+        map_name = self.proj.get("map", "")
+        if not map_name:
+            messagebox.showinfo(APP, "No map name in project.")
+            return
+        ww = M.ee_get_wonder_weapon(map_name)
+        if not ww:
+            messagebox.showinfo(APP, "No wonder weapon config for %s." % map_name)
+            return
+        w = tk.Toplevel(self.root)
+        w.title("Wonder Weapon - %s" % map_name)
+        w.configure(bg=BG)
+        w.geometry("600x500")
+        w.transient(self.root)
+        tx = tk.Text(w, bg=PANEL, fg=FG, font=("Consolas", 10), wrap="word")
+        tx.pack(fill="both", expand=True, padx=8, pady=8)
+        tx.insert("end", json.dumps(ww, indent=2))
+        tx.configure(state="disabled")
+        ttk.Button(w, text="Close", command=w.destroy).pack(pady=(0, 8))
+        apply_tips(w)
+
+    def ee_show_boss(self):
+        """Show boss configuration for this map."""
+        if not self.proj:
+            return
+        map_name = self.proj.get("map", "")
+        if not map_name:
+            messagebox.showinfo(APP, "No map name in project.")
+            return
+        boss = M.ee_get_boss(map_name)
+        if not boss:
+            messagebox.showinfo(APP, "No boss config for %s." % map_name)
+            return
+        w = tk.Toplevel(self.root)
+        w.title("Boss - %s" % map_name)
+        w.configure(bg=BG)
+        w.geometry("600x500")
+        w.transient(self.root)
+        tx = tk.Text(w, bg=PANEL, fg=FG, font=("Consolas", 10), wrap="word")
+        tx.pack(fill="both", expand=True, padx=8, pady=8)
+        tx.insert("end", json.dumps(boss, indent=2))
+        tx.configure(state="disabled")
+        ttk.Button(w, text="Close", command=w.destroy).pack(pady=(0, 8))
+        apply_tips(w)
+
+    def ee_generate_script(self):
+        """Generate EE script from universal catalog for this project."""
+        if not self.proj:
+            return
+        script = M.ee_generate_script(self.proj)
+        if script.startswith("// Universal script library not available") or script.startswith("// No map name"):
+            messagebox.showinfo(APP, script)
+            return
+        w = tk.Toplevel(self.root)
+        w.title("Generated EE Script - %s" % self.proj.get("map", "map"))
+        w.configure(bg=BG)
+        w.geometry("900x700")
+        w.transient(self.root)
+        tx = tk.Text(w, bg=PANEL, fg=FG, font=("Consolas", 9), wrap="none")
+        tx.pack(fill="both", expand=True, padx=8, pady=8)
+        tx.insert("end", script)
+        tx.configure(state="disabled")
+        row = ttk.Frame(w)
+        row.pack(fill="x", padx=8, pady=(0, 8))
+        def save_script():
+            out = filedialog.asksaveasfilename(parent=w, title="Save EE script", defaultextension=".gsc",
+                                               filetypes=[("GSC script", "*.gsc"), ("All files", "*.*")])
+            if out:
+                with open(out, "w", encoding="utf-8") as f:
+                    f.write(script)
+                self.set_status("EE script saved to %s" % out)
+        ttk.Button(row, text="Save script...", style="Accent.TButton", command=save_script).pack(side="left")
+        ttk.Button(row, text="Close", command=w.destroy).pack(side="right")
+        apply_tips(w)
+
+    def ee_export_catalog(self):
+        """Export full BO3 script catalog to JSON."""
+        out = filedialog.asksaveasfilename(parent=self.root, title="Export BO3 script catalog",
+                                           initialdir=os.path.join(M.PROTO, "data"),
+                                           initialfile="bo3_script_catalog.json",
+                                           defaultextension=".json", filetypes=[("JSON", "*.json")])
+        if not out:
+            return
+        ok, msg = M.ee_save_catalog_json(out)
+        if ok:
+            messagebox.showinfo(APP, msg)
+        else:
+            messagebox.showerror(APP, "Export failed:\n%s" % msg)
+        self.set_status(msg)
 
     # ------------------------------------------------------------------ live results
     def toggle_live(self):
@@ -3874,6 +4031,33 @@ class EaseMixin:
         win.protocol("WM_DELETE_WINDOW", stop)
         self.set_status("Private-LAN project share active for up to 30 minutes; no cloud sync or public Internet.")
 
+    def check_friend_pack(self):
+        """FRIEND-PACK-109 button (Claude 4): compare THIS PC's kronos\\mods with a <map>.friendpack.json from the host.
+        Only reads (own_map_share.verify_friend_pack); nothing is installed, switched or sent anywhere."""
+        p = filedialog.askopenfilename(parent=self.root, title="Friend pack from the host",
+                                       filetypes=[("Friend pack", "*.friendpack.json"), ("JSON", "*.json")])
+        if not p:
+            return
+        game = friend_pack_game_dir()
+        if not game:
+            game = filedialog.askdirectory(parent=self.root, title="Your cod25 folder (the one with kronos inside)")
+            if not game:
+                return
+            if not os.path.isdir(os.path.join(game, "kronos")):
+                messagebox.showerror(APP, "No kronos folder in %s.\nPick the cod25 folder that holds kronos." % game)
+                return
+
+        def shown(r):
+            if not r:
+                return
+            for ln in r["lines"]:
+                self.logln(ln)
+            self.set_status("Friend pack: " + ("MATCH" if r["match"] else "DIFFERENT - see Log"))
+            (messagebox.showinfo if r["match"] else messagebox.showwarning)(
+                APP, "\n".join(r["lines"][:25]) + ("\n..." if len(r["lines"]) > 25 else ""))
+
+        self.run_fn("Check friend pack (read-only)", lambda _log: friend_pack_check(p, game), shown)
+
     def receive_project_lan(self):
         if not self.confirm_discard():
             return
@@ -3920,6 +4104,7 @@ class EaseMixin:
         share.add_command(label="Share project on home network...", command=self.share_project_lan)
         share.add_command(label="Receive from home network...", command=self.receive_project_lan)
         fm.add_cascade(label="Cross-device transfer (private LAN)", menu=share)
+        fm.add_command(label="Check friend pack (read-only)...", command=self.check_friend_pack)
         fm.add_separator()
         fm.add_command(label="Quit", command=self.quit)
         mb.add_cascade(label="File", menu=fm)

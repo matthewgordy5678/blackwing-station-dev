@@ -742,8 +742,11 @@ def cmd_bo3cat(a):
 
 def bo3_stock_cast(nm):
     """Stock Treyarch props (no source in the Mod Tools): GrayWolf exports of the BO3 game's own zones."""
-    for f in glob.glob(os.path.join(GW_OUT, "bo3_stock_*", "bo3", "models", nm, nm + "_LOD0.cast")):
-        return f
+    roots = [GW_OUT] + [r for r in os.environ.get("BW_EXTRA_GW_OUT", "").split(os.pathsep) if r]
+    for pat in ("bo3_stock_*", "bo3_models"):   # MUSTAFAR-PROPS-017: tools/bo3_fetch.py exports into bo3_models
+        for root in roots:
+            for f in glob.glob(os.path.join(root, pat, "bo3", "models", nm, nm + "_LOD0.cast")):
+                return f
     return None
 
 

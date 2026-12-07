@@ -23,7 +23,8 @@
     "tools\\verify_exes_and_drive.py",
     "tools\\build_all_exes.py",
     "tools\\bo7_native\\gate_verifier.py",
-    "tools\\tool_upgrade_tracker.py"
+    "tools\\tool_upgrade_tracker.py",
+    "storage_manager.py"
   ],
   "description": "Read-only registry and source health checks, BO7/Kronos compatibility, plus per-tool upgrade/build/test/Drive SHA-256 tracking.",
   "exe_name": "Blackwing Studio Health",
@@ -45,5 +46,15 @@
   "data_files": [
     "data\\game_targets.json",
     "data\\tool_upgrade_tracking.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

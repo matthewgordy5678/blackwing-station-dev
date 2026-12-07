@@ -370,6 +370,13 @@ def paste_asset(
                     import bw_map_copy_paste
                     meta = batch.get("selector_registration") or bw_compat.selector_registration(
                         project_root, batch.get("selected_map_paths", []))
+                    # The catalog entry is named after what the user typed in the tool, not after the
+                    # (often temporary or copied) project folder.
+                    import re as _re
+                    typed = str(item.get("name") or "").strip()
+                    typed_id = _re.sub(r"[^a-z0-9_.-]+", "_", typed.casefold()).strip("_.-")
+                    if typed_id:
+                        meta = dict(meta, id=typed_id, name=typed)
                     registration = bw_map_copy_paste.register_converted(
                         project_root.resolve(), base_out / "staged_registration", converted, batch, meta)
                 except Exception as exc:  # noqa: BLE001 - reported, packages are kept

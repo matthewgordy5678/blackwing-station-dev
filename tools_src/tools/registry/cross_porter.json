@@ -58,7 +58,8 @@
     "tools\\bw_material_converter.py",
     "tools\\bw_lighting_converter.py",
     "tools\\bw_build_cache.py",
-    "tools\\map_build_cache.py"
+    "tools\\map_build_cache.py",
+    "storage_manager.py"
   ],
   "tests": "tools\\tests\\test_cross_porter.py",
   "needs": "Python 3.12 + numpy + Pillow (Blender only for FBX input)",
@@ -92,5 +93,15 @@
     "data\\hybrid_surface\\kino_resolution_pack\\source\\kino_blocker2_texture_pack\\03_alpha_kino_chandelier_a.png",
     "data\\hybrid_surface\\kino_resolution_pack\\source\\kino_blocker2_texture_pack\\04_emissive_kino_console_e.png",
     "data\\world_selector_hybrid_maps.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

@@ -832,7 +832,7 @@ def gsc_text(slots):
 
 
 def gsc_check(paths, text, log=print):
-    """acts gscc -g bo7_19 compile + no literal zero (GetZero) in the disassembly. {'ok', 'steps', 'error'}"""
+    """acts gscc -g bo7 compile + no literal zero (GetZero) in the disassembly. {'ok', 'steps', 'error'}"""
     steps = []
     acts = paths.acts
     if not acts or not os.path.isfile(acts):
@@ -845,14 +845,14 @@ def gsc_check(paths, text, log=print):
     with open(src, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     base = os.path.join(d, "zm_blackwing_sounds")
-    r = subprocess.run([acts, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, src], capture_output=True, text=True,
+    r = subprocess.run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, src], capture_output=True, text=True,
                        creationflags=NOWIN, cwd=os.path.dirname(acts))
     out = base + ".gscc"
     if r.returncode != 0 or not os.path.isfile(out):
         msg = (r.stdout + r.stderr).strip()[-800:]
         log("GSC compile FAILED: " + msg)
         return {"ok": False, "steps": steps, "error": "acts gscc failed: " + msg}
-    steps.append("compiles (acts gscc -g bo7_19 -p pc): %d bytes" % os.path.getsize(out))
+    steps.append("compiles (acts gscc -g bo7 -p pc): %d bytes" % os.path.getsize(out))
     asm = base + "_asm"
     subprocess.run([acts, "-t", "gscd", "-a", "-o", asm, out], capture_output=True, text=True, creationflags=NOWIN,
                    cwd=os.path.dirname(acts))

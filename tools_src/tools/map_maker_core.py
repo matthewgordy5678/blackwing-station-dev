@@ -39,6 +39,14 @@ sys.path.insert(0, HERE)          # -I drops the script folder from sys.path
 import bo3_room_to_bo7_geo as geo  # noqa: E402
 from bo7_native import modular_room_adapter as MRA  # noqa: E402
 
+# Universal BO3 Script Library (Blocker 2) - 12-05
+try:
+    import bo3_universal_script as BUS  # noqa: E402
+    _BUS_AVAILABLE = True
+except Exception:  # noqa: BLE001
+    _BUS_AVAILABLE = False
+    BUS = None
+
 PROTO = geo.PROTO                 # bw_paths workbench (tools exe) or the folder above tools\\
 MAPS_DIR = os.path.join(PROTO, "data", "maps")
 KRONOS = geo.KRONOS
@@ -4221,6 +4229,131 @@ def new_standalone_project(title, key=None, room_width=1024.0, room_depth=1024.0
     return project
 
 
+# ===================================================================================================== EE INTEGRATION (Blocker 2 - 12-05)
+# Universal BO3 Script Library integration for Map Maker EE tab
+
+def ee_get_step_types():
+    """Get all available EE step types from the universal script catalog."""
+    if not _BUS_AVAILABLE:
+        return []
+    integration = BUS.ScriptCompatIntegration()
+    return [{
+        "id": st.id,
+        "title": st.title,
+        "words": st.words,
+        "cap": st.cap,
+        "kind": st.kind,
+        "needs": st.needs,
+        "maps_used": st.maps_used,
+        "custom_params": st.custom_params
+    } for st in integration.get_all_step_types()]
+
+
+def ee_get_map_step_types(map_name: str):
+    """Get EE step types used by a specific map."""
+    if not _BUS_AVAILABLE:
+        return []
+    integration = BUS.ScriptCompatIntegration()
+    return [{
+        "id": st.id,
+        "title": st.title,
+        "words": st.words,
+        "cap": st.cap,
+        "kind": st.kind,
+        "needs": st.needs,
+        "custom_params": st.custom_params
+    } for st in integration.get_map_step_types(map_name)]
+
+
+def ee_get_wonder_weapon(map_name: str):
+    """Get wonder weapon configuration for a map."""
+    if not _BUS_AVAILABLE:
+        return None
+    integration = BUS.ScriptCompatIntegration()
+    ww = integration.get_wonder_weapon(map_name)
+    if ww:
+        return {
+            "ww_name": ww.ww_name,
+            "ww_bases": ww.ww_bases,
+            "effect_type": ww.effect_type,
+            "effect_params": ww.effect_params,
+            "alt_name": ww.alt_name,
+            "alt_params": ww.alt_params,
+            "boss_mult": ww.boss_mult,
+            "other_on_boss": ww.other_on_boss
+        }
+    return None
+
+
+def ee_get_boss(map_name: str):
+    """Get boss configuration for a map."""
+    if not _BUS_AVAILABLE:
+        return None
+    integration = BUS.ScriptCompatIntegration()
+    boss = integration.get_boss(map_name)
+    if boss:
+        return {
+            "boss_name": boss.boss_name,
+            "base_hp": boss.base_hp,
+            "minions": boss.minions,
+            "minion_every_s": boss.minion_every_s,
+            "shock_every_s": boss.shock_every_s,
+            "shock_range": boss.shock_range,
+            "shock_damage": boss.shock_damage,
+            "reward": boss.reward,
+            "arena_r": boss.arena_r,
+            "arena_edge": boss.arena_edge,
+            "arena_spread": boss.arena_spread
+        }
+    return None
+
+
+def ee_generate_script(proj, custom_steps=None):
+    """Generate EE script for a project's map."""
+    if not _BUS_AVAILABLE:
+        return "// Universal script library not available"
+    
+    map_name = proj.get("map", "")
+    if not map_name:
+        return "// No map name in project"
+    
+    integration = BUS.ScriptCompatIntegration()
+    return integration.generate_ee_for_map(map_name, custom_steps)
+
+
+def ee_get_catalog():
+    """Get the full BO3 script catalog for UI/inspection."""
+    if not _BUS_AVAILABLE:
+        return {}
+    integration = BUS.ScriptCompatIntegration()
+    catalog = {
+        "step_types": ee_get_step_types(),
+        "wonder_weapons": {m: ee_get_wonder_weapon(m) for m in BUS.BO3ScriptCatalog().maps if ee_get_wonder_weapon(m)},
+        "bosses": {m: ee_get_boss(m) for m in BUS.BO3ScriptCatalog().maps if ee_get_boss(m)},
+        "functions": {
+            "ee_framework": [{"name": f.name, "params": f.params, "description": f.description} for f in integration.get_ee_framework_functions()],
+            "hud": [{"name": f.name, "params": f.params, "description": f.description} for f in integration.get_hud_functions()],
+            "spot_finding": [{"name": f.name, "params": f.params, "description": f.description} for f in integration.get_spot_finding_functions()],
+            "navmesh": [{"name": f.name, "params": f.params, "description": f.description} for f in integration.get_navmesh_functions()],
+            "zombie_callbacks": [{"name": f.name, "params": f.params, "description": f.description} for f in integration.get_zombie_callback_functions()],
+            "traps_teleporters": [{"name": f.name, "params": f.params, "description": f.description} for f in integration.get_trap_teleporter_functions()],
+        }
+    }
+    return catalog
+
+
+def ee_save_catalog_json(out_path: str):
+    """Save the BO3 script catalog to JSON for external tools."""
+    if not _BUS_AVAILABLE:
+        return False, "Universal script library not available"
+    try:
+        integration = BUS.ScriptCompatIntegration()
+        integration.export_catalog_json(out_path)
+        return True, f"Catalog saved to {out_path}"
+    except Exception as e:
+        return False, str(e)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -4246,6 +4379,20 @@ def main():
     s = sp.add_parser("switch")
     s.add_argument("what", choices=["on", "off", "status"])
     s.add_argument("--debug", action="store_true")
+    
+    # EE commands (Blocker 2 - 12-05)
+    ee = sp.add_parser("ee-steps", help="list all available EE step types from universal catalog")
+    ee.add_argument("--map", default=None, help="filter by map name")
+    ee = sp.add_parser("ee-ww", help="get wonder weapon config for a map")
+    ee.add_argument("map")
+    ee = sp.add_parser("ee-boss", help="get boss config for a map")
+    ee.add_argument("map")
+    ee = sp.add_parser("ee-generate", help="generate EE script for a project")
+    ee.add_argument("project")
+    ee.add_argument("--out", default=None, help="output file (default: stdout)")
+    ee = sp.add_parser("ee-catalog", help="export full BO3 script catalog to JSON")
+    ee.add_argument("--out", default=None, help="output file (default: data/bo3_script_catalog.json)")
+    
     a = ap.parse_args()
     if a.cmd == "new-harvest":
         print(save_project(new_project(HARVEST), a.out))
@@ -4315,6 +4462,58 @@ def main():
             res = build_oldcod(a.project, a.target, "prefab" if a.bo3_kind == "prefab" and "--bo3-kind" in sys.argv else "map")
             return 0 if res and all(r["ok"] for r in res) else 1
         return 0 if build(load_project(a.project), a.no_compile) else 1
+    if a.cmd == "ee-steps":
+        if not _BUS_AVAILABLE:
+            print("Universal script library not available")
+            return 1
+        steps = ee_get_map_step_types(a.map) if a.map else ee_get_step_types()
+        for st in steps:
+            print(f"{st['id']:20s} [{st['kind']:4s}] cap={st['cap']:2d}  {st['title']}")
+            print(f"    {st['words']}")
+            if st['needs']:
+                print(f"    needs: {st['needs']}")
+        return 0
+    if a.cmd == "ee-ww":
+        if not _BUS_AVAILABLE:
+            print("Universal script library not available")
+            return 1
+        ww = ee_get_wonder_weapon(a.map)
+        if ww:
+            print(json.dumps(ww, indent=2))
+        else:
+            print(f"No wonder weapon config for {a.map}")
+        return 0
+    if a.cmd == "ee-boss":
+        if not _BUS_AVAILABLE:
+            print("Universal script library not available")
+            return 1
+        boss = ee_get_boss(a.map)
+        if boss:
+            print(json.dumps(boss, indent=2))
+        else:
+            print(f"No boss config for {a.map}")
+        return 0
+    if a.cmd == "ee-generate":
+        if not _BUS_AVAILABLE:
+            print("Universal script library not available")
+            return 1
+        proj = load_project(a.project)
+        script = ee_generate_script(proj)
+        if a.out:
+            with open(a.out, 'w', encoding='utf-8') as f:
+                f.write(script)
+            print(f"EE script written to {a.out}")
+        else:
+            print(script)
+        return 0
+    if a.cmd == "ee-catalog":
+        if not _BUS_AVAILABLE:
+            print("Universal script library not available")
+            return 1
+        out = a.out or os.path.join(PROTO, "data", "bo3_script_catalog.json")
+        ok, msg = ee_save_catalog_json(out)
+        print(msg)
+        return 0 if ok else 1
     return switch(a.what, a.debug)
 
 

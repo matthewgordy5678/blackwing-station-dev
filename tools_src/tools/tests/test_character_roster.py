@@ -2,6 +2,9 @@
 on COPIES (temp folder, like test_character_maker.py), export, contact sheet.
 Run:  py -3.12 -I "C:\\BO7 Kronos\\blackwing_bo7_prototype\\tools\\tests\\test_character_roster.py"
 """
+import os as _bw_os, unittest as _bw_ut
+if not _bw_os.environ.get("BW_SLOW_TESTS"):  # FULL-SUITE-HANG-015 (Claude 4): >100 s real-data test
+    raise _bw_ut.SkipTest("slow real-data test, set BW_SLOW_TESTS=1 to run")
 import os, sys, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))

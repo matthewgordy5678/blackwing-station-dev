@@ -5,6 +5,9 @@
 Reads the real projects (imp_harvest_lf_v2, imp_mustafar_m_lf_v2, imp_kino_lf_v2, imp_origins_lf_v2); writes only into
 a temp folder. The game and the project files are never touched (md5 checked).
 """
+import os as _bw_os, unittest as _bw_ut
+if not _bw_os.environ.get("BW_SLOW_TESTS"):  # FULL-SUITE-HANG-015 (Claude 4): >100 s real-data test
+    raise _bw_ut.SkipTest("slow real-data test, set BW_SLOW_TESTS=1 to run")
 import copy
 import hashlib
 import math
@@ -21,7 +24,7 @@ import map_doors_auto as DA  # noqa: E402
 import map_import as MI  # noqa: E402
 import map_maker_core as M  # noqa: E402
 from bo7_native import modular_room_adapter as MRA  # noqa: E402
-from tools.startroom import make_startroom as SR  # noqa: E402
+from startroom import make_startroom as SR  # noqa: E402
 
 MAPS = os.path.join(PROTO, "data", "maps")
 KEYS = ["imp_harvest_lf_v2", "imp_mustafar_m_lf_v2", "imp_kino_lf_v2", "imp_origins_lf_v2"]

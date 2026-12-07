@@ -553,12 +553,12 @@ def generate(lists, out_dir, data=None, gt_parts=None):
 
 
 def compile_check(gsc, work, log=None):
-    """acts gscc -g bo7_19 -p pc + gscd -a: (ok, detail, GetZero count)"""
+    """acts gscc -g bo7 -p pc + gscd -a: (ok, detail, GetZero count)"""
     if not ACTS or not os.path.isfile(ACTS):
         return None, "acts.exe not found - GSC not compiled on this PC", None
     base = os.path.join(work, "zm_blackwing_weapons")
     os.makedirs(work, exist_ok=True)
-    code, txt = run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, gsc], cwd=os.path.dirname(ACTS))
+    code, txt = run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, gsc], cwd=os.path.dirname(ACTS))
     if code != 0 or not os.path.isfile(base + ".gscc"):
         return False, txt.strip()[-800:], None
     asm = base + "_asm"
@@ -673,7 +673,7 @@ def stage_build(lists, st=None, log=None, pool=True, gt_parts=None, extra_checks
         if RESULT["lua_differs"]:
             RESULT["warnings"].append("blackwing_weapons_post.lua differs from the installed one (weapons_map.json changed since "
                                       "the last Weapon Maker build); the Box Maker only installs the GSC")
-        say("3/4 compile (acts gscc -g bo7_19 -p pc, no literal zero)", log)
+        say("3/4 compile (acts gscc -g bo7 -p pc, no literal zero)", log)
         ok, det, _z = compile_check(gsc, os.path.join(st, "compiled"), log)
         if ok is None:
             RESULT["warnings"].append(det)

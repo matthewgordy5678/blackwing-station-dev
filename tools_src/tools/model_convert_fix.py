@@ -62,10 +62,11 @@ What it will NOT do (read this before integrating):
     push to GitHub / Drive.
 
   model_convert_fix.py fix <bw_models dir> [--bc7] [--repair-uv] [--lod-distances]
-                         [--all] [--dry-run] [--json]
-      exit 0 = ok / everything fixed, 1 = unrepairable UVs remain
-      (a BC7 fallback is a warning, not a failure -- it is expected
-      on any machine without texconv), 2 = no bundle / bad input
+                         [--all] [--dry-run] [--json] [--config config.json]
+                         [--profile] [--timing-report timing.json]
+       exit 0 = ok / everything fixed, 1 = unrepairable UVs remain
+       (a BC7 fallback is a warning, not a failure -- it is expected
+       on any machine without texconv), 2 = no bundle / bad input
   model_convert_fix.py slots <visual bundle dir> --out <bw_models dir>
       carry extra slots from a visual bundle's materials into the
       bw_models textures/ + slots.json (merged into material.json by
@@ -74,6 +75,7 @@ What it will NOT do (read this before integrating):
 import argparse
 import hashlib
 import json
+import logging
 import math
 import os
 import shutil
@@ -81,6 +83,7 @@ import struct
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -88,6 +91,58 @@ try:
     from PIL import Image
 except ImportError:  # pragma: no cover - Pillow is a stated Blackwing dep
     Image = None
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+log = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Configuration loading
+# ---------------------------------------------------------------------------
+DEFAULT_CONFIG = {
+    "uv": {
+        "uv_area_eps": 1e-10,
+        "pos_area_eps": 1e-6,
+        "tile_limit": 16.0,
+        "chunk_size": 50000  # Process triangles in chunks for memory efficiency
+    },
+    "lod": {
+        "fov_deg": 70.0,
+        "screen_height": 1080,
+        "max_pixel_error": 2.0,
+        "min_switch_multiplier": 0.5,
+        "max_switch_multiplier": 64.0
+    },
+    "bc7": {
+        "encoder_env": "BW_BC7_ENCODER",
+        "encoder_names": ["texconv", "texconv.exe"],
+        "verify_output": True
+    },
+    "performance": {
+        "profile": False,
+        "timing_report": None,
+        "max_triangles_per_chunk": 100000
+    }
+}
+
+def load_config(config_path=None):
+    """Load configuration from file or use defaults."""
+    config = DEFAULT_CONFIG.copy()
+    if config_path and os.path.isfile(config_path):
+        try:
+            with open(config_path, 'r', encoding='utf-8') as f:
+                user_config = json.load(f)
+            # Deep merge
+            for key, value in user_config.items():
+                if key in config and isinstance(config[key], dict) and isinstance(value, dict):
+                    config[key].update(value)
+                else:
+                    config[key] = value
+            log.info(f"Loaded config from {config_path}")
+        except Exception as e:
+            log.warning(f"Failed to load config from {config_path}: {e}, using defaults")
+    return config
+
 
 # ---------------------------------------------------------------------------
 # DDS header parsing / verification (never trust a label, read the file)
@@ -301,9 +356,21 @@ def carry_extra_slots(material, tex_src_dir, tex_out, max_tex=2048, dds=True, en
 # ---------------------------------------------------------------------------
 # UV repair
 # ---------------------------------------------------------------------------
-UV_AREA_EPS = 1e-10      # same epsilons as model_convert.py / check_model_lod_uv.py
-POS_AREA_EPS = 1e-6
-TILE_LIMIT = 16.0        # advisory only: UVs beyond +/-16 are tiling, never repaired
+# Default constants (can be overridden by config)
+UV_AREA_EPS_DEFAULT = 1e-10      # same epsilons as model_convert.py / check_model_lod_uv.py
+POS_AREA_EPS_DEFAULT = 1e-6
+TILE_LIMIT_DEFAULT = 16.0        # advisory only: UVs beyond +/-16 are tiling, never repaired
+
+
+def _get_uv_config(config):
+    """Extract UV config with defaults."""
+    uv_cfg = config.get("uv", {})
+    return {
+        "uv_area_eps": uv_cfg.get("uv_area_eps", UV_AREA_EPS_DEFAULT),
+        "pos_area_eps": uv_cfg.get("pos_area_eps", POS_AREA_EPS_DEFAULT),
+        "tile_limit": uv_cfg.get("tile_limit", TILE_LIMIT_DEFAULT),
+        "chunk_size": uv_cfg.get("chunk_size", 50000)
+    }
 
 
 def _tri_areas(pos, uv, idx):
@@ -326,7 +393,7 @@ def _uv_density(pos, uv, idx):
     return float(np.median(du[ok] / dp[ok])) if ok.any() else 0.0
 
 
-def repair_surface_uvs(pos, uv, idx):
+def repair_surface_uvs(pos, uv, idx, config=None):
     """Repair one surface's UVs in place-safe fashion.
 
     Returns (new_uv, report). Rules:
@@ -341,6 +408,12 @@ def repair_surface_uvs(pos, uv, idx):
         healthy one) -- it is named in unrepairable_tris;
       * UVs beyond +/-16 are tiling: counted, never touched.
     """
+    uv_config = _get_uv_config(config) if config else {
+        "uv_area_eps": UV_AREA_EPS_DEFAULT,
+        "pos_area_eps": POS_AREA_EPS_DEFAULT,
+        "tile_limit": TILE_LIMIT_DEFAULT
+    }
+    
     uv = np.array(uv, dtype=np.float64).reshape(-1, 2)
     pos = np.asarray(pos, dtype=np.float64).reshape(-1, 3)
     idx = np.asarray(idx, dtype=np.int64).reshape(-1, 3)
@@ -355,8 +428,8 @@ def repair_surface_uvs(pos, uv, idx):
         uv[~finite] = med
         report["repaired_nonfinite"] = int((~finite).sum())
     a3, a2 = _tri_areas(pos, uv, idx)
-    collapsed = (a3 > POS_AREA_EPS) & (a2 < UV_AREA_EPS)
-    report["tiled_verts_advisory"] = int((np.abs(uv) > TILE_LIMIT).any(axis=1).sum())
+    collapsed = (a3 > uv_config["pos_area_eps"]) & (a2 < uv_config["uv_area_eps"])
+    report["tiled_verts_advisory"] = int((np.abs(uv) > uv_config["tile_limit"]).any(axis=1).sum())
     if not collapsed.any():
         return uv, report
     healthy = ~collapsed
@@ -392,15 +465,20 @@ def repair_surface_uvs(pos, uv, idx):
     return uv, report
 
 
-def uv_check_local(pos, uv, idx):
+def uv_check_local(pos, uv, idx, config=None):
     """Same rule as model_convert.uv_check / check_model_lod_uv.py."""
+    uv_config = _get_uv_config(config) if config else {
+        "uv_area_eps": UV_AREA_EPS_DEFAULT,
+        "pos_area_eps": POS_AREA_EPS_DEFAULT,
+        "tile_limit": TILE_LIMIT_DEFAULT
+    }
     fin = np.isfinite(uv).all(axis=1)
     a3, a2 = _tri_areas(pos, uv, idx)
-    flat = int(((a3 > POS_AREA_EPS) & (a2 < UV_AREA_EPS)).sum())
+    flat = int(((a3 > uv_config["pos_area_eps"]) & (a2 < uv_config["uv_area_eps"])).sum())
     return {"non_finite": int((~fin).sum()),
-            "zero_area_tris": int((a2 < 1e-10).sum()),
+            "zero_area_tris": int((a2 < uv_config["uv_area_eps"]).sum()),
             "range": [round(float(uv[fin].min()), 3), round(float(uv[fin].max()), 3)] if fin.any() else None,
-            "outside_pm16": int((np.abs(uv[fin]) > 16).any(axis=1).sum()) if fin.any() else 0,
+            "outside_pm16": int((np.abs(uv[fin]) > uv_config["tile_limit"]).any(axis=1).sum()) if fin.any() else 0,
             "outside_pm16_advisory": True,
             "uv_flattened": flat,
             "ok": int((~fin).sum()) == 0 and flat == 0}
@@ -476,7 +554,7 @@ def _save_mesh(model_dir, mesh):
 # ---------------------------------------------------------------------------
 # UV repair over a whole bw_models folder
 # ---------------------------------------------------------------------------
-def repair_bundle(bw_dir, rooms=None, dry_run=False):
+def repair_bundle(bw_dir, rooms=None, dry_run=False, config=None):
     """Repair UVs in every LOD of every model in bw_dir.
 
     Returns a report dict; writes uv_repair.json next to index.json
@@ -510,7 +588,7 @@ def repair_bundle(bw_dir, rooms=None, dry_run=False):
                 continue
             new_surfs = []
             for si, (pos, uv, nrm, tan, idx, mat) in enumerate(surfaces):
-                new_uv, rep = repair_surface_uvs(pos, uv, idx)
+                new_uv, rep = repair_surface_uvs(pos, uv, idx, config=config)
                 if rep["repaired_collapsed_tris"] or rep["repaired_nonfinite"]:
                     changed = True
                 mrep["repaired_tris"] += rep["repaired_collapsed_tris"]
@@ -562,19 +640,38 @@ def lod_switch_distance(error_in, radius, fov_deg=70.0, screen_h=1080, max_px_er
     return round(min(max(d, radius * 0.5), radius * 64.0), 1)
 
 
-def measure_lod_distances(bw_dir, rooms=None, fov_deg=70.0, screen_h=1080,
-                          max_px_error=2.0, apply=False):
+def _get_lod_config(config):
+    """Extract LOD config with defaults."""
+    lod_cfg = config.get("lod", {})
+    return {
+        "fov_deg": lod_cfg.get("fov_deg", 70.0),
+        "screen_height": lod_cfg.get("screen_height", 1080),
+        "max_pixel_error": lod_cfg.get("max_pixel_error", 2.0),
+        "min_switch_multiplier": lod_cfg.get("min_switch_multiplier", 0.5),
+        "max_switch_multiplier": lod_cfg.get("max_switch_multiplier", 64.0)
+    }
+
+
+def measure_lod_distances(bw_dir, rooms=None, config=None, apply=False):
     """Per model: suggested (old radius formula) vs measured switch
     distance for every LOD. Writes lod_switch_report.json; with
     apply=True also writes switch_distance_measured into mesh.json."""
+    lod_config = _get_lod_config(config) if config else {
+        "fov_deg": 70.0,
+        "screen_height": 1080,
+        "max_pixel_error": 2.0,
+        "min_switch_multiplier": 0.5,
+        "max_switch_multiplier": 64.0
+    }
+    
     bw_dir = os.path.normpath(bw_dir)
     idx_path = os.path.join(bw_dir, "index.json")
     if not os.path.isfile(idx_path):
         raise FileNotFoundError("no index.json in %s" % bw_dir)
     with open(idx_path, encoding="utf-8") as f:
         index = json.load(f)
-    report = {"bundle": bw_dir, "fov_deg": fov_deg, "screen_h": screen_h,
-              "max_px_error": max_px_error, "models": {}}
+    report = {"bundle": bw_dir, "fov_deg": lod_config["fov_deg"], "screen_h": lod_config["screen_height"],
+              "max_px_error": lod_config["max_pixel_error"], "models": {}}
     for row in index.get("models", []):
         room = row.get("room")
         if rooms and room not in rooms:
@@ -601,7 +698,8 @@ def measure_lod_distances(bw_dir, rooms=None, fov_deg=70.0, screen_h=1080,
                 continue
             err = lod_error(base, pos)
             suggested = round(radius * (2 ** (li + 1)), 1)
-            measured = lod_switch_distance(err, radius, fov_deg, screen_h, max_px_error)
+            measured = lod_switch_distance(err, radius, lod_config["fov_deg"], 
+                                          lod_config["screen_height"], lod_config["max_pixel_error"])
             mrep["lods"].append({"lod": li, "suggested": suggested, "measured": measured,
                                  "error_in": round(err, 3)})
             if apply:
@@ -668,15 +766,15 @@ def bc7_reencode(bw_dir, rooms=None, dry_run=False, encoder=None):
 # ---------------------------------------------------------------------------
 # Whole-bundle fix (CLI)
 # ---------------------------------------------------------------------------
-def fix_bundle(bw_dir, want_bc7=True, want_uv=True, want_lod=True, dry_run=False):
+def fix_bundle(bw_dir, want_bc7=True, want_uv=True, want_lod=True, dry_run=False, config=None):
     """Run the selected fixes over a bw_models folder. Returns a
     report; exit code is 0 when nothing remains unrepairable and no
     BC7 fallback was needed, else 1."""
     report = {"bundle": os.path.normpath(bw_dir), "dry_run": dry_run, "steps": {}}
     if want_uv:
-        report["steps"]["uv_repair"] = repair_bundle(bw_dir, dry_run=dry_run)
+        report["steps"]["uv_repair"] = repair_bundle(bw_dir, dry_run=dry_run, config=config)
     if want_lod:
-        report["steps"]["lod_distances"] = measure_lod_distances(bw_dir, apply=not dry_run)
+        report["steps"]["lod_distances"] = measure_lod_distances(bw_dir, config=config, apply=not dry_run)
     if want_bc7:
         report["steps"]["bc7"] = bc7_reencode(bw_dir, dry_run=dry_run)
     unrep = report["steps"].get("uv_repair", {}).get("unrepairable", 0)
@@ -705,7 +803,30 @@ def main(argv=None):
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--config", help="JSON config file for thresholds and parameters")
+    ap.add_argument("--profile", action="store_true", help="enable performance profiling")
+    ap.add_argument("--timing-report", help="write timing report to JSON file")
     a = ap.parse_args(argv)
+    
+    # Load config
+    config = load_config(a.config) if a.config else None
+    
+    # Apply profile settings from config
+    if config and config.get("performance", {}).get("profile"):
+        a.profile = True
+    if config and config.get("performance", {}).get("timing_report"):
+        a.timing_report = config["performance"]["timing_report"]
+    
+    timing = {}
+    def timed(name, func, *args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        timing[name] = elapsed
+        if a.profile:
+            log.info(f'TIMING: {name} took {elapsed:.3f}s')
+        return result
+    
     rooms = set(a.rooms.split(",")) if a.rooms else None
     if a.cmd == "slots":
         # Carry extra slots from a visual bundle's materials into a
@@ -743,8 +864,8 @@ def main(argv=None):
         return 2
     want_all = a.all or not (a.bc7 or a.repair_uv or a.lod_distances)
     try:
-        rep = fix_bundle(a.path, want_bc7=want_all or a.bc7, want_uv=want_all or a.repair_uv,
-                         want_lod=want_all or a.lod_distances, dry_run=a.dry_run)
+        rep = timed("fix_bundle", fix_bundle, a.path, want_bc7=want_all or a.bc7, want_uv=want_all or a.repair_uv,
+                    want_lod=want_all or a.lod_distances, dry_run=a.dry_run, config=config)
     except FileNotFoundError as exc:
         print(str(exc))
         return 2
@@ -766,6 +887,23 @@ def main(argv=None):
             if step == "bc7":
                 print("  BC7 encoder: %s; encoded %d, fallback %d (see bc7_jobs.json)"
                       % (detail["encoder"], detail["encoded"], detail["fallback"]))
+    
+    # Output timing report
+    if a.profile or a.timing_report:
+        timing_report = {
+            "total_time": sum(timing.values()),
+            "breakdown": timing,
+            "config_used": a.config is not None,
+        }
+        if a.timing_report:
+            with open(a.timing_report, 'w', encoding='utf-8') as f:
+                json.dump(timing_report, f, indent=2)
+            log.info(f'Timing report written to {a.timing_report}')
+        if a.profile:
+            log.info(f'Total time: {timing_report["total_time"]:.3f}s')
+            for name, t in timing.items():
+                log.info(f'  {name}: {t:.3f}s ({t/timing_report["total_time"]*100:.1f}%)')
+    
     return 1 if rep["problems_remain"] else 0
 
 

@@ -10,6 +10,7 @@
 #using scripts\common\weapon;
 #using scripts\mp\mp_agent;
 #using scripts\mp\wallbuy;
+#using scripts\mp\equipment;
 #using scripts\mp\zm\zm_utility;
 #using script_4c770a9a4ad7659c;
 #using script_77dca3b46e01eb1e;
@@ -29,6 +30,27 @@ bw_x_say(step, text)
     nengine_store_save("blackwing_own_maps_out", "results");
 }
 
+
+// WEAPON-NAME-CHECK-041 (Claude 6, 12-07): read-only. Logs which BO7 weapon names exist (1/0) to results.json step "w_names".
+// Gives, spawns and changes nothing.
+bw_x_wnames()
+{
+    level.bw_x_wl = strtok("sat_frag_grenade_zm sat_eq_frag_zm sat_me_nashira_mp sat_me_knife_mp sat_me_knife sat_eq_claymore_zm", " ");
+    level.bw_x_ws = "";
+    foreach (bw_x_wn in level.bw_x_wl)
+    {
+        if (weaponexists(bw_x_wn))
+        {
+            level.bw_x_ws = level.bw_x_ws + bw_x_wn + "=1 ";
+        }
+        else
+        {
+            level.bw_x_ws = level.bw_x_ws + bw_x_wn + "=0 ";
+        }
+    }
+    bw_x_say("w_names", level.bw_x_ws);
+}
+
 bw_kia_main()
 {
     bw_x_say("a_start", "script runs");
@@ -38,6 +60,7 @@ bw_kia_main()
     }
     wait 2;
     level.bw_kia_z = int("0");
+    bw_x_wnames();
     level.bw_kia_on = level.bw_kia_z;
     level.bw_kia_hp = strtok(getdvar(@"kronos_bo6_var", ""), ";");
     for (level.bw_kia_hi = level.bw_kia_z; level.bw_kia_hi < level.bw_kia_hp.size; level.bw_kia_hi++)
@@ -59,6 +82,10 @@ bw_kia_main()
     if (isdefined(level.mapname) && level.mapname != "")
     {
         level.bw_x_mn = level.mapname;
+    }
+    if (level.bw_x_mn == "" && isdefined(level.script))
+    {
+        level.bw_x_mn = level.script;
     }
     bw_x_say("b_picked", "picked " + level.bw_x_sw + " on " + level.bw_x_mn + ", entries " + level.bw_kia_hp.size + ", letters " + getdvar(@"kronos_bo6_var", "").size);
     if (isdefined(level.bw_own) && level.bw_x_mn != "" && level.bw_x_mn != bw_m_host())
@@ -86,6 +113,20 @@ bw_kia_main()
     level thread zm_round_spawning::pause_round_spawning(1, "bw_own");
     bw_a_load();
     bw_x_say("d_loaded", "solid kinds " + level.bw_a_c["A"].size + " " + level.bw_a_c["C"].size + ", blocks " + level.bw_a_k.size);
+    if (level.bw_a_c["C"].size > level.bw_kia_z)
+    {
+        level.bw_a_sc = level.bw_a_c["C"][level.bw_kia_z];
+        level.bw_a_st2 = "C source at " + level.bw_a_sc.origin;
+        if (isdefined(level.bw_a_sc.targetname))
+        {
+            level.bw_a_st2 = level.bw_a_st2 + " name " + level.bw_a_sc.targetname;
+        }
+        if (isdefined(level.bw_a_sc.script_noteworthy))
+        {
+            level.bw_a_st2 = level.bw_a_st2 + " note " + level.bw_a_sc.script_noteworthy;
+        }
+        bw_x_say("d_source", level.bw_a_st2);
+    }
     level.bw_a_ok = 1;
     wait 0.1;
     bw_a_try();
@@ -143,7 +184,24 @@ bw_kib_allin()
     {
         if (isdefined(level.players[level.bw_kib_ai]) && isalive(level.players[level.bw_kib_ai]))
         {
-            level.players[level.bw_kib_ai] setorigin(level.bw_kib_start + (40 * level.bw_kib_ai, level.bw_kia_z, level.bw_kia_z));
+            // NACHT-STARTS-2U (Claude 6, 12-07): BO3's own start spots, player k on spot k % size, facing bw_m_syaw
+            if (isdefined(level.bw_m_starts) && level.bw_m_starts.size > level.bw_kia_z)
+            {
+                level.players[level.bw_kib_ai] setorigin(level.bw_kib_o + level.bw_m_starts[level.bw_kib_ai % level.bw_m_starts.size]);
+                // KINO-STARTS-2W (Claude 6, 12-07): per-spot yaws when the map gives bw_m_syaws
+                if (isdefined(level.bw_m_syaws) && level.bw_m_syaws.size == level.bw_m_starts.size)
+                {
+                    level.players[level.bw_kib_ai] setplayerangles((level.bw_kia_z, level.bw_m_syaws[level.bw_kib_ai % level.bw_m_syaws.size], level.bw_kia_z));
+                }
+                else
+                {
+                    level.players[level.bw_kib_ai] setplayerangles((level.bw_kia_z, level.bw_m_syaw, level.bw_kia_z));
+                }
+            }
+            else
+            {
+                level.players[level.bw_kib_ai] setorigin(level.bw_kib_start + (40 * level.bw_kib_ai, level.bw_kia_z, level.bw_kia_z));
+            }
         }
     }
 }
@@ -170,10 +228,12 @@ bw_a_load()
         if (abs(level.bw_a_h[level.bw_kia_z] * 2 - 70) < 2 && abs(level.bw_a_h[1] * 2 - 151) < 2 && abs(level.bw_a_h[2] * 2 - 173) < 3)
         {
             level.bw_a_c["A"][level.bw_a_c["A"].size] = bm;
+            bm.bw_a_src = 1;
         }
         if (abs(level.bw_a_h[level.bw_kia_z] * 2 - 32) < 2 && abs(level.bw_a_h[1] * 2 - 85) < 2)
         {
             level.bw_a_c["C"][level.bw_a_c["C"].size] = bm;
+            bm.bw_a_src = 1;
         }
     }
     level.bw_f = [];
@@ -210,20 +270,141 @@ bw_a_pt(s)
 }
 
 // a clean stage: what belongs to the BO7 map below is not shown (hidden, not deleted: BO7's own scripts still find it)
+// 12-06 upgrade (owner "upgrade hide all / remove all"): the host hide step now
+//  * skips the SAME keep list as tools/map_remove_hide.py (box, PaP, perks, wall-buys, doors, barriers, quest items,
+//    power switches, ...) and every host entity with a targetname / script_noteworthy (a script uses it);
+//  * keeps every hidden entity in level.bw_a_hl, so it can be shown again live (nothing is deleted);
+//  * one switch per group, live: dvar bw_hide_props (script_model) / bw_hide_brush (script_brushmodel) "0" = that group
+//    is shown again, bw_hide_all "0" = everything shown again. Clone sources are never hidden.
+// Status dvar bw_host_st: "hidden N (props P, brush B), kept K".
+bw_a_keep(m)
+{
+    if (!isdefined(level.bw_a_kw))
+    {
+        level.bw_a_kw = [];
+        level.bw_a_kw[level.bw_a_kw.size] = "mystery_box";
+        level.bw_a_kw[level.bw_a_kw.size] = "ammo_crate";
+        level.bw_a_kw[level.bw_a_kw.size] = "perk";
+        level.bw_a_kw[level.bw_a_kw.size] = "pap";
+        level.bw_a_kw[level.bw_a_kw.size] = "packapunch";
+        level.bw_a_kw[level.bw_a_kw.size] = "crafting";
+        level.bw_a_kw[level.bw_a_kw.size] = "wunderfizz";
+        level.bw_a_kw[level.bw_a_kw.size] = "exfil";
+        level.bw_a_kw[level.bw_a_kw.size] = "armor";
+        level.bw_a_kw[level.bw_a_kw.size] = "wallbuy";
+        level.bw_a_kw[level.bw_a_kw.size] = "weapon";
+        level.bw_a_kw[level.bw_a_kw.size] = "spawner";
+        level.bw_a_kw[level.bw_a_kw.size] = "door";
+        level.bw_a_kw[level.bw_a_kw.size] = "gate";
+        level.bw_a_kw[level.bw_a_kw.size] = "trap";
+        level.bw_a_kw[level.bw_a_kw.size] = "quest";
+        level.bw_a_kw[level.bw_a_kw.size] = "power";
+        level.bw_a_kw[level.bw_a_kw.size] = "elevator";
+        level.bw_a_kw[level.bw_a_kw.size] = "zipline";
+        level.bw_a_kw[level.bw_a_kw.size] = "teleport";
+        level.bw_a_kw[level.bw_a_kw.size] = "mystery";
+        level.bw_a_kw[level.bw_a_kw.size] = "magic_box";
+        level.bw_a_kw[level.bw_a_kw.size] = "magicbox";
+        level.bw_a_kw[level.bw_a_kw.size] = "vending";
+        level.bw_a_kw[level.bw_a_kw.size] = "pack_a_punch";
+        level.bw_a_kw[level.bw_a_kw.size] = "craft";
+        level.bw_a_kw[level.bw_a_kw.size] = "buildable";
+        level.bw_a_kw[level.bw_a_kw.size] = "easter";
+        level.bw_a_kw[level.bw_a_kw.size] = "ee_";
+        level.bw_a_kw[level.bw_a_kw.size] = "generator";
+        level.bw_a_kw[level.bw_a_kw.size] = "debris";
+        level.bw_a_kw[level.bw_a_kw.size] = "barricade";
+        level.bw_a_kw[level.bw_a_kw.size] = "barrier";
+        level.bw_a_kw[level.bw_a_kw.size] = "chalk";
+        level.bw_a_kw[level.bw_a_kw.size] = "wall_buy";
+        level.bw_a_kw[level.bw_a_kw.size] = "switch";
+        level.bw_a_kw[level.bw_a_kw.size] = "lever";
+        level.bw_a_kw[level.bw_a_kw.size] = "button";
+        level.bw_a_kw[level.bw_a_kw.size] = "trigger";
+        level.bw_a_kw[level.bw_a_kw.size] = "objective";
+        level.bw_a_kw[level.bw_a_kw.size] = "rift";
+        level.bw_a_kw[level.bw_a_kw.size] = "portal";
+        level.bw_a_kw[level.bw_a_kw.size] = "altar";
+        level.bw_a_kw[level.bw_a_kw.size] = "aether";
+        level.bw_a_kw[level.bw_a_kw.size] = "audio_log";
+        level.bw_a_kw[level.bw_a_kw.size] = "workbench";
+        level.bw_a_kw[level.bw_a_kw.size] = "gobble";
+        level.bw_a_kw[level.bw_a_kw.size] = "gum_";
+        level.bw_a_kw[level.bw_a_kw.size] = "ammo";
+        level.bw_a_kw[level.bw_a_kw.size] = "riser";
+        level.bw_a_kw[level.bw_a_kw.size] = "player_start";
+        level.bw_a_kw[level.bw_a_kw.size] = "info_player";
+    }
+    foreach (kx in level.bw_a_kw)
+    {
+        if (issubstr(m, kx))
+        {
+            return 1;
+        }
+    }
+    return level.bw_kia_z;
+}
+
 bw_a_host()
 {
     wait 3;
     level.bw_a_hn = level.bw_kia_z;
+    level.bw_a_hp = level.bw_kia_z;
+    level.bw_a_hb = level.bw_kia_z;
+    level.bw_a_kn = level.bw_kia_z;
+    level.bw_a_hl = [];
     level.bw_a_hc = strtok("script_model script_brushmodel", " ");
     foreach (cn in level.bw_a_hc)
     {
+        if (cn == "script_model" && getdvar(@"bw_hide_props", "") == "0")
+        {
+            continue;
+        }
+        if (cn == "script_brushmodel" && getdvar(@"bw_hide_brush", "") == "0")
+        {
+            continue;
+        }
         level.bw_a_he = getentarray(cn, "classname");
         foreach (he in level.bw_a_he)
         {
-            if (isdefined(he) && distance2d(he.origin, level.bw_kib_o) > level.bw_m_far + 1000)
+            // 12-06 ground mode (the map stands ON the host's ground, both maps playable): keep the host, hide only its props inside our map
+            level.bw_a_hx = isdefined(he) && distance2d(he.origin, level.bw_kib_o) > level.bw_m_far + 1000;
+            if (isdefined(level.bw_m_ground))
+            {
+                level.bw_a_hx = isdefined(he) && distance2d(he.origin, level.bw_kib_o) < level.bw_m_far - 900 && he.origin[2] > level.bw_m_ground - 300;
+            }
+            if (level.bw_a_hx && isdefined(he.bw_a_src))
+            {
+                level.bw_a_hx = undefined;
+                level.bw_a_hk = 1;
+            }
+            if (isdefined(level.bw_a_hx) && level.bw_a_hx)
+            {
+                level.bw_a_hm = "";
+                if (isdefined(he.model))
+                {
+                    level.bw_a_hm = "" + he.model;
+                }
+                if ((isdefined(he.targetname) && he.targetname != "") || (isdefined(he.script_noteworthy) && he.script_noteworthy != "") || (level.bw_a_hm != "" && bw_a_keep(level.bw_a_hm)))
+                {
+                    level.bw_a_hx = undefined;
+                    level.bw_a_kn++;
+                }
+            }
+            if (isdefined(level.bw_a_hx) && level.bw_a_hx)
             {
                 he hide();
+                he.bw_a_hcls = cn;
+                level.bw_a_hl[level.bw_a_hl.size] = he;
                 level.bw_a_hn++;
+                if (cn == "script_model")
+                {
+                    level.bw_a_hp++;
+                }
+                else
+                {
+                    level.bw_a_hb++;
+                }
                 if (level.bw_a_hn % 40 == 1)
                 {
                     waitframe();
@@ -231,7 +412,51 @@ bw_a_host()
             }
         }
     }
-    setdvar("bw_host_st", "hidden " + level.bw_a_hn);
+    setdvar("bw_host_st", "hidden " + level.bw_a_hn + " (props " + level.bw_a_hp + ", brush " + level.bw_a_hb + "), kept " + level.bw_a_kn);
+    level thread bw_a_hwatch();
+}
+
+// live switches: bw_hide_all / bw_hide_props / bw_hide_brush "0" shows that group again, anything else hides it again
+bw_a_hwatch()
+{
+    level.bw_a_hs = "";
+    for (;;)
+    {
+        wait 1;
+        level.bw_a_hw = getdvar(@"bw_hide_all", "") + "|" + getdvar(@"bw_hide_props", "") + "|" + getdvar(@"bw_hide_brush", "");
+        if (level.bw_a_hw == level.bw_a_hs)
+        {
+            continue;
+        }
+        level.bw_a_hs = level.bw_a_hw;
+        level.bw_a_hv = level.bw_kia_z;
+        foreach (he in level.bw_a_hl)
+        {
+            if (!isdefined(he))
+            {
+                continue;
+            }
+            level.bw_a_hy = getdvar(@"bw_hide_all", "") != "0";
+            if (he.bw_a_hcls == "script_model" && getdvar(@"bw_hide_props", "") == "0")
+            {
+                level.bw_a_hy = level.bw_kia_z > 1;
+            }
+            if (he.bw_a_hcls == "script_brushmodel" && getdvar(@"bw_hide_brush", "") == "0")
+            {
+                level.bw_a_hy = level.bw_kia_z > 1;
+            }
+            if (level.bw_a_hy)
+            {
+                he hide();
+                level.bw_a_hv++;
+            }
+            else
+            {
+                he show();
+            }
+        }
+        setdvar("bw_host_st", "hidden " + level.bw_a_hv + " of " + level.bw_a_hl.size + " (switches " + level.bw_a_hw + "), kept " + level.bw_a_kn);
+    }
 }
 
 bw_a_looks()
@@ -305,6 +530,15 @@ bw_a_stream()
     {
         level.bw_a_r1 = 100000;
         level.bw_a_r2 = 1000000;
+    }
+    // 12-06 18:30: the cloned floor / wall pieces have NO collision (live measurement 18:15: 0 of 169 rays hit a clone)
+    // but cost hundreds of entities spawned and deleted while the player walks; every "server snapshot error" came
+    // while walking / on the stairs. OFF unless dvar bw_pieces_on is 1 (the map's look is the model packs, not these).
+    if (getdvar(@"bw_pieces_on", "") != "1")
+    {
+        level.bw_a_rnd = 3;
+        bw_x_say("n_pieces", "floor pieces off (no collision, entity cost)");
+        return;
     }
     while (true)
     {
@@ -408,6 +642,15 @@ bw_a_hold(pl, at)
     level.bw_a_at = at;
     pl.bw_a_r0 = level.bw_a_rnd;
     pl.bw_a_hw = level.bw_kia_z;
+    if (getdvar(@"bw_pieces_on", "") != "1")
+    {
+        // no floor pieces to wait for (see bw_a_stream): one placement, no holding with setorigin every tick
+        if (isalive(pl))
+        {
+            pl setorigin(at);
+        }
+        return;
+    }
     while (isdefined(pl) && pl.bw_a_hw < 160 && level.bw_a_rnd < pl.bw_a_r0 + 3)
     {
         if (isalive(pl))
@@ -453,6 +696,7 @@ bw_a_try()
             level.bw_a_to2 = level.bw_a_o + (level.bw_kia_z, level.bw_kia_z, 1300);
             level.bw_a_tx = spawn("script_model", level.bw_a_to2);
             level.bw_a_tx.angles = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
+            level.bw_a_tx dontinterpolate();
             level.bw_a_tx clonebrushmodeltoscriptmodel(bm2);
             level.bw_a_tx solid();
             for (level.bw_a_tw = level.bw_kia_z; level.bw_a_tw < 5; level.bw_a_tw++)
@@ -495,9 +739,16 @@ bw_a_make(key)
             level.bw_a_x = spawn("script_model", level.bw_a_o + (float(level.bw_a_q[1]), float(level.bw_a_q[2]), float(level.bw_a_q[3]) + 5));
             if (!isdefined(level.bw_a_x))
             {
+                // 12-06 'falls through in the starting room': BO7 refused the piece (entity limit?) - counted for the logbook
+                if (!isdefined(level.bw_a_miss))
+                {
+                    level.bw_a_miss = level.bw_kia_z;
+                }
+                level.bw_a_miss++;
                 continue;
             }
             level.bw_a_x.angles = (float(level.bw_a_q[4]), float(level.bw_a_q[5]), float(level.bw_a_q[6]));
+            bw_x_srcsolid(level.bw_a_cl[level.bw_a_rr % level.bw_a_cl.size]);
             level.bw_a_x clonebrushmodeltoscriptmodel(level.bw_a_cl[level.bw_a_rr % level.bw_a_cl.size]);
             level.bw_a_x solid();
             level.bw_a_e[key][level.bw_a_e[key].size] = level.bw_a_x;
@@ -689,6 +940,8 @@ bw_kib_build()
     level.bw_x_ff = loadfxasset("vfx_t10_core_strk_napalm_fire_ground_med_1");
     level.bw_x_pn = 0;
     bw_m_build();
+    bw_x_mood();
+    bw_x_exits();
     level.bw_kib_bu = level.bw_kia_z;
     if (isdefined(level.bw_kib_bx))
     {
@@ -706,7 +959,28 @@ bw_kib_boxto()
     {
         level.bw_kib_be delete();
     }
-    level.bw_kib_b1 = strtok(level.bw_kib_bx[randomint(level.bw_kib_bx.size)], ",");
+    // ENGINE-STARTCHEST (Claude 6, 12-07): the FIRST box stands at the map's BO3 start spot (bw_m_box0, set by the map
+    // data); a map without it keeps the random first spot. Later moves stay random.
+    if (isdefined(level.bw_m_box0) && !isdefined(level.bw_kib_bf) && level.bw_m_box0 < level.bw_kib_bx.size)
+    {
+        level.bw_kib_bf = 1;
+        level.bw_kib_bi = level.bw_m_box0;
+    }
+    // BOX-MOVE (Claude 6, 12-07): like BO3, a move never picks the spot the box already stands on
+    else if (isdefined(level.bw_kib_bi) && level.bw_kib_bi < level.bw_kib_bx.size && level.bw_kib_bx.size > 1)
+    {
+        level.bw_kib_bj = randomint(level.bw_kib_bx.size - 1);
+        if (level.bw_kib_bj >= level.bw_kib_bi)
+        {
+            level.bw_kib_bj = level.bw_kib_bj + 1;
+        }
+        level.bw_kib_bi = level.bw_kib_bj;
+    }
+    else
+    {
+        level.bw_kib_bi = randomint(level.bw_kib_bx.size);
+    }
+    level.bw_kib_b1 = strtok(level.bw_kib_bx[level.bw_kib_bi], ",");
     level.bw_m_mm = level.bw_m_box;
     level.bw_m_mp = (int(level.bw_kib_b1[level.bw_kia_z]), int(level.bw_kib_b1[1]), int(level.bw_kib_b1[2]));
     level.bw_m_ma = (level.bw_kia_z, int(level.bw_kib_b1[4]), level.bw_kia_z);
@@ -901,7 +1175,7 @@ bw_kib_skin(e)
     {
         bw_kib_perkskin(e);
     }
-    else if (e.bw_kia_kind == "tele")
+    else if (e.bw_kia_kind == "tele" || e.bw_kia_kind == "exit")
     {
         level.bw_kib_s1 = spawnscriptable("teleport_portal_zm_t10_red", e.origin + (level.bw_kia_z, level.bw_kia_z, 67), e.angles + (90, level.bw_kia_z, level.bw_kia_z));
     }
@@ -1074,6 +1348,184 @@ bw_kib_wallgun(wn, x, y, z, a, cost, name)
     }
 }
 
+// ENGINE-FRAG (Claude 6, 12-07): BO3 frag wall-buy. Fills lethal grenades with BO7's zombies frag
+// (sat_frag_grenade_zm via equipment_mp, as in mods/forge_tool/scripts/modtools_zm.gsc l.13611-13627; not live-verified).
+bw_kib_wallfrag(x, y, z, cost)
+{
+    if (!weaponexists("sat_frag_grenade_zm"))
+    {
+        return;
+    }
+    level.bw_kia_e = spawn("script_model", level.bw_kib_o + (x, y, z));
+    if (!isdefined(level.bw_kia_e))
+    {
+        return;
+    }
+    level.bw_kia_e setmodel("tag_origin");
+    level.bw_kia_e.bw_kia_kind = "frag";
+    level.bw_kia_e.bw_kia_cost = cost;
+    level.bw_kia_e.bw_kib_nm = "Frag grenades";
+    level.bw_kia_made[level.bw_kia_made.size] = level.bw_kia_e;
+    level.bw_kia_mc[level.bw_kia_mc.size] = level.bw_kia_e;
+}
+
+// AG note 1 (12-07): check the frag before any payment (no charge when BO7 lacks it)
+bw_kib_fragok()
+{
+    level.bw_kib_fw = makeweapon("sat_frag_grenade_zm");
+    if (!isdefined(level.bw_kib_fw) || isnullweapon(level.bw_kib_fw) || !isdefined(equipment_mp::getequipmentreffromweapon(level.bw_kib_fw)))
+    {
+        level.bw_kia_rs = "No frag grenades in this game";
+        return level.bw_kia_z;
+    }
+    return 1;
+}
+
+bw_kib_givefrag()
+{
+    level.bw_kib_fw = makeweapon("sat_frag_grenade_zm");
+    if (!isdefined(level.bw_kib_fw) || isnullweapon(level.bw_kib_fw))
+    {
+        level.bw_kia_rs = "No frag grenades in this game";
+        return;
+    }
+    level.bw_kib_fr = equipment_mp::getequipmentreffromweapon(level.bw_kib_fw);
+    if (!isdefined(level.bw_kib_fr))
+    {
+        level.bw_kia_rs = "No frag grenades in this game";
+        return;
+    }
+    level.bw_kia_p equipment_mp::giveequipment(level.bw_kib_fr, "primary");
+    level.bw_kia_p equipment_mp::setequipmentammo(level.bw_kib_fr, 4);
+    level.bw_kia_rs = "Frag grenades";
+}
+
+// ENGINE-MACHINES-013 (Claude 6, 12-07): BO3 Der Wunderfizz and GobbleGum machines, soft-linked to the blackwing_menu mod.
+// Wunderfizz: WUNDERFIZZ-025 (Claude 2, 12-07; Claude 1 decision, owner wants original gameplay): engine-local, no
+//   blackwing_menu link. 1500 for one random STANDARD BO3 perk the player lacks (BO7 ids, as the own-map perk machines:
+//   Jugg, Quick Revive, Speed, Double Tap, Stamin-Up, Deadshot, PhD, Mule Kick = z_mod, Widow's Wine = y_mod), given
+//   with zombie_perks::give_perk. Never Blackwing's stat perks. Every perk owned = refused before payment, no charge.
+// GobbleGum: needs blackwing_menu gums on (level.bw_gum_on); gives one random gum via dvar bw_gum_cmd "give|random"
+//   (that command gives to the HOST only). Price 500 / 1000 / 2000 for the 1st / 2nd / 3rd gum a round, 3 a round
+//   (classic BO3 GobbleGum machine - documented gameplay, not source-verified). Gums off = "GobbleGum is off".
+bw_kib_machine(kind, x, y, z, name)
+{
+    level.bw_kia_e = spawn("script_model", level.bw_kib_o + (x, y, z));
+    if (!isdefined(level.bw_kia_e))
+    {
+        return;
+    }
+    level.bw_kia_e setmodel("tag_origin");
+    level.bw_kia_e.bw_kia_kind = kind;
+    level.bw_kia_e.bw_kia_cost = level.bw_kia_z;
+    level.bw_kia_e.bw_kib_nm = name;
+    level.bw_kia_made[level.bw_kia_made.size] = level.bw_kia_e;
+    level.bw_kia_mc[level.bw_kia_mc.size] = level.bw_kia_e;
+}
+
+// soft link check before any payment: 1 = usable now
+bw_kib_machok(m)
+{
+    level.bw_kib_mk = m.bw_kia_kind;
+    if (m.bw_kia_kind == "gum" && !istrue(level.bw_gum_on))
+    {
+        level.bw_kia_rs = "GobbleGum is off";
+        return level.bw_kia_z;
+    }
+    // AG note 2 (12-07): blackwing_menu gives gums to the host only -> refuse other players before payment
+    if (m.bw_kia_kind == "gum" && !level.bw_kia_p ishost())
+    {
+        level.bw_kia_rs = "GobbleGum: host only for now";
+        return level.bw_kia_z;
+    }
+    if (m.bw_kia_kind == "gum")
+    {
+        bw_kib_gumcount();
+        if (level.bw_kia_p.bw_kib_gn >= 3)
+        {
+            level.bw_kia_rs = "No more gums this round";
+            return level.bw_kia_z;
+        }
+    }
+    // WUNDERFIZZ-025: last check, on level.bw_kib_mk (no read of m after the call)
+    if (level.bw_kib_mk == "fizz" && bw_kib_fizzpick() < 1)
+    {
+        level.bw_kia_rs = "You have every perk";
+        return level.bw_kia_z;
+    }
+    return 1;
+}
+
+bw_kib_gumcount()
+{
+    level.bw_kib_gr = level.bw_kia_z;
+    if (isdefined(level.bw_kib_rd))
+    {
+        level.bw_kib_gr = level.bw_kib_rd;
+    }
+    else if (isdefined(level.round_number))
+    {
+        level.bw_kib_gr = level.round_number;
+    }
+    if (!isdefined(level.bw_kia_p.bw_kib_gq) || level.bw_kia_p.bw_kib_gq != level.bw_kib_gr)
+    {
+        level.bw_kia_p.bw_kib_gq = level.bw_kib_gr;
+        level.bw_kia_p.bw_kib_gn = level.bw_kia_z;
+    }
+}
+
+bw_kib_gumprice()
+{
+    bw_kib_gumcount();
+    if (level.bw_kia_p.bw_kib_gn == 1)
+    {
+        return 1000;
+    }
+    if (level.bw_kia_p.bw_kib_gn >= 2)
+    {
+        return 2000;
+    }
+    return 500;
+}
+
+// WUNDERFIZZ-025: picks (before payment) one standard perk the buyer lacks into level.bw_kib_fpc; 0 = owns them all
+bw_kib_fizzpick()
+{
+    if (!isdefined(level.bw_kib_fpk))
+    {
+        level.bw_kib_fpk = strtok("specialty_juggernog,specialty_quickrevive,specialty_speedcola,specialty_d_mod,specialty_staminup,specialty_deadshot,specialty_phd_flopper,specialty_z_mod,specialty_y_mod", ",");
+        level.bw_kib_fpn = strtok("Juggernog,Quick Revive,Speed Cola,Double Tap,Stamin-Up,Deadshot Daiquiri,PhD Flopper,Mule Kick,Widow's Wine", ",");
+    }
+    level.bw_kib_fpl = [];
+    for (level.bw_kib_fpi = level.bw_kia_z; level.bw_kib_fpi < level.bw_kib_fpk.size; level.bw_kib_fpi++)
+    {
+        if (!istrue(level.bw_kia_p zombie_perks::has_perk(level.bw_kib_fpk[level.bw_kib_fpi])))
+        {
+            level.bw_kib_fpl[level.bw_kib_fpl.size] = level.bw_kib_fpi;
+        }
+    }
+    if (level.bw_kib_fpl.size < 1)
+    {
+        return level.bw_kia_z;
+    }
+    level.bw_kib_fpc = level.bw_kib_fpl[randomint(level.bw_kib_fpl.size)];
+    return 1;
+}
+
+bw_kib_usemachine(m)
+{
+    if (m.bw_kia_kind == "fizz")
+    {
+        level.bw_kia_p thread zombie_perks::give_perk(level.bw_kib_fpk[level.bw_kib_fpc], 1, level.bw_kia_z);
+        wait 2;
+        level.bw_kia_rs = "Der Wunderfizz: " + level.bw_kib_fpn[level.bw_kib_fpc];
+        return;
+    }
+    level.bw_kia_p.bw_kib_gn = level.bw_kia_p.bw_kib_gn + 1;
+    setdvar("bw_gum_cmd", "give|random");
+    level.bw_kia_rs = "GobbleGum";
+}
+
 // BO3's own guns (script zm_blackwing_bo3guns.gsc with a gun pack loaded): what hangs on this wall
 bw_kib_rgun(key)
 {
@@ -1128,6 +1580,14 @@ bw_kib_price(m, pl)
     if (m.bw_kia_kind == "pap" && isdefined(pl.bw_rg_off) && isdefined(pl.bw_rg_pk))
     {
         return 2500;
+    }
+    if (m.bw_kia_kind == "gum")
+    {
+        return bw_kib_gumprice();
+    }
+    if (m.bw_kia_kind == "fizz")
+    {
+        return 1500;
     }
     return m.bw_kia_cost;
 }
@@ -1215,7 +1675,8 @@ bw_kib_roll(m, pl, gl)
     wait 1;
     m.bw_kib_bz = undefined;
     level.bw_kib_bu++;
-    if (level.bw_kib_bu >= level.bw_kib_bm)
+    // BOX-ONESPOT (Claude 6, 12-07): a map with a single box spot has nowhere to move to
+    if (level.bw_kib_bu >= level.bw_kib_bm && level.bw_kib_bx.size > 1)
     {
         if (isdefined(pl))
         {
@@ -1261,7 +1722,7 @@ bw_kib_rstart()
 
 bw_kib_needpower(m)
 {
-    return m.bw_kia_kind == "tele" || m.bw_kia_kind == "link" || m.bw_kia_kind == "trap" || m.bw_kia_kind == "pap" || (m.bw_kia_kind == "nperk" && m.bw_kib_pk != "specialty_quickrevive");
+    return m.bw_kia_kind == "cperk" || m.bw_kia_kind == "tele" || m.bw_kia_kind == "link" || m.bw_kia_kind == "gpad" || m.bw_kia_kind == "gcore" || m.bw_kia_kind == "trap" || m.bw_kia_kind == "pap" || (m.bw_kia_kind == "nperk" && m.bw_kib_pk != "specialty_quickrevive");
 }
 
 bw_kib_cash()
@@ -1278,6 +1739,32 @@ bw_kib_use(m)
     level.bw_kia_rs = "";
     if (m.bw_kia_kind == "open")
     {
+        return;
+    }
+    if (m.bw_kia_kind == "ladder")
+    {
+        // KINO-LADDER-118: BO3 catwalk ladder (outbreak_any_kino_ladder): free climb once the 750 switch lowered it
+        if (!isdefined(level.bw_x_lad))
+        {
+            level.bw_kia_rs = "Lower the ladder first";
+            return;
+        }
+        level.bw_kia_p setorigin(m.bw_x_to);
+        level.bw_kia_p setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+        level.bw_kia_p.bw_f_at = undefined;
+        level.bw_kia_p.bw_x_gp = undefined;
+        level.bw_kia_rs = m.bw_kib_nm;
+        return;
+    }
+    if (m.bw_kia_kind == "exit")
+    {
+        // 12-06 owner "add the ladder so I can leave Kino for Ashes": down to the host's ground / back up into our map
+        level.bw_kia_p setorigin(m.bw_x_to);
+        level.bw_kia_p setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+        level.bw_kia_p.bw_f_at = undefined;
+        level.bw_kia_p.bw_x_gp = undefined;
+        level.bw_kia_p.bw_x_out = m.bw_x_dn;
+        level.bw_kia_rs = m.bw_kib_nm;
         return;
     }
     if (bw_kib_needpower(m) && level.bw_kia_pwr < 1)
@@ -1304,9 +1791,33 @@ bw_kib_use(m)
         bw_x_link(m);
         return;
     }
+    // GIANT-TELEPORTERS-2AD: the gate only exists where the map sets level.bw_gl_need (Giant); fail-safe clears it
+    if (m.bw_kia_kind == "pap" && isdefined(level.bw_gl_need) && !isdefined(level.bw_gl_pap))
+    {
+        level.bw_kia_rs = "Link the teleporters to the Mainframe first";
+        return;
+    }
+    if ((m.bw_kia_kind == "gpad" || m.bw_kia_kind == "gcore") && bw_gl_use(m) < 1)
+    {
+        return;
+    }
     if (m.bw_kia_kind == "trap" && isdefined(level.bw_x_b) && isdefined(level.bw_x_b[m.bw_kib_pk]))
     {
         level.bw_kia_rs = "The trap cools down";
+        return;
+    }
+    if ((m.bw_kia_kind == "fizz" || m.bw_kia_kind == "gum") && bw_kib_machok(m) < 1)
+    {
+        return;
+    }
+    if (m.bw_kia_kind == "frag" && bw_kib_fragok() < 1)
+    {
+        return;
+    }
+    // HARVEST-PERKS-2AE: a Blackwing catalogue perk crate; the menu charges and gives it to this player only (buyfor, as 2y4)
+    if (m.bw_kia_kind == "cperk")
+    {
+        setdvar("bw_perk_cmd", "buyfor|" + level.bw_kia_p getentitynumber() + "|" + m.bw_kib_pk + "|" + gettime());
         return;
     }
     if (isdefined(m.bw_kib_bz))
@@ -1330,6 +1841,13 @@ bw_kib_use(m)
         wait 2;
         level.bw_kia_rs = m.bw_kib_nm;
     }
+    else if (m.bw_kia_kind == "lswitch")
+    {
+        level.bw_x_lad = 1;
+        m.bw_kia_kind = "open";
+        m.bw_kib_nm = "The ladder is down";
+        level.bw_kia_rs = m.bw_kib_nm;
+    }
     else if (m.bw_kia_kind == "npower")
     {
         bw_kib_power();
@@ -1341,6 +1859,19 @@ bw_kib_use(m)
     else if (m.bw_kia_kind == "wall")
     {
         bw_kib_wallbuy(m);
+    }
+    else if (m.bw_kia_kind == "frag")
+    {
+        bw_kib_givefrag();
+    }
+    else if (m.bw_kia_kind == "fizz" || m.bw_kia_kind == "gum")
+    {
+        bw_kib_usemachine(m);
+    }
+    else if (m.bw_kia_kind == "gpad")
+    {
+        level thread bw_gl_tele(level.bw_kia_p, m);
+        level.bw_kia_rs = "Teleporter";
     }
     else if (m.bw_kia_kind == "tele")
     {
@@ -1403,6 +1934,122 @@ bw_kib_power()
     level.bw_kia_rs = "The power is on";
 }
 
+// GIANT-TELEPORTERS-2AD (Claude 6, 12-07): BO3 Giant teleporters (zm_giant.map: trigger_teleport_pad_0..2, trigger_teleport_core,
+// origin_teleport_player_0..3 yaw 270). Press a pad, then the Mainframe inside the link window = that pad is linked; 3 links
+// open Pack-a-Punch; a linked pad sends its group to the Mainframe. Time stamps only, no loops.
+// ---- RULE CONSTANTS: every value "BO1 table, BO3 unconfirmed" (tools/auto_gameplay_systems.py BO1_GIANT_TELEPORTER,
+// ---- from BO1 zombie_cod5_factory_teleporter.gsc). Correct them here, in one place.
+bw_gl_init()
+{
+    level.bw_gl_cost = 1500;      // BO1 table, BO3 unconfirmed: essence per teleport
+    level.bw_gl_rad = 85;         // zm_giant.map teleporter_radius_trigger radius 85 (BO3 source)
+    level.bw_gl_hgt = 128;        // zm_giant.map teleporter_radius_trigger height 128 (BO3 source)
+    level.bw_gl_rc = [];          // per pad: the BO3 trigger_radius origin (script frame), set by the map data
+    level.bw_gl_win = 30000;      // BO1 table, BO3 unconfirmed: ms from pad press to Mainframe use
+    level.bw_gl_delay = 2;        // BO1 table, BO3 unconfirmed: s before the group moves
+    level.bw_gl_cool = 5000;      // BO1 table, BO3 unconfirmed: ms cooldown after a teleport
+    level.bw_gl_need_n = 3;       // BO1 table, BO3 unconfirmed: links that open Pack-a-Punch
+    level.bw_gl_dogwin = 60000;   // BO1 table, BO3 unconfirmed: dog punish window (ms), only after round 20 with 3 links
+    level.bw_gl_dogrd = 20;       // BO1 table, BO3 unconfirmed: dog punish from round > 20
+    level.bw_gl_dogn = 4;         // BO1 table, BO3 unconfirmed: dogs per punish - NOT IMPLEMENTED (no verified dog spawn hook)
+    level.bw_gl_need = 1;
+    level.bw_gl_w = [];
+    level.bw_gl_lk = [];
+    level.bw_gl_n = level.bw_kia_z;
+    level.bw_gl_np = level.bw_kia_z;
+    level.bw_gl_cd = level.bw_kia_z;
+}
+
+// one pad (i = "0".."2") or the Mainframe; counts the pads that really spawned
+bw_gl_mach(kind, x, y, z, i, name)
+{
+    level.bw_gl_kd = kind;
+    level.bw_gl_ki = i;
+    level.bw_kia_e = undefined;
+    bw_kib_mach2("tag_origin", x, y, z, level.bw_kia_z, kind, level.bw_kia_z, i, name);
+    if (level.bw_gl_kd == "gpad" && isdefined(level.bw_kia_e) && level.bw_kia_e.bw_kia_kind == "gpad")
+    {
+        level.bw_kia_e.bw_kia_cost = level.bw_gl_cost;
+        level.bw_kia_e.bw_gl_rcp = level.bw_gl_rc[int(level.bw_gl_ki)];
+        level.bw_gl_np++;
+    }
+}
+
+// fail-safe: fewer than 3 pads or no Mainframe = log it and leave Pack-a-Punch open (never a soft-lock)
+bw_gl_check()
+{
+    if (level.bw_gl_np < level.bw_gl_need_n || level.bw_gl_core < 1)
+    {
+        level.bw_gl_need = undefined;
+        bw_x_say("g_tele", "pads " + level.bw_gl_np + " core " + level.bw_gl_core + ": teleporter link off, Pack-a-Punch open");
+        return;
+    }
+    bw_x_say("g_tele", "pads " + level.bw_gl_np + " core " + level.bw_gl_core + ": link needed for Pack-a-Punch");
+}
+
+// before payment: 1 = a paid teleport may go ahead
+bw_gl_use(m)
+{
+    level.bw_gl_i = int(m.bw_kib_pk);
+    if (m.bw_kia_kind == "gcore")
+    {
+        level.bw_gl_new = level.bw_kia_z;
+        for (level.bw_gl_j = level.bw_kia_z; level.bw_gl_j < 3; level.bw_gl_j++)
+        {
+            if (!isdefined(level.bw_gl_lk[level.bw_gl_j]) && isdefined(level.bw_gl_w[level.bw_gl_j]) && gettime() <= level.bw_gl_w[level.bw_gl_j])
+            {
+                level.bw_gl_lk[level.bw_gl_j] = 1;
+                level.bw_gl_n++;
+                level.bw_gl_new++;
+            }
+        }
+        if (level.bw_gl_new < 1)
+        {
+            level.bw_kia_rs = "Mainframe: " + level.bw_gl_n + "/3 teleporters linked";
+        }
+        else if (level.bw_gl_n >= level.bw_gl_need_n)
+        {
+            level.bw_gl_pap = 1;
+            level.bw_kia_rs = "All teleporters linked: Pack-a-Punch is open";
+            iprintlnbold(level.bw_kia_rs);
+        }
+        else
+        {
+            level.bw_kia_rs = "Linked. " + level.bw_gl_n + "/3 teleporters";
+        }
+        return level.bw_kia_z;
+    }
+    if (!isdefined(level.bw_gl_lk[level.bw_gl_i]))
+    {
+        level.bw_gl_w[level.bw_gl_i] = gettime() + level.bw_gl_win;
+        level.bw_kia_rs = "Link this teleporter at the Mainframe within " + int(level.bw_gl_win / 1000) + " s";
+        return level.bw_kia_z;
+    }
+    if (gettime() < level.bw_gl_cd)
+    {
+        level.bw_kia_rs = "The teleporter cools down";
+        return level.bw_kia_z;
+    }
+    return 1;
+}
+
+// a paid teleport: the group on the pad goes to the 4 Mainframe spots (BO3 yaw 270) via the 2r moveset
+bw_gl_tele(pl, m)
+{
+    level.bw_gl_cd = gettime() + level.bw_gl_cool + level.bw_gl_delay * 1000;
+    level.bw_gl_pc = level.bw_kib_o + m.bw_gl_rcp;
+    level.bw_x_g = [];
+    foreach (tp in level.players)
+    {
+        if (isdefined(tp) && isalive(tp) && (tp == pl || (distance2d(tp.origin, level.bw_gl_pc) < level.bw_gl_rad && abs(tp.origin[2] - level.bw_gl_pc[2]) < level.bw_gl_hgt)))
+        {
+            level.bw_x_g[level.bw_x_g.size] = tp;
+        }
+    }
+    wait level.bw_gl_delay;
+    bw_x_moveset(level.bw_gl_to, level.bw_kib_o + level.bw_gl_to[level.bw_kia_z], 270);
+}
+
 // Kino's way: pad on the stage, link in the first room, projector room for 30 s, often a film room for a moment, back to the first room
 bw_x_link(m)
 {
@@ -1439,11 +2086,12 @@ bw_kib_tele(pl)
     {
         level.bw_x_go = level.bw_kib_o + level.bw_x_to;
     }
-    bw_x_move(level.bw_x_go);
+    bw_x_moveset(level.bw_x_tos, level.bw_x_go, level.bw_x_toy);
     wait 30;
     if (isdefined(level.bw_x_f) && level.bw_x_f.size > 0 && randomint(100) < 60)
     {
-        bw_x_move(level.bw_kib_o + level.bw_x_f[randomint(level.bw_x_f.size)]);
+        level.bw_x_fg = level.bw_kib_o + level.bw_x_f[randomint(level.bw_x_f.size)];
+        bw_x_film(level.bw_x_fg);
         wait 8;
     }
     level.bw_x_go = level.bw_kib_start;
@@ -1451,11 +2099,88 @@ bw_kib_tele(pl)
     {
         level.bw_x_go = level.bw_kib_o + level.bw_x_back;
     }
-    bw_x_move(level.bw_x_go);
+    bw_x_moveset(level.bw_x_backs, level.bw_x_go, level.bw_x_backy);
     wait 30;
     level.bw_x_ln = undefined;
     level.bw_x_wt = undefined;
     level.bw_kib_tb = undefined;
+}
+
+// KINO-TELEPORTER-028 / 2r (Claude 6, 12-07): like BO3 every player of the group gets an own point (k % size) and the
+// BO3 facing; without a list (other maps) the whole group goes to the one point as before.
+bw_x_moveset(list, def, yaw)
+{
+    level.bw_x_yw = yaw;
+    level.bw_x_ls = list;
+    level.bw_x_df = def;
+    if (!isdefined(level.bw_x_ls) || level.bw_x_ls.size < 1)
+    {
+        bw_x_move(level.bw_x_df);
+        return;
+    }
+    level.bw_x_k = 0;
+    foreach (tp in level.bw_x_g)
+    {
+        if (isdefined(tp) && isalive(tp))
+        {
+            playfx(level.bw_x_fe, tp.origin + (0, 0, 40), undefined, undefined, undefined, undefined, 1);
+            level thread bw_a_hold(tp, level.bw_kib_o + level.bw_x_ls[level.bw_x_k % level.bw_x_ls.size]);
+        }
+        level.bw_x_k++;
+    }
+    wait 0.1;
+    foreach (tp in level.bw_x_g)
+    {
+        while (isdefined(tp) && isdefined(tp.bw_a_at))
+        {
+            wait 0.1;
+        }
+    }
+    foreach (tp in level.bw_x_g)
+    {
+        if (isdefined(tp) && isalive(tp) && isdefined(level.bw_x_yw))
+        {
+            tp setplayerangles((0, level.bw_x_yw, 0));
+        }
+    }
+}
+
+// the film room: the group lands, faces the room's BO3 way, and one random power-up appears at the room's BO3
+// post-teleport spot (the spot nearest to the landing point, so the reel order does not matter)
+bw_x_film(at)
+{
+    level.bw_x_fa = at;
+    level.bw_x_fj = level.bw_kia_z - 1;
+    if (isdefined(level.bw_x_fp))
+    {
+        level.bw_x_fd = 999999;
+        for (level.bw_x_i = 0; level.bw_x_i < level.bw_x_fp.size; level.bw_x_i++)
+        {
+            if (distance(level.bw_kib_o + level.bw_x_fp[level.bw_x_i], level.bw_x_fa) < level.bw_x_fd)
+            {
+                level.bw_x_fd = distance(level.bw_kib_o + level.bw_x_fp[level.bw_x_i], level.bw_x_fa);
+                level.bw_x_fj = level.bw_x_i;
+            }
+        }
+    }
+    level.bw_x_yw = undefined;
+    if (level.bw_x_fj >= 0 && isdefined(level.bw_x_fpy))
+    {
+        level.bw_x_yw = level.bw_x_fpy[level.bw_x_fj];
+    }
+    bw_x_move(level.bw_x_fa);
+    foreach (tp in level.bw_x_g)
+    {
+        if (isdefined(tp) && isalive(tp) && isdefined(level.bw_x_yw))
+        {
+            tp setplayerangles((0, level.bw_x_yw, 0));
+        }
+    }
+    if (level.bw_x_fj >= 0 && level.bw_x_fd < 600)
+    {
+        level.bw_x_pu = strtok("full_ammo insta_kill double_points nuke", " ");
+        powerups::force_powerup_drop(level.bw_x_pu[randomint(level.bw_x_pu.size)], level.bw_kib_o + level.bw_x_fp[level.bw_x_fj]);
+    }
 }
 
 bw_x_move(at)
@@ -1724,6 +2449,10 @@ bw_kib_bring()
     while (true)
     {
         level.bw_kib_rd++;
+        if (isdefined(level.bw_hp_m))
+        {
+            bw_hp_round();
+        }
         level.bw_kib_left = 1 + 3 * level.bw_kib_rd + 3 * level.players.size;
         if (level.bw_kib_left > 60)
         {
@@ -2011,9 +2740,20 @@ bw_f_one(pl)
             }
         }
     }
+    bw_f_ramp(pl);
+    bw_f_pad(pl);
+    if (isdefined(level.bw_f_g) && abs(pl.origin[2] - level.bw_f_g) < 40)
+    {
+        pl.bw_x_out = undefined;
+    }
     level.bw_f_v = pl getvelocity();
     if (!isdefined(level.bw_f_g))
     {
+        // ground mode: off our map the player stands on the host's own ground (walked out to Ashes): no catch above it
+        if (isdefined(level.bw_m_ground) && pl.origin[2] > level.bw_m_ground - 150)
+        {
+            return;
+        }
         if (isdefined(pl.bw_f_gp) && isdefined(pl.bw_f_z) && pl.origin[2] < pl.bw_f_z - 40 && !pl isonground())
         {
             level.bw_f_m++;
@@ -2025,7 +2765,17 @@ bw_f_one(pl)
         return;
     }
     pl.bw_f_z = level.bw_f_g;
-    if (pl.origin[2] < level.bw_f_l || (isdefined(pl.bw_f_fly) && pl.origin[2] < level.bw_f_g + 2 && level.bw_f_v[2] < 1 && !pl isonground()))
+    // 12-06 17:40 owner "still fell even though I did not move": the Kino floor pieces do not hold (logbook: nothing under
+    // the player), so the floor map IS the floor now: the moment the player dips under the floor he stands on, he is put
+    // back on it (before: only after sinking through the whole floor thickness, too late). dvar bw_clamp_off 1 = old way.
+    level.bw_f_cl = level.bw_f_l;
+    // 17:55 owner: "fell as soon as I spawned, then it brought me back up, then the error came" (server snapshot error,
+    // twice, each time while the hold kept putting him back every 1/20 s): the hold is OFF unless dvar bw_clamp_on is 1
+    if (getdvar(@"bw_clamp_on", "") == "1")
+    {
+        level.bw_f_cl = level.bw_f_g - 1;
+    }
+    if (pl.origin[2] < level.bw_f_cl || (isdefined(pl.bw_f_fly) && pl.origin[2] < level.bw_f_g + 2 && level.bw_f_v[2] < 1 && !pl isonground()))
     {
         if (!isdefined(pl.bw_f_fly))
         {
@@ -2052,6 +2802,8 @@ bw_f_guard()
     level.bw_f_n = 0;
     level.bw_f_m = 0;
     level.bw_f_s = "";
+    level.bw_f_said = "";
+    level.bw_f_tk = level.bw_kia_z;
     while (level.bw_f.size > 0)
     {
         wait 0.05;
@@ -2060,6 +2812,38 @@ bw_f_guard()
             if (isdefined(pl) && isalive(pl) && !isdefined(pl.bw_a_at))
             {
                 bw_f_one(pl);
+            }
+        }
+        // 12-06 owner "it fell through the map": every catch goes into the logbook (results.json, REPORT takes it), at most every 2 s
+        level.bw_f_tk++;
+        if (level.bw_f_tk >= 40)
+        {
+            level.bw_f_tk = level.bw_kia_z;
+            level.bw_f_now = "sank " + level.bw_f_n + " out " + level.bw_f_m + " last " + level.bw_f_s + " | pieces " + level.bw_a_n;
+            if (isdefined(level.bw_a_miss))
+            {
+                level.bw_f_now = level.bw_f_now + " refused " + level.bw_a_miss;
+            }
+            if (isdefined(level.bw_a_sc))
+            {
+                level.bw_f_now = level.bw_f_now + " | source there";
+            }
+            else
+            {
+                level.bw_f_now = level.bw_f_now + " | source GONE";
+            }
+            if (isdefined(level.bw_a_hk))
+            {
+                level.bw_f_now = level.bw_f_now + " (kept from hiding)";
+            }
+            if (isdefined(level.bw_x_fell))
+            {
+                level.bw_f_now = level.bw_f_now + " | drop " + getdvar(@"bw_x_fell", "");
+            }
+            if (level.bw_f_now != level.bw_f_said)
+            {
+                level.bw_f_said = level.bw_f_now;
+                bw_x_say("h_falls", level.bw_f_now);
             }
         }
     }
@@ -2085,6 +2869,15 @@ bw_x_safe(pl)
         }
         return;
     }
+    if (isdefined(pl.bw_x_out))
+    {
+        return;                                            // climbed down to the host map: no catch until back on our floor
+    }
+    // ground mode: only OUTSIDE our map is the player on Ashes; under our floors a drop is still caught
+    if (isdefined(level.bw_m_ground) && pl.origin[2] > level.bw_m_ground - 150 && distance2d(pl.origin, level.bw_kib_o) > level.bw_m_far - 900)
+    {
+        return;
+    }
     if (isdefined(pl.bw_x_gp) && pl.origin[2] < pl.bw_x_gp[2] - 100 && distance2d(pl.origin, pl.bw_x_gp) < 500)
     {
         pl setorigin(pl.bw_x_gp + (0, 0, 6));
@@ -2094,12 +2887,24 @@ bw_x_safe(pl)
             level.bw_x_fell = 0;
         }
         level.bw_x_fell++;
-        setdvar("bw_x_fell", level.bw_x_fell + " at " + pl.bw_x_gp);
+        setdvar(@"bw_x_fell", level.bw_x_fell + " at " + pl.bw_x_gp);
     }
 }
 
 bw_kib_begin()
 {
+    // 12-06 17:43 owner test: "fell through, then picked back up" (the floor hold works) then "server snapshot error"
+    // right after 87 floor columns were spawned in 3 passes: too many new entities at once. The columns did not hold
+    // anyway (17:34 test), so columns + probe are OFF unless dvar bw_cols_on / bw_probe_on is 1.
+    level thread bw_x_coll();
+    if (getdvar(@"bw_probe_on", "") == "1")
+    {
+        level thread bw_x_probe();
+    }
+    if (getdvar(@"bw_cols_on", "") == "1")
+    {
+        level thread bw_f_cols();
+    }
     level thread bw_kie_glow();
     level thread bw_f_guard();
     level thread bw_kib_rstart();
@@ -2190,7 +2995,7 @@ bw_kia_usebox()
     wait 2;
     level.bw_kia_rs = level.bw_kia_rs + level.bw_kia_wn + " from the box, in the hand " + getcompleteweaponname(level.bw_kia_p getcurrentweapon());
     level.bw_kib_bu++;
-    if (level.bw_kib_bu >= level.bw_kib_bm)
+    if (level.bw_kib_bu >= level.bw_kib_bm && level.bw_kib_bx.size > 1)
     {
         level.bw_kia_rs = "The box moves";
         bw_kib_boxto();
@@ -2226,4 +3031,385 @@ bw_kib_givegun(w)
     level.bw_kia_p switchtoweaponimmediate(w);
     wait 1.5;
     level.bw_kia_rs = level.bw_kia_rs + "in the hand " + getcompleteweaponname(level.bw_kia_p getcurrentweapon());
+}
+
+
+// 12-06 LIGHTING OVERHAUL: the map's BO7 sun colour (data/own_map_moods.json via bo3_own_map_script.mood_lines)
+// setsuncolorandintensity = proven Forge call (data/map_moods.json settings.sun). A/B: dvar bw_mood_off 1 = skip.
+bw_x_mood()
+{
+    if (!isdefined(level.bw_m_sun) || getdvar(@"bw_mood_off", "") == "1")
+    {
+        setdvar(@"bw_om_mood_st", "mood: none");
+        return;
+    }
+    setsuncolorandintensity(level.bw_m_sun[level.bw_kia_z], level.bw_m_sun[1], level.bw_m_sun[2], level.bw_m_suni);
+    setdvar(@"bw_om_mood_st", "mood: sun " + level.bw_m_sun[level.bw_kia_z] + " " + level.bw_m_sun[1] + " " + level.bw_m_sun[2] + " x" + level.bw_m_suni);
+}
+
+// 12-06 owner "still fell through the floor": three solid pieces follow every player at OUR floor height (the fall
+// guard's floor map), so the floor holds even where a streamed piece does not. dvar bw_pad_off 1 = off.
+bw_f_pad(pl)
+{
+    if (!isdefined(level.bw_a_c) || !isdefined(level.bw_a_c["C"]) || level.bw_a_c["C"].size < 1 || getdvar(@"bw_pad_on", "") != "1")
+    {
+        return;
+    }
+    if (!isdefined(pl.bw_f_pd))
+    {
+        pl.bw_f_pd = [];
+        for (level.bw_f_pi = level.bw_kia_z; level.bw_f_pi < 3; level.bw_f_pi++)
+        {
+            level.bw_f_pe = spawn("script_model", pl.origin - (level.bw_kia_z, level.bw_kia_z, 5000));
+            if (!isdefined(level.bw_f_pe))
+            {
+                return;
+            }
+            level.bw_f_pe.angles = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
+            level.bw_f_pe dontinterpolate();
+            bw_x_srcsolid(level.bw_a_c["C"][level.bw_kia_z]);
+            level.bw_f_pe clonebrushmodeltoscriptmodel(level.bw_a_c["C"][level.bw_kia_z]);
+            level.bw_f_pe solid();
+            pl.bw_f_pd[pl.bw_f_pd.size] = level.bw_f_pe;
+        }
+        if (!isdefined(level.bw_f_pads))
+        {
+            level.bw_f_pads = level.bw_kia_z;
+        }
+        level.bw_f_pads++;
+        bw_x_say("i_pads", "floor pads for " + level.bw_f_pads + " player(s)");
+    }
+    // C piece: a player stands 67 + 15 over its origin (bw_a_try "stands C0:15"); top 1 under our floor
+    level.bw_f_pz = pl.origin[2] - 5000;
+    if (isdefined(level.bw_f_g) && !isdefined(pl.bw_x_out) && pl.origin[2] > level.bw_f_g - 60)
+    {
+        level.bw_f_pz = level.bw_f_g - 83;
+    }
+    pl.bw_f_pd[level.bw_kia_z].origin = (pl.origin[0] - 32, pl.origin[1], level.bw_f_pz);
+    pl.bw_f_pd[1].origin = (pl.origin[0], pl.origin[1], level.bw_f_pz);
+    pl.bw_f_pd[2].origin = (pl.origin[0] + 32, pl.origin[1], level.bw_f_pz);
+    foreach (pd in pl.bw_f_pd)
+    {
+        pd solid();                                        // re-link the collision at the new place
+    }
+}
+
+// 12-06: the way out to the host map and back (Hold USE), data level.bw_m_exin (our map) / level.bw_m_exout (host ground)
+bw_x_exits()
+{
+    if (isdefined(level.bw_m_dat))
+    {
+        // 12-06 owner "a door I open from Ashes to Kino": a door of our map (its wall gap is left out of the build) + ramp
+        bw_kib_door("bw_host_door", level.bw_m_dc, level.bw_m_dp, level.bw_m_dat[level.bw_kia_z], level.bw_m_dat[1], level.bw_m_dat[2], level.bw_m_dw, "");
+        level.bw_kib_e.bw_kib_nm = level.bw_m_dn;
+        level.bw_x_ad = level.bw_kib_e;
+        bw_x_say("j_exit", "door to the host map at " + level.bw_kib_e.origin + ", ramp to " + (level.bw_kib_o[2] + level.bw_m_rz1));
+        return;
+    }
+    if (!isdefined(level.bw_m_exin) || !isdefined(level.bw_m_exout))
+    {
+        return;
+    }
+    bw_kib_mach2("tag_origin", level.bw_m_exin[level.bw_kia_z], level.bw_m_exin[1], level.bw_m_exin[2], level.bw_kia_z, "exit", level.bw_kia_z, "", "Climb down to Ashes");
+    level.bw_kia_e.bw_x_to = level.bw_kib_o + level.bw_m_exout + (level.bw_kia_z, level.bw_kia_z, 20);
+    level.bw_kia_e.bw_x_dn = 1;
+    bw_kib_mach2("tag_origin", level.bw_m_exout[level.bw_kia_z], level.bw_m_exout[1], level.bw_m_exout[2], level.bw_kia_z, "exit", level.bw_kia_z, "", "Climb back up");
+    level.bw_kia_e.bw_x_to = level.bw_kib_o + level.bw_m_exin + (level.bw_kia_z, level.bw_kia_z, 10);
+    bw_x_say("j_exit", "exit to the host map: in " + (level.bw_kib_o + level.bw_m_exin) + " out " + (level.bw_kib_o + level.bw_m_exout));
+}
+
+// 12-06: the ramp from our door down to the host's ground: once the door is open, players on the ramp strip get the
+// ramp's height as their floor (the pads of bw_f_pad hold them there). Ramp along y, from bw_m_ry0 (door) to bw_m_ry1.
+bw_f_ramp(pl)
+{
+    if (!isdefined(level.bw_x_ad) || level.bw_x_ad.bw_kia_kind != "open" || !isdefined(level.bw_m_ry0))
+    {
+        return;
+    }
+    level.bw_f_rq = pl.origin - level.bw_kib_o;
+    level.bw_f_rt = (level.bw_m_ry0 - level.bw_f_rq[1]) / (level.bw_m_ry0 - level.bw_m_ry1);
+    if (abs(level.bw_f_rq[level.bw_kia_z] - level.bw_m_rx) > level.bw_m_rh || level.bw_f_rt < level.bw_kia_z || level.bw_f_rt > 1)
+    {
+        return;
+    }
+    level.bw_f_rz = level.bw_kib_o[2] + level.bw_m_rz0 + (level.bw_m_rz1 - level.bw_m_rz0) * level.bw_f_rt;
+    if (pl.origin[2] > level.bw_f_rz + 60 || pl.origin[2] < level.bw_f_rz - 60)
+    {
+        return;
+    }
+    level.bw_f_g = level.bw_f_rz;
+    level.bw_f_l = level.bw_f_rz - 60;
+    pl.bw_x_gp = undefined;                                 // walking down to the host map is not a drop
+    pl.bw_x_out = undefined;
+}
+
+// 12-06 'falls through even on the pads': Ashes may switch its one clone source off (notsolid) during the match;
+// a clone of a not-solid brush may have no collision. dvar bw_src_keep 0 = do not touch the source.
+bw_x_srcsolid(src)
+{
+    if (isdefined(src) && getdvar(@"bw_src_keep", "") != "0")
+    {
+        src solid();
+    }
+}
+
+// 12-06 proof instead of guesses: every 5 s a fresh clone high over our map is traced from above (does a clone made
+// NOW have collision?) and the floor under player 1 is traced (what holds him: a pad, a floor piece, the host, nothing).
+bw_x_probe()
+{
+    level endon("game_ended");
+    level.bw_x_pk = "";
+    while (true)
+    {
+        wait 5;
+        if (!isdefined(level.bw_a_c) || !isdefined(level.bw_a_c["C"]) || level.bw_a_c["C"].size < 1)
+        {
+            continue;
+        }
+        level.bw_x_pa = level.bw_kib_o + (level.bw_kia_z, level.bw_kia_z, 2600);
+        level.bw_x_pe = spawn("script_model", level.bw_x_pa);
+        level.bw_x_pe.angles = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
+        level.bw_x_pe dontinterpolate();
+        bw_x_srcsolid(level.bw_a_c["C"][level.bw_kia_z]);
+        level.bw_x_pe clonebrushmodeltoscriptmodel(level.bw_a_c["C"][level.bw_kia_z]);
+        level.bw_x_pe solid();
+        waitframe();
+        level.bw_x_tr = trace::ray_trace(level.bw_x_pa + (level.bw_kia_z, level.bw_kia_z, 300), level.bw_x_pa - (level.bw_kia_z, level.bw_kia_z, 300), level.players, trace::create_default_contents());
+        level.bw_x_ph = "miss";
+        if (isdefined(level.bw_x_tr) && isdefined(level.bw_x_tr["entity"]) && level.bw_x_tr["entity"] == level.bw_x_pe)
+        {
+            level.bw_x_ph = "hit " + int(level.bw_x_tr["position"][2] - level.bw_x_pa[2]);
+        }
+        level.bw_x_pe delete();
+        level.bw_x_pu = "no player";
+        if (level.players.size > level.bw_kia_z && isdefined(level.players[level.bw_kia_z]))
+        {
+            level.bw_x_pp = level.players[level.bw_kia_z];
+            level.bw_x_tr = trace::ray_trace(level.bw_x_pp.origin + (level.bw_kia_z, level.bw_kia_z, 20), level.bw_x_pp.origin - (level.bw_kia_z, level.bw_kia_z, 120), level.players, trace::create_default_contents());
+            level.bw_x_pu = "nothing";
+            if (isdefined(level.bw_x_tr) && level.bw_x_tr["fraction"] < 1)
+            {
+                level.bw_x_pu = "world";
+                if (isdefined(level.bw_x_tr["entity"]))
+                {
+                    level.bw_x_pu = "entity";
+                    if (isdefined(level.bw_x_pp.bw_f_pd))
+                    {
+                        foreach (pd in level.bw_x_pp.bw_f_pd)
+                        {
+                            if (level.bw_x_tr["entity"] == pd)
+                            {
+                                level.bw_x_pu = "pad";
+                            }
+                        }
+                    }
+                }
+                level.bw_x_pu = level.bw_x_pu + " " + int(level.bw_x_tr["position"][2] - level.bw_x_pp.origin[2]);
+            }
+        }
+        level.bw_x_pn2 = "fresh clone " + level.bw_x_ph + " | under player " + level.bw_x_pu;
+        if (level.bw_x_pn2 != level.bw_x_pk)
+        {
+            level.bw_x_pk = level.bw_x_pn2;
+            bw_x_say("k_probe", level.bw_x_pn2 + " | at " + int(gettime() / 1000) + " s");
+        }
+    }
+}
+
+// 12-06 (owner fell through Kino + Nacht again): theory that fits every live symptom - BO7 does not turn the
+// collision of a cloned brush, so every "lying" floor piece is really the upright C column (32 x 85, 134 tall) with
+// its top at the floor: you stand on one at the spawn and fall into the gaps once you move. Fix: UPRIGHT C columns
+// (no turn needed) packed under every 32-unit floor cell of the fall guard's floor map near each player, top at the
+// floor (a player stands 82 over a C origin: bw_a_try "stands C0:15"). Streamed: made near players, deleted far away.
+// dvar bw_cols_off 1 = off. Logbook l_cols.
+bw_f_cols()
+{
+    level endon("game_ended");
+    level.bw_fc = [];
+    level.bw_fc_n = level.bw_kia_z;
+    level.bw_fc_mx = level.bw_kia_z;
+    level.bw_fc_tk = level.bw_kia_z;
+    level.bw_fc_said = "";
+    while (!isdefined(level.bw_f) || !isdefined(level.bw_f_o) || !isdefined(level.bw_a_c) || !isdefined(level.bw_a_c["C"]) || level.bw_a_c["C"].size < 1)
+    {
+        wait 0.5;
+    }
+    bw_x_say("l_cols", "floor columns started");
+    while (true)
+    {
+        wait 0.1;
+        if (getdvar(@"bw_cols_off", "") == "1")
+        {
+            continue;
+        }
+        foreach (pl in level.players)
+        {
+            if (!isdefined(pl) || !isalive(pl))
+            {
+                continue;
+            }
+            level.bw_fc_x = int((pl.origin[0] - level.bw_f_o[0]) / 32);
+            level.bw_fc_y = int((pl.origin[1] - level.bw_f_o[1]) / 32);
+            level.bw_fc_y = level.bw_fc_y - level.bw_fc_y % 2;
+            for (level.bw_fc_i = level.bw_fc_x - 5; level.bw_fc_i <= level.bw_fc_x + 5; level.bw_fc_i++)
+            {
+                for (level.bw_fc_j = level.bw_fc_y - 6; level.bw_fc_j <= level.bw_fc_y + 6; level.bw_fc_j += 2)
+                {
+                    if (level.bw_fc_i < level.bw_kia_z || level.bw_fc_j < level.bw_kia_z)
+                    {
+                        continue;
+                    }
+                    // both 32-cells the column covers: the higher floor of the two
+                    for (level.bw_fc_r = level.bw_kia_z; level.bw_fc_r < 2; level.bw_fc_r++)
+                    {
+                        bw_f_get(level.bw_fc_i, level.bw_fc_j + level.bw_fc_r);
+                        if (!isdefined(level.bw_f_h))
+                        {
+                            continue;
+                        }
+                        for (level.bw_fc_k = 1; level.bw_fc_k < level.bw_f_h.size; level.bw_fc_k += 2)
+                        {
+                            level.bw_fc_q = level.bw_f_o[2] + float(level.bw_f_h[level.bw_fc_k]);
+                            if (abs(level.bw_fc_q - pl.origin[2]) > 160)
+                            {
+                                continue;
+                            }
+                            level.bw_fc_key = level.bw_fc_i + " " + level.bw_fc_j + " " + int(level.bw_fc_q / 24);
+                            if (isdefined(level.bw_fc[level.bw_fc_key]))
+                            {
+                                continue;
+                            }
+                            level.bw_fc_e = spawn("script_model", (level.bw_f_o[0] + level.bw_fc_i * 32 + 16, level.bw_f_o[1] + level.bw_fc_j * 32 + 32, level.bw_fc_q - 82));
+                            if (!isdefined(level.bw_fc_e))
+                            {
+                                continue;
+                            }
+                            level.bw_fc_e.angles = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
+                            level.bw_fc_e dontinterpolate();
+                            level.bw_fc_e clonebrushmodeltoscriptmodel(level.bw_a_c["C"][level.bw_kia_z]);
+                            level.bw_fc_e solid();
+                            level.bw_fc[level.bw_fc_key] = level.bw_fc_e;
+                            level.bw_fc_n++;
+                        }
+                    }
+                }
+            }
+            waitframe();
+        }
+        if (level.bw_fc_n > level.bw_fc_mx)
+        {
+            level.bw_fc_mx = level.bw_fc_n;
+        }
+        level.bw_fc_tk++;
+        if (level.bw_fc_tk < 4)
+        {
+            bw_x_say("l_cols", "floor columns " + level.bw_fc_n + " after pass " + level.bw_fc_tk);
+        }
+        if (level.bw_fc_tk % 20 == level.bw_kia_z)
+        {
+            foreach (key in getarraykeys(level.bw_fc))
+            {
+                level.bw_fc_e = level.bw_fc[key];
+                level.bw_fc_nr = undefined;
+                if (isdefined(level.bw_fc_e))
+                {
+                    foreach (pl in level.players)
+                    {
+                        if (isdefined(pl) && distance2d(level.bw_fc_e.origin, pl.origin) < 420 && abs(level.bw_fc_e.origin[2] + 82 - pl.origin[2]) < 400)
+                        {
+                            level.bw_fc_nr = 1;
+                        }
+                    }
+                }
+                if (!isdefined(level.bw_fc_nr))
+                {
+                    if (isdefined(level.bw_fc_e))
+                    {
+                        level.bw_fc_e delete();
+                    }
+                    level.bw_fc[key] = undefined;
+                    level.bw_fc_n--;
+                }
+            }
+            level.bw_fc_now = "floor columns " + level.bw_fc_n + " (most " + level.bw_fc_mx + ")";
+            if (level.bw_fc_now != level.bw_fc_said)
+            {
+                level.bw_fc_said = level.bw_fc_now;
+                bw_x_say("l_cols", level.bw_fc_now);
+            }
+        }
+    }
+}
+
+// 12-06 18:10 collision measurement (owner: "fix the floor ... test it live while I am gone"). Forge's proven clip
+// maker (modtools_zm zs_clip_make) spawns a clone at  wanted middle - (donor getboundsmidpoint - donor origin)  and only
+// turns it around z. Our floor never did either. This measures, once, where a clone's collision really is:
+// donor origin / middle / half size / angles, then for a clone turned (0,0,0) and one turned (-90,0,0) a 13 x 13 grid of
+// downward traces (25 units apart) around the spawn point: which traces hit the clone, the hit box and the top.
+// Logbook m_donor, m_flat, m_pitch.
+bw_x_coll()
+{
+    level endon("game_ended");
+    while (!isdefined(level.bw_a_c) || !isdefined(level.bw_a_c["C"]) || level.bw_a_c["C"].size < 1)
+    {
+        wait 0.5;
+    }
+    wait 2;
+    level.bw_xc_d = level.bw_a_c["C"][level.bw_kia_z];
+    level.bw_xc_m = level.bw_xc_d getboundsmidpoint();
+    level.bw_xc_h = level.bw_xc_d getboundshalfsize();
+    bw_x_say("m_donor", "origin " + level.bw_xc_d.origin + " mid " + level.bw_xc_m + " half " + level.bw_xc_h + " angles " + level.bw_xc_d.angles);
+    level.bw_xc_tn = strtok("flat pitch", " ");
+    foreach (tn in level.bw_xc_tn)
+    {
+        level.bw_xc_p = level.bw_kib_o + (level.bw_kia_z, level.bw_kia_z, 3000);
+        if (tn == "pitch")
+        {
+            level.bw_xc_p = level.bw_kib_o + (600, level.bw_kia_z, 3000);
+        }
+        level.bw_xc_e = spawn("script_model", level.bw_xc_p);
+        if (tn == "pitch")
+        {
+            level.bw_xc_e.angles = (level.bw_kia_z - 90, level.bw_kia_z, level.bw_kia_z);
+        }
+        else
+        {
+            level.bw_xc_e.angles = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
+        }
+        level.bw_xc_e dontinterpolate();
+        level.bw_xc_e clonebrushmodeltoscriptmodel(level.bw_xc_d);
+        level.bw_xc_e solid();
+        wait 0.5;
+        level.bw_xc_n = level.bw_kia_z;
+        level.bw_xc_x0 = 9999;
+        level.bw_xc_x1 = level.bw_kia_z - 9999;
+        level.bw_xc_y0 = 9999;
+        level.bw_xc_y1 = level.bw_kia_z - 9999;
+        level.bw_xc_top = level.bw_kia_z - 9999;
+        level.bw_xc_any = level.bw_kia_z;
+        for (level.bw_xc_i = level.bw_kia_z - 6; level.bw_xc_i <= 6; level.bw_xc_i++)
+        {
+            for (level.bw_xc_j = level.bw_kia_z - 6; level.bw_xc_j <= 6; level.bw_xc_j++)
+            {
+                level.bw_xc_a = level.bw_xc_p + (level.bw_xc_i * 25, level.bw_xc_j * 25, 400);
+                level.bw_xc_tr = trace::ray_trace(level.bw_xc_a, level.bw_xc_a - (level.bw_kia_z, level.bw_kia_z, 800), level.players, trace::create_default_contents());
+                if (isdefined(level.bw_xc_tr) && level.bw_xc_tr["fraction"] < 1)
+                {
+                    level.bw_xc_any++;
+                }
+                if (isdefined(level.bw_xc_tr) && isdefined(level.bw_xc_tr["entity"]) && level.bw_xc_tr["entity"] == level.bw_xc_e)
+                {
+                    level.bw_xc_n++;
+                    level.bw_xc_x0 = min(level.bw_xc_x0, level.bw_xc_i * 25);
+                    level.bw_xc_x1 = max(level.bw_xc_x1, level.bw_xc_i * 25);
+                    level.bw_xc_y0 = min(level.bw_xc_y0, level.bw_xc_j * 25);
+                    level.bw_xc_y1 = max(level.bw_xc_y1, level.bw_xc_j * 25);
+                    level.bw_xc_top = max(level.bw_xc_top, int(level.bw_xc_tr["position"][2] - level.bw_xc_p[2]));
+                }
+            }
+            waitframe();
+        }
+        bw_x_say("m_" + tn, "angles " + level.bw_xc_e.angles + " clone hits " + level.bw_xc_n + " of 169 (any hit " + level.bw_xc_any + ") x " + level.bw_xc_x0 + ".." + level.bw_xc_x1 + " y " + level.bw_xc_y0 + ".." + level.bw_xc_y1 + " top " + level.bw_xc_top);
+        level.bw_xc_e delete();
+    }
 }

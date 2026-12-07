@@ -24,7 +24,7 @@ PROOF / A-B (12-01): every apply / restore writes one line through the pack's gp
 CLI (py -3.12 -I tools\\map_mood.py ...):
     list                         presets + which map keys use them
     show <map_key|preset>        the resolved preset and the GSC block
-    check [--all | preset ...]   validate the data, compile each block with acts (gscc bo7_19) and count GetZero (gscd -a)
+    check [--all | preset ...]   validate the data, compile each block with acts (gscc bo7) and count GetZero (gscd -a)
     amb-patch <loader.gsc> [out.gsc] [--key=imp_startroom]
                                  replace the mood block of an already built loader / start-room bundle with the current
                                  one (incl. AMBIENCE); make_startroom.py builds pick it up by themselves
@@ -84,7 +84,7 @@ def load(path=None):
 
 
 def compile_check(gsc_text, name="map_mood_test", usings=()):
-    """compile a standalone test file: returns dict(ok, bytes, getzero, log). Uses acts -t gscc -g bo7_19 -p pc, then
+    """compile a standalone test file: returns dict(ok, bytes, getzero, log). Uses acts -t gscc -g bo7 -p pc, then
     gscd -a and counts GetZero. Skips (ok None) when acts.exe is missing."""
     res = {"ok": None, "bytes": 0, "getzero": None, "log": ""}
     if not os.path.isfile(ACTS):
@@ -98,7 +98,7 @@ def compile_check(gsc_text, name="map_mood_test", usings=()):
         fh.write(head + "\n" + gsc_text + "\n")
     base = os.path.join(work, name)
     try:
-        p = subprocess.run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, src], cwd=os.path.dirname(ACTS),
+        p = subprocess.run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, src], cwd=os.path.dirname(ACTS),
                            capture_output=True, text=True, errors="replace", timeout=180, creationflags=NOWIN)
         res["log"] = ((p.stdout or "") + (p.stderr or ""))[-1500:]
         gscc = base + ".gscc"

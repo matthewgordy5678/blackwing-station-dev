@@ -19,6 +19,9 @@ Safety: never installs anything (no PyInstaller = stops with the pip command for
 kronos\mods, skips a tool whose script/helpers are edit-locked by another agent (tools\edit_lock.py) unless
 --ignore-locks, builds in %TEMP% and only copies the finished exe to --out. Smoke test after each build: the exe is
 started as '<exe> --bw-run -c print(...)' (no window) and must answer. Results: <out>\build_report.json.
+Build records: <out>\build_records\<id>.json = the exe's SHA-256 + the SHA-256 of every source it was built from (script,
+spec, helpers, data and the project modules they import), taken just before PyInstaller runs. tools\release_platform.py
+audit reads them to mark an exe OUTDATED.
 Exit code 0 = all built, 1 = some failed / skipped, 3 = PyInstaller missing.
 """
 import argparse
@@ -34,9 +37,16 @@ import subprocess
 import sys
 import tempfile
 import time
+import warnings
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
+if TOOLS not in sys.path:
+    sys.path.insert(0, TOOLS)
+try:
+    import storage_manager as sm
+except ImportError:  # source tree without shared storage layer: keep build usable, but no guard
+    sm = None
 REGISTRY = os.path.join(TOOLS, "registry")
 DEFAULT_OUT = r"D:\zm_bo7_publish\tools_v2\exe"
 LOCK_OWNER = "build_all_exes"
@@ -230,6 +240,189 @@ def _sha256(path):
     return h.hexdigest()
 
 
+# ---------------------------------------------------------------- build records (release_platform.py reads them)
+# <out>\build_records\<id>.json = the exe's SHA-256 + the SHA-256 of every source file it was built from, taken
+# just before PyInstaller ran. An exe is OUTDATED when any of those sources differs today. Without a record the
+# audit falls back to mtimes (any source newer than the exe).
+RECORDS_DIRNAME = "build_records"
+_IMPORT_CACHE = {}
+
+
+def _module_file(parts, bases):
+    for base in bases:
+        stem = os.path.join(base, *parts)
+        for cand in (stem + ".py", os.path.join(stem, "__init__.py")):
+            if os.path.isfile(cand):
+                return os.path.normpath(cand)
+    return None
+
+
+def local_imports(path, bases):
+    """project .py files imported by `path` (absolute and relative imports; stdlib/site-packages are ignored)"""
+    import ast
+    try:
+        st = os.stat(path)
+    except OSError:
+        return []
+    key = (os.path.normcase(path), st.st_mtime_ns, st.st_size, tuple(bases))
+    if key in _IMPORT_CACHE:
+        return _IMPORT_CACHE[key]
+    found = []
+    try:
+        with open(path, "rb") as fh:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                tree = ast.parse(fh.read(), filename=path)
+    except (OSError, SyntaxError, ValueError):
+        _IMPORT_CACHE[key] = found
+        return found
+
+    def add(parts, search):
+        for i in range(1, len(parts) + 1):  # a.b.c -> a/__init__.py, a/b/__init__.py, a/b/c.py
+            f = _module_file(parts[:i], search)
+            if f and f not in found:
+                found.append(f)
+
+    here = os.path.dirname(path)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                add(a.name.split("."), bases)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                base = here
+                for _ in range(node.level - 1):
+                    base = os.path.dirname(base)
+                search = [base]
+            else:
+                search = bases
+            mod = (node.module or "").split(".") if node.module else []
+            if mod:
+                add(mod, search)
+            for a in node.names:
+                if a.name != "*":
+                    f = _module_file(mod + [a.name], search)
+                    if f and f not in found:
+                        found.append(f)
+    _IMPORT_CACHE[key] = found
+    return found
+
+
+def spec_inputs(spec, bases):
+    """project files named by a .spec's Analysis(): scripts, hiddenimports (project modules only), datas sources"""
+    import ast
+    out = []
+    try:
+        with open(spec, "rb") as fh:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                tree = ast.parse(fh.read(), filename=spec)
+    except (OSError, SyntaxError, ValueError):
+        return out
+    here = os.path.dirname(spec)
+
+    def strings(node):
+        try:
+            v = ast.literal_eval(node)
+        except ValueError:
+            return []
+        return v if isinstance(v, (list, tuple)) else []
+
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "Analysis"):
+            continue
+        for s in strings(node.args[0]) if node.args else []:
+            if isinstance(s, str):
+                out.append(os.path.normpath(os.path.join(here, s)))
+        for kw in node.keywords:
+            if kw.arg == "hiddenimports":
+                for m in strings(kw.value):
+                    f = _module_file(str(m).split("."), bases) if isinstance(m, str) else None
+                    if f:
+                        out.append(f)
+            elif kw.arg == "datas":
+                for row in strings(kw.value):
+                    if isinstance(row, (list, tuple)) and row and isinstance(row[0], str):
+                        p = os.path.normpath(os.path.join(here, row[0]))
+                        if os.path.isfile(p):
+                            out.append(p)
+    return out
+
+
+def source_files(entry, pl=None):
+    """every project file an exe is built from: script, its .spec, registry helpers/data/package files and the
+    project modules they import (transitively). Sorted absolute paths."""
+    pl = pl or plan(entry)
+    bases = [TOOLS] + list(pl.get("python_paths") or [])
+    if pl.get("spec"):  # a hand-written spec decides what goes in; the registry helpers are not used
+        files = [pl["script"], pl["spec"]] + spec_inputs(pl["spec"], bases)
+    else:
+        files = [pl["script"]] + [s for s, _d in pl["datas"]]
+    seen, queue = set(), [f for f in files if os.path.isfile(f)]
+    while queue:
+        f = os.path.normpath(queue.pop())
+        k = os.path.normcase(f)
+        if k in seen:
+            continue
+        seen.add(k)
+        files.append(f)
+        if f.lower().endswith((".py", ".pyw")):
+            queue.extend(local_imports(f, bases))
+    out, keys = [], set()
+    for f in files:
+        f = os.path.normpath(f)
+        if os.path.isfile(f) and os.path.normcase(f) not in keys:
+            keys.add(os.path.normcase(f))
+            out.append(f)
+    return sorted(out, key=os.path.normcase)
+
+
+def source_key(path):
+    """record key: path relative to the workbench (absolute when outside it)"""
+    try:
+        rel = os.path.relpath(path, ROOT)
+    except ValueError:
+        return path
+    return path if rel.startswith("..") else rel
+
+
+def snapshot_sources(paths):
+    snap = {}
+    for p in paths:
+        try:
+            snap[source_key(p)] = {"sha256": _sha256(p), "size": os.path.getsize(p), "mtime": os.path.getmtime(p)}
+        except OSError:
+            continue
+    return snap
+
+
+def records_dir(out):
+    return os.path.join(out, RECORDS_DIRNAME)
+
+
+def read_build_record(out, tool_id):
+    try:
+        with open(os.path.join(records_dir(out), tool_id + ".json"), encoding="utf-8") as fh:
+            rec = json.load(fh)
+        return rec if isinstance(rec, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def write_build_record(out, entry, exe, exe_sha, sources, started, finished, extra=None):
+    os.makedirs(records_dir(out), exist_ok=True)
+    rec = {"schema": 1, "id": entry["id"], "exe_name": entry["exe_name"], "exe": exe, "exe_sha256": exe_sha,
+           "exe_size": os.path.getsize(exe), "build_started": started, "built_at": finished,
+           "python": sys.version.split()[0], "sources": sources}
+    rec.update(extra or {})
+    path = os.path.join(records_dir(out), entry["id"] + ".json")
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(rec, fh, indent=1, sort_keys=True)
+    os.replace(tmp, path)
+    return path
+
+
 def promote_exe(candidate, destination, backup_dir=None, run_smoke=True, smoke_fn=None):
     """Atomically promote a candidate only after smoke validation, preserving the old executable.
 
@@ -312,6 +505,15 @@ def main(argv=None):
         return 3
 
     os.makedirs(a.out, exist_ok=True)
+    work_base = None
+    if not a.dry_run and sm is not None:
+        try:
+            work_base = sm.builds_dir()
+            sm.check_space_before_build("EXE release", dest_dir=work_base)
+            sm.require_space(a.out, 1.0, "EXE output")
+        except sm.StorageError as exc:
+            print("STOP: %s" % exc)
+            return 1
     report = {"started": datetime.datetime.now().isoformat(timespec="seconds"), "python": sys.version.split()[0],
               "out": a.out, "tools": []}
     bad = 0
@@ -327,7 +529,10 @@ def main(argv=None):
             print("SKIP %-36s %s" % (e["exe_name"], row["why"]))
             bad += 1
             continue
-        work = tempfile.mkdtemp(prefix="bw_exe_")
+        if work_base:
+            work = tempfile.mkdtemp(prefix="bw_exe_", dir=work_base)
+        else:
+            work = tempfile.mkdtemp(prefix="bw_exe_")
         dist = os.path.join(work, "dist")
         cmd = command(e, pl, work, dist)
         if a.dry_run:
@@ -336,6 +541,8 @@ def main(argv=None):
             continue
         print("BUILD %s ..." % e["exe_name"], flush=True)
         t0 = time.time()
+        build_started = datetime.datetime.now().isoformat(timespec="seconds")
+        sources = snapshot_sources(source_files(e, pl))  # taken BEFORE PyInstaller reads them
         r = subprocess.run(cmd, cwd=TOOLS, capture_output=True, text=True)
         built = [p for p in glob.glob(os.path.join(dist, "*.exe"))]
         if r.returncode != 0 or not built:
@@ -364,6 +571,13 @@ def main(argv=None):
                    previous_exe_preserved=promoted.get("previous_exe_preserved"))
         if should_smoke:
             row["smoke"] = "ok"
+        try:
+            row["build_record"] = write_build_record(
+                a.out, e, dst, promoted["sha256"], sources, build_started,
+                datetime.datetime.now().isoformat(timespec="seconds"),
+                {"smoke": row.get("smoke", "n/a (spec build)"), "spec": bool(pl["spec"])})
+        except OSError as exc:  # the exe is fine; the audit falls back to mtimes for it
+            row["build_record_error"] = str(exc)
         print("OK   %-36s %5.1f MB  %4.0fs  smoke %s" % (e["exe_name"], row["size"] / 1048576.0, row["seconds"],
                                                        row.get("smoke", "n/a (spec build)")))
     report["finished"] = datetime.datetime.now().isoformat(timespec="seconds")

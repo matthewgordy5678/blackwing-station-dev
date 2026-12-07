@@ -65,6 +65,108 @@ class ClassificationTests(unittest.TestCase):
             self.assertEqual([r["reference"] for r in scan["stock_game_references"]], ["t7_floor_01"])
 
 
+class GdtDefinitionTests(unittest.TestCase):
+    def test_material_defined_in_a_gdt_is_not_also_reported_unresolved(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "proj"
+            lib = Path(td) / "library"
+            root.mkdir()
+            lib.mkdir()
+            (root / "a.map").write_text(BRUSH % (("lib_metal",) * 5 + ("truly_absent",)), encoding="utf-8")
+            (lib / "core.gdt").write_text('{\n\t"lib_metal" ( "material.gdf" )\n\t{\n\t\t"colorMap" "lib_metal_c.tif"\n\t}\n}\n',
+                                          encoding="utf-8")
+            index = inter.build_dependency_index([root / "a.map"], [root, lib])
+            scan = inter.dependency_scan(root / "a.map", [root, lib], asset_index=index)
+            resolved = {r["reference"]: r for r in scan["resolved_references"]}
+            self.assertIn("lib_metal", resolved)
+            self.assertTrue(resolved["lib_metal"]["definition_sources"])
+            self.assertEqual([r["reference"] for r in scan["unresolved_references"]], ["truly_absent"])
+
+
+class IndexFastPathTests(unittest.TestCase):
+    """The index skips regex work that cannot match; results must equal a full scan."""
+
+    def test_gdt_headers_and_script_refs_survive_the_fast_path(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "proj"
+            lib = Path(td) / "lib"
+            root.mkdir()
+            lib.mkdir()
+            (root / "a.map").write_text(BRUSH % (("mat_one",) * 6), encoding="utf-8")
+            # a huge-ish GDT: many property lines with no ".gdf", plus two real headers
+            body = "".join('\t\t"prop%d" "value"\n' % i for i in range(5000))
+            (lib / "big.gdt").write_text('{\n\t"mat_one" ( "material.gdf" )\n\t{\n' + body + '\t}\n\t"img_two" ( "image.gdf" )\n\t{\n\t}\n}\n',
+                                         encoding="utf-8")
+            (lib / "a.gsc").write_text('xmodel "script_prop_model"\nmaterial "script_mat"\n', encoding="utf-8")
+            idx = inter.build_dependency_index([root / "a.map"], [root, lib])
+            defs = idx["gdt_definitions"]
+            self.assertEqual(sorted(defs), ["img_two", "mat_one"])
+            refs = {Path(k).name: v for k, v in idx["text_refs"].items()}
+            self.assertEqual(refs["a.gsc"], (("script_prop_model",), ("script_mat",)))
+            self.assertEqual(refs["big.gdt"], ((), ()))
+
+
+class PersistentScanCacheTests(unittest.TestCase):
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.addCleanup(self._td.cleanup)
+        self.base = Path(self._td.name)
+        self.cache_dir = self.base / "cache"
+        patcher = mock.patch.dict("os.environ", {"BW_DEP_INDEX_CACHE_DIR": str(self.cache_dir)})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.root = self.base / "proj"
+        self.lib = self.base / "lib"
+        self.root.mkdir()
+        self.lib.mkdir()
+        (self.root / "a.map").write_text(BRUSH % (("mat_one",) * 6), encoding="utf-8")
+        self.gdt = self.lib / "core.gdt"
+        self.gdt.write_text('{\n\t"mat_one" ( "material.gdf" )\n\t{\n\t}\n}\n', encoding="utf-8")
+
+    def index(self):
+        inter._DEPENDENCY_INDEX_CACHE.clear()
+        return inter.build_dependency_index([self.root / "a.map"], [self.root, self.lib])
+
+    def test_second_run_is_served_from_disk_and_equal(self):
+        first = self.index()
+        self.assertTrue((self.cache_dir / "dependency_text_scan.json").is_file())
+        with mock.patch.object(inter, "_scan_text_file", side_effect=AssertionError("re-read a cached file")):
+            second = self.index()
+        self.assertEqual(first["text_refs"], second["text_refs"])
+        self.assertEqual({k: [(str(p), t) for p, t in v] for k, v in first["gdt_definitions"].items()},
+                         {k: [(str(p), t) for p, t in v] for k, v in second["gdt_definitions"].items()})
+
+    def test_changed_file_is_rescanned_not_served_stale(self):
+        self.assertEqual(sorted(self.index()["gdt_definitions"]), ["mat_one"])
+        self.gdt.write_text('{\n\t"mat_two" ( "material.gdf" )\n\t{\n\t}\n\t"mat_three" ( "image.gdf" )\n\t{\n\t}\n}\n', encoding="utf-8")
+        self.assertEqual(sorted(self.index()["gdt_definitions"]), ["mat_three", "mat_two"])
+
+    def test_corrupt_or_foreign_cache_is_ignored(self):
+        self.index()
+        cache = self.cache_dir / "dependency_text_scan.json"
+        for text in ("{not json", "[]", '{"schema": "other", "files": {}}', '{"schema": "blackwing.dependency_text_scan/1", "files": []}'):
+            cache.write_text(text, encoding="utf-8")
+            self.assertEqual(sorted(self.index()["gdt_definitions"]), ["mat_one"], text)
+
+    def test_unwritable_cache_location_does_not_break_the_scan(self):
+        blocker = self.base / "blocker"
+        blocker.write_text("a file, so a directory cannot be created below it", encoding="utf-8")
+        with mock.patch.dict("os.environ", {"BW_DEP_INDEX_CACHE_DIR": str(blocker / "sub")}):
+            self.assertEqual(sorted(self.index()["gdt_definitions"]), ["mat_one"])
+
+    def test_deleted_files_are_pruned_from_the_cache(self):
+        self.index()
+        self.gdt.unlink()
+        self.gdt.write_text('{\n\t"other" ( "material.gdf" )\n\t{\n\t}\n}\n', encoding="utf-8")
+        self.index()
+        (self.lib / "extra.gdt").write_text('{\n\t"x" ( "image.gdf" )\n\t{\n\t}\n}\n', encoding="utf-8")
+        self.index()
+        (self.lib / "extra.gdt").unlink()
+        self.index()
+        files = json.loads((self.cache_dir / "dependency_text_scan.json").read_text(encoding="utf-8"))["files"]
+        self.assertFalse(any(k.endswith("extra.gdt") for k in files))
+
+
 class QuickPathRegistrationTests(unittest.TestCase):
     def test_quick_map_transfer_stages_catalog_beside_output_and_not_in_game(self):
         with tempfile.TemporaryDirectory() as td:
@@ -185,6 +287,27 @@ class ClipboardGuiSelectionTests(unittest.TestCase):
         self.assertEqual(app.kind_var.get(), "map")
         self.assertEqual(app.name_var.get(), "zm_single")
         self.assertEqual(app.path_var.get(), r"C:\maps\zm_single.map")
+
+
+class QuickPathMapIdTests(unittest.TestCase):
+    def test_catalog_id_follows_typed_name_not_copied_folder(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            src = base / "harvest_feast_copy"
+            src.mkdir()
+            (src / "a.map").write_text(BRUSH % (("clip",) * 6), encoding="utf-8")
+            patcher = mock.patch.object(bw_compat, "auto_asset_roots", return_value=[])
+            patcher.start()
+            self.addCleanup(patcher.stop)
+            CC.CLIPBOARD_PATH = base / "clip" / "clipboard.json"
+            out = base / "out"
+            result = CC.copy_and_paste_asset("map", "bo3", "bo7", "Harvest Feast", path=str(src),
+                                             out_dir=str(out), log=lambda *_: None)
+            self.assertTrue(result["ok"], result.get("error"))
+            transfer = json.loads((out / "cross_game_map_transfer.json").read_text(encoding="utf-8"))
+            self.assertEqual(transfer["staged_registration"]["map_id"], "harvest_feast")
+            maps = json.loads(Path(transfer["staged_registration"]["catalog"]).read_text(encoding="utf-8"))["maps"]
+            self.assertEqual((maps[0]["id"], maps[0]["name"]), ("harvest_feast", "Harvest Feast"))
 
 
 if __name__ == "__main__":

@@ -36,7 +36,24 @@
     "tools\\bo7_native\\gate_verifier.py",
     "tools\\bo7_native\\kronos_local_assets.py",
     "tools\\bo7_native\\version_compatibility.py",
-    "tools\\bo3_solid_map.py"
+    "tools\\bo3_solid_map.py",
+    "storage_manager.py",
+    "tools\\kino_prelive_check.py",
+    "tools\\auto_tester_probe_panel.py",
+    "tools\\auto_tester_gate_plan.py",
+    "tools\\prelive_expect_ownmap.py",
+    "tools\\prelive_ff_claims.py",
+    "tools\\re\\bo7_ff_writer.py",
+    "tools\\re\\bo7_ff_reader.py",
+    "tools\\bw_probe_session.py",
+    "tools\\auto_tester_result_buttons.py",
+    "tools\\bw_runb_result.py",
+    "tools\\bw_probe_result.py",
+    "tools\\bw_probe_smz.py",
+    "tools\\bw_hand_button.pyw",
+    "tools\\re\\bw_undef_ref_scan.py",
+    "tools\\re\\bo7_native_map.py",
+    "tools\\bo7_map_inspect.py"
   ],
   "cli": "py -3 tools\\auto_tester_core.py --list | --validate | --dry-run <script> [--var k=v] | --run <script> --confirm-live-run [--var k=v]; py -3.12 tools\\bo7_test_runner.py --project <json> | --bundle <name> --key <key> [--row N] --dry-run or --confirm-live-run",
   "cod_targets": [
@@ -48,5 +65,15 @@
   "kronos_optional": true,
   "data_files": [
     "data\\game_targets.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

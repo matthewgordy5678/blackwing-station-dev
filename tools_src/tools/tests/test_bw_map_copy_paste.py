@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,7 +14,10 @@ import bw_map_copy_paste as copy_paste
 
 
 MAP_SOURCE = '''iwmap 4
-{"classname" "worldspawn"}
+// entity 0
+{
+"classname" "worldspawn"
+// brush 0
 {
 ( 0 0 0 ) ( 0 1 0 ) ( 1 1 0 ) test 0 0 0 1 1
 ( 0 0 1 ) ( 1 0 1 ) ( 1 1 1 ) test 0 0 0 1 1
@@ -21,6 +25,7 @@ MAP_SOURCE = '''iwmap 4
 ( 0 1 0 ) ( 0 1 1 ) ( 1 1 1 ) test 0 0 0 1 1
 ( 0 0 0 ) ( 0 0 1 ) ( 0 1 1 ) test 0 0 0 1 1
 ( 1 0 0 ) ( 1 1 0 ) ( 1 1 1 ) test 0 0 0 1 1
+}
 }
 '''
 
@@ -59,6 +64,9 @@ class MapCopyPasteTests(unittest.TestCase):
             self.assertEqual(registration["host_map_mode"]["host_maps"], ["zm_sat_firefly"])
             self.assertEqual(registration["artwork_source"], "existing Kronos mod original")
             self.assertEqual(Path(registration["artwork_path"]).read_bytes(), b"ORIGINAL CARD ART")
+            with zipfile.ZipFile(workspace / "maps" / "converted" / "blackwing_station" / "east.bwmap.zip") as package:
+                converted = json.loads(package.read("map_intermediate.json"))
+            self.assertEqual(converted["geometry_reconciliation"]["source_brush_count"], 1)
             state = json.loads((workspace / "data" / "client_state.json").read_text(encoding="utf-8"))
             self.assertEqual(len(state["maps"]), 1)
             self.assertFalse(state["maps"][0]["in_game_menu_visible"])

@@ -53,6 +53,54 @@ class UniversalSDKTests(unittest.TestCase):
    with zipfile.ZipFile(out/'tiny.bwmap.zip') as z: self.assertEqual(z.testzip(),None)
    second=bw_batch_convert.convert_project(root,out)
    self.assertEqual(second['maps'][0]['status'],'unchanged')
+   row=second['maps'][0]
+   self.assertEqual(row['package_integrity'],'verified_archive_hash_and_source_manifest')
+   self.assertEqual(row['package_sha256'],bw_batch_convert._hash(out/'tiny.bwmap.zip'))
+ def test_corrupt_cached_package_is_rebuilt_before_reuse(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td)/'src'; root.mkdir(); out=Path(td)/'out'; out.mkdir()
+   mp=root/'tiny.map'; mp.write_text('iwmap 4\n{"classname" "worldspawn"\n}\n',encoding='utf-8')
+   first=bw_batch_convert.convert_project(root,out)
+   target=out/'tiny.bwmap.zip'
+   self.assertEqual(first['maps'][0]['status'],'converted')
+   target.write_bytes(b'partial zip from an interrupted copy')
+   recovered=bw_batch_convert.convert_project(root,out)
+   self.assertEqual(recovered['maps'][0]['status'],'converted')
+   self.assertEqual(recovered['maps'][0]['package_integrity'],'verified_archive_hash_and_source_manifest')
+   with zipfile.ZipFile(target) as archive:
+    manifest=json.loads(archive.read('map_intermediate.json'))
+    self.assertEqual(manifest['map']['source_sha256'],bw_batch_convert._hash(mp))
+ def test_legacy_cache_without_package_digest_is_rebuilt(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td)/'src'; root.mkdir(); out=Path(td)/'out'; out.mkdir()
+   mp=root/'tiny.map'; mp.write_text('iwmap 4\n{"classname" "worldspawn"\n}\n',encoding='utf-8')
+   bw_batch_convert.convert_project(root,out)
+   manifest_path=out/'batch_manifest.json'
+   manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
+   manifest['maps'][0].pop('package_sha256',None)
+   manifest_path.write_text(json.dumps(manifest),encoding='utf-8')
+   rebuilt=bw_batch_convert.convert_project(root,out)
+   self.assertEqual(rebuilt['maps'][0]['status'],'converted')
+   self.assertTrue(rebuilt['maps'][0]['package_sha256'])
+ def test_source_and_dependency_changes_invalidate_package_cache(self):
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td)/'src'; root.mkdir(); out=Path(td)/'out'; out.mkdir()
+   mp=root/'tiny.map'
+   mp.write_text('''iwmap 4\n// entity 0\n{\n"classname" "worldspawn"\n// brush 0\n{\n( 0 0 0 ) ( 0 1 0 ) ( 1 1 0 ) test 0 0 0 1 1\n( 0 0 1 ) ( 1 0 1 ) ( 1 1 1 ) test 0 0 0 1 1\n( 0 0 0 ) ( 1 0 0 ) ( 1 0 1 ) test 0 0 0 1 1\n( 0 1 0 ) ( 0 1 1 ) ( 1 1 1 ) test 0 0 0 1 1\n( 0 0 0 ) ( 0 0 1 ) ( 0 1 1 ) test 0 0 0 1 1\n( 1 0 0 ) ( 1 1 0 ) ( 1 1 1 ) test 0 0 0 1 1\n}\n}\n''',encoding='utf-8')
+   texture=root/'test.png'; texture.write_bytes(b'original texture bytes')
+   first=bw_batch_convert.convert_project(root,out)
+   cached=bw_batch_convert.convert_project(root,out)
+   self.assertEqual(first['maps'][0]['status'],'converted')
+   self.assertEqual(cached['maps'][0]['status'],'unchanged')
+   mp.write_text(mp.read_text(encoding='utf-8')+'// source changed\n',encoding='utf-8')
+   source_changed=bw_batch_convert.convert_project(root,out)
+   self.assertEqual(source_changed['maps'][0]['status'],'converted')
+   texture.write_bytes(b'updated texture bytes with different length')
+   dependency_changed=bw_batch_convert.convert_project(root,out)
+   self.assertEqual(dependency_changed['maps'][0]['status'],'converted')
+   with zipfile.ZipFile(out/'tiny.bwmap.zip') as archive:
+    manifest=json.loads(archive.read('map_intermediate.json'))
+    self.assertEqual(manifest['map']['source_sha256'],bw_batch_convert._hash(mp))
  def test_script_is_preserved_not_falsely_translated(self):
   with tempfile.TemporaryDirectory() as td:
    p=Path(td)/'x.gsc'; p.write_text('main() {}')

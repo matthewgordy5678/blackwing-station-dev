@@ -22,7 +22,7 @@ Writing goes through the makers' own build paths:
   heroes                                               -> character_maker_core.Model().save(run_zip=False)
   guns                                                 -> tools/weapon_build.py build --pending --stage --apply
 then the hand-written edits, then the checks: lupa compiles every changed Lua file (and runs the data files),
-acts gscc -g bo7_19 compiles every changed GSC file, gscd -a shows 0 GetZero. Every file is backed up first to
+acts gscc -g bo7 compiles every changed GSC file, gscd -a shows 0 GetZero. Every file is backed up first to
 <backups>/<MMDD_HHMM>_textmaker/ (manifest.json; undo() puts it all back).
 
 CLI (py -3.12 / the venv python with lupa):
@@ -1414,15 +1414,15 @@ class Applier:
         ok_all = True
         for p in files:
             base = os.path.join(st, os.path.splitext(os.path.basename(p))[0])
-            r = subprocess.run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, p], capture_output=True, text=True,
+            r = subprocess.run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, p], capture_output=True, text=True,
                                cwd=os.path.dirname(ACTS), timeout=600, creationflags=NOWIN, errors="replace")
             gscc = base + ".gscc"
             if r.returncode != 0 or not os.path.isfile(gscc):
-                self.step("GSC compiles: " + os.path.basename(p) + " (acts gscc -g bo7_19)", False,
+                self.step("GSC compiles: " + os.path.basename(p) + " (acts gscc -g bo7)", False,
                           ((r.stdout or "") + (r.stderr or "")).strip()[-800:])
                 ok_all = False
                 continue
-            self.step("GSC compiles: " + os.path.basename(p) + " (acts gscc -g bo7_19)", True, "%d bytes" % os.path.getsize(gscc))
+            self.step("GSC compiles: " + os.path.basename(p) + " (acts gscc -g bo7)", True, "%d bytes" % os.path.getsize(gscc))
             asm = base + "_asm"
             subprocess.run([ACTS, "-t", "gscd", "-a", "-o", asm, gscc], capture_output=True, cwd=os.path.dirname(ACTS),
                            timeout=600, creationflags=NOWIN)

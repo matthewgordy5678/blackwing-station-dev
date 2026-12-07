@@ -217,6 +217,11 @@ def make_release(mods=None, audio=None, notes="", version=None, out_root=None, l
         m = re.search(r"_v(\d+)$", " ".join(i["folder"] for i in infos if "import_maps" in i["folder"]))
         version = "v%s" % m.group(1) if m else stamp
     out = os.path.join(out_root or OUT_ROOT, "%s_%s" % (stamp, version))
+    try:
+        import storage_manager as _sm
+        _sm.require_space(out, _sm._SPACE_MINIMUMS["conversion_gb"], "release build")
+    except ImportError:
+        pass
     os.makedirs(out, exist_ok=True)
     zname = "blackwing_bo7_mods_%s_%s.zip" % (version, stamp)
     zpath = os.path.join(out, zname)

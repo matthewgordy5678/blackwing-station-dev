@@ -27,6 +27,10 @@ SNAP_UNITS = 40.0
 PORTAL_MIN_SEPARATION = 450.0
 LOCAL_WINDOW = 320.0
 MAX_TRIAL_CANDIDATES = 3
+# NACHT-003 (Claude 6, 2026-12-07): per-map START snap only (quest-step snap stays SNAP_UNITS).
+# Nacht's start is 49.94 from waypoint 46 (no wall in between, solid.json check). Kino is NOT listed on purpose
+# (Claude 2 review 016: changing zm_theater extras would break the Kino session diff).
+START_SNAP_BY_MAP = {"zm_prototype": 50.0}
 
 
 def _vec3(value: Any, label: str) -> list[float]:
@@ -195,7 +199,8 @@ def derive(recipe: dict[str, Any], solid: dict[str, Any], quest: dict[str, Any] 
     points, links = _graph(solid)
     steps_out: list[dict[str, Any]] = []
     unresolved: list[str] = []
-    start = _start_node(recipe, points, snap_units)
+    start_snap = START_SNAP_BY_MAP.get(recipe.get("map"), snap_units) if snap_units == SNAP_UNITS else snap_units
+    start = _start_node(recipe, points, start_snap)
     if start is None:
         reachable: set[int] = set()
         portal = None
@@ -212,7 +217,7 @@ def derive(recipe: dict[str, Any], solid: dict[str, Any], quest: dict[str, Any] 
                         "reachable_count": 0, "start_waypoint": None,
                         "nearest_start_waypoint": best_start[0] if best_start else None,
                         "nearest_start_distance": round(best_start[1], 3) if best_start else None,
-                        "start_snap_limit": snap_units}
+                        "start_snap_limit": start_snap}
         unresolved.append("map start cannot be linked to a collision-cleared waypoint within the configured limit; no placements are emitted")
     else:
         start_idx, start_snap, start_index = start

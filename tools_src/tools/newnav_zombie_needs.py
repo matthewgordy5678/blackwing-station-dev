@@ -11,7 +11,26 @@ import os
 import sys
 
 
-def load_entities(json_path):
+def _entity_key(item, fields):
+    values = []
+    for field in fields:
+        value = item.get(field)
+        if isinstance(value, list):
+            value = tuple(value)
+        values.append(value)
+    return tuple(values)
+
+
+def _dedupe(items, fields):
+    seen = set()
+    result = []
+    for item in items:
+        key = _entity_key(item, fields)
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(item)
+    return result
     """Load entities from JSON file."""
     with open(json_path, 'r') as fh:
         return json.load(fh)
@@ -163,15 +182,15 @@ def extract_zombie_requirements(entities):
             })
     
     return {
-        'zombie_spawns': spawn_points,
-        'player_spawns': player_spawns,
-        'zones': zones,
-        'volumes': volumes,
-        'doors': doors,
-        'power': power,
-        'perks': perks,
-        'mystery_box': mystery_box,
-        'pack_a_punch': pap,
+        'zombie_spawns': _dedupe(spawn_points, ('targetname', 'origin', 'angles', 'spawntype', 'team')),
+        'player_spawns': _dedupe(player_spawns, ('targetname', 'origin', 'angles')),
+        'zones': _dedupe(zones, ('targetname', 'classname', 'origin', 'volume')),
+        'volumes': _dedupe(volumes, ('targetname', 'classname', 'origin', 'spawnflags', 'wait', 'dmg')),
+        'doors': _dedupe(doors, ('targetname', 'model', 'origin', 'angles', 'cost')),
+        'power': _dedupe(power, ('targetname', 'classname', 'origin', 'model')),
+        'perks': _dedupe(perks, ('targetname', 'classname', 'origin', 'model', 'perk_type', 'cost')),
+        'mystery_box': _dedupe(mystery_box, ('targetname', 'classname', 'origin', 'model')),
+        'pack_a_punch': _dedupe(pap, ('targetname', 'classname', 'origin', 'model')),
         'summary': {
             'zombie_spawns': len(spawn_points),
             'player_spawns': len(player_spawns),

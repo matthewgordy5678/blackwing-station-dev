@@ -13,7 +13,7 @@ Only the perks in "dirty" / "removed" / "research" change; everything else is re
 work another agent did meanwhile is kept (the game files win for rows nobody touched here).
 
 Steps: 1 merge  2 stage (perks Lua + GSC blocks, research JSON + Lua, icons, perk-test tables)  3 checks: lupa (Lua 5.1)
-runs both Lua files and counts the perks, acts gscc -g bo7_19 -p pc compiles both GSC files, gscd -a must show 0 GetZero,
+runs both Lua files and counts the perks, acts gscc -g bo7 -p pc compiles both GSC files, gscd -a must show 0 GetZero,
 every perk's own checks  4 (--apply) backup to <backups>\\<MMDD_HHMM>_perkmaker\\, copy, verify.
 The last line printed is "RESULT <json>".
 """
@@ -472,7 +472,7 @@ def check_gsc(data, out, st):
     for src in (G.GSC_PERKS, G.GSC_PERKTEST, IG.GSC_FU):
         p = out[src]
         base = os.path.join(st, "compiled", os.path.splitext(os.path.basename(p))[0])
-        code, txt = run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, p], cwd=os.path.dirname(ACTS))
+        code, txt = run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, p], cwd=os.path.dirname(ACTS))
         gscc = base + ".gscc"
         if code != 0 or not os.path.isfile(gscc):
             step("GSC compiles: " + os.path.basename(p), False, txt.strip()[-800:])

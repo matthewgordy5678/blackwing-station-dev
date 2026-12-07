@@ -23,6 +23,11 @@ import sys
 from typing import Iterable
 
 
+TOOLS = Path(__file__).resolve().parent.parent
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+
+
 NATIVE_BLOCKERS = [
     "REQ-03: a supported BO7 World BSP / ClipMap writer and runtime registration API",
     "REQ-04: a supported BO7 navigation mesh format, compiler, and registration API",
@@ -220,6 +225,11 @@ def compile_gameplay_world(world: dict, output_dir: str | Path, target: str = "b
     if not isinstance(world, dict):
         raise TypeError("world must be a parsed World Compiler document")
     out = Path(output_dir).expanduser().resolve()
+    try:
+        import storage_manager as _sm
+        _sm.require_space(out, _sm._SPACE_MINIMUMS["conversion_gb"], "gameplay compilation")
+    except ImportError:
+        pass
     source_map = world.get("source_map") or (world.get("map") or {}).get("source_path")
     if source_map:
         source = Path(str(source_map)).expanduser()

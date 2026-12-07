@@ -24,7 +24,8 @@
     "tools\\asset_loading_backends.py",
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",
-    "tools\\game_targets.py"
+    "tools\\game_targets.py",
+    "storage_manager.py"
   ],
   "data": "data\\enemies\\enemies.json",
   "gsc": "mods\\blackwing_menu\\gsc_src\\zm_blackwing_enemies.gsc (bundled into scripts\\zm_bwb_makers2.gsc)",
@@ -46,5 +47,15 @@
   "kronos_optional": true,
   "data_files": [
     "data\\game_targets.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

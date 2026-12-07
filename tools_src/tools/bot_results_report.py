@@ -50,7 +50,7 @@ __version__ = "1.0.0"
 # SLOT_COLS L925) — the only fields the brain writes.
 RESULT_KEYS = ["time", "round", "computers", "revives", "spent", "deaths", "stuck", "teleports", "retreats", "kites",
                "targets", "misses", "doors", "perks", "walls", "pap", "box", "powerups", "ee_steps_aside",
-               "explore_goals", "chat", "stalls", "thinks", "warn"]
+               "explore_goals", "chat", "saves", "medics", "shares", "ammo_drops", "boss_calls", "stalls", "thinks", "warn"]
 SLOT_COLS = ["slot", "profile", "revives", "spent", "stuck", "deaths", "wallet", "perks", "pap", "personality"]
 
 # Totals keys that are text, not numbers. "time" is a clock string, "warn" is
@@ -401,6 +401,28 @@ def _fmt_delta(n):
     return "%+d" % n
 
 
+def squad_coop_grade(totals):
+    """Compute a quick S/A/B/C Squad Cooperation Grade from revives, saves, medics, shares, ammo drops & chat."""
+    score = (
+        _num(totals.get("revives")) * 15
+        + _num(totals.get("saves")) * 8
+        + _num(totals.get("medics")) * 12
+        + _num(totals.get("shares")) * 10
+        + _num(totals.get("ammo_drops")) * 10
+        + _num(totals.get("boss_calls")) * 6
+        + _num(totals.get("chat")) * 2
+        - _num(totals.get("stalls")) * 20
+        - _num(totals.get("stuck")) * 2
+    )
+    if score >= 80:
+        return "S", score
+    if score >= 45:
+        return "A", score
+    if score >= 15:
+        return "B", score
+    return "C", score
+
+
 def render_text(summary, parsed=None, compare=None):
     """Short plain-text summary for the terminal."""
     lines = []
@@ -441,6 +463,11 @@ def render_text(summary, parsed=None, compare=None):
             lines.append("  %s: %s" % (label, who))
     for note in summary["totals_notes"]:
         lines.append("  " + note)
+    t = summary["totals"]
+    grade, gscore = squad_coop_grade(t)
+    lines.append("  Squad Co-op Grade: %s (score %d) | saves=%d medics=%d shares=%d ammo_drops=%d boss_calls=%d chat=%d"
+                 % (grade, gscore, _num(t.get("saves")), _num(t.get("medics")), _num(t.get("shares")),
+                    _num(t.get("ammo_drops")), _num(t.get("boss_calls")), _num(t.get("chat"))))
     lines.append("")
     if summary["flags"]:
         lines.append("Flags:")
@@ -481,6 +508,10 @@ def render_markdown(summary, parsed=None, compare=None, compare_label=None):
                         totals.get("computers") if totals.get("computers") is not None else "?"))
     if parsed is not None:
         lines.append("- **Source:** `%s`" % parsed["source"])
+    grade, gscore = squad_coop_grade(totals)
+    lines.append("- **Squad Co-op Grade:** **%s** (score %d) — saves: %d · medics: %d · shares: %d · ammo drops: %d · boss calls: %d · chat: %d"
+                 % (grade, gscore, _num(totals.get("saves")), _num(totals.get("medics")), _num(totals.get("shares")),
+                    _num(totals.get("ammo_drops")), _num(totals.get("boss_calls")), _num(totals.get("chat"))))
     lines.append("")
     if parsed is not None and (parsed["skipped_rows"] or parsed["warnings"]):
         lines.append("## File warnings")

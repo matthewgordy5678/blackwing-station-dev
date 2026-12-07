@@ -286,6 +286,60 @@ def _candidate_roots(source_map, source_root=None):
     return roots
 
 
+_SCAN_CACHE_SCHEMA = "blackwing.dependency_text_scan/1"
+
+
+def _scan_cache_path():
+    base = os.environ.get("BW_DEP_INDEX_CACHE_DIR")
+    folder = Path(base) if base else Path(__file__).resolve().parent.parent / "data" / "cache"
+    return folder / "dependency_text_scan.json"
+
+
+def _load_scan_cache():
+    """Per-file scan results keyed by path; an unreadable or foreign cache is simply ignored."""
+    try:
+        doc = json.loads(_scan_cache_path().read_text(encoding="utf-8"))
+        if doc.get("schema") == _SCAN_CACHE_SCHEMA and isinstance(doc.get("files"), dict):
+            return doc["files"]
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {}
+
+
+def _save_scan_cache(files):
+    """Atomic write; entries for files that no longer exist are dropped so the cache cannot grow forever."""
+    path = _scan_cache_path()
+    try:
+        keep = {k: v for k, v in files.items() if os.path.isfile(k)}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".%d.tmp" % os.getpid())
+        tmp.write_text(json.dumps({"schema": _SCAN_CACHE_SCHEMA, "files": keep}, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass  # a cache that cannot be written only costs time on the next run
+
+
+def _scan_text_file(p):
+    """(model_refs, texture_refs, gdt_headers) for one script/zone/GDT file, or None if unreadable."""
+    try: text = p.read_text(encoding="utf-8-sig", errors="ignore")
+    except OSError: return None
+    low = text.lower()
+    is_gdt = p.suffix.lower() == ".gdt"
+    model_hits = MODEL_RE.findall(text) if (not is_gdt and ("xmodel" in low or "model" in low)) else ()
+    texture_hits = TEXTURE_RE.findall(text) if (not is_gdt and any(k in low for k in ("material", "image", "colormap", "normalmap", "specularmap", "glossmap"))) else ()
+    headers = []
+    if is_gdt:
+        try:
+            import bo3_gdt_textures
+            for line in text.splitlines():
+                if ".gdf" not in line: continue
+                head = bo3_gdt_textures.HEADER.fullmatch(line.strip())
+                if head: headers.append([head.group(1).casefold(), head.group(2).casefold()])
+        except Exception:
+            headers = []
+    return ([Path(m).stem.casefold() for m in model_hits], [Path(m).stem.casefold() for m in texture_hits], headers)
+
+
 def build_dependency_index(source_maps, source_roots=None):
     """Build one shared asset/text index for batch scans; absolute source files remain read-only."""
     maps=[Path(p).resolve(strict=True) for p in source_maps]
@@ -314,19 +368,28 @@ def build_dependency_index(source_maps, source_roots=None):
     by_stem={}
     for root,p in all_files: by_stem.setdefault(p.stem.casefold(),[]).append((root,p))
     text_refs={}; gdt_definitions={}
+    scan_cache = _load_scan_cache(); scan_dirty = False
     for _root,p in all_files:
         if p.suffix.lower() not in {".gsc",".csc",".gdt",".zone",".szc"}: continue
-        try: text=p.read_text(encoding="utf-8-sig",errors="ignore")
-        except OSError: continue
-        text_refs[str(p)]=(tuple(Path(m).stem.casefold() for m in MODEL_RE.findall(text)),
-                           tuple(Path(m).stem.casefold() for m in TEXTURE_RE.findall(text)))
-        if p.suffix.lower()==".gdt":
-            try:
-                import bo3_gdt_textures
-                for line in text.splitlines():
-                    head=bo3_gdt_textures.HEADER.fullmatch(line.strip())
-                    if head: gdt_definitions.setdefault(head.group(1).casefold(),[]).append((p,head.group(2).casefold()))
-            except Exception: pass
+        key = str(p)
+        try:
+            st = p.stat(); sig = [st.st_mtime_ns, st.st_size]
+        except OSError:
+            continue
+        entry = scan_cache.get(key)
+        if entry and entry.get("sig") == sig:
+            scanned = (entry["m"], entry["t"], entry["g"])
+        else:
+            scanned = _scan_text_file(p)
+            if scanned is None: continue
+            scan_cache[key] = {"sig": sig, "m": scanned[0], "t": scanned[1], "g": scanned[2]}; scan_dirty = True
+        text_refs[key]=(tuple(scanned[0]), tuple(scanned[1]))
+        for name, kind in scanned[2]:
+            gdt_definitions.setdefault(name,[]).append((p,kind))
+    # Also save when a cached file has since been deleted, so stale entries do not linger until some
+    # unrelated change happens to force a write. Pruning is by "file is gone", never by "not in this
+    # index": the cache is shared by every project and must not evict their entries.
+    if scan_dirty or any(not os.path.isfile(k) for k in scan_cache): _save_scan_cache(scan_cache)
     gdt_asset_slots={}; gdt_slot_report={"resolved":{},"skipped":{},"field_status":{}}
     materials=set()
     for mp in maps:
@@ -423,6 +486,36 @@ def _expand_prefabs(source_map, parsed, by_stem, all_files, max_depth=16):
             expanded.add(target)
             queue.append((target, child, depth + 1, ancestry + (target,)))
     return resolved, missing, asset_refs
+
+
+# Radiant editor-only utility materials: they mark volumes/clips/triggers in the editor and are
+# never real texture or material assets, so a missing file is expected, not a broken reference.
+# Names are matched exactly (case-insensitive); anything else stays unresolved.
+TOOL_MATERIALS = frozenset({
+    "clip", "clip_player", "clip_player_nostairs", "clip_ai", "clip_ai_cover", "clip_missile", "clip_vehicle",
+    "clip_water", "clip_all", "clip_foliage", "clip_nosight", "clip_metal", "clip_full",
+    "trigger", "trigger_hurt", "trigger_use", "trigger_damage", "trigger_multiple", "trigger_radius",
+    "volume", "volume_fpstool", "exposure_volume", "sun_volume", "umbra_volume", "fog_volume", "light_volume",
+    "caulk", "caulk_sky", "sky", "origin", "hint", "skip", "portal", "nodraw", "nodrop", "lightgrid_volume",
+    "reflection_probe_volume", "bounce_volume", "no_dynamic_lighting", "nolightmap",
+})
+# Stock game assets (BO3 zones ship these); the project never carries them, so they cannot be resolved
+# from source folders. They are reported separately and are NOT counted as resolved.
+STOCK_PREFIXES = ("t7_",)
+
+
+def classify_unresolved(missing):
+    """Split unresolved rows into (really_missing, tool_materials, stock_references)."""
+    really, tools, stock = [], [], []
+    for row in missing:
+        name = str(row.get("reference", "")).casefold()
+        if row.get("kind") == "radiant_material" and name in TOOL_MATERIALS:
+            tools.append(dict(row, classification="radiant_tool_material"))
+        elif row.get("kind") == "radiant_material" and name.startswith(STOCK_PREFIXES):
+            stock.append(dict(row, classification="stock_game_material_not_in_project"))
+        else:
+            really.append(row)
+    return really, tools, stock
 
 
 def dependency_scan(source_map, source_root=None, asset_index=None):
@@ -545,6 +638,9 @@ def dependency_scan(source_map, source_root=None, asset_index=None):
     for material in parsed["materials"]:
         if material.casefold() in gdt_defs:
             files=[str(path) for path,_kind in gdt_defs[material.casefold()]]
+            # A GDT definition resolves the material reference. Without this the same name stayed in
+            # the missing list and was reported as both resolved and unresolved.
+            missing=[r for r in missing if not (r.get("kind")=="radiant_material" and r.get("reference")==material.casefold())]
             if not any(r.get("kind")=="radiant_material" and r.get("reference")==material.casefold() for r in resolved):
                 resolved.append({"kind":"radiant_material","reference":material.casefold(),"files":[],
                                  "definition_sources":files,"definition_conflict":len(files)>1})
@@ -569,7 +665,9 @@ def dependency_scan(source_map, source_root=None, asset_index=None):
         {"kind": r["kind"], "reference": r["reference"], "files": [str(p) for p in r.get("files",[])],
          **({"definition_sources":r["definition_sources"],"definition_conflict":r["definition_conflict"]} if "definition_sources" in r else {}),
          **({"source_map":r["source_map"],"entity":r.get("entity"),"placement":r.get("placement",{}),"depth":r.get("depth",0)} if r["kind"]=="prefab_map" else {})} for r in resolved],
-        "unresolved_references": missing, "counts": counts,
+        "unresolved_references": classify_unresolved(missing)[0],
+        "tool_material_references": classify_unresolved(missing)[1],
+        "stock_game_references": classify_unresolved(missing)[2], "counts": counts,
         "material_textures": texture_slots, "texture_slot_resolution": texture_report,
         "prefab_expansion": {"depth_limit": 16, "resolved": prefab_rows, "flattened_geometry": False}}
 
@@ -651,6 +749,8 @@ def build_package(source_map, output, source_root=None, display_name=None, asset
                       "navmesh_present": any(k in deps["counts"] for k in ("nav", "navmesh"))},
         "dependencies": dependency_records, "dependency_counts": deps["counts"],
         "resolved_references": deps["resolved_references"], "unresolved_references": deps["unresolved_references"],
+        "tool_material_references": deps["tool_material_references"],
+        "stock_game_references": deps["stock_game_references"],
         "material_textures": deps["material_textures"], "texture_slot_resolution": deps["texture_slot_resolution"],
         "original_assets_substituted": [], "offline_only": True,
         "native_bo7_loading_verified": False, "world_selector_playable_verified": False,

@@ -24,6 +24,19 @@ REGISTRY_FILE = DATA / 'registry.json'
 AUTO_CONFIG_FILE = DATA / 'auto_config.json'
 VIRTUAL_REG_FILE = DATA / 'virtual_registration.json'
 
+
+def _save_json(path, obj):
+    """Atomic UTF-8 write so a crash cannot leave a truncated JSON store."""
+    tmp = path.with_name(path.name + '.tmp')
+    try:
+        tmp.write_text(json.dumps(obj, indent=2) + '\n', encoding='utf-8')
+        os.replace(tmp, path)
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+
 BO7_ROOT = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Call of Duty Black Ops 6')
 CLIENT_ZONES = BO7_ROOT / 'zone' / 'en'
 SERVER_ZONES = BO7_ROOT / 'zone' / 'server'
@@ -113,11 +126,21 @@ def validate_host(host_name):
         if not server_ff.exists():
             result['issues'].append('No server FF (navmesh usually in server)')
         else:
-            # Quick check for navmesh data
-            with open(server_ff, 'rb') as f:
-                data = f.read()
-                if b'navmesh' not in data.lower() and b'nav_mesh' not in data.lower():
+            # Quick check for navmesh data; stream so multi-GB server FFs are not loaded into memory
+            try:
+                found = False
+                window = b''
+                with open(server_ff, 'rb') as f:
+                    for chunk in iter(lambda: f.read(1024 * 1024), b''):
+                        hay = (window + chunk).lower()
+                        if b'navmesh' in hay or b'nav_mesh' in hay:
+                            found = True
+                            break
+                        window = chunk[-16:]
+                if not found:
                     result['issues'].append('Navmesh not found in server FF')
+            except OSError as exc:
+                result['issues'].append(f'Could not read server FF: {exc.strerror or exc}')
 
     # Check for minimal entities (heuristic: small FF = fewer entities)
     if result['client_size'] < 1024 * 1024:  # < 1MB
@@ -152,12 +175,11 @@ def build_registry():
             registry['hosts'][name] = {
                 'name': name,
                 'source': 'default',
-                'valid': True,
+                'valid': False,
                 'issues': ['Not verified against current BO7 install'],
             }
 
-    with open(REGISTRY_FILE, 'w') as f:
-        json.dump(registry, f, indent=2)
+    _save_json(REGISTRY_FILE, registry)
     say(f'Registry saved to {REGISTRY_FILE}')
     return registry
 
@@ -208,8 +230,7 @@ def register_map(map_name, host_name=None):
         'host_info': {k: v for k, v in host_info.items() if k != 'path'},
     }
 
-    with open(AUTO_CONFIG_FILE, 'w') as f:
-        json.dump(auto_config, f, indent=2)
+    _save_json(AUTO_CONFIG_FILE, auto_config)
 
     # Create virtual registration record (prepares for future native registration)
     virtual_reg = create_virtual_registration(map_name, host_name, host_info)
@@ -260,8 +281,7 @@ def save_virtual_registration(map_name, record):
         all_regs = {'version': 1, 'registrations': {}}
 
     all_regs['registrations'][map_name] = record
-    with open(VIRTUAL_REG_FILE, 'w') as f:
-        json.dump(all_regs, f, indent=2)
+    _save_json(VIRTUAL_REG_FILE, all_regs)
 
 
 def generate_bo3_own_map_config():
@@ -285,8 +305,7 @@ def generate_bo3_own_map_config():
         config['per_map_hosts'][map_name] = info['host']
 
     out = ROOT / 'tools' / 'host_map_config.json'
-    with open(out, 'w') as f:
-        json.dump(config, f, indent=2)
+    _save_json(out, config)
     say(f'Config generated: {out}')
     return config
 

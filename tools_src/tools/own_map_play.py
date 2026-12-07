@@ -123,6 +123,23 @@ def put_in(maps, game=GAME, zones=ZONES, staged=STAGED, keep=KEEP, dry=False, lo
     if not os.path.isdir(os.path.join(mods, 'stock_mod_zones')):
         raise Stop('The mod "Stock Mod Zones" is missing in BO7. Our maps need it.')
     fs = [f for m in maps for f in need(m, zones)]
+    # 12-06 live: Kino + Nacht installed together = BO7 died at every match start. Stock Mod Zones loads EVERY zone
+    # whose mod.json names the host map, so two own maps on one host load together (18 zones; most ever loaded: 13).
+    # See data/research/two_own_maps_crash_investigation.md. One own map per host until zones are gated per map.
+    by_host = {}
+    for m in maps:
+        for f in need(m, zones):
+            try:
+                with open(os.path.join(zones, f, 'mod.json'), encoding='utf-8') as fh:
+                    hosts = json.load(fh).get('zone_maps') or []
+            except (OSError, ValueError):
+                hosts = []
+            for h in hosts:
+                by_host.setdefault(h, set()).add(m)
+    two = {h: sorted(ms) for h, ms in by_host.items() if len(ms) > 1}
+    if two:
+        raise Stop('Two of our maps on the same BO7 map crash BO7 at the match start (all their zones load at once): %s. '
+                   'Put in one of them.' % '; '.join('%s: %s' % (h, ', '.join(ms)) for h, ms in two.items()))
     src = os.path.join(staged, SCRIPTS)
     gsc = os.path.join(src, 'scripts', 'zm_blackwing_own_maps.gsc')
     if not os.path.isfile(gsc):
@@ -238,7 +255,7 @@ def main(a=None):
                 raise Stop('which map?')
             if o.do == 'all':
                 for m in o.maps:
-                    if subprocess.run([sys.executable, '-u', os.path.join(HERE, 'bo3_own_map.py'), m]).returncode:
+                    if subprocess.run([sys.executable, '-u', os.path.join(HERE, 'bo3_own_map.py'), m, '--allow-live-out']).returncode:
                         raise Stop(m + ' could not be made, see the lines above')
             put_in(o.maps, o.game, dry=o.dry)
             if o.do != 'in' and not o.dry:

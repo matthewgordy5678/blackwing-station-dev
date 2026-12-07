@@ -27,6 +27,11 @@ def build_zone_package(zone_name: str, map_path: str | Path, out_dir: str | Path
                        search_roots: list[str | Path] | None = None) -> dict:
     tid = CT.normalize_cod(target)
     out = Path(out_dir).resolve()
+    try:
+        import storage_manager as _sm
+        _sm.require_space(out, _sm._SPACE_MINIMUMS["conversion_gb"], "zone package build")
+    except ImportError:
+        pass
     out.mkdir(parents=True, exist_ok=True)
 
     dep_graph = resolve_map_dependencies(map_path, search_roots=search_roots)

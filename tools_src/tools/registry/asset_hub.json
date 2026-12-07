@@ -37,7 +37,8 @@
     "tools\\asset_loading_backends.py",
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",
-    "tools\\game_targets.py"
+    "tools\\game_targets.py",
+    "storage_manager.py"
   ],
   "tests": "tools\\tests\\test_asset_hub.py",
   "needs": "Python 3.12 + numpy + Pillow; Blender for FBX; ffmpeg for audio conversion (optional)",

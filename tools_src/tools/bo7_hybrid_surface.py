@@ -718,7 +718,7 @@ def prepare_mustafar_room_package(texture_root: str, output_dir: str, *,
 
 def write_mustafar_live_acceptance(output_dir: str, manifest: dict) -> dict:
     """Attach an evidence-preserving live test plan; it never installs or runs BO7."""
-    audit = {"status": "not_run", "compiler": "ACTS gscc -g bo7_19 -p pc",
+    audit = {"status": "not_run", "compiler": "ACTS gscc -g bo7 -p pc",
              "curated_reference_audit": "not_run", "unconfirmed_in_curated_reference_roots": [],
              "evidence": {}, "runtime_verified": False}
     script_path = os.path.join(output_dir, manifest["files"]["script"])
@@ -840,12 +840,12 @@ def compile_gsc_offline(script_path: str) -> dict:
                 "syntax_compiled": False, "engine_linked": False, "runtime_verified": False}
     work = tempfile.mkdtemp(prefix="bw_hybrid_gsc_compile_")
     base = os.path.join(work, os.path.splitext(os.path.basename(script_path))[0])
-    compile_result = subprocess.run([acts, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, script_path],
+    compile_result = subprocess.run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, script_path],
                                     capture_output=True, text=True, cwd=os.path.dirname(acts))
     gscc = base + ".gscc"
     compiled = compile_result.returncode == 0 and os.path.isfile(gscc)
     report = {"status": "syntax_compiled" if compiled else "compile_failed",
-              "compiler": acts, "command": ["-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, script_path],
+              "compiler": acts, "command": ["-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, script_path],
               "source_sha256": sha256_file(script_path), "exit_code": compile_result.returncode,
               "output_tail": (compile_result.stdout + compile_result.stderr)[-4000:],
               "gscc_size_bytes": os.path.getsize(gscc) if os.path.isfile(gscc) else None,
@@ -1237,18 +1237,26 @@ bw_hybrid_surface_clone_host_brush()
         }}
     }}
     if (!isdefined(level.bw_hs_best) || level.bw_hs_best_score > {COLLISION_BRUSH_SCORE_TOLERANCE}) return undefined;
+    
+    // COLLABORATOR BREAKTHROUGH: Forge zs_clip_make + midpoint fix
+    // CRITICAL FIX: getboundsmidpoint() returns origin-relative offset. DO NOT subtract donor.origin again.
     level.bw_hs_half = level.bw_hs_best getboundshalfsize();
-    level.bw_hs_mid = level.bw_hs_best getboundsmidpoint();
-    if (distance(level.bw_hs_mid, level.bw_hs_best.origin) < distance(level.bw_hs_mid, (level.bw_hs_zero, level.bw_hs_zero, level.bw_hs_zero)))
-        level.bw_hs_mid = level.bw_hs_mid - level.bw_hs_best.origin;
-    level.bw_hs_dx = (133 + level.bw_hs_half[level.bw_hs_zero] - level.bw_hs_mid[level.bw_hs_zero]) * {unit_scale:g};
-    level.bw_hs_dy = level.bw_hs_mid[1] * {unit_scale:g};
-    level.bw_hs_dz = (level.bw_hs_half[2] - level.bw_hs_mid[2]) * {unit_scale:g};
+    level.bw_hs_donor_mid = level.bw_hs_best getboundsmidpoint();  // Already origin-relative!
+    level.bw_hs_yaw_rad = level.bw_hs_yaw;
+    
+    // Rotate donor midpoint by yaw
+    level.bw_hs_fwd = anglestoforward((level.bw_hs_zero, level.bw_hs_yaw_rad, level.bw_hs_zero));
+    level.bw_hs_off = (level.bw_hs_donor_mid[level.bw_hs_zero] * level.bw_hs_fwd[level.bw_hs_zero] - level.bw_hs_donor_mid[1] * level.bw_hs_fwd[1],
+                        level.bw_hs_donor_mid[level.bw_hs_zero] * level.bw_hs_fwd[1] + level.bw_hs_donor_mid[1] * level.bw_hs_fwd[level.bw_hs_zero],
+                        level.bw_hs_donor_mid[2]);
+    
+    // Calculate final position (planned position minus rotated donor pivot offset)
     bw_hybrid_surface_world();
-    level.bw_hs_wall_pos = level.bw_hs_world;
+    level.bw_hs_wall_pos = level.bw_hs_world - level.bw_hs_off;
+    
     level.bw_hs_wall = spawn("script_model", level.bw_hs_wall_pos);
     level.bw_hs_wall dontinterpolate();
-    level.bw_hs_wall.angles = (level.bw_hs_zero, level.bw_hs_yaw, level.bw_hs_zero);
+    level.bw_hs_wall.angles = level.bw_hs_best.angles + (level.bw_hs_zero, level.bw_hs_yaw, level.bw_hs_zero);
     level.bw_hs_wall clonebrushmodeltoscriptmodel(level.bw_hs_best);
     level.bw_hs_wall solid();
     return level.bw_hs_wall;
@@ -1851,4 +1859,180 @@ def validate_package(package_dir: str) -> dict:
             errors.append("script could not be read: %s" % exc)
     return {"valid": not errors, "errors": errors, "warnings": warnings, "checks": checks,
             "runtime_verified": False, "package_is_installed": False}
+
+
+HYBRID_MATERIAL_CLASSIFICATIONS = (
+    "solid_supported_hybrid",
+    "transparent_unverified_in_bo7",
+    "alpha_test_unverified_in_bo7",
+    "emissive_unverified_in_bo7",
+    "animated_unverified_in_bo7",
+)
+
+
+def classify_hybrid_material(material_info: dict | None) -> dict:
+    """Honestly classify a material for the offline hybrid carrier workflow.
+
+    Separates opaque/solid materials supported by the hybrid camo carrier from
+    transparent, alpha-test, emissive, and animated materials that remain
+    unverified in BO7. Always reports ``bo7_native_material_verified: False``.
+    """
+    info = dict(material_info) if isinstance(material_info, dict) else {}
+    name = str(info.get("name") or info.get("material_name") or "").strip()
+    blend_mode = str(info.get("blend_mode") or info.get("blend") or "").strip().lower()
+    shader = str(info.get("shader") or info.get("surface_type") or info.get("type") or "").strip().lower()
+    combined_tokens = " ".join(part for part in (name.lower(), blend_mode, shader) if part)
+
+    def _as_float(key: str, default: float) -> float:
+        val = info.get(key)
+        if val is None:
+            return default
+        try:
+            return float(val)
+        except (TypeError, ValueError):
+            return default
+
+    is_animated = bool(
+        info.get("animated")
+        or info.get("is_animated")
+        or info.get("flipbook")
+        or info.get("scroll")
+        or _as_float("frame_count", 1.0) > 1.0
+        or any(tok in combined_tokens for tok in ("anim", "flipbook", "scroll"))
+    )
+    is_transparent = bool(
+        info.get("transparent")
+        or info.get("is_transparent")
+        or info.get("alpha_blend")
+        or info.get("translucent")
+        or _as_float("opacity", 1.0) < 1.0
+        or any(tok in combined_tokens for tok in ("transparent", "translucent", "alpha_blend", "glass", "additive"))
+    )
+    is_alpha_test = bool(
+        info.get("alpha_test")
+        or info.get("is_alpha_test")
+        or info.get("cutout")
+        or _as_float("alpha_cutoff", 0.0) > 0.0
+        or _as_float("alpha_ref", 0.0) > 0.0
+        or any(tok in combined_tokens for tok in ("alpha_test", "alphatest", "cutout", "masked"))
+    )
+    is_emissive = bool(
+        info.get("emissive")
+        or info.get("is_emissive")
+        or info.get("glow")
+        or _as_float("emissive_strength", 0.0) > 0.0
+        or _as_float("glow_pct", 0.0) > 0.0
+        or any(tok in combined_tokens for tok in ("emissive", "glow", "neon"))
+    )
+
+    traits: list[str] = []
+    if is_animated:
+        traits.append("animated")
+    if is_transparent:
+        traits.append("transparent")
+    if is_alpha_test:
+        traits.append("alpha_test")
+    if is_emissive:
+        traits.append("emissive")
+
+    if is_animated:
+        classification = "animated_unverified_in_bo7"
+    elif is_transparent:
+        classification = "transparent_unverified_in_bo7"
+    elif is_alpha_test:
+        classification = "alpha_test_unverified_in_bo7"
+    elif is_emissive:
+        classification = "emissive_unverified_in_bo7"
+    else:
+        classification = "solid_supported_hybrid"
+
+    limitations = [
+        "Offline classification only; native BO7 material loading is not verified.",
+    ]
+    if classification != "solid_supported_hybrid":
+        limitations.append(
+            "Material trait(s) [%s] are unverified in BO7 hybrid carriers and must not be claimed as supported."
+            % ", ".join(traits)
+        )
+
+    return {
+        "schema": "blackwing.hybrid-material-classification/1",
+        "material_name": name,
+        "classification": classification,
+        "hybrid_carrier_supported": classification == "solid_supported_hybrid",
+        "bo7_native_material_verified": False,
+        "runtime_verified": False,
+        "detected_traits": traits,
+        "limitations": limitations,
+    }
+
+
+def compute_surface_uv_alignment(
+    width: float,
+    height: float,
+    yaw_deg: float = 0.0,
+    tex_scale: float = 1.0,
+) -> dict:
+    """Compute deterministic UV scale and rotation alignment for hybrid surface carriers.
+
+    Produces an orthonormal 2D rotation matrix and world-aligned UV corner
+    coordinates so angled walls and floors (non-axis-aligned yaw) preserve
+    true edge lengths and orthogonality without UV stretching or skew.
+    """
+    w = float(width)
+    h = float(height)
+    scale = float(tex_scale)
+    if w <= 0.0 or h <= 0.0:
+        raise ValueError("width and height must be positive numbers")
+    if scale <= 0.0:
+        raise ValueError("tex_scale must be a positive number")
+
+    yaw = float(yaw_deg) % 360.0
+    rad = math.radians(yaw)
+    cos_y = math.cos(rad)
+    sin_y = math.sin(rad)
+    # Snap near-zero trig values for clean deterministic output at 0/90/180/270 deg.
+    if abs(cos_y) < 1e-12:
+        cos_y = 0.0
+    if abs(sin_y) < 1e-12:
+        sin_y = 0.0
+
+    u_scale = w / scale
+    v_scale = h / scale
+
+    local_corners = [
+        [0.0, 0.0],
+        [round(u_scale, 9), 0.0],
+        [round(u_scale, 9), round(v_scale, 9)],
+        [0.0, round(v_scale, 9)],
+    ]
+    aligned_corners = [
+        [0.0, 0.0],
+        [round(u_scale * cos_y, 9), round(u_scale * sin_y, 9)],
+        [round(u_scale * cos_y - v_scale * sin_y, 9), round(u_scale * sin_y + v_scale * cos_y, 9)],
+        [round(-v_scale * sin_y, 9), round(v_scale * cos_y, 9)],
+    ]
+
+    return {
+        "schema": "blackwing.hybrid-surface-uv-alignment/1",
+        "width": w,
+        "height": h,
+        "yaw_deg": round(yaw, 9),
+        "tex_scale": scale,
+        "u_scale": round(u_scale, 9),
+        "v_scale": round(v_scale, 9),
+        "aspect_ratio": round(w / h, 9),
+        "uv_rotation_deg": round(yaw, 9),
+        "uv_matrix_2x2": [
+            [round(cos_y, 9), round(-sin_y, 9)],
+            [round(sin_y, 9), round(cos_y, 9)],
+        ],
+        "tangent_u": [round(cos_y, 9), round(sin_y, 9), 0.0],
+        "bitangent_v": [round(-sin_y, 9), round(cos_y, 9), 0.0],
+        "local_uv_corners": local_corners,
+        "aligned_uv_corners": aligned_corners,
+        "skew_corrected": True,
+        "bo7_native_uv_verified": False,
+    }
+
 

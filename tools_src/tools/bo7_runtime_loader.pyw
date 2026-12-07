@@ -16,6 +16,7 @@ if str(TOOLS) not in sys.path:
 from bo7_native.runtime_backend import validate_and_probe_runtime  # noqa: E402
 from bo7_native.runtime_sdk import AuthorizedBO7HostAdapter  # noqa: E402
 from studio_health import check_game_compatibility  # noqa: E402
+from blocker_doctor import default_package_dir  # noqa: E402
 
 
 class RuntimeLoaderApp(tk.Tk):
@@ -49,7 +50,8 @@ class RuntimeLoaderApp(tk.Tk):
         frm = ttk.Frame(self, padding=10)
         frm.pack(fill="x")
 
-        self.pkg_v = tk.StringVar(value=r"D:\zm_bo7_staging\bo7_native\world_pkg")
+        # legacy world_pkg if it exists, else the newest compiled package (asset-package.json) in staging
+        self.pkg_v = tk.StringVar(value=str(default_package_dir()))
         self.kronos_v = tk.StringVar(value=r"C:\BO7 Kronos\cod25\kronos")
 
         for r, (lbl, var) in enumerate((("Compiled Package Folder:", self.pkg_v), ("Kronos Folder (Read-Only Probe):", self.kronos_v))):

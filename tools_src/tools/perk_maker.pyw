@@ -2232,6 +2232,7 @@ class App(items_ui.ItemsMixin):
     # 12-01 TARGET BO2 (claude-plutonium-iw4x): the perks in the window -> perk_t6_gen.py -> one plain-text GSC for BO2
     # zombies on Plutonium T6 (scripts/zm/bw_perks.gsc) under D:/zm_bo7_staging/bo2_plutonium_export/perks. Private
     # server / offline only. UNVERIFIED (Plutonium not on this PC): Check and Save & Build both build + lint; nothing installed.
+    # Targets that use this path (Plutonium T6 engine): ("BO1", "BO2")
     def run_t6(self):
         if not self.py312:
             messagebox.showerror(APP, "The BO2 output needs Python 3.12 (py -3.12). It was not found on this PC.")

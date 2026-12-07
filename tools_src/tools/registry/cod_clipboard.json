@@ -58,7 +58,8 @@
     "tools\\bw_material_converter.py",
     "tools\\bw_lighting_converter.py",
     "tools\\bw_build_cache.py",
-    "tools\\map_build_cache.py"
+    "tools\\map_build_cache.py",
+    "storage_manager.py"
   ],
   "data_files": [
     "data\\game_targets.json",
@@ -76,5 +77,15 @@
     "data\\world_selector_hybrid_maps.json",
     "data\\bo7_human_skeleton.json",
     "tools\\bo3_guns_template.gsc"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

@@ -159,7 +159,10 @@ def run_tool(tools_dir, script, args, log):
     """Run a sibling tool (visual_bundle / model_convert /
     model_bundle_check / check_model_lod_uv) and return (code, lines).
     The tool's own stdout is logged verbatim."""
-    cmd = python_cmd() + [os.path.join(tools_dir, script)] + [str(a) for a in args]
+    script_path = os.path.join(tools_dir, script)
+    if not os.path.isfile(script_path):
+        raise HandoffError("Required tool not found: %s (expected in %s)" % (script, tools_dir))
+    cmd = python_cmd() + [script_path] + [str(a) for a in args]
     log("$ " + subprocess.list2cmdline(cmd))
     proc = subprocess.Popen(cmd, cwd=tools_dir, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True,
@@ -583,7 +586,8 @@ def build_handoff(project_path, out_zip, tools_dir=None, log=log_default,
     try:
         with open(project_path, encoding="utf-8") as f:
             project = json.load(f)
-        project_bytes = open(project_path, "rb").read()
+        with open(project_path, "rb") as f:
+            project_bytes = f.read()
     except (OSError, ValueError) as exc:
         raise HandoffError("Could not read project %s: %s" % (project_path, exc))
     if not isinstance(project, dict) or not isinstance(project.get("map"), str):
@@ -616,7 +620,9 @@ def build_handoff(project_path, out_zip, tools_dir=None, log=log_default,
         if code:
             raise HandoffError("visual_bundle.py export failed (exit %d); "
                                "no handoff ZIP was created" % code)
-        if open(project_path, "rb").read() != project_bytes:
+        with open(project_path, "rb") as f:
+            changed = f.read() != project_bytes
+        if changed:
             raise HandoffError("Map project changed during export; "
                                "no output ZIP was created")
         code, _lines = run_tool(tools_dir, "model_convert.py",
@@ -625,11 +631,14 @@ def build_handoff(project_path, out_zip, tools_dir=None, log=log_default,
         if code:
             raise HandoffError("model_convert.py failed (exit %d); "
                                "no handoff ZIP was created" % code)
-        if open(project_path, "rb").read() != project_bytes:
+        with open(project_path, "rb") as f:
+            changed = f.read() != project_bytes
+        if changed:
             raise HandoffError("Map project changed during conversion; "
                                "no output ZIP was created")
 
-    visual_manifest = json.loads(open(visual_manifest_path, encoding="utf-8").read())
+    with open(visual_manifest_path, encoding="utf-8") as f:
+        visual_manifest = json.load(f)
     totals = visual_manifest.get("totals", {}) if isinstance(visual_manifest, dict) else {}
     if not totals.get("rooms"):
         raise HandoffError("Visual export has no rooms; no handoff ZIP was created",
@@ -699,8 +708,8 @@ def build_handoff(project_path, out_zip, tools_dir=None, log=log_default,
     else:
         lod_uv_report["reason"] = "skipped (--no-lod-uv-check)"
 
-    index = json.loads(open(os.path.join(bw_models_dir, "index.json"),
-                            encoding="utf-8").read())
+    with open(os.path.join(bw_models_dir, "index.json"), encoding="utf-8") as f:
+        index = json.load(f)
 
     # ---- 4. wishlists, route readiness, converter inventory
     wishlist, missing = build_wishlists(project, visual_manifest, index, check_lines)

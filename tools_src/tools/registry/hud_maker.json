@@ -12,7 +12,11 @@
     "tools\\cod_clipboard.py",
     "tools\\game_targets.py",
     "tools\\kronos_folder_check.py",
-    "tools\\bo3_asset_port.py"
+    "tools\\bo3_asset_port.py",
+    "tools\\bo3_target.py",
+    "tools\\bw_paths.py",
+    "tools\\hud_bo3_export.py",
+    "tools\\hud_themes_smoke.py"
   ],
   "cod_targets": [
     "bo7",
@@ -27,5 +31,15 @@
   "kronos_optional": true,
   "data_files": [
     "data\\game_targets.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

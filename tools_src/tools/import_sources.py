@@ -478,7 +478,9 @@ def read_semodel(path, log=print):
             p += 4 * nuv
             out.append(Mesh(name if nmesh == 1 else "%s_%d" % (name, mi),
                             [flat[k:k + 3] for k in range(0, len(flat), 3)],
-                            [fi[k:k + 3] for k in range(0, len(fi), 3)]))
+                            # SEModel stores triangles CLOCKWISE against its own vertex normals (Claude 2, 2026-12-06:
+                            # signed volume of the BO3 Ray Gun -2158 cm^3 in file order); OBJ/glTF fronts are CCW
+                            [(fi[k], fi[k + 2], fi[k + 1]) for k in range(0, len(fi) - 2, 3)]))
     return out
 
 

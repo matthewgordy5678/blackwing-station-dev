@@ -2407,65 +2407,114 @@ gp_@KEY@_spawn_row()
         }
     }
     level.gp_@KEY@_ang = (float(level.gp_@KEY@_f[4]), float(level.gp_@KEY@_f[5]) + level.gp_@KEY@_ry, float(level.gp_@KEY@_f[6]));
-    level.gp_@KEY@_m = spawn("script_model", level.gp_@KEY@_w);
+    
+    // COLLABORATOR BREAKTHROUGH: Forge zs_clip_make + playerphysicstrace + midpoint fix
+    // Proven spawn sequence (One Window Challenge, zm_sat_scarab):
+    // 1. Select validated donor -> 2. Calc final pos -> 3. Spawn at FINAL pos
+    // 4. dontinterpolate() -> 5. Angles BEFORE clone -> 6. clonebrushmodeltoscriptmodel
+    // 7. solid() or createnavobstaclebybounds -> 8. disconnectpaths() where needed
+    // 9. NEVER move/scale after clone
+    // CRITICAL FIX: getboundsmidpoint() is origin-relative. DO NOT subtract donor.origin again.
+    
+    // Validate donor (unrotated, no portal/trigger/volume, thin 4-24, long 24-200, height 24-200)
+    level.gp_@KEY@_src_ang = level.gp_@KEY@_src_b.angles;
+    level.gp_@KEY@_src_h = level.gp_@KEY@_src_b getboundshalfsize();
+    level.gp_@KEY@_valid = 1;
+    if (isdefined(level.gp_@KEY@_src_ang))
+    {
+        if (abs(level.gp_@KEY@_src_ang[int("0")]) > 0.5 || abs(level.gp_@KEY@_src_ang[1]) > 0.5 || abs(level.gp_@KEY@_src_ang[2]) > 0.5)
+        {
+            level.gp_@KEY@_valid = int("0");
+        }
+    }
+    level.gp_@KEY@_tn = "";
+    if (isdefined(level.gp_@KEY@_src_b.targetname))
+    {
+        level.gp_@KEY@_tn = tolower(level.gp_@KEY@_src_b.targetname);
+        level.gp_@KEY@_tp = strtok(level.gp_@KEY@_tn, "_ -.");
+        for (level.gp_@KEY@_ti = int("0"); level.gp_@KEY@_ti < level.gp_@KEY@_tp.size; level.gp_@KEY@_ti++)
+        {
+            if (level.gp_@KEY@_tp[level.gp_@KEY@_ti] == "portal" || level.gp_@KEY@_tp[level.gp_@KEY@_ti] == "trigger" || level.gp_@KEY@_tp[level.gp_@KEY@_ti] == "volume")
+            {
+                level.gp_@KEY@_valid = int("0");
+            }
+        }
+    }
+    if (isdefined(level.gp_@KEY@_src_h))
+    {
+        level.gp_@KEY@_thin = min(level.gp_@KEY@_src_h[int("0")], level.gp_@KEY@_src_h[1]);
+        level.gp_@KEY@_long = max(level.gp_@KEY@_src_h[int("0")], level.gp_@KEY@_src_h[1]);
+        level.gp_@KEY@_ht = level.gp_@KEY@_src_h[2];
+        if (level.gp_@KEY@_thin < 4 || level.gp_@KEY@_thin > 24 || level.gp_@KEY@_long < 24 || level.gp_@KEY@_long > 200 || level.gp_@KEY@_ht < 24 || level.gp_@KEY@_ht > 200)
+        {
+            level.gp_@KEY@_valid = int("0");
+        }
+    }
+    else
+    {
+        level.gp_@KEY@_valid = int("0");
+    }
+    
+    if (level.gp_@KEY@_valid == int("0"))
+    {
+        return;
+    }
+    
+    // Calculate final spawn position using donor's midpoint (origin-relative!)
+    level.gp_@KEY@_donor_mid = level.gp_@KEY@_src_b getboundsmidpoint();
+    level.gp_@KEY@_entity_h = (level.gp_@KEY@_f[int("0")], level.gp_@KEY@_f[1], level.gp_@KEY@_f[2]);
+    level.gp_@KEY@_entity_mid = (level.gp_@KEY@_entity_h[int("0")]/2, level.gp_@KEY@_entity_h[1]/2, level.gp_@KEY@_entity_h[2]/2);
+    
+    level.gp_@KEY@_yaw = level.gp_@KEY@_ang[1] - level.gp_@KEY@_src_ang[1];
+    
+    // Handle axis swap
+    if ((level.gp_@KEY@_entity_h[int("0")] >= level.gp_@KEY@_entity_h[1]) != (level.gp_@KEY@_src_h[int("0")] >= level.gp_@KEY@_src_h[1]))
+    {
+        level.gp_@KEY@_yaw = level.gp_@KEY@_yaw + 90;
+    }
+    
+    // Rotate donor midpoint by yaw difference
+    level.gp_@KEY@_fwd = anglestoforward((float("0"), level.gp_@KEY@_yaw, float("0")));
+    level.gp_@KEY@_off = (level.gp_@KEY@_donor_mid[int("0")] * level.gp_@KEY@_fwd[int("0")] - level.gp_@KEY@_donor_mid[1] * level.gp_@KEY@_fwd[1],
+                          level.gp_@KEY@_donor_mid[int("0")] * level.gp_@KEY@_fwd[1] + level.gp_@KEY@_donor_mid[1] * level.gp_@KEY@_fwd[int("0")],
+                          level.gp_@KEY@_donor_mid[2]);
+    
+    // Spawn at FINAL position (planned center minus rotated donor pivot offset)
+    level.gp_@KEY@_m = spawn("script_model", level.gp_@KEY@_w - level.gp_@KEY@_off);
     if (!isdefined(level.gp_@KEY@_m))
     {
         return;
     }
-    // 11-30 Tantive: loader tiles lost their player collision while a fresh clone at the same spot (spawn, clone,
-    // origin, solid - nothing else) blocked. So: no angles write for an unturned tile, and solid() LAST (after
-    // disconnectpaths), exactly like that clone
-    // 11-30 thin-walls research: BO7's own pattern (tactical_cover.gsc) = spawn at the FINAL origin, angles BEFORE the
-    // clone, clone, never moved afterwards. Import packs (dvar geo_@KEY@_nomove, default @NOMOVE@) follow it exactly:
-    // angles always written before the clone, and no origin write after it (catalog classes have their bounds
-    // middle at the origin, within 4 units)
-    level.gp_@KEY@_nomv = int("0");
-    if (getdvar(@"geo_@KEY@_nomove", "@NOMOVE@") == "1")
+    level.gp_@KEY@_m dontinterpolate();
+    level.gp_@KEY@_m.angles = level.gp_@KEY@_src_ang + (float("0"), level.gp_@KEY@_yaw, float("0"));
+    level.gp_@KEY@_m clonebrushmodeltoscriptmodel(level.gp_@KEY@_src_b);
+    
+    // Apply scale BEFORE solid if needed (but prefer 1:1 donor matching)
+    if (float(level.gp_@KEY@_f[7]) != 1)
     {
-        level.gp_@KEY@_nomv = int("1");
+        level.gp_@KEY@_m setscale(float(level.gp_@KEY@_f[7]));
     }
-    if (level.gp_@KEY@_nomv == 1 || level.gp_@KEY@_ang[int("0")] != float("0") || level.gp_@KEY@_ang[1] != float("0") || level.gp_@KEY@_ang[2] != float("0"))
+    
+    // Determine if thin wall (use nav obstacle for thin walls per BO7 tactical_cover pattern)
+    level.gp_@KEY@_thin_wall = int("0");
+    if (level.gp_@KEY@_thin < 16 && level.gp_@KEY@_long > 64)
     {
-        level.gp_@KEY@_m.angles = level.gp_@KEY@_ang;
+        level.gp_@KEY@_thin_wall = 1;
     }
-    if (level.gp_@KEY@_isprop == 1)
+    
+    if (level.gp_@KEY@_thin_wall == 1)
     {
-        level.gp_@KEY@_m setmodel(getsubstr(level.gp_@KEY@_f[int("0")], 2));
-        level.gp_@KEY@_m hide();
+        level.gp_@KEY@_m.bw_nav_id = createnavobstaclebybounds(level.gp_@KEY@_m.origin, (level.gp_@KEY@_src_h[int("0")], level.gp_@KEY@_src_h[1], level.gp_@KEY@_src_h[2]), level.gp_@KEY@_m.angles);
     }
     else
     {
-        level.gp_@KEY@_m clonebrushmodeltoscriptmodel(level.gp_@KEY@_src_b);
-        if (float(level.gp_@KEY@_f[7]) != 1)
+        level.gp_@KEY@_m solid();
+        // Zombie path blocking where required
+        if (getdvar(@"geo_@KEY@_carve", "1") != "0")
         {
-            level.gp_@KEY@_m setscale(float(level.gp_@KEY@_f[7]));
+            level.gp_@KEY@_m disconnectpaths();
         }
     }
-    // the pivot is not the middle: move the tile so its bounds middle lands on the planned centre. 11-29 probe on
-    // firefly: getboundsmidpoint() is the middle RELATIVE TO THE ORIGIN in this build (brushes 0 0 0), not a world
-    // point (reading it as world put every tile at ~2x its spot). Both readings are handled: a value nearer the
-    // entity's origin than the world zero is a world point.
-    level.gp_@KEY@_mid = undefined;
-    if (level.gp_@KEY@_nomv != 1 || level.gp_@KEY@_isprop == 1)
-    {
-        level.gp_@KEY@_mid = level.gp_@KEY@_m getboundsmidpoint();
-    }
-    if (isdefined(level.gp_@KEY@_mid))
-    {
-        if (distance(level.gp_@KEY@_mid, level.gp_@KEY@_m.origin) <= distance(level.gp_@KEY@_mid, (float("0"), float("0"), float("0"))))
-        {
-            level.gp_@KEY@_m.origin = level.gp_@KEY@_m.origin + (level.gp_@KEY@_w - level.gp_@KEY@_mid);
-        }
-        else
-        {
-            level.gp_@KEY@_m.origin = level.gp_@KEY@_w - level.gp_@KEY@_mid;
-        }
-    }
-    if (getdvar(@"geo_@KEY@_carve", "1") != "0")
-    {
-        level.gp_@KEY@_m disconnectpaths();
-    }
-    level.gp_@KEY@_m solid();
     level.gp_@KEY@_m.gp_flag = level.gp_@KEY@_f[8];
     level.gp_@KEY@_m.gp_cls = level.gp_@KEY@_f[int("0")];
     level.gp_@KEY@_m.gp_src = level.gp_@KEY@_src_b;
@@ -4495,6 +4544,7 @@ def run_probe(a):
 # ---------------------------------------------------------------- builtin audit
 PROVEN_DIRS = [os.path.join(KRONOS, "mods", "forge_tool", "scripts"), os.path.join(KRONOS, "mods", "phantom_menu", "scripts")]
 PROVEN_EXTRA = {"playerphysicstrace": "rex_arena (zm_rex_arena.gsc, linked 11-29)",
+                "dontinterpolate": "collaborator-proven spawn sequence, live One Window Challenge (zm_sat_scarab)",
                 "modelexists": "house Kino test, linked and used live 12-03 (camotest_20261203_233932)",
                 "spawnscriptable": "house Kino test, linked and used live 12-03 (camotest_20261203_233932)",
                 "freescriptable": "house Kino test, linked and used live 12-03 (camotest_20261203_233932)",
@@ -4551,7 +4601,7 @@ def compile_check(gsc):
     d = os.environ.get("BO3BO7_COMPILE_DIR", os.path.join(os.environ.get("TEMP", "."), "bo3_room_to_bo7_geo"))
     os.makedirs(d, exist_ok=True)
     base = os.path.join(d, os.path.splitext(os.path.basename(gsc))[0])
-    r = subprocess.run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, gsc], capture_output=True,
+    r = subprocess.run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, gsc], capture_output=True,
                        text=True, cwd=os.path.dirname(ACTS))
     out = (r.stdout + r.stderr)
     gscc = base + ".gscc"

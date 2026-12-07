@@ -179,6 +179,26 @@ def godot(args, timeout):
     return r.returncode, r.stdout + r.stderr
 
 
+def evaluate(d, pr, seconds, bad=()):
+    """Turn the measured numbers into pass/fail gates. Pure function, so it can be tested without Godot.
+
+    Each gate needs POSITIVE evidence. A zombie that fell out of the world, or a world with no spawn
+    points, can no longer satisfy 'spawn', 'on floor' or 'round ends' by accident."""
+    s = {}
+    n = d.get("zombies", 0)
+    s["run"] = not bad
+    s["player_stands"] = d["floor_s"] > 0.95 * (seconds - 1) and d["max_drop_m"] < 1.0
+    s["clips_solid"] = all(p["solid"] for p in pr if p["m"] == "clip")
+    s["triggers_open"] = not any(p["solid"] for p in pr if p["m"] == "open")
+    s["has_spawn_points"] = d.get("spawn_points", 0) >= 1
+    s["zombies_spawn"] = s["has_spawn_points"] and n >= 6
+    s["zombies_on_floor"] = n > 0 and d.get("zombies_on_floor", 0) >= 0.9 * n and not d.get("zombies_fell", 0)
+    s["zombies_come"] = n > 0 and d.get("closer", 0) >= 0.6 * n
+    # the round must end because zombies died standing in the world, not because every one fell out of it
+    s["round_ends"] = d.get("round2_at_s", -1) > 0 and not d.get("zombies_fell", 0)
+    return s
+
+
 def play(project, seconds=60, log=print):
     with open(os.path.join(project, "bw_check.gd"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(DRIVER)
@@ -208,15 +228,7 @@ def play(project, seconds=60, log=print):
         for k in ("clip", "open"):
             q = [p["solid"] for p in pr if p["m"] == k]
             d["%s_solid" % k] = "%d of %d" % (sum(q), len(q))
-        s = res["steps"]
-        s["run"] = not bad
-        s["player_stands"] = d["floor_s"] > 0.95 * (seconds - 1) and d["max_drop_m"] < 1.0
-        s["clips_solid"] = all(p["solid"] for p in pr if p["m"] == "clip")
-        s["triggers_open"] = not any(p["solid"] for p in pr if p["m"] == "open")
-        s["zombies_spawn"] = d["zombies"] >= 6
-        s["zombies_on_floor"] = d["zombies"] > 0 and d["zombies_on_floor"] >= 0.9 * d["zombies"] and not d["zombies_fell"]
-        s["zombies_come"] = d["zombies"] > 0 and d["closer"] >= 0.6 * d["zombies"]
-        s["round_ends"] = d["round2_at_s"] > 0
+        res["steps"].update(evaluate(d, pr, seconds, bad))
     finally:
         for f in ("bw_check.gd", "bw_probes.json"):
             if os.path.isfile(os.path.join(project, f)):

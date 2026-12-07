@@ -29,7 +29,8 @@
     "tools\\cod_clipboard.py",
     "tools\\game_targets.py",
     "tools\\kronos_folder_check.py",
-    "tools\\bo3_asset_port.py"
+    "tools\\bo3_asset_port.py",
+    "storage_manager.py"
   ],
   "cli": "py -3.12 tools\\menu_maker_core.py check | build [--target BO7|BO3|WaW|BO1|all] | install | reset | rows",
   "tests": "py -3.12 -m unittest tools/tests/test_menu_maker.py",
@@ -51,5 +52,15 @@
   "kronos_optional": true,
   "data_files": [
     "data\\game_targets.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

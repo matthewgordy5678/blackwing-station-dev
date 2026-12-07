@@ -509,6 +509,21 @@ def l2_choice(bo3, ok):
     return None, "no category"
 
 
+WALL_PRICES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "own_map_wallbuy_prices.json")
+WALL_PRICE_MAP = {"mustafar": "zm_battlefront_mustafar", "harvest_feast": "zm_harvest_feast"}
+
+
+def wall_price(key, what, default):
+    """G4-REGEN-086: x1 base wall-buy cost of BO3 weapon `what` on map `key` (Claude 5 table 083); default if the map has no table"""
+    if not os.path.isfile(WALL_PRICES):
+        return default
+    with open(WALL_PRICES, encoding="utf-8") as fh:
+        t = json.load(fh)["maps"].get(WALL_PRICE_MAP.get(key, key), {})
+    if t and what not in t:
+        raise ValueError("G4: no wall-buy price for %s on %s" % (what, key))
+    return t.get(what, default)
+
+
 def weapon_for(name):
     for rx, w, c in WEAPONS:
         if re.search(rx, name):
@@ -654,6 +669,7 @@ def main(argv=None):
                 mach.append("perk,%d,%d,%s,%s,%s,%s" % (idx, PERK_COST, zone, off(o[0], o[1], z), MARK["perk"], re.sub(r"[,|]", " ", str(what))))
             elif kind == "wallbuy":
                 w, c = weapon_for(str(what))
+                c = wall_price(key, str(what), c)
                 mach.append("wallbuy,%s,%d,%s,%s,%s,%s" % (w, c, zone, off(o[0], o[1], z), MARK["wallbuy"], what))
             elif kind == "box":
                 mach.append("box,random,%d,%s,%s,%s,Mystery Box" % (BOX_COST, zone, off(o[0], o[1], z), MARK["box"]))
@@ -728,7 +744,7 @@ def main(argv=None):
     elif not a.no_compile:
         cdir = os.path.join(os.environ.get("BO3BO7_COMPILE_DIR", os.path.join(os.environ.get("TEMP", "."), "bo3_map_to_bo7")))
         os.makedirs(cdir, exist_ok=True)
-        r = subprocess.run([ACTS, "gscc", "-g", "bo7_19", "-p", "pc", "-o", os.path.join(cdir, key), out], capture_output=True, text=True)
+        r = subprocess.run([ACTS, "gscc", "-g", "bo7", "-p", "pc", "-o", os.path.join(cdir, key), out], capture_output=True, text=True)
         print("compile:", "OK" if r.returncode == 0 else "FAILED", (r.stdout + r.stderr).strip()[-1500:])
     print("wrote", out)
 

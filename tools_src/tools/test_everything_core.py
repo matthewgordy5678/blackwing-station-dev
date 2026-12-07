@@ -1744,8 +1744,8 @@ def run_suites(ids, log=print, cfg=None, out=None, overnight=False, dry_ingame=F
         rep = _run_suites(ids, log, cfg, ctx, overnight, on_item, title)
         if chat and not dry_ingame and rep["suites"]:
             try:
-                import test_chat_report
-                rep["chat"] = test_chat_report.post(rep, log=log)
+                import chat_report
+                rep["chat"] = chat_report.post(rep, log=log)
             except Exception as e:  # noqa: BLE001
                 log("group chat: not posted (%s: %s)" % (type(e).__name__, e))
         return rep

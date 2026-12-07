@@ -15,6 +15,9 @@
 //      cloud, pop, heal, random, timefreeze, vortex, flare, flash, saber - only for guns WE gave (box / ARMORY / gauntlet).
 //  (e) label dvars for the Lua: bw_sw_weapon_name (our name, PaP name when packed, "Awakened ..." saber),
 //      bw_sw_weapon_rar 0..5 (colour), bw_sw_gg_tier. Status: bw_wp_gsc ("loaded N guns ..."), bw_wp_dbg (last action).
+//  (f) 12-01 Mystery Box Maker (tools/box_maker.pyw -> data/box_lists.json): a map with its own box list (or the All maps
+//      list) swaps every box gun for a weighted draw from it, BO7's own gun stays for the "keep" share; wonder weapons
+//      one at a time. Before (a)-(b) and the BO6 wonder weapon roll. dvar bw_box_list 0 = off.
 // Kronos rules: no literal 0 (level.bw_wz = int("0")), arrays built by append, state on level / entity / struct fields
 // (locals and parameters are lost over a call or a wait), no calls into other mod files, no physicstrace /
 // vectortoangles / getdvarstring. Phantom Menu's give (level.zm_dm_give_named_fn) is used when it is defined, else our
@@ -114,16 +117,20 @@ bw_sw_main()
     bw_sw_dv("bw_wp_fx", "1");
     bw_sw_dv("bw_sw_theme", "auto");
     bw_sw_dv("bw_gg_stepdown", "1");
+    bw_sw_dv("bw_box_list", "1");
     setdvar("bw_sw_weapon_name", "");
     setdvar("bw_sw_weapon_rar", "0");
     setdvar("bw_sw_gg_tier", "OFF");
     // a pick made in the lobby must not fire at match start
 @@CLEARS@@
+    setdvar("bw_wp_give_mapww", "0");
     bw_wp_setup();
     level thread bw_sw_box_hook();
     level thread bw_wp_hooks();
     level thread bw_sw_loop();
     level thread bw_wp_test_main();
+    level thread bw_gt_loop();
+    level thread bw_cl_main();   // 12-01 CLASS MAKER (tools\class_core.py)
 }
 
 // 11-29 WEAPON MAKER test hook: the Kronos store file kronos\blackwing_weapontest\settings.json (written by
@@ -243,6 +250,9 @@ bw_wp_setup()
     level.bw_wp_bo3 = [];
 @@WALLCALLS@@
     bw_wp_box_build();
+    bw_wp_mapww_build();
+    bw_wp_boxl_build();
+    bw_gt_build();
     bw_wp_compat();
     level.bw_sw_gg_k = strtok("@@GG@@", " ");
     level.bw_sw_gg_s = [];
@@ -627,11 +637,34 @@ bw_sw_plain_give()
 bw_sw_on_box_weapon(params)
 {
     self.bw_sw_bx_p = params;
-    if (!isdefined(level.bw_wp_ready) || !isplayer(self) || getdvarint(@"bw_sw_weapons", level.bw_wz) != 1 || getdvarint(@"bw_sw_box", 1) != 1)
+    if (!isdefined(level.bw_wp_ready) || !isplayer(self))
     {
         return;
     }
     if (!isdefined(self.bw_sw_bx_p) || !isdefined(self.bw_sw_bx_p.objweapon) || !isweapon(self.bw_sw_bx_p.objweapon) || istrue(self.bw_sw_bx_p.isscorestreak))
+    {
+        return;
+    }
+    // 12-01 Gun Tool: the box gun's rarity by the box odds (data/gun_tool.json)
+    self thread bw_gt_box_rarity();
+    // 12-01 BOX MAKER: this map's own Mystery Box list (data/box_lists.json) decides the spin; it carries its own
+    // wonder weapons, so the BO6 wonder weapon roll below is skipped (dvar bw_box_list 0 = lists off)
+    if (getdvarint(@"bw_box_list", 1) == 1 && isdefined(bw_wp_boxl_active()))
+    {
+        self.bw_sw_boxw = self.bw_sw_bx_p.objweapon;
+        self thread bw_wp_boxl_swap();
+        return;
+    }
+    // 12-01 our map's BO6 wonder weapon: a rare roll on every spin on our maps (also with the Star Wars swap off)
+    self.bw_sw_mwi = bw_wp_mapww_pick(1);
+    if (isdefined(self.bw_sw_mwi))
+    {
+        self.bw_sw_boxw = self.bw_sw_bx_p.objweapon;
+        self.bw_sw_bi = self.bw_sw_mwi;
+        self thread bw_wp_mapww_swap();
+        return;
+    }
+    if (getdvarint(@"bw_sw_weapons", level.bw_wz) != 1 || getdvarint(@"bw_sw_box", 1) != 1)
     {
         return;
     }
@@ -731,6 +764,1468 @@ bw_sw_loop()
 bw_wp_give_poll()
 {
 @@POLLS@@
+    // 12-01 Easter-egg reward kind "wonder" (zm_blackwing_ee_runner.gsc sets bw_wp_give_mapww 1): our map's BO6 wonder weapon
+    level.bw_gp_v = getdvar(@"bw_wp_give_mapww", "");
+    if (isdefined(level.bw_gp_v) && level.bw_gp_v != "" && level.bw_gp_v != "0")
+    {
+        setdvar("bw_wp_give_mapww", "0");
+        level.bw_gp_w = bw_wp_mapww_pick(level.bw_wz);
+        if (isdefined(level.bw_gp_w))
+        {
+            bw_wp_give_all(level.bw_gp_w);
+            setdvar("bw_wp_dbg", "EE wonder weapon " + level.bw_wp_key[level.bw_gp_w] + " -> " + bw_wp_resolve(level.bw_gp_w));
+        }
+        else
+        {
+            setdvar("bw_wp_dbg", "EE wonder weapon: no row for '" + bw_wp_map_now() + "' / " + level.script);
+        }
+    }
+}
+
+// 12-01 BO6 WONDER WEAPONS per map (data/box_wonder_weapons.json, via bo3_weapons_to_bo7.py): rows
+// "match|gun key,gun key|chance per 1000 box spins|box 1/0" -> level.bw_mw_m / _g / _p / _b (first matching row wins)
+bw_wp_mapww_build()
+{
+    level.bw_wp_mww = [];
+    bw_wp_mapww_rows();
+    level.bw_mw_m = [];
+    level.bw_mw_g = [];
+    level.bw_mw_p = [];
+    level.bw_mw_b = [];
+    for (level.bw_mw_i = level.bw_wz; level.bw_mw_i < level.bw_wp_mww.size; level.bw_mw_i++)
+    {
+        level.bw_mw_t = strtok(level.bw_wp_mww[level.bw_mw_i], "|");
+        if (level.bw_mw_t.size < 4)
+        {
+            continue;
+        }
+        level.bw_mw_n = level.bw_mw_m.size;
+        level.bw_mw_m[level.bw_mw_n] = level.bw_mw_t[level.bw_wz];
+        level.bw_mw_g[level.bw_mw_n] = level.bw_mw_t[1];
+        level.bw_mw_p[level.bw_mw_n] = int(level.bw_mw_t[2]);
+        level.bw_mw_b[level.bw_mw_n] = int(level.bw_mw_t[3]);
+    }
+    level.bw_wp_mww = undefined;
+}
+
+// the key of OUR map that runs now: start room (bw_startroom_key), import pack / Map Maker build (bw_import_live),
+// room layout (bw_<map>_play 1); "" = none
+bw_wp_map_now()
+{
+    level.bw_mn_k = getdvar(@"bw_startroom_key", "");
+    if (!isdefined(level.bw_mn_k) || level.bw_mn_k == "" || level.bw_mn_k == "-")
+    {
+        level.bw_mn_k = getdvar("bw_import_live");
+    }
+    if (!isdefined(level.bw_mn_k) || level.bw_mn_k == "-")
+    {
+        level.bw_mn_k = "";
+    }
+    if (level.bw_mn_k == "")
+    {
+        if (getdvarint(@"bw_mustafar_play", level.bw_wz) == 1)
+        {
+            level.bw_mn_k = "mustafar";
+        }
+        else if (getdvarint(@"bw_blackwing_play", level.bw_wz) == 1)
+        {
+            level.bw_mn_k = "blackwing";
+        }
+        else if (getdvarint(@"bw_harvest_feast_play", level.bw_wz) == 1)
+        {
+            level.bw_mn_k = "harvest_feast";
+        }
+    }
+    return level.bw_mn_k;
+}
+
+// gun index of our map's wonder weapon, or undefined. box 1 = a box spin: only rows with box 1, rolls the chance;
+// box 0 = Easter-egg reward: no roll, and when no row matches our map the BO7 host map (level.script) rows are tried
+bw_wp_mapww_pick(box)
+{
+    level.bw_mp_box = box;
+    level.bw_mp_r = undefined;
+    if (!isdefined(level.bw_mw_m))
+    {
+        return undefined;
+    }
+    level.bw_mp_k = bw_wp_map_now();
+    for (level.bw_mp_pass = level.bw_wz; level.bw_mp_pass < 2; level.bw_mp_pass++)
+    {
+        if (level.bw_mp_pass == 1)
+        {
+            if (isdefined(level.bw_mp_r) || level.bw_mp_box == 1 || !isdefined(level.script))
+            {
+                break;
+            }
+            level.bw_mp_k = "" + level.script;
+        }
+        if (level.bw_mp_k == "")
+        {
+            continue;
+        }
+        for (level.bw_mp_i = level.bw_wz; level.bw_mp_i < level.bw_mw_m.size; level.bw_mp_i++)
+        {
+            if (!isdefined(level.bw_mp_r) && issubstr(level.bw_mp_k, level.bw_mw_m[level.bw_mp_i]) && (level.bw_mp_box != 1 || level.bw_mw_b[level.bw_mp_i] == 1))
+            {
+                level.bw_mp_r = level.bw_mp_i;
+            }
+        }
+    }
+    if (!isdefined(level.bw_mp_r))
+    {
+        return undefined;
+    }
+    if (level.bw_mp_box == 1 && randomint(1000) >= level.bw_mw_p[level.bw_mp_r])
+    {
+        return undefined;
+    }
+    level.bw_mp_l = strtok(level.bw_mw_g[level.bw_mp_r], ",");
+    if (level.bw_mp_l.size < 1)
+    {
+        return undefined;
+    }
+    return level.bw_wp_idx[level.bw_mp_l[randomint(level.bw_mp_l.size)]];
+}
+
+// self = player: the box gave a normal gun and our map's wonder weapon roll hit -> swap it (a box wonder weapon stays)
+bw_wp_mapww_swap()
+{
+    self endon(#"disconnect");
+    self.bw_sw_boxstem = self bw_sw_stem(self.bw_sw_boxw);
+    if (self.bw_sw_boxstem == "" || issubstr(self.bw_sw_boxstem, "_ww_"))
+    {
+        return;
+    }
+    self.bw_sw_mws = bw_wp_resolve(self.bw_sw_bi);
+    if (!isdefined(self.bw_sw_mws))
+    {
+        return;
+    }
+    wait 0.5;
+    if (!isalive(self) || !self hasweapon(self.bw_sw_boxw))
+    {
+        return;
+    }
+    self takeweapon(self.bw_sw_boxw);
+    self bw_wp_give(self.bw_sw_bi);
+    self iprintlnbold("^5WONDER WEAPON: " + level.bw_wp_nm[self.bw_sw_bi]);
+    setdvar("bw_box_ww_last", bw_wp_map_now() + " " + level.bw_wp_key[self.bw_sw_bi] + " -> " + self.bw_sw_mws);
+}
+
+// ---------------------------------------------------------------- 12-01 BOX MAKER: per-map Mystery Box lists
+// data/box_lists.json (tools/box_maker.pyw) -> rows of bw_wp_boxl_rows() (generated):
+//   "L|list|match|scope|keep|all"  scope our = part of our map key (bw_wp_map_now), stock = part of the BO7 map (level.script,
+//                              only when no map of ours runs), all = every other map; keep = per 1000 spins BO7's own box
+//                              gun stays (0 = our list only); all 1 = the All maps guns are in it too
+//   "E|list|gun key|weight|ww" one of our guns;   "B|list|BO7 stem|weight|ww" a BO7 gun with its own name
+// ww 1 = wonder weapon: never drawn while any player holds it (one at a time). No rows = the box works as before.
+// Status dvars: bw_box_list_now (list chosen for this map), bw_box_list_last (last spin).
+bw_wp_boxl_build()
+{
+    level.bw_wp_bxl = [];
+    bw_wp_boxl_rows();
+    level.bw_bl_lm = [];
+    level.bw_bl_ll = [];
+    level.bw_bl_ls = [];
+    level.bw_bl_lk = [];
+    level.bw_bl_li = [];
+    level.bw_bl_e = [];
+    for (level.bw_xb_i = level.bw_wz; level.bw_xb_i < level.bw_wp_bxl.size; level.bw_xb_i++)
+    {
+        level.bw_xb_t = strtok(level.bw_wp_bxl[level.bw_xb_i], "|");
+        if (level.bw_xb_t.size == 6 && level.bw_xb_t[level.bw_wz] == "L")
+        {
+            level.bw_bl_ll[level.bw_bl_ll.size] = level.bw_xb_t[1];
+            level.bw_bl_lm[level.bw_bl_lm.size] = level.bw_xb_t[2];
+            level.bw_bl_ls[level.bw_bl_ls.size] = level.bw_xb_t[3];
+            level.bw_bl_lk[level.bw_bl_lk.size] = int(level.bw_xb_t[4]);
+            level.bw_bl_li[level.bw_bl_li.size] = int(level.bw_xb_t[5]);
+        }
+        else if (level.bw_xb_t.size == 5)
+        {
+            level.bw_bl_e[level.bw_bl_e.size] = level.bw_wp_bxl[level.bw_xb_i];
+        }
+    }
+    level.bw_wp_bxl = undefined;
+    level.bw_bl_key = undefined;
+    level.bw_bl_cur = undefined;
+    level.bw_bl_keep = level.bw_wz;
+}
+
+// the list id for the map that runs now (chosen again when the map key changes), or undefined = the box as before
+bw_wp_boxl_active()
+{
+    if (!isdefined(level.bw_bl_lm) || level.bw_bl_lm.size < 1)
+    {
+        return undefined;
+    }
+    level.bw_xa_k = bw_wp_map_now();
+    level.bw_xa_s = "";
+    if (isdefined(level.script))
+    {
+        level.bw_xa_s = "" + level.script;
+    }
+    level.bw_xa_c = level.bw_xa_k + "#" + level.bw_xa_s;
+    if (isdefined(level.bw_bl_key) && level.bw_bl_key == level.bw_xa_c)
+    {
+        return level.bw_bl_cur;
+    }
+    level.bw_bl_key = level.bw_xa_c;
+    level.bw_bl_cur = undefined;
+    level.bw_bl_keep = level.bw_wz;
+    level.bw_bl_inh = level.bw_wz;
+    // pass 1: our map's list, 2: the BO7 map's list (no map of ours runs), 3: the All maps list
+    for (level.bw_xa_p = level.bw_wz; level.bw_xa_p < 3; level.bw_xa_p++)
+    {
+        for (level.bw_xa_i = level.bw_wz; level.bw_xa_i < level.bw_bl_lm.size; level.bw_xa_i++)
+        {
+            if (isdefined(level.bw_bl_cur))
+            {
+                break;
+            }
+            level.bw_xa_ok = level.bw_wz;
+            if (level.bw_xa_p == level.bw_wz && level.bw_bl_ls[level.bw_xa_i] == "our" && level.bw_xa_k != "" && issubstr(level.bw_xa_k, level.bw_bl_lm[level.bw_xa_i]))
+            {
+                level.bw_xa_ok = 1;
+            }
+            else if (level.bw_xa_p == 1 && level.bw_bl_ls[level.bw_xa_i] == "stock" && level.bw_xa_k == "" && level.bw_xa_s != "" && issubstr(level.bw_xa_s, level.bw_bl_lm[level.bw_xa_i]))
+            {
+                level.bw_xa_ok = 1;
+            }
+            else if (level.bw_xa_p == 2 && level.bw_bl_ls[level.bw_xa_i] == "all")
+            {
+                level.bw_xa_ok = 1;
+            }
+            if (level.bw_xa_ok == 1)
+            {
+                level.bw_bl_cur = level.bw_bl_ll[level.bw_xa_i];
+                level.bw_bl_keep = level.bw_bl_lk[level.bw_xa_i];
+                level.bw_bl_inh = level.bw_bl_li[level.bw_xa_i];
+            }
+        }
+    }
+    if (isdefined(level.bw_bl_cur))
+    {
+        bw_wp_boxl_load();
+        if (level.bw_bl_at < 1)
+        {
+            setdvar("bw_box_list_now", level.bw_bl_cur + ": no gun of it builds on this map, BO7 box as before");
+            level.bw_bl_cur = undefined;
+            return undefined;
+        }
+        setdvar("bw_box_list_now", level.bw_bl_cur + " (" + level.bw_bl_ai.size + " guns, BO7 keeps " + level.bw_bl_keep + " of 1000) for '" + level.bw_xa_c + "'");
+    }
+    else
+    {
+        setdvar("bw_box_list_now", "none for '" + level.bw_xa_c + "'");
+    }
+    return level.bw_bl_cur;
+}
+
+// the entries this map can build -> level.bw_bl_ai (gun index) / _as (BO7 stem or "") / _ac (running weight) /
+// _aw (wonder weapon 1) / _at (total weight). Pass 1: the list's own rows (weight 0 = taken out); pass 2 (the list uses
+// the All maps guns too: level.bw_bl_inh 1): the "all" rows the list did not name itself
+bw_wp_boxl_load()
+{
+    level.bw_bl_ai = [];
+    level.bw_bl_as = [];
+    level.bw_bl_ac = [];
+    level.bw_bl_aw = [];
+    level.bw_bl_at = level.bw_wz;
+    level.bw_bl_seen = [];
+    for (level.bw_xl_p = level.bw_wz; level.bw_xl_p < 2; level.bw_xl_p++)
+    {
+        if (level.bw_xl_p == 1 && (level.bw_bl_inh != 1 || level.bw_bl_cur == "all"))
+        {
+            break;
+        }
+        for (level.bw_xl_i = level.bw_wz; level.bw_xl_i < level.bw_bl_e.size; level.bw_xl_i++)
+        {
+            level.bw_xl_t = strtok(level.bw_bl_e[level.bw_xl_i], "|");
+            if (level.bw_xl_p == level.bw_wz && level.bw_xl_t[1] == level.bw_bl_cur)
+            {
+                level.bw_bl_seen[level.bw_xl_t[level.bw_wz] + level.bw_xl_t[2]] = 1;
+                bw_wp_boxl_add();
+            }
+            else if (level.bw_xl_p == 1 && level.bw_xl_t[1] == "all" && !isdefined(level.bw_bl_seen[level.bw_xl_t[level.bw_wz] + level.bw_xl_t[2]]))
+            {
+                bw_wp_boxl_add();
+            }
+        }
+    }
+    level.bw_bl_seen = undefined;
+}
+
+// one entry row (level.bw_xl_t, from bw_wp_boxl_load) into the active arrays when its weight is 1+ and this map builds it
+bw_wp_boxl_add()
+{
+    level.bw_xl_w = int(level.bw_xl_t[3]);
+    if (level.bw_xl_w < 1)
+    {
+        return;
+    }
+    level.bw_xl_g = level.bw_wz;
+    level.bw_xl_s = "";
+    if (level.bw_xl_t[level.bw_wz] == "B")
+    {
+        if (!isdefined(bw_sw_real(level.bw_xl_t[2])))
+        {
+            return;
+        }
+        level.bw_xl_s = level.bw_xl_t[2];
+    }
+    else
+    {
+        level.bw_xl_x = level.bw_wp_idx[level.bw_xl_t[2]];
+        if (!isdefined(level.bw_xl_x) || !isdefined(bw_wp_resolve(level.bw_xl_x)))
+        {
+            return;
+        }
+        level.bw_xl_g = level.bw_xl_x;
+    }
+    level.bw_bl_at = level.bw_bl_at + level.bw_xl_w;
+    level.bw_bl_ai[level.bw_bl_ai.size] = level.bw_xl_g;
+    level.bw_bl_as[level.bw_bl_as.size] = level.bw_xl_s;
+    level.bw_bl_ac[level.bw_bl_ac.size] = level.bw_bl_at;
+    level.bw_bl_aw[level.bw_bl_aw.size] = int(level.bw_xl_t[4]);
+}
+
+// self = player: 1 when a primary gun with this short stem is held
+bw_wp_boxl_holds(sh)
+{
+    self.bw_xh_sh = sh;
+    self.bw_xh_l = self getweaponslistprimaries();
+    if (!isdefined(self.bw_xh_l))
+    {
+        return level.bw_wz;
+    }
+    for (self.bw_xh_i = level.bw_wz; self.bw_xh_i < self.bw_xh_l.size; self.bw_xh_i++)
+    {
+        self.bw_xh_w = self.bw_xh_l[self.bw_xh_i];
+        if (isdefined(self.bw_xh_w) && isweapon(self.bw_xh_w) && isdefined(self.bw_xh_w.basename) && bw_wp_short("" + self.bw_xh_w.basename) == self.bw_xh_sh)
+        {
+            return 1;
+        }
+    }
+    return level.bw_wz;
+}
+
+// 1 when any player holds a primary gun with this short stem
+bw_wp_boxl_anyholds(sh)
+{
+    level.bw_xy_sh = sh;
+    if (!isdefined(level.players))
+    {
+        return level.bw_wz;
+    }
+    for (level.bw_xy_i = level.bw_wz; level.bw_xy_i < level.players.size; level.bw_xy_i++)
+    {
+        if (isdefined(level.players[level.bw_xy_i]) && level.players[level.bw_xy_i] bw_wp_boxl_holds(level.bw_xy_sh))
+        {
+            return 1;
+        }
+    }
+    return level.bw_wz;
+}
+
+// self = player: a weighted draw from the active list -> self.bw_bl_n (undefined = nothing fits). Up to 12 draws: a gun
+// this player already holds, or a wonder weapon anyone holds, is drawn again
+bw_wp_boxl_pick()
+{
+    self.bw_bl_n = undefined;
+    for (self.bw_xp_try = level.bw_wz; self.bw_xp_try < 12; self.bw_xp_try++)
+    {
+        level.bw_xp_r = randomint(level.bw_bl_at);
+        level.bw_xp_n = undefined;
+        for (level.bw_xp_k = level.bw_wz; level.bw_xp_k < level.bw_bl_ac.size; level.bw_xp_k++)
+        {
+            if (!isdefined(level.bw_xp_n) && level.bw_xp_r < level.bw_bl_ac[level.bw_xp_k])
+            {
+                level.bw_xp_n = level.bw_xp_k;
+            }
+        }
+        if (!isdefined(level.bw_xp_n))
+        {
+            continue;
+        }
+        self.bw_xp_n = level.bw_xp_n;
+        self.bw_xp_st = level.bw_bl_as[self.bw_xp_n];
+        if (self.bw_xp_st == "")
+        {
+            self.bw_xp_st = bw_wp_resolve(level.bw_bl_ai[self.bw_xp_n]);
+        }
+        if (!isdefined(self.bw_xp_st))
+        {
+            continue;
+        }
+        self.bw_xp_sh = bw_wp_short(self.bw_xp_st);
+        if (self bw_wp_boxl_holds(self.bw_xp_sh))
+        {
+            continue;
+        }
+        if (level.bw_bl_aw[self.bw_xp_n] == 1 && bw_wp_boxl_anyholds(self.bw_xp_sh))
+        {
+            continue;
+        }
+        self.bw_bl_n = self.bw_xp_n;
+        return;
+    }
+}
+
+// self = player: forget our name / effect on a short stem (a BO7 gun with its own name now)
+bw_wp_boxl_forget(sh)
+{
+    self.bw_xf_sh = sh;
+    if (isdefined(self.bw_wp_mine))
+    {
+        self.bw_wp_mine[self.bw_xf_sh] = undefined;
+    }
+    if (isdefined(self.bw_sw_mine))
+    {
+        self.bw_sw_mine[self.bw_xf_sh] = undefined;
+    }
+}
+
+// ================================================================ 12-01 GUN TOOL / WORKBENCH / ECONOMY (generated rows)
+// data/gun_tool.json (Gun Tool: wall guns, Pack-a-Punch, rarity, armory), data/economy.json (Economy Maker: points +
+// salvage), data/workbench.json (Workbench Maker) -> rows of bw_gt_rows() (tools/gun_tool_core.py). Fields "|"-split;
+// match = map texts joined by "/", scope our | stock | all (as the box lists). No rows = nothing here runs.
+//   EC|match|scope|key|value          economy value (all rows first, then a map's own rows override)
+//   RT|tier|name|extra dmg %|salvage|rare salvage     rarity tier 1..4 (0 = Common)
+//   RO|match|scope|o0,o1,o2,o3,o4     box rarity odds per 1000 (Common..Legendary); RG|gun key|max tier
+//   PD|levels|cost,cost,cost|dmg %,dmg %,dmg %        Pack-a-Punch default; PG|gun key|levels|costs|dmgs|PaP name
+//   WB|match|scope|gun key or bo7:<stem>|price|x|y|z|yaw|glow      wall gun (world position)
+//   AR|match|scope|x|y|z|yaw|max tier|glow            armory (raise the held gun's rarity for salvage)
+//   AW|match|scope|x|y|z|yaw|price|plates|glow        armor wall buy
+//   WS|match|scope|x|y|z|yaw|glow                     workbench; WR|id|name|kind|give|salvage|rare|points|max a round
+// Proven calls only (zm_blackwing_botbrain.gsc / bf_modes / map packs): currency get/sub/add essence, item_weapon
+// rarity get (function_fb81bd2fe070faa6) / set (function_40e1cbd0e1f47d1a) + re-give, pack_a_punch::get_pap_level,
+// zm_armor::give_armor + armor::setarmorhealth / external_setarmorplates, dodamage, loadfxasset + playfx (looped light).
+// Status dvars: bw_gt_now (what runs on this map), bw_gt_last (last buy / craft), bw_salvage / bw_salvage_rare (player 1).
+bw_gt_build()
+{
+    level.bw_gt_rows = [];
+    bw_gt_rows();
+    level.bw_gt_key = undefined;
+    level.bw_gt_on = level.bw_wz;
+    if (level.bw_gt_rows.size >= 1)
+    {
+        level.bw_gt_on = 1;
+    }
+}
+
+// 1 when a row's match / scope fits the map that runs now
+bw_gt_here(m, sc)
+{
+    level.bw_gh_m = strtok(m, "/");
+    level.bw_gh_sc = sc;
+    if (level.bw_gh_sc == "all")
+    {
+        return 1;
+    }
+    level.bw_gh_k = bw_wp_map_now();
+    level.bw_gh_s = "";
+    if (isdefined(level.script))
+    {
+        level.bw_gh_s = "" + level.script;
+    }
+    for (level.bw_gh_i = level.bw_wz; level.bw_gh_i < level.bw_gh_m.size; level.bw_gh_i++)
+    {
+        if (level.bw_gh_sc == "our" && level.bw_gh_k != "" && issubstr(level.bw_gh_k, level.bw_gh_m[level.bw_gh_i]))
+        {
+            return 1;
+        }
+        if (level.bw_gh_sc == "stock" && level.bw_gh_k == "" && level.bw_gh_s != "" && issubstr(level.bw_gh_s, level.bw_gh_m[level.bw_gh_i]))
+        {
+            return 1;
+        }
+    }
+    return level.bw_wz;
+}
+
+// an economy value (int), def when no row set it
+bw_gt_ec(k, def)
+{
+    level.bw_ge_k = k;
+    if (isdefined(level.bw_ec) && isdefined(level.bw_ec[level.bw_ge_k]))
+    {
+        return level.bw_ec[level.bw_ge_k];
+    }
+    return def;
+}
+
+// every table for the map that runs now (again when the map key changes)
+bw_gt_refresh()
+{
+    level.bw_ec = [];
+    level.bw_gt_tn = [];
+    level.bw_gt_td = [];
+    level.bw_gt_ts = [];
+    level.bw_gt_tr = [];
+    level.bw_gt_odds = undefined;
+    level.bw_gt_gmax = [];
+    level.bw_gt_pd = undefined;
+    level.bw_gt_pg = [];
+    level.bw_gs_k = [];
+    level.bw_gs_f = [];
+    level.bw_gs_p = [];
+    level.bw_gt_wr = [];
+    for (level.bw_gr_i = level.bw_wz; level.bw_gr_i < level.bw_gt_rows.size; level.bw_gr_i++)
+    {
+        level.bw_gr_r = level.bw_gt_rows[level.bw_gr_i];
+        level.bw_gr_t = strtok(level.bw_gr_r, "|");
+        level.bw_gr_c = level.bw_gr_t[level.bw_wz];
+        if (level.bw_gr_c == "EC" && level.bw_gr_t.size >= 5)
+        {
+            if (bw_gt_here(level.bw_gr_t[1], level.bw_gr_t[2]))
+            {
+                level.bw_ec[level.bw_gr_t[3]] = int(level.bw_gr_t[4]);
+            }
+        }
+        else if (level.bw_gr_c == "RT" && level.bw_gr_t.size >= 6)
+        {
+            level.bw_gr_n = int(level.bw_gr_t[1]);
+            level.bw_gt_tn[level.bw_gr_n] = level.bw_gr_t[2];
+            level.bw_gt_td[level.bw_gr_n] = int(level.bw_gr_t[3]);
+            level.bw_gt_ts[level.bw_gr_n] = int(level.bw_gr_t[4]);
+            level.bw_gt_tr[level.bw_gr_n] = int(level.bw_gr_t[5]);
+        }
+        else if (level.bw_gr_c == "RO" && level.bw_gr_t.size >= 4)
+        {
+            if (bw_gt_here(level.bw_gr_t[1], level.bw_gr_t[2]))
+            {
+                level.bw_gt_odds = strtok(level.bw_gr_t[3], ",");
+            }
+        }
+        else if (level.bw_gr_c == "RG" && level.bw_gr_t.size >= 3)
+        {
+            level.bw_gt_gmax[level.bw_gr_t[1]] = int(level.bw_gr_t[2]);
+        }
+        else if (level.bw_gr_c == "PD" && level.bw_gr_t.size >= 4)
+        {
+            level.bw_gt_pd = level.bw_gr_r;
+        }
+        else if (level.bw_gr_c == "PG" && level.bw_gr_t.size >= 5)
+        {
+            level.bw_gt_pg[level.bw_gr_t[1]] = level.bw_gr_r;
+        }
+        else if ((level.bw_gr_c == "WB" || level.bw_gr_c == "AR" || level.bw_gr_c == "AW" || level.bw_gr_c == "WS") && level.bw_gr_t.size >= 8)
+        {
+            if (bw_gt_here(level.bw_gr_t[1], level.bw_gr_t[2]))
+            {
+                level.bw_gr_x = 3;
+                if (level.bw_gr_c == "WB")
+                {
+                    level.bw_gr_x = 5;
+                }
+                level.bw_gs_k[level.bw_gs_k.size] = level.bw_gr_c;
+                level.bw_gs_f[level.bw_gs_f.size] = level.bw_gr_t;
+                level.bw_gs_p[level.bw_gs_p.size] = (float(level.bw_gr_t[level.bw_gr_x]), float(level.bw_gr_t[level.bw_gr_x + 1]), float(level.bw_gr_t[level.bw_gr_x + 2]));
+            }
+        }
+        else if (level.bw_gr_c == "WR" && level.bw_gr_t.size >= 9)
+        {
+            level.bw_gt_wr[level.bw_gt_wr.size] = level.bw_gr_t;
+        }
+    }
+    // Pack-a-Punch costs for the PaP machine code of our map packs to read (level field + dvar, no call across files)
+    level.bw_pap_costs = "5000,15000,30000";
+    if (isdefined(level.bw_gt_pd))
+    {
+        level.bw_gr_t = strtok(level.bw_gt_pd, "|");
+        level.bw_pap_costs = level.bw_gr_t[2];
+        level.bw_pap_levels = int(level.bw_gr_t[1]);
+    }
+    setdvar("bw_pap_costs", level.bw_pap_costs);
+    // looped glow lights, once per spot
+    for (level.bw_gr_i = level.bw_wz; level.bw_gr_i < level.bw_gs_k.size; level.bw_gr_i++)
+    {
+        level.bw_gr_t = level.bw_gs_f[level.bw_gr_i];
+        level.bw_gr_g = level.bw_gr_t[level.bw_gr_t.size - 1];
+        if (level.bw_gr_g == "yellow")
+        {
+            if (!isdefined(level.bw_gt_fxy))
+            {
+                level.bw_gt_fxy = loadfxasset("vfx_t10_gameplay_zm_field_trap_light_yellow");
+            }
+            if (isdefined(level.bw_gt_fxy))
+            {
+                playfx(level.bw_gt_fxy, level.bw_gs_p[level.bw_gr_i], undefined, undefined, undefined, undefined, 1);
+            }
+        }
+        else if (level.bw_gr_g == "green" && isdefined(level.bw_wp_fx_glow))
+        {
+            playfx(level.bw_wp_fx_glow, level.bw_gs_p[level.bw_gr_i], undefined, undefined, undefined, undefined, 1);
+        }
+    }
+    setdvar("bw_gt_now", "" + level.bw_gs_k.size + " spots, " + level.bw_gt_wr.size + " recipes, " + level.bw_gt_tn.size + " rarity tiers for '" + level.bw_gt_key + "'");
+}
+
+bw_gt_loop()
+{
+    level endon(#"game_ended");
+    for (;;)
+    {
+        wait 0.2;
+        if (!isdefined(level.bw_gt_on) || level.bw_gt_on != 1 || !isdefined(level.bw_wp_ready))
+        {
+            continue;
+        }
+        level.bw_gl_k = bw_wp_map_now() + "#";
+        if (isdefined(level.script))
+        {
+            level.bw_gl_k = level.bw_gl_k + level.script;
+        }
+        if (!isdefined(level.bw_gt_key) || level.bw_gt_key != level.bw_gl_k)
+        {
+            level.bw_gt_key = level.bw_gl_k;
+            bw_gt_refresh();
+        }
+        if (!isdefined(level.players))
+        {
+            continue;
+        }
+        // per-round points / salvage
+        if (isdefined(level.round_number))
+        {
+            if (isdefined(level.bw_gt_rnd) && level.bw_gt_rnd != level.round_number)
+            {
+                bw_gt_round_bonus();
+            }
+            level.bw_gt_rnd = level.round_number;
+        }
+        for (level.bw_gl_i = level.bw_wz; level.bw_gl_i < level.players.size; level.bw_gl_i++)
+        {
+            level.bw_gl_p = level.players[level.bw_gl_i];
+            if (isdefined(level.bw_gl_p) && !isbot(level.bw_gl_p) && !isdefined(level.bw_gl_p.bw_is_bot) && isalive(level.bw_gl_p))
+            {
+                level.bw_gl_p bw_gt_tick();
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- points + salvage
+bw_gt_pts()
+{
+    self.bw_gp_v = self currency::get_currency_amount(#"essence");
+    if (!isdefined(self.bw_gp_v))
+    {
+        self.bw_gp_v = level.bw_wz;
+    }
+    return self.bw_gp_v;
+}
+
+bw_gt_addpts(n)
+{
+    self.bw_ga_n = n;
+    if (self.bw_ga_n >= 1)
+    {
+        self currency::add_currency_amount(#"essence", self.bw_ga_n, #"bw_gt_bonus");
+    }
+}
+
+// self = player: salvage + n (rare 1 = rare salvage); essence mode = points instead; team sharing
+bw_gt_salv_add(n, rare)
+{
+    self.bw_gs_n = n;
+    self.bw_gs_r = rare;
+    if (self.bw_gs_n < 1)
+    {
+        return;
+    }
+    if (bw_gt_ec("salv_essence", level.bw_wz) == 1)
+    {
+        self bw_gt_addpts(self.bw_gs_n * bw_gt_ec("salv_essence_rate", 10));
+        return;
+    }
+    if (bw_gt_ec("salv_share", level.bw_wz) == 1 && isdefined(level.players))
+    {
+        for (self.bw_gs_i = level.bw_wz; self.bw_gs_i < level.players.size; self.bw_gs_i++)
+        {
+            if (isdefined(level.players[self.bw_gs_i]))
+            {
+                level.players[self.bw_gs_i] bw_gt_salv_put(self.bw_gs_n, self.bw_gs_r);
+            }
+        }
+        return;
+    }
+    self bw_gt_salv_put(self.bw_gs_n, self.bw_gs_r);
+}
+
+// self = player: + n salvage (rare 1: rare salvage) up to the carry caps, shown on screen
+bw_gt_salv_put(n, rare)
+{
+    self.bw_sp_n = n;
+    self.bw_sp_r = rare;
+    if (!isdefined(self.bw_salv))
+    {
+        self.bw_salv = level.bw_wz;
+        self.bw_rsalv = level.bw_wz;
+    }
+    if (self.bw_sp_r == 1)
+    {
+        self.bw_rsalv = self.bw_rsalv + self.bw_sp_n;
+        if (self.bw_rsalv > bw_gt_ec("rare_cap", 20))
+        {
+            self.bw_rsalv = bw_gt_ec("rare_cap", 20);
+        }
+        if (self.bw_sp_n >= 1)
+        {
+            self iprintln("^5+" + self.bw_sp_n + " Rare Salvage (" + self.bw_rsalv + ")");
+        }
+    }
+    else
+    {
+        self.bw_salv = self.bw_salv + self.bw_sp_n;
+        if (self.bw_salv > bw_gt_ec("salv_cap", 2000))
+        {
+            self.bw_salv = bw_gt_ec("salv_cap", 2000);
+        }
+        if (self.bw_sp_n >= 1)
+        {
+            self iprintln("^3+" + self.bw_sp_n + " Salvage (" + self.bw_salv + ")");
+        }
+    }
+    if (isdefined(level.players) && level.players.size >= 1 && level.players[level.bw_wz] == self)
+    {
+        setdvar("bw_salvage", "" + self.bw_salv);
+        setdvar("bw_salvage_rare", "" + self.bw_rsalv);
+    }
+}
+
+// self = player: 1 when it paid salvage s + rare salvage r (essence mode: points)
+bw_gt_salv_pay(s, r)
+{
+    self.bw_sy_s = s;
+    self.bw_sy_r = r;
+    if (self.bw_sy_s < 1 && self.bw_sy_r < 1)
+    {
+        return 1;
+    }
+    if (bw_gt_ec("salv_essence", level.bw_wz) == 1)
+    {
+        self.bw_sy_c = (self.bw_sy_s + self.bw_sy_r * 10) * bw_gt_ec("salv_essence_rate", 10);
+        return self bw_gt_pay(self.bw_sy_c);
+    }
+    if (!isdefined(self.bw_salv))
+    {
+        self.bw_salv = level.bw_wz;
+        self.bw_rsalv = level.bw_wz;
+    }
+    if (self.bw_salv < self.bw_sy_s || self.bw_rsalv < self.bw_sy_r)
+    {
+        self iprintlnbold("^1Need " + self.bw_sy_s + " Salvage + " + self.bw_sy_r + " Rare (you have " + self.bw_salv + " + " + self.bw_rsalv + ")");
+        return level.bw_wz;
+    }
+    self.bw_salv = self.bw_salv - self.bw_sy_s;
+    self.bw_rsalv = self.bw_rsalv - self.bw_sy_r;
+    self bw_gt_salv_put(level.bw_wz, level.bw_wz);
+    return 1;
+}
+
+// self = player: 1 when it paid n points
+bw_gt_pay(n)
+{
+    self.bw_py_n = n;
+    if (self.bw_py_n < 1)
+    {
+        return 1;
+    }
+    if (self bw_gt_pts() < self.bw_py_n)
+    {
+        self iprintlnbold("^1Need " + self.bw_py_n + " Essence");
+        return level.bw_wz;
+    }
+    self currency::sub_currency_amount(#"essence", self.bw_py_n);
+    return 1;
+}
+
+bw_gt_round_bonus()
+{
+    level.bw_rb_p = bw_gt_ec("round_points", level.bw_wz);
+    level.bw_rb_s = bw_gt_ec("salv_round", level.bw_wz);
+    for (level.bw_rb_i = level.bw_wz; level.bw_rb_i < level.players.size; level.bw_rb_i++)
+    {
+        level.bw_rb_q = level.players[level.bw_rb_i];
+        if (isdefined(level.bw_rb_q) && isalive(level.bw_rb_q))
+        {
+            level.bw_rb_q bw_gt_addpts(level.bw_rb_p);
+            level.bw_rb_q bw_gt_salv_put(level.bw_rb_s, level.bw_wz);
+        }
+    }
+}
+
+// from bw_wp_on_killed (self = the zombie, level.bw_ok_p params, level.bw_ok_a player): bonus points, salvage drops
+bw_gt_on_kill()
+{
+    if (!isdefined(level.bw_gt_on) || level.bw_gt_on != 1 || !isdefined(level.bw_ec))
+    {
+        return;
+    }
+    level.bw_gk_b = bw_gt_ec("kill_points", level.bw_wz);
+    if (isdefined(level.bw_ok_p.smeansofdeath) && level.bw_ok_p.smeansofdeath === "MOD_MELEE")
+    {
+        level.bw_gk_b = level.bw_gk_b + bw_gt_ec("melee_points", level.bw_wz);
+    }
+    if (isdefined(level.bw_ok_p.shitloc) && issubstr("" + level.bw_ok_p.shitloc, "head"))
+    {
+        level.bw_gk_b = level.bw_gk_b + bw_gt_ec("head_points", level.bw_wz);
+    }
+    if (bw_gt_ec("points_share", level.bw_wz) == 1 && isdefined(level.players))
+    {
+        for (level.bw_gk_i = level.bw_wz; level.bw_gk_i < level.players.size; level.bw_gk_i++)
+        {
+            if (isdefined(level.players[level.bw_gk_i]))
+            {
+                level.players[level.bw_gk_i] bw_gt_addpts(level.bw_gk_b);
+            }
+        }
+    }
+    else
+    {
+        level.bw_ok_a bw_gt_addpts(level.bw_gk_b);
+    }
+    // salvage: bosses and elites by their max health, else the normal / rare drop chances (per 1000 kills)
+    level.bw_gk_mh = level.bw_wz;
+    if (isdefined(self) && isdefined(self.maxhealth))
+    {
+        level.bw_gk_mh = self.maxhealth;
+    }
+    if (bw_gt_ec("boss_hp", 20000) >= 1 && level.bw_gk_mh >= bw_gt_ec("boss_hp", 20000))
+    {
+        level.bw_ok_a bw_gt_salv_add(bw_gt_ec("boss_salv", 150), level.bw_wz);
+        level.bw_ok_a bw_gt_salv_add(bw_gt_ec("boss_rare", 2), 1);
+        return;
+    }
+    if (bw_gt_ec("elite_hp", 3000) >= 1 && level.bw_gk_mh >= bw_gt_ec("elite_hp", 3000))
+    {
+        level.bw_ok_a bw_gt_salv_add(bw_gt_ec("elite_salv", 50), level.bw_wz);
+        level.bw_ok_a bw_gt_salv_add(bw_gt_ec("elite_rare", level.bw_wz), 1);
+        return;
+    }
+    if (randomint(1000) < bw_gt_ec("salv_chance", 80))
+    {
+        level.bw_gk_lo = bw_gt_ec("salv_min", 5);
+        level.bw_gk_hi = bw_gt_ec("salv_max", 15);
+        if (level.bw_gk_hi < level.bw_gk_lo)
+        {
+            level.bw_gk_hi = level.bw_gk_lo;
+        }
+        level.bw_ok_a bw_gt_salv_add(level.bw_gk_lo + randomint(level.bw_gk_hi - level.bw_gk_lo + 1), level.bw_wz);
+    }
+    if (randomint(1000) < bw_gt_ec("rare_chance", 5))
+    {
+        level.bw_ok_a bw_gt_salv_add(bw_gt_ec("rare_amount", 1), 1);
+    }
+}
+
+// ---------------------------------------------------------------- rarity + Pack-a-Punch damage
+// from bw_wp_on_damage (self = zombie, self.bw_wd_ds = damage struct): extra damage % of the held gun's rarity tier +
+// its Pack-a-Punch level, dealt on top with dodamage (the game's own rarity / PaP bonus stays)
+bw_gt_on_damage()
+{
+    if (!isdefined(level.bw_gt_on) || level.bw_gt_on != 1 || isdefined(level.bw_gt_indmg) || !isdefined(level.bw_gt_tn))
+    {
+        return;
+    }
+    self.bw_gd_a = self.bw_wd_ds.eattacker;
+    if (!isdefined(self.bw_gd_a) || !isplayer(self.bw_gd_a))
+    {
+        return;
+    }
+    self.bw_gd_w = self.bw_wd_ds.sweapon;
+    if (!isdefined(self.bw_gd_w) || !isweapon(self.bw_gd_w) || !isdefined(self.bw_gd_w.basename))
+    {
+        return;
+    }
+    // the player's tier + PaP level of this gun, read again once a second
+    self.bw_gd_now = gettime();
+    if (!isdefined(self.bw_gd_a.bw_gd_t) || self.bw_gd_a.bw_gd_t < self.bw_gd_now || self.bw_gd_a.bw_gd_b != "" + self.bw_gd_w.basename)
+    {
+        self.bw_gd_a.bw_gd_t = self.bw_gd_now + 1000;
+        self.bw_gd_a.bw_gd_b = "" + self.bw_gd_w.basename;
+        self.bw_gd_a.bw_gd_pct = level.bw_wz;
+        self.bw_gd_r = self.bw_gd_a item_weapon::function_fb81bd2fe070faa6(self.bw_gd_w);
+        if (isdefined(self.bw_gd_r) && isdefined(level.bw_gt_td[self.bw_gd_r]))
+        {
+            self.bw_gd_a.bw_gd_pct = self.bw_gd_a.bw_gd_pct + level.bw_gt_td[self.bw_gd_r];
+        }
+        self.bw_gd_l = self.bw_gd_a pack_a_punch::get_pap_level(self.bw_gd_w);
+        if (isdefined(self.bw_gd_l) && self.bw_gd_l >= 1)
+        {
+            self.bw_gd_a.bw_gd_pct = self.bw_gd_a.bw_gd_pct + bw_gt_pap_dmg(self.bw_gd_a, bw_wp_short("" + self.bw_gd_w.basename), self.bw_gd_l);
+        }
+    }
+    if (self.bw_gd_a.bw_gd_pct < 1)
+    {
+        return;
+    }
+    self.bw_gd_x = int(self.bw_wd_ds.idamage * self.bw_gd_a.bw_gd_pct / 100);
+    if (self.bw_gd_x < 1 || !isalive(self))
+    {
+        return;
+    }
+    level.bw_gt_indmg = 1;
+    self dodamage(self.bw_gd_x, self.origin, self.bw_gd_a, self.bw_gd_a, "MOD_UNKNOWN", "<explicitweaponnone>", "none", undefined, 65536);
+    level.bw_gt_indmg = undefined;
+}
+
+// extra damage % of Pack-a-Punch level lv for the gun with short stem sh held by player p (per-gun row, else default)
+bw_gt_pap_dmg(p, sh, lv)
+{
+    level.bw_pd_p = p;
+    level.bw_pd_sh = sh;
+    level.bw_pd_lv = lv;
+    level.bw_pd_row = level.bw_gt_pd;
+    if (isdefined(level.bw_pd_p.bw_wp_mine) && isdefined(level.bw_pd_p.bw_wp_mine[level.bw_pd_sh]))
+    {
+        level.bw_pd_key = level.bw_wp_key[level.bw_pd_p.bw_wp_mine[level.bw_pd_sh]];
+        if (isdefined(level.bw_gt_pg[level.bw_pd_key]))
+        {
+            level.bw_pd_row = level.bw_gt_pg[level.bw_pd_key];
+        }
+    }
+    if (!isdefined(level.bw_pd_row))
+    {
+        return level.bw_wz;
+    }
+    level.bw_pd_t = strtok(level.bw_pd_row, "|");
+    level.bw_pd_d = strtok(level.bw_pd_t[3], ",");
+    if (level.bw_pd_t[level.bw_wz] == "PG")
+    {
+        level.bw_pd_d = strtok(level.bw_pd_t[4], ",");
+    }
+    if (level.bw_pd_lv - 1 < level.bw_pd_d.size)
+    {
+        return int(level.bw_pd_d[level.bw_pd_lv - 1]);
+    }
+    return level.bw_wz;
+}
+
+// self = player: set the rarity of gun w to r (the botbrain sequence: set + re-give)
+bw_gt_set_rarity(w, r)
+{
+    self.bw_sr_w = w;
+    self.bw_sr_r = r;
+    self item_weapon::function_40e1cbd0e1f47d1a(self.bw_sr_w, self.bw_sr_r);
+    self takeweapon(self.bw_sr_w);
+    self giveweapon(self.bw_sr_w);
+    self switchtoweapon(self.bw_sr_w);
+    self givemaxammo(self.bw_sr_w);
+}
+
+// self = player: a box gun comes out at a rarity by the RO odds (after the swaps settled)
+bw_gt_box_rarity()
+{
+    self endon(#"disconnect");
+    if (!isdefined(level.bw_gt_on) || level.bw_gt_on != 1 || !isdefined(level.bw_gt_odds))
+    {
+        return;
+    }
+    self.bw_br_roll = randomint(1000);
+    self.bw_br_t = level.bw_wz;
+    self.bw_br_sum = level.bw_wz;
+    for (self.bw_br_i = level.bw_wz; self.bw_br_i < level.bw_gt_odds.size; self.bw_br_i++)
+    {
+        self.bw_br_sum = self.bw_br_sum + int(level.bw_gt_odds[self.bw_br_i]);
+        if (self.bw_br_roll < self.bw_br_sum)
+        {
+            self.bw_br_t = self.bw_br_i;
+            break;
+        }
+    }
+    if (self.bw_br_t < 1)
+    {
+        return;
+    }
+    wait 4;
+    if (!isalive(self))
+    {
+        return;
+    }
+    self.bw_br_w = self getcurrentweapon();
+    if (!isdefined(self.bw_br_w) || isnullweapon(self.bw_br_w) || !isdefined(self.bw_br_w.basename))
+    {
+        return;
+    }
+    self.bw_br_cur = self item_weapon::function_fb81bd2fe070faa6(self.bw_br_w);
+    if (isdefined(self.bw_br_cur) && self.bw_br_cur < self.bw_br_t)
+    {
+        self bw_gt_set_rarity(self.bw_br_w, self.bw_br_t);
+        if (isdefined(level.bw_gt_tn[self.bw_br_t]))
+        {
+            self iprintlnbold("Mystery Box: " + level.bw_gt_tn[self.bw_br_t]);
+        }
+    }
+}
+
+// ---------------------------------------------------------------- spots: wall guns, armory, armor wall, workbench
+// self = player, every 0.2 s: start values once, the nearest spot (80 units, 1.2 m up / down), its hint, the use button
+bw_gt_tick()
+{
+    if (!isdefined(self.bw_gt_started) && isdefined(level.bw_ec))
+    {
+        self.bw_gt_started = 1;
+        self.bw_salv = bw_gt_ec("salv_start", level.bw_wz);
+        self.bw_rsalv = level.bw_wz;
+        self.bw_gt_sp = bw_gt_ec("start_points", int("-1"));
+        if (self.bw_gt_sp >= level.bw_wz && (!isdefined(level.round_number) || level.round_number <= 1))
+        {
+            self.bw_gt_cp = self bw_gt_pts();
+            if (self.bw_gt_cp < self.bw_gt_sp)
+            {
+                self bw_gt_addpts(self.bw_gt_sp - self.bw_gt_cp);
+            }
+            else if (self.bw_gt_cp > self.bw_gt_sp)
+            {
+                self currency::sub_currency_amount(#"essence", self.bw_gt_cp - self.bw_gt_sp);
+            }
+        }
+    }
+    if (!isdefined(level.bw_gs_k) || level.bw_gs_k.size < 1)
+    {
+        return;
+    }
+    self.bw_gt_n = undefined;
+    for (self.bw_gt_i = level.bw_wz; self.bw_gt_i < level.bw_gs_p.size; self.bw_gt_i++)
+    {
+        self.bw_gt_d = self.origin[2] - level.bw_gs_p[self.bw_gt_i][2];
+        if (distance2d(self.origin, level.bw_gs_p[self.bw_gt_i]) < 80 && self.bw_gt_d * self.bw_gt_d < 14400)
+        {
+            self.bw_gt_n = self.bw_gt_i;
+            break;
+        }
+    }
+    if (!isdefined(self.bw_gt_n))
+    {
+        self.bw_gt_hn = undefined;
+        self.bw_gt_hold = level.bw_wz;
+        return;
+    }
+    self.bw_gt_kk = level.bw_gs_k[self.bw_gt_n];
+    if (!isdefined(self.bw_gt_hn) || self.bw_gt_hn != self.bw_gt_n)
+    {
+        self.bw_gt_hn = self.bw_gt_n;
+        self.bw_gt_ri = level.bw_wz;
+        self bw_gt_hint();
+    }
+    if (!isdefined(self.bw_gt_hold))
+    {
+        self.bw_gt_hold = level.bw_wz;
+    }
+    if (!self usebuttonpressed())
+    {
+        // workbench: a short press = the next recipe
+        if (self.bw_gt_kk == "WS" && self.bw_gt_hold >= 1 && self.bw_gt_hold < 3 && level.bw_gt_wr.size >= 1)
+        {
+            self.bw_gt_ri = self.bw_gt_ri + 1;
+            if (self.bw_gt_ri >= level.bw_gt_wr.size)
+            {
+                self.bw_gt_ri = level.bw_wz;
+            }
+            self bw_gt_hint();
+        }
+        self.bw_gt_hold = level.bw_wz;
+        return;
+    }
+    self.bw_gt_hold = self.bw_gt_hold + 1;
+    if (isdefined(self.bw_gt_busy))
+    {
+        return;
+    }
+    if ((self.bw_gt_kk != "WS" && self.bw_gt_hold == 1) || (self.bw_gt_kk == "WS" && self.bw_gt_hold == 3))
+    {
+        self.bw_gt_un = self.bw_gt_n;
+        self thread bw_gt_use();
+    }
+}
+
+bw_gt_hint()
+{
+    self.bw_gh_f = level.bw_gs_f[self.bw_gt_n];
+    if (self.bw_gt_kk == "WB")
+    {
+        self.bw_gh_c = int(self.bw_gh_f[4]);
+        self iprintlnbold("Hold [Use] for " + bw_gt_gunname(self.bw_gh_f[3]) + " [Cost: " + self.bw_gh_c + "] Ammo [Cost: " + int(self.bw_gh_c / 2) + "]");
+    }
+    else if (self.bw_gt_kk == "AR")
+    {
+        self iprintlnbold("Armory: [Use] raises the rarity of the gun in your hands (Salvage)");
+    }
+    else if (self.bw_gt_kk == "AW")
+    {
+        self iprintlnbold("Hold [Use] for Armor [Cost: " + self.bw_gh_f[7] + "]");
+    }
+    else if (level.bw_gt_wr.size >= 1)
+    {
+        self.bw_gh_r = level.bw_gt_wr[self.bw_gt_ri];
+        self iprintlnbold("Workbench: " + self.bw_gh_r[2] + " [" + bw_gt_costtext(self.bw_gh_r) + "]  tap [Use] = next, hold = craft");
+    }
+}
+
+bw_gt_costtext(r)
+{
+    level.bw_ct_r = r;
+    level.bw_ct_s = "";
+    if (int(level.bw_ct_r[5]) >= 1)
+    {
+        level.bw_ct_s = level.bw_ct_r[5] + " Salvage";
+    }
+    if (int(level.bw_ct_r[6]) >= 1)
+    {
+        level.bw_ct_s = level.bw_ct_s + " " + level.bw_ct_r[6] + " Rare";
+    }
+    if (int(level.bw_ct_r[7]) >= 1)
+    {
+        level.bw_ct_s = level.bw_ct_s + " " + level.bw_ct_r[7] + " Essence";
+    }
+    if (level.bw_ct_s == "")
+    {
+        level.bw_ct_s = "free";
+    }
+    return level.bw_ct_s;
+}
+
+// our name of a gun field (key or bo7:<stem>)
+bw_gt_gunname(g)
+{
+    level.bw_gn_g = g;
+    level.bw_gn_i = level.bw_wp_idx[level.bw_gn_g];
+    if (isdefined(level.bw_gn_i))
+    {
+        return level.bw_wp_nm[level.bw_gn_i];
+    }
+    return level.bw_gn_g;
+}
+
+// the BO7 stem of a gun field: our key -> its first stem this map builds; "bo7:<stem>" -> the stem
+bw_gt_gunstem(g)
+{
+    level.bw_gm_g = g;
+    level.bw_gm_i = level.bw_wp_idx[level.bw_gm_g];
+    if (isdefined(level.bw_gm_i))
+    {
+        return bw_wp_resolve(level.bw_gm_i);
+    }
+    level.bw_gm_t = strtok(level.bw_gm_g, ":");
+    if (level.bw_gm_t.size == 2)
+    {
+        return level.bw_gm_t[1];
+    }
+    return undefined;
+}
+
+// self = player: one use of spot self.bw_gt_un
+bw_gt_use()
+{
+    self endon(#"disconnect");
+    self.bw_gt_busy = 1;
+    self.bw_gu_k = level.bw_gs_k[self.bw_gt_un];
+    self.bw_gu_f = level.bw_gs_f[self.bw_gt_un];
+    if (self.bw_gu_k == "WB")
+    {
+        self bw_gt_wallbuy();
+    }
+    else if (self.bw_gu_k == "AR")
+    {
+        self bw_gt_armory();
+    }
+    else if (self.bw_gu_k == "AW")
+    {
+        if (self bw_gt_pay(int(self.bw_gu_f[7])))
+        {
+            self zm_armor::give_armor(1);
+            if (isdefined(self.maxarmorhealth))
+            {
+                self armor::setarmorhealth(self.maxarmorhealth);
+            }
+            self armor::external_setarmorplates(int(self.bw_gu_f[8]));
+            setdvar("bw_gt_last", "armor wall");
+        }
+    }
+    else if (level.bw_gt_wr.size >= 1)
+    {
+        self bw_gt_craft(level.bw_gt_wr[self.bw_gt_ri]);
+    }
+    wait 0.5;
+    self.bw_gt_busy = undefined;
+}
+
+// wall gun: held already = ammo for half the price, else buy the gun (our gun: name + effects; bo7: its own name)
+bw_gt_wallbuy()
+{
+    self.bw_wb_st = bw_gt_gunstem(self.bw_gu_f[3]);
+    self.bw_wb_c = int(self.bw_gu_f[4]);
+    if (!isdefined(self.bw_wb_st))
+    {
+        self iprintlnbold("^1This map cannot build that gun");
+        return;
+    }
+    self.bw_wb_sh = bw_wp_short(self.bw_wb_st);
+    self.bw_wb_have = undefined;
+    self.bw_wb_pr = self getweaponslistprimaries();
+    for (self.bw_wb_i = level.bw_wz; isdefined(self.bw_wb_pr) && self.bw_wb_i < self.bw_wb_pr.size; self.bw_wb_i++)
+    {
+        self.bw_wb_o = self.bw_wb_pr[self.bw_wb_i];
+        if (isdefined(self.bw_wb_o) && !isnullweapon(self.bw_wb_o) && isdefined(self.bw_wb_o.basename) && bw_wp_short("" + self.bw_wb_o.basename) == self.bw_wb_sh)
+        {
+            self.bw_wb_have = self.bw_wb_o;
+        }
+    }
+    if (isdefined(self.bw_wb_have))
+    {
+        if (self bw_gt_pay(int(self.bw_wb_c / 2)))
+        {
+            self givemaxammo(self.bw_wb_have);
+            self iprintlnbold(bw_gt_gunname(self.bw_gu_f[3]) + " ammo");
+        }
+        return;
+    }
+    if (!self bw_gt_pay(self.bw_wb_c))
+    {
+        return;
+    }
+    self.bw_wb_gi = level.bw_wp_idx[self.bw_gu_f[3]];
+    if (isdefined(self.bw_wb_gi))
+    {
+        self bw_wp_give(self.bw_wb_gi);
+    }
+    else
+    {
+        self bw_wp_boxl_forget(self.bw_wb_sh);
+        self.bw_wg_ok = level.bw_wz;
+        if (isdefined(level.zm_dm_give_named_fn))
+        {
+            self.bw_wg_ok = self [[ level.zm_dm_give_named_fn ]](self.bw_wb_st);
+        }
+        if (!isdefined(self.bw_wg_ok) || !self.bw_wg_ok)
+        {
+            self.bw_sw_pg_stem = self.bw_wb_st;
+            if (isdefined(self.bw_sw_pg_busy))
+            {
+                self.bw_sw_pg_again = 1;
+            }
+            else
+            {
+                self thread bw_sw_plain_give();
+            }
+        }
+    }
+    setdvar("bw_gt_last", "wall gun " + self.bw_gu_f[3]);
+}
+
+// armory: the held gun one rarity tier up for that tier's salvage (up to the spot's and the gun's max tier)
+bw_gt_armory()
+{
+    self.bw_am_w = self getcurrentweapon();
+    if (!isdefined(self.bw_am_w) || isnullweapon(self.bw_am_w) || !isdefined(self.bw_am_w.basename))
+    {
+        self iprintlnbold("^1Hold the gun you want to upgrade");
+        return;
+    }
+    self.bw_am_r = self item_weapon::function_fb81bd2fe070faa6(self.bw_am_w);
+    if (!isdefined(self.bw_am_r))
+    {
+        self iprintlnbold("^1This gun has no rarity");
+        return;
+    }
+    self.bw_am_max = int(self.bw_gu_f[6]);
+    self.bw_am_sh = bw_wp_short("" + self.bw_am_w.basename);
+    if (isdefined(self.bw_wp_mine) && isdefined(self.bw_wp_mine[self.bw_am_sh]) && isdefined(level.bw_gt_gmax[level.bw_wp_key[self.bw_wp_mine[self.bw_am_sh]]]))
+    {
+        self.bw_am_g = level.bw_gt_gmax[level.bw_wp_key[self.bw_wp_mine[self.bw_am_sh]]];
+        if (self.bw_am_g < self.bw_am_max)
+        {
+            self.bw_am_max = self.bw_am_g;
+        }
+    }
+    if (self.bw_am_r >= self.bw_am_max || self.bw_am_r >= 4)
+    {
+        self iprintlnbold("Already the best rarity here");
+        return;
+    }
+    self.bw_am_t = self.bw_am_r + 1;
+    self.bw_am_s = 500;
+    self.bw_am_rr = level.bw_wz;
+    if (isdefined(level.bw_gt_ts[self.bw_am_t]))
+    {
+        self.bw_am_s = level.bw_gt_ts[self.bw_am_t];
+        self.bw_am_rr = level.bw_gt_tr[self.bw_am_t];
+    }
+    if (!self bw_gt_salv_pay(self.bw_am_s, self.bw_am_rr))
+    {
+        return;
+    }
+    self bw_gt_set_rarity(self.bw_am_w, self.bw_am_t);
+    if (isdefined(level.bw_gt_tn[self.bw_am_t]))
+    {
+        self iprintlnbold("Armory: " + level.bw_gt_tn[self.bw_am_t]);
+    }
+    setdvar("bw_gt_last", "armory tier " + self.bw_am_t);
+}
+
+// workbench recipe r (WR|id|name|kind|give|salvage|rare|points|max a round). Kinds that run here: armor, plates (give =
+// plate count), ammo (the gun in hand), gun (give = our key or bo7:<stem>), points (give = amount). Other kinds
+// (ammomod, fieldup, ...) set dvar bw_gt_craft_<kind> = give for the scripts that own them. Max a round: per player.
+bw_gt_craft(r)
+{
+    self.bw_cr_r = r;
+    self.bw_cr_id = self.bw_cr_r[1];
+    if (!isdefined(self.bw_cr_n) || !isdefined(self.bw_cr_rnd) || !isdefined(level.round_number) || self.bw_cr_rnd != level.round_number)
+    {
+        self.bw_cr_n = [];
+        if (isdefined(level.round_number))
+        {
+            self.bw_cr_rnd = level.round_number;
+        }
+    }
+    if (!isdefined(self.bw_cr_n[self.bw_cr_id]))
+    {
+        self.bw_cr_n[self.bw_cr_id] = level.bw_wz;
+    }
+    if (int(self.bw_cr_r[8]) >= 1 && self.bw_cr_n[self.bw_cr_id] >= int(self.bw_cr_r[8]))
+    {
+        self iprintlnbold("^1" + self.bw_cr_r[2] + ": " + self.bw_cr_r[8] + " a round");
+        return;
+    }
+    self.bw_cr_k = self.bw_cr_r[3];
+    self.bw_cr_w = self getcurrentweapon();
+    if (int(self.bw_cr_r[7]) >= 1 && self bw_gt_pts() < int(self.bw_cr_r[7]))
+    {
+        self iprintlnbold("^1Need " + self.bw_cr_r[7] + " Essence");
+        return;
+    }
+    if (!self bw_gt_salv_pay(int(self.bw_cr_r[5]), int(self.bw_cr_r[6])))
+    {
+        return;
+    }
+    if (int(self.bw_cr_r[7]) >= 1)
+    {
+        self currency::sub_currency_amount(#"essence", int(self.bw_cr_r[7]));
+    }
+    if (self.bw_cr_k == "armor")
+    {
+        self zm_armor::give_armor(1);
+        if (isdefined(self.maxarmorhealth))
+        {
+            self armor::setarmorhealth(self.maxarmorhealth);
+        }
+        self armor::external_setarmorplates(3);
+    }
+    else if (self.bw_cr_k == "plates")
+    {
+        self armor::external_setarmorplates(int(self.bw_cr_r[4]));
+    }
+    else if (self.bw_cr_k == "ammo")
+    {
+        if (isdefined(self.bw_cr_w) && !isnullweapon(self.bw_cr_w))
+        {
+            self givemaxammo(self.bw_cr_w);
+        }
+    }
+    else if (self.bw_cr_k == "points")
+    {
+        self bw_gt_addpts(int(self.bw_cr_r[4]));
+    }
+    else if (self.bw_cr_k == "gun")
+    {
+        self.bw_cr_gi = level.bw_wp_idx[self.bw_cr_r[4]];
+        if (isdefined(self.bw_cr_gi))
+        {
+            self bw_wp_give(self.bw_cr_gi);
+        }
+        else
+        {
+            self.bw_cr_st = bw_gt_gunstem(self.bw_cr_r[4]);
+            if (isdefined(self.bw_cr_st) && !isdefined(self.bw_sw_pg_busy))
+            {
+                self.bw_sw_pg_stem = self.bw_cr_st;
+                self thread bw_sw_plain_give();
+            }
+        }
+    }
+    else if (self.bw_cr_k == "ammomod" || self.bw_cr_k == "ammo_mod")
+    {
+        setdvar("bw_am_pick", "" + self.bw_cr_r[4]);
+        setdvar("bw_gt_craft_ammomod", "" + self.bw_cr_r[4]);
+    }
+    else if (self.bw_cr_k == "fieldup" || self.bw_cr_k == "field_upgrade")
+    {
+        setdvar("bw_fu_pick", "" + self.bw_cr_r[4]);
+        setdvar("bw_gt_craft_fieldup", "" + self.bw_cr_r[4]);
+    }
+    else
+    {
+        setdvar("bw_gt_craft_" + self.bw_cr_k, self.bw_cr_r[4]);
+    }
+    self.bw_cr_n[self.bw_cr_id] = self.bw_cr_n[self.bw_cr_id] + 1;
+    self iprintlnbold("Crafted: " + self.bw_cr_r[2]);
+    setdvar("bw_gt_last", "craft " + self.bw_cr_id);
+}
+
+// self = player: the box gave a BO7 gun and this map has its own list -> keep it (the BO7 share) or swap it for a draw
+bw_wp_boxl_swap()
+{
+    self endon(#"disconnect");
+    self.bw_sw_boxstem = self bw_sw_stem(self.bw_sw_boxw);
+    if (self.bw_sw_boxstem == "")
+    {
+        return;
+    }
+    if (level.bw_bl_keep > level.bw_wz && randomint(1000) < level.bw_bl_keep)
+    {
+        self bw_wp_boxl_forget(self.bw_sw_boxstem);
+        setdvar("bw_box_list_last", level.bw_bl_cur + ": kept BO7 " + self.bw_sw_boxstem);
+        return;
+    }
+    self bw_wp_boxl_pick();
+    if (!isdefined(self.bw_bl_n))
+    {
+        self bw_wp_boxl_forget(self.bw_sw_boxstem);
+        setdvar("bw_box_list_last", level.bw_bl_cur + ": nothing to draw, kept BO7 " + self.bw_sw_boxstem);
+        return;
+    }
+    self.bw_bl_gs = level.bw_bl_as[self.bw_bl_n];
+    self.bw_bl_gi = level.bw_bl_ai[self.bw_bl_n];
+    self.bw_bl_gw = level.bw_bl_aw[self.bw_bl_n];
+    self.bw_bl_id = level.bw_bl_cur;
+    wait 0.5;
+    if (!isalive(self) || !self hasweapon(self.bw_sw_boxw))
+    {
+        return;
+    }
+    self takeweapon(self.bw_sw_boxw);
+    if (self.bw_bl_gs != "")
+    {
+        self bw_wp_boxl_forget(bw_wp_short(self.bw_bl_gs));
+        self.bw_wg_ok = level.bw_wz;
+        if (isdefined(level.zm_dm_give_named_fn))
+        {
+            self.bw_wg_ok = self [[ level.zm_dm_give_named_fn ]](self.bw_bl_gs);
+        }
+        if (!isdefined(self.bw_wg_ok) || !self.bw_wg_ok)
+        {
+            self.bw_sw_pg_stem = self.bw_bl_gs;
+            if (isdefined(self.bw_sw_pg_busy))
+            {
+                self.bw_sw_pg_again = 1;
+            }
+            else
+            {
+                self thread bw_sw_plain_give();
+            }
+        }
+        setdvar("bw_box_list_last", self.bw_bl_id + ": BO7 " + self.bw_bl_gs);
+        return;
+    }
+    self bw_wp_give(self.bw_bl_gi);
+    if (self.bw_bl_gw == 1)
+    {
+        self iprintlnbold("^5WONDER WEAPON: " + level.bw_wp_nm[self.bw_bl_gi]);
+    }
+    setdvar("bw_box_list_last", self.bw_bl_id + ": " + level.bw_wp_key[self.bw_bl_gi]);
 }
 
 // self = player: the BO7 PaP level of the gun in hand (player.a_n_current_pap_level, as cursed_reimagined reads it)
@@ -976,6 +2471,8 @@ bw_wp_on_killed(params)
         level.bw_ok_a.bw_sw_kc = level.bw_wz;
     }
     level.bw_ok_a.bw_sw_kc = level.bw_ok_a.bw_sw_kc + 1;
+    // 12-01 Economy Maker: bonus points + salvage drops
+    bw_gt_on_kill();
     if (!isdefined(level.bw_ok_a.bw_wp_mine))
     {
         return;
@@ -1026,6 +2523,8 @@ bw_wp_on_damage(ds)
     {
         return -1;
     }
+    // 12-01 Gun Tool: rarity / Pack-a-Punch extra damage (every gun, not only ours)
+    self bw_gt_on_damage();
     self.bw_wd_a = self.bw_wd_ds.eattacker;
     if (!isdefined(self.bw_wd_a) || !isplayer(self.bw_wd_a) || !isdefined(self.bw_wd_a.bw_wp_mine))
     {
@@ -1626,3 +3125,433 @@ bw_wp_fx_one()
         return;
     }
 }
+// ===== BEGIN CLASS MAKER (tools\class_core.py) =====
+// CREATE-A-CLASS for BO7 Kronos, generated 2026-12-01 20:36 from data\classes\classes.json (5 classes). Edit the classes in
+// the Blackwing Class Maker, not here. Lives inside zm_blackwing_weapons.gsc (no new script file) and uses only what this
+// file already proves: bw_wp_give / bw_sw_plain_give (guns), bw_gt_set_rarity (rarity), bw_gt_addpts (Essence),
+// zm_armor::give_armor + armor::external_setarmorplates (plates), bw_gt_here (map match) - plus the pointers other
+// files publish: level.bw_buyfor (our perks, paid = 1 = free) and level.bw_pq_add (BO7 stock perks, battle pass path).
+// Dvars: bw_cl_pick "0".."N" (0 = no class; the F7 row), bw_cl_refill 0 = the class sets the first spawn only /
+// 1 = given again on every respawn, bw_cl_now (a new value = give the picked class to everyone now), bw_cl_spick 1 =
+// each player can cycle the class with +actionslot 3 for bw_cl_secs seconds after spawning, bw_cl_equip 1 = also try
+// the (UNVERIFIED) BO7 lethal / tactical names, bw_cl_names (class names for the menu), bw_cl_state (status).
+// Field upgrade / ammo mod / hero are match-wide dvars (bw_fu_pick / bw_am_pick / bw_hero): set from the host's class.
+// Kronos rules: no literal 0 (level.bw_wz), arrays by append, state on level / entity fields only, no cross-file calls.
+bw_cl_rows()
+{
+    level.bw_cl_def[level.bw_cl_def.size] = "assault|Assault|ar_standard|-|0|pistol_standard|-|0|frag_grenade_zm,sat_eq_frag_zm,eq_frag_grenade|decoy_grenade_zm,sat_eq_decoy_zm|Steady Hands;Iron Skin|1|specialty_juggernog|1|0|500|1|-1|all|-|-";
+    level.bw_cl_def[level.bw_cl_def.size] = "closequarters|Close Quarters|smg_fastfire|-|0|shotgun_pump|-|0|frag_grenade_zm,sat_eq_frag_zm,eq_frag_grenade|stun_grenade_zm,sat_eq_stun_zm|Second Wind|1|specialty_speedcola|5|5|500|1|-1|all|-|-";
+    level.bw_cl_def[level.bw_cl_def.size] = "marksman|Marksman|sniper_fastsemi|-|0|pistol_burst|-|0|claymore_zm,sat_eq_claymore_zm|smoke_grenade_zm|Headhunter|1|specialty_deadshot|15|1|500|0|-1|all|-|-";
+    level.bw_cl_def[level.bw_cl_def.size] = "medic|Medic|lmg_light|-|0|pistol_standard|-|0|-|decoy_grenade_zm,sat_eq_decoy_zm|Second Wind;Fat Wallet|1|specialty_quickrevive|2|7|1000|2|-1|all|-|-";
+    level.bw_cl_def[level.bw_cl_def.size] = "trooper|Trooper|sw_e11|-|0|sw_dl44|-|0|frag_grenade_zm,sat_eq_frag_zm,eq_frag_grenade|-|Iron Skin|1|specialty_juggernog;specialty_staminup|14|10|500|1|-1|except|harvest|-";
+}
+
+bw_cl_main()
+{
+    level.bw_cl_def = [];
+    bw_cl_rows();
+    level.bw_cl_f = [];
+    for (level.bw_cl_i = level.bw_wz; level.bw_cl_i < level.bw_cl_def.size; level.bw_cl_i++)
+    {
+        level.bw_cl_t = strtok(level.bw_cl_def[level.bw_cl_i], "|");
+        if (level.bw_cl_t.size >= 21)
+        {
+            level.bw_cl_f[level.bw_cl_f.size] = level.bw_cl_t;
+        }
+    }
+    level.bw_cl_n = level.bw_cl_f.size;
+    level.bw_cl_def = undefined;
+    bw_sw_dv("bw_cl_pick", "0");
+    bw_sw_dv("bw_cl_refill", "1");
+    bw_sw_dv("bw_cl_spick", "1");
+    bw_sw_dv("bw_cl_secs", "8");
+    bw_sw_dv("bw_cl_equip", "0");
+    bw_sw_dv("bw_cl_replace", "1");
+    setdvar("bw_cl_names", "Assault,Close Quarters,Marksman,Medic,Trooper");
+    setdvar("bw_cl_state", "classes " + level.bw_cl_n);
+    level.bw_cl_now_last = getdvar("bw_cl_now");
+    level callback::add(#"player_spawned", &bw_cl_on_spawned);
+    for (;;)
+    {
+        wait 0.5;
+        bw_cl_scan();
+        level.bw_cl_now_v = getdvar("bw_cl_now");
+        if (isdefined(level.bw_cl_now_v) && isdefined(level.bw_cl_now_last) && level.bw_cl_now_v != level.bw_cl_now_last)
+        {
+            level.bw_cl_now_last = level.bw_cl_now_v;
+            bw_cl_give_all();
+        }
+    }
+}
+
+// players already in the match when the main thread started (their spawn callback ran before it was added)
+bw_cl_scan()
+{
+    if (!isdefined(level.players))
+    {
+        return;
+    }
+    for (level.bw_cs_i = level.bw_wz; level.bw_cs_i < level.players.size; level.bw_cs_i++)
+    {
+        level.bw_cs_p = level.players[level.bw_cs_i];
+        if (isdefined(level.bw_cs_p) && isplayer(level.bw_cs_p) && !isbot(level.bw_cs_p) && !isdefined(level.bw_cs_p.bw_is_bot)
+            && isalive(level.bw_cs_p) && !isdefined(level.bw_cs_p.bw_cl_seen))
+        {
+            level.bw_cs_p.bw_cl_seen = 1;
+            level.bw_cs_p thread bw_cl_spawn();
+        }
+    }
+}
+
+bw_cl_on_spawned(params)
+{
+    if (!isdefined(level.bw_cl_n) || !isplayer(self) || isbot(self) || isdefined(self.bw_is_bot))
+    {
+        return;
+    }
+    self.bw_cl_seen = 1;
+    self thread bw_cl_spawn();
+}
+
+bw_cl_give_all()
+{
+    if (!isdefined(level.players))
+    {
+        return;
+    }
+    for (level.bw_ca_i = level.bw_wz; level.bw_ca_i < level.players.size; level.bw_ca_i++)
+    {
+        level.bw_ca_p = level.players[level.bw_ca_i];
+        if (isdefined(level.bw_ca_p) && isplayer(level.bw_ca_p) && !isbot(level.bw_ca_p) && !isdefined(level.bw_ca_p.bw_is_bot)
+            && isalive(level.bw_ca_p))
+        {
+            level.bw_ca_p.bw_cl_force = 1;
+            level.bw_ca_p thread bw_cl_spawn();
+        }
+    }
+}
+
+// self = player: the class this player gets (own pick from the spawn window, else the host's F7 pick), 0 = none
+bw_cl_which()
+{
+    self.bw_cw_c = getdvarint("bw_cl_pick", level.bw_wz);
+    if (isdefined(self.bw_cl_mine) && self.bw_cl_mine >= 1)
+    {
+        self.bw_cw_c = self.bw_cl_mine;
+    }
+    if (self.bw_cw_c < 1 || self.bw_cw_c > level.bw_cl_n)
+    {
+        return level.bw_wz;
+    }
+    return self.bw_cw_c;
+}
+
+bw_cl_spawn()
+{
+    self endon(#"disconnect");
+    if (isdefined(self.bw_cl_busy))
+    {
+        return;
+    }
+    self.bw_cl_busy = 1;
+    wait 1.5;
+    if (getdvarint("bw_cl_spick", level.bw_wz) >= 1 && level.bw_cl_n >= 2 && !isdefined(self.bw_cl_force))
+    {
+        self bw_cl_pick_window();
+    }
+    self.bw_cl_c = self bw_cl_which();
+    if (self.bw_cl_c < 1)
+    {
+        self.bw_cl_busy = undefined;
+        self.bw_cl_force = undefined;
+        return;
+    }
+    if (isdefined(self.bw_cl_given) && getdvarint("bw_cl_refill", 1) < 1 && !isdefined(self.bw_cl_force))
+    {
+        self.bw_cl_busy = undefined;
+        return;
+    }
+    self.bw_cl_force = undefined;
+    if (!(self bw_cl_map_ok(self.bw_cl_c)))
+    {
+        self iprintlnbold("^3Class " + level.bw_cl_f[self.bw_cl_c - 1][1] + " is not allowed on this map");
+        self.bw_cl_busy = undefined;
+        return;
+    }
+    self bw_cl_give(self.bw_cl_c);
+    self.bw_cl_given = 1;
+    self.bw_cl_busy = undefined;
+}
+
+// self = player: +actionslot 3 cycles the class for bw_cl_secs seconds
+bw_cl_pick_window()
+{
+    if (!isdefined(self.bw_cl_bound))
+    {
+        self.bw_cl_bound = 1;
+        self notifyonplayercommand("bw_cl_next", "+actionslot 3");
+    }
+    self.bw_cl_mine = self bw_cl_which();
+    if (self.bw_cl_mine < 1)
+    {
+        self.bw_cl_mine = 1;
+    }
+    self.bw_cl_win = 1;
+    self thread bw_cl_wait_next();
+    self iprintlnbold("CLASS: ^3" + level.bw_cl_f[self.bw_cl_mine - 1][1] + "^7  (D-pad left = next class)");
+    self.bw_cl_secs = getdvarint("bw_cl_secs", 8);
+    for (self.bw_cl_k = level.bw_wz; self.bw_cl_k < self.bw_cl_secs * 2; self.bw_cl_k++)
+    {
+        wait 0.5;
+    }
+    self.bw_cl_win = undefined;
+    self notify("bw_cl_pick_end");
+}
+
+bw_cl_wait_next()
+{
+    self endon(#"disconnect");
+    self endon("bw_cl_pick_end");
+    for (;;)
+    {
+        self waittill("bw_cl_next");
+        if (!isdefined(self.bw_cl_win))
+        {
+            return;
+        }
+        self.bw_cl_mine = self.bw_cl_mine + 1;
+        if (self.bw_cl_mine > level.bw_cl_n)
+        {
+            self.bw_cl_mine = 1;
+        }
+        self iprintlnbold("CLASS: ^3" + level.bw_cl_f[self.bw_cl_mine - 1][1]);
+    }
+}
+
+// 1 when class c may be used on the map that runs now
+bw_cl_map_ok(c)
+{
+    self.bw_cm_f = level.bw_cl_f[c - 1];
+    if (self.bw_cm_f[18] == "all")
+    {
+        return 1;
+    }
+    self.bw_cm_hit = level.bw_wz;
+    if (self.bw_cm_f[19] != "-" && bw_gt_here(self.bw_cm_f[19], "our"))
+    {
+        self.bw_cm_hit = 1;
+    }
+    if (self.bw_cm_f[20] != "-" && bw_gt_here(self.bw_cm_f[20], "stock"))
+    {
+        self.bw_cm_hit = 1;
+    }
+    if (self.bw_cm_f[18] == "only")
+    {
+        return self.bw_cm_hit;
+    }
+    return !self.bw_cm_hit;
+}
+
+// self = player: the whole class
+bw_cl_give(c)
+{
+    self endon(#"disconnect");
+    self.bw_cg_f = level.bw_cl_f[c - 1];
+    setdvar("bw_cl_state", "giving " + self.bw_cg_f[1]);
+    if (getdvarint("bw_cl_replace", 1) >= 1)
+    {
+        self bw_cl_strip();
+    }
+    self bw_cl_gun(self.bw_cg_f[2], self.bw_cg_f[3], int(self.bw_cg_f[4]));
+    self bw_cl_gun(self.bw_cg_f[5], self.bw_cg_f[6], int(self.bw_cg_f[7]));
+    if (getdvarint("bw_cl_equip", level.bw_wz) >= 1)
+    {
+        self bw_cl_equip(self.bw_cg_f[8]);
+        self bw_cl_equip(self.bw_cg_f[9]);
+    }
+    self bw_cl_perks(self.bw_cg_f[10], int(self.bw_cg_f[11]));
+    self bw_cl_stock(self.bw_cg_f[12]);
+    if (self == level.players[level.bw_wz])
+    {
+        if (self.bw_cg_f[13] != "0")
+        {
+            setdvar("bw_fu_pick", self.bw_cg_f[13]);
+        }
+        if (self.bw_cg_f[14] != "0")
+        {
+            setdvar("bw_am_pick", self.bw_cg_f[14]);
+        }
+        if (int(self.bw_cg_f[17]) >= 1)
+        {
+            setdvar("bw_hero", self.bw_cg_f[17]);
+        }
+    }
+    if (!isdefined(self.bw_cl_paid) && int(self.bw_cg_f[15]) >= 1)
+    {
+        self.bw_cl_paid = 1;
+        self bw_gt_addpts(int(self.bw_cg_f[15]));
+    }
+    if (int(self.bw_cg_f[16]) >= 1)
+    {
+        self zm_armor::give_armor(1);
+        if (isdefined(self.maxarmorhealth))
+        {
+            self armor::setarmorhealth(self.maxarmorhealth);
+        }
+        self armor::external_setarmorplates(int(self.bw_cg_f[16]));
+    }
+    self iprintlnbold("CLASS: ^2" + self.bw_cg_f[1]);
+    setdvar("bw_cl_state", "gave " + self.bw_cg_f[1]);
+}
+
+// take the start guns (melee stays)
+bw_cl_strip()
+{
+    self.bw_cst_l = self getweaponslistprimaries();
+    if (!isdefined(self.bw_cst_l))
+    {
+        return;
+    }
+    for (self.bw_cst_i = level.bw_wz; self.bw_cst_i < self.bw_cst_l.size; self.bw_cst_i++)
+    {
+        self.bw_cst_w = self.bw_cst_l[self.bw_cst_i];
+        if (isdefined(self.bw_cst_w) && isdefined(self.bw_cst_w.basename) && !issubstr("" + self.bw_cst_w.basename, "_me_"))
+        {
+            self takeweapon(self.bw_cst_w);
+        }
+    }
+}
+
+// one gun: our key (bw_wp_give: our name + effects) or a BO7 stem (plain give); rarity 1..4 by bw_gt_set_rarity
+bw_cl_gun(key, stem, rar)
+{
+    self endon(#"disconnect");
+    self.bw_cgn_k = key;
+    self.bw_cgn_s = stem;
+    self.bw_cgn_r = rar;
+    self.bw_cgn_want = undefined;
+    if (self.bw_cgn_k != "-" && isdefined(level.bw_wp_idx) && isdefined(level.bw_wp_idx[self.bw_cgn_k]))
+    {
+        self.bw_cgn_i = level.bw_wp_idx[self.bw_cgn_k];
+        self.bw_cgn_want = bw_wp_resolve(self.bw_cgn_i);
+        self bw_wp_give(self.bw_cgn_i);
+    }
+    else if (self.bw_cgn_s != "-")
+    {
+        self.bw_cgn_want = self.bw_cgn_s;
+        self.bw_sw_pg_stem = self.bw_cgn_s;
+        if (isdefined(self.bw_sw_pg_busy))
+        {
+            self.bw_sw_pg_again = 1;
+        }
+        else
+        {
+            self thread bw_sw_plain_give();
+        }
+    }
+    else
+    {
+        return;
+    }
+    // one give at a time: plain give keeps one stem (wait up to 6 s)
+    wait 0.3;
+    for (self.bw_cgn_t = level.bw_wz; self.bw_cgn_t < 60; self.bw_cgn_t++)
+    {
+        if (!isdefined(self.bw_sw_pg_busy))
+        {
+            break;
+        }
+        wait 0.1;
+    }
+    if (self.bw_cgn_r >= 1 && isdefined(self.bw_cgn_want))
+    {
+        wait 0.3;
+        self.bw_cgn_w = self getcurrentweapon();
+        if (self bw_sw_stem(self.bw_cgn_w) == bw_wp_short(self.bw_cgn_want))
+        {
+            self bw_gt_set_rarity(self.bw_cgn_w, self.bw_cgn_r);
+            wait 0.3;
+        }
+    }
+}
+
+// UNVERIFIED BO7 equipment names: the first one this map knows is given (weaponexists guard, nothing when none)
+bw_cl_equip(list)
+{
+    if (list == "-")
+    {
+        return;
+    }
+    self.bw_ce_l = strtok(list, ",");
+    for (self.bw_ce_i = level.bw_wz; self.bw_ce_i < self.bw_ce_l.size; self.bw_ce_i++)
+    {
+        self.bw_ce_n = bw_sw_real(self.bw_ce_l[self.bw_ce_i]);
+        if (isdefined(self.bw_ce_n))
+        {
+            self.bw_ce_w = weapon::buildweapon(self.bw_ce_n, getweapondefaultattachments(self.bw_ce_n));
+            if (isdefined(self.bw_ce_w) && !isnullweapon(self.bw_ce_w))
+            {
+                self giveweapon(self.bw_ce_w);
+                self givemaxammo(self.bw_ce_w);
+                setdvar("bw_cl_state", "equipment " + self.bw_ce_n);
+            }
+            return;
+        }
+    }
+}
+
+// our perks by name (zm_blackwing_perks.gsc table, level.bw_buyfor paid = 1), each up to level lv
+bw_cl_perks(list, lv)
+{
+    if (list == "-" || !isdefined(level.bw_buyfor) || !isdefined(level.bw_p_name) || !isdefined(level.bw_p_count))
+    {
+        return;
+    }
+    self.bw_cp_l = strtok(list, ";");
+    self.bw_cp_lv = lv;
+    for (self.bw_cp_i = level.bw_wz; self.bw_cp_i < self.bw_cp_l.size; self.bw_cp_i++)
+    {
+        self.bw_cp_x = undefined;
+        for (self.bw_cp_j = level.bw_wz; self.bw_cp_j < level.bw_p_count; self.bw_cp_j++)
+        {
+            if (isdefined(level.bw_p_name[self.bw_cp_j]) && level.bw_p_name[self.bw_cp_j] == self.bw_cp_l[self.bw_cp_i])
+            {
+                self.bw_cp_x = self.bw_cp_j;
+                break;
+            }
+        }
+        if (!isdefined(self.bw_cp_x))
+        {
+            continue;
+        }
+        self.bw_cp_have = level.bw_wz;
+        if (isdefined(self.bw_p_lv) && isdefined(self.bw_p_lv[self.bw_cp_x]))
+        {
+            self.bw_cp_have = self.bw_p_lv[self.bw_cp_x];
+        }
+        while (self.bw_cp_have < self.bw_cp_lv)
+        {
+            self.bw_cp_ok = self [[ level.bw_buyfor ]](self.bw_cp_x, 1);
+            if (!isdefined(self.bw_cp_ok) || !self.bw_cp_ok)
+            {
+                break;
+            }
+            self.bw_cp_have = self.bw_cp_have + 1;
+        }
+    }
+}
+
+// BO7 stock perks through the perk queue (the battle pass path), only when it is there
+bw_cl_stock(list)
+{
+    if (list == "-" || !isdefined(level.bw_pq_add))
+    {
+        return;
+    }
+    self.bw_ck_l = strtok(list, ";");
+    for (self.bw_ck_i = level.bw_wz; self.bw_ck_i < self.bw_ck_l.size; self.bw_ck_i++)
+    {
+        self [[ level.bw_pq_add ]](self.bw_ck_l[self.bw_ck_i], "zgive", "class");
+    }
+}
+// ===== END CLASS MAKER =====

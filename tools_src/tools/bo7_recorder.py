@@ -49,7 +49,7 @@ def watch(hours, out):
         w = C.game_windows()
         if w and shutil.disk_usage(os.path.splitdrive(out)[0] + os.sep).free > 15 * 2 ** 30:
             big = max(w, key=lambda x: (x[4][2] - x[4][0]) * (x[4][3] - x[4][1]))
-            if big[4][2] - big[4][0] >= 640:
+            if big[4][2] - big[4][0] >= 1280:              # 12-06: the Kronos console (about 1000 wide) is a BO7 window too: film only the game
                 t = time.time()
                 p = record(big[0], out)
                 print("%s  %.0f s  %.0f MB" % (p, time.time() - t, os.path.getsize(p) / 1e6 if os.path.isfile(p) else 0), flush=True)

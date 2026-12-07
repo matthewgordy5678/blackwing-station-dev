@@ -3137,7 +3137,7 @@ def compile_gsc(path, outdir):
         return None, getattr(bw_paths, "ACTS_MISSING_NOTE", "acts.exe not found") if bw_paths else "acts.exe not found"
     base = os.path.join(outdir, "compiled", "zm_blackwing_relics")
     os.makedirs(os.path.dirname(base), exist_ok=True)
-    code, txt = run([acts, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, path], cwd=os.path.dirname(acts))
+    code, txt = run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, path], cwd=os.path.dirname(acts))
     if code != 0 or not os.path.isfile(base + ".gscc"):
         return False, "compile failed: " + txt.strip()[-600:]
     asm = base + "_asm"
@@ -3193,7 +3193,7 @@ def build(D, apply=False, say=print):
         say("SKIP  GSC compile - " + det)
         R["warnings"].append(det)
     else:
-        step(ok, "GSC compiles (acts gscc -g bo7_19 -p pc) with no literal zero", det)
+        step(ok, "GSC compiles (acts gscc -g bo7 -p pc) with no literal zero", det)
     R["ok"] = all(s[0] for s in R["steps"])
     R["stage"] = st
     if not apply or not R["ok"]:

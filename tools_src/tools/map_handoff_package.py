@@ -413,6 +413,11 @@ the rest of the scanned folder is never included.
 This archive contains no game files, mod install, or zone linker.
 """
 
+    try:
+        import storage_manager as _sm
+        _sm.require_space(os.path.dirname(output_path) or ".", _sm._SPACE_MINIMUMS["conversion_gb"], "map handoff package")
+    except ImportError:
+        pass
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     tmp_path = output_path + ".tmp"
     compression_stored = {".bin", ".cast", ".dds", ".png", ".jpg", ".jpeg", ".zip"}

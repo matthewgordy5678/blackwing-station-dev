@@ -367,7 +367,7 @@ def run(cmd, cwd=None, timeout=240):
 
 
 def compile_check(path, work):
-    """(ok, detail): acts gscc -g bo7_19 -p pc, then gscd -a must show 0 GetZero"""
+    """(ok, detail): acts gscc -g bo7 -p pc, then gscd -a must show 0 GetZero"""
     if not os.path.isfile(ACTS):
         return None, "acts.exe not found (%s): compile check skipped" % ACTS
     os.makedirs(work, exist_ok=True)
@@ -375,7 +375,7 @@ def compile_check(path, work):
     gscc = base + ".gscc"
     if os.path.isfile(gscc):
         os.remove(gscc)
-    code, txt = run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, path], cwd=os.path.dirname(ACTS))
+    code, txt = run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, path], cwd=os.path.dirname(ACTS))
     if code != 0 or not os.path.isfile(gscc):
         return False, "GSC does not compile:\n" + txt.strip()[-1200:]
     asm = base + "_asm"

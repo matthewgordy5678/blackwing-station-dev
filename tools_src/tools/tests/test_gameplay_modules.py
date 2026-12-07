@@ -39,6 +39,7 @@ class GameplayModuleTests(unittest.TestCase):
                     'target_symbol': 'audio::play_song',
                     'evidence_ref': 'evidence/live.md#song-1',
                     'regression_fixture': 'tools/tests/fixtures/song.gsc',
+                    'gameplay_category': 'song',
                 },
             }}), encoding='utf-8')
             api_db = root / 'api.json'

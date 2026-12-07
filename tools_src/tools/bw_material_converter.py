@@ -441,6 +441,95 @@ def convert_materials_file(materials_json_path: str, out_path: str) -> dict:
             "native_bo7_verified": False, "skipped_rows": len(skipped)}
 
 
+# ---------------------------------------------------------------------------------------------------
+# Techset evidence layer. The exported techset name is real source data (not a guess from the material
+# NAME), measured over 49,444 GrayWolf materials on 2026-12-05. It identifies a shader FAMILY. It does
+# not prove an alpha mode: 738 of 1,046 alpha-test techsets still say alpha "auto". So this layer only
+# REPORTS the family and any gap between family and declared alpha; it never changes alpha_mode, the
+# Godot plan, or any BO7 status.
+# ---------------------------------------------------------------------------------------------------
+TECHSET_SCHEMA = "blackwing.material-techset-evidence/1"
+_TECHSET_FAMILIES = (
+    ("glass", "GLASS"), ("emissive_scroll", "EMISSIVE_SCROLL"), ("scroll", "SCROLL"), ("emissive", "EMISSIVE"),
+    ("water", "WATER"), ("lava", "LAVA"), ("vegetation", "VEGETATION"), ("alphatest", "ALPHA_TEST"),
+    ("transparent", "TRANSPARENT"), ("decal", "DECAL"), ("flag", "CLOTH"), ("cloth", "CLOTH"),
+    ("fxanim", "VERTEX_ANIM"), ("backlit", "BACKLIT"), ("sky", "SKY"),
+)
+# Families whose shader needs per-frame data that nothing in the sidecar describes.
+_TECHSET_BEHAVIOUR = {
+    "SCROLL": "uv_scroll_rate_not_in_sidecar", "EMISSIVE_SCROLL": "uv_scroll_rate_not_in_sidecar",
+    "WATER": "flow_and_wave_parameters_not_in_sidecar", "LAVA": "flow_and_glow_parameters_not_in_sidecar",
+    "CLOTH": "cloth_motion_not_in_sidecar", "VERTEX_ANIM": "vertex_animation_curve_not_in_sidecar",
+    "VEGETATION": "wind_motion_not_in_sidecar",
+}
+# Alpha mode a family normally uses, from the same measurement. Only families where the data is lopsided.
+_TECHSET_EXPECTED_ALPHA = {"ALPHA_TEST": "MASK", "VEGETATION": "MASK", "DECAL": "MASK", "TRANSPARENT": "BLEND"}
+
+
+def techset_family(material: dict):
+    raw = material.get("techset") if isinstance(material, dict) else None
+    if not isinstance(raw, str) or not raw.strip():
+        return None, ""
+    name = raw.split("#")[0].split("/")[-1].lower()
+    for word, family in _TECHSET_FAMILIES:
+        if word in name:
+            return family, name
+    return None, name
+
+
+def techset_evidence(material: dict, row: dict) -> dict:
+    family, name = techset_family(material)
+    expected = _TECHSET_EXPECTED_ALPHA.get(family)
+    declared = row.get("source_alpha_mode", "UNSPECIFIED")
+    gap = None
+    if expected and declared == "UNSPECIFIED":
+        gap = "techset_suggests_%s_but_source_alpha_mode_unspecified" % expected
+    elif expected and declared not in (expected, "UNSPECIFIED"):
+        # Informational only. Reveal/dissolve techsets ("lit_transparent_reveal*") are named
+        # "transparent" yet are cutout-driven, so a mismatch here is a prompt to look, not an error.
+        gap = "techset_suggests_%s_but_source_declares_%s" % (expected, declared)
+    return {"schema": TECHSET_SCHEMA, "techset": name or None, "family": family,
+            "expected_alpha_mode": expected, "alpha_semantics_gap": gap,
+            "unconverted_behaviour": _TECHSET_BEHAVIOUR.get(family),
+            "changes_conversion": False}
+
+
+_classify_material_core = classify_material
+
+
+def classify_material(mat: dict, source_root=None) -> dict:  # noqa: F811 - wraps the evidence-gated classifier
+    row = _classify_material_core(mat, source_root)
+    row["techset_evidence"] = techset_evidence(mat, row)
+    return row
+
+
+_convert_materials_file_core = convert_materials_file
+
+
+def convert_materials_file(materials_json_path: str, out_path: str) -> dict:  # noqa: F811
+    summary = _convert_materials_file_core(materials_json_path, out_path)
+    output = Path(summary["out"])
+    report = json.loads(output.read_text(encoding="utf-8"))
+    families: dict[str, int] = {}
+    gaps: dict[str, int] = {}
+    behaviours: dict[str, int] = {}
+    for row in report.get("materials", []):
+        ev = row.get("techset_evidence") or {}
+        families[ev.get("family") or "UNKNOWN"] = families.get(ev.get("family") or "UNKNOWN", 0) + 1
+        if ev.get("alpha_semantics_gap"):
+            gaps[ev["alpha_semantics_gap"]] = gaps.get(ev["alpha_semantics_gap"], 0) + 1
+        if ev.get("unconverted_behaviour"):
+            behaviours[ev["unconverted_behaviour"]] = behaviours.get(ev["unconverted_behaviour"], 0) + 1
+    report["techset_family_counts"] = families
+    report["alpha_semantics_gap_counts"] = gaps
+    report["unconverted_behaviour_counts"] = behaviours
+    tmp = output.with_name(output.name + ".%d.tmp" % os.getpid())
+    tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, output)
+    summary.update(techset_family_counts=families, alpha_semantics_gap_counts=gaps)
+    return summary
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         raise SystemExit("usage: py -3.12 tools/bw_material_converter.py <materials.json> <report.json>")

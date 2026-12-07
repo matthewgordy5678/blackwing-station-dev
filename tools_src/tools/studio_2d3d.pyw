@@ -532,6 +532,11 @@ class MapDesigner:
         if not p:
             return
         import subprocess
+        if getattr(sys, "frozen", False):
+            mm = os.path.join(os.path.dirname(sys.executable), "Blackwing Map Maker.exe")
+            if os.path.isfile(mm):
+                subprocess.Popen([mm, p], cwd=os.path.dirname(mm))
+                return
         exe = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
         subprocess.Popen([exe if os.path.isfile(exe) else sys.executable, os.path.join(HERE, "map_maker.pyw"), p],
                          cwd=HERE)

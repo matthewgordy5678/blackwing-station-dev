@@ -106,7 +106,7 @@ def make(glb, r, folder, out, gain=4.0, sky_gain=12.0, sky=(.55, .62, .75), cap=
     mp, work = R.Map(glb), os.path.join(out, '_work_' + folder)
     shutil.rmtree(work, ignore_errors=True)
     tex = os.path.join(work, 'textures')
-    os.makedirs(tex)
+    os.makedirs(tex, exist_ok=True)                                         # 12-06: rmtree can leave a locked file behind (it ignores errors)
     own_src = src is None
     src = src or F.Source()
     things, bad, sides = [], [], {}

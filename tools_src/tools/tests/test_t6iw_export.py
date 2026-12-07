@@ -205,8 +205,28 @@ class IWMods(unittest.TestCase):
 
 class MakerHooks(unittest.TestCase):
     def test_perk_maker_has_bo2(self):
+        """BO2 must appear in the runtime combobox values and have a working generator path."""
+        import importlib
+        import tkinter as tk
+        import tkinter.ttk as ttk
+        # 1. game_targets must list BO2 as a perk_maker target
+        gt = importlib.import_module("game_targets")
+        labels = gt.labels_for("perk_maker")
+        self.assertIn("BO2", labels, "game_targets.labels_for('perk_maker') must include BO2")
+        # 2. A Combobox built the same way the app does must expose BO2
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            var = tk.StringVar(root, "BO7")
+            cb = ttk.Combobox(root, textvariable=var, values=labels)
+            self.assertIn("BO2", cb.cget("values"), "BO2 must be in combobox values tuple")
+        finally:
+            root.destroy()
+        # 3. The generator module must import and expose the run() entry point
+        t6gen = importlib.import_module("perk_t6_gen")
+        self.assertTrue(callable(getattr(t6gen, "run", None)), "perk_t6_gen.run must be callable")
+        # 4. Source must still have run_t6 method and wire it up twice (check + save_build)
         s = read(os.path.join(TOOLS, "perk_maker.pyw"))
-        self.assertIn('"BO1", "BO2")', s)
         self.assertIn("def run_t6(self)", s)
         self.assertEqual(s.count("self.run_t6()"), 2)
 

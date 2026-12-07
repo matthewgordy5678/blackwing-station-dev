@@ -329,6 +329,36 @@ def _write_json_atomic(out_path: str | os.PathLike, report: dict) -> None:
             temp_path.unlink(missing_ok=True)
 
 
+def _pose_validation(glb_path, structurally_valid: bool, animations: int, skins: int) -> dict:
+    """Toolchain modernization (Claude 2, 2026-12-06): the verified pose checks of tools/bw_asset_readers.py, reused here
+    instead of re-implemented. Only for a structurally valid, skinned, animated GLB; any failure is reported, never raised.
+      faces          share of triangles facing outward (SEModel/XMODEL_BIN order is clockwise; inside-out models are culled)
+      jumps          intentional part hides vs invalid stretch/spike (sampled with the GLB's LINEAR interpolation)
+      bone_length    bones whose length leaves the bind pose (wrong units are caught here)
+      wrist_gap_cm   wrist-to-gun-bone distance (wrong anim space is caught here)
+      anim_conventions  space / rotation / unit scale recorded by the builder, with its evidence"""
+    if not structurally_valid or not animations or not skins:
+        return {"status": "not_evaluated", "reason": "needs a structurally valid GLB with a skin and an animation"}
+    try:
+        import bw_asset_readers as readers
+        v = readers.validate_glb(str(glb_path))
+        conventions = readers.glb_frames(str(glb_path))["extras"].get("anim_conventions")
+    except Exception as exc:  # noqa: BLE001 - reported in the evidence, never raised
+        return {"status": "not_evaluable", "reason": "%s: %s" % (type(exc).__name__, str(exc)[:200])}
+    problems = []
+    if v["faces"]["share"] is not None and v["faces"]["share"] < 0.95:
+        problems.append("inside_out_faces")
+    if v["invalid_jump_count"]:
+        problems.append("invalid_bone_jumps")
+    if v["bone_length"]["bones_off_bind"]:
+        problems.append("bones_off_bind_length")
+    return {"status": "checked" if not problems else "problems_found", "problems": problems,
+            "faces": v["faces"], "invalid_jump_count": v["invalid_jump_count"], "invalid_jumps": v["invalid_jumps"][:5],
+            "intentional_jump_bones": v["intentional_jump_bones"], "bones_off_bind": v["bone_length"],
+            "wrist_gap_cm": v["wrist_gap_cm"], "anim_conventions": conventions,
+            "level": "offline sampled pose check; not Godot or BO7 playback"}
+
+
 def inspect_glb_rig(glb_path: str, out_path: str) -> dict:
     document = _read_glb_json(glb_path)
     validation = _validate_document(document)
@@ -359,6 +389,7 @@ def inspect_glb_rig(glb_path: str, out_path: str) -> dict:
         "mapping_mode": "name_based_inventory_only_no_animation_retargeting",
         "bo7_runtime_anim_status": "NOT_TESTED_REQUIRES_AUTHORIZED_LIVE_XANIM_TEST",
         "godot_runtime_anim_status": "GLTF_STRUCTURE_INSPECTED_NOT_RUN_IN_GODOT",
+        "pose_validation": _pose_validation(glb_path, validation["valid"], len(animations), len(skins)),
     }
     _write_json_atomic(out_path, report)
     return {
@@ -369,6 +400,7 @@ def inspect_glb_rig(glb_path: str, out_path: str) -> dict:
         "structurally_valid": validation["valid"],
         "validation_errors": len(validation["errors"]),
         "validation_warnings": len(validation["warnings"]),
+        "pose_status": report["pose_validation"]["status"],
         "out": str(out_path),
     }
 

@@ -24,7 +24,7 @@ old way). install moves it into gsc_src first (the newer of the two copies wins,
 nothing written the old way is lost; it just costs a slot until the next install.
 A source that does not compile on its own is left OUT of its bundle and kept as its own loose script (the same
 thing that happened before bundling: only that file fails), so one broken maker never takes the others down.
-Checks per bundle: acts gscc -g bo7_19 -p pc, gscd -a with 0 GetZero, and the Kronos compile itself
+Checks per bundle: acts gscc -g bo7 -p pc, gscd -a with 0 GetZero, and the Kronos compile itself
 (acts gscc -g bo7 -p bo7 --name custom_scripts/<bundle>.gsc, the exact line Kronos runs) whose .gscc goes into
 scripts\\compiled\\ so the match load does not have to compile it.
 Backups: tools\\bw_backup.py label gsc_bundle. Exit code 0 = ok, 1 = a problem (printed).
@@ -306,9 +306,9 @@ def check_gsc(path, work, kronos_name=None):
     os.makedirs(work, exist_ok=True)
     base = os.path.join(work, stem + "_pc")
     t0 = time.time()
-    code, out = run([ACTS, "-t", "gscc", "-g", "bo7_19", "-p", "pc", "-o", base, path])
+    code, out = run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, path])
     if code != 0 or not os.path.isfile(base + ".gscc"):
-        return {"ok": False, "detail": "acts gscc -g bo7_19 failed: " + out.strip()[-600:], "gscc": None}
+        return {"ok": False, "detail": "acts gscc -g bo7 failed: " + out.strip()[-600:], "gscc": None}
     asm = base + "_asm"
     run([ACTS, "-t", "gscd", "-a", "-o", asm, base + ".gscc"])
     zero, files = 0, 0

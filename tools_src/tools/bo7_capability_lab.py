@@ -41,11 +41,15 @@ FLAGS = ("built", "tested", "live")
 
 def load():
     d = T.jload(MATRIX, None)
-    if not d:
+    if not isinstance(d, dict) or not isinstance(d.get("rows"), list):
         raise RuntimeError("the list is missing: " + MATRIX)
     for r in d["rows"]:
-        if r["state"] not in STATES or any(k not in r for k in ("id", "area", "what", "why", "needs") + FLAGS):
-            raise RuntimeError("bad row in the list: %s" % r.get("id"))
+        if not isinstance(r, dict) or r.get("state") not in STATES or any(k not in r for k in ("id", "area", "what", "why", "needs") + FLAGS):
+            raise RuntimeError("bad row in the list: %s" % (r.get("id") if isinstance(r, dict) else r))
+    for section, keys in (("folders", ("folder", "read", "what")), ("attempts", ("way", "result", "needs"))):
+        items = d.get(section)
+        if not isinstance(items, list) or any(not isinstance(i, dict) or any(k not in i for k in keys) for i in items):
+            raise RuntimeError("bad %s in the list: %s" % (section, MATRIX))
     return d
 
 
@@ -557,7 +561,6 @@ def learn(path=None):
             st, live, text = got[r["id"]]
             r.update(state=st, live=live, game_said="%s (%s)" % (text, time.strftime("%Y-%m-%d")))
             said.append("%s: %s" % (r["what"], st))
-    T.jsave(MATRIX, d)
     camos = {str(x): int(k[5:]) for k, x in v.items() if re.fullmatch(r"camo_\d+", k)}
     if camos:
         T.jsave(C.NAMES, dict(sorted(camos.items(), key=lambda x: x[1])))
@@ -565,6 +568,7 @@ def learn(path=None):
     if "done" not in v:
         said.append("the match stopped before the end: last step " + max((k for k in v if k.startswith("step_")), default="?"))
     write_doc(d)
+    T.jsave(MATRIX, d)
     return said
 
 

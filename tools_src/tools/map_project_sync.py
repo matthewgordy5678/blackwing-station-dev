@@ -207,6 +207,11 @@ def export_package(project, destination) -> dict:
     target = Path(destination)
     if target.suffix.lower() != ".bwproject":
         raise ProjectPackageError("Choose a .bwproject file name.")
+    try:
+        import storage_manager as _sm
+        _sm.require_space(target.parent, _sm._SPACE_MINIMUMS["conversion_gb"], "map project export")
+    except ImportError:
+        pass
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     try:
@@ -228,6 +233,11 @@ def save_received(project, destination, overwrite=False) -> dict:
     target = Path(destination)
     if target.suffix.lower() != ".json":
         raise ProjectPackageError("A Map Maker project must be saved as a .json file.")
+    try:
+        import storage_manager as _sm
+        _sm.require_space(target.parent, _sm._SPACE_MINIMUMS["conversion_gb"], "map project save")
+    except ImportError:
+        pass
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists() and not overwrite:
         raise ProjectPackageError("That project file already exists. Choose another name; the existing project was not changed.")

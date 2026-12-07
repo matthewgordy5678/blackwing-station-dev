@@ -16,7 +16,29 @@
     "tools\\asset_loading_backends.py",
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",
-    "tools\\game_targets.py"
+    "tools\\game_targets.py",
+    "tools\\augment_symbols.py",
+    "tools\\bo3_target.py",
+    "tools\\bo3_weapons_to_bo7.py",
+    "tools\\box_maker_core.py",
+    "tools\\bw_backup.py",
+    "tools\\economy_core.py",
+    "tools\\edit_lock.py",
+    "tools\\gun_tool_core.py",
+    "tools\\items_gen.py",
+    "tools\\make_augment_icons.py",
+    "tools\\oldcod_target.py",
+    "tools\\perktest_gen.py",
+    "tools\\port_bo3_map_oldcod.py",
+    "tools\\research_to_lua.py",
+    "tools\\t6iw_target.py",
+    "tools\\weapon_build.py",
+    "tools\\workbench_core.py",
+    "tools\\zm_oldcod_gen.py",
+    "tools\\iw_mods_gen.py",
+    "tools\\perk_bo3_gen.py",
+    "tools\\perk_oldcod_gen.py",
+    "tools\\perk_t6_gen.py"
   ],
   "tests": "tools\\tests\\test_perk_maker.py",
   "needs": "Python 3.12 + Pillow + lupa (the exe carries them); acts.exe for the GSC compile check",
@@ -35,5 +57,15 @@
   "kronos_optional": true,
   "data_files": [
     "data\\game_targets.json"
-  ]
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
 }

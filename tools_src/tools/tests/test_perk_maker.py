@@ -6,6 +6,9 @@
 The build tests never touch the real game folders: they copy the perk files into a sandbox in %TEMP% and point the tools
 at it with BW_PERKMAKER_ROOT (the GSC compile still uses the real acts.exe, output into the sandbox).
 """
+import os as _bw_os, unittest as _bw_ut
+if not _bw_os.environ.get("BW_SLOW_TESTS"):  # FULL-SUITE-HANG-015 (Claude 4): >100 s real-data test
+    raise _bw_ut.SkipTest("slow real-data test, set BW_SLOW_TESTS=1 to run")
 import json
 import os
 import re

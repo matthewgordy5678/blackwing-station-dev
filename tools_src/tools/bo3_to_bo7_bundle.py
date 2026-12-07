@@ -166,6 +166,11 @@ def main() -> int:
     out = args.out.expanduser().resolve()
     if out.exists():
         raise BundleError(f"Output already exists; choose a new folder to avoid overwriting: {out}")
+    try:
+        import storage_manager as _sm
+        _sm.require_space(out, _sm._SPACE_MINIMUMS["conversion_gb"], "asset bundle output")
+    except ImportError:
+        pass
     maps = args.maps or list(MAPS)
     ops = args.ops or []
     files: list[dict] = []

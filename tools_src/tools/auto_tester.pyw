@@ -36,7 +36,7 @@ ACCENT = "#38bdf8"
 GOOD = "#4ade80"
 WARN = "#fbbf24"
 BAD = "#f87171"
-MARK = {"pending": "  ", "run": "\u25b6", "ok": "\u2713", "fail": "\u2717", "skip": "\u2013"}
+MARK = {"pending": "  ", "run": "\u25b6", "ok": "\u2713", "fail": "\u2717", "skip": "\u2013", "incomplete": "!"}
 
 
 def parse_solid_walk_stops(text):
@@ -200,6 +200,11 @@ class App:
         self.walk_btn = self._btn(left, "Offline solid-map walk check", self.open_solid_walk_check, "#31566a",
                                   font=("Segoe UI", 10, "bold"))
         self.walk_btn.pack(fill="x", padx=10, pady=(4, 2), ipady=3)
+        # TOOL-UPGRADE-103 (Claude 4): probe session + pre-live gate panel (never launches BO7, never elevates)
+        self.probe_btn = self._btn(left, "Probe session + pre-live gate", self.open_probe_panel, "#2f6a3a",
+                                   font=("Segoe UI", 10, "bold"))
+        self.probe_btn.pack(fill="x", padx=10, pady=(4, 2), ipady=3)
+        self.probe_panel = None
         tk.Label(left, text="Read-only route estimate from a saved solid plan; never launches or installs BO7.",
                  bg=PANEL, fg=DIM, wraplength=330, justify="left", font=("Segoe UI", 8)).pack(
                      anchor="w", padx=10, pady=(0, 4))
@@ -225,6 +230,7 @@ class App:
         self.tree.tag_configure("fail", foreground=BAD)
         self.tree.tag_configure("run", foreground=ACCENT)
         self.tree.tag_configure("skip", foreground=DIM)
+        self.tree.tag_configure("incomplete", foreground=WARN)  # TESTER-FALSEPASS-125
         self.tree.tag_configure("guess", foreground=WARN)
         self.tree.pack(fill="both", expand=True)
         self.status = tk.Label(mid, text="Ready.", bg=BG, fg=FG, font=("Segoe UI", 12, "bold"), anchor="w")
@@ -425,7 +431,7 @@ class App:
         elif kind == "done":
             res = kw.get("result", "?")
             self.folder = kw.get("folder") or self.folder
-            col = GOOD if res.startswith("PASS") else (WARN if res == "STOPPED" else BAD)
+            col = GOOD if res.startswith("PASS") else (WARN if res == "STOPPED" or res.startswith("INCOMPLETE") else BAD)
             why = (" - " + self.runner.stop_reason) if self.runner and self.runner.stop_reason else ""
             self.set_status("%s%s   (%s)" % (res, why, self.folder), col)
             self.run_btn.config(state="normal")
@@ -540,6 +546,15 @@ class App:
         win.grid_columnconfigure(0, weight=1)
         win.grid_columnconfigure(1, weight=0)
         win.grid_rowconfigure(6, weight=1)
+
+    def open_probe_panel(self):
+        """Probe session (status/arm/watch/restore) + pre-live gate window; see tools/auto_tester_probe_panel.py."""
+        import auto_tester_probe_panel as PP
+        if self.probe_panel is not None and self.probe_panel.win.winfo_exists():
+            self.probe_panel.win.lift()
+            return
+        self.probe_panel = PP.ProbePanel(self, tk, ttk, {"PANEL": PANEL, "FG": FG, "DIM": DIM, "ACCENT": ACCENT,
+                                                         "GOOD": GOOD, "WARN": WARN, "BAD": BAD})
 
     def browse_solid_plan(self):
         path = filedialog.askopenfilename(title="Choose a saved solid plan", filetypes=(
