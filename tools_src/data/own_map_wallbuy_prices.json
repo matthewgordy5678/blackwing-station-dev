@@ -78,6 +78,17 @@
    "smg_standard": 1250,
    "smg_thompson": 1750,
    "smg_versatile": 1300
+  },
+  "zm_battlefront_outbreak": {
+   "ar_famas": 2000,
+   "ar_marksman": 500,
+   "ar_standard": 1400,
+   "pistol_burst": 500,
+   "shotgun_pump": 750,
+   "smg_fastfire": 1250,
+   "smg_standard": 1250,
+   "smg_versatile": 1300,
+   "t4_ppsh": 1500
   }
  }
 }

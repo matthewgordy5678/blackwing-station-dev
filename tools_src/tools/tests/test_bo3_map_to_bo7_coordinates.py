@@ -9,6 +9,14 @@ import contextlib
 import io
 import os
 import subprocess
+import os as _os289, sys as _sys289  # ACTS-LOCK-TESTS-289
+_t289 = _os289.path.dirname(_os289.path.dirname(_os289.path.abspath(__file__)))
+if _t289 not in _sys289.path:
+    _sys289.path.insert(0, _t289)
+try:  # ACTS-LOCK-TESTS-289: acts.exe runs under the shared acts lock (bw_acts_lock); other commands pass through
+    from bw_acts_lock import subprocess_run as _acts_run
+except ImportError:  # pragma: no cover - tool copied without bw_acts_lock: old behaviour
+    _acts_run = subprocess.run
 import sys
 import tempfile
 import unittest
@@ -69,7 +77,9 @@ class LegacyExporterCoordinateTests(unittest.TestCase):
         self.assertNotIn("@PLAYER_STEP_X@", source)
         self.assertNotIn("@UNIT_SCALE@", source)
         self.assertIn("level.bw_fixture_start = level.bw_fixture_base + (5, -3, 2);", source)
-        self.assertIn("level.bw_fixture_pi * 0, level.bw_fixture_pi * 96, 16", source)
+        # 242b (GetZero fix): a zero player step is written int("0"), never "pi * 0"
+        self.assertIn('(int("0"), level.bw_fixture_pi * 96, 16)', source)
+        self.assertNotIn("level.bw_fixture_pi * 0,", source)
         self.assertIn('level.bw_fixture_m.angles = (int("0"), float("90"), int("0"));', source)
         self.assertIn("level.bw_fixture_zs_pos[level.bw_fixture_zs_pos.size] = level.bw_fixture_base +", source)
         self.assertIn("shared-transform offset", source)
@@ -84,7 +94,7 @@ class LegacyExporterCoordinateTests(unittest.TestCase):
             source_path = os.path.join(temp, "zm_blackwing_fixture.gsc")
             exporter.write_gsc(source_path, "fixture", "Fixture", "zm_sat_hornet", (100, 200, 30), "start",
                                False, [], [], [], [], [], [], [], ["hall"], coordinate_transform=tx)
-            result = subprocess.run([acts, "gscc", "-g", "bo7_19", "-p", "pc", "-o",
+            result = _acts_run([acts, "gscc", "-g", "bo7_19", "-p", "pc", "-o",
                                      os.path.join(temp, "compiled"), source_path],
                                     capture_output=True, text=True, timeout=90)
         self.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-3000:])

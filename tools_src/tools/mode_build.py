@@ -32,6 +32,10 @@ import os
 import re
 import shutil
 import subprocess
+try:  # ACTS-LOCK-TESTS-289: acts.exe runs under the shared acts lock (bw_acts_lock); other commands pass through
+    from bw_acts_lock import subprocess_run as _acts_run
+except ImportError:  # pragma: no cover - tool copied without bw_acts_lock: old behaviour
+    _acts_run = subprocess.run
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -199,7 +203,7 @@ def step(name, ok, detail=""):
 
 
 def run(cmd, cwd=None, timeout=600):
-    r = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout, creationflags=NOWIN,
+    r = _acts_run(cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout, creationflags=NOWIN,
                        errors="replace")
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 

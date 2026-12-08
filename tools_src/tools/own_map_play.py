@@ -163,6 +163,12 @@ def put_in(maps, game=GAME, zones=ZONES, staged=STAGED, keep=KEEP, dry=False, lo
         n = G.slot_report(k)['count']
         if n + 1 > G.SLOT_CAP:
             raise Stop('BO7 has no room for one more script (%d of %d are used). Switch a mod off first.' % (n, G.SLOT_CAP))
+    import bw_zone_gate as ZG                                                    # ZONE-NAME-GATE-301: every zone must pass as kmod_<folder>
+    for f in copy:
+        try:
+            ZG.require_dir(os.path.join(zones, f), f)
+        except ZG.ZoneGateRefused as e:
+            raise Stop(str(e))
     log('parts to copy: %d of %d, out: %s' % (len(copy), len(fs), ', '.join(old) or 'nothing'))
     if dry:
         return {'copy': copy, 'out': old}

@@ -164,6 +164,8 @@ def put(src, mods=MODS, backups=BACKUPS):
     if bo7_running():
         raise RuntimeError("BO7 is running. Close it first.")
     to, n = os.path.join(mods, os.path.basename(src.rstrip("/\\"))), None
+    import bw_zone_gate as ZG                                                    # ZONE-NAME-GATE-301 (a RuntimeError)
+    ZG.require_dir(src, os.path.basename(to))
     if same_tree(src, to):
         return to, None                                                          # already in: no copy and no backup of hundreds of MB
     if os.path.isdir(to):

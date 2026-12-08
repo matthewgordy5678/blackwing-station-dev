@@ -26,6 +26,10 @@ import os
 import re
 import shutil
 import subprocess
+try:  # ACTS-LOCK-TESTS-289: acts.exe runs under the shared acts lock (bw_acts_lock); other commands pass through
+    from bw_acts_lock import subprocess_run as _acts_run
+except ImportError:  # pragma: no cover - tool copied without bw_acts_lock: old behaviour
+    _acts_run = subprocess.run
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -433,7 +437,7 @@ def gen_gsc(data):
 # ===================================================================================================== compile check
 def run(cmd, cwd=None):
     try:
-        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        p = _acts_run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            creationflags=NOWIN, timeout=180)
         return p.returncode, (p.stdout or "") + (p.stderr or "")
     except (OSError, subprocess.SubprocessError) as e:

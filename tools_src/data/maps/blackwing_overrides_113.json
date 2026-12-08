@@ -1,0 +1,116 @@
+{
+ "_note": "STATION-PRESET-113 (Claude 5, 12-07): Station 2l4/2l5/2l6 hand edits as generator data (Claude 6 design via Claude 1). Frame: dx,dy = BO3 - (1728,-256).",
+ "door_flags": {
+  "hub_zone|hangar_zone": "power",
+  "armory_zone|droid_workshop_zone": "sealed",
+  "power_zone|reactor_zone": "sealed",
+  "hub_zone|barracks_zone": "sealed",
+  "hub_zone|tunnels_zone": "sealed",
+  "hub_zone|mess_hall_zone": "sealed",
+  "hangar_zone|bridge_zone": "sealed",
+  "hangar_zone|cargo_zone": "sealed",
+  "hangar_zone|decon_zone": "sealed",
+  "detention_zone|stasis_zone": "sealed",
+  "detention_zone|security_hub_zone": "sealed"
+ },
+ "split_start": {
+  "even": "start_zone",
+  "odd": "armory_zone",
+  "even_at": [
+   -2048,
+   0
+  ],
+  "_note": "even_at = BO3 initial_spawn (-320,-256) in the row frame; odd players at the start marker (Armory)"
+ },
+ "start_open": [
+  "armory_zone",
+  "start_zone"
+ ],
+ "one_box": true,
+ "window_rows": [
+  "vault_zone,1056.0,-224.0,0.0",
+  "vault_zone,1120.0,-224.0,0.0",
+  "armory_zone,-288.0,480.0,0.0",
+  "armory_zone,-288.0,544.0,0.0",
+  "detention_zone,-2656.0,2016.0,0.0",
+  "detention_zone,-2592.0,2016.0,0.0",
+  "hangar_zone,-2016.0,4768.0,0.0",
+  "hangar_zone,-1952.0,4768.0,0.0",
+  "hangar_zone,-1504.0,4768.0,0.0",
+  "hangar_zone,-1440.0,4768.0,0.0",
+  "hub_zone,-864.0,2784.0,0.0",
+  "hub_zone,-864.0,2848.0,0.0",
+  "hub_zone,-2016.0,2208.0,0.0",
+  "hub_zone,-1952.0,2208.0,0.0",
+  "power_zone,-32.0,2784.0,0.0",
+  "power_zone,-32.0,2848.0,0.0",
+  "power_zone,-32.0,3296.0,0.0",
+  "power_zone,-32.0,3360.0,0.0",
+  "start_zone,-1120.0,-32.0,0.0",
+  "start_zone,-1120.0,32.0,0.0",
+  "start_zone,-1568.0,-352.0,0.0",
+  "start_zone,-1504.0,-352.0,0.0"
+ ],
+ "stockfor": {
+  "_note": "PROPOSED placements: BO3 Station has no fixed stock perk spots (perks.json gives only a room; perk_machine_slots deals machines each round). Placed beside the room's custom perk crates. Stamin-Up's room (barracks) is not built: left out until it is. Prices = BO7 stock (bw_stock_prices) via stockfor.",
+  "rows": [
+   [
+    "quick_revive",
+    "specialty_quickrevive",
+    "start_zone",
+    -1920,
+    750,
+    0,
+    "Quick Revive"
+   ],
+   [
+    "juggernog",
+    "specialty_juggernog",
+    "hub_zone",
+    -2240,
+    3822,
+    0,
+    "Juggernog"
+   ],
+   [
+    "speed_cola",
+    "specialty_speedcola",
+    "hub_zone",
+    -2112,
+    3822,
+    0,
+    "Speed Cola"
+   ],
+   [
+    "double_tap",
+    "specialty_d_mod",
+    "power_zone",
+    704,
+    3566,
+    0,
+    "Double Tap"
+   ],
+   [
+    "mule_kick",
+    "specialty_z_mod",
+    "hangar_zone",
+    -2240,
+    6382,
+    0,
+    "Mule Kick"
+   ],
+   [
+    "deadshot_daiquiri",
+    "specialty_deadshot",
+    "armory_zone",
+    0,
+    750,
+    0,
+    "Deadshot Daiquiri"
+   ]
+  ]
+ },
+ "_note_deckfix": "STATION-DECK-FIX (Claude 1 decision after STATION-DECKS-251): 'move' = the 214 rev-1 box move; 'extra_floor_rows' = Claude 5's 14 strip rows (strips_v2, checked non-overlapping) under the machines past the room decks; the box needs none after the move.",
+ "move": [{"kind": "box", "xy": [-2992.0, 1180.0], "to": [-2992.0, 1204.0], "lists": ["mach", "mdata", "mrows"], "why": "STATION-FLOOR-214 rev 1 (Claude 1): +24 y so the whole crate sits on detention deck #53"}],
+ "extra_floor_rows": ["me_corrugated_metal4x8,-2235.2,409.0,-0.73,0,0,90,1.47", "me_corrugated_metal4x8,68.8,2688.0,-0.73,0,0,90,1.47", "me_corrugated_metal4x8,1080.5,3072.0,-0.68,0,0,90,1.36", "me_corrugated_metal4x8,-2560.0,6389.0,-0.52,0,90,90,1.04", "me_corrugated_metal4x8,-1920.0,6389.0,-0.52,0,90,90,1.04", "me_corrugated_metal4x8,-1536.0,6389.0,-0.52,0,90,90,1.04", "me_corrugated_metal4x8,-1216.0,6389.0,-0.52,0,90,90,1.04", "me_corrugated_metal4x8,-896.0,6389.0,-0.52,0,90,90,1.04", "me_corrugated_metal4x8,-3008.0,1909.0,-0.52,0,90,90,1.04", "me_corrugated_metal4x8,-2752.0,1909.0,-0.52,0,90,90,1.04", "me_corrugated_metal4x8,-2496.0,1909.0,-0.52,0,90,90,1.04", "me_corrugated_metal4x8,-2240.0,1909.0,-0.52,0,90,90,1.04", "me_corrugated_metal4x8,-1913.3,750.0,-0.53,0,0,90,1.06", "me_corrugated_metal4x8,-2240.0,6389.0,-0.52,0,90,90,1.04"]
+}

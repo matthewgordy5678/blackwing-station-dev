@@ -33,12 +33,30 @@ PRESETS = {
     # frame's start point = the installed blackwing_rooms frame. Without it the shared resolver picks the saved Map Maker
     # anchor (data/maps/imp_mustafar.json, OBJ frame, -944,-3504,118) and every row moves by (-16,-16,+10).
     "mustafar": dict(folder="mustafar", bo7map="zm_sat_hornet", title="Mustafar",
-                     anchor_bo3=(-960.0, -3520.0, 128.0),
                      rooms=["hangar", "pad_overlook", "hangar_ramp", "hangar_halls", "hall_ribbed_1", "control",
-                            "control_middle", "control2_stairs", "control02", "walkway", "lava_stairs", "lava_hall"]),
+                            "control_middle", "control2_stairs", "control02", "walkway", "lava_stairs", "lava_hall"],
+                     # 072: frame 036 (BO3 + 960,3520,-128) and the 2y/065 hand edits as data
+                     anchor_bo3=(-960.0, -3520.0, 128.0), legacy_frame036=True,
+                     # MUSTAFAR-REGEN-242c (Claude 2 243): door rows at the trigger bbox bottom (gate base on the floor)
+                     door_base_z=True,
+                     # MUSTAFAR-REGEN-242d (243 floor check): 3 doors whose trigger bottom is off the floor -> floor z (BO3)
+                     door_floor_z={(-640, -1792): 46.0, (0, 1472): 46.0, (32, 2816): 14.0},
+                     overrides="data/maps/mustafar_overrides_065.json",
+                     # 072b: runbook 2y3 MUSTAFAR-PERK-ROTATION-074 (appended GSC, called when play turns on)
+                     extra_gsc="data/maps/mustafar_perk_rotation_074.gsc", play_on_call="rot_setup",
+                     # MULTIGATE-260 (Claude 7 258/259): hall_ribbed_1 only (256 opening); wider doors stay 1 gate until a live
+                     # test shows a scaled gate keeps its collision
+                     multigate=dict(n=3, rooms=["hall_ribbed_1"])),
     # Blackwing Station: Star-Destroyer-style interiors -> Paradox Junction-style sci-fi map (zm_sat_ruby:
     # machines, pipes, wires, server consoles, armillary/organ tech loaded there).
-    "blackwing": dict(folder="blackwing", bo7map="zm_sat_ruby", title="Blackwing Station", rooms="auto"),
+    "blackwing": dict(folder="blackwing", bo7map="zm_sat_ruby", title="Blackwing Station", rooms="auto",
+                      # 113: frame of the installed 2l line (BO3 start point 1728,-256 = offset 0,0), as Mustafar 036
+                      anchor_bo3=(1728.0, -256.0, 0.0), legacy_frame036=True,
+                      # 113: runbook 2l4/2l5/2l6 hand edits + G6 stock perks as data (STATION-PARITY-105)
+                      overrides="data/maps/blackwing_overrides_113.json",
+                      multigate=dict(n=3),                 # MULTIGATE-260: 3 gates per played door (258: 256 openings)
+                      # STATION-GUM-018: the BO3 Station GobbleGum machine (2l row); other presets leave it out
+                      gum=True),
     # Harvest Feast (Thanksgiving village): farm/barn/kitchen props load on zm_sat_firefly (hay bales, wood barrels,
     # wheelbarrows, baskets, benches, corn bushes, gas lanterns).
     "harvest_feast": dict(folder="harvest", bo7map="zm_sat_firefly", title="Harvest Feast", rooms="auto"),
@@ -57,7 +75,7 @@ POST_FALLBACK = "sat_storage_steel_drum_rusted_01"     # Every mode
 DOOR = "t10_zm_door_metal_gate_01"                     # Zombies: all maps
 MARK = {"start": "prop_flag_neutral", "perk": "sat_zm_large_ammo_crate", "wallbuy": "military_dom_flag_neutral",
         "box": "military_loot_crate_01_br", "pap": "sat_storage_steel_drum_rusted_01",
-        "power": "decor_barrel_metal_rusty_01"}         # all Every mode / all maps
+        "power": "decor_barrel_metal_rusty_01", "gum": "sat_zm_large_ammo_crate"}         # all Every mode / all maps
 SKIP_RE = re.compile(r"_bldg_|_ship_|speeder|rancor|skeleton|excrement|_cable|vent_ceiling|sfx_|mando_helmet|gum_stand")
 
 # Layer 2: exact per-model choices (kept from mustafar_to_kronos.py), used when loadable on the target map.
@@ -426,6 +444,8 @@ def room_items(d):
             it.append(("pap", "pack_a_punch", pf["origin"], pf))
         if "power_switch" in pf["model"]:
             it.append(("power", "power_switch", pf["origin"], pf))
+        if "vending_bgb_machine" in pf["model"]:                          # STATION-GUM-018: BO3 GobbleGum machine
+            it.append(("gum", "gobblegum", pf["origin"], pf))
     return it
 
 
@@ -450,7 +470,7 @@ def importance(d):
     s = 0.0
     s += 100 if d["player_start_points"] else 0
     for k, _w, _o, _e in room_items(d):
-        s += {"pap": 80, "power": 40, "box": 12, "perk": 6, "wallbuy": 4, "door": 1}[k]
+        s += {"pap": 80, "power": 40, "box": 12, "perk": 6, "wallbuy": 4, "door": 1, "gum": 6}[k]
     s += min(len(d["models"]), 20) * 0.2
     return s
 
@@ -494,7 +514,8 @@ def auto_rooms(rooms, budget):
                 look = max([look] + [importance(rooms[x]) * 0.6 ** (depth - 1) for x in ring])
             return (importance(rooms[o]) + 0.7 * look) / math.sqrt(max(1, room_cost(rooms[o])))
         best = None
-        for o in sorted(front, key=score, reverse=True):
+        # 096: equal scores fall back to the room name; a set's order changes with PYTHONHASHSEED (str hash randomisation)
+        for o in sorted(front, key=lambda o: (-score(o), o)):
             if used + room_cost(rooms[o]) <= cap:
                 best = o; break
         if not best:
@@ -518,7 +539,8 @@ def l2_choice(bo3, ok):
 
 
 WALL_PRICES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "own_map_wallbuy_prices.json")
-WALL_PRICE_MAP = {"mustafar": "zm_battlefront_mustafar", "harvest_feast": "zm_harvest_feast"}
+WALL_PRICE_MAP = {"mustafar": "zm_battlefront_mustafar", "harvest_feast": "zm_harvest_feast",
+                  "blackwing": "zm_battlefront_outbreak"}   # STATION-113-FAILS: 2l3 Station table (Claude 6)
 
 
 def wall_price(key, what, default):
@@ -586,6 +608,227 @@ def _gsc_number(value):
     """Format finite transformed values without tiny trigonometric zero artifacts."""
     value = float(value)
     return "%g" % (0.0 if abs(value) < 1e-9 else value)
+
+
+def _step_expr(F, step):
+    """KR001: a literal 0 compiles to GetZero (undefined) in Kronos, so a zero step becomes int("0")."""
+    v = 0.0 if abs(step) < 1e-9 else float(step)
+    return 'int("0")' if v == 0 else "level.%s_pi * %s" % (F, _gsc_number(v))
+
+
+def _legacy_frame036(hdr, body, F):
+    """072: identity-transform output in the frame-036 form installed by runbook 2y (start-point anchored)."""
+    swaps = [
+        (hdr, "world spot for the shared BO3 map anchor (default", "world spot for the BO3 start point (default"),
+        (hdr, "//                                 The shared position offset is applied to the full layout, including the player start. Pick a flat\n"
+              "//                                 spot with navmesh around the transformed start point.\n",
+              "//                                 Pick a flat spot with navmesh around it.\n"),
+    ]
+    for _, a, b in swaps:
+        assert a in hdr, a
+        hdr = hdr.replace(a, b)
+    hdr = re.sub(r"// Shared transform: [^\n]*\n// Source anchor basis: [^\n]*\n", "", hdr)
+    hdr = re.sub(r"\(shared-transform offset from source anchor \(([^)]*)\)\)", r"(offset from the BO3 start point (\1), inches)", hdr)
+    body = body.replace("level.%s_start = level.%s_base + (0, 0, 0);" % (F, F), "level.%s_start = level.%s_base;" % (F, F))
+    stub = ('        if (float("1") != 1)\n        {\n            level.%s_m setscale(float("1"));\n        }\n' % F)
+    body = body.replace(stub, "")
+    body = body.replace('        level.%s_m.angles = (int("0"), float("0"), int("0"));\n' % F,
+                        '        if (level.%s_f.size > 9)\n        {\n            level.%s_m.angles = (int("0"), float(level.%s_f[9]), int("0"));\n        }\n' % (F, F, F))
+    body = body.replace("< 9216 &&", "< 96 * 96 &&")
+    return hdr, body
+
+
+
+def _one(body, a, b):
+    assert body.count(a) == 1, "113 hook not found once: %r" % a[:80]
+    return body.replace(a, b)
+
+
+def _multigate_gsc(body, F, title):
+    """MULTIGATE-260: spawn <F>_gate_rows next to their door; delete them with the door and on play off."""
+    T = lambda t: t.replace("@F@", F).replace("@T@", title).replace("@DOOR@", DOOR)
+    a = T('        level.@F@_m.@F@_zb = level.@F@_f[2];\n')
+    body = _one(body, a, a + T('        level.@F@_m.@F@_gk = level.@F@_f[3] + "," + level.@F@_f[4] + "," + level.@F@_f[5];\n'))
+    a = T('    level.@F@_rows = @F@_machine_rows();\n')
+    body = _one(body, a, T(
+        '    // MULTIGATE-260: extra gates (solid, not usable), each tied to its door by the door offset\n'
+        '    level.@F@_gents = [];\n'
+        '    level.@F@_rows = @F@_gate_rows();\n'
+        '    for (level.@F@_ri2 = int("0"); level.@F@_ri2 < level.@F@_rows.size; level.@F@_ri2++)\n    {\n'
+        '        level.@F@_f = strtok(level.@F@_rows[level.@F@_ri2], ",");\n'
+        '        level.@F@_gk = level.@F@_f[int("0")] + "," + level.@F@_f[1] + "," + level.@F@_f[2];\n'
+        '        for (level.@F@_di = int("0"); level.@F@_di < level.@F@_ents.size; level.@F@_di++)\n        {\n'
+        '            level.@F@_dm = level.@F@_ents[level.@F@_di];\n'
+        '            if (isdefined(level.@F@_dm) && isdefined(level.@F@_dm.@F@_gk) && level.@F@_dm.@F@_gk == level.@F@_gk)\n            {\n'
+        '                level.@F@_m = spawn("script_model", level.@F@_base + (float(level.@F@_f[3]), float(level.@F@_f[4]), float(level.@F@_f[5])));\n'
+        '                if (isdefined(level.@F@_m))\n                {\n'
+        '                    level.@F@_m setmodel("@DOOR@");\n'
+        '                    level.@F@_m.angles = (int("0"), float(level.@F@_f[6]), int("0"));\n'
+        '                    level.@F@_m solid();\n'
+        '                    if (!isdefined(level.@F@_dm.@F@_sibs))\n                    {\n'
+        '                        level.@F@_dm.@F@_sibs = [];\n                    }\n'
+        '                    level.@F@_dm.@F@_sibs[level.@F@_dm.@F@_sibs.size] = level.@F@_m;\n'
+        '                    level.@F@_gents[level.@F@_gents.size] = level.@F@_m;\n'
+        '                }\n                break;\n            }\n        }\n    }\n') + a)
+    sib = lambda ind, who: T(
+        ind + 'if (isdefined(' + who + '.@F@_sibs))\n' + ind + '{\n'
+        + ind + '    foreach (g in ' + who + '.@F@_sibs)\n' + ind + '    {\n'
+        + ind + '        if (isdefined(g))\n' + ind + '        {\n' + ind + '            g delete();\n' + ind + '        }\n'
+        + ind + '    }\n' + ind + '}\n')
+    a = T('        level.@F@_zopen[self.@F@_um.@F@_zb] = 1;\n        self.@F@_um delete();\n')
+    body = _one(body, a, T('        level.@F@_zopen[self.@F@_um.@F@_zb] = 1;\n') + sib('        ', 'self.@F@_um')
+                + T('        self.@F@_um delete();\n'))
+    a = T('                level.@F@_dm delete();\n')
+    if a in body:                                       # 113 power doors
+        body = _one(body, a, sib('                ', 'level.@F@_dm') + a)
+    a = T('    level.@F@_ents = [];\n    @F@_log("play", "PLAY layer off");\n')
+    body = _one(body, a, T('    level.@F@_ents = [];\n') + sib('    ', 'level') .replace(T('level.@F@_sibs'), T('level.@F@_gents'))
+                + T('    @F@_log("play", "PLAY layer off");\n'))
+    return body
+
+
+def apply_station_overrides(ov, F, title, start_zone, body, doors, zsp, mach):
+    """113: door_flags / start_open / split_start / one_box / window_rows / stockfor (each optional, keyed data)."""
+    T = lambda t: t.replace("@F@", F).replace("@T@", title)
+    flags = ov.get("door_flags") or {}
+    if flags:
+        doors = list(doors)
+        for key, flag in flags.items():
+            if key.startswith("_"):
+                continue
+            za, zb = key.split("|")
+            hits = [i for i, r in enumerate(doors) if r.split(",")[1:3] == [za, zb]]
+            if len(hits) != 1:
+                raise SystemExit("113 door_flags: %s matches %d doors" % (key, len(hits)))
+            assert flag in ("power", "sealed"), flag
+            doors[hits[0]] += "," + flag
+        body = _one(body, T('        level.@F@_m.@F@_hint = "^3USE^7: open door  ^5" + level.@F@_f[int("0")] + " Essence";\n'), T(
+            '        level.@F@_m.@F@_hint = "^3USE^7: open door  ^5" + level.@F@_f[int("0")] + " Essence";\n'
+            '        // 113 door_flags: optional 8th field: power = opens when the power comes on; sealed = room not built\n'
+            '        level.@F@_m.@F@_lock = undefined;\n'
+            '        if (level.@F@_f.size > 7)\n        {\n'
+            '            level.@F@_m.@F@_lock = level.@F@_f[7];\n'
+            '            level.@F@_m.@F@_hint = "^1Sealed";\n'
+            '            if (level.@F@_f[7] == "power")\n            {\n'
+            '                level.@F@_m.@F@_hint = "^3Opens when the power is on";\n            }\n        }\n'))
+        a = T('    if (self.@F@_k == "power")\n    {\n        level.@F@_power = int("1");\n        iprintlnbold("^3[@T@]^7 Power is ON");\n')
+        body = _one(body, a, T(
+            '    if (self.@F@_k == "door" && isdefined(self.@F@_um.@F@_lock))\n    {\n'
+            '        self iprintlnbold(self.@F@_um.@F@_hint);\n        wait 1;\n        self.@F@_busy = undefined;\n        return;\n    }\n')
+            + a + T(
+            '        // 113: power doors open by themselves\n'
+            '        for (level.@F@_di = int("0"); level.@F@_di < level.@F@_ents.size; level.@F@_di++)\n        {\n'
+            '            level.@F@_dm = level.@F@_ents[level.@F@_di];\n'
+            '            if (isdefined(level.@F@_dm) && level.@F@_dm.@F@_kind == "door" && isdefined(level.@F@_dm.@F@_lock) && level.@F@_dm.@F@_lock == "power")\n            {\n'
+            '                level.@F@_zopen[level.@F@_dm.@F@_za] = 1;\n'
+            '                level.@F@_zopen[level.@F@_dm.@F@_zb] = 1;\n'
+            '                level.@F@_dm delete();\n            }\n        }\n'
+            '        @F@_rebuild_spots();\n'))
+    so = [z for z in (ov.get("start_open") or []) if z != start_zone]
+    if so:
+        a = T('    level.@F@_zopen["%s"] = 1;\n' % start_zone)
+        body = _one(body, a, a + "".join(T('    level.@F@_zopen["%s"] = 1;\n' % z) for z in so))
+    sp = ov.get("split_start")
+    if sp:
+        import re as _re
+        m = _re.findall(T(r'( *)level\.@F@_p setorigin\(level\.@F@_start \+ \((.*), (.*), (.*)\)\);\n'), body)
+        assert len(m) == 1, "113 split_start: setorigin line"
+        ind, sx, sy, sz = m[0]
+        line = T('%slevel.@F@_p setorigin(level.@F@_start + (%s, %s, %s));\n') % (ind, sx, sy, sz)
+        ex, ey = sp["even_at"]
+        stepx = T('int(level.@F@_pi / 2) * 48')
+        # literal negatives: write "<step> - N" (KR004 convention)
+        ev = T('%slevel.@F@_p setorigin(level.@F@_start + (%s%s, %s, %s));\n') % (
+            ind + "    ", stepx, (" - %s" % _gsc_number(float(-ex))) if ex < 0 else (" + %s" % _gsc_number(float(ex)) if ex else ""),
+            ('int("0") - %s' % _gsc_number(float(-ey))) if ey < 0 else (_gsc_number(float(ey)) if ey else 'int("0")'), sz)
+        od = T('%slevel.@F@_p setorigin(level.@F@_start + (%s, int("0"), %s));\n') % (ind + "    ", stepx, sz)
+        body = _one(body, line,
+                    T('%s// 113 split_start: BO3 split_spawns - even players in %s, odd in %s\n') % (ind, sp["even"], sp["odd"]) +
+                    T('%sif (level.@F@_pi %% 2 < 1)\n%s{\n') % (ind, ind) + ev + "%s}\n%selse\n%s{\n" % (ind, ind, ind) + od + "%s}\n" % ind)
+    if ov.get("one_box"):
+        a = T('    level.@F@_rows = @F@_zspawn_rows();\n')
+        body = _one(body, a, T(
+            '    // 113 one_box: one Mystery Box as in BO3 (box_random_start); moves after 4 to 8 uses to a different spot\n'
+            '    level.@F@_bxs = [];\n    level.@F@_bxe = undefined;\n'
+            '    for (level.@F@_ri2 = int("0"); level.@F@_ri2 < level.@F@_ents.size; level.@F@_ri2++)\n    {\n'
+            '        level.@F@_m = level.@F@_ents[level.@F@_ri2];\n'
+            '        if (isdefined(level.@F@_m) && level.@F@_m.@F@_kind == "box")\n        {\n'
+            '            level.@F@_bxs[level.@F@_bxs.size] = level.@F@_m.origin;\n'
+            '            if (!isdefined(level.@F@_bxe))\n            {\n                level.@F@_bxe = level.@F@_m;\n            }\n'
+            '            else\n            {\n                level.@F@_m delete();\n            }\n        }\n    }\n'
+            '    if (isdefined(level.@F@_bxe))\n    {\n'
+            '        level.@F@_bxi = randomint(level.@F@_bxs.size);\n'
+            '        level.@F@_bxe.origin = level.@F@_bxs[level.@F@_bxi];\n'
+            '        level.@F@_bxu = int("0");\n        level.@F@_bxm = 4 + randomint(5);\n    }\n') + a)
+        a = T('        self iprintlnbold("Mystery Box: " + self.@F@_wn);\n        self @F@_give();\n')
+        body = _one(body, a, a + T(
+            '        level.@F@_bxu++;\n'
+            '        if (level.@F@_bxu >= level.@F@_bxm && level.@F@_bxs.size > 1 && isdefined(level.@F@_bxe))\n        {\n'
+            '            level.@F@_bxn = randomint(level.@F@_bxs.size - 1);\n'
+            '            if (level.@F@_bxn >= level.@F@_bxi)\n            {\n                level.@F@_bxn++;\n            }\n'
+            '            level.@F@_bxi = level.@F@_bxn;\n'
+            '            level.@F@_bxe.origin = level.@F@_bxs[level.@F@_bxi];\n'
+            '            level.@F@_bxu = int("0");\n            level.@F@_bxm = 4 + randomint(5);\n'
+            '            iprintlnbold("^3[@T@]^7 The Mystery Box moves");\n        }\n'))
+    w = ov.get("window_rows")
+    if w:
+        assert len(w) == 22, "113 window_rows: expected the 22 BO3 window spawn points"
+        zsp = list(zsp) + list(w)
+    st = (ov.get("stockfor") or {}).get("rows") or []
+    if st:
+        mach = list(mach) + ["stock,%s,0,%s,%.1f,%.1f,%.1f,%s,%s" % (r[1], r[2], r[3], r[4], r[5], MARK["perk"], r[6]) for r in st]
+        a = T('        if (level.@F@_f[int("0")] == "perk")\n')
+        body = _one(body, a, T(
+            '        if (level.@F@_f[int("0")] == "stock")\n        {\n'
+            '            level.@F@_m.@F@_hint = "^3USE^7: perk " + level.@F@_f[8] + " (BO7 stock price)";\n        }\n        else ') + a.lstrip())
+        a = T('    if (self.@F@_k == "perk")\n    {\n        setdvar("bw_perk_cmd", "buyfor|"')
+        body = _one(body, a, T(
+            '    // 113 stockfor: one player buys a BO7 stock perk (menu 2v3); power needed, except solo Quick Revive as in BO3\n'
+            '    if (self.@F@_k == "stock")\n    {\n'
+            '        if (level.@F@_power != 1 && !(self.@F@_um.@F@_what == "specialty_quickrevive" && level.players.size < 2))\n        {\n'
+            '            self iprintlnbold("^1Turn the power on first");\n            self.@F@_busy = undefined;\n            return;\n        }\n'
+            '        setdvar("bw_perk_cmd", "stockfor|" + self getentitynumber() + "|" + self.@F@_um.@F@_what + "|" + gettime());\n'
+            '        wait 1;\n        self.@F@_busy = undefined;\n        return;\n    }\n') + a)
+    return body, doors, zsp, mach
+
+
+def apply_row_overrides(ovr, mach, mdata, mrows):
+    """072: per-map row edits kept as data (drop / move / 10th-field yaw), matched on kind, label and x,y."""
+    lists = {"mach": list(mach), "mdata": list(mdata), "mrows": list(mrows)}
+
+    def xy_of(name, f):
+        i = {"mach": 4, "mdata": 2, "mrows": 1}[name]
+        return float(f[i]), float(f[i + 1]), i
+
+    def hit(name, f, o, xy):
+        if name == "mrows":
+            return True
+        kind = f[0]
+        what = f[8] if name == "mach" and kind == "wallbuy" else (f[1] if name == "mdata" else None)
+        return kind == o["kind"] and (o.get("what") is None or what == o["what"])
+
+    for o in ovr.get("drop", []):
+        for name in o["lists"]:
+            lists[name] = [r for r in lists[name] if not (hit(name, r.split(","), o, None) and
+                                                          xy_of(name, r.split(","))[:2] == tuple(o["xy"]))]
+    for o in ovr.get("move", []):
+        for name in o["lists"]:
+            out = []
+            for r in lists[name]:
+                f = r.split(","); x, y, i = xy_of(name, f)
+                if (x, y) == tuple(o["xy"]) and hit(name, f, o, None):
+                    f[i], f[i + 1] = "%.1f" % o["to"][0], "%.1f" % o["to"][1]
+                out.append(",".join(f))
+            lists[name] = out
+    for o in ovr.get("yaw", []):
+        out = []
+        for r in lists["mach"]:
+            f = r.split(","); x, y, _ = xy_of("mach", f)
+            if (x, y) == tuple(o["xy"]) and hit("mach", f, o, None) and len(f) == 9:
+                f.append("%g" % o["yaw"])
+            out.append(",".join(f))
+        lists["mach"] = out
+    return lists["mach"], lists["mdata"], lists["mrows"]
 
 
 # ---------------------------------------------------------------- main
@@ -663,6 +906,7 @@ def main(argv=None):
 
     floor, mrows, props, l2plan, boxes, mdata = [], [], [], [], [], []
     doors, mach, zsp, seen_doors = [], [], [], set()
+    gates = []                                          # MULTIGATE-260
     has_power = False
     played, dropped_walls = played_walls(key), []
     for name, d in rooms.items():
@@ -677,20 +921,38 @@ def main(argv=None):
             if kind == "wallbuy" and played is not None and str(what) not in played:
                 dropped_walls.append("%s %s" % (what, off(o[0], o[1], o[2])))
                 continue                                    # 220e: export-only wall-buy, never on the played map
+            if kind == "gum" and not pre.get("gum"):
+                continue                                    # STATION-113-FAILS: GUM-018 machine only on presets with gum=True (Station)
             z = zfix(o, fz)
             if kind == "door":
                 k = (round(o[0] / 32), round(o[1] / 32))
                 if k in seen_doors:
                     continue
                 seen_doors.add(k)
-                yaw = 0
+                # DOOR-PUSH-240 (Claude 7): t10_zm_door_metal_gate_01 is 109.5 wide along its LOCAL Y (index.json lo/hi y +-54.7,
+                # x +-2.4). A door narrow in x runs along y, so the gate keeps yaw 0; a door narrow in y runs along x -> yaw 90.
+                # Before 240 this was the other way round: every gate stood across its doorway (4.7 u of cover).
+                yaw = 90
                 bb = e.get("bbox")
                 if bb and (bb[1][0] - bb[0][0]) < (bb[1][1] - bb[0][1]):
-                    yaw = 90
+                    yaw = 0
+                if bb and pre.get("door_base_z"):
+                    z = float(bb[0][2])                     # 242c: BO7 gate origin is its base -> trigger bottom, not its centre
+                z = pre.get("door_floor_z", {}).get((round(o[0]), round(o[1])), z)   # 242d: per-door floor snap
                 za, zb = e.get("zone_a") or zone, e.get("zone_b") or zone
                 cost = int(float(what)) if str(what).replace(".", "").isdigit() else 1000
                 door_angles = coordinate_transform.transform_angles((0, yaw, 0))
                 doors.append("%d,%s,%s,%s,%g" % (cost, za, zb, off(o[0], o[1], z), door_angles[1]))
+                mg = pre.get("multigate")
+                if bb and mg and (mg.get("rooms") is None or name in mg["rooms"]):
+                    n = int(mg.get("n", 3)); assert n % 2 == 1, "multigate n must be odd"
+                    along_y = (bb[1][0] - bb[0][0]) < (bb[1][1] - bb[0][1])
+                    step = ((bb[1][1] - bb[0][1]) if along_y else (bb[1][0] - bb[0][0])) / n
+                    for i in range(n):
+                        d_ = (i - (n - 1) // 2) * step
+                        if d_:
+                            gx, gy = (o[0], o[1] + d_) if along_y else (o[0] + d_, o[1])
+                            gates.append("%s,%s,%g" % (off(o[0], o[1], z), off(gx, gy, z), door_angles[1]))
             mrows.append(row(DOOR if kind == "door" else MARK[kind], o[0], o[1], z))
             mdata.append("%s,%s,%s" % (kind, what, off(o[0], o[1], z)))
             boxes.append((kind, o[0] - 24, o[1] - 24, o[0] + 24, o[1] + 24))
@@ -705,6 +967,8 @@ def main(argv=None):
                 mach.append("box,random,%d,%s,%s,%s,Mystery Box" % (BOX_COST, zone, off(o[0], o[1], z), MARK["box"]))
             elif kind == "pap":
                 mach.append("pap,pap,%d,%s,%s,%s,Pack-a-Punch" % (PAP_COST, zone, off(o[0], o[1], z), MARK["pap"]))
+            elif kind == "gum":
+                mach.append("gum,gum,500,%s,%s,%s,GobbleGum" % (zone, off(o[0], o[1], z), MARK["gum"]))
             elif kind == "power":
                 has_power = True
                 mach.append("power,power,0,%s,%s,%s,Power" % (zone, off(o[0], o[1], z), MARK["power"]))
@@ -744,17 +1008,26 @@ def main(argv=None):
     used = {r.split(",")[0] for r in floor + mrows + props} | {r.split(",")[7] for r in mach} | {DOOR}
     badm = sorted(used - ok)
     assert not badm, "not loadable on %s: %s" % (bo7map, badm)
-    play_n = len(doors) + len(mach)
+    play_n = len(doors) + len(mach) + len(gates)
     total = len(floor) + max(len(mrows), play_n) + len(props)
     print("%s on %s: %d rooms %s" % (title, bo7map, len(rooms), names))
     if dropped_walls:
         print("220e: left out %d export-only wall-buy(s) not on the played map: %s" % (len(dropped_walls), "; ".join(dropped_walls)))
     print("floor plan %d, markers %d, props %d, play %d (doors %d, machines %d), zombie spots %d -> max live %d / budget %d"
           % (len(floor), len(mrows), len(props), play_n, len(doors), len(mach), len(zsp), total, a.budget))
+    if gates:
+        print("MULTIGATE-260: %d extra gates (play %d = doors %d + machines %d + gates %d)" % (len(gates), play_n, len(doors), len(mach), len(gates)))
 
     out = a.out or os.path.join(KRONOS, r"blackwing_rooms\scripts\zm_blackwing_%s.gsc" % key)
+    ovr = None
+    if pre.get("overrides"):
+        with open(os.path.join(PROTO, pre["overrides"]), encoding="utf-8") as fh:
+            ovr = json.load(fh)
     write_gsc(out, key, title, bo7map, origin, start_zone, has_power, floor, mrows, props, mdata, doors, mach, zsp,
-              names, coordinate_transform=coordinate_transform, source_anchor_basis=anchor_basis)
+              names, coordinate_transform=coordinate_transform, source_anchor_basis=anchor_basis,
+              legacy=bool(pre.get("legacy_frame036")), overrides=ovr,
+              extra_gsc=os.path.join(PROTO, pre["extra_gsc"]) if pre.get("extra_gsc") else None,
+              play_on_call=pre.get("play_on_call"), gates=gates)
     os.makedirs(os.path.join(PROTO, "data"), exist_ok=True)
     plan_path = os.path.join(PROTO, "data", "%s_layer2_plan.json" % key)
     with open(plan_path, "w", encoding="utf-8") as fh:
@@ -1338,6 +1611,47 @@ autoexec @F@_autoexec()
     }
 }
 
+// self = player. 1 = may buy now; sets self.@F@_c to the gum price (500 / 1000 / 2000, 3 a round).
+// Gums come from blackwing_menu (level.bw_gum_on, dvar bw_gum_cmd "give|random"), which gives to the HOST only -> others refused.
+@F@_gumok()
+{
+    if (!isdefined(level.bw_gum_on) || !level.bw_gum_on)
+    {
+        self iprintlnbold("^1GobbleGum is off");
+        return int("0");
+    }
+    if (!self ishost())
+    {
+        self iprintlnbold("^1GobbleGum: host only for now");
+        return int("0");
+    }
+    level.@F@_gr = int("0");
+    if (isdefined(level.round_number))
+    {
+        level.@F@_gr = level.round_number;
+    }
+    if (!isdefined(self.@F@_gq) || self.@F@_gq != level.@F@_gr)
+    {
+        self.@F@_gq = level.@F@_gr;
+        self.@F@_gn = int("0");
+    }
+    if (self.@F@_gn >= 3)
+    {
+        self iprintlnbold("^1No more gums this round");
+        return int("0");
+    }
+    self.@F@_c = 500;
+    if (self.@F@_gn == 1)
+    {
+        self.@F@_c = 1000;
+    }
+    if (self.@F@_gn >= 2)
+    {
+        self.@F@_c = 2000;
+    }
+    return 1;
+}
+
 // self = player. Every value lives on self / level: Kronos GSC loses locals across a wait.
 @F@_use()
 {
@@ -1360,8 +1674,14 @@ autoexec @F@_autoexec()
     }
     if (self.@F@_k == "perk")
     {
-        setdvar("bw_perk_cmd", "buy|" + self.@F@_um.@F@_what + "|" + gettime());
+        setdvar("bw_perk_cmd", "buyfor|" + self getentitynumber() + "|" + self.@F@_um.@F@_what + "|" + gettime());
         wait 1;
+        self.@F@_busy = undefined;
+        return;
+    }
+    // STATION-GUM-018 (Claude 6, 12-07): GobbleGum soft-linked to blackwing_menu (same rules as own maps ENGINE-MACHINES-013)
+    if (self.@F@_k == "gum" && self @F@_gumok() < 1)
+    {
         self.@F@_busy = undefined;
         return;
     }
@@ -1392,6 +1712,12 @@ autoexec @F@_autoexec()
         self.@F@_wn = level.@F@_boxl[randomint(level.@F@_boxl.size)];
 @BOXWW@        self iprintlnbold("Mystery Box: " + self.@F@_wn);
         self @F@_give();
+    }
+    else if (self.@F@_k == "gum")
+    {
+        self.@F@_gn = self.@F@_gn + 1;
+        setdvar("bw_gum_cmd", "give|random");
+        self iprintlnbold("GobbleGum");
     }
     else if (self.@F@_k == "pap")
     {
@@ -1539,8 +1865,11 @@ autoexec @F@_autoexec()
 
 
 def write_gsc(out, key, title, bo7map, origin, start_zone, has_power, floor, mrows, props, mdata, doors, mach, zsp, names,
-              *, coordinate_transform=None, source_anchor_basis="unspecified"):
+              *, coordinate_transform=None, source_anchor_basis="unspecified", legacy=False, overrides=None,
+              extra_gsc=None, play_on_call=None, gates=None):
     F = "bw_" + key
+    if overrides and overrides.get("extra_floor_rows"):   # STATION-DECK-FIX: extra deck rows as data (Claude 5 STATION-DECKS-251)
+        floor = list(floor) + [r for r in overrides["extra_floor_rows"] if not r.startswith("_")]   # before the header counts
     coordinate_transform = coordinate_transform or build_coordinate_transform(origin)
     start_offset = coordinate_transform.transform_point(origin)
     hdr = """// zm_blackwing_%(k)s.gsc  (GENERATED by blackwing_bo7_prototype/tools/bo3_map_to_bo7.py - do not hand edit)
@@ -1568,21 +1897,38 @@ def write_gsc(out, key, title, bo7map, origin, start_zone, has_power, floor, mro
            oy=coordinate_transform.source_origin[1], oz=coordinate_transform.source_origin[2],
            yaw=coordinate_transform.yaw_degrees, scale=coordinate_transform.unit_scale,
            offset=coordinate_transform.position_offset, anchor_basis=source_anchor_basis)
-    body = (GSC.replace("@F@", F).replace("@K@", "bw_" + key).replace("@MAP@", bo7map).replace("@T@", title).replace("@KEY@", key)
+    body = (GSC.replace("level.@F@_pi * @PLAYER_STEP_X@", "@PLAYER_STEP_X_EXPR@").replace("level.@F@_pi * @PLAYER_STEP_Y@", "@PLAYER_STEP_Y_EXPR@").replace("@F@", F).replace("@K@", "bw_" + key).replace("@MAP@", bo7map).replace("@T@", title).replace("@KEY@", key)
             .replace("@DOOR@", DOOR).replace("@START_ZONE@", start_zone).replace("@POWER0@", "0" if has_power else "1")
             .replace("@BOXW@", " ".join(box_weapons_for(key))).replace("@BOXWW@", box_ww_gsc(F, key))
             .replace("@UNIT_SCALE@", _gsc_number(coordinate_transform.unit_scale))
             .replace("@MAP_YAW@", _gsc_number(coordinate_transform.yaw_degrees))
             .replace("@START_OFFSET@", "(%s, %s, %s)" % tuple(_gsc_number(v) for v in start_offset))
-            .replace("@PLAYER_STEP_X@", _gsc_number(coordinate_transform.transform_vector((48, 0, 0))[0]))
-            .replace("@PLAYER_STEP_Y@", _gsc_number(coordinate_transform.transform_vector((48, 0, 0))[1]))
+            .replace("@PLAYER_STEP_X_EXPR@", _step_expr(F, coordinate_transform.transform_vector((48, 0, 0))[0]))   # 242b
+            .replace("@PLAYER_STEP_Y_EXPR@", _step_expr(F, coordinate_transform.transform_vector((48, 0, 0))[1]))
             .replace("@PLAYER_HEIGHT@", _gsc_number(8 * coordinate_transform.unit_scale))
             .replace("@INTERACT_RADIUS_SQ@", _gsc_number((96 * coordinate_transform.unit_scale) ** 2))
             .replace("@INTERACT_HEIGHT@", _gsc_number(120 * coordinate_transform.unit_scale)))
+    if legacy:
+        hdr, body = _legacy_frame036(hdr, body, F)
+        # 2y form writes a half turn as 180 (the shared transform yields -180)
+        props = [",".join(f[:5] + ["180"] + f[6:]) if len(f) > 5 and f[5] == "-180" else r
+                 for r, f in ((r, r.split(",")) for r in props)]
+    if overrides:
+        mach, mdata, mrows = apply_row_overrides(overrides, mach, mdata, mrows)
+        body, doors, zsp, mach = apply_station_overrides(overrides, F, title, start_zone, body, doors, zsp, mach)
+    if play_on_call:
+        hook = '    level.%s_play = int("1");\n' % F
+        assert body.count(hook) == 1, "play_on hook point not found"
+        body = body.replace(hook, hook + "    %s_%s();\n" % (F, play_on_call))
+    if gates:
+        body = _multigate_gsc(body, F, title)
     uses = "".join("#using %s;\n" % u for u in USINGS) + "\n"
     src = uses + hdr + body + "\n".join([arr(F + "_floor_rows", floor), arr(F + "_mark_rows", mrows), arr(F + "_prop_rows", props),
                                   arr(F + "_door_rows", doors), arr(F + "_machine_rows", mach), arr(F + "_zspawn_rows", zsp),
-                                  arr(F + "_gameplay_rows", mdata)])
+                                  arr(F + "_gameplay_rows", mdata)] + ([arr(F + "_gate_rows", gates)] if gates else []))
+    if extra_gsc:
+        with open(extra_gsc, encoding="utf-8", newline="") as fh:
+            src += fh.read()
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(src)
@@ -1600,7 +1946,8 @@ def render(path, rooms, boxes, label):
         b = d["bounds"]; g.rectangle([P(b["x0"], b["y1"]), P(b["x1"], b["y0"])], outline=(255, 120, 40), width=3)
         g.text(P(b["x0"] + 20, b["y1"] - 20), n, fill=(255, 200, 120))
     col = {"floor": (110, 110, 120), "post": (200, 200, 200), "door": (255, 60, 60), "perk": (60, 200, 255), "wallbuy": (80, 255, 80),
-           "box": (255, 255, 60), "pap": (200, 60, 255), "power": (255, 160, 0), "start": (255, 255, 255), "zspawn": (160, 40, 40)}
+           "box": (255, 255, 60), "pap": (200, 60, 255), "power": (255, 160, 0), "start": (255, 255, 255), "zspawn": (160, 40, 40),
+           "gum": (255, 105, 180)}   # STATION-113-FAILS: GUM-018 marker colour (render KeyError)
     for k, a, b2, c, d2 in sorted(boxes, key=lambda t: t[0] != "floor"):
         g.rectangle([P(a, d2), P(c, b2)], outline=col[k], fill=None if k == "floor" else col[k])
     for i, (k, c) in enumerate(col.items()):

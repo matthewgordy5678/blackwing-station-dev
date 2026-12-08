@@ -39,6 +39,10 @@ import os
 import re
 import shutil
 import subprocess
+try:  # ACTS-LOCK-TESTS-289: acts.exe runs under the shared acts lock (bw_acts_lock); other commands pass through
+    from bw_acts_lock import subprocess_run as _acts_run
+except ImportError:  # pragma: no cover - tool copied without bw_acts_lock: old behaviour
+    _acts_run = subprocess.run
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1012,7 +1016,7 @@ def _acts_bo3(gsc_path, work):
     tmp = os.path.join(work, "_acts")
     os.makedirs(tmp, exist_ok=True)
     try:
-        p = subprocess.run([ACTS, "gscc", "-g", "bo3", "-p", "pc", "-o", os.path.join(tmp, "out"), gsc_path],
+        p = _acts_run([ACTS, "gscc", "-g", "bo3", "-p", "pc", "-o", os.path.join(tmp, "out"), gsc_path],
                            capture_output=True, text=True, timeout=300)
         txt = (p.stdout or "") + (p.stderr or "")
         rc = p.returncode

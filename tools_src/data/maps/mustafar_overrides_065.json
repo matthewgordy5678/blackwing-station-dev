@@ -1,0 +1,214 @@
+{
+ "_doc": "Mustafar hand edits from runbook 2y / 065 (031C played map) as data for tools/bo3_map_to_bo7.py. Keys are generated rows-frame x,y (BO3 + 960,3520). Lists: mach = machine rows, mdata = gameplay rows, mrows = marker rows. Applied after the header counts (the 2y base kept the generator's raw counts).",
+ "drop": [
+  {
+   "kind": "wallbuy",
+   "what": "pistol_fullauto",
+   "xy": [
+    1272.0,
+    1729.5
+   ],
+   "lists": [
+    "mach",
+    "mdata"
+   ],
+   "why": "031C: not in the played map"
+  },
+  {
+   "kind": "wallbuy",
+   "what": "smg_mp40",
+   "xy": [
+    385.5,
+    5760.0
+   ],
+   "lists": [
+    "mach",
+    "mdata"
+   ],
+   "why": "031C: not in the played map"
+  },
+  {
+   "kind": "wallbuy",
+   "what": "smg_fastfire",
+   "xy": [
+    1824.0,
+    1793.5
+   ],
+   "lists": [
+    "mach",
+    "mdata"
+   ],
+   "why": "031C: not in the played map"
+  }
+ ],
+ "move": [
+  {
+   "kind": "pap",
+   "xy": [
+    960.0,
+    4052.0
+   ],
+   "to": [
+    955.0,
+    4054.5
+   ],
+   "lists": [
+    "mach",
+    "mdata"
+   ],
+   "why": "031C PaP position"
+  },
+  {
+   "kind": "power",
+   "xy": [
+    1260.0,
+    6169.0
+   ],
+   "to": [
+    1450.0,
+    6179.0
+   ],
+   "lists": [
+    "mach",
+    "mdata",
+    "mrows"
+   ],
+   "why": "031C power switch position"
+  }
+ ],
+ "yaw": [
+  {
+   "kind": "wallbuy",
+   "what": "smg_versatile",
+   "xy": [
+    -574.5,
+    2016.0
+   ],
+   "yaw": 180
+  },
+  {
+   "kind": "pap",
+   "xy": [
+    955.0,
+    4054.5
+   ],
+   "yaw": 270
+  },
+  {
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "xy": [
+    385.5,
+    4544.0
+   ],
+   "yaw": 180
+  },
+  {
+   "kind": "wallbuy",
+   "what": "ar_famas",
+   "xy": [
+    2046.5,
+    3296.0
+   ],
+   "yaw": 0
+  },
+  {
+   "kind": "wallbuy",
+   "what": "shotgun_pump",
+   "xy": [
+    449.5,
+    6880.0
+   ],
+   "yaw": 180
+  },
+  {
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "xy": [
+    449.5,
+    7024.0
+   ],
+   "yaw": 180
+  },
+  {
+   "kind": "wallbuy",
+   "what": "ar_cqb",
+   "xy": [
+    -800.0,
+    2753.5
+   ],
+   "yaw": 270,
+   "why": "wings, Claude 2 061 (engine yaw = BO3 - 90)"
+  },
+  {
+   "kind": "wallbuy",
+   "what": "ar_marksman",
+   "xy": [
+    4670.5,
+    6176.0
+   ],
+   "yaw": 0,
+   "why": "wings, Claude 2 061 (engine yaw = BO3 - 90)"
+  },
+  {
+   "kind": "wallbuy",
+   "what": "ar_peacekeeper",
+   "xy": [
+    -1598.5,
+    4512.0
+   ],
+   "yaw": 180,
+   "why": "wings, Claude 2 061 (engine yaw = BO3 - 90)"
+  },
+  {
+   "kind": "wallbuy",
+   "what": "ar_standard",
+   "xy": [
+    -129.5,
+    2688.0
+   ],
+   "yaw": 0,
+   "why": "wings, Claude 2 061 (engine yaw = BO3 - 90)"
+  },
+  {
+   "kind": "wallbuy",
+   "what": "pistol_burst",
+   "xy": [
+    -1470.5,
+    5888.0
+   ],
+   "yaw": 180,
+   "why": "wings, Claude 2 061 (engine yaw = BO3 - 90)"
+  },
+  {
+   "kind": "wallbuy",
+   "what": "smg_ppsh",
+   "xy": [
+    -193.5,
+    4656.0
+   ],
+   "yaw": 0,
+   "why": "wings, Claude 2 061 (engine yaw = BO3 - 90)"
+  },
+  {
+   "kind": "wallbuy",
+   "what": "smg_standard",
+   "xy": [
+    -321.5,
+    5888.0
+   ],
+   "yaw": 0,
+   "why": "wings, Claude 2 061 (engine yaw = BO3 - 90)"
+  },
+  {
+   "kind": "wallbuy",
+   "what": "smg_thompson",
+   "xy": [
+    -1086.5,
+    2912.0
+   ],
+   "yaw": 180,
+   "why": "wings, Claude 2 061 (engine yaw = BO3 - 90)"
+  }
+ ]
+}

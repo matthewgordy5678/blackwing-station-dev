@@ -37,6 +37,10 @@ import json
 import os
 import re
 import subprocess
+try:  # ACTS-LOCK-TESTS-289: acts.exe runs under the shared acts lock (bw_acts_lock); other commands pass through
+    from bw_acts_lock import subprocess_run as _acts_run
+except ImportError:  # pragma: no cover - tool copied without bw_acts_lock: old behaviour
+    _acts_run = subprocess.run
 import sys
 import tempfile
 
@@ -98,7 +102,7 @@ def compile_check(gsc_text, name="map_mood_test", usings=()):
         fh.write(head + "\n" + gsc_text + "\n")
     base = os.path.join(work, name)
     try:
-        p = subprocess.run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, src], cwd=os.path.dirname(ACTS),
+        p = _acts_run([ACTS, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, src], cwd=os.path.dirname(ACTS),
                            capture_output=True, text=True, errors="replace", timeout=180, creationflags=NOWIN)
         res["log"] = ((p.stdout or "") + (p.stderr or ""))[-1500:]
         gscc = base + ".gscc"
@@ -107,7 +111,7 @@ def compile_check(gsc_text, name="map_mood_test", usings=()):
             return res
         res["bytes"] = os.path.getsize(gscc)
         asm = base + "_asm"
-        subprocess.run([ACTS, "-t", "gscd", "-a", "-o", asm, gscc], cwd=os.path.dirname(ACTS), capture_output=True,
+        _acts_run([ACTS, "-t", "gscd", "-a", "-o", asm, gscc], cwd=os.path.dirname(ACTS), capture_output=True,
                        text=True, errors="replace", timeout=180, creationflags=NOWIN)
         zero, files = 0, 0
         for root, _d, fs in os.walk(asm):

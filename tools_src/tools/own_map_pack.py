@@ -517,6 +517,13 @@ def build_guns(packs, out, more='', loader=False, ff=None, staged=P.STAGED, game
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(mods)
     names = ['bw_guns_' + p for p in packs]
+    import bw_zone_gate as ZG                                                   # ZONE-NAME-GATE-301
+    for n in names:
+        if os.path.isfile(os.path.join(ff, n, 'mod.ff')):
+            try:
+                ZG.require(os.path.join(ff, n, 'mod.ff'), n)
+            except ZG.ZoneGateRefused as e:
+                raise P.Stop(str(e))
     for n in names:                                                             # the script and the page are made for exactly these packs
         if not os.path.isfile(os.path.join(ff, n, 'mod.ff')):
             raise P.Stop('no such gun pack: ' + n)
@@ -582,6 +589,12 @@ def build(maps, out, zones=P.ZONES, staged=P.STAGED, source='', more='', loader=
     import bo3_zone_merge as Z
     mine = {Z.guns_folder(m) for m in maps}
     parts = sorted({f for m in maps for f in P.need(m, zones) if guns or f not in mine})
+    import bw_zone_gate as ZG                                                   # ZONE-NAME-GATE-301: no pack with a misnamed zone
+    for f in parts:
+        try:
+            ZG.require_dir(os.path.join(zones, f), f)
+        except ZG.ZoneGateRefused as e:
+            raise P.Stop(str(e))
     for n in os.listdir(mods):                                                  # an older pack: only our own folders in it
         if n not in parts and (P.ours(n) or n == MENU):
             shutil.rmtree(os.path.join(mods, n))

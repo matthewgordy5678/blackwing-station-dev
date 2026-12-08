@@ -514,6 +514,12 @@ def cmd_arm(a):
         if not os.path.isfile(src_ff) or not os.path.isfile(os.path.join(a.src, "mod.json")):
             print("REFUSED: %s has no mod.ff/mod.json" % a.src)
             return 2
+        import bw_zone_gate as ZG                                                # ZONE-NAME-GATE-301
+        try:
+            ZG.require(src_ff, a.name)
+        except ZG.ZoneGateRefused as e:
+            print(str(e))
+            return 2
         if os.path.isdir(dst):
             have = os.path.join(dst, "mod.ff")
             same_json = (os.path.isfile(os.path.join(dst, "mod.json")) and
@@ -525,6 +531,12 @@ def cmd_arm(a):
             shutil.copytree(a.src, dst)
     if not os.path.isdir(dst):
         print("REFUSED: %s not installed and no --from given" % dst)
+        return 2
+    import bw_zone_gate as ZG                                                    # ZONE-NAME-GATE-301: never arm a misnamed zone
+    try:
+        ZG.require_dir(dst, a.name)
+    except ZG.ZoneGateRefused as e:
+        print(str(e))
         return 2
     bk = backup("arm_" + a.name)
     d = load()

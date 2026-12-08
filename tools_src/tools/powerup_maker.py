@@ -79,6 +79,10 @@ import os
 import re
 import shutil
 import subprocess
+try:  # ACTS-LOCK-TESTS-289: acts.exe runs under the shared acts lock (bw_acts_lock); other commands pass through
+    from bw_acts_lock import subprocess_run as _acts_run
+except ImportError:  # pragma: no cover - tool copied without bw_acts_lock: old behaviour
+    _acts_run = subprocess.run
 import sys
 import tempfile
 
@@ -720,7 +724,7 @@ def _kronos():
 
 
 def _run(argv, cwd=None, env=None, timeout=600):
-    p = subprocess.run(argv, cwd=cwd, env=env, capture_output=True, text=True, errors="replace", timeout=timeout,
+    p = _acts_run(argv, cwd=cwd, env=env, capture_output=True, text=True, errors="replace", timeout=timeout,
                        creationflags=(0x08000000 if os.name == "nt" else 0))
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 

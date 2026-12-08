@@ -31,6 +31,10 @@ import os
 import re
 import shutil
 import subprocess
+try:  # ACTS-LOCK-TESTS-289: acts.exe runs under the shared acts lock (bw_acts_lock); other commands pass through
+    from bw_acts_lock import subprocess_run as _acts_run
+except ImportError:  # pragma: no cover - tool copied without bw_acts_lock: old behaviour
+    _acts_run = subprocess.run
 import sys
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
@@ -845,7 +849,7 @@ def gsc_check(paths, text, log=print):
     with open(src, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     base = os.path.join(d, "zm_blackwing_sounds")
-    r = subprocess.run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, src], capture_output=True, text=True,
+    r = _acts_run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, src], capture_output=True, text=True,
                        creationflags=NOWIN, cwd=os.path.dirname(acts))
     out = base + ".gscc"
     if r.returncode != 0 or not os.path.isfile(out):
@@ -854,7 +858,7 @@ def gsc_check(paths, text, log=print):
         return {"ok": False, "steps": steps, "error": "acts gscc failed: " + msg}
     steps.append("compiles (acts gscc -g bo7 -p pc): %d bytes" % os.path.getsize(out))
     asm = base + "_asm"
-    subprocess.run([acts, "-t", "gscd", "-a", "-o", asm, out], capture_output=True, text=True, creationflags=NOWIN,
+    _acts_run([acts, "-t", "gscd", "-a", "-o", asm, out], capture_output=True, text=True, creationflags=NOWIN,
                    cwd=os.path.dirname(acts))
     zero, files = 0, 0
     for root, _d, fs in os.walk(asm):

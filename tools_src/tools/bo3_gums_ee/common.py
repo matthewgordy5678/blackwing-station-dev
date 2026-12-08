@@ -8,6 +8,14 @@ import os
 import re
 import shutil
 import subprocess
+import os as _os289, sys as _sys289  # ACTS-LOCK-TESTS-289
+_t289 = _os289.path.dirname(_os289.path.dirname(_os289.path.abspath(__file__)))
+if _t289 not in _sys289.path:
+    _sys289.path.insert(0, _t289)
+try:  # ACTS-LOCK-TESTS-289: acts.exe runs under the shared acts lock (bw_acts_lock); other commands pass through
+    from bw_acts_lock import subprocess_run as _acts_run
+except ImportError:  # pragma: no cover - tool copied without bw_acts_lock: old behaviour
+    _acts_run = subprocess.run
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.dirname(HERE)
@@ -93,7 +101,7 @@ def acts_compile(gsc_path, work):
     with open(staged, "w", encoding="utf-8") as fh:
         fh.write(re.sub(r"^#precache\(", "// #precache(", text, flags=re.M))
     try:
-        p = subprocess.run([acts, "gscc", "-g", "bo3", "-p", "pc", "-o", out, staged], cwd=work,
+        p = _acts_run([acts, "gscc", "-g", "bo3", "-p", "pc", "-o", out, staged], cwd=work,
                            capture_output=True, text=True, timeout=300, creationflags=NOWIN)
     except (OSError, subprocess.SubprocessError) as e:
         return None, "acts did not run: %s" % e

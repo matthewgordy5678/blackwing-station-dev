@@ -39,3 +39,6 @@ The mods in `mods/` hold the full scripts and Lua, but some pictures are missing
 
 ## New data files left out (12-04)
 - `tools_src/data/lookalike/*_bo3_placements.json` and the other new files in `data/`: places read from the games' maps. The tools make them again from your own install.
+
+## Test fixture zone (12-08)
+- `tools/tests/data/zone_301_bw_coll_probe1.ff` (used by `tools/tests/test_zone_gate_301.py`) is a built BO7 zone file, so it stays out. Without it the gate tests in that module error; build any small zone with the Custom FF Maker and save it under that name to run them.

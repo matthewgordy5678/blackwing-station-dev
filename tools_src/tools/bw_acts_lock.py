@@ -27,6 +27,15 @@ preempts the running holder (the lock is untouched). Caps, so it can't starve an
 Every jump (an install ticket taking the lock while older normal tickets wait) is logged as one JSON line in
 <queue>/jumps.jsonl and printed. A jump log that can't be parsed closes the lane (plain FIFO; `status` warns;
 the file is never rewritten). Tickets without "prio" are normal; old callers are unchanged.
+
+In-process use (ACTS-LOCK-TESTS-289, Claude 4, 12-07): tools call `bw_acts_lock.subprocess_run(cmd, **kw)` instead
+of `subprocess.run` for every command that MAY be acts.exe. Same signature and return value as subprocess.run.
+  - cmd[0] not named acts*: passed straight to subprocess.run (no lock, no wait);
+  - this process (or a parent) already holds the lock (env BW_ACTS_LOCK_HELD == the lock path, set by `run` and by
+    subprocess_run for its child): passed straight through, so a test started under `run` never deadlocks;
+  - otherwise: the same ticket queue + lock + BO7/acts blocker as `run`, then subprocess.run, then release.
+    The wait is capped by `lock_wait` (default env BW_ACTS_LOCK_WAIT, else 900 s); past it ActsLockBusy is raised,
+    a subprocess.SubprocessError, so callers that already catch timeouts / OSError handle it the same way.
 """
 import argparse
 import json
@@ -45,6 +54,8 @@ PROTECT_SECS = 20 * 60      # a ticket waiting this long can no longer be jumped
 JUMP_CAP = 3                # jumps allowed per JUMP_WINDOW
 JUMP_WINDOW = 30 * 60
 NOWIN = 0x08000000 if os.name == "nt" else 0
+HELD_ENV = "BW_ACTS_LOCK_HELD"   # ACTS-LOCK-TESTS-289: set for children of the lock holder (re-entrant pass-through)
+WAIT_SECS = 900                  # ACTS-LOCK-TESTS-289: default cap on waiting for the lock in subprocess_run
 
 
 def _tasklist(image):
@@ -281,35 +292,92 @@ def blocker():
     return None
 
 
+class ActsLockBusy(subprocess.SubprocessError):
+    """ACTS-LOCK-TESTS-289: the acts lock could not be taken within the wait cap (BO7 running, acts busy, queue)."""
+
+
+def _held(path=LOCK, env=None):
+    v = (os.environ if env is None else env).get(HELD_ENV)
+    return bool(v) and os.path.normcase(os.path.abspath(v)) == os.path.normcase(os.path.abspath(path))
+
+
+def is_acts(cmd):
+    """True when argv[0] (list/tuple, or the first word of a string) names acts / acts.exe."""
+    if isinstance(cmd, (list, tuple)):
+        first = str(cmd[0]) if cmd else ""
+    else:
+        first = str(cmd).strip()
+        first = first[1:first.index('"', 1)] if first.startswith('"') and '"' in first[1:] else (first.split() or [""])[0]
+    name = os.path.basename(first.strip('"')).lower()
+    return name in ("acts", "acts.exe")
+
+
+def _acquire(ticket, task, path, poll, log, wait=None):
+    """Wait for our turn + the lock + no blocker. Returns `live` once the lock is held; ActsLockBusy past `wait` s."""
+    said, t0 = None, time.time()
+    while True:
+        first, live = my_turn(ticket, path)
+        if not first:
+            ahead = [i for p, i in live if os.path.normcase(p) != os.path.normcase(ticket)]
+            pos = next((k for k, (p, _i) in enumerate(live) if os.path.normcase(p) == os.path.normcase(ticket)), len(live))
+            why = "in queue, %d ahead (next: pid %s, %s)" % (pos, ahead[0].get("pid") if ahead else "?",
+                                                           ahead[0].get("task") if ahead else "?")
+        elif try_acquire(task, path):
+            why = blocker()
+            if not why:
+                break
+            release(path)
+        else:
+            info = read_lock(path) or {}
+            why = "first in queue; lock held by pid %s (%s)" % (info.get("pid"), info.get("task"))
+        if why != said:
+            log("waiting: " + why)
+            said = why
+        if wait is not None and time.time() - t0 >= wait:
+            raise ActsLockBusy("acts lock not taken within %d s (%s): %s" % (wait, task, why))
+        time.sleep(poll)
+    return live
+
+
 def run(cmd, task, path=LOCK, poll=5, log=print, prio=None):
     ticket = take_ticket(task, path, prio=prio)
-    said = None
     try:
-        while True:
-            first, live = my_turn(ticket, path)
-            if not first:
-                ahead = [i for p, i in live if os.path.normcase(p) != os.path.normcase(ticket)]
-                pos = next((k for k, (p, _i) in enumerate(live) if os.path.normcase(p) == os.path.normcase(ticket)), len(live))
-                why = "in queue, %d ahead (next: pid %s, %s)" % (pos, ahead[0].get("pid") if ahead else "?",
-                                                               ahead[0].get("task") if ahead else "?")
-            elif try_acquire(task, path):
-                why = blocker()
-                if not why:
-                    break
-                release(path)
-            else:
-                info = read_lock(path) or {}
-                why = "first in queue; lock held by pid %s (%s)" % (info.get("pid"), info.get("task"))
-            if why != said:
-                log("waiting: " + why)
-                said = why
-            time.sleep(poll)
+        live = _acquire(ticket, task, path, poll, log)
         note_jump(ticket, {"pid": os.getpid(), "task": task, "prio": prio}, live, path, log=log)
         drop_ticket(ticket)      # holding the lock now: leave the queue so the next waiter is first
         ticket = None
         log("lock taken, running: " + " ".join(cmd))
         try:
-            return subprocess.call(cmd)
+            # 289: children (a test suite, a build) see the lock as held and pass their own acts calls straight through
+            return subprocess.call(cmd, env=dict(os.environ, **{HELD_ENV: path}))
+        finally:
+            release(path)
+    finally:
+        if ticket:
+            drop_ticket(ticket)
+
+
+def subprocess_run(cmd, *args, task=None, lock_wait=None, lock_path=None, lock_log=None, **kw):
+    """ACTS-LOCK-TESTS-289: drop-in for subprocess.run. acts.exe commands run under the acts lock (see the docstring)."""
+    path = lock_path or LOCK
+    if not is_acts(cmd) or _held(path, kw.get("env")) or _held(path):
+        return subprocess.run(cmd, *args, **kw)
+    if lock_wait is None:
+        try:
+            lock_wait = float(os.environ.get("BW_ACTS_LOCK_WAIT", WAIT_SECS))
+        except ValueError:
+            lock_wait = WAIT_SECS
+    task = task or ("in-process: " + " ".join(str(c) for c in (cmd if isinstance(cmd, (list, tuple)) else [cmd]))[:70])
+    log = lock_log or (lambda m: print("[acts lock] " + m, file=sys.stderr))
+    ticket = take_ticket(task, path)
+    try:
+        live = _acquire(ticket, task, path, 2, log, wait=lock_wait)
+        note_jump(ticket, {"pid": os.getpid(), "task": task, "prio": None}, live, path, log=log)
+        drop_ticket(ticket)
+        ticket = None
+        try:
+            kw["env"] = dict(kw.get("env") or os.environ, **{HELD_ENV: path})
+            return subprocess.run(cmd, *args, **kw)
         finally:
             release(path)
     finally:

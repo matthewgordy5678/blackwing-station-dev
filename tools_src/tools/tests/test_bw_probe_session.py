@@ -367,5 +367,22 @@ class KnownBugs(Base):
         self.assertFalse((self.mods_dir / "bw_coll_probe4").exists())
 
 
+# ZONE-NAME-GATE-301 (Claude 4): these tests arm fake mod.ff bytes; the zone gate itself is tested in
+# tests/test_zone_gate_301.py, so here the check always passes.
+_ZG_PATCH = None
+
+
+def setUpModule():
+    global _ZG_PATCH
+    import bw_zone_gate
+    _ZG_PATCH = mock.patch.object(bw_zone_gate, "check", lambda mod_ff, folder: {
+        "ok": True, "zone": "kmod_" + str(folder), "internal": None, "failed": []})
+    _ZG_PATCH.start()
+
+
+def tearDownModule():
+    _ZG_PATCH.stop()
+
+
 if __name__ == "__main__":
     unittest.main()
