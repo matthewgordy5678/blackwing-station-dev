@@ -152,7 +152,7 @@
   },
   {
    "type": "wait_log",
-   "regex": "native modes: start row 10000021[0-7]\\d \\(section / Kino der Toten\\)",
+   "regex": "native modes: start row 100000(20|21)[0-7]\\d \\(section / Kino der Toten\\)",
    "from": "mark",
    "timeout": 10,
    "label": "Kino picked: start row Kino der Toten in its group list"

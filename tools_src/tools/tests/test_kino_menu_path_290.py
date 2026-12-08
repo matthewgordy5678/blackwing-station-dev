@@ -354,6 +354,11 @@ class KinoScripts(unittest.TestCase):
                 self.assertTrue(i_row < where[1] < where[2] < labels.index("Ready Up"), name)
             self.assertTrue(all(p.get("from") == "mark" for p in proofs), name)
             self.assertLess(labels.index("log mark"), i_tab, name)
+            # 290c (Claude 8): the "menu rows" line is logged once per BO7 session, so each script starts a fresh BO7
+            launches = [s for s in st if s["type"] == "launch"]
+            self.assertEqual(len(launches), 1, name)
+            self.assertEqual(launches[0].get("if_running"), "fail", name)
+            self.assertLess(st.index(launches[0]), labels.index("log mark"), name)
 
     def test_row_regex_is_our_own_map_row_only(self):
         """1000002198/2199 is the other Kino (kino_real, bwkino): it must not prove our own Kino"""
@@ -361,10 +366,14 @@ class KinoScripts(unittest.TestCase):
         nacht = re.compile(proof_steps(C.load_script("nacht_144_check"))[2]["regex"])
         pre = "k1 mod: native modes: start row "
         self.assertTrue(kino.search(pre + "1000002100 (section / Kino der Toten) -> launch 58 on zm_sat_firefly"))
+        self.assertTrue(kino.search(pre + "1000002002 (section / Kino der Toten) -> launch 58 on zm_sat_firefly"))  # 290c
+        self.assertFalse(kino.search(pre + "1000002199 (section / Kino der Toten) -> launch 58 on zm_sat_firefly"))
+        self.assertFalse(kino.search(pre + "1000002085 (section / Kino der Toten) -> launch 58 on zm_sat_firefly"))
         self.assertFalse(kino.search(pre + "1000002198 (section / Kino der Toten) -> launch 58 on zm_sat_firefly"))
         self.assertFalse(kino.search(pre + "1000000506 (section / Kino der Toten (Hybrid) -> launch 1"))
         # Nacht: the same lua format (log("start row " .. r.id .. " (" .. "section" .. " / " .. r.title ..)), not seen live
         self.assertTrue(nacht.search(pre + "1000002102 (section / Nacht der Untoten) -> launch 58 on zm_sat_ruby"))
+        self.assertTrue(nacht.search(pre + "1000002000 (section / Nacht der Untoten) -> launch 58 on zm_sat_ruby"))  # 290c
         self.assertFalse(nacht.search(pre + "1000002100 (section / Kino der Toten) -> launch 58 on zm_sat_firefly"))
         own = re.compile(proof_steps(C.load_script("nacht_144_check"))[1]["regex"])
         self.assertTrue(own.search("k1 mod: native modes: own map: handoff bwown=zm_prototype (read back ok)"))
