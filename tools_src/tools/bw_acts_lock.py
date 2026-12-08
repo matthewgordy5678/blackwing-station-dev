@@ -1,4 +1,5 @@
 # owner: Claude 4 (ACTS-LOCK-161, 2026-12-07; 161b stale + FIFO fix the same day). One acts.exe at a time.
+# STAGED ACTS-PRIO-196b (Claude 2, 12-07): + priority lane `--prio install` (capped, logged; a corrupt jump log = FIFO). Not installed.
 """Atomic, FIFO-fair lock for acts.exe runs.
 
     py -3.12 tools/bw_acts_lock.py run --task "my task" -- <cmd> [args...]
@@ -17,9 +18,19 @@ order; a dead waiter's ticket is moved to acts.queue/dead/ (not deleted) and ski
 the lock, no cod25-cod.exe and no acts.exe is running, runs the command, releases the lock (only if it is still its
 own) and removes its own ticket. Exit code = the command's. Callers of the old version (no ticket) are not blocked by
 the queue; they only compete for the lock as before.
+
+Priority lane (ACTS-PRIO-196, Claude 2, staged): `run --prio install` marks a short job that a head install depends
+on (a 10 s head compile behind a 40 min looks build). Its ticket goes ahead of normal tickets in the queue; it never
+preempts the running holder (the lock is untouched). Caps, so it can't starve anyone:
+  - a ticket (any lane) that has waited PROTECT_SECS (20 min) or more keeps its arrival place: nobody jumps it;
+  - at most JUMP_CAP (3) jumps per JUMP_WINDOW (30 min); after that install tickets wait in plain FIFO.
+Every jump (an install ticket taking the lock while older normal tickets wait) is logged as one JSON line in
+<queue>/jumps.jsonl and printed. A jump log that can't be parsed closes the lane (plain FIFO; `status` warns;
+the file is never rewritten). Tickets without "prio" are normal; old callers are unchanged.
 """
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -29,6 +40,10 @@ import time
 LOCK = os.environ.get("BW_ACTS_LOCK", r"E:\Blackwing_Temp\acts.lock")
 STALE_SECS = 30 * 60        # unreadable lock
 GRACE_SECS = 60             # readable lock whose holder is gone and no acts.exe runs
+PRIOS = ("install",)        # ACTS-PRIO-196: the only priority lane
+PROTECT_SECS = 20 * 60      # a ticket waiting this long can no longer be jumped
+JUMP_CAP = 3                # jumps allowed per JUMP_WINDOW
+JUMP_WINDOW = 30 * 60
 NOWIN = 0x08000000 if os.name == "nt" else 0
 
 
@@ -113,14 +128,20 @@ def queue_dir(path=LOCK):
     return os.path.splitext(path)[0] + ".queue"
 
 
-def take_ticket(task, path=LOCK, pid=None, now_ns=None):
-    """write this waiter's ticket; returns its file path. Name sorts in arrival order (time, then pid)."""
+def take_ticket(task, path=LOCK, pid=None, now_ns=None, prio=None):
+    """write this waiter's ticket; returns its file path. Name sorts in arrival order (time, then pid).
+    prio="install" puts it in the priority lane (ACTS-PRIO-196); the name keeps the arrival time."""
     pid = os.getpid() if pid is None else pid
+    if prio is not None and prio not in PRIOS:
+        raise ValueError("unknown prio %r (only %s)" % (prio, ", ".join(PRIOS)))
     q = queue_dir(path)
     os.makedirs(q, exist_ok=True)
     t = os.path.join(q, "%020d_%08d.json" % (time.time_ns() if now_ns is None else now_ns, pid))
+    info = {"pid": pid, "task": task, "time": time.strftime("%Y-%m-%d %H:%M:%S")}
+    if prio:
+        info["prio"] = prio
     with open(t, "x", encoding="utf-8") as f:
-        json.dump({"pid": pid, "task": task, "time": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
+        json.dump(info, f)
     return t
 
 
@@ -158,8 +179,97 @@ def tickets(path=LOCK, alive=pid_alive, move=True):
     return out
 
 
-def my_turn(ticket, path=LOCK, alive=pid_alive):
-    live = tickets(path, alive)
+# ------------------------------------------------------------------ priority lane (ACTS-PRIO-196) -------
+def jumps_path(path=LOCK):
+    return os.path.join(queue_dir(path), "jumps.jsonl")
+
+
+def arrival(ticket_file):
+    """arrival time in seconds, from the ticket name (ns)"""
+    try:
+        return int(os.path.basename(ticket_file).split("_")[0]) / 1e9
+    except (ValueError, IndexError):
+        return 0.0
+
+
+def jumps_state(path=LOCK, now=None):
+    """-> (jumps in the last JUMP_WINDOW, corrupt). 196b (Claude 8's FAIL): any line that can't be parsed, or an
+    unreadable file, closes the lane (returns JUMP_CAP) so the queue falls back to plain FIFO. The file is never
+    deleted or rewritten here; `status` warns so someone fixes it by hand. A missing file = 0 jumps."""
+    now = time.time() if now is None else now
+    try:
+        with open(jumps_path(path), encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except FileNotFoundError:
+        return 0, False
+    except Exception:
+        return JUMP_CAP, True
+    n, bad = 0, False
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            t = float(json.loads(line)["t"])
+            if not math.isfinite(t):
+                raise ValueError("t not finite")
+        except Exception:
+            bad = True
+            continue
+        if now - t < JUMP_WINDOW:
+            n += 1
+    if bad:
+        return max(n, JUMP_CAP), True
+    return n, False
+
+
+def recent_jumps(path=LOCK, now=None):
+    return jumps_state(path, now)[0]
+
+
+def ordered(live, path=LOCK, now=None):
+    """the queue order: protected tickets (waited >= PROTECT_SECS) first, then the install lane (while the jump cap
+    allows), then normal tickets; arrival order inside each group. Without install tickets this is plain FIFO."""
+    now = time.time() if now is None else now
+    if not any(i.get("prio") in PRIOS for _p, i in live):
+        return list(live)
+    lane = recent_jumps(path, now) < JUMP_CAP
+
+    def rank(x):
+        p, i = x
+        if now - arrival(p) >= PROTECT_SECS:
+            return 0
+        if lane and i.get("prio") in PRIOS:
+            return 1
+        return 2
+    return sorted(live, key=lambda x: (rank(x), arrival(x[0]), x[0]))
+
+
+def note_jump(ticket, info, live, path=LOCK, now=None, log=print):
+    """called when `ticket` takes the lock: if older normal tickets are still waiting, it jumped them; log it."""
+    now = time.time() if now is None else now
+    if info.get("prio") not in PRIOS:
+        return None
+    me = arrival(ticket)
+    passed = [i for p, i in live if os.path.normcase(p) != os.path.normcase(ticket) and arrival(p) < me
+              and i.get("prio") not in PRIOS]
+    if not passed:
+        return None
+    rec = {"t": now, "time": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "pid": info.get("pid"),
+           "task": info.get("task"), "prio": info.get("prio"),
+           "passed": [{"pid": i.get("pid"), "task": i.get("task")} for i in passed]}
+    try:
+        os.makedirs(queue_dir(path), exist_ok=True)
+        with open(jumps_path(path), "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec) + "\n")
+    except OSError:
+        pass
+    log("priority jump: pid %s (%s) ahead of %d waiting: %s" % (info.get("pid"), info.get("task"), len(passed),
+        ", ".join("pid %s (%s)" % (i.get("pid"), i.get("task")) for i in passed)))
+    return rec
+
+
+def my_turn(ticket, path=LOCK, alive=pid_alive, now=None):
+    live = ordered(tickets(path, alive), path, now)
     return bool(live) and os.path.normcase(live[0][0]) == os.path.normcase(ticket), live
 
 
@@ -171,8 +281,8 @@ def blocker():
     return None
 
 
-def run(cmd, task, path=LOCK, poll=5, log=print):
-    ticket = take_ticket(task, path)
+def run(cmd, task, path=LOCK, poll=5, log=print, prio=None):
+    ticket = take_ticket(task, path, prio=prio)
     said = None
     try:
         while True:
@@ -194,6 +304,7 @@ def run(cmd, task, path=LOCK, poll=5, log=print):
                 log("waiting: " + why)
                 said = why
             time.sleep(poll)
+        note_jump(ticket, {"pid": os.getpid(), "task": task, "prio": prio}, live, path, log=log)
         drop_ticket(ticket)      # holding the lock now: leave the queue so the next waiter is first
         ticket = None
         log("lock taken, running: " + " ".join(cmd))
@@ -211,19 +322,26 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
     r.add_argument("--task", default="")
+    r.add_argument("--prio", choices=PRIOS, default=None,
+                   help="priority lane for a short job a head install depends on (ACTS-PRIO-196); capped, logged")
     r.add_argument("rest", nargs=argparse.REMAINDER)
     sub.add_parser("status")
     a = ap.parse_args(argv)
     if a.cmd == "status":
         info = read_lock(LOCK)
-        q = [{"pid": i.get("pid"), "task": i.get("task"), "since": i.get("time")} for _p, i in tickets(LOCK, move=False)]
+        jn, jbad = jumps_state(LOCK)
+        q = [{"pid": i.get("pid"), "task": i.get("task"), "since": i.get("time"), "prio": i.get("prio")}
+             for _p, i in ordered(tickets(LOCK, move=False), LOCK)]
         print(json.dumps({"lock": LOCK, "held": info, "stale": is_stale(LOCK) if info else None, "blocker": blocker(),
-                          "queue": q}))
+                          "queue": q, "jumps_30min": jn, "jump_cap": JUMP_CAP, "jumps_log_corrupt": jbad}))
+        if jbad:
+            print("WARNING: %s has a line that can't be parsed; the priority lane is closed (plain FIFO) until the "
+                  "file is fixed by hand" % jumps_path(LOCK), file=sys.stderr)
         return 0
     rest = a.rest[1:] if a.rest[:1] == ["--"] else a.rest
     if not rest:
         ap.error("run needs -- <cmd>")
-    return run(rest, a.task or " ".join(rest)[:80], LOCK)
+    return run(rest, a.task or " ".join(rest)[:80], LOCK, prio=a.prio)
 
 
 if __name__ == "__main__":
