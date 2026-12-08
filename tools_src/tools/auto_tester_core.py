@@ -4,6 +4,9 @@ Drives BO7 (Kronos) from a test script, the same way the main session did by han
 keybd_event + screenshots, but with every step checked and with safety stops. The window is tools\\auto_tester.pyw.
 
 Scripts:  data\\autotest\\<name>.json      {"name","description","vars":{},"steps":[...],"finally":[...]}
+          "close_on_fail": true (KINO-MENU-PATH-290) = a FAILed run closes the BO7 IT started (WM_CLOSE to that pid's
+          windows, "close_on_fail_s" seconds (40), then taskkill of that pid) before the finally steps. Never after an
+          owner STOP, never a BO7 the run did not start; the outcome is steps.json "close_on_fail".
 Points:   data\\autotest\\points.json      named screen points (2560x1440 screen pixels). A point with
                                           "calibrate": true is a guess: the runner REFUSES to click it until someone
                                           sets the real spot (window: Calibrate point) and removes the flag.
@@ -26,6 +29,9 @@ Step types (every step may have "label", "optional": true = a failure does not s
   click         {"at":"<point name>" | [x,y], "clicks":1, "interval":0.4, "hover":false, "space":"screen"}
                 "space":"bo7_1400" = [x,y] in 1400-wide screenshot space on BO7's monitor (the old restart_match.ps1
                 coordinates); "hover": true = slide the mouse onto the spot first (absolute moves, as the .ps1 did)
+                "space":"points" (KINO-MENU-PATH-290) = [x,y] in points.json's screen (2560x1440), scaled to this
+                screen like the named points; another screen shape fails the step (nothing clicked). A plain [x,y]
+                ("screen") is used as it is, on any screen.
   key           {"name":"esc"|"enter"|..., "hold":0.06, "times":1}
   look          {"dx":800, "dy":0, "steps":20}  12-01 (Test Everything): turn the in-game view with RELATIVE mouse moves
                 (no click), BO7 in front checked before every move (screenshots N / E / S / W)
@@ -350,13 +356,32 @@ def game_windows():
     return [w for w in top_windows() if w[2] == GAME_EXE and _area(w[4]) > 0]
 
 
+def close_window(hwnd):
+    """KINO-MENU-PATH-290: ask one window to close (WM_CLOSE)"""
+    user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+
+
+def kill_pid(pid):
+    """KINO-MENU-PATH-290: end one process (taskkill /F of that pid only)"""
+    subprocess.run(["taskkill", "/PID", str(int(pid)), "/F"], capture_output=True, creationflags=NOWIN)
+
+
 def game_pids():
-    """pids of running cod25-cod.exe (windows or not), via tasklist (no extra modules)"""
+    """pids of running cod25-cod.exe (windows or not), via tasklist (no extra modules); [] also when tasklist failed"""
+    pids = game_pids_checked()
+    return [] if pids is None else pids
+
+
+def game_pids_checked():
+    """KINO-MENU-PATH-290b: like game_pids, but None when tasklist failed (unknown is not "none running")"""
     try:
-        out = subprocess.run(["tasklist", "/fo", "csv", "/nh", "/fi", "IMAGENAME eq " + GAME_EXE],
-                             capture_output=True, text=True, timeout=20, creationflags=NOWIN).stdout
+        r = subprocess.run(["tasklist", "/fo", "csv", "/nh", "/fi", "IMAGENAME eq " + GAME_EXE],
+                           capture_output=True, text=True, timeout=20, creationflags=NOWIN)
     except (OSError, subprocess.SubprocessError):
-        return []
+        return None
+    if r.returncode != 0:
+        return None
+    out = r.stdout or ""
     pids = []
     for line in out.splitlines():
         parts = [p.strip('"') for p in line.split('","')]
@@ -982,6 +1007,12 @@ def validate_script(script, points=None):
     """list of problems ([] = fine)"""
     points = points or load_points()
     probs = ["collect: " + p for p in (collect_problem(r) for r in (script.get("collect") or [])) if p]
+    if "close_on_fail" in script and not isinstance(script["close_on_fail"], bool):   # KINO-MENU-PATH-290
+        probs.append("close_on_fail must be true or false")
+    if "close_on_fail_s" in script:
+        cs = script["close_on_fail_s"]
+        if isinstance(cs, bool) or not isinstance(cs, (int, float)) or not 5 <= cs <= 300:
+            probs.append("close_on_fail_s must be a number of seconds from 5 to 300")
     for part in ("steps", "finally"):
         for i, st in enumerate(script.get(part) or []):
             t = st.get("type")
@@ -1024,8 +1055,8 @@ def validate_script(script, points=None):
                 probs.append(where + ": unknown key %r" % st.get("name"))
             if t == "switch" and not re.fullmatch(r"[a-z0-9]+|\$\{\w+\}", str(st.get("name", ""))):
                 probs.append(where + ": bad switch name")
-            if t == "click" and st.get("space", "screen") not in ("screen", "bo7_1400"):
-                probs.append(where + ": space must be screen or bo7_1400")
+            if t == "click" and st.get("space", "screen") not in ("screen", "bo7_1400", "points"):
+                probs.append(where + ": space must be screen, bo7_1400 or points")
             if t == "pack_test":
                 if "project" not in st and not ("bundle" in st and "key" in st):
                     probs.append(where + ": needs project, or bundle + key")
@@ -1319,6 +1350,8 @@ class Runner:
         self.shots = []
         self.game_pid = None
         self.evidence_pid = None   # TESTER-EVIDENCE-244: the BO7 this run used (kept after close_game) and its real start
+        self.launched_pid = None   # KINO-MENU-PATH-290: the BO7 this run's own launch step started (close_on_fail closes only it)
+        self.close_on_fail_note = None
         self.game_pid_start = None
         self.game_image = None     # 244b: its image path from Windows (must be cod25-cod.exe under the BO7 install)
         self.game_end_t = None     # when that BO7 closed or was found gone
@@ -1358,6 +1391,9 @@ class Runner:
             if space == "bo7_1400":
                 x, y = from_1400(at[0], at[1])
                 return x, y, "1400:[%s,%s]" % (at[0], at[1]), False
+            if space == "points":
+                x, y = self._points_xy(at)
+                return x, y, "points:[%s,%s]" % (at[0], at[1]), False
             return int(at[0]), int(at[1]), "[%d,%d]" % (int(at[0]), int(at[1])), False
         if IS_WIN and list(screen_size()) != list(self.points.get("screen") or screen_size()):
             self.points = load_points()  # another monitor than at the start
@@ -1365,6 +1401,21 @@ class Runner:
         if not p:
             raise StepFail("no point named %r in points.json" % at)
         return int(p["xy"][0]), int(p["xy"][1]), at, bool(p.get("calibrate"))
+
+    def _points_xy(self, at):
+        """KINO-MENU-PATH-290: [x,y] written for points.json's screen (2560x1440) -> this screen, the same rule as
+        scale_points; a screen of another shape raises StepFail (the click would land somewhere else)"""
+        w0, h0 = load_points(raw=True).get("screen") or (0, 0)
+        w, h = screen_size()
+        x0, y0 = float(at[0]), float(at[1])
+        if not (w0 and h0):
+            raise StepFail("points.json has no screen size: can not scale [%s,%s]" % (at[0], at[1]))
+        if (w, h) == (w0, h0):
+            return int(round(x0)), int(round(y0))
+        if not w > h or abs(w * h0 - h * w0) > 0.005 * w * h0:
+            raise StepFail("screen %dx%d has another shape than points.json's %dx%d: [%s,%s] not clicked"
+                           % (w, h, w0, h0, at[0], at[1]))
+        return int(round(x0 * w / w0)), int(round(y0 * h / h0))
 
     @staticmethod
     def label(st):
@@ -1601,6 +1652,11 @@ class Runner:
             if ps:
                 self._note_game(ps[0])
                 remember_launched_pid(ps[0])
+                if self.game_pid_start is not None and self.game_pid_start >= t0 - 2:
+                    self.launched_pid = ps[0]   # KINO-MENU-PATH-290b: started after our Play click
+                else:
+                    self.log("close_on_fail: BO7 pid %s start %s is not known to be after the Play click; it is not "
+                             "treated as this run's own BO7 (never closed by close_on_fail)" % (ps[0], self.game_pid_start))
                 break
         else:
             raise StepFail("%s did not start within %ds" % (GAME_EXE, timeout))
@@ -2192,6 +2248,9 @@ class Runner:
             self._game_gone_now("at the end of the run (after the last step)")   # no-op without a game / after close_game
         if result in ("PASS", "PASS (optional steps failed)") and self.incomplete:  # TESTER-FALSEPASS-125: never PASS
             result = "INCOMPLETE: " + "; ".join(self.incomplete)
+        if result == "FAIL" and self.script.get("close_on_fail") is True and not self.dry:   # KINO-MENU-PATH-290
+            self.close_on_fail_note = self._close_on_fail()
+            self.log("close_on_fail: " + self.close_on_fail_note)
         # finally: always (switch off etc.); never input
         self._phase_final = True
         if watching:
@@ -2202,6 +2261,63 @@ class Runner:
             self.emit("step", i=k, status="skip", detail="")
         result = self._finish(result, t_start)
         return result
+
+    def _close_on_fail(self):
+        """KINO-MENU-PATH-290 (b): after a FAIL, close the BO7 this run started (only that pid). Never runs after an owner
+        STOP (result STOPPED) and never touches a BO7 the run did not start (the owner's). Returns what happened."""
+        pid = self.launched_pid
+        if not pid:
+            return "not closed: this run did not start BO7 (a BO7 it did not start is never touched)"
+        if self.stop_event.is_set():
+            return "owner STOP: BO7 pid %d left as it is" % pid
+        state = self._bo7_pid_state(pid)
+        if state == "unknown":
+            return "UNKNOWN: tasklist failed; BO7 pid %d not closed and not reported gone: the owner checks" % pid
+        if state == "gone":
+            if pid == self.evidence_pid:
+                self._game_ended()
+            self.game_pid = None
+            return "BO7 pid %d was already gone" % pid
+        t0 = time.time()
+        try:
+            for w in game_windows():
+                if w[1] == pid:
+                    close_window(w[0])
+            limit = float(self.script.get("close_on_fail_s", 40))
+            while time.time() - t0 < limit:
+                self.sleep(1)
+                state = self._bo7_pid_state(pid)
+                if state == "gone":
+                    break
+            else:
+                kill_pid(pid)
+                time.sleep(3)
+                state = self._bo7_pid_state(pid)
+        except StopRun:
+            return "owner STOP while closing: BO7 pid %d left as it is" % pid
+        if state == "unknown":
+            return "UNKNOWN: tasklist failed after WM_CLOSE / taskkill; BO7 pid %d may still run: the owner checks" % pid
+        if state == "running":
+            return "BO7 pid %d STILL RUNNING after WM_CLOSE and taskkill: the owner has to close it" % pid
+        if pid == self.evidence_pid:
+            self._game_ended()
+        self.game_pid = None
+        return "BO7 pid %d closed after the FAIL (%ds)" % (pid, time.time() - t0)
+
+    @staticmethod
+    def _bo7_pid_state(pid):
+        """KINO-MENU-PATH-290b: "running" / "gone" / "unknown". Gone only after two good tasklist looks GONE_RECHECK_S
+        apart (one failed or empty answer alone is never "gone"); a failed look is "unknown"."""
+        first = game_pids_checked()
+        if first is None:
+            return "unknown"
+        if pid in first:
+            return "running"
+        time.sleep(GONE_RECHECK_S)
+        second = game_pids_checked()
+        if second is None:
+            return "unknown"
+        return "running" if pid in second else "gone"
 
     def _one(self, i, st, final=False):
         t = st.get("type")
@@ -2293,7 +2409,7 @@ class Runner:
                    "started": datetime.datetime.fromtimestamp(t_start).isoformat(timespec="seconds"),
                    "steps": self.records, "screenshots": [os.path.basename(s) for s in self.shots],
                    "pack_tests": self.pack_results, "incomplete": self.incomplete, "game_gone": self.game_gone,
-                   "collected": collected, "evidence": self.evidence}
+                   "collected": collected, "evidence": self.evidence, "close_on_fail": self.close_on_fail_note}
         with open(os.path.join(self.folder, "steps.json"), "w", encoding="utf-8") as fh:
             json.dump(summary, fh, indent=2)
         self.log("RESULT %s (%ds) - %s" % (result, time.time() - t_start, self.folder))

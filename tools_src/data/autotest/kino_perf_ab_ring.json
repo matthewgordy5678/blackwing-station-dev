@@ -5,6 +5,7 @@
   "phase_s": "60",
   "perf_s": "45"
  },
+ "close_on_fail": true,
  "steps": [
   {
    "type": "switch",
@@ -82,11 +83,19 @@
     218
    ],
    "hover": true,
-   "label": "CUSTOM MAPS tab"
+   "label": "CUSTOM MAPS tab",
+   "space": "points"
   },
   {
    "type": "wait",
    "s": 3
+  },
+  {
+   "type": "wait_log",
+   "regex": "native modes: menu rows \\S+ depth 0: \\d+ rows.*bw_zm_category_maps_bo1",
+   "from": "mark",
+   "timeout": 20,
+   "label": "map groups list showing (menu rows with bw_zm_category_maps_bo1)"
   },
   {
    "type": "click",
@@ -95,7 +104,8 @@
     398
    ],
    "hover": true,
-   "label": "map group Black Ops 1"
+   "label": "map group Black Ops 1",
+   "space": "points"
   },
   {
    "type": "wait",
@@ -108,7 +118,8 @@
     400
    ],
    "hover": true,
-   "label": "Play Solo"
+   "label": "Play Solo",
+   "space": "points"
   },
   {
    "type": "wait",
@@ -133,6 +144,20 @@
   {
    "type": "screenshot",
    "name": "lobby"
+  },
+  {
+   "type": "wait_log",
+   "regex": "native modes: own map: handoff bwown=zm_theater \\(read back ok\\)",
+   "from": "mark",
+   "timeout": 20,
+   "label": "Kino picked: own map handoff bwown=zm_theater (else stop before Ready Up)"
+  },
+  {
+   "type": "wait_log",
+   "regex": "native modes: start row 10000021[0-7]\\d \\(section / Kino der Toten\\)",
+   "from": "mark",
+   "timeout": 10,
+   "label": "Kino picked: start row Kino der Toten in its group list"
   },
   {
    "type": "check_log",
