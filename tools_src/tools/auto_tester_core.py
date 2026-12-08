@@ -148,6 +148,7 @@ LIVE_STEPS = ("focus_game", "click", "scroll", "key", "look", "hand", "perf", "s
 # Without it the result is UNVERIFIED. Dry runs and scripts without these are STATIC-OK. Neither ever counts as complete.
 GAME_CLAIM_STEPS = ("launch", "focus_game", "click", "scroll", "key", "close_game", "pack_test", "overnight", "look", "hand",
                     "perf", "screenshot", "check_pixel", "wait_log", "check_log")
+PERF_LABEL = re.compile(r"[A-Za-z0-9_\-]+( [A-Za-z0-9_\-]+)*")   # 285c: perf step labels (no dot, no path)
 GONE_RECHECK_S = 1.0   # a second tasklist look before "gone": one failed tasklist call alone does not end a run
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -972,6 +973,8 @@ def collect_problem(row):
         return "from must be a path inside cod25 (no drive, no ..)"
     if row.get("as") is not None and not re.fullmatch(r"[A-Za-z0-9_.\-]+", str(row["as"])):
         return "as must be a plain file name"
+    if re.match(r"perf_", str(row.get("as") or os.path.basename(src)), re.I):   # FPS-SESSION-285b (Claude 9)
+        return "as may not start with perf_ (reserved for the tester's own frame-time files)"
     return None
 
 
@@ -1445,6 +1448,9 @@ class Runner:
                   if x and os.path.normcase(os.path.dirname(os.path.abspath(x))) == here]
         files += [(c["as"], "result") for c in collected if c.get("copied")]
         EV.note_files(pid, self.game_pid_start, self.folder, files, "auto_tester_core")   # 244d: what this tester copied
+        # 285: perf files were noted when measured (_keep_perf); listed here, never noted again
+        files += [(n, "result") for n in getattr(self, "perf_files", None) or []
+                  if pid == self.evidence_pid and os.path.isfile(os.path.join(self.folder, n))]
         ok, why = EV.write(self.folder, pid, self.game_pid_start, t_start, self.game_end_t or time.time(), files,
                            "auto_tester_core %s" % self.script.get("name"), image=self.game_image)
         self.evidence = EV.label(ok, why)
@@ -1736,14 +1742,24 @@ class Runner:
         sys.path.insert(0, HERE)
         import bo7_perf_monitor as pm
         proc = str(st.get("process", pm.BO7_PROCESS))
-        res = pm.run(proc, int(st.get("seconds", 60)), float(st.get("interval", 1.0)), str(st.get("label", "autotest")),
+        label = str(st.get("label", "autotest"))
+        # FPS-SESSION-285c (Claude 9): the label names a folder under D:\zm_bo7_logs\perf and the run folder's
+        # perf_<label>.* files: letters, digits, _ and - with single inner spaces ("FPS ${map}"); no dot, no path
+        if not PERF_LABEL.fullmatch(label):
+            raise StepFail("perf: label %r must be letters, digits, _ or - (single spaces between words; no dots, "
+                           "no path)" % label)
+        t_measure = time.time()
+        res = pm.run(proc, int(st.get("seconds", 60)), float(st.get("interval", 1.0)), label,
                      pm.DEFAULT_OUT, st.get("graphics"))
         if not res.get("ok"):
             raise StepFail("perf: " + str(res.get("error")))
-        try:
-            shutil.copy2(os.path.join(res["out_dir"], "summary.json"), os.path.join(self.folder, "perf_%s.json" % res["label"]))
-        except (OSError, KeyError):
-            pass
+        # FPS-SESSION-285: pm.run picks the process by NAME; for BO7 it must be THIS run's BO7 pid, else the frame times
+        # belong to another game start and are not counted
+        if (proc.lower() == pm.BO7_PROCESS and self.evidence_pid and res.get("pid")
+                and int(res["pid"]) != int(self.evidence_pid)):
+            raise StepFail("perf: measured pid %s is not this run's BO7 pid %s -> %s"
+                           % (res.get("pid"), self.evidence_pid, res.get("out_dir")))
+        self._keep_perf(res, proc.lower() == pm.BO7_PROCESS, t_measure)
         f, r = res.get("frames") or {}, res.get("resources") or {}
         ws = (r.get("working_set_mb") or {}).get("avg")
         if f.get("fps_status") == "MEASURED":
@@ -1757,6 +1773,40 @@ class Runner:
         if res.get("exited_during_run"):
             raise StepFail("perf: %s exited during the measurement -> %s" % (proc, res["out_dir"]))
         return msg
+
+    def _keep_perf(self, res, is_bo7, t_measure=None):
+        """FPS-SESSION-285: summary.json AND the frame times themselves (PresentMon's presentmon.csv) are copied into the
+        run folder as perf_<label>.json / perf_<label>.csv, and for this run's BO7 their sha256 goes into the pid ledger
+        NOW, at measurement time (bw_live_evidence rule 6). _evidence_gate lists them as results WITHOUT noting them a
+        second time, so a file edited between the measurement and the end of the run is not laundered into the ledger.
+        Only files noted here are listed (another process's numbers stay out of the evidence).
+        285c (Claude 9): a file is noted only when it was written by THIS measurement (write time at or after
+        t_measure), the CSV only when PresentMon really gave frames (fps_status MEASURED), and only for a plain label
+        whose files stay inside the run folder: a stale or planted presentmon.csv in a re-used folder is not perf."""
+        kept = getattr(self, "perf_files", None)
+        if kept is None:
+            kept = self.perf_files = []
+        lab = str(res.get("label") or "autotest")
+        measured = ((res.get("frames") or {}).get("fps_status") == "MEASURED")
+        here = os.path.normcase(os.path.realpath(self.folder))
+        for src, name in (("summary.json", "perf_%s.json" % lab), ("presentmon.csv", "perf_%s.csv" % lab)):
+            dst = os.path.join(self.folder, name)
+            sp = os.path.join(str(res.get("out_dir") or ""), src)
+            if not PERF_LABEL.fullmatch(lab) or os.path.normcase(os.path.dirname(os.path.realpath(dst))) != here:
+                continue
+            try:
+                fresh = t_measure is None or os.path.getmtime(sp) >= t_measure - 1.0
+                shutil.copy2(sp, dst)
+            except (OSError, KeyError):
+                continue
+            if src == "presentmon.csv" and not measured:
+                fresh = False                       # PresentMon gave no frames: whatever CSV is there is not this one
+            if fresh and is_bo7 and EV and self.evidence_pid and self.game_pid_start is not None:
+                # 285b: ledger kind "perf" is written ONLY here (the gate notes copied logs / results as "result"),
+                # so the summary can tell a measured frame-time file from anything noted later
+                EV.note_file(self.evidence_pid, self.game_pid_start, dst, "auto_tester_core perf", "perf")
+                if name not in kept:
+                    kept.append(name)
 
     def st_look(self, st):
         """12-01 Test Everything: turn the view (relative mouse moves, no buttons), front window checked each move"""
@@ -2207,6 +2257,9 @@ class Runner:
             return {"from": str(row), "copied": False, "reason": why}
         src = os.path.normpath(os.path.join(COD25, str(row["from"])))
         name = str(row.get("as") or os.path.basename(src))
+        if name.lower() in {n.lower() for n in getattr(self, "perf_files", None) or []}:   # 285b: never over a perf file
+            self.log("collect: refused %r: %s is a measured perf file" % (row, name))
+            return {"from": row["from"], "as": name, "copied": False, "reason": "perf file"}
         if not os.path.isfile(src):
             self.log("collect: %s is not there" % row["from"])
             return {"from": row["from"], "as": name, "copied": False, "reason": "missing"}

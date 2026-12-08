@@ -1,0 +1,325 @@
+{
+ "name": "kino_perf_ab_spot",
+ "description": "FPS-SESSION-285 (Claude 10, 12-07): kino_perf_ab_rc1 with the stand-still spot and the room cull as variables: --var spot=dining|alleyway|foyer2|theater --var room_cull=0|1. Same steps, labels (kino_ab_a1 ... kino_ab_a2) and timing as rc1. Needs the 285 tester change, so PresentMon's frame times are copied into the run folder and recorded in the pid ledger when measured (staged/fps_session_285). theater only after 224b (spot z) + Claude 6's coll_new12c are installed. Owner approval and the admin tester are needed to run it. Original rc1 description: LIVE-SESSION-PLAN-218 P-run variant (Claude 2, 12-07), room_cull 1 (run 2 of the room pair; run 1 of the things and ring pairs), at the 150c dining spot. Identical to kino_perf_ab except the perfab ON args: --spot dining --room-cull 1. Needed because the switch step runs perfab_switch on, which first drops every key perfab wrote earlier (turn_on -> drop_own), so these flags cannot be set by hand before the run. Needs perfab_switch 36425686 (150c + 217) and the after-161 head with 150c + 202. KINO-PERF-AB-150b (Claude 10, 12-07): automatic Kino frame-rate A/B, no typing. tools\\perfab_switch.py writes kronos\\blackwing_own_maps_cfg\\settings.json before the launch; the own-maps GSC (head 156 + 150b) then runs A1 -> B -> C -> D -> A2 at the spawn, ${phase_s} s each, own zombies held, and logs each phase as bw_kino_st. The tester only waits for those lines and measures (perf, PresentMon FPS needs the elevated 'Start Auto Tester (admin).cmd'). Menu path = kino_unattended_152 (Kino row = list slot 0). The player is not moved. Needs head 156 + 150b installed and owner approval to run.",
+ "vars": {
+  "phase_s": "60",
+  "perf_s": "45",
+  "spot": "dining",
+  "room_cull": "1"
+ },
+ "steps": [
+  {
+   "type": "switch",
+   "name": "perfab",
+   "state": "on",
+   "args": [
+    "--phase",
+    "${phase_s}",
+    "--spot",
+    "${spot}",
+    "--room-cull",
+    "${room_cull}"
+   ],
+   "label": "perfab settings file ON (before BO7 starts), spot ${spot}, room cull ${room_cull}"
+  },
+  {
+   "type": "launch",
+   "timeout": 150,
+   "if_running": "fail",
+   "label": "start Kronos + BO7 (must not be running)",
+   "start_launcher": true,
+   "launcher_timeout": 60,
+   "fresh_launcher": true
+  },
+  {
+   "type": "wait_log",
+   "regex": "lua: challenge state",
+   "from": "start",
+   "timeout": 180,
+   "label": "menu loaded"
+  },
+  {
+   "type": "wait",
+   "s": 60,
+   "label": "title-screen wait (menu crash race)"
+  },
+  {
+   "type": "focus_game"
+  },
+  {
+   "type": "click",
+   "at": "zombies_list",
+   "label": "ZOMBIES in title list"
+  },
+  {
+   "type": "wait",
+   "s": 8
+  },
+  {
+   "type": "mark",
+   "label": "log mark"
+  },
+  {
+   "type": "click",
+   "at": "play_tab"
+  },
+  {
+   "type": "wait",
+   "s": 3
+  },
+  {
+   "type": "click",
+   "at": "select_match"
+  },
+  {
+   "type": "wait",
+   "s": 4
+  },
+  {
+   "type": "click",
+   "at": [
+    504,
+    218
+   ],
+   "hover": true,
+   "label": "CUSTOM MAPS tab"
+  },
+  {
+   "type": "wait",
+   "s": 3
+  },
+  {
+   "type": "click",
+   "at": [
+    200,
+    398
+   ],
+   "hover": true,
+   "label": "map group Black Ops 1"
+  },
+  {
+   "type": "wait",
+   "s": 4
+  },
+  {
+   "type": "click",
+   "at": [
+    230,
+    400
+   ],
+   "hover": true,
+   "label": "Play Solo"
+  },
+  {
+   "type": "wait",
+   "s": 8
+  },
+  {
+   "type": "screenshot",
+   "name": "map_list"
+  },
+  {
+   "type": "click",
+   "at": "map_row_1",
+   "hover": true,
+   "clicks": 2,
+   "interval": 3,
+   "label": "Kino row (list slot 0)"
+  },
+  {
+   "type": "wait",
+   "s": 10
+  },
+  {
+   "type": "screenshot",
+   "name": "lobby"
+  },
+  {
+   "type": "check_log",
+   "regex": "Com_ERROR",
+   "expect": "absent",
+   "label": "no Com_ERROR so far"
+  },
+  {
+   "type": "click",
+   "at": "ready_up",
+   "hover": true,
+   "label": "Ready Up"
+  },
+  {
+   "type": "wait_log",
+   "regex": "FATAL error|DEV ERROR|blackwing qol: counter: BO3 block|CRASH",
+   "timeout": 300,
+   "label": "match HUD or fatal"
+  },
+  {
+   "type": "check_log",
+   "regex": "DEV ERROR|FATAL error",
+   "expect": "absent",
+   "label": "no DEV/FATAL error"
+  },
+  {
+   "type": "wait_log",
+   "regex": "bw_kino_st = perfab armed",
+   "from": "mark",
+   "timeout": 240,
+   "fail_on": "Com_ERROR",
+   "label": "own map up, A/B armed (statuslog line)"
+  },
+  {
+   "type": "screenshot",
+   "name": "ab_armed"
+  },
+  {
+   "type": "wait_log",
+   "regex": "bw_kino_st = perfab phase A1 start",
+   "from": "mark",
+   "timeout": 240,
+   "fail_on": "Com_ERROR",
+   "label": "phase A1 starts (all normal)"
+  },
+  {
+   "type": "wait",
+   "s": 4,
+   "label": "settle"
+  },
+  {
+   "type": "perf",
+   "process": "cod25-cod",
+   "seconds": "${perf_s}",
+   "label": "kino_ab_a1",
+   "graphics": "owner's normal settings (unchanged during the run)",
+   "require_fps": true
+  },
+  {
+   "type": "screenshot",
+   "name": "ab_a1"
+  },
+  {
+   "type": "wait_log",
+   "regex": "bw_kino_st = perfab phase B start",
+   "from": "mark",
+   "timeout": 240,
+   "fail_on": "Com_ERROR",
+   "label": "phase B starts (Kino room parts hidden)"
+  },
+  {
+   "type": "wait",
+   "s": 4,
+   "label": "settle"
+  },
+  {
+   "type": "perf",
+   "process": "cod25-cod",
+   "seconds": "${perf_s}",
+   "label": "kino_ab_b",
+   "graphics": "owner's normal settings (unchanged during the run)",
+   "require_fps": true
+  },
+  {
+   "type": "screenshot",
+   "name": "ab_b"
+  },
+  {
+   "type": "wait_log",
+   "regex": "bw_kino_st = perfab phase C start",
+   "from": "mark",
+   "timeout": 240,
+   "fail_on": "Com_ERROR",
+   "label": "phase C starts (all our Kino models hidden)"
+  },
+  {
+   "type": "wait",
+   "s": 4,
+   "label": "settle"
+  },
+  {
+   "type": "perf",
+   "process": "cod25-cod",
+   "seconds": "${perf_s}",
+   "label": "kino_ab_c",
+   "graphics": "owner's normal settings (unchanged during the run)",
+   "require_fps": true
+  },
+  {
+   "type": "screenshot",
+   "name": "ab_c"
+  },
+  {
+   "type": "wait_log",
+   "regex": "bw_kino_st = perfab phase D start",
+   "from": "mark",
+   "timeout": 240,
+   "fail_on": "Com_ERROR",
+   "label": "phase D starts (no new lamp lights)"
+  },
+  {
+   "type": "wait",
+   "s": 4,
+   "label": "settle"
+  },
+  {
+   "type": "perf",
+   "process": "cod25-cod",
+   "seconds": "${perf_s}",
+   "label": "kino_ab_d",
+   "graphics": "owner's normal settings (unchanged during the run)",
+   "require_fps": true
+  },
+  {
+   "type": "screenshot",
+   "name": "ab_d"
+  },
+  {
+   "type": "wait_log",
+   "regex": "bw_kino_st = perfab phase A2 start",
+   "from": "mark",
+   "timeout": 240,
+   "fail_on": "Com_ERROR",
+   "label": "phase A2 starts (all normal again)"
+  },
+  {
+   "type": "wait",
+   "s": 4,
+   "label": "settle"
+  },
+  {
+   "type": "perf",
+   "process": "cod25-cod",
+   "seconds": "${perf_s}",
+   "label": "kino_ab_a2",
+   "graphics": "owner's normal settings (unchanged during the run)",
+   "require_fps": true
+  },
+  {
+   "type": "screenshot",
+   "name": "ab_a2"
+  },
+  {
+   "type": "wait_log",
+   "regex": "bw_kino_st = perfab done",
+   "from": "mark",
+   "timeout": 240,
+   "label": "A/B done, switches back"
+  },
+  {
+   "type": "check_log",
+   "regex": "DEV ERROR|FATAL error|Com_ERROR",
+   "expect": "absent",
+   "label": "no errors in the match"
+  },
+  {
+   "type": "close_game",
+   "timeout": 40,
+   "label": "close BO7"
+  }
+ ],
+ "finally": [
+  {
+   "type": "switch",
+   "name": "perfab",
+   "state": "off",
+   "label": "perfab settings file OFF (always)"
+  }
+ ]
+}
