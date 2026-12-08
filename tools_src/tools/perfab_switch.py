@@ -3,7 +3,7 @@ BO7 starts; it never starts or touches the game.
 
     py -3 perfab_switch.py on [--no-ab] [--set bw_zcap=18 ...] [--room-cull 0|1] [--ring-cull 0|1]
                               [--things-cull 0|1] [--zombie-cull 0|1] [--phase 60] [--start 30]
-                              [--b WORDS] [--c WORDS] [--zombies] [--spot dining|alleyway]
+                              [--b WORDS] [--c WORDS] [--zombies] [--spot dining|alleyway|theater|foyer2]
     py -3 perfab_switch.py off
     py -3 perfab_switch.py status
 
@@ -23,6 +23,8 @@ when an own map (bwown=...) starts:
                       ignores it): right before A1, player 1 goes to Claude 2's walk point (dining 683 / alleyway 78,
                       where the room cull hides 4 of 8 parts instead of 1 at the foyer) and stays frozen until the A/B
                       is over. Only with the A/B and the zombies held (not with --no-ab / --zombies).
+                      theater (walk 224) / foyer2 (walk 413) need 150d on top (KINO-FPS-219: ring in the theater,
+                      things in foyer2); a GSC with only 150c logs "spot theater unknown, not moved" and runs as today.
   values.ring_cull / things_cull / zombie_cull   --ring-cull / --things-cull / --zombie-cull 0|1 (KINO-FPS-202, Claude 2;
                       PERFAB-CULL-217): ring = Kino's outside ring parts no zone keeps; things = wall guns / machine
                       bodies in a culled room; zombie = walker models in a culled room. things / zombie need
@@ -70,7 +72,7 @@ LOG_NAME = "perfab_switch.log"   # next to settings.json; Kronos only reads sett
 def log_path():
     return os.path.join(STORE_DIR, LOG_NAME)
 CORE_KEYS = ("set", "run_ab", "hold", "phase_s", "start_s", "ab_b", "ab_c", "ab_spot")   # always this tool's
-SPOTS = ("dining", "alleyway")   # KINO-PERFAB-SPOT-150c: Claude 2's walk points 683 / 78 (the GSC knows the places)
+SPOTS = ("dining", "alleyway", "theater", "foyer2")   # walk points 683 / 78 (150c), 224 / 413 (150d); the GSC knows the places
 # the cull keys (KINO-FPS-189 room_cull, KINO-FPS-202 ring / things / zombie): owned only when recorded; a value that was
 # there before 'on' is kept in perfab_prev_<key> and given back by 'off' (v2d rules). PERFAB-CULL-217 (Claude 10, 12-07)
 SHARED_KEYS = ("room_cull", "ring_cull", "things_cull", "zombie_cull")
