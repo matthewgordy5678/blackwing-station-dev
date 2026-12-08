@@ -78,6 +78,10 @@ import threading
 import time
 import zlib
 from ctypes import wintypes
+try:  # TESTER-EVIDENCE-244: gameplay evidence for a PASS (tools/bw_live_evidence.py); missing = a live PASS can not be proven
+    import bw_live_evidence as EV
+except ImportError:  # pragma: no cover
+    EV = None
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -139,6 +143,11 @@ INPUT_STEPS = ("launch", "focus_game", "click", "scroll", "key", "close_game", "
 # Once that BO7 is gone without a close_game step they are skipped (no input, no screenshot of a closed game) and the run
 # ends INCOMPLETE, never PASS. A hand step that times out (no "done") is INCOMPLETE too. Run B 12-07 printed PASS after both.
 LIVE_STEPS = ("focus_game", "click", "scroll", "key", "look", "hand", "perf", "screenshot", "check_pixel", "wait")
+# TESTER-EVIDENCE-244 (Claude 10, owner rule 12-07): a script with any of these claims something about a BO7 session, so its PASS
+# needs gameplay evidence (bw_live_evidence: pid + the pid's real start + logs naming it + screenshots/results written in its run).
+# Without it the result is UNVERIFIED. Dry runs and scripts without these are STATIC-OK. Neither ever counts as complete.
+GAME_CLAIM_STEPS = ("launch", "focus_game", "click", "scroll", "key", "close_game", "pack_test", "overnight", "look", "hand",
+                    "perf", "screenshot", "check_pixel", "wait_log", "check_log")
 GONE_RECHECK_S = 1.0   # a second tasklist look before "gone": one failed tasklist call alone does not end a run
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -1282,7 +1291,7 @@ class Runner:
        report = False skips the poi_reg.log copy + Log Doctor at the end (sub-runs)."""
 
     def __init__(self, script, overrides=None, emit=None, dry=False, close_at_end=False, safety=None, folder=None,
-                 report=True, launch_authorized=False):
+                 report=True, launch_authorized=False, gate_evidence=None):
         self.script = script
         self.vars = script_vars(script, overrides)
         self.points = load_points()
@@ -1291,6 +1300,9 @@ class Runner:
         self.launch_authorized = bool(launch_authorized)
         self.safety = safety or Safety(self.points.get("allowed_overlay_processes", []))
         self._own_safety = safety is None
+        # TESTER-EVIDENCE-244: a top-level run is gated; a caller with its own safety (Test Everything) asks for it with
+        # gate_evidence=True; a pack_test sub-run is not (its parent run is)
+        self._gate_evidence = self._own_safety if gate_evidence is None else bool(gate_evidence)
         self._folder_wanted = folder
         self.report = report
         self.pack_results = []
@@ -1303,6 +1315,11 @@ class Runner:
         self.records = []
         self.shots = []
         self.game_pid = None
+        self.evidence_pid = None   # TESTER-EVIDENCE-244: the BO7 this run used (kept after close_game) and its real start
+        self.game_pid_start = None
+        self.game_image = None     # 244b: its image path from Windows (must be cod25-cod.exe under the BO7 install)
+        self.game_end_t = None     # when that BO7 closed or was found gone
+        self.evidence = None
         self.game_gone = None      # TESTER-FALSEPASS-125: why the launched BO7 is no longer there (first time seen)
         self.incomplete = []       # reasons this run can not be PASS (result becomes INCOMPLETE)
         self.run_t0 = time.time()
@@ -1381,6 +1398,59 @@ class Runner:
     def guard_click(self, x, y, allowed_exes, allowed_pid=None):
         self.safety.guard_click(x, y, allowed_exes, allowed_pid)
 
+    # ---------------------------------------------------------------- gameplay evidence (TESTER-EVIDENCE-244)
+    def _note_game(self, pid):
+        """the BO7 this run launched or focused: kept for the evidence, with its real start time from Windows"""
+        self.game_pid = pid
+        if pid and pid != self.evidence_pid:
+            self.evidence_pid = pid
+            # 244b: start + image from Windows now; a real cod25-cod.exe goes into the pid ledger (proof after it closed)
+            self.game_pid_start, self.game_image = EV.note_live(pid, "auto_tester_core") if EV else (None, None)
+            self.game_end_t = None
+
+    def _game_ended(self):
+        """that BO7 closed or is gone: keep the end, and tell the pid ledger (a record can not claim a later end)"""
+        self.game_end_t = self.game_end_t or time.time()
+        if EV and self.evidence_pid:
+            EV.note_gone(self.evidence_pid, self.game_pid_start, "auto_tester_core", self.game_end_t)
+
+    def _evidence_gate(self, result, t_start, collected):
+        """owner rule 12-07: PASS only with evidence from a real BO7 session, else UNVERIFIED; dry / no game = STATIC-OK.
+        Only for a top-level run (a pack_test sub-run is covered by its parent's evidence). FAIL / STOPPED / INCOMPLETE stay."""
+        if not self._gate_evidence or not str(result).startswith("PASS"):
+            return result
+        claims = any(s.get("type") in GAME_CLAIM_STEPS for s in self.steps) or bool(self.script.get("collect"))  # results = probe claim
+        if self.dry:
+            self.evidence = "STATIC-OK (dry run)"
+            return "STATIC-OK (dry run: no game, no gameplay evidence; never counts as complete)"
+        if not claims:
+            self.evidence = "STATIC-OK (no game step)"
+            return "STATIC-OK (no game step in this script; never counts as complete)"
+        if EV is None:
+            self.evidence = "UNVERIFIED: tools/bw_live_evidence.py missing"
+            return "UNVERIFIED: tools/bw_live_evidence.py missing, gameplay evidence can not be checked"
+        pid = self.evidence_pid or self.game_pid
+        if pid and self.game_pid_start is None:
+            self.game_pid_start, self.game_image = EV.note_live(pid, "auto_tester_core")   # still running: ask Windows now
+        for src, name in ((LOG_FILE, "poi_reg.log"), (SMZ_LOG, "stock_mod_zones.log")):   # also when report is off
+            dst = os.path.join(self.folder, name)
+            if not os.path.isfile(dst) and os.path.isfile(src):
+                try:
+                    shutil.copy2(src, dst)
+                except OSError as e:
+                    self.log("evidence: could not copy %s: %s" % (name, e))
+        here = os.path.normcase(os.path.abspath(self.folder))
+        files = [("poi_reg.log", "poi"), ("stock_mod_zones.log", "smz")]
+        files += [(os.path.basename(x), "shot") for x in self.shots
+                  if x and os.path.normcase(os.path.dirname(os.path.abspath(x))) == here]
+        files += [(c["as"], "result") for c in collected if c.get("copied")]
+        EV.note_files(pid, self.game_pid_start, self.folder, files, "auto_tester_core")   # 244d: what this tester copied
+        ok, why = EV.write(self.folder, pid, self.game_pid_start, t_start, self.game_end_t or time.time(), files,
+                           "auto_tester_core %s" % self.script.get("name"), image=self.game_image)
+        self.evidence = EV.label(ok, why)
+        self.log("EVIDENCE: %s (%s)" % (self.evidence, EV.EVIDENCE_FILE))
+        return result if ok else "UNVERIFIED: " + "; ".join(why)
+
     # ---------------------------------------------------------------- game gone (TESTER-FALSEPASS-125)
     def _game_gone_now(self, when=""):
         """True once the BO7 this run launched or focused (self.game_pid) has no process any more and no close_game step
@@ -1394,6 +1464,7 @@ class Runner:
         time.sleep(GONE_RECHECK_S)
         if self.game_pid in game_pids():
             return False
+        self._game_ended()   # TESTER-EVIDENCE-244
         self.game_gone = "BO7 (pid %s) was gone %s at %s" % (self.game_pid, when or "before the end",
                                                           datetime.datetime.now().strftime("%H:%M:%S"))
         self.incomplete.append(self.game_gone[:200] + ", with no close_game step")
@@ -1446,7 +1517,7 @@ class Runner:
         timeout = float(st.get("timeout", 120))
         if game_pids():
             if st.get("if_running", "ok") == "ok":
-                self.game_pid = (game_pids() or [None])[0]
+                self._note_game((game_pids() or [None])[0])
                 return "BO7 is already running (pid %s): not launched again" % self.game_pid
             raise StepFail("BO7 is already running; close it first (or use if_running: ok)")
         ls = launcher_windows()
@@ -1522,7 +1593,7 @@ class Runner:
             self.sleep(1)
             ps = game_pids()
             if ps:
-                self.game_pid = ps[0]
+                self._note_game(ps[0])
                 remember_launched_pid(ps[0])
                 break
         else:
@@ -1544,7 +1615,7 @@ class Runner:
             hwnd, pid, exe, title = foreground()
             self.stop("BO7 did not come to the front (front: %r %s) - stopped" % (title, exe))
             raise StopRun(self.stop_reason)
-        self.game_pid = w[1]
+        self._note_game(w[1])
         moved = to_main_monitor(w[0])
         if moved is False:
             raise StepFail("BO7 is on another monitor and can not be moved to the main one")
@@ -1849,6 +1920,8 @@ class Runner:
         path = os.path.join(self.folder, "%02d_%s.png" % (len(self.shots) + 1, name))
         full, small = save_screenshot(path)
         self.shots.append(full)
+        if EV and self.evidence_pid:   # TESTER-EVIDENCE-244c: the ledger keeps this picture's sha256 from capture time
+            EV.note_shot(self.evidence_pid, self.game_pid_start, full, "auto_tester_core")
         self.emit("shot", path=full, small=small)
         return "saved %s" % os.path.basename(full)
 
@@ -1936,6 +2009,7 @@ class Runner:
         while time.time() - t0 < timeout:
             self.sleep(1)
             if not game_pids():
+                self._game_ended()
                 self.game_pid = None
                 return "BO7 closed after %ds" % (time.time() - t0)
         if st.get("force", True):
@@ -1943,6 +2017,7 @@ class Runner:
                 subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, creationflags=NOWIN)
             time.sleep(3)
             if not game_pids():
+                self._game_ended()
                 self.game_pid = None
                 return "BO7 did not close in %ds; process ended" % timeout
         raise StepFail("BO7 still running after %ds" % timeout)
@@ -2075,7 +2150,7 @@ class Runner:
             self._one(len(self.steps) + k, st, final=True)
         for k in range(idx + 1, len(self.steps)):
             self.emit("step", i=k, status="skip", detail="")
-        self._finish(result, t_start)
+        result = self._finish(result, t_start)
         return result
 
     def _one(self, i, st, final=False):
@@ -2159,18 +2234,20 @@ class Runner:
         doctor = run_log_doctor(self.folder) if self.report else None
         if doctor:
             self.log(doctor)
+        result = self._evidence_gate(result, t_start, collected)   # TESTER-EVIDENCE-244
         summary = {"script": self.script.get("name"), "vars": self.vars, "result": result,
                    "stop_reason": self.stop_reason, "seconds": round(time.time() - t_start),
                    "started": datetime.datetime.fromtimestamp(t_start).isoformat(timespec="seconds"),
                    "steps": self.records, "screenshots": [os.path.basename(s) for s in self.shots],
                    "pack_tests": self.pack_results, "incomplete": self.incomplete, "game_gone": self.game_gone,
-                   "collected": collected}
+                   "collected": collected, "evidence": self.evidence}
         with open(os.path.join(self.folder, "steps.json"), "w", encoding="utf-8") as fh:
             json.dump(summary, fh, indent=2)
         self.log("RESULT %s (%ds) - %s" % (result, time.time() - t_start, self.folder))
         with open(os.path.join(self.folder, "run.txt"), "w", encoding="utf-8") as fh:
             fh.write("\n".join(self._log_lines) + "\n")
         self.emit("done", result=result, folder=self.folder)
+        return result
 
 
 def run_log_doctor(folder):

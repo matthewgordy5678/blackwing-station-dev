@@ -1288,7 +1288,8 @@ def run_script_item(ctx, suite, name, script_name, overrides=None, pre=None, pos
         ok, text = testmode(True)
         ev.append("test mode ON: %s" % text)
         runner = C.Runner(script, overrides or {}, emit=lambda kind, **kw: kw.get("text") and ctx.log("    " + kw[
-            "text"]) if kind == "log" else None, safety=ctx.get_safety(), folder=folder)
+            "text"]) if kind == "log" else None, safety=ctx.get_safety(), folder=folder,
+            gate_evidence=True)   # TESTER-EVIDENCE-244: a PASS needs gameplay evidence (else UNVERIFIED)
         try:
             pos = 0
             res = runner.run()
@@ -1328,6 +1329,8 @@ def run_script_item(ctx, suite, name, script_name, overrides=None, pre=None, pos
         st, det = SKIP, "BO7 busy - not touched"
     elif res == "STOPPED":
         st, det = YELLOW, "stopped (owner active too long / STOP / prompt): %s" % reason
+    elif res.startswith(("UNVERIFIED", "STATIC-OK")):   # TESTER-EVIDENCE-244: no gameplay evidence, never GREEN
+        st, det = YELLOW, "script %s" % res[:300]
     elif res.startswith("PASS"):
         st, det = (GREEN if res == "PASS" else YELLOW), "script %s" % res
     else:

@@ -226,6 +226,7 @@ class Session:
         self.seen = {}       # name -> (mtime, size) last looked at
         self.recs = {}       # name -> manifest record
         self.snaps = {}      # name -> number of snapshots taken
+        self.evidence = None # TESTER-EVIDENCE-244: label of <folder>/evidence.json after close()
 
     def newer_started(self, t):
         if self.cut is None or t < self.cut:
@@ -343,15 +344,54 @@ class Session:
                 self.folder = folder = cand
             except OSError as ex:
                 print("WARNING: session folder kept as %s (%s)" % (folder, ex), flush=True)
+            ev = self._evidence(folder, man)   # TESTER-EVIDENCE-244
             taken = [n for n, r in man["files"].items() if r.get("copied")]
             skipped = ["%s (%s)" % (n, r["reason"]) for n, r in man["files"].items()
                        if not r.get("copied") and r.get("reason") != "missing"]
             print("session logs saved: %s (%d file(s))%s" % (folder, len(taken), ("; NOT taken: " + "; ".join(skipped)) if skipped else ""),
                   flush=True)
+            print("session evidence: %s" % ev, flush=True)
             return folder
         except Exception as ex:  # noqa: BLE001 - the restore must still happen
             print("WARNING: session logs not saved (%s); restoring anyway" % ex, flush=True)
             return None
+
+    def _evidence(self, folder, man):
+        """TESTER-EVIDENCE-244: <folder>/evidence.json for the files taken (pid, the process's real start, its end, hashes).
+        A session folder is gameplay evidence only when bw_live_evidence.check(folder) passes. Never raises."""
+        kinds = {"poi": "poi", "smz": "smz", None: "result"}   # crash.txt is hashed, not counted as proof of play
+        try:
+            import bw_live_evidence as EV
+        except ImportError:
+            self.evidence = "UNVERIFIED: tools/bw_live_evidence.py missing"
+            return self.evidence
+        try:
+            files = [(n, kinds.get(k, "other")) for n, _p, k in SESSION_FILES if man["files"][n].get("copied")]
+            _lo, hi = self.window()
+            EV.note_files(self.pid, self.start, folder, files, "bw_probe_session watch")   # 244d: what the watch copied
+            ok, why = EV.write(folder, self.pid, self.start, self.start, hi, files,
+                               "bw_probe_session watch (COLLECTOR-POI-144)")
+            self.evidence = EV.label(ok, why)
+        except Exception as ex:  # noqa: BLE001
+            self.evidence = "UNVERIFIED: evidence not written (%s)" % ex
+        return self.evidence
+
+
+def _ledger_live(pid):
+    """TESTER-EVIDENCE-244b: note a running BO7 in the pid ledger (only a cod25-cod.exe under the install is written)"""
+    try:
+        import bw_live_evidence as EV
+        EV.note_live(pid, "bw_probe_session watch")
+    except Exception:  # noqa: BLE001 - never stops the watch
+        pass
+
+
+def _ledger_gone(s):
+    try:
+        import bw_live_evidence as EV
+        EV.note_gone(s.pid, s.start, "bw_probe_session watch")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def watch_sessions(out_root=None, start_timeout=4 * 3600, grace=GRACE, poll=POLL, save=True):
@@ -371,6 +411,7 @@ def watch_sessions(out_root=None, start_timeout=4 * 3600, grace=GRACE, poll=POLL
             for s in live.values():
                 s.newer_started(start)
             live[pid] = Session(pid, start, out_root)
+            _ledger_live(pid)   # 244b: a real cod25-cod.exe goes into the pid ledger while it runs
             print(time.strftime("%H:%M:%S"), "BO7 started (pid %s, %s)" % (pid, _stamp(start)), flush=True)
         if save:
             for s in live.values():
@@ -378,6 +419,7 @@ def watch_sessions(out_root=None, start_timeout=4 * 3600, grace=GRACE, poll=POLL
         for pid in [p for p in live if p not in pids]:
             s = live.pop(pid)
             print(time.strftime("%H:%M:%S"), "BO7 closed (pid %s)" % pid, flush=True)
+            _ledger_gone(s)
             if save:
                 s.close(time.time())
             done.append(s)

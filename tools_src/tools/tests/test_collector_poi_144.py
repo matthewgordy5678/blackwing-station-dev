@@ -25,6 +25,10 @@ sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(TOOLS / "re"))
 import bw_probe_session  # noqa: E402
 import bo7_ff_reader as F  # noqa: E402
+try:
+    from tests.evidence_fixture_244 import World  # noqa: E402  (TESTER-EVIDENCE-244b)
+except ImportError:  # run from tests/
+    from evidence_fixture_244 import World  # noqa: E402
 
 RE_STAMP = re.compile(r"_(\d{8}_\d{6})(?:_(\d+))?$")   # bw_runb_result.latest_session's folder pattern
 A, B = 38704, 44044
@@ -61,6 +65,7 @@ class Base(unittest.TestCase):
         self.t0 = float(int(time.time()) - 600)
         self.clock = Clock(self.t0)
         self.enterContext(contextlib.redirect_stdout(io.StringIO()))   # quiet; tests that read the output redirect again
+        self.world = World(self)   # 244b: no real pid queries, a temp pid ledger and game root for the evidence
 
     def put(self, rel, text, t):
         p = self.game / rel
@@ -295,8 +300,15 @@ class Window(Base):
         self.poi(B, self.t0 + 5)
         with contextlib.redirect_stdout(io.StringIO()) as out:
             folder = self.session().close(self.t0 + 20)
-        self.assertEqual(sorted(os.listdir(folder)), ["manifest.json"])
+        self.assertEqual(sorted(os.listdir(folder)), ["evidence.json", "manifest.json"])
         self.assertIn("NOT taken: poi_reg.log (names pid 44044", out.getvalue())
+        # TESTER-EVIDENCE-244: nothing of this pid was taken -> the folder is no gameplay evidence
+        ev = json.loads(Path(folder, "evidence.json").read_text(encoding="utf-8"))
+        self.assertTrue(ev["verdict"].startswith("UNVERIFIED: pid %d is not running and no independent record" % A),
+                        ev["verdict"])   # 244b: the closed pid is not proven either
+        self.assertIn("no log that names pid %d from its own run; "
+                      "no screenshot, result or pid log written during this run" % A, ev["verdict"])
+        self.assertIn("session evidence: UNVERIFIED", out.getvalue())
 
     def test_snapshot_never_raises(self):
         self.poi(A, self.t0 + 5)

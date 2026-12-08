@@ -48,6 +48,9 @@ def _runb_rows(d):
             continue
         rows.append((label, p.get("result", "?"), p.get("detail", ""), tag_for(p.get("result"))))
         rows += [("", "", "  " + str(ev), "") for ev in (p.get("evidence") or [])]
+    if "evidence" in d:   # TESTER-EVIDENCE-244: the session folder's gameplay evidence (bw_live_evidence.check)
+        ok = d["evidence"] == "LIVE-EVIDENCE-OK"
+        rows.append(("gameplay evidence", "OK" if ok else "UNVERIFIED", str(d["evidence"]), "PASS" if ok else "INCOMPLETE"))
     rows += [("note", "", str(n), "") for n in (d.get("notes") or [])]
     return rows
 
