@@ -219,6 +219,82 @@ def check_conflicts(game: Path) -> list:
     return out
 
 
+def _frame_offset(block: str) -> tuple[float, ...]:
+    """Translate authored map coordinates to world coordinates. Only handle literal offsets and sums."""
+    values = {"level.bw_kia_z": 0.0}
+    for name, value in re.findall(r"^\s*(level\.bw_\w+)\s*=\s*(-?\d+(?:\.\d+)?)\s*;", block, re.M):
+        values[name] = float(value)
+
+    def component(expr):
+        parts = re.fullmatch(r"\s*([-\w.]+)(?:\s*([+-])\s*([\w.]+))?\s*", expr)
+        if not parts:
+            raise ValueError("unrecognized coordinate")
+        a, sign, b = parts.groups()
+        def number(v):
+            return values[v] if v in values else float(v)
+
+        return number(a) + (0 if not sign else (1 if sign == "+" else -1) * number(b))
+
+    def vector(name):
+        match = re.search(r"level\.bw_" + name + r"\s*=\s*\(([^()]+)\)\s*;", block)
+        if not match or match[1].count(",") != 2:
+            raise ValueError("missing vector")
+        return tuple(component(v) for v in match[1].split(","))
+
+    return tuple(a - b for a, b in zip(vector("kib_o"), vector("m_c")))
+
+
+def check_collision_frames(game: Path) -> list:
+    """Compare the enabled own-map source to its paired, hash-verified collision build report."""
+    import hashlib
+    import math
+
+    mods = game / "cod25/kronos/mods"
+    source = mods / "blackwing_own_maps/scripts/zm_blackwing_own_maps.gsc"
+    if not _mod_on(game, "blackwing_own_maps") or not source.is_file():
+        return []
+    try:
+        text = source.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return [Finding("mods.frame", "Own-map source unreadable", "INTERNAL", "YELLOW", evidence=[str(source)])]
+    out = []
+    text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+    for block in re.findall(r"^bw_m\d+_set\(\)\s*\{(.*?)^\}", text, re.M | re.S):
+        tile = re.search(r'level\.bw_m_tiles\s*=\s*"([\w-]+)"\s*;', block)
+        if not tile or not _mod_on(game, tile[1]):
+            continue
+        folder = mods / tile[1]
+        report = folder / "build_report.json"
+        if not report.is_file():
+            continue  # older packages do not carry a build report
+        fid = "mods.frame." + tile[1]
+        evidence = [str(source), str(report)]
+        try:
+            meta = json.loads(report.read_text(encoding="utf-8-sig"))
+            if not isinstance(meta, dict) or "at" not in meta:
+                continue
+            at = meta["at"]
+            if not isinstance(at, list) or len(at) != 3 or not all(type(v) in (int, float) and math.isfinite(v) for v in at):
+                raise ValueError("invalid collision coordinates")
+            expected = _frame_offset(block)
+            if not all(math.isfinite(v) for v in expected):
+                raise ValueError("non-finite source coordinates")
+            with (folder / "mod.ff").open("rb") as f:
+                if hashlib.file_digest(f, "sha256").hexdigest() != str(meta.get("sha256")).lower():
+                    raise ValueError("build report hash differs from the installed collision file")
+        except (OSError, ValueError, OverflowError) as exc:
+            out.append(Finding(fid, "Collision alignment unverified", "INTERNAL", "YELLOW",
+                               f"{tile[1]}: {exc}", "Verify the build report and matching source.", evidence=evidence))
+            continue
+        diff = tuple(round(v - x, 5) for v, x in zip(at, expected))
+        if any(abs(v) > 0.001 for v in diff):
+            out.append(Finding(fid, "Gameplay and collision coordinates differ", "INTERNAL", "RED",
+                               f"{tile[1]}: collision minus script XYZ {diff}. Script {expected}, collision {at}.",
+                               "Pair the matching gameplay source and compiled script with the collision build. "
+                               "Check starts, ground and exits before a live test.", evidence=evidence))
+    return out
+
+
 def check_gscc(game: Path) -> list:
     bad, total = [], 0
     for f in (game / "cod25" / "kronos" / "mods").glob("*/scripts/compiled/*.gscc"):
@@ -243,6 +319,66 @@ def check_gscc(game: Path) -> list:
                         evidence=bad[:20])]
     return [Finding("mods.gscc", "Enabled compiled scripts are current-BO7 format", "OK", "GREEN",
                     "%d .gscc checked" % total)]
+
+
+def check_lua_syntax(game: Path) -> list:
+    """2026-12-20 (antigravity): catch Lua syntax/block-balance bugs in enabled mods before launch
+    (born from the Blackwing Survival line-265 unexpected ')' failure in poi_reg.log)."""
+    sys.path.insert(0, str(HERE))
+    try:
+        import bw_lua_lint as LL
+    except Exception as exc:          # noqa: BLE001 - optional guard
+        return [Finding("mods.lua_syntax", "Enabled Lua UI scripts pass syntax/balance check", "INTERNAL", "YELLOW",
+                        "bw_lua_lint unavailable: %s" % exc)]
+    bad, total = [], 0
+    mods_dir = game / "cod25" / "kronos" / "mods"
+    if mods_dir.is_dir():
+        for mod_dir in sorted(mods_dir.iterdir()):
+            if not mod_dir.is_dir() or not _mod_on(game, mod_dir.name):
+                continue
+            for f in sorted(mod_dir.rglob("*.lua")):
+                total += 1
+                try:
+                    res = LL.lint_file(f)
+                except OSError:
+                    continue
+                if not res["ok"]:
+                    first = res["errors"][0]
+                    bad.append("%s:%d (%s)" % (f.relative_to(game), first["line"], first["message"]))
+    if bad:
+        return [Finding("mods.lua_syntax", "Enabled Lua UI scripts pass syntax/balance check", "INTERNAL", "RED",
+                        "%d of %d enabled .lua files have a Lua syntax/block-balance error (Kronos rejects the file at load)"
+                        % (len(bad), total),
+                        r"Fix the reported Lua syntax/block error (py -3.12 tools\bw_lua_lint.py --kronos-root <kronos>), "
+                        "back up first, and re-check with BO7 closed.",
+                        evidence=bad[:20])]
+    return [Finding("mods.lua_syntax", "Enabled Lua UI scripts pass syntax/balance check", "OK", "GREEN",
+                    "%d .lua checked" % total)]
+
+
+def check_unlisted_wip(game: Path) -> list:
+    """2026-12-20 (antigravity): catch enabled _wip_* / compile-test mod folders (Kronos enables unlisted
+    folders by default; _wip_blackwing_survival_compile_tests's 55 dummy .gsc files exhausted Kronos's
+    script budget and silently blocked blackwing_kino, blackwing_menu, and blackwing_survival_original)."""
+    mods_dir = game / "cod25" / "kronos" / "mods"
+    bad = []
+    if mods_dir.is_dir():
+        for mod_dir in sorted(mods_dir.iterdir()):
+            if not mod_dir.is_dir():
+                continue
+            low = mod_dir.name.lower()
+            is_wip = low.startswith("_wip_") or "compile_test" in low
+            if is_wip and _mod_on(game, mod_dir.name):
+                gsc_count = len(list(mod_dir.rglob("*.gsc"))) + len(list(mod_dir.rglob("*.gscc")))
+                bad.append("%s (%d scripts)" % (mod_dir.name, gsc_count))
+    if bad:
+        return [Finding("mods.unlisted_wip", "No WIP / compile-test mods enabled", "INTERNAL", "RED",
+                        "%d WIP/compile-test mod(s) enabled (can exhaust Kronos script budget and block real Blackwing mods)"
+                        % len(bad),
+                        "Disable WIP/compile-test folders inside mods.json['enabled'] with BO7 closed (or run --repair).",
+                        repair="disable_wip", evidence=bad)]
+    return [Finding("mods.unlisted_wip", "No WIP / compile-test mods enabled", "OK", "GREEN",
+                    "no enabled _wip_* or compile-test mod folders")]
 
 
 def check_mapname(game: Path) -> list:
@@ -335,14 +471,21 @@ def check_hybrid_package(pkg: Path, game: Path = DEFAULT_GAME) -> list:
             out.append(Finding("pkg.manifest:%s" % mod.name, "%s: mod.json readable" % mod.name, "INTERNAL", "RED",
                                "mod.json missing or invalid"))
             continue
-        gscs = list(mod.glob("scripts/*.gsc"))
+        gscs = sorted(set(mod.glob("scripts/*.gsc")) | set(mod.glob("scripts/mp/zm/maps/**/*.gsc")))
         if not gscs:
             continue
         name = mj.get("name") or mod.name
         stems = {g.stem for g in gscs}
-        # 1 folder identity: a Giant package must not install into blackwing_kino
+        # own_map packages nest scripts under scripts/mp/zm/maps/<map>/ and are served by name,
+        # not installed as Kronos script mods: folder identity and shipped-gscc rules do not apply
+        # (Kronos compiles on launch; scripts/compiled stays intentionally empty).
+        own_map = bool(mj.get("map")) or any("scripts/mp/zm/maps/" in str(g.relative_to(mod)).replace("\\", "/") for g in gscs)
+        # 1 folder identity: a Giant package must not install into blackwing_kino.
+        # Only map scripts follow the zm_blackwing_<map> naming; support bundles (zm_bwb_* in
+        # blackwing_menu) are several helper scripts that legitimately share one mod folder.
         expected = {"blackwing_" + s.replace("zm_blackwing_", "") for s in stems}
-        if mod.name not in expected:
+        map_scripts = [g for g in gscs if g.stem.startswith("zm_blackwing_")]
+        if not own_map and map_scripts and mod.name not in expected:
             out.append(Finding("pkg.folder:%s" % mod.name, "%s: own mod folder" % name, "INTERNAL", "RED",
                                "scripts %s install into folder %r (expected %s); installing would overwrite "
                                "that folder's mod" % (sorted(stems), mod.name, sorted(expected)),
@@ -354,7 +497,10 @@ def check_hybrid_package(pkg: Path, game: Path = DEFAULT_GAME) -> list:
                 out.append(Finding("pkg.entry:" + fid, "%s: script has an autoexec entry" % g.name, "INTERNAL", "RED",
                                    "no `autoexec` function: Kronos loads the file but nothing ever calls it",
                                    "Add an autoexec entry like the live-verified Kino script (bw_kia_init)."))
-            if not any(h in t for h in BO7_HOST_MAPS):
+            host_names = BO7_HOST_MAPS + ((mod.name, mj.get("name")) if own_map else ())
+            # host gating is for map-entry scripts; generic support bundles (zm_bwb_* helpers run in
+            # every match by design, e.g. the real-bots count bridge) are not tied to one map.
+            if (own_map or g.stem.startswith("zm_blackwing_")) and not any(h and h in t for h in host_names):
                 out.append(Finding("pkg.host:" + fid, "%s: gated to a BO7 host map" % g.name, "INTERNAL", "RED",
                                    "the script never names a BO7 map (%s); BO7 has no %s" % (
                                        ", ".join(BO7_HOST_MAPS), mj.get("map_id") or "BO3 map"),
@@ -364,6 +510,8 @@ def check_hybrid_package(pkg: Path, game: Path = DEFAULT_GAME) -> list:
                 out.append(Finding("pkg.api:" + fid, "%s: uses BO7 APIs only" % g.name, "INTERNAL", "YELLOW",
                                    "BO3-only names found: %s (undefined in BO7, the code silently does nothing)"
                                    % ", ".join(bad), "Port to the calls the live Kino script uses."))
+            if own_map:
+                continue
             cc = mod / "scripts" / "compiled" / (g.stem + ".gscc")
             if not cc.is_file():
                 out.append(Finding("pkg.gscc:" + fid, "%s: compiled script shipped" % g.name, "INTERNAL", "RED",
@@ -377,7 +525,7 @@ def check_hybrid_package(pkg: Path, game: Path = DEFAULT_GAME) -> list:
         ref.append(mod.name)
     if not ref and not out:
         return [Finding("pkg.empty", "package contains a script mod", "INTERNAL", "RED",
-                        "no mod.json with scripts/*.gsc under %s" % pkg)]
+                        "no mod.json with scripts/*.gsc or nested own_map scripts/mp/zm/maps/**/*.gsc under %s" % pkg)]
     if not out:
         out.append(Finding("pkg.ok", "package static compatibility", "OK", "GREEN",
                            "mods checked: %s. Static only: gameplay still needs a live test." % ", ".join(ref)))
@@ -388,31 +536,99 @@ KRONOS_REFUSAL_RE = re.compile(r"RequestErrorPopup: \d+ \| Local Zombies \| (.*?
 START_ROW_RE = re.compile(r"native modes: start row (\d+) \((?:[^/]*) / (.*?)\) -> launch (\d+) on (\w+)")
 
 
-def check_last_start(game: Path) -> list:
+DIRECT_RE = re.compile(r"blackwing mp_zombies: direct-launching [^\r\n]*?\((\w+)\) via Engine\.Exec(?:Now)?\b")
+SESSION_RE = re.compile(r"^---- pid \d+\s*$", re.M)
+LINK_RE = re.compile(r"gsc: (?:link (\S+?\.gscc?) (?:-> (-?\d+)|failed \((-?\d+)\))|"
+                     r"(\S+?\.gscc?) (not linked|unknown builtin|unresolved import|include)\b([^\r\n]*))")
+
+
+def _session_log(game: Path) -> str:
+    """Keep the last session's diagnostics even when verbose HUD logs bury the startup events."""
+    from collections import deque
+
+    events = deque(maxlen=8192)
+    markers = (b"gsc: ", b"save init ok=1", b"native modes: start row", b"blackwing mp_zombies:",
+               b"RequestErrorPopup:", b"handoff bw", b"bw_startroom_st = on")
+    try:
+        with (game / "cod25" / "poi_reg.log").open("rb") as f:
+            size = f.seek(0, os.SEEK_END)
+            f.seek(max(0, size - 64 * 1024 * 1024))
+            while f.tell() < size:
+                line = f.readline(16384)
+                if not line:
+                    break
+                if line.startswith(b"---- pid ") and SESSION_RE.match(line.decode("ascii", errors="replace")):
+                    events.clear()
+                elif any(marker in line for marker in markers):
+                    events.append(line[:2048].decode("utf-8", errors="replace").rstrip())
+    except OSError:
+        return ""
+    return "\n".join(events)
+
+
+def check_script_links(game: Path, *, text=None) -> list:
+    """Report actual script refusals separately from static header checks. A later success supersedes a failure."""
+    pending, failed = {}, {}
+    for m in LINK_RE.finditer(_session_log(game) if text is None else text):
+        linked, rc, err, script, why, rest = m.groups()
+        name = (linked or script).lower()
+        if linked:
+            pending.pop(name, None)
+            if (rc or err) == "0":
+                failed.pop(name, None)
+            else:
+                failed[name] = "link result " + (rc or err)
+        elif why == "not linked":
+            failed[name] = pending.pop(name, None) or (why + rest).strip()[:140]
+        else:
+            pending[name] = (why + rest).strip()[:140]
+    if not failed:
+        return []
+    detail = [f"{name} ({cause})" for name, cause in sorted(failed.items())]
+    return [Finding("run.script_links", "Kronos refused scripts in the last log", "INTERNAL", "RED",
+                    " | ".join(detail[:5]),
+                    "Check the named imports with gsc_port_core.py check. Confirm link result 0 in a new "
+                    "authorized session. A valid compiled header alone does not verify linking.",
+                    evidence=detail[:20])]
+
+
+def check_last_start(game: Path, *, text=None) -> list:
     """The last match start in the game log: did Kronos refuse it, and why. Reads cod25/poi_reg.log only.
     12-06 lesson: 'The selected map was not accepted by the native configuration' after a Lua start of a Kronos local
     row (100000000x) = the lobby map setter was skipped. The native Standard map list start of the same map works."""
     log = Path(game) / "cod25" / "poi_reg.log"
-    if not log.is_file():
-        return []
-    try:
-        text = log.read_text(encoding="utf-8", errors="replace")[-600000:]
-    except OSError:
+    if text is None:
+        text = _session_log(Path(game))
+    if not text:
         return []
     starts = list(START_ROW_RE.finditer(text))
     refusals = list(KRONOS_REFUSAL_RE.finditer(text))
+    requests = starts + list(DIRECT_RE.finditer(text))
+    last_request = max((x.start() for x in requests), default=-1)
+    if last_request > (refusals[-1].start() if refusals else -1) and not MATCH_RE.search(text, last_request):
+        return [Finding("run.last_start", "Map request awaiting host evidence", "INTERNAL", "YELLOW",
+                        "The latest request has no subsequent save initialization in this log.",
+                        "Check the next host slot and map zone list before counting a launch.", evidence=[str(log)])]
     if not refusals:
-        return [Finding("run.last_start", "Last match start accepted by Kronos", "OK", "GREEN",
-                        "no Kronos start refusal in the current game log")]
-    later_ok = re.search(r"save init ok=1|blackwing qol: counter: BO3 block", text[refusals[-1].end():])
+        if not MATCH_RE.search(text):
+            return []
+        return [Finding("run.last_start", "Match save initialized", "OK", "GREEN",
+                        "A host slot was recorded. Check match identity separately.")]
+    later_ok = MATCH_RE.search(text, refusals[-1].end())
     if later_ok:
         return [Finding("run.last_start", "Last match start accepted by Kronos", "OK", "GREEN",
                         "an earlier start was refused, but a later one reached a match in the same session")]
     msg = refusals[-1].group(1).strip()
-    st = [m for m in starts if m.start() < refusals[-1].start()]
-    row = ("row %s (%s) -> launch %s on %s" % st[-1].groups()) if st else "a start not made by a Blackwing row"
+    boundary = max([m.end() for m in MATCH_RE.finditer(text, 0, refusals[-1].start())]
+                   + [m.end() for m in refusals[:-1]], default=0)
+    last = max((m for m in requests if boundary <= m.start() < refusals[-1].start()),
+               key=lambda m: m.start(), default=None)
+    row = "a start not made by a Blackwing row"
+    if last:
+        row = ("MP Zombies request for " + last[1] if last.re is DIRECT_RE
+               else "row %s (%s) -> launch %s on %s" % last.groups())
     fix = "Start the host map from BO7's own Standard > Play Solo > MAP SELECTION list."
-    if "map was not accepted" in msg:
+    if "map was not accepted" in msg and last and last.re is START_ROW_RE:
         fix = ("Kronos refused the map for %s. A Lua start of a Kronos local row skips the lobby map setter; start "
                "the stock host map from Standard > Play Solo > MAP SELECTION instead (hybrids: arm them from the "
                "Playtest Center first). Do not edit Kronos files." % row)
@@ -421,7 +637,7 @@ def check_last_start(game: Path) -> list:
 
 
 HOST_NAMES = {"zm_sat_mantis": "Paradox Junction", "zm_sat_locust": "Totenreich", "zm_sat_firefly": "Ashes of the Damned"}
-MATCH_RE = re.compile(r"save init ok=1 slot=(\w+)")
+MATCH_RE = re.compile(r"save init ok=1 slot=(?!zmsave_none_slot\b)(\w+)")
 ACTIVE_RES = (  # (regex on the match's log, what it means) - each one is a Blackwing map that switched ON
     (re.compile(r"hybrid: handoff bwgiant=1"), "The Giant (Hybrid)"),
     (re.compile(r"hybrid: handoff bworigins=1"), "Origins (Hybrid)"),
@@ -431,17 +647,15 @@ ACTIVE_RES = (  # (regex on the match's log, what it means) - each one is a Blac
 )
 
 
-def check_match_identity(game: Path) -> list:
+def check_match_identity(game: Path, *, text=None) -> list:
     """Owner 12-06: 'never report an incorrect host environment as the selected custom map'. For the last match in
     cod25/poi_reg.log: which menu row was picked, which BO7 host map really ran, and which Blackwing maps switched
     ON. More than one = the maps were not isolated (12-06 07:20: a Giant arm leaked into the Mustafar start room).
     Scripts switching on is not gameplay proof; the detail says so."""
     log = Path(game) / "cod25" / "poi_reg.log"
-    if not log.is_file():
-        return []
-    try:
-        text = log.read_text(encoding="utf-8", errors="replace")[-600000:]
-    except OSError:
+    if text is None:
+        text = _session_log(Path(game))
+    if not text:
         return []
     matches = list(MATCH_RE.finditer(text))
     if not matches:
@@ -452,10 +666,23 @@ def check_match_identity(game: Path) -> list:
     # (or after the last refused start, whose handoffs never reached a match)
     refused = [x.end() for x in KRONOS_REFUSAL_RE.finditer(text) if x.end() < m.start()]
     begin = max([matches[-2].end() if len(matches) > 1 else 0] + refused[-1:])
-    region = text[begin:]
+    # A later request can be in the log before its next save initialization.
+    # Do not attribute its handoffs to the last recorded host.
+    next_start = min((x.start() for rx in (START_ROW_RE, DIRECT_RE, KRONOS_REFUSAL_RE)
+                      if (x := rx.search(text, m.end()))), default=len(text))
+    region = text[begin:next_start]
     host = m.group(1)
     host_txt = "%s (%s)" % (HOST_NAMES[host], host) if host in HOST_NAMES else host
     picked = starts[-1].group(2).strip() if starts and starts[-1].start() >= begin else "BO7's own map list"
+    direct = list(DIRECT_RE.finditer(text, begin, m.start()))
+    if direct and (not starts or direct[-1].start() > starts[-1].start()):
+        requested = direct[-1].group(1)
+        if requested != host:
+            return [Finding("run.match_identity", "Requested map differs from the next host slot", "INTERNAL", "RED",
+                            f"MP Zombies requested {requested}. The next recorded host was {host_txt}.",
+                            "Check the same session's zone list and script link results. A menu request cannot "
+                            "confirm gameplay or explain a crash.", evidence=[str(log)])]
+        picked = "MP Zombies " + requested
     active = []
     for rx, name in ACTIVE_RES:
         for a in rx.finditer(region):
@@ -473,15 +700,18 @@ def check_match_identity(game: Path) -> list:
                         "%s; ON: %s only. A Blackwing script map on a stock BO7 host, not a native custom map; "
                         "its scripts started, gameplay is checked separately." % (head, active[0]))]
     return [Finding("run.match_identity", "Last match: stock BO7 map", "OK", "GREEN",
-                    "%s; no Blackwing map switched on" % head)]
+                    "%s; no recognized Blackwing activation marker in the log" % head)]
 
 
 def diagnose(game: Path = DEFAULT_GAME) -> list:
     game = Path(game)
     out = []
-    for fn in (check_game, check_unsigned_loader, check_conflicts, check_gscc, check_mapname, check_last_start,
-               check_match_identity):
+    for fn in (check_game, check_unsigned_loader, check_conflicts, check_collision_frames, check_gscc, check_lua_syntax,
+               check_unlisted_wip, check_mapname):
         out += fn(game)
+    text = _session_log(game)
+    for fn in (check_last_start, check_match_identity, check_script_links):
+        out += fn(game, text=text)
     out += check_tool_compile_targets() + check_runtime_loader_default() + check_presentmon() + \
         check_independent_loading()
     return out
@@ -520,6 +750,12 @@ def repair(game: Path, f: Finding, running=bo7_running) -> dict:
         bk = _backup([_mods_json(game)], "conflict_" + name)
         _set_enabled(game, name, False)
         after = next(x for x in check_conflicts(game) if x.id == f.id)
+    elif f.repair == "disable_wip":
+        bk = _backup([_mods_json(game)], "disable_wip")
+        for item in f.evidence:
+            name = item.split(" ", 1)[0]
+            _set_enabled(game, name, False)
+        after = check_unlisted_wip(game)[0]
     else:
         return {"ok": False, "why": "unknown repair %r" % f.repair}
     return {"ok": after.kind == "OK", "backup": str(bk), "after": asdict(after)}
