@@ -49,6 +49,27 @@ class RealFile(unittest.TestCase):
                 print(bw_paths.real_file(p).replace(os.sep, '/').split('/')[-2])''')
         self.assertEqual(out, ['tools', '_MEI1', 'tmp', 'else'])
 
+    def test_main_program_is_called_py_in_an_exe(self):
+        for d in (self.tools, self.mei):
+            with open(os.path.join(d, 'window.pyw'), 'w') as f:
+                f.write('import os, sys, maker_core\nWHO = %r\nprint(WHO, maker_core.WHO, __name__, os.path.basename(__file__), os.path.basename(os.path.dirname(os.path.abspath(__file__))), *sys.argv[1:])'
+                        % ('disk' if d == self.tools else 'packed'))
+        out = self.run_frozen('print(bw_paths.real_file(os.path.join(sys._MEIPASS, "window.py")).replace(os.sep, "/").split("/")[-2:])')
+        self.assertEqual(out, ["['tools',", "'window.pyw']"])
+        for start in ('sys._MEIPASS', repr(self.tools)):                    # a tool that starts its own file again: the packed code, the real folder
+            out = self.run_frozen('bw_paths._run_child([os.path.join(%s, "window.pyw"), "--cli"])' % start)
+            self.assertEqual(out, ['packed', 'packed', '__main__', 'window.pyw', 'tools', '--cli'])
+
+    def test_helper_scripts(self):
+        run = 'bw_paths._run_child([%s])'
+        with open(os.path.join(self.tools, 'only_disk.py'), 'w') as f:
+            f.write('import maker_core; print("disk script", maker_core.WHO)')
+        with open(os.path.join(self.mei, 'only_mei.py'), 'w') as f:
+            f.write('import os; print(os.path.basename(os.path.dirname(__file__))); raise SystemExit(3)')
+        self.assertEqual(self.run_frozen(run % repr(os.path.join(self.tools, 'only_disk.py'))), ['disk', 'script', 'packed'])
+        with self.assertRaises(AssertionError):                              # the exit code of the helper is kept
+            self.run_frozen(run % repr(os.path.join(self.mei, 'only_mei.py')))
+
     def test_every_import_still_works_and_ends(self):
         self.assertEqual(self.run_frozen('import runpy, json, sqlite3, tkinter, ctypes, maker_core; print("ok")'), ['ok'])
 

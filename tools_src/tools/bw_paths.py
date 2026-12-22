@@ -797,11 +797,20 @@ def _run_child(args):
         else:
             script = os.path.abspath(args[0])
             inner = os.path.join(getattr(sys, "_MEIPASS", ""), os.path.basename(script))
-            if (os.environ.get("BW_TOOLS_RUN_BUNDLED") or not os.path.isfile(script)) and os.path.isfile(inner):
-                script = inner  # tests: run the copy packed inside this exe
+            packed = _packed_copy(script)
+            if not packed and (os.environ.get("BW_TOOLS_RUN_BUNDLED") or not os.path.isfile(script)) and os.path.isfile(inner):
+                packed = inner  # tests: run the copy packed inside this exe
+            script = real_file(packed) if packed else script
             sys.argv = [script] + args[1:]
             sys.path.insert(0, os.path.dirname(script))
-            runpy.run_path(script, run_name="__main__")
+            if packed:      # 12-22: the packed code, but it knows its real folder
+                import types
+                main = sys.modules["__main__"] = types.ModuleType("__main__")
+                main.__file__ = script
+                with open(packed, "rb") as f:
+                    exec(compile(f.read(), script, "exec"), main.__dict__)
+            else:
+                runpy.run_path(script, run_name="__main__")
     except SystemExit as e:
         c = e.code
         code = c if isinstance(c, int) else (0 if c is None else 1)
@@ -838,10 +847,27 @@ def real_file(path):
         if rel.startswith("..") or os.path.isabs(rel):
             return path
         rel = rel[:-1] if rel.lower().endswith(".pyc") else rel
-        real = os.path.join(_REAL_TOOLS, rel)
-        return real if rel.lower().endswith((".py", ".pyw")) and os.path.isfile(real) else path
+        if rel.lower().endswith((".py", ".pyw")):
+            for real in (os.path.join(_REAL_TOOLS, rel), os.path.join(_REAL_TOOLS, rel + "w")):     # in an EXE the main program x.pyw is called x.py
+                if os.path.isfile(real):
+                    return real
+        return path
     except (OSError, ValueError, TypeError, PathMissing):
         return path
+
+
+def _packed_copy(script):
+    """a helper script by its place in the project or in the unpack folder -> the copy inside this EXE (it fits the packed modules), or None"""
+    base = getattr(sys, "_MEIPASS", "")
+    for root in (base, _REAL_TOOLS):
+        try:
+            rel = os.path.relpath(script, root) if root else ".."
+        except ValueError:                                  # an other drive
+            continue
+        inner = os.path.join(base, rel)
+        if not rel.startswith("..") and os.path.isfile(inner):
+            return inner
+    return None
 
 
 import importlib.machinery  # noqa: E402 - before the finder below: it must not import anything itself
