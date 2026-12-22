@@ -20,6 +20,15 @@ RT = {b'b\0': (1, np.uint8), b'h\0': (1, np.uint16), b'i\0': (1, np.uint32), b'l
       b'd\0': (1, np.float64), b'2v': (2, np.float32), b'3v': (3, np.float32), b'4v': (4, np.float32)}
 
 
+def unpack_mesh_colors(props):
+    """Normalize CAST packed cN layers to floats without changing existing float layers."""
+    for key, values in props.items():
+        if key.startswith('c') and key[1:].isdigit() and values.ndim == 1 and values.dtype == np.uint32:
+            # CastColor.fromInteger specifies low byte red, high byte alpha.
+            rgba = np.ascontiguousarray(values, dtype='<u4').view(np.uint8).reshape(-1, 4)
+            props[key] = rgba.astype(np.float32) / np.float32(255)
+
+
 def read(path):
     """-> bones [name, parent, world position, local position, local rotation, world matrix], meshes [dict with vp vn u0 f mi wb wv m]"""
     with open(path, 'rb') as f:
@@ -56,6 +65,7 @@ def read(path):
         elif nid == C.CAST['material']:
             mats[h] = pr['n']
         elif nid == C.CAST['mesh']:
+            unpack_mesh_colors(pr)
             meshes.append(pr)
         for k in ks:
             walk(k)
@@ -97,6 +107,17 @@ for s in ('le', 'ri'):
         NEXT.update({'j_%s_%s_1' % (f, s): 'j_%s_%s_2' % (f, s), 'j_%s_%s_2' % (f, s): 'j_%s_%s_3' % (f, s), 'j_%s_%s_3' % (f, s): 'j_%s_%s_3' % (f, s)})
 
 
+def _tangent(m):
+    """batch7: a CAST vt (v3) worth carrying, or None. Zero/non-finite/wrong-shape rows
+    refuse by name -- emitting them would hand the linker a tangent nobody authored."""
+    if 'vt' not in m:
+        return None
+    t = np.asarray(m['vt'], float)
+    if t.shape != (len(m['vp']), 3) or not np.isfinite(t).all() or (np.linalg.norm(t, axis=1) == 0).any():
+        raise C.BadInput('character vt must be finite nonzero v3 per vertex, got %s; refusing' % (t.shape,))
+    return t
+
+
 def put_on(body, bones, meshes):
     """a head is saved in the direction of its own first bone: turn it so that this bone lies on the same bone of the body"""
     at = {b[0]: b[5] for b in body}
@@ -109,6 +130,8 @@ def put_on(body, bones, meshes):
         b[2] = b[5][:3, 3].copy()
     for m in meshes:
         m['vp'], m['vn'] = m['vp'] @ M[:3, :3].T + M[:3, 3], m['vn'] @ M[:3, :3].T
+        if _tangent(m) is not None:   # batch7: vt is a direction; M is built from bone rotations only (no scale/mirror), so the linear part is exact
+            m['vt'] = np.asarray(m['vt'], float) @ M[:3, :3].T
 
 
 def retarget(bones, skel):
@@ -148,8 +171,16 @@ def retarget(bones, skel):
     return [out[n] for n in own]
 
 
-def bind(m, rt):
-    """mesh on the BO7 stand: positions, normals, BO7 bones (n, 4), weights (n, 4)"""
+def bind(m, rt, with_tangent=False):
+    """mesh on the BO7 stand: positions, normals, BO7 bones (n, 4), weights (n, 4).
+    with_tangent=True appends the skinned vt (or None): the SAME weight-blended bone
+    rotations the normals take, renormalised (batch7 -- vt used to be dropped at
+    cast_extras(tangent=False) because nothing transformed it). The rotations are
+    proper (turn()/identity), so no mirror or scale hides here; a blend that cancels
+    to zero refuses. Retarget quality (turn() identity for near-opposite bones, twist
+    unmodelled) applies to positions/normals/vt alike -- vt stays consistent with the
+    deformation actually applied. CAST vt is v3: no bitangent sign exists to preserve,
+    and orient_faces re-winding does not change tangent xyz."""
     n, k = len(m['vp']), max(1, int(m['mi'][0]) if 'mi' in m else 1)
     wb = m['wb'].astype(int).reshape(n, k) if 'wb' in m else np.zeros((n, 1), int)
     wv = m['wv'].astype(float).reshape(n, -1)[:, :k] if 'wv' in m else np.ones((n, 1))
@@ -164,7 +195,17 @@ def bind(m, rt):
     o = np.argsort(-W, axis=1)[:, :4]
     w = np.take_along_axis(W, o, 1)
     w[w < 0.01] = 0
-    return p, q, np.where(w > 0, o, o[:, :1]), w / w.sum(1)[:, None]
+    out = (p, q, np.where(w > 0, o, o[:, :1]), w / w.sum(1)[:, None])
+    if not with_tangent:
+        return out
+    t = _tangent(m)
+    if t is None:
+        return out + (None,)
+    g = (wv[..., None] * np.einsum('nkij,nj->nki', Rm[wb], t)).sum(1)
+    ln = np.linalg.norm(g, axis=1)
+    if (ln < 1e-9).any():
+        raise C.BadInput('skinned vt blend cancels to zero on %d vertex(es); refusing an invented tangent' % int((ln < 1e-9).sum()))
+    return out + (g / ln[:, None],)
 
 
 def write_cast(path, model, surfaces, materials, skel):
@@ -177,17 +218,26 @@ def write_cast(path, model, surfaces, materials, skel):
     mats, mh = [], {}
     for name in sorted({s[4] for s in surfaces}):
         files, props = [], [C._prop('n', 's', name), C._prop('t', 's', 'pbr')]
-        for slot in ('albedo', 'normal'):
+        unknown = set(materials.get(name) or {}) - set(C.CAST_MATERIAL_SLOTS)
+        if unknown:
+            raise C.BadInput('material %s: slots %s are not documented CAST slots; refusing silent loss' % (name, sorted(unknown)))
+        for slot in C.CAST_MATERIAL_SLOTS:
+            if not (materials.get(name) or {}).get(slot):
+                continue
             fh = nh()
             files.append(C._node(C.CAST['file'], fh, [C._prop('p', 's', materials[name][slot])]))
             props.append(C._prop(slot, 'l', [fh]))
         mh[name] = nh()
         mats.append(C._node(C.CAST['material'], mh[name], props, files))
     meshes = []
-    for i, (pos, nrm, uv, faces, mn, wb, wv) in enumerate(surfaces):
+    for i, surf in enumerate(surfaces):
+        if len(surf) not in (7, 8):
+            raise C.BadInput('character cast surface must be (pos, nrm, uv, faces, material, wb, wv[, extras])')
+        pos, nrm, uv, faces, mn, wb, wv = surf[:7]
+        extra, ul, cl = C._cast_extra_props(surf[7] if len(surf) == 8 else None, len(pos))
         meshes.append(C._node(C.CAST['mesh'], nh(), [
             C._prop('n', 's', '%s_s%d' % (model, i)), C._prop('vp', 'v3', pos.astype('f4')), C._prop('vn', 'v3', nrm.astype('f4')), C._prop('u0', 'v2', uv.astype('f4')),
-            C._prop('ul', 'b', [1]), C._prop('mi', 'b', [4]), C._prop('wb', 'b', wb.astype(np.uint8).reshape(-1)), C._prop('wv', 'f', wv.astype('f4').reshape(-1)),
+            C._prop('ul', 'b', [ul])] + ([C._prop('cl', 'b', [cl])] if cl else []) + extra + [C._prop('mi', 'b', [4]), C._prop('wb', 'b', wb.astype(np.uint8).reshape(-1)), C._prop('wv', 'f', wv.astype('f4').reshape(-1)),
             C._prop('f', 'h', faces.reshape(-1)), C._prop('m', 'l', [mh[mn]])]))
     bones = [C._node(C.CAST['bone'], nh(), [C._prop('n', 's', b['name']), C._prop('p', 'i', [b['parent'] & 0xFFFFFFFF]),
                                             C._prop('lp', 'v3', np.array([b['lp']], 'f4') * CM), C._prop('lr', 'v4', np.array([b['lr']], 'f4'))]) for b in skel]
@@ -240,11 +290,14 @@ def build(srcs, folder, model, out, shown=None, skeleton=SKEL, linker=True, log=
                 row, refs[own], note = b
                 rows.append(row)
                 notes += [note] if note else []
-            p, n, wb, wv = bind(m, rt)
-            p, n = (p * CM).astype('f4'), n.astype('f4')
+            p, n, wb, wv, vt = bind(m, rt, with_tangent=True)
+            p, n = (p * CM).astype('f4'), n.astype('f4')   # uniform CM: directions unchanged
             f, _t = C.orient_faces(p, n, m['f'])
             for old, ff in C.split_surface(len(p), f):
-                surfs.append((p[old], n[old], m['u0'][old], ff, own, wb[old], wv[old]))
+                ex = C.cast_extras(m, old, tangent=False)
+                if vt is not None:
+                    ex['vt'] = vt[old]   # the skinned tangent, never the source rows verbatim
+                surfs.append((p[old], n[old], m['u0'][old], ff, own, wb[old], wv[old], ex))
         log('%s: %d bones, %d meshes' % (os.path.basename(cast), len(bones), len(meshes)))
     if not surfs:
         raise C.BadInput('nothing solid in this character')
