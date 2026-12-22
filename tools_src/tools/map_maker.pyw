@@ -158,6 +158,20 @@ def py_cmd():
     return [exe, "-I"]
 
 
+def py_cmd_numpy():
+    """py_cmd() for the steps that need numpy: the Python in the settings may be one without it"""
+    first = py_cmd()
+    if getattr(sys, "frozen", False):
+        return first
+    for cmd in [first] + [c + ["-I"] for c in bw_paths.python312_candidates(include_configured=False)]:
+        try:
+            if subprocess.run(cmd + ["-c", "import numpy, PIL"], capture_output=True, timeout=60, creationflags=NOWIN).returncode == 0:
+                return cmd
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return first
+
+
 def fnum(s, default=None):
     try:
         return float(str(s).strip())
@@ -9054,10 +9068,22 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
         ttk.Checkbutton(opts, text="Spawns / perks / doors from the map's entities", variable=v["ents"]).pack(side="left")
         ttk.Checkbutton(opts, text="Crop to the play area (spawns + 2048)", variable=v["crop"]).pack(side="left", padx=10)
         ttk.Checkbutton(opts, text="Keep the sky", variable=v["sky"]).pack(side="left")
+        ways = ("Keep hives, drill and Cryptid places as data", "Normal Zombies, without them")
+        v.update(zm=tk.BooleanVar(value=False), way=tk.StringVar(value=ways[0]), list=tk.StringVar())
+        zm = ttk.Frame(w)
+        zm.grid(row=7, column=0, columnspan=4, sticky="w", padx=8, pady=3)
+        ttk.Checkbutton(zm, text="Turn a Multiplayer / Extinction map into a Zombies map", variable=v["zm"]).grid(row=0, column=0, sticky="w")
+        ttk.Label(zm, text="Ghosts Extinction maps:").grid(row=0, column=1, sticky="e", padx=(14, 4))
+        ttk.Combobox(zm, textvariable=v["way"], values=ways, state="readonly", width=42).grid(row=0, column=2, sticky="w")
+        ttk.Label(zm, text="Entity list, if it is not beside the export").grid(row=1, column=0, sticky="w", pady=3)
+        ttk.Entry(zm, textvariable=v["list"], width=54).grid(row=1, column=1, columnspan=2, sticky="w", padx=(14, 4))
+        ttk.Button(zm, text="File...", command=lambda: v["list"].set(filedialog.askopenfilename(parent=w, filetypes=[
+            ("Entity lists", "*.txt *.map_ents"), ("All files", "*.*")]) or v["list"].get())).grid(row=1, column=3)
         ttk.Label(w, style="Dim.TLabel", wraplength=700, justify="left", text=(
             "Only reads files a tool already wrote: no game is started or read here. Closed formats (FBX, USD, ...) go "
             "through Blender in the background. Then the normal Import dialog opens with units, up axis and markers "
-            "filled in.")).grid(row=7, column=0, columnspan=4, sticky="w", padx=8, pady=4)
+            "filled in. A folder with Husky / Greyhound exports of Ghosts can be picked as a whole: with the Zombies "
+            "box ticked every map in it is made.")).grid(row=8, column=0, columnspan=4, sticky="w", padx=8, pady=4)
 
         def go():
             p = v["path"].get().strip()
@@ -9065,8 +9091,29 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                 messagebox.showinfo(APP, "Pick the exported file or folder first.", parent=w)
                 return
             name = map_key(os.path.splitext(os.path.basename(p.rstrip("\\/")))[0])[4:] or "map"
+            way = "preserve" if v["way"].get() == ways[0] else "zombies"
+            if v["zm"].get() and os.path.isdir(p) and S.ghosts_folder(p)["maps"]:
+                out = os.path.join(bw_paths.map_export(), "_sources", "ghosts")
+                w.destroy()
+
+                def made(code, _lines):
+                    try:
+                        with open(os.path.join(out, "ghosts_import.json"), encoding="utf-8") as fh:
+                            rep = json.load(fh)
+                    except (OSError, ValueError):
+                        rep = {}
+                    rows = ["%s: %s%s" % (m, q["result"], " (%s)" % (q.get("why") or ", ".join(q.get("failed") or [])) if q["result"] != "PASS" else "")
+                            for m, q in sorted(rep.get("zombies", {}).items())]
+                    if code not in (0, 3) or not rows:
+                        messagebox.showerror(APP, "No Ghosts map could be made - see the Log tab.")
+                        return
+                    messagebox.showinfo(APP, "Ghosts maps, tested offline only:\n\n%s\n\nFolder: %s" % ("\n".join(rows), out))
+                self.run_cmd(py_cmd_numpy() + [os.path.join(HERE, "import_sources.py"), "ghosts", p, "--out", out, "--extinction", way], "Ghosts maps to Zombies", made)
+                return
+            if v["zm"].get():
+                name = os.path.splitext(os.path.basename(S.detect(p).get("main") or p))[0].lower()
             out = os.path.join(bw_paths.map_export(), "_sources", name)
-            cmd = py_cmd() + [os.path.join(HERE, "import_sources.py"), "convert", p, "--source", key(), "--name", name,
+            cmd = (py_cmd_numpy() if v["zm"].get() else py_cmd()) + [os.path.join(HERE, "import_sources.py"), "convert", p, "--source", key(), "--name", name,
                               "--out", out, "--units", v["units"].get()]
             if v["models"].get().strip():
                 cmd += ["--models", v["models"].get().strip()]
@@ -9076,6 +9123,10 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                 cmd.append("--no-markers")
             if not v["crop"].get():
                 cmd.append("--no-crop")
+            if v["zm"].get():
+                cmd += ["--mode", "zm", "--extinction", way]
+            if v["list"].get().strip():
+                cmd += ["--entities", v["list"].get().strip()]
             w.destroy()
 
             def converted(code, lines):
@@ -9084,12 +9135,15 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                     messagebox.showerror(APP, "Reading the export failed - see the Log tab.\n\n%s" % next(
                         (ln for ln in reversed(lines) if ln.startswith("ERROR")), ""))
                     return
-                self.import_map(res["RESULT_OBJ"], {"title": name.replace("_", " "), "units": res.get("RESULT_UNITS", "in"),
+                if res.get("RESULT_TOUR") and res["RESULT_TOUR"] != "PASS":
+                    if not messagebox.askyesno(APP, "The Zombies version did not pass its offline walk test. Import it anyway?\n\nReport: %s" % res.get("RESULT_REPORT", "")):
+                        return
+                self.import_map(res["RESULT_OBJ"], {"title": res.get("RESULT_NAME", name).replace("_", " "), "units": res.get("RESULT_UNITS", "in"),
                                                     "up": res.get("RESULT_UP", "z"), "markers": res.get("RESULT_MARKERS", ""),
                                                     "ground": res.get("RESULT_GROUND", "auto")})
             self.run_cmd(cmd, "Read game-tool export", converted)
         ttk.Button(w, text="Read source, then Import...", style="Go.TButton", command=go).grid(
-            row=8, column=3, sticky="e", padx=8, pady=8)
+            row=9, column=3, sticky="e", padx=8, pady=8)
         if path:
             detect()
 

@@ -975,5 +975,85 @@ def main(argv=None):
     return 0
 
 
+class Window:
+    """what a double-click opens: the project, the new file, one button"""
+
+    def __init__(self, root):
+        import tkinter as tk
+        import bw_paths
+        import bw_port_ui as P
+        import bw_ui as U
+        real = bw_paths.real_file(__file__)          # in the EXE: the project's folder, not the temporary one
+        self.root, self.P = root, P
+        root.app = self
+        root.title("Loader-ready Handoff ZIP")
+        root.geometry("980x%d" % min(720, root.winfo_screenheight() - 90))
+        root.minsize(820, 560)
+        root._bw_framed = True                      # it draws its own page head
+        head = root._bw_bar = P.Head(root, "Handoff ZIP", "Packs one saved Map Maker project, its models and all check results into a single file. "
+                                     "It is not a mod: nothing is installed or started.")
+        head.pack(fill="x")
+        U.watch_bo7(root, head)
+        self.project, self.target = tk.StringVar(), tk.StringVar()
+        self.page = b = tk.Frame(root, bg=U.BG)
+        b.pack(fill="both", expand=True, padx=26, pady=(10, 16))
+        P.Slot(b, "Map project", self.project, "The .json you saved in the Map Maker", types=[("Map project", "*.json")], need=True,
+               start=os.path.join(os.path.dirname(os.path.dirname(real)), "data", "maps")).pack(fill="x", pady=(0, 8))
+        P.Slot(b, "New ZIP", self.target, "A new file name; an old file is never replaced", pick=("save",), types=[("ZIP file", "*.zip")], need=True,
+               save=".zip").pack(fill="x", pady=(0, 8))
+        self.hero = U.Hero(b, "Make the ZIP", "", lambda: self.go(False))
+        self.hero.pack(fill="x", pady=(0, 8))
+        row = tk.Frame(b, bg=U.BG)
+        row.pack(fill="x", pady=(0, 8))
+        self.check = U.Button(row, text="Only check, write nothing", kind="neutral", command=lambda: self.go(True))
+        self.check.pack(side="left")
+        self.verdict = P.Verdict(b)
+        self.verdict.pack(fill="x", pady=(0, 6))
+        b.out = self.out = P.Out(b, "Report", "First the models are written and checked. Only when every check is passed the ZIP is written.", height=5)
+        self.out.pack(fill="both", expand=True)
+        for v in (self.project, self.target):
+            v.trace_add("write", lambda *_a: self.state())
+        self.state()
+
+    def state(self):
+        have, to, busy = self.project.get().strip(), self.target.get().strip(), getattr(self.page, "_bw_job", False)
+        self.hero.set("Working ..." if busy else "Make the ZIP", "choose the map project first" if not have else "choose a name for the new file" if not to else
+                      "checks everything, then writes one file", bool(have and to and not busy))
+        self.check.configure(state="normal" if have and not busy else "disabled")
+
+    def go(self, dry):
+        project, target = self.project.get().strip(), self.target.get().strip()
+
+        def work(say):
+            return build_handoff(project, os.path.join(tempfile.gettempdir(), "loader_handoff_dry_run.zip") if dry else target, log=say, dry_run=dry)
+
+        def done(report, exc):
+            self.state()
+            if exc is not None:
+                known = isinstance(exc, (HandoffError, OSError, ValueError))
+                self.out.say("NOT DONE: %s" % (exc if known else repr(exc)), "bad")
+                self.verdict.show("bad", "No ZIP was written", self.P.plain(exc))
+            elif dry:
+                self.verdict.show("good", "Every check is passed", "Nothing was written.")
+            else:
+                self.verdict.show("good", "The ZIP is ready", report["output_zip"])
+        if self.P.run(self.page, work, done):
+            self.out.clear()
+            self.verdict.show("run", "Checking ..." if dry else "Making the ZIP ...", "This can take some minutes.")
+            self.state()
+
+
+def window():
+    import bw_ui
+    os.environ.pop("BW_UI", None)       # --classic: this window is only there in the new look
+    bw_ui.install()
+    import tkinter as tk
+    root = tk.Tk()
+    Window(root)
+    root.mainloop()
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    if len(sys.argv) > 1:
+        sys.exit(main())
+    window()

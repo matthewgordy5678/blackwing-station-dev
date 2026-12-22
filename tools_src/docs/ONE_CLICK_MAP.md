@@ -35,7 +35,10 @@ If it stops, it says why in one sentence. Press the button again and it goes on 
 - the rooms cover the whole walk plan and have the size and detail of their piece. Rooms made between 12-13 and 12-22 are broken (39 times
   too small); the tool sees that, keeps the old folder under another name and makes the map new
 - every walk point is dropped on the finished collision file: does a player stand there?
+- between the walk points too: a player of real size on every piece of the floor plan. Gaps a player falls through are closed by the tool,
+  then measured again. For maps that are in Kronos already the tool only tells you about them
 - walk test: the doors are bought one after the other, like a player does; windows, machines and wall guns out of reach are listed
+- no mod that is switched on has a compiled script without its name inside: BO7 would start none of our maps
 - the script compiles the way Kronos compiles it, BO7 knows every function in it, and there is no written `0` (Kronos reads that as "undefined")
 - the menu file has room for the map, and the changed Lua files are good Lua
 - the map fits: zone packs, model points, script memory (4 MB for all mods together) and the 64 script places

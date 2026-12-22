@@ -1,0 +1,59 @@
+{
+  "id": "map_studio",
+  "name": "Blackwing Map Studio",
+  "script": "tools/bw_map_studio.pyw",
+  "description": "Every map tool in one window: make a map, bring one over from BO3, check it, pick it. A click opens a tool as a page; it stays open while the next one is used. Each tool still runs as its own program inside the window.",
+  "category": "maps",
+  "guide": "docs/tool_guides/pages/map-studio.md",
+  "holds": [
+    "map_maker",
+    "studio_2d3d",
+    "door_debris_maker",
+    "trap_maker",
+    "fx_lighting_maker",
+    "ee_maker",
+    "texture_tool",
+    "model_viewer",
+    "one_click_port",
+    "bo3_asset_port",
+    "cod_clipboard",
+    "universal_converter",
+    "bo3_to_bo7_offline_converter",
+    "asset_hub",
+    "map_port_readiness",
+    "bo3_map_checker",
+    "map_budget",
+    "visual_fidelity",
+    "fidelity_report",
+    "map_pick",
+    "map_test_tools",
+    "custom_ff_maker",
+    "native_asset_bridge",
+    "bo7_model_loader_bridge",
+    "bo7_world_compiler",
+    "bo7_gameplay_compiler",
+    "harvest_prop_writer",
+    "harvest_prop_validator",
+    "harvest_prop_preview"
+  ],
+  "cod_targets": [
+    "bo7"
+  ],
+  "helpers": [
+    "bw_real_python.py",
+    "bw_studio_host.py",
+    "bw_embed.py",
+    "bw_ui.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py"
+  ],
+  "test": "tools/tests/test_bw_studios.py",
+  "needs": "Python 3.12; the tools it opens, next to it in tools.",
+  "online_offline_status": {
+    "offline": "implemented_local",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
+}

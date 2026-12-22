@@ -144,7 +144,14 @@ class App:
         cv = tk.Canvas(lf, bg=BG, highlightthickness=0, width=480)
         sb = ttk.Scrollbar(lf, orient="vertical", command=cv.yview)
         self.form = tk.Frame(cv, bg=BG)
-        self.form.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
+        def fit(_e=None):  # as wide as the fields need, the graph keeps at least 700
+            cv.configure(scrollregion=cv.bbox("all"))
+            w = min(self.form.winfo_reqwidth(), max(480, body.winfo_width() - 730))
+            if int(cv.cget("width")) != w:
+                cv.configure(width=w)
+                body.paneconfigure(lf, width=w + sb.winfo_reqwidth())
+        self.form.bind("<Configure>", fit)
+        body.bind("<Configure>", fit)
         cv.create_window((0, 0), window=self.form, anchor="nw")
         cv.configure(yscrollcommand=sb.set)
         cv.pack(side="left", fill="both", expand=True)

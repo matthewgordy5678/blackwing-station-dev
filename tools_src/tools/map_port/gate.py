@@ -177,6 +177,49 @@ def _points(E, map_text):
 DOOR = re.compile(r'(?m)^[ \t]*bw_kib_door[(]"([^"]+)", ([^,"]+), ([^,"]+), ([^,"]+), ([^,"]+), ([^,"]+), ([0-9.]+), "([0-9 ]*)"[)];((?:[^\n]*\n[ \t]*level[.]bw_kib_e[.][^\n]*)*)')
 
 
+def _doors(map_text):
+    doors = {}
+    for i, cost, _pl, x, y, z, _w, cells, after in DOOR.findall(map_text):
+        d = doors.setdefault(i, {'cost': _number(cost) or 0, 'at': [], 'cells': set(), 'power': False})
+        d['at'].append([_number(q) or 0 for q in (x, y, z)])
+        d['cells'] |= {int(c) for c in cells.split()}
+        d['power'] |= 'bw_kib_el = 1' in after or 'bw_kib_epw = 1' in after
+    return doors
+
+
+def _flood(P, s, wall):
+    seen, todo = {s}, deque([s])
+    while todo:
+        for j in P[todo.popleft()][1]:
+            if 0 <= j < len(P) and j not in seen and j not in wall:
+                seen.add(j)
+                todo.append(j)
+    return seen
+
+
+def _at(P, q):
+    return min(range(len(P)), key=lambda i: math.hypot(P[i][0][0] - q[0], P[i][0][1] - q[1]) + 3 * abs(P[i][0][2] - q[2]))
+
+
+START = re.compile(r'(?m)^[ \t]*level[.]bw_m_starts\[level[.]bw_m_starts[.]size[]] = [(]([^;\n]*)[)];[^\n]*\n')
+
+
+def open_starts(E, map_text):
+    """The start spots of the other players must lie on the first player's side of every shut door. -> (text without the others, how many went)"""
+    P, st, gone = _points(E, map_text), vec(map_text, 'bw_m_start'), []
+    if not P or not st:
+        return map_text, 0
+    seen = _flood(P, _at(P, st), set().union(*(d['cells'] for d in _doors(map_text).values())))
+
+    def one(m):
+        q = [_number(v) or 0 for v in m.group(1).split(',')]
+        if len(q) != 3 or _at(P, q) in seen:
+            return m.group(0)
+        gone.append(q)
+        return ''
+    return START.sub(one, map_text), len(gone)
+
+
 def walk(E, map_text):
     """Buys the doors one after the other, like a player: from the start with every door shut, always the cheapest door that can be
     reached; power doors last. A map where all doors stand open can hide a door nobody ever gets to. -> (rows, numbers)"""
@@ -184,23 +227,13 @@ def walk(E, map_text):
     st = vec(map_text, 'bw_m_start')
     if not row(rows, 'walk', P and st, '%d walk points in the script' % len(P) if P else 'the script has no walk points'):
         return rows, {}
-    doors = {}
-    for i, cost, _pl, x, y, z, _w, cells, after in DOOR.findall(map_text):
-        d = doors.setdefault(i, {'cost': _number(cost) or 0, 'at': [], 'cells': set(), 'power': False})
-        d['at'].append([_number(q) or 0 for q in (x, y, z)])
-        d['cells'] |= {int(c) for c in cells.split()}
-        d['power'] |= 'bw_kib_el = 1' in after or 'bw_kib_epw = 1' in after
+    doors = _doors(map_text)
     dist = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1])
-    s = min(range(len(P)), key=lambda i: dist(P[i][0], st) + 3 * abs(P[i][0][2] - st[2]))
+    s = _at(P, st)
     shut, order, seen = dict(doors), [], set()
     while True:
         wall = set().union(*(d['cells'] for d in shut.values())) if shut else set()
-        seen, todo = {s}, deque([s])
-        while todo:
-            for j in P[todo.popleft()][1]:
-                if 0 <= j < len(P) and j not in seen and j not in wall:
-                    seen.add(j)
-                    todo.append(j)
+        seen = _flood(P, s, wall)
         can = [(d['power'], d['cost'], i) for i, d in shut.items()
                if any(dist(P[k][0], q) <= 220 and abs(P[k][0][2] - q[2]) <= HIGH for q in d['at'] for k in seen)]
         if not can:
@@ -229,6 +262,27 @@ def stands(E, map_text, ff, need, must=True):
         return rows, {}
     row(rows, 'collision', r['standing'] >= need * r['points'], '%d of %d walk points stand on the floor of %s' % (r['standing'], r['points'], os.path.basename(os.path.dirname(ff))), must)
     return rows, {'standing': r['standing'], 'points': r['points']}
+
+
+def falls(E, ff, solid, at, recipe=None, must=True):
+    """a player of real size on every floor cell of the plan: the gaps between two walk points"""
+    import sys
+    rows = []
+    if E.tools not in sys.path:
+        sys.path.insert(0, E.tools)
+    try:
+        from . import floor
+        r = floor.measure(ff, solid, at, recipe) if solid and at else {'cells': 0}
+    except Exception as e:  # noqa: BLE001
+        row(rows, 'collision', False, 'whether the floor has gaps could not be measured: %s: %s' % (type(e).__name__, e), must)
+        return rows, {}
+    n, g = r['cells'], r.get('groups') or []
+    if not n:
+        row(rows, 'collision', False, 'whether the floor has gaps could not be measured: no floor plan', must)
+        return rows, {}
+    row(rows, 'collision', not g, 'no gap in the floor a player falls through (%d floor cells)' % n if not g else
+        '%d places where a player falls through the floor, the biggest near %s' % (len(g), '; '.join('%d %d %d' % q[1:] for q in g[:3])), must)
+    return rows, dict(r, groups=g[:20], places=len(g))
 
 
 def names(E, folders):

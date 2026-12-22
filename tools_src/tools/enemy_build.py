@@ -8,7 +8,7 @@ The window is tools\\enemy_maker.pyw. Standard library only (acts.exe does the c
                                                    mods\\blackwing_menu\\scripts\\zm_blackwing_enemies.gsc
     py -3 enemy_build.py switch on|off|status      Test in BO7: the Kronos store file kronos\\blackwing_enemies\\settings.json
     py -3 enemy_build.py preview [--rounds 40]     the round plan as text (which enemies appear in which rounds)
-    py -3 enemy_build.py swz on [--pct 60]|off|status   STAR WARS ZOMBIES switch (kronos\\blackwing_sw_zombies\\settings.json)
+    py -3 enemy_build.py swz on [--pct 100|looks] [--own 1|0] [--wear auto|over|replace]|off|status   STAR WARS ZOMBIES switch (kronos\\blackwing_sw_zombies\\settings.json)
     py -3 enemy_build.py swz map [--map zm_sat_hornet]  BO3 Star Wars zombie type -> BO7 look-alike body per map
 
 SOURCE OF TRUTH: data\\enemies\\enemies.json. The GSC is generated from it (tools\\enemy_gsc_template.gsc + a data
@@ -108,10 +108,13 @@ CAN_DO = [
     ("points + power-up drop on kill", "REAL", "currency::add_currency_amount + powerups::powerup_drop, both used by our files"),
     ("glow / tint", "PARTLY", "FX on a tag (j_spine4) or at the feet; a real colour tint is NOT possible (no new materials)"),
     ("body model", "UNPROVEN", "setmodel on a live zombie can lose its head / gibs; off unless settings.allow_body_swap = 1"),
-    ("new enemy models / animations", "NOT POSSIBLE", "Kronos loads no new models; every enemy is a BO7 AI with our name and rules"),
+    ("your own characters on zombies (Star Wars)", "UNPROVEN",
+     "ZOMBIE LOOKS, map 'my characters': bw_ch_* models of a character pack, on the maps that pack loads on. The game tries 3 first; "
+     "'Last match result' says PROVEN once a bullet hurt one"),
+    ("new enemy animations", "NOT POSSIBLE", "every enemy walks and hits like the BO7 AI it is; only its look, name and rules are ours"),
     ("frost weakness (Lava Fiends take double frost damage)", "NOT YET", "stored in the data (weak_to) but the GSC cannot tell a frost hit yet"),
-    ("Star Wars zombies (BO3 look on BO7 bodies)", "UNPROVEN",
-     "setmodel + attach of BO7 zombie bodies the map loads (Forge lists); own switch bw_sw_zombies; check the 'k1 swz:' log lines"),
+    ("Star Wars look on BO7 bodies (maps without your characters)", "LIKELY",
+     "ran in a match on Totenreich 12-22 (12 zombies dressed): setmodel + attach of BO7 zombie bodies the map loads (Forge lists); own switch bw_sw_zombies; check the 'k1 swz:' log lines"),
 ]
 
 BO7_SUBCLASSES = ["zombie_base", "zombie_base_armored_light", "zombie_base_armored_heavy", "zombie_base_armored_agni",
@@ -142,6 +145,9 @@ def load(path=None):
 
 def save(data, path=None):
     p = path or DATA_JSON
+    if isinstance(data.get("star_wars_zombies"), dict):
+        import sw_zombie_map
+        data = dict(data, star_wars_zombies=sw_zombie_map.for_file(data["star_wars_zombies"]))
     os.makedirs(os.path.dirname(p), exist_ok=True)
     tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
@@ -435,16 +441,19 @@ def gen_gsc(data):
 
 
 # ===================================================================================================== compile check
-def run(cmd, cwd=None):
+def run(cmd, cwd=None, timeout=180):
     try:
         p = _acts_run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           creationflags=NOWIN, timeout=180)
+                           creationflags=NOWIN, timeout=timeout)
         return p.returncode, (p.stdout or "") + (p.stderr or "")
     except (OSError, subprocess.SubprocessError) as e:
         return -1, str(e)
 
 
 _PROVEN = None
+# engine functions BO7's own scripts call outside developer-only code (checked 12-22: weapons.gsc, agent_utils.gsc, screens.gsc,
+# common_agent_damage.gsc), but no installed mod does yet. gsc_port_core's link check knows them too.
+GAME_OWN = ("detach", "getattachsize", "getattachmodelname", "getattachtagname", "getnumparts", "getpartname", "hidepart", "showpart")
 
 
 def builtin_audit(path):
@@ -458,7 +467,7 @@ def builtin_audit(path):
                     continue
                 with open(p, encoding="utf-8", errors="replace") as fh:
                     ref += fh.read()
-        _PROVEN = set(re.findall(r"(?<![\w:.])([A-Za-z_]\w*)\s*\(", ref))
+        _PROVEN = set(re.findall(r"(?<![\w:.])([A-Za-z_]\w*)\s*\(", ref)) | set(GAME_OWN)
     with open(path, encoding="utf-8") as fh:
         code = fh.read()
     code = re.sub(r'"[^"\n]*"', '""', re.sub(r"//[^\n]*", "", code))
@@ -543,7 +552,21 @@ def build(stage=None, apply=False, data=None):
     return RESULT
 
 
+def game_open():
+    """is BO7 running? (tests: BW_ENEMYMAKER_KRONOS = a copy, the real game does not matter there)"""
+    if os.environ.get("BW_ENEMYMAKER_KRONOS") or os.name != "nt":
+        return False
+    try:
+        out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace", creationflags=NOWIN).stdout
+    except OSError:
+        return False
+    return '"cod25' in out.lower()
+
+
 def _apply(src):
+    if game_open():
+        step("BO7 is closed", False, "Close BO7 first: nothing was written into the mod.")
+        return
     if os.path.isfile(MOD_GSC) and sha(MOD_GSC) == sha(src):
         step("copied into the mod", True, "already identical: " + MOD_GSC)
         bundle_install()
@@ -567,12 +590,21 @@ def _apply(src):
         fh.write("Blackwing Enemy Maker backup %s. To undo: copy each backup over 'file'; a null backup means the file was "
                  "new (delete it). enemies.json = the data as it was when this build ran.\n" % stamp)
         fh.write(json.dumps(man, indent=1))
+    import bw_put_script
+    bw_put_script.record(bdir, GSC_NAME, "enemymaker", src)
     RESULT["backup"] = bdir
     os.makedirs(os.path.dirname(MOD_GSC), exist_ok=True)
     shutil.copy2(src, MOD_GSC)
     RESULT["changed"].append(MOD_GSC)
     step("copied into the mod source folder (backup %s)" % bdir, sha(MOD_GSC) == sha(src), MOD_GSC)
-    bundle_install()
+    if bundle_install() is False:
+        old = os.path.join(bdir, GSC_NAME)
+        if os.path.isfile(old):
+            shutil.copy2(old, MOD_GSC)
+        elif os.path.isfile(MOD_GSC):
+            os.remove(MOD_GSC)
+        bw_put_script.undone(bdir, "the bundles could not be packed: the old source came back by itself")
+        say("the old script source is back" + ("" if RESULT.get("half") else ", the game loads what it loaded before"))
 
 
 def bundle_install():
@@ -586,24 +618,43 @@ def bundle_install():
     exe = sys.executable
     if exe.lower().endswith("pythonw.exe"):
         exe = exe[:-len("pythonw.exe")] + "python.exe"
-    code, txt = run([exe, "-I", BUNDLER, "install"], cwd=HERE)
+    say("packing the scripts the game loads: 1 to 6 minutes, longer when another build is running ...")
+    code, txt = run([exe, "-I", "-B", BUNDLER, "install"], cwd=HERE, timeout=3600)
     tail = "\n".join(txt.strip().splitlines()[-6:])
-    step("GSC bundles rebuilt (gsc_bundle.py install)", code == 0, tail)
+    RESULT["half"] = "NOT BACK:" in txt
+    return step("GSC bundles rebuilt (gsc_bundle.py install)", code == 0, tail)
 
 
 def restore_last():
-    """undo the last Write to mod: copies the newest backup back (or deletes the GSC if it was new)"""
-    ds = sorted(glob.glob(os.path.join(BACKUP_ROOT, "*_enemymaker*")), key=os.path.getmtime)
-    if not ds:
-        return "no Enemy Maker backup found"
-    d = ds[-1]
+    """undo the last write of this script, by the Enemy Maker or the Round Maker: what was there before comes back (or the script goes when
+    it was new) and the bundles are packed again, because the game loads those and not the source. Each press goes one write further back.
+    Only while the script in the mod is still the one from that write. (ok, text)"""
+    if game_open():
+        return False, "Close BO7 first: nothing was changed."
+    import bw_put_script
+    d, why = bw_put_script.last_write(MOD_GSC, GSC_NAME, BACKUP_ROOT)
+    if not d:
+        return False, why
     b = os.path.join(d, GSC_NAME)
+    if os.path.isfile(MOD_GSC):
+        shutil.copy2(MOD_GSC, os.path.join(d, "before_undo_" + GSC_NAME))
     if os.path.isfile(b):
         shutil.copy2(b, MOD_GSC)
-        return "restored %s from %s" % (MOD_GSC, d)
-    if os.path.isfile(MOD_GSC):
-        os.remove(MOD_GSC)
-    return "removed %s (it was new in %s)" % (MOD_GSC, d)
+        said = "The enemies script from before the last write is back (%s)." % os.path.basename(d)
+    else:
+        if os.path.isfile(MOD_GSC):
+            os.remove(MOD_GSC)
+        said = "The enemies script was new in the last write (%s) and is out again." % os.path.basename(d)
+    RESULT.update({"ok": True, "steps": [], "warnings": [], "changed": [], "backup": None})
+    bundle_install()
+    ok = all(s["ok"] for s in RESULT["steps"])
+    if ok:
+        bw_put_script.undone(d)
+        return True, said
+    keep = os.path.join(d, "before_undo_" + GSC_NAME)                # source and bundles must stay a pair
+    if os.path.isfile(keep):
+        shutil.copy2(keep, MOD_GSC)
+    return False, "Nothing was undone: the scripts could not be packed, so the last write stays in the game. See above."
 
 
 # ===================================================================================================== Star Wars zombies
@@ -641,18 +692,61 @@ def sw_validate(data):
     return sw_zombie_map.check_section(sw_zombie_map.upgrade(copy.deepcopy(sec)))
 
 
-def sw_switch(on, pct=None):
-    if on:
-        os.makedirs(SW_STORE_DIR, exist_ok=True)
-        vals = {"on": "1", "asked": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}
-        if pct is not None:
-            vals["pct"] = str(max(0, min(100, int(pct))))
-        with open(SW_STORE, "w", encoding="utf-8") as fh:
-            json.dump({"dvars": {}, "values": vals, "version": 1}, fh, indent=4)
-        return "Star Wars zombies ON for the next match (%s%s)" % (SW_STORE, (", %s%%" % vals["pct"]) if "pct" in vals else "")
-    if os.path.isfile(SW_STORE):
-        os.remove(SW_STORE)
-    return "Star Wars zombies OFF (switch file removed)"
+def sw_values():
+    try:
+        with open(SW_STORE, encoding="utf-8") as fh:
+            v = json.load(fh).get("values")
+        return v if isinstance(v, dict) else {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def sw_switch(on, pct=None, own=None, wear=None):
+    """the switch file of the zombie looks. on None = only keep the choices, the switch stays as it is. pct / own / wear left out =
+    as they were; pct "" = no number, every look has its own %. OFF keeps the choices too (until 12-22 it threw them away)"""
+    old = sw_values()
+    if on is None:
+        on = str(old.get("on", "")) == "1"
+    if not on and not old and pct is None and own is None and wear is None:
+        return "Star Wars zombies OFF"
+    vals = dict(old, on="1" if on else "0", asked=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))
+    if pct == "":
+        vals.pop("pct", None)
+    elif pct is not None:
+        vals["pct"] = str(max(0, min(100, int(pct))))
+    if own is not None:
+        vals["own"] = "1" if own else "0"
+    if wear is not None:
+        vals["wear"] = wear if wear in ("over", "replace") else "auto"
+    os.makedirs(SW_STORE_DIR, exist_ok=True)
+    tmp = SW_STORE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump({"dvars": {}, "values": vals, "version": 1}, fh, indent=4)
+    os.replace(tmp, SW_STORE)
+    if not on:
+        return "Star Wars zombies OFF (your choices are kept)"
+    return "Star Wars zombies ON for the next match (%s, %s, %s)" % (
+        SW_STORE, vals["pct"] + "% dressed" if "pct" in vals else "the % of each look", "only BO7 bodies" if vals.get("own") == "0" else "your characters first")
+
+
+YES_NO = {"1": True, "on": True, "yes": True, "true": True, "0": False, "off": False, "no": False, "false": False}
+
+
+def sw_args(argv):
+    """(pct, own, wear) of 'swz on|off [--pct N|looks] [--own 1|0] [--wear auto|over|replace]'; ValueError says what is wrong"""
+    got, i = {}, 2
+    while i < len(argv):
+        k, v = argv[i], (argv[i + 1].lower() if i + 1 < len(argv) else "")
+        if k == "--pct" and (v == "looks" or (v.isdigit() and int(v) <= 100)):
+            got["pct"] = "" if v == "looks" else int(v)
+        elif k == "--own" and v in YES_NO:
+            got["own"] = YES_NO[v]
+        elif k == "--wear" and v in ("auto", "over", "replace"):
+            got["wear"] = v
+        else:
+            raise ValueError("not understood: %s %s (--pct 0..100 or looks, --own 1 or 0, --wear auto, over or replace)" % (k, v))
+        i += 2
+    return got.get("pct"), got.get("own"), got.get("wear")
 
 
 def sw_state():
@@ -857,9 +951,15 @@ def main(argv):
         return 0
     if cmd == "swz":
         what = argv[1] if len(argv) > 1 else "status"
-        pct = int(argv[argv.index("--pct") + 1]) if "--pct" in argv else None
+        if what not in ("on", "off", "status", "map"):
+            print("swz on, off, status or map, not " + what)
+            return 2
         if what in ("on", "off"):
-            print(sw_switch(what == "on", pct))
+            try:
+                print(sw_switch(what == "on", *sw_args(argv)))
+            except ValueError as e:
+                print(e)
+                return 2
         if what == "map":
             import sw_zombie_map
             mp = argv[argv.index("--map") + 1] if "--map" in argv else None
@@ -875,8 +975,10 @@ def main(argv):
             print("  log: " + ln)
         return 0
     if cmd == "restore":
-        print(restore_last())
-        return 0
+        ok, said = restore_last()
+        print(said)
+        print("RESULT " + json.dumps({"ok": ok, "undo": said}))
+        return 0 if ok else 1
     print("unknown command " + cmd)
     return 2
 

@@ -21,7 +21,7 @@ TITLES = {'zm_prototype': 'Nacht der Untoten', 'zm_asylum': 'Verruckt', 'zm_sump
           'zm_cosmodrome': 'Ascension', 'zm_temple': 'Shangri-La', 'zm_moon': 'Moon', 'zm_tomb': 'Origins', 'zm_factory': 'The Giant',
           'zm_zod': 'Shadows of Evil', 'zm_castle': 'Der Eisendrache', 'zm_island': 'Zetsubou No Shima', 'zm_stalingrad': 'Gorod Krovi',
           'zm_genesis': 'Revelations', 'zm_harvest_feast': 'Harvest Feast', 'zm_battlefront_mustafar': 'Mustafar',
-          'zm_battlefront_outbreak': 'Blackwing Station'}
+          'zm_battlefront_outbreak': 'Blackwing Station', 'zm_combine': 'Combine', 'zm_sector': 'Combine (second copy)'}
 
 
 def _path(E):
@@ -79,6 +79,87 @@ def source(E, name):
                'tool does not start it. The %d maps that are out already can be used.' % (name, len(exports(E))))
 
 
+# ---- 1b: a multiplayer map becomes a Zombies map first ----------------------------------------------------------------
+MP_GB = 3                                     # pictures and shapes of one multiplayer map
+MODES = ('preserve', 'zombies')               # Ghosts Extinction maps only: keep hives, drill and Cryptid places, or replace them by a normal Zombies setup
+
+
+def multiplayer(E):
+    """{mp_x: 'export' | 'mod tools' | 'Ghosts export'}: multiplayer maps this PC has the files of"""
+    if not E.mod_tools or not ('mp_to_zm' in sys.modules or os.path.isfile(os.path.join(E.tools, 'mp_to_zm.py'))):
+        return {}                                 # without the Zombies part no multiplayer map is offered
+    from . import mp_source
+    return {**{m: 'Ghosts export' for m in ghosts(E)}, **mp_source.available(E.exports, None if E.mod_tools == 'auto' else E.mod_tools)}
+
+
+def ghosts(E):
+    """{mp_x: its Husky .obj} of the Call of Duty Ghosts maps that were exported with their entity list"""
+    if not E.ghosts or not os.path.isdir(E.ghosts):
+        return {}
+    _path(E)
+    import import_sources as IS
+    try:
+        return IS.ghosts_maps(E.ghosts) if hasattr(IS, 'ghosts_maps') else {}
+    except (IS.SourceError, OSError):             # a half-written export must not hide the BO3 maps
+        return {}
+
+
+def from_multiplayer(E, name, log, rebuild=False, mode='preserve'):
+    """mp_x -> zm_x: mp_source reads and cleans it, mp_to_zm puts zones, doors, spawners and machines in and tests the way through it.
+    The result is a source folder like the one of an exported Zombies map, so every later step stays the same. -> the zm_ name"""
+    _path(E)
+    from . import mp_source
+    if mode not in MODES:
+        raise Stop('The way for Extinction maps is "preserve" or "zombies", not %r.' % mode)
+    have = multiplayer(E)
+    if name not in have:
+        raise Stop('No files of the multiplayer map %s were found. This PC has: %s' % (name, ', '.join(sorted(have)) or 'none'))
+    made = {}
+    for p in glob.glob(os.path.join(E.exports, 'bo3_map_zm_*', 'from_multiplayer.json')):
+        q = V.jread(p, {}) or {}
+        made[q.get('map_from')] = q
+    old = made.get(name)
+    if old and not rebuild and old.get('mode') == mode and old.get('map_to') in exports(E):
+        log('   %s was made from %s before' % (old['map_to'], name))
+        return old['map_to']
+    if V.free_gb(E.exports) < MP_GB:
+        raise Stop('Only %.1f GB are free on %s, %d are needed for a multiplayer map.' % (V.free_gb(E.exports), E.exports[:2], MP_GB))
+    try:
+        import mp_to_zm
+    except ImportError as e:
+        raise Stop('The Zombies part (tools\\mp_to_zm.py) is missing: %s' % e) from None
+    if have[name] == 'Ghosts export':
+        import import_sources as IS
+        try:
+            glb = IS.ghosts_import(name, ghosts(E)[name], os.path.join(E.exports, '_mp_source', 'ghosts_' + name, 'maps'), log=log)
+        except IS.SourceError as e:
+            raise Stop('The Ghosts export of %s can not be used: %s' % (name, e)) from None
+    else:
+        glb = mp_source.make(name, E.exports, os.path.join(E.exports, '_mp_source'), None if E.mod_tools == 'auto' else E.mod_tools, old and old.get('map_to'), log=log)
+    zm = os.path.splitext(os.path.basename(glb))[0]
+    out = os.path.join(E.exports, '_mp_zombies', zm + '_' + V.stamp())
+    try:
+        res = mp_to_zm.scaffold_folder(os.path.dirname(glb), zm, out, log=log, **({'mode': mode} if name.startswith('mp_alien_') else {}))[2]
+    except mp_to_zm.PlanError as e:
+        raise Stop('%s can not become a Zombies map: %s' % (name, e)) from None
+    rep = res.get('report') or {}
+    if rep.get('result') != 'PASS':
+        bad = ['%s: %s' % (r.get('check'), r.get('found')) for r in rep.get('rows', []) if r.get('ok') is False]
+        raise Stop('%s was turned into %s, but the test walk through it failed, so it is not used. %s. Report: %s' % (name, zm, '; '.join(bad[:4]) or 'No result was given', os.path.join(out, 'tour_report.md')))
+    new, to = os.path.join(out, 'gw', 'bo3_map_' + zm), os.path.join(E.exports, 'bo3_map_' + zm)
+    if not os.path.isfile(os.path.join(new, 'bo3', 'maps', zm + '.glb')):
+        raise Stop('The Zombies part ended without a map file for %s.' % zm)
+    V.jwrite(os.path.join(new, 'from_multiplayer.json'), {'schema': 'blackwing_from_multiplayer/1', 'map_from': name, 'map_to': zm, 'mode': mode, 'at': V.now(),
+                                                           'report': out, 'handoff': str(res.get('handoff') or ''), 'played': 'no: offline files only'})
+    if os.path.isdir(to):
+        if not os.path.isfile(os.path.join(to, 'from_multiplayer.json')):
+            raise Stop('%s is there already and was not made from a multiplayer map; it is not replaced.' % to)
+        os.rename(to, os.path.join(E.exports, '_mp_zombies', os.path.basename(to) + '.old_' + V.stamp()))
+    os.rename(new, to)
+    log('   %s -> %s: zones, doors, spawners and machines are in; report in %s' % (name, zm, out))
+    return zm
+
+
 # ---- 2: rooms, walk points, collision, script data: offline, without the BO7 linker ----------------------------------
 def offline_missing(E, name, work):
     return [os.path.basename(p) for p in (own(work, name, 'recipe.json'), own(work, name, 'solid.json'), own(work, name, 'data.gsc'),
@@ -113,6 +194,71 @@ def offline(E, name, work, log, stop=lambda: False):
     miss = offline_missing(E, name, work)
     if miss:
         raise Stop('The conversion ended without these files: ' + ', '.join(miss))
+
+
+# ---- 2b: the floor file: no gap a player falls through, and the name Kronos asks for ---------------------------------
+def finish_floor(E, name, work, log):
+    """The floor is made of slabs. Where a whole player fits between them, the floor is made again with one more flat piece under each of
+    these cells, and measured again (12-22). The builder calls every floor "kmod_collision"; Kronos serves it only under kmod_<its folder>.
+    The file from before stays beside the new one. -> what was done, as text ('' = nothing)"""
+    _path(E)
+    from . import floor as F
+    d, did = os.path.join(work, 'collision'), []
+    ff, s = os.path.join(d, 'mod.ff'), V.jread(own(work, name, 'solid.json'), {}) or {}
+    at, rec = (V.jread(own(work, name, 'collision.json'), {}) or {}).get('at'), os.path.join(work, 'recipes', name + '.json')
+    cells = F.cells_of(s, V.jread(own(work, name, 'recipe.json'), {})) if at else []
+    bad = F.falls(cells, F.boxes(ff), at) if cells else {}
+    if bad and os.path.isfile(rec):
+        old = (V.jread(os.path.join(work, 'collision_patches.json'), {}) or {}).get('patches') or []
+        more = [{'middle': [cells[i][0] + at[0], cells[i][1] + at[1], cells[i][2] + at[2] - 12], 'size': [32, 32, 16], 'turn': [0.0, 0.0, 0.0], 'what': 'floor under a gap'}
+                for i in sorted(bad)]
+        p, new = os.path.join(work, 'collision_patches_floor.json'), os.path.join(work, 'collision_closed_' + V.stamp())
+        V.jwrite(p, {'map': name, 'at': at, 'gaps_closed': len(more), 'patches': old + more})
+        log('   the floor has gaps in %d places a player falls through; it is made again without them' % len(bad))
+        if child(E, ['bo3_own_map.py', name, '--step', 'collision', '--out', os.path.join(work, 'out'), '--mods', os.path.join(work, 'mods'), '--collision-recipe', rec,
+                     '--collision-out', new, '--collision-patches', p], log, work) or not os.path.isfile(os.path.join(new, 'mod.ff')):
+            raise Stop('The floor could not be made again without its gaps; the log says why.')
+        left = F.falls(cells, F.boxes(os.path.join(new, 'mod.ff')), at)
+        if left:
+            raise Stop('The floor still has gaps in %d places after the repair. This map is not used.' % len(left))
+        os.rename(d, d + '.before_' + V.stamp())
+        os.rename(new, d)
+        did.append('%d gaps in the floor closed' % len(bad))
+    if floor_name(E, name, d):
+        did.append('the floor has the name Kronos asks for')
+    return ', '.join(did)
+
+
+def floor_name(E, name, d):
+    """-> True when the name inside the floor file was put right"""
+    import bw_zone_gate as Q
+    ff, folder = os.path.join(d, 'mod.ff'), Z.coll_folder(name)
+    was = Q.check(ff, folder)
+    if was['ok'] or was['internal'] is None or was['internal'] == was['zone']:
+        return False                          # right already, or damaged: then the checks say so
+    import custom_ff_core as CF
+    if not Q.check(ff, was['internal'][len('kmod_'):])['ok']:
+        return False                          # not even right under its own name
+    with open(ff, 'rb') as f:
+        z = CF.Zone(f.read())
+    z.rename(was['zone'])
+    tmp = os.path.join(d, 'renamed.tmp')
+    with open(tmp, 'wb') as f:
+        f.write(z.d)
+    if not Q.check(tmp, folder)['ok']:
+        raise Stop('The floor file could not get its name.')
+    p, m = os.path.join(d, 'build_report.json'), os.path.join(d, 'mod.json')
+    rep, mj = V.jread(p, {}) or {}, V.jread(m, {}) or {}
+    if rep.get('sha256') != V.sha(ff):
+        os.remove(tmp)
+        raise Stop('The floor file is not the one its builder wrote. Make the map new.')
+    rep.update(built_sha256=rep['sha256'], built_zone=was['internal'], zone=was['zone'], sha256=V.sha(tmp))
+    mj.update(name='%s floor' % TITLES.get(name, name), description='Floor and walls of %s. They take the place of a part of Ashes while this mod is on, so it is on only '
+              'together with its map. Made by the one-click map tool, not played yet.' % TITLES.get(name, name))
+    os.replace(tmp, ff)
+    V.jwrite(p, rep)
+    V.jwrite(m, mj)
+    return True
 
 
 # ---- 3: the zone files (needs the BO7 linker and the owner's approval) -----------------------------------------------
@@ -247,7 +393,7 @@ def result(E, name, work):
     if not r:
         raise Stop('%s has no recipe in %s' % (name, work))
     rep = V.jread(os.path.join(work, 'collision', 'build_report.json'), {}) or {}
-    return {'map': name, 'work': work, 'recipe': r, 'title': r.get('title') or TITLES.get(name, name), 'data': own(work, name, 'data.gsc'),
+    return {'map': name, 'work': work, 'recipe': r, 'title': TITLES.get(name, name) if r.get('title') in (None, '', name) else r['title'], 'data': own(work, name, 'data.gsc'),
             'zones': [os.path.join(work, 'out', z) for z in r.get('zones') or []], 'collision': os.path.join(work, 'collision'),
             'coll_folder': Z.coll_folder(name), 'cells': [t['cell'] for t in rep.get('tiles') or []],
             'at': (V.jread(own(work, name, 'collision.json'), {}) or {}).get('at'), 'images': own(work, name, 'images')}

@@ -65,7 +65,7 @@ class Mission(unittest.TestCase):
         h._go()
         self.assertEqual(got, [1])
 
-    def window(self):
+    def window(self, *more):
         import importlib.machinery
         import importlib.util
         p = os.path.join(os.path.dirname(os.path.abspath(U.__file__)), 'bw_one_click.pyw')
@@ -73,7 +73,7 @@ class Mission(unittest.TestCase):
         m = importlib.util.module_from_spec(importlib.util.spec_from_loader('oc_window_test', ld))
         ld.exec_module(m)
         row = lambda n, t, way, st: {'map': n, 'title': t, 'way': way, 'state': st, 'packs': []}
-        maps = [row('zm_a', 'Map A', 'new', 'out of BO3, not converted'), row('zm_b', 'Map B', 'known', 'in Kronos')]
+        maps = [row('zm_a', 'Map A', 'new', 'out of BO3, not converted'), row('zm_b', 'Map B', 'known', 'in Kronos')] + [row(*q) for q in more]
         for obj, name, value in ((m.pipeline, 'catalog', lambda E: maps), (m.lookalike, 'catalog', lambda E, more='': []), (m.install, 'last', lambda E, n: None)):
             q = mock.patch.object(obj, name, value)
             q.start()
@@ -118,6 +118,23 @@ class Mission(unittest.TestCase):
         self.assertEqual(a.shell.console.text, a.result[0])                 # the result stays readable after the list was read again
         self.assertIn('package is ready', a.result[0])
         self.assertEqual(a.track.done(), 1)
+
+    def test_extinction_choice(self):
+        m, a = self.window(('mp_alien_x', 'X', 'new', 'multiplayer map'), ('mp_y', 'Y', 'new', 'multiplayer map'))
+        got = []
+
+        def run(E, name, log, confirm, runner=None, mode=None):
+            got.append((name, mode))
+            return {'state': 'package ready', 'way': 'new', 'title': 'X', 'facts': {'package': 'P'}}
+        a.only.set(True)
+        with mock.patch.object(m.pipeline, 'run', run):
+            for key, tick, can in (('mp_alien_x', False, 'normal'), ('mp_alien_x', True, 'normal'), ('mp_y', True, 'disabled'), ('zm_a', True, 'disabled')):
+                a.tile(key, 'open')
+                self.assertEqual(str(a.c_plain.cget('state')), can)
+                a.plain.set(tick)
+                a.start()
+                self.until(lambda: not a.busy)
+        self.assertEqual(got, [('mp_alien_x', 'preserve'), ('mp_alien_x', 'zombies'), ('mp_y', None), ('zm_a', None)])
 
     def test_map_list_that_stops(self):
         m, a = self.window()

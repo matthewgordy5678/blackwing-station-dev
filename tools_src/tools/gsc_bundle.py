@@ -409,7 +409,85 @@ def stage(verbose=True):
     return res
 
 
+def game_open():
+    """is BO7 running? (a copy of the kronos folder has nothing to do with it)"""
+    if os.environ.get("BW_GSCBUNDLE_KRONOS") or os.name != "nt":
+        return False
+    try:
+        out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace",
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    except OSError:
+        return False
+    return '"cod25' in out.lower()
+
+
+class OneAtATime:
+    """two makers must not pack at the same time: both use the same stage folder. Windows gives the lock back when a program ends or dies"""
+    held = 0
+
+    def __enter__(self):
+        if not OneAtATime.held and os.name == "nt":
+            import msvcrt
+            os.makedirs(DATA, exist_ok=True)
+            OneAtATime.fh = open(os.path.join(DATA, "install.lock"), "a+b")
+            told = False
+            while True:
+                try:
+                    OneAtATime.fh.seek(0)
+                    msvcrt.locking(OneAtATime.fh.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if not told:
+                        say("waiting: another tool is packing scripts right now")
+                    told = True
+                    time.sleep(1)
+        OneAtATime.held += 1
+
+    def __exit__(self, *_e):
+        OneAtATime.held -= 1
+        if not OneAtATime.held and os.name == "nt":
+            OneAtATime.fh.close()
+
+
+def _bytes(p):
+    try:
+        with open(p, "rb") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
+def _put_back(before):
+    """every file as it was before this install; the ones that do not come back"""
+    left = []
+    for p, old in before.items():
+        if _bytes(p) == old:
+            continue
+        for wait in (0, .5, 1, 2, 4):                          # a virus scanner lets go after a moment
+            time.sleep(wait)
+            try:
+                if old is None:
+                    os.remove(p)
+                else:
+                    with open(p, "wb") as fh:
+                        fh.write(old)
+                break
+            except OSError:
+                pass
+        if _bytes(p) != old:
+            left.append(p)
+    for p in before:                                           # Kronos takes a .gscc only when it is not older than its .gsc
+        if p.lower().endswith(".gscc") and os.path.isfile(p):
+            os.utime(p)
+    return left
+
+
 def install(verbose=True):
+    with OneAtATime():
+        return _install(verbose)
+
+
+def _install(verbose=True):
     res = stage(verbose)
     if not res.get("ok"):
         say("NOT installed: the stage has a red check (the mod is unchanged)")
@@ -431,6 +509,33 @@ def install(verbose=True):
     paths = sorted(set(loose + old_bundles + new_bundles + [c for c in caches if os.path.isfile(c)] + src_files))
     bid = bw_backup.backup(paths, "gsc_bundle", tool="gsc_bundle",
                            note="before gsc_bundle install: %d bundles" % len(res["bundles"]))
+    if game_open():
+        say("NOT installed: BO7 was started meanwhile. Nothing was written into the mod. Close BO7 and try again.")
+        res["ok"] = False
+        return res
+    before = {p: _bytes(p) for p in set(paths) | set(caches) | set(new_bundles) | {STATE} | {os.path.join(SCRIPTS, s + ".gsc") for s in res["standalone"]}}
+    try:
+        _copy_in(res, sd, sources, staged_scripts, loose, old_bundles, bid)
+    except Exception as e:  # noqa: BLE001 - half of the bundles new and half old would be the worst: all back
+        left = _put_back(before)
+        say("NOT installed: %s" % e)
+        say("ROLLED BACK: every file is as it was before." if not left else "NOT BACK: %s. Restore the backup %s." % (", ".join(left), bid))
+        res["ok"] = False
+        return res
+    res["backup"] = bid
+    sr = slot_report()
+    try:  # 12-01 Test Everything WATCH: queue a smoke test of the new bundles (never raises)
+        import test_everything_core
+        test_everything_core.enqueue("other", "gsc_bundle", source="gsc_bundle install")
+    except Exception:  # noqa: BLE001
+        pass
+    if verbose:
+        say("INSTALLED %d bundles (backup %s). blackwing_menu now uses %d slots; Kronos total %d of %d."
+            % (len(res["bundles"]), bid, sr["menu"], sr["count"], SLOT_CAP))
+    return res
+
+
+def _copy_in(res, sd, sources, staged_scripts, loose, old_bundles, bid):
     # 1 sources: loose winners into gsc_src
     for stem, v in sources.items():
         dst = os.path.join(sd, stem + ".gsc")
@@ -473,17 +578,6 @@ def install(verbose=True):
     os.makedirs(DATA, exist_ok=True)
     with open(STATE, "w", encoding="utf-8") as fh:
         json.dump(state, fh, indent=1)
-    res["backup"] = bid
-    sr = slot_report()
-    try:  # 12-01 Test Everything WATCH: queue a smoke test of the new bundles (never raises)
-        import test_everything_core
-        test_everything_core.enqueue("other", "gsc_bundle", source="gsc_bundle install")
-    except Exception:  # noqa: BLE001
-        pass
-    if verbose:
-        say("INSTALLED %d bundles (backup %s). blackwing_menu now uses %d slots; Kronos total %d of %d."
-            % (len(res["bundles"]), bid, sr["menu"], sr["count"], SLOT_CAP))
-    return res
 
 
 def stale():
@@ -538,7 +632,8 @@ def main(argv):
             say("%3d %s %s\\%s" % (i, "  " if i <= SLOT_CAP else "XX", s, f))
         return 0
     if cmd == "stage":
-        return 0 if stage().get("ok") else 1
+        with OneAtATime():
+            return 0 if stage().get("ok") else 1
     if cmd == "install":
         r = install()
         return 0 if r.get("ok") else 1

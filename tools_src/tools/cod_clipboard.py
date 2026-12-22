@@ -282,7 +282,7 @@ def paste_asset(
         os.environ["BW_PORTS_OUT"] = str(base_out)
         if k == "character":
             r = CP.port_character(
-                item["from"], dst, item["name"],
+                item["name"], item["from"], dst,
                 body=src_path or None,
                 head=meta.get("head"),
                 hands=meta.get("hands"),
@@ -294,10 +294,10 @@ def paste_asset(
             result["conversion_status"] = "target_adapter_exported" if result["ok"] else "target_adapter_failed"
         elif k == "weapon":
             r = CP.port_weapon(
-                item["from"], dst, item["name"],
+                item["name"], item["from"], dst,
                 view=src_path or None,
                 world=meta.get("world"),
-                gun_key=meta.get("gun_key"),
+                gun_key=meta.get("gun_key") or "",
                 cls=meta.get("class", "ar"),
                 licence=item.get("licence", "auto"),
             )

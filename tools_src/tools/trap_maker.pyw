@@ -53,6 +53,7 @@ class App(tk.Tk):
         self.title(TITLE)
         self.geometry("1120x760")
         self.path, self.proj, self.dirty = None, None, False
+        self.protocol("WM_DELETE_WINDOW", self.close)
         top = ttk.Frame(self, padding=6)
         top.pack(fill="x")
         ttk.Label(top, text="Map project:").pack(side="left")
@@ -187,6 +188,15 @@ class App(tk.Tk):
         self.report.delete("1.0", "end")
         self.report.insert("end", "Machine rows the BO7 import pack will carry once main Claude merges the "
                                   "map_import hook:\n" + ("\n".join(out) or "(no traps)") + "\n")
+
+    def close(self):
+        if self.dirty:
+            a = messagebox.askyesnocancel(TITLE, "Your traps have changes that are not saved. Save a copy now?", parent=self)
+            if a:
+                self.save()
+            if a is None or a and self.dirty:
+                return
+        self.destroy()
 
     def save(self):
         if not self.proj:

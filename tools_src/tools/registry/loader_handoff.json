@@ -3,6 +3,7 @@
   "description": "One-click loader-ready handoff ZIP for a saved Map Maker project: 3D export, model convert, bundle check, then a single private offline ZIP (bw_models bundle, check results, zonetool route readiness, model wishlist / missing assets, SHA-256 manifest). A failed bundle check means no ZIP is written. Does not create a native BO7 package or load assets.",
   "exe_name": "Loader-ready Handoff ZIP",
   "helpers": [
+    "bw_port_ui.py",
     "visual_bundle.py",
     "model_convert.py",
     "model_bundle_check.py",

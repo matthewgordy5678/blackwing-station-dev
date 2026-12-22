@@ -192,6 +192,12 @@ def write(lua, new, old, backups=BACKUPS):
     return d
 
 
+def lost(old, new):
+    """maps the menu has now and would not have after the write"""
+    keys = lambda t: set(re.findall(r'"(zm_[a-z0-9_]+)"', t or ""))
+    return sorted(keys(old) - keys(new))
+
+
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("do", choices=("list", "write"))
@@ -200,6 +206,7 @@ def main(argv=None):
     a.add_argument("--mods", action="append", help="folder with finished mods (can be given more than once)")
     a.add_argument("--all", action="store_true", help="also maps without a finished mod")
     a.add_argument("--check", action="store_true", help="write nothing")
+    a.add_argument("--drop", action="store_true", help="let maps go out of the menu whose finished mod is not found")
     o = a.parse_args(argv)
     new, old, go, slots, wait, bad = plan(o.lua, o.recipes or RECIPES, o.mods or MODS, o.all)
     for n in sort_maps(go):
@@ -214,6 +221,11 @@ def main(argv=None):
     if o.do == "write":
         if new == old:
             print("the block is already like this, nothing written")
+        elif lost(old, new) and not o.drop:
+            print("NOT written: these maps are in the menu now and would go out of it: %s\nTheir finished mods were not found in the folders asked. "
+                  "Give the right --mods / --recipes, or --drop when they really have to go. New maps go in with the One-Click Map tool."
+                  % ", ".join(lost(old, new)))
+            return 1
         elif o.check:
             print("the block would change (--check: nothing written)")
         else:

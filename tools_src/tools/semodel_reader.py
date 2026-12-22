@@ -119,13 +119,20 @@ def read(path: str, meshes: bool = True) -> dict:
                     if m["indices"] and max(m["indices"]) >= nv:
                         raise SEModelError("face index out of range")
                 out_meshes.append(m)
-        mats = []
+        mats, files = [], []
         if present & P_MAT:
             for _ in range(nmat):
                 n, o = _cstr(b, o)
                 mats.append(n)
-                break  # material blocks vary by flags; names only needed for the first pass
+                if o < len(b) and b[o] == 1:  # "simple" material: diffuse, normal and specular picture names follow
+                    pics, o = [], o + 1
+                    for _k in range(3):
+                        t, o = _cstr(b, o)
+                        pics.append(t)
+                    files.append(dict(zip(("diffuse", "normal", "specular"), pics)))
+                else:
+                    break  # another kind of block: its size is not known
     except struct.error as e:
         raise SEModelError("truncated or malformed: %s" % e) from e
-    return {"version": ver, "bones": bones, "meshes": out_meshes, "materials": mats,
+    return {"version": ver, "bones": bones, "meshes": out_meshes, "materials": mats, "material_files": files,
             "bone_flags": bflags, "mesh_flags": mflags, "file_bytes": len(b)}

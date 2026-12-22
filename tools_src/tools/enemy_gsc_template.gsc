@@ -37,7 +37,11 @@
 // closest to a BO3 Star Wars zombie (stormtrooper -> white suit / armour + helmet, droid -> heavy armour, Jedi / Sith
 // -> robes ...), picked from the bodies THIS map loads (level.script list, else the every-Zombies-map list). setmodel
 // only: the zombie keeps its own head + arms; a helmet class also attaches a BO7 zombie helmet; a full-body model
-// first drops the old head + armour (detachall). Never on the Harvest Feast layout. One log line per type and body (trying / APPLIED / REFUSED):
+// first drops the old head + armour (detachall). OWN CHARACTERS (12-22): a look can also carry our own models (list
+// "own" = bw_ch_* of a character pack). They are used on every map where modelexists() says they are loaded, before the
+// BO7 bodies. "over": the zombie keeps its BO7 body (bullets hit that one) with its parts hidden and wears the character on
+// top; "replace": setmodel. At most 3 at a time until bullets have hit one, so a round can never get stuck: see bw_swz_dress_own.
+// Settings "own" (1 / 0), "wear" (auto / over / replace), dvars bw_sw_zombies_own, bw_sw_zombies_wear. Never on the Harvest Feast layout. One log line per type and body (trying / APPLIED / REFUSED):
 // poi_reg.log through the bw_bots_msg ring "k1 swz: ...", dvar bw_swz_dbg, kronos\blackwing_sw_zombies_out\state.json.
 // MAX ZOMBIES (BO3 option): dvar bw_max_zombies (Default / 24 / 32 / 48 / 56 / 64), see bw_mz_main at the end.
 // ROUND MAKER (12-01, tools\round_maker.pyw, data\rounds\rounds.json): rounds + difficulty per map (start points, zombies
@@ -2317,6 +2321,8 @@ bw_swz_main()
     level.bw_swz_done = level.bw_swz_z;
     level.bw_swz_sw = level.bw_swz_z;
     level.bw_swz_spct = -1;
+    level.bw_swz_sown = 1;
+    level.bw_swz_swear = level.bw_swz_z;
     level.bw_swz_map = "" + level.script;
     if (istrue(nengine_store_load("blackwing_sw_zombies", "settings")))
     {
@@ -2330,15 +2336,35 @@ bw_swz_main()
         {
             level.bw_swz_spct = int("" + level.bw_swz_pv);
         }
+        level.bw_swz_ov = nengine_store_get("blackwing_sw_zombies", "own");
+        if (isdefined(level.bw_swz_ov) && ("" + level.bw_swz_ov) == "0")
+        {
+            level.bw_swz_sown = level.bw_swz_z;
+        }
+        level.bw_swz_wv = nengine_store_get("blackwing_sw_zombies", "wear");
+        if (isdefined(level.bw_swz_wv) && ("" + level.bw_swz_wv) == "over")
+        {
+            level.bw_swz_swear = 1;
+        }
+        else if (isdefined(level.bw_swz_wv) && ("" + level.bw_swz_wv) == "replace")
+        {
+            level.bw_swz_swear = 2;
+        }
     }
     if (getdvarint("bw_sw_zombies", level.bw_swz_z) < 1)
     {
         setdvar("bw_sw_zombies", "" + level.bw_swz_sw);
     }
-    if (getdvarint("bw_sw_zombies_pct", -1) < level.bw_swz_z)
+    // a % saved in the Enemy Maker since the last match counts now; a mode that set its own % this match keeps it
+    if (getdvarint("bw_sw_zombies_pct", -1) < level.bw_swz_z || (level.bw_swz_spct >= level.bw_swz_z && getdvarint("bw_sw_zombies_pset", -1) != level.bw_swz_spct))
     {
+        setdvar("bw_sw_zombies_pset", "" + level.bw_swz_spct);
         setdvar("bw_sw_zombies_pct", "" + level.bw_swz_spct);
     }
+    // at every match start the saved choice counts (no restart of BO7 needed after a change in the Enemy Maker)
+    setdvar("bw_sw_zombies_own", "" + level.bw_swz_sown);
+    // how a character is worn: 0 = by itself (over first, then replace), 1 = over the zombie, 2 = instead of the zombie body
+    setdvar("bw_sw_zombies_wear", "" + level.bw_swz_swear);
     setdvar("bw_swz_dbg", "waiting for the switch (bw_sw_zombies " + getdvarint("bw_sw_zombies", level.bw_swz_z) + ")");
     while (getdvarint("bw_sw_zombies", level.bw_swz_z) < 1)
     {
@@ -2363,6 +2389,9 @@ bw_swz_main()
     level.bw_swz_cb = [];
     level.bw_swz_cfb = [];
     level.bw_swz_cidx = [];
+    level.bw_swz_ob = [];
+    level.bw_swz_osize = level.bw_swz_z;
+    level.bw_swz_olist = level.bw_swz_z;
     level.bw_swz_ptot = level.bw_swz_z;
     for (level.bw_swz_i = level.bw_swz_z; level.bw_swz_i < level.bw_swz_crow.size; level.bw_swz_i++)
     {
@@ -2383,6 +2412,7 @@ bw_swz_main()
         level.bw_swz_cb[level.bw_swz_k] = [];
         level.bw_swz_cfb[level.bw_swz_k] = [];
         level.bw_swz_cat[level.bw_swz_k] = [];
+        level.bw_swz_ob[level.bw_swz_k] = [];
     }
     // bodies: class|map|model|full body 0/1|helmet to attach ("-" = the class helmet) - this map's own list first,
     // the every-map list only when the map has fewer than level.bw_swz_minmap of its own
@@ -2414,10 +2444,27 @@ bw_swz_main()
             level.bw_swz_cat[level.bw_swz_k][level.bw_swz_cat[level.bw_swz_k].size] = level.bw_swz_ha;
         }
     }
+    // our own characters: only the ones this map has really loaded (a model that is not loaded = an invisible zombie)
+    for (level.bw_swz_i = level.bw_swz_z; level.bw_swz_i < level.bw_swz_brow.size; level.bw_swz_i++)
+    {
+        level.bw_swz_t = strtok(level.bw_swz_brow[level.bw_swz_i], "|");
+        if (level.bw_swz_t.size < 5 || level.bw_swz_t[1] != "own" || !isdefined(level.bw_swz_cidx[level.bw_swz_t[level.bw_swz_z]]))
+        {
+            continue;
+        }
+        level.bw_swz_olist = level.bw_swz_olist + 1;
+        if (!modelexists(level.bw_swz_t[2]))
+        {
+            continue;
+        }
+        level.bw_swz_k = level.bw_swz_cidx[level.bw_swz_t[level.bw_swz_z]];
+        level.bw_swz_ob[level.bw_swz_k][level.bw_swz_ob[level.bw_swz_k].size] = level.bw_swz_t[2];
+        level.bw_swz_osize = level.bw_swz_osize + 1;
+    }
     level.bw_swz_ready = level.bw_swz_z;
     for (level.bw_swz_i = level.bw_swz_z; level.bw_swz_i < level.bw_swz_cid.size; level.bw_swz_i++)
     {
-        if (level.bw_swz_cb[level.bw_swz_i].size < 1)
+        if (level.bw_swz_cb[level.bw_swz_i].size < 1 && level.bw_swz_ob[level.bw_swz_i].size < 1)
         {
             level.bw_swz_cw[level.bw_swz_i] = level.bw_swz_z;
             bw_swz_log("refused_" + level.bw_swz_cid[level.bw_swz_i], "REFUSED " + level.bw_swz_cnm[level.bw_swz_i] + ": no BO7 body for map " + level.bw_swz_map);
@@ -2430,13 +2477,40 @@ bw_swz_main()
     }
     bw_swz_log("start", "ON map " + level.bw_swz_map + ": " + level.bw_swz_ready + " of " + level.bw_swz_cid.size + " zombie looks have a body here ("
         + level.bw_swz_ptot + "% of the zombies)");
+    // the test before every zombie may wear a character: tm = way in use (1 over, 2 replace, 0 = none works), tn = how many wear
+    // one unproven right now, bad = how often it went wrong, hits = bullets that hurt one (hw = when), ok = proven
+    level.bw_swz_tm = level.bw_swz_z;
+    level.bw_swz_tn = level.bw_swz_z;
+    level.bw_swz_bad = level.bw_swz_z;
+    level.bw_swz_hits = level.bw_swz_z;
+    level.bw_swz_hw = -1;
+    level.bw_swz_ok = level.bw_swz_z;
+    level.bw_swz_odone = level.bw_swz_z;
+    level.bw_swz_pm = [];
+    level.bw_swz_nofit = [];
+    if (level.bw_swz_olist >= 1)
+    {
+        if (level.bw_swz_osize >= 1)
+        {
+            level.bw_swz_tm = 1;
+            if (getdvarint("bw_sw_zombies_wear", level.bw_swz_z) == 2)
+            {
+                level.bw_swz_tm = 2;
+            }
+            bw_swz_log("own_start", "OWN CHARACTERS: " + level.bw_swz_osize + " of " + level.bw_swz_olist + " are loaded on " + level.bw_swz_map
+                + ", way " + level.bw_swz_tm);
+            level callback::add(#"on_ai_damaged", &bw_swz_on_hit);
+            level thread bw_swz_shots();
+        }
+        else
+        {
+            bw_swz_log("own_start", "OWN CHARACTERS: none of " + level.bw_swz_olist + " is loaded on " + level.bw_swz_map
+                + " (the character pack is off or not made for this map): BO7 bodies are used");
+        }
+    }
     for (;;)
     {
         wait 0.5;
-        if (getdvarint("bw_sw_zombies", level.bw_swz_z) < 1)
-        {
-            continue;
-        }
         // bw_sw_zombies_pct N (>= 0) scales the class shares so they add up to N
         level.bw_swz_scale = 1.0;
         level.bw_swz_pct = getdvarint("bw_sw_zombies_pct", -1);
@@ -2454,10 +2528,35 @@ bw_swz_main()
         {
             continue;
         }
+        level.bw_swz_tc = level.bw_swz_z;
         for (level.bw_swz_zi = level.bw_swz_z; level.bw_swz_zi < level.bw_swz_all.size; level.bw_swz_zi++)
         {
             level.bw_swz_zz = level.bw_swz_all[level.bw_swz_zi];
-            if (!isdefined(level.bw_swz_zz) || !isalive(level.bw_swz_zz) || isdefined(level.bw_swz_zz.bw_swz) || isdefined(level.bw_swz_zz.bwc_slot))
+            if (!isdefined(level.bw_swz_zz) || !isalive(level.bw_swz_zz) || (!isdefined(level.bw_swz_zz.bw_swz_test)
+                && !isdefined(level.bw_swz_zz.bw_swz_own) && !isdefined(level.bw_swz_zz.bw_swz_un)))
+            {
+                continue;
+            }
+            if (isdefined(level.bw_swz_zz.bw_swz_hb) && gettime() - level.bw_swz_zz.bw_swz_hb > 2000)
+            {
+                level.bw_swz_zz thread bw_swz_broken();
+            }
+            else if (isdefined(level.bw_swz_zz.bw_swz_test))
+            {
+                level.bw_swz_tc = level.bw_swz_tc + 1;
+            }
+        }
+        level.bw_swz_tn = level.bw_swz_tc;
+        // switched off in the middle of a match: nobody new is dressed, but the watch over the dressed ones goes on
+        if (getdvarint("bw_sw_zombies", level.bw_swz_z) < 1)
+        {
+            continue;
+        }
+        for (level.bw_swz_zi = level.bw_swz_z; level.bw_swz_zi < level.bw_swz_all.size; level.bw_swz_zi++)
+        {
+            level.bw_swz_zz = level.bw_swz_all[level.bw_swz_zi];
+            if (!isdefined(level.bw_swz_zz) || !isalive(level.bw_swz_zz) || isdefined(level.bw_swz_zz.bw_swz) || isdefined(level.bw_swz_zz.bwc_slot)
+                || isdefined(level.bw_swz_zz.bw_is_computer))
             {
                 continue;
             }
@@ -2473,6 +2572,8 @@ bw_swz_main()
 
 // self = a round zombie: one roll out of 100 over the looks that fit its subclass and have started (each takes its
 // own % of the zombies), then one of that look's bodies on this map. No look rolled = it stays a stock zombie.
+// Looks that do not fit this kind (armoured zombies: only two looks do) give their share to the ones that fit, so
+// "60%" is 60% of every kind and 100% leaves nobody out (until 12-22 only 22% of the armoured ones were dressed).
 // Own thread, so a refused game call stops only this zombie, never the loop.
 bw_swz_dress()
 {
@@ -2481,6 +2582,21 @@ bw_swz_dress()
     self.bw_swz_roll = randomint(10000) / 100.0;
     self.bw_swz_cum = 0.0;
     self.bw_swz_c = -1;
+    self.bw_swz_fit = level.bw_swz_z;
+    self.bw_swz_tot = level.bw_swz_z;
+    for (self.bw_swz_ci = level.bw_swz_z; self.bw_swz_ci < level.bw_swz_cid.size; self.bw_swz_ci++)
+    {
+        self.bw_swz_tot = self.bw_swz_tot + level.bw_swz_cw[self.bw_swz_ci];
+        if (bw_swz_fits(self.bw_swz_ci))
+        {
+            self.bw_swz_fit = self.bw_swz_fit + level.bw_swz_cw[self.bw_swz_ci];
+        }
+    }
+    self.bw_swz_up = 1.0;
+    if (self.bw_swz_fit >= 1)
+    {
+        self.bw_swz_up = self.bw_swz_tot / (self.bw_swz_fit * 1.0);
+    }
     for (self.bw_swz_ci = level.bw_swz_z; self.bw_swz_ci < level.bw_swz_cid.size; self.bw_swz_ci++)
     {
         if (!bw_swz_fits(self.bw_swz_ci))
@@ -2492,7 +2608,7 @@ bw_swz_dress()
         {
             continue;
         }
-        self.bw_swz_cum = self.bw_swz_cum + level.bw_swz_cw[self.bw_swz_ci] * level.bw_swz_scale;
+        self.bw_swz_cum = self.bw_swz_cum + level.bw_swz_cw[self.bw_swz_ci] * level.bw_swz_scale * self.bw_swz_up;
         if (self.bw_swz_roll < self.bw_swz_cum)
         {
             self.bw_swz_c = self.bw_swz_ci;
@@ -2505,6 +2621,22 @@ bw_swz_dress()
         return;
     }
     if (self.bw_swz_c < level.bw_swz_z)
+    {
+        return;
+    }
+    if (level.bw_swz_ob[self.bw_swz_c].size >= 1 && level.bw_swz_tm >= 1 && getdvarint("bw_sw_zombies_own", 1) >= 1
+        && (level.bw_swz_ok >= 1 || level.bw_swz_tn < 3))
+    {
+        self thread bw_swz_dress_own();
+        return;
+    }
+    self bw_swz_dress_stock();
+}
+
+// one of the BO7 bodies of the picked look
+bw_swz_dress_stock()
+{
+    if (level.bw_swz_cb[self.bw_swz_c].size < 1)
     {
         return;
     }
@@ -2529,6 +2661,7 @@ bw_swz_dress()
         // call our hero file and Forge use; a single detach is not proven in Kronos)
         self detachall();
         self.headmodel = undefined;
+        self.hatmodel = undefined;
     }
     self setmodel(self.bw_swz_body);
     self.bw_swz_att = "";
@@ -2540,6 +2673,489 @@ bw_swz_dress()
     level.bw_swz_done = level.bw_swz_done + 1;
     bw_swz_log("applied_" + self.bw_swz + "_" + self.bw_swz_body, "APPLIED " + level.bw_swz_cnm[self.bw_swz_c] + ": " + self.bw_swz_body + self.bw_swz_att
         + " (was " + self.bw_swz_old + ") map " + level.bw_swz_map + " round " + level.bw_swz_rn + ", " + level.bw_swz_done + " so far");
+}
+
+// ---- OUR OWN CHARACTERS (12-22). self = a round zombie, look self.bw_swz_c already picked.
+// Our models have no hit shapes of their own, so way 1 takes nothing off: the BO7 body, head and armour stay on the zombie (hits,
+// head shots, walk and ragdoll stay its own), their parts are hidden one by one and the character is put on the same bones, the way
+// the game puts a head on a body. Way 2 swaps the body. Which way really takes bullets is only known in a match, so 3 zombies at a
+// time try first. Two real bullet hits prove the way; from then on every zombie may wear one. A zombie that gets 10 moments of real
+// shots aimed through its body without being hurt gets its BO7 look back at once (16 after the proof), so a round can never get stuck
+// on one. 4 such zombies (or refused models, or script errors) = the other way, then BO7 bodies for the rest of the match.
+bw_swz_dress_own()
+{
+    self endon(#"death");
+    self.bw_swz = level.bw_swz_cid[self.bw_swz_c];
+    self.bw_swz_way = level.bw_swz_tm;
+    self.bw_swz_body = "-";
+    // sign of life: the main loop looks after this zombie. Nothing new for 2 s = this thread broke, its old look comes back
+    self.bw_swz_hb = gettime();
+    if (level.bw_swz_ok < 1)
+    {
+        // the place among the 3 is taken before the first wait
+        self.bw_swz_test = 1;
+        level.bw_swz_tn = level.bw_swz_tn + 1;
+    }
+    // a computer teammate gets its mark a moment after it is made
+    wait 0.15;
+    if (isdefined(self.bwc_slot) || isdefined(self.bw_is_computer) || isdefined(self.bw_ha_villain) || !isdefined(self.model))
+    {
+        self.bw_swz_test = undefined;
+        self.bw_swz = "-";
+        return;
+    }
+    self.bw_swz_sm = self.model;
+    if (level.bw_swz_tm < 1 || self.bw_swz_way != level.bw_swz_tm || !(self bw_swz_pick_own()))
+    {
+        self.bw_swz_test = undefined;
+        self bw_swz_dress_stock();
+        return;
+    }
+    bw_swz_log("try_own_" + self.bw_swz_way + "_" + self.bw_swz_body, "trying own character " + self.bw_swz_body + " (way " + self.bw_swz_way + ", "
+        + self.bw_swz_np + " bones) on " + self.bw_swz_sm);
+    self.bw_swz_hb = gettime();
+    self.bw_swz_own = 1;
+    if (self.bw_swz_way == 1)
+    {
+        self.bw_swz_ac = self getattachsize();
+        self attach(self.bw_swz_body, "", 1);
+        if (self getattachsize() <= self.bw_swz_ac)
+        {
+            // refused: nothing was hidden yet, it stays the zombie it was
+            bw_swz_log("own_noattach", "REFUSED: the game did not put " + self.bw_swz_body + " on a zombie");
+            self.bw_swz_own = undefined;
+            self.bw_swz_test = undefined;
+            self bw_swz_fail("refused");
+            self bw_swz_dress_stock();
+            return;
+        }
+        self bw_swz_parts_off();
+    }
+    else
+    {
+        self bw_swz_keep();
+        self detachall();
+        self.headmodel = undefined;
+        self.hatmodel = undefined;
+        self setmodel(self.bw_swz_body);
+    }
+    level.bw_swz_done = level.bw_swz_done + 1;
+    level.bw_swz_odone = level.bw_swz_odone + 1;
+    bw_swz_log("applied_own_" + self.bw_swz_way + "_" + self.bw_swz_body, "APPLIED own character " + self.bw_swz_body + " (" + level.bw_swz_cnm[self.bw_swz_c]
+        + ", way " + self.bw_swz_way + ") map " + level.bw_swz_map + " round " + level.bw_swz_rn + ", " + level.bw_swz_odone + " so far");
+    self.bw_swz_lh = self.health;
+    self.bw_swz_ht = level.bw_swz_z;
+    for (;;)
+    {
+        wait 0.25;
+        self.bw_swz_hb = gettime();
+        if (!isdefined(self.bw_swz_own))
+        {
+            return;
+        }
+        // the game swapped the body or a piece (an arm or a leg came off): hide the new one too
+        if (self.bw_swz_way == 1 && isdefined(self.model) && (self.model != self.bw_swz_hm || self getattachsize() != self.bw_swz_ha))
+        {
+            self bw_swz_parts_off();
+        }
+        if (isdefined(self.bw_swz_test) && self.bw_swz_way != level.bw_swz_tm)
+        {
+            // still in the test when the other way (or none) was chosen
+            self bw_swz_undress();
+            return;
+        }
+        if (level.bw_swz_ok >= 1)
+        {
+            self.bw_swz_test = undefined;
+        }
+        if (!isdefined(self.health) || !isdefined(self.bw_swz_lh) || self.health != self.bw_swz_lh)
+        {
+            self.bw_swz_lh = self.health;
+            self.bw_swz_ht = level.bw_swz_z;
+            continue;
+        }
+        if (self bw_swz_shot_at())
+        {
+            self.bw_swz_ht = self.bw_swz_ht + 1;
+        }
+        else if (self.bw_swz_ht > level.bw_swz_z)
+        {
+            self.bw_swz_ht = self.bw_swz_ht - 0.1;
+        }
+        if (self.bw_swz_ht >= 16 || (isdefined(self.bw_swz_test) && self.bw_swz_ht >= 10))
+        {
+            bw_swz_log("own_nohit_" + self.bw_swz_way + "_" + self.bw_swz_body, "NO HIT: a player shot at a zombie wearing " + self.bw_swz_body + " (way " + self.bw_swz_way
+                + ") and nothing hurt it: BO7 look back");
+            self bw_swz_fail("nohit");
+            self bw_swz_undress();
+            return;
+        }
+    }
+}
+
+// a character of the picked look that is loaded and, worn over this zombie, stays well under the bone limit of one figure.
+// 6 tries; bones both have (same name) count once. A body nothing fits on = once a failure of the way
+bw_swz_pick_own()
+{
+    for (self.bw_swz_pt = level.bw_swz_z; self.bw_swz_pt < 6; self.bw_swz_pt++)
+    {
+        self.bw_swz_body = level.bw_swz_ob[self.bw_swz_c][randomint(level.bw_swz_ob[self.bw_swz_c].size)];
+        if (!modelexists(self.bw_swz_body))
+        {
+            continue;
+        }
+        self.bw_swz_np = getnumparts(self.bw_swz_body);
+        if (self.bw_swz_way != 1)
+        {
+            return 1;
+        }
+        self.bw_swz_np = getnumparts(self.bw_swz_sm) + self bw_swz_more_parts(self.bw_swz_body);
+        self.bw_swz_ac = self getattachsize();
+        for (self.bw_swz_ai = level.bw_swz_z; self.bw_swz_ai < self.bw_swz_ac; self.bw_swz_ai++)
+        {
+            self.bw_swz_np = self.bw_swz_np + self bw_swz_more_parts(self getattachmodelname(self.bw_swz_ai));
+        }
+        if (self.bw_swz_np < 230)
+        {
+            return 1;
+        }
+        bw_swz_log("own_bones_" + self.bw_swz_sm + "_" + self.bw_swz_body, "OWN CHARACTERS: " + self.bw_swz_sm + " + " + self.bw_swz_body + " = " + self.bw_swz_np
+            + " bones, too many to wear over it");
+    }
+    // no failure of the way as long as others could wear one
+    if (self.bw_swz_way == 1 && level.bw_swz_ok < 1 && level.bw_swz_odone < 1 && !isdefined(level.bw_swz_nofit["b_" + self.bw_swz_sm]))
+    {
+        level.bw_swz_nofit["b_" + self.bw_swz_sm] = 1;
+        self bw_swz_fail("bones");
+    }
+    return level.bw_swz_z;
+}
+
+// self = a zombie: how many parts of model m its body does not have
+bw_swz_more_parts(m)
+{
+    if (!isdefined(m))
+    {
+        return level.bw_swz_z;
+    }
+    if (!isdefined(level.bw_swz_pm[self.bw_swz_sm]))
+    {
+        level.bw_swz_pa = [];
+        level.bw_swz_pn = getnumparts(self.bw_swz_sm);
+        for (level.bw_swz_pj = level.bw_swz_z; level.bw_swz_pj < level.bw_swz_pn; level.bw_swz_pj++)
+        {
+            level.bw_swz_pa[getpartname(self.bw_swz_sm, level.bw_swz_pj)] = 1;
+        }
+        level.bw_swz_pm[self.bw_swz_sm] = level.bw_swz_pa;
+    }
+    level.bw_swz_pc = level.bw_swz_z;
+    level.bw_swz_pn = getnumparts(m);
+    for (level.bw_swz_pj = level.bw_swz_z; level.bw_swz_pj < level.bw_swz_pn; level.bw_swz_pj++)
+    {
+        if (!isdefined(level.bw_swz_pm[self.bw_swz_sm][getpartname(m, level.bw_swz_pj)]))
+        {
+            level.bw_swz_pc = level.bw_swz_pc + 1;
+        }
+    }
+    return level.bw_swz_pc;
+}
+
+// every 0.25 s, once for all zombies: which players really fired (the game said so, or a bullet left the clip) and where they aim
+bw_swz_shots()
+{
+    for (;;)
+    {
+        wait 0.25;
+        if (!isdefined(level.players))
+        {
+            continue;
+        }
+        for (level.bw_swz_si = level.bw_swz_z; level.bw_swz_si < level.players.size; level.bw_swz_si++)
+        {
+            level.bw_swz_sp = level.players[level.bw_swz_si];
+            if (isdefined(level.bw_swz_sp) && isplayer(level.bw_swz_sp))
+            {
+                if (!isdefined(level.bw_swz_sp.bw_swz_pwatch))
+                {
+                    level.bw_swz_sp.bw_swz_pwatch = 1;
+                    level.bw_swz_sp thread bw_swz_fire_watch();
+                }
+                level.bw_swz_sp thread bw_swz_fired();
+            }
+        }
+    }
+}
+
+// the game says it too: with endless ammo the clip is full again before anybody can look
+bw_swz_fire_watch()
+{
+    self endon(#"disconnect");
+    for (;;)
+    {
+        self waittill(#"weapon_fired");
+        self.bw_swz_pfired = 1;
+    }
+}
+
+bw_swz_fired()
+{
+    self.bw_swz_pshot = undefined;
+    self.bw_swz_pgo = isdefined(self.bw_swz_pfired);
+    self.bw_swz_pfired = undefined;
+    if (!isalive(self))
+    {
+        return;
+    }
+    self.bw_swz_pw = self getcurrentweapon();
+    if (!isdefined(self.bw_swz_pw))
+    {
+        return;
+    }
+    self.bw_swz_pnow = self getweaponammoclip(self.bw_swz_pw);
+    if (self.bw_swz_pgo || (isdefined(self.bw_swz_pnow) && isdefined(self.bw_swz_pold) && isdefined(self.bw_swz_pwo) && self.bw_swz_pwo == self.bw_swz_pw
+        && self.bw_swz_pnow < self.bw_swz_pold))
+    {
+        self.bw_swz_pshot = 1;
+        self.bw_swz_pe = self geteye();
+        self.bw_swz_pf = anglestoforward(self getplayerangles());
+    }
+    self.bw_swz_pold = self.bw_swz_pnow;
+    self.bw_swz_pwo = self.bw_swz_pw;
+}
+
+// self = a zombie: 1 when a player fired just now, the aim goes through its body and nothing (no other zombie either) is in between
+bw_swz_shot_at()
+{
+    if (!isdefined(level.players))
+    {
+        return level.bw_swz_z;
+    }
+    self.bw_swz_pc = self getcentroid();
+    if (!isdefined(self.bw_swz_pc))
+    {
+        return level.bw_swz_z;
+    }
+    for (self.bw_swz_pi = level.bw_swz_z; self.bw_swz_pi < level.players.size; self.bw_swz_pi++)
+    {
+        self.bw_swz_pp = level.players[self.bw_swz_pi];
+        if (!isdefined(self.bw_swz_pp) || !isdefined(self.bw_swz_pp.bw_swz_pshot))
+        {
+            continue;
+        }
+        self.bw_swz_pd = vectordot(self.bw_swz_pc - self.bw_swz_pp.bw_swz_pe, self.bw_swz_pp.bw_swz_pf);
+        if (self.bw_swz_pd < 24 || self.bw_swz_pd > 1000)
+        {
+            continue;
+        }
+        // the point of the aim line next to the middle of the body: at most 11 units beside it, from the shins to the top of the head
+        self.bw_swz_pn = self.bw_swz_pp.bw_swz_pe + self.bw_swz_pp.bw_swz_pf * self.bw_swz_pd;
+        if (distance2dsquared(self.bw_swz_pn, self.bw_swz_pc) > 121 || abs(self.bw_swz_pn[2] - self.bw_swz_pc[2]) > 32)
+        {
+            continue;
+        }
+        if (sighttracepassed(self.bw_swz_pp.bw_swz_pe, self.bw_swz_pn, 1, self, self.bw_swz_pp))
+        {
+            return 1;
+        }
+    }
+    return level.bw_swz_z;
+}
+
+// way 1: hide every part of the body and of every piece on it, but not the character
+bw_swz_parts_off()
+{
+    self bw_swz_parts(self.model, level.bw_swz_z);
+    self.bw_swz_ha = self getattachsize();
+    for (self.bw_swz_ai = level.bw_swz_z; self.bw_swz_ai < self.bw_swz_ha; self.bw_swz_ai++)
+    {
+        self.bw_swz_am = self getattachmodelname(self.bw_swz_ai);
+        if (isdefined(self.bw_swz_am) && self.bw_swz_am != self.bw_swz_body)
+        {
+            self bw_swz_parts(self.bw_swz_am, level.bw_swz_z);
+        }
+    }
+    self.bw_swz_hm = self.model;
+}
+
+bw_swz_parts(m, on)
+{
+    self.bw_swz_hn = getnumparts(m);
+    for (self.bw_swz_hi = level.bw_swz_z; self.bw_swz_hi < self.bw_swz_hn; self.bw_swz_hi++)
+    {
+        if (on >= 1)
+        {
+            self showpart(getpartname(m, self.bw_swz_hi), m);
+        }
+        else
+        {
+            self hidepart(getpartname(m, self.bw_swz_hi), m);
+        }
+    }
+}
+
+// way 2: remember the body, the head, the hat and every piece
+bw_swz_keep()
+{
+    self.bw_swz_sh = self.headmodel;
+    self.bw_swz_st = self.hatmodel;
+    self.bw_swz_an = [];
+    self.bw_swz_at = [];
+    self.bw_swz_ac = self getattachsize();
+    for (self.bw_swz_ai = level.bw_swz_z; self.bw_swz_ai < self.bw_swz_ac; self.bw_swz_ai++)
+    {
+        self.bw_swz_an[self.bw_swz_an.size] = self getattachmodelname(self.bw_swz_ai);
+        self.bw_swz_at[self.bw_swz_at.size] = self getattachtagname(self.bw_swz_ai);
+    }
+}
+
+// the old look back. un = when it began: the main loop finishes it by the shortest way when it broke in the middle
+bw_swz_undress()
+{
+    self.bw_swz_un = gettime();
+    self.bw_swz_own = undefined;
+    self.bw_swz_test = undefined;
+    self.bw_swz = "-";
+    if (self.bw_swz_way == 1)
+    {
+        self bw_swz_parts(self.model, 1);
+        self.bw_swz_ha = self getattachsize();
+        for (self.bw_swz_ai = level.bw_swz_z; self.bw_swz_ai < self.bw_swz_ha; self.bw_swz_ai++)
+        {
+            self.bw_swz_am = self getattachmodelname(self.bw_swz_ai);
+            if (isdefined(self.bw_swz_am) && self.bw_swz_am == self.bw_swz_body)
+            {
+                self.bw_swz_fd = 1;
+            }
+            else if (isdefined(self.bw_swz_am))
+            {
+                self bw_swz_parts(self.bw_swz_am, 1);
+            }
+        }
+        // only when it is really on the zombie (the script may have broken before that)
+        if (isdefined(self.bw_swz_fd))
+        {
+            self.bw_swz_fd = undefined;
+            self detach(self.bw_swz_body, "");
+        }
+        self.bw_swz_un = undefined;
+        return;
+    }
+    self detachall();
+    self setmodel(self.bw_swz_sm);
+    self.headmodel = self.bw_swz_sh;
+    self.hatmodel = self.bw_swz_st;
+    for (self.bw_swz_ai = level.bw_swz_z; self.bw_swz_ai < self.bw_swz_an.size; self.bw_swz_ai++)
+    {
+        if (isdefined(self.bw_swz_at[self.bw_swz_ai]))
+        {
+            self attach(self.bw_swz_an[self.bw_swz_ai], self.bw_swz_at[self.bw_swz_ai], 1);
+        }
+        else
+        {
+            self attach(self.bw_swz_an[self.bw_swz_ai], "", 1);
+        }
+    }
+    self.bw_swz_un = undefined;
+}
+
+// started by the main loop for a zombie whose own thread broke
+bw_swz_broken()
+{
+    self endon(#"death");
+    if (isdefined(self.bw_swz_un))
+    {
+        // it broke while the old look came back: the plain body, one call at a time, no second try
+        self.bw_swz_un = undefined;
+        bw_swz_log("own_unbroken_" + self.bw_swz_way, "BROKEN: a script error while a zombie got its BO7 look back (way " + self.bw_swz_way + "): plain body");
+        self detachall();
+        self.headmodel = undefined;
+        self.hatmodel = undefined;
+        self setmodel(self.bw_swz_sm);
+        self bw_swz_parts(self.bw_swz_sm, 1);
+        return;
+    }
+    self.bw_swz_was = isdefined(self.bw_swz_own);
+    self.bw_swz_own = undefined;
+    self.bw_swz_test = undefined;
+    bw_swz_log("own_broken_" + self.bw_swz_way, "BROKEN: a script error while " + self.bw_swz_body + " was put on (way " + self.bw_swz_way + "): BO7 look back");
+    self bw_swz_fail("broken");
+    if (self.bw_swz_was)
+    {
+        self bw_swz_undress();
+    }
+}
+
+// self = the zombie it went wrong on. 4 before the proof = the other way, or BO7 bodies when that was the last one; 8 after it = BO7 bodies
+bw_swz_fail(why)
+{
+    if (level.bw_swz_tm < 1 || self.bw_swz_way != level.bw_swz_tm)
+    {
+        return;
+    }
+    level.bw_swz_bad = level.bw_swz_bad + 1;
+    if (level.bw_swz_bad < 4 || (level.bw_swz_ok >= 1 && level.bw_swz_bad < 8))
+    {
+        return;
+    }
+    level.bw_swz_bad = level.bw_swz_z;
+    level.bw_swz_hits = level.bw_swz_z;
+    if (level.bw_swz_ok < 1 && level.bw_swz_tm == 1 && getdvarint("bw_sw_zombies_wear", level.bw_swz_z) != 1)
+    {
+        level.bw_swz_tm = 2;
+        bw_swz_log("own_other", "OWN CHARACTERS: worn over the zombie does not work here (last: " + why + "): now trying them instead of the body");
+        return;
+    }
+    level.bw_swz_tm = level.bw_swz_z;
+    bw_swz_log("own_none", "OWN CHARACTERS: given up for this match (last: " + why + "): BO7 bodies from here on");
+}
+
+// on_ai_damaged (the killing bullet tells it too): self = the AI. Two bullets that hurt zombies in our clothes prove the way. A damage
+// call of a script has no hit place or gives the feet of the zombie as the point (Axe Shot does), so it does not count. After the proof every
+// such bullet takes one failure back, so a few odd ones spread over a long match never switch the characters off.
+bw_swz_on_hit(params)
+{
+    if (!isdefined(self) || !isdefined(self.bw_swz_own) || !isdefined(params) || !isdefined(params.smeansofdeath)
+        || !isdefined(params.idamage) || params.idamage < 1 || !isdefined(params.shitloc))
+    {
+        return;
+    }
+    if (params.shitloc == "none" || params.shitloc == "")
+    {
+        return;
+    }
+    if (isdefined(params.vpoint) && distancesquared(params.vpoint, self.origin) < 17)
+    {
+        return;
+    }
+    if (params.smeansofdeath != "MOD_RIFLE_BULLET" && params.smeansofdeath != "MOD_PISTOL_BULLET" && params.smeansofdeath != "MOD_HEAD_SHOT"
+        && params.smeansofdeath != "MOD_EXPLOSIVE_BULLET")
+    {
+        return;
+    }
+    // it takes bullets, also when a shield eats the damage
+    self.bw_swz_ht = level.bw_swz_z;
+    if (self.bw_swz_way != level.bw_swz_tm || gettime() == level.bw_swz_hw)
+    {
+        return;
+    }
+    level.bw_swz_hw = gettime();
+    if (level.bw_swz_ok >= 1)
+    {
+        if (level.bw_swz_bad >= 1)
+        {
+            level.bw_swz_bad = level.bw_swz_bad - 1;
+        }
+        return;
+    }
+    level.bw_swz_hits = level.bw_swz_hits + 1;
+    if (level.bw_swz_hits < 2)
+    {
+        return;
+    }
+    level.bw_swz_ok = 1;
+    level.bw_swz_bad = level.bw_swz_z;
+    bw_swz_log("own_proven", "PROVEN: bullets hurt zombies wearing our characters, last " + self.bw_swz_body + " (way " + self.bw_swz_way
+        + ", " + params.shitloc + "): every zombie may wear one now");
 }
 
 bw_swz_fits(c)

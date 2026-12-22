@@ -9,10 +9,14 @@
     "bw_unit_readiness.py",
     "bw_paths.py",
     "tools\\bw_target.py",
-    "tools\\cod_targets.py"
+    "tools\\cod_targets.py",
+    "tools\\asset_loading_backends.py"
   ],
   "needs": "Python 3.12, standard library only",
-  "cod_targets": ["bo3", "bo7"],
+  "cod_targets": [
+    "bo3",
+    "bo7"
+  ],
   "auto_detect_games": false,
   "compat_checks": false,
   "supports_clipboard": false,

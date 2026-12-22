@@ -2193,7 +2193,6 @@ def write_root_readme():
 
 def install_bo7(data=None, log=print):
     """Build Class Maker for BO7, back up live gsc_src\\zm_blackwing_weapons.gsc, install, and compile bundles."""
-    import subprocess
     data = data or load()
     r = build("bo7", data, log=log, pool=False)
     if not r.get("ok"):
@@ -2202,13 +2201,10 @@ def install_bo7(data=None, log=print):
     if not os.path.isfile(staged):
         return False, "Missing staged zm_blackwing_weapons.gsc at " + staged
     live = os.path.join(kronos_dir(), "mods", "blackwing_menu", "gsc_src", "zm_blackwing_weapons.gsc")
-    if os.path.isfile(live):
-        shutil.copy2(live, live + ".bak_class_maker")
-    shutil.copy2(staged, live)
-    p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "gsc_bundle.py"), "install"],
-                       capture_output=True, text=True, timeout=180)
-    if p.returncode != 0:
-        return False, "gsc_bundle install failed: " + ((p.stdout or "") + (p.stderr or ""))[-400:]
+    import bw_put_script
+    ok, said = bw_put_script.put(staged, "zm_blackwing_weapons.gsc", "classmaker", log or print, kronos_dir())
+    if not ok:
+        return False, said
     return True, "Installed Class Maker live into " + live + " and rebuilt BO7 bundles."
 
 

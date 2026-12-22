@@ -6,6 +6,7 @@
   "category": "maps",
   "exe_name": "BO3 to BO7 Offline Converter",
   "helpers": [
+    "bw_port_ui.py",
     "visual_bundle.py",
     "model_convert.py",
     "model_bundle_check.py",

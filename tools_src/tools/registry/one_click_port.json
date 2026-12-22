@@ -1,25 +1,33 @@
 {
- "id": "one_click_port",
- "name": "Blackwing One-Click Map",
- "script": "tools\\bw_one_click.pyw",
- "category": "maps",
- "guide": "docs\\ONE_CLICK_MAP.md",
- "exe_name": "Blackwing One-Click Map",
- "description": "One button from a BO3 Zombies map to BO7 (Kronos): convert (bw_uce), zone files (bo3_own_map), walk test, script and menu, compile, checks, Kronos package, install with one question, undo. Also takes Map Maker projects (look-alike maps). Files only; never starts BO7. Command line: tools\\bw_one_click.py.",
- "needs": "Python 3.12; numpy, Pillow, lupa; BO7 closed; the owner's approval file for new zone files",
- "commands": [
-  "list",
-  "run <map> [--stage]",
-  "install <package>",
-  "choose <map>",
-  "undo <map>",
-  "lookalike [name]"
- ],
- "limits": [
-  "Passing every check is not proof that a map plays well; only a match shows that.",
-  "All real BO3 maps share one BO7 host map: one at a time.",
-  "The menu has room for seven own maps and start rooms in the Cursed list."
- ],
- "read_only_by_default": true,
- "launches_game": false
+  "id": "one_click_port",
+  "name": "Blackwing One-Click Map",
+  "script": "tools\\bw_one_click.pyw",
+  "category": "maps",
+  "guide": "docs\\ONE_CLICK_MAP.md",
+  "exe_name": "Blackwing One-Click Map",
+  "description": "One button from a BO3 Zombies map to BO7 (Kronos): convert (bw_uce), zone files (bo3_own_map), walk test, script and menu, compile, checks, Kronos package, install with one question, undo. Also takes Map Maker projects (look-alike maps). Files only; never starts BO7. Command line: tools\\bw_one_click.py.",
+  "needs": "Python 3.12; numpy, Pillow, lupa; BO7 closed; the owner's approval file for new zone files",
+  "commands": [
+    "list",
+    "run <map> [--stage]",
+    "install <package>",
+    "choose <map>",
+    "undo <map>",
+    "lookalike [name]"
+  ],
+  "limits": [
+    "Passing every check is not proof that a map plays well; only a match shows that.",
+    "All real BO3 maps share one BO7 host map: one at a time.",
+    "The menu has room for seven own maps and start rooms in the Cursed list."
+  ],
+  "cod_targets": [
+    "bo3",
+    "bo7"
+  ],
+  "read_only_by_default": true,
+  "launches_game": false,
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py"
+  ]
 }

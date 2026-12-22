@@ -162,10 +162,19 @@ def map_text(name, i, data, recipe, collision=None, cells=None, arity=6, tools=N
             t = F.apply(t, i, s)
         except F.FieldError as e:
             raise Stop('A repair for %s does not fit its script data: %s' % (name, e))
+    if 'level.bw_zmv' not in t:                                                # zombies walk at their set speed. The engine does that only on Kino by
+        k = t.index('\n}', t.index('bw_m%d_set()' % i))                         # itself; all others ran about 400 units a second from round 1 (12-22)
+        t = t[:k] + '\n    level.bw_zmv = 1;' + ''.join('\n    level.bw_zmv_%s = int("0");' % q for q in 'tnsm') + t[k:]
     if collision:
         k = t.index('\n}', t.index('bw_m%d_set()' % i))
         t = t[:k] + '\n    level.bw_m_tiles = "%s";\n    level.bw_m_tcut = strtok("%s", " ");' % (collision, tcut(cells)) + t[k:]
     return t
+
+
+def _title(name):
+    """the name a player reads in the script's own messages"""
+    from . import convert                      # convert itself needs this file
+    return re.sub(r'[^\w .\'-]', '', convert.TITLES.get(name, '')) or name[3:]
 
 
 def _rows(name, i):
@@ -175,7 +184,7 @@ def _rows(name, i):
         out['bw_m_' + s] = '    if (level.bw_own == "%s")\n    {\n        bw_m%d_%s();\n    }\n' % (name, i, s)
     short = name[3:]
     out['bw_sc_probe'] = ('    if (level.bw_own == "%s")\n    {\n        level.bw_sc_t = "%s";\n        level.bw_sc_p = "bw_own_%s";\n    }\n'
-                          % (name, short, short))
+                          % (name, _title(name), short))
     return out
 
 
@@ -234,6 +243,10 @@ def remove(t, name):
     a = t.index(b)
     t = t[:a] + t[t.index(e, a) + len(e):]
     for text in list(_rows(name, i).values()) + [IS % name, RUN % name]:
+        shown = '        level.bw_sc_t = "%s";\n' % _title(name)
+        if shown in text and t.count(text) != 1:                               # put in with another title (before 12-22: the inner name)
+            a, b = (re.escape(q) for q in text.split(shown))
+            text = next(iter(re.findall(a + r'        level[.]bw_sc_t = "[^"\n]*";\n' + b, t)), text)
         if t.count(text) != 1:
             raise Stop('The part of %s in the script was changed by hand. Nothing was taken out.' % name)
         t = t.replace(text, '')

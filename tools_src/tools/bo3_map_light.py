@@ -39,7 +39,8 @@ def triangles(mp, lo, hi, detail=0, log=print):
                 continue
             gm = mp.j['materials'][q['material']]
             n = gm['name']
-            if see_through(mp, n):
+            why = R.undrawn(mp.mats.get(n), n)
+            if see_through(mp, n) or why == 'helper':                          # a shadow-only wall does block light, that is what BO3 has it for
                 continue
             if (mp.mats.get(n) or {}).get('alpha') in ('cutout', 'auto'):
                 if n not in cache:
@@ -53,7 +54,7 @@ def triangles(mp, lo, hi, detail=0, log=print):
             v = v.astype(float) @ M[:3, :3].T + M[:3, 3]
             P.append(v[t].astype(np.float32))
             if n not in col:
-                col[n] = albedo(mp, gm)
+                col[n] = np.array([.2, .18, .16], np.float32) if why else albedo(mp, gm)
             C.append(np.repeat(col[n][None], len(t), 0))
     log('%d triangles block light' % sum(map(len, P)))
     return np.concatenate(P), np.concatenate(C)
@@ -270,7 +271,7 @@ def textured(mp, lo, hi, cap=512, log=print):
                 continue
             gm = mp.j['materials'][q['material']]
             n, m = gm['name'], mp.mats.get(gm['name']) or {}
-            if m.get('alpha') == 'blend' or 'decal' in n or 'skybox' in n:
+            if m.get('alpha') == 'blend' or 'decal' in n or 'skybox' in n or R.undrawn(m, n):
                 continue
             if n not in no:
                 im = R.bake(mp, m, gm, cap) or Image.new('RGB', (4, 4), (110, 105, 95))

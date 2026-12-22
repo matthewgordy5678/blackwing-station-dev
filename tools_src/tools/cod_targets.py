@@ -324,6 +324,28 @@ def audit_all_65_registry_tools() -> dict:
     }
 
 
+LONG = 3600  # packing the BO7 scripts takes 1 to 6 minutes, longer while another build has the compiler
+
+
+def _script(cmd: list[str]) -> tuple[int, str]:
+    """run one of our scripts to its end -> (exit code, what it said); a program that cannot start or never ends is an error, not a crash"""
+    if getattr(sys, "frozen", False):  # an EXE is no Python
+        import bw_put_script
+        try:
+            cmd = bw_put_script.python() + cmd[1:]
+        except Exception as exc:
+            return -1, str(exc)
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=LONG,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired:
+        name = next((Path(c).name for c in cmd if c.endswith(".py")), "The script")
+        return -1, f"{name} did not end within {LONG // 60} minutes and was stopped."
+    except OSError as exc:
+        return -1, str(exc)
+    return p.returncode, (p.stdout or "") + "\n" + (p.stderr or "")
+
+
 def export_for_target(target_id: str, dry_run: bool = False, log=print) -> dict:
     """Run the safe, supported exporter scripts for a given CoD target."""
     tid = normalize_cod(target_id)
@@ -342,10 +364,10 @@ def export_for_target(target_id: str, dry_run: bool = False, log=print) -> dict:
         if dry_run and script_name != "gsc_bundle.py":
             cmd.append("--dry-run")
         log(f"[{tid}] running: {' '.join(cmd)}")
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-        ok = p.returncode == 0
-        tail = ((p.stdout or "") + "\n" + (p.stderr or "")).strip().splitlines()[-3:]
-        return {"script": script_name, "ok": ok, "rc": p.returncode,
+        code, said = _script(cmd)
+        ok = code == 0
+        tail = said.strip().splitlines()[-3:]
+        return {"script": script_name, "ok": ok, "rc": code,
                 "verified_in_game": False, "tail": " | ".join(tail)}
 
     if tid in ("waw", "bo1"):
@@ -426,9 +448,9 @@ def install_for_target(target_id: str, staging_dir: str | None = None, log=print
         script = HERE / "gsc_bundle.py"
         cmd = [sys.executable, "-I", str(script), "install"]
         log(f"[bo7] live install: {' '.join(cmd)}")
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
-        ok = p.returncode == 0
-        tail = ((p.stdout or "") + "\n" + (p.stderr or "")).strip().splitlines()[-4:]
+        code, said = _script(cmd)
+        ok = code == 0
+        tail = said.strip().splitlines()[-4:]
         return {
             "target": "bo7",
             "ok": ok,
@@ -436,7 +458,9 @@ def install_for_target(target_id: str, staging_dir: str | None = None, log=print
             "dest": str(_live_install_dir("bo7", info) or ""),
             "tail": " | ".join(tail),
             "verified_in_game": False,
-            "note": "Installed to live Kronos offline mod folder. Launch BO7 manually to test in-game.",
+            "note": ("Installed to live Kronos offline mod folder. Launch BO7 manually to test in-game." if ok else
+                     "The scripts the game loads were NOT packed again: sources that were already copied into the mod do nothing in the game yet. "
+                     "Read the last lines, then install again before you play."),
         }
 
     dest = _live_install_dir(tid, info)

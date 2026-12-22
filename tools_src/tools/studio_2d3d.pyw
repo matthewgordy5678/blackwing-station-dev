@@ -96,6 +96,7 @@ class MapDesigner:
         app.root.bind("<Control-y>", lambda e: self.do_redo())
         app.root.bind("<Control-s>", lambda e: self.save())
         self.after_edit(rebuild3d=True, frame=True)
+        self.dirty = False
 
     # ------------------------------------------------------------------ toolbar / side panel
     def _toolbar(self, f):
@@ -496,6 +497,7 @@ class MapDesigner:
         if t in S.TARGETS:
             self.app.target.set(t)
         self.after_edit(rebuild3d=True, frame=True)
+        self.dirty = False                                 # only opened, not changed
 
     def save(self):
         try:
@@ -1092,6 +1094,15 @@ class App:
         self.a2 = Assets2D(self, self.nb)
         self.a3 = Assets3D(self, self.nb)
         self.target_changed()
+        self.md.dirty = False
+        root.protocol("WM_DELETE_WINDOW", self.close)
+
+    def close(self):
+        if self.md.dirty:
+            a = messagebox.askyesnocancel(TITLE, "Your map has changes that are not saved. Save them?", parent=self.root)
+            if a is None or a and not self.md.save():
+                return
+        self.root.destroy()
 
     def target_changed(self):
         t = self.target.get()

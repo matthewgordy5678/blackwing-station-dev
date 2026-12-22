@@ -1,12 +1,12 @@
 """Build a checked offline BO3 world-asset conversion bundle; no BO7 package is written."""
 from __future__ import annotations
-if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py)
     try:
         import bw_paths
         __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
         import bw_ui
         bw_ui.install()
-    except Exception:  # noqa: BLE001 - the tool also works without it
+    except Exception:  # noqa: BLE001 - tried again at the end of this file
         pass
 
 import argparse
@@ -14,19 +14,20 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import queue
 import re
 import subprocess
 import sys
 import tempfile
-import threading
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import bw_paths  # noqa: E402
+import bw_port_ui as P  # noqa: E402
+from bw_port_ui import Head, plain  # noqa: E402
+import bw_ui as U  # noqa: E402
 
 
 def python_cmd():
@@ -273,42 +274,80 @@ def convert(project_path, output_zip, log=print, bo3_usermap=None):
 class App:
     def __init__(self, root):
         self.root = root
+        root.app = self
         root.title("BO3 → BO7 Offline Converter")
-        root.geometry("760x560")
-        root.minsize(650, 440)
+        root.geometry("1040x%d" % min(780, root.winfo_screenheight() - 90))
+        root.minsize(760, 600)
+        root._bw_framed = True                      # it draws its own page head
         self.project = tk.StringVar()
         self.output = tk.StringVar()
         self.usermap = tk.StringVar()
-        self.events = queue.Queue()
-        ttk.Label(root, text="BO3 → BO7 Offline Converter", font=("Segoe UI", 16, "bold")).pack(anchor="w", padx=16, pady=(14, 5))
-        ttk.Label(root, text="Exports checked BO3 map assets and can add a hashed .ff/.xpak inventory for Hina's reported BOIII → MW2019 → BO7 route. The target format is unreleased; this does not create a BO7-loadable package.", wraplength=720).pack(anchor="w", padx=16, pady=(0, 10))
-        self._picker("Saved Map Maker project", self.project, self.pick_project)
-        self._picker("Optional BO3 usermap folder", self.usermap, self.pick_usermap)
-        self._picker("New output ZIP", self.output, self.pick_output)
-        bar = ttk.Frame(root); bar.pack(fill="x", padx=16, pady=8)
-        self.button = ttk.Button(bar, text="Convert and validate", command=self.start)
-        self.button.pack(side="left")
-        ttk.Label(bar, text="Offline only · no game changes").pack(side="left", padx=12)
-        self.log = tk.Text(root, wrap="word", state="disabled")
-        self.log.pack(fill="both", expand=True, padx=16, pady=(0, 16))
-        self.root.after(100, self.poll)
+        head = root._bw_bar = Head(root, "Offline Converter", "Turns a Map Maker project made from BO3 rooms into one checked ZIP. BO7 cannot load this ZIP.")
+        head.pack(fill="x")
+        U.watch_bo7(root, head)
+        self.page = b = tk.Frame(root, bg=U.BG)
+        b.pack(fill="both", expand=True, padx=26, pady=(8, 16))
+        self.steps = P.Steps(b, [("in", "1  Pick the project"), ("out", "2  Name the ZIP"), ("go", "3  Convert")])
+        self.steps.pack(fill="x", pady=(0, 8))
+        project = P.Slot(b, "Map Maker project", self.project, "The saved project of your map (.json)", types=[("Project JSON", "*.json")], need=True,
+                         on_change=self.name_output)
+        usermap = P.Slot(b, "BO3 usermap folder", self.usermap, "Optional: adds a list of its .ff and .xpak files", ("folder",))
+        output = P.Slot(b, "New ZIP", self.output, "Where the result goes", ("save",), need=True, save=".zip")
+        for s, f in ((project, self.pick_project), (usermap, self.pick_usermap), (output, self.pick_output)):
+            s.browse = lambda _what, f=f: f()
+            s.pack(fill="x", pady=(0, 8))
+        self.hero = U.Hero(b, "Convert and check", "", self.start)
+        self.hero.pack(fill="x", pady=(2, 8))
+        self.verdict = P.Verdict(b)
+        self.verdict.pack(fill="x", pady=(0, 6))
+        self.out = self.log = b.out = P.Out(b, "Report", "In the ZIP: rooms, materials, pictures and estimated collision boxes, each file with its checksum.\n"
+                                            "Not in it: a finished BO7 map, walkable paths for zombies, or anything tested in the game.\n\n"
+                                            "With a usermap folder, the names, sizes and checksums of its .ff and .xpak files go in too, for Hina's announced "
+                                            "BO3 → MW2019 → BO7 route. The files themselves are not copied. That tool and its format are not released.\n\n"
+                                            "The ZIP holds game art and folder names of this PC: keep it private.", height=5)
+        self.out.pack(fill="both", expand=True)
+        for v in (self.project, self.output):
+            v.trace_add("write", lambda *_a: self._where())
+        self._where()
+        root.protocol("WM_DELETE_WINDOW", self.close)
 
-    def _picker(self, label, var, callback):
-        row = ttk.Frame(self.root); row.pack(fill="x", padx=16, pady=5)
-        ttk.Label(row, text=label, width=24).pack(side="left")
-        ttk.Entry(row, textvariable=var).pack(side="left", fill="x", expand=True)
-        ttk.Button(row, text="Browse…", command=callback).pack(side="left", padx=(6, 0))
+    def close(self):
+        if getattr(self.page, "_bw_job", False) and U.dialog(
+                self.root, "Still converting", "Close anyway? Then there is no ZIP, and an unfinished folder named bw-offline-convert-... stays next to it. You can delete that folder.",
+                (("no", "Keep working", "primary"), ("yes", "Close", "danger")), icon="warning", cancel="no") != "yes":
+            return
+        self.root.destroy()
+
+    def _where(self):
+        """which step is next, and what the big button says"""
+        src, out, busy = self.project.get().strip(), self.output.get().strip(), getattr(self.page, "_bw_job", False)
+        a, b = bool(src) and os.path.isfile(src), bool(out) and not os.path.exists(out)
+        self.steps.done("in", a)
+        self.steps.done("out", b)
+        self.steps.done("go", False)
+        self.steps.at("in" if not a else "out" if not b else "go")
+        self.hero.set("Working ..." if busy else "Convert and check", "the report shows every step" if busy else
+                      "choose the project first" if not src else "name the new ZIP first" if not out else
+                      "that ZIP is already there: choose a new name" if not b else "offline only, nothing in the game changes", bool(src and out) and not busy)
 
     def pick_project(self):
         value = filedialog.askopenfilename(parent=self.root, title="Choose a saved Map Maker project", filetypes=[("Project JSON", "*.json")])
         if value:
             self.project.set(value)
-            stem = Path(value).stem
-            self.output.set(str(Path(value).parent / f"{stem}_offline_conversion.zip"))
+            self.name_output()
+
+    def name_output(self):
+        value = self.project.get().strip()
+        if value:
+            self.output.set(str(Path(value).parent / f"{Path(value).stem}_offline_conversion.zip"))
 
     def pick_output(self):
-        value = filedialog.asksaveasfilename(parent=self.root, title="Save new offline conversion ZIP", initialfile="map_offline_conversion.zip", defaultextension=".zip", filetypes=[("Offline conversion ZIP", "*.zip")])
-        if value: self.output.set(value)
+        now = Path(self.output.get().strip() or "map_offline_conversion.zip")
+        value = filedialog.asksaveasfilename(parent=self.root, title="Save new offline conversion ZIP", initialfile=now.name,
+                                             initialdir=str(now.parent) if now.is_absolute() else None, defaultextension=".zip",
+                                             filetypes=[("Offline conversion ZIP", "*.zip")])
+        if value:
+            self.output.set(value)
 
     def pick_usermap(self):
         value = filedialog.askdirectory(parent=self.root, title="Choose the BO3 usermap folder containing zone\\*.ff and zone\\*.xpak")
@@ -316,45 +355,39 @@ class App:
             self.usermap.set(value)
 
     def start(self):
-        src, out = self.project.get(), self.output.get()
+        src, out = self.project.get().strip(), self.output.get().strip()
         if not src or not out:
-            messagebox.showerror("Converter", "Choose a project and a new output ZIP.")
+            self.verdict.show("bad", "Something is missing", "Choose a project and a new output ZIP.")
             return
         if Path(out).exists():
-            messagebox.showerror("Converter", "Choose a new filename. Existing output is never replaced.")
+            self.verdict.show("bad", "That ZIP is already there", "Choose a new filename. Existing output is never replaced.")
             return
-        self.button.configure(state="disabled")
-        self.write_log("Starting offline conversion…")
-        def log(line): self.events.put(("log", line))
-        def worker():
-            try:
-                report = convert(src, out, log, self.usermap.get().strip() or None)
-                self.events.put(("done", report))
-            except Exception as exc:
-                self.events.put(("error", str(exc)))
-        threading.Thread(target=worker, daemon=True).start()
+        usermap = self.usermap.get().strip() or None
+        if P.run(self.page, lambda say: convert(src, out, say, usermap), self._done):
+            self.verdict.show("run", "Converting " + Path(src).stem, "Big maps take a few minutes. You can keep using the window.")
+            self.write_log("Starting offline conversion…")
+            self._where()
 
-    def write_log(self, text):
-        self.log.configure(state="normal"); self.log.insert("end", text + "\n"); self.log.see("end"); self.log.configure(state="disabled")
+    def _done(self, value, exc):
+        self._where()
+        if exc is not None:
+            self.write_log("ERROR: " + str(exc))
+            self.verdict.show("bad", "Not converted", plain(exc))
+        else:
+            for k in ("out", "go"):
+                self.steps.done(k)
+            self.steps.at("go")
+            self.hero.set(sub="done; for another one, choose a new project or name")
+            has_ff = value.get("zonetool_route_handoff", {}).get("bo3_fastfile_inventory_attached", False)
+            self.write_log("Conversion complete. ZoneTool handoff metadata is included; still not loadable by BO7.", "good")
+            self.write_log("BO3 .ff/.xpak hashes are included; archives were not copied." if has_ff else "No BO3 .ff/.xpak inventory was selected.")
+            self.write_log("Keep source-art ZIPs private.", "warn")
+            self.verdict.show("good", f"{value['rooms']} room models converted, the ZIP is checked", "BO7 cannot load it, and nothing was tested in the game. Keep it private.")
+        self.root.update_idletasks()
+        self.out.see("end")
 
-    def poll(self):
-        try:
-            while True:
-                kind, value = self.events.get_nowait()
-                if kind == "log": self.write_log(value)
-                elif kind == "error":
-                    self.button.configure(state="normal")
-                    self.write_log("ERROR: " + value)
-                    messagebox.showerror("Converter", value)
-                else:
-                    self.button.configure(state="normal")
-                    self.write_log("Conversion complete. ZoneTool handoff metadata is included; still not loadable by BO7.")
-                    has_ff = value.get("zonetool_route_handoff", {}).get("bo3_fastfile_inventory_attached", False)
-                    suffix = " BO3 .ff/.xpak hashes are included; archives were not copied." if has_ff else " No BO3 .ff/.xpak inventory was selected."
-                    messagebox.showinfo("Converter", f"Converted {value['rooms']} room models and validated the ZIP.\n\nThe Hina route format is still unpublished; this is not loadable by BO7.{suffix}\nKeep source-art ZIPs private.")
-        except queue.Empty:
-            pass
-        self.root.after(100, self.poll)
+    def write_log(self, text, kind=None):
+        self.out.say(text, kind)
 
 
 if __name__ == "__main__":
@@ -369,6 +402,8 @@ if __name__ == "__main__":
         except (OSError, ValueError, RuntimeError, KeyError) as exc:
             parser.exit(1, f"Conversion failed: {exc}\n")
     else:
+        os.environ.pop("BW_UI", None)       # --classic: this window is only there in the new look
+        U.install()
         app = tk.Tk()
         App(app)
         app.mainloop()

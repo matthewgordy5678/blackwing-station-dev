@@ -225,6 +225,21 @@ def cod_matrix(J, ni, parents):
     return GT.world_matrix(J, ni, q)
 
 
+HELPERS = ('global_invisible', 'invisible', 'invisible_decal', 'caulk')
+
+
+def undrawn(m, name):
+    """BO3 never shows these surfaces: its invisible material, caulk, shadow-only walls ('shadow') and puddle films whose only picture is a
+    flat normal map. Built like the rest they came out as black pillars (Nacht, live 12-22) and teal walls (Kino 12-08, The Giant).
+    -> why, or None. infinite_blackness stays: BO3 does draw it, as black"""
+    m = m or {}
+    if 'shadowcaster' in (m.get('techset') or ''):
+        return 'shadow'
+    if name in HELPERS or '$identitynormalmap' in str((m.get('albedo') or {}).get('path') or ''):
+        return 'helper'
+    return None
+
+
 def collect(mp, lo, hi, skip, log, detail=0, solid_min=None):
     """-> {material: [[pos, nrm, uv, faces, area, node name, glTF material, extras]]}, only triangles with the middle in the box"""
     out, left, solid, cache, seen_gm = collections.defaultdict(list), collections.Counter(), {}, {}, {}
@@ -247,6 +262,9 @@ def collect(mp, lo, hi, skip, log, detail=0, solid_min=None):
             name, al = gm['name'], (mp.mats.get(gm['name']) or {}).get('alpha')
             if seen_gm.setdefault(name, gm) != gm:                           # batch6: parts are keyed by name and material() takes the first part's gm -- two different glTF materials with one name used to cross-bind silently
                 raise C.BadInput('two different glTF materials named %r; refusing an ambiguous binding' % name)
+            if undrawn(mp.mats.get(name), name):
+                left['BO3 never draws it'] += 1
+                continue
             if al in ('cutout', 'auto') and name not in solid:
                 solid[name] = holes(mp, mp.mats[name])[0]
             # UCE-1213: 0.45 dropped whole jungle/foliage layers (Shangri-La: 4 of 6 pieces were ALL see-through).
@@ -510,6 +528,32 @@ def half(row, ref, cap, done):
     return {k: {**v, 'path': one(v['path'])} if isinstance(v, dict) and 'path' in v and k != 'emissive' else v for k, v in row.items()}, {k: v if k == 'emissive' else one(v) for k, v in ref.items()}   # batch6: emissive is the sharp light picture in the refs too, not only in the row
 
 
+def own_size(p, size, cap):
+    """The normal and gloss pictures follow the size of the colour picture. BO3 gives many surfaces a one-colour stand-in of 8x8 as colour and keeps
+    the pattern in the normal (The Giant's hexagon floor): those keep their own size, else the pattern is gone. -> (w, h)"""
+    if max(size) > 32:
+        return size
+    with Image.open(p) as im:
+        w, h = im.size
+    k = max(1, max(w, h) / cap)
+    return tuple(max(a, C._pow2_floor(max(4, int(b / k)))) for a, b in zip(size, (w, h)))
+
+
+def same_size(paths):
+    """bo7-linker refuses a material whose colour and normal differ in size (12-22, Station's wall guns: colour 8x8, normal 512x512).
+    The smaller pictures are made as big as the biggest, so the pattern in the normal stays"""
+    size = []
+    for p in paths:
+        with Image.open(p) as im:
+            size.append(im.size)
+    big = max(w for w, _h in size), max(h for _w, h in size)
+    for p, s in zip(paths, size):
+        if s != big:
+            with Image.open(p) as im:
+                n = im.resize(big, Image.BILINEAR)
+            n.save(p)
+
+
 def material(mp, gm, own, tex, cap, bright=1.0, sharp=False, light=None, share=None, glow=None, cache=None):
     m = mp.mats.get(gm['name']) or {}
     ident = (gm, m, cap, bright, sharp, tex)                                 # everything baked into the shared pictures
@@ -553,12 +597,14 @@ def material(mp, gm, own, tex, cap, bright=1.0, sharp=False, light=None, share=N
     f = {x: os.path.join(tex, (share or own) + s) for x, s in (('a', '_col.png'), ('n', '_nrm.png'), ('g', '_gls.png'), ('o', '_occ.png'))}
     col.convert('RGBA').save(f['a'])
     q = mp.img((m.get('normal') or {}).get('path') or '-')
-    (C._rgba(q, col.size) if q else Image.new('RGBA', col.size, (128, 128, 255, 255))).save(f['n'])
+    fine = lambda p: own_size(p, col.size, cap)
+    (C._rgba(q, fine(q)) if q else Image.new('RGBA', col.size, (128, 128, 255, 255))).save(f['n'])
     ro = m.get('roughness') if isinstance(m.get('roughness'), dict) else {}
     r = mp.img(ro.get('path') or '-')
-    (C._rgba(r, col.size) if r else Image.new('RGBA', col.size, (int(255 * (1 - m.get('roughness_value', 0.7))),) * 3 + (255,))).save(f['g'])
+    (C._rgba(r, fine(r)) if r else Image.new('RGBA', col.size, (int(255 * (1 - m.get('roughness_value', 0.7))),) * 3 + (255,))).save(f['g'])
     o = mp.img((m.get('occlusion') or {}).get('path') or '-')
     (C._rgba(o, col.size) if o else Image.new('RGBA', col.size, (255, 255, 255, 255))).save(f['o'])
+    same_size([f[x] for x in 'ango'])
     row = {}
     if light is not None:                                                    # light of its own (the linker's emissive map)
         e = os.path.join(tex, own + '_emi.png')
