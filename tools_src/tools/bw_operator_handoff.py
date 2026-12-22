@@ -24,8 +24,10 @@ def voice_rows(pack, catalogue, plan):
     heroes={h['idx']:h for h in read(catalogue)['heroes'] if h['idx']>0}
     ops=read(plan)['ops']
     valid={code for code,bank in ops.items() if any(bank['slots'].values())}
+    provenance=Path(plan).with_name('operator_fallbacks.json')
+    fallbacks=read(provenance) if provenance.is_file() else {}
     def authored(h):
-        return bool(h.get('voice')) and h.get('voice_fallback',{}).get('bank')!=h['voice']
+        return bool(h.get('voice')) and fallbacks.get(str(h['idx']),{}).get('bank')!=h['voice']
     donors=[h for h in heroes.values() if authored(h) and h['voice'] in valid]
     def key(h):
         name=h['row']['name'].split(' (')[0].upper()
