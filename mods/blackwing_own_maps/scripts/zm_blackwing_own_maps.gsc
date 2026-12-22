@@ -6,10 +6,12 @@
 #using scripts\common\trace;
 #using scripts\common\powerups;
 #using scripts\mp\zm\systems\zm_round_spawning;
+#using scripts\mp\zm\systems\zm_laststand;   // 419b: zm_laststand_on_round_end (stock round-end respawn)
 #using scripts\common\values;
 #using scripts\common\weapon;
 #using scripts\mp\mp_agent;
 #using scripts\mp\wallbuy;
+#using scripts\mp\equipment;   // 12-08 KINO-FIX-357 F3 (Claude 10): frag wall-buy = lethal equipment
 #using scripts\mp\interaction;
 #using scripts\mp\zm\zm_utility;
 #using script_4c770a9a4ad7659c;
@@ -17,6 +19,7 @@
 #using script_3f8889c16399185c;
 #using script_2301d27669c5a079;
 #using scripts\mp\common\perks\zombie\zombie_perks;
+#using scripts\common\callbacks;   // 12-08 ASHES-ROUND-394 F (Claude 10): player_powerup, as blackwing_menu zm_bwb_core
 
 autoexec bw_kia_init()
 {
@@ -35,7 +38,7 @@ bw_x_say(step, text)
 // Gives, spawns and changes nothing.
 bw_x_wnames()
 {
-    level.bw_x_wl = strtok("sat_frag_grenade_zm sat_eq_frag_zm sat_me_nashira_mp sat_me_knife_mp sat_me_knife sat_eq_claymore_zm", " ");
+    level.bw_x_wl = strtok("sat_frag_grenade_zm sat_eq_frag_zm sat_me_nashira_mp sat_me_knife_mp sat_me_knife sat_eq_claymore_zm sat_claymore sat_claymore_zm sat_eq_claymore sat_equip_claymore sat_proximity_mine sat_eq_proximity_mine sat_eq_mine_zm " + "sat_ww_raygun_mp sat_ww_raygunmark2_mp", " ");   // 413: more claymore-type names; 418: BO7's own Ray Gun + Mk II (loaded on this host map?)
     level.bw_x_ws = "";
     foreach (bw_x_wn in level.bw_x_wl)
     {
@@ -175,9 +178,11 @@ bw_x_abspot()
     }
     // 12-07 KINO-PERFAB-SPOT-150d (Claude 10, KINO-FPS-219): theater = walk point 224 (all 4 ring parts culled there),
     // foyer2 = walk point 413 (6 of 8 room parts, 11 things); floor-checked on coll2d / coll_new10; facing the foyer spawn
+    // 12-07 PERFAB-SPOT-224b (Claude 10, Claude 6 / Claude 1): theater moved from 224's -88 slab onto the BO3 seating
+    // terrace 36 u away, same zone; 12-08 305 re-cast on coll_new12f: floor -93.9 (footprint up to -81.4), +14 = -80
     else if (level.bw_xab_spot == "theater")
     {
-        level.bw_xab_sp = (level.bw_kia_z - 448, 336, level.bw_kia_z - 74);
+        level.bw_xab_sp = (level.bw_kia_z - 432, 368, level.bw_kia_z - 80);
         level.bw_xab_sy = 281;
     }
     else if (level.bw_xab_spot == "foyer2")
@@ -334,6 +339,94 @@ bw_x_ab()
 }
 
 
+// 12-09 KINO-SELFCHECK-399 (Claude 10, Claude 1 task): friends who pick Kino / Nacht and stay on the host map most likely have no Stock Mod
+// Zones (our zone models never load). modelexists() on 4 key pieces of the picked map; none = say so on screen for ~16 s, log k_selfcheck,
+// and leave the player where he is (no teleport into an empty map). bw_sc_probe sets level.bw_sc_t (name), bw_sc_n (probes), bw_sc_h (found),
+// bw_sc_s (1/0 per piece). dvar bw_sctest = 1 forces "none found" for a test.
+bw_sc_probe()
+{
+    level.bw_sc_t = "This map";
+    level.bw_sc_p = "bw_own_" + level.bw_own;
+    level.bw_sc_x = "";
+    if (level.bw_own == "zm_theater")
+    {
+        level.bw_sc_t = "Kino";
+        level.bw_sc_p = "bw_own_theater";
+        level.bw_sc_x = "bw_own_theater_things_zm_teddybear_sitting";
+    }
+    if (level.bw_own == "zm_prototype")
+    {
+        level.bw_sc_t = "Nacht";
+        level.bw_sc_p = "bw_own_prototype";
+    }
+    level.bw_sc_l = [];
+    level.bw_sc_l[level.bw_sc_l.size] = level.bw_sc_p + "_00_01";
+    level.bw_sc_l[level.bw_sc_l.size] = level.bw_sc_p + "_00_02";
+    level.bw_sc_l[level.bw_sc_l.size] = level.bw_sc_p + "_01_01";
+    level.bw_sc_l[level.bw_sc_l.size] = level.bw_sc_p + "_01_02";
+    if (level.bw_sc_x != "")
+    {
+        level.bw_sc_l[level.bw_sc_l.size] = level.bw_sc_x;
+    }
+    level.bw_sc_g = getdvar(@"bw_sctest", "");
+    if (level.bw_sc_g == "" && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_sctest"]))
+    {
+        level.bw_sc_g = level.bw_cfg["bw_sctest"];
+    }
+    level.bw_sc_n = level.bw_sc_l.size;
+    level.bw_sc_h = level.bw_kia_z;
+    level.bw_sc_s = "";
+    foreach (nm in level.bw_sc_l)
+    {
+        if (level.bw_sc_g != "1" && modelexists(nm))
+        {
+            level.bw_sc_h++;
+            level.bw_sc_s = level.bw_sc_s + " 1";
+        }
+        else
+        {
+            level.bw_sc_s = level.bw_sc_s + " 0";
+        }
+    }
+}
+
+// big plain message, every 4 s for ~16 s (iprintlnbold fades): the files are not there, so the player stays on the normal map
+bw_sc_warn()
+{
+    level endon("game_ended");
+    for (level.bw_sc_w = level.bw_kia_z; level.bw_sc_w < 4; level.bw_sc_w++)
+    {
+        iprintlnbold(level.bw_sc_t + " files not loaded - install/enable Stock Mod Zones (see READ ME FIRST)");
+        iprintlnbold("Blackwing " + level.bw_sc_t + " is off for this match - you stay on the normal map");
+        wait 4;
+    }
+}
+
+// returns 1 when at least one probe model exists (zones loaded), else 0 after logging + the on-screen message
+bw_sc_run()
+{
+    // Claude 9 (399 verify): only Kino and Nacht have verified probe names; Der Riese / Harvest are skipped (a wrong name would block a good install)
+    if (level.bw_own != "zm_theater" && level.bw_own != "zm_prototype")
+    {
+        bw_x_say("k_selfcheck", level.bw_own + " not checked (probe names unverified for this map)");
+        return 1;
+    }
+    bw_sc_probe();
+    for (level.bw_sc_r = level.bw_kia_z; level.bw_sc_h < 1 && level.bw_sc_r < 3; level.bw_sc_r++)
+    {
+        wait 1;   // zones can still be settling right at match start; a forced test (bw_sctest) just repeats 3 s
+        bw_sc_probe();
+    }
+    if (level.bw_sc_h < 1)
+    {
+        bw_x_say("k_selfcheck", level.bw_sc_t + " zone files NOT loaded: none of " + level.bw_sc_n + " probes found (" + level.bw_sc_s + " ) | no teleport, host map stays | Stock Mod Zones missing or the zones not enabled" + " | test " + level.bw_sc_g);
+        level thread bw_sc_warn();
+        return level.bw_kia_z;
+    }
+    bw_x_say("k_selfcheck", level.bw_sc_t + " zone files loaded: " + level.bw_sc_h + " of " + level.bw_sc_n + " probes found (" + level.bw_sc_s + " )");
+    return 1;
+}
+
 bw_kia_main()
 {
     bw_x_say("a_start", "script runs");
@@ -360,6 +453,17 @@ bw_kia_main()
     {
         level.bw_x_sw = level.bw_own;
     }
+    // 12-08 ASHES-FULL-393 B (Claude 10, Claude 1 decision A, owner "Ashes fully playable incl. Ol' Tessie"): default "0" = full
+    // stock Ashes, nothing deleted (369/390 deleted Tessie's truck spawner pluto_start_spawn + parts). bw_kclean 2 = 390 keep mode,
+    // 1 = the full 369 removal
+    if (isdefined(level.bw_own) && level.bw_own == "zm_theater" && getdvar(@"bw_kclean", "0") != "0")
+    {
+        bw_kc_run();
+    }
+    else if (isdefined(level.bw_own) && level.bw_own == "zm_theater")
+    {
+        bw_x_say("k_clean", "mode 0: nothing deleted, host fully stock (393 default; bw_kclean 2 or 1 = fallbacks)");
+    }
     // live 12-04: dvar mapname can be empty in a match (friend PC test): then level.mapname, and nothing known = no veto
     level.bw_x_mn = getdvar(@"mapname", "");
     if (isdefined(level.mapname) && level.mapname != "")
@@ -380,6 +484,11 @@ bw_kia_main()
         return;
     }
     bw_x_cfg();   // KINO-PERF-AB-150b: opt-in test settings file, no file = no change
+    if (isdefined(level.bw_own) && level.bw_own == "zm_prototype" && getdvar(@"bw_nverearly", "") != "0"
+        && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_nacht_ver"]) && level.bw_cfg["bw_nacht_ver"] == "classic")
+    {
+        level.bw_n_ver = "classic";   // 475: known before the class pick (406) runs
+    }
     while (!isdefined(level.players) || level.players.size < 1 || !isdefined(level.players[level.bw_kia_z]) || !isalive(level.players[level.bw_kia_z]))
     {
         wait 1;
@@ -391,8 +500,17 @@ bw_kia_main()
     bw_x_say("c_player", "player is there");
     wait 3;
     bw_m_set();
+    // 12-09 KINO-SELFCHECK-399: zone models missing = no teleport into an empty map, the host map stays as stock Ashes
+    if (bw_sc_run() < 1)
+    {
+        level.bw_n_ver = undefined;   // 475: no map, no Classic rules
+        level.bw_own = undefined;
+        level.bw_kia_on = level.bw_kia_z;
+        return;
+    }
     level.bw_a_o = level.bw_kib_o;
     level.bw_a_sh = [];
+    level.bw_a_dq = [];   // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10): door points (never cleared; C4 lane 0 there)
     level.bw_kib_start = level.bw_kib_o + level.bw_m_start;
     level thread zm_round_spawning::pause_round_spawning(1, "bw_own");
     bw_a_load();
@@ -418,6 +536,10 @@ bw_kia_main()
     level.bw_a_ok = undefined;
     level thread bw_a_wait();
     level thread bw_x_mini();
+    level thread bw_x_ashlog();   // 12-08 ASHES-FULL-393 D
+    level thread bw_x_rgwatch();   // 12-08 ASHES-FULL-393 E
+    level callback::add(#"player_powerup", &bw_y_onpu);   // 12-08 ASHES-ROUND-394 F
+    level thread bw_y_trail();   // 12-08 ASHES-ROUND-394 K
     bw_a_looks();
     level thread bw_a_stream();
     level thread bw_a_clean();
@@ -446,9 +568,264 @@ bw_x_mini()
         {
             level.bw_x_mp = level.players[level.bw_kia_z].origin - level.bw_a_o + level.bw_m_c;
             level.bw_x_ma = level.players[level.bw_kia_z] getplayerangles();
+            // 12-08 MINIMAP-ASHES-394 (Claude 7, folded into 393): on Ashes our panel is dropped and BO7's own minimap shows
+            if (isdefined(level.players[level.bw_kia_z].bw_x_out))
+            {
+                setdvar("bw_om_pos", "host " + gettime());
+                continue;
+            }
+            setdvar("bw_f_stat", level.bw_own + " g=" + (isdefined(level.bw_f_o)) + " h=" + level.bw_f_st_h + " m=" + level.bw_f_st_m + " c=" + level.bw_f_st_c + " gen=" + level.bw_f_gen);
             setdvar("bw_om_pos", level.bw_own + " " + int(level.bw_x_mp[level.bw_kia_z]) + " " + int(level.bw_x_mp[1]) + " " + int(level.bw_x_mp[2]) + " " + int(level.bw_x_ma[1]) + " " + gettime());
         }
     }
+}
+
+// 12-08 ASHES-FULL-393 D (Claude 10, Claude 1 decision A): every 20 s the store gets k_ash_<n> (n 1..60, then k_ash_last): the
+// bw_kclean value, our round / alive / left, the stock round number, stock zombies (zombie team, not ours) alive, how many far
+// below Kino, the nearest one to player 1 and the first 6 positions, the side player 1 is on, and whether Ashes' Tessie truck
+// spawner (pluto_start_spawn) is still there. Kino only. Changes nothing.
+bw_x_ashlog()
+{
+    level endon("game_ended");
+    if (!isdefined(level.bw_own) || level.bw_own != "zm_theater")
+    {
+        return;
+    }
+    level.bw_x_aln = level.bw_kia_z;
+    for (;;)
+    {
+        wait 20;
+        level.bw_x_alp = undefined;
+        if (isdefined(level.players) && level.players.size > level.bw_kia_z && isdefined(level.players[level.bw_kia_z]))
+        {
+            level.bw_x_alp = level.players[level.bw_kia_z];
+        }
+        level.bw_x_ala = level.bw_kia_z;   // ours alive (bw_a_kd)
+        level.bw_x_alb = level.bw_kia_z;   // stock alive (zombie team, not ours)
+        level.bw_x_alc = level.bw_kia_z;   // stock far below Kino
+        level.bw_x_alw = "";               // first 6 stock positions
+        level.bw_x_alm = 999999;           // nearest stock zombie to player 1
+        foreach (bw_x_alz in getaiarray(zm_utility::get_zombie_team()))
+        {
+            level.bw_x_alq = bw_x_alz;   // KR003
+            if (!isdefined(level.bw_x_alq) || !isalive(level.bw_x_alq))
+            {
+                continue;
+            }
+            if (isdefined(level.bw_x_alq.bw_a_kd))
+            {
+                level.bw_x_ala++;
+                continue;
+            }
+            level.bw_x_alb++;
+            if (isdefined(level.bw_kib_o) && level.bw_x_alq.origin[2] < level.bw_kib_o[2] - 900)
+            {
+                level.bw_x_alc++;
+            }
+            if (level.bw_x_alb <= 6)
+            {
+                level.bw_x_alw = level.bw_x_alw + " (" + int(level.bw_x_alq.origin[level.bw_kia_z]) + " " + int(level.bw_x_alq.origin[1]) + " " + int(level.bw_x_alq.origin[2]) + ")";
+            }
+            if (isdefined(level.bw_x_alp) && distance(level.bw_x_alp.origin, level.bw_x_alq.origin) < level.bw_x_alm)
+            {
+                level.bw_x_alm = distance(level.bw_x_alp.origin, level.bw_x_alq.origin);
+            }
+        }
+        level.bw_x_als = "clean " + getdvar(@"bw_kclean", "0") + " | ours round ";
+        if (isdefined(level.bw_kib_rd))
+        {
+            level.bw_x_als = level.bw_x_als + level.bw_kib_rd + " alive " + level.bw_x_ala + " left " + level.bw_kib_left;
+        }
+        level.bw_x_als = level.bw_x_als + " | stock round ";
+        if (isdefined(level.round_number))
+        {
+            level.bw_x_als = level.bw_x_als + level.round_number;
+        }
+        level.bw_x_als = level.bw_x_als + " stock alive " + level.bw_x_alb + " (below Kino " + level.bw_x_alc + ", nearest to p1 " + int(level.bw_x_alm) + ") at" + level.bw_x_alw;
+        if (isdefined(level.bw_x_alp))
+        {
+            level.bw_x_als = level.bw_x_als + " | p1 Kino";
+            if (isdefined(level.bw_x_alp.bw_x_out))
+            {
+                level.bw_x_als = level.bw_x_als + " no, Ashes";
+            }
+            level.bw_x_als = level.bw_x_als + " at " + level.bw_x_alp.origin;
+        }
+        level.bw_x_als = level.bw_x_als + " | tessie spawner " + getentarray("pluto_start_spawn", "targetname").size + " | players " + level.players.size;
+        level.bw_x_aln++;
+        if (level.bw_x_aln <= 60)
+        {
+            bw_x_say("k_ash_" + level.bw_x_aln, level.bw_x_als);
+        }
+        else
+        {
+            bw_x_say("k_ash_last", level.bw_x_als);
+        }
+    }
+}
+
+// 12-08 ASHES-FULL-393 E (Claude 10, owner 1855 "the BO3 weapons wore off"; co-op per Claude 1): each player's BO3 gun lives on
+// a carrier weapon (zm_blackwing_bo3guns.gsc, self.bw_rg_gun). Kino's ordinary wall rows are BO7's own wall-buy scriptables (1855:
+// 2 k_stream gives of ours for 5+ wall buys), and BO7's buy swaps out the gun in the hand when the slots are full: with the BO3 gun
+// out that is the carrier. Likely cause, not proven. So, for EVERY player: carrier gone while alive for 1 s and not down -> it is
+// given back (its spare stock as the BO3 script left it); dvar bw_rgkeep 0 = off. A death still loses it (as BO3). Logs: player 1
+// in detail (k_rglost_<n> each case, k_rgempty_<n> when the BO3 gun in use runs dry; at most 20 of each), every player a count
+// (k_rgkeep_p<n>) and a total (k_rgkeep_all).
+bw_x_rgwatch()
+{
+    level endon("game_ended");
+    level.bw_x_rwn = level.bw_kia_z;
+    level.bw_x_rwe = level.bw_kia_z;
+    level.bw_x_rwt = level.bw_kia_z;
+    for (;;)
+    {
+        wait 0.25;
+        if (!isdefined(level.players))
+        {
+            continue;
+        }
+        level.bw_x_rwi = level.bw_kia_z;
+        foreach (bw_x_rwf in level.players)
+        {
+            level.bw_x_rwp = bw_x_rwf;   // KR003: the foreach local is copied before any call
+            level.bw_x_rwi++;
+            if (!isdefined(level.bw_x_rwp) || !isdefined(level.bw_x_rwp.bw_rg_gun))
+            {
+                continue;   // no BO3 gun yet, or zm_blackwing_bo3guns is building a new carrier: no verdict
+            }
+            if (!isdefined(level.bw_x_rwp.bw_x_rwc))
+            {
+                level.bw_x_rwp.bw_x_rwc = level.bw_kia_z;
+                level.bw_x_rwp.bw_x_rwg = level.bw_kia_z;
+            }
+            if (!isalive(level.bw_x_rwp))
+            {
+                if (isdefined(level.bw_x_rwp.bw_x_rwhad) && level.bw_x_rwi == 1 && level.bw_x_rwn < 20)
+                {
+                    level.bw_x_rwn++;
+                    bw_x_rwsay("k_rglost_" + level.bw_x_rwn, "BO3 gun gone with the death (kept lost, as BO3)");
+                }
+                level.bw_x_rwp.bw_x_rwhad = undefined;
+                level.bw_x_rwp.bw_x_rwc = level.bw_kia_z;
+                continue;
+            }
+            level.bw_x_rwh = undefined;
+            if (level.bw_x_rwp hasweapon(level.bw_x_rwp.bw_rg_gun))
+            {
+                level.bw_x_rwh = 1;
+            }
+            // gone while alive: wait 1 s (a give in progress settles), then (bw_rgkeep, default on) give the carrier back, not while down
+            if (isdefined(level.bw_x_rwp.bw_x_rwhad) && !isdefined(level.bw_x_rwh))
+            {
+                level.bw_x_rwp.bw_x_rwc++;
+                if (level.bw_x_rwp.bw_x_rwc >= 4 && !(isdefined(level.bw_x_rwp.inlaststand) && level.bw_x_rwp.inlaststand))
+                {
+                    level.bw_x_rwp.bw_x_rwc = level.bw_kia_z;
+                    // 12-08 ASHES-ROUND-394 I (Claude 10, Claude 9 393 risk; Claude 1: owner "BO3 weapons stay equipped" comes first): a loss
+                    // with 2+ other primaries looks like a deliberate swap (BO7 wall buy with full slots) and is logged (k_rgswap_p<n>); the
+                    // gun still comes back by default. dvar bw_rgfull <n> = BO3-strict: no give-back when the player holds n+ primaries
+                    level.bw_y_wf = undefined;
+                    level.bw_y_wl = level.bw_x_rwp getweaponslistprimaries();
+                    level.bw_y_wc = level.bw_y_wl.size;
+                    if (level.bw_y_wc >= 2)
+                    {
+                        if (level.bw_y_wc >= int(getdvar(@"bw_rgfull", "99")))
+                        {
+                            level.bw_y_wf = 1;
+                            level.bw_x_rwp.bw_x_rwhad = undefined;
+                        }
+                        bw_x_say("k_rgswap_p" + level.bw_x_rwi, "BO3 gun replaced with a full inventory | primaries " + level.bw_y_wc + " | bw_rgfull " + getdvar(@"bw_rgfull", "99"));
+                    }
+                    if (isdefined(level.bw_y_wf))
+                    {
+                        level.bw_x_rwh = undefined;
+                    }
+                    else if (getdvar(@"bw_rgkeep", "1") != "0")
+                    {
+                        level.bw_x_rwp giveweapon(level.bw_x_rwp.bw_rg_gun);
+                        level.bw_x_rwa = 1;   // as zm_blackwing_bo3guns keeps it (bw_rg_maxed would read a full stock as a Max Ammo)
+                        if (isdefined(level.bw_x_rwp.bw_rg_ab))
+                        {
+                            level.bw_x_rwa = level.bw_x_rwp.bw_rg_ab;
+                        }
+                        level.bw_x_rwp setweaponammostock(level.bw_x_rwp.bw_rg_gun, level.bw_x_rwa);
+                        level.bw_x_rwh = 1;
+                        level.bw_x_rwp.bw_x_rwg++;
+                        level.bw_x_rwt++;
+                        if (level.bw_x_rwi == 1 && level.bw_x_rwn < 20)
+                        {
+                            level.bw_x_rwn++;
+                            bw_x_rwsay("k_rglost_" + level.bw_x_rwn, "BO3 carrier gun gone, given back (bw_rgkeep 0 = off)");
+                        }
+                        bw_x_say("k_rgkeep_p" + level.bw_x_rwi, "BO3 gun given back " + level.bw_x_rwp.bw_x_rwg + " times");
+                        bw_x_say("k_rgkeep_all", "BO3 guns given back " + level.bw_x_rwt + " times, all players | players " + level.players.size);
+                    }
+                    else if (level.bw_x_rwi == 1 && level.bw_x_rwn < 20)
+                    {
+                        level.bw_x_rwn++;
+                        bw_x_rwsay("k_rglost_" + level.bw_x_rwn, "BO3 carrier gun gone (bw_rgkeep 0: not given back)");
+                    }
+                }
+                else
+                {
+                    level.bw_x_rwh = 1;   // still counting (or down): keep the had state
+                }
+            }
+            else
+            {
+                level.bw_x_rwp.bw_x_rwc = level.bw_kia_z;
+            }
+            level.bw_x_rwp.bw_x_rwhad = level.bw_x_rwh;
+            if (level.bw_x_rwi != 1)
+            {
+                continue;   // the empty log is player 1 only
+            }
+            level.bw_x_rwd = undefined;
+            if (isdefined(level.bw_x_rwh) && isdefined(level.bw_x_rwp.bw_rg_cl) && isdefined(level.bw_x_rwp.bw_rg_re) && isdefined(level.bw_x_rwp.bw_rg_k) && level.bw_x_rwp.bw_rg_k != "m" && level.bw_x_rwp.bw_rg_cl + level.bw_x_rwp.bw_rg_re < 1)
+            {
+                level.bw_x_rwd = 1;
+            }
+            if (isdefined(level.bw_x_rwd) && !isdefined(level.bw_x_rwdh) && level.bw_x_rwe < 20)
+            {
+                level.bw_x_rwe++;
+                bw_x_rwsay("k_rgempty_" + level.bw_x_rwe, "BO3 gun empty");
+            }
+            level.bw_x_rwdh = level.bw_x_rwd;
+        }
+    }
+}
+
+bw_x_rwsay(step, what)
+{
+    level.bw_x_rwk = step;   // KR003: the parameters are copied before any call
+    level.bw_x_rws = what + " | key ";
+    if (isdefined(level.bw_x_rwp.bw_rg_no) && isdefined(level.bw_rg_key) && level.bw_x_rwp.bw_rg_no >= level.bw_kia_z && level.bw_x_rwp.bw_rg_no < level.bw_rg_key.size)
+    {
+        level.bw_x_rws = level.bw_x_rws + level.bw_rg_key[level.bw_x_rwp.bw_rg_no];
+    }
+    level.bw_x_rws = level.bw_x_rws + " | hand " + getcompleteweaponname(level.bw_x_rwp getcurrentweapon()) + " | primaries";
+    foreach (bw_x_rwq in level.bw_x_rwp getweaponslistprimaries())
+    {
+        level.bw_x_rws = level.bw_x_rws + " " + getcompleteweaponname(bw_x_rwq);
+    }
+    level.bw_x_rws = level.bw_x_rws + " | Kino";
+    if (isdefined(level.bw_x_rwp.bw_x_out))
+    {
+        level.bw_x_rws = level.bw_x_rws + " no, Ashes";
+    }
+    if (!isalive(level.bw_x_rwp))
+    {
+        level.bw_x_rws = level.bw_x_rws + " | dead";
+    }
+    else if (isdefined(level.bw_x_rwp.inlaststand) && level.bw_x_rwp.inlaststand)
+    {
+        level.bw_x_rws = level.bw_x_rws + " | down";
+    }
+    if (isdefined(level.bw_kia_rs))
+    {
+        level.bw_x_rws = level.bw_x_rws + " | last " + level.bw_kia_rs;
+    }
+    bw_x_say(level.bw_x_rwk, level.bw_x_rws);
 }
 
 // nobody falls while the map is built
@@ -1250,8 +1627,15 @@ bw_a_floorz(p)
     {
         return;
     }
+    if (!isdefined(level.bw_a_fu))
+    {
+        level.bw_a_fu = 30;
+        level.bw_a_fd = 60;
+    }
     level.bw_a_fx = p - level.bw_f_o;
-    level.bw_a_fp = p[2];
+    level.bw_a_fp = p[2];   // FLOOR-SNAP-REG 12-13: restored, see docs\GIANT_FLOOR_SNAP_RESTORE_1213.md
+    level.bw_f_st_h = 0;
+    level.bw_f_st_m = 0;
     if (level.bw_a_fx[level.bw_kia_z] <= level.bw_kia_z || level.bw_a_fx[1] <= level.bw_kia_z)
     {
         return;
@@ -1281,17 +1665,24 @@ bw_a_floorz(p)
     for (level.bw_a_fi = 1; level.bw_a_fi < level.bw_f_h.size; level.bw_a_fi += 2)
     {
         level.bw_a_fq = level.bw_f_o[2] + float(level.bw_f_h[level.bw_a_fi]);
-        if (level.bw_a_fq < level.bw_a_fp + 30 && level.bw_a_fq > level.bw_a_fp - 60 && (!isdefined(level.bw_a_fz) || level.bw_a_fq > level.bw_a_fz))
+        // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10) C5: the window is level.bw_a_fu / bw_a_fd (+30 / -60 unless bw_a_zom set +18 / -30 for its step)
+        if (level.bw_a_fq < level.bw_a_fp + level.bw_a_fu && level.bw_a_fq > level.bw_a_fp - level.bw_a_fd && (!isdefined(level.bw_a_fz) || level.bw_a_fq > level.bw_a_fz))
         {
             level.bw_a_fz = level.bw_a_fq;
         }
     }
+    if (isdefined(level.bw_a_fz)) { level.bw_f_st_h++; } else { level.bw_f_st_m++; }
 }
 
 // the nearest player of a zombie
 bw_a_pn()
 {
+    if (isdefined(level.bw_y_on))
+    {
+        level.bw_y_kn = "k";   // 12-08 ASHES-ROUND-394 G: a Kino zombie never chases a player who is down on Ashes
+    }
     bw_kib_nearest(self.origin);
+    level.bw_y_kn = undefined;
     if (isdefined(level.bw_kib_np))
     {
         return level.bw_kib_np.origin;
@@ -1325,26 +1716,103 @@ bw_a_zom()
     // every zombie has its own lane, so they never stand inside each other
     self.bw_a_ln = (randomint(37) - 18, randomint(37) - 18, level.bw_kia_z);
     self.bw_a_tn = randomint(121) - 60;
+    // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10): the movement fixes (C1-C5, kino_zombie_move_325.md): ON on Kino, dvar bw_zmv 1 / 0 forces
+    if (!isdefined(level.bw_zmv))
+    {
+        level.bw_zmv = level.bw_kia_z;
+        if (level.bw_own == "zm_theater")
+        {
+            level.bw_zmv = 1;
+        }
+        if (getdvar(@"bw_zmv", "") == "1")
+        {
+            level.bw_zmv = 1;
+        }
+        if (getdvar(@"bw_zmv", "") == "0")
+        {
+            level.bw_zmv = level.bw_kia_z;
+        }
+        level.bw_zmv_t = gettime();
+        level.bw_zmv_n = level.bw_kia_z;
+        level.bw_zmv_s = level.bw_kia_z;
+        level.bw_zmv_m = level.bw_kia_z;
+    }
+    self.bw_a_zm = level.bw_zmv;
+    self.bw_a_lg = self.bw_a_ln * 0.45;   // C4: the graph-mode lane, +-8
     // 12-07 NACHT-ZOMBIE-159b: walk-up approximation: hidden at the window for BO3 riser distance / speed (bw_x_wait keeps
     // the lost rule off meanwhile)
     if (isdefined(self.bw_x_ht))
     {
         self.bw_x_wait = 1;
+        if (getdvar(@"bw_zbarr", "") != "0")
+        {
+            self.bw_x_hid = 1;   // 475: the BO3 walker model waits unseen too
+        }
         self hide();
         wait self.bw_x_ht / self.bw_a_sp;
-        self show();
+        if (!isdefined(self.bw_x_hid) || !isdefined(self.bw_wk_e))
+        {
+            self show();   // 475: with a walker the BO7 zombie stays hidden (it showed on top of the walker)
+        }
         self.bw_x_wait = undefined;
+        if (isdefined(self.bw_x_hid))
+        {
+            self.bw_kib_lo = self.origin;
+            self.bw_kib_lt = gettime();
+            self.bw_x_hid = undefined;
+        }
     }
     if (isdefined(self.bw_x_w))
     {
+        if (getdvar(@"bw_zbarr", "") != "0")
+        {
+            self.bw_x_wait = 1;
+        }
         self bw_x_enter();
+        if (getdvar(@"bw_zbarr", "") != "0")
+        {
+            self.bw_x_wait = undefined;
+            self.bw_kib_lo = self.origin;
+            self.bw_kib_lt = gettime();
+        }
     }
     while (isalive(self))
     {
         self.bw_a_pp = self bw_a_pn();
         self.bw_a_rg = anglestoforward((level.bw_kia_z, vectortoyaw(self.bw_a_ap - self.bw_a_pp) + self.bw_a_tn, level.bw_kia_z)) * 44;
         self.bw_a_to = self.bw_a_pp + self.bw_a_rg;
-        if (isdefined(level.bw_a_dx[self.bw_a_i]) && level.bw_a_dx[self.bw_a_i] > 1)
+        // 12-08 KINO-CATWALK-ZOMBIES-317 (Claude 10): BO3 catwalk_ai: up the main ladder only after the lever lowered it and while
+        // fewer than 4 (KL_Z_MAX) are up there or climbing; a zombie at the foot waits (the 25 s lost rule still applies)
+        if (isdefined(level.bw_x_cwgo) && isdefined(level.bw_a_dx[self.bw_a_i]) && level.bw_a_dx[self.bw_a_i] > 1 && isdefined(level.bw_a_nx[self.bw_a_i]) && isdefined(level.bw_x_cwgo[level.bw_a_nx[self.bw_a_i]]) && !isdefined(level.bw_x_cwn[self.bw_a_i]) && (!isdefined(level.bw_x_lad) || level.bw_x_cwup >= 4))
+        {
+            // 12-08 ZOMBIE-PATCH-379 F (review part 2): this wait had no end; over 15 s here = bw_x_lost_want (bw_kib_bring)
+            if (!isdefined(self.bw_a_dw))
+            {
+                self.bw_a_dw = gettime();
+            }
+            if (gettime() - self.bw_a_dw > 15000)
+            {
+                self.bw_x_lost_want = 1;
+            }
+            wait 0.2;
+            continue;
+        }
+        if (isdefined(level.bw_a_dx[self.bw_a_i]) && level.bw_a_dx[self.bw_a_i] > 1 && self.bw_a_zm)
+        {
+            // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10) C1: walk to the next point; bw_a_i moves on only once it is reached (no dash)
+            self.bw_a_ti = level.bw_a_nx[self.bw_a_i];
+            self.bw_a_to = level.bw_a_p[self.bw_a_ti] + self.bw_a_lg;
+            if (isdefined(level.bw_a_dq) && isdefined(level.bw_a_dq[self.bw_a_ti]))
+            {
+                self.bw_a_to = level.bw_a_p[self.bw_a_ti];   // C4: no lane on a door point
+            }
+            if (distance2d(self.bw_a_ap, self.bw_a_to) < 8)
+            {
+                self.bw_a_i = self.bw_a_ti;
+                continue;
+            }
+        }
+        else if (isdefined(level.bw_a_dx[self.bw_a_i]) && level.bw_a_dx[self.bw_a_i] > 1)
         {
             self.bw_a_i = level.bw_a_nx[self.bw_a_i];
             self.bw_a_to = level.bw_a_p[self.bw_a_i] + self.bw_a_ln;
@@ -1354,10 +1822,14 @@ bw_a_zom()
             // two on the same place: one goes round the player
             foreach (oz in getaiarrayinradius(self.bw_a_ap, 20))
             {
-                if (isdefined(oz) && oz != self && isalive(oz) && oz getentitynumber() > self getentitynumber())
+                if (isdefined(oz) && oz != self && isalive(oz) && oz getentitynumber() > self getentitynumber() && self.bw_a_tn < 90)   // 379 G: capped
                 {
                     self.bw_a_tn = self.bw_a_tn + 25;
                 }
+            }
+            if (self.bw_a_zm && self.bw_a_kd == 1)
+            {
+                self.bw_a_mv rotateto((level.bw_kia_z, vectortoyaw(self.bw_a_pp - self.bw_a_ap), level.bw_kia_z), 0.2);   // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10) C3
             }
             wait 0.2;
             continue;
@@ -1366,6 +1838,15 @@ bw_a_zom()
         // in bw_kib_bring brings a zombie that stays stuck back at a Kino spot)
         if (isdefined(level.bw_kd_on) && isdefined(bw_kd_in(self.bw_a_ap + vectornormalize(self.bw_a_to - self.bw_a_ap) * 30)))
         {
+            // 12-08 ZOMBIE-PATCH-379 F (review part 2): the closed-door wait had no end either; same clock
+            if (!isdefined(self.bw_a_dw))
+            {
+                self.bw_a_dw = gettime();
+            }
+            if (gettime() - self.bw_a_dw > 15000)
+            {
+                self.bw_x_lost_want = 1;
+            }
             wait 0.2;
             continue;
         }
@@ -1377,6 +1858,13 @@ bw_a_zom()
             {
                 self.bw_a_bl = 1;
             }
+        }
+        // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10) C3: somebody in front: a half step instead of a 0.2 s stop
+        self.bw_a_hf = undefined;
+        if (self.bw_a_zm && isdefined(self.bw_a_bl))
+        {
+            self.bw_a_hf = 1;
+            self.bw_a_bl = undefined;
         }
         if (!isdefined(self.bw_a_bc))
         {
@@ -1408,18 +1896,58 @@ bw_a_zom()
             self.bw_a_se = 0.3;
         }
         self.bw_a_st = vectornormalize(self.bw_a_to - self.bw_a_ap) * self.bw_a_sp * self.bw_a_se;
+        if (isdefined(self.bw_a_hf))
+        {
+            self.bw_a_st = self.bw_a_st * 0.5;   // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10) C3
+        }
         if (self.bw_a_kd == 1)
         {
             self.bw_a_nq = self.bw_a_ap + self.bw_a_st;
             if (level.bw_a_zs)
             {
                 level.bw_a_fe = self;   // HARVEST-SCRIPTCOST-206 (Claude 7): cache owner for bw_a_floorz (no wait inside)
+                if (self.bw_a_zm)
+                {
+                    level.bw_a_fu = 18;   // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10) C5
+                    level.bw_a_fd = 30;
+                }
                 bw_a_floorz(self.bw_a_nq);
+                level.bw_a_fu = 30;
+                level.bw_a_fd = 60;
                 level.bw_a_fe = undefined;
                 if (isdefined(level.bw_a_fz))
                 {
                     self.bw_a_nq = (self.bw_a_nq[level.bw_kia_z], self.bw_a_nq[1], level.bw_a_fz);
                 }
+            }
+            // 12-08 KINO-CATWALK-ZOMBIES-317 (Claude 10): on the ladder (the next way point is a climb point): no floor snap, straight up / down
+            if (isdefined(level.bw_x_cln) && isdefined(level.bw_x_cln[self.bw_a_i]))
+            {
+                self.bw_a_nq = self.bw_a_ap + self.bw_a_st;
+            }
+            // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10) C1: the target may be a climb point now (bw_a_i is the point reached)
+            if (self.bw_a_zm && isdefined(level.bw_x_cln) && isdefined(self.bw_a_ti) && isdefined(level.bw_x_cln[self.bw_a_ti]))
+            {
+                self.bw_a_nq = self.bw_a_ap + self.bw_a_st;
+            }
+            // bw_zmv_st: the mover's real speed for this step (from where the mover is)
+            if (isdefined(level.bw_zmv_n) && self.bw_a_se > 0.01)
+            {
+                level.bw_zmv_v = distance(self.bw_a_mv.origin, self.bw_a_nq) / self.bw_a_se;
+                level.bw_zmv_n++;
+                level.bw_zmv_s = level.bw_zmv_s + level.bw_zmv_v;
+                if (level.bw_zmv_v > level.bw_zmv_m)
+                {
+                    level.bw_zmv_m = level.bw_zmv_v;
+                }
+            }
+            if (isdefined(level.bw_zmv_n) && level.bw_zmv_n > level.bw_kia_z && gettime() - level.bw_zmv_t >= 10000)
+            {
+                setdvar(@"bw_zmv_st", "max " + int(level.bw_zmv_m) + " mean " + int(level.bw_zmv_s / level.bw_zmv_n) + " n " + level.bw_zmv_n + " on " + level.bw_zmv);
+                level.bw_zmv_t = gettime();
+                level.bw_zmv_n = level.bw_kia_z;
+                level.bw_zmv_s = level.bw_kia_z;
+                level.bw_zmv_m = level.bw_kia_z;
             }
             self.bw_a_mv moveto(self.bw_a_nq, self.bw_a_se);
             self.bw_a_mv rotateto(self.bw_a_yw, 0.2);
@@ -1439,7 +1967,9 @@ bw_a_zom()
                 wait 0.05;
             }
         }
-        if (level.bw_a_dx[self.bw_a_i] > 1 && distance(self.bw_a_ap, self.bw_a_to) > 20)
+        self.bw_a_dw = undefined;   // 12-08 ZOMBIE-PATCH-379 F: a step was made (either kind): the wait clock and the request end
+        self.bw_x_lost_want = undefined;
+        if (!self.bw_a_zm && level.bw_a_dx[self.bw_a_i] > 1 && distance(self.bw_a_ap, self.bw_a_to) > 20)   // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10) C1: old mode only
         {
             self.bw_a_ap = self.bw_a_to;
         }
@@ -1488,12 +2018,25 @@ bw_kib_boxto()
     if (isdefined(level.bw_m_box0) && !isdefined(level.bw_kib_bf) && level.bw_m_box0 < level.bw_kib_bx.size)
     {
         level.bw_kib_bf = 1;
-        level.bw_kib_b1 = strtok(level.bw_kib_bx[level.bw_m_box0], ",");
+        level.bw_kib_bk = level.bw_m_box0;
+    }
+    // 12-08 KINO-FIX-357 F1 (Claude 10): port of 2n BOX-MOVE (Claude 6, 12-07): like BO3, a move never picks the spot the
+    // box already stands on (was randomint over all spots: about 1 move in 9 on Kino stayed put). Own names: 2n's
+    // bw_kib_bi is a zone loop counter in this head (bw_kib_bk = current spot, bw_kib_bq = the pick)
+    else if (isdefined(level.bw_kib_bk) && level.bw_kib_bk < level.bw_kib_bx.size && level.bw_kib_bx.size > 1)
+    {
+        level.bw_kib_bq = randomint(level.bw_kib_bx.size - 1);
+        if (level.bw_kib_bq >= level.bw_kib_bk)
+        {
+            level.bw_kib_bq = level.bw_kib_bq + 1;
+        }
+        level.bw_kib_bk = level.bw_kib_bq;
     }
     else
     {
-        level.bw_kib_b1 = strtok(level.bw_kib_bx[randomint(level.bw_kib_bx.size)], ",");
+        level.bw_kib_bk = randomint(level.bw_kib_bx.size);
     }
+    level.bw_kib_b1 = strtok(level.bw_kib_bx[level.bw_kib_bk], ",");
     level.bw_m_mm = level.bw_m_box;
     level.bw_m_mp = (int(level.bw_kib_b1[level.bw_kia_z]), int(level.bw_kib_b1[1]), int(level.bw_kib_b1[2]));
     level.bw_m_ma = (level.bw_kia_z, int(level.bw_kib_b1[4]), level.bw_kia_z);
@@ -1525,6 +2068,10 @@ bw_kib_lights()
 
 bw_kib_door(name, cost, plane, x, y, z, width, pts)
 {
+    if (isdefined(level.bw_lk_b))
+    {
+        pts = "";   // 12-08 KINO-NACHT-LINK-318: Nacht's walk-graph ids would clash with Kino's
+    }
     level.bw_kib_ax = plane;
     level.bw_kib_ay = 1 - plane;
     level.bw_kib_w = width;
@@ -1542,6 +2089,7 @@ bw_kib_door(name, cost, plane, x, y, z, width, pts)
     foreach (sp in level.bw_kib_e.bw_kib_pts)
     {
         level.bw_a_sh[int(sp)] = 1;
+        level.bw_a_dq[int(sp)] = 1;   // 12-08 KINO-ZOMBIE-MOVE-326b (Claude 10)
     }
     level.bw_kia_made[level.bw_kia_made.size] = level.bw_kib_e;
     level.bw_kib_bn = int((level.bw_kib_w + 8) / 52) + 1;
@@ -1571,7 +2119,9 @@ bw_kib_door(name, cost, plane, x, y, z, width, pts)
     // 12-07 RUND-READ-137 (Claude 2): with collision tiles these clones of Ashes' 32 x 85 brush only SHOW (live m_flat: clone
     // hits 0 of 169): two stone pillars in every 96-wide door (owner shot 179). The door block holds closed doors.
     // dvar bw_door_pillars 1 = the pillars again.
-    if (isdefined(level.bw_m_tiles) && getdvar(@"bw_door_pillars", "") != "1")
+    // 283r3 (Claude 7): only when the tiles already ANSWERED (bw_f_tl), not when a map merely names a tile package; tiles that
+    // answer later remove the pillars in bw_f_nopil(). No tiles / refused = the pillars stay (they are the classic door block).
+    if (isdefined(level.bw_f_tl) && getdvar(@"bw_door_pillars", "") != "1")
     {
         level.bw_kib_bn = level.bw_kia_z;
     }
@@ -1588,6 +2138,7 @@ bw_kib_door(name, cost, plane, x, y, z, width, pts)
         level.bw_kia_e.angles = (level.bw_kia_z, 90 * plane, level.bw_kia_z);
         level.bw_kia_e clonebrushmodeltoscriptmodel(level.bw_kib_src);
         level.bw_kia_e solid();
+        level.bw_kia_e.bw_kib_pil = 1;   // 283r3: a door pillar (bw_f_nopil)
         level.bw_kib_e.bw_kib_pc[level.bw_kib_e.bw_kib_pc.size] = level.bw_kia_e;
         level.bw_kia_made[level.bw_kia_made.size] = level.bw_kia_e;
         waitframe();
@@ -1799,7 +2350,7 @@ bw_kib_skin(e)
     {
         bw_kib_perkskin(e);
     }
-    else if (e.bw_kia_kind == "tele" || e.bw_kia_kind == "exit")
+    else if ((e.bw_kia_kind == "tele" || e.bw_kia_kind == "exit") && !isdefined(level.bw_kib_nopad))   // 371: bw_kib_nopad = Kino pad, no portal
     {
         level.bw_kib_s1 = spawnscriptable("teleport_portal_zm_t10_red", e.origin + (level.bw_kia_z, level.bw_kia_z, 67), e.angles + (90, level.bw_kia_z, level.bw_kia_z));
     }
@@ -1908,7 +2459,14 @@ bw_kib_wallgun(wn, x, y, z, a, cost, name)
     {
         return;
     }
-    bw_kib_nextwall();
+    if (isdefined(level.bw_kib_wown))
+    {
+        level.bw_kib_ws = undefined;   // 12-08 HAWK-TEST-371 (Claude 10): this row sells wn itself (build path), no host wallbuy slot
+    }
+    else
+    {
+        bw_kib_nextwall();
+    }
     if (isdefined(level.bw_m_mm) && modelexists(level.bw_m_mm))
     {
         bw_m_thing(level.bw_m_mm, level.bw_m_mp, level.bw_m_ma);
@@ -1972,6 +2530,529 @@ bw_kib_wallgun(wn, x, y, z, a, cost, name)
     }
 }
 
+// 12-08 KINO-FIX-357 F3 (Claude 10): a BO3 frag wall-buy. bw_kib_wallgun would sell the next host wall gun (a BO7 gun) here,
+// because no gun pack has a frag key; this one sells BO7's frag as lethal equipment, refilled to 4 like BO3's wall frag.
+// Calls as forge_tool modtools_zm.gsc (makeweapon -> equipment_mp ref -> giveequipment "primary"). The ref is found
+// here, before anything is sold: no ref = the model only. dvar bw_kfrag tells which. Uses no host wallbuy slot.
+bw_kib_wallfrag(wn, x, y, z, a, cost)
+{
+    level.bw_kib_fn = wn;                  // KR003: the arguments live on level (bw_m_prop waits a frame)
+    level.bw_kib_fx = (x, y, z);
+    level.bw_kib_fa = a;
+    level.bw_kib_fc = cost;
+    if (isdefined(level.bw_m_mm))
+    {
+        bw_m_prop(level.bw_m_mm, level.bw_m_mp, level.bw_m_ma);
+    }
+    level.bw_m_mm = undefined;
+    level.bw_kib_fr = undefined;
+    if (weaponexists(level.bw_kib_fn))
+    {
+        level.bw_kib_fg = makeweapon(level.bw_kib_fn);
+        if (isdefined(level.bw_kib_fg) && !isnullweapon(level.bw_kib_fg))
+        {
+            level.bw_kib_fr = equipment_mp::getequipmentreffromweapon(level.bw_kib_fg);
+        }
+    }
+    if (!isdefined(level.bw_kib_fr))
+    {
+        setdvar(@"bw_kfrag", "no frag equipment for " + level.bw_kib_fn + ": model only");
+        return;
+    }
+    bw_kib_wall(level.bw_kib_fx[level.bw_kia_z], level.bw_kib_fx[1], level.bw_kib_fx[2], level.bw_kib_fa, 2);
+    level.bw_kia_e = spawn("script_model", level.bw_kib_q + (level.bw_kia_z, level.bw_kia_z, 50));
+    level.bw_kia_e setmodel("tag_origin");
+    level.bw_kia_e.bw_kib_fr = level.bw_kib_fr;
+    level.bw_kia_e.bw_kib_a = level.bw_kib_fa;
+    level.bw_kia_e.bw_kia_kind = "frag";
+    level.bw_kia_e.bw_kia_cost = level.bw_kib_fc;
+    level.bw_kia_e.bw_kib_nm = "Frag grenades";
+    level.bw_kia_made[level.bw_kia_made.size] = level.bw_kia_e;
+    level.bw_kia_mc[level.bw_kia_mc.size] = level.bw_kia_e;
+    setdvar(@"bw_kfrag", "frag wall-buy " + level.bw_kib_fc);
+    waitframe();
+}
+
+// 12-09 KINO-BETTY-461 (Claude 10): BO3's Bouncing Betty as a script mine. Values from BO3's _zm_weap_bouncingbetty / _bouncingbetty /
+// _zm_placeable_mine / _zm_spawner: 2 carried, refilled each round; armed 1 s after planting; a zombie within 180 in sight sets it off; it jumps 55
+// in 0.7 s and explodes (radius 180): 1000 plus round x 100..200. Players are never hurt. Ours: at most 8 planted per player, 0.8 s between plants,
+// the plant is instant (no hand animation), a BO7 explosion effect, no BO3 sounds, planted mines cannot be picked up again.
+bw_bt_buy()
+{
+    level.bw_bt_fx = loadfxasset("vfx_jup_ob_gameplay_zm_weapons_perk_pdh_explo_med");
+    level.bw_kia_p.bw_bt_own = 1;
+    level.bw_kia_p.bw_bt_n = 2;
+    level.bw_kia_p.bw_bt_rd = level.bw_kib_rd;
+    if (!isdefined(level.bw_kia_p.bw_bt_thr))
+    {
+        level.bw_kia_p.bw_bt_thr = 1;
+        level.bw_kia_p thread bw_bt_keys();
+        level.bw_kia_p thread bw_bt_refill();
+    }
+}
+
+// self = player
+bw_bt_keys()
+{
+    self endon(#"disconnect");
+    self notifyonplayercommand("bw_bt_pl", "+actionslot 4");
+    for (;;)
+    {
+        self waittill("bw_bt_pl");
+        self bw_bt_plant();
+    }
+}
+
+// self = player. New round = 2 again; bled out = lost (BO3 takes the mines)
+bw_bt_refill()
+{
+    self endon(#"disconnect");
+    for (;;)
+    {
+        wait 1;
+        if (!isalive(self))
+        {
+            self.bw_bt_own = undefined;
+            self.bw_bt_n = level.bw_kia_z;
+        }
+        else if (isdefined(self.bw_bt_own) && self.bw_bt_rd != level.bw_kib_rd)
+        {
+            self.bw_bt_rd = level.bw_kib_rd;
+            self.bw_bt_n = 2;
+        }
+    }
+}
+
+// self = player
+bw_bt_plant()
+{
+    if (!isdefined(self.bw_bt_own) || self.bw_bt_n < 1 || !isalive(self) || (isdefined(self.inlaststand) && self.inlaststand))
+    {
+        return;
+    }
+    if (isdefined(self.bw_bt_cd) && gettime() < self.bw_bt_cd)
+    {
+        return;
+    }
+    self.bw_bt_cd = gettime() + 800;
+    self.bw_bt_n--;
+    level.bw_bt_p = self;
+    level.bw_bt_e = spawn("script_model", self.origin + anglestoforward((level.bw_kia_z, self.angles[1], level.bw_kia_z)) * 24);
+    level.bw_bt_e setmodel(level.bw_bt_md);
+    level.bw_bt_e.angles = (level.bw_kia_z, self.angles[1], level.bw_kia_z);
+    level.bw_bt_e notsolid();
+    level.bw_bt_e.bw_bt_pl = self;
+    level.bw_bt_e.bw_bt_at = gettime() + 1000;
+    bw_bt_add();
+    self iprintlnbold("Betty planted, " + self.bw_bt_n + " left");
+}
+
+// level.bw_bt_e (owner level.bw_bt_p) joins the list; the list stays oldest-first, so the owner's oldest beyond 8 is the first one met
+bw_bt_add()
+{
+    if (!isdefined(level.bw_bt_list))
+    {
+        level.bw_bt_list = [];
+        level thread bw_bt_watch();
+    }
+    level.bw_bt_cnt = level.bw_kia_z;
+    for (level.bw_bt_k = level.bw_kia_z; level.bw_bt_k < level.bw_bt_list.size; level.bw_bt_k++)
+    {
+        level.bw_bt_x = level.bw_bt_list[level.bw_bt_k];
+        if (isdefined(level.bw_bt_x) && isdefined(level.bw_bt_x.bw_bt_pl) && level.bw_bt_x.bw_bt_pl == level.bw_bt_p)
+        {
+            level.bw_bt_cnt++;
+        }
+    }
+    level.bw_bt_new = [];
+    for (level.bw_bt_k = level.bw_kia_z; level.bw_bt_k < level.bw_bt_list.size; level.bw_bt_k++)
+    {
+        level.bw_bt_x = level.bw_bt_list[level.bw_bt_k];
+        if (!isdefined(level.bw_bt_x))
+        {
+            continue;
+        }
+        if (level.bw_bt_cnt >= 8 && isdefined(level.bw_bt_x.bw_bt_pl) && level.bw_bt_x.bw_bt_pl == level.bw_bt_p)
+        {
+            level.bw_bt_x delete();
+            level.bw_bt_cnt--;
+            continue;
+        }
+        level.bw_bt_new[level.bw_bt_new.size] = level.bw_bt_x;
+    }
+    level.bw_bt_new[level.bw_bt_new.size] = level.bw_bt_e;
+    level.bw_bt_list = level.bw_bt_new;
+}
+
+bw_bt_watch()
+{
+    for (;;)
+    {
+        wait 0.1;
+        foreach (bt in level.bw_bt_list)
+        {
+            if (isdefined(bt) && !isdefined(bt.bw_bt_go) && gettime() >= bt.bw_bt_at)
+            {
+                bt thread bw_bt_check();
+            }
+        }
+    }
+}
+
+// self = an armed mine
+bw_bt_check()
+{
+    foreach (zg in getaiarray(zm_utility::get_zombie_team()))
+    {
+        if (isdefined(zg) && isalive(zg) && distance2d(zg.origin, self.origin) < 180 && abs(zg.origin[2] - self.origin[2]) < 180 && sighttracepassed(self.origin + (level.bw_kia_z, level.bw_kia_z, 8), zg.origin + (level.bw_kia_z, level.bw_kia_z, 40), level.bw_kia_z, zg))
+        {
+            self.bw_bt_go = 1;
+            self thread bw_bt_jump();
+            return;
+        }
+    }
+}
+
+// self = the mine that was set off
+bw_bt_jump()
+{
+    self endon(#"death");
+    self.bw_bt_f = self.origin;
+    self moveto(self.origin + (level.bw_kia_z, level.bw_kia_z, 55), 0.7);
+    wait 0.7;
+    playfx(level.bw_bt_fx, self.origin, undefined, undefined, undefined, undefined, 1);
+    level.bw_bt_c = self.origin;
+    level.bw_bt_g = self.bw_bt_f;
+    level.bw_bt_o = self.bw_bt_pl;
+    if (isdefined(level.bw_bt_o))   // the owner left: no explosion damage, as BO3 removes a leaver's equipment
+    {
+        foreach (zg in getaiarray(zm_utility::get_zombie_team()))
+        {
+            if (isdefined(zg) && isalive(zg) && distance2d(zg.origin, level.bw_bt_g) < 180 && abs(zg.origin[2] - level.bw_bt_g[2]) < 110)
+            {
+                zg dodamage(1000 + level.bw_kib_rd * (100 + randomint(100)), level.bw_bt_c, level.bw_bt_o, level.bw_bt_o, "MOD_EXPLOSIVE");
+            }
+        }
+    }
+    self delete();
+}
+
+// 12-09 KINO-BETTY-413 (Claude 10): BO3 Kino's Bouncing Betty wall-buy (zm_theater map_ents: trigger struct claymore_purchase (-574, 1639.5, 33), display struct
+// wpn_t7_spider_mine_world at (-574, 1639.5, 28.5) yaw 180; BO3 price 1000). Kino frame (-67, -209, -88): display (-641, 1430.5, -59.5), trigger z -55.
+// The display model is the BO3 world model in the one-model zone bw_own_theater_betty (model bw_own_theater_betty_mine_world; no zone = no model = no row).
+// The thing sold is BO7's claymore-type equipment (NOT a jumping BO3 mine: the jump-then-explode behaviour is BO3 script): the first name of level.bw_kib_bl
+// that exists as a weapon AND gives an equipment ref (same calls as bw_kib_wallfrag). None = the model stands, nothing is sold, dvar bw_kbetty says why.
+// Pose tuning without a rebuild: dvars bw_kbetty_dx / _dy / _dz / _yaw (added to the display). Uses no host wallbuy slot.
+bw_kib_wallbetty(x, y, z, a, cost)
+{
+    level.bw_kib_kx = (x, y, z);          // KR003: the arguments live on level
+    level.bw_kib_ka = a;
+    level.bw_kib_kc = cost;
+    // 12-09 KINO-BETTY-461 (Claude 10): without the BO3 model a loaded stand-in can be named in bw_kbetty_model (empty = no row, as before)
+    level.bw_bt_md = "bw_own_theater_betty_mine_world";
+    if (!modelexists(level.bw_bt_md))
+    {
+        level.bw_bt_md = getdvar(@"bw_kbetty_model", "");
+    }
+    if (level.bw_bt_md == "" || !modelexists(level.bw_bt_md))
+    {
+        setdvar(@"bw_kbetty", "no bw_own_theater_betty zone (model missing): no Betty row");
+        return;
+    }
+    level.bw_m_mp = level.bw_m_mp + (getdvarfloat(@"bw_kbetty_dx", level.bw_kia_z), getdvarfloat(@"bw_kbetty_dy", level.bw_kia_z), getdvarfloat(@"bw_kbetty_dz", level.bw_kia_z));
+    level.bw_m_ma = level.bw_m_ma + (level.bw_kia_z, getdvarfloat(@"bw_kbetty_yaw", level.bw_kia_z), level.bw_kia_z);
+    bw_m_prop(level.bw_bt_md, level.bw_m_mp, level.bw_m_ma);
+    level.bw_m_mm = undefined;
+    level.bw_kib_fr = undefined;
+    level.bw_kib_fn = undefined;
+    level.bw_bt_scr = getdvarint(@"bw_kbetty_script", 1);
+    if (level.bw_bt_scr > level.bw_kia_z)
+    {
+        level.bw_kib_fr = level.bw_bt_scr;
+        level.bw_kib_fn = "the Blackwing script mine";
+    }
+    level.bw_kib_bl = strtok("sat_claymore sat_claymore_zm sat_eq_claymore sat_eq_claymore_zm sat_equip_claymore sat_proximity_mine sat_eq_proximity_mine sat_eq_mine_zm", " ");
+    foreach (bw_kib_bn in level.bw_kib_bl)
+    {
+        if (!isdefined(level.bw_kib_fr) && weaponexists(bw_kib_bn))
+        {
+            level.bw_kib_bm = bw_kib_bn;
+            level.bw_kib_fg = makeweapon(level.bw_kib_bm);
+            if (isdefined(level.bw_kib_fg) && !isnullweapon(level.bw_kib_fg))
+            {
+                level.bw_kib_fr = equipment_mp::getequipmentreffromweapon(level.bw_kib_fg);
+                if (isdefined(level.bw_kib_fr))
+                {
+                    level.bw_kib_fn = level.bw_kib_bm;
+                }
+            }
+        }
+    }
+    if (!isdefined(level.bw_kib_fr))
+    {
+        setdvar(@"bw_kbetty", "no claymore-type equipment name found: model only");
+        bw_x_say("k_betty", "model only: none of the claymore-type names is a weapon with an equipment ref");
+        return;
+    }
+    bw_kib_wall(level.bw_kib_kx[level.bw_kia_z], level.bw_kib_kx[1], level.bw_kib_kx[2], level.bw_kib_ka, 2);
+    level.bw_kia_e = spawn("script_model", level.bw_kib_q + (level.bw_kia_z, level.bw_kia_z, 50));
+    level.bw_kia_e setmodel("tag_origin");
+    level.bw_kia_e.bw_kib_fr = level.bw_kib_fr;
+    level.bw_kia_e.bw_kib_a = level.bw_kib_ka;
+    level.bw_kia_e.bw_kia_kind = "betty";
+    level.bw_kia_e.bw_bt_s = level.bw_bt_scr;
+    level.bw_kia_e.bw_kia_cost = level.bw_kib_kc;
+    level.bw_kia_e.bw_kib_nm = "Bouncing Betty";
+    level.bw_kia_made[level.bw_kia_made.size] = level.bw_kia_e;
+    level.bw_kia_mc[level.bw_kia_mc.size] = level.bw_kia_e;
+    setdvar(@"bw_kbetty", "betty wall-buy " + level.bw_kib_kc + " with " + level.bw_kib_fn);
+    bw_x_say("k_betty", "Betty wall-buy " + level.bw_kib_kc + " sells " + level.bw_kib_fn);
+    waitframe();
+}
+
+// 12-09 KINO-BOWIE-WALL-410 (Claude 10): BO3 Kino's Bowie Knife wall-buy (zm_theater map_ents: trigger struct bowie_upgrade, model struct
+// wpn_t7_zmb_knife_bowie_world, 3000 in the BO3 price table). The display is the rebuilt guns2's bw_g_bowie = that same BO3 world model; the wall
+// entity is the ordinary "wall" kind with the BO3 key "bowie" (so the give, the ammo/half-price rules and the box path are the SAME bo3guns code),
+// but it uses NO host wallbuy slot (like bw_kib_wallfrag). Built only when bw_g_bowie exists (old guns2 = no row, no error). bw_kib_kn marks it
+// for the before-payment checks above. Pose tuning without a rebuild: dvars bw_kbowie_dx / _dy / _dz / _yaw (added to the display, default none).
+bw_kib_wallknife(x, y, z, a, cost)
+{
+    level.bw_kib_kx = (x, y, z);          // KR003: the arguments live on level (bw_m_prop waits a frame)
+    level.bw_kib_ka = a;
+    level.bw_kib_kc = cost;
+    if (!modelexists("bw_g_bowie"))
+    {
+        setdvar(@"bw_kbowie", "no bw_g_bowie model (rebuilt guns2 not live): no Bowie row");
+        return;
+    }
+    level.bw_m_mp = level.bw_m_mp + (getdvarfloat(@"bw_kbowie_dx", level.bw_kia_z), getdvarfloat(@"bw_kbowie_dy", level.bw_kia_z), getdvarfloat(@"bw_kbowie_dz", level.bw_kia_z));
+    level.bw_m_ma = level.bw_m_ma + (level.bw_kia_z, getdvarfloat(@"bw_kbowie_yaw", level.bw_kia_z), level.bw_kia_z);
+    bw_m_prop("bw_g_bowie", level.bw_m_mp, level.bw_m_ma);
+    level.bw_m_mm = undefined;
+    bw_kib_wall(level.bw_kib_kx[level.bw_kia_z], level.bw_kib_kx[1], level.bw_kib_kx[2], level.bw_kib_ka, 2);
+    level.bw_kia_e = spawn("script_model", level.bw_kib_q + (level.bw_kia_z, level.bw_kia_z, 50));
+    level.bw_kia_e setmodel("tag_origin");
+    level.bw_kia_e.bw_kib_a = level.bw_kib_ka;
+    level.bw_kia_e.bw_kia_kind = "wall";
+    level.bw_kia_e.bw_kia_cost = level.bw_kib_kc;
+    level.bw_kia_e.bw_kib_rk = "bowie";
+    level.bw_kia_e.bw_kib_kn = 1;
+    level.bw_kia_e.bw_kib_nm = "Bowie Knife";
+    level.bw_kia_made[level.bw_kia_made.size] = level.bw_kia_e;
+    level.bw_kia_mc[level.bw_kia_mc.size] = level.bw_kia_e;
+    setdvar(@"bw_kbowie", "bowie wall-buy " + level.bw_kib_kc + " at " + level.bw_kib_q);
+    waitframe();
+}
+
+// 12-08 KINO-MACHINES-359 (Claude 10): BO3 Der Wunderfizz and GobbleGum machines. Code of runbook 2g ENGINE-MACHINES-013 (Claude 6, 12-07)
+// with the 2o WUNDERFIZZ-025 Wunderfizz (Claude 2, 12-07), from staged/wunderfizz025 (never live before).
+// Wunderfizz: engine-local, 1500 for one random STANDARD BO3 perk the player lacks (BO7 ids, as the own-map perk machines:
+//   Jugg, Quick Revive, Speed, Double Tap, Stamin-Up, Deadshot, PhD, Mule Kick = z_mod, Widow's Wine = y_mod), given
+//   with zombie_perks::give_perk. Never Blackwing's stat perks. Every perk owned = refused before payment, no charge.
+// GobbleGum: needs blackwing_menu gums on (level.bw_gum_on); gives one random gum via dvar bw_gum_cmd "give|random"
+//   (that command gives to the HOST only). Price 500 / 1000 / 2000 for the 1st / 2nd / 3rd gum a round, 3 a round
+//   (classic BO3 GobbleGum machine - documented gameplay, not source-verified). Gums off = "GobbleGum is off".
+bw_kib_machine(kind, x, y, z, name)
+{
+    level.bw_kia_e = spawn("script_model", level.bw_kib_o + (x, y, z));
+    if (!isdefined(level.bw_kia_e))
+    {
+        return;
+    }
+    level.bw_kia_e setmodel("tag_origin");
+    level.bw_kia_e.bw_kia_kind = kind;
+    level.bw_kia_e.bw_kia_cost = level.bw_kia_z;
+    level.bw_kia_e.bw_kib_nm = name;
+    level.bw_kia_made[level.bw_kia_made.size] = level.bw_kia_e;
+    level.bw_kia_mc[level.bw_kia_mc.size] = level.bw_kia_e;
+}
+
+// soft link check before any payment: 1 = usable now
+bw_kib_machok(m)
+{
+    level.bw_kib_mk = m.bw_kia_kind;
+    if (m.bw_kia_kind == "gum" && !istrue(level.bw_gum_on))
+    {
+        level.bw_kia_rs = "GobbleGum is off";
+        return level.bw_kia_z;
+    }
+    // AG note 2 (12-07): blackwing_menu gives gums to the host only -> refuse other players before payment
+    if (m.bw_kia_kind == "gum" && !level.bw_kia_p ishost())
+    {
+        level.bw_kia_rs = "GobbleGum: host only for now";
+        return level.bw_kia_z;
+    }
+    if (m.bw_kia_kind == "gum")
+    {
+        bw_kib_gumcount();
+        if (level.bw_kia_p.bw_kib_gn >= 3)
+        {
+            level.bw_kia_rs = "No more gums this round";
+            return level.bw_kia_z;
+        }
+    }
+    // WUNDERFIZZ-025: last check, on level.bw_kib_mk (no read of m after the call)
+    if (level.bw_kib_mk == "fizz" && bw_kib_fbw() < 1 && bw_kib_fizzpick() < 1)
+    {
+        level.bw_kia_rs = "You have every perk";
+        return level.bw_kia_z;
+    }
+    return 1;
+}
+
+bw_kib_gumcount()
+{
+    level.bw_kib_gr = level.bw_kia_z;
+    if (isdefined(level.bw_kib_rd))
+    {
+        level.bw_kib_gr = level.bw_kib_rd;
+    }
+    else if (isdefined(level.round_number))
+    {
+        level.bw_kib_gr = level.round_number;
+    }
+    if (!isdefined(level.bw_kia_p.bw_kib_gq) || level.bw_kia_p.bw_kib_gq != level.bw_kib_gr)
+    {
+        level.bw_kia_p.bw_kib_gq = level.bw_kib_gr;
+        level.bw_kia_p.bw_kib_gn = level.bw_kia_z;
+    }
+}
+
+bw_kib_gumprice()
+{
+    bw_kib_gumcount();
+    if (level.bw_kia_p.bw_kib_gn == 1)
+    {
+        return 1000;
+    }
+    if (level.bw_kia_p.bw_kib_gn >= 2)
+    {
+        return 2000;
+    }
+    return 500;
+}
+
+// 12-09 KINO-FIZZ-BWPOOL-416 (Claude 10, owner decision 12-09: "my Wunderfizz back"): 1 = this fizz rolls the BLACKWING perk pool (the ~216 stat perks of
+// the installed blackwing_menu) instead of BO3's 9 standard perks. Needs the menu running (its perk registry level.bw_p_count + its command loop,
+// level.bw_fizz_shop_until set at its init) and bw_enabled on; without the menu (friends' packs) this returns 0 and the old BO3 roll is used
+// automatically. Dvar bw_kfizz_pool 0 = BO3 stock roll, 1 (default) = Blackwing.
+bw_kib_fbw()
+{
+    return bw_kib_fbwp(level.bw_kia_p);
+}
+
+// REV 3 (owner 12-09: "the wonder fizz we put on Mars, we go up to it and it shows us the perk menu"): 0 = BO3 stock roll, 1 = Blackwing random roll
+// (menu command fizzroll), 2 = the menu's own Wunderfizz SHOP (the full perk list: pick a perk, buy, fizzstock) opened on use. Default 2 for the host,
+// 1 for a friend (the shop screen is opened by a dvar the HOST's Lua reads; a friend would get nothing, so a friend gets the roll).
+// Dvars: bw_kfizz_pool 0 = stock; bw_kfizz_shop 0 = roll for everybody (no menu screen).
+bw_kib_fbwp(pl)
+{
+    if (getdvarint("bw_kfizz_pool", 1) < 1 || getdvarint("bw_enabled", 1) < 1)
+    {
+        return level.bw_kia_z;
+    }
+    if (!isdefined(level.bw_fizz_shop_until) || !isdefined(level.bw_p_count) || level.bw_p_count < 1)
+    {
+        return level.bw_kia_z;
+    }
+    if (getdvarint("bw_kfizz_shop", 1) > level.bw_kia_z && isdefined(pl) && pl ishost())
+    {
+        return 2;
+    }
+    return 1;
+}
+
+// the menu's Wunderfizz shop on use (the menu's own mechanism, same as the stock-map machine and Blackwater Lake): level.bwl_wunderfizz = a struct at
+// this machine makes the menu's loop set bw_at_fizz and keep the shop player / 60 s window / Essence / stock dvars synced while the player stands
+// within 150 u; the dvar bw_fizz_shop_request (a new value) makes the host's Lua open the grid. The menu charges each perk itself (bw_buy_perk_idx).
+bw_kib_fizzshop()
+{
+    if (!isdefined(level.bwl_wunderfizz))
+    {
+        level.bwl_wunderfizz = spawnstruct();
+    }
+    level.bwl_wunderfizz.origin = level.bw_kib_fo;
+    level.bw_fizz_shop_player = level.bw_kia_p;
+    level.bw_fizz_shop_until = gettime() + 60000;
+    setdvar("bw_fizz_shop_request", "" + gettime());
+    level.bw_kia_rs = "Der Wunderfizz: Blackwing perk list";
+    bw_x_say("k_fizzbw", "shop opened for the host, pool " + level.bw_p_count + " | machine " + level.bw_kib_fo);
+}
+
+// the menu's own command "fizzroll" (same code as the stock-map Wunderfizz shop): it rolls ONE perk for level.bw_fizz_shop_player, prefers perks the
+// player does not own, else levels one up, never past Lv.6, charges its 1500 Essence itself (refuses with its own message when short or when the
+// perk limit is reached). The command must differ from the last one, so the time is appended.
+bw_kib_fizzbw()
+{
+    level.bw_fizz_shop_player = level.bw_kia_p;
+    level.bw_fizz_shop_until = gettime() + 60000;
+    level.bw_kib_fm0 = getdvar("bw_perks_msg");
+    setdvar("bw_perk_cmd", "fizzroll|" + gettime());
+    wait 1.5;
+    // what the menu said about the roll ("seq|Bought <perk> Lv.1 [dbg ..]" / "Upgraded <perk> -> Lv.N" / its refusal): shown to the buyer, nothing opens
+    level.bw_kia_rs = "Der Wunderfizz: Blackwing perk";
+    level.bw_kib_fm1 = getdvar("bw_perks_msg");
+    if (isdefined(level.bw_kib_fm1) && level.bw_kib_fm1 != "" && level.bw_kib_fm1 != level.bw_kib_fm0)
+    {
+        level.bw_kib_fmp = strtok(level.bw_kib_fm1, "|");
+        if (level.bw_kib_fmp.size > 1)
+        {
+            level.bw_kib_fmq = strtok(level.bw_kib_fmp[1], "[");
+            level.bw_kia_rs = "Der Wunderfizz: " + level.bw_kib_fmq[level.bw_kia_z];
+        }
+    }
+    bw_x_say("k_fizzbw", "fizzroll sent, pool " + level.bw_p_count + " | " + level.bw_kia_rs);
+}
+
+// WUNDERFIZZ-025: picks (before payment) one standard perk the buyer lacks into level.bw_kib_fpc; 0 = owns them all
+bw_kib_fizzpick()
+{
+    if (!isdefined(level.bw_kib_fpk))
+    {
+        level.bw_kib_fpk = strtok("specialty_juggernog,specialty_quickrevive,specialty_speedcola,specialty_d_mod,specialty_staminup,specialty_deadshot,specialty_phd_flopper,specialty_z_mod,specialty_y_mod", ",");
+        level.bw_kib_fpn = strtok("Juggernog,Quick Revive,Speed Cola,Double Tap,Stamin-Up,Deadshot Daiquiri,PhD Flopper,Mule Kick,Widow's Wine", ",");
+    }
+    level.bw_kib_fpl = [];
+    for (level.bw_kib_fpi = level.bw_kia_z; level.bw_kib_fpi < level.bw_kib_fpk.size; level.bw_kib_fpi++)
+    {
+        if (!istrue(level.bw_kia_p zombie_perks::has_perk(level.bw_kib_fpk[level.bw_kib_fpi])))
+        {
+            level.bw_kib_fpl[level.bw_kib_fpl.size] = level.bw_kib_fpi;
+        }
+    }
+    if (level.bw_kib_fpl.size < 1)
+    {
+        return level.bw_kia_z;
+    }
+    level.bw_kib_fpc = level.bw_kib_fpl[randomint(level.bw_kib_fpl.size)];
+    return 1;
+}
+
+bw_kib_usemachine(m)
+{
+    if (m.bw_kia_kind == "fizz")
+    {
+        if (level.bw_kib_f2 > 1)          // 416 rev 3: the menu's perk shop on use (host)
+        {
+            level.bw_kib_fo = m.origin;
+            bw_kib_fizzshop();
+            return;
+        }
+        if (level.bw_kib_f2 > level.bw_kia_z)          // 416: the Blackwing roll
+        {
+            bw_kib_fizzbw();
+            return;
+        }
+        level.bw_kia_p thread zombie_perks::give_perk(level.bw_kib_fpk[level.bw_kib_fpc], 1, level.bw_kia_z);
+        wait 2;
+        level.bw_kia_rs = "Der Wunderfizz: " + level.bw_kib_fpn[level.bw_kib_fpc];
+        return;
+    }
+    level.bw_kia_p.bw_kib_gn = level.bw_kia_p.bw_kib_gn + 1;
+    setdvar("bw_gum_cmd", "give|random");
+    level.bw_kia_rs = "GobbleGum";
+}
+
 // BO3's own guns (script zm_blackwing_bo3guns.gsc with a gun pack loaded): what hangs on this wall
 bw_kib_rgun(key)
 {
@@ -2001,6 +3082,47 @@ bw_kib_rhas(key)
     return level.bw_kia_z;
 }
 
+// 12-09 KINO-BOWIE-MELEE-415 (Claude 10): 1 = the player holds 3 or more primaries and none is the BO3 carrier gun (sat_sh_akita), so a BO3 give
+// would take the weapon in the hand
+bw_kib_pfull()
+{
+    level.bw_kib_pl = level.bw_kia_p getweaponslistprimaries();
+    if (!isdefined(level.bw_kib_pl) || level.bw_kib_pl.size < 3)
+    {
+        return level.bw_kia_z;
+    }
+    for (level.bw_kib_pi = level.bw_kia_z; level.bw_kib_pi < level.bw_kib_pl.size; level.bw_kib_pi++)
+    {
+        if (issubstr("" + getcompleteweaponname(level.bw_kib_pl[level.bw_kib_pi]), "sat_sh_akita"))
+        {
+            return level.bw_kia_z;
+        }
+    }
+    return 1;
+}
+
+// evidence for "my knife is gone" (results.json k_melee_pre / k_melee_post): the melee slot weapon, how many primaries, the current weapon
+bw_kib_mdiag(tag)
+{
+    level.bw_kib_mn = "undefined";
+    level.bw_kib_mw = level.bw_kia_p getweaponmeleeslot();
+    if (isdefined(level.bw_kib_mw))
+    {
+        level.bw_kib_mn = getcompleteweaponname(level.bw_kib_mw);
+    }
+    level.bw_kib_ml = level.bw_kia_p getweaponslistprimaries();
+    bw_x_say(tag, "melee slot " + level.bw_kib_mn + " | primaries " + level.bw_kib_ml.size + " | current " + getcompleteweaponname(level.bw_kia_p getcurrentweapon()));
+}
+
+bw_kib_mpost()
+{
+    wait 3;
+    if (isdefined(level.bw_kib_mpl) && isdefined(level.bw_kia_p) && level.bw_kia_p == level.bw_kib_mpl)
+    {
+        bw_kib_mdiag("k_melee_post");
+    }
+}
+
 bw_kib_rgive(pl, key)
 {
     pl.bw_rg_ask = key;
@@ -2027,6 +3149,19 @@ bw_kib_price(m, pl)
     {
         return 2500;
     }
+    // 12-08 KINO-MACHINES-359 (Claude 10): machine prices (2g/2o)
+    if (m.bw_kia_kind == "gum")
+    {
+        return bw_kib_gumprice();
+    }
+    if (m.bw_kia_kind == "fizz")
+    {
+        if (bw_kib_fbwp(pl) > 1)          // 416 rev 3: the menu's shop charges per perk, the head asks nothing
+        {
+            return level.bw_kia_z;
+        }
+        return 1500;
+    }
     return m.bw_kia_cost;
 }
 
@@ -2034,6 +3169,10 @@ bw_kib_wallbuy(m)
 {
     if (!isdefined(m.bw_kib_rk) || !bw_kib_rhas(m.bw_kib_rk))
     {
+        if (isdefined(m.bw_kib_old))
+        {
+            level.bw_kib_gold = 1;   // 12-08 GUN-STREAM-371 (Claude 10): the A/B control row gives on the old path
+        }
         bw_kib_givegun(m.bw_kib_w);
         return;
     }
@@ -2051,6 +3190,25 @@ bw_kib_wallbuy(m)
 bw_kib_rbox(m)
 {
     level.bw_kib_rl = [];
+    // 12-09 NACHT-CLASSIC-BOX-460: BO3 limit 1 (Thunder Gun, Wunderwaffe): not in the box while any player holds it. Nacht Classic only.
+    level.bw_kib_tg = undefined;
+    level.bw_kib_dg = undefined;
+    if (level.bw_own == "zm_prototype" && isdefined(level.bw_n_cls) && isdefined(level.bw_rg_own))
+    {
+        foreach (tp in level.players)
+        {
+            tp.bw_rg_ask = "thundergun";
+            if (tp [[ level.bw_rg_own ]]() > level.bw_kia_z)
+            {
+                level.bw_kib_tg = 1;
+            }
+            tp.bw_rg_ask = "dg2";
+            if (tp [[ level.bw_rg_own ]]() > level.bw_kia_z)
+            {
+                level.bw_kib_dg = 1;
+            }
+        }
+    }
     if (isdefined(level.bw_m_boxguns))
     {
         foreach (bk in strtok(level.bw_m_boxguns, " "))
@@ -2058,7 +3216,7 @@ bw_kib_rbox(m)
             level.bw_kia_p.bw_rg_ask = bk;
             // 12-07 KINO-BOXGUN-158 (Claude 2): bw_kib_roll setmodels "bw_g_" + key for every rolled key; a key without that
             // model in a pack must not roll. Here and not in bw_kib_rhas: rhas also gates BO3 wall guns, which use no bw_g_ model.
-            if (bw_kib_rhas(bk) && modelexists("bw_g_" + bk) && level.bw_kia_p [[ level.bw_rg_own ]]() < 1)
+            if (bw_kib_rhas(bk) && modelexists("bw_g_" + bk) && level.bw_kia_p [[ level.bw_rg_own ]]() < 1 && !(bk == "thundergun" && isdefined(level.bw_kib_tg)) && !(bk == "dg2" && isdefined(level.bw_kib_dg)))
             {
                 level.bw_kib_rl[level.bw_kib_rl.size] = bk;
             }
@@ -2073,7 +3231,189 @@ bw_kib_rbox(m)
     return true;
 }
 
+// 12-08 BOX-ROLL-391 (Claude 10, owner via Claude 1 "the box does not spin", "can be like BO7"): the roll is shown ABOVE the
+// box top (390's roll ran inside the closed one-piece BO3 box). Timings are dvars, to be matched to BO7's stock box.
+// bw_kbox_old 1 = 390's roll (bw_kib_roll0).
 bw_kib_roll(m, pl, gl)
+{
+    level.bw_kbx_m = m;   // KR003: the parameters are copied before any call
+    level.bw_kbx_p = pl;
+    level.bw_kbx_l = gl;
+    if (getdvar(@"bw_kbox_old", "") == "1")
+    {
+        bw_kib_roll0(level.bw_kbx_m, level.bw_kbx_p, level.bw_kbx_l);
+        return;
+    }
+    level.bw_kbx_cy = float(getdvar(@"bw_kbox_cyc", "4.5"));
+    level.bw_kbx_ri = float(getdvar(@"bw_kbox_rise", "30"));
+    level.bw_kbx_fl = float(getdvar(@"bw_kbox_flt", "12"));
+    level.bw_kbx_h = 40;
+    level.bw_kbx_hs = level.bw_kbx_m getboundshalfsize();
+    if (isdefined(level.bw_kbx_hs) && level.bw_kbx_hs[2] > 5 && level.bw_kbx_hs[2] < 60)
+    {
+        level.bw_kbx_h = level.bw_kbx_hs[2] * 2;
+    }
+    level.bw_kbx_b0 = level.bw_kbx_m.origin + (level.bw_kia_z, level.bw_kia_z, level.bw_kbx_h - 12);
+    level.bw_kbx_b1 = level.bw_kbx_m.origin + (level.bw_kia_z, level.bw_kia_z, level.bw_kbx_h + level.bw_kbx_ri);
+    // the use that reaches the move count shows the teddy (or nothing) instead of a gun, as BO3
+    level.bw_kbx_ted = undefined;
+    if (level.bw_kib_bu + 1 >= level.bw_kib_bm && level.bw_kib_bx.size > 1)
+    {
+        level.bw_kbx_ted = 1;
+    }
+    level.bw_kbx_k = level.bw_kbx_l[randomint(level.bw_kbx_l.size)];
+    level.bw_kbx_g = spawn("script_model", level.bw_kbx_b0);
+    level.bw_kbx_g notsolid();
+    level.bw_kbx_g.angles = (level.bw_kia_z, int(level.bw_kib_b1[4]), level.bw_kia_z);
+    level.bw_kbx_g setmodel("bw_g_" + level.bw_kbx_k);
+    if (isdefined(level.bw_kib_lf))
+    {
+        playfx(level.bw_kib_lf, level.bw_kbx_m.origin + (level.bw_kia_z, level.bw_kia_z, level.bw_kbx_h));
+    }
+    level.bw_kbx_g moveto(level.bw_kbx_b1, level.bw_kbx_cy * 0.7);
+    level.bw_kbx_s = "";
+    for (level.bw_kbx_i = level.bw_kia_z; level.bw_kbx_i < 40; level.bw_kbx_i++)
+    {
+        level.bw_kbx_w = 0.4;
+        if (level.bw_kbx_i < 20)
+        {
+            level.bw_kbx_w = 0.05;
+        }
+        else if (level.bw_kbx_i < 30)
+        {
+            level.bw_kbx_w = 0.1;
+        }
+        else if (level.bw_kbx_i < 35)
+        {
+            level.bw_kbx_w = 0.2;
+        }
+        else if (level.bw_kbx_i < 38)
+        {
+            level.bw_kbx_w = 0.3;
+        }
+        level.bw_kbx_w = level.bw_kbx_w * level.bw_kbx_cy / 4.7;
+        if (level.bw_kbx_w < 0.05)
+        {
+            level.bw_kbx_w = 0.05;
+        }
+        // never the same gun twice in a row (the keys are unique): the next index when the draw repeats the last one
+        level.bw_kbx_j = randomint(level.bw_kbx_l.size);
+        if (level.bw_kbx_l.size > 1 && level.bw_kbx_l[level.bw_kbx_j] == level.bw_kbx_s)
+        {
+            level.bw_kbx_j = (level.bw_kbx_j + 1) % level.bw_kbx_l.size;
+        }
+        if (level.bw_kbx_l.size > 2 && level.bw_kbx_i == 38 && level.bw_kbx_l[level.bw_kbx_j] == level.bw_kbx_k)
+        {
+            level.bw_kbx_j = (level.bw_kbx_j + 1) % level.bw_kbx_l.size;
+            if (level.bw_kbx_l[level.bw_kbx_j] == level.bw_kbx_s)
+            {
+                level.bw_kbx_j = (level.bw_kbx_j + 1) % level.bw_kbx_l.size;
+            }
+        }
+        level.bw_kbx_c = level.bw_kbx_l[level.bw_kbx_j];
+        if (level.bw_kbx_i == 39)
+        {
+            level.bw_kbx_c = level.bw_kbx_k;
+        }
+        if (isdefined(level.bw_kbx_g))
+        {
+            level.bw_kbx_g setmodel("bw_g_" + level.bw_kbx_c);
+        }
+        level.bw_kbx_s = level.bw_kbx_c;
+        wait level.bw_kbx_w;
+    }
+    if (isdefined(level.bw_kbx_ted))
+    {
+        bw_kbx_teddy();
+    }
+    else
+    {
+        bw_kbx_float();
+    }
+    if (isdefined(level.bw_kbx_g))
+    {
+        level.bw_kbx_g delete();
+    }
+    bw_x_say("k_box", "top " + level.bw_kbx_h + " pick " + level.bw_kbx_k + " " + getdvar(@"bw_box_st", ""));
+    wait 1;
+    level.bw_kbx_m.bw_kib_bz = undefined;
+    level.bw_kib_bu++;
+    if (level.bw_kib_bu >= level.bw_kib_bm && level.bw_kib_bx.size > 1)
+    {
+        if (isdefined(level.bw_kbx_p))
+        {
+            level.bw_kbx_p iprintlnbold("The box moves");
+        }
+        bw_kib_boxto();
+    }
+}
+
+// 391: the pick floats with the Hold USE prompt and sinks back into the box over bw_kbox_flt s (as BO3); taken = bw_rg_give
+bw_kbx_float()
+{
+    level.bw_kbx_got = level.bw_kia_z;
+    if (isdefined(level.bw_kbx_p))
+    {
+        bw_kib_rhas(level.bw_kbx_k);
+        level.bw_kbx_p iprintlnbold("Hold USE: " + level.bw_rg_nam[level.bw_kib_rj]);
+    }
+    if (isdefined(level.bw_kbx_g))
+    {
+        level.bw_kbx_g moveto(level.bw_kbx_b0, level.bw_kbx_fl);
+    }
+    level.bw_kbx_hh = level.bw_kia_z;
+    for (level.bw_kbx_i = level.bw_kia_z; level.bw_kbx_i < level.bw_kbx_fl * 10 && isdefined(level.bw_kbx_p) && !level.bw_kbx_got; level.bw_kbx_i++)
+    {
+        wait 0.1;
+        if (isalive(level.bw_kbx_p) && distance(level.bw_kbx_p.origin, level.bw_kbx_m.origin) < 100 && (level.bw_kbx_p usebuttonpressed() || isdefined(level.bw_kib_tst)))
+        {
+            level.bw_kbx_hh++;
+        }
+        else
+        {
+            level.bw_kbx_hh = level.bw_kia_z;
+        }
+        if (level.bw_kbx_hh > 2)
+        {
+            bw_kib_rgive(level.bw_kbx_p, level.bw_kbx_k);
+            level.bw_kbx_got = 1;
+        }
+    }
+    setdvar("bw_box_st", "box " + level.bw_kbx_k + " taken " + level.bw_kbx_got);
+}
+
+// 391: the move use: the teddy (level.bw_m_teddy when a pack loads one; none yet, Claude 7) or nothing; 950 back; it flies up
+bw_kbx_teddy()
+{
+    if (isdefined(level.bw_kbx_g))
+    {
+        if (isdefined(level.bw_m_teddy) && modelexists(level.bw_m_teddy))
+        {
+            level.bw_kbx_g setmodel(level.bw_m_teddy);
+        }
+        else
+        {
+            level.bw_kbx_g delete();
+        }
+    }
+    if (isdefined(level.bw_kbx_p))
+    {
+        level.bw_kbx_ess = level.bw_kbx_p namespace_c40c7bec6c50de09::function_8f0a9502ff7321a();
+        if (!isdefined(level.bw_kbx_ess))
+        {
+            level.bw_kbx_ess = level.bw_kia_z;
+        }
+        level.bw_kbx_p bw_kia_money(level.bw_kbx_ess + 950);
+    }
+    if (isdefined(level.bw_kbx_g))
+    {
+        level.bw_kbx_g moveto(level.bw_kbx_g.origin + (level.bw_kia_z, level.bw_kia_z, 400), 2);
+        wait 2;
+    }
+    setdvar("bw_box_st", "box teddy, 950 back");
+}
+
+bw_kib_roll0(m, pl, gl)
 {
     g = spawn("script_model", m.origin + (level.bw_kia_z, level.bw_kia_z, 4));
     g notsolid();
@@ -2162,7 +3502,8 @@ bw_kib_rstart()
 
 bw_kib_needpower(m)
 {
-    return m.bw_kia_kind == "cperk" || m.bw_kia_kind == "tele" || m.bw_kia_kind == "link" || m.bw_kia_kind == "trap" || m.bw_kia_kind == "pap" || (m.bw_kia_kind == "nperk" && m.bw_kib_pk != "specialty_quickrevive");
+    // 12-08 KINO-MACHINES-359 (Claude 10): + "fizz" (BO3's Der Wunderfizz waits for the power; documented gameplay, not source-verified for zm_theater)
+    return m.bw_kia_kind == "fizz" || m.bw_kia_kind == "cperk" || m.bw_kia_kind == "tele" || m.bw_kia_kind == "link" || m.bw_kia_kind == "trap" || m.bw_kia_kind == "pap" || (m.bw_kia_kind == "ndoor" && isdefined(m.bw_kib_epw)) || (m.bw_kia_kind == "nperk" && m.bw_kib_pk != "specialty_quickrevive");
 }
 
 bw_kib_cash()
@@ -2180,13 +3521,13 @@ bw_kib_cash()
 bw_x_lhandle(e)
 {
     level.bw_x_le = e;
-    if (!isdefined(level.bw_x_le) || level.bw_x_le.bw_kib_md != "p7_zm_der_trap_control_box" || !modelexists("p7_zm_der_trap_control_handle"))
+    if (!isdefined(level.bw_x_le) || level.bw_x_le.bw_kib_md != "bw_own_theater_things_der_trap_control_box" || !modelexists("bw_own_theater_things_der_trap_control_handle"))
     {
         return;
     }
     level.bw_x_lh = spawn("script_model", level.bw_x_le.origin + AnglesToForward(level.bw_x_le.angles) * 11 - AnglesToRight(level.bw_x_le.angles) * 1.6);
     level.bw_x_lh.angles = level.bw_x_le.angles;
-    level.bw_x_lh setmodel("p7_zm_der_trap_control_handle");
+    level.bw_x_lh setmodel("bw_own_theater_things_der_trap_control_handle");
     level.bw_kia_made[level.bw_kia_made.size] = level.bw_x_lh;
 }
 
@@ -2198,7 +3539,7 @@ bw_x_lpieces(hang, yaw, drop)
     level.bw_x_ld = drop;
     level.bw_x_la = (level.bw_kia_z, yaw - 90, level.bw_kia_z);
     level.bw_x_lc = level.bw_kib_o + hang - (cos(yaw), sin(yaw), level.bw_kia_z) * 4;
-    if (!modelexists("p7_zm_der_teleporter_mf_ladder"))
+    if (!modelexists("bw_own_theater_things_der_teleporter_mf_ladder"))
     {
         return;
     }
@@ -2207,7 +3548,7 @@ bw_x_lpieces(hang, yaw, drop)
     {
         level.bw_kia_e = spawn("script_model", level.bw_x_lc + (level.bw_kia_z, level.bw_kia_z, level.bw_x_li * 50.5) - AnglesToRight(level.bw_x_la) * 80.2 - AnglesToUp(level.bw_x_la) * 122.1);
         level.bw_kia_e.angles = level.bw_x_la;
-        level.bw_kia_e setmodel("p7_zm_der_teleporter_mf_ladder");
+        level.bw_kia_e setmodel("bw_own_theater_things_der_teleporter_mf_ladder");
         level.bw_kia_e hide();
         level.bw_x_lp[level.bw_x_lp.size] = level.bw_kia_e;
         level.bw_kia_made[level.bw_kia_made.size] = level.bw_kia_e;
@@ -2265,6 +3606,18 @@ bw_kib_use(m)
         level.bw_kia_rs = m.bw_kib_nm;
         return;
     }
+    if (m.bw_kia_kind == "knlink")
+    {
+        // 12-08 KINO-NACHT-LINK-318: a bought link door: free teleport between Kino and Nacht
+        level.bw_kia_p setorigin(m.bw_x_to);
+        level.bw_kia_p setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+        level.bw_kia_p.bw_f_at = undefined;
+        level.bw_kia_p.bw_x_gp = undefined;
+        level.bw_kia_p.bw_f_gp = undefined;
+        level.bw_kia_p.bw_lk_n = m.bw_lk_to_n;
+        level.bw_kia_rs = m.bw_kib_nm;
+        return;
+    }
     if (m.bw_kia_kind == "exit")
     {
         // 12-06 owner "add the ladder so I can leave Kino for Ashes": down to the host's ground / back up into our map
@@ -2306,14 +3659,75 @@ bw_kib_use(m)
         bw_x_link(m);
         return;
     }
+    // GIANT-TELEPORTERS-2AD: the gate only exists where the map sets level.bw_gl_need (Giant); fail-safe clears it
+    if (m.bw_kia_kind == "pap" && isdefined(level.bw_gl_need) && !isdefined(level.bw_gl_pap))
+    {
+        level.bw_kia_rs = "Link the teleporters to the Mainframe first";
+        return;
+    }
+    if ((m.bw_kia_kind == "gpad" || m.bw_kia_kind == "gcore") && bw_gl_use(m) < 1)
+    {
+        return;
+    }
     if (m.bw_kia_kind == "trap" && isdefined(level.bw_x_b) && isdefined(level.bw_x_b[m.bw_kib_pk]))
     {
         level.bw_kia_rs = "The trap cools down";
         return;
     }
+    // WALLSTRICT-1213 (Codex finding 9): a slot that carries a BO3 weapon key sells that weapon or nothing. When the
+    // Blackwing model is not registered the row used to fall through to the host fallback id, which is how both
+    // pistol slots came to sell an SMG. bw_wall_strict 0 restores the old behaviour for a session.
+    if (m.bw_kia_kind == "wall" && isdefined(m.bw_kib_rk) && !bw_kib_rhas(m.bw_kib_rk) && getdvarint(@"bw_wall_strict", 1) == 1)
+    {
+        level.bw_kia_rs = m.bw_kib_nm + ": BO3 weapon not loaded";
+        return;
+    }
+    // 12-08 KINO-MACHINES-359 (Claude 10): machine checks before any payment (2g/2o)
+    if ((m.bw_kia_kind == "fizz" || m.bw_kia_kind == "gum") && bw_kib_machok(m) < 1)
+    {
+        return;
+    }
+    // 12-09 KINO-BETTY-461 (Claude 10): the script Betty is bought once (refilled each round): refuse before payment
+    if (m.bw_kia_kind == "betty" && isdefined(level.bw_kia_p.bw_bt_own))
+    {
+        level.bw_kia_rs = "You already have Bouncing Betties";
+        return;
+    }
+    // 12-09 KINO-BOWIE-WALL-410 (Claude 10): the Bowie wall-buy sells only the BO3 knife: refuse BEFORE payment when its key is not
+    // registered (no bo3guns script / gun pack) or the player already has it (BO3's Bowie is bought once)
+    if (isdefined(m.bw_kib_kn))
+    {
+        if (!bw_kib_rhas(m.bw_kib_rk))
+        {
+            level.bw_kia_rs = m.bw_kib_nm + ": not available";
+            return;
+        }
+        level.bw_kia_p.bw_rg_ask = m.bw_kib_rk;
+        if (isdefined(level.bw_rg_own) && (level.bw_kia_p [[ level.bw_rg_own ]]()) > level.bw_kia_z)
+        {
+            level.bw_kia_rs = "You already have the " + m.bw_kib_nm;
+            return;
+        }
+        // 12-09 KINO-BOWIE-MELEE-415 (Claude 10, owner: "why does the bowie knife replace my weapons"): the bo3guns give takes the weapon in the
+        // hand when the player already holds 3 primaries and no BO3 carrier gun. Refuse BEFORE payment with a hint instead (a BO3 gun already
+        // in the hand is not counted: the give then swaps it through the bag, never a BO7 gun). Switch off: dvar bw_kbowie_full 1 = old behaviour.
+        if (getdvarint(@"bw_kbowie_full", level.bw_kia_z) < 1 && bw_kib_pfull() > level.bw_kia_z)
+        {
+            level.bw_kia_rs = m.bw_kib_nm + ": drop a weapon first, it would replace the one in your hand";
+            return;
+        }
+        bw_kib_mdiag("k_melee_pre");
+        level.bw_kib_mpl = level.bw_kia_p;
+        level thread bw_kib_mpost();
+    }
     if (isdefined(m.bw_kib_bz))
     {
         return;
+    }
+    level.bw_kib_f2 = level.bw_kia_z;          // 416: 1 = this fizz buy is the Blackwing roll (set before any call that could hide m)
+    if (m.bw_kia_kind == "fizz")
+    {
+        level.bw_kib_f2 = bw_kib_fbw();
     }
     bw_kib_cash();
     level.bw_kib_pr = bw_kib_price(m, level.bw_kia_p);
@@ -2323,7 +3737,8 @@ bw_kib_use(m)
         level.bw_kia_ne = 1;
         return;
     }
-    if (level.bw_kib_pr > level.bw_kia_z)
+    // 12-09 KINO-FIZZ-BWPOOL-416: the Blackwing roll charges its own 1500 (blackwing_menu bw_wunderfizz_roll): the head only checks the cash above
+    if (level.bw_kib_pr > level.bw_kia_z && level.bw_kib_f2 < 1)
     {
         level.bw_kia_p bw_kia_money(level.bw_kia_ess - level.bw_kib_pr);
     }
@@ -2349,6 +3764,13 @@ bw_kib_use(m)
             level.bw_x_lad = 1;
         }
     }
+    else if (m.bw_kia_kind == "knbuy")
+    {
+        // 12-08 KINO-NACHT-LINK-318: paid once; from now on the door is a free teleport
+        m.bw_kia_kind = "knlink";
+        m.bw_kia_cost = level.bw_kia_z;
+        level.bw_kia_rs = m.bw_kib_nm;
+    }
     else if (m.bw_kia_kind == "npower")
     {
         bw_kib_power();
@@ -2362,6 +3784,29 @@ bw_kib_use(m)
         }
         bw_kib_opendoor(m);
     }
+    else if (m.bw_kia_kind == "fizz" || m.bw_kia_kind == "gum")
+    {
+        bw_kib_usemachine(m);   // 12-08 KINO-MACHINES-359 (Claude 10)
+    }
+    else if (m.bw_kia_kind == "frag")
+    {
+        // 12-08 KINO-FIX-357 F3 (Claude 10): BO7's frag as lethal equipment, refilled to 4 (bw_kib_wallfrag)
+        level.bw_kia_p equipment_mp::giveequipment(m.bw_kib_fr, "primary");
+        level.bw_kia_p equipment_mp::setequipmentammo(m.bw_kib_fr, 4);
+        level.bw_kia_rs = m.bw_kib_nm;
+    }
+    else if (m.bw_kia_kind == "betty" && isdefined(m.bw_bt_s) && m.bw_bt_s > level.bw_kia_z)
+    {
+        bw_bt_buy();
+        level.bw_kia_rs = "Bouncing Betty x2: plant with action slot 4";
+    }
+    else if (m.bw_kia_kind == "betty")
+    {
+        // 12-09 KINO-BETTY-413 (Claude 10): BO7's claymore-type equipment as the Bouncing Betty, 2 like BO3's wall buy (bw_kib_wallbetty)
+        level.bw_kia_p equipment_mp::giveequipment(m.bw_kib_fr, "primary");
+        level.bw_kia_p equipment_mp::setequipmentammo(m.bw_kib_fr, 2);
+        level.bw_kia_rs = m.bw_kib_nm;
+    }
     else if (m.bw_kia_kind == "wall")
     {
         bw_kib_wallbuy(m);
@@ -2369,6 +3814,11 @@ bw_kib_use(m)
     else if (m.bw_kia_kind == "tele")
     {
         level thread bw_kib_tele(level.bw_kia_p);
+        level.bw_kia_rs = "Teleporter";
+    }
+    else if (m.bw_kia_kind == "gpad")
+    {
+        level thread bw_gl_tele(level.bw_kia_p, m);
         level.bw_kia_rs = "Teleporter";
     }
     else if (m.bw_kia_kind == "trap")
@@ -2400,8 +3850,19 @@ bw_kib_use(m)
 
 bw_kib_power()
 {
+    if (isdefined(level.bw_lk_b))
+    {
+        return;   // 12-08 KINO-NACHT-LINK-318: Nacht built in a Kino session does not switch Kino's power on
+    }
     level.bw_kia_pwr = 1;
     bw_kie_snd("curtain");
+    if (isdefined(level.bw_kib_cu))
+    {
+        // 12-08 KINO-STAGE-371 (Claude 10): the curtain goes up into the fly loft (a stand-in for BO3's fxanim)
+        level.bw_kib_cu moveto(level.bw_kib_cu.origin + (level.bw_kia_z, level.bw_kia_z, 400), 3, 0.5, 0.5);
+        setdvar(@"bw_kcurt", "curtain opened");
+        level.bw_kib_cu = undefined;
+    }
     for (level.bw_kib_i = level.bw_kia_z; level.bw_kib_i < level.bw_kia_mc.size; level.bw_kib_i++)
     {
         if (isdefined(level.bw_kia_mc[level.bw_kib_i]) && isdefined(level.bw_kia_mc[level.bw_kib_i].bw_kib_sc))
@@ -2464,8 +3925,13 @@ bw_kib_tele(pl)
         level.bw_x_go = level.bw_kib_o + level.bw_x_to;
     }
     bw_x_moveset(level.bw_x_tos, level.bw_x_go, level.bw_x_toy);
-    wait 30;
-    if (isdefined(level.bw_x_f) && level.bw_x_f.size > level.bw_kia_z && randomint(100) < 60)
+    wait 25;
+    bw_x_papwarn();   // 12-08 KINO-PAP-ASHES-389: 5 s warning + teleporter fx (Claude 1, classic Kino)
+    wait 5;
+    bw_x_papall();   // 12-08 KINO-PAP-ASHES-389: everybody in the projector room goes, not only the group
+    // 12-08 KINO-MACHINES-359 (Claude 10), KINO-FIX-357 F2 (b): bw_x_fskip (Kino) = no film-room detour until the rooms have a coll floor;
+    // dvar bw_kfilm 1 brings it back. The detour code stays as it was.
+    if (isdefined(level.bw_x_f) && level.bw_x_f.size > level.bw_kia_z && randomint(100) < 60 && (!isdefined(level.bw_x_fskip) || getdvar(@"bw_kfilm", "") == "1"))
     {
         level.bw_x_fg = level.bw_kib_o + level.bw_x_f[randomint(level.bw_x_f.size)];
         bw_x_film(level.bw_x_fg);
@@ -2518,6 +3984,116 @@ bw_x_moveset(list, def, yaw)
         if (isdefined(tp) && isalive(tp) && isdefined(level.bw_x_yw))
         {
             tp setplayerangles((level.bw_kia_z, level.bw_x_yw, level.bw_kia_z));
+        }
+    }
+}
+
+// 12-08 KINO-PAP-ASHES-389 (Claude 10): is p (world) inside one of the projector-room rectangles level.bw_x_pb0[i]..pb1[i] (map frame)?
+bw_x_inpap(p)
+{
+    if (!isdefined(level.bw_x_pb0))
+    {
+        return level.bw_kia_z;
+    }
+    level.bw_x_pq = p - level.bw_kib_o;
+    for (level.bw_x_pbi = level.bw_kia_z; level.bw_x_pbi < level.bw_x_pb0.size; level.bw_x_pbi++)
+    {
+        if (level.bw_x_pq[level.bw_kia_z] > level.bw_x_pb0[level.bw_x_pbi][level.bw_kia_z] && level.bw_x_pq[level.bw_kia_z] < level.bw_x_pb1[level.bw_x_pbi][level.bw_kia_z] && level.bw_x_pq[1] > level.bw_x_pb0[level.bw_x_pbi][1] && level.bw_x_pq[1] < level.bw_x_pb1[level.bw_x_pbi][1] && level.bw_x_pq[2] > level.bw_x_pb0[level.bw_x_pbi][2] && level.bw_x_pq[2] < level.bw_x_pb1[level.bw_x_pbi][2])
+        {
+            return 1;
+        }
+    }
+    return level.bw_kia_z;
+}
+
+// 389, owner "zombies spawn in the PaP room": BO3 has no spawner in Kino's projector room; a spawn spot in its box is dropped
+bw_x_nopap()
+{
+    if (isdefined(level.bw_kib_sg) && bw_x_inpap(level.bw_kib_sg))
+    {
+        level.bw_kib_sg = undefined;
+        level.bw_x_npn++;
+        setdvar(@"bw_kpap_ns", "spawns kept out of the projector room: " + level.bw_x_npn);
+    }
+}
+
+// 389, owner "teleport me and anyone out": the return takes every living player in the projector room, not only the group
+bw_x_papall()
+{
+    foreach (tp in level.players)
+    {
+        level.bw_x_pv = tp;   // KR003: read after the bw_x_inpap call from a level var
+        if (!isdefined(level.bw_x_pv) || !isalive(level.bw_x_pv) || !bw_x_inpap(level.bw_x_pv.origin))
+        {
+            continue;
+        }
+        level.bw_x_pin = undefined;
+        foreach (gp in level.bw_x_g)
+        {
+            if (isdefined(gp) && gp == level.bw_x_pv)
+            {
+                level.bw_x_pin = 1;
+            }
+        }
+        if (!isdefined(level.bw_x_pin))
+        {
+            level.bw_x_g[level.bw_x_g.size] = level.bw_x_pv;
+        }
+    }
+}
+
+// 389, Claude 1 "a short warning/fx before the teleport": 5 s before the return everyone who goes gets a message and the teleporter fx
+bw_x_papwarn()
+{
+    bw_x_papall();
+    foreach (tp in level.bw_x_g)
+    {
+        level.bw_x_pwr = tp;   // KR003: read after the iprintlnbold call from a level var
+        if (isdefined(level.bw_x_pwr) && isalive(level.bw_x_pwr))
+        {
+            level.bw_x_pwr iprintlnbold("Teleporting out in 5 seconds");
+            playfx(level.bw_x_fe, level.bw_x_pwr.origin + (level.bw_kia_z, level.bw_kia_z, 40), undefined, undefined, undefined, undefined, 1);
+        }
+    }
+}
+
+// 389: a player in the projector room while no teleporter cycle runs (got there another way) goes to the start room after 30 s
+bw_x_papwatch()
+{
+    level endon("game_ended");
+    while (true)
+    {
+        wait 1;
+        foreach (tp in level.players)
+        {
+            level.bw_x_pw = tp;   // KR003: read after the bw_x_inpap call from a level var
+            if (!isdefined(level.bw_x_pw))
+            {
+                continue;
+            }
+            if (!isalive(level.bw_x_pw) || isdefined(level.bw_kib_tb) || isdefined(level.bw_x_pw.bw_a_at) || !bw_x_inpap(level.bw_x_pw.origin))
+            {
+                level.bw_x_pw.bw_x_pt = undefined;
+                level.bw_x_pw.bw_x_pwn = undefined;
+                continue;
+            }
+            if (!isdefined(level.bw_x_pw.bw_x_pt))
+            {
+                level.bw_x_pw.bw_x_pt = gettime();
+            }
+            if (gettime() - level.bw_x_pw.bw_x_pt > 25000 && !isdefined(level.bw_x_pw.bw_x_pwn))
+            {
+                level.bw_x_pw.bw_x_pwn = 1;
+                level.bw_x_pw iprintlnbold("Teleporting out in 5 seconds");
+                playfx(level.bw_x_fe, level.bw_x_pw.origin + (level.bw_kia_z, level.bw_kia_z, 40), undefined, undefined, undefined, undefined, 1);
+            }
+            if (gettime() - level.bw_x_pw.bw_x_pt > 30000)
+            {
+                level.bw_x_pw.bw_x_pt = undefined;
+                level.bw_x_pw.bw_x_pwn = undefined;
+                setdvar(@"bw_kpap_out", "sent out of the projector room at " + gettime());
+                level thread bw_a_hold(level.bw_x_pw, level.bw_kib_start);
+            }
         }
     }
 }
@@ -2633,9 +4209,335 @@ bw_x_trap(m)
     level.bw_x_b[m.bw_kib_pk] = undefined;
 }
 
+// 12-09 ZOMBIE-MOVE-396 (Claude 10): BO3's walk / run / sprint mix per zombie, the last zombie's sprint and window attack
+// spots with a timed tear. Every value below is a dvar or settings-file key; "old" restores 394 (see make396.py).
+bw_z3_round()
+{
+    if (!isdefined(level.bw_z3_so))
+    {
+        level.bw_z3_so = [];
+        level.bw_z3_ch = [];
+    }
+    level.bw_z3_on = undefined;
+    level.bw_z3_win = undefined;
+    level.bw_z3_nw = level.bw_kia_z;
+    level.bw_z3_nr = level.bw_kia_z;
+    level.bw_z3_ns = level.bw_kia_z;
+    level.bw_z3_ln = level.bw_kia_z;
+    level.bw_z3_wn = level.bw_kia_z;
+    level.bw_z3_wq = level.bw_kia_z;
+    level.bw_z3_wqn = level.bw_kia_z;
+    level.bw_z3_wt = level.bw_kia_z;
+    level.bw_z3_wsn = level.bw_kia_z;
+    level.bw_z3_wo = level.bw_kia_z;
+    level.bw_z3_wm = level.bw_kia_z;
+    level.bw_z3_g = getdvar(@"bw_zmix", "");
+    if (level.bw_z3_g == "" && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_zmix"]))
+    {
+        level.bw_z3_g = level.bw_cfg["bw_zmix"];
+    }
+    level.bw_z3_mx = level.bw_z3_g;
+    level.bw_z3_g = getdvar(@"bw_zwin", "");
+    if (level.bw_z3_g == "" && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_zwin"]))
+    {
+        level.bw_z3_g = level.bw_cfg["bw_zwin"];
+    }
+    level.bw_z3_wx = level.bw_z3_g;
+    level.bw_z3_g = getdvar(@"bw_zv_walk", "");
+    if (level.bw_z3_g == "" && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_zv_walk"]))
+    {
+        level.bw_z3_g = level.bw_cfg["bw_zv_walk"];
+    }
+    level.bw_z3_vw = 90;
+    if (isdefined(level.bw_own) && level.bw_own == "zm_theater")
+    {
+        level.bw_z3_vw = 38;   // 475: BO3 walk anim speed (Kino); dvar bw_zv_walk 90 = old
+    }
+    if (level.bw_z3_g != "")
+    {
+        level.bw_z3_vw = int(level.bw_z3_g);
+    }
+    if (level.bw_z3_vw < 30)
+    {
+        level.bw_z3_vw = 30;
+    }
+    if (level.bw_z3_vw > 320)
+    {
+        level.bw_z3_vw = 320;
+    }
+    level.bw_z3_g = getdvar(@"bw_zv_run", "");
+    if (level.bw_z3_g == "" && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_zv_run"]))
+    {
+        level.bw_z3_g = level.bw_cfg["bw_zv_run"];
+    }
+    level.bw_z3_vr = 150;
+    if (level.bw_z3_g != "")
+    {
+        level.bw_z3_vr = int(level.bw_z3_g);
+    }
+    if (level.bw_z3_vr < 40)
+    {
+        level.bw_z3_vr = 40;
+    }
+    if (level.bw_z3_vr > 320)
+    {
+        level.bw_z3_vr = 320;
+    }
+    level.bw_z3_g = getdvar(@"bw_zv_sprint", "");
+    if (level.bw_z3_g == "" && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_zv_sprint"]))
+    {
+        level.bw_z3_g = level.bw_cfg["bw_zv_sprint"];
+    }
+    level.bw_z3_vs = 190;
+    if (level.bw_z3_g != "")
+    {
+        level.bw_z3_vs = int(level.bw_z3_g);
+    }
+    if (level.bw_z3_vs < 40)
+    {
+        level.bw_z3_vs = 40;
+    }
+    if (level.bw_z3_vs > 320)
+    {
+        level.bw_z3_vs = 320;
+    }
+    level.bw_z3_g = getdvar(@"bw_zwin_t", "");
+    if (level.bw_z3_g == "" && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_zwin_t"]))
+    {
+        level.bw_z3_g = level.bw_cfg["bw_zwin_t"];
+    }
+    level.bw_z3_tm = 1500;
+    if (level.bw_z3_g != "")
+    {
+        level.bw_z3_tm = int(level.bw_z3_g);
+    }
+    if (level.bw_z3_tm < 300)
+    {
+        level.bw_z3_tm = 300;
+    }
+    if (level.bw_z3_tm > 2000)
+    {
+        level.bw_z3_tm = 2000;
+    }
+    level.bw_z3_g = getdvar(@"bw_zwin_n", "");
+    if (level.bw_z3_g == "" && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_zwin_n"]))
+    {
+        level.bw_z3_g = level.bw_cfg["bw_zwin_n"];
+    }
+    level.bw_z3_nsp = 3;
+    if (level.bw_z3_g != "")
+    {
+        level.bw_z3_nsp = int(level.bw_z3_g);
+    }
+    if (level.bw_z3_nsp < 1)
+    {
+        level.bw_z3_nsp = 1;
+    }
+    if (level.bw_z3_nsp > 4)
+    {
+        level.bw_z3_nsp = 4;
+    }
+    level.bw_z3_ts = level.bw_z3_tm * 0.001;
+    if (level.bw_z3_mx != "old" && !isdefined(level.bw_x_dr) && !isdefined(level.bw_x_st))
+    {
+        level.bw_z3_on = 1;
+        level.bw_z3_s = 4 * (level.bw_kib_rd - 1);   // BO3: level.zombie_move_speed = 4 x the finished round
+        if (level.bw_kib_rd < 2)
+        {
+            level.bw_z3_s = 1;
+        }
+    }
+    // 12-09 NACHT-CLASSIC-M1911-406 (Claude 5, Claude 1 decision): the window attack spots / timed tear (396) were tuned on Kino's windows. Nacht's
+    // are unverified, so on Nacht the old tear stays until bw_zwin is set to 1 (dvar or settings key). Kino and every other map: unchanged.
+    if (level.bw_z3_wx != "old" && (!isdefined(level.bw_own) || level.bw_own != "zm_prototype" || level.bw_z3_wx == "1"))
+    {
+        level.bw_z3_win = 1;
+    }
+}
+
+// the spawned zombie (level.bw_kib_a) draws its class: BO3 set_run_speed, rand = randomintrange(speed, speed + 35)
+bw_z3_draw()
+{
+    level.bw_z3_r = randomintrange(level.bw_z3_s, level.bw_z3_s + 35);
+    if (level.bw_z3_r > 70)
+    {
+        level.bw_kib_a.bw_z3_c = 3;
+        level.bw_kib_a.bw_a_sp = level.bw_z3_vs;
+        level.bw_z3_ns++;
+    }
+    else if (level.bw_z3_r > 35)
+    {
+        level.bw_kib_a.bw_z3_c = 2;
+        level.bw_kib_a.bw_a_sp = level.bw_z3_vr;
+        level.bw_z3_nr++;
+    }
+    else
+    {
+        level.bw_kib_a.bw_z3_c = 1;
+        level.bw_kib_a.bw_a_sp = level.bw_z3_vw;
+        level.bw_z3_nw++;
+    }
+}
+
+// BO3 zombie_speed_up: rounds 4-9, the last living zombie of the round (nothing left to spawn) sprints
+bw_z3_last()
+{
+    if (!isdefined(level.bw_z3_on) || level.bw_kib_rd < 4 || level.bw_kib_rd > 9 || level.bw_kib_left > level.bw_kia_z || level.bw_kib_in != 1 || level.bw_y_in > level.bw_kia_z)
+    {
+        return;
+    }
+    level.bw_z3_lz = level.bw_kib_zs[level.bw_kia_z];
+    if (!isdefined(level.bw_z3_lz) || !isalive(level.bw_z3_lz) || isdefined(level.bw_z3_lz.bw_z3_ls))
+    {
+        return;
+    }
+    level.bw_z3_lz.bw_z3_ls = 1;
+    level.bw_z3_lz.bw_a_sp = level.bw_z3_vs;
+    level.bw_z3_ln++;
+}
+
+// round log: class counts and window stats
+bw_z3_log()
+{
+    if (isdefined(level.bw_z3_on))
+    {
+        bw_x_say("k_zmix_r" + level.bw_kib_rd, "round " + level.bw_kib_rd + " | BO3 speed " + level.bw_z3_s + " | walk " + level.bw_z3_nw + " run " + level.bw_z3_nr + " sprint " + level.bw_z3_ns + " | last-zombie sprints " + level.bw_z3_ln + " | speeds " + level.bw_z3_vw + "/" + level.bw_z3_vr + "/" + level.bw_z3_vs);
+    }
+    if (isdefined(level.bw_z3_win) && level.bw_z3_wn > level.bw_kia_z)
+    {
+        level.bw_z3_aq = level.bw_kia_z;
+        if (level.bw_z3_wqn > level.bw_kia_z)
+        {
+            level.bw_z3_aq = int(level.bw_z3_wq / level.bw_z3_wqn);
+        }
+        level.bw_z3_at = level.bw_kia_z;
+        if (level.bw_z3_wsn > level.bw_kia_z)
+        {
+            level.bw_z3_at = int(level.bw_z3_wt / level.bw_z3_wsn);
+        }
+        bw_x_say("k_zwin_r" + level.bw_kib_rd, "round " + level.bw_kib_rd + " | at a boarded window " + level.bw_z3_wn + " | queued " + level.bw_z3_wqn + " (avg " + level.bw_z3_aq + " ms) | avg tear " + level.bw_z3_at + " ms | windows opened " + level.bw_z3_wo + " | most spots busy " + level.bw_z3_wm + " | step " + level.bw_z3_tm + " ms, spots " + level.bw_z3_nsp);
+    }
+}
+
+// a zombie (self) takes the first free attack spot of its window: level.bw_z3_so[window * 4 + k]; a dead or deleted holder frees it
+bw_z3_take()
+{
+    level.bw_z3_busy = level.bw_kia_z;
+    for (self.bw_z3_k = level.bw_kia_z; self.bw_z3_k < level.bw_z3_nsp; self.bw_z3_k++)
+    {
+        level.bw_z3_oc = level.bw_z3_so[self.bw_z3_w * 4 + self.bw_z3_k];
+        if (isdefined(level.bw_z3_oc) && isalive(level.bw_z3_oc))
+        {
+            level.bw_z3_busy++;
+            continue;
+        }
+        self.bw_z3_ix = self.bw_z3_w * 4 + self.bw_z3_k;
+        level.bw_z3_so[self.bw_z3_ix] = self;
+        self.bw_z3_sx = level.bw_kia_z;
+        self.bw_z3_sy = level.bw_kia_z;
+        if (self.bw_z3_k == 1)
+        {
+            self.bw_z3_sx = 40;
+            self.bw_z3_sy = level.bw_kia_z - 24;
+        }
+        if (self.bw_z3_k == 2)
+        {
+            self.bw_z3_sx = level.bw_kia_z - 40;
+            self.bw_z3_sy = level.bw_kia_z - 24;
+        }
+        if (self.bw_z3_k == 3)
+        {
+            self.bw_z3_sx = 80;
+            self.bw_z3_sy = level.bw_kia_z - 48;
+        }
+        if (level.bw_z3_busy + 1 > level.bw_z3_wm)
+        {
+            level.bw_z3_wm = level.bw_z3_busy + 1;
+        }
+        return;
+    }
+}
+
+// BO3 tear_into_building, simplified: wait for an attack spot (taunting, up to 16 s), step to it, tear one chunk per step
+// (3 chunks a window, spots work in parallel), the boards disappear with the last chunk; an open window is walked through
+bw_z3_tear()
+{
+    self endon("death");
+    self.bw_z3_w = self.bw_x_w;
+    if (level.bw_x_wb[self.bw_z3_w] <= level.bw_kia_z)
+    {
+        return;
+    }
+    if (!isdefined(level.bw_z3_ch[self.bw_z3_w]))
+    {
+        level.bw_z3_ch[self.bw_z3_w] = 3;
+    }
+    self.bw_x_wait = 1;
+    self.bw_z3_t0 = gettime();
+    self.bw_z3_ix = undefined;
+    self.bw_z3_qk = level.bw_kia_z;
+    while (level.bw_x_wb[self.bw_z3_w] > level.bw_kia_z && !isdefined(self.bw_z3_ix) && self.bw_z3_qk < 32)
+    {
+        self bw_z3_take();
+        if (!isdefined(self.bw_z3_ix))
+        {
+            self.bw_z3_qk++;
+            wait 0.5;
+        }
+    }
+    level.bw_z3_wn++;
+    if (self.bw_z3_qk > level.bw_kia_z)
+    {
+        level.bw_z3_wqn++;
+        level.bw_z3_wq = level.bw_z3_wq + gettime() - self.bw_z3_t0;
+    }
+    if (isdefined(self.bw_z3_ix))
+    {
+        self.bw_z3_tg = self.bw_a_ap + anglestoright(self.bw_a_yw) * self.bw_z3_sx + anglestoforward(self.bw_a_yw) * self.bw_z3_sy;
+        self.bw_a_mv moveto(self.bw_z3_tg, 0.4);
+        wait 0.4;
+        self.bw_a_ap = self.bw_z3_tg;
+        level.bw_z3_wsn++;
+        self.bw_z3_t1 = gettime();
+        self.bw_z3_st = level.bw_kia_z;
+        while (level.bw_x_wb[self.bw_z3_w] > level.bw_kia_z && self.bw_z3_st < 6)
+        {
+            self.bw_z3_sw = level.bw_kia_z;
+            while (self.bw_z3_sw < level.bw_z3_ts && level.bw_x_wb[self.bw_z3_w] > level.bw_kia_z)
+            {
+                wait 0.25;   // the step, in slices: a window another zombie opens meanwhile ends it
+                self.bw_z3_sw = self.bw_z3_sw + 0.25;
+            }
+            if (level.bw_x_wb[self.bw_z3_w] <= level.bw_kia_z)
+            {
+                break;   // another zombie took the last chunk meanwhile: the window is open
+            }
+            self.bw_z3_st++;
+            level.bw_z3_ch[self.bw_z3_w] = level.bw_z3_ch[self.bw_z3_w] - 1;
+            if (level.bw_z3_ch[self.bw_z3_w] < 1 && level.bw_x_wb[self.bw_z3_w] > level.bw_kia_z)
+            {
+                bw_x_boards(self.bw_z3_w, level.bw_kia_z);
+                level.bw_z3_wo++;
+            }
+        }
+        level.bw_z3_wt = level.bw_z3_wt + gettime() - self.bw_z3_t1;
+        level.bw_z3_so[self.bw_z3_ix] = undefined;
+    }
+    else if (level.bw_x_wb[self.bw_z3_w] > level.bw_kia_z)
+    {
+        bw_x_boards(self.bw_z3_w, level.bw_kia_z);   // no spot in 16 s: as 394, the boards go
+        level.bw_z3_wo++;
+    }
+    self.bw_x_wait = undefined;
+}
+
 // a window: where zombies stand outside, the way point inside, the place to repair
 bw_x_win(out, pt, rp)
 {
+    if (isdefined(level.bw_lk_b))
+    {
+        return;   // 12-08 KINO-NACHT-LINK-318: Nacht's walk-graph ids would clash with Kino's
+    }
     if (!isdefined(level.bw_x_wo))
     {
         level.bw_x_wo = [];
@@ -2659,6 +4561,10 @@ bw_x_boards(i, up)
     level.bw_x_wb[i] = up;
     if (up > level.bw_kia_z)
     {
+        if (isdefined(level.bw_z3_ch))
+        {
+            level.bw_z3_ch[i] = 3;   // 396: a repair puts the 3 chunks back
+        }
         level.bw_x_wu[i].bw_kia_kind = "open";
         if (isdefined(level.bw_x_wm[i]))
         {
@@ -2685,14 +4591,21 @@ bw_x_enter()
     self.bw_a_yw = (level.bw_kia_z, vectortoyaw(level.bw_a_p[self.bw_a_i] - self.origin), level.bw_kia_z);
     self.bw_a_mv rotateto(self.bw_a_yw, 0.2);
     self.bw_x_k = level.bw_kia_z;
-    while (level.bw_x_wb[self.bw_x_w] > level.bw_kia_z && self.bw_x_k < 12)
+    if (isdefined(level.bw_z3_win))
     {
-        self.bw_x_k++;
-        wait 0.5;
+        self bw_z3_tear();   // 396: attack spots, queue, timed tear (dvar bw_zwin old = the lines below)
     }
-    if (level.bw_x_wb[self.bw_x_w] > level.bw_kia_z)
+    else
     {
-        bw_x_boards(self.bw_x_w, level.bw_kia_z);
+        while (level.bw_x_wb[self.bw_x_w] > level.bw_kia_z && self.bw_x_k < 12)
+        {
+            self.bw_x_k++;
+            wait 0.5;
+        }
+        if (level.bw_x_wb[self.bw_x_w] > level.bw_kia_z)
+        {
+            bw_x_boards(self.bw_x_w, level.bw_kia_z);
+        }
     }
     self.bw_x_to2 = level.bw_a_p[self.bw_a_i] + self.bw_a_ln;
     self.bw_x_s = distance(self.bw_a_ap, self.bw_x_to2) / 90;
@@ -2706,13 +4619,17 @@ bw_x_drop()
 {
     self waittill("death");
     level.bw_x_at = self.bw_a_ap;
+    if (isdefined(self.bw_y_ash) && isdefined(self.origin))
+    {
+        level.bw_x_at = self.origin;   // 12-08 ASHES-ROUND-394 G: an Ashes zombie walks with BO7's AI: drop where it died
+    }
     if (!isdefined(level.bw_x_at) || isdefined(self.bw_x_lost))
     {
         return;
     }
     if (isdefined(level.bw_x_dr))
     {
-        if (level.bw_kib_left < 1 && level.bw_kib_in < 2)
+        if (level.bw_kib_left < 1 && level.bw_kib_in + level.bw_y_in < 2)   // 394 G: both sides
         {
             powerups::force_powerup_drop("full_ammo", level.bw_x_at);
             if (isdefined(level.bw_x_st))
@@ -3277,12 +5194,725 @@ bw_kd_used(player)
     }
 }
 
+// 12-08 ASHES-ROUND-394 K (Claude 10, Claude 1 / owner rule): position trail for matching a video time to a place. Once a
+// second every player: script pos (world - bw_kib_o), yaw, pitch, zone (the zone loop's tag; "ashes" when down on Ashes, "-" when
+// none; ",dead"). One sample = "<game ms> x y z yaw pitch zone/" (more players: more "x y z yaw pitch zone/"), ";" between
+// samples. 10 samples per key k_trail_<slot>, slot 0..119 = a 20 min ring (one store save every 10 s). k_trail_start = the game
+// ms at the match start. Wall clock: results.json's file time = the newest " | <ms>" stamp in it. dvar bw_ytrail 0 = off.
+bw_y_trail()
+{
+    level endon("game_ended");
+    if (!isdefined(level.bw_kib_o) || getdvar(@"bw_ytrail", "") == "0")
+    {
+        return;
+    }
+    while (!isdefined(level.bw_kib_play))
+    {
+        wait 0.5;
+    }
+    bw_x_say("k_trail_start", "match start game ms " + gettime() + " | script pos = world - " + level.bw_kib_o + " | 1 sample/s, 10 per key k_trail_<0..119> (20 min ring) | wall clock = file time at the newest stamp");
+    level.bw_y_tb = "";
+    level.bw_y_tn = level.bw_kia_z;
+    level.bw_y_ts = level.bw_kia_z;
+    for (;;)
+    {
+        wait 1;
+        level.bw_y_tl = "" + gettime();
+        foreach (bw_y_tf in level.players)
+        {
+            level.bw_y_tq = bw_y_tf;   // KR003: copied first
+            if (!isdefined(level.bw_y_tq))
+            {
+                continue;
+            }
+            level.bw_y_tv = level.bw_y_tq.origin - level.bw_kib_o;
+            level.bw_y_tw = level.bw_y_tq getplayerangles();
+            level.bw_y_tz = "-";
+            if (isdefined(level.bw_y_tq.bw_x_out))
+            {
+                level.bw_y_tz = "ashes";
+            }
+            else if (isdefined(level.bw_y_tq.bw_y_zn))
+            {
+                level.bw_y_tz = level.bw_y_tq.bw_y_zn;
+            }
+            if (!isalive(level.bw_y_tq))
+            {
+                level.bw_y_tz = level.bw_y_tz + ",dead";
+            }
+            level.bw_y_tl = level.bw_y_tl + " " + int(level.bw_y_tv[level.bw_kia_z]) + " " + int(level.bw_y_tv[1]) + " " + int(level.bw_y_tv[2]) + " " + int(level.bw_y_tw[1]) + " " + int(level.bw_y_tw[level.bw_kia_z]) + " " + level.bw_y_tz + "/";
+        }
+        level.bw_y_tb = level.bw_y_tb + level.bw_y_tl + ";";
+        level.bw_y_tn++;
+        if (level.bw_y_tn >= 10)
+        {
+            bw_x_say("k_trail_" + level.bw_y_ts, level.bw_y_tb);
+            level.bw_y_ts = (level.bw_y_ts + 1) % 120;
+            level.bw_y_tb = "";
+            level.bw_y_tn = level.bw_kia_z;
+        }
+    }
+}
+
+// 12-08 ASHES-ROUND-394 J (Claude 10, Claude 1 decision): the fall net for players down on Ashes (bw_x_out). Below the host
+// ground or out of Ashes' bounds -> back to the Climb down landing (the "Climb back up" spot). Kino's host = Ashes: bounds from
+// the host entity dump (LOCAL, 417 entities outside Kino's box: x -16384..27648, y -22016..22016, z from -872, 98 % above -81)
+// with margins: x -17500..28700, y -23000..23000, low z -1600. Other maps with an exit: low = landing - 2000, no bounds.
+// dvar bw_ynet 0 = off. Each catch (both nets) logs k_pfall_<n> (n 1..30, then k_pfall_last).
+bw_y_net(pl)
+{
+    level.bw_y_fp = pl;   // KR003: copied first
+    if (!isdefined(level.bw_y_fp) || !isalive(level.bw_y_fp) || !isdefined(level.bw_y_fp.bw_x_out) || isdefined(level.bw_y_fp.bw_a_at) || !isdefined(level.bw_x_ash))
+    {
+        return;
+    }
+    if (!isdefined(level.bw_y_flow))
+    {
+        level.bw_y_flow = level.bw_kib_o[2] + level.bw_x_ash[2] - 2000;
+        if (isdefined(level.bw_own) && level.bw_own == "zm_theater")
+        {
+            level.bw_y_flow = level.bw_kia_z - 1600;
+            level.bw_y_fx0 = level.bw_kia_z - 17500;
+            level.bw_y_fx1 = 28700;
+            level.bw_y_fy0 = level.bw_kia_z - 23000;
+            level.bw_y_fy1 = 23000;
+        }
+    }
+    if (getdvar(@"bw_ynet", "") == "0")
+    {
+        return;
+    }
+    level.bw_y_fr = undefined;
+    if (level.bw_y_fp.origin[2] < level.bw_y_flow)
+    {
+        level.bw_y_fr = "below the host ground";
+    }
+    else if (isdefined(level.bw_y_fx0) && (level.bw_y_fp.origin[level.bw_kia_z] < level.bw_y_fx0 || level.bw_y_fp.origin[level.bw_kia_z] > level.bw_y_fx1 || level.bw_y_fp.origin[1] < level.bw_y_fy0 || level.bw_y_fp.origin[1] > level.bw_y_fy1))
+    {
+        level.bw_y_fr = "out of Ashes bounds";
+    }
+    if (!isdefined(level.bw_y_fr))
+    {
+        return;
+    }
+    level.bw_y_ft = level.bw_kib_o + level.bw_x_ash + (level.bw_kia_z, level.bw_kia_z, 20);
+    level thread bw_a_hold(level.bw_y_fp, level.bw_y_ft);
+    bw_y_pfall("Ashes", level.bw_y_fr, level.bw_y_ft);
+}
+
+// k_pfall_<n>: side, reason, player, where, where to (level.bw_y_fp = the player)
+bw_y_pfall(side, why, to)
+{
+    level.bw_y_fs = side + " net: " + why + " | player ent " + level.bw_y_fp getentitynumber() + " at " + level.bw_y_fp.origin + " -> " + to;   // KR003: params used first
+    if (!isdefined(level.bw_y_fn))
+    {
+        level.bw_y_fn = level.bw_kia_z;
+    }
+    level.bw_y_fn++;
+    if (level.bw_y_fn <= 30)
+    {
+        bw_x_say("k_pfall_" + level.bw_y_fn, level.bw_y_fs);
+    }
+    else
+    {
+        bw_x_say("k_pfall_last", level.bw_y_fs + " (catch " + level.bw_y_fn + ")");
+    }
+}
+
+// 12-08 ASHES-ROUND-394 H (Claude 10): BO3's zombies per round, line for line from the BO3 mod tools source (LOCAL, not copied
+// into the repo): scripts/zm/_zm.gsc get_zombie_count_for_round (l.3842-3875; zombie_max_ai 24 and zombie_ai_per_player 6 at
+// l.1217-1218) and scripts/shared/ai/zombie_utility.gsc default_max_zombie_func (l.1932-1966: rounds 1-5 x0.25/0.3/0.5/0.7/0.9).
+// Uses the players in the game at the round start, as BO3. -> level.bw_kib_left
+bw_y_count()
+{
+    level.bw_y_cm = level.bw_kib_rd / 5.0;
+    if (level.bw_y_cm < 1)
+    {
+        level.bw_y_cm = 1;
+    }
+    if (level.bw_kib_rd >= 10)
+    {
+        level.bw_y_cm = level.bw_y_cm * level.bw_kib_rd * 0.15;
+    }
+    level.bw_y_cx = 24;
+    if (level.players.size <= 1)
+    {
+        level.bw_y_cx = level.bw_y_cx + int(0.5 * 6 * level.bw_y_cm);
+    }
+    else
+    {
+        level.bw_y_cx = level.bw_y_cx + int((level.players.size - 1) * 6 * level.bw_y_cm);
+    }
+    if (level.bw_kib_rd < 2)
+    {
+        level.bw_y_cx = int(level.bw_y_cx * 0.25);
+    }
+    else if (level.bw_kib_rd < 3)
+    {
+        level.bw_y_cx = int(level.bw_y_cx * 0.3);
+    }
+    else if (level.bw_kib_rd < 4)
+    {
+        level.bw_y_cx = int(level.bw_y_cx * 0.5);
+    }
+    else if (level.bw_kib_rd < 5)
+    {
+        level.bw_y_cx = int(level.bw_y_cx * 0.7);
+    }
+    else if (level.bw_kib_rd < 6)
+    {
+        level.bw_y_cx = int(level.bw_y_cx * 0.9);
+    }
+    level.bw_kib_left = level.bw_y_cx;
+    bw_x_say("k_ycount", "round " + level.bw_kib_rd + " players " + level.players.size + ": BO3 total " + level.bw_kib_left + " (bw_ycount old = ours)");
+}
+
+// 12-09 KINO-BO3-ROUNDS-412 (Claude 10, Claude 1 decisions): BO3's spawn delay, dog rounds and exact zombie health, from the BO3 Mod Tools scripts
+// (share/raw/scripts: shared/ai/zombie_utility.gsc ai_calculate_health, zm/_zm.gsc get_zombie_spawn_delay, zm/_zm_ai_dogs.gsc). State on level (KR003).
+// Kill switches (dvars): bw_zdelay old = the fixed 0.4 s tick, bw_dogs old = every 5th round dogs as before, bw_zhp old = the old health curve.
+// bw_dogmul = dog health multiplier, default 2 (owner decision 12-09: the middle; 1 = no multiplier, 4 = BO3 scr_dog_health_walk_multiplier default; retail zm_theater unknown).
+// Log lines (results.json): k_zdelay, k_zdelay_r<round>, k_dog, k_zhp.
+bw_z4_health()
+{
+    if (getdvar(@"bw_zhp", "") == "old")
+    {
+        return;
+    }
+    level.bw_z4_h = 150;
+    for (level.bw_z4_hi = 2; level.bw_z4_hi <= level.bw_kib_rd && level.bw_z4_h < 1000000000; level.bw_z4_hi++)
+    {
+        if (level.bw_z4_hi >= 10)
+        {
+            level.bw_z4_h = level.bw_z4_h + int(level.bw_z4_h * 0.1);
+        }
+        else
+        {
+            level.bw_z4_h = level.bw_z4_h + 100;
+        }
+    }
+    level.bw_kib_hp = level.bw_z4_h;
+}
+
+bw_z4_dogs()
+{
+    if (!isdefined(level.bw_d_next))
+    {
+        level.bw_d_next = level.bw_kib_rd + randomintrange(4, 7);
+        level.bw_d_cnt = 1;
+        bw_x_say("k_dog", "BO3 dog rounds: the first one is round " + level.bw_d_next + ", then every 4 or 5 rounds; health multiplier x" + getdvarfloat(@"bw_dogmul", 2.0));
+    }
+    if (level.bw_kib_rd != level.bw_d_next)
+    {
+        return;
+    }
+    level.bw_d_on = 1;
+    level.bw_d_next = level.bw_kib_rd + randomintrange(4, 6);
+    level.bw_x_dr = 1;
+    level.bw_x_ty = "sat_spawner_zombie_hellhound_zm";
+    level.bw_x_sp = 250;
+    level.bw_d_max = level.players.size * 6;
+    level.bw_d_w = 1.5;
+    level.bw_d_hp = 400;
+    if (level.bw_d_cnt == 2)
+    {
+        level.bw_d_hp = 900;
+        level.bw_d_w = 2.5;
+    }
+    else if (level.bw_d_cnt == 3)
+    {
+        level.bw_d_hp = 1300;
+        level.bw_d_w = 2;
+    }
+    else if (level.bw_d_cnt > 3)
+    {
+        level.bw_d_hp = 1600;
+    }
+    if (level.bw_d_cnt == 1)
+    {
+        level.bw_d_w = 3;
+    }
+    if (level.bw_d_cnt >= 3)
+    {
+        level.bw_d_max = level.players.size * 8;
+    }
+    level.bw_d_mul = getdvarfloat(@"bw_dogmul", 2.0);
+    level.bw_kib_left = level.bw_d_max;
+    level.bw_kib_hp = int(level.bw_d_hp * level.bw_d_mul);
+    level.bw_d_sent = level.bw_kia_z;
+    iprintlnbold("Fetch me their souls");
+    bw_x_say("k_dog", "dog round " + level.bw_kib_rd + " (number " + level.bw_d_cnt + "): " + level.bw_d_max + " dogs, health " + level.bw_kib_hp + " (base " + level.bw_d_hp + " x " + level.bw_d_mul + "), wait " + level.bw_d_w + " s, next dog round " + level.bw_d_next);
+}
+
+bw_z4_round()
+{
+    level.bw_z4_on = undefined;
+    level.bw_z4_ns = level.bw_kia_z;
+    level.bw_z4_t0 = undefined;
+    level.bw_z4_tl = undefined;
+    if (isdefined(level.bw_x_st) || getdvar(@"bw_zdelay", "") == "old")
+    {
+        return;
+    }
+    level.bw_z4_dl = 2.0;
+    if (level.players.size == 2)
+    {
+        level.bw_z4_dl = 1.5;
+    }
+    else if (level.players.size == 3)
+    {
+        level.bw_z4_dl = 0.89;
+    }
+    else if (level.players.size > 3)
+    {
+        level.bw_z4_dl = 0.67;
+    }
+    for (level.bw_z4_di = 1; level.bw_z4_di < level.bw_kib_rd && level.bw_z4_di < 60; level.bw_z4_di++)
+    {
+        level.bw_z4_dl = level.bw_z4_dl * 0.95;
+        if (level.bw_z4_dl <= 0.1)
+        {
+            level.bw_z4_dl = 0.1;
+            break;
+        }
+    }
+    level.bw_z4_on = 1;
+    level.bw_z4_nt = gettime();
+    if (isdefined(level.bw_d_on))
+    {
+        level.bw_z4_nt = gettime() + 7000;   // BO3 dog round: 1 s + 6 s of announcer before the first dog
+    }
+    level.bw_z4_tx = "round " + level.bw_kib_rd + " players " + level.players.size + ": BO3 spawn delay " + level.bw_z4_dl + " s";
+    if (isdefined(level.bw_d_on))
+    {
+        level.bw_z4_tx = level.bw_z4_tx + " (dog round: waits " + level.bw_d_w + " s minus sent/max)";
+    }
+    bw_x_say("k_zdelay", level.bw_z4_tx);
+}
+
+// the round loop's wait: 0.4 s as before; when the next spawn is due sooner, until then (never under 0.1 s = the BO3 minimum delay: the loop does the cleanup scan every tick)
+bw_z4_wait()
+{
+    level.bw_z4_w = 0.4;
+    if (isdefined(level.bw_z4_on) && level.bw_z4_nt > gettime())
+    {
+        level.bw_z4_r = (level.bw_z4_nt - gettime()) / 1000.0;
+        if (level.bw_z4_r < 0.4)
+        {
+            level.bw_z4_w = level.bw_z4_r;
+        }
+    }
+    if (level.bw_z4_w < 0.1)
+    {
+        level.bw_z4_w = 0.1;
+    }
+    wait level.bw_z4_w;
+}
+
+// a zombie (Kino or Ashes side) was just spawned: the next one only after the BO3 delay (dogs: 3 / 2.5 / 2 / 1.5 s minus sent / max, at least 0.05)
+bw_z4_after()
+{
+    if (!isdefined(level.bw_z4_on))
+    {
+        return;
+    }
+    level.bw_z4_ns++;
+    level.bw_z4_tl = gettime();
+    if (!isdefined(level.bw_z4_t0))
+    {
+        level.bw_z4_t0 = gettime();
+    }
+    level.bw_z4_g = level.bw_z4_dl;
+    if (isdefined(level.bw_d_on))
+    {
+        level.bw_d_sent++;
+        level.bw_z4_g = level.bw_d_w - (level.bw_d_sent * 1.0 / level.bw_d_max);
+        if (level.bw_z4_g < 0.05)
+        {
+            level.bw_z4_g = 0.05;
+        }
+    }
+    level.bw_z4_nt = gettime() + int(level.bw_z4_g * 1000);
+}
+
+// 12-09 KINO-RESPAWN-419 PROBE (Claude 10, Claude 1 decision; read-only, changes and gives nothing): at each of OUR round ends, how many players are dead
+// (not alive) or down (last stand), by entity number. results.json k_dead_n = the latest round, k_dead_r<round> = one line per round (only when someone
+// is dead or down). It shows whether a dead / bled-out player comes back by itself while our loop owns the rounds (stock round flow is paused).
+bw_kd_log()
+{
+    level.bw_kd_d = level.bw_kia_z;
+    level.bw_kd_w = level.bw_kia_z;
+    level.bw_kd_s = "";
+    for (level.bw_kd_i = level.bw_kia_z; level.bw_kd_i < level.players.size; level.bw_kd_i++)
+    {
+        level.bw_kd_p = level.players[level.bw_kd_i];
+        if (!isdefined(level.bw_kd_p))
+        {
+            continue;
+        }
+        if (!isalive(level.bw_kd_p))
+        {
+            level.bw_kd_d++;
+            level.bw_kd_s = level.bw_kd_s + " dead:" + level.bw_kd_p getentitynumber();
+        }
+        else if (isdefined(level.bw_kd_p.inlaststand) && level.bw_kd_p.inlaststand)
+        {
+            level.bw_kd_w++;
+            level.bw_kd_s = level.bw_kd_s + " down:" + level.bw_kd_p getentitynumber();
+        }
+    }
+    level.bw_kd_t = "round " + level.bw_kib_rd + " players " + level.players.size + " dead " + level.bw_kd_d + " down " + level.bw_kd_w + level.bw_kd_s;
+    bw_x_say("k_dead_n", level.bw_kd_t);
+    if (level.bw_kd_d + level.bw_kd_w > level.bw_kia_z)
+    {
+        bw_x_say("k_dead_r" + level.bw_kib_rd, level.bw_kd_t);
+    }
+}
+
+// 12-09 KINO-RESPAWN-419b (Claude 10; call found by Claude 2 in the 12-02 dump, static): the STOCK round end brings dead / spectating players back with
+// zm_laststand::zm_laststand_on_round_end(params) (srv_ingame_zm zm_laststand.gsc:2071: for each dead or spectating player not waiting to spawn:
+// `player thread playerlogic::spawnclient()`); only the stock zm_round_logic round end fires it and our loop pauses the stock rounds. So at each of OUR
+// round ends, when someone is dead (k_dead_n counted it), call it once with an empty struct. Dvar bw_krespawn 0 = off (default 1). Not compiled, not game-tested.
+bw_kd_respawn()
+{
+    if (getdvarint("bw_krespawn", 1) < 1 || level.bw_kd_d < 1)
+    {
+        return;
+    }
+    zm_laststand::zm_laststand_on_round_end(spawnstruct());
+    bw_x_say("k_respawn_r" + level.bw_kib_rd, "called zm_laststand_on_round_end for " + level.bw_kd_d + " dead:" + level.bw_kd_s);
+}
+
+bw_z4_log()
+{
+    if (isdefined(level.bw_z4_on) && level.bw_z4_ns > 1 && isdefined(level.bw_z4_t0) && isdefined(level.bw_z4_tl))
+    {
+        level.bw_z4_av = int((level.bw_z4_tl - level.bw_z4_t0) / (level.bw_z4_ns - 1));
+        bw_x_say("k_zdelay_r" + level.bw_kib_rd, "spawned " + level.bw_z4_ns + ", average gap " + level.bw_z4_av + " ms (BO3 delay " + int(level.bw_z4_dl * 1000) + " ms; the average also holds the waits for a free slot)");
+    }
+    if (isdefined(level.bw_d_on))
+    {
+        bw_x_say("k_dog", "dog round " + level.bw_kib_rd + " over: " + level.bw_d_sent + " of " + level.bw_d_max + " dogs spawned");
+        level.bw_d_cnt++;
+        level.bw_d_on = undefined;
+    }
+    level.bw_z4_on = undefined;
+}
+
+// 12-08 ASHES-ROUND-394 G (Claude 10, Claude 1 decision): one round system for Kino + Ashes (see make394.py). State on level.
+bw_y_init()
+{
+    level.bw_y_zs = [];
+    level.bw_y_in = level.bw_kia_z;
+    level.bw_y_on = undefined;
+    level.bw_y_nok = undefined;
+    level.bw_y_bad = undefined;
+    if (isdefined(level.bw_m_exin) && isdefined(level.bw_m_exout) && getdvar(@"bw_yround", "") != "0" && ((isdefined(level.bw_own) && level.bw_own == "zm_theater") || getdvar(@"bw_yround", "") == "1"))
+    {
+        level.bw_y_on = 1;
+    }
+    level.bw_y_nk = level.bw_kia_z;
+    level.bw_y_na = level.bw_kia_z;
+    level.bw_y_tk = gettime();
+    level.bw_y_ta = gettime();
+    level.bw_y_nt = level.bw_kia_z;
+    level.bw_y_gt = level.bw_kia_z;
+    level.bw_y_lt = level.bw_kia_z;
+    level.bw_y_ng = level.bw_kia_z;
+    level.bw_y_nf = level.bw_kia_z;
+    level.bw_y_fb = level.bw_kia_z;
+    level.bw_y_nn = level.bw_kia_z;
+    level.bw_y_de = level.bw_kia_z;
+    level.bw_y_du = level.bw_kia_z;
+    level.bw_y_dd = level.bw_kia_z;
+    level.bw_y_ls = "";
+    level.bw_y_ew = 30000;   // 475: ms a side must be empty before its zombies are taken back; dvar bw_yempty seconds (8 = old)
+    if (getdvar(@"bw_yempty", "") != "")
+    {
+        level.bw_y_ew = int(getdvar(@"bw_yempty", "")) * 1000;
+        if (level.bw_y_ew < 8000)
+        {
+            level.bw_y_ew = 8000;
+        }
+    }
+    if (isdefined(level.bw_y_on))
+    {
+        bw_x_say("k_ah", "394 one round system ON (bw_yround 0 = off): Ashes spawns for players down on Ashes");
+    }
+}
+
+// called every 0.4 s by bw_kib_bring after the Kino list is updated; sets level.bw_y_nok when Kino must not spawn this tick
+bw_y_tick()
+{
+    level.bw_y_nok = undefined;
+    if (!isdefined(level.bw_y_on))
+    {
+        return;
+    }
+    if (gettime() >= level.bw_y_nt)
+    {
+        level.bw_y_nt = gettime() + 3000;
+        level.bw_y_nk = level.bw_kia_z;
+        level.bw_y_na = level.bw_kia_z;
+        foreach (bw_y_cf in level.players)
+        {
+            level.bw_y_cp = bw_y_cf;
+            if (!isdefined(level.bw_y_cp) || !isalive(level.bw_y_cp))
+            {
+                continue;
+            }
+            if (isdefined(level.bw_y_cp.bw_x_out))
+            {
+                level.bw_y_na++;
+            }
+            else
+            {
+                level.bw_y_nk++;
+            }
+        }
+        if (level.bw_y_nk > level.bw_kia_z)
+        {
+            level.bw_y_tk = gettime();
+        }
+        if (level.bw_y_na > level.bw_kia_z)
+        {
+            level.bw_y_ta = gettime();
+        }
+        bw_y_log();
+    }
+    // the Ashes list: empty side over 8 s, stuck, fallen = refunded (bw_x_lost: no drop)
+    level.bw_y_zk = [];
+    for (level.bw_y_bi = level.bw_kia_z; level.bw_y_bi < level.bw_y_zs.size; level.bw_y_bi++)
+    {
+        level.bw_y_a = level.bw_y_zs[level.bw_y_bi];
+        if (!isdefined(level.bw_y_a) || !isalive(level.bw_y_a))
+        {
+            continue;
+        }
+        if (gettime() - level.bw_y_ta > level.bw_y_ew)
+        {
+            level.bw_y_de++;
+            bw_y_refund();
+            continue;
+        }
+        if (level.bw_y_a.origin[2] < level.bw_y_a.bw_y_z0 - 600)
+        {
+            level.bw_y_dd++;
+            bw_y_refund();
+            continue;
+        }
+        if (!isdefined(level.bw_y_a.bw_kib_lo) || distance(level.bw_y_a.bw_kib_lo, level.bw_y_a.origin) > 60)
+        {
+            level.bw_y_a.bw_kib_lo = level.bw_y_a.origin;
+            level.bw_y_a.bw_kib_lt = gettime();
+        }
+        level.bw_y_kn = "a";
+        bw_kib_nearest(level.bw_y_a.origin);
+        level.bw_y_kn = undefined;
+        if (gettime() - level.bw_y_a.bw_kib_lt > 15000 && level.bw_kib_nd > 150 && !(level.bw_y_ew > 8000 && level.bw_y_na < 1))
+        {
+            level.bw_y_du++;
+            bw_y_refund();
+            continue;
+        }
+        if (isdefined(level.bw_kib_np) && (!isdefined(level.bw_y_a.favoriteenemy) || !isalive(level.bw_y_a.favoriteenemy) || !isdefined(level.bw_y_a.favoriteenemy.bw_x_out)))
+        {
+            level.bw_y_a.favoriteenemy = level.bw_kib_np;   // its player climbed back up or died: the nearest one still down there
+        }
+        level.bw_y_zk[level.bw_y_zk.size] = level.bw_y_a;
+    }
+    level.bw_y_zs = level.bw_y_zk;
+    level.bw_y_in = level.bw_y_zs.size;
+    // Kino with nobody on it over 8 s: its zombies are refunded too
+    if (gettime() - level.bw_y_tk > level.bw_y_ew && level.bw_kib_zs.size > level.bw_kia_z)
+    {
+        foreach (bw_y_kf in level.bw_kib_zs)
+        {
+            level.bw_y_a = bw_y_kf;
+            if (isdefined(level.bw_y_a) && isalive(level.bw_y_a))
+            {
+                level.bw_y_de++;
+                bw_y_refund();
+            }
+        }
+        level.bw_kib_zs = [];
+        level.bw_kib_in = level.bw_kia_z;
+    }
+    if (level.bw_y_nk < 1)
+    {
+        level.bw_y_nok = 1;
+    }
+    if (level.bw_y_na < 1 || level.bw_kib_left < 1 || level.bw_kib_in + level.bw_y_in >= level.bw_x_cap)
+    {
+        return;
+    }
+    // in proportion to the players: Ashes' turn while its alive share is not above its player share
+    if (level.bw_y_nk < 1 || level.bw_y_in * level.bw_y_nk <= level.bw_kib_in * level.bw_y_na)
+    {
+        level.bw_y_nok = 1;
+        if ((isdefined(level.bw_z4_on) && gettime() >= level.bw_z4_nt && (!isdefined(level.bw_d_on) || level.bw_kib_in + level.bw_y_in < 2 * level.players.size)) || (!isdefined(level.bw_z4_on) && gettime() >= level.bw_y_gt))
+        {
+            level.bw_y_gt = gettime() + 800;
+            bw_y_spawn();   // level.bw_y_bad = 1 when it found no spot or the spawn failed
+        }
+        if (isdefined(level.bw_y_bad) && level.bw_y_nk > level.bw_kia_z)
+        {
+            level.bw_y_nok = undefined;   // Ashes has no spot now: Kino is not held back
+        }
+    }
+}
+
+// level.bw_y_a: killed without a drop, its place back in the budget
+bw_y_refund()
+{
+    level.bw_y_a.bw_x_lost = 1;
+    level.bw_kib_left++;
+    level.bw_y_a dodamage(level.bw_y_a.health + 1000, level.bw_y_a.origin);
+}
+
+// one Ashes zombie on Ashes' navmesh 400-1400 u from a player who is down there (8 tries), BO7's own AI walks it
+bw_y_spawn()
+{
+    level.bw_y_bad = 1;   // cleared on a spawn
+    level.bw_y_pk = [];
+    foreach (bw_y_pf in level.players)
+    {
+        level.bw_y_pp = bw_y_pf;
+        if (isdefined(level.bw_y_pp) && isalive(level.bw_y_pp) && isdefined(level.bw_y_pp.bw_x_out))
+        {
+            level.bw_y_pk[level.bw_y_pk.size] = level.bw_y_pp;
+        }
+    }
+    if (level.bw_y_pk.size < 1)
+    {
+        return;
+    }
+    level.bw_y_tp = level.bw_y_pk[randomint(level.bw_y_pk.size)];
+    level.bw_y_sg = undefined;
+    for (level.bw_y_si = level.bw_kia_z; level.bw_y_si < 8; level.bw_y_si++)
+    {
+        level.bw_y_sr = level.bw_y_tp.origin + anglestoforward((level.bw_kia_z, randomint(360), level.bw_kia_z)) * (500 + randomint(700));
+        level.bw_y_sq = getclosestpointonnavmesh(level.bw_y_sr);
+        if (!isdefined(level.bw_y_sq))
+        {
+            continue;
+        }
+        level.bw_y_sd = distance2d(level.bw_y_sq, level.bw_y_tp.origin);
+        if (level.bw_y_sd < 400 || level.bw_y_sd > 1400 || abs(level.bw_y_sq[2] - level.bw_y_tp.origin[2]) > 300 || level.bw_y_sq[2] > level.bw_kib_o[2] - 900)
+        {
+            continue;
+        }
+        level.bw_y_sg = level.bw_y_sq;
+        break;
+    }
+    if (!isdefined(level.bw_y_sg))
+    {
+        level.bw_y_nn++;
+        return;
+    }
+    level.bw_y_ty = level.bw_x_ty;
+    if (!isdefined(level.bw_x_dr) && getdvar(@"bw_yty", "") != "")
+    {
+        level.bw_y_ty = getdvar(@"bw_yty", "");
+    }
+    level.bw_y_a = mp_agent::spawnnewagentaitype(level.bw_y_ty, level.bw_y_sg, (level.bw_kia_z, randomint(360), level.bw_kia_z), level.bw_kib_tm);
+    if (!isdefined(level.bw_y_a) && level.bw_y_ty != level.bw_x_ty)
+    {
+        level.bw_y_fb++;
+        level.bw_y_ty = level.bw_x_ty;
+        level.bw_y_a = mp_agent::spawnnewagentaitype(level.bw_y_ty, level.bw_y_sg, (level.bw_kia_z, randomint(360), level.bw_kia_z), level.bw_kib_tm);
+    }
+    if (!isdefined(level.bw_y_a))
+    {
+        level.bw_y_nf++;
+        return;
+    }
+    level.bw_y_a.maxhealth = level.bw_kib_hp;
+    level.bw_y_a.health = level.bw_kib_hp;
+    level.bw_y_a.favoriteenemy = level.bw_y_tp;
+    level.bw_y_a.bw_a_kd = 3;   // bw_a_zom: no script mover; bw_a_clean: not a stock zombie
+    level.bw_y_a.bw_y_ash = 1;
+    level.bw_y_a.bw_y_z0 = level.bw_y_sg[2];
+    level.bw_y_a.b_ignore_cleanup = 1;
+    level.bw_y_a.bw_a_ap = level.bw_y_sg;
+    level.bw_y_a.bw_kib_lo = level.bw_y_sg;
+    level.bw_y_a.bw_kib_lt = gettime();
+    level.bw_y_a thread bw_x_drop();
+    level.bw_y_zs[level.bw_y_zs.size] = level.bw_y_a;
+    level.bw_kib_left--;
+    level.bw_y_in++;
+    level.bw_kib_got++;
+    level.bw_y_ng++;
+    level.bw_y_bad = undefined;
+    bw_z4_after();   // 412 Z1: Ashes spawns use the same BO3 delay clock as Kino's
+    if (level.bw_y_ng == 1)
+    {
+        bw_x_say("k_ah_first", "first Ashes zombie " + level.bw_y_ty + " at " + level.bw_y_sg + " for a player at " + level.bw_y_tp.origin + " round " + level.bw_kib_rd);
+    }
+}
+
+bw_y_log()
+{
+    level.bw_y_lg = "round " + level.bw_kib_rd + " left " + level.bw_kib_left + " | players Kino " + level.bw_y_nk + " Ashes " + level.bw_y_na + " | alive Kino " + level.bw_kib_in + " Ashes " + level.bw_y_in;
+    level.bw_y_lg = level.bw_y_lg + " | Ashes spawned " + level.bw_y_ng + " no spot " + level.bw_y_nn + " failed " + level.bw_y_nf + " type fallback " + level.bw_y_fb;
+    level.bw_y_lg = level.bw_y_lg + " | refunded empty side " + level.bw_y_de + " stuck " + level.bw_y_du + " fell " + level.bw_y_dd;
+    if (level.bw_y_lg != level.bw_y_ls && gettime() >= level.bw_y_lt)
+    {
+        level.bw_y_ls = level.bw_y_lg;
+        level.bw_y_lt = gettime() + 10000;
+        bw_x_say("k_ah", level.bw_y_lg);
+    }
+}
+
+// 12-08 ASHES-ROUND-394 F (Claude 10, owner: BO3 guns refill on Max Ammo): a Max Ammo grab fills every player's BO3 gun AND bag
+bw_y_onpu(params)
+{
+    if (!isdefined(params) || !isdefined(params.powerup) || !isdefined(params.powerup.str_powerup) || !isdefined(level.bw_rg_fill))
+    {
+        return;
+    }
+    if (!(params.powerup.str_powerup === "full_ammo") && !(params.powerup.str_powerup === "max_ammo"))
+    {
+        return;
+    }
+    if (getdvar(@"bw_ymax", "") == "0")
+    {
+        return;
+    }
+    level thread bw_y_maxall();
+}
+
+bw_y_maxall()
+{
+    wait 0.3;   // BO7's own Max Ammo first
+    if (!isdefined(level.bw_y_mc))
+    {
+        level.bw_y_mc = level.bw_kia_z;
+    }
+    level.bw_y_mc++;
+    level.bw_y_mn = level.bw_kia_z;
+    foreach (bw_y_mf in level.players)
+    {
+        level.bw_y_mp = bw_y_mf;
+        if (isdefined(level.bw_y_mp) && isalive(level.bw_y_mp) && isdefined(level.bw_y_mp.bw_rg_no) && isdefined(level.bw_y_mp.bw_rg_gun))
+        {
+            level.bw_y_mp [[ level.bw_rg_fill ]]("");
+            level.bw_y_mn++;
+        }
+    }
+    bw_x_say("k_ymax", "Max Ammo " + level.bw_y_mc + ": BO3 guns + bag refilled for " + level.bw_y_mn + " of " + level.players.size + " players");
+}
+
 bw_kib_nearest(org)
 {
     level.bw_kib_nd = 99999;
     level.bw_kib_np = undefined;
     for (level.bw_kib_ni = level.bw_kia_z; level.bw_kib_ni < level.players.size; level.bw_kib_ni++)
     {
+        // 12-08 ASHES-ROUND-394 G: level.bw_y_kn "k" = Kino side players only, "a" = Ashes side players only (unset = all)
+        if (isdefined(level.bw_y_kn) && isdefined(level.players[level.bw_kib_ni]) && ((level.bw_y_kn == "k" && isdefined(level.players[level.bw_kib_ni].bw_x_out)) || (level.bw_y_kn == "a" && !isdefined(level.players[level.bw_kib_ni].bw_x_out))))
+        {
+            continue;
+        }
         if (isdefined(level.players[level.bw_kib_ni]) && isalive(level.players[level.bw_kib_ni]))
         {
             level.bw_kib_nx = distance(level.players[level.bw_kib_ni].origin, org);   // KINO-SCRIPTCOST-181a S3: once
@@ -3301,6 +5931,7 @@ bw_kib_bring()
     level.bw_kib_zs = [];
     level.bw_kib_in = level.bw_kia_z;
     level.bw_kib_got = level.bw_kia_z;
+    bw_y_init();   // 12-08 ASHES-ROUND-394 G
     level.bw_kib_lost = level.bw_kia_z;
     level.bw_kib_fb = level.bw_kia_z;
     level.bw_x_cap = 24;
@@ -3318,16 +5949,25 @@ bw_kib_bring()
         {
             bw_hp_round();
         }
-        level.bw_kib_left = 1 + 3 * level.bw_kib_rd + 3 * level.players.size;
-        if (level.bw_kib_left > 60)
+        // 12-08 ASHES-ROUND-394 H (Claude 10, Claude 1 decision): BO3's round total (bw_y_count); dvar bw_ycount old = our 1+3r+3p, cap 60
+        if (getdvar(@"bw_ycount", "") == "old")
         {
-            level.bw_kib_left = 60;
+            level.bw_kib_left = 1 + 3 * level.bw_kib_rd + 3 * level.players.size;
+            if (level.bw_kib_left > 60)
+            {
+                level.bw_kib_left = 60;
+            }
+        }
+        else
+        {
+            bw_y_count();
         }
         level.bw_kib_hp = 50 + 100 * level.bw_kib_rd;
         if (level.bw_kib_rd > 9)
         {
             level.bw_kib_hp = int(950 * pow(1.1, level.bw_kib_rd - 9));
         }
+        bw_z4_health();   // 12-09 KINO-BO3-ROUNDS-412 Z3: BO3's own integer step (dvar bw_zhp old = the line above)
         if (level.bw_kib_rd > 1)
         {
             zm_round_logic::function_68bdb49c82c0f892(level.bw_kib_rd);
@@ -3363,7 +6003,12 @@ bw_kib_bring()
         {
             level.bw_x_sp = 190;
         }
-        if (isdefined(level.bw_x_dogs) && level.bw_kib_rd % 5 == level.bw_kia_z)
+        level.bw_d_on = undefined;
+        if (isdefined(level.bw_x_dogs) && getdvar(@"bw_dogs", "") != "old")
+        {
+            bw_z4_dogs();   // 12-09 KINO-BO3-ROUNDS-412 Z2: BO3's dog rounds (dvar bw_dogs old = the block below)
+        }
+        else if (isdefined(level.bw_x_dogs) && level.bw_kib_rd % 5 == level.bw_kia_z)
         {
             level.bw_x_dr = 1;
             level.bw_x_ty = "sat_spawner_zombie_hellhound_zm";
@@ -3422,11 +6067,13 @@ bw_kib_bring()
                 wait 6;
             }
         }
+        bw_z3_round();   // 12-09 ZOMBIE-MOVE-396: BO3 speed mix / last-zombie sprint / window tuning for this round
+        bw_z4_round();   // 12-09 KINO-BO3-ROUNDS-412 Z1: BO3's spawn delay for this round (dvar bw_zdelay old = the fixed 0.4 s tick)
         iprintlnbold("Round " + level.bw_kib_rd);
         bw_kie_snd("round");
-        while (level.bw_kib_left > level.bw_kia_z || level.bw_kib_in > level.bw_kia_z)
+        while (level.bw_kib_left > level.bw_kia_z || level.bw_kib_in > level.bw_kia_z || level.bw_y_in > level.bw_kia_z)   // 394 G: + Ashes
         {
-            wait 0.4;
+            bw_z4_wait();   // 412: wait 0.4 as before, shorter (>= 0.1) when the BO3 spawn delay ends sooner
             // 12-07 RUND-ZOMB-137b (b): a zombie that has not moved 60 units for 10 s (was 25 s) and is not at a player comes
             // again at a spot 5-13 steps from the nearest player (bw_kib_spot, on the walk graph). dvar bw_zlost = seconds.
             level.bw_kib_lw = 10000;
@@ -3438,6 +6085,11 @@ bw_kib_bring()
                 {
                     level.bw_kib_lw = 3000;
                 }
+            }
+            level.bw_y_kh = undefined;   // 475: Kino has no player for the moment: its zombies are not "stuck", only waiting
+            if (isdefined(level.bw_y_on) && level.bw_y_ew > 8000 && level.bw_y_nk < 1)
+            {
+                level.bw_y_kh = 1;
             }
             level.bw_kib_zk = [];
             for (level.bw_kib_bi = level.bw_kia_z; level.bw_kib_bi < level.bw_kib_zs.size; level.bw_kib_bi++)
@@ -3453,14 +6105,22 @@ bw_kib_bring()
                     level.bw_kib_a.bw_kib_lo = level.bw_kib_a.origin;
                     level.bw_kib_a.bw_kib_lt = gettime();
                 }
+                if (isdefined(level.bw_y_on))
+                {
+                    level.bw_y_kn = "k";   // 394 G
+                }
                 bw_kib_nearest(level.bw_kib_a.origin);
+                level.bw_y_kn = undefined;
                 // 12-07 KINO-ZOMBIE-152b: like BO3's cleanup only when no player can see it (a door waiter in view stays)
                 level.bw_x_sn = undefined;
-                if (gettime() - level.bw_kib_a.bw_kib_lt > level.bw_kib_lw && level.bw_kib_nd > 150)
+                if (gettime() - level.bw_kib_a.bw_kib_lt > level.bw_kib_lw && (level.bw_kib_nd > 150 || isdefined(level.bw_kib_a.bw_x_lost_want)))   // 379 F
                 {
                     bw_x_seen(level.bw_kib_a);
                 }
-                if (gettime() - level.bw_kib_a.bw_kib_lt > level.bw_kib_lw && level.bw_kib_nd > 150 && !isdefined(level.bw_x_sn) && !isdefined(level.bw_kib_a.bw_x_wait))
+                // 12-08 ZOMBIE-PATCH-379 C1 (review): a waiter (bw_x_wait) whose wait never ends was exempt for ever; after 3x the lost window
+                // (and at least 25 s: the longest walk-up hold is 20.8 s) it goes too. F (part 2): a zombie stuck over 15 s at a closed door
+                // or the catwalk ladder foot (bw_x_lost_want) goes whatever the distance; the sight test still keeps a seen one
+                if (gettime() - level.bw_kib_a.bw_kib_lt > level.bw_kib_lw && (level.bw_kib_nd > 150 || isdefined(level.bw_kib_a.bw_x_lost_want)) && !isdefined(level.bw_x_sn) && !isdefined(level.bw_y_kh) && (!isdefined(level.bw_kib_a.bw_x_wait) || gettime() - level.bw_kib_a.bw_kib_lt > 3 * level.bw_kib_lw && gettime() - level.bw_kib_a.bw_kib_lt > 25000))
                 {
                     level.bw_kib_a.bw_x_lost = 1;
                     level.bw_kib_a dodamage(level.bw_kib_a.health + 1000, level.bw_kib_a.origin);
@@ -3481,23 +6141,50 @@ bw_kib_bring()
                     level.bw_f_zh++;
                     continue;
                 }
+                // 12-08 ZOMBIE-PATCH-379 C2 (review): far below the map's ground and stale = lost wherever it fell (e.g. left at Ashes
+                // level by the 324b spawn path outside the tiles cut box); the staleness gate keeps rising zombies safe
+                if (isdefined(level.bw_m_ground) && level.bw_kib_a.origin[2] < level.bw_m_ground - 200 && gettime() - level.bw_kib_a.bw_kib_lt > level.bw_kib_lw && level.bw_kib_nd > 150)
+                {
+                    level.bw_kib_a.bw_x_lost = 1;
+                    level.bw_kib_a dodamage(level.bw_kib_a.health + 1000, level.bw_kib_a.origin);
+                    level.bw_kib_left++;
+                    level.bw_kib_lost++;
+                    continue;
+                }
                 level.bw_kib_zk[level.bw_kib_zk.size] = level.bw_kib_a;
             }
             level.bw_kib_zs = level.bw_kib_zk;
             level.bw_kib_in = level.bw_kib_zs.size;
-            if (level.bw_kib_left < 1 || level.bw_kib_in >= level.bw_x_cap || (isdefined(level.bw_x_st) && (level.bw_kib_in >= 2 * level.players.size || gettime() < level.bw_x_nt)))
+            bw_y_tick();   // 12-08 ASHES-ROUND-394 G: sides, Ashes spawns, empty-side refunds
+            bw_z3_last();   // 396: BO3 zombie_speed_up, the last zombie of rounds 4-9 sprints
+            if (isdefined(level.bw_y_nok) || level.bw_kib_in + level.bw_y_in >= level.bw_x_cap || level.bw_kib_left < 1 || level.bw_kib_in >= level.bw_x_cap || (isdefined(level.bw_x_st) && (level.bw_kib_in >= 2 * level.players.size || gettime() < level.bw_x_nt)) || (isdefined(level.bw_z4_on) && (gettime() < level.bw_z4_nt || (isdefined(level.bw_d_on) && level.bw_kib_in + level.bw_y_in >= 2 * level.players.size))))
             {
                 continue;
             }
             bw_kib_spot();
+            bw_x_nopap();   // 12-08 KINO-PAP-ASHES-389: no spawn in the projector room
             if (!isdefined(level.bw_kib_sg))
             {
                 continue;
             }
-            level.bw_kib_a = mp_agent::spawnnewagentaitype(level.bw_x_ty, level.bw_kib_sg, (level.bw_kia_z, randomint(360), level.bw_kia_z), level.bw_kib_tm);
+            level.bw_kn_sp = level.bw_kib_sg;
+            if (isdefined(level.bw_kn_dz) && isdefined(level.bw_m_exout) && getdvar(@"bw_kn_agspawn", "") != "0")
+            {
+                level.bw_kn_sp = level.bw_kib_o + level.bw_m_exout + (level.bw_kia_z, level.bw_kia_z, 20);   // 324b: Ashes ground under Kino
+            }
+            level.bw_kib_a = mp_agent::spawnnewagentaitype(level.bw_x_ty, level.bw_kn_sp, (level.bw_kia_z, randomint(360), level.bw_kia_z), level.bw_kib_tm);
             if (isdefined(level.bw_kib_a))
             {
+                if (level.bw_kn_sp != level.bw_kib_sg)
+                {
+                    level.bw_kib_a setorigin(level.bw_kib_sg);   // 324b: same frame, before bw_a_zom links it
+                }
+                if (isdefined(level.bw_y_on))
+                {
+                    level.bw_y_kn = "k";   // 394 G
+                }
                 bw_kib_nearest(level.bw_kib_sg);
+                level.bw_y_kn = undefined;
                 level.bw_kib_a.maxhealth = level.bw_kib_hp;
                 level.bw_kib_a.health = level.bw_kib_hp;
                 level.bw_kib_a.favoriteenemy = level.bw_kib_np;
@@ -3505,6 +6192,10 @@ bw_kib_bring()
                 level.bw_kib_a.bw_a_kd = 1;
                 level.bw_kib_a.b_ignore_cleanup = 1;
                 level.bw_kib_a.bw_a_sp = level.bw_x_sp;
+                if (isdefined(level.bw_z3_on))
+                {
+                    bw_z3_draw();   // 396: BO3 class draw for this zombie (level.bw_kib_a)
+                }
                 level.bw_kib_a.bw_x_w = level.bw_x_sw;
                 level.bw_kib_a.bw_x_ri = level.bw_x_rz;
                 if (isdefined(level.bw_x_zhold) && isdefined(level.bw_x_sw))
@@ -3518,11 +6209,15 @@ bw_kib_bring()
                 }
                 level.bw_kib_a thread bw_x_drop();
                 level.bw_kib_a thread bw_a_zom();
-                level.bw_kib_a thread bw_wk_on();
+                if (!isdefined(level.bw_x_dr))
+                {
+                    level.bw_kib_a thread bw_wk_on();   // 12-08 ZOMBIE-PATCH-379 E (review): no humanoid walker on a hellhound
+                }
                 level.bw_kib_zs[level.bw_kib_zs.size] = level.bw_kib_a;
                 level.bw_kib_left--;
                 level.bw_kib_in++;
                 level.bw_kib_got++;
+                bw_z4_after();   // 412 Z1: the next spawn is allowed after the BO3 delay
                 if (isdefined(level.bw_x_st))
                 {
                     level.bw_x_ssent++;
@@ -3536,6 +6231,10 @@ bw_kib_bring()
                 }
             }
         }
+        bw_z3_log();   // 396: k_zmix_r<round>, k_zwin_r<round>
+        bw_z4_log();   // 412: k_zdelay_r<round>, k_dog
+        bw_kd_log();   // 419: k_dead_n = who is dead / down at this round end
+        bw_kd_respawn();   // 419b: the stock round-end respawn (dvar bw_krespawn 0 = off)
         bw_kie_snd("rend");
         wait 9;
     }
@@ -3746,10 +6445,12 @@ bw_x_ztag()
                     level.bw_x_zb = level.bw_x_zu;
                 }
             }
+            pl.bw_y_zn = undefined;   // 12-08 ASHES-ROUND-394 K: the player's zone for k_trail
             if (isdefined(level.bw_x_zb))
             {
                 level.bw_x_zpl[level.bw_x_zt[level.bw_x_zb]] = 1;
                 level.bw_x_zan[level.bw_x_zt[level.bw_x_zb]] = 1;
+                pl.bw_y_zn = level.bw_x_zt[level.bw_x_zb];
             }
         }
         for (level.bw_x_zu = level.bw_kia_z; level.bw_x_zu < level.bw_a_p.size; level.bw_x_zu++)
@@ -4183,6 +6884,29 @@ bw_f_one(pl)
     level.bw_f_v = pl getvelocity();
     if (!isdefined(level.bw_f_g))
     {
+        // BLACKWING 2026-12-13: ground mode never recorded a last-good spot, because this block returns before the
+        // line that sets pl.bw_f_gp. Record it here (only while standing on something) so a fall has somewhere to go.
+        if (isdefined(pl) && isalive(pl) && pl isonground() && isdefined(pl.origin))
+        {
+            pl.bw_f_gp = pl.origin;
+        }
+        // BLACKWING 2026-12-13: and this branch used to return with NO catch at all in ground mode, so a player who fell
+        // off the converted geometry dropped into the host map with nothing to stop them. The Giant: the early return
+        // below is z > -184 and the map sits at 134..400, so the catch was off everywhere on the map.
+        // The host ground is bw_m_ground (-34 on The Giant) and a real fall goes far below bw_m_low (-536), so catch
+        // only below bw_m_low - 100: walking out onto the host ground still works. dvar bw_ground_catch 0 = old way.
+        if (isdefined(level.bw_m_low) && isdefined(pl.bw_f_gp) && isdefined(pl.origin)
+            && pl.origin[2] < level.bw_m_low - 100 && getdvar(@"bw_ground_catch", "1") != "0")
+        {
+            level.bw_f_m++;
+            // BW_F_STAT: this fall-catch site fired (a different mechanism from the floor guard)
+            if (!isdefined(level.bw_f_st_c)) { level.bw_f_st_c = level.bw_kia_z; }
+            level.bw_f_st_c++;
+            pl setorigin(pl.bw_f_gp + (level.bw_kia_z, level.bw_kia_z, 4));
+            pl setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+            pl.bw_f_at = pl.bw_f_gp;
+            return;
+        }
         // ground mode: off our map the player stands on the host's own ground (walked out to Ashes): no catch above it
         if (isdefined(level.bw_m_ground) && pl.origin[2] > level.bw_m_ground - 150)
         {
@@ -4191,6 +6915,9 @@ bw_f_one(pl)
         if (isdefined(pl.bw_f_gp) && isdefined(pl.bw_f_z) && pl.origin[2] < pl.bw_f_z - 40 && !pl isonground())
         {
             level.bw_f_m++;
+            // BW_F_STAT: this fall-catch site fired (a different mechanism from the floor guard)
+            if (!isdefined(level.bw_f_st_c)) { level.bw_f_st_c = level.bw_kia_z; }
+            level.bw_f_st_c++;
             level.bw_f_s = "out " + int(level.bw_f_x[level.bw_kia_z]) + " " + int(level.bw_f_x[1]) + " " + int(level.bw_f_x[2]);
             pl setorigin(pl.bw_f_gp + (level.bw_kia_z, level.bw_kia_z, 4));
             pl setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
@@ -4309,6 +7036,33 @@ bw_f_want()
     return getdvar(@"bw_tiles_on", "") == "1" || isdefined(level.bw_m_tiles);
 }
 
+// 283r3 (Claude 7): the tiles answered ON -> take out the door pillars built before that (RUND-READ-137: with real tiles they
+// only SHOW). Only entities tagged bw_kib_pil; every user of bw_kib_pc already checks isdefined. dvar bw_door_pillars 1 keeps them.
+bw_f_nopil()
+{
+    if (getdvar(@"bw_door_pillars", "") == "1" || !isdefined(level.bw_kib_d))
+    {
+        return;
+    }
+    level.bw_f_np = level.bw_kia_z;
+    foreach (d in level.bw_kib_d)
+    {
+        if (!isdefined(d) || !isdefined(d.bw_kib_pc))
+        {
+            continue;
+        }
+        for (level.bw_f_pi = level.bw_kia_z; level.bw_f_pi < d.bw_kib_pc.size; level.bw_f_pi++)
+        {
+            if (isdefined(d.bw_kib_pc[level.bw_f_pi]) && isdefined(d.bw_kib_pc[level.bw_f_pi].bw_kib_pil))
+            {
+                d.bw_kib_pc[level.bw_f_pi] delete();
+                level.bw_f_np++;
+            }
+        }
+    }
+    level.bw_f_ts = level.bw_f_ts + " pillars-" + level.bw_f_np;
+}
+
 // TILES MODE. With real collision tiles (bw_own_theater_coll2b) the GSC floor hold is not needed and works against them:
 // it puts a player who drops off a ledge back up (the floor map is 32-unit cells) and it hides a real fall from the walk
 // test. Proof first: 16 downward rays at our walk points well above the host's ground (Kino: 465 of 760 points; offline
@@ -4375,6 +7129,7 @@ bw_f_tiles()
         }
         level.bw_f_tl = 1;
         level.bw_f_ts = "ON (" + level.bw_f_ts + " hit the tiles)";
+        bw_f_nopil();   // 283r3
     }
     else
     {
@@ -4400,6 +7155,14 @@ bw_f_tiles()
 // helper reads it as FELL. Every catch counts in "holes" (h_falls).
 bw_f_hole(pl)
 {
+    if (isdefined(pl.bw_x_out))
+    {
+        return;   // 324: climbed down to Ashes, far under Kino's floors
+    }
+    if (isdefined(pl.bw_lk_n))
+    {
+        return;   // 12-08 KINO-NACHT-LINK-318: in Nacht, Kino's floor map does not apply
+    }
     if (pl isonground())
     {
         pl.bw_f_gp = pl.origin;
@@ -4448,6 +7211,10 @@ bw_f_hole(pl)
 // the last place on our floor; who drops out of the map is back there at once
 bw_x_safe(pl)
 {
+    if (isdefined(pl.bw_lk_n))
+    {
+        return;   // 12-08 KINO-NACHT-LINK-318: in Nacht, Kino's catches do not apply
+    }
     pl.bw_x_ok = undefined;
     foreach (pp in level.bw_a_p)
     {
@@ -4701,13 +7468,21 @@ bw_kib_begin()
                 bw_x_safe(pl);
             }
             // fell out of the map (or a new player): into the lobby
-            if (isdefined(pl) && isalive(pl) && (pl.origin[2] < level.bw_kib_o[2] + level.bw_m_low || distance2d(pl.origin, level.bw_kib_o) > level.bw_m_far))
+            if (isdefined(pl) && isalive(pl) && !isdefined(pl.bw_lk_n) && !isdefined(pl.bw_x_out) && (pl.origin[2] < level.bw_kib_o[2] + level.bw_m_low || distance2d(pl.origin, level.bw_kib_o) > level.bw_m_far))
             {
                 if (!isdefined(pl.bw_a_at))
                 {
-                    level thread bw_a_hold(pl, level.bw_kib_start);
+                    level.bw_y_fp = pl;   // 12-08 ASHES-ROUND-394 J: k_pfall
+                    level thread bw_a_hold(level.bw_y_fp, level.bw_kib_start);
+                    level.bw_y_fr = "too far out (or a new player outside)";
+                    if (level.bw_y_fp.origin[2] < level.bw_kib_o[2] + level.bw_m_low)
+                    {
+                        level.bw_y_fr = "below the floor";
+                    }
+                    bw_y_pfall("Kino", level.bw_y_fr, level.bw_kib_start);
                 }
             }
+            bw_y_net(pl);   // 12-08 ASHES-ROUND-394 J: the Ashes side
         }
     }
 }
@@ -4720,7 +7495,25 @@ bw_kia_money(n)
 
 bw_kia_papcall()
 {
-    level.bw_kia_pn2 = level.bw_kia_p utility::callsharedfunc(#"pack_a_punch", #"pap_weapon", level.bw_kia_pg, level.bw_kia_pl + 1, level.bw_kia_z, undefined, undefined, level.bw_kia_z, level.bw_kia_z, level.bw_kia_pl + 1);
+    // 12-08 KINO-PAP-DAMAGE-334 (Claude 7, owner "Pack-a-Punch does not do the upgraded damage"): the argument order of the
+    // working callers (forge_tool modtools_zm_reward ztd_papto, custom_perks perk_pack_a_box, blackwing_menu): arg 2 = the
+    // CURRENT level (stock code raises it and calls set_pap_level), arg 6 = 1, arg 8 = the target level. We passed level + 1
+    // as the current level and 0 as arg 6. dvar bw_pap_old 1 = the old call (A/B).
+    if (getdvar(@"bw_pap_old", "") == "1")
+    {
+        level.bw_kia_pn2 = level.bw_kia_p utility::callsharedfunc(#"pack_a_punch", #"pap_weapon", level.bw_kia_pg, level.bw_kia_pl + 1, level.bw_kia_z, undefined, undefined, level.bw_kia_z, level.bw_kia_z, level.bw_kia_pl + 1);
+        return;
+    }
+    if (!isdefined(level.max_pack_a_punch_level) || level.max_pack_a_punch_level < level.bw_kia_pl + 1)
+    {
+        level.max_pack_a_punch_level = level.bw_kia_pl + 1;
+    }
+    level.bw_kia_pn2 = level.bw_kia_p utility::callsharedfunc(#"pack_a_punch", #"pap_weapon", level.bw_kia_pg, level.bw_kia_pl, undefined, undefined, undefined, 1, level.bw_kia_z, level.bw_kia_pl + 1);
+    if (!isdefined(level.bw_kia_pn2) || isnullweapon(level.bw_kia_pn2))
+    {
+        waitframe();
+        level.bw_kia_pn2 = level.bw_kia_p getcurrentweapon();   // stock pap_weapon gives the gun itself (Forge reads it back the same way)
+    }
 }
 
 bw_kia_usepap()
@@ -4736,14 +7529,21 @@ bw_kia_usepap()
     wait 1;
     if (!isdefined(level.bw_kia_pn2) || isnullweapon(level.bw_kia_pn2))
     {
-        level.bw_kia_rs = level.bw_kia_rs + "Pack-a-Punch gave nothing, level was " + level.bw_kia_pl;
+        if (getdvar(@"bw_kdbg", "") == "1")   // 12-08 389: debug text, off by default (Muse review); dvar bw_kdbg 1 = on
+        {
+            level.bw_kia_rs = level.bw_kia_rs + "Pack-a-Punch gave nothing, level was " + level.bw_kia_pl;
+        }
         return;
     }
     level.bw_kia_p switchtoweaponimmediate(level.bw_kia_pn2);
     level.bw_kia_p givemaxammo(level.bw_kia_pn2);
     wait 2;
     level.bw_kia_pg = level.bw_kia_p getcurrentweapon();
-    level.bw_kia_rs = level.bw_kia_rs + "Pack-a-Punch level " + level.bw_kia_pl + " to " + level.bw_kia_p utility::callsharedfunc(#"pack_a_punch", #"get_pap_level", level.bw_kia_pg) + ", in the hand " + getcompleteweaponname(level.bw_kia_pg);
+    if (getdvar(@"bw_kdbg", "") == "1")   // 12-08 389: debug text, off by default (Muse review); dvar bw_kdbg 1 = on
+    {
+        level.bw_kia_rs = level.bw_kia_rs + "Pack-a-Punch level " + level.bw_kia_pl + " to " + level.bw_kia_p utility::callsharedfunc(#"pack_a_punch", #"get_pap_level", level.bw_kia_pg) + ", in the hand " + getcompleteweaponname(level.bw_kia_pg);
+    }
+    setdvar(@"bw_pap_st", "pap " + level.bw_kia_pl + " to " + level.bw_kia_p utility::callsharedfunc(#"pack_a_punch", #"get_pap_level", level.bw_kia_pg) + " at " + gettime());   // 334: logged (statuslog watch)
 }
 
 bw_kia_usebox()
@@ -4759,14 +7559,21 @@ bw_kia_usebox()
     wait 0.5;
     if (!isdefined(level.bw_kia_wb) || isnullweapon(level.bw_kia_wb))
     {
-        level.bw_kia_rs = level.bw_kia_rs + "could not build " + level.bw_kia_wn;
+        if (getdvar(@"bw_kdbg", "") == "1")   // 12-08 389: debug text, off by default (Muse review); dvar bw_kdbg 1 = on
+        {
+            level.bw_kia_rs = level.bw_kia_rs + "could not build " + level.bw_kia_wn;
+        }
         return;
     }
+    bw_kib_stream(level.bw_kia_wb);   // 12-08 GUN-STREAM-371 (Claude 10): the box gun's view body first (STREAM-REQ-368)
     level.bw_kia_p giveweapon(level.bw_kia_wb);
     level.bw_kia_p switchtoweaponimmediate(level.bw_kia_wb);
     level.bw_kia_p givemaxammo(level.bw_kia_wb);
     wait 2;
-    level.bw_kia_rs = level.bw_kia_rs + level.bw_kia_wn + " from the box, in the hand " + getcompleteweaponname(level.bw_kia_p getcurrentweapon());
+    if (getdvar(@"bw_kdbg", "") == "1")   // 12-08 389: debug text, off by default (Muse review); dvar bw_kdbg 1 = on
+    {
+        level.bw_kia_rs = level.bw_kia_rs + level.bw_kia_wn + " from the box, in the hand " + getcompleteweaponname(level.bw_kia_p getcurrentweapon());
+    }
     level.bw_kib_bu++;
     if (level.bw_kib_bu >= level.bw_kib_bm && level.bw_kib_bx.size > 1)
     {
@@ -4797,13 +7604,100 @@ bw_kic_size(a, b)
     return undefined;
 }
 
+// 12-08 GUN-STREAM-371 (Claude 10): STREAM-REQ-368 (Claude 2, Claude 9 PASS): the gun's streamed view body is requested and
+// waited for (max 30 x 0.1 s) before giveweapon, as blackwing_menu zm_blackwing_modes.gsc l.492-502. A/B: a wall entity with
+// bw_kib_old (the Kino Pharaoh row) gives on the old path. dvar bw_kstream = what the last give did.
 bw_kib_givegun(w)
 {
-    level.bw_kia_p giveweapon(w);
-    level.bw_kia_p givemaxammo(w);
-    level.bw_kia_p switchtoweaponimmediate(w);
+    level.bw_kib_gw = w;   // KR003: w is not read after the stream call
+    level.bw_kib_gb = "raw";
+    // 12-08 WALL-BUILD-390 (Claude 10, Claude 1 OK): ordinary wall rows give the gun built with its default attachments, as the
+    // Hawk row; the host scriptable's .weapon is a bare name (live: sat_sm_zebra_mp, no attachments, no view model).
+    // Pharaoh (bw_kib_gold) stays the old-path control. dvar bw_kwbuild 0 = the scriptable .weapon as before.
+    if (!isdefined(level.bw_kib_gold) && getdvar(@"bw_kwbuild", "1") != "0")
+    {
+        bw_kib_wbuild();
+    }
+    if (!isdefined(level.bw_kib_gold))
+    {
+        bw_kib_stream(level.bw_kib_gw);
+    }
+    else
+    {
+        setdvar(@"bw_kstream", "old path " + getcompleteweaponname(level.bw_kib_gw));
+    }
+    level.bw_kib_gold = undefined;
+    level.bw_kia_p giveweapon(level.bw_kib_gw);
+    level.bw_kia_p givemaxammo(level.bw_kib_gw);
+    level.bw_kia_p switchtoweaponimmediate(level.bw_kib_gw);
     wait 1.5;
-    level.bw_kia_rs = level.bw_kia_rs + "in the hand " + getcompleteweaponname(level.bw_kia_p getcurrentweapon());
+    if (getdvar(@"bw_kdbg", "") == "1")   // 12-08 389: debug text, off by default (Muse review); dvar bw_kdbg 1 = on
+    {
+        level.bw_kia_rs = level.bw_kia_rs + "in the hand " + getcompleteweaponname(level.bw_kia_p getcurrentweapon());
+    }
+    if (isdefined(level.bw_kib_sn))
+    {
+        bw_x_say("k_stream_" + level.bw_kib_sn, getdvar(@"bw_kstream", "") + " | in the hand " + getcompleteweaponname(level.bw_kia_p getcurrentweapon()) + " | " + level.bw_kib_gb);
+    }
+}
+
+// 390: the wall gun rebuilt from its name with the default attachments (bw_kia_build = weapon::buildweapon, as the Hawk row
+// and the box). No usable name or a failed build = the weapon as it came (raw), so a buy never gives nothing.
+bw_kib_wbuild()
+{
+    level.bw_kib_gnm = getcompleteweaponname(level.bw_kib_gw);
+    if (!isdefined(level.bw_kib_gnm) || !weaponexists(level.bw_kib_gnm))
+    {
+        level.bw_kib_gb = "raw (no build name)";
+        return;
+    }
+    level.bw_kia_wn = level.bw_kib_gnm;
+    level.bw_kia_wb = undefined;
+    level thread bw_kia_build();
+    wait 0.5;
+    if (!isdefined(level.bw_kia_wb) || isnullweapon(level.bw_kia_wb))
+    {
+        level.bw_kib_gb = "raw (build failed)";
+        return;
+    }
+    level.bw_kib_gw = level.bw_kia_wb;
+    level.bw_kib_gb = "built";
+}
+
+// 12-08 GUN-STREAM-371 (Claude 10): list built by append (a literal [w] breaks under Kronos, KR001), weapon object, arg 2 = 1
+bw_kib_stream(w)
+{
+    level.bw_kib_sl = [];
+    level.bw_kib_sl[level.bw_kib_sl.size] = w;
+    // 12-08 WALL-BUILD-390: the player's primaries are requested with the new gun (live: the Papasha lost its view model after
+    // the zebra give). dvar bw_kwkeep 0 = only the new gun, as 371.
+    if (getdvar(@"bw_kwkeep", "1") != "0")
+    {
+        level.bw_kib_pw = level.bw_kia_p getweaponslistprimaries();
+        foreach (bw_kib_x in level.bw_kib_pw)
+        {
+            if (isdefined(bw_kib_x) && !isnullweapon(bw_kib_x))
+            {
+                level.bw_kib_sl[level.bw_kib_sl.size] = bw_kib_x;
+            }
+        }
+    }
+    level.bw_kia_p loadweaponsforplayer(level.bw_kib_sl, 1);
+    for (level.bw_kib_st = level.bw_kia_z; level.bw_kib_st < 30; level.bw_kib_st++)
+    {
+        if (level.bw_kia_p hasloadedviewweapons(level.bw_kib_sl))
+        {
+            break;
+        }
+        wait 0.1;
+    }
+    setdvar(@"bw_kstream", "stream " + getcompleteweaponname(level.bw_kib_sl[level.bw_kia_z]) + " after " + level.bw_kib_st + " x 0.1 s (30 = not loaded), list " + level.bw_kib_sl.size);
+    if (!isdefined(level.bw_kib_sn))
+    {
+        level.bw_kib_sn = level.bw_kia_z;
+    }
+    level.bw_kib_sn++;
+    bw_x_say("k_stream_" + level.bw_kib_sn, getdvar(@"bw_kstream", ""));   // 12-08 389: evidence for the wall-gun view models
 }
 
 
@@ -4886,19 +7780,129 @@ bw_x_exits()
         bw_kib_door("bw_host_door", level.bw_m_dc, level.bw_m_dp, level.bw_m_dat[level.bw_kia_z], level.bw_m_dat[1], level.bw_m_dat[2], level.bw_m_dw, "");
         level.bw_kib_e.bw_kib_nm = level.bw_m_dn;
         level.bw_x_ad = level.bw_kib_e;
-        bw_x_say("j_exit", "door to the host map at " + level.bw_kib_e.origin + ", ramp to " + (level.bw_kib_o[2] + level.bw_m_rz1));
-        return;
+        if (!isdefined(level.bw_m_exdn))
+        {
+            bw_x_say("j_exit", "door to the host map at " + level.bw_kib_e.origin + ", ramp to " + (level.bw_kib_o[2] + level.bw_m_rz1));
+            return;
+        }
     }
     if (!isdefined(level.bw_m_exin) || !isdefined(level.bw_m_exout))
     {
         return;
     }
+    // 12-08 KINO-PAP-ASHES-389 (Claude 10): the landing (and the way back up) at bw_m_exash when the map has one; dvar bw_kash 0 = old
+    level.bw_x_ash = level.bw_m_exout;
+    if (isdefined(level.bw_m_exash) && getdvar(@"bw_kash", "") != "0")
+    {
+        level.bw_x_ash = level.bw_m_exash;
+    }
+    // 12-08 ASHES-FULL-393 C (Claude 10, owner "the red ring in the lobby", 1855 5:40): Kino's Climb down row gets no BO7 portal
+    // (the use prompt stays, as 371's stage pad); dvar bw_kexring 1 = the ring again
+    if (isdefined(level.bw_own) && level.bw_own == "zm_theater" && getdvar(@"bw_kexring", "") != "1")
+    {
+        level.bw_kib_nopad = 1;
+    }
     bw_kib_mach2("tag_origin", level.bw_m_exin[level.bw_kia_z], level.bw_m_exin[1], level.bw_m_exin[2], level.bw_kia_z, "exit", level.bw_kia_z, "", "Climb down to Ashes");
-    level.bw_kia_e.bw_x_to = level.bw_kib_o + level.bw_m_exout + (level.bw_kia_z, level.bw_kia_z, 20);
+    level.bw_kib_nopad = undefined;
+    level.bw_kia_e.bw_x_to = level.bw_kib_o + level.bw_x_ash + (level.bw_kia_z, level.bw_kia_z, 20);
     level.bw_kia_e.bw_x_dn = 1;
-    bw_kib_mach2("tag_origin", level.bw_m_exout[level.bw_kia_z], level.bw_m_exout[1], level.bw_m_exout[2], level.bw_kia_z, "exit", level.bw_kia_z, "", "Climb back up");
+    bw_kib_mach2("tag_origin", level.bw_x_ash[level.bw_kia_z], level.bw_x_ash[1], level.bw_x_ash[2], level.bw_kia_z, "exit", level.bw_kia_z, "", "Climb back up");
     level.bw_kia_e.bw_x_to = level.bw_kib_o + level.bw_m_exin + (level.bw_kia_z, level.bw_kia_z, 10);
-    bw_x_say("j_exit", "exit to the host map: in " + (level.bw_kib_o + level.bw_m_exin) + " out " + (level.bw_kib_o + level.bw_m_exout));
+    if (isdefined(level.bw_own) && level.bw_own == "zm_theater" && getdvar(@"bw_kexring", "") != "1")
+    {
+        bw_em_mark();   // 397: hatch + warm glow at the Climb down pad (the ring is off)
+    }
+    bw_x_say("j_exit", "exit to the host map: in " + (level.bw_kib_o + level.bw_m_exin) + " out " + (level.bw_kib_o + level.bw_x_ash));
+    setdvar(@"bw_kash_st", "Climb down lands at " + (level.bw_kib_o + level.bw_x_ash));
+}
+
+// 12-09 KINO-EXITMARK-397 (Claude 10): a marker at Kino's "Climb down to Ashes" pad (the red ring is gone since 393 C): a floor hatch
+// (fallback: a gas lantern) and the warm lamp glow Kino's lamps already have. dvar bw_kexmark 0 = off, 1 = hatch + glow, 2 = glow only;
+// bw_kexmark_z = hatch height offset. Log: k_exitmark.
+bw_em_mark()
+{
+    level.bw_em_g = getdvar(@"bw_kexmark", "");
+    if (level.bw_em_g == "" && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_kexmark"]))
+    {
+        level.bw_em_g = level.bw_cfg["bw_kexmark"];
+    }
+    level.bw_em_mode = "1";
+    if (level.bw_em_g != "")
+    {
+        level.bw_em_mode = level.bw_em_g;
+    }
+    if (level.bw_em_mode == "0")
+    {
+        return;
+    }
+    level.bw_em_g = getdvar(@"bw_kexmark_z", "");
+    if (level.bw_em_g == "" && isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_kexmark_z"]))
+    {
+        level.bw_em_g = level.bw_cfg["bw_kexmark_z"];
+    }
+    level.bw_em_z = 2;
+    if (level.bw_em_g != "")
+    {
+        level.bw_em_z = int(level.bw_em_g);
+    }
+    if (level.bw_em_z < level.bw_kia_z - 20)
+    {
+        level.bw_em_z = level.bw_kia_z - 20;
+    }
+    if (level.bw_em_z > 40)
+    {
+        level.bw_em_z = 40;
+    }
+    level.bw_em_pos = level.bw_kib_o + level.bw_m_exin;
+    level.bw_em_md = "none";
+    if (level.bw_em_mode != "2")
+    {
+        if (modelexists("construction_hatch_metal_80x80"))
+        {
+            level.bw_em_md = "construction_hatch_metal_80x80";
+        }
+        else if (modelexists("me_gas_lantern_01"))
+        {
+            level.bw_em_md = "me_gas_lantern_01";
+        }
+    }
+    if (level.bw_em_md != "none")
+    {
+        level.bw_em_e = spawn("script_model", level.bw_em_pos + (level.bw_kia_z, level.bw_kia_z, level.bw_em_z));
+        level.bw_em_e dontinterpolate();
+        level.bw_em_e.angles = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
+        level.bw_em_e setmodel(level.bw_em_md);
+        level.bw_em_e notsolid();
+    }
+    level.bw_em_f = loadfxasset("vfx_t10_gameplay_zm_field_trap_light_yellow");
+    bw_x_say("k_exitmark", "mode " + level.bw_em_mode + " | model " + level.bw_em_md + " | pos " + level.bw_em_pos + " | z offset " + level.bw_em_z + " | glow fx " + isdefined(level.bw_em_f));
+    if (isdefined(level.bw_em_f))
+    {
+        level thread bw_em_glow();
+    }
+}
+
+// the same warm light as Kino's lamps (bw_kib_lights): re-fired every 6 s, only while a player is within 1,100 u
+bw_em_glow()
+{
+    level endon("bw_kib_stop");
+    while (isdefined(level.bw_em_f))
+    {
+        level.bw_em_near = undefined;
+        for (level.bw_em_i = level.bw_kia_z; level.bw_em_i < level.players.size; level.bw_em_i++)
+        {
+            level.bw_em_p = level.players[level.bw_em_i];
+            if (isdefined(level.bw_em_p) && distance(level.bw_em_p.origin, level.bw_em_pos) < 1100)
+            {
+                level.bw_em_near = 1;
+            }
+        }
+        if (isdefined(level.bw_em_near) && getdvar(@"bw_perf_lamps", "") != "0")
+        {
+            playfx(level.bw_em_f, level.bw_em_pos + (level.bw_kia_z, level.bw_kia_z, 60), undefined, undefined, undefined, undefined, 1);
+        }
+        wait 6;
+    }
 }
 
 // 12-06: the ramp from our door down to the host's ground: once the door is open, players on the ramp strip get the
@@ -5313,14 +8317,150 @@ bw_m_build()
         bw_m3_build();
         // 12-07 KINO-ZOMBIE-152b: BO3 zones, risers, window-less spawns, dog spots
         bw_m3_zone();
+        // 12-08 KINO-NACHT-LINK-318 (Dependency): Nacht in the same session; OFF unless bw_link_kn=1
+        bw_link_build();
     }
+}
+
+// 12-08 KINO-NACHT-LINK-318 stage A (Dependency): Kino + Nacht in one Kino session, OFF unless bw_link_kn=1 in
+// blackwing_own_maps_cfg. Nacht stays at its own place (cell 529, coll zone kmod_bw_own_nacht_coll106c, which must be
+// enabled too). Two buyable teleport doors (1000 each, once). Nacht gets its look pieces and its bw_m2_build content
+// (doors, wall buys, perks, box spot props) but no walk graph, zones or windows: no zombies come to Nacht in stage A.
+bw_link_on()
+{
+    return isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_link_kn"]) && level.bw_cfg["bw_link_kn"] == "1";
+}
+
+bw_link_build()
+{
+    if (!bw_link_on())
+    {
+        return;
+    }
+    level.bw_lk_s = [];
+    level.bw_lk_s["bw_m_pieces"] = level.bw_m_pieces;
+    level.bw_lk_s["bw_kib_o"] = level.bw_kib_o;
+    level.bw_lk_s["bw_m_start"] = level.bw_m_start;
+    level.bw_lk_s["bw_m_starts"] = level.bw_m_starts;
+    level.bw_lk_s["bw_m_syaw"] = level.bw_m_syaw;
+    level.bw_lk_s["bw_m_c"] = level.bw_m_c;
+    level.bw_lk_s["bw_m_title"] = level.bw_m_title;
+    level.bw_lk_s["bw_m_low"] = level.bw_m_low;
+    level.bw_lk_s["bw_m_far"] = level.bw_m_far;
+    level.bw_lk_s["bw_m_tele"] = level.bw_m_tele;
+    level.bw_lk_s["bw_m_lamps"] = level.bw_m_lamps;
+    level.bw_lk_s["bw_m_sun"] = level.bw_m_sun;
+    level.bw_lk_s["bw_m_suni"] = level.bw_m_suni;
+    level.bw_lk_s["bw_m_ground"] = level.bw_m_ground;
+    level.bw_lk_s["bw_m_tiles"] = level.bw_m_tiles;
+    level.bw_lk_s["bw_m_tcut"] = level.bw_m_tcut;
+    level.bw_lk_s["bw_m_dat"] = level.bw_m_dat;
+    level.bw_lk_s["bw_m_dw"] = level.bw_m_dw;
+    level.bw_lk_s["bw_m_dp"] = level.bw_m_dp;
+    level.bw_lk_s["bw_m_dc"] = level.bw_m_dc;
+    level.bw_lk_s["bw_m_dn"] = level.bw_m_dn;
+    level.bw_lk_s["bw_m_rx"] = level.bw_m_rx;
+    level.bw_lk_s["bw_m_rh"] = level.bw_m_rh;
+    level.bw_lk_s["bw_m_ry0"] = level.bw_m_ry0;
+    level.bw_lk_s["bw_m_ry1"] = level.bw_m_ry1;
+    level.bw_lk_s["bw_m_rz0"] = level.bw_m_rz0;
+    level.bw_lk_s["bw_m_rz1"] = level.bw_m_rz1;
+    level.bw_lk_s["bw_m_box"] = level.bw_m_box;
+    level.bw_lk_s["bw_m_boxguns"] = level.bw_m_boxguns;
+    level.bw_lk_s["bw_m_box0"] = level.bw_m_box0;
+    level.bw_lk_s["bw_kib_bx"] = level.bw_kib_bx;
+    level.bw_lk_s["bw_m_lp"] = level.bw_m_lp;
+    level.bw_lk_s["bw_a_o"] = level.bw_a_o;
+    level.bw_lk_s["bw_n_gum"] = level.bw_n_gum;
+    level.bw_lk_s["bw_n_mule"] = level.bw_n_mule;
+    level.bw_lk_s["bw_n_ver"] = level.bw_n_ver;
+    level.bw_lk_s["bw_m_exin"] = level.bw_m_exin;   // 338
+    level.bw_lk_s["bw_m_exout"] = level.bw_m_exout;
+    level.bw_lk_s["bw_m_exdn"] = level.bw_m_exdn;
+    level.bw_lk_s["bw_kn_dz"] = level.bw_kn_dz;
+    bw_m2_set();
+    level.bw_a_o = level.bw_kib_o;
+    level.bw_lk_no = level.bw_kib_o;
+    level.bw_lk_ns = [];
+    foreach (st in level.bw_m_starts)
+    {
+        level.bw_lk_ns[level.bw_lk_ns.size] = level.bw_kib_o + st;
+    }
+    level.bw_lk_b = 1;
+    bw_m2_looks();
+    bw_m2_build();
+    level.bw_lk_b = undefined;
+    level.bw_m_pieces = level.bw_lk_s["bw_m_pieces"];
+    level.bw_kib_o = level.bw_lk_s["bw_kib_o"];
+    level.bw_m_start = level.bw_lk_s["bw_m_start"];
+    level.bw_m_starts = level.bw_lk_s["bw_m_starts"];
+    level.bw_m_syaw = level.bw_lk_s["bw_m_syaw"];
+    level.bw_m_c = level.bw_lk_s["bw_m_c"];
+    level.bw_m_title = level.bw_lk_s["bw_m_title"];
+    level.bw_m_low = level.bw_lk_s["bw_m_low"];
+    level.bw_m_far = level.bw_lk_s["bw_m_far"];
+    level.bw_m_tele = level.bw_lk_s["bw_m_tele"];
+    level.bw_m_lamps = level.bw_lk_s["bw_m_lamps"];
+    level.bw_m_sun = level.bw_lk_s["bw_m_sun"];
+    level.bw_m_suni = level.bw_lk_s["bw_m_suni"];
+    level.bw_m_ground = level.bw_lk_s["bw_m_ground"];
+    level.bw_m_tiles = level.bw_lk_s["bw_m_tiles"];
+    level.bw_m_tcut = level.bw_lk_s["bw_m_tcut"];
+    level.bw_m_dat = level.bw_lk_s["bw_m_dat"];
+    level.bw_m_dw = level.bw_lk_s["bw_m_dw"];
+    level.bw_m_dp = level.bw_lk_s["bw_m_dp"];
+    level.bw_m_dc = level.bw_lk_s["bw_m_dc"];
+    level.bw_m_dn = level.bw_lk_s["bw_m_dn"];
+    level.bw_m_rx = level.bw_lk_s["bw_m_rx"];
+    level.bw_m_rh = level.bw_lk_s["bw_m_rh"];
+    level.bw_m_ry0 = level.bw_lk_s["bw_m_ry0"];
+    level.bw_m_ry1 = level.bw_lk_s["bw_m_ry1"];
+    level.bw_m_rz0 = level.bw_lk_s["bw_m_rz0"];
+    level.bw_m_rz1 = level.bw_lk_s["bw_m_rz1"];
+    level.bw_m_box = level.bw_lk_s["bw_m_box"];
+    level.bw_m_boxguns = level.bw_lk_s["bw_m_boxguns"];
+    level.bw_m_box0 = level.bw_lk_s["bw_m_box0"];
+    level.bw_kib_bx = level.bw_lk_s["bw_kib_bx"];
+    level.bw_m_lp = level.bw_lk_s["bw_m_lp"];
+    level.bw_a_o = level.bw_lk_s["bw_a_o"];
+    level.bw_n_gum = level.bw_lk_s["bw_n_gum"];
+    level.bw_n_mule = level.bw_lk_s["bw_n_mule"];
+    level.bw_n_ver = level.bw_lk_s["bw_n_ver"];
+    level.bw_m_exin = level.bw_lk_s["bw_m_exin"];   // 338
+    level.bw_m_exout = level.bw_lk_s["bw_m_exout"];
+    level.bw_m_exdn = level.bw_lk_s["bw_m_exdn"];
+    level.bw_kn_dz = level.bw_lk_s["bw_kn_dz"];
+    level.bw_m_mm = undefined;
+    bw_link_doors();
+    setdvar(@"bw_link_st", "built nacht " + level.bw_lk_ns.size + " starts, " + level.bw_kia_made.size + " pieces at " + gettime());
+}
+
+bw_link_doors()
+{
+    level.bw_m_mm = undefined;
+    bw_kib_mach2("tag_origin", level.bw_kia_z - 162, level.bw_kia_z - 1527, 32, level.bw_kia_z, "knbuy", 1000, "", "Door to Nacht der Untoten");
+    level.bw_kia_e.bw_x_to = level.bw_lk_ns[level.bw_kia_z];
+    level.bw_kia_e.bw_lk_to_n = 1;
+    level.bw_lk_kd = level.bw_kia_e;
+    level.bw_lk_o = level.bw_kib_o;
+    level.bw_kib_o = level.bw_lk_no;
+    bw_kib_mach2("tag_origin", level.bw_kia_z - 346, 131, 55, level.bw_kia_z, "knbuy", 1000, "", "Door to Kino der Toten");
+    level.bw_kib_o = level.bw_lk_o;
+    level.bw_kia_e.bw_x_to = level.bw_kib_o + level.bw_m_starts[1];
+    level.bw_lk_nd = level.bw_kia_e;
 }
 
 bw_m0_set()
 {
     level.bw_m_pieces = 1907;
     level.bw_kib_o = (46607, level.bw_kia_z - 1125, 244);
-    level.bw_m_start = (156, 1065, 14);
+    level.bw_m_start = (156, 1065, 14);    level.bw_m_starts = [];
+    level.bw_m_starts[level.bw_m_starts.size] = (156, 1065, 14);   // BO3 start (16,122)
+    level.bw_m_starts[level.bw_m_starts.size] = (163, 1042, 14);   // BO3 (23,99)
+    level.bw_m_starts[level.bw_m_starts.size] = (167, 1287, 14);   // BO3 (27,344)
+    level.bw_m_starts[level.bw_m_starts.size] = (0, 1046, 14);     // BO3 (-140,103)
+    level.bw_m_starts[level.bw_m_starts.size] = (3, 1286, 14);     // BO3 (-137,343)
+    level.bw_m_syaw = 135;                                          // BO3 start_yaw
     level.bw_m_c = (level.bw_kia_z - 140, level.bw_kia_z - 943, 134);
     level.bw_m_title = "THE GIANT";
     level.bw_m_low = level.bw_kia_z - 536;
@@ -5343,6 +8483,14 @@ bw_m0_load()
     bw_m0_rows4();
     waitframe();
     bw_m0_pts0();
+    waitframe();
+    bw_m0_grd0();
+    waitframe();
+    bw_m0_grd1();
+    waitframe();
+    bw_m0_grd2();
+    waitframe();
+    bw_m0_grd3();
     waitframe();
 }
 
@@ -5429,6 +8577,122 @@ bw_m0_looks()
     bw_a_look("bw_own_factory_sky_01", (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z), level.bw_kia_z);
 }
 
+// GIANT-TELEPORTERS-2AD (Claude 6, 12-07): BO3 Giant teleporters (zm_giant.map: trigger_teleport_pad_0..2, trigger_teleport_core,
+// origin_teleport_player_0..3 yaw 270). Press a pad, then the Mainframe inside the link window = that pad is linked; 3 links
+// open Pack-a-Punch; a linked pad sends its group to the Mainframe. Time stamps only, no loops.
+// ---- RULE CONSTANTS: every value "BO1 table, BO3 unconfirmed" (tools/auto_gameplay_systems.py BO1_GIANT_TELEPORTER,
+// ---- from BO1 zombie_cod5_factory_teleporter.gsc). Correct them here, in one place.
+bw_gl_init()
+{
+    level.bw_gl_cost = 1500;      // BO1 table, BO3 unconfirmed: essence per teleport
+    level.bw_gl_rad = 85;         // zm_giant.map teleporter_radius_trigger radius 85 (BO3 source)
+    level.bw_gl_hgt = 128;        // zm_giant.map teleporter_radius_trigger height 128 (BO3 source)
+    level.bw_gl_rc = [];          // per pad: the BO3 trigger_radius origin (script frame), set by the map data
+    level.bw_gl_win = 30000;      // BO1 table, BO3 unconfirmed: ms from pad press to Mainframe use
+    level.bw_gl_delay = 2;        // BO1 table, BO3 unconfirmed: s before the group moves
+    level.bw_gl_cool = 5000;      // BO1 table, BO3 unconfirmed: ms cooldown after a teleport
+    level.bw_gl_need_n = 3;       // BO1 table, BO3 unconfirmed: links that open Pack-a-Punch
+    level.bw_gl_dogwin = 60000;   // BO1 table, BO3 unconfirmed: dog punish window (ms), only after round 20 with 3 links
+    level.bw_gl_dogrd = 20;       // BO1 table, BO3 unconfirmed: dog punish from round > 20
+    level.bw_gl_dogn = 4;         // BO1 table, BO3 unconfirmed: dogs per punish - NOT IMPLEMENTED (no verified dog spawn hook)
+    level.bw_gl_need = 1;
+    level.bw_gl_w = [];
+    level.bw_gl_lk = [];
+    level.bw_gl_n = level.bw_kia_z;
+    level.bw_gl_np = level.bw_kia_z;
+    level.bw_gl_cd = level.bw_kia_z;
+}
+
+// one pad (i = "0".."2") or the Mainframe; counts the pads that really spawned
+bw_gl_mach(kind, x, y, z, i, name)
+{
+    level.bw_gl_kd = kind;
+    level.bw_gl_ki = i;
+    level.bw_kia_e = undefined;
+    bw_kib_mach2("tag_origin", x, y, z, level.bw_kia_z, kind, level.bw_kia_z, i, name);
+    if (level.bw_gl_kd == "gpad" && isdefined(level.bw_kia_e) && level.bw_kia_e.bw_kia_kind == "gpad")
+    {
+        level.bw_kia_e.bw_kia_cost = level.bw_gl_cost;
+        level.bw_kia_e.bw_gl_rcp = level.bw_gl_rc[int(level.bw_gl_ki)];
+        level.bw_gl_np++;
+    }
+}
+
+// fail-safe: fewer than 3 pads or no Mainframe = log it and leave Pack-a-Punch open (never a soft-lock)
+bw_gl_check()
+{
+    if (level.bw_gl_np < level.bw_gl_need_n || level.bw_gl_core < 1)
+    {
+        level.bw_gl_need = undefined;
+        bw_x_say("g_tele", "pads " + level.bw_gl_np + " core " + level.bw_gl_core + ": teleporter link off, Pack-a-Punch open");
+        return;
+    }
+    bw_x_say("g_tele", "pads " + level.bw_gl_np + " core " + level.bw_gl_core + ": link needed for Pack-a-Punch");
+}
+
+// before payment: 1 = a paid teleport may go ahead
+bw_gl_use(m)
+{
+    level.bw_gl_i = int(m.bw_kib_pk);
+    if (m.bw_kia_kind == "gcore")
+    {
+        level.bw_gl_new = level.bw_kia_z;
+        for (level.bw_gl_j = level.bw_kia_z; level.bw_gl_j < 3; level.bw_gl_j++)
+        {
+            if (!isdefined(level.bw_gl_lk[level.bw_gl_j]) && isdefined(level.bw_gl_w[level.bw_gl_j]) && gettime() <= level.bw_gl_w[level.bw_gl_j])
+            {
+                level.bw_gl_lk[level.bw_gl_j] = 1;
+                level.bw_gl_n++;
+                level.bw_gl_new++;
+            }
+        }
+        if (level.bw_gl_new < 1)
+        {
+            level.bw_kia_rs = "Mainframe: " + level.bw_gl_n + "/3 teleporters linked";
+        }
+        else if (level.bw_gl_n >= level.bw_gl_need_n)
+        {
+            level.bw_gl_pap = 1;
+            level.bw_kia_rs = "All teleporters linked: Pack-a-Punch is open";
+            iprintlnbold(level.bw_kia_rs);
+        }
+        else
+        {
+            level.bw_kia_rs = "Linked. " + level.bw_gl_n + "/3 teleporters";
+        }
+        return level.bw_kia_z;
+    }
+    if (!isdefined(level.bw_gl_lk[level.bw_gl_i]))
+    {
+        level.bw_gl_w[level.bw_gl_i] = gettime() + level.bw_gl_win;
+        level.bw_kia_rs = "Link this teleporter at the Mainframe within " + int(level.bw_gl_win / 1000) + " s";
+        return level.bw_kia_z;
+    }
+    if (gettime() < level.bw_gl_cd)
+    {
+        level.bw_kia_rs = "The teleporter cools down";
+        return level.bw_kia_z;
+    }
+    return 1;
+}
+
+// a paid teleport: the group on the pad goes to the 4 Mainframe spots (BO3 yaw 270) via the 2r moveset
+bw_gl_tele(pl, m)
+{
+    level.bw_gl_cd = gettime() + level.bw_gl_cool + level.bw_gl_delay * 1000;
+    level.bw_gl_pc = level.bw_kib_o + m.bw_gl_rcp;
+    level.bw_x_g = [];
+    foreach (tp in level.players)
+    {
+        if (isdefined(tp) && isalive(tp) && (tp == pl || (distance2d(tp.origin, level.bw_gl_pc) < level.bw_gl_rad && abs(tp.origin[2] - level.bw_gl_pc[2]) < level.bw_gl_hgt)))
+        {
+            level.bw_x_g[level.bw_x_g.size] = tp;
+        }
+    }
+    wait level.bw_gl_delay;
+    bw_x_moveset(level.bw_gl_to, level.bw_kib_o + level.bw_gl_to[level.bw_kia_z], 270);
+}
+
 bw_m0_build()
 {
     level.bw_m_mm = "bw_own_factory_things_door0";
@@ -5438,12 +8702,18 @@ bw_m0_build()
     level.bw_m_mm = "bw_own_factory_things_door1";
     level.bw_m_mp = (452, 709, level.bw_kia_z - 78);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
-    bw_kib_door("outside_south_east_door", level.bw_kia_z, 1, 448, 709, level.bw_kia_z - 72, 96, "396 397");
+    bw_kib_door("outside_south_east_door", 10000, 1, 448, 709, level.bw_kia_z - 72, 96, "396 397");
+    level.bw_kib_e.bw_kib_epw = 1;   // SOURCE-FIDELITY-1213: recipe electric:true (power-gated door)
     level.bw_kib_e.bw_kib_el = 1;
     level.bw_m_mm = "bw_own_factory_things_door3";
     level.bw_m_mp = (495, 1256, 42);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
     bw_kib_door("outside_east_door", 750, 1, 496, 1256, level.bw_kia_z - 64, 64, "401");
+    // SOURCE-FIDELITY-1213: BO3 recipe outside_west_door (750, at -448,-97) — never registered before.
+    // width 64 / plane 0 mirrored from its sibling outside_east_door (same p7_zm_der_door_buy_med model);
+    // z -59 derived from outside_east (model z 65 -> script -64, this model is at 70). Not in the source: disclosed.
+    bw_kib_door("outside_west_door", 750, 0, level.bw_kia_z - 308, 846, level.bw_kia_z - 59, 64, "153 183");
+    // DOORGEO-1213: walk-graph crossings derived from waypoint geometry (153 at 76.0, 183 at 20.1), not from BO3 node ids
     level.bw_m_mm = "bw_own_factory_things_door4";
     level.bw_m_mp = (level.bw_kia_z - 650, 579, level.bw_kia_z - 8);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
@@ -5460,14 +8730,17 @@ bw_m0_build()
     level.bw_m_mp = (level.bw_kia_z - 749, level.bw_kia_z - 261, 116);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
     bw_kib_door("tp_west_door", 750, level.bw_kia_z, level.bw_kia_z - 749, level.bw_kia_z - 272, 64, 96, "78");
-    bw_kib_door("wnuen_inside_stair", 1000, level.bw_kia_z, 1207, level.bw_kia_z - 80, 24, 32, "");
+    bw_kib_door("wnuen_inside_stair", 1000, level.bw_kia_z, 1207, level.bw_kia_z - 80, 24, 32, "557 522");
+    // DOORGEO-1213: crossings derived from waypoint geometry — 557 at 76.0 (z 24), 522 at 154.4 (z 32).
+    // The far side is up the steps; the asymmetry is the stair, not a missing point.
     bw_kib_door("warehouse_stair_door_01", 1000, 1, level.bw_kia_z - 288, level.bw_kia_z - 91, 64, 32, "172");
     level.bw_m_mm = "bw_own_factory_things_door10";
     level.bw_m_mp = (level.bw_kia_z - 210, 527, level.bw_kia_z - 70);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
-    bw_kib_door("outside_south_west_door", level.bw_kia_z, 1, level.bw_kia_z - 208, 527, level.bw_kia_z - 64, 128, "197");
+    bw_kib_door("outside_south_west_door", 10000, 1, level.bw_kia_z - 208, 527, level.bw_kia_z - 64, 128, "197");
+    level.bw_kib_e.bw_kib_epw = 1;   // SOURCE-FIDELITY-1213: recipe electric:true (power-gated door)
     level.bw_kib_e.bw_kib_el = 1;
-    bw_m_prop("bw_own_factory_things_boards", (level.bw_kia_z - 547, 973, level.bw_kia_z - 41), (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+    bw_m_prop("bw_own_factory_things_boards", (level.bw_kia_z - 547, 973, level.bw_kia_z - 41), (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));    bw_x_win((level.bw_kia_z - 547, 973, level.bw_kia_z - 41), 610, (level.bw_kia_z - 487, 973, level.bw_kia_z - 41));   // SOURCE-FIDELITY-1213: the 28th window
     bw_m_prop("bw_own_factory_things_boards", (level.bw_kia_z - 636, 1100, level.bw_kia_z - 98), (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
     bw_x_win((level.bw_kia_z - 639, 1100, level.bw_kia_z - 102), 136, (level.bw_kia_z - 576, 1100, level.bw_kia_z - 124));
     bw_m_prop("bw_own_factory_things_boards", (level.bw_kia_z - 673, 961, level.bw_kia_z - 36), (level.bw_kia_z, level.bw_kia_z - 90, level.bw_kia_z));
@@ -5523,13 +8796,16 @@ bw_m0_build()
     bw_m_prop("bw_own_factory_things_boards", (level.bw_kia_z - 240, 1635, level.bw_kia_z - 107), (level.bw_kia_z, level.bw_kia_z - 90, level.bw_kia_z));
     bw_x_win((level.bw_kia_z - 240, 1638, level.bw_kia_z - 111), 206, (level.bw_kia_z - 240, 1575, level.bw_kia_z - 132));
     bw_m_prop("bw_own_factory_things_grenade_frag_world", (1734.4, 1916.3, 96), (level.bw_kia_z, 90, level.bw_kia_z));
+    bw_kib_wallfrag("sat_frag_grenade_zm", 1734.4, 1916.3, 96, 90, 250);
     level.bw_m_mm = "bw_own_factory_things_ar_m8a4_world";
     level.bw_m_mp = (856.2, 2005.8, 88);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z - 90, level.bw_kia_z);
     bw_kib_wallgun("sat_ar_eagle_mp", 856.2, 1999.8, 40, 180, 1500, "gun");
     bw_kib_rgun("m8a7");
     bw_m_prop("bw_own_factory_things_grenade_frag_world", (level.bw_kia_z - 1246.2, 472.1, 115), (level.bw_kia_z, level.bw_kia_z - 135, level.bw_kia_z));
+    bw_kib_wallfrag("sat_frag_grenade_zm", level.bw_kia_z - 1246.2, 472.1, 115, -135, 250);
     bw_m_prop("bw_own_factory_things_grenade_frag_world", (106.5, level.bw_kia_z - 1485.8, level.bw_kia_z - 22), (level.bw_kia_z, 90, level.bw_kia_z));
+    bw_kib_wallfrag("sat_frag_grenade_zm", 106.5, level.bw_kia_z - 1485.8, level.bw_kia_z - 22, 90, 250);
     level.bw_m_mm = "bw_own_factory_things_shotgun_spartan_world";
     level.bw_m_mp = (level.bw_kia_z - 807.8, 756.4, level.bw_kia_z - 6);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z - 90, level.bw_kia_z);
@@ -5606,6 +8882,13 @@ bw_m0_build()
     level.bw_m_mp = (83, 1520.5, level.bw_kia_z - 27);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
     bw_kib_mach2("t10_zm_pap_fxanim", 83, 1520.5, level.bw_kia_z - 27, 270, "pap", 5000, "", "Pack-a-Punch");
+    // SOURCE-FIDELITY-1213: five BO3 GobbleGum machines, recovered from the historical Giant generation
+    // (staged/giant_stairs020). Heights are the hand-tuned ones that match the model props already placed.
+    bw_kib_machine("gum", level.bw_kia_z - 476, 601, level.bw_kia_z - 64, "GobbleGum");
+    bw_kib_machine("gum", 716, level.bw_kia_z - 1159, level.bw_kia_z - 45.4, "GobbleGum");
+    bw_kib_machine("gum", 700, 991, level.bw_kia_z - 65.4, "GobbleGum");
+    bw_kib_machine("gum", 952, 55, level.bw_kia_z - 69.4, "GobbleGum");
+    bw_kib_machine("gum", level.bw_kia_z - 719, level.bw_kia_z - 111.5, 64.6, "GobbleGum");
     level.bw_m_mm = "bw_own_factory_things_vending_three_gun";
     level.bw_m_mp = (level.bw_kia_z - 948.5, level.bw_kia_z - 404, level.bw_kia_z - 67);
     level.bw_m_ma = (level.bw_kia_z, 90, level.bw_kia_z);
@@ -5632,6 +8915,29 @@ bw_m0_build()
     bw_x_tset(level.bw_kia_z - 651, 566, level.bw_kia_z - 66.5, 107, 60);
     level.bw_x_dogs = 1;
     bw_kib_mach2("t10_zm_power_switch", 672, level.bw_kia_z - 821, level.bw_kia_z - 64, level.bw_kia_z, "npower", level.bw_kia_z, "", "Power");
+    // GIANT-TELEPORTERS-2AD: BO3 zm_giant.map trigger_teleport_pad_0..2 + trigger_teleport_core, arrivals origin_teleport_player_0..3
+    bw_gl_init();
+    level.bw_gl_to = [];
+    level.bw_gl_to[level.bw_gl_to.size] = (52, 1199, level.bw_kia_z - 18);
+    level.bw_gl_to[level.bw_gl_to.size] = (116, 1199, level.bw_kia_z - 18);
+    level.bw_gl_to[level.bw_gl_to.size] = (52, 1271, level.bw_kia_z - 18);
+    level.bw_gl_to[level.bw_gl_to.size] = (116, 1271, level.bw_kia_z - 18);
+    // zm_giant.map teleporter_radius_trigger origins (script frame), pad 0..2
+    level.bw_gl_rc[level.bw_gl_rc.size] = (1401.75, 2220, 66.75);
+    level.bw_gl_rc[level.bw_gl_rc.size] = (438, level.bw_kia_z - 2248.25, 54.25);
+    level.bw_gl_rc[level.bw_gl_rc.size] = (level.bw_kia_z - 1647.25, level.bw_kia_z - 167, 97.75);
+    bw_gl_mach("gpad", 1408, 2181, 92, "0", "Teleporter");
+    bw_gl_mach("gpad", 434, level.bw_kia_z - 2250, 34, "1", "Teleporter");
+    bw_gl_mach("gpad", level.bw_kia_z - 1622, level.bw_kia_z - 162, 154, "2", "Teleporter");
+    level.bw_kia_e = undefined;
+    bw_kib_mach2("tag_origin", 80, 1237, level.bw_kia_z - 22, level.bw_kia_z, "gcore", level.bw_kia_z, "", "Mainframe");
+    level.bw_gl_core = level.bw_kia_z;
+    if (isdefined(level.bw_kia_e) && level.bw_kia_e.bw_kia_kind == "gcore")
+    {
+        level.bw_gl_core = 1;
+    }
+    bw_gl_check();
+    // GIANT-STAIRS-020 (Claude 6, 12-07): BO3 chest_4 back (3.75,-2448.5,286.25 yaw 270, Mod Tools zm_giant_magicboxes); its stairs are walkable now
     level.bw_m_box0 = 2;
     level.bw_kib_bx = strtok("-1081,-596,71,180,90|-890,-503,-54,90,0|714,-623,-54,90,0|144,-1504,154,0,270|1320,1892,48,90,0|778,577,-56,0,270", "|");
 }
@@ -6052,7 +9358,7 @@ bw_m0_rows2()
     bw_a_row("4 -16 -1", "C,512,-2000,-11,-0,0,0|C,544,-2000,-11,-0,0,0|C,576,-2000,-11,-0,0,0|C,512,-1968,-27,-0,0,0|C,608,-1944,-58.4,-86.4,-156.8,156.8|C,512,-1936,-51,-0,0,0");
     bw_a_row("4 -15 -1", "C,512,-1904,-67,-0,0,0|C,574,-1849,-56,-84.8,33.7,-33.8");
     bw_a_row("4 -14 -1", "C,536,-1713,-56.8,-88.3,-146.3,-123.7|C,568,-1712,-55.7,-86.8,-116.6,-153.4");
-    bw_a_row("4 -13 -1", "C,535,-1552,-59.3,-86,-45,134.9|C,630,-1566,-53.6,-77.9,-64.1,153.6");
+    bw_a_row("4 -13 -1", "C,535,-1552,-59.3,-86,-45,134.9");
     bw_a_row("4 -12 -1", "C,638,-1457,-38.7,-60.5,-84.9,85.6|C,544,-1424,-19,0,90,0|C,608,-1424,-19,0,90,0");
     bw_a_row("4 -12 0", "C,544,-1463,127.1,-84.2,-112.5,112.4|C,544,-1424,173,0,90,0|C,608,-1424,77,0,90,0");
     bw_a_row("4 -11 -1", "C,640,-1368,-59.2,-86.7,-180,180");
@@ -6090,11 +9396,10 @@ bw_m0_rows2()
     bw_a_row("5 -17 0", "C,664,-2065,8,-90,90,0|C,736,-2096,77,0,0,0|C,704,-2160,77,0,135,0");
     bw_a_row("5 -16 -1", "C,672,-2000,-19,0,135,0");
     bw_a_row("5 -16 0", "C,655,-2040,8,-90,-0,0|C,688,-2000,77,0,90,0|C,736,-2032,77,0,0,0");
-    bw_a_row("5 -15 -1", "C,666,-1809,-55.3,-80.5,173.5,-83.6|C,704,-1904,-19,0,0,0|C,736,-1840,-19,0,0,0");
-    bw_a_row("5 -14 -1", "C,646,-1718,-19,0,135,0|C,736,-1776,-19,0,0,0|C,704,-1680,-19,0,0,0|C,640,-1680,-19,0,0,0");
-    bw_a_row("5 -13 -1", "C,663,-1584,-56.7,-85.4,-56.5,146.4|C,640,-1616,-19,0,0,0|C,736,-1584,-19,0,0,0");
-    bw_a_row("5 -12 -1", "C,736,-1520,-19,0,0,0|C,640,-1504,-19,0,0,0|C,672,-1424,-19,0,90,0|C,736,-1424,-19,0,0,0");
-    bw_a_row("5 -12 0", "C,664,-1487,122.1,-82.9,-107.9,-162|C,736,-1520,173,0,0,0|C,640,-1536,173,0,0,0|C,688,-1424,173,0,90,0|C,736,-1424,173,0,0,0");
+    bw_a_row("5 -15 -1", "C,704,-1904,-19,0,0,0");
+
+    bw_a_row("5 -12 -1", "C,672,-1424,-19,0,90,0|C,736,-1424,-19,0,0,0");
+    bw_a_row("5 -12 0", "C,688,-1424,173,0,90,0|C,736,-1424,173,0,0,0");
     bw_a_row("5 -11 -1", "C,736,-1328,-19,0,0,0");
 }
 
@@ -6298,10 +9603,39 @@ bw_m0_rows4()
     bw_a_row("13 16 0", "C,1696,2096,77,0,0,0|C,1664,2096,77,0,0,0");
     bw_a_row("13 17 0", "C,1728,2192,77,0,0,0|C,1728,2288,77,0,0,0");
     bw_a_row("13 18 0", "C,1696,2336,77,0,0,0");
+    bw_a_row("5 -15 -1", "C,697,-1809,-50.8,-85.2,-174.3,-95.7");   // GIANT-STAIRS-020
+    bw_a_row("5 -14 -1", "C,640,-1718,-59,-0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -14 -1", "C,640,-1686,-35,-0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -14 -1", "C,719,-1710,-22.1,-48.8,-90,90");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 -1", "C,640,-1654,-3,-0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("4 -13 0", "C,611,-1611,40,19.9,16.2,40.3");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 -1", "C,672,-1648,-115,-0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 0", "C,643,-1611,0,-28.1,71.3,35.7");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 -1", "C,728,-1662,-19,-0,90,0");   // GIANT-STAIRS-020
+    bw_a_row("4 -13 0", "C,601,-1576,117.8,-54,-98.5,-169.6");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 -1", "C,672,-1616,-115,-0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 0", "C,672,-1548,40.5,-0,-0,38.7");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 -1", "C,704,-1616,-107,-0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 0", "C,704,-1574,19.7,-0,-0,38.7");   // GIANT-STAIRS-020
+    bw_a_row("5 -12 -1", "C,663,-1520,-51.9,-85.5,-80.2,170.2");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 0", "C,719,-1552,101.1,-58,-90,90");   // GIANT-STAIRS-020
+    bw_a_row("4 -13 0", "C,614,-1552,101,-0,90,0");   // GIANT-STAIRS-020
+    bw_a_row("4 -12 0", "C,614,-1520,109,-0,90,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -14 -1", "C,672,-1680,-43,-0,90,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -14 -1", "C,704,-1680,-43,-0,90,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 0", "C,643,-1587,16,19.9,16.2,40.3");   // GIANT-STAIRS-020
+    bw_a_row("5 -12 -1", "C,736,-1520,-19,0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -12 0", "C,736,-1520,173,0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -14 0", "C,736,-1680,77,0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 -1", "C,736,-1584,-19,0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -13 0", "C,736,-1584,173,0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -14 -1", "C,736,-1776,-19,0,0,0");   // GIANT-STAIRS-020
+    bw_a_row("5 -15 -1", "C,736,-1840,-19,0,0,0");   // GIANT-STAIRS-020
 }
 
 bw_m0_pts0()
 {
+    // 2p GIANT-JUMPDOWNS-021 (Claude 6, 12-07): BO3 zm_jump_down_184 x3 = one-way ledge -> ground links 374<-373, 338<-340, 447<-448
     bw_a_pt("-1632,-496,64,1,6|-1632,-400,72,0,2,6|-1632,-304,80,1,7|-1632,-208,96,8,9|-1632,-16,72,5|-1632,80,64,4,16|-1536,-496,64,0,1,10|-1536,-304,64,2,8,11,12|-1536,-208,80,3,7,9,13|-1536,-112,80,3,8,14,15|-1440,-496,64,6,11,17");
     bw_a_pt("-1440,-400,72,7,10,12,17,19|-1440,-304,72,7,11,13,19|-1440,-208,64,8,12,14,21|-1440,-112,64,9,13,15,22|-1440,-16,64,9,14,16,23|-1440,80,64,5,15,25|-1344,-496,64,10,11,18,27,28|-1344,-400,104,17,19,20,28");
     bw_a_pt("-1344,-304,88,11,12,18,20,21,29|-1344,-304,104,18,19|-1344,-208,64,13,19,22,30|-1344,-112,64,14,21,23|-1344,-16,88,15,22,24,25,32,33,34|-1344,-16,104,23|-1344,80,72,16,23,34|-1248,-592,56,27,37|-1248,-496,72,17,26,28,38,39");
@@ -6319,7 +9653,7 @@ bw_m0_pts0()
     bw_a_pt("-480,-16,-64,113,127,130,145|-480,80,-64,114,129,131,146|-480,176,-64,115,130,132|-480,272,-64,116,131,133,147|-480,368,-64,116,132,134,148|-480,464,-64,117,133,149|-480,752,-64,119,151,152,153|-480,1136,-136,155");
     bw_a_pt("-384,-592,56,87,164|-384,-496,-56,121,139,165|-384,-400,-64,121,138,141,166|-384,-400,64,122,123,142,168|-384,-304,-56,139,143,167|-384,-304,72,124,140,144,168|-384,-208,-64,125,127,141,169,171|-384,-208,64,126,128,142,170,172");
     bw_a_pt("-384,-16,-64,129,173|-384,80,-48,130,175|-384,272,-64,132,148,176,178|-384,368,-64,133,147,149|-384,464,-56,134,148|-384,464,64,180|-384,656,-64,135,152,182|-384,752,-56,135,151,153,182|-384,848,-64,135,152,154,183");
-    bw_a_pt("-384,944,-64,153|-384,1136,-128,136,184|-384,1424,-136,157,158,185|-384,1424,-120,156|-384,1520,-136,156,186|-288,-1360,24,160,187|-288,-1264,24,159,161,188|-288,-1168,32,160,162,189|-288,-1072,24,161,190|-288,-688,24,191");
+    bw_a_pt("-384,944,-64,153,610|-384,1136,-128,136,184|-384,1424,-136,157,158,185|-384,1424,-120,156|-384,1520,-136,156,186|-288,-1360,24,160,187|-288,-1264,24,159,161,188|-288,-1168,32,160,162,189|-288,-1072,24,161,190|-288,-688,24,191");
     bw_a_pt("-288,-592,56,137,191|-288,-496,-64,138,166|-288,-400,-64,139,165,167|-288,-304,-64,141,166,169|-288,-304,64,140,142,170|-288,-208,-64,143,167,171|-288,-208,64,144,168,172|-288,-112,-64,143,169|-288,-112,64,144,170,174");
     bw_a_pt("-288,-16,-48,145|-288,-16,32,172,175|-288,80,-8,146,174,177|-288,176,-64,147,178|-288,176,24,175,179|-288,272,-56,147,176|-288,272,64,177,180|-288,368,64,150,179|-288,560,-56,182,197|-288,656,-64,151,152,181");
     bw_a_pt("-288,848,-64,153,199,200|-288,1136,-128,155,201,202,203|-288,1424,-120,156,186,204,205|-288,1520,-128,158,185,206|-192,-1360,32,159,188,207|-192,-1264,24,160,187,189,208|-192,-1168,24,161,188,190,209|-192,-1072,24,162,189,210");
@@ -6340,11 +9674,11 @@ bw_m0_pts0()
     bw_a_pt("288,-976,-48,314,344,346|288,-880,-64,313,315,347|288,-784,-80,314,316,348|288,-688,-72,315,317,349|288,-592,-64,316,350|288,176,-88,286,287,357,358|288,368,-112,288,320|288,464,-136,289,319,321|288,560,-136,290,320,322");
     bw_a_pt("288,656,-136,291,321,323|288,752,-128,292,322,324|288,848,-136,293,323,325|288,944,-136,294,324,326|288,1040,-136,294,325,327,359|288,1136,-136,326,328,359|288,1232,-136,327,329,360|288,1328,-136,328,330,361");
     bw_a_pt("288,1424,-128,329,331,362|288,1520,-128,330,363|384,-2128,32,300,333,364,365|384,-2032,24,301,332,334,366|384,-1936,-16,333,335,367|384,-1840,-48,303,334,336,368|384,-1744,-48,304,335,337,369|384,-1648,-40,305,336,338,370");
-    bw_a_pt("384,-1552,-48,306,337,339,371|384,-1456,-40,307,338,372|384,-1456,144,308,373|384,-1360,-32,309,342,374|384,-1264,-40,310,341,343,375|384,-1168,-48,311,342,344,376|384,-1072,-40,311,313,343,346,377|384,-1072,80,312,378");
+    bw_a_pt("384,-1552,-48,306,337,339,371,340|384,-1456,-40,307,338,372|384,-1456,144,308,373|384,-1360,-32,309,342,374|384,-1264,-40,310,341,343,375|384,-1168,-48,311,342,344,376|384,-1072,-40,311,313,343,346,377|384,-1072,80,312,378");
     bw_a_pt("384,-976,-64,313,344,347,379|384,-880,-72,314,346,348,380|384,-784,-88,315,347,349,381|384,-688,-80,316,348,350,382|384,-592,-80,317,349,351,383|384,-496,-80,350,352,384|384,-400,-80,351,353,385|384,-304,-80,352,354,386");
     bw_a_pt("384,-208,-72,353,355,387|384,-112,-72,284,354,356,388|384,-16,-72,285,355,389|384,80,-80,318,358,390|384,176,-88,318,357,391,392|384,1136,-112,326,327,360,401|384,1232,-104,328,359,361,401|384,1328,-104,329,360,362,401");
     bw_a_pt("384,1424,-128,330,361,363|384,1520,-128,331,362|480,-2224,56,332,365|480,-2128,32,332,364,366,402|480,-2032,24,333,365,367,403|480,-1936,-16,334,366,368|480,-1840,-48,335,367,369,405|480,-1744,-40,336,368,370,406");
-    bw_a_pt("480,-1648,-40,337,369,371,407|480,-1552,-40,338,370,372,408|480,-1456,-32,339,371,409|480,-1456,144,340,410|480,-1360,-40,341,375,411|480,-1264,-48,342,374,376,412|480,-1168,-40,343,375,377,413|480,-1072,-40,344,376,379,414");
+    bw_a_pt("480,-1648,-40,337,369,371,407|480,-1552,-40,338,370,372,408|480,-1456,-32,339,371,409|480,-1456,144,340,410|480,-1360,-40,341,375,411,373|480,-1264,-48,342,374,376,412|480,-1168,-40,343,375,377,413|480,-1072,-40,344,376,379,414");
     bw_a_pt("480,-1072,80,345,415|480,-976,-64,346,377,380,416|480,-880,-72,347,379,381,417|480,-784,-80,348,380,382,418|480,-688,-72,349,381,383,419|480,-592,-72,350,382,384,420|480,-496,-72,351,383,385,421|480,-400,-72,352,384,386,422");
     bw_a_pt("480,-304,-72,353,385,387,423|480,-208,-72,354,386,388,425|480,-112,-72,355,387,389,426|480,-16,-72,356,388,426|480,80,-72,357,391,427|480,176,-72,358,390,392,427|480,272,-72,358,391,393|480,368,-72,392,394|480,464,-72,393,395,428");
     bw_a_pt("480,560,-72,394,396,429|480,656,-64,395,397|480,752,-72,396,398|480,848,-64,397,399|480,944,-72,398,400|480,1040,-64,399,430,431|480,1232,-64,359,360,361,432|576,-2128,24,365,403,436|576,-2032,32,366,402,437|576,-1936,-40,405,438");
@@ -6352,7 +9686,7 @@ bw_m0_pts0()
     bw_a_pt("576,-1168,-40,376,412,414,449|576,-1072,-40,377,413,449|576,-1072,80,378|576,-976,-56,379,417,450|576,-880,-72,380,416,418,451|576,-784,-80,381,417,419|576,-688,-80,382,418,420|576,-592,-64,383,419,421,452");
     bw_a_pt("576,-496,-64,384,420,422,453|576,-400,-64,385,421,423,453|576,-304,-64,386,422,425|576,-304,96,455|576,-208,-72,387,423,426,456|576,-112,-64,388,389,425|576,80,-64,390,391,462|576,464,-64,394,429,463|576,560,-72,395,428,464,465");
     bw_a_pt("576,1040,-72,400,431,466|576,1136,-72,400,430,432,467|576,1232,-72,401,431,433,468|576,1328,-72,432,434,469|576,1424,-80,433,435,470|576,1520,-72,434,470,471|672,-2128,24,402,437|672,-2032,24,403,436|672,-1936,-40,404,439");
-    bw_a_pt("672,-1840,-32,405,438,440|672,-1744,-32,406,439|672,-1648,-48,442|672,-1552,-40,408,441,444|672,-1552,128,445|672,-1456,-32,442|672,-1456,144,410,443,448|672,-1360,-40,411,447|672,-1264,-40,412,446,449|672,-1264,136,445");
+    bw_a_pt("672,-1840,-32,405,438,440|672,-1744,-32,406,439,607|672,-1648,-48,442|672,-1552,-40,408,441,444|672,-1552,128,445,609|672,-1456,-32,442|672,-1456,144,410,443,448|672,-1360,-40,411,447|672,-1264,-40,412,446,449,448|672,-1264,136,445");
     bw_a_pt("672,-1168,-40,413,414,447|672,-976,-64,416,451|672,-880,-64,417,450,473|672,-592,-72,420,453|672,-496,-64,421,422,452|672,-304,-72,456|672,-304,120,424,457|672,-208,-72,425,454,458|672,-208,144,455,459|672,-112,-72,456,460");
     bw_a_pt("672,-112,112,457,461,474|672,-16,-64,458,462,475|672,-16,120,459,474|672,80,-64,427,460,475|672,464,-64,428,464|672,560,-64,429,463,465|672,656,-56,429,464|672,1040,-56,430,467|672,1136,-64,431,466,468|672,1232,-64,432,467,469");
     bw_a_pt("672,1328,-64,433,468,470,480|672,1424,-72,434,435,469,481,482|672,1520,-24,435,472|672,1616,0,471,483|768,-880,-72,451|768,-16,120,459,461,485|768,80,-72,460,462|768,272,-64,487|768,560,-56,489,490,491|768,1040,-64,479,495");
@@ -6371,6 +9705,8 @@ bw_m0_pts0()
     bw_a_pt("1440,1424,-64,577,583,591,592|1440,1808,-64,578,595|1440,1904,40,579,587,596|1440,2000,40,580,586,588,597|1440,2096,48,581,587,589,598|1440,2192,64,581,588|1536,-496,0,582|1536,1424,-72,583,584,592,601");
     bw_a_pt("1536,1520,-64,584,591,593,602|1536,1616,-64,592,594,602|1536,1712,-64,593,595,603|1536,1808,-64,585,594,603|1536,1904,40,586,597,604|1536,2000,32,587,596,598,605|1536,2096,40,588,597,599,605|1536,2192,48,598,600,606");
     bw_a_pt("1536,2288,32,599,606|1632,1424,-56,591,602|1632,1520,-72,592,593,601,604|1632,1808,-64,594,595|1632,1904,32,596,602,605|1632,2000,40,597,598,604|1632,2192,40,599,600");
+    bw_a_pt("640,-1744,8,440,608|640,-1680,64,607,609|672,-1648,48,608,443");   // GIANT-STAIRS-020 stair nodes 607..609
+    bw_a_pt("-487,973,-64,154");   // SOURCE-FIDELITY-1213: window 28 support point (BO3 window -687,30)
 }
 
 bw_m1_set()
@@ -6501,11 +9837,11 @@ bw_m1_build()
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
     bw_kib_door("door_palisade", 1250, 1, level.bw_kia_z - 1024, 1932, level.bw_kia_z, 224, "635 673");
     level.bw_m_mm = "bw_own_harvest_feast_things_vending_packapunch";
-    level.bw_m_mp = (level.bw_kia_z - 2491, 1890.5, level.bw_kia_z);   // HARVEST-PAP-241 (Claude 7): z -5.5 -> 0 = the floor: source misc_prefab vending_weapon_upgrade_spawnable at (-1472,2004,0) (harvest_src_ents_b) = script (-2486,1888, 0 on our slab / 2 on the glb ground); machine pivots are at the base (Kino PaP 233 on floor 232)
+    level.bw_m_mp = (level.bw_kia_z - 2491, 1890.5, level.bw_kia_z - 5.5);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
-    bw_kib_mach2("t10_zm_pap_fxanim", level.bw_kia_z - 2491, 1890.5, level.bw_kia_z, 270, "pap", 5000, "", "Pack-a-Punch");   // HARVEST-PAP-241 (Claude 7): z -5.5 -> 0 = the floor: source misc_prefab vending_weapon_upgrade_spawnable at (-1472,2004,0) (harvest_src_ents_b) = script (-2486,1888, 0 on our slab / 2 on the glb ground); machine pivots are at the base (Kino PaP 233 on floor 232)
+    bw_kib_mach2("t10_zm_pap_fxanim", level.bw_kia_z - 2491, 1890.5, level.bw_kia_z - 5.5, 270, "pap", 5000, "", "Pack-a-Punch");
     bw_hp_setup();
-    bw_m_prop("bw_own_harvest_feast_things_zod_bubblegum_machine_with_lion", (level.bw_kia_z - 1462, 884, level.bw_kia_z), (level.bw_kia_z, 90, level.bw_kia_z));   // HARVEST-PAP-241 (Claude 7): z 18 -> 0 = the floor: source misc_prefab vending_bgb_machine_initial_struct at (-448,1000,0) = script (-1462,884, 0 slab / 2 glb); the other maps place this model at their floor (Kino -104.2 / -7 / -88.5)
+    bw_m_prop("bw_own_harvest_feast_things_zod_bubblegum_machine_with_lion", (level.bw_kia_z - 1462, 884, 18), (level.bw_kia_z, 90, level.bw_kia_z));
     level.bw_m_box = "bw_own_harvest_feast_things_der_magic_box";
     bw_m_prop("bw_own_harvest_feast_things_wm_ppsh_drummag", (level.bw_kia_z - 2036.5, level.bw_kia_z - 421, 56), (level.bw_kia_z, level.bw_kia_z - 90, level.bw_kia_z));
     bw_kib_wallgun("sat_sm_otter_mp", level.bw_kia_z - 2036.5, level.bw_kia_z - 423, level.bw_kia_z, 180, 1500, "gun");
@@ -8633,6 +11969,487 @@ bw_m1_pts1()
     bw_a_pt("3168,-96,0,1492,1507,1509|3168,-8,0,1493,1508,1510|3168,96,32,1494,1509,1511|3160,192,0,1495,1510,1512|3168,288,0,1496,1511,1513|3168,384,0,1497,1512,1514|3168,480,0,1498,1513,1515|3168,576,0,1499,1514");
 }
 
+
+bw_m0_grd0()
+{
+    level.bw_f_o = level.bw_a_o + (level.bw_kia_z - 2640, level.bw_kia_z - 2944, level.bw_kia_z - 652);
+    bw_f_row("7 19", "4,716,14|5,740,38|6,724,14|7,724,22|8,724,22|9,724,22|10,724,22|11,724,22|12,716,14|13,716,14|14,724,22|15,724,22");
+    bw_f_row("7 20", "4,716,14|8,724,22|9,716,14|10,716,14|12,724,22|13,724,22|14,732,30");
+    bw_f_row("7 21", "6,740,14|7,740,14|9,748,22|10,748,22|11,748,22|13,748,14|14,748,14|15,748,22");
+    bw_f_row("7 22", "6,724,22|7,716,14|8,740,14|10,732,30|11,716,14|15,724,22");
+    bw_f_row("7 23", "5,716,14|6,716,14|7,716,14|8,724,22|9,724,22|10,724,22|11,724,22|12,724,22|13,724,22|14,716,14|15,724,22");
+    bw_f_row("7 24", "4,716,14|8,716,14|12,724,22");
+    bw_f_row("8 19", "0,716,14|1,724,22|2,724,22|3,716,14|4,724,22|5,724,22|6,740,38|8,716,14|12,724,22");
+    bw_f_row("8 20", "2,724,14|6,724,22|7,724,22|10,716,14|11,724,22|12,740,30|13,724,22|14,724,22|15,724,22");
+    bw_f_row("8 21", "1,748,30|2,748,14|3,748,14|4,732,22|5,748,38|6,748,30|7,748,30|8,724,22|9,732,30|10,740,38|11,740,38|12,716,14|13,716,14|14,732,30|15,732,30");
+    bw_f_row("8 22", "2,724,14|4,748,38|5,732,22|6,724,14|8,732,30|9,724,22|10,724,14|12,716,14|13,724,22|14,724,14|15,724,14");
+    bw_f_row("8 23", "1,724,22|2,724,22|3,716,14|6,740,38|7,724,22|12,724,14");
+    bw_f_row("8 24", "0,716,14|4,716,14|8,724,22|12,724,14");
+    bw_f_row("9 19", "0,724,22|4,716,14|5,724,22|6,716,14|7,724,22|8,724,22|9,724,22|10,724,22|11,724,22|12,724,22|13,716,14|14,724,22|15,724,22");
+    bw_f_row("9 20", "0,724,14|1,724,22|2,716,14|3,724,22|4,724,14|5,724,22|6,724,22|7,724,22|8,724,14|9,724,22|10,724,22|11,724,22|12,724,14|13,724,22|14,716,14|15,716,14");
+    bw_f_row("9 21", "0,716,14|1,716,14|2,724,22|3,724,22|4,724,22|5,716,14|6,724,22|7,724,22|8,724,22|9,724,22|10,724,22|11,724,22|12,724,22|13,724,22|14,716,14|15,724,22");
+    bw_f_row("9 22", "0,716,14|1,724,22|2,724,22|3,724,22|4,716,14|5,724,22|6,716,14|7,716,14|8,724,22|9,724,22|10,724,22|11,724,22|12,724,22|13,716,14|14,724,22|15,724,14");
+    bw_f_row("9 23", "0,724,22|1,732,30|4,724,22|5,724,22|6,716,14|7,724,22|8,724,22|9,724,22|10,724,22|11,724,22|12,724,22|13,716,14|14,724,22|15,724,22");
+    bw_f_row("9 24", "0,724,22|4,716,14|8,724,22|12,716,14");
+    bw_f_row("10 19", "0,716,14|1,724,22|2,716,14|3,756,46|4,716,14|5,716,14|6,756,46|7,756,14|8,716,14|9,740,38|10,756,30|11,756,38|12,724,22|13,740,38|14,756,30|15,756,38");
+    bw_f_row("10 20", "0,756,46|1,756,46|2,756,46|3,756,46|4,756,22|5,756,22|6,756,22|7,764,22|8,756,38|9,748,30|10,756,38|11,764,46|12,732,14|13,732,14|14,732,14|15,780,38");
+    bw_f_row("10 21", "0,756,46|1,716,14|2,716,14|3,724,22|4,764,22|5,716,14|6,716,14|7,716,14|8,764,22|9,756,14|10,716,14|11,756,14|12,756,14|13,756,14|14,716,14|15,756,14");
+    bw_f_row("10 22", "0,716,14|1,756,46|2,756,46|3,756,46|4,764,22|5,764,22|6,756,38|7,756,38|8,764,22|9,764,46|10,756,38|11,732,14|12,756,14|13,756,38|14,732,14|15,732,14");
+    bw_f_row("10 23", "0,756,46|1,756,46|2,724,22|3,716,14|4,756,38|5,756,46|6,756,46|7,724,22|8,756,38|9,756,38|10,756,46|11,716,14|12,732,14|13,756,38|14,756,14|15,716,14");
+    bw_f_row("10 24", "0,716,14|4,724,22|8,716,14|12,716,14");
+    bw_f_row("10 17", "7,748,46|11,748,46|15,748,46");
+    bw_f_row("10 18", "4,724,30|5,716,22|8,716,22|9,708,14|12,708,14|13,708,14|14,716,22|15,716,14");
+    bw_f_row("10 25", "14,724,22|15,716,14");
+    bw_f_row("10 26", "12,724,22|13,716,14");
+    bw_f_row("11 17", "3,748,46|7,748,46|11,748,14|15,748,38");
+    bw_f_row("11 18", "0,716,22|1,708,14|2,716,22|3,716,14|4,708,14|5,708,14|6,716,22|7,716,14|8,708,14|9,708,14|12,708,14|13,708,14");
+    bw_f_row("11 19", "0,716,14|1,740,38|2,756,30|4,716,14|5,740,38|6,764,38|7,764,46|8,716,14|9,724,22|10,764,38|11,764,22|12,716,14|13,716,14|14,724,22|15,756,46");
+    bw_f_row("11 20", "0,732,14|1,732,14|2,732,14|3,804,38|4,756,38|5,796,46|6,804,22|7,804,46|8,764,22|9,756,14|10,804,38|11,796,38|12,756,14|13,756,14|14,780,38|15,780,38");
+    bw_f_row("11 21", "0,804,46|1,756,14|2,716,14|3,756,14|4,804,46|5,772,30|6,716,14|7,772,30|8,772,30|9,772,30|10,716,14|11,772,30|12,756,46|13,716,14|14,716,14|15,716,14");
+    bw_f_row("11 22", "0,804,46|1,804,38|2,780,38|3,732,14|4,804,46|5,804,46|6,804,38|7,796,46|8,772,30|9,780,38|10,804,38|11,796,46|12,756,46|13,780,38|14,780,38|15,756,14");
+    bw_f_row("11 23", "0,732,14|1,756,38|2,756,14|3,716,14|4,756,38|5,764,46|6,764,22|7,716,14|8,764,22|9,764,22|10,764,22|11,716,14|12,756,14|13,756,14|14,716,14|15,716,14");
+    bw_f_row("11 24", "0,716,14|1,716,14|2,716,14|3,724,22|4,716,14|5,716,14|6,716,14|7,716,14|8,716,14|9,716,14|10,716,14|11,716,14|12,716,14");
+    bw_f_row("11 25", "0,724,22|1,724,14|2,724,22|3,724,22|4,724,22|5,724,14|6,724,14|7,724,14|8,732,30|9,724,14|10,724,14|11,724,14|12,732,30|13,724,22|14,724,22|15,724,22");
+    bw_f_row("11 26", "0,724,22|1,716,14|2,748,46|4,724,22|5,724,22|6,748,46|8,724,14|9,724,14|10,748,38|12,724,22|13,724,14|14,724,14");
+    bw_f_row("12 17", "3,748,38");
+    bw_f_row("12 18", "0,724,30|1,724,30|8,708,14|9,708,14|12,708,14|13,708,14");
+    bw_f_row("12 19", "0,724,22|1,716,14|2,716,14|3,716,14|4,724,22|5,716,14|6,716,14|7,716,14|9,716,14|10,716,14|11,716,14|13,740,38|14,740,38|15,740,38");
+    bw_f_row("12 20", "0,716,14|1,716,14|2,716,14|3,724,22|4,716,14|5,716,14|6,716,14|7,716,14|8,716,14|9,724,22|10,716,14|11,716,14|14,716,14|15,716,14");
+    bw_f_row("12 21", "0,724,22|1,716,14|2,716,14|3,716,14|4,724,22|5,716,14|6,716,14|7,716,14|8,716,14|9,716,14|10,716,14|11,716,14|12,716,14");
+    bw_f_row("12 22", "0,724,22|1,724,22|2,716,14|3,716,14|4,724,22|5,724,22|6,724,22|7,724,22|8,724,22|9,724,14|10,724,14|11,724,14");
+    bw_f_row("12 23", "0,716,14|1,716,14|2,716,14|3,716,14|4,724,22|5,716,14|6,716,14|7,716,14|14,604,14");
+    bw_f_row("12 24", "0,716,14|4,724,22");
+    bw_f_row("12 25", "0,716,14|1,724,22|2,724,22|3,716,14|4,724,22|5,724,22|6,724,22|7,716,14|8,716,14|9,724,22|10,724,22|11,724,22");
+    bw_f_row("12 26", "0,724,22|1,724,14|2,732,22|4,732,30|5,732,22|6,724,14|8,724,22|9,724,14|10,724,14");
+    bw_f_row("13 18", "0,716,22|1,708,14|4,708,14|5,708,14|8,708,14|9,708,14|12,708,14|13,708,14");
+    bw_f_row("13 20", "2,716,14|3,716,14|4,596,22|5,604,30|6,588,14,716,14|7,588,14,716,14|8,588,14|9,596,22|10,588,14,716,14|11,588,14,716,14|12,588,14|13,588,14|14,588,14,716,14|15,588,14,716,14");
+    bw_f_row("13 21", "0,716,14|4,588,14,716,14|5,588,14|6,588,14|7,596,22|8,588,14,716,14|9,588,14|10,588,14|11,596,22|12,588,14,716,14|13,588,14|14,588,14|15,596,22");
+    bw_f_row("13 23", "2,612,38|4,596,22|5,588,14|6,588,14|7,588,14|8,596,22|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,596,22|15,588,14");
+    bw_f_row("13 19", "4,596,22|5,596,22|6,596,22|7,596,22|8,596,22|9,588,14|10,596,22|11,596,22|12,596,22|13,588,14|14,588,14|15,588,14");
+    bw_f_row("13 22", "4,612,30|5,612,30|6,612,30|7,604,22|8,612,30|9,612,30|10,596,14|11,604,30|12,596,22|13,604,22|14,596,22|15,596,22");
+    bw_f_row("13 24", "4,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("13 25", "4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("13 26", "4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("13 27", "4,588,14|8,588,14|12,588,14");
+    bw_f_row("14 18", "0,708,14|1,708,14|4,708,14|5,708,14|8,708,14|9,708,14|12,708,14|13,708,14");
+    bw_f_row("14 19", "1,588,14|2,588,14|3,588,14|6,588,14|7,588,14|10,596,22|11,588,14");
+    bw_f_row("14 20", "0,588,14|1,588,14|2,588,14,716,14|3,588,14,716,14|4,588,14|5,588,14|6,588,14,716,14|7,588,14,716,14|8,588,14|10,588,14,716,14|11,588,14,716,14|14,588,14,724,22|15,588,14,716,14");
+    bw_f_row("14 21", "0,588,14,716,14|1,588,14|2,588,14|3,588,14|4,588,14,716,14|5,588,14|6,588,14|7,588,14|8,588,14,716,14|12,588,14,716,14");
+    bw_f_row("14 22", "0,596,22|1,596,22|2,596,22|3,588,14|4,588,14|5,588,14|6,596,22|7,588,14|10,588,14|11,588,14|14,588,14|15,596,22");
+    bw_f_row("14 23", "0,588,14|1,588,14|2,596,22|3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|8,596,22|9,596,22|10,596,22|11,588,14|12,596,22|13,596,22|14,588,14|15,588,14");
+    bw_f_row("14 24", "0,588,14|1,588,14|2,588,14|3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14");
+    bw_f_row("14 25", "0,588,14|1,588,14|2,588,14|3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("14 26", "0,588,14|1,588,14|2,588,14|3,588,14|4,588,14|5,596,22|8,588,14|12,588,14|15,756,14");
+    bw_f_row("14 27", "0,588,14|11,588,14|12,756,14|15,588,14");
+    bw_f_row("14 28", "8,596,22|9,596,22|10,596,22|11,596,14|12,588,14|13,588,14|14,596,22|15,596,22");
+    bw_f_row("14 29", "8,604,22|9,596,22|10,588,14|11,596,22|12,596,22|13,596,22|14,596,22|15,588,14");
+    bw_f_row("15 18", "0,708,14|1,708,14|4,716,22|5,708,14|8,708,14|9,708,14|12,708,14");
+    bw_f_row("15 19", "2,596,14|3,596,22|5,596,22,716,14|6,596,22,724,22|7,596,22,724,22|8,588,14|9,588,14,716,14|10,588,14,716,14|11,588,14,716,14|12,588,14|13,588,14,716,14|14,588,14,716,14|15,588,14,716,14");
+    bw_f_row("15 20", "0,596,22,724,22|1,588,14,716,14|2,588,14,716,14|3,588,14,716,14|4,588,14,724,22|5,588,14,716,14|6,588,14,716,14|7,588,14,716,14|8,588,14,724,22|9,588,14,716,14|10,588,14,716,14|11,588,14,716,14|12,596,22,716,14|13,596,22,716,14");
+    bw_f_row("15 20", "14,716,14|15,716,14");
+    bw_f_row("15 21", "0,588,14,716,14|1,588,14,716,14|2,596,22,724,22|3,596,14,724,22|4,588,14,716,14|5,588,14,716,14|6,596,22,716,14|7,596,22,716,14|8,588,14,716,14|9,588,14,724,22|10,588,14,716,14|11,596,22,724,22|12,588,14,716,14|13,588,14,716,14");
+    bw_f_row("15 21", "14,588,14,724,22|15,596,22,724,22");
+    bw_f_row("15 22", "0,620,38,716,14|2,596,22|3,588,14|4,612,30,716,14|6,596,22|7,596,22|8,604,22,724,22|10,596,22|11,588,14|12,604,30,724,22|14,596,22|15,588,14");
+    bw_f_row("15 23", "0,596,22|1,588,14|2,588,14|3,588,14|4,588,14|5,596,22|6,596,22|7,588,14|8,588,14|9,588,14|10,596,22|11,588,14|12,588,14|13,588,14|14,596,22|15,588,14");
+    bw_f_row("15 24", "0,588,14|1,588,14|4,596,22|5,588,14|8,596,22|9,588,14|12,588,14|13,588,14");
+    bw_f_row("15 25", "0,596,22|1,588,14|2,588,14|3,588,14|5,588,14|6,588,14|7,588,14|9,588,14|10,588,14|11,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("15 26", "0,588,14|1,588,14|2,588,14|3,588,14,756,14|4,588,14|5,588,14|6,588,14|7,588,14,756,14|8,588,14|9,588,14|10,588,14|11,588,14,756,14|12,588,14|13,588,14|14,588,14|15,588,14,756,14");
+    bw_f_row("15 27", "0,588,14|1,588,14|2,588,14|3,596,22|4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("15 28", "0,596,22|1,588,14|2,588,14|3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("15 29", "0,588,14|1,596,22|2,588,14|3,596,22|4,588,14|5,588,14|6,588,14|7,596,22|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("15 30", "4,604,30");
+    bw_f_row("16 18", "0,708,14|4,708,14|8,708,14|12,708,14");
+    bw_f_row("16 19", "0,588,14,716,14|1,588,14,716,14|2,596,22,716,14|3,596,22,716,14|4,588,14,724,22|5,596,22,724,22|6,620,46,716,14|7,716,14|8,588,14,724,22|9,596,22,716,14|10,620,38,716,14|11,716,14|12,588,14,724,22|13,596,22,724,22|14,620,38,716,14");
+    bw_f_row("16 19", "15,716,14");
+    bw_f_row("16 20", "0,716,14|1,716,14|2,716,14|3,716,14|4,724,22|5,716,14|6,724,22|7,724,22|8,716,14|9,724,22|10,724,22|11,724,22|12,716,14|13,716,14|14,716,14|15,716,14");
+    bw_f_row("16 21", "0,716,14|1,588,14,724,22|2,588,14,724,22|3,588,14,724,22|4,620,46,716,14|5,588,14,724,22|6,588,14,724,22|7,588,14,716,14|8,620,46,716,14|9,596,22,716,14|10,588,14,716,14|11,588,14,724,22|12,620,46,716,14|13,596,22,716,14");
+    bw_f_row("16 21", "14,596,22,716,14|15,588,14,724,22");
+    bw_f_row("16 22", "0,716,14|3,588,14|4,588,14,724,22|7,588,14|8,588,14,724,22|9,588,14|10,588,14|11,588,14|12,588,14,724,22|13,588,14|14,588,14|15,588,14");
+    bw_f_row("16 23", "0,588,14|1,588,14|2,588,14|3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("16 24", "0,588,14|1,596,22|4,588,14|5,596,22|8,588,14|9,596,22|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("16 25", "1,588,14|2,588,14|3,588,14|4,596,22|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("16 26", "0,588,14|1,588,14|2,588,14|3,588,14,756,14|4,588,14|5,588,14|6,588,14|7,588,14,756,22|8,588,14|9,588,14|10,588,14|11,588,14,748,22|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("16 27", "0,588,14|3,588,14|4,588,14|7,588,14|8,588,14,748,22|12,588,14,740,38");
+    bw_f_row("16 28", "0,588,14|1,588,14|2,588,14|3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|10,588,14|11,588,14|14,588,14|15,588,14");
+    bw_f_row("16 29", "0,588,14|1,588,14|2,588,14|3,588,14|4,588,14|5,588,14|6,588,14|8,588,14|12,588,14");
+    bw_f_row("16 31", "5,516,14|6,524,22|7,524,22|9,516,14|10,516,14|11,524,22|13,516,14|14,516,14|15,516,14");
+    bw_f_row("16 30", "10,620,38|14,596,22");
+    bw_f_row("17 18", "0,708,14|4,708,14|5,708,14|8,708,14|9,708,14|12,708,14|13,708,14");
+    bw_f_row("17 19", "0,588,14,724,22|1,596,22,716,14|2,612,38,716,14|3,716,14|4,588,14|5,588,14,724,22|6,612,38,724,22|7,612,38,724,22|8,596,22|9,596,22,724,14|10,588,14,724,22|11,588,14,716,14|12,596,22|13,596,22,724,14|14,588,14,724,22");
+    bw_f_row("17 19", "15,588,14,716,14");
+    bw_f_row("17 20", "0,724,22|1,724,22|2,724,22|3,716,14|4,724,22|5,724,14|6,724,22|7,716,14|8,596,22,724,22|9,596,22,724,14|10,596,22,724,22|11,596,22,716,14|12,588,14,724,22|13,588,14,724,22|14,588,14,724,22|15,588,14,716,14");
+    bw_f_row("17 21", "0,716,14|1,588,14,716,14|2,588,14,716,14|3,588,14,716,14|4,716,14|5,588,14,716,14|6,588,14,716,14|7,588,14,716,14|8,716,14|9,588,14,716,14|10,588,14,716,14|11,588,14,716,14|12,588,14,716,14|13,588,14,716,14|14,588,14,716,14");
+    bw_f_row("17 21", "15,588,14,724,22");
+    bw_f_row("17 22", "0,588,14,724,22|1,588,14|2,588,14|3,588,14|4,716,14|7,588,14|11,588,14|15,588,14");
+    bw_f_row("17 23", "0,588,14|1,588,14|2,588,14|3,588,14|6,588,14|7,588,14|9,604,30|10,604,30|11,604,30|13,628,38|14,628,38|15,628,38");
+    bw_f_row("17 24", "0,588,14|1,588,14|2,588,14|3,588,14|14,588,14|15,596,22");
+    bw_f_row("17 25", "0,588,14|1,588,14|2,588,14|3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("17 26", "0,588,14|1,588,14|2,588,14|3,588,14|4,588,14|5,588,14|6,596,22,700,14|7,588,14|8,588,14|9,588,14|10,596,22,716,30|11,604,30,716,30|12,588,14|13,588,14|14,612,38,716,14|15,620,38,716,14");
+    bw_f_row("17 27", "0,588,14,716,14|3,596,22|4,588,14,716,14|7,596,22|8,628,38,716,14|11,588,14|15,588,14");
+    bw_f_row("17 28", "0,588,14|1,588,14|2,588,14|3,588,14|4,596,22|5,588,14|6,588,14|7,596,22|8,588,14|9,588,14|10,588,14|11,596,30|12,588,14|13,588,14|14,588,30|15,588,30");
+    bw_f_row("17 29", "0,588,14|1,588,14|2,588,14|3,596,22|4,588,14|5,588,14|6,588,14|7,596,22|8,596,30|9,588,22|10,588,14|11,588,14|12,580,22|13,588,22|14,588,14|15,588,14");
+    bw_f_row("17 30", "0,596,22|1,588,14|2,596,22|4,596,22|5,588,14|6,596,22|8,588,14|9,588,14|10,588,14|12,588,14|13,588,14|14,588,14");
+    bw_f_row("17 31", "1,532,30|2,516,14|3,524,22|5,524,22|6,516,14|7,524,22|9,524,22|10,516,14|11,524,22|13,524,22|14,516,14|15,516,14");
+    bw_f_row("17 34", "4,532,30|5,516,14|6,516,14|7,516,14|8,532,30|9,516,14|10,516,14|11,516,14|12,532,30|13,516,14|14,516,14|15,516,14");
+    bw_f_row("17 35", "4,524,22|8,524,22|12,524,22");
+    bw_f_row("18 12", "1,684,22|2,684,22|3,684,22|5,676,14|6,676,14|7,676,14|9,676,14|10,676,14|11,676,14|13,676,14|14,676,14|15,676,14");
+    bw_f_row("18 13", "0,676,14|1,692,30|2,692,30|3,684,22|4,676,14|5,676,14|6,684,22|7,684,22|8,676,14|9,676,14|10,676,14|11,676,14|12,676,14|13,676,14|14,676,14|15,676,14");
+    bw_f_row("18 14", "0,676,14|1,676,14|2,676,14|4,676,14|5,676,14|6,676,14|8,676,14|9,676,14|10,676,14|12,676,14|13,676,14|14,676,14");
+    bw_f_row("18 18", "0,708,14|1,708,14|4,708,14|5,708,14|8,716,22|9,708,14|12,716,22|13,708,14");
+    bw_f_row("18 19", "0,588,14|1,588,14,724,14|2,588,14,724,22|3,588,14,724,22|4,588,14|5,588,14|6,588,14|7,588,14");
+    bw_f_row("18 20", "0,588,14,724,22|1,588,14,716,14|2,588,14,724,22|3,588,14,716,14|4,588,14|5,588,14,716,14|6,588,14,716,14|7,588,14,716,14|10,716,14|11,724,22");
+    bw_f_row("18 21", "0,588,14,724,22|1,588,14,716,14|2,588,14,716,14|3,588,14,716,14|4,588,14,716,14|5,588,14,716,14|6,588,14,724,22|7,588,14,716,14|8,612,38,716,14");
+    bw_f_row("18 22", "0,588,14,716,14|3,588,14|4,588,14,716,14|5,716,22|6,620,46,708,38|7,604,30,684,30");
+    bw_f_row("18 23", "1,652,38|2,652,38|4,668,38|5,644,14|6,644,14|7,644,14");
+    bw_f_row("18 24", "1,588,14|2,588,14|3,588,14|4,652,22|5,588,14,676,38|6,588,14,700,38|7,588,14,716,30|15,588,14");
+    bw_f_row("18 25", "0,588,14|1,588,14|4,596,22,716,14|5,588,14,716,14|6,716,14|7,716,14");
+    bw_f_row("18 26", "1,596,22,716,14|2,620,46,716,14|4,716,14|5,716,14|15,588,14");
+    bw_f_row("18 27", "2,596,22|3,588,14|5,596,22|6,588,14|7,588,30|8,596,22|9,588,14|10,588,14|11,596,38|12,588,14|13,588,14|14,596,22");
+    bw_f_row("18 28", "0,588,14|1,588,14|2,588,30|3,572,14|4,588,30|5,588,30|8,572,14|11,524,14|14,524,22|15,524,14");
+    bw_f_row("18 29", "1,588,22|2,588,14|3,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("18 31", "1,524,22|2,516,14|3,524,22|5,524,22|6,516,14|7,524,22|8,532,30|9,516,14|10,516,14|11,516,14|12,532,30|13,516,14|14,516,14|15,516,14");
+    bw_f_row("18 34", "0,532,30|1,516,14|2,516,14|3,524,22|4,532,30|5,516,14|6,524,22|7,524,22|8,524,22|9,516,14|10,516,14|11,516,14|12,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("18 35", "0,516,14|4,516,14|8,516,14|12,516,14");
+    bw_f_row("18 17", "5,676,14|6,676,14|9,700,38|10,700,38|13,708,22|14,708,22");
+    bw_f_row("18 30", "8,588,14|9,588,30|10,572,38|11,548,30|12,588,14|13,588,30|14,572,38|15,548,30");
+    bw_f_row("18 32", "8,532,30|9,524,22|10,516,14|11,516,14|12,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("18 33", "8,524,22|9,524,22|10,516,14|11,524,22|12,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("19 12", "1,684,22|2,676,14|3,676,14|5,676,14|6,676,14|7,676,14|9,676,14|10,676,14|11,676,14|13,676,14|14,676,14|15,676,14");
+    bw_f_row("19 13", "0,676,14|1,676,14|2,684,22|3,676,14|4,676,14|5,676,14|6,676,14|7,676,14|8,676,14|9,676,14|10,676,14|11,676,14|12,676,14|13,676,14|14,676,14|15,676,14");
+    bw_f_row("19 14", "0,676,14|1,676,14|2,676,14|4,676,14|5,676,14|6,676,14|8,676,14|9,676,14|10,676,14|12,676,14|13,676,14|14,684,22");
+    bw_f_row("19 17", "1,708,14|2,708,14|3,716,22|5,708,14|6,708,14|7,708,14|9,708,14|10,708,14|11,708,14|13,716,22|14,716,22|15,708,14");
+    bw_f_row("19 18", "0,716,22|4,708,14|8,708,14|12,708,14");
+    bw_f_row("19 23", "1,596,14|2,596,22|3,588,22|5,596,22|6,596,30|7,588,22|9,588,14|10,588,22|11,580,14|13,588,14|14,588,22|15,580,14");
+    bw_f_row("19 24", "0,580,14|1,588,22|2,596,22|3,588,14|4,580,14|5,588,22|6,596,22|7,588,14|8,580,14|9,588,22|10,588,22|11,588,22|12,588,22|13,588,22|14,580,14|15,596,30");
+    bw_f_row("19 25", "0,596,22|1,588,14|2,596,22|3,588,14|4,596,22|5,588,14|6,596,22|7,588,14|8,588,14|9,588,14|10,596,22|11,588,14|12,596,30|13,588,14|14,588,14|15,588,14");
+}
+
+bw_m0_grd1()
+{
+    bw_f_row("19 26", "0,588,14|1,596,22|2,596,22|3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,596,22|12,588,14|13,588,14|14,588,14");
+    bw_f_row("19 27", "0,588,14|1,588,14|4,588,14|11,532,30");
+    bw_f_row("19 28", "1,516,14|2,524,22|3,524,22|4,516,14|5,516,14|6,516,14|7,532,30|8,524,22|9,516,14|10,516,14|11,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("19 29", "0,596,22|1,588,14|2,588,14|3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|8,516,14|9,516,14|10,524,22|11,516,14|12,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("19 30", "0,588,14|1,588,30|2,572,38|3,548,30|4,588,14|5,628,38|6,604,46|7,580,46|8,516,14|9,516,14|10,516,14|11,524,22|12,516,14|13,524,22|14,524,22|15,524,22");
+    bw_f_row("19 31", "0,532,30|1,516,14|2,516,14|3,516,14|4,556,46|5,524,22|6,516,14|7,516,14|8,524,22|9,516,14|10,516,14|11,516,14|12,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("19 32", "0,516,14|1,516,14|2,516,14|3,516,14|4,516,14|5,524,22|6,516,14|7,516,14|8,516,14|9,524,22|10,524,22|11,516,14|12,516,14|13,532,30|14,524,22|15,516,14");
+    bw_f_row("19 33", "0,516,14|1,516,14|2,516,14|3,516,14|4,516,14|5,516,14|6,516,14|7,516,14|8,516,14|9,516,14|10,516,14|11,516,14|12,516,14|13,524,22|14,524,22|15,516,14");
+    bw_f_row("19 34", "0,516,14|1,516,14|2,516,14|3,516,14|4,516,14|5,516,14|6,516,14|7,524,22|8,516,14|9,516,14|10,524,22|11,524,22|12,516,14|13,516,14|14,524,22|15,532,30");
+    bw_f_row("19 35", "0,516,14|4,532,30|8,532,22|12,532,22");
+    bw_f_row("20 12", "1,604,14,676,14|2,604,14,684,22|3,604,22,684,22|5,676,14|6,604,46,676,22|7,676,22|8,588,38|9,572,22,676,14|10,580,30,676,22|11,588,22,668,14|12,564,14|13,564,14,676,14|14,580,30,676,22|15,588,22,676,22");
+    bw_f_row("20 13", "0,596,14,684,22|1,684,22|2,676,14|3,676,14|4,684,30|5,684,22|6,684,22|7,676,14|8,676,22|9,676,14|10,684,22|11,676,14|12,676,22|13,676,14|14,684,22|15,684,22");
+    bw_f_row("20 14", "0,676,14|1,676,14|2,676,14|4,676,14|5,676,14|6,676,14|8,676,14|9,684,22|12,684,22|13,708,46");
+    bw_f_row("20 17", "1,708,14|2,708,14|3,708,14|5,708,14|6,708,14|7,708,14|9,708,14|10,708,14|11,708,14|14,708,14|15,708,14");
+    bw_f_row("20 18", "0,708,14|4,708,14|8,716,22|9,716,22|10,724,30|12,708,14|13,708,14|14,724,30");
+    bw_f_row("20 23", "1,596,22|2,588,22|3,580,14|5,596,30|6,588,22|7,580,14|9,596,30|10,580,14|11,580,14|13,588,22|14,580,14|15,580,14");
+    bw_f_row("20 24", "0,588,22|1,588,22|2,588,22|3,580,14|4,580,14|5,580,14|6,580,14|7,588,22|8,580,14|9,580,14|10,580,14|11,596,30|12,580,14|13,580,14|14,580,14|15,612,46");
+    bw_f_row("20 25", "0,588,22|1,588,14|2,380,14,588,14|3,380,14,588,14|4,588,22|5,588,14|6,380,14,596,30|7,380,14,596,30|8,596,22|10,380,14|11,396,30,580,14");
+    bw_f_row("20 26", "0,588,14|1,388,22,588,14|2,412,38,588,14|3,428,30|4,380,14,588,22|5,388,22,588,22|6,412,38,596,30|7,428,30|8,404,38|9,388,22|10,412,38,580,14|11,428,30");
+    bw_f_row("20 27", "0,452,38|1,476,38|2,492,30|3,516,38|4,452,38|5,476,38|6,492,30|7,516,38|8,452,38|9,476,38|10,492,30|11,524,46");
+    bw_f_row("20 28", "0,524,22|1,516,14|2,516,14|3,516,14|4,516,14|5,516,14|6,516,14|7,516,14|8,524,22|9,516,14|10,516,14|11,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("20 29", "0,516,14|1,516,14|2,516,14|3,516,14|4,516,14|5,516,14|6,516,14|7,516,14|8,516,14|9,524,22|10,524,22|11,532,30|12,516,14|13,516,14|14,524,22|15,572,30");
+    bw_f_row("20 30", "0,516,14|1,516,14|2,516,14|3,516,14|4,516,14|5,516,14|6,516,14|7,644,46|8,516,14|9,516,14|10,516,14|11,644,46|12,588,46|13,612,38|14,636,38|15,644,46");
+    bw_f_row("20 31", "0,516,14|1,516,14|2,516,14|3,516,14|4,644,46|5,644,46|6,612,14|7,652,22|8,612,14|9,612,14|10,612,14|11,612,14|12,612,14|13,612,14|14,612,14|15,612,14");
+    bw_f_row("20 32", "0,516,14|1,524,22|2,524,22|3,524,22|4,644,46|5,652,22|6,668,30|7,668,38|8,612,14|9,612,14|10,612,14|11,612,14|12,612,14|13,612,14|14,612,14|15,612,14");
+    bw_f_row("20 33", "0,524,22|1,524,22|2,524,22|3,516,14|4,644,46|5,652,22|6,644,46|7,644,46|8,612,14|9,612,14|10,612,14|11,620,22|12,612,14|13,612,14|14,612,14|15,628,30");
+    bw_f_row("20 34", "0,524,22|1,524,22|2,516,14|3,524,22|14,612,14");
+    bw_f_row("20 35", "0,532,22");
+    bw_f_row("20 10", "7,588,14|8,572,30|9,596,46|10,588,46|11,588,46|12,564,22|13,556,14|14,556,14|15,556,14");
+    bw_f_row("20 15", "4,676,14|8,692,30|12,700,22");
+    bw_f_row("20 8", "11,564,22|12,612,38|13,588,38|14,564,22|15,556,14");
+    bw_f_row("20 9", "8,580,38|9,564,22|10,564,22|11,572,30|12,556,14|13,556,14|14,556,14|15,564,22");
+    bw_f_row("20 11", "8,588,46|9,572,22|12,564,22|13,564,14|14,564,14|15,564,14");
+    bw_f_row("20 6", "13,676,14|14,676,14|15,676,14");
+    bw_f_row("20 7", "12,676,14|13,676,38|14,652,38|15,628,30");
+    bw_f_row("21 6", "1,676,14|2,676,14|3,676,14|5,676,14|6,676,14|7,676,14|9,676,14|10,676,14|11,676,14|13,676,14|14,676,14|15,676,14");
+    bw_f_row("21 7", "0,676,14|1,676,38|2,652,38|3,628,30|12,676,14|13,708,46|14,724,30|15,724,14");
+    bw_f_row("21 8", "0,612,38|1,588,38|2,564,22|3,564,22|13,612,14|14,612,14|15,612,14");
+    bw_f_row("21 9", "0,564,22|1,556,14|2,564,22|3,556,14|12,620,22|13,612,14|14,612,14|15,612,14");
+    bw_f_row("21 10", "0,556,14|1,556,14|2,556,14|3,564,22|12,612,22|13,612,22|14,604,14,788,14|15,804,30");
+    bw_f_row("21 11", "0,564,22|1,572,22|2,572,22|3,572,22|12,804,30|13,804,30|14,804,30");
+    bw_f_row("21 12", "0,564,14|1,564,14,684,22|2,580,30,676,14|3,588,22,676,14|9,612,22|12,604,14|13,612,22|14,612,22|15,604,14");
+    bw_f_row("21 13", "0,684,22|1,684,22|2,676,14|3,684,22|7,676,22|11,668,38|12,620,30|13,628,30|14,644,38|15,652,30");
+    bw_f_row("21 14", "0,684,22|3,700,14|4,676,22|5,676,22|6,700,46|7,700,14|8,668,30|9,668,30|10,740,14|11,740,14|12,660,38|13,652,38|14,740,22|15,740,22");
+    bw_f_row("21 15", "0,700,14|4,700,14|8,700,14|12,700,14");
+    bw_f_row("21 17", "2,748,14|3,748,14");
+    bw_f_row("21 18", "0,748,14|1,748,38|2,748,38|6,724,14|10,724,14|14,724,14");
+    bw_f_row("21 23", "1,588,22|2,588,22|3,580,14|5,588,14|6,588,22|7,580,14|11,588,30|12,588,14|15,588,30");
+    bw_f_row("21 24", "0,580,14|1,580,22|2,580,22|3,612,46|4,580,14|5,580,22|6,572,14|8,580,22|9,580,22|10,580,22|11,604,46|12,572,14|13,572,14|14,572,14|15,596,38");
+    bw_f_row("21 25", "1,572,38|2,556,22|3,548,30|5,564,30|6,548,14|7,548,30|9,556,30|10,548,22|11,548,30|13,556,30|14,540,14|15,540,22");
+    bw_f_row("21 26", "0,532,22|1,524,14|2,524,22|3,516,14|4,540,30|5,524,22|6,524,22|7,516,14|8,532,22|9,524,22|10,516,14|11,516,14|12,532,22|13,524,22|14,516,14|15,516,14");
+    bw_f_row("21 27", "0,524,22|1,516,14|2,516,14|3,524,22|4,516,14|5,516,14|6,516,14|7,516,14|8,516,14|9,516,14|10,516,14|11,516,14|12,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("21 28", "0,524,22|1,516,14|2,516,14|3,516,14|4,516,14|5,516,14|6,516,14|7,516,14|8,516,14|9,516,14|10,516,14|11,516,14|12,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("21 29", "0,516,14|1,524,22|2,516,14|3,532,30|4,516,14|5,516,14|6,516,14|7,532,30|8,516,14|9,516,14|10,548,46|11,548,46|12,516,14|13,516,14|14,524,22|15,572,38");
+    bw_f_row("21 30", "0,556,38|1,572,30|2,596,38|4,556,38|5,572,30|8,556,38|11,612,14|14,636,38|15,644,46");
+    bw_f_row("21 31", "0,612,14|1,612,14|2,612,14|3,612,14|4,612,14|5,612,14|6,612,14|7,612,14|8,612,14|9,612,14|10,612,14|11,612,14|12,612,14|13,612,14|14,612,14|15,612,14");
+    bw_f_row("21 32", "0,612,14|1,620,22|2,620,22|3,620,22|4,612,14|5,620,22|6,620,22|7,620,22|8,612,14|9,612,14|10,612,14|11,612,14|12,612,14|13,612,14|14,612,14|15,612,14");
+    bw_f_row("21 33", "0,612,14|1,612,14|2,620,22|3,628,30|4,612,14|5,612,14|6,620,22|7,628,22|8,612,14|9,612,14|10,620,22|11,628,30|12,612,14|13,612,14|14,612,14|15,620,22");
+    bw_f_row("21 34", "0,628,22|1,620,22|2,628,30|3,628,30|4,628,22|5,620,14|6,628,22|7,628,14|10,628,22");
+    bw_f_row("21 22", "12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("22 6", "1,676,14|2,676,14|3,676,14|4,692,30|5,676,14|6,676,14|7,676,14|9,676,14|10,684,22|11,676,14|13,676,14|14,676,14|15,676,14");
+    bw_f_row("22 7", "0,676,14|1,708,46|2,612,14|3,620,22|4,676,14|5,676,14|6,612,22|7,620,30|8,676,14|9,676,14|10,604,14|11,612,22|12,676,14|14,612,22|15,612,22");
+    bw_f_row("22 8", "0,612,14|1,612,14|2,612,14|3,612,14|4,620,22|5,620,22|6,612,14|7,612,14|8,620,22|9,612,14|10,612,14|11,612,14|12,612,14|13,612,14|14,612,14|15,612,14");
+    bw_f_row("22 9", "0,612,22|1,612,22|2,612,22|3,612,14|4,612,22|5,604,14|6,612,22|7,612,14|8,612,22|9,612,22|10,612,22|11,620,22|12,612,14|13,612,22|14,612,22|15,620,30");
+    bw_f_row("22 10", "0,612,22|1,604,14|2,604,14,788,14|3,612,22,788,14|4,620,30|5,612,22|6,612,22|7,612,22|8,620,22|9,620,22|10,620,22|11,612,22|12,612,22|13,612,22|14,620,30|15,612,22");
+    bw_f_row("22 11", "0,620,30,788,14|1,612,22,788,14|2,612,22,788,14|4,612,22|5,604,14,796,22|6,604,14,788,14|7,604,14|8,604,14|9,604,14,796,22|10,604,14,796,22|11,604,14|12,604,14|13,604,14,796,14|14,612,22,796,14|15,604,14");
+    bw_f_row("22 12", "0,612,22|1,612,22|2,604,14|3,604,14|4,612,22|5,604,14|6,604,14|7,612,22|8,604,14|9,604,14|10,612,22|11,612,22|12,604,14|13,612,22|14,612,22|15,612,14");
+    bw_f_row("22 13", "0,612,22|1,620,30|2,636,30|3,636,22|4,604,14|5,620,30|6,628,30|7,636,30|8,612,22|9,612,22|10,620,22|11,620,22|12,612,14|13,612,14|14,612,14|15,612,14");
+    bw_f_row("22 14", "0,644,30|1,636,30|2,628,22,732,14|3,732,46|4,628,30|5,628,30|6,620,22,732,14|7,732,46|8,620,22|9,612,14|10,612,14,732,14|11,732,30|12,612,14|13,612,14|14,740,22|15,748,46");
+    bw_f_row("22 15", "0,700,14|4,724,38|5,724,38|6,724,22|7,724,22|8,604,14,716,14|9,612,30,724,22|10,604,30,716,14|11,612,38,716,14|12,748,46|13,604,30|14,596,30|15,588,22");
+    bw_f_row("22 18", "2,724,14|4,724,22|5,724,22|6,724,14|8,716,14|9,724,22|10,724,14|12,588,14|13,588,14|14,724,14");
+    bw_f_row("22 22", "0,588,22|1,588,22|2,588,22|3,588,14|4,588,22|5,580,14|6,588,22|7,588,14|9,588,22|10,588,22|13,580,14|14,588,22");
+    bw_f_row("22 23", "0,588,14|1,588,22|2,580,14|3,580,22|4,596,22|5,596,30|6,580,14|7,580,30|11,580,30|15,580,30");
+    bw_f_row("22 24", "0,572,14|1,572,14|2,572,14|3,588,30|4,572,22|5,572,22|6,572,22|7,596,38|8,564,14|9,564,14|10,572,22|11,580,30|12,572,22|13,564,14|14,564,14");
+    bw_f_row("22 25", "1,556,30|2,540,22|3,540,22|5,556,30|6,540,22|7,532,14|9,556,30|10,548,30|11,532,14|13,556,22|14,548,30|15,540,22");
+    bw_f_row("22 26", "0,532,22|1,524,22|2,516,14|3,516,14|4,532,22|5,524,22|6,516,14|7,516,14|8,532,22|9,524,22|10,516,14|11,516,14|12,532,22|13,524,22|14,516,14|15,516,14");
+    bw_f_row("22 27", "0,516,14|1,516,14|2,516,14|3,516,14|4,516,14|5,516,14|6,516,14|7,516,14|8,516,14|9,516,14|10,516,14|11,516,14|12,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("22 28", "0,516,14|1,516,14|2,524,22|3,524,22|4,516,14|5,524,22|6,524,22|7,524,22|8,516,14|9,524,22|10,524,14|11,524,14|12,516,14|13,524,22|14,524,22|15,524,22");
+    bw_f_row("22 29", "0,516,14|1,516,14|2,516,14|4,524,22|5,524,22|6,524,22|7,524,22|8,524,22|9,524,22|10,516,14|11,516,14|12,524,22|13,516,14|14,516,14|15,516,14");
+    bw_f_row("22 30", "1,524,22|2,524,22|3,644,46|4,516,14|5,516,14|6,516,14|7,524,22|8,516,14|9,516,14|10,516,14|11,516,14|12,516,14|13,516,14|14,524,22|15,524,22");
+    bw_f_row("22 31", "0,644,46|1,652,22|2,644,46|3,652,22|4,524,22|5,524,22|6,516,14|7,524,22|8,516,14|9,516,14|10,516,14|11,516,14|12,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("22 32", "0,612,14|1,612,14|2,644,46|3,652,22|4,524,22|5,524,22|6,524,22|7,516,14|8,516,14|9,524,22|10,516,14|11,516,14|12,516,14|13,516,14|14,516,14|15,516,14");
+    bw_f_row("22 33", "0,644,46|1,652,22|2,644,46|3,644,46|4,516,14|5,516,14|6,524,22|7,532,30|8,516,14|9,516,14|10,516,14|11,516,14|12,516,14|13,516,14|14,524,22|15,516,14");
+    bw_f_row("22 16", "4,724,22|5,724,22|6,724,22|7,724,22|8,612,38,724,22|9,612,38,716,14|10,716,14|11,724,22|12,588,22|13,596,38|14,572,14|15,572,14");
+    bw_f_row("22 17", "4,724,22|5,724,22|6,724,22|7,724,22|8,716,14|9,716,14|10,724,22|11,716,14|12,572,14|13,580,22|14,580,14|15,588,22");
+    bw_f_row("22 34", "4,532,30|5,516,14|6,516,14|7,524,22|8,524,22|9,524,22|10,516,14|11,524,22|12,524,22|13,524,22|14,524,22|15,524,22");
+    bw_f_row("22 35", "4,532,22|8,524,14|12,524,22");
+    bw_f_row("23 6", "0,676,14|1,676,14|2,676,14|3,676,14|4,692,30|5,676,14|6,676,14|7,676,14|8,700,38|9,684,22|10,676,14|11,676,14|12,708,38|13,692,30|14,684,22|15,676,14");
+    bw_f_row("23 7", "0,676,14|2,612,14|3,612,14|4,676,14|8,676,14|9,676,30|10,660,38|11,636,30|12,676,14|13,676,30|14,660,38|15,636,30");
+    bw_f_row("23 8", "0,612,14|1,612,14|2,612,14|3,612,14|5,612,22|6,612,22|7,612,22|8,620,30|9,604,14|10,604,14|11,604,14|12,620,30|13,604,14|14,604,14|15,604,14");
+    bw_f_row("23 9", "0,612,22|1,612,22|2,604,14|3,612,22|4,612,22|5,604,14|6,604,14|7,612,22|8,604,14|9,604,14|10,604,14|11,612,22|12,604,14|13,604,14|14,604,14|15,612,22");
+    bw_f_row("23 10", "0,612,22|1,604,14|2,604,14|3,604,14|4,612,22|5,604,14|6,604,14|7,604,14|8,612,22|9,604,14|10,604,14|11,604,14|12,612,22|13,612,22|14,620,30|15,612,22");
+    bw_f_row("23 11", "0,604,14|1,612,22,796,14|2,612,22,796,14|4,604,14|5,604,14,796,14|6,612,22,796,14|8,612,22|9,604,14,796,22|10,612,22,796,14|12,612,22,788,14|13,604,14,796,22|14,620,30,796,22");
+    bw_f_row("23 12", "0,612,22|1,612,22|2,620,22|3,620,22|4,604,14|5,620,30|6,620,22|7,620,22|8,604,14|9,620,30|10,620,30|11,612,14|12,612,22|13,604,14|14,612,22|15,612,22");
+    bw_f_row("23 13", "0,612,14|1,612,14|2,612,14|3,612,22|4,620,22|5,612,14|6,612,22|7,612,22|8,612,22|9,612,22|10,612,22|11,604,14|12,612,22|13,604,14|14,604,14|15,612,22");
+    bw_f_row("23 14", "0,612,22|1,612,22|2,612,22,732,14|3,612,22,740,22|4,604,14|5,604,14|6,612,22,732,14|7,612,22,740,22|8,604,14|9,604,14|10,612,22,732,14|11,612,22,740,22|12,612,22|13,604,14|14,612,22,732,14|15,612,22,740,22");
+    bw_f_row("23 15", "0,604,30,740,14|1,612,46|2,588,22|3,580,14|4,604,30,740,14|5,588,22|6,580,14|7,580,14|8,604,30,740,14|9,588,22|10,580,14|11,580,14|12,604,30,740,14|13,588,22|14,580,14|15,580,22");
+    bw_f_row("23 16", "0,580,14|1,580,22|2,572,14|3,572,14|4,580,22|5,580,22|6,572,22|7,572,22|8,580,22|9,572,14|10,572,22|11,564,14|12,580,30|13,572,22|14,572,22|15,564,14");
+    bw_f_row("23 17", "0,572,14|1,580,22|2,588,22|3,588,22|4,572,22|5,580,22|6,580,22|7,588,30|8,572,22|9,572,22|10,572,22|11,572,22|12,564,14|13,564,14|14,564,14|15,572,22");
+    bw_f_row("23 18", "0,588,22|1,588,22|2,588,22|4,580,22|5,580,22|6,580,22|7,580,22|8,572,14|9,572,14|10,572,14|11,572,14|12,572,14|13,572,14|14,572,14|15,572,14");
+    bw_f_row("23 19", "1,588,22|2,588,22|3,580,14|4,588,30|5,588,30|6,580,22|7,580,22|8,572,14|9,572,14|10,572,14|11,572,14|12,572,14|13,572,14|14,572,14|15,572,14");
+    bw_f_row("23 20", "0,580,14|1,580,14|2,588,22|3,588,22|4,580,22|5,580,22|6,580,22|7,588,30|8,572,14|9,572,14|10,572,14|11,572,14|12,580,22|13,580,22|14,572,14|15,572,14");
+    bw_f_row("23 21", "0,588,22|1,588,22|2,588,22|3,588,22|4,588,30|5,580,22|6,580,22|7,580,22|8,572,14|9,580,22|10,580,22|11,572,14|12,572,14|13,572,14|14,580,22|15,580,22");
+    bw_f_row("23 22", "0,580,14|1,580,14|2,580,14|4,580,22|5,580,14|6,580,14|7,580,14|8,580,22|9,580,22|10,580,14|11,580,14|12,572,14|13,580,22|14,580,14|15,580,14");
+    bw_f_row("23 23", "1,580,14|2,580,22|3,572,22|5,588,30|6,580,22|7,572,22|9,580,22|10,572,22|11,572,22|13,580,22|14,572,22|15,564,14");
+    bw_f_row("23 24", "0,564,14|1,564,14|2,572,22|4,564,14|5,564,14|6,572,22|8,572,22|9,564,14|10,572,22|12,564,14|13,564,14|14,564,14|15,572,22");
+    bw_f_row("23 25", "1,556,22|2,548,22|3,548,30|5,564,30|6,564,30|7,548,30|12,572,14|13,572,14|14,572,14|15,580,22");
+    bw_f_row("23 26", "0,532,22|1,532,30|2,516,14|3,516,14|4,540,22|5,532,30|6,524,22|7,516,14|12,580,22|13,580,22|14,580,22|15,580,14");
+    bw_f_row("23 27", "0,516,14|1,516,14|2,516,14|3,516,14|4,524,22|5,532,30|6,524,22|7,516,14|12,596,30|13,596,30|14,588,22|15,580,14");
+    bw_f_row("23 28", "0,516,14|1,516,14|2,516,14|3,516,14|4,524,22|5,524,22|6,516,14|7,516,14|12,588,22|13,580,14|14,580,14|15,580,14");
+    bw_f_row("23 29", "0,516,14|1,516,14|2,516,14|3,516,14|4,516,14|5,524,22|6,524,22|7,524,22|12,580,14|13,580,14|14,588,22|15,588,14");
+    bw_f_row("23 30", "0,516,14|1,516,14|2,516,14|3,516,14|4,516,14|5,524,22|6,516,14|7,516,14|12,596,22|13,596,22|14,588,22|15,588,22");
+    bw_f_row("23 31", "0,516,14|1,516,14|2,516,14|3,524,22|4,524,22|5,524,22|6,524,22|7,524,22|11,540,30|12,588,22|13,588,14|15,564,38");
+    bw_f_row("23 32", "0,516,14|1,516,14|2,516,14|3,516,14|4,532,30|5,532,30|6,532,30|7,532,30|8,548,38|9,548,30|10,548,30|11,548,30|12,564,38|13,564,30|14,564,30|15,564,30");
+    bw_f_row("23 33", "0,516,14|1,516,14|2,524,22|3,524,22|4,532,30|5,532,30|6,532,30|7,532,22|8,548,30|9,548,30|10,548,30|11,540,30|12,564,30|13,564,30|14,556,30|15,548,38");
+    bw_f_row("23 34", "0,524,22|1,516,14|2,524,22|3,516,14|4,524,22|5,516,14|6,516,14|7,524,22|8,524,22|9,516,14|10,516,14|11,524,22|12,524,22|13,516,14|14,516,14|15,532,30");
+    bw_f_row("23 35", "0,524,22|4,524,22|8,532,22|12,532,22");
+    bw_f_row("23 5", "9,700,14|12,700,14|13,708,22|14,708,22|15,708,22");
+    bw_f_row("24 5", "0,708,22|1,708,22|2,708,14|3,708,22|5,708,14|6,708,14|7,708,30|15,676,14");
+    bw_f_row("24 6", "0,708,38|1,692,30|2,684,22|3,676,14|4,700,30|5,684,22|6,676,14|7,676,14|8,692,30|9,684,22|10,676,14|11,676,14|12,684,22|13,676,14|14,676,14|15,676,14");
+    bw_f_row("24 7", "0,676,14|1,676,30|2,660,38|3,636,30|4,676,14|5,676,30|6,660,38|7,636,30|8,676,14|9,708,46|10,692,46|11,668,46|12,676,14|13,708,46|14,604,14|15,604,14");
+    bw_f_row("24 8", "0,620,30|1,604,14|2,604,14|3,604,14|4,620,30|5,604,14|6,604,14|7,604,14|8,652,46|9,612,22|10,620,30|11,612,22|12,604,14|13,620,30|14,620,30|15,620,30");
+    bw_f_row("24 9", "0,612,22|1,612,22|2,612,22|3,604,14|4,612,22|5,612,22|6,612,22|7,612,22|8,604,14|9,612,22|10,612,14|11,612,14|12,612,22|13,612,22|14,612,14|15,612,14");
+    bw_f_row("24 10", "0,612,22|1,612,14|2,620,22|3,612,14|4,612,22|5,612,14|6,612,22|7,612,22|8,612,22|9,612,22|10,612,22|11,604,14|12,612,22|13,604,14|14,604,14|15,604,14");
+    bw_f_row("24 11", "0,612,22,788,14|1,612,22,788,14|2,620,30,796,22|4,612,22,788,14|5,612,14,788,14|6,620,22,796,22|7,796,14|8,612,22|9,612,14,788,14|10,612,14,796,22|12,612,22|13,612,14,796,22|14,620,22,796,22");
+    bw_f_row("24 12", "0,612,22|1,612,22|2,612,22|3,604,14|4,612,14|5,612,14|6,612,22|7,604,14|8,612,22|9,612,22|10,612,22|11,604,14|12,620,30|13,604,14|14,604,14|15,604,14");
+    bw_f_row("24 13", "0,604,14|1,604,14|2,612,22|3,612,22|4,604,14|5,612,22|6,612,22|7,612,14|8,604,14|9,612,22|10,612,14|11,620,22|12,612,22|13,612,22|14,612,22|15,612,22");
+    bw_f_row("24 14", "0,612,22|1,612,22|2,612,22,732,14|3,612,22,740,22|4,612,14|5,612,14|6,612,14,732,14|7,612,22,740,22|8,620,22|9,612,14|10,740,22|11,748,30|12,620,22|13,612,14|14,612,14,732,14|15,748,30");
+    bw_f_row("24 15", "0,604,30,740,14|1,588,22|2,580,14|3,580,22|4,604,30,740,14|5,588,22|6,580,14|7,580,22|8,748,22|9,588,22|10,580,14|11,580,22|12,748,30|13,588,22|14,580,14|15,580,22");
+    bw_f_row("24 16", "0,572,22|1,564,14|2,564,14|3,564,14|4,580,30|5,572,22|6,572,22|7,572,22|8,572,14|9,572,22|10,564,14|11,572,22|12,580,22|13,572,22|14,572,22|15,564,14");
+    bw_f_row("24 17", "0,564,14|1,564,14|2,572,22|3,580,30|4,572,22|5,572,22|6,580,30|7,572,14|8,572,22|9,572,22|10,572,14|11,580,22|12,564,14|13,572,22|14,572,14|15,580,22");
+    bw_f_row("24 18", "0,572,14|1,572,14|2,572,14|3,572,14|4,580,22|5,580,22|6,580,22|7,580,22|8,588,30|9,588,22|10,588,22|11,588,22|12,588,30|13,596,22|14,596,22|15,588,22");
+    bw_f_row("24 19", "0,572,14|1,572,14|2,572,14|3,580,22|4,580,22|5,580,22|6,580,22|7,580,22|8,580,14|9,580,14|10,580,14|11,580,14|12,580,14|13,580,14|14,580,14|15,588,22");
+    bw_f_row("24 20", "0,580,22|1,580,22|2,572,14|3,572,14|4,580,14|5,580,22|6,580,22|7,580,22|8,588,22|9,588,22|10,580,14|11,580,14|12,588,22|13,588,22|14,588,22|15,588,22");
+    bw_f_row("24 21", "0,572,14|1,572,14|2,580,22|3,580,22|4,580,22|5,580,22|6,580,22|7,580,14|8,580,14|9,580,14|10,580,14|11,588,22|12,580,14|13,580,14|14,580,14|15,580,14");
+    bw_f_row("24 22", "0,580,22|1,580,22|2,580,14|3,580,14|4,580,14|5,580,14|6,588,22|7,580,14|8,588,22|9,580,14|10,588,22|12,580,14|13,588,22|14,588,22");
+    bw_f_row("24 23", "1,580,22|2,572,22|3,572,22|5,580,22|6,580,22|7,572,14|9,580,14|10,588,30|11,580,22|13,588,22|14,588,22|15,580,14");
+    bw_f_row("24 24", "0,572,22|1,572,22|2,572,22|3,572,22|4,580,22|5,580,22|6,580,22|7,580,22|8,588,30|12,588,22");
+    bw_f_row("24 25", "0,572,14|1,572,14|2,572,14|3,572,14|4,580,22|5,580,22|6,580,22|7,580,22");
+    bw_f_row("24 26", "0,572,14|1,572,14|2,580,22|3,580,14|4,580,22|5,588,30|6,580,22|7,580,14|10,588,22|11,580,14|14,588,22|15,588,22");
+    bw_f_row("24 27", "0,580,14|1,596,30|2,588,22|3,588,22|4,580,14|5,580,14|6,580,14|7,588,22|8,580,14|9,588,22|10,588,22|11,588,22|12,580,14|13,580,14|14,588,22");
+    bw_f_row("24 28", "0,580,14|1,580,14|2,580,14|3,580,14|4,588,22|5,580,14|6,580,14|7,580,14");
+    bw_f_row("24 29", "0,588,22|1,588,22|2,588,22|3,588,22|4,588,22|5,588,14|6,588,22|7,580,14");
+    bw_f_row("24 30", "0,588,22|1,596,30|2,588,22|3,580,14|4,580,14|5,580,14|6,580,14|7,580,14|11,580,14|15,580,14");
+    bw_f_row("24 31", "0,588,22|1,588,14|3,580,30|4,588,22|5,588,14|8,588,22|9,588,22|10,588,22|11,588,22|12,580,14|13,588,22|14,588,22|15,580,14");
+    bw_f_row("24 32", "0,580,30|1,580,30|2,580,30|3,580,30|5,588,22|6,588,22|7,588,22|9,588,22|10,588,22|11,588,22|12,596,30|13,580,14|14,580,14|15,580,14");
+    bw_f_row("24 33", "0,580,30|1,580,38|2,564,30|3,548,38|10,588,22|11,588,22|12,580,14|13,580,22|14,580,22|15,580,22");
+    bw_f_row("24 34", "0,524,22|1,516,14|2,524,22|3,524,22|8,588,22|10,588,22|11,588,22|12,580,22|13,580,22|14,580,22|15,588,22");
+    bw_f_row("24 35", "0,532,22|12,612,46");
+    bw_f_row("25 6", "0,676,14|1,676,14|2,676,14|3,676,14|4,684,22|5,676,14|6,676,14|7,676,14|8,684,22|9,676,14|10,676,14|11,676,14|12,684,22|13,676,14|14,676,14|15,676,14");
+}
+
+bw_m0_grd2()
+{
+    bw_f_row("25 7", "0,684,22|1,708,46|2,604,14|3,612,22|4,676,14|5,676,14|6,612,22|7,612,22|8,676,14|9,676,14|10,612,14|11,612,14|12,676,14|14,612,14|15,612,14");
+    bw_f_row("25 8", "0,612,22|1,604,14|2,612,22|3,604,14|4,612,22|5,612,22|6,604,14|7,604,14|8,612,14|9,612,22|10,612,22|11,604,14|12,612,14|13,612,14|14,620,30|15,612,22");
+    bw_f_row("25 9", "0,612,22|1,612,22|2,612,22|3,612,14|4,604,14|5,604,14|6,620,30|7,620,22|8,604,14|12,612,22|13,620,30");
+    bw_f_row("25 10", "0,612,22|1,604,14|2,604,14|3,604,14|4,620,30|5,604,14|6,604,14|7,628,38|11,620,30|12,604,14|13,604,14|14,612,22|15,612,14,780,14");
+    bw_f_row("25 11", "0,612,22|1,612,14,796,14|2,644,46,796,14|4,628,38|5,612,14,796,14|6,636,38,796,22|9,796,22|10,796,22|11,788,14|12,612,14,788,22|13,612,14,788,14|14,620,22,796,22");
+    bw_f_row("25 12", "0,612,22|1,604,14|2,604,14|3,612,22|4,604,14|5,604,14|6,604,14|7,604,14|8,604,14,788,14|9,612,22|10,612,22|11,612,22|12,612,22,788,14|13,612,22|14,612,14|15,612,14,788,14");
+    bw_f_row("25 13", "0,604,14|1,604,14|2,604,14|3,612,22|4,612,22|5,612,22|6,612,22|7,604,14|8,612,22|9,612,14|10,612,22|11,604,14|12,612,14,788,14|13,612,14|14,612,22|15,612,22");
+    bw_f_row("25 14", "0,612,22|1,612,14|2,612,14,732,14|3,732,14|4,612,22|5,612,14|6,612,14,732,14|7,732,14|8,612,22|9,612,22|10,612,22,732,14|11,732,14|12,612,22|13,604,14");
+    bw_f_row("25 15", "1,596,30|2,588,22|3,580,14|5,588,14|6,588,22|7,588,22|9,588,14|10,588,22|11,580,14|13,588,14|14,588,22|15,580,14");
+    bw_f_row("25 16", "0,580,22|1,580,22|2,572,22|3,572,22|4,580,22|5,572,14|6,572,14|7,572,14|8,580,22|9,572,14|12,588,30|13,572,14|14,588,30");
+    bw_f_row("25 17", "0,572,22|1,572,22|2,572,14|3,572,14|4,572,14|5,572,14|6,572,14|7,588,30");
+    bw_f_row("25 18", "0,588,30|1,588,14|2,588,14|3,588,22|4,588,30|5,588,14|6,588,14|7,588,14|9,588,22|10,588,22|11,588,22|12,596,30|13,580,14|14,580,14|15,580,14");
+    bw_f_row("25 19", "0,588,22|1,588,22|2,588,22|3,588,22|4,588,14|5,588,14|6,588,14|8,588,22|9,588,14|10,588,14|12,588,22|13,588,14|14,588,14");
+    bw_f_row("25 20", "0,588,14,756,14|1,588,14,756,22|2,588,14,748,14|3,596,30,756,22|4,772,30|5,764,30|6,764,30|7,764,30|8,772,22|9,764,14|10,764,14|11,580,14,764,14|12,772,22|13,764,14|14,580,14,772,22|15,580,14,764,14");
+    bw_f_row("25 21", "0,588,22,756,14|1,580,14|2,580,14|3,588,22|4,812,14|5,580,14|6,580,14|8,588,22,812,30|9,580,14|10,580,14|12,588,22,796,46|13,580,14,796,46|14,580,14,772,22|15,580,14,764,14");
+    bw_f_row("25 22", "0,588,22|1,588,22|2,588,14|5,780,14|6,780,14|9,780,30|10,780,22|12,580,14,764,14|13,588,22,772,22|14,588,22,772,14|15,588,22,772,14");
+    bw_f_row("25 23", "1,588,14|2,588,22|3,580,14|5,588,14|6,588,22|7,588,22|10,588,22|11,588,22|13,580,14|14,588,22|15,580,14");
+    bw_f_row("25 24", "0,588,22|4,588,22");
+    bw_f_row("25 26", "2,588,22|3,588,22|6,588,22|7,580,14|10,580,14|11,588,22|14,588,22|15,588,22");
+    bw_f_row("25 27", "0,580,14|1,580,14|2,580,14|3,580,14|4,580,14|5,588,22|6,588,22|7,588,22|8,588,22|9,588,22|10,588,14|11,588,22|12,588,14|13,588,14|14,596,22|15,588,14");
+    bw_f_row("25 30", "3,580,14|7,588,22|11,596,22|15,596,22");
+    bw_f_row("25 31", "0,580,14|1,588,22|2,580,14|3,580,14|4,588,22|5,580,14|6,580,14|7,580,14|8,588,22|9,588,22|10,588,22|11,588,22|12,596,22|13,596,22|14,588,14|15,588,14");
+    bw_f_row("25 32", "0,588,22|1,580,14|2,580,14|3,580,14|4,580,14|5,580,14|6,580,14|7,580,14|8,588,22|9,580,14|10,580,14|11,580,14|12,588,22|13,580,14|14,588,22|15,588,22");
+    bw_f_row("25 33", "0,580,14|1,580,22|2,572,14|3,572,14|4,580,14|5,580,22|6,580,22|7,572,14|8,588,22|9,580,14|10,580,22|11,580,22|13,588,22|14,588,22|15,588,22");
+    bw_f_row("25 34", "0,572,14|1,572,14|2,580,22|3,580,22|4,572,14|5,572,14|6,572,14|7,628,30|8,580,22|9,572,14|10,580,22|11,628,14|12,580,22|13,580,22|14,580,22|15,628,14");
+    bw_f_row("25 35", "0,612,46|4,628,30|8,628,14|12,628,14|13,652,38|14,652,14|15,652,14");
+    bw_f_row("25 28", "4,580,14|8,588,22|12,596,22");
+    bw_f_row("26 6", "1,676,14|2,676,14|3,676,14");
+    bw_f_row("26 7", "0,676,14");
+    bw_f_row("26 8", "2,620,22|3,620,22");
+    bw_f_row("26 9", "0,612,14|1,620,22");
+    bw_f_row("26 10", "1,612,22|2,612,22|3,612,14,780,14");
+    bw_f_row("26 11", "0,612,14,788,22|1,620,22,796,22|2,628,30,796,22");
+    bw_f_row("26 12", "0,612,14,788,14|1,612,14,788,14|2,612,14,788,14|3,612,14,788,14");
+    bw_f_row("26 13", "0,612,14,788,14|1,620,22,788,14|2,612,14|3,612,14");
+    bw_f_row("26 14", "0,612,22|1,604,14|2,612,22|5,612,22|6,604,14");
+    bw_f_row("26 15", "2,588,22|3,580,14|7,580,14|11,596,30");
+    bw_f_row("26 16", "0,580,22|1,572,14|4,580,22|5,572,14|8,580,22|9,588,30|10,588,30");
+    bw_f_row("26 18", "0,596,30|1,588,22|2,588,22|3,588,22|4,596,22|5,588,14|6,588,14|7,588,14");
+    bw_f_row("26 19", "0,588,22|1,588,14|2,588,14|4,588,14|5,588,14");
+    bw_f_row("26 20", "1,764,14|2,580,14,764,14|3,580,14,764,14|5,772,22|6,588,22,772,22|7,588,22,772,22");
+    bw_f_row("26 21", "0,588,22,764,14|1,580,14,764,14|2,580,14,764,14|3,588,22,772,22|4,764,14|5,764,14|6,604,38,772,22|7,588,22,764,14");
+    bw_f_row("26 22", "0,580,14,772,22|1,588,22,772,22|2,580,14,772,22|3,588,22,772,22|4,588,22,764,14|5,588,22,764,14|6,588,22,764,14|7,580,14,772,22|9,764,14|10,588,22,764,14|11,772,22|13,764,22|14,772,30|15,772,30");
+    bw_f_row("26 23", "0,588,22|1,588,22|2,588,22|3,580,14|4,588,22|5,580,14|6,580,14|7,580,14|9,588,22|10,580,14|11,580,14");
+    bw_f_row("26 26", "2,620,46|3,620,46|15,580,14");
+    bw_f_row("26 27", "0,620,46|1,620,46|2,620,46|3,620,46|9,596,14|12,596,30|13,596,30|14,596,22|15,596,22");
+    bw_f_row("26 30", "3,620,38|11,588,14|15,588,14");
+    bw_f_row("26 31", "1,620,46|2,620,46|3,620,46|8,588,22|9,588,22|10,580,14|11,580,14|12,588,22|13,580,14|14,588,22|15,580,14");
+    bw_f_row("26 32", "0,620,46|1,620,46|8,580,14|12,580,14|13,588,22|14,588,22");
+    bw_f_row("26 33", "2,588,14|3,588,22|5,588,14|6,588,14|7,588,22|9,588,22|10,588,22|11,588,22|13,588,22|14,580,14|15,580,14");
+    bw_f_row("26 34", "0,580,22|1,580,22|2,580,22|3,580,14|4,580,22|5,572,14|6,580,22|7,580,22|8,580,22|9,572,14|10,572,14|11,580,22|12,580,22|13,580,22|14,572,14|15,580,22");
+    bw_f_row("26 35", "0,588,22|1,652,38|2,652,22|4,628,14|5,644,30|6,660,30|8,628,14|9,652,38|10,652,38|12,628,14|13,628,14|14,628,14");
+    bw_f_row("26 24", "11,588,14|14,588,14|15,588,14");
+    bw_f_row("26 25", "8,588,14|9,588,14|12,588,14|13,588,14");
+    bw_f_row("26 28", "12,588,14");
+    bw_f_row("27 18", "2,652,14|3,652,14|6,652,14|7,652,14|10,652,14|11,652,14|14,652,14|15,652,14");
+    bw_f_row("27 19", "0,652,14|1,652,14|4,652,14|5,652,14|8,652,14|9,652,14|12,652,14|13,652,14");
+    bw_f_row("27 22", "1,756,38|2,756,38|3,756,38|5,732,38|6,732,38|7,732,38|9,708,30|10,708,30|11,708,30|13,692,22|14,692,22|15,692,22");
+    bw_f_row("27 24", "2,588,14|3,588,14|4,588,22|6,588,14|7,588,14|8,580,14|9,588,22|10,588,14|11,588,14|12,588,22|13,588,22|14,596,22|15,596,22");
+    bw_f_row("27 25", "0,588,14|1,588,14|2,588,14|3,588,22|4,588,14|5,588,22|6,588,22|7,588,22|8,588,14|9,588,22|10,580,14|11,588,22|12,596,22|13,588,22|14,580,14|15,580,14");
+    bw_f_row("27 26", "0,588,22|1,588,22|2,580,14|3,580,14|4,580,14|5,580,14|6,588,22|7,588,22|8,580,14|9,580,14|10,580,14|11,580,14|12,580,14|13,580,14|14,580,14|15,580,14");
+    bw_f_row("27 27", "0,580,14|1,588,22|2,588,22|3,588,22|4,580,14|5,588,22|6,580,14|7,580,14|8,580,14|9,580,14|10,588,22|11,580,14|12,580,14|13,580,14|14,580,14|15,580,14");
+    bw_f_row("27 28", "0,588,22|4,588,22|5,588,22|6,588,22|7,588,22|8,580,14|9,580,14|10,588,22|11,580,14|12,588,22|13,588,22");
+    bw_f_row("27 30", "3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14");
+    bw_f_row("27 31", "0,588,22|1,580,14|2,588,22|3,588,22|4,588,22|5,588,22|6,588,22|7,588,22|8,588,14|9,588,14|10,588,22|11,580,14|12,588,14|13,588,14|14,596,30|15,596,30");
+    bw_f_row("27 32", "0,588,22|1,588,22|2,580,14|3,580,14|4,588,22|5,588,22|6,588,22|7,580,14|8,580,14|9,580,14|10,588,22|11,580,14|12,588,22|13,588,22|14,588,22|15,588,22");
+    bw_f_row("27 33", "1,588,22|2,588,22|3,580,14|4,580,14|5,588,22|6,580,14|7,580,14|8,580,14|9,580,14|10,580,14|11,580,22|12,580,14|13,580,14|14,580,14|15,580,22");
+    bw_f_row("27 34", "0,580,22|1,572,14|2,580,22|3,572,14|4,580,22|5,572,14|6,572,14|7,572,14|8,580,22|9,572,14|10,572,14|11,572,14|12,572,14|13,572,14|14,572,14|15,572,14");
+    bw_f_row("27 35", "0,588,30|1,628,22|2,628,22|4,580,22|5,620,46|6,628,30|8,572,14|9,580,22|10,612,46|12,588,30|13,580,22|14,612,46");
+    bw_f_row("27 23", "6,588,22|10,580,14|11,580,14|14,580,14|15,588,22");
+    bw_f_row("27 29", "4,588,22|5,588,22|6,588,14|7,588,14|8,580,14|9,588,22|10,588,22|11,588,22|12,588,22|13,580,14|14,580,14");
+    bw_f_row("27 37", "10,692,22|11,684,14|14,692,22|15,692,22");
+    bw_f_row("27 38", "8,692,22|9,692,14|10,692,14|11,692,14|12,692,22|13,692,14|14,692,14|15,692,14");
+    bw_f_row("27 39", "8,692,14|12,692,14");
+    bw_f_row("28 18", "2,652,14|3,652,14|6,652,14|7,652,14|10,660,22|11,660,22|14,660,22|15,660,22");
+    bw_f_row("28 19", "0,652,14|1,660,22|4,652,14|5,660,22|8,660,22|9,660,22|10,684,38|11,684,14|12,660,22|13,660,14|14,684,38|15,684,14");
+    bw_f_row("28 22", "1,684,14|2,684,14|3,684,14|5,684,14|6,684,14|7,684,14|8,684,14|9,684,14|10,684,14|11,692,22|12,684,14|13,684,14|14,684,14|15,684,14");
+    bw_f_row("28 23", "2,580,14|3,580,14|6,588,22|7,580,14|10,588,22|11,588,22|14,588,14|15,588,22");
+    bw_f_row("28 24", "0,588,22|1,596,22|2,604,30|3,596,22|4,588,22|5,588,14|6,596,22|7,596,22|8,588,22|9,588,22|10,588,22|11,588,14|12,580,14|13,580,14|14,588,22|15,588,22");
+    bw_f_row("28 25", "0,596,22|1,588,22|2,580,14|3,580,14|4,588,14|5,588,22|6,588,22|7,588,22|8,588,14|9,588,14|10,588,14|12,588,14|13,588,14|14,588,14");
+    bw_f_row("28 26", "0,580,14|1,580,14|2,588,22|3,580,14|4,588,22|5,588,22|7,588,22|15,588,14");
+    bw_f_row("28 27", "0,588,22|1,580,14|2,580,14|3,580,14|4,588,22|5,588,22|6,580,14|9,580,14|12,588,22|13,580,14|14,588,22|15,588,22");
+    bw_f_row("28 28", "0,588,22|7,588,22|11,588,22|12,588,22|13,580,14|14,588,22|15,580,14");
+    bw_f_row("28 29", "0,580,14|1,588,22|4,588,22|5,588,22|6,588,14|7,588,14|8,580,14|9,588,22|10,588,22|11,588,22|12,588,22|13,588,22|14,588,22|15,580,14");
+    bw_f_row("28 32", "2,588,14|3,588,22|8,588,14|9,588,14|10,588,14|12,588,14|13,588,14|14,588,14|15,596,22");
+    bw_f_row("28 33", "1,580,14|2,588,22|3,588,30|5,580,14|6,580,14|7,580,14|9,580,14|11,580,14");
+    bw_f_row("28 34", "0,580,22|1,580,22|2,580,22|3,580,22|4,580,14|5,580,14|6,580,14|7,580,14|8,580,14|9,580,14|10,580,14|11,580,14");
+    bw_f_row("28 35", "0,588,30|1,588,22|2,612,46|4,580,14|5,588,22|6,612,38|9,588,22|10,628,30|11,628,30");
+    bw_f_row("28 37", "2,692,14|3,692,14|6,692,22|7,692,22|10,684,14|11,692,22|15,692,22");
+    bw_f_row("28 38", "0,692,14|1,692,14|2,692,14|3,692,14|4,692,22|5,692,22|6,692,22|7,692,22|8,692,22|9,684,14|10,692,22|11,692,22|12,692,22|13,684,14");
+    bw_f_row("28 39", "0,692,14|4,692,22|8,684,14");
+    bw_f_row("28 30", "7,580,14|8,588,22|9,588,22|10,580,14|11,588,22|12,580,14|13,580,14|14,580,14|15,588,22");
+    bw_f_row("28 31", "4,588,22|8,588,22|9,588,14|10,588,14|11,588,14|12,588,22|13,588,14|14,588,14|15,588,14");
+    bw_f_row("28 20", "8,684,22|9,684,22|10,676,14|11,684,22|12,684,22|13,676,14|14,676,14|15,684,22");
+    bw_f_row("28 21", "8,684,14|9,684,14|10,684,14|11,684,14|12,684,22|13,684,22|14,684,14|15,684,14");
+    bw_f_row("29 18", "2,652,14|3,652,14|6,652,14|7,652,14|10,652,14|11,652,14|14,652,14|15,652,14");
+    bw_f_row("29 19", "0,660,22|1,660,22|2,684,38|3,684,14|4,652,14|5,660,22|6,684,38|7,684,14|8,652,14|9,660,22|12,652,14|13,660,22");
+    bw_f_row("29 20", "0,684,22|1,676,14|2,676,14|3,684,22|4,684,22|5,684,22|6,684,22|7,684,22");
+    bw_f_row("29 21", "0,676,14|1,684,22|2,684,22|3,684,22|4,684,22|5,684,22|6,676,14|7,684,22");
+    bw_f_row("29 22", "0,684,14|1,684,14|2,684,14|3,684,14|4,684,14|5,684,14|6,684,14|7,684,14|9,684,14|10,684,14|13,684,22|14,684,22");
+    bw_f_row("29 23", "0,700,30|2,612,38|3,588,22|6,612,46|7,588,22|10,580,14|11,580,14|14,588,22|15,580,14");
+    bw_f_row("29 24", "0,580,14|1,580,14|2,580,14|3,588,22|4,580,14|5,580,14|6,588,22|7,588,22|8,588,22|12,588,22");
+    bw_f_row("29 25", "0,588,22|1,588,22|2,588,22|4,588,22|5,580,14|6,588,22");
+    bw_f_row("29 26", "3,588,14|7,588,22|10,580,14|11,588,22");
+    bw_f_row("29 27", "0,588,22|1,580,14|2,580,14|3,588,22|4,588,22|5,588,22|6,588,22|7,588,22|8,580,14|9,580,14|10,580,14|11,588,22");
+    bw_f_row("29 28", "0,580,14|1,580,14|2,580,14|3,580,14|4,580,14|5,580,14|6,580,14|7,588,22|8,580,14|9,588,22|10,588,22|11,580,14");
+    bw_f_row("29 29", "0,580,14|1,588,22|2,580,14|3,588,22|4,588,22|5,580,14|6,588,22|7,588,22|8,580,14|9,580,14|10,588,22|11,588,22");
+    bw_f_row("29 30", "0,580,14|1,580,14|2,580,14|3,580,14|4,580,14|5,580,14|8,588,22|9,588,22");
+    bw_f_row("29 31", "0,588,22|1,588,14|2,588,14|3,588,14|4,588,22|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,596,22|14,596,22|15,588,22");
+    bw_f_row("29 32", "0,588,14|1,588,14|2,588,14|3,596,22|4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|12,588,22");
+    bw_f_row("29 33", "1,596,14|2,604,30|5,604,22|6,596,22|7,588,14|9,612,30|10,596,22|11,596,22|13,612,38|14,596,22|15,588,14");
+    bw_f_row("29 35", "0,588,22|4,588,22|5,580,14|6,604,38|7,628,38|8,588,22|9,588,22|10,604,38|11,628,38|12,588,22|13,628,38|14,644,30|15,668,38");
+    bw_f_row("29 36", "3,588,14|4,644,30|5,668,38|6,684,30|7,588,14,684,14|8,644,30|9,668,38|10,684,30|11,588,14,692,22|12,684,30|13,708,38|14,724,46|15,588,14,716,46");
+    bw_f_row("29 37", "0,588,14|3,684,14|4,588,14,684,14|5,588,14,692,22|6,684,14|7,684,14|8,588,14,684,14|9,596,22,684,14|10,684,14|11,684,14|12,596,22,684,14|13,604,30|15,684,14");
+    bw_f_row("29 38", "0,684,14|1,684,14|4,684,14|5,684,14|6,684,14|7,692,22|8,684,14|9,692,22|10,684,14|11,692,22|12,684,14|13,692,22|14,684,14|15,692,22");
+    bw_f_row("29 39", "3,684,14|7,692,22|11,708,38|12,684,14");
+    bw_f_row("29 40", "0,684,14|1,684,14|3,684,14|4,684,14|5,684,14|6,692,22|7,684,14|8,692,22|9,692,22|10,692,22|12,684,14|13,692,22|14,692,22");
+    bw_f_row("29 34", "4,596,22|5,588,14|6,588,22|7,580,14|8,588,14|9,588,14|10,588,22|11,588,22|12,588,14|13,588,14|14,588,14|15,588,22");
+    bw_f_row("30 18", "2,652,14|3,652,14|6,652,14|7,652,14|10,652,14|11,652,14|14,652,14|15,652,14");
+    bw_f_row("30 19", "0,652,14|1,660,22|4,652,14|5,652,14|8,652,14|9,652,14|12,652,14|13,652,14");
+    bw_f_row("30 22", "1,676,30|5,668,30|6,660,30|7,676,46|10,652,22|11,644,30|15,652,38");
+    bw_f_row("30 23", "2,588,22|3,588,22|4,668,46|5,652,46|6,596,22|7,588,14|8,636,30|9,620,38|10,596,22|11,588,14|12,628,22|13,620,38|14,596,22|15,588,14");
+    bw_f_row("30 24", "0,588,22|4,588,14");
+    bw_f_row("30 31", "0,596,22|1,596,22|2,596,22|3,588,22|4,588,14|5,596,22|6,596,30|7,588,22|8,588,14|9,588,22|10,588,22|11,580,14|12,588,14|13,588,22|14,580,14|15,580,14");
+    bw_f_row("30 32", "0,580,14|1,588,22|4,580,14|5,580,14|6,588,22|7,588,14|8,588,22|9,580,14|10,588,22|11,588,22|12,580,14|13,588,22|14,580,14|15,588,22");
+    bw_f_row("30 33", "1,588,14|2,588,14|3,588,14|4,588,14|5,588,14|6,588,14|7,588,14|8,588,14|9,588,14|10,588,22|11,588,22|12,588,14|13,588,14|14,588,22|15,580,14");
+    bw_f_row("30 34", "0,588,14|1,588,14|2,588,14|3,588,22|4,588,14|5,588,22|6,588,22|7,588,22|8,588,22|9,588,22|10,580,14|11,588,22|12,588,22|13,588,22|14,580,14");
+    bw_f_row("30 35", "0,580,14|1,588,22|2,580,14|3,588,22|4,588,22|5,580,14|6,588,22|7,588,22|8,588,22|9,588,22|10,588,22|11,588,14");
+    bw_f_row("30 36", "0,588,14|1,588,22|2,588,22|3,588,22|4,588,14|5,588,22|6,580,14|7,588,22|8,588,14|9,588,22|10,588,22|11,588,22|15,588,14");
+    bw_f_row("30 37", "0,604,30|1,604,22|3,692,22|4,604,30|7,692,22|8,596,22|11,700,30|12,596,22|13,596,22|15,700,30");
+    bw_f_row("30 38", "0,684,14|1,684,14|2,684,14|3,692,22|4,684,14|5,684,14|6,692,22|7,692,22|8,684,14|9,684,14|10,692,22|11,684,14|12,692,22|13,692,22|14,692,22|15,684,14");
+    bw_f_row("30 39", "0,692,22|4,692,22|5,692,14|8,692,22|9,692,22|10,692,14|11,692,14|12,684,14|13,692,22|14,700,22");
+    bw_f_row("30 40", "0,692,22|1,692,22|2,684,14|5,692,22|6,692,22|8,700,22|9,700,22|10,692,14|11,692,14");
+    bw_f_row("30 30", "7,612,38|11,612,38|15,612,38");
+    bw_f_row("31 18", "2,652,14|3,652,14|6,652,14|7,652,14|10,652,14|11,652,14|15,652,14");
+    bw_f_row("31 19", "0,652,14|1,652,14|4,652,14|5,652,14|8,652,14|9,652,14|12,652,14|13,652,14");
+    bw_f_row("31 23", "3,588,14");
+    bw_f_row("31 30", "3,612,38");
+    bw_f_row("31 31", "0,588,14|1,588,22|2,604,38|3,644,14");
+    bw_f_row("31 32", "0,652,38|1,628,22|2,620,46|3,596,30");
+    bw_f_row("31 33", "1,620,46|2,612,46|3,604,38|5,636,38|6,636,46|7,636,46|9,636,14|10,644,22|11,644,22|13,580,14|14,588,22|15,588,22");
+    bw_f_row("31 34", "0,588,22|1,588,22|2,580,14|4,588,14|5,588,22|6,588,22|8,588,22|9,588,22|10,588,22|12,588,22|13,580,14|14,588,22");
+    bw_f_row("31 36", "3,588,14|7,588,14|11,588,14|15,588,14");
+    bw_f_row("31 37", "0,588,14|1,596,22|3,700,22|4,596,22|5,596,22,700,22|7,700,22|8,588,14|9,596,22,692,14|10,700,22|11,692,14|12,588,14|13,596,22|15,692,14");
+    bw_f_row("31 38", "0,692,14|1,692,14|2,692,22|3,692,22|4,692,14|5,692,14|6,692,22|7,684,14|8,692,14|9,692,14|10,692,22|11,692,22|12,692,14|13,692,14|14,692,22|15,684,14");
+    bw_f_row("31 39", "0,692,22|1,692,22|2,700,22|4,684,14|5,700,30|6,716,38|7,716,30|8,692,22|9,700,30|10,716,30|11,716,14|12,684,14|13,700,30|14,716,38|15,716,30");
+    bw_f_row("31 40", "1,708,14|4,716,22|5,716,22|6,716,22|8,716,14|9,716,22|10,716,22|12,716,14|13,716,22|14,708,14");
+    bw_f_row("32 19", "1,652,14|4,652,14|5,652,14|8,652,14|9,652,14|12,660,22|13,652,14");
+    bw_f_row("32 33", "1,588,22|2,580,14|3,588,22|6,588,22|7,588,22|10,588,14|11,588,22|14,588,14|15,588,22");
+    bw_f_row("32 34", "0,588,22|1,580,14|2,588,22|4,588,22|5,580,14|6,580,14|8,580,14|9,588,22|10,588,22|11,588,22|12,588,22|13,580,14|14,588,22|15,588,22");
+}
+
+bw_m0_grd3()
+{
+    bw_f_row("32 36", "3,588,14|7,588,14|8,588,14|9,588,14|10,588,14|11,588,14|12,588,14|13,588,14|14,588,14|15,588,14");
+    bw_f_row("32 37", "0,596,22|1,596,22|3,692,22|4,596,22|5,604,30|7,692,22|8,588,14|9,596,22|11,692,22|12,588,14|15,692,22");
+    bw_f_row("32 38", "0,692,22|1,692,22|2,692,22|3,684,14|4,684,14|5,692,22|6,684,14|7,684,14|8,692,22|9,692,22|10,684,14|11,692,22|12,692,22|13,692,22|14,692,22|15,692,22");
+    bw_f_row("32 39", "0,684,14|1,692,22|2,700,22|4,684,14|5,692,22|6,692,14|8,692,22|9,692,22|10,692,14|11,692,14|12,684,14");
+    bw_f_row("32 40", "7,700,30|8,700,22|9,700,30|10,692,22|11,684,14|12,692,14|13,692,22|14,684,14");
+    bw_f_row("32 35", "8,588,14|9,588,14|10,588,14|11,588,14|12,588,22|13,588,14|14,588,14|15,588,14");
+    bw_f_row("33 33", "2,588,14|3,588,14|6,588,14|7,588,14|10,612,38|11,596,22");
+    bw_f_row("33 34", "0,588,22|1,588,22|2,588,22|3,580,14|4,596,22|5,596,22|6,588,22|7,580,14|8,596,22|9,596,22|10,588,22|11,580,14|13,596,22|14,588,22|15,588,22");
+    bw_f_row("33 35", "0,588,22|1,588,14|2,588,14|3,588,14|4,588,22|8,580,14|9,580,14|10,604,38|11,628,38|12,580,14|13,580,14|14,604,38|15,628,38");
+    bw_f_row("33 36", "1,588,14|2,588,14|3,588,14|7,588,14,684,14|8,644,30|9,668,38|10,684,30|11,588,14,684,14|12,644,30|13,668,38|14,684,30|15,588,14,684,14");
+    bw_f_row("33 37", "0,588,14|1,636,38|3,684,14|4,588,14|5,612,38|7,684,14|8,588,14,684,14|9,588,14,684,14|10,684,14|11,684,14|12,588,14,684,14|13,588,14,684,14|14,684,14");
+    bw_f_row("33 38", "0,692,22|1,692,22|2,692,22|3,684,14|4,684,14|5,692,22|6,692,22|7,692,22|8,684,14|9,692,22|10,684,14|11,692,22|12,684,14|13,692,22|14,692,22|15,692,22");
+    bw_f_row("33 39", "0,692,22|4,708,38|11,692,22|15,684,14");
+    bw_f_row("33 40", "0,692,14|1,692,22|2,692,22|4,692,14|5,692,14|6,692,14|8,692,22|9,692,22|10,692,22|12,692,22|13,692,22|14,684,14|15,684,14");
+}
+
 bw_m1_grd0()
 {
     level.bw_f_o = level.bw_a_o + (level.bw_kia_z - 3888, level.bw_kia_z - 3504, level.bw_kia_z - 356);
@@ -10089,12 +13906,17 @@ bw_m1_grd9()
 bw_m2_set()
 {
     level.bw_m_pieces = 399;
-    level.bw_kib_o = (9167, 2715, 5096);   // NACHT-LOCAL: matches coll106c (raise_dz 4300)
+    // 12-08 NACHT-RAISE-338 (Claude 7, owner video 14:32: Ashes snow/rock through the floor, buildings in the windows): Nacht
+    // raised by bw_nt_dz over Ashes' town tiles (boxes to z 3247). Needs coll 106d-raise (+4300, Claude 6). bw_kn_dz = raised
+    // map flag for the 324b agent spawn on the apron.
+    level.bw_nt_dz = 4300;
+    level.bw_kn_dz = level.bw_nt_dz;
+    level.bw_kib_o = (9167, 2715, 796 + level.bw_nt_dz);
     level.bw_m_start = (level.bw_kia_z - 418, 315, 14);
     level.bw_m_starts = [];
     level.bw_m_starts[level.bw_m_starts.size] = (level.bw_kia_z - 418, 315, 15);
-    level.bw_m_starts[level.bw_m_starts.size] = (level.bw_kia_z - 346, 387, 15);
-    level.bw_m_starts[level.bw_m_starts.size] = (level.bw_kia_z - 418, 195, 15);
+    level.bw_m_starts[level.bw_m_starts.size] = (level.bw_kia_z - 386, 387, 15);   // 307 (Claude 5 spot check): was x -346 = inside a solid
+    level.bw_m_starts[level.bw_m_starts.size] = (level.bw_kia_z - 418, 235, 15);   // 307 (Claude 5 spot check): was y 195 = collision gap edge
     level.bw_m_starts[level.bw_m_starts.size] = (level.bw_kia_z - 346, 131, 15);
     level.bw_m_syaw = 180;
     level.bw_m_c = (418, 109, 2);
@@ -10105,20 +13927,18 @@ bw_m2_set()
     level.bw_m_lamps = "59 62 65 72 73 80 133 134 160 161";
     level.bw_m_sun = (0.72, 0.77, 0.83);
     level.bw_m_suni = 0.055;
-    level.bw_m_ground = 5090;
-    level.bw_m_tiles = "bw_own_nacht_coll106c";   // NACHT-NAME-262 (Claude 9, from Dependency): name = the paired package bw_own_nacht_coll106c (was 106b; only the isdefined switch + bw_f_ts log label read it)
+    level.bw_m_ground = 790 + level.bw_nt_dz;   // 338: world z, raised with the map
+    level.bw_m_exin = (67, 840, level.bw_kia_z);   // 338: inside the door, 40 in from the closed-door wall (106d ground +3.2, clear 8/8 at 16/24, Claude 9)
+    level.bw_m_exout = (67, 1191, level.bw_kia_z - 38 - level.bw_nt_dz);   // 338: old ramp end on the 106d apron (ground world 758)
+    level.bw_m_tiles = "bw_own_nacht_coll106c";   // 283r3 (Claude 7, NACHT-COLL-REINSTALL-299): = the 106c folder (zone kmod_bw_own_nacht_coll106c), Claude 1 picked 106c
     level.bw_m_tcut = strtok("8192 0 16384 8192", " ");
     level.bw_m_dat = (67, 896, level.bw_kia_z);
     level.bw_m_dw = 160;
     level.bw_m_dp = 1;
     level.bw_m_dc = 1000;
     level.bw_m_dn = "Door to Ashes";
-    level.bw_m_rx = 67;
-    level.bw_m_rh = 90;
-    level.bw_m_ry0 = 911;
-    level.bw_m_ry1 = 1191;
-    level.bw_m_rz0 = level.bw_kia_z;
-    level.bw_m_rz1 = level.bw_kia_z - 38;
+    // 338: no ramp (4300 high); the door stays, Climb down / Climb back up teleport (bw_x_exits)
+    level.bw_m_exdn = 1;
 }
 
 bw_m2_load()
@@ -10135,71 +13955,128 @@ bw_m2_load()
 
 bw_m2_looks()
 {
-    // NACHT-LOCAL: plan origin (384,128,31) - engine centre (418,109,2)
-    bw_a_look("bw_nacht_01_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_01_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_01_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_02_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_02_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_02_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_02_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_03_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_03_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_03_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_03_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_04_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_04_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_04_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_04_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_04_05", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_04_06", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_05_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_05_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_05_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_05_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_06_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_06_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_07_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_07_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_07_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_07_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_07_05", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_07_06", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_08_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_08_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_08_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_08_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_08_05", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_08_06", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_09_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_09_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_09_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_09_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_09_05", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_09_06", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_09_07", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_10_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_10_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_10_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_10_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_10_05", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_10_06", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_11_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_11_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_11_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_11_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_11_05", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_11_06", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_12_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_12_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_12_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_12_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_13_01", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_13_02", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_13_03", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_13_04", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
-    bw_a_look("bw_nacht_13_05", (level.bw_kia_z - 34, 19, 29), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_01", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_02", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_03", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_04", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_05", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_06", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_07", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_08", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_09", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_10", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_11", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_00_12", (level.bw_kia_z - 610, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_01", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_02", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_03", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_04", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_05", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_06", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_07", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_08", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_09", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_10", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_11", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_12", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_01_13", (350, level.bw_kia_z - 493, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_01", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_02", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_03", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_04", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_05", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_06", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_07", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_08", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_09", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_10", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_02_11", (level.bw_kia_z - 418, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_01", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_02", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_03", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_04", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_05", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_06", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_07", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_08", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_09", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_10", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_11", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_12", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_03_13", (542, 851, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_04_01", (level.bw_kia_z - 1634, level.bw_kia_z - 429, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_04_02", (level.bw_kia_z - 1634, level.bw_kia_z - 429, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_04_03", (level.bw_kia_z - 1634, level.bw_kia_z - 429, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_04_04", (level.bw_kia_z - 1634, level.bw_kia_z - 429, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_05_01", (1694, level.bw_kia_z - 45, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_05_02", (1694, level.bw_kia_z - 45, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_05_03", (1694, level.bw_kia_z - 45, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_05_04", (1694, level.bw_kia_z - 45, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_06_01", (30, level.bw_kia_z - 2093, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_06_02", (30, level.bw_kia_z - 2093, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_07_01", (30, 2003, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_07_02", (30, 2003, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_07_03", (30, 2003, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_07_04", (30, 2003, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_07_05", (30, 2003, level.bw_kia_z), level.bw_kia_z);
+    bw_a_look("bw_own_prototype_sky_01", (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z), level.bw_kia_z);
 }
+
+// 12-08 NACHT-BARRELS-333 (Claude 10): Nacht Classic only. The 28 BO3 explodable barrels (zm_prototype.map_ents
+// 5749a2a9, script_model explodable_barrel, p7_zm_nac_barrel_explosive_red_dest, radius 200) at their BO3 places,
+// script = world - (418,109,2). STATIC: no explosion, not solid (bw_m_thing). Model: the BO3 barrel if a
+// bw_own_prototype_things pack has it, else BO7 decor_barrel_metal_rusty_01 = SUBSTITUTE (Claude 1 12-07 label).
+bw_m2_brl()
+{
+    level.bw_n_bm = "bw_own_prototype_things_nac_barrel_explosive_red";
+    level.bw_n_bk = "ported";
+    if (!modelexists(level.bw_n_bm))
+    {
+        level.bw_n_bm = "decor_barrel_metal_rusty_01";
+        level.bw_n_bk = "SUBSTITUTE";
+    }
+    level.bw_n_bn = level.bw_kia_z;
+    bw_m2_brp((1367.7, 372.3, level.bw_kia_z - 18.4), (level.bw_kia_z - 6.8, level.bw_kia_z - 116.1, 0.6));   // world (1785.7 481.3 -16.4)
+    bw_m2_brp((884, 544.2, level.bw_kia_z - 15.1), (1.1, 96.4, 2.8));   // world (1302 653.2 -13.1)
+    bw_m2_brp((1158, 600.2, level.bw_kia_z - 11.8), (32.1, level.bw_kia_z - 80.1, level.bw_kia_z - 0.7));   // world (1576 709.2 -9.75)
+    bw_m2_brp((level.bw_kia_z - 1093.6, level.bw_kia_z - 996.9, level.bw_kia_z - 29.8), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (-675.6 -887.9 -27.8)
+    bw_m2_brp((level.bw_kia_z - 1421.6, level.bw_kia_z - 972.9, level.bw_kia_z - 43.8), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (-1003.6 -863.9 -41.8)
+    bw_m2_brp((level.bw_kia_z - 201.6, level.bw_kia_z - 1398.9, 0.2), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (216.4 -1289.9 2.2)
+    bw_m2_brp((level.bw_kia_z - 219.6, level.bw_kia_z - 1424.9, 0.2), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (198.4 -1315.9 2.2)
+    bw_m2_brp((level.bw_kia_z - 49.6, level.bw_kia_z - 1278.9, level.bw_kia_z - 7.8), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (368.4 -1169.9 -5.8)
+    bw_m2_brp((192.4, level.bw_kia_z - 264.9, level.bw_kia_z - 11.8), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (610.4 -155.9 -9.8)
+    bw_m2_brp((222.1, level.bw_kia_z - 275.4, level.bw_kia_z - 11.8), (level.bw_kia_z, level.bw_kia_z - 83.6, level.bw_kia_z));   // world (640.1 -166.4 -9.8)
+    bw_m2_brp((864.1, 806.6, level.bw_kia_z - 11.8), (level.bw_kia_z, level.bw_kia_z - 83.6, level.bw_kia_z));   // world (1282.1 915.6 -9.8)
+    bw_m2_brp((level.bw_kia_z - 1211.6, level.bw_kia_z - 387.4, level.bw_kia_z - 1.9), (4.7, 5.6, level.bw_kia_z - 10.8));   // world (-793.6 -278.4 0.0999999)
+    bw_m2_brp((level.bw_kia_z - 1217.6, level.bw_kia_z - 113.4, level.bw_kia_z - 7.4), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (-799.6 -4.4 -5.4)
+    bw_m2_brp((level.bw_kia_z - 1200.6, 111.6, level.bw_kia_z - 4.4), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (-782.6 220.6 -2.4)
+    bw_m2_brp((level.bw_kia_z - 1018.6, 142.6, level.bw_kia_z - 9.2), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (-600.6 251.6 -7.15)
+    bw_m2_brp((607.4, level.bw_kia_z - 399.4, 3), (level.bw_kia_z - 9.9, 5.8, 3.7));   // world (1025.4 -290.4 5)
+    bw_m2_brp((588.1, level.bw_kia_z - 422.7, level.bw_kia_z - 2), (level.bw_kia_z - 10.1, level.bw_kia_z - 22.7, 5.5));   // world (1006.1 -313.7 0)
+    bw_m2_brp((31.4, level.bw_kia_z - 662.4, level.bw_kia_z - 12.9), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (449.4 -553.4 -10.9)
+    bw_m2_brp((284.4, level.bw_kia_z - 633.4, level.bw_kia_z - 12.9), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (702.4 -524.4 -10.9)
+    bw_m2_brp((level.bw_kia_z - 1133.6, 446.6, level.bw_kia_z - 19.9), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (-715.6 555.6 -17.9)
+    bw_m2_brp((level.bw_kia_z - 210.6, 1281.6, 142.1), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (207.4 1390.6 144.1)
+    bw_m2_brp((627.4, 1255.6, 122.1), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (1045.4 1364.6 124.1)
+    bw_m2_brp((656.4, 1263.6, 122.1), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (1074.4 1372.6 124.1)
+    bw_m2_brp((143.4, level.bw_kia_z - 1678.9, 8.2), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (561.4 -1569.9 10.2)
+    bw_m2_brp((115.4, level.bw_kia_z - 1687.9, 8.2), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (533.4 -1578.9 10.2)
+    bw_m2_brp((level.bw_kia_z - 877.6, level.bw_kia_z - 112.4, level.bw_kia_z - 4.2), (level.bw_kia_z, level.bw_kia_z - 32.5, level.bw_kia_z));   // world (-459.6 -3.4 -2.15)
+    bw_m2_brp((level.bw_kia_z - 901.6, level.bw_kia_z - 132.4, level.bw_kia_z - 2.9), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (-483.6 -23.4 -0.9)
+    bw_m2_brp((level.bw_kia_z - 781.6, level.bw_kia_z - 284.9, level.bw_kia_z - 15.8), (level.bw_kia_z, 6.4, level.bw_kia_z));   // world (-363.6 -175.9 -13.8)
+    level.bw_m_lp = undefined;   // a later bw_x_win must not take a barrel as its board model
+    setdvar(@"bw_nb333", level.bw_n_bn + " placed, " + level.bw_n_bm + ", " + level.bw_n_bk);
+}
+
+bw_m2_brp(at, an)
+{
+    bw_m_prop(level.bw_n_bm, at, an);
+    if (isdefined(level.bw_m_lp))
+    {
+        level.bw_n_bn++;
+    }
+}
+
 
 bw_m2_build()
 {
@@ -10259,7 +14136,13 @@ bw_m2_build()
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z - 180, level.bw_kia_z);
     bw_kib_wallgun("sat_sm_otter_mp", 530, 900, level.bw_kia_z, 90, 1250, "gun");
     bw_kib_rgun("kuda");
-    bw_m_prop("bw_own_prototype_things_grenade_frag_world", (level.bw_kia_z - 573.8, level.bw_kia_z - 230.1, 197), (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+    // NACHT-WALLBUY-269 (Claude 7): 9th BO3 wall-buy = frag_grenade (zm_prototype.map_ents l.8690 struct (-155.8,-121.06,199), no angles = yaw 0); was a plain prop.
+    // Cost 250 = BO1 _zombiemode_weapons.gsc:162 / BO2 zm_tomb.gsc:1040 (no BO3 table on disk). Trigger a = yaw - 90 and z = upper floor 148, same convention as the other 8.
+    level.bw_m_mm = "bw_own_prototype_things_grenade_frag_world";
+    level.bw_m_mp = (level.bw_kia_z - 573.8, level.bw_kia_z - 230.1, 197);
+    level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
+    // 12-08 NACHT-FRAG-360 (Claude 10): bw_kib_wallgun sold a BO7 host wall gun here (no frag rgun key); 357's bw_kib_wallfrag sells the frag
+    bw_kib_wallfrag("sat_frag_grenade_zm", level.bw_kia_z - 573.8, level.bw_kia_z - 230.1, 148, level.bw_kia_z - 90, 250);
     level.bw_m_mm = "bw_own_prototype_things_ar_shva_world";
     level.bw_m_mp = (level.bw_kia_z - 624, 135, 54);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z - 90, level.bw_kia_z);
@@ -10275,8 +14158,33 @@ bw_m2_build()
     level.bw_m_ma = (level.bw_kia_z, 90, level.bw_kia_z);
     bw_kib_wallgun("sat_sm_otter_mp", level.bw_kia_z - 204.4, 335.8, 128, level.bw_kia_z, 700, "gun");
     bw_kib_rgun("pharo");
-    bw_m_prop("bw_own_prototype_things_zod_bubblegum_machine_with_lion", (level.bw_kia_z - 607, level.bw_kia_z - 139.5, level.bw_kia_z - 2), (level.bw_kia_z, 90, level.bw_kia_z));
-    bw_m_prop("bw_own_prototype_things_zod_bubblegum_machine_with_lion", (level.bw_kia_z - 327, 773, 151.1), (level.bw_kia_z, level.bw_kia_z - 90.3, level.bw_kia_z));
+    // NACHT-TWO-VERSIONS-269 (Claude 7): settings store key bw_nacht_ver = classic | enhanced (default enhanced = old behaviour).
+    // classic = BO3 Nacht: no gum machines, no Mule Kick. enhanced: bw_nacht_gum / bw_nacht_mule = "0" turn one off.
+    level.bw_n_gum = 1;
+    level.bw_n_mule = 1;
+    if (isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_nacht_ver"]) && level.bw_cfg["bw_nacht_ver"] == "classic")
+    {
+        level.bw_n_gum = undefined;
+        level.bw_n_mule = undefined;
+        level.bw_n_cls = 1;   // 12-08 NACHT-BARRELS-333 (Claude 10): Classic = BO3 Nacht, gets the 28 barrels
+    }
+    if (isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_nacht_gum"]) && level.bw_cfg["bw_nacht_gum"] == "0")
+    {
+        level.bw_n_gum = undefined;
+    }
+    if (isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_nacht_mule"]) && level.bw_cfg["bw_nacht_mule"] == "0")
+    {
+        level.bw_n_mule = undefined;
+    }
+    if (isdefined(level.bw_n_cls))
+    {
+        bw_m2_brl();   // 12-08 NACHT-BARRELS-333 (Claude 10): the 28 BO3 barrels, static (no explosion)
+    }
+    if (isdefined(level.bw_n_gum))
+    {
+        bw_m_prop("bw_own_prototype_things_zod_bubblegum_machine_with_lion", (level.bw_kia_z - 607, level.bw_kia_z - 139.5, level.bw_kia_z - 2), (level.bw_kia_z, 90, level.bw_kia_z));
+        bw_m_prop("bw_own_prototype_things_zod_bubblegum_machine_with_lion", (level.bw_kia_z - 327, 773, 151.1), (level.bw_kia_z, level.bw_kia_z - 90.3, level.bw_kia_z));
+    }
     bw_m_prop("bw_own_prototype_things_boards", (level.bw_kia_z - 244, level.bw_kia_z - 1019.7, 29), (level.bw_kia_z, 90, level.bw_kia_z));
     bw_x_win((level.bw_kia_z - 244, level.bw_kia_z - 1022.7, 25), 84, (level.bw_kia_z - 244, level.bw_kia_z - 959.7, level.bw_kia_z - 1));   // NACHT-SPOTS-207 + 207b rev1 (Claude 7): stand z 1 -> -1 = BO3 floor (222 cast: concrete -1.0 / rubble -1.2 script)
     level.bw_m_lp = undefined;   // NACHT cave (box zone, walltear spawner; nacht_zones_092): BO3 wall barrier, not boards
@@ -10287,11 +14195,30 @@ bw_m2_build()
     level.bw_m_mm = "bw_own_prototype_things_vending_three_gun";
     level.bw_m_mp = (level.bw_kia_z - 597, level.bw_kia_z - 695, level.bw_kia_z - 1);
     level.bw_m_ma = (level.bw_kia_z, 90, level.bw_kia_z);
-    bw_kib_mach2("t10_zm_machine_phd_flopper", level.bw_kia_z - 597, level.bw_kia_z - 695, level.bw_kia_z, level.bw_kia_z, "nperk", 4000, "specialty_z_mod", "Mule Kick");
+    if (isdefined(level.bw_n_mule))
+    {
+        bw_kib_mach2("t10_zm_machine_phd_flopper", level.bw_kia_z - 597, level.bw_kia_z - 695, level.bw_kia_z, level.bw_kia_z, "nperk", 4000, "specialty_z_mod", "Mule Kick");
+    }
+    else
+    {
+        level.bw_m_mm = undefined;   // 283 nit (Claude 9): Mule gated off -> do not leave the vending model set for a later spawn
+    }
     bw_kib_power();
-    level.bw_m_boxguns = "kn44 icr1 hvk30 m8a7 manowar sheiva vmp weevil vesper pharo kuda brm dingo gorgon dredge brecci haymaker argus krm262 drakon svg100 locus lcar9 xm53 raygun raygun2 thundergun mp40 ppsh stg44 thompson famas garand peacekeeper razorback";
+    level.bw_m_boxguns = "kn44 icr1 hvk30 m8a7 manowar sheiva vmp weevil vesper pharo kuda brm dingo gorgon dredge brecci haymaker argus krm262 drakon svg100 locus lcar9 xm53 raygun raygun2 thundergun mp40 ppsh thompson famas garand peacekeeper razorback";
+    // 12-09 NACHT-CLASSIC-BOX-460 (Claude 10): Classic = BO3's common table: without the keys not in_box (442 a), with its Wunderwaffe
+    if (isdefined(level.bw_n_cls))
+    {
+        level.bw_m_boxguns = "icr1 hvk30 manowar sheiva vmp weevil pharo brm dingo gorgon dredge brecci haymaker argus drakon svg100 locus xm53 raygun thundergun dg2 mp40 ppsh thompson famas garand peacekeeper";
+    }
     level.bw_m_box0 = level.bw_kia_z;
     level.bw_kib_bx = strtok("-564,569,12,0,303", "|");
+    // NACHT-BUILT-LOG-307 (Claude 7): Nacht is built -> one status line (statuslog Lua logs bw_* _st dvars it watches)
+    level.bw_n_ver = "enhanced";
+    if (isdefined(level.bw_cfg) && isdefined(level.bw_cfg["bw_nacht_ver"]) && level.bw_cfg["bw_nacht_ver"] == "classic")
+    {
+        level.bw_n_ver = "classic";
+    }
+    setdvar(@"bw_nacht_st", "built " + level.bw_n_ver + " " + level.bw_kia_made.size + " pieces at " + gettime());
 }
 
 // 12-07 NACHT-ZOMBIE-159b (Claude 5): BO3 zm_prototype zones. Zones = the parts of the walk graph with the 3 doors shut
@@ -10680,8 +14607,11 @@ bw_m2_grd0()
 bw_m3_set()
 {
     level.bw_m_pieces = 2421;
-    level.bw_kib_o = (46479, level.bw_kia_z - 549, 148);
-    level.bw_m_start = (level.bw_kia_z - 68, level.bw_kia_z - 1588, level.bw_kia_z - 8);   // KINO-SPOTS-223b (Claude 7): z 0 -> -8 = BO3 brush floor (own glbcast floor(), zm_theater.glb; the other 4 starts are at -8..-6)
+    // 12-08 KINO-RAISE-324 (Claude 7, owner "Ash stuff is still poking through the floor"): Kino raised by bw_kn_dz over
+    // Ashes' boss-arena tile (z to 3664) and terrain cells (to 3831). Needs the coll2d build with the same +dz (Claude 6).
+    level.bw_kn_dz = 4300;
+    level.bw_kib_o = (46479, level.bw_kia_z - 549, 148 + level.bw_kn_dz);
+    level.bw_m_start = (level.bw_kia_z - 68, level.bw_kia_z - 1588, level.bw_kia_z);   // KINO-SPOTS-203: z 14 -> 0 (Dependency 201 floor)
     level.bw_m_starts = [];
     level.bw_m_starts[level.bw_m_starts.size] = (level.bw_kia_z - 235, level.bw_kia_z - 1545, level.bw_kia_z - 8);   // KINO-SPOTS-203b: z 20 -> -8 (Claude 6 coll_new10 floor)
     level.bw_m_starts[level.bw_m_starts.size] = (level.bw_kia_z - 306, level.bw_kia_z - 1417, level.bw_kia_z - 6);   // KINO-SPOTS-203: z 20 -> -6 (201 floor -6.2)
@@ -10695,18 +14625,21 @@ bw_m3_set()
     level.bw_m_syaw = 76;
     level.bw_m_c = (67, 209, 88);
     level.bw_m_title = "KINO DER TOTEN";
-    level.bw_m_low = level.bw_kia_z - 440;
+    level.bw_m_low = level.bw_kia_z - 600;   // 389: the 4th film room (2k) floor is -456 on coll 12m (was -440)
     level.bw_m_far = 3378;
     level.bw_m_tele = (level.bw_kia_z - 68, level.bw_kia_z - 1588, 14);
-    level.bw_rc_rtab = "alleyway:8|crematorium:10|dining:9 10|dressing:10 11|foyer:8 10|foyer2:|stage:11|theater:|vip:10|west_balcony:8";   // KINO-FPS-202 (ringtable202.py, near 600 + window sightlines); KINO-FPS-202b (Dependency, from Claude 10 RING11-226): dining drops ring 11 (no grid-clear ray dining->ring 11), -156 draws
+    level.bw_rc_rtab = "alleyway:8|crematorium:10|dining:9 10 11|dressing:10 11|foyer:8 10|foyer2:|stage:11|theater:|vip:10|west_balcony:8";   // KINO-FPS-202 (ringtable202.py, near 600 + window sightlines)
     level.bw_rc_bxs = "-2115 -2001 -963 -209|-963 -2001 -195 -209|-2115 -209 -195 815|-2115 815 -195 1967|-195 -2001 701 175|701 -1617 2109 175|-195 175 829 1967|829 175 2109 1583";   // KINO-FPS-202 room part boxes x0 y0 x1 y1 (recipe pieces 00..07)
     level.bw_rc_tab = "alleyway:0 1 2 3|crematorium:0 1 2 3 4 6|dining:4 5 6 7|dressing:1 2 3 4 5 6 7|foyer:0 1 2 3 4 5 6|foyer2:1 4|stage:0 1 2 3 4 6 7|theater:0 1 2 3 4 5 6|vip:1 2 3 4 5 6 7|west_balcony:0 1 2 3 4 6";   // KINO-FPS-189 (roomtable189.py v2, margin 64, hops 1, hall theater+stage, stage +0)
     level.bw_m_lamps = "37 41 42 48 52 105 142 147 210 211 215 219 223 227 233 236 245 253 338 343 344 348 349 356 360 363 367 389 400 473 476 480 481 487 488 494 498 505 598 603 613 651 652 657 661 719 725 731";
     level.bw_m_sun = (1, 0.84, 0.66);
     level.bw_m_suni = 0.07;
-    level.bw_m_ground = level.bw_kia_z - 34;
-    level.bw_m_exin = (level.bw_kia_z - 68, level.bw_kia_z - 1628, level.bw_kia_z);
-    level.bw_m_exout = (level.bw_kia_z - 67, level.bw_kia_z - 2351, level.bw_kia_z - 258);
+    level.bw_m_ground = level.bw_kia_z - 34 + level.bw_kn_dz;   // 324: world z, raised with the map
+    level.bw_m_exin = (level.bw_kia_z - 68, level.bw_kia_z - 1596, level.bw_kia_z);   // 324c: 32 in from the 12j door walls (12j ground 1.7, clear 8/8)
+    level.bw_m_exout = (level.bw_kia_z - 64, level.bw_kia_z - 1984, level.bw_kia_z - 250 - level.bw_kn_dz);   // 324c: 12j apron at old height (ground -270, clear 8/8, 49/49 ground in +-96): landing + bw_kn_sp
+    // 12-08 KINO-PAP-ASHES-389 (Claude 10, owner "the Ashes map, not the boss area"): Climb down lands at Ashes' own start, the spot
+    // BO7 itself spawned the player on (385 dump, world (24932, 384, 409)); bw_m_exout stays the zombie agent spawn (bw_kn_sp)
+    level.bw_m_exash = (level.bw_kia_z - 21547, 933, 261 - level.bw_kn_dz);
     level.bw_m_tiles = "bw_own_theater_coll2d";
     level.bw_m_tcut = strtok("40960 -8192 49152 8192", " ");
     level.bw_m_tiles_exit = 1;
@@ -10715,12 +14648,8 @@ bw_m3_set()
     level.bw_m_dp = 1;
     level.bw_m_dc = 1000;
     level.bw_m_dn = "Door to Ashes";
-    level.bw_m_rx = level.bw_kia_z - 67;
-    level.bw_m_rh = 90;
-    level.bw_m_ry0 = level.bw_kia_z - 1709;
-    level.bw_m_ry1 = level.bw_kia_z - 2209;
-    level.bw_m_rz0 = level.bw_kia_z;
-    level.bw_m_rz1 = level.bw_kia_z - 276;
+    // 324: no ramp (it would be 4300 u long); the door stays, and Climb down / Climb back up teleport (bw_x_exits)
+    level.bw_m_exdn = 1;
 }
 
 bw_m3_load()
@@ -10740,6 +14669,8 @@ bw_m3_load()
     bw_m3_rows6();
     waitframe();
     bw_m3_pts0();
+    waitframe();
+    bw_m3_pts1();   // 12-08 KINO-CATWALK-ZOMBIES-317 (Claude 10): catwalk deck + main ladder walk points
     waitframe();
     bw_m3_grd0();
     waitframe();
@@ -10934,12 +14865,12 @@ bw_m3_build()
     level.bw_m_mm = "bw_own_theater_things_door0";
     level.bw_m_mp = (level.bw_kia_z - 911, 1036, level.bw_kia_z - 56);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
-    bw_kib_door("backstage_door", 1250, level.bw_kia_z, level.bw_kia_z - 911, 1072, level.bw_kia_z - 104, 48, "144");   // DOOR-PUSH-234b (Claude 7): push-back width 32 -> 40: BO3 opening y 1038..1088, the low lane 18 -> 14 u (coll_new11 left it open); DOOR-PUSH-234c (Claude 9): push-back width 40 -> 48 (centre y 1048..1096): own cast opening y 1036..1090, low lane 16 -> 12 u (Claude 7 faces 14 -> 10); model door0 present, so no leaves
-    bw_kib_door("backstage_door", 1250, level.bw_kia_z, level.bw_kia_z - 1223, 1232, 80, 43, "98");   // DOOR-PUSH-234b (Claude 7): push-back width 32 -> 40: BO3 opening y 1198..1248, the low lane 18 -> 14 u (coll_new11 left it open); still 1 leaf; DOOR-PUSH-234c (Claude 9): push-back width 40 -> 43 (y 1210.5..1253.5): own cast opening y 1197..1249, low lane 15 -> 13.5 u (Claude 7 faces 14 -> 12.5); 43 not 48 keeps 1 leaf (int((w+8)/52)+1: 48 would give 2 overlapping leaves)
+    bw_kib_door("backstage_door", 1250, level.bw_kia_z, level.bw_kia_z - 911, 1081, level.bw_kia_z - 104, 80, "144");   // 12-08 KINO-ALLEY-342 (Claude 6): y 1072 -> 1081, width 32 -> 80 = the coll gap y 1044..1118 (12k cast)
+    bw_kib_door("backstage_door", 1250, level.bw_kia_z, level.bw_kia_z - 1223, 1216, 80, 124, "98");   // 12-08 KINO-ALLEY-342 (Claude 6): y 1232 -> 1216, width 32 -> 124 = the coll gap y 1158..1274 (12k cast)
     level.bw_m_mm = "bw_own_theater_things_door1";
     level.bw_m_mp = (514, level.bw_kia_z - 901, 284);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
-    bw_kib_door("foyer_top_door", 750, level.bw_kia_z, 514, level.bw_kia_z - 848, 232, 96, "540 487 583");   // KINO-SPOTS-223b (Claude 7): z 221 -> 232 = BO3 brush floor 232 (own glbcast floor(), zm_theater.glb); 203 had followed our collision 220.5
+    bw_kib_door("foyer_top_door", 750, level.bw_kia_z, 514, level.bw_kia_z - 848, 221, 96, "540 487 583");   // KINO-SPOTS-203: z 232 -> 221 (201 floor 220.5)
     level.bw_m_mm = "bw_own_theater_things_door2";
     level.bw_m_mp = (1401, level.bw_kia_z - 529, 284);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
@@ -10956,11 +14887,11 @@ bw_m3_build()
     level.bw_m_mm = "bw_own_theater_things_door5";
     level.bw_m_mp = (level.bw_kia_z - 1568, 603, level.bw_kia_z - 28);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
-    bw_kib_door("alleyway_fencedoor", 1250, 1, level.bw_kia_z - 1616, 603, level.bw_kia_z - 88, 80, "41");   // DOOR-PUSH-234b (Claude 7): push-back width 64 -> 72: BO3 opening x -1664..-1566, lanes 16/18 -> 12/14 u (coll_new11 left both open); DOOR-PUSH-234c (Claude 9): push-back width 72 -> 80 (x -1656..-1576): own cast opening x -1665.5..-1564.5, lanes 13.5/15.5 -> 9.5/11.5 u (Claude 7 faces 12/14 -> 8/10); model door5 present, so no leaves
+    bw_kib_door("alleyway_fencedoor", 1250, 1, level.bw_kia_z - 1600, 603, level.bw_kia_z - 88, 136, "41");   // 12-08 KINO-ALLEY-342 (Claude 6): x -1616 -> -1600, width 64 -> 136 = the coll gap x -1664..-1536 (12k cast), so the push-back covers it
     level.bw_m_mm = "bw_own_theater_things_door6";
     level.bw_m_mp = (level.bw_kia_z - 1419, level.bw_kia_z - 567, 40);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
-    bw_kib_door("alley_door2", 1000, level.bw_kia_z, level.bw_kia_z - 1419, level.bw_kia_z - 592, level.bw_kia_z - 8, 32, "53");
+    bw_kib_door("alley_door2", 1000, level.bw_kia_z, level.bw_kia_z - 1419, level.bw_kia_z - 592, level.bw_kia_z - 8, 100, "53");   // 12-08 KINO-ALLEY-342 (Claude 6): width 32 -> 100 = the coll gap y -638..-546 (12k cast)
     level.bw_m_mm = "bw_own_theater_things_door7";
     level.bw_m_mp = (level.bw_kia_z - 647, level.bw_kia_z - 909, 44);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
@@ -10968,7 +14899,7 @@ bw_m3_build()
     level.bw_m_mm = "bw_own_theater_things_door8";
     level.bw_m_mp = (level.bw_kia_z - 127, level.bw_kia_z - 401, level.bw_kia_z - 44);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);
-    bw_kib_door("theater_to_foyer_door", level.bw_kia_z, 1, level.bw_kia_z - 67, level.bw_kia_z - 401, level.bw_kia_z - 96, 100, "348");   // KINO-SPOTS-203c (Claude 7): z -80 -> -96 = BO3 walk floor -8 (own cast of zm_theater.glb at BO3 -29,-192: teak planks / carpet -8); DOOR-PUSH-234b (Claude 7): x -96 -> -67, width 32 -> 100: BO3 opening x -124..-10 (centre -67), lane 70 -> 7/7 u (coll_new11 left it open)
+    bw_kib_door("theater_to_foyer_door", level.bw_kia_z, 1, level.bw_kia_z - 96, level.bw_kia_z - 401, level.bw_kia_z - 96, 32, "348");   // KINO-SPOTS-203c (Claude 7): z -80 -> -96 = BO3 walk floor -8 (own cast of zm_theater.glb at BO3 -29,-192: teak planks / carpet -8)
     level.bw_kib_e.bw_kib_el = 1;
     bw_kib_door("theater_to_foyer_door", level.bw_kia_z, 1, level.bw_kia_z - 64, level.bw_kia_z - 725, level.bw_kia_z - 8, 96, "345");
     level.bw_kib_e.bw_kib_el = 1;
@@ -11007,12 +14938,46 @@ bw_m3_build()
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z - 180, level.bw_kia_z);
     bw_kib_wallgun("sat_sm_otter_mp", 749, level.bw_kia_z - 529.7, 224, 90, 700, "gun");   // KINO-SPOTS-203: z 232 -> 224 (201 floor 223.7)
     bw_kib_rgun("pharo");
+    if (isdefined(level.bw_kia_e) && isdefined(level.bw_kia_e.bw_kia_kind) && level.bw_kia_e.bw_kia_kind == "wall")
+    {
+        level.bw_kia_e.bw_kib_old = 1;   // 12-08 GUN-STREAM-371 (Claude 10): A/B control, gives on the old path (no stream wait)
+    }
+    // 12-08 HAWK-TEST-371 (Claude 10, for Claude 1): this start-room row (BO3 RK5, 500) sells sat_ar_hawk_mp (Ashes always
+    // loads it) through the build path and the GUN-STREAM give; BO3's RK5 model and rgun key are off for the test. Old row:
+    // m_mm pistol_triton_world at (235, -730, 211) yaw -180; bw_kib_wallgun("sat_sm_gecko_mp", 232, -730, 168, 90, 500, "gun"); bw_kib_rgun("rk5");
+    // 12-09 KINO-BO3-ROUNDS-412 F1 (Claude 10, Claude 1: the Hawk / GUN-STREAM test is over, BO3 fidelity wins): the Hawk test row is commented out
+    // (kept, not deleted) and BO3's RK5 wall buy is back: BO3 struct pistol_burst (302, -521, 299) yaw 180 + the Kino frame = model (235, -730, 211), 500
+    // level.bw_kib_wown = 1;
+    // bw_kib_wallgun("sat_ar_hawk_mp", 232, level.bw_kia_z - 730, 168, 90, 500, "Hawk (test)");
+    // level.bw_kib_wown = undefined;
+    // if (isdefined(level.bw_kia_e) && isdefined(level.bw_kia_e.bw_kib_nm) && level.bw_kia_e.bw_kib_nm == "Wall Hawk (test)")
+    // {
+    //     setdvar(@"bw_khawk", "hawk row made");
+    // }
+    // else
+    // {
+    //     setdvar(@"bw_khawk", "hawk row missing (no sat_ar_hawk_mp or build failed)");
+    // }
     level.bw_m_mm = "bw_own_theater_things_pistol_triton_world";
     level.bw_m_mp = (235, level.bw_kia_z - 730, 211);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z - 180, level.bw_kia_z);
     bw_kib_wallgun("sat_sm_gecko_mp", 232, level.bw_kia_z - 730, 168, 90, 500, "gun");
     bw_kib_rgun("rk5");
-    bw_m_prop("bw_own_theater_things_grenade_frag_world", (level.bw_kia_z - 249.3, level.bw_kia_z - 426.5, 292), (level.bw_kia_z, level.bw_kia_z - 90, level.bw_kia_z));
+    // 12-09 KINO-BOWIE-WALL-410 (Claude 10): BO3 Kino's Bowie Knife wall-buy (3000), BO3 struct (-193, -368.5, 50.5) yaw 90 + the Kino frame
+    // (-67, -209, -88): model (-260, -587, -37.5), yaw 90, trigger a = yaw - 90 = 0, z = floor (BO3 0 - 88) + 8 = -80 like the AP9 / Arak / VMP rows
+    level.bw_m_mp = (level.bw_kia_z - 260, level.bw_kia_z - 587, level.bw_kia_z - 37.5);
+    level.bw_m_ma = (level.bw_kia_z, 90, level.bw_kia_z);
+    bw_kib_wallknife(level.bw_kia_z - 260, level.bw_kia_z - 577.5, level.bw_kia_z - 80, level.bw_kia_z, 3000);
+    // 12-08 KINO-FIX-357 F3 (Claude 10): BO3 frag_grenade wall-buy (recipe pos (-182.3,-217.5,380) yaw 270 floor 320) was a plain
+    // prop; now a frag buy at 250 (BO3 per-map price table zm_theater): use z 232 = floor 320 - 88, a = yaw - 90 (bw_kib_wallfrag)
+    level.bw_m_mm = "bw_own_theater_things_grenade_frag_world";
+    level.bw_m_mp = (level.bw_kia_z - 249.3, level.bw_kia_z - 426.5, 292);
+    level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z - 90, level.bw_kia_z);
+    bw_kib_wallfrag("sat_frag_grenade_zm", level.bw_kia_z - 249.3, level.bw_kia_z - 426.5, 232, 180, 250);
+    // 12-09 KINO-BETTY-413 (Claude 10): BO3 claymore_purchase (-574, 1639.5, 33) + Kino frame = (-641, 1430.5, -55), display model yaw 180, 1000 points; trigger a = yaw - 90 = 90
+    level.bw_m_mp = (level.bw_kia_z - 641, 1430.5, level.bw_kia_z - 59.5);
+    level.bw_m_ma = (level.bw_kia_z, 180, level.bw_kia_z);
+    bw_kib_wallbetty(level.bw_kia_z - 641, 1430.5, level.bw_kia_z - 55, 90, 1000);
     level.bw_m_mm = "bw_own_theater_things_shotty_prec_world";
     level.bw_m_mp = (718.5, level.bw_kia_z - 88.2, 136.5);
     level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z - 90, level.bw_kia_z);
@@ -11069,6 +15034,7 @@ bw_m3_build()
     level.bw_m_ma = (level.bw_kia_z, 90, level.bw_kia_z);
     bw_kib_mach2("t10_zm_machine_phd_flopper", 1111.9, level.bw_kia_z - 569.2, 240, level.bw_kia_z, "nperk", 4000, "specialty_z_mod", "Mule Kick");
     bw_m_prop("bw_own_theater_things_fxanim_zm_vending_wonder_body_mod", (level.bw_kia_z - 413, 1661.4, level.bw_kia_z - 100.9), (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+    bw_kib_machine("fizz", level.bw_kia_z - 413, 1661.4, level.bw_kia_z - 100.9, "Der Wunderfizz");   // 12-08 KINO-MACHINES-359 (Claude 10)
     bw_m_prop("bw_own_theater_things_boards", (level.bw_kia_z - 1862, 347, level.bw_kia_z - 57), (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
     bw_x_win((level.bw_kia_z - 1865, 347, level.bw_kia_z - 61), 5, (level.bw_kia_z - 1802, 347, level.bw_kia_z - 68));
     bw_m_prop("bw_own_theater_things_boards", (level.bw_kia_z - 878, 622, level.bw_kia_z - 121.5), (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
@@ -11076,6 +15042,7 @@ bw_m3_build()
     bw_m_prop("bw_own_theater_things_boards", (1512, 1087, level.bw_kia_z - 73), (level.bw_kia_z, level.bw_kia_z - 180, level.bw_kia_z));
     bw_x_win((1515, 1087, level.bw_kia_z - 77), 713, (1452, 1087, level.bw_kia_z - 92));
     level.bw_m_box = "bw_own_theater_things_der_magic_box";
+    level.bw_m_teddy = "bw_own_theater_things_zm_teddybear_sitting";   // 391: Claude 3's things run5; bw_kbx_teddy checks modelexists
     level.bw_m_box = "bw_own_theater_things_der_magic_box";
     level.bw_m_box = "bw_own_theater_things_der_magic_box";
     level.bw_m_box = "bw_own_theater_things_der_magic_box";
@@ -11105,13 +15072,19 @@ bw_m3_build()
     bw_m_prop("bw_own_theater_things_boards", (1645, level.bw_kia_z - 854, 262), (level.bw_kia_z, level.bw_kia_z - 180, level.bw_kia_z));
     bw_x_win((1648, level.bw_kia_z - 854, 258), 735, (1585, level.bw_kia_z - 854, 260));
     bw_m_prop("bw_own_theater_things_zod_bubblegum_machine_with_lion", (level.bw_kia_z - 248, level.bw_kia_z - 1138, level.bw_kia_z - 7), (level.bw_kia_z, 90, level.bw_kia_z));
+    bw_kib_machine("gum", level.bw_kia_z - 248, level.bw_kia_z - 1138, level.bw_kia_z - 7, "GobbleGum");   // 12-08 KINO-MACHINES-359 (Claude 10)
     bw_m_prop("bw_own_theater_things_zod_bubblegum_machine_with_lion", (1290, level.bw_kia_z - 63, level.bw_kia_z - 104.2), (level.bw_kia_z, level.bw_kia_z - 180, level.bw_kia_z));
+    bw_kib_machine("gum", 1290, level.bw_kia_z - 63, level.bw_kia_z - 104.2, "GobbleGum");   // 12-08 KINO-MACHINES-359 (Claude 10)
     bw_m_prop("bw_own_theater_things_zod_bubblegum_machine_with_lion", (level.bw_kia_z - 1802.5, 1297, 81.2), (level.bw_kia_z, 90, level.bw_kia_z));
+    bw_kib_machine("gum", level.bw_kia_z - 1802.5, 1297, 81.2, "GobbleGum");   // 12-08 KINO-MACHINES-359 (Claude 10)
     bw_m_prop("bw_own_theater_things_boards", (level.bw_kia_z - 504, level.bw_kia_z - 1612, 31), (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
     bw_x_win((level.bw_kia_z - 507, level.bw_kia_z - 1612, 27), 236, (level.bw_kia_z - 444, level.bw_kia_z - 1612, 20));
     bw_m_prop("bw_own_theater_things_zod_bubblegum_machine_with_lion", (level.bw_kia_z - 1462.8, level.bw_kia_z - 509.5, level.bw_kia_z - 88.5), (level.bw_kia_z, level.bw_kia_z - 180, level.bw_kia_z));
+    bw_kib_machine("gum", level.bw_kia_z - 1462.8, level.bw_kia_z - 509.5, level.bw_kia_z - 88.5, "GobbleGum");   // 12-08 KINO-MACHINES-359 (Claude 10)
     bw_m_prop("bw_own_theater_things_zod_bubblegum_machine_with_lion", (level.bw_kia_z - 269.2, 1675.8, level.bw_kia_z - 104.1), (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+    bw_kib_machine("gum", level.bw_kia_z - 269.2, 1675.8, level.bw_kia_z - 104.1, "GobbleGum");   // 12-08 KINO-MACHINES-359 (Claude 10)
     bw_m_prop("bw_own_theater_things_zod_bubblegum_machine_with_lion", (1098.5, level.bw_kia_z - 862, 231.2), (level.bw_kia_z, 90, level.bw_kia_z));
+    bw_kib_machine("gum", 1098.5, level.bw_kia_z - 862, 231.2, "GobbleGum");   // 12-08 KINO-MACHINES-359 (Claude 10)
     bw_kib_mach2("tag_origin", 866, 1453, level.bw_kia_z - 52, level.bw_kia_z, "trap", 1000, "trap0", "Electric trap");
     bw_x_tset(950, 1320, level.bw_kia_z - 96, 60, 120);
     bw_kib_mach2("tag_origin", 1232, 1315, level.bw_kia_z - 43, level.bw_kia_z, "trap", 1000, "trap0", "Electric trap");
@@ -11136,15 +15109,51 @@ bw_m3_build()
     bw_kib_mach2("tag_origin", 763.1, 939.8, level.bw_kia_z - 63.5, level.bw_kia_z, "meteor", level.bw_kia_z, "", "Strange object");
     bw_kib_mach2("tag_origin", level.bw_kia_z - 1723.8, 794.5, 108.5, level.bw_kia_z, "meteor", level.bw_kia_z, "", "Strange object");
     level.bw_x_dogs = 1;
-    bw_kib_mach2("tag_origin", level.bw_kia_z - 371, 905, level.bw_kia_z - 88, level.bw_kia_z, "tele", level.bw_kia_z, "", "Teleporter");
+    // 12-08 TELEPORT-SPOT-305 (Claude 10, Claude 6 / Claude 1), re-cast on coll_new12f: z -88 -> -69: the teleporter top
+    // there is -70.6 (footprint -67.3 .. -71.5), so the use point at -88 sat about 17 u inside the prop (check11); -69 clears it
+    // 12-08 KINO-STAGE-371 (Claude 10, Claude 1 OK): the BO7 portal scriptable stood on BO3's own stage pad, in the walkway (owner
+    // "object in the middle of the walkway", candidate). Off by default; dvar bw_kportal 1 = the portal again.
+    if (getdvar(@"bw_kportal", "") != "1")
+    {
+        level.bw_kib_nopad = 1;
+    }
+    bw_kib_mach2("tag_origin", level.bw_kia_z - 371, 905, level.bw_kia_z - 69, level.bw_kia_z, "tele", level.bw_kia_z, "", "Teleporter");
+    if (isdefined(level.bw_kib_nopad))
+    {
+        setdvar(@"bw_kport_st", "Kino pad portal off");
+    }
+    else
+    {
+        setdvar(@"bw_kport_st", "Kino pad portal on (bw_kportal 1)");
+    }
+    level.bw_kib_nopad = undefined;
     level.bw_x_to = (level.bw_kia_z - 206, level.bw_kia_z - 645, 240);
     level.bw_x_back = (level.bw_kia_z - 31.6, level.bw_kia_z - 1448.4, 1);   // KINO-SPOTS-203: z 11.5 -> 1 (201 floor 0.6)
     bw_kib_mach2("tag_origin", level.bw_kia_z - 65, level.bw_kia_z - 1475, level.bw_kia_z, level.bw_kia_z, "link", level.bw_kia_z, "", "Teleporter link");   // KINO-SPOTS-203: z 33 -> 0 (201 floor 0.4)
     level.bw_x_need = 1;
+    // 12-08 KINO-PAP-ASHES-389 (Claude 10): the film-room detour is back (coll 12m has floors at all 4 BO3 landings: ground 48, -456,
+    // -36, -36; Claude 6 361, Claude 9 casts), the 2k room (BO3 ee_teleport_player1) included; dvar bw_kfilm 0 = no detour
+    if (getdvar(@"bw_kfilm", "") == "0")
+    {
+        level.bw_x_fskip = 1;
+    }
     level.bw_x_f = [];
     level.bw_x_f[level.bw_x_f.size] = (1661, level.bw_kia_z - 2577, 49.5);
+    level.bw_x_f[level.bw_x_f.size] = (1314, 2186.5, level.bw_kia_z - 455);
     level.bw_x_f[level.bw_x_f.size] = (level.bw_kia_z - 2563, level.bw_kia_z - 1425, level.bw_kia_z - 35);
     level.bw_x_f[level.bw_x_f.size] = (level.bw_kia_z - 2579.5, level.bw_kia_z - 87.5, level.bw_kia_z - 35);
+    // 389: the projector (Pack-a-Punch) room, map frame: the 3 rectangles the flood fill from the PaP machine reached on coll 12m
+    // (cast389 room_rows, 16 u cells +-8; Claude 9: the x 20..92 pocket and the rest of row y -596 are NOT the room), z 180..340
+    level.bw_x_pb0 = [];
+    level.bw_x_pb1 = [];
+    level.bw_x_pb0[level.bw_x_pb0.size] = (level.bw_kia_z - 132, level.bw_kia_z - 700, 180);
+    level.bw_x_pb1[level.bw_x_pb1.size] = (level.bw_kia_z - 4, level.bw_kia_z - 668, 340);
+    level.bw_x_pb0[level.bw_x_pb0.size] = (level.bw_kia_z - 228, level.bw_kia_z - 668, 180);
+    level.bw_x_pb1[level.bw_x_pb1.size] = (level.bw_kia_z - 4, level.bw_kia_z - 620, 340);
+    level.bw_x_pb0[level.bw_x_pb0.size] = (level.bw_kia_z - 228, level.bw_kia_z - 620, 180);
+    level.bw_x_pb1[level.bw_x_pb1.size] = (level.bw_kia_z - 100, level.bw_kia_z - 588, 340);
+    level.bw_x_npn = level.bw_kia_z;
+    level thread bw_x_papwatch();
     // 2r KINO-TELEPORTER-028: BO3 projroom_teleport_player0..3, theater_teleport_player0..3, struct_random_powerup_post_teleport (+ film yaws)
     level.bw_x_tos = [];
     level.bw_x_tos[level.bw_x_tos.size] = (level.bw_kia_z - 206, level.bw_kia_z - 645, 240);
@@ -11179,7 +15188,9 @@ bw_m3_build()
     // KINO-LADDER-118: BO3 ladder foot (-519,1718) lowered to the stage floor, top (-455,1716,383), yaw 177; switch 750 (script = BO3 - (67,209,88))
     // 12-07 KINO-LADDER-148b (Claude 2): BO3 spawn_switch puts the box on the wall KL_SWITCH_H 52 above the ladder foot with
     // its +X out of the wall (the ladder looks at the wall, yaw 177, so the box faces 357). 118 had it on the floor, facing the wall.
-    level.bw_m_mm = "p7_zm_der_trap_control_box";
+    // 12-08 KINO-LADDER-VISUAL-319 (Claude 10): the BO3 lever box, its handle, the ladder pieces and the catwalk boards are
+    // the BO3 models ported into kmod_bw_own_theater_things (same origin as BO3); the 4th set (33,1666) is gone (not BO3).
+    level.bw_m_mm = "bw_own_theater_things_der_trap_control_box";
     level.bw_m_mp = (level.bw_kia_z - 583, 1565, level.bw_kia_z - 44);
     level.bw_m_ma = (level.bw_kia_z, 357, level.bw_kia_z);
     // 12-07 KINO-LADDER-148 a: neither p7_zm_der_trap_control_box nor the ladder pieces are in a pack, so the switch was an
@@ -11187,33 +15198,78 @@ bw_m3_build()
     bw_kib_mach2("t10_zm_power_switch", level.bw_kia_z - 583, 1565, level.bw_kia_z - 96, 177, "lswitch", 750, "", "Lower the ladder");
     level.bw_m_mm = undefined;
     bw_x_lhandle(level.bw_kia_e);
-    bw_kib_mach2("tag_origin", level.bw_kia_z - 586, 1509, level.bw_kia_z - 56, 177, "ladder", level.bw_kia_z, "", "Climb to the catwalk");
-    level.bw_kia_e.bw_x_to = level.bw_kib_o + (level.bw_kia_z - 522, 1507, 305);
-    bw_kib_mach2("tag_origin", level.bw_kia_z - 522, 1507, 335, 177, "ladder", level.bw_kia_z, "", "Climb down");
-    level.bw_kia_e.bw_x_to = level.bw_kib_o + (level.bw_kia_z - 610, 1510, level.bw_kia_z - 86);
+    // 12-08 KINO-LADDER-CATWALK-310 (Claude 10, numbers Dependency): up_use [-524, 1508, -64], 148b prompt (-586,1509,-56) stands on 12f body 401 (top -8, about 96 over BO3 floor -104, x -584..-560): moved off it.
+    bw_kib_mach2("tag_origin", level.bw_kia_z - 524, 1508, level.bw_kia_z - 64, 177, "ladder", level.bw_kia_z, "", "Climb to the catwalk");
+    // 12-08 KINO-LADDER-CATWALK-310 (Claude 10, numbers Dependency): up_land [-524, 1544, 300], 310b (Claude 9): footprint fully on deck 296 at r16+r24 (32/32) on 12f and 12h; +4
+    level.bw_kia_e.bw_x_to = level.bw_kib_o + (level.bw_kia_z - 524, 1544, 300);
+    // 12-08 KINO-LADDER-CATWALK-310 (Claude 10, numbers Dependency): down_use [-512, 1520, 336], 148b prompt (-522,1507,335) moved onto the new deck landing column (deck top 296 + 40)
+    bw_kib_mach2("tag_origin", level.bw_kia_z - 512, 1520, 336, 177, "ladder", level.bw_kia_z, "", "Climb down");
+    // 12-08 KINO-LADDER-CATWALK-310 (Claude 10, numbers Dependency): down_land [-500, 1496, -100], 310b (Claude 9): floor -104 full footprint; +4 so not coplanar
+    level.bw_kia_e.bw_x_to = level.bw_kib_o + (level.bw_kia_z - 500, 1496, level.bw_kia_z - 100);
+    // 12-08 KINO-LADDER-CATWALK-310 (Claude 10, numbers Dependency): extra ladder 1 use [-873, 1065, -62] land [-855, 1101, 300], BO3 l.2080 stage-left, foot moved -16 x (12f body 115 at -102.4), top moved -32 x (BO3 spot is under body 570 at 335); 310b (Claude 9): top -20 x more (-855) = footprint fully on deck body 127, +4
+    bw_kib_mach2("tag_origin", level.bw_kia_z - 873, 1065, level.bw_kia_z - 62, level.bw_kia_z - 90, "ladder", level.bw_kia_z, "", "Climb to the catwalk");
+    level.bw_kia_e.bw_x_to = level.bw_kib_o + (level.bw_kia_z - 855, 1101, 300);
+    // 12-08 KINO-RIGHT-LADDER-312 (Claude 10): BO3 extra_ladders l.2079 stage-right, same 750 lever, up only; cast on coll 12i
+    // be363818: foot (593,1073) has a wall within 32 -> use 8 u -x on floor -104 (+40); top (589,1101) deck 295.5 full, +4
+    bw_kib_mach2("tag_origin", 585, 1073, level.bw_kia_z - 64, level.bw_kia_z - 90, "ladder", level.bw_kia_z, "", "Climb to the catwalk");
+    level.bw_kia_e.bw_x_to = level.bw_kib_o + (589, 1101, 300);
     // 12-07 KINO-LADDER-148b: BO3 spawn_ladder: KL_LADDER_FIXED (-519,1718,159) = the stock ladder's lowest rung, here
     // (-586,1509,71); the stage floor is -96, so drop 167. The pieces hang there hidden and slide down when the switch is bought.
     bw_x_lpieces((level.bw_kia_z - 586, 1509, 71), 177, 167);
     // TODO KINO-LADDER-118: the other 2 BO3 ladder switches (owner asked 12-07; positions only in the full BO3 outbreak_any_kino_ladder.gsc)
     // TODO bw_kib_mach2("tag_origin", x, y, z, yaw, "lswitch", 750, "", "Lower the ladder");
     // TODO bw_kib_mach2("tag_origin", x, y, z, yaw, "lswitch", 750, "", "Lower the ladder");
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", 33, 1571, 295, 90, 24, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", 33, 1571, 295, 90, 56, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", 33, 1571, 295, 90, 88, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", 589, 1291, 295, level.bw_kia_z, 24, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", 589, 1291, 295, level.bw_kia_z, 56, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", 589, 1291, 295, level.bw_kia_z, 88, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", level.bw_kia_z - 803, 1191, 295, level.bw_kia_z, 24, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", level.bw_kia_z - 803, 1191, 295, level.bw_kia_z, 56, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", level.bw_kia_z - 803, 1191, 295, level.bw_kia_z, 88, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", 33, 1666, 295, 90, 24, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", 33, 1666, 295, 90, 56, 1.4);
-    bw_m_board("p7_zm_der_teleporter_mf_ladder", 33, 1666, 295, 90, 88, 1.4);
+    // 12-08 KINO-MID-BARRICADE-332 (Claude 10): the 3 BO3 middle boards (33,1571) are now the middle window's planks (bw_m3_cwb)
+    bw_m3_cwb();   // 12-08 KINO-CATWALK-ZOMBIES-317 (Claude 10): working catwalk barricades (the board lines above need a model no Kino pack has)
     // 12-07 RUND-READ-137 (Claude 2, owner "the power switch need to be flip"): BO3's own switch (zm_theater.map_ents
     // scriptbundle_scene power_switch, origin (-483,1229,-16), angles (0,180,0)); the t10 switch faces its -y like BO3's, so
     // yaw 180 puts its back on the stage wall 11 units south (was 270 from the trigger + free_yaw: side-on to the wall, 16 high)
     bw_kib_mach2("t10_zm_power_switch", level.bw_kia_z - 550, 1020, level.bw_kia_z - 104, 180, "npower", level.bw_kia_z, "", "Power");
+    // 12-08 KINO-STAGE-371 (Claude 10): BO3's stage curtain (map_ents theater_curtains, p7_fxanim_zm_kino_curtains_stage_main_mod at
+    // BO3 (-2.5, 1252, 442.25) yaw 90), closed until the power; bw_kib_power raises it. Not in the pack yet: no model = nothing.
+    bw_m_prop("bw_own_theater_things_fxanim_zm_kino_curtains_stage_main_mod", (level.bw_kia_z - 69.5, 1043, 354.25), (level.bw_kia_z, 90, level.bw_kia_z));
+    level.bw_kib_cu = level.bw_m_lp;
+    if (isdefined(level.bw_kib_cu))
+    {
+        setdvar(@"bw_kcurt", "curtain closed");
+    }
+    else
+    {
+        setdvar(@"bw_kcurt", "model missing");
+    }
     level.bw_m_boxguns = "kn44 icr1 hvk30 m8a7 manowar sheiva vmp weevil vesper pharo kuda brm dingo gorgon dredge brecci haymaker argus krm262 drakon svg100 locus lcar9 xm53 raygun raygun2 thundergun mp40 ppsh galil m16 famas garand peacekeeper razorback";
+    // 12-09 KINO-BOXGUNS-PKGM-409 (Claude 10, for Claude 1 / Claude 5): package M of the rebuilt bw_own_theater_guns2 in the Kino box: Wrath of the Ancients
+    // (bow_base), Purifier (flamer), War Machine, M1927 (thompson), Olympia. bw_kib_rbox only rolls a key that is registered in the bo3guns script
+    // AND has its bw_g_ model loaded, so with the old guns2 these five are skipped silently. Bowie is a BO3 Kino WALL-buy, not a box gun (no row here);
+    // the Mauser C96 did not fit the budget (not in guns2). Appended in a second statement: one string literal may not exceed 255 characters.
+    level.bw_m_boxguns = level.bw_m_boxguns + " bow_base flamer warmachine thompson olympia";
+    // 12-09 KINO-MAUSER-H7 (Claude 2, board H7, for Claude 1 / Claude 5): the Mauser C96 (bo3guns key mc96, already registered) in the box,
+    // only with dvar bw_kmauser (default 0 = off, the box list is unchanged): 1 = mc96 joins the box list; 2 = TEST: the box offers
+    // ONLY the Mauser (fast owner check). Its models bw_g_mc96 / bw_v_mc96 come from the separate zone bw_own_theater_mauser
+    // (zone 15/16 test, staged/kino_mauser_h7); without that zone bw_kib_rbox skips the key (no bw_g_ model).
+    if (getdvar(@"bw_kmauser", "0") != "0")
+    {
+        if (getdvar(@"bw_kmauser", "0") == "2")
+        {
+            level.bw_m_boxguns = " mc96";
+        }
+        else
+        {
+            level.bw_m_boxguns = level.bw_m_boxguns + " mc96";
+        }
+        if (modelexists("bw_g_mc96"))
+        {
+            bw_x_say("k_mauser", "on (" + getdvar(@"bw_kmauser", "0") + "): mc96 in the box list, model bw_g_mc96 loaded");
+        }
+        else
+        {
+            bw_x_say("k_mauser", "on but no model: bw_g_mc96 not loaded (Mauser zone missing), the box skips mc96");
+        }
+    }
+    else
+    {
+        bw_x_say("k_mauser", "off (dvar bw_kmauser 0): no Mauser in the box");
+    }
     level.bw_m_box0 = 3;
     level.bw_kib_bx = strtok("-67,1659,-89,270,180|1591,530,-89,270,180|-67,-1010,175,180,0|860,-828,246,180,90|-1381,-844,7,0,270|-1593,-15,-65,0,270|-1426,808,94,180,90|1250,1103,-89,0,270|7,-73,-86,90,90", "|");
 }
@@ -11566,6 +15622,7 @@ bw_m3_zone()
     level.bw_x_zon[level.bw_x_zon.size] = "vip";
     level.bw_x_zoi[level.bw_x_zoi.size] = 583;
     level.bw_x_zon[level.bw_x_zon.size] = "vip";
+    bw_m3_cwz();   // 12-08 KINO-CATWALK-ZOMBIES-317 (Claude 10)
     level thread bw_x_ztag();
 }
 
@@ -12562,6 +16619,285 @@ bw_m3_rows6()
     bw_a_row("14 2 -1", "C,1824,304,-75,0,0,0|C,1824,368,-75,0,0,0");
 }
 
+// 12-08 KINO-CATWALK-ZOMBIES-317 (Claude 10): walk points for zombies on the installed catwalk deck (coll 12i be363818) and
+// the main ladder climb, like BO3 (outbreak_any_kino_ladder catwalk_ai: zombies climb ONLY the main ladder; at most
+// KL_Z_MAX 4 up there or climbing). From staged/kino_catwalk_zombies_317/cast317.py: 109 deck points 760..868 (one per
+// 64 u block of the flood-filled deck, links only over deck cells, steps <= 18), the landing 869, the stage foot 870
+// under the deck's ladder hole (-508,1500), 12 climb points 871..882 every 30 u straight up (no floor snap). Points go on
+// after bw_m3_pts0 (760); if that graph ever has another size, nothing here is added (the windows then never spawn).
+bw_m3_pts1()
+{
+    if (level.bw_a_p.size != 760)
+    {
+        setdvar(@"bw_cw317", "skipped: walk graph " + level.bw_a_p.size);
+        return;
+    }
+    bw_a_pt("-880,1040,296,766|-816,1040,296,762,767|-784,1040,296,761,767|544,1040,296,764,769,770|592,1040,296,763,765,769,770,771|640,1040,296,764,770,771|-880,1104,296,760,767,772,773|-816,1104,296,761,762,766,768,772,773|-752,1120,296,767,774");
+    bw_a_pt("544,1104,296,763,764,770,775,776|592,1104,296,763,764,765,769,771,775,776,777|640,1104,296,764,765,770,776,777|-880,1168,296,766,767,773,778,779|-816,1168,296,766,767,772,778,779|-752,1152,296,768|544,1168,296,769,770,776,781");
+    bw_a_pt("592,1168,296,769,770,771,775,777,780,781,782|640,1168,296,770,771,776,781,782|-880,1232,296,772,773,779,783,784|-816,1232,296,772,773,778,783,784|528,1232,296,776,781,785,786|592,1232,296,775,776,777,780,782,785,786,787");
+    bw_a_pt("640,1232,296,776,777,781,786,787|-880,1296,296,778,779,784,788,789|-816,1296,296,778,779,783,788,789,790|544,1296,296,780,781,786,796,797|592,1296,296,780,781,782,785,787,796,797,798|640,1296,296,781,782,786,797,798");
+    bw_a_pt("-880,1360,298,783,784,789,799,800|-816,1360,296,783,784,788,790,799,800,801|-752,1360,296,784,789,800,801|-720,1376,296,801|-624,1360,296,793,804|-560,1360,296,792,794,804,805|-496,1360,296,793,795,804,805|-464,1360,296,794,805");
+    bw_a_pt("544,1360,296,785,786,797,806,807|592,1360,296,785,786,787,796,798,806,807,808|640,1360,296,786,787,797,807,808|-880,1424,296,788,789,800|-816,1424,296,788,789,790,799,801|-752,1424,296,789,790,791,800,802,809,810");
+    bw_a_pt("-688,1424,296,801,803,809,810,811|-624,1424,296,802,810,811,812,813|-560,1424,296,792,793,794,805,813|-496,1424,296,793,794,795,804,813,869|544,1424,296,796,797,807,814,815|592,1424,296,796,797,798,806,808,814,815,816");
+    bw_a_pt("640,1424,296,797,798,807,815,816|-752,1456,296,801,802,810|-688,1456,296,801,802,803,809,811|-624,1456,296,802,803,810|-576,1488,296,803,817|-496,1488,296,803,804,805,869|544,1488,296,806,807,815,827|592,1488,296,806,807,808,814,816,827,828");
+    bw_a_pt("640,1488,296,807,808,815,827,828|-560,1552,296,812,818,829,830|-496,1552,296,817,819,829,830,831|-464,1552,296,818,830|160,1568,296,821,840,841|208,1568,296,820,822,840,841,842|272,1568,296,821,823,841,842,843");
+    bw_a_pt("336,1568,296,822,824,842,843,844|400,1568,296,823,825,843,844,845|464,1568,296,824,826,844,845,846|528,1568,296,825,827,845,846,847|592,1552,296,814,815,816,826,828,846,847,848|640,1552,296,815,816,827,847,848");
+    bw_a_pt("-560,1616,296,817,818,830,849,850|-496,1616,296,817,818,819,829,831,849,850,851|-432,1616,296,818,830,832,850,851,852|-368,1616,296,831,833,851,852,853|-304,1616,296,832,834,852,853,854|-240,1616,296,833,853,854");
+    bw_a_pt("-176,1632,296,836,854,855,856|-112,1632,296,835,837,855,856,857|-48,1632,296,836,838,856,857,858|16,1632,296,837,839,857,858,859|80,1632,296,838,840,858,859,860|144,1616,296,820,821,839,841,859,860,861");
+    bw_a_pt("208,1616,296,820,821,822,840,842,860,861,862|272,1616,296,821,822,823,841,843,861,862,863|336,1616,296,822,823,824,842,844,862,863,864|400,1616,296,823,824,825,843,845,863,864,865|464,1616,296,824,825,826,844,846,864,865,866");
+    bw_a_pt("528,1616,296,825,826,827,845,847,865,866,867|592,1616,296,826,827,828,846,848,866,867,868|640,1616,296,827,828,847,867|-560,1680,296,829,830,850|-496,1680,296,829,830,831,849,851|-432,1680,296,830,831,832,850,852");
+    bw_a_pt("-368,1680,296,831,832,833,851,853|-304,1680,296,832,833,834,852,854|-256,1664,296,833,834,835,853,855|-176,1664,296,835,836,854,856|-112,1664,296,835,836,837,855,857|-48,1664,296,836,837,838,856,858|16,1664,296,837,838,839,857,859");
+    bw_a_pt("80,1664,296,838,839,840,858,860|144,1680,296,839,840,841,859,861|208,1680,296,840,841,842,860,862|272,1680,296,841,842,843,861,863|336,1680,296,842,843,844,862,864|400,1680,296,843,844,845,863,865|464,1680,296,844,845,846,864,866");
+    bw_a_pt("528,1680,296,845,846,847,865,867|592,1680,296,846,847,848,866,868|656,1680,296,847,867|-512,1488,296,805,813,882|-508,1500,-104,209,234,235,871|-508,1500,-74,870,872|-508,1500,-44,871,873|-508,1500,-14,872,874|-508,1500,16,873,875");
+    bw_a_pt("-508,1500,46,874,876|-508,1500,76,875,877|-508,1500,106,876,878|-508,1500,136,877,879|-508,1500,166,878,880|-508,1500,196,879,881|-508,1500,226,880,882|-508,1500,256,869,881");
+    // the stage foot is reached from the stage graph (links both ways, like the rest of the graph)
+    level.bw_a_l[209][level.bw_a_l[209].size] = 870;
+    level.bw_a_l[234][level.bw_a_l[234].size] = 870;
+    level.bw_a_l[235][level.bw_a_l[235].size] = 870;
+    level.bw_x_cwn = [];   // deck, landing and climb points: a zombie there counts as up
+    level.bw_x_cln = [];   // climb points: straight up / down, no floor snap
+    level.bw_x_cwgo = [];  // the first climb point over the foot: the climb starts here (the cap is checked)
+    for (level.bw_x_cwk = 760; level.bw_x_cwk <= 882; level.bw_x_cwk++)
+    {
+        if (level.bw_x_cwk != 870)
+        {
+            level.bw_x_cwn[level.bw_x_cwk] = 1;
+        }
+        if (level.bw_x_cwk >= 871)
+        {
+            level.bw_x_cln[level.bw_x_cwk] = 1;
+        }
+    }
+    level.bw_x_cwgo[871] = 1;
+    level.bw_x_cwup = level.bw_kia_z;
+    setdvar(@"bw_cw317", "points " + level.bw_a_p.size);
+}
+
+// 12-08 KINO-LADDER-VISUAL-319 (Claude 10): Claude 1 (c): the BO3 catwalk boards are the window's planks. Three boards like
+// the BO3 barricade line (bw_m_board, scale 1.4, heights 24/56/88); the window (bw_x_win) tears / repairs the first,
+// bw_m3_cwm copies that onto the other two. Without the ported model: 317's bw_own_theater_things_boards.
+bw_m3_cwpb(x, y, z, yaw, fb)
+{
+    level.bw_x_c9p = (x, y, z);
+    level.bw_x_c9y = yaw;
+    level.bw_x_c9b = fb;
+    if (!modelexists("bw_own_theater_things_der_teleporter_mf_ladder"))
+    {
+        bw_m_prop("bw_own_theater_things_boards", level.bw_x_c9b, (level.bw_kia_z, level.bw_x_c9y + 90, level.bw_kia_z));   // 332: turned with the planks
+        return;
+    }
+    if (!isdefined(level.bw_x_c9x))
+    {
+        level.bw_x_c9x = [];
+    }
+    level.bw_x_c9k = level.bw_kia_z;
+    if (isdefined(level.bw_x_wo))
+    {
+        level.bw_x_c9k = level.bw_x_wo.size;   // the window bw_x_win makes next
+    }
+    level.bw_x_c9x[level.bw_x_c9k] = [];
+    bw_m_board("bw_own_theater_things_der_teleporter_mf_ladder", level.bw_x_c9p[level.bw_kia_z], level.bw_x_c9p[1], level.bw_x_c9p[2], level.bw_x_c9y, 24, 1.4);
+    level.bw_x_c9f = level.bw_kia_e;
+    bw_m_board("bw_own_theater_things_der_teleporter_mf_ladder", level.bw_x_c9p[level.bw_kia_z], level.bw_x_c9p[1], level.bw_x_c9p[2], level.bw_x_c9y, 56, 1.4);
+    level.bw_x_c9x[level.bw_x_c9k][level.bw_x_c9x[level.bw_x_c9k].size] = level.bw_kia_e;
+    bw_m_board("bw_own_theater_things_der_teleporter_mf_ladder", level.bw_x_c9p[level.bw_kia_z], level.bw_x_c9p[1], level.bw_x_c9p[2], level.bw_x_c9y, 88, 1.4);
+    level.bw_x_c9x[level.bw_x_c9k][level.bw_x_c9x[level.bw_x_c9k].size] = level.bw_kia_e;
+    level.bw_m_lp = level.bw_x_c9f;
+}
+
+// 12-08 KINO-LADDER-VISUAL-319 (Claude 10): the 2nd and 3rd boards follow the window's first board: shown while the window is
+// boarded and the KINO-PERF-149 A/B switch has not hidden the first one (or them); hidden once it is torn.
+bw_m3_cwm()
+{
+    level endon("game_ended");
+    if (!isdefined(level.bw_x_c9x))
+    {
+        return;
+    }
+    level.bw_x_c9s = [];
+    while (true)
+    {
+        wait 0.25;
+        for (level.bw_x_c9j = level.bw_kia_z; level.bw_x_c9j < level.bw_x_cwi.size; level.bw_x_c9j++)
+        {
+            level.bw_x_c9q = level.bw_x_cwi[level.bw_x_c9j];
+            if (!isdefined(level.bw_x_c9x[level.bw_x_c9q]) || !isdefined(level.bw_x_wm[level.bw_x_c9q]))
+            {
+                continue;
+            }
+            level.bw_x_c9v = level.bw_kia_z;
+            if (level.bw_x_wb[level.bw_x_c9q] > level.bw_kia_z && !isdefined(level.bw_x_wm[level.bw_x_c9q].bw_xp_hid))
+            {
+                level.bw_x_c9v = 1;
+            }
+            if (isdefined(level.bw_x_c9s[level.bw_x_c9q]) && level.bw_x_c9s[level.bw_x_c9q] == level.bw_x_c9v)
+            {
+                continue;
+            }
+            level.bw_x_c9s[level.bw_x_c9q] = level.bw_x_c9v;
+            for (level.bw_x_c9h = level.bw_kia_z; level.bw_x_c9h < level.bw_x_c9x[level.bw_x_c9q].size; level.bw_x_c9h++)
+            {
+                level.bw_x_c9e = level.bw_x_c9x[level.bw_x_c9q][level.bw_x_c9h];
+                if (!isdefined(level.bw_x_c9e))
+                {
+                    continue;
+                }
+                if (level.bw_x_c9v > level.bw_kia_z && !isdefined(level.bw_x_c9e.bw_xp_hid))
+                {
+                    level.bw_x_c9e show();
+                }
+                else
+                {
+                    level.bw_x_c9e hide();
+                }
+            }
+        }
+    }
+}
+
+// 12-08 KINO-CATWALK-ZOMBIES-317 (Claude 10): the catwalk barricades as WORKING windows, like the 22 Kino ground ones (bw_x_win:
+// boards break when a zombie tears them, repair for points, zombies come in through them). BO3 barricade_rows: middle
+// (100,1780) step +x, stage-right (656,1500) step +y, stage-left (-736,1400) step +y; BO3 has NO spawn struct behind
+// any of them (z_pending ForceTeleports a picked round zombie onto the cell in front), so here a zombie appears just
+// behind the boards on the deck and comes in through them. Board model: p7_zm_der_teleporter_mf_ladder is in no
+// installed Kino pack (models317.py), so the boards are the ground windows' bw_own_theater_things_boards (kmod_bw_own_theater_things).
+// 12-08 KINO-MID-BARRICADE-332 (Claude 10): the BO3 middle barricade is the 3rd window, on Claude 6's coll 12k deck fill
+// (x -240..112, y 1552..1616: coll 12i/12j had no deck there). No 4th set: (33,1666) is not BO3 (Claude 1).
+bw_m3_cwb()
+{
+    level.bw_x_cwi = [];
+    level.bw_x_cww = [];
+    if (!isdefined(level.bw_x_cwn))
+    {
+        return;
+    }
+    // stage-right: BO3 (656,1500) = local (589,1291), deck 295.5, inside +y
+    bw_m3_cwpb(589, 1291, 295, level.bw_kia_z, (589, 1291, 322));
+    level.bw_x_cwi[level.bw_x_cwi.size] = level.bw_x_wo.size;
+    bw_x_win((589, 1288, 318), 797, (589, 1351, 296));
+    // stage-left: BO3 (-736,1400) = local (-803,1191), deck 295.5, inside +y
+    bw_m3_cwpb(level.bw_kia_z - 803, 1191, 295, level.bw_kia_z, (level.bw_kia_z - 803, 1191, 322));
+    level.bw_x_cwi[level.bw_x_cwi.size] = level.bw_x_wo.size;
+    bw_x_win((level.bw_kia_z - 803, 1188, 318), 779, (level.bw_kia_z - 803, 1251, 296));
+    // 12-08 KINO-MID-BARRICADE-332 (Claude 10): middle: BO3 (100,1780) = local (33,1571), planks along y (yaw 90), BO3 step
+    // +x (40,0,0) = inside +x; deck = coll 12k fill. Out 3 u behind (-x), repair 60 u inside, inside walk point 820 (160,1568,296)
+    bw_m3_cwpb(33, 1571, 295, 90, (33, 1571, 322));
+    level.bw_x_cwi[level.bw_x_cwi.size] = level.bw_x_wo.size;
+    bw_x_win((30, 1571, 318), 820, (93, 1571, 296));
+    foreach (cw in level.bw_x_cwi)
+    {
+        level.bw_x_cww[cw] = 1;
+    }
+    level thread bw_m3_cwm();
+}
+
+// 12-08 KINO-CATWALK-ZOMBIES-317 (Claude 10): zones for the new windows and points ("catwalk"; the foot stays "stage"), then
+// the BO3 spawn rule thread. Runs in bw_m3_zone before bw_x_ztag starts.
+bw_m3_cwz()
+{
+    if (!isdefined(level.bw_x_cwn) || !isdefined(level.bw_x_cwi))
+    {
+        return;
+    }
+    foreach (cw in level.bw_x_cwi)
+    {
+        level.bw_x_wz[cw] = "catwalk";
+        level.bw_x_ww[cw] = level.bw_kia_z;   // bw_m3_cwt opens them (0 = never picked)
+    }
+    for (level.bw_x_cwk = 760; level.bw_x_cwk <= 882; level.bw_x_cwk++)
+    {
+        level.bw_x_zoi[level.bw_x_zoi.size] = level.bw_x_cwk;
+        level.bw_x_zon[level.bw_x_zon.size] = "catwalk";
+        if (level.bw_x_cwk == 870)
+        {
+            level.bw_x_zon[level.bw_x_zon.size - 1] = "stage";
+        }
+    }
+    level thread bw_m3_cwt();
+}
+
+// 12-08 KINO-CATWALK-ZOMBIES-317 (Claude 10): BO3 z_on_spawn / catwalk_ai rules for the 2 catwalk windows, every 0.25 s:
+// only after the lever lowered the ladder (BO3 starts catwalk_ai in lower()); at most 4 zombies up there or climbing
+// (KL_Z_MAX); with a player up there any new zombie may come up, else at most 3 a round (KL_Z_PER_ROUND) on 25 % of
+// the checks (KL_Z_CHANCE). The windows' zone is "catwalk", active (bw_x_ztag) when a player is up or on the stage.
+// Deck and climb points are taken out of the random fallback spawn points (bw_x_mc): zombies get up there only through
+// these windows or the ladder. level.bw_x_cwup is read by the climb cap in bw_a_zom.
+bw_m3_cwt()
+{
+    level endon("game_ended");
+    while (!isdefined(level.bw_x_zok) || !isdefined(level.bw_x_mc))
+    {
+        wait 0.1;
+    }
+    for (level.bw_x_cwk = 760; level.bw_x_cwk <= 882; level.bw_x_cwk++)
+    {
+        if (isdefined(level.bw_x_cwn[level.bw_x_cwk]))
+        {
+            level.bw_x_mc[level.bw_x_cwk] = undefined;
+        }
+    }
+    level.bw_x_cwr = level.bw_kia_z - 1;
+    level.bw_x_cwp = level.bw_kia_z;
+    while (true)
+    {
+        wait 0.25;
+        if (isdefined(level.bw_kib_rd) && level.bw_kib_rd != level.bw_x_cwr)
+        {
+            level.bw_x_cwr = level.bw_kib_rd;
+            level.bw_x_cwp = level.bw_kia_z;
+        }
+        level.bw_x_cwk = level.bw_kia_z;
+        if (isdefined(level.bw_kib_zs))
+        {
+            foreach (cz in level.bw_kib_zs)
+            {
+                if (!isdefined(cz) || !isalive(cz))
+                {
+                    continue;
+                }
+                if (isdefined(cz.bw_x_w) && isdefined(level.bw_x_cww[cz.bw_x_w]) && !isdefined(cz.bw_x_cwc))
+                {
+                    cz.bw_x_cwc = 1;
+                    level.bw_x_cwp++;
+                }
+                if (isdefined(cz.bw_a_i) && isdefined(level.bw_x_cwn[cz.bw_a_i]))
+                {
+                    level.bw_x_cwk++;
+                }
+            }
+        }
+        level.bw_x_cwup = level.bw_x_cwk;
+        level.bw_x_cwy = undefined;
+        foreach (cp in level.players)
+        {
+            if (isdefined(cp) && isalive(cp))
+            {
+                level.bw_x_cwq = cp.origin - level.bw_kib_o;
+                if (level.bw_x_cwq[2] > 240 && level.bw_x_cwq[2] < 420 && level.bw_x_cwq[level.bw_kia_z] > level.bw_kia_z - 930 && level.bw_x_cwq[level.bw_kia_z] < 740 && level.bw_x_cwq[1] > 1000 && level.bw_x_cwq[1] < 1720)
+                {
+                    level.bw_x_cwy = 1;
+                }
+            }
+        }
+        level.bw_x_cwok = isdefined(level.bw_x_lad) && level.bw_x_cwup < 4 && (isdefined(level.bw_x_cwy) || (level.bw_x_cwp < 3 && randomint(100) < 25));
+        foreach (cw in level.bw_x_cwi)
+        {
+            level.bw_x_ww[cw] = level.bw_kia_z;
+            if (level.bw_x_cwok)
+            {
+                level.bw_x_ww[cw] = 1;
+            }
+        }
+        // status dvar bw_cw317 (live check): written only when it changes
+        level.bw_x_cws = "up " + level.bw_x_cwup + " placed " + level.bw_x_cwp + " round " + level.bw_x_cwr;
+        if (!isdefined(level.bw_x_cwd) || level.bw_x_cwd != level.bw_x_cws)
+        {
+            level.bw_x_cwd = level.bw_x_cws;
+            setdvar(@"bw_cw317", level.bw_x_cws);
+        }
+    }
+}
+
 bw_m3_pts0()
 {
     bw_a_pt("-1792,-704,-85,1,16|-1792,-624,-88,0,2,17|-1792,-528,-88,1,18,19|-1792,-336,-77,19,20|-1792,240,-72,5,23|-1792,336,-72,4,6,24|-1792,432,-56,5,25|-1792,720,-88,9,28|-1792,720,80,27,29|-1792,816,-88,7,10,30|-1792,912,-24,9,11");
@@ -13311,16 +17647,55 @@ bw_wk_near(at)
 bw_wk_on()
 {
     // KINO-PERF-149: bw_perf_walk 0 = this zombie keeps BO7's own model (A/B switch, off by default)
-    if (level.bw_wk_k.size < 1 || isdefined(self.bw_wk_e) || getdvar(@"bw_perf_walk", "") == "0")
+    // 12-08 KINO-BO7-ZOMBIES-328 (Claude 5): bw_zagent_show 1 = the same: the real BO7 agent is shown (its model, own anims/attacks/sounds), our graph mover still moves it. Off by default.
+    if (level.bw_wk_k.size < 1 || isdefined(self.bw_wk_e) || getdvar(@"bw_perf_walk", "") == "0" || getdvar(@"bw_zagent_show", "") == "1")
     {
         return;
     }
+    // 12-08 KINO-ZOMBIES-343 (Claude 10): idle sway. A walker that barely moves (fast < 25) with no player within 85 held its
+    // last walk/run frame (frozen mid-stride at a closed door, the ladder queue, a block wait, the rise). Switch on: the BO3
+    // attack stance frames a0..a3 back and forth instead. ON on Kino; dvar bw_zidle "1" / "0" forces it (A/B, before the match).
+    if (!isdefined(level.bw_zid_d))
+    {
+        level.bw_zid_d = 1;
+        if (isdefined(level.bw_own) && level.bw_own == "zm_theater")
+        {
+            level.bw_zid = 1;
+        }
+        if (getdvar(@"bw_zidle", "") == "1")
+        {
+            level.bw_zid = 1;
+        }
+        if (getdvar(@"bw_zidle", "") == "0")
+        {
+            level.bw_zid = undefined;
+        }
+    }
+    if (!isdefined(level.bw_wk_it))
+    {
+        level.bw_wk_it = 25;
+        if (isdefined(level.bw_own) && level.bw_own == "zm_theater")
+        {
+            level.bw_wk_it = 12;   // 475
+        }
+        if (getdvar(@"bw_zidlev", "") != "")
+        {
+            level.bw_wk_it = int(getdvar(@"bw_zidlev", ""));
+        }
+    }
+    self.bw_wk_s = randomint(24);                           // not all in the same sway
     c = level.bw_wk_k[randomint(level.bw_wk_k.size)];
     e = spawn("script_model", self.origin);
     e.angles = self.angles;
     e setmodel(c.key + "w" + level.bw_wk_z);
     e notsolid();
     self.bw_wk_e = e;
+    if (isdefined(self.bw_a_mv) && getdvar(@"bw_zlink", "") != "0")
+    {
+        level.bw_wk_v0 = (level.bw_wk_z, level.bw_wk_z, level.bw_wk_z);
+        e linkto(self.bw_a_mv, "tag_origin", level.bw_wk_v0, level.bw_wk_v0);   // 475: glides with the mover
+        self.bw_wk_lk = 1;
+    }
     self hide();
     level.bw_wk_n++;
     last = self.origin;
@@ -13331,6 +17706,10 @@ bw_wk_on()
     while (isdefined(self) && isalive(self))
     {
         d = distance2d(self.origin, last);
+        if (isdefined(self.bw_x_ri))
+        {
+            d = distance(self.origin, last);   // 12-08 ZOMBIE-PATCH-379 B (review): rising is real movement, not standing still
+        }
         if (d > 60)
         {
             d = level.bw_wk_z;                             // it was moved by the script
@@ -13338,8 +17717,11 @@ bw_wk_on()
         last = self.origin;
         gone = gone + d;
         fast = fast * 0.8 + d * 4;                         // inches in a second, smoothed
-        e.origin = self.origin;
-        e.angles = (level.bw_wk_z, self.angles[1], level.bw_wk_z);
+        if (!isdefined(self.bw_wk_lk))
+        {
+            e.origin = self.origin;
+            e.angles = (level.bw_wk_z, self.angles[1], level.bw_wk_z);
+        }
         // 12-07 KINO-FPS-202 zombie_cull (Claude 2, store key, needs room_cull): the walker of a zombie standing in a
         // room part the room cull has hidden is hidden too and skips its frame swaps; never within 300 of a player.
         // Only the walker model: the zombie's AI, path and damage are not touched. Shown again the tick its part shows.
@@ -13379,7 +17761,7 @@ bw_wk_on()
                 }
             }
         }
-        if (isdefined(self.bw_zc_h))
+        if (isdefined(self.bw_zc_h) || isdefined(self.bw_x_hid))
         {
             if (!isdefined(self.bw_zc_off))
             {
@@ -13392,7 +17774,49 @@ bw_wk_on()
             self.bw_zc_off = undefined;
             self.bw_wk_e show();
         }
-        if (fast < 25 && bw_wk_near(self.origin))
+        // 12-08 ZOMBIE-PATCH-379 A (review): the walk/run switch flip-flopped at fast 95 (noisy per-tick distance) and every flip
+        // jumped the frame phase = the stop-start jerk. Latched run state: measured enter > 110 / leave < 85; set speed (graph
+        // mover) enter >= 150 as before / leave < 140. At a switch gone is rescaled so the cycle fraction (the pose) carries on.
+        if (!isdefined(self.bw_wk_run))
+        {
+            self.bw_wk_run = level.bw_wk_z;
+        }
+        self.bw_wk_wr = self.bw_wk_run;
+        if (!isdefined(self.bw_a_zm) || !self.bw_a_zm)
+        {
+            if (fast > 110)
+            {
+                self.bw_wk_wr = 1;
+            }
+            if (fast < 85)
+            {
+                self.bw_wk_wr = level.bw_wk_z;
+            }
+        }
+        else if (isdefined(self.bw_a_sp))
+        {
+            if (self.bw_a_sp >= 150)
+            {
+                self.bw_wk_wr = 1;
+            }
+            if (self.bw_a_sp < 140)
+            {
+                self.bw_wk_wr = level.bw_wk_z;
+            }
+        }
+        if (self.bw_wk_wr != self.bw_wk_run)
+        {
+            if (self.bw_wk_wr == 1)
+            {
+                gone = gone / c.ww * c.rw;   // same cycle fraction, run stride
+            }
+            else
+            {
+                gone = gone / c.rw * c.ww;   // same cycle fraction, walk stride
+            }
+            self.bw_wk_run = self.bw_wk_wr;
+        }
+        if (fast < level.bw_wk_it && bw_wk_near(self.origin))
         {
             hit = hit + 0.05;
             if (hit >= c.as)
@@ -13401,7 +17825,18 @@ bw_wk_on()
             }
             want = c.key + "a" + int(hit / c.as * c.an);
         }
-        else if (fast > 95)
+        else if (isdefined(level.bw_zid) && fast < level.bw_wk_it && c.an > 3)   // 12-08 KINO-ZOMBIES-343 (Claude 10): idle sway (see above)
+        {
+            hit = level.bw_wk_z;
+            self.bw_wk_s++;
+            level.bw_wk_q = int(self.bw_wk_s / 4) % 6;               // 0 1 2 3 2 1, each 0.2 s
+            if (level.bw_wk_q > 3)
+            {
+                level.bw_wk_q = 6 - level.bw_wk_q;
+            }
+            want = c.key + "a" + level.bw_wk_q;
+        }
+        else if (self.bw_wk_run == 1)   // 12-08 ZOMBIE-PATCH-379 A: the latched state (was: measured fast > 95, or set speed >= 150 = 326b C2)
         {
             hit = level.bw_wk_z;
             want = c.key + "r" + (int(gone / c.rw * c.rn) % c.rn);
@@ -13428,6 +17863,7 @@ bw_wk_on()
             self.bw_wk_e show();   // KINO-FPS-202: the death frames are never culled
         }
     }
+    e unlink();   // 475: the death frames stay where it fell (no-op when never linked)
     for (i = level.bw_wk_z; i < c.dn; i++)
     {
         e setmodel(c.key + "d" + i);
@@ -13606,4 +18042,355 @@ bw_hp_round()
     {
         iprintlnbold("^5PERK MACHINES HAVE SHIFTED");
     }
+}
+
+// CLEAN-HOST-KINO-369 (Claude 7): deletes the Ashes SCRIPT entities the owner OKed (339 out, 84 kept, player starts kept), once,
+// at match start before our pieces spawn. From bw_clean_host (kino list); same entities and guards. No waits: runs in one go.
+// Brush/world geometry is not touched. Off switch: dvar bw_kclean 0.
+bw_kc_run()
+{
+    if (isdefined(level.bw_kc_did))
+    {
+        return;
+    }
+    level.bw_kc_did = 1;
+    level.bw_kc_d = int("0");
+    level.bw_kc_kp = int("0");
+    level.bw_kc_md = 2;   // 12-08 CLEAN-KEEP-390: default keeps Ashes' doors, perks and box; dvar bw_kclean 1 = the full 369 removal
+    if (getdvar(@"bw_kclean", "2") == "1")
+    {
+        level.bw_kc_md = 1;
+    }
+    bw_kc_keepset();
+    level.bw_kc_n = [];
+    level.bw_kc_n[level.bw_kc_n.size] = "trig_damage_drain";
+    level.bw_kc_n[level.bw_kc_n.size] = "zombie_door";
+    level.bw_kc_n[level.bw_kc_n.size] = "zone_farm_outer";
+    level.bw_kc_n[level.bw_kc_n.size] = "farm_house_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "farm_garage_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto7755252028196284265";
+    level.bw_kc_n[level.bw_kc_n.size] = "sunken_shops_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "zone_lakecabin_house";
+    level.bw_kc_n[level.bw_kc_n.size] = "sunken_sheriff_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto6213913982065619801";
+    level.bw_kc_n[level.bw_kc_n.size] = "exit115_diner_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "launchpad_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "white_phosphorus_damage";
+    level.bw_kc_n[level.bw_kc_n.size] = "cabin_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "sunken_to_lakefront_ts_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "zone_farm_shed";
+    level.bw_kc_n[level.bw_kc_n.size] = "sunken_brothel_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "1,4";
+    level.bw_kc_n[level.bw_kc_n.size] = "115_to_launchpad_ts_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "janus_warehouse_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "zone_launchpad";
+    level.bw_kc_n[level.bw_kc_n.size] = "grom_lab_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_5";
+    level.bw_kc_n[level.bw_kc_n.size] = "exit115_foodmart_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "minimap_corner";
+    level.bw_kc_n[level.bw_kc_n.size] = "sunken_to_launchpad_ts_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_17";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_3";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_18";
+    level.bw_kc_n[level.bw_kc_n.size] = "janus_to_lakefront_ts_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "farm_to_janus_ts_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto15702052761924025670";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_10";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_16";
+    level.bw_kc_n[level.bw_kc_n.size] = "farm_barn_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto301825645735339506";
+    level.bw_kc_n[level.bw_kc_n.size] = "sunken_to_farm_ts_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "sunken_to_115_ts_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "airstrikeheight";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_11";
+    level.bw_kc_n[level.bw_kc_n.size] = "lakefront_to_janus_ts_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "OutOfBounds";
+    level.bw_kc_n[level.bw_kc_n.size] = "1,3";
+    level.bw_kc_n[level.bw_kc_n.size] = "trigger_freezer_key_drop_check";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_13";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_12";
+    level.bw_kc_n[level.bw_kc_n.size] = "zone_farm_house";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_7";
+    level.bw_kc_n[level.bw_kc_n.size] = "firefly_document1_target";
+    level.bw_kc_n[level.bw_kc_n.size] = "1,2";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf89c1ad7865f6ea5e_auto1";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_1";
+    level.bw_kc_n[level.bw_kc_n.size] = "janus_to_farm_ts_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "fww_v";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto6310930436847442414";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_14";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto5551721815827350837";
+    level.bw_kc_n[level.bw_kc_n.size] = "kill_border_trigger";
+    level.bw_kc_n[level.bw_kc_n.size] = "VTOL_OutOfBounds";
+    level.bw_kc_n[level.bw_kc_n.size] = "zone_ashwood_square";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_2";
+    level.bw_kc_n[level.bw_kc_n.size] = "launchpad_to_115_ts_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_6";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_9";
+    level.bw_kc_n[level.bw_kc_n.size] = "callout_area";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto8880734876486101235";
+    level.bw_kc_n[level.bw_kc_n.size] = "launchpad_underground_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf98a092526c071273_auto1";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_8";
+    level.bw_kc_n[level.bw_kc_n.size] = "launchpad_stairs_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "europa_t_d";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_15";
+    level.bw_kc_n[level.bw_kc_n.size] = "zone_exit115";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto5300293935128842124";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto1590032350250701841";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_19";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto11652805507645708224";
+    level.bw_kc_n[level.bw_kc_n.size] = "tessie_race_4";
+    level.bw_kc_n[level.bw_kc_n.size] = "m_t";
+    level.bw_kc_n[level.bw_kc_n.size] = "janus_tank_damage_trigger";
+    level.bw_kc_n[level.bw_kc_n.size] = "zone_ashwood_bridge";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto5718914891423754710";
+    level.bw_kc_n[level.bw_kc_n.size] = "mantle128";
+    level.bw_kc_n[level.bw_kc_n.size] = "task_col";
+    level.bw_kc_n[level.bw_kc_n.size] = "mount64";
+    level.bw_kc_n[level.bw_kc_n.size] = "mantle32";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto9520772400400152788";
+    level.bw_kc_n[level.bw_kc_n.size] = "mantle256";
+    level.bw_kc_n[level.bw_kc_n.size] = "eb_c";
+    level.bw_kc_n[level.bw_kc_n.size] = "care_package_large_col";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto1061653901608125167";
+    level.bw_kc_n[level.bw_kc_n.size] = "hermes_script_brushmodel";
+    level.bw_kc_n[level.bw_kc_n.size] = "wwq_storage_clip";
+    level.bw_kc_n[level.bw_kc_n.size] = "gunship_shadow_brush";
+    level.bw_kc_n[level.bw_kc_n.size] = "ant_clip_2";
+    level.bw_kc_n[level.bw_kc_n.size] = "player_conceal";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto15606030979714359240";
+    level.bw_kc_n[level.bw_kc_n.size] = "heli_height_mesh";
+    level.bw_kc_n[level.bw_kc_n.size] = "perk_machine_choice_clip";
+    level.bw_kc_n[level.bw_kc_n.size] = "sunken_bridge_db";
+    level.bw_kc_n[level.bw_kc_n.size] = "stairsFullFlight128";
+    level.bw_kc_n[level.bw_kc_n.size] = "care_package_col";
+    level.bw_kc_n[level.bw_kc_n.size] = "lt_c";
+    level.bw_kc_n[level.bw_kc_n.size] = "ladderWood192";
+    level.bw_kc_n[level.bw_kc_n.size] = "mount32";
+    level.bw_kc_n[level.bw_kc_n.size] = "mantle64";
+    level.bw_kc_n[level.bw_kc_n.size] = "stairsHalfFlight128";
+    level.bw_kc_n[level.bw_kc_n.size] = "ladderWood264";
+    level.bw_kc_n[level.bw_kc_n.size] = "care_package_small_col";
+    level.bw_kc_n[level.bw_kc_n.size] = "mount128";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto13974859327285104943";
+    level.bw_kc_n[level.bw_kc_n.size] = "tactical_ladder_col";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto14247052507120585184";
+    level.bw_kc_n[level.bw_kc_n.size] = "survival_magicbox_zone_launchpad";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto3443928760985752487";
+    level.bw_kc_n[level.bw_kc_n.size] = "ladderMetal192";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto9054765288876405435";
+    level.bw_kc_n[level.bw_kc_n.size] = "ant_clip_1";
+    level.bw_kc_n[level.bw_kc_n.size] = "smoke_grenade_sight_clip_256";
+    level.bw_kc_n[level.bw_kc_n.size] = "ww_use_clip_patch";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto1578573696880918799";
+    level.bw_kc_n[level.bw_kc_n.size] = "rh_col_rock";
+    level.bw_kc_n[level.bw_kc_n.size] = "wwq_clip";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto9440044739553719762";
+    level.bw_kc_n[level.bw_kc_n.size] = "riotshield_col";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto8602934067825332790";
+    level.bw_kc_n[level.bw_kc_n.size] = "mount256";
+    level.bw_kc_n[level.bw_kc_n.size] = "rh_col_coffin";
+    level.bw_kc_n[level.bw_kc_n.size] = "hermes_vehicle_script_brushmodel";
+    level.bw_kc_n[level.bw_kc_n.size] = "pf7b27e09d54cbf71_auto2261951029101703032";
+    level.bw_kc_n[level.bw_kc_n.size] = "ww_backface_patch";
+    level.bw_kc_n[level.bw_kc_n.size] = "ladderMetal264";
+    level.bw_kc_n[level.bw_kc_n.size] = "mountCorner128";
+    level.bw_kc_n[level.bw_kc_n.size] = "tactical_cover_col";
+    level.bw_kc_n[level.bw_kc_n.size] = "freezer_door_r";
+    level.bw_kc_n[level.bw_kc_n.size] = "freezer_door_l";
+    level.bw_kc_n[level.bw_kc_n.size] = "spawn_script_origin";
+    level.bw_kc_n[level.bw_kc_n.size] = "tme_t";
+    level.bw_kc_n[level.bw_kc_n.size] = "pluto_start_spawn";
+    level.bw_kc_n[level.bw_kc_n.size] = "register_interact";
+    level.bw_kc_n[level.bw_kc_n.size] = "trap_attacker";
+    level.bw_kc_n[level.bw_kc_n.size] = "crafting_table_2";
+    level.bw_kc_n[level.bw_kc_n.size] = "crafting_table_1";
+    level.bw_kc_n[level.bw_kc_n.size] = "crafting_table_4";
+    level.bw_kc_n[level.bw_kc_n.size] = "crafting_table_3";
+    level.bw_kc_n[level.bw_kc_n.size] = "crafting_table_5";
+    for (level.bw_kc_i = int("0"); level.bw_kc_i < level.bw_kc_n.size; level.bw_kc_i++)
+    {
+        level.bw_kc_a = getentarray(level.bw_kc_n[level.bw_kc_i], "targetname");
+        if (level.bw_kc_md == 2 && isdefined(level.bw_kc_k[level.bw_kc_n[level.bw_kc_i]]))
+        {
+            level.bw_kc_kp = level.bw_kc_kp + level.bw_kc_a.size;
+            continue;
+        }
+        foreach (bw_kc_e in level.bw_kc_a)
+        {
+            if (isdefined(bw_kc_e))
+            {
+                bw_kc_e delete();
+                level.bw_kc_d++;
+            }
+        }
+    }
+    level.bw_kc_m = [];
+    level.bw_kc_o = [];
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_mystery_box_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (3227, -1563, 194);
+    level.bw_kc_m[level.bw_kc_m.size] = "(sat)veh9_mil_air_gunship_interior_for_lighting";
+    level.bw_kc_o[level.bw_kc_o.size] = (-8384, 10464, int("0"));
+    level.bw_kc_m[level.bw_kc_m.size] = "c_sat_zmb_corpse_neck_chain_long_chain";
+    level.bw_kc_o[level.bw_kc_o.size] = (13610, -4502, 680);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_weapon_machine_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (3161, -3552, 485);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_weapon_machine_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (-12188, 2457, 488);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_weapon_machine_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (13346, -3468, 507);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_weapon_machine_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (13294, 2375, 1184);
+    level.bw_kc_m[level.bw_kc_m.size] = "c_sat_zmb_corpse_neck_chain_short_chain";
+    level.bw_kc_o[level.bw_kc_o.size] = (13462, -4420, 680);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_weapon_machine_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (-9021, -7176, 1640);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_radio_call_boxes_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (4438, -3083, 442);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_torture_chair_conect_console_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (4637, -3261, 471);
+    level.bw_kc_m[level.bw_kc_m.size] = "t10_zm_emf_access_fob_dyn";
+    level.bw_kc_o[level.bw_kc_o.size] = (4631, -3256, 471);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_torture_chair_conect_wires";
+    level.bw_kc_o[level.bw_kc_o.size] = (4637, -3261, 471);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_radio_call_boxes_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (23195, -433, 522);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_radio_call_boxes_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (13642, 2910, 1057);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_radio_call_boxes_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (-13347, 3782, 467);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_radio_call_boxes_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (13515, -3248, 875);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_radio_call_boxes_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (-6915, -6697, 1617);
+    level.bw_kc_m[level.bw_kc_m.size] = "t10_zm_soda_fountain_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (-12017, 3433, 528);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_refrigerator_buckle_lock";
+    level.bw_kc_o[level.bw_kc_o.size] = (-12416, 3402, 534);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_axe_throwing_trophy_gold";
+    level.bw_kc_o[level.bw_kc_o.size] = (12471, 3017, 1081);
+    level.bw_kc_m[level.bw_kc_m.size] = "c_sat_zmb_corpse_vandorn_skull_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (13442, -3389, 721);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_death_whistle_mystical_box_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (13516, 1912, 1214);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_death_whistle_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (13515, 1910, 1216);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_aether_energy_generator_main_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (12283, 1996, 1022);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_aether_energy_generator_main_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (14894, -3861, 587);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_aether_energy_generator_main_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (2887, -1547, 204);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_power_switch_handle";
+    level.bw_kc_o[level.bw_kc_o.size] = (13688, -4276, 825);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_power_switch_handle";
+    level.bw_kc_o[level.bw_kc_o.size] = (3077, -2236, 386);
+    level.bw_kc_m[level.bw_kc_m.size] = "t10_zm_essence_container_orange";
+    level.bw_kc_o[level.bw_kc_o.size] = (25206, 684, 451);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_mystery_box_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (23257, -359, 494);
+    level.bw_kc_m[level.bw_kc_m.size] = "tag_origin";
+    level.bw_kc_o[level.bw_kc_o.size] = (23066, -341, 452);
+    level.bw_kc_m[level.bw_kc_m.size] = "t10_zm_machine_m_mod_fxanim_on";
+    level.bw_kc_o[level.bw_kc_o.size] = (12977, 1925, 1056);
+    level.bw_kc_m[level.bw_kc_m.size] = "t10_zm_machine_a_mod_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (4138, -3436, 443);
+    level.bw_kc_m[level.bw_kc_m.size] = "t10_zm_machine_d_mod_cowboy_fxanim_on";
+    level.bw_kc_o[level.bw_kc_o.size] = (2551, -3136, 469);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_cash_register";
+    level.bw_kc_o[level.bw_kc_o.size] = (-11819, 3246, 527);
+    level.bw_kc_m[level.bw_kc_m.size] = "tag_origin";
+    level.bw_kc_o[level.bw_kc_o.size] = (-7130, -6984, 1449);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_mystery_box_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (-12042, 3205, 705);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_aether_canister_dynamic_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (-7771, -5547, 1432);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_mystery_box_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (-7975, -5438, 1652);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_decor_clock_pointer_minute";
+    level.bw_kc_o[level.bw_kc_o.size] = (-13131, 4256, 664);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_decor_clock_pointer_minute";
+    level.bw_kc_o[level.bw_kc_o.size] = (-13142, 4267, 662);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_mystery_box_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (14643, -2970, 627);
+    level.bw_kc_m[level.bw_kc_m.size] = "sat_zm_mystery_box_fxanim";
+    level.bw_kc_o[level.bw_kc_o.size] = (13580, 3333, 926);
+    level.bw_kc_a = getentarray("script_model", "classname");
+    foreach (bw_kc_e in level.bw_kc_a)
+    {
+        if (!isdefined(bw_kc_e) || !isdefined(bw_kc_e.model))
+        {
+            continue;
+        }
+        for (level.bw_kc_i = int("0"); level.bw_kc_i < level.bw_kc_m.size; level.bw_kc_i++)
+        {
+            if (bw_kc_e.model == level.bw_kc_m[level.bw_kc_i] && distance2d(bw_kc_e.origin, level.bw_kc_o[level.bw_kc_i]) < 8)
+            {
+                if (level.bw_kc_md == 2 && isdefined(level.bw_kc_km[level.bw_kc_m[level.bw_kc_i]]))
+                {
+                    level.bw_kc_kp++;
+                    break;
+                }
+                bw_kc_e delete();
+                level.bw_kc_d++;
+                break;
+            }
+        }
+    }
+    level.bw_kc_a = undefined;
+    bw_x_say("k_clean", "ashes script entities deleted " + level.bw_kc_d + ", kept " + level.bw_kc_kp + " (mode " + level.bw_kc_md + ", names " + level.bw_kc_n.size + ", table " + level.bw_kc_m.size + ")");
+}
+
+// 12-08 CLEAN-KEEP-390 (Claude 10, owner via Claude 1): the Ashes entities bw_kclean 2 keeps (doors, perks, box, power).
+bw_kc_keepset()
+{
+    level.bw_kc_k = [];
+    level.bw_kc_k["zombie_door"] = 1;
+    level.bw_kc_k["farm_house_db"] = 1;
+    level.bw_kc_k["farm_garage_db"] = 1;
+    level.bw_kc_k["pf7b27e09d54cbf71_auto7755252028196284265"] = 1;
+    level.bw_kc_k["sunken_shops_db"] = 1;
+    level.bw_kc_k["sunken_sheriff_db"] = 1;
+    level.bw_kc_k["pf7b27e09d54cbf71_auto6213913982065619801"] = 1;
+    level.bw_kc_k["exit115_diner_db"] = 1;
+    level.bw_kc_k["launchpad_db"] = 1;
+    level.bw_kc_k["cabin_db"] = 1;
+    level.bw_kc_k["sunken_to_lakefront_ts_db"] = 1;
+    level.bw_kc_k["sunken_brothel_db"] = 1;
+    level.bw_kc_k["115_to_launchpad_ts_db"] = 1;
+    level.bw_kc_k["janus_warehouse_db"] = 1;
+    level.bw_kc_k["grom_lab_db"] = 1;
+    level.bw_kc_k["exit115_foodmart_db"] = 1;
+    level.bw_kc_k["sunken_to_launchpad_ts_db"] = 1;
+    level.bw_kc_k["janus_to_lakefront_ts_db"] = 1;
+    level.bw_kc_k["farm_to_janus_ts_db"] = 1;
+    level.bw_kc_k["pf7b27e09d54cbf71_auto15702052761924025670"] = 1;
+    level.bw_kc_k["farm_barn_db"] = 1;
+    level.bw_kc_k["pf7b27e09d54cbf71_auto301825645735339506"] = 1;
+    level.bw_kc_k["sunken_to_farm_ts_db"] = 1;
+    level.bw_kc_k["sunken_to_115_ts_db"] = 1;
+    level.bw_kc_k["lakefront_to_janus_ts_db"] = 1;
+    level.bw_kc_k["janus_to_farm_ts_db"] = 1;
+    level.bw_kc_k["pf7b27e09d54cbf71_auto6310930436847442414"] = 1;
+    level.bw_kc_k["pf7b27e09d54cbf71_auto5551721815827350837"] = 1;
+    level.bw_kc_k["launchpad_to_115_ts_db"] = 1;
+    level.bw_kc_k["pf7b27e09d54cbf71_auto8880734876486101235"] = 1;
+    level.bw_kc_k["launchpad_underground_db"] = 1;
+    level.bw_kc_k["launchpad_stairs_db"] = 1;
+    level.bw_kc_k["pf7b27e09d54cbf71_auto5300293935128842124"] = 1;
+    level.bw_kc_k["pf7b27e09d54cbf71_auto1590032350250701841"] = 1;
+    level.bw_kc_k["pf7b27e09d54cbf71_auto11652805507645708224"] = 1;
+    level.bw_kc_k["perk_machine_choice_clip"] = 1;
+    level.bw_kc_k["sunken_bridge_db"] = 1;
+    level.bw_kc_k["survival_magicbox_zone_launchpad"] = 1;
+    level.bw_kc_k["freezer_door_r"] = 1;
+    level.bw_kc_k["freezer_door_l"] = 1;
+    level.bw_kc_km = [];
+    level.bw_kc_km["sat_zm_mystery_box_fxanim"] = 1;
+    level.bw_kc_km["sat_zm_weapon_machine_fxanim"] = 1;
+    level.bw_kc_km["t10_zm_machine_a_mod_fxanim"] = 1;
+    level.bw_kc_km["t10_zm_machine_d_mod_cowboy_fxanim_on"] = 1;
+    level.bw_kc_km["t10_zm_machine_m_mod_fxanim_on"] = 1;
+    level.bw_kc_km["sat_zm_power_switch_handle"] = 1;
 }

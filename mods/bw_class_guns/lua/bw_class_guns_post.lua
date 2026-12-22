@@ -350,6 +350,7 @@ do
   end
 
   -- ===== Dedicated BO3 tab to the right of SPECIALS on the Primary Weapon category bar =====
+  local hidePanel
   local function tabLabelOf(e)
     if type(e) ~= "table" then return "" end
     local nm = nget(e, "name")
@@ -478,7 +479,7 @@ do
   end
 
   -- ===== the right side: our picture instead of the borrowed BO7 gun =====
-  local function hidePanel() if S.panel then pcall(function() S.panel:closeTree() end); S.panel = nil; S.panelGun = nil end end
+  hidePanel = function() if S.panel then pcall(function() S.panel:closeTree() end); S.panel = nil; S.panelGun = nil end end
   local function text(p, l, r, t, size, rgb, s)
     local e = G.LUI.UIStyledText.new()
     e:SetAnchorsAndPosition(0, 1, 0, 1, l, r, t, t + size + 8)
