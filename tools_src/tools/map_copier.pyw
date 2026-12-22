@@ -3,6 +3,8 @@ Copy out of BO3, rooms, floor, doors, perks, light, sky, script, card and loadin
 The work is done by bo3_own_map.py, bo3_map_light.py, own_map_play.py and own_map_share.py. BO7 must be closed when a map goes in."""
 if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
     try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
         import bw_ui
         bw_ui.install()
     except Exception:  # noqa: BLE001 - the tool also works without it

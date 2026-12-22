@@ -821,6 +821,53 @@ def _run_child(args):
     os._exit(code)
 
 
+_REAL_TOOLS = None      # <project>\tools, looked up once: the finder below must not read settings (that imports, which asks the finder again)
+
+
+def real_file(path):
+    """12-22: inside an EXE a tool's __file__ is in a temporary unpack folder, so the folder above that was taken for the project: saved work of
+    several makers was not found and new work went to TEMP. -> the same file in the project's tools folder, when it is there"""
+    global _REAL_TOOLS
+    base = getattr(sys, "_MEIPASS", "")
+    if not frozen() or not base:
+        return path
+    try:
+        if _REAL_TOOLS is None:
+            _REAL_TOOLS = os.path.join(workbench(), "tools")
+        rel = os.path.relpath(os.path.abspath(path), base)
+        if rel.startswith("..") or os.path.isabs(rel):
+            return path
+        rel = rel[:-1] if rel.lower().endswith(".pyc") else rel
+        real = os.path.join(_REAL_TOOLS, rel)
+        return real if rel.lower().endswith((".py", ".pyw")) and os.path.isfile(real) else path
+    except (OSError, ValueError, TypeError, PathMissing):
+        return path
+
+
+import importlib.machinery  # noqa: E402 - before the finder below: it must not import anything itself
+
+
+class _PackedFirst:
+    """the packed modules are used (never an other version from the disk), but each knows its real place"""
+
+    @staticmethod
+    def find_spec(name, path=None, target=None):
+        spec = importlib.machinery.PathFinder.find_spec(name, [sys._MEIPASS] if path is None else path)
+        real = real_file(spec.origin) if spec is not None and spec.has_location and spec.origin else None
+        if not real or real == spec.origin:
+            return None
+        spec.origin = real
+        return spec
+
+
+def _use_real_files():
+    global _REAL_TOOLS
+    _REAL_TOOLS = None
+    real_file(os.path.join(getattr(sys, "_MEIPASS", ""), "bw_paths.py"))     # the lookup, before the finder is in
+    if _REAL_TOOLS and os.path.isdir(_REAL_TOOLS) and not any(f is _PackedFirst for f in sys.meta_path):
+        sys.meta_path.insert(0, _PackedFirst)
+
+
 def _excepthook_for_gui(title):
     """an uncaught PathMissing in a packaged tool = a message box, not a silent crash"""
     old = sys.excepthook
@@ -856,6 +903,7 @@ def boot(app_title=None):
     _install_subprocess_shim()
     argv = sys.argv[1:]
     if argv and argv[0] == "--bw-run":
+        _use_real_files()
         _run_child(argv[1:])
     _exe_icon_for_windows()
     title = app_title or os.path.splitext(os.path.basename(sys.executable))[0]
@@ -882,6 +930,7 @@ def boot(app_title=None):
             except Exception:  # noqa: BLE001
                 pass
     os.environ.setdefault("BW_TOOLS_EXE", sys.executable)
+    _use_real_files()                                                       # last: the question above can change the folders
 
 
 def _exe_icon_for_windows():
