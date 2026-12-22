@@ -1,4 +1,4 @@
-﻿r"""character_bo3_export.py - the Character Maker's "Target: BO3" output (12-01, claude-bo3-char-voice-text).
+r"""character_bo3_export.py - the Character Maker's "Target: BO3" output (12-01, claude-bo3-char-voice-text).
 
 Every Character Maker hero (data\characters\characters.json) becomes a Black Ops III playable character in the
 owner's own setup (his BO3 mod, READ ONLY):

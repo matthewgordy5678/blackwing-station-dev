@@ -15,6 +15,14 @@ Buttons (engine: tools\\perk_machine_core.py)
     BO3 export     Radiant prefabs + GSC + aliases + zone + README -> D:\\zm_bo7_staging\\bo3_export\\perk_machines\\<project>
 Tkinter only (Python standard library).
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import os
 import queue

@@ -11,6 +11,14 @@ BO3 VOICE CHECK tab: every character's BO3 lines on every map, with the missing 
 The data side is voice_maker_core.py (tested by tests\\test_voice_maker.py). Tkinter only (Python standard library).
 It never starts or touches a game, never runs Mod Tools, never downloads anything.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import queue
 import sys
@@ -275,7 +283,7 @@ class App:
         self.lines_head.pack(side="left")
         tk.Label(g, text="   drag a line onto a slot above, or select it and press USE", bg=CARD, fg=DIM, font=F(9)).pack(side="left")
         lf2, self.lines = self.tree(lc, [("moment", "BO3 moment", 120, False), ("text", "Words", 380, True),
-                                         ("src", "From", 150, False), ("used", "Used", 50, False)], height=8)
+                                         ("src", "From", 150, False), ("used", "Used", 50, False)], height=4)     # 8 rows pushed the USE button out of the window
         lf2.pack(fill="both", expand=True, pady=(4, 4))
         self.lines.bind("<Double-1>", lambda e: self.play_line())
         self.lines.bind("<ButtonPress-1>", self.drag_start)

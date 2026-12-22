@@ -2,52 +2,52 @@
  "1": {
   "name": "LUKE SKYWALKER",
   "era": 6,
-  "body": "c_sat_zmb_hornet_zombie_male_robe_brown",
-  "score": 86,
+  "body": "body_c_sat_rus_pl_weaver_rogue",
+  "score": 72,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "name has 'luke'; robed->robed, colour tan, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_robe_brown, old score 86)"
  },
  "2": {
   "name": "OBI-WAN KENOBI",
   "era": 3,
-  "body": "c_sat_zmb_scarab_zombie_male_hood_brown",
-  "score": 86,
+  "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+  "score": 72,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "name has 'obi-wan'; robed->robed, colour tan, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_scarab_zombie_male_hood_brown, old score 86)"
  },
  "3": {
   "name": "MACE WINDU",
   "era": 3,
-  "body": "c_sat_zmb_hornet_zombie_male_robe_brown",
-  "score": 86,
+  "body": "body_c_sat_rus_pl_weaver_rogue",
+  "score": 72,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "name has 'mace windu'; robed->robed, colour tan, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_robe_brown, old score 86)"
  },
  "4": {
   "name": "AHSOKA TANO",
   "era": 3,
-  "body": "c_sat_zmb_hornet_zombie_fem_kimono",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_2",
+  "score": 52,
   "hero_cat": "robed",
-  "body_cat": "robed",
+  "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'ahsoka'; robed->robed, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->civilian; gender match; loads in Zombies (old body c_sat_zmb_hornet_zombie_fem_kimono, old score 69)"
  },
  "5": {
   "name": "CAL KESTIS",
   "era": 4,
-  "body": "c_sat_zmb_scarab_zombie_male_hood_brown",
-  "score": 86,
+  "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+  "score": 72,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "name has 'cal kestis'; robed->robed, colour tan, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_scarab_zombie_male_hood_brown, old score 86)"
  },
  "6": {
   "name": "KANAN JARRUS",
@@ -202,22 +202,22 @@
  "21": {
   "name": "CLONE TROOPER PHASE II (2017)",
   "era": 3,
-  "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_white",
-  "score": 72,
+  "body": "body_sp_opforce_aq_jugg_qamis",
+  "score": 59,
   "hero_cat": "helmet",
   "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'clone'; helmet->heavy, colour white, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body c_sat_zmb_farm_zombie_overalls_male_heavy_white, old score 72)"
  },
  "22": {
   "name": "CLONE COMMANDER (2005)",
   "era": 3,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_masked",
-  "score": 69,
+  "body": "body_c_sat_jpn_pl_scarlet_proto",
+  "score": 67,
   "hero_cat": "helmet",
   "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'clone'; helmet->helmet, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_masked, old score 69)"
  },
  "23": {
   "name": "STORMTROOPER (2017)",
@@ -232,22 +232,22 @@
  "24": {
   "name": "ARC TROOPER (2005)",
   "era": 3,
-  "body": "body_c_sat_usa_pl_silver_proto",
+  "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
   "score": 67,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'arc'; helmet->helmet, colour white"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_usa_pl_silver_proto, old score 67)"
  },
  "25": {
   "name": "SCOUT TROOPER (2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_silver_proto_neo",
-  "score": 67,
+  "body": "body_c_sat_ger_pl_purple_proto",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'scout trooper'; helmet->helmet, colour white"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_usa_pl_silver_proto_neo, old score 67)"
  },
  "26": {
   "name": "WAMPANOAG (1621)",
@@ -282,22 +282,22 @@
  "29": {
   "name": "B1 BATTLE DROID (2017)",
   "era": 3,
-  "body": "body_c_sat_scorestreak_pl_juggerbot_base_board_dst",
+  "body": "body_sat_pl_juggerbot_ai_guild",
   "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'b1'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_c_sat_scorestreak_pl_juggerbot_base_board_dst, old score 72)"
  },
  "30": {
   "name": "MAGNAGUARD (2005)",
   "era": 3,
-  "body": "body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst",
+  "body": "body_c_sat_scorestreak_pl_juggerbot_base",
   "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'magnaguard'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst, old score 72)"
  },
  "31": {
   "name": "WOOKIEE WARRIOR (2005)",
@@ -342,72 +342,72 @@
  "35": {
   "name": "NIKOLAI (PRIMIS, NO HAT)",
   "era": 1,
-  "body": "c_sat_zmb_cabin_zombie_hunter_male_bando",
-  "score": 69,
+  "body": "body_civ_me_male_1_1",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'nikolai'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_cabin_zombie_hunter_male_bando, old score 69)"
  },
  "36": {
   "name": "TAKEO (PRIMIS)",
   "era": 1,
-  "body": "c_sat_zmb_cabin_zombie_hunter_male_binoculars",
-  "score": 69,
+  "body": "body_c_sat_gbr_pl_grey_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'takeo'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_cabin_zombie_hunter_male_binoculars, old score 69)"
  },
  "37": {
   "name": "TAKEO (PRIMIS, NO HAT)",
   "era": 1,
-  "body": "c_sat_zmb_cabin_zombie_hunter_male_sack",
-  "score": 69,
+  "body": "body_c_jup_sp_hero_price_urban",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'takeo'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_cabin_zombie_hunter_male_sack, old score 69)"
  },
  "38": {
   "name": "DEMPSEY (ULTIMIS)",
   "era": 1,
-  "body": "c_sat_zmb_diner_zombie_male_cook",
-  "score": 69,
+  "body": "body_c_sat_phl_pl_maya_rogue_mld",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'dempsey'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_male_cook, old score 69)"
  },
  "39": {
   "name": "NIKOLAI (ULTIMIS)",
   "era": 1,
-  "body": "c_sat_zmb_diner_zombie_male_cook_2",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_carver_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'nikolai'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_male_cook_2, old score 69)"
  },
  "40": {
   "name": "RICHTOFEN (ULTIMIS)",
   "era": 1,
-  "body": "c_sat_zmb_diner_zombie_male_cook_thin",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'richtofen'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_male_cook_thin, old score 69)"
  },
  "41": {
   "name": "TAKEO (ULTIMIS)",
   "era": 1,
-  "body": "c_sat_zmb_diner_zombie_male_tanktop",
-  "score": 69,
+  "body": "body_c_t10_gbr_pl_stone_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'takeo'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_male_tanktop, old score 69)"
  },
  "42": {
   "name": "RUIN",
@@ -462,12 +462,12 @@
  "47": {
   "name": "CLONE TROOPER (2005)",
   "era": 3,
-  "body": "body_c_sat_usa_pl_white_proto",
-  "score": 67,
+  "body": "body_c_sat_rus_pl_magenta_proto",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'clone'; helmet->helmet, colour white"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_usa_pl_white_proto, old score 67)"
  },
  "48": {
   "name": "REBEL PILOT (2005)",
@@ -492,12 +492,12 @@
  "50": {
   "name": "SNOWTROOPER (2005)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_white",
-  "score": 72,
+  "body": "body_opforce_juggernaut_buttpads",
+  "score": 59,
   "hero_cat": "helmet",
   "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'snowtrooper'; helmet->heavy, colour white, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body c_sat_zmb_farm_zombie_overalls_male_heavy_white, old score 72)"
  },
  "51": {
   "name": "TUSKEN RAIDER (2005)",
@@ -522,12 +522,12 @@
  "53": {
   "name": "CLONE JET TROOPER (2005)",
   "era": 3,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_masked",
-  "score": 69,
+  "body": "body_opforce_juggernaut_neckguard",
+  "score": 59,
   "hero_cat": "helmet",
-  "body_cat": "helmet",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'clone'; helmet->helmet, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_masked, old score 69)"
  },
  "54": {
   "name": "CLONE TROOPER, PHASE I (2005)",
@@ -542,12 +542,12 @@
  "55": {
   "name": "HOTH REBEL TROOPER (2005)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_silver_proto",
-  "score": 67,
+  "body": "body_sp_opforce_aq_jugg_basebody",
+  "score": 59,
   "hero_cat": "helmet",
-  "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'rebel trooper'; helmet->helmet, colour white"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body body_c_sat_usa_pl_silver_proto, old score 67)"
  },
  "56": {
   "name": "SHOCK TROOPER (2005)",
@@ -562,12 +562,12 @@
  "57": {
   "name": "BOTHAN SPY (2005)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_overall_male_flannel",
-  "score": 69,
+  "body": "body_c_t10_npc_pilot_chopper",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'spy'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_overall_male_flannel, old score 69)"
  },
  "58": {
   "name": "AT-AT DRIVER (2005)",
@@ -582,12 +582,12 @@
  "59": {
   "name": "CLONE SHARPSHOOTER (2005)",
   "era": 3,
-  "body": "body_c_sat_usa_pl_silver_proto_neo",
-  "score": 67,
+  "body": "body_sp_opforce_aq_jugg_helmet",
+  "score": 59,
   "hero_cat": "helmet",
-  "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'clone'; helmet->helmet, colour white"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body body_c_sat_usa_pl_silver_proto_neo, old score 67)"
  },
  "60": {
   "name": "REBEL VANGUARD (2005)",
@@ -642,22 +642,22 @@
  "65": {
   "name": "RICHTOFEN (PRIMIS)",
   "era": 1,
-  "body": "c_sat_zmb_farm_zombie_overall_male_flannel_green",
-  "score": 69,
+  "body": "body_c_t10_phl_pl_maya_rogue",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'richtofen'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_overall_male_flannel_green, old score 69)"
  },
  "66": {
   "name": "NERO (SHADOWS)",
   "era": 1,
-  "body": "body_c_sat_usa_pl_black_bot",
-  "score": 60,
+  "body": "body_opforce_juggernaut_neutral",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "data has 'c-3po'; robot->robot, colour black"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_usa_pl_black_bot, old score 60)"
  },
  "67": {
   "name": "JESSICA (SHADOWS)",
@@ -772,12 +772,12 @@
  "78": {
   "name": "HAN SOLO (2005)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_overall_male_shirtless",
-  "score": 69,
+  "body": "body_c_t10_phl_pl_maya_rogue_mld",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'han solo'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_overall_male_shirtless, old score 69)"
  },
  "79": {
   "name": "PRINCESS LEIA (2005)",
@@ -802,12 +802,12 @@
  "81": {
   "name": "AAYLA SECURA (2005)",
   "era": 3,
-  "body": "c_sat_zmb_hornet_zombie_fem_kimono_masked",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_3",
+  "score": 52,
   "hero_cat": "robed",
-  "body_cat": "robed",
+  "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'aayla'; robed->robed, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->civilian; gender match; loads in Zombies (old body c_sat_zmb_hornet_zombie_fem_kimono_masked, old score 69)"
  },
  "82": {
   "name": "KI-ADI-MUNDI (2005)",
@@ -842,72 +842,72 @@
  "85": {
   "name": "B1 BATTLE DROID (2005)",
   "era": 3,
-  "body": "body_c_sat_scorestreak_pl_juggerbot_base_board_dst",
+  "body": "body_sat_pl_juggerbot_ai_guild",
   "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'b1'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_c_sat_scorestreak_pl_juggerbot_base_board_dst, old score 72)"
  },
  "86": {
   "name": "SUPER BATTLE DROID (2005)",
   "era": 3,
-  "body": "body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst",
-  "score": 72,
+  "body": "body_sp_opforce_aq_jugg_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'super battle'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst, old score 72)"
  },
  "87": {
   "name": "BOSS (REPUBLIC COMMANDO)",
   "era": 3,
-  "body": "c_sat_zmb_dlc2_zombie_hazmat_shirtless_green",
-  "score": 74,
+  "body": "body_sp_opforce_aq_jugg_qamis",
+  "score": 59,
   "hero_cat": "helmet",
-  "body_cat": "helmet",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'commando'; helmet->helmet, colour green, loads in Zombies"
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body c_sat_zmb_dlc2_zombie_hazmat_shirtless_green, old score 74)"
  },
  "88": {
   "name": "FIXER (REPUBLIC COMMANDO)",
   "era": 3,
-  "body": "c_sat_zmb_dlc2_zombie_hazmat_shirtless_green",
-  "score": 74,
+  "body": "body_c_sat_jpn_pl_scarlet_proto",
+  "score": 67,
   "hero_cat": "helmet",
   "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'commando'; helmet->helmet, colour green, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_sat_zmb_dlc2_zombie_hazmat_shirtless_green, old score 74)"
  },
  "89": {
   "name": "SCORCH (REPUBLIC COMMANDO)",
   "era": 3,
-  "body": "body_c_sat_mex_pl_green_proto",
+  "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
   "score": 67,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'commando'; helmet->helmet, colour green"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_mex_pl_green_proto, old score 67)"
  },
  "90": {
   "name": "SEV (REPUBLIC COMMANDO)",
   "era": 3,
-  "body": "c_sat_zmb_dlc2_zombie_hazmat_shirtless_green",
-  "score": 74,
+  "body": "body_c_sat_ger_pl_purple_proto",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'commando'; helmet->helmet, colour green, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_sat_zmb_dlc2_zombie_hazmat_shirtless_green, old score 74)"
  },
  "91": {
   "name": "CLONE TROOPER (REPUBLIC COMMANDO)",
   "era": 3,
-  "body": "body_c_sat_mex_pl_green_proto",
-  "score": 67,
+  "body": "body_c_sat_rus_pl_magenta_proto",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'clone'; helmet->helmet, colour green"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_mex_pl_green_proto, old score 67)"
  },
  "92": {
   "name": "TRANDOSHAN MERCENARY (REPUBLIC COMMANDO)",
@@ -1002,12 +1002,12 @@
  "101": {
   "name": "MON MOTHMA (JEDI OUTCAST)",
   "era": 6,
-  "body": "c_sat_zmb_hornet_zombie_fem_kimono_ripped",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_2",
+  "score": 52,
   "hero_cat": "robed",
-  "body_cat": "robed",
+  "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'jedi'; robed->robed, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->civilian; gender match; loads in Zombies (old body c_sat_zmb_hornet_zombie_fem_kimono_ripped, old score 69)"
  },
  "102": {
   "name": "REELO BARUK (JEDI OUTCAST)",
@@ -1102,12 +1102,12 @@
  "111": {
   "name": "MARA JADE (MYSTERIES OF THE SITH)",
   "era": 6,
-  "body": "c_sat_zmb_hornet_zombie_fem_kimono_ripped_black",
-  "score": 86,
+  "body": "body_civ_amsterdam_girl_3_3",
+  "score": 52,
   "hero_cat": "robed",
-  "body_cat": "robed",
+  "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'sith'; robed->robed, colour black, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->civilian; gender match; loads in Zombies (old body c_sat_zmb_hornet_zombie_fem_kimono_ripped_black, old score 86)"
  },
  "112": {
   "name": "KYLE KATARN (MYSTERIES OF THE SITH)",
@@ -1132,12 +1132,12 @@
  "114": {
   "name": "BASTILA SHAN (KOTOR)",
   "era": 2,
-  "body": "c_sat_zmb_hornet_zombie_male_kimono",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_2",
+  "score": 52,
   "hero_cat": "robed",
-  "body_cat": "robed",
+  "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'bastila'; robed->robed, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->civilian; gender match; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_kimono, old score 69)"
  },
  "115": {
   "name": "CARTH ONASI (KOTOR)",
@@ -1242,12 +1242,12 @@
  "125": {
   "name": "ADMIRAL SAUL KARATH (KOTOR)",
   "era": 2,
-  "body": "c_sat_zmb_farm_zombie_shirtless_male",
-  "score": 69,
+  "body": "body_c_t10_usa_pl_bravo_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'admiral'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_shirtless_male, old score 69)"
  },
  "126": {
   "name": "SITH TROOPER (KOTOR)",
@@ -1292,32 +1292,32 @@
  "130": {
   "name": "RAKGHOUL (KOTOR)",
   "era": 2,
-  "body": "c_sat_zmb_dlc2_zombie_male_bowling_open_brown",
-  "score": 94,
+  "body": "c_t10_zmb_ghoul_body",
+  "score": null,
   "hero_cat": "creature",
   "body_cat": "creature",
-  "zombies": true,
-  "reason": "name has 'rakghoul'; creature->creature, colour tan, gender match, loads in Zombies"
+  "zombies": null,
+  "reason": "map-safe creature (skins tool) override - body taken from characters.json; score not computed for this body; verify Zombies loading from the Forge pool on the PC"
  },
  "131": {
   "name": "JANGO FETT (BOUNTY HUNTER)",
   "era": 3,
-  "body": "body_c_sat_usa_pl_white_proto",
-  "score": 67,
+  "body": "body_opforce_juggernaut_buttpads",
+  "score": 59,
   "hero_cat": "helmet",
-  "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'hunter'; helmet->helmet, colour white"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body body_c_sat_usa_pl_white_proto, old score 67)"
  },
  "132": {
   "name": "ZAM WESELL (BOUNTY HUNTER)",
   "era": 3,
-  "body": "c_sat_zmb_diner_zombie_fem_heavy_flannel",
-  "score": 56,
+  "body": "body_opforce_juggernaut_neckguard",
+  "score": 54,
   "hero_cat": "helmet",
   "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'hunter'; helmet->heavy, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body c_sat_zmb_diner_zombie_fem_heavy_flannel, old score 56)"
  },
  "133": {
   "name": "MONTROSS (BOUNTY HUNTER)",
@@ -1402,22 +1402,22 @@
  "141": {
   "name": "SHAAK TI (FORCE UNLEASHED)",
   "era": 4,
-  "body": "c_sat_zmb_hornet_zombie_male_kimono_masked",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_3",
+  "score": 52,
   "hero_cat": "robed",
-  "body_cat": "robed",
+  "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'shaak ti'; robed->robed, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->civilian; gender match; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_kimono_masked, old score 69)"
  },
  "142": {
   "name": "DARTH VADER (FORCE UNLEASHED)",
   "era": 4,
-  "body": "c_sat_zmb_farm_zombie_overalls_male_heavy",
-  "score": 69,
+  "body": "body_opforce_juggernaut_neutral",
+  "score": 72,
   "hero_cat": "heavy",
   "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'darth vader'; heavy->heavy, gender match, loads in Zombies"
+  "reason": "bodies fix: heavy->heavy; loads in Zombies (old body c_sat_zmb_farm_zombie_overalls_male_heavy, old score 69)"
  },
  "143": {
   "name": "EMPEROR PALPATINE (FORCE UNLEASHED)",
@@ -1432,12 +1432,12 @@
  "144": {
   "name": "STORMTROOPER (FORCE UNLEASHED)",
   "era": 4,
-  "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_white",
-  "score": 72,
+  "body": "body_sp_opforce_aq_jugg_basebody",
+  "score": 59,
   "hero_cat": "helmet",
   "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'stormtrooper'; helmet->heavy, colour white, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body c_sat_zmb_farm_zombie_overalls_male_heavy_white, old score 72)"
  },
  "145": {
   "name": "JADEN KORR (JEDI ACADEMY)",
@@ -1522,12 +1522,12 @@
  "153": {
   "name": "BOBA FETT (JEDI ACADEMY)",
   "era": 6,
-  "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_brown",
-  "score": 72,
+  "body": "body_c_sat_usa_pl_amber_proto",
+  "score": 89,
   "hero_cat": "helmet",
-  "body_cat": "heavy",
+  "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'boba fett'; helmet->heavy, colour tan, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; colour tan; loads in Zombies (old body c_sat_zmb_farm_zombie_overalls_male_heavy_brown, old score 72)"
  },
  "154": {
   "name": "RAX JORIS (JEDI ACADEMY)",
@@ -1572,22 +1572,22 @@
  "158": {
   "name": "HK-47 (KOTOR II)",
   "era": 2,
-  "body": "body_c_sat_zmb_npc_pops_humanoid",
-  "score": 63,
+  "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+  "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'hk-47'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_c_sat_zmb_npc_pops_humanoid, old score 63)"
  },
  "159": {
   "name": "SITH TROOPER (KOTOR II)",
   "era": 2,
-  "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_yellow",
-  "score": 69,
+  "body": "body_sp_opforce_aq_jugg_helmet",
+  "score": 72,
   "hero_cat": "heavy",
   "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'sith trooper'; heavy->heavy, gender match, loads in Zombies"
+  "reason": "bodies fix: heavy->heavy; loads in Zombies (old body c_sat_zmb_farm_zombie_overalls_male_heavy_yellow, old score 69)"
  },
  "160": {
   "name": "DARTH MALAK (KOTOR II)",
@@ -1682,12 +1682,12 @@
  "169": {
   "name": "MANDALORE (KOTOR II)",
   "era": 2,
-  "body": "c_sat_zmb_dlc2_zombie_hazmat_1",
-  "score": 58,
+  "body": "body_c_sat_jpn_pl_scarlet_proto",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'mandalor'; helmet->helmet, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_sat_zmb_dlc2_zombie_hazmat_1, old score 58)"
  },
  "170": {
   "name": "THE DISCIPLE (KOTOR II)",
@@ -1762,12 +1762,12 @@
  "177": {
   "name": "MAKO (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_vip_pl_fukusama_proto",
-  "score": 50,
+  "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
+  "score": 60,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "data has 'hunter'; helmet->helmet"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_vip_pl_fukusama_proto, old score 50)"
  },
  "178": {
   "name": "TORIAN CADERA (SWTOR)",
@@ -1782,22 +1782,22 @@
  "179": {
   "name": "CORSO RIGGS (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_zombie_male_saloon_duster_1",
-  "score": 60,
+  "body": "body_c_t10_phl_pl_maya_rogue_mld",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'smuggler'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_saloon_duster_1, old score 60)"
  },
  "180": {
   "name": "RISHA DRAYEN (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_zombie_male_saloon_duster_red",
-  "score": 60,
+  "body": "body_c_t10_usa_pl_bravo_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'smuggler'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_saloon_duster_red, old score 60)"
  },
  "181": {
   "name": "ELARA DORNE (SWTOR)",
@@ -1882,22 +1882,22 @@
  "189": {
   "name": "IMPERIAL TROOPER (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_dlc2_zombie_hazmat_2",
-  "score": 58,
+  "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'trooper'; helmet->helmet, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_sat_zmb_dlc2_zombie_hazmat_2, old score 58)"
  },
  "190": {
   "name": "REPUBLIC TROOPER (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_dlc2_zombie_hazmat_shirtless",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_neckguard",
+  "score": 59,
   "hero_cat": "helmet",
-  "body_cat": "helmet",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'trooper'; helmet->helmet, loads in Zombies"
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body c_sat_zmb_dlc2_zombie_hazmat_shirtless, old score 58)"
  },
  "191": {
   "name": "REVANITE ZEALOT (SWTOR)",
@@ -1952,12 +1952,12 @@
  "196": {
   "name": "LANA BENIKO (SWTOR)",
   "era": 2,
-  "body": "c_t10_pl_base_female_viewlegs",
+  "body": "body_c_t10_usa_pl_carver_infiltration",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, gender match, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_pl_base_female_viewlegs, old score 60)"
  },
  "197": {
   "name": "DARTH MALGUS (SWTOR)",
@@ -2062,22 +2062,22 @@
  "207": {
   "name": "SHAE VIZLA (SWTOR)",
   "era": 2,
-  "body": "c_t10_pl_base_female_viewlegs",
+  "body": "body_ctsfo_2",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, gender match, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_pl_base_female_viewlegs, old score 60)"
  },
  "208": {
   "name": "STORMTROOPER (2005)",
   "era": 5,
-  "body": "c_sat_zmb_dlc3_zombie_light_armor_helmet",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_qamis",
+  "score": 59,
   "hero_cat": "helmet",
-  "body_cat": "helmet",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'stormtrooper'; helmet->helmet, loads in Zombies"
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body c_sat_zmb_dlc3_zombie_light_armor_helmet, old score 58)"
  },
  "209": {
   "name": "SCOUT TROOPER (2005)",
@@ -2092,32 +2092,32 @@
  "210": {
   "name": "IMPERIAL ENGINEER (2005)",
   "era": 5,
-  "body": "c_sat_ava_opforce_robot_guild_adv_body_2",
-  "score": 44,
+  "body": "body_sp_opforce_aq_jugg_basebody",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "data has 'b1'; robot->robot"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_ava_opforce_robot_guild_adv_body_2, old score 44)"
  },
  "211": {
   "name": "REBEL ENGINEER (2005)",
   "era": 5,
-  "body": "c_sat_ava_opforce_robot_guild_body_1",
-  "score": 44,
+  "body": "body_sp_opforce_aq_jugg_helmet",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "data has 'b1'; robot->robot"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_ava_opforce_robot_guild_body_1, old score 44)"
  },
  "212": {
   "name": "REBEL MARKSMAN (2005)",
   "era": 5,
-  "body": "c_sat_ava_opforce_robot_guild_body_1_ingame",
-  "score": 44,
+  "body": "body_sp_opforce_aq_jugg_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "data has 'b1'; robot->robot"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_ava_opforce_robot_guild_body_1_ingame, old score 44)"
  },
  "213": {
   "name": "CLONE ENGINEER (2005)",
@@ -2202,12 +2202,12 @@
  "221": {
   "name": "CHISS MERCENARY (JEDI ACADEMY)",
   "era": 6,
-  "body": "body_c_sat_usa_pl_amber_super",
-  "score": 67,
+  "body": "body_c_sat_usa_pl_amber_proto",
+  "score": 89,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'merc'; helmet->helmet, colour tan"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; colour tan; loads in Zombies (old body body_c_sat_usa_pl_amber_super, old score 67)"
  },
  "222": {
   "name": "LEGO STORMTROOPER (LEGO STAR WARS)",
@@ -2312,12 +2312,12 @@
  "232": {
   "name": "ADMIRAL DODONNA (KOTOR)",
   "era": 2,
-  "body": "c_sat_zmb_farm_zombie_shirtless_male_brown",
-  "score": 69,
+  "body": "body_c_t10_usa_pl_carver_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'admiral'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_shirtless_male_brown, old score 69)"
  },
  "233": {
   "name": "MASTER VANDAR (KOTOR)",
@@ -2412,12 +2412,12 @@
  "242": {
   "name": "FORCE ZOMBIE (KOTOR II)",
   "era": 2,
-  "body": "c_sat_zmb_cosmo_zombie_spacesuit_male_1",
-  "score": 78,
+  "body": "c_sat_zmb_zombie_toxic_body",
+  "score": null,
   "hero_cat": "creature",
   "body_cat": "creature",
-  "zombies": true,
-  "reason": "name has 'zombie'; creature->creature, gender match, loads in Zombies"
+  "zombies": null,
+  "reason": "map-safe creature (skins tool) override - body taken from characters.json; score not computed for this body; verify Zombies loading from the Forge pool on the PC"
  },
  "243": {
   "name": "EWOK (2005)",
@@ -2442,12 +2442,12 @@
  "245": {
   "name": "JEDI TEMPLE GUARD (2005)",
   "era": 3,
-  "body": "body_c_sat_zaf_pl_peach_proto",
-  "score": 67,
+  "body": "body_c_sat_usa_pl_amber_proto",
+  "score": 89,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'guard'; helmet->helmet, colour tan"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; colour tan; loads in Zombies (old body body_c_sat_zaf_pl_peach_proto, old score 67)"
  },
  "246": {
   "name": "NABOO GUARD (2005)",
@@ -2492,12 +2492,12 @@
  "250": {
   "name": "WAMPA (2005)",
   "era": 5,
-  "body": "c_sat_zmb_dlc2_zombie_male_hawaiian",
-  "score": 78,
+  "body": "c_sat_zmb_zombie_frost",
+  "score": null,
   "hero_cat": "creature",
   "body_cat": "creature",
-  "zombies": true,
-  "reason": "name has 'wampa'; creature->creature, gender match, loads in Zombies"
+  "zombies": null,
+  "reason": "map-safe creature (skins tool) override - body taken from characters.json; score not computed for this body; verify Zombies loading from the Forge pool on the PC"
  },
  "251": {
   "name": "KASHYYYK WOOKIEE WARRIOR (2005)",
@@ -2532,22 +2532,22 @@
  "254": {
   "name": "R2-D2 (2005)",
   "era": 5,
-  "body": "body_c_sat_scorestreak_pl_juggerbot_base_board_dst",
+  "body": "body_sat_pl_juggerbot_ai_guild",
   "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'r2-'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_c_sat_scorestreak_pl_juggerbot_base_board_dst, old score 72)"
  },
  "255": {
   "name": "IMPERIAL PROBE DROID (2005)",
   "era": 5,
-  "body": "body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst",
+  "body": "body_c_sat_scorestreak_pl_juggerbot_base",
   "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'probe'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst, old score 72)"
  },
  "256": {
   "name": "DROIDEKA (2005)",
@@ -2572,12 +2572,12 @@
  "258": {
   "name": "AT-AT COMMANDER (2005)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_shirtless_male_jeans",
-  "score": 69,
+  "body": "body_ctsfo_2",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'commander'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_shirtless_male_jeans, old score 69)"
  },
  "259": {
   "name": "HOTH REBEL MARKSMAN (2005)",
@@ -2612,12 +2612,12 @@
  "262": {
   "name": "DARTH VADER (FORCE UNLEASHED II)",
   "era": 4,
-  "body": "c_sat_zmb_zombie_male_mechanic_heavy",
-  "score": 69,
+  "body": "body_opforce_juggernaut_buttpads",
+  "score": 72,
   "hero_cat": "heavy",
   "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'darth vader'; heavy->heavy, gender match, loads in Zombies"
+  "reason": "bodies fix: heavy->heavy; loads in Zombies (old body c_sat_zmb_zombie_male_mechanic_heavy, old score 69)"
  },
  "263": {
   "name": "RAHM KOTA (FORCE UNLEASHED II)",
@@ -2912,12 +2912,12 @@
  "292": {
   "name": "MAGNAGUARD (REPUBLIC HEROES)",
   "era": 3,
-  "body": "c_sat_zmb_galileo_drone",
-  "score": 58,
+  "body": "body_sat_pl_juggerbot_ai_guild",
+  "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'magnaguard'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body c_sat_zmb_galileo_drone, old score 58)"
  },
  "293": {
   "name": "BOSSK (DARK FORCES II)",
@@ -2972,22 +2972,22 @@
  "298": {
   "name": "REBEL MARKSMAN (2004)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_saloon_shirtless",
-  "score": 60,
+  "body": "body_mp_default",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'spy'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_saloon_shirtless, old score 60)"
  },
  "299": {
   "name": "HOTH REBEL MARKSMAN (2004)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_technician_shirtless",
+  "body": "body_civ_me_male_1_1",
   "score": 60,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "data has 'spy'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_zombie_male_technician_shirtless, old score 60)"
  },
  "300": {
   "name": "REBEL PILOT (2004)",
@@ -3042,12 +3042,12 @@
  "305": {
   "name": "AT-AT DRIVER (2004)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_gray_proto",
-  "score": 50,
+  "body": "body_c_sat_ger_pl_purple_proto",
+  "score": 60,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "data has 'pilot'; helmet->helmet"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_usa_pl_gray_proto, old score 50)"
  },
  "306": {
   "name": "AT-ST PILOT (2004)",
@@ -3222,12 +3222,12 @@
  "323": {
   "name": "AKAAVI SPAR (SWTOR)",
   "era": 2,
-  "body": "c_t10_zmb_zombie_male_technician",
-  "score": 60,
+  "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'smuggler'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_t10_zmb_zombie_male_technician, old score 60)"
  },
  "324": {
   "name": "GUSS TUNO (SWTOR)",
@@ -3322,12 +3322,12 @@
  "333": {
   "name": "RAINA TEMPLE (SWTOR)",
   "era": 2,
-  "body": "c_t10_zmb_zombie_male_technician_shirtless",
-  "score": 60,
+  "body": "body_c_t10_gbr_pl_grey_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'spy'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_t10_zmb_zombie_male_technician_shirtless, old score 60)"
  },
  "334": {
   "name": "NICO OKARR (SWTOR)",
@@ -3382,52 +3382,52 @@
  "339": {
   "name": "GRAND MOFF KILRAN (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_farm_zombie_suspenders_male_body",
-  "score": 69,
+  "body": "body_mp_default",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'grand'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_suspenders_male_body, old score 69)"
  },
  "340": {
   "name": "TOL BRAGA (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_scarab_zombie_male_hood_brown",
+  "body": "body_c_sat_rus_pl_weaver_rogue",
   "score": 60,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "data has 'jedi'; robed->robed, colour tan, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_scarab_zombie_male_hood_brown, old score 60)"
  },
  "341": {
   "name": "NOMEN KARR (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_shade_eyeball_dish",
+  "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
   "score": 60,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "data has 'sith'; robed->robed, colour black, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_shade_eyeball_dish, old score 60)"
  },
  "342": {
   "name": "DARTH ARKOUS (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_shade_dark",
-  "score": 74,
+  "body": "body_c_sat_rus_pl_weaver_rogue",
+  "score": 72,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "name has 'darth'; robed->robed, colour black, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_shade_dark, old score 74)"
  },
  "343": {
   "name": "VALKORION (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_shade_eyeball",
-  "score": 74,
+  "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+  "score": 72,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "name has 'valkorion'; robed->robed, colour black, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_shade_eyeball, old score 74)"
  },
  "344": {
   "name": "DREAD MASTER BRONTES (SWTOR)",
@@ -3462,82 +3462,82 @@
  "347": {
   "name": "KHEM VAL (SWTOR)",
   "era": 2,
-  "body": "c_sat_ava_opforce_robot_guild_body_1_rozar",
-  "score": 40,
+  "body": "body_sp_opforce_aq_jugg_qamis",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "data has 'droid'; robot->robot"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_ava_opforce_robot_guild_body_1_rozar, old score 40)"
  },
  "348": {
   "name": "HK-51 (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_galileo_drone_fx_holo",
-  "score": 58,
+  "body": "body_opforce_juggernaut_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'hk-5'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_galileo_drone_fx_holo, old score 58)"
  },
  "349": {
   "name": "SCORPIO (SWTOR)",
   "era": 2,
-  "body": "c_sat_gbl_ability_robot_jsoc_body_1",
-  "score": 44,
+  "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+  "score": 60,
   "hero_cat": "robot",
   "body_cat": "robot",
-  "zombies": false,
-  "reason": "data has 'droid'; robot->robot"
+  "zombies": true,
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body c_sat_gbl_ability_robot_jsoc_body_1, old score 44)"
  },
  "350": {
   "name": "BOWDAAR (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_galileo_drone",
-  "score": 58,
+  "body": "body_sat_pl_juggerbot_ai_guild",
+  "score": 60,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "data has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body c_sat_zmb_galileo_drone, old score 58)"
  },
  "351": {
   "name": "M1-4X (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_galileo_drone_fx_holo",
-  "score": 58,
+  "body": "body_opforce_juggernaut_buttpads",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "data has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_galileo_drone_fx_holo, old score 58)"
  },
  "352": {
   "name": "T7-O1 (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_galileo_drone_mq_prototype",
-  "score": 58,
+  "body": "body_opforce_juggernaut_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "data has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_galileo_drone_mq_prototype, old score 58)"
  },
  "353": {
   "name": "BROONMARK (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_galileo_drone_no_scripable",
-  "score": 58,
+  "body": "body_opforce_juggernaut_neutral",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "data has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_galileo_drone_no_scripable, old score 58)"
  },
  "354": {
   "name": "BLIZZ (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_hermes_humanoid_body",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_basebody",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "data has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_hermes_humanoid_body, old score 58)"
  },
  "355": {
   "name": "TREEK (SWTOR)",
@@ -3552,12 +3552,12 @@
  "356": {
   "name": "HK-55 (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_galileo_drone_mq_prototype",
-  "score": 58,
+  "body": "body_opforce_juggernaut_neutral",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'hk-5'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_galileo_drone_mq_prototype, old score 58)"
  },
  "357": {
   "name": "TALOS DRELLIK (SWTOR)",
@@ -3572,12 +3572,12 @@
  "358": {
   "name": "VECTOR HYLLUS (SWTOR)",
   "era": 2,
-  "body": "body_usmc_ar_invisible",
+  "body": "body_c_sat_gbr_pl_grey_sable",
   "score": 59,
   "hero_cat": "civilian",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'spy'; civilian->operator, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body body_usmc_ar_invisible, old score 59)"
  },
  "359": {
   "name": "VITIATE (SWTOR)",
@@ -3642,12 +3642,12 @@
  "365": {
   "name": "LEONTYNE SARESH (SWTOR)",
   "era": 2,
-  "body": "c_t10_pl_base_male_viewlegs",
+  "body": "body_c_jup_sp_hero_price_urban",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, gender match, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_pl_base_male_viewlegs, old score 60)"
  },
  "366": {
   "name": "DARTH RAVAGE (SWTOR)",
@@ -3672,22 +3672,22 @@
  "368": {
   "name": "HAN SOLO (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener",
-  "score": 69,
+  "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'han solo'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener, old score 69)"
  },
  "369": {
   "name": "LEIA ORGANA (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_cabin_zombie_hiker_fem_pack_body",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_2",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'leia'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_cabin_zombie_hiker_fem_pack_body, old score 69)"
  },
  "370": {
   "name": "BOBA FETT (BATTLEFRONT II 2017)",
@@ -3742,12 +3742,12 @@
  "375": {
   "name": "GENERAL GRIEVOUS (BATTLEFRONT II 2017)",
   "era": 3,
-  "body": "c_sat_zmb_galileo_drone_no_scripable",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_basebody",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'grievous'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_galileo_drone_no_scripable, old score 58)"
  },
  "376": {
   "name": "COUNT DOOKU (BATTLEFRONT II 2017)",
@@ -3782,42 +3782,42 @@
  "379": {
   "name": "FINN (BATTLEFRONT II 2017)",
   "era": 7,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_blue_ripped",
-  "score": 69,
+  "body": "body_c_t10_gbr_pl_grey_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'finn'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_blue_ripped, old score 69)"
  },
  "380": {
   "name": "CAPTAIN PHASMA (BATTLEFRONT II 2017)",
   "era": 7,
-  "body": "c_sat_zmb_diner_zombie_fem_waitress_heavy",
-  "score": 56,
+  "body": "body_c_sat_ger_pl_purple_proto",
+  "score": 68,
   "hero_cat": "helmet",
-  "body_cat": "heavy",
+  "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'phasma'; helmet->heavy, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_sat_zmb_diner_zombie_fem_waitress_heavy, old score 56)"
  },
  "381": {
   "name": "IDEN VERSIO (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_t10_pl_base_female_viewlegs",
+  "body": "body_c_sat_phl_pl_maya_rogue_mld",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, gender match, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_pl_base_female_viewlegs, old score 60)"
  },
  "382": {
   "name": "LANDO CALRISSIAN (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_green",
-  "score": 69,
+  "body": "body_civ_me_male_1_1",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'lando'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_green, old score 69)"
  },
  "383": {
   "name": "BOSSK (BATTLEFRONT II 2017)",
@@ -3852,22 +3852,22 @@
  "386": {
   "name": "ARC TROOPER (BATTLEFRONT II 2017)",
   "era": 3,
-  "body": "body_c_sat_usa_pl_silver_proto",
-  "score": 67,
+  "body": "body_c_sat_rus_pl_magenta_proto",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'arc'; helmet->helmet, colour white"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_usa_pl_silver_proto, old score 67)"
  },
  "387": {
   "name": "FIRST ORDER STORMTROOPER (BATTLEFRONT II 2017)",
   "era": 7,
-  "body": "body_c_sat_usa_pl_silver_proto_neo",
-  "score": 67,
+  "body": "body_sp_opforce_aq_jugg_helmet",
+  "score": 59,
   "hero_cat": "helmet",
-  "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'stormtrooper'; helmet->helmet, colour white"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body body_c_sat_usa_pl_silver_proto_neo, old score 67)"
  },
  "388": {
   "name": "SITH TROOPER (BATTLEFRONT II 2017)",
@@ -3882,22 +3882,22 @@
  "389": {
   "name": "SNOWTROOPER (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_white_proto",
-  "score": 67,
+  "body": "body_sp_opforce_aq_jugg_neckguard",
+  "score": 59,
   "hero_cat": "helmet",
-  "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'snowtrooper'; helmet->helmet, colour white"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body body_c_sat_usa_pl_white_proto, old score 67)"
  },
  "390": {
   "name": "CLONE COMMANDO (BATTLEFRONT II 2017)",
   "era": 3,
-  "body": "c_sat_zmb_dlc2_zombie_hazmat_shirtless_green",
-  "score": 74,
+  "body": "body_sp_opforce_aq_jugg_qamis",
+  "score": 59,
   "hero_cat": "helmet",
-  "body_cat": "helmet",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'clone'; helmet->helmet, colour green, loads in Zombies"
+  "reason": "bodies fix: helmet->heavy; loads in Zombies (old body c_sat_zmb_dlc2_zombie_hazmat_shirtless_green, old score 74)"
  },
  "391": {
   "name": "WOOKIEE WARRIOR (BATTLEFRONT II 2017)",
@@ -3912,92 +3912,92 @@
  "392": {
   "name": "R5-D4 (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_npc_diana_humanoid_fb",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_helmet",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "data has 'astromech'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_npc_diana_humanoid_fb, old score 58)"
  },
  "393": {
   "name": "R2-D2 (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_hermes_humanoid_body",
-  "score": 58,
+  "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+  "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'r2-'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body c_sat_zmb_hermes_humanoid_body, old score 58)"
  },
  "394": {
   "name": "GNK POWER DROID (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_npc_diana_humanoid_fb",
-  "score": 58,
+  "body": "body_sat_pl_juggerbot_ai_guild",
+  "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'gnk'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body c_sat_zmb_npc_diana_humanoid_fb, old score 58)"
  },
  "395": {
   "name": "BB-8 (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_npc_diana_humanoid_powerup",
-  "score": 58,
+  "body": "body_opforce_juggernaut_buttpads",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'bb-8'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_npc_diana_humanoid_powerup, old score 58)"
  },
  "396": {
   "name": "BB-9E (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_npc_diana_humanoid_powerup",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "data has 'astromech'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_npc_diana_humanoid_powerup, old score 58)"
  },
  "397": {
   "name": "DEL MEEKO (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_silver_proto_neo",
+  "body": "body_c_sat_rus_pl_magenta_proto",
   "score": 60,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "data has 'stormtrooper'; helmet->helmet, colour white"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_usa_pl_silver_proto_neo, old score 60)"
  },
  "398": {
   "name": "GIDEON HASK (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_cosmo_zombie_technician_blue",
-  "score": 58,
+  "body": "body_c_sat_usa_pl_carver_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'officer'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_cosmo_zombie_technician_blue, old score 58)"
  },
  "399": {
   "name": "ZAY VERSIO (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_scarab_zombie_fem_dress_rope",
-  "score": 58,
-  "hero_cat": "operator",
-  "body_cat": "civilian",
-  "zombies": true,
-  "reason": "no keyword hit: default operator; operator->civilian, gender match, loads in Zombies"
- },
- "400": {
-  "name": "SHRIV SUURGAV (BATTLEFRONT II 2017)",
-  "era": 5,
-  "body": "c_t10_usa_pl_poodle_turd_gem_blue",
+  "body": "body_c_sat_usa_pl_carver_infiltration_clean",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_sat_zmb_scarab_zombie_fem_dress_rope, old score 58)"
+ },
+ "400": {
+  "name": "SHRIV SUURGAV (BATTLEFRONT II 2017)",
+  "era": 5,
+  "body": "body_c_sat_usa_pl_jack_base",
+  "score": 60,
+  "hero_cat": "operator",
+  "body_cat": "operator",
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_usa_pl_poodle_turd_gem_blue, old score 60)"
  },
  "401": {
   "name": "IMPERIAL OFFICER (BATTLEFRONT II 2017)",
@@ -4012,12 +4012,12 @@
  "402": {
   "name": "ISB AGENT (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_ripped",
-  "score": 69,
+  "body": "body_c_sat_gbr_pl_grey_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'agent'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_ripped, old score 69)"
  },
  "403": {
   "name": "ALDERAAN HONOR GUARD (BATTLEFRONT II 2017)",
@@ -4052,12 +4052,12 @@
  "406": {
   "name": "RESISTANCE SPY (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_yellow_ripped",
-  "score": 69,
+  "body": "body_c_jup_sp_hero_price_urban",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'spy'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_yellow_ripped, old score 69)"
  },
  "407": {
   "name": "GUNNER (BATTLEFRONT II 2017)",
@@ -4072,32 +4072,32 @@
  "408": {
   "name": "GLEB (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_t10_usa_pl_poodle_turd_gem_pink",
+  "body": "body_c_sat_usa_pl_jill_base",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_usa_pl_poodle_turd_gem_pink, old score 60)"
  },
  "409": {
   "name": "C-3PO (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_chn_pl_gold_droid",
-  "score": 67,
+  "body": "body_opforce_juggernaut_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "name has 'c-3po'; robot->robot, colour gold"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_chn_pl_gold_droid, old score 67)"
  },
  "410": {
   "name": "FIRST ORDER JUMP TROOPER (BATTLEFRONT II 2017)",
   "era": 7,
-  "body": "c_sat_zmb_dlc2_zombie_hazmat_1",
-  "score": 58,
+  "body": "body_c_sat_jpn_pl_scarlet_proto",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'trooper'; helmet->helmet, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_sat_zmb_dlc2_zombie_hazmat_1, old score 58)"
  },
  "411": {
   "name": "GAMORREAN GUARD (BATTLEFRONT II 2017)",
@@ -4122,12 +4122,12 @@
  "413": {
   "name": "KAMINOAN (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_t10_usa_pl_poodle_turd_gem_blue",
+  "body": "body_c_t10_gbr_pl_stone_sable",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, colour blue, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_usa_pl_poodle_turd_gem_blue, old score 60)"
  },
  "414": {
   "name": "EWOK (BATTLEFRONT II 2017)",
@@ -4142,12 +4142,12 @@
  "415": {
   "name": "FIRST ORDER FLAMETROOPER (BATTLEFRONT II 2017)",
   "era": 7,
-  "body": "c_sat_zmb_dlc2_zombie_hazmat_2",
-  "score": 58,
+  "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'trooper'; helmet->helmet, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_sat_zmb_dlc2_zombie_hazmat_2, old score 58)"
  },
  "416": {
   "name": "FIRST ORDER SNOWTROOPER (BATTLEFRONT II 2017)",
@@ -4162,12 +4162,12 @@
  "417": {
   "name": "DARTH VADER (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_overalls_male_heavy",
-  "score": 69,
+  "body": "body_opforce_juggernaut_neutral",
+  "score": 72,
   "hero_cat": "heavy",
   "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'darth vader'; heavy->heavy, gender match, loads in Zombies"
+  "reason": "bodies fix: heavy->heavy; loads in Zombies (old body c_sat_zmb_farm_zombie_overalls_male_heavy, old score 69)"
  },
  "418": {
   "name": "YODA (LEGO)",
@@ -4222,22 +4222,22 @@
  "423": {
   "name": "HAN SOLO (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_scarab_zombie_male_shirtless",
-  "score": 69,
+  "body": "body_c_sat_phl_pl_maya_rogue_mld",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'han solo'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_scarab_zombie_male_shirtless, old score 69)"
  },
  "424": {
   "name": "PRINCESS LEIA (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_diner_zombie_fem_patron",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_3",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'princess'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_diner_zombie_fem_patron, old score 69)"
  },
  "425": {
   "name": "OBI-WAN KENOBI (LEGO)",
@@ -4292,12 +4292,12 @@
  "430": {
   "name": "C-3PO (LEGO)",
   "era": 5,
-  "body": "body_c_sat_chn_pl_gold_droid",
-  "score": 67,
+  "body": "body_sp_opforce_aq_jugg_basebody",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "name has 'c-3po'; robot->robot, colour gold"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_chn_pl_gold_droid, old score 67)"
  },
  "431": {
   "name": "JANGO FETT (LEGO)",
@@ -4332,12 +4332,12 @@
  "434": {
   "name": "LANDO CALRISSIAN (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_mechanic_sleeveless",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_carver_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'lando'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_mechanic_sleeveless, old score 69)"
  },
  "435": {
   "name": "ADMIRAL ACKBAR (LEGO)",
@@ -4402,12 +4402,12 @@
  "441": {
   "name": "GENERAL VEERS (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_saloon_blacksmith_1",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'general'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_saloon_blacksmith_1, old score 69)"
  },
  "442": {
   "name": "GRAND MOFF TARKIN (LEGO)",
@@ -4422,12 +4422,12 @@
  "443": {
   "name": "IMPERIAL ROYAL GUARD (LEGO)",
   "era": 5,
-  "body": "body_c_sat_jpn_pl_scarlet_super",
-  "score": 67,
+  "body": "body_c_sat_jpn_pl_scarlet_proto",
+  "score": 89,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'guard'; helmet->helmet, colour red"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; colour red; loads in Zombies (old body body_c_sat_jpn_pl_scarlet_super, old score 67)"
  },
  "444": {
   "name": "WICKET THE EWOK (LEGO)",
@@ -4462,22 +4462,22 @@
  "447": {
   "name": "BIB FORTUNA (LEGO)",
   "era": 5,
-  "body": "c_t10_usa_pl_poodle_turd_gem_purple",
+  "body": "body_c_t10_npc_pilot_chopper",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_usa_pl_poodle_turd_gem_purple, old score 60)"
  },
  "448": {
   "name": "SANDTROOPER (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_brown",
-  "score": 72,
+  "body": "body_c_sat_usa_pl_amber_proto",
+  "score": 89,
   "hero_cat": "helmet",
-  "body_cat": "heavy",
+  "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'sandtrooper'; helmet->heavy, colour tan, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; colour tan; loads in Zombies (old body c_sat_zmb_farm_zombie_overalls_male_heavy_brown, old score 72)"
  },
  "449": {
   "name": "SCOUT TROOPER (LEGO)",
@@ -4502,12 +4502,12 @@
  "451": {
   "name": "HAN SOLO, HOTH (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_saloon_blacksmith_2",
-  "score": 69,
+  "body": "body_c_t10_gbr_pl_stone_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'han solo'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_saloon_blacksmith_2, old score 69)"
  },
  "452": {
   "name": "NIEN NUNB (LEGO)",
@@ -4602,12 +4602,12 @@
  "461": {
   "name": "PADME AMIDALA (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_diner_zombie_fem_patron_tanktop",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_2",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'padme'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_diner_zombie_fem_patron_tanktop, old score 69)"
  },
  "462": {
   "name": "IMPERIAL OFFICER (LEGO)",
@@ -4622,12 +4622,12 @@
  "463": {
   "name": "LOBOT (LEGO)",
   "era": 5,
-  "body": "c_t10_usa_pl_poodle_turd_gem_red",
+  "body": "body_c_t10_phl_pl_maya_rogue",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_usa_pl_poodle_turd_gem_red, old score 60)"
  },
  "464": {
   "name": "ZAM WESELL (LEGO)",
@@ -4672,22 +4672,22 @@
  "468": {
   "name": "CAPTAIN PANAKA (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_saloon_duster_1",
-  "score": 69,
+  "body": "body_c_t10_npc_pilot_chopper",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'captain'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_saloon_duster_1, old score 69)"
  },
  "469": {
   "name": "NABOO ROYAL GUARD (LEGO)",
   "era": 5,
-  "body": "body_c_sat_nzl_pl_rose_proto",
-  "score": 67,
+  "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
+  "score": 89,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'guard'; helmet->helmet, colour red"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; colour red; loads in Zombies (old body body_c_sat_nzl_pl_rose_proto, old score 67)"
  },
  "470": {
   "name": "SHAAK TI (LEGO)",
@@ -4712,22 +4712,22 @@
  "472": {
   "name": "IG-88 (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_npc_pops_humanoid_powerup",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_helmet",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'ig-8'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_npc_pops_humanoid_powerup, old score 58)"
  },
  "473": {
   "name": "2-1B MEDICAL DROID (LEGO)",
   "era": 5,
-  "body": "body_c_sat_zmb_npc_pops_humanoid",
-  "score": 63,
+  "body": "body_sp_opforce_aq_jugg_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_zmb_npc_pops_humanoid, old score 63)"
  },
  "474": {
   "name": "BATTLE DROID (LEGO)",
@@ -4742,22 +4742,22 @@
  "475": {
   "name": "SUPER BATTLE DROID (LEGO)",
   "era": 3,
-  "body": "body_c_sat_scorestreak_pl_juggerbot_base_board_dst",
-  "score": 72,
+  "body": "body_sp_opforce_aq_jugg_qamis",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'super battle'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_scorestreak_pl_juggerbot_base_board_dst, old score 72)"
  },
  "476": {
   "name": "R2-D2 (LEGO)",
   "era": 5,
-  "body": "body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst",
+  "body": "body_c_sat_scorestreak_pl_juggerbot_base",
   "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'r2-'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst, old score 72)"
  },
  "477": {
   "name": "TYBER ZANN (FORCES OF CORRUPTION)",
@@ -4802,32 +4802,32 @@
  "481": {
   "name": "DARK TROOPER PHASE I (FORCES OF CORRUPTION)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_black_bot",
-  "score": 67,
+  "body": "body_sat_pl_juggerbot_ai_guild",
+  "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
-  "zombies": false,
-  "reason": "name has 'dark trooper'; robot->robot, colour black"
+  "zombies": true,
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_c_sat_usa_pl_black_bot, old score 67)"
  },
  "482": {
   "name": "DARK TROOPER PHASE II (FORCES OF CORRUPTION)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_black_bot",
-  "score": 67,
+  "body": "body_opforce_juggernaut_buttpads",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "name has 'dark trooper'; robot->robot, colour black"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_usa_pl_black_bot, old score 67)"
  },
  "483": {
   "name": "DARK TROOPER PHASE III (FORCES OF CORRUPTION)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_black_bot",
-  "score": 67,
+  "body": "body_opforce_juggernaut_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "name has 'dark trooper'; robot->robot, colour black"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_usa_pl_black_bot, old score 67)"
  },
  "484": {
   "name": "BOSSK (FORCES OF CORRUPTION)",
@@ -4942,12 +4942,12 @@
  "495": {
   "name": "DARTH VADER (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_yellow",
-  "score": 69,
+  "body": "body_opforce_juggernaut_neutral",
+  "score": 72,
   "hero_cat": "heavy",
   "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'darth vader'; heavy->heavy, gender match, loads in Zombies"
+  "reason": "bodies fix: heavy->heavy; loads in Zombies (old body c_sat_zmb_farm_zombie_overalls_male_heavy_yellow, old score 69)"
  },
  "496": {
   "name": "EMPEROR PALPATINE (EMPIRE AT WAR)",
@@ -4972,12 +4972,12 @@
  "498": {
   "name": "HAN SOLO (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_saloon_duster_red",
-  "score": 69,
+  "body": "body_c_t10_phl_pl_maya_rogue",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'han solo'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_saloon_duster_red, old score 69)"
  },
  "499": {
   "name": "CHEWBACCA (EMPIRE AT WAR)",
@@ -5022,12 +5022,12 @@
  "503": {
   "name": "PRINCESS LEIA (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_sat_zmb_diner_zombie_fem_patron_tanktop_blue",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_3",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'princess'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_diner_zombie_fem_patron_tanktop_blue, old score 69)"
  },
  "504": {
   "name": "YODA (FORCES OF CORRUPTION)",
@@ -5082,12 +5082,12 @@
  "509": {
   "name": "IMPERIAL ROYAL GUARD (EMPIRE AT WAR)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_maroon_mask",
-  "score": 67,
+  "body": "body_c_sat_jpn_pl_scarlet_proto",
+  "score": 89,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'guard'; helmet->helmet, colour red"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; colour red; loads in Zombies (old body body_c_sat_usa_pl_maroon_mask, old score 67)"
  },
  "510": {
   "name": "SCOUT TROOPER (EMPIRE AT WAR)",
@@ -5102,12 +5102,12 @@
  "511": {
   "name": "IMPERIAL FIELD COMMANDER (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_saloon_shirtless",
-  "score": 69,
+  "body": "body_c_t10_phl_pl_maya_rogue_mld",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'commander'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_saloon_shirtless, old score 69)"
  },
  "512": {
   "name": "REBEL INFANTRY (EMPIRE AT WAR)",
@@ -5152,22 +5152,22 @@
  "516": {
   "name": "REBEL FIELD COMMANDER (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_technician_shirtless",
-  "score": 69,
+  "body": "body_c_t10_usa_pl_bravo_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'commander'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_technician_shirtless, old score 69)"
  },
  "517": {
   "name": "C-3PO (EMPIRE AT WAR)",
   "era": 5,
-  "body": "body_c_sat_chn_pl_gold_droid",
-  "score": 67,
+  "body": "body_sp_opforce_aq_jugg_basebody",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "name has 'c-3po'; robot->robot, colour gold"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_chn_pl_gold_droid, old score 67)"
  },
  "518": {
   "name": "NOGHRI ASSASSIN (FORCES OF CORRUPTION)",
@@ -5192,12 +5192,12 @@
  "520": {
   "name": "BOTHAN CIVILIAN (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_t10_zmb_zombie_male_technician",
-  "score": 69,
+  "body": "body_c_t10_usa_pl_carver_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'civilian'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_t10_zmb_zombie_male_technician, old score 69)"
  },
  "521": {
   "name": "EWOK HUNTER (EMPIRE AT WAR)",
@@ -5242,12 +5242,12 @@
  "525": {
   "name": "SULLUSTAN CIVILIAN (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_t10_zmb_zombie_male_technician_shirtless",
-  "score": 69,
+  "body": "body_ctsfo_2",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'civilian'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_t10_zmb_zombie_male_technician_shirtless, old score 69)"
  },
  "526": {
   "name": "MON CALAMARI CIVILIAN (EMPIRE AT WAR)",
@@ -5262,12 +5262,12 @@
  "527": {
   "name": "TWILEK CIVILIAN (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_t10_pl_base_male_viewlegs",
-  "score": 64,
+  "body": "body_mp_default",
+  "score": 59,
   "hero_cat": "civilian",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'civilian'; civilian->operator, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_t10_pl_base_male_viewlegs, old score 64)"
  },
  "528": {
   "name": "TUSKEN RAIDER (EMPIRE AT WAR)",
@@ -5312,42 +5312,42 @@
  "532": {
   "name": "DESERT CIVILIAN (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_brown",
-  "score": 86,
+  "body": "body_civ_me_male_1_1",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'civilian'; civilian->civilian, colour tan, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_brown, old score 86)"
  },
  "533": {
   "name": "SNOW CIVILIAN (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_sat_zmb_cabin_zombie_hunter_male_bando",
-  "score": 69,
+  "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+  "score": 53,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'civilian'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_cabin_zombie_hunter_male_bando, old score 69)"
  },
  "534": {
   "name": "SWAMP CIVILIAN (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_sat_zmb_cabin_zombie_hunter_male_binoculars",
-  "score": 69,
+  "body": "body_c_t10_gbr_pl_grey_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'civilian'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_cabin_zombie_hunter_male_binoculars, old score 69)"
  },
  "535": {
   "name": "PIRATE SOLDIER (EMPIRE AT WAR)",
   "era": 5,
-  "body": "c_t10_zmb_triton_bicep_armor_lt",
-  "score": 58,
+  "body": "body_c_sat_ger_pl_purple_proto",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'soldier'; helmet->helmet, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_t10_zmb_triton_bicep_armor_lt, old score 58)"
  },
  "536": {
   "name": "WOOKIEE WARRIOR (EMPIRE AT WAR)",
@@ -5372,52 +5372,52 @@
  "538": {
   "name": "KAI ZYKKEN (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_diner_zombie_patron_flannel",
-  "score": 58,
+  "body": "body_c_t10_phl_pl_maya_rogue_mld",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'scoundrel'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_patron_flannel, old score 58)"
  },
  "539": {
   "name": "MASTER RANIAH (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_zombie_male_technician_shirtless_tan",
-  "score": 54,
+  "body": "body_c_sat_rus_pl_weaver_rogue",
+  "score": 72,
   "hero_cat": "robed",
-  "body_cat": "civilian",
+  "body_cat": "robed",
   "zombies": true,
-  "reason": "name has 'master'; robed->civilian, colour tan, gender match, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_zombie_male_technician_shirtless_tan, old score 54)"
  },
  "540": {
   "name": "EMPEROR'S GUARD (SWTOR)",
   "era": 2,
-  "body": "c_t10_zmb_triton_bicep_armor_rt",
-  "score": 58,
+  "body": "body_c_sat_rus_pl_magenta_proto",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'guard'; helmet->helmet, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_t10_zmb_triton_bicep_armor_rt, old score 58)"
  },
  "541": {
   "name": "ADMIRAL AYGO (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_cabin_zombie_hunter_male_sack",
-  "score": 69,
+  "body": "body_c_sat_gbr_pl_grey_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'admiral'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_cabin_zombie_hunter_male_sack, old score 69)"
  },
  "542": {
   "name": "DARTH MALORA (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_robed_templar_black",
-  "score": 74,
+  "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+  "score": 72,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "name has 'darth'; robed->robed, colour black, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_robed_templar_black, old score 74)"
  },
  "543": {
   "name": "DARTH LACHRIS (SWTOR)",
@@ -5492,12 +5492,12 @@
  "550": {
   "name": "SHARA JENN (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_diner_zombie_patron_flannel_blue",
-  "score": 58,
+  "body": "body_c_t10_usa_pl_bravo_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'agent'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_patron_flannel_blue, old score 58)"
  },
  "551": {
   "name": "LORD CYTHARAT (SWTOR)",
@@ -5532,32 +5532,32 @@
  "554": {
   "name": "WATCHER THREE (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_diner_zombie_patron_flannel_green",
-  "score": 58,
+  "body": "body_c_t10_usa_pl_carver_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'spy'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_patron_flannel_green, old score 58)"
  },
  "555": {
   "name": "RANE KOVACH (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_diner_zombie_patron_trucker",
-  "score": 58,
+  "body": "body_ctsfo_2",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'agent'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_patron_trucker, old score 58)"
  },
  "556": {
   "name": "DARMAS POLLARAN (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_diner_zombie_patron_trucker_quest",
-  "score": 58,
+  "body": "body_mp_default",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'smuggler'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_patron_trucker_quest, old score 58)"
  },
  "557": {
   "name": "ARYN LENEER (SWTOR)",
@@ -5572,12 +5572,12 @@
  "558": {
   "name": "MOFF PYRON (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_diner_zombie_male_cook",
-  "score": 69,
+  "body": "body_c_jup_sp_hero_price_urban",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'moff'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_male_cook, old score 69)"
  },
  "559": {
   "name": "COLONEL DAROK (SWTOR)",
@@ -5602,22 +5602,22 @@
  "561": {
   "name": "GENERAL EDIKAR (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_diner_zombie_male_cook_2",
-  "score": 69,
+  "body": "body_c_sat_phl_pl_maya_rogue_mld",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'general'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_male_cook_2, old score 69)"
  },
  "562": {
   "name": "ADMIRAL IVERNUS (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_diner_zombie_male_cook_thin",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_carver_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'admiral'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_male_cook_thin, old score 69)"
  },
  "563": {
   "name": "LORD RATHARI (SWTOR)",
@@ -5652,22 +5652,22 @@
  "566": {
   "name": "COMMANDER GHULIL (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_diner_zombie_male_tanktop",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'commander'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_male_tanktop, old score 69)"
  },
  "567": {
   "name": "SANDTROOPER (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_amber_super",
-  "score": 67,
+  "body": "body_c_sat_usa_pl_amber_proto",
+  "score": 89,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'sandtrooper'; helmet->helmet, colour tan"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; colour tan; loads in Zombies (old body body_c_sat_usa_pl_amber_super, old score 67)"
  },
  "568": {
   "name": "CLONE SCOUT TROOPER (BATTLEFRONT II 2017)",
@@ -5702,12 +5702,12 @@
  "571": {
   "name": "CIVILIAN (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_overall_male_flannel",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_jack_base",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'civilian'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_overall_male_flannel, old score 69)"
  },
  "572": {
   "name": "GLEB GANG (BATTLEFRONT II 2017)",
@@ -5722,42 +5722,42 @@
  "573": {
   "name": "MESSENGER DROID (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_galileo_drone",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_helmet",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_galileo_drone, old score 58)"
  },
  "574": {
   "name": "RODIAN REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_usmc_ar_invisible",
+  "body": "body_c_sat_gbr_pl_grey_sable_gearless",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_usmc_ar_invisible, old score 60)"
  },
  "575": {
   "name": "TWILEK REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_t10_pl_base_male_viewlegs",
+  "body": "body_c_t10_gbr_pl_grey_sable",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, gender match, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_pl_base_male_viewlegs, old score 60)"
  },
  "576": {
   "name": "ZABRAK REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_base",
-  "score": 56,
+  "body": "body_c_sat_gbr_pl_grey_sable",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_base, old score 56)"
  },
  "577": {
   "name": "NIKTO REBEL (BATTLEFRONT II 2017)",
@@ -5772,22 +5772,22 @@
  "578": {
   "name": "QUARREN REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_chn_pl_gold_nm",
+  "body": "body_c_jup_sp_hero_price_urban",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, colour black"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_chn_pl_gold_nm, old score 60)"
  },
  "579": {
   "name": "SULLUSTAN REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_breach",
-  "score": 56,
+  "body": "body_c_sat_phl_pl_maya_rogue_mld",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_breach, old score 56)"
  },
  "580": {
   "name": "WEEQUAY REBEL (BATTLEFRONT II 2017)",
@@ -5802,152 +5802,152 @@
  "581": {
   "name": "MIRIALAN REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_cloud9",
-  "score": 56,
+  "body": "body_c_sat_usa_pl_carver_infiltration",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_cloud9, old score 56)"
  },
  "582": {
   "name": "ABEDNEDO REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_falcons",
-  "score": 56,
+  "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_falcons, old score 56)"
  },
  "583": {
   "name": "AQUALISH REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_faze",
-  "score": 56,
+  "body": "body_c_sat_usa_pl_jack_base",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_faze, old score 56)"
  },
  "584": {
   "name": "DRESSELLIAN REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_heretics",
-  "score": 56,
+  "body": "body_c_sat_usa_pl_jill_base",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_heretics, old score 56)"
  },
  "585": {
   "name": "ISHI TIB REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_koi",
-  "score": 56,
+  "body": "body_c_t10_gbr_pl_stone_sable",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_koi, old score 56)"
  },
  "586": {
   "name": "DUROS REBEL (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_m8s",
-  "score": 56,
+  "body": "body_c_t10_npc_pilot_chopper",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_m8s, old score 56)"
  },
  "587": {
   "name": "DIO (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_npc_pops_humanoid_powerup",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_qamis",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "data has 'astromech'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_npc_pops_humanoid_powerup, old score 58)"
  },
  "588": {
   "name": "MOUSE DROID (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_galileo_drone_fx_holo",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'mouse droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_galileo_drone_fx_holo, old score 58)"
  },
  "589": {
   "name": "VIPER PROBE DROID (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_galileo_drone_mq_prototype",
-  "score": 58,
+  "body": "body_sp_opforce_aq_jugg_qamis",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'probe'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_galileo_drone_mq_prototype, old score 58)"
  },
  "590": {
   "name": "INTERROGATION DROID (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_galileo_drone_no_scripable",
-  "score": 58,
+  "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+  "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body c_sat_zmb_galileo_drone_no_scripable, old score 58)"
  },
  "591": {
   "name": "FIRST ORDER INTERROGATION DROID (BATTLEFRONT II 2017)",
   "era": 7,
-  "body": "c_sat_zmb_hermes_humanoid_body",
-  "score": 58,
+  "body": "body_sat_pl_juggerbot_ai_guild",
+  "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body c_sat_zmb_hermes_humanoid_body, old score 58)"
  },
  "592": {
   "name": "FIRST ORDER PATROL DROID (BATTLEFRONT II 2017)",
   "era": 7,
-  "body": "c_sat_zmb_npc_diana_humanoid_fb",
-  "score": 58,
+  "body": "body_opforce_juggernaut_buttpads",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_npc_diana_humanoid_fb, old score 58)"
  },
  "593": {
   "name": "FIRST ORDER SENTRY DROID (BATTLEFRONT II 2017)",
   "era": 7,
-  "body": "c_sat_zmb_npc_diana_humanoid_powerup",
-  "score": 58,
+  "body": "body_opforce_juggernaut_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_npc_diana_humanoid_powerup, old score 58)"
  },
  "594": {
   "name": "PATROL DROID (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "c_sat_zmb_npc_pops_humanoid_powerup",
-  "score": 58,
+  "body": "body_opforce_juggernaut_neutral",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body c_sat_zmb_npc_pops_humanoid_powerup, old score 58)"
  },
  "595": {
   "name": "WED TREADWELL DROID (BATTLEFRONT II 2017)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_gray_robot_bc",
+  "body": "body_sp_opforce_aq_jugg_basebody",
   "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "name has 'droid'; robot->robot"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_usa_pl_gray_robot_bc, old score 50)"
  },
  "596": {
   "name": "CHANCELLOR PALPATINE (LEGO)",
@@ -5962,42 +5962,42 @@
  "597": {
   "name": "BATTLE DROID, SECURITY (LEGO)",
   "era": 3,
-  "body": "body_c_sat_usa_pl_gray_robot_bp",
+  "body": "body_sp_opforce_aq_jugg_helmet",
   "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "name has 'battle droid'; robot->robot"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_usa_pl_gray_robot_bp, old score 50)"
  },
  "598": {
   "name": "BATTLE DROID, COMMANDER (LEGO)",
   "era": 3,
-  "body": "body_c_sat_zmb_npc_pops_humanoid",
-  "score": 63,
+  "body": "body_sp_opforce_aq_jugg_neckguard",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'battle droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_zmb_npc_pops_humanoid, old score 63)"
  },
  "599": {
   "name": "BATTLE DROID, GEONOSIS (LEGO)",
   "era": 3,
-  "body": "body_sat_juggerbot_ai_guild_bongo",
+  "body": "body_sp_opforce_aq_jugg_qamis",
   "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "name has 'battle droid'; robot->robot"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_sat_juggerbot_ai_guild_bongo, old score 50)"
  },
  "600": {
   "name": "QUEEN AMIDALA (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_diner_zombie_fem_waitress_1",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_2",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'queen'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_diner_zombie_fem_waitress_1, old score 69)"
  },
  "601": {
   "name": "DARTH SIDIOUS (LEGO)",
@@ -6032,22 +6032,22 @@
  "604": {
   "name": "BOSS NASS (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_1",
-  "score": 56,
+  "body": "body_c_t10_phl_pl_maya_rogue",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_mp_ranked_1, old score 56)"
  },
  "605": {
   "name": "CAPTAIN TARPALS (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_overall_male_flannel_green",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_jill_base",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'captain'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_overall_male_flannel_green, old score 69)"
  },
  "606": {
   "name": "GUNGAN SOLDIER (LEGO)",
@@ -6082,12 +6082,12 @@
  "609": {
   "name": "CLONE TROOPER, SAND (LEGO)",
   "era": 3,
-  "body": "body_c_sat_zaf_pl_peach_proto",
-  "score": 67,
+  "body": "body_c_sat_usa_pl_amber_proto",
+  "score": 89,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'clone'; helmet->helmet, colour tan"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; colour tan; loads in Zombies (old body body_c_sat_zaf_pl_peach_proto, old score 67)"
  },
  "610": {
   "name": "CLONE TROOPER, SWAMP (LEGO)",
@@ -6112,22 +6112,22 @@
  "612": {
   "name": "DR. EVAZAN (LEGO)",
   "era": 5,
-  "body": "body_c_sat_rus_pl_weaver_bloodstone",
-  "score": 50,
+  "body": "body_c_sat_rus_pl_weaver_rogue",
+  "score": 60,
   "hero_cat": "robed",
   "body_cat": "robed",
-  "zombies": false,
-  "reason": "data has 'reva'; robed->robed"
+  "zombies": true,
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body body_c_sat_rus_pl_weaver_bloodstone, old score 50)"
  },
  "613": {
   "name": "PONDA BABA (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_250",
-  "score": 56,
+  "body": "body_c_t10_phl_pl_maya_rogue_mld",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_mp_ranked_250, old score 56)"
  },
  "614": {
   "name": "EWOK (LEGO)",
@@ -6152,12 +6152,12 @@
  "616": {
   "name": "IMPERIAL SPY (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_overall_male_shirtless",
-  "score": 69,
+  "body": "body_c_t10_gbr_pl_stone_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'spy'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_overall_male_shirtless, old score 69)"
  },
  "617": {
   "name": "IMPERIAL SHUTTLE PILOT (LEGO)",
@@ -6192,12 +6192,12 @@
  "620": {
   "name": "IMPERIAL ENGINEER (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_white_proto",
+  "body": "body_c_sat_jpn_pl_scarlet_proto",
   "score": 60,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "data has 'stormtrooper'; helmet->helmet, colour white"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_usa_pl_white_proto, old score 60)"
  },
  "621": {
   "name": "AT-AT DRIVER (LEGO)",
@@ -6222,12 +6222,12 @@
  "623": {
   "name": "TEN NUMB (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_base",
-  "score": 56,
+  "body": "body_c_t10_usa_pl_bravo_infiltration",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_mp_ranked_base, old score 56)"
  },
  "624": {
   "name": "REBEL TROOPER (LEGO)",
@@ -6252,12 +6252,12 @@
  "626": {
   "name": "CAPTAIN ANTILLES (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_shirtless_male",
-  "score": 69,
+  "body": "body_c_t10_npc_pilot_chopper",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'captain'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_shirtless_male, old score 69)"
  },
  "627": {
   "name": "SKIFF GUARD (LEGO)",
@@ -6282,32 +6282,32 @@
  "629": {
   "name": "INDIANA JONES (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_crimson",
-  "score": 56,
+  "body": "body_c_t10_usa_pl_carver_infiltration",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_mp_ranked_crimson, old score 56)"
  },
  "630": {
   "name": "HAN SOLO, ENDOR (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_green",
-  "score": 86,
+  "body": "body_c_t10_phl_pl_maya_rogue",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'han solo'; civilian->civilian, colour green, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_green, old score 86)"
  },
  "631": {
   "name": "HAN SOLO, SKIFF (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_shirtless_male_jeans",
-  "score": 69,
+  "body": "body_c_t10_phl_pl_maya_rogue_mld",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'han solo'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_shirtless_male_jeans, old score 69)"
  },
  "632": {
   "name": "HAN SOLO, STORMTROOPER DISGUISE (LEGO)",
@@ -6322,12 +6322,12 @@
  "633": {
   "name": "HAN SOLO, BESPIN (LEGO)",
   "era": 5,
-  "body": "body_c_sat_chn_pl_gold_cute",
-  "score": 67,
+  "body": "body_c_t10_usa_pl_bravo_infiltration",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
-  "zombies": false,
-  "reason": "name has 'han solo'; civilian->civilian, colour gold"
+  "body_cat": "operator",
+  "zombies": true,
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body body_c_sat_chn_pl_gold_cute, old score 67)"
  },
  "634": {
   "name": "LUKE SKYWALKER, TATOOINE (LEGO)",
@@ -6392,32 +6392,32 @@
  "640": {
   "name": "PRINCESS LEIA, BESPIN (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_flannel_fem_orange",
-  "score": 86,
+  "body": "body_civ_amsterdam_girl_3_3",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'princess'; civilian->civilian, colour gold, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_farm_zombie_flannel_fem_orange, old score 86)"
  },
  "641": {
   "name": "PRINCESS LEIA, ENDOR (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_fem_hoodie_up_brown",
-  "score": 86,
+  "body": "body_c_t10_usa_pl_carver_infiltration",
+  "score": 54,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'princess'; civilian->civilian, colour tan, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_fem_hoodie_up_brown, old score 86)"
  },
  "642": {
   "name": "PRINCESS LEIA, HOTH (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_diner_zombie_fem_waitress_2",
-  "score": 69,
+  "body": "body_ctsfo_2",
+  "score": 54,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'princess'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_diner_zombie_fem_waitress_2, old score 69)"
  },
  "643": {
   "name": "PRINCESS LEIA, JABBA'S PRISONER (LEGO)",
@@ -6442,92 +6442,92 @@
  "645": {
   "name": "PADME AMIDALA, BATTLE (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_dlc2_zombie_fem_dress",
-  "score": 69,
+  "body": "body_mp_default",
+  "score": 54,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'padme'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_dlc2_zombie_fem_dress, old score 69)"
  },
  "646": {
   "name": "HK-47 (SWTOR)",
   "era": 2,
-  "body": "body_sat_juggerbot_ai_guild_ob",
-  "score": 50,
+  "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+  "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
-  "zombies": false,
-  "reason": "name has 'hk-47'; robot->robot"
+  "zombies": true,
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_sat_juggerbot_ai_guild_ob, old score 50)"
  },
  "647": {
   "name": "Z0-0M (SWTOR)",
   "era": 2,
-  "body": "c_saw_ava_opforce_robot_guild_body_1_bongo",
-  "score": 44,
+  "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+  "score": 60,
   "hero_cat": "robot",
   "body_cat": "robot",
-  "zombies": false,
-  "reason": "data has 'droid'; robot->robot"
+  "zombies": true,
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body c_saw_ava_opforce_robot_guild_body_1_bongo, old score 44)"
  },
  "648": {
   "name": "LORD KALLIG (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_rus_pl_weaver_drained",
-  "score": 50,
+  "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+  "score": 60,
   "hero_cat": "robed",
   "body_cat": "robed",
-  "zombies": false,
-  "reason": "data has 'sith'; robed->robed"
+  "zombies": true,
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body body_c_sat_rus_pl_weaver_drained, old score 50)"
  },
  "649": {
   "name": "DARTH ZHORRID (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_shade_dark",
-  "score": 74,
+  "body": "body_c_sat_rus_pl_weaver_rogue",
+  "score": 72,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "name has 'darth'; robed->robed, colour black, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_shade_dark, old score 74)"
  },
  "650": {
   "name": "DARTH MORTIS (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_shade_eyeball",
-  "score": 74,
+  "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+  "score": 72,
   "hero_cat": "robed",
   "body_cat": "robed",
   "zombies": true,
-  "reason": "name has 'darth'; robed->robed, colour black, loads in Zombies"
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body c_sat_zmb_shade_eyeball, old score 74)"
  },
  "651": {
   "name": "SUPREME CHANCELLOR JANARUS (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_diamond",
-  "score": 56,
+  "body": "body_ctsfo_2",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_mp_ranked_diamond, old score 56)"
  },
  "652": {
   "name": "SUPREME COMMANDER RANS (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_farm_zombie_suspenders_male_body",
-  "score": 69,
+  "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'commander'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_suspenders_male_body, old score 69)"
  },
  "653": {
   "name": "RASS ORDO (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_gold",
-  "score": 56,
+  "body": "body_mp_default",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_mp_ranked_gold, old score 56)"
  },
  "654": {
   "name": "DREAD MASTER BESTIA (SWTOR)",
@@ -6632,82 +6632,82 @@
  "664": {
   "name": "ROGUN THE BUTCHER (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_dlc3_zombie_shirtless_body",
-  "score": 58,
+  "body": "body_civ_me_male_1_1",
+  "score": 60,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "data has 'smuggler'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_dlc3_zombie_shirtless_body, old score 58)"
  },
  "665": {
   "name": "SKAVAK (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_dlc3_zombie_tanktop_1_body",
-  "score": 58,
+  "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'smuggler'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_dlc3_zombie_tanktop_1_body, old score 58)"
  },
  "666": {
   "name": "NOK DRAYEN (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_dlc3_zombie_tanktop_2_body",
-  "score": 58,
+  "body": "body_c_t10_gbr_pl_grey_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'smuggler'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_dlc3_zombie_tanktop_2_body, old score 58)"
  },
  "667": {
   "name": "HARRON TAVUS (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_usa_pl_maroon_proto_sp_merged_base",
-  "score": 50,
+  "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
+  "score": 60,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "data has 'trooper'; helmet->helmet"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_usa_pl_maroon_proto_sp_merged_base, old score 50)"
  },
  "668": {
   "name": "GENERAL GARZA (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener",
-  "score": 69,
+  "body": "body_c_t10_gbr_pl_grey_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'general'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener, old score 69)"
  },
  "669": {
   "name": "GENERAL RAKTON (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_blue_ripped",
-  "score": 69,
+  "body": "body_civ_me_male_1_1",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'general'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_blue_ripped, old score 69)"
  },
  "670": {
   "name": "ARDUN KOTHE (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_hornet_zombie_shirtless",
-  "score": 58,
+  "body": "body_civ_me_male_1_1",
+  "score": 60,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "data has 'spy'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_hornet_zombie_shirtless, old score 58)"
  },
  "671": {
   "name": "KEEPER (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_hornet_zombie_shirtless_2",
-  "score": 58,
+  "body": "body_c_sat_gbr_pl_grey_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "data has 'spy'; civilian->civilian, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_hornet_zombie_shirtless_2, old score 58)"
  },
  "672": {
   "name": "WATCHER TWO (SWTOR)",
@@ -6722,12 +6722,12 @@
  "673": {
   "name": "OVERSEER TREMEL (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_rus_pl_weaver_quest",
-  "score": 50,
+  "body": "body_c_sat_rus_pl_weaver_rogue",
+  "score": 60,
   "hero_cat": "robed",
   "body_cat": "robed",
-  "zombies": false,
-  "reason": "data has 'sith'; robed->robed"
+  "zombies": true,
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body body_c_sat_rus_pl_weaver_quest, old score 50)"
  },
  "674": {
   "name": "MASTER YONLACH (SWTOR)",
@@ -6742,12 +6742,12 @@
  "675": {
   "name": "LORD PRAVEN (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_rus_pl_weaver_super",
-  "score": 50,
+  "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+  "score": 60,
   "hero_cat": "robed",
   "body_cat": "robed",
-  "zombies": false,
-  "reason": "data has 'jedi'; robed->robed"
+  "zombies": true,
+  "reason": "bodies fix: robed->robed; loads in Zombies (old body body_c_sat_rus_pl_weaver_super, old score 50)"
  },
  "676": {
   "name": "ORGUS DIN (SWTOR)",
@@ -6842,62 +6842,62 @@
  "685": {
   "name": "GENERAL HESKER (SWTOR)",
   "era": 2,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_ripped",
-  "score": 69,
+  "body": "body_c_sat_gbr_pl_grey_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'general'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_ripped, old score 69)"
  },
  "686": {
   "name": "MAJOR ANRI (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_iridescent",
-  "score": 56,
+  "body": "body_c_jup_sp_hero_price_urban",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_mp_ranked_iridescent, old score 56)"
  },
  "687": {
   "name": "SANA-RAE (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_platinum",
-  "score": 56,
+  "body": "body_c_sat_phl_pl_maya_rogue_mld",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_mp_ranked_platinum, old score 56)"
  },
  "688": {
   "name": "TORA (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_usa_pl_cdl_male_away_optic",
-  "score": 56,
+  "body": "body_c_sat_usa_pl_carver_infiltration",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_optic, old score 56)"
  },
  "689": {
   "name": "LANE VIZLA (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_usa_pl_cdl_male_away_ravens",
-  "score": 56,
+  "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_ravens, old score 56)"
  },
  "690": {
   "name": "HETA KOL (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_usa_pl_cdl_male_away_rokkr",
-  "score": 56,
+  "body": "body_c_sat_usa_pl_jack_base",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_rokkr, old score 56)"
  },
  "691": {
   "name": "DARTH NUL (SWTOR)",
@@ -6932,12 +6932,12 @@
  "694": {
   "name": "LORD DRAMATH (SWTOR)",
   "era": 2,
-  "body": "body_c_sat_usa_pl_cdl_male_away_surge",
-  "score": 56,
+  "body": "body_c_sat_usa_pl_jill_base",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_surge, old score 56)"
  },
  "695": {
   "name": "KNIGHT OF ZAKUUL (SWTOR)",
@@ -6962,42 +6962,42 @@
  "697": {
   "name": "R4-P17 (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_gray_robot_bc",
-  "score": 50,
+  "body": "body_sat_pl_juggerbot_ai_guild",
+  "score": 60,
   "hero_cat": "robot",
   "body_cat": "robot",
-  "zombies": false,
-  "reason": "data has 'droid'; robot->robot"
+  "zombies": true,
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_c_sat_usa_pl_gray_robot_bc, old score 50)"
  },
  "698": {
   "name": "GONK DROID (LEGO)",
   "era": 5,
-  "body": "body_c_sat_scorestreak_pl_juggerbot_base_board_dst",
+  "body": "body_sat_pl_juggerbot_ai_guild",
   "score": 72,
   "hero_cat": "robot",
   "body_cat": "robot",
   "zombies": true,
-  "reason": "name has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->robot; loads in Zombies (old body body_c_sat_scorestreak_pl_juggerbot_base_board_dst, old score 72)"
  },
  "699": {
   "name": "PK DROID (LEGO)",
   "era": 5,
-  "body": "body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst",
-  "score": 72,
+  "body": "body_opforce_juggernaut_buttpads",
+  "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
+  "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'droid'; robot->robot, loads in Zombies"
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst, old score 72)"
  },
  "700": {
   "name": "TC-14 (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_gray_robot_bp",
+  "body": "body_opforce_juggernaut_buttpads",
   "score": 50,
   "hero_cat": "robot",
-  "body_cat": "robot",
-  "zombies": false,
-  "reason": "data has 'droid'; robot->robot"
+  "body_cat": "heavy",
+  "zombies": true,
+  "reason": "bodies fix: robot->heavy; loads in Zombies (old body body_c_sat_usa_pl_gray_robot_bp, old score 50)"
  },
  "701": {
   "name": "MON CALAMARI OFFICER (LEGO)",
@@ -7012,62 +7012,62 @@
  "702": {
   "name": "TAUN WE (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_away_thieves",
-  "score": 56,
-  "hero_cat": "operator",
-  "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
- },
- "703": {
-  "name": "LAMA SU (LEGO)",
-  "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_home_base",
-  "score": 56,
-  "hero_cat": "operator",
-  "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
- },
- "704": {
-  "name": "KAMINOAN (LEGO)",
-  "era": 5,
-  "body": "c_t10_usa_pl_poodle_turd_gem_blue",
+  "body": "body_c_t10_gbr_pl_stone_sable",
   "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
   "zombies": true,
-  "reason": "no keyword hit: default operator; operator->operator, colour blue, loads in Zombies"
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_away_thieves, old score 56)"
+ },
+ "703": {
+  "name": "LAMA SU (LEGO)",
+  "era": 5,
+  "body": "body_c_t10_npc_pilot_chopper",
+  "score": 60,
+  "hero_cat": "operator",
+  "body_cat": "operator",
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_home_base, old score 56)"
+ },
+ "704": {
+  "name": "KAMINOAN (LEGO)",
+  "era": 5,
+  "body": "body_c_t10_phl_pl_maya_rogue",
+  "score": 60,
+  "hero_cat": "operator",
+  "body_cat": "operator",
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body c_t10_usa_pl_poodle_turd_gem_blue, old score 60)"
  },
  "705": {
   "name": "DEXTER JETTSTER (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_home_breach",
-  "score": 56,
+  "body": "body_c_t10_phl_pl_maya_rogue_mld",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_home_breach, old score 56)"
  },
  "706": {
   "name": "WATTO (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_home_cloud9",
-  "score": 56,
+  "body": "body_c_t10_usa_pl_bravo_infiltration",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_home_cloud9, old score 56)"
  },
  "707": {
   "name": "MAWHONIC (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_red_proto",
-  "score": 50,
+  "body": "body_c_sat_ger_pl_purple_proto",
+  "score": 60,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "data has 'guard'; helmet->helmet"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_usa_pl_red_proto, old score 50)"
  },
  "708": {
   "name": "OBI-WAN KENOBI, EPISODE I (LEGO)",
@@ -7102,12 +7102,12 @@
  "711": {
   "name": "DARTH VADER, CLOAKED (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_mechanic_heavy",
-  "score": 69,
+  "body": "body_opforce_juggernaut_neckguard",
+  "score": 72,
   "hero_cat": "heavy",
   "body_cat": "heavy",
   "zombies": true,
-  "reason": "name has 'darth vader'; heavy->heavy, gender match, loads in Zombies"
+  "reason": "bodies fix: heavy->heavy; loads in Zombies (old body c_sat_zmb_zombie_male_mechanic_heavy, old score 69)"
  },
  "712": {
   "name": "ANAKIN SKYWALKER, GHOST (LEGO)",
@@ -7142,62 +7142,62 @@
  "715": {
   "name": "PRINCESS LEIA, PRISONER (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_dlc2_zombie_fem_dress_blue",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_2",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'princess'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_dlc2_zombie_fem_dress_blue, old score 69)"
  },
  "716": {
   "name": "PADME AMIDALA, CLAWED (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_dlc2_zombie_fem_dress_red",
-  "score": 69,
+  "body": "body_civ_amsterdam_girl_3_3",
+  "score": 83,
   "hero_cat": "civilian",
   "body_cat": "civilian",
   "zombies": true,
-  "reason": "name has 'padme'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->civilian; gender match; loads in Zombies (old body c_sat_zmb_dlc2_zombie_fem_dress_red, old score 69)"
  },
  "717": {
   "name": "PADME AMIDALA, GEONOSIS (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_fem_hoodie_up",
-  "score": 69,
+  "body": "body_c_jup_sp_hero_price_urban",
+  "score": 54,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'padme'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_fem_hoodie_up, old score 69)"
  },
  "718": {
   "name": "PADME AMIDALA, PILOT (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_diner_zombie_fem_waitress_heavy",
-  "score": 56,
+  "body": "body_c_sat_ger_pl_purple_proto",
+  "score": 68,
   "hero_cat": "helmet",
-  "body_cat": "heavy",
+  "body_cat": "helmet",
   "zombies": true,
-  "reason": "name has 'pilot'; helmet->heavy, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_sat_zmb_diner_zombie_fem_waitress_heavy, old score 56)"
  },
  "719": {
   "name": "PADME AMIDALA, EPISODE III (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_fem_hoodie_up_blue",
-  "score": 69,
+  "body": "body_c_sat_phl_pl_maya_rogue_mld",
+  "score": 54,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'padme'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_fem_hoodie_up_blue, old score 69)"
  },
  "720": {
   "name": "PADME AMIDALA, MUSTAFAR (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_flannel_fem",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_carver_infiltration",
+  "score": 54,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'padme'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_farm_zombie_flannel_fem, old score 69)"
  },
  "721": {
   "name": "LUKE SKYWALKER, CEREMONY (LEGO)",
@@ -7222,62 +7222,62 @@
  "723": {
   "name": "LANDO CALRISSIAN, GENERAL (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_hornet_zombie_male_gardener_yellow_ripped",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'lando'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_hornet_zombie_male_gardener_yellow_ripped, old score 69)"
  },
  "724": {
   "name": "LANDO CALRISSIAN, WAISTCOAT (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_scarab_zombie_male_shirtless",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_jack_base",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'lando'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_scarab_zombie_male_shirtless, old score 69)"
  },
  "725": {
   "name": "REBEL FRIEND (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_home_falcons",
-  "score": 56,
+  "body": "body_c_t10_usa_pl_carver_infiltration",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_home_falcons, old score 56)"
  },
  "726": {
   "name": "REBEL ENGINEER (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_home_faze",
-  "score": 56,
+  "body": "body_ctsfo_2",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_home_faze, old score 56)"
  },
  "727": {
   "name": "REBEL GENERAL (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_zombie_male_mechanic_sleeveless",
-  "score": 69,
+  "body": "body_c_sat_usa_pl_jill_base",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'general'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_mechanic_sleeveless, old score 69)"
  },
  "728": {
   "name": "CLONE WALKER PILOT (LEGO)",
   "era": 3,
-  "body": "body_c_sat_usa_pl_valkyrie_proto",
-  "score": 50,
+  "body": "body_c_sat_rus_pl_magenta_proto",
+  "score": 72,
   "hero_cat": "helmet",
   "body_cat": "helmet",
-  "zombies": false,
-  "reason": "name has 'clone'; helmet->helmet"
+  "zombies": true,
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body body_c_sat_usa_pl_valkyrie_proto, old score 50)"
  },
  "729": {
   "name": "MACE WINDU, EPISODE II (LEGO)",
@@ -7292,12 +7292,12 @@
  "730": {
   "name": "CANTINA BARMAN (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_home_heretics",
-  "score": 56,
+  "body": "body_mp_default",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_home_heretics, old score 56)"
  },
  "731": {
   "name": "EWOK SCOUT (LEGO)",
@@ -7312,12 +7312,12 @@
  "732": {
   "name": "REBEL MEDIC (LEGO)",
   "era": 5,
-  "body": "body_c_sat_usa_pl_cdl_male_home_koi",
-  "score": 56,
+  "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+  "score": 60,
   "hero_cat": "operator",
   "body_cat": "operator",
-  "zombies": false,
-  "reason": "no keyword hit: default operator; operator->operator, gender match"
+  "zombies": true,
+  "reason": "bodies fix: operator->operator; loads in Zombies (old body body_c_sat_usa_pl_cdl_male_home_koi, old score 56)"
  },
  "733": {
   "name": "JAR JAR BINKS, SENATOR (LEGO)",
@@ -7332,42 +7332,42 @@
  "734": {
   "name": "REBEL SCUM (LEGO)",
   "era": 5,
-  "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_blue",
-  "score": 56,
+  "body": "body_c_sat_rus_pl_magenta_proto",
+  "score": 60,
   "hero_cat": "helmet",
-  "body_cat": "heavy",
+  "body_cat": "helmet",
   "zombies": true,
-  "reason": "data has 'guard'; helmet->heavy, gender match, loads in Zombies"
+  "reason": "bodies fix: helmet->helmet; loads in Zombies (old body c_sat_zmb_farm_zombie_overalls_male_heavy_blue, old score 56)"
  },
  "735": {
   "name": "CASSIAN ANDOR",
   "era": 6,
-  "body": "c_sat_zmb_zombie_male_saloon_blacksmith_1",
-  "score": 69,
+  "body": "body_c_t10_gbr_pl_stone_sable",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'cassian'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_saloon_blacksmith_1, old score 69)"
  },
  "736": {
   "name": "JYN ERSO",
   "era": 6,
-  "body": "c_sat_zmb_scarab_zombie_fem_dress",
-  "score": 69,
+  "body": "body_c_t10_npc_pilot_chopper",
+  "score": 54,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'jyn'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_scarab_zombie_fem_dress, old score 69)"
  },
  "737": {
   "name": "POE DAMERON",
   "era": 6,
-  "body": "c_sat_zmb_zombie_male_saloon_blacksmith_2",
-  "score": 69,
+  "body": "body_c_t10_phl_pl_maya_rogue",
+  "score": 59,
   "hero_cat": "civilian",
-  "body_cat": "civilian",
+  "body_cat": "operator",
   "zombies": true,
-  "reason": "name has 'poe'; civilian->civilian, gender match, loads in Zombies"
+  "reason": "bodies fix: civilian->operator; loads in Zombies (old body c_sat_zmb_zombie_male_saloon_blacksmith_2, old score 69)"
  },
  "738": {
   "name": "REY",

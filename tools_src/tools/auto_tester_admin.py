@@ -83,6 +83,20 @@ def _vars(argv: List[str]) -> List[str]:
     return [a for a in argv if "=" in a and not a.startswith("-")]
 
 
+def _core_var_args(vs: List[str]) -> List[str]:
+    """TESTER-VARS-329: auto_tester_core reads vars ONLY as '--var name=value' (_vars_from_argv). Bare 'name=value'
+    items were silently ignored, so every var from the .cmd was lost and the script defaults ran (W327: spot=theater
+    asked, spot=dining ran). The .cmd layer keeps 'name=value' intact (%* and the UAC Start-Process re-launch)."""
+    out: List[str] = []
+    for v in vs:
+        out += ["--var", v]
+    return out
+
+
+def _show_vars(vs: List[str]) -> str:
+    return "vars received: " + (" ".join(vs) if vs else "(none: the script's own defaults)")
+
+
 def main(argv: Optional[List[str]] = None, *, input_fn: Callable[[str], str] = input, core_main=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if len(argv) < 2 or argv[0] not in ("check", "run"):
@@ -92,6 +106,8 @@ def main(argv: Optional[List[str]] = None, *, input_fn: Callable[[str], str] = i
     pf = preflight(script)
     for k in ("script", "needs_live", "elevated", "interactive", "authorized", "game_running"):
         print("%-12s %s" % (k, pf[k]))
+    vs = _vars(argv[2:])
+    print(_show_vars(vs))
     for p in pf["problems"]:
         print("REFUSED: " + p)
     if mode == "check":
@@ -99,13 +115,14 @@ def main(argv: Optional[List[str]] = None, *, input_fn: Callable[[str], str] = i
         return 0 if pf["ok_to_run"] else 1
     if not pf["ok_to_run"]:
         return 1
-    if input_fn("BO7 will be launched and clicked by the tester for script %r. Type START to continue: " % script).strip() != "START":
+    if input_fn("BO7 will be launched and clicked by the tester for script %r with %s. Type START to continue: "
+                % (script, _show_vars(vs))).strip() != "START":
         print("not confirmed: nothing started.")
         return 1
     if core_main is None:
         import auto_tester_core as core
         core_main = core.main
-    return core_main(["--run", script, "--confirm-live-run"] + _vars(argv[2:]))
+    return core_main(["--run", script, "--confirm-live-run"] + _core_var_args(vs))
 
 
 if __name__ == "__main__":

@@ -16,6 +16,18 @@ import re
 import shutil
 import tempfile
 
+def _owner_authorization_detail():
+    try:
+        import bw_owner_authorization as _A
+        return _A.decision()[1]
+    except Exception as exc:
+        return {"authorized": False, "why": "authorization module unavailable: %s" % exc}
+
+
+def _owner_authorized():
+    return bool(_owner_authorization_detail().get("authorized"))
+
+
 SCHEMA = "blackwing_native_asset_bridge_report/1"
 DOCUMENTED_MOD_PATHS = {"mod.json", "scripts/*.gsc", "lua/*.lua", "images/*.png"}
 KRONOS_MOD_WIKI = "https://github.com/Divity/kronos-data/wiki"
@@ -45,7 +57,11 @@ def audit_linker_bundle(linker, profile=None):
         "execution_performed": False,
         "authenticode_status": "not_checked",
         "native_runtime_status": "unverified",
-        "execution_authorized": False,
+        # UCE-1213 (AI Game Dev 2, owner-approved 2026-12-13): this used to be the constant False. It is now the
+        # owner's own decision file read through tools/bw_owner_authorization.py -- fail-closed, expiring, and
+        # revocable by deleting one file. Nothing here authorizes an install, an arming or a BO7 launch.
+        "execution_authorized": _owner_authorized(),
+        "authorization": _owner_authorization_detail(),
         "errors": [],
         "warnings": ["A matching profile hash does not prove publisher provenance, code safety, or live BO7 compatibility."],
         "files": [],

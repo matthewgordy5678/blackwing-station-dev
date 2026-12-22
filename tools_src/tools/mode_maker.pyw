@@ -12,6 +12,14 @@ It never starts or touches the game. Tkinter only (Python standard library).
 Target BO3 (12-01, bottom bar): Write to mod makes a Black Ops III pack instead: tools\\mode_bo3_export.py ->
 D:\\zm_bo7_staging\\bo3_export\\modes\\ (modes + rule sets as T7 GSC, zone lines, README). BO7 unchanged.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import json
 import os

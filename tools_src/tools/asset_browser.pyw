@@ -12,6 +12,14 @@ slots, materials, weapons, map entities the geo probe saw in game, and OUR image
 The data side is asset_index.py (the shared API the other tools use). Read only: it never changes the mod,
 never starts or touches a game, never downloads anything.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import queue
 import subprocess

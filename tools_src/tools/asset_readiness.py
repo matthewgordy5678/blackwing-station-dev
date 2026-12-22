@@ -51,7 +51,9 @@ def inspect_models(folder, manifest):
                     mat = json.loads(mat_path.read_text(encoding='utf-8'))
                     for m in mat.get('materials', []):
                         for t in list((m.get('textures') or {}).values()) + list((m.get('extra_slots') or {}).values()):
-                            if isinstance(t, dict):
+                            if isinstance(t, str):
+                                checked(root, t)
+                            elif isinstance(t, dict):
                                 for key in ('png', 'dds'):
                                     if t.get(key): checked(root, t[key])
                 report = check_dir(str(root))
@@ -82,6 +84,7 @@ def audit(folder, contract=None):
         missing = sorted(REQUIREMENTS.get(a['kind'],set()) - kinds)
         substituted = sorted(d for d in closure[name] | {name} if assets[d].get('fidelity') == 'stock_substitution')
         if missing: blockers.append({'id': name, 'reason': 'missing_dependency_categories', 'details': missing})
+        if a['kind'] not in REQUIREMENTS: blockers.append({'id': name, 'reason': 'unknown_asset_kind', 'details': [a['kind']]})
         if substituted: blockers.append({'id': name, 'reason': 'stock_substitution', 'details': substituted})
         rows.append({'id':name,'kind':a['kind'],'missing_dependency_categories':missing,
                      'fidelity':a.get('fidelity','unverified_export'),

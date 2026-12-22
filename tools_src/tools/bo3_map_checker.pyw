@@ -6,6 +6,14 @@ red / yellow / green, each with the file, line and how to fix it. READ ONLY: it 
 never runs the linker or the game. The checks themselves live in bo3_map_checker.py (also a CLI).
 Double-click the desktop shortcut "Blackwing BO3 Map Checker" (or: py -3.12 tools\\bo3_map_checker.pyw).
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import json
 import os
 import queue

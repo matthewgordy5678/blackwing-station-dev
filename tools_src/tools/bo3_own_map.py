@@ -11,8 +11,28 @@ map out of their own BO3 and the tool checks that both have the same.
 Honest limits: BO7 (Kronos) can not load a new level file, so the map stands on its own stage high over a small BO7 map that is hidden. Zombies, machines and guns
 are BO7's where the original is not built yet. Only reads BO3 and BO7, writes only into --out and the staging folder. Never starts a game, never installs."""
 import argparse, collections, json, os, re, shutil, sys, time
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.environ.get('BW_TOOLS') or os.path.dirname(os.path.abspath(__file__))     # a staged copy runs with the live tools/ beside it (read only)
 sys.path.insert(0, HERE)
+
+
+def link_again():
+    """STATION-1222: once in a long build bo7-linker stopped with exit 1 and not one word (12-22 04:46, model 6); the same command alone was fine.
+    A silent stop is tried again, two times at most. An error with words stops the build as before."""
+    import custom_ff_core as C
+    first = C.run_linker
+
+    def go(linker, step, args, build, log=print, **kw):
+        for n in range(3):
+            try:
+                return first(linker, step, args, build, log, **kw)
+            except RuntimeError as e:
+                if n == 2 or not re.fullmatch(r'.* failed \(exit \d+\): ', str(e)):
+                    raise
+                log('%s stopped without a word, trying again' % step)
+    C.run_linker = go
+
+
+link_again()
 import numpy as np
 import bo3_solid_map as S
 import bo3_whole_map_to_ff as W
@@ -38,7 +58,10 @@ def get_host_for_map(map_name):
         except Exception:
             pass
     return HOST
-STEPS = ('read', 'solid', 'look', 'things', 'sky', 'merge', 'pictures', 'script', 'mod')
+STEPS = ('read', 'solid', 'collision', 'look', 'things', 'sky', 'merge', 'pictures', 'script', 'mod')
+# 12-13 P0: plans written before this date have no stamp. /1 plans carry no `guard`; a plan with floors and no guard
+# ships a map with scripted floor collision off (that is how The Giant shipped). Tools/bw_collision_audit.py enforces it.
+SOLID_SCHEMA = 'blackwing_solid_map/2'
 PERKS = {'specialty_quickrevive': ('Quick Revive', 500), 'specialty_armorvest': ('Juggernog', 2500), 'specialty_fastreload': ('Speed Cola', 3000),
          'specialty_doubletap2': ('Double Tap', 2000), 'specialty_staminup': ('Stamin-Up', 2000), 'specialty_additionalprimaryweapon': ('Mule Kick', 4000),
          'specialty_deadshot': ('Deadshot', 1500), 'specialty_widowswine': ('Widows Wine', 4000), 'specialty_electriccherry': ('Electric Cherry', 2000),
@@ -160,7 +183,9 @@ class Solid:
     def __init__(self, fl, fu, lo, r, log=say):
         self.lo, self.log = np.array(lo, float), log
         self.seen = None
-        for p in r.get('starts') or [r['start']]:                             # BO3 drops the players from up to 100 units
+        st = r.get('starts') or [r['start']]
+        near = lambda p: -sum(abs(p[0] - q[0]) + abs(p[1] - q[1]) <= 800 and abs(p[2] - q[2]) <= 100 for q in st)
+        for p in sorted(st, key=near):                                        # the spot with the most others around it first; BO3 drops the players from up to 100 units
             for dz in (0, -32, -64, -96, -128, 32):
                 try:
                     s, self.free = S.walk(fl, fu, lo, [p[0], p[1], p[2] + dz])
@@ -271,6 +296,34 @@ def folder(o, *p):
     return os.path.join(o.out, '_own', o.map, *p)
 
 
+def zm_script_names(mod):
+    """Kronos compiles a mod script whatever its name, but only runs the autoexec of one named with `zm`, and it
+    loads the precompiled scripts/compiled/<name>.gscc when one is there. 12-12 live: bw_giantroom's
+    bw_roomfull.gsc compiled and linked (link -> 0) yet never placed a model; renaming it AND its .gscc to
+    zm_bwff_bw_giantroom made the Giant's starting room appear. Keep both halves of every shipped script on a
+    zm name, or the map is built, installed and silently idle."""
+    d = os.path.join(mod, 'scripts')
+    fixed = []
+    if not os.path.isdir(d):
+        return fixed
+    for n in sorted(os.listdir(d)):
+        p = os.path.join(d, n)
+        if not os.path.isfile(p) or not n.endswith('.gsc') or 'zm' in n.lower():
+            continue
+        new = 'zm_bwff_' + n
+        if os.path.exists(os.path.join(d, new)):
+            raise SystemExit('refused: %s and its zm name %s both exist; remove one' % (p, new))
+        os.replace(p, os.path.join(d, new))
+        old_c = os.path.join(d, 'compiled', n[:-4] + '.gscc')
+        if os.path.isfile(old_c):
+            os.replace(old_c, os.path.join(d, 'compiled', new[:-4] + '.gscc'))
+            fixed.append(new + ' (+ .gscc)')
+        else:
+            fixed.append(new)
+    return fixed
+
+
+
 def live_out_report(o, live):
     """--scratch-check: where a run of this map would write; nothing is written."""
     f = folder(o)
@@ -307,6 +360,78 @@ def sky_picture(name, want=None):
     return os.path.join(im, sky[0]) if sky else None
 
 
+def room_boxes(o):
+    """--rooms: the floor rectangles of the named rooms out of <--rooms-dir>/<room>/room.json (the map's own room export): [[name, x0, y0, x1, y1]]"""
+    out = []
+    for n in o.rooms.split(','):
+        with open(os.path.join(o.rooms_dir, n.strip(), 'room.json'), encoding='utf-8') as f:
+            b = json.load(f)['bounds']
+        out.append([n.strip(), b['x0'], b['y0'], b['x1'], b['y1']])
+    return out
+
+
+def in_rooms(rooms, p, grow=0):
+    return [n for n, x0, y0, x1, y1 in rooms if x0 - grow <= p[0] <= x1 + grow and y0 - grow <= p[1] <= y1 + grow]
+
+
+def only_rooms(r, rooms):
+    """a part of a map: the box, the starts, the doors and the things of these rooms only. A door whose two sides are not both in the
+    chosen rooms leaves the recipe, so its brush stays a standing wall and closes the way out"""
+    r['rooms'] = rooms
+    r['starts'] = [p for p in r['starts'] if in_rooms(rooms, p)]
+    if not r['starts']:
+        raise SystemExit('no player start in the chosen rooms')
+    keep, shut = [], []
+    for d in r['doors']:
+        s = [in_rooms(rooms, (d['at'][0][0] + dx, d['at'][0][1] + dy)) for dx, dy in ((64, 0), (-64, 0), (0, 64), (0, -64))]
+        if (s[0] and s[1] and s[0] != s[1]) or (s[2] and s[3] and s[2] != s[3]):
+            keep.append(d)
+        elif in_rooms(rooms, d['at'][0], 40):
+            shut.append(d['id'])
+    r['doors'], r['shut_doors'] = keep, shut
+    r['props'] = [p for p in r['props'] if in_rooms(rooms, p['pos'], 64 if p['kind'] == 'window' else 0)]
+    if r['power'] and not in_rooms(rooms, r['power']['pos']):
+        r['power'] = None
+    q = np.array([v[1:] for v in rooms], float)
+    lo, hi = q[:, :2].min(0) - 256, q[:, 2:].max(0) + 256
+    r['box'] = [int(np.floor(lo[0] / S.CELL) * S.CELL), int(np.floor(lo[1] / S.CELL) * S.CELL), -128, int(np.ceil(hi[0] / S.CELL) * S.CELL), int(np.ceil(hi[1] / S.CELL) * S.CELL), 512]
+
+
+def room_mask(fl, fu, r):
+    """nothing outside of the chosen rooms can be walked on (also not the neighbours that lie in the same box)"""
+    if not r.get('rooms'):
+        return
+    x = r['box'][0] + (np.arange(fl.shape[0]) + .5) * S.CELL
+    y = r['box'][1] + (np.arange(fl.shape[1]) + .5) * S.CELL
+    ok = np.zeros(fl.shape[:2], bool)
+    for _n, x0, y0, x1, y1 in r['rooms']:
+        ok |= ((x > x0) & (x < x1))[:, None] & ((y > y0) & (y < y1))[None, :]
+    fl[~ok] = False
+    fu[~ok] = True
+
+
+def rooms_map(R, r, grow=128):
+    """R.Map without the props of the other rooms (their nodes lose the mesh). grow keeps the alcoves behind the windows. World brushes stay whole"""
+    if not r.get('rooms'):
+        if hasattr(R, '_bw_full_map'):
+            R.Map = R._bw_full_map
+        return
+    full = getattr(R, '_bw_full_map', R.Map)
+    R._bw_full_map = full
+
+    class Rooms(full):
+        def __init__(self, path):
+            super().__init__(path)
+            for nd in self.j['nodes']:
+                if 'mesh' not in nd or nd.get('name', '').startswith(('world', 'terrain', 'brushmodel')):
+                    continue
+                a = [self.j['accessors'][q['attributes']['POSITION']] for q in self.j['meshes'][nd['mesh']]['primitives']]
+                M, lo, hi = R.matrix(nd), np.min([v['min'] for v in a], 0), np.max([v['max'] for v in a], 0)
+                if not in_rooms(r['rooms'], M[:3, :3] @ ((lo + hi) / 2) + M[:3, 3], grow):
+                    del nd['mesh']
+    R.Map = Rooms
+
+
 def step_read(o):
     if os.path.isfile(folder(o, 'recipe.json')) and o.again != 'read' and o.step != 'read':
         r = load(o)                                                           # made before, or it came from a friend: the same choices as there
@@ -326,9 +451,13 @@ def step_read(o):
     s = np.array(r['start'])
     near = pts[np.linalg.norm((pts - s)[:, :2], axis=1) < 9000]
     r['box'] = [round(float(v)) for v in (*(near.min(0) - (700, 700, 350)), *(near.max(0) + (700, 700, 700)))]
+    if o.rooms:
+        only_rooms(r, room_boxes(o))
     sky = sky_picture(o.map, r['sky'])
     r['sky'] = {'name': r['sky'], 'picture': sky}
     r['build'] = {k: getattr(o, k) for k in BUILD}
+    if o.stage:
+        r['stage'] = o.stage
     save(o, r)
     say('%s: %d doors, %s, power switch %s, sky %s' % (r['title'], len(r['doors']), dict(collections.Counter(p['kind'] for p in r['props'])), bool(r['power']), sky and os.path.basename(sky)))
 
@@ -392,9 +521,209 @@ def join(P, L, far=150, high=100):
         n += 1
 
 
+def collision_recipe(o):
+    """the recipe this map's collision package is built from: --collision-recipe, else data/recipes/<map>.json"""
+    return os.path.abspath(o.collision_recipe or os.path.join(HERE, '..', 'data', 'recipes', o.map + '.json'))
+
+
+KRONOS_MODS = r'C:\BO7 Kronos\cod25\kronos\mods'
+
+
+def installed_map_frame(prefix):
+    """Where the map is really drawn: ((bw_kib_o), (bw_m_c), script) from the installed script, or None.
+
+    The own-map engine spawns every model of a map at `bw_a_o + (map-relative position)` with `bw_a_o = bw_kib_o`,
+    and converts world -> map-relative as `origin - bw_a_o + bw_m_c`. Inverted, that is
+
+        world = map-relative + (bw_kib_o - bw_m_c)
+
+    and that difference is what the collision recipe calls `at`. Get it wrong and the collision stands somewhere
+    else entirely while the map looks perfect. 12-12: the Giant's package was armed at at=[0,0,0], which put every
+    box ~46,747 units west of the geometry, under empty Ashes ground. Nothing offline noticed, because the plan and
+    the walk helper shared the same wrong frame. This reads the installed truth instead of trusting the recipe.
+
+    The map is located by its own `bw_a_look("<prefix>` calls, so no map list is guessed here.
+    """
+    if not prefix or not os.path.isdir(KRONOS_MODS):
+        return None
+    want = 'bw_a_look("%s' % prefix
+    pat = re.compile(r'level\.bw_(kib_o|m_c)\s*=\s*\(([^)]*)\)')
+    for d in sorted(os.listdir(KRONOS_MODS)):
+        sd = os.path.join(KRONOS_MODS, d, 'scripts')
+        if not os.path.isdir(sd):
+            continue
+        for fn in sorted(os.listdir(sd)):
+            if not fn.endswith('.gsc'):
+                continue
+            p = os.path.join(sd, fn)
+            try:
+                text = open(p, encoding='utf-8', errors='replace').read()
+            except OSError:
+                continue
+            k = text.find(want)
+            if k < 0:
+                continue
+            found = {}
+            for m in pat.finditer(text[:k]):       # the nearest assignment above the map's own looks
+                found[m.group(1)] = m.group(2)
+            if len(found) < 2:
+                continue
+
+            def nums(s):
+                # Kronos has no literal 0 in GSC, so the script writes level.bw_kia_z; the values can also be
+                # small expressions ("level.bw_kia_z - 1125"), so evaluate them with nothing in scope.
+                return [float(eval(v.replace('level.bw_kia_z', '0'), {'__builtins__': {}}, {})) for v in s.split(',')]
+            try:
+                kib, mc = nums(found['kib_o']), nums(found['m_c'])
+            except (ValueError, SyntaxError, TypeError):
+                continue
+            if len(kib) == 3 and len(mc) == 3:
+                return kib, mc, p
+    return None
+
+
+def step_collision(o):
+    """the map's own solid plan -> a BO7 collision tile package, through the ONE geometry builder (bw_geometry_builder).
+
+    This step exists because a visual layer on its own is a room you fall through. 12-12 live, the route was proven end to
+    end: probe3b ('PROBE 1 done: slab 8 / control -14670') showed a mod-zone collision tile holds a player.
+
+    What this step will NOT do:
+      * guess `at`. The recipe's `at` is where the map stands in the host (world = map-relative + at), and it is now
+        cross-checked against the installed script's own bw_kib_o / bw_m_c: the engine spawns every model at
+        bw_a_o + position with bw_a_o = bw_kib_o. 12-12: the Giant's first package was built at at=[0,0,0], which put
+        every box 46,747 units west of the geometry, under empty Ashes ground. It passed bwffcheck, it agreed with the
+        plan it was cut from, and it agreed with a walk helper that shared the same wrong frame; a live walk would have
+        passed while proving nothing about the map the player sees. This check is why that cannot happen again.
+      * install anything. It writes the package next to the map's other side outputs; arming it is the job of
+        tools\\bw_probe_session.py, which is the only thing that may switch a collision package on.
+    """
+    import subprocess
+    out = os.path.abspath(o.collision_out or folder(o, 'collision'))
+    rec = collision_recipe(o)
+    solid = folder(o, 'solid.json')
+    if not os.path.isfile(solid):
+        raise SystemExit('refused: %s is not built yet (run the solid step first)' % solid)
+    if not os.path.isfile(rec):
+        raise SystemExit('refused: no collision recipe %s. Nothing is guessed here: the recipe\'s `at` decides where every '
+                         'layer of this map stands. Make one with\n'
+                         '  py -3.12 tools\\re\\bw_map_recipe.py "%s" "C:/BO7 Kronos/cod25/%s.ff" <anchor x y z> %s\n'
+                         '(the anchor is where this map\'s centre stands in the host; use the same value the visible zones use)'
+                         % (rec, solid, get_host_for_map(o.map), o.map))
+    rec_data = json.load(open(rec, encoding='utf-8-sig'))
+    if rec_data.get('solid') and os.path.normcase(os.path.abspath(rec_data['solid'])) != os.path.normcase(os.path.abspath(solid)):
+        raise SystemExit('refused: recipe %s builds solid %s, not this map\'s %s' % (rec, rec_data.get('solid'), solid))
+    at = rec_data.get('at')
+    if not at:
+        raise SystemExit('refused: recipe %s has no `at`' % rec)
+    # 0. the frame: `at` must be where the installed script actually draws this map, not what someone wrote down.
+    #    Without this check a package builds clean, passes bwffcheck, agrees with the plan it was cut from, and
+    #    still stands 46,747 units away from the player (12-12, The Giant).
+    frame = installed_map_frame(rec_data.get('script_prefix'))
+    if not rec_data.get('script_prefix'):
+        say('frame', 'NOT cross-checked: the recipe names no script_prefix (the map\'s bw_a_look prefix), so the '
+                     'installed stage cannot be read. Add e.g. "script_prefix": "bw_own_%s_" once the visible zones exist'
+            % o.map.replace('zm_', ''))
+    elif frame is None:
+        say('frame', 'NOT cross-checked: no installed script draws "%s*" yet' % rec_data['script_prefix'])
+    else:
+        kib, mc, where = frame
+        want = [kib[i] - mc[i] for i in range(3)]
+        off = max(abs(want[i] - at[i]) for i in range(3))
+        if off > 1.0 and not getattr(o, 'allow_wrong_frame', False):
+            raise SystemExit(
+                'refused: the recipe\'s `at` %s is not where %s draws this map.\n'
+                '  that script sets bw_kib_o %s and bw_m_c %s, so every model of this map stands at\n'
+                '  map-relative + %s (%.0f units from the recipe\'s frame).\n'
+                'A package built at %s would collide %.0f units away from what the player sees.\n'
+                'Re-derive it (the anchor is that world point + the solid\'s centre):\n'
+                '  py -3.12 tools\\re\\bw_map_recipe.py "%s" "%s" --anchor %s --centre %s --map %s --out "%s"\n'
+                '(--allow-wrong-frame builds it anyway, for a probe that does not claim to match the map)'
+                % (at, where, kib, mc, want, off, at, off, solid, rec_data.get('host_zone'),
+                   [round(want[i] + (rec_data.get('_derived') or {}).get('solid_bounds', {}).get('centre', [0, 0, 0])[i], 1)
+                    for i in range(3)],
+                   (rec_data.get('_derived') or {}).get('solid_bounds', {}).get('centre'), o.map, rec))
+        say('frame', 'PASS: at %s = bw_kib_o - bw_m_c from %s' % (at, where))
+    if os.path.isdir(out):
+        keep = out + '.previous_' + time.strftime('%Y%m%d_%H%M%S')
+        os.replace(out, keep)
+        say('the previous package is kept, not overwritten', keep)
+    say('building collision from', rec, 'at', at, '->', out)   # the builder makes the folder; it refuses one that exists
+    cmd = [sys.executable, os.path.join(HERE, 're', 'bw_geometry_builder.py'), rec, out,
+           '--apron', '--define-base', '--own-names', o.map]
+    if o.collision_patches:
+        if not os.path.isfile(o.collision_patches):
+            raise SystemExit('refused: --collision-patches %s does not exist' % o.collision_patches)
+        cmd += ['--ground-patches', os.path.abspath(o.collision_patches)]
+        say('extra boxes from', o.collision_patches)
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    print(p.stdout[-4000:] if p.stdout else '', end='')
+    if p.returncode:
+        print(p.stderr[-4000:] if p.stderr else '', end='')
+        raise SystemExit('the collision builder failed (%d): see its output above' % p.returncode)
+    ff = os.path.join(out, 'mod.ff')
+    if not os.path.isfile(ff):
+        raise SystemExit('the builder reported success but wrote no mod.ff in %s' % out)
+    # 1. the container, with the same checker every installed zone passes
+    bwff = os.path.join(HERE, '..', 'sdk', 'bwffcheck', 'out', 'bwffcheck.exe')
+    verdict = 'not checked (bwffcheck missing)'
+    if os.path.isfile(bwff):
+        q = subprocess.run([bwff, ff], capture_output=True, text=True)
+        verdict = 'PASS' if 'RESULT PASS' in (q.stdout or '') else 'FAIL'
+        if verdict != 'PASS':
+            print(q.stdout or '', q.stderr or '', sep='\n')
+            raise SystemExit('refused: the collision container does not pass bwffcheck')
+    # 2. the layers agree: the visible models of this map must sit on the collision footprint. A model counts when its
+    #    own placement is inside the footprint, or when its draw radius reaches it (the scenery zones bw_own_*_out and
+    #    _things deliberately run past the map's edge). Below 90% the two layers were not placed by the same `at`.
+    plan = json.load(open(solid, encoding='utf-8-sig'))
+    xs = [row[1] for row in plan['floors'] + plan['walls']]
+    ys = [row[2] for row in plan['floors'] + plan['walls']]
+    # no `at` here: place.json is written as (piece centre - map centre), i.e. map-relative like solid.json, and
+    # the engine adds bw_kib_o to both. Adding `at` made this check pass only while at was zero (12-12).
+    lo = (min(xs), min(ys)); hi = (max(xs), max(ys))
+    r = load(o)
+    seen, on, far, outside = 0, 0, 0, []
+    for piece in r.get('pieces') or []:
+        q = os.path.join(o.out, piece.get('folder', '-'), 'place.json')
+        if not os.path.isfile(q):
+            continue
+        for _n, where, rad in json.load(open(q)):
+            seen += 1
+            dx = max(lo[0] - where[0], 0, where[0] - hi[0])
+            dy = max(lo[1] - where[1], 0, where[1] - hi[1])
+            gap = (dx * dx + dy * dy) ** .5
+            if gap == 0:
+                on += 1
+            elif gap <= (rad or 0):
+                far += 1
+            else:
+                outside.append((piece.get('folder'), [round(v) for v in where[:2]], round(gap)))
+    if not seen:
+        agree = 'no visible zones built yet (run the look step): alignment not checked'
+    else:
+        pct = 100.0 * (on + far) / seen
+        agree = ('%s: %d of %d visible models (%.1f%%) stand on the collision footprint (x %.0f..%.0f, y %.0f..%.0f); '
+                 '%d in reach of it, %d not%s'
+                 % ('PASS' if pct >= 90 else 'FAIL', on + far, seen, pct, lo[0], hi[0], lo[1], hi[1], far, len(outside),
+                    '' if not outside else ' (e.g. %s)' % outside[:3]))
+    rep = json.load(open(os.path.join(out, 'build_report.json'), encoding='utf-8'))
+    say('collision', {'zone': rep.get('zone'), 'bytes': rep.get('bytes'), 'tiles': len(rep.get('tiles') or []),
+                      'boxes': sum(t['boxes'] for t in rep.get('tiles') or []),
+                      'cells': sorted(t['cell'] for t in rep.get('tiles') or []),
+                      'collision_tiles_off': rep.get('collision_tiles_off'),
+                      'walk_points_standing': rep.get('kino_walk_points_standing'), 'container': verdict})
+    say('layers', agree)
+    json.dump({'recipe': rec, 'at': at, 'out': out, 'container': verdict, 'layers': agree},
+              open(folder(o, 'collision.json'), 'w'), indent=1)
+    say('installed?  no. To switch it on for a test:  py -3.12 tools\\bw_probe_session.py arm %s --from "%s" --helper <helper>'
+        % (os.path.basename(out) if os.path.basename(out).startswith(('bw_own_', 'bw_coll_probe')) else 'bw_own_%s_coll' % o.map, out))
+
+
 def step_solid(o):
     r = load(o)
     fl, fu = grid(o, r)
+    room_mask(fl, fu, r)
     fence(fl, fu, r['box'][:3], r)
     s = Solid(fl, fu, r['box'][:3], r)
     marks = [('start', *r['start'][:2])]
@@ -422,6 +751,19 @@ def step_solid(o):
         say('ways down between floors that are not joined:', join(p['points'], p['links']), '| parts now', sorted(map(len, parts(p['links'])), reverse=True)[:6])
         p['guard'] = [[int(k[0]), int(k[1]), v] for k, v in S.guard(s.seen).items()]            # every floor of the map: the script holds a player there even where a solid piece is missing
         p['guard_box'] = [float(v) for v in r['box'][:3]]
+        # 12-13 P0: stamp what this plan is and what it was built from. A plan without these fields cannot be told apart
+        # from the stale six-key artifact that shipped The Giant with no floor guard at all.
+        p['schema'] = SOLID_SCHEMA
+        p['provenance'] = {
+            'generator': 'bo3_own_map.py step solid',
+            'generated': time.strftime('%Y-%m-%dT%H:%M:%S'),
+            'map': o.map,
+            'recipe_box': [float(v) for v in r['box']],
+            'grid': os.path.basename(folder(o, 'grid.npz')),
+            'guard_rows': len(p['guard']),
+            'guard_values': sum(len(entries) for _bx, _by, entries in p['guard']),
+            'floor_cells': len(s.seen),
+        }
         with open(folder(o, 'solid.json'), 'w') as f:
             json.dump(p, f)
     c = np.array(sorted(s.seen), float)
@@ -434,6 +776,7 @@ def step_solid(o):
 def pieces(o, r):
     """any size of map: the rooms as fine as the zones allow, the country around them coarse"""
     import bo3_map_room_to_ff as R
+    rooms_map(R, r)
     f, mp, skip = r['floor_box'], R.Map(glb_of(o.map)), moving(r)
     a, b = np.array(f[:3]) - (260, 260, 220), np.array(f[3:]) + (260, 260, 620)
     A, B = np.floor(a / W.CELL).astype(int), np.ceil(b / W.CELL).astype(int)
@@ -445,9 +788,19 @@ def pieces(o, r):
         if n[i].sum() <= o.zones * o.tris * 1.3:
             break
     parts = W.split(c[i], n[i], max(o.tris * 1.4, n[i].sum() / o.zones * 1.25), 8192)
+    empty = 0
     for cc, nn in parts:
+        if int(nn.sum()) <= 0:
+            # UCE-1213: a part with no triangle has no geometry; building it makes the room builder concatenate an
+            # empty array and fail the whole map ("need at least one array to concatenate"). Skip it and say so.
+            empty += 1
+            continue
         q = cc.min(0), cc.max(0) + 1
         out.append({'box': [int(v) for v in (*(q[0] * W.CELL), *(q[1] * W.CELL))], 'tris': min(o.tris, int(nn.sum() * 1.02)), 'detail': int(d), 'in_map': int(nn.sum()), 'ring': 0})
+    if empty:
+        say('%d piece(s) carried no triangle and were skipped' % empty)
+    if r.get('rooms'):                                                        # the ways out are standing walls: nobody sees the other rooms
+        return out
     c, n = c[~i], n[~i]                                                       # four sides and what is over and under, up to --reach
     k = ((c >= A - int(o.reach // W.CELL)) & (c < B + int(o.reach // W.CELL))).all(1)
     c, n = c[k], n[k]
@@ -496,6 +849,7 @@ def light_level(o, r):
 def one_piece(o, r, i, p, only=False):
     """one part of the map -> its zone (several of these run side by side)"""
     import bo3_map_room_to_ff as R
+    rooms_map(R, r)
     shine(o)
     fo, glb, sky = p['folder'], glb_of(o.map), r['sky']['picture']
     lo, hi = np.array(p['box'][:3], float), np.array(p['box'][3:], float)
@@ -506,7 +860,7 @@ def one_piece(o, r, i, p, only=False):
     tell = lambda *a: say('[%d]' % (i + 1), *a)
     tell('piece', i + 1, 'of', len(r['pieces']), p)
     cap = getattr(o, 'cap', 0) or (512 if not p['ring'] else 256)            # KINO-ZONE-ONE-006: --cap raises the picture size (default unchanged)
-    R.build(glb, fo, lo, hi, at, o.out, p['tris'], 260 if not p['ring'] else 150, cap, skip=moving(r), shown='%s %d' % (r['title'], i + 1),
+    R.build(glb, fo, lo, hi, at, o.out, p['tris'], 260 if not p['ring'] else 150, cap, skip=moving(r), solid_min=getattr(o, 'solid_min', None), shown='%s %d' % (r['title'], i + 1),
             maps=(r['host'],), detail=p['detail'], baked=bake, log=tell, **({'prio': o.prio} if getattr(o, 'prio', None) else {}),
             **({'chunk': o.chunk, 'chunk_from': o.chunk_from} if getattr(o, 'chunk', 0) else {}))
     if only:
@@ -583,10 +937,22 @@ def many(o, r, todo, only=False):
             one_piece(o, r, i, p, only)
         return
     with ProcessPoolExecutor(n) as ex:
-        jobs = [ex.submit(one_piece, o, r, i, p, only) for i, p in todo]
-        bad = [str(j.exception())[-300:] for j in jobs if j.exception()]
+        jobs = [(p, ex.submit(one_piece, o, r, i, p, only)) for i, p in todo]
+        bad = [(p, str(j.exception())[-300:]) for p, j in jobs if j.exception()]
     if bad:
-        raise SystemExit('%d pieces failed: %s' % (len(bad), bad[0]))
+        # UCE-1213: a piece whose every surface is see-through (decals, blend, cutout-only vegetation) has nothing to
+        # build, and the room builder raises "need at least one array to concatenate". That is not a failed map: drop
+        # those pieces, renumber the zones and build again -- exactly once, so a real failure still fails.
+        empty = [p for p, e, in bad if ('concatenate' in e or 'at least one array' in e) and (p.get('in_map') or 0) <= 20000]
+        if empty and not getattr(o, '_empty_dropped', False):
+            o._empty_dropped = True
+            for p in empty:
+                if p in r['pieces']:
+                    r['pieces'].remove(p)
+            save(o, r)
+            say('dropped %d piece(s) with no buildable surface; rebuilding the zone list' % len(empty))
+            return step_look(o)
+        raise SystemExit('%d pieces failed: %s' % (len(bad), bad[0][1]))
 
 
 def zone(m):
@@ -667,9 +1033,27 @@ def looks_of(o, r, far=4200):
     return out
 
 
+def shut_all_links(X):
+    """a closed door must cut EVERY waypoint link through its opening. bo3_own_map_script.door_cross_for takes the points close to the door
+    and stops there; a slanting link from a point just beside the opening stayed open (Station door_armory: 450-469)"""
+    first = X.door_cross_for
+
+    def cross(r, P, links, x, y, z, width, al):
+        ins = list(first(r, P, links, x, y, z, width, al))
+        left = [[b for b in row if a not in ins and b not in ins] for a, row in enumerate(links)]
+        return ins + [j for j in X.door_link_cross(P, left, x, y, z, al, lateral=width / 2 + 16) if j not in ins]
+    X.door_cross_for = cross
+
+
 def step_script(o):
     import bo3_own_map_script as X
     r = load(o)
+    if r.get('stage'):                                                        # this map's own place in the host (its collision tile is built for it)
+        X.stage = lambda _r, _c=None: tuple(r['stage'])
+    if r.get('rooms'):
+        shut_all_links(X)
+    if o.prices:
+        X.wall_price.__defaults__ = (o.prices,)
     with open(folder(o, 'solid.json')) as f:
         plan = json.load(f)
     if not r.get('extras') and glb_of(o.map):                                 # traps, dogs, teleporter, song pieces, outside of the windows
@@ -682,6 +1066,11 @@ def step_script(o):
     r['zones'] = sorted({n.rsplit('_', 1)[0] for n, _a, _s in L} | ({r['things_folder']} if r.get('things_folder') else set()))
     import bo3_zone_merge as Z
     r['zones'] = Z.instead(r, r['zones'])
+    try:
+        with open(folder(o, 'collision.json'), encoding='utf-8-sig') as f:
+            r['stands_at'] = json.load(f).get('at')
+    except (OSError, ValueError):
+        r['stands_at'] = None
     r['detail'] = {'models': len(L), 'floor_pieces': len(plan['floors']), 'wall_pieces': len(plan['walls']), 'way_points': len(plan['points'])}
     with open(folder(o, 'data.gsc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(X.data(0, r, plan, L, center(r)))
@@ -712,6 +1101,9 @@ def step_mod(o):
     s = os.path.join(mod, 'scripts', 'zm_blackwing_own_maps.gsc')
     with open(s, 'w', encoding='utf-8', newline='\n') as f:
         f.write(X.engine(maps, zones=o.out))
+    fixed = zm_script_names(mod)                                              # 12-12: a script without zm in its name is never autoexecuted
+    if fixed:
+        say('renamed for the loader (a mod script needs zm in its name to run)', fixed)
     with open(os.path.join(mod, 'mod.json'), 'w', encoding='utf-8') as f:
         json.dump({'name': 'Blackwing own maps', 'author': 'Blackwing', 'version': '1', 'type': 'ui', 'requires': ['stock_mod_zones'],
                    'description': 'Original BO3 maps, made out of your own BO3, each on a stage of its own: ' + ', '.join(r['title'] for _m, _p, r in ready) + '. Offline and private matches.'}, f, indent=4)
@@ -745,6 +1137,16 @@ def done(o, s):
     has = lambda n: os.path.isfile(folder(o, n))
     if s == 'solid':
         return has('solid.json') and 'start_floor' in r
+    if s == 'collision':
+        # done when the package exists AND was built from this map's current solid plan at the recipe's `at`
+        q = os.path.join(o.collision_out or folder(o, 'collision'), 'mod.ff')
+        j = folder(o, 'collision.json')
+        if not (os.path.isfile(q) and os.path.isfile(j)):
+            return False
+        try:
+            return json.load(open(j)).get('recipe') and os.path.getmtime(q) >= os.path.getmtime(folder(o, 'solid.json'))
+        except Exception:
+            return False
     if s == 'look':
         return bool(r.get('pieces')) and all(os.path.isfile(os.path.join(o.out, p.get('folder', '-'), 'place.json')) for p in r['pieces'])
     if s == 'things':
@@ -785,6 +1187,10 @@ def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('map'); a.add_argument('--out', default=OUT); a.add_argument('--mods', default=MODS); a.add_argument('--step', choices=STEPS); a.add_argument('--again', choices=STEPS)
     a.add_argument('--look-only', action='store_true')
+    a.add_argument('--rooms', default=None, help='read step: only these rooms, separated by commas (a big map in parts)')
+    a.add_argument('--prices', default=None, help='script step: another wall-buy price table (staged tests)')
+    a.add_argument('--stage', nargs=3, type=float, default=None, help='read step: where the middle of the map stands in the BO7 world (default: the host stage of bo3_own_map_script.BASE)')
+    a.add_argument('--rooms-dir', default='D:/zm_bo7_map_export/blackwing/rooms', help='room export with <room>/room.json (its bounds)')
     a.add_argument('--allow-live-out', action='store_true', help='write into the LIVE default --out (%s): recipe.json / data.gsc / pictures of _own/<map> are the ones every later build reads' % OUT)
     a.add_argument('--scratch-check', action='store_true', help='only print where this run would write (and whether that is the live folder); writes nothing')
     a.add_argument('--only-zone', default=None, help='rebuild only this existing zone folder (e.g. bw_own_theater_03) into --out; needs --out outside kronos/mods')
@@ -792,8 +1198,13 @@ def main(argv=None):
     a.add_argument('--chunk', type=int, default=0, help='opt-in (KINO-PERF-149b): grid cell size in units for the room models (0 = as before)')
     a.add_argument('--chunk-from', type=int, default=0, help='with --chunk: materials with fewer faces than this stay whole')
     a.add_argument('--cap', type=int, default=0, help='largest picture side of the zone pictures (0 = 512, ring 256 as before)')
+    a.add_argument('--solid-min', type=float, default=None, help='fraction of opaque pixels a cutout/auto surface needs to be kept (default 0.45; jungle maps want ~0.05)')
     a.add_argument('--relight', action='store_true', help='same rooms, only another --gain / --sky / --glow (quick: the light rays are kept)')
     a.add_argument('--jobs', type=int, default=0, help='pieces made at the same time (0 = what the PC can take)')
+    a.add_argument('--collision-recipe', default=None, help='the collision step’s recipe (default data/recipes/<map>.json); its `at` decides where every layer of the map stands')
+    a.add_argument('--collision-out', default=None, help='where the collision package goes (default <out>/_own/<map>/collision); never kronos\\mods')
+    a.add_argument('--collision-patches', default=None, help='extra flat boxes for the collision step, in the builder’s --ground-patches format (e.g. the stair steps tools\\giant_stairs_fix.py writes); changes the package’s bytes, so re-arm and re-test after')
+    a.add_argument('--allow-wrong-frame', action='store_true', help='build the collision package even when its `at` is not where the installed script draws the map (a probe that does not claim to match the map; the step refuses otherwise)')
     a.add_argument('--zones', type=int, default=4, help='zones for the rooms themselves'); a.add_argument('--tris', type=int, default=420000, help='triangles of one zone')
     a.add_argument('--reach', type=int, default=1500, help='how much country around the rooms'); a.add_argument('--gain', type=float, default=0, help='how strong the BO3 lamps are, 0 = measured for this map'); a.add_argument('--sky', type=float, default=12)
     a.add_argument('--lift', type=float, default=1.0, help='brighter shadows: 1 = as measured, .6 = much brighter corners')

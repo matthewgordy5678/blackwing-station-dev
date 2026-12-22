@@ -162,6 +162,7 @@ bw_x_mini()
         {
             level.bw_x_mp = level.players[level.bw_kia_z].origin - level.bw_a_o + level.bw_m_c;
             level.bw_x_ma = level.players[level.bw_kia_z] getplayerangles();
+            setdvar("bw_f_stat", level.bw_own + " g=" + (isdefined(level.bw_f_o)) + " h=" + level.bw_f_st_h + " m=" + level.bw_f_st_m + " c=" + level.bw_f_st_c + " gen=" + level.bw_f_gen);
             setdvar("bw_om_pos", level.bw_own + " " + int(level.bw_x_mp[level.bw_kia_z]) + " " + int(level.bw_x_mp[1]) + " " + int(level.bw_x_mp[2]) + " " + int(level.bw_x_ma[1]) + " " + gettime());
         }
     }
@@ -353,6 +354,9 @@ bw_a_host()
     level.bw_a_hb = level.bw_kia_z;
     level.bw_a_kn = level.bw_kia_z;
     level.bw_a_hl = [];
+    // 12-07 Claude 1 + Claude 9 (KINO-UNHIDE-133 v2): every own spawn (looks, props, doors, machines, wall guns) is
+    // in bw_kia_made; flag them so the ground-mode host hide below never hides our own map
+    foreach (me in level.bw_kia_made) { if (isdefined(me)) { me.bw_a_src = 1; } }
     level.bw_a_hc = strtok("script_model script_brushmodel", " ");
     foreach (cn in level.bw_a_hc)
     {
@@ -394,6 +398,12 @@ bw_a_host()
             if (isdefined(level.bw_a_hx) && level.bw_a_hx)
             {
                 he hide();
+                // 12-07 RUND-READ-137 (Claude 2): hide() keeps collision: an Ashes thing hidden inside our map was an invisible
+                // blocker. Ground mode: not solid either. dvar bw_host_solid 1 = keep its collision.
+                if (isdefined(level.bw_m_ground) && getdvar(@"bw_host_solid", "") != "1")
+                {
+                    he notsolid();
+                }
                 he.bw_a_hcls = cn;
                 level.bw_a_hl[level.bw_a_hl.size] = he;
                 level.bw_a_hn++;
@@ -534,7 +544,7 @@ bw_a_stream()
     // 12-06 18:30: the cloned floor / wall pieces have NO collision (live measurement 18:15: 0 of 169 rays hit a clone)
     // but cost hundreds of entities spawned and deleted while the player walks; every "server snapshot error" came
     // while walking / on the stairs. OFF unless dvar bw_pieces_on is 1 (the map's look is the model packs, not these).
-    if (getdvar(@"bw_pieces_on", "") != "1")
+    if (getdvar(@"bw_pieces_on", "") != "1" || bw_f_want())
     {
         level.bw_a_rnd = 3;
         bw_x_say("n_pieces", "floor pieces off (no collision, entity cost)");
@@ -595,10 +605,10 @@ bw_a_dist(m)
         {
             bw_a_dist1(m, pl.origin);
         }
-    }
-    if (isdefined(level.bw_a_at))
-    {
-        bw_a_dist1(m, level.bw_a_at);
+        if (isdefined(pl) && isdefined(pl.bw_a_at))
+        {
+            bw_a_dist1(m, pl.bw_a_at);
+        }
     }
     if (isdefined(level.bw_kib_start) && !isdefined(level.bw_a_ok))
     {
@@ -639,10 +649,9 @@ bw_a_hold(pl, at)
         return;
     }
     pl.bw_a_at = at;
-    level.bw_a_at = at;
     pl.bw_a_r0 = level.bw_a_rnd;
     pl.bw_a_hw = level.bw_kia_z;
-    if (getdvar(@"bw_pieces_on", "") != "1")
+    if (getdvar(@"bw_pieces_on", "") != "1" || bw_f_want())
     {
         // no floor pieces to wait for (see bw_a_stream): one placement, no holding with setorigin every tick
         if (isalive(pl))
@@ -667,13 +676,12 @@ bw_a_hold(pl, at)
     if (isdefined(pl))
     {
         pl.bw_a_at = undefined;
-    }
-    level.bw_a_at = undefined;
-    foreach (po in level.players)
-    {
-        if (isdefined(po) && isdefined(po.bw_a_at))
+        foreach (po in level.players)
         {
-            level.bw_a_at = po.bw_a_at;
+            if (isdefined(po) && isdefined(po.bw_a_at))
+            {
+                break;
+            }
         }
     }
 }
@@ -826,6 +834,43 @@ bw_a_pn()
     return self.origin;
 }
 
+// 12-07 RUND-ZOMB-137b (Claude 2, owner "the zombies are not walking right"): -> level.bw_a_fz = the floor-map floor under p
+// (30 above to 60 under p's height, the highest such), or undefined (no floor map here / no floor in that window: no snap)
+bw_a_floorz(p)
+{
+    level.bw_a_fz = undefined;
+    if (!isdefined(level.bw_f_o))
+    {
+        return;
+    }
+    level.bw_a_fx = p - level.bw_f_o;
+    // 12-13 FLOOR-SNAP-REG: the reference height of the window below. Without it the two comparisons under this
+    // function are undefined-arithmetic and never true, so no floor is ever snapped to and every call counts as a
+    // miss. Present in the 12-08/09 engine (staged\ashes_dump_358\new_358.gsc line 1264) and lost when the
+    // floor-guard counters (bw_f_st_h / bw_f_st_m) were added in the same block. Confirmed by diff, 12-13.
+    level.bw_a_fp = p[2];
+    level.bw_f_st_h = 0;
+    level.bw_f_st_m = 0;
+    if (level.bw_a_fx[level.bw_kia_z] <= level.bw_kia_z || level.bw_a_fx[1] <= level.bw_kia_z)
+    {
+        return;
+    }
+    bw_f_get(int(level.bw_a_fx[level.bw_kia_z] / 32), int(level.bw_a_fx[1] / 32));
+    if (!isdefined(level.bw_f_h))
+    {
+        return;
+    }
+    for (level.bw_a_fi = 1; level.bw_a_fi < level.bw_f_h.size; level.bw_a_fi += 2)
+    {
+        level.bw_a_fq = level.bw_f_o[2] + float(level.bw_f_h[level.bw_a_fi]);
+        if (level.bw_a_fq < level.bw_a_fp + 30 && level.bw_a_fq > level.bw_a_fp - 60 && (!isdefined(level.bw_a_fz) || level.bw_a_fq > level.bw_a_fz))
+        {
+            level.bw_a_fz = level.bw_a_fq;
+        }
+    }
+    if (isdefined(level.bw_a_fz)) { level.bw_f_st_h++; } else { level.bw_f_st_m++; }
+}
+
 bw_a_zom()
 {
     self endon("death");
@@ -871,6 +916,13 @@ bw_a_zom()
             wait 0.2;
             continue;
         }
+        // 12-07 DRAFT (Claude 2, KINO-DOORBLOCK-011): the next step would go into a closed door: wait (the 25 s "lost" rule
+        // in bw_kib_bring brings a zombie that stays stuck back at a Kino spot)
+        if (isdefined(level.bw_kd_on) && isdefined(bw_kd_in(self.bw_a_ap + vectornormalize(self.bw_a_to - self.bw_a_ap) * 30)))
+        {
+            wait 0.2;
+            continue;
+        }
         // somebody stands in front: wait a little, they must not pile up and push the player
         self.bw_a_bl = undefined;
         foreach (oz in getaiarrayinradius(self.bw_a_ap + vectornormalize(self.bw_a_to - self.bw_a_ap) * 40, 30))
@@ -898,12 +950,28 @@ bw_a_zom()
         {
             self.bw_a_se = 0.6;
         }
+        // 12-07 RUND-ZOMB-137b (a): shorter steps that end ON the floor map (stairs: no floating / sinking / gliding over
+        // a straight line). dvar bw_zsnap 0 = the old straight 0.6 s steps.
+        level.bw_a_zs = getdvar(@"bw_zsnap", "") != "0";
+        if (level.bw_a_zs && self.bw_a_se > 0.3)
+        {
+            self.bw_a_se = 0.3;
+        }
         self.bw_a_st = vectornormalize(self.bw_a_to - self.bw_a_ap) * self.bw_a_sp * self.bw_a_se;
         if (self.bw_a_kd == 1)
         {
-            self.bw_a_mv moveto(self.bw_a_ap + self.bw_a_st, self.bw_a_se);
+            self.bw_a_nq = self.bw_a_ap + self.bw_a_st;
+            if (level.bw_a_zs)
+            {
+                bw_a_floorz(self.bw_a_nq);
+                if (isdefined(level.bw_a_fz))
+                {
+                    self.bw_a_nq = (self.bw_a_nq[level.bw_kia_z], self.bw_a_nq[1], level.bw_a_fz);
+                }
+            }
+            self.bw_a_mv moveto(self.bw_a_nq, self.bw_a_se);
             self.bw_a_mv rotateto(self.bw_a_yw, 0.2);
-            self.bw_a_ap = self.bw_a_ap + self.bw_a_st;
+            self.bw_a_ap = self.bw_a_nq;
             wait self.bw_a_se;
         }
         else
@@ -1024,6 +1092,8 @@ bw_kib_door(name, cost, plane, x, y, z, width, pts)
     level.bw_kib_e.bw_kib_nm = "Door";
     level.bw_kib_e.bw_kib_id = name;
     level.bw_kib_e.bw_kib_pts = strtok(pts, " ");
+    level.bw_kib_e.bw_kib_pl = plane;                       // 12-07 DRAFT (KINO-DOORBLOCK-011): for bw_kd_in
+    level.bw_kib_e.bw_kib_wd = width;
     foreach (sp in level.bw_kib_e.bw_kib_pts)
     {
         level.bw_a_sh[int(sp)] = 1;
@@ -1053,6 +1123,13 @@ bw_kib_door(name, cost, plane, x, y, z, width, pts)
         waitframe();
     }
     level.bw_kib_bn = int(level.bw_kib_w / 82) + 1;
+    // 12-07 RUND-READ-137 (Claude 2): with collision tiles these clones of Ashes' 32 x 85 brush only SHOW (live m_flat: clone
+    // hits 0 of 169): two stone pillars in every 96-wide door (owner shot 179). The door block holds closed doors.
+    // dvar bw_door_pillars 1 = the pillars again.
+    if (isdefined(level.bw_m_tiles) && getdvar(@"bw_door_pillars", "") != "1")
+    {
+        level.bw_kib_bn = level.bw_kia_z;
+    }
     for (level.bw_kib_i = level.bw_kia_z; level.bw_kib_i < level.bw_kib_bn && isdefined(level.bw_kib_src); level.bw_kib_i++)
     {
         level.bw_kib_off = (level.bw_kib_i + 0.5 - level.bw_kib_bn / 2) * level.bw_kib_w / level.bw_kib_bn;
@@ -2333,6 +2410,10 @@ bw_x_drop()
         if (level.bw_kib_left < 1 && level.bw_kib_in < 2)
         {
             powerups::force_powerup_drop("full_ammo", level.bw_x_at);
+            if (isdefined(level.bw_x_st))
+            {
+                iprintlnbold("The stampede is over. The wild turkeys are down.");
+            }
         }
         return;
     }
@@ -2468,7 +2549,7 @@ bw_kib_bring()
             zm_round_logic::function_68bdb49c82c0f892(level.bw_kib_rd);
             wait 2;
         }
-        level.bw_x_pn = 0;
+        level.bw_x_pn = level.bw_kia_z;
         level.bw_x_dr = undefined;
         level.bw_x_ty = "sat_spawner_zombie_base_zm";
         level.bw_x_sp = 110;
@@ -2480,7 +2561,7 @@ bw_kib_bring()
         {
             level.bw_x_sp = 190;
         }
-        if (isdefined(level.bw_x_dogs) && level.bw_kib_rd % 5 == 0)
+        if (isdefined(level.bw_x_dogs) && level.bw_kib_rd % 5 == level.bw_kia_z)
         {
             level.bw_x_dr = 1;
             level.bw_x_ty = "sat_spawner_zombie_hellhound_zm";
@@ -2493,11 +2574,69 @@ bw_kib_bring()
             }
             iprintlnbold("Fetch me their souls");
         }
+        // HARVEST-STAMPEDE-112 (Claude 5): BO3 Harvest special round (outbreak_droid_round.gsc, plain mode, map3 sheet):
+        // first at round 5, then +4 or +5; players x 6 (x 8 from the 3rd); health 400/900/1300/1600; window entry;
+        // gap 3 s - 0.5 s per earlier stampede (>= 1.5 s) minus sent/max; alive cap 2 per player; last one = Max Ammo.
+        // Stand-in body: the BO7 hellhound (no turkey asset), on the engine's proven hellhound spawn path.
+        level.bw_x_st = undefined;
+        if (isdefined(level.bw_x_stamp))
+        {
+            if (!isdefined(level.bw_x_snx))
+            {
+                level.bw_x_snx = 5;
+                level.bw_x_sc = level.bw_kia_z;
+            }
+            if (level.bw_kib_rd == level.bw_x_snx)
+            {
+                level.bw_x_snx = level.bw_kib_rd + 4 + randomint(2);
+                level.bw_x_sc++;
+                level.bw_x_st = 1;
+                level.bw_x_dr = 1;
+                level.bw_x_ty = "sat_spawner_zombie_hellhound_zm";
+                level.bw_x_sp = 250;
+                level.bw_x_spp = 6;
+                if (level.bw_x_sc >= 3)
+                {
+                    level.bw_x_spp = 8;
+                }
+                level.bw_kib_left = level.players.size * level.bw_x_spp;
+                level.bw_x_smax = level.bw_kib_left;
+                level.bw_x_ssent = level.bw_kia_z;
+                level.bw_kib_hp = 1600;
+                if (level.bw_x_sc == 1)
+                {
+                    level.bw_kib_hp = 400;
+                }
+                if (level.bw_x_sc == 2)
+                {
+                    level.bw_kib_hp = 900;
+                }
+                if (level.bw_x_sc == 3)
+                {
+                    level.bw_kib_hp = 1300;
+                }
+                level.bw_x_nt = gettime();
+                iprintlnbold("SPECIAL ROUND - THE STAMPEDE: wild turkeys inbound.");
+                wait 6;
+            }
+        }
         iprintlnbold("Round " + level.bw_kib_rd);
         bw_kie_snd("round");
         while (level.bw_kib_left > level.bw_kia_z || level.bw_kib_in > level.bw_kia_z)
         {
             wait 0.4;
+            // 12-07 RUND-ZOMB-137b (b): a zombie that has not moved 60 units for 10 s (was 25 s) and is not at a player comes
+            // again at a spot 5-13 steps from the nearest player (bw_kib_spot, on the walk graph). dvar bw_zlost = seconds.
+            level.bw_kib_lw = 10000;
+            if (getdvar(@"bw_zlost", "") != "")
+            {
+                level.bw_kib_lw = int(getdvar(@"bw_zlost", "")) * 1000;
+                // 12-07 Claude 9 nit: 0 or a non-number would recycle zombies every 0.4 s; clamp to at least 3 s.
+                if (level.bw_kib_lw < 3000)
+                {
+                    level.bw_kib_lw = 3000;
+                }
+            }
             level.bw_kib_zk = [];
             for (level.bw_kib_bi = level.bw_kia_z; level.bw_kib_bi < level.bw_kib_zs.size; level.bw_kib_bi++)
             {
@@ -2513,7 +2652,7 @@ bw_kib_bring()
                     level.bw_kib_a.bw_kib_lt = gettime();
                 }
                 bw_kib_nearest(level.bw_kib_a.origin);
-                if (gettime() - level.bw_kib_a.bw_kib_lt > 25000 && level.bw_kib_nd > 150)
+                if (gettime() - level.bw_kib_a.bw_kib_lt > level.bw_kib_lw && level.bw_kib_nd > 150)
                 {
                     level.bw_kib_a.bw_x_lost = 1;
                     level.bw_kib_a dodamage(level.bw_kib_a.health + 1000, level.bw_kib_a.origin);
@@ -2521,11 +2660,24 @@ bw_kib_bring()
                     level.bw_kib_lost++;
                     continue;
                 }
+                // 12-07 DRAFT (Claude 2): tiles mode replaces Ashes' ground in the cut box (data level.bw_m_tcut): a zombie far
+                // below Kino's ground there fell through it; it comes again at a Kino spot, like a lost one
+                if (isdefined(level.bw_f_tl) && isdefined(level.bw_f_cx) && isdefined(level.bw_m_ground) && level.bw_kib_a.origin[2] < level.bw_m_ground - 200
+                    && level.bw_kib_a.origin[level.bw_kia_z] > level.bw_f_cx[level.bw_kia_z] && level.bw_kib_a.origin[level.bw_kia_z] < level.bw_f_cx[2]
+                    && level.bw_kib_a.origin[1] > level.bw_f_cx[1] && level.bw_kib_a.origin[1] < level.bw_f_cx[3])
+                {
+                    level.bw_kib_a.bw_x_lost = 1;
+                    level.bw_kib_a dodamage(level.bw_kib_a.health + 1000, level.bw_kib_a.origin);
+                    level.bw_kib_left++;
+                    level.bw_kib_lost++;
+                    level.bw_f_zh++;
+                    continue;
+                }
                 level.bw_kib_zk[level.bw_kib_zk.size] = level.bw_kib_a;
             }
             level.bw_kib_zs = level.bw_kib_zk;
             level.bw_kib_in = level.bw_kib_zs.size;
-            if (level.bw_kib_left < 1 || level.bw_kib_in >= 18)
+            if (level.bw_kib_left < 1 || level.bw_kib_in >= 18 || (isdefined(level.bw_x_st) && (level.bw_kib_in >= 2 * level.players.size || gettime() < level.bw_x_nt)))
             {
                 continue;
             }
@@ -2553,6 +2705,17 @@ bw_kib_bring()
                 level.bw_kib_left--;
                 level.bw_kib_in++;
                 level.bw_kib_got++;
+                if (isdefined(level.bw_x_st))
+                {
+                    level.bw_x_ssent++;
+                    level.bw_x_gap = 3000 - 500 * (level.bw_x_sc - 1);
+                    if (level.bw_x_gap < 1500)
+                    {
+                        level.bw_x_gap = 1500;
+                    }
+                    level.bw_x_gap = level.bw_x_gap - int(1000 * level.bw_x_ssent / level.bw_x_smax);
+                    level.bw_x_nt = gettime() + level.bw_x_gap;
+                }
             }
         }
         bw_kie_snd("rend");
@@ -2569,7 +2732,7 @@ bw_kib_spot()
     {
         return;
     }
-    for (level.bw_kib_si = 0; isdefined(level.bw_x_wo) && !isdefined(level.bw_x_dr) && level.bw_kib_si < 25; level.bw_kib_si++)
+    for (level.bw_kib_si = 0; isdefined(level.bw_x_wo) && (!isdefined(level.bw_x_dr) || isdefined(level.bw_x_st)) && level.bw_kib_si < 25; level.bw_kib_si++)
     {
         level.bw_x_wi = randomint(level.bw_x_wo.size);
         level.bw_kib_si2 = level.bw_x_wp[level.bw_x_wi];
@@ -2718,9 +2881,9 @@ bw_f_one(pl)
     pl.bw_f_at = pl.origin;
     level.bw_f_x = pl.origin - level.bw_f_o;
     level.bw_f_h = undefined;
-    if (level.bw_f_x[0] > 0 && level.bw_f_x[1] > 0)
+    if (level.bw_f_x[level.bw_kia_z] > level.bw_kia_z && level.bw_f_x[1] > level.bw_kia_z)
     {
-        bw_f_get(int(level.bw_f_x[0] / 32), int(level.bw_f_x[1] / 32));
+        bw_f_get(int(level.bw_f_x[level.bw_kia_z] / 32), int(level.bw_f_x[1] / 32));
     }
     level.bw_f_r = pl.origin[2];
     if (isdefined(pl.bw_f_z) && pl.bw_f_z > level.bw_f_r)
@@ -2740,6 +2903,12 @@ bw_f_one(pl)
             }
         }
     }
+    // 12-07 DRAFT (Claude 2, KINO-ENGINE-TILES-009): tiles mode = the floors are real BO7 collision; no hold, only bw_f_hole
+    if (isdefined(level.bw_f_tl))
+    {
+        bw_f_hole(pl);
+        return;
+    }
     bw_f_ramp(pl);
     bw_f_pad(pl);
     if (isdefined(level.bw_f_g) && abs(pl.origin[2] - level.bw_f_g) < 40)
@@ -2757,9 +2926,12 @@ bw_f_one(pl)
         if (isdefined(pl.bw_f_gp) && isdefined(pl.bw_f_z) && pl.origin[2] < pl.bw_f_z - 40 && !pl isonground())
         {
             level.bw_f_m++;
-            level.bw_f_s = "out " + int(level.bw_f_x[0]) + " " + int(level.bw_f_x[1]) + " " + int(level.bw_f_x[2]);
-            pl setorigin(pl.bw_f_gp + (0, 0, 4));
-            pl setvelocity((0, 0, 0));
+            // BW_F_STAT: this fall-catch site fired (a different mechanism from the floor guard)
+            if (!isdefined(level.bw_f_st_c)) { level.bw_f_st_c = level.bw_kia_z; }
+            level.bw_f_st_c++;
+            level.bw_f_s = "out " + int(level.bw_f_x[level.bw_kia_z]) + " " + int(level.bw_f_x[1]) + " " + int(level.bw_f_x[2]);
+            pl setorigin(pl.bw_f_gp + (level.bw_kia_z, level.bw_kia_z, 4));
+            pl setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
             pl.bw_f_at = pl.bw_f_gp;
         }
         return;
@@ -2780,11 +2952,11 @@ bw_f_one(pl)
         if (!isdefined(pl.bw_f_fly))
         {
             level.bw_f_n++;
-            level.bw_f_s = "sank " + int(level.bw_f_x[0]) + " " + int(level.bw_f_x[1]) + " " + int(level.bw_f_x[2]);
+            level.bw_f_s = "sank " + int(level.bw_f_x[level.bw_kia_z]) + " " + int(level.bw_f_x[1]) + " " + int(level.bw_f_x[2]);
         }
         pl.bw_f_fly = 1;
-        pl setorigin((pl.origin[0], pl.origin[1], level.bw_f_g + 2));
-        pl setvelocity((level.bw_f_v[0], level.bw_f_v[1], 0));
+        pl setorigin((pl.origin[level.bw_kia_z], pl.origin[1], level.bw_f_g + 2));
+        pl setvelocity((level.bw_f_v[level.bw_kia_z], level.bw_f_v[1], level.bw_kia_z));
         pl.bw_f_at = pl.origin;
         return;
     }
@@ -2799,12 +2971,13 @@ bw_f_guard()
 {
     level endon("bw_kib_stop");
     level endon("game_ended");
-    level.bw_f_n = 0;
-    level.bw_f_m = 0;
+    level.bw_f_n = level.bw_kia_z;
+    level.bw_f_m = level.bw_kia_z;
+    level.bw_f_hn = level.bw_kia_z;
     level.bw_f_s = "";
     level.bw_f_said = "";
     level.bw_f_tk = level.bw_kia_z;
-    while (level.bw_f.size > 0)
+    while (level.bw_f.size > level.bw_kia_z)
     {
         wait 0.05;
         foreach (pl in level.players)
@@ -2820,6 +2993,11 @@ bw_f_guard()
         {
             level.bw_f_tk = level.bw_kia_z;
             level.bw_f_now = "sank " + level.bw_f_n + " out " + level.bw_f_m + " last " + level.bw_f_s + " | pieces " + level.bw_a_n;
+            // 12-07 DRAFT: in tiles mode "sank" stays 0 by design (no hold); the real-floor evidence is "holes" + the walk helper
+            if (isdefined(level.bw_f_ts))
+            {
+                level.bw_f_now = level.bw_f_now + " | tiles " + level.bw_f_ts + " holes " + level.bw_f_hn + " zombies caught " + level.bw_f_zh;
+            }
             if (isdefined(level.bw_a_miss))
             {
                 level.bw_f_now = level.bw_f_now + " refused " + level.bw_a_miss;
@@ -2849,6 +3027,154 @@ bw_f_guard()
     }
 }
 
+// 12-07 DRAFT (Claude 2, KINO-ENGINE-TILES-009): does this map ask for tiles mode? data line level.bw_m_tiles (generated from
+// data/own_map_ground.json "tiles" when the map's tile package is built) or dvar bw_tiles_on 1; dvar bw_tiles_on 0 = never.
+// Asking is not enough: bw_f_tiles switches the hold off only after the tiles answered.
+bw_f_want()
+{
+    if (getdvar(@"bw_tiles_on", "") == "0")
+    {
+        return getdvar(@"bw_tiles_on", "") == "1";   // = false, written without a literal zero (Kronos GetZero rule)
+    }
+    return getdvar(@"bw_tiles_on", "") == "1" || isdefined(level.bw_m_tiles);
+}
+
+// TILES MODE. With real collision tiles (bw_own_theater_coll2b) the GSC floor hold is not needed and works against them:
+// it puts a player who drops off a ledge back up (the floor map is 32-unit cells) and it hides a real fall from the walk
+// test. Proof first: 16 downward rays at our walk points well above the host's ground (Kino: 465 of 760 points; offline
+// none has Ashes navmesh within 16 units, coll2b hits 16 of 16) must hit WORLD collision (no entity) at the point's own
+// height. 3 of 4 or more = tiles mode ON; otherwise the classic guard stays (never switched off on a guess). Logbook t_tiles.
+bw_f_tiles()
+{
+    level endon("game_ended");
+    level.bw_f_zh = level.bw_kia_z;
+    if (!bw_f_want())
+    {
+        level.bw_f_ts = "off";
+        bw_x_say("t_tiles", "tiles mode off (no tile build for this map, or dvar bw_tiles_on 0)");
+        return;
+    }
+    level.bw_f_ts = "checking";
+    wait 2;
+    level.bw_f_tz = level.bw_kia_z - 99999;
+    if (isdefined(level.bw_m_ground))
+    {
+        level.bw_f_tz = level.bw_m_ground + 100;
+    }
+    level.bw_f_tc = level.bw_kia_z;
+    foreach (pp in level.bw_a_p)
+    {
+        if (pp[2] > level.bw_f_tz)
+        {
+            level.bw_f_tc++;
+        }
+    }
+    level.bw_f_tq = int(level.bw_f_tc / 16) + 1;
+    level.bw_f_tc = level.bw_kia_z;
+    level.bw_f_tn = level.bw_kia_z;
+    level.bw_f_th = level.bw_kia_z;
+    foreach (pp in level.bw_a_p)
+    {
+        if (pp[2] <= level.bw_f_tz)
+        {
+            continue;
+        }
+        level.bw_f_tc++;
+        if ((level.bw_f_tc - 1) % level.bw_f_tq != level.bw_kia_z)
+        {
+            continue;
+        }
+        level.bw_f_tn++;
+        level.bw_f_tr = trace::ray_trace(pp + (level.bw_kia_z, level.bw_kia_z, 40), pp - (level.bw_kia_z, level.bw_kia_z, 40), level.players, trace::create_default_contents());
+        if (isdefined(level.bw_f_tr) && level.bw_f_tr["fraction"] < 1 && !isdefined(level.bw_f_tr["entity"]) && abs(level.bw_f_tr["position"][2] - pp[2]) <= 16)
+        {
+            level.bw_f_th++;
+        }
+        waitframe();
+    }
+    level.bw_f_ts = "rays " + level.bw_f_th + " of " + level.bw_f_tn;
+    if (level.bw_f_tn >= 8 && level.bw_f_th * 4 >= level.bw_f_tn * 3)
+    {
+        if (isdefined(level.bw_m_tcut))
+        {
+            level.bw_f_cx = [];
+            foreach (t in level.bw_m_tcut)
+            {
+                level.bw_f_cx[level.bw_f_cx.size] = int(t);
+            }
+        }
+        level.bw_f_tl = 1;
+        level.bw_f_ts = "ON (" + level.bw_f_ts + " hit the tiles)";
+    }
+    else
+    {
+        level.bw_f_tno = 1;
+        level.bw_f_ts = "REFUSED (" + level.bw_f_ts + ", classic hold stays)";
+        if (isdefined(level.bw_x_exskip))
+        {
+            level.bw_x_exskip = undefined;
+            bw_x_exits();
+        }
+    }
+    if (isdefined(level.bw_m_tiles))
+    {
+        level.bw_f_ts = level.bw_f_ts + " " + level.bw_m_tiles;
+    }
+    bw_x_say("t_tiles", "tiles mode " + level.bw_f_ts);
+}
+
+// tiles mode's last-resort rescue for a REAL hole: only a player in the air more than 120 under the lowest floor of our
+// map in his 32-unit cell (outside our floor map: 120 under the host's ground) goes back to the last place he stood on.
+// Never above a floor, so a drop off a balcony lands normally. After a teleport (the walk helper) nothing is known until
+// he stands, so a fall through a missing tile is NOT caught here: it ends at the bw_m_low lobby rescue and the walk
+// helper reads it as FELL. Every catch counts in "holes" (h_falls).
+bw_f_hole(pl)
+{
+    if (pl isonground())
+    {
+        pl.bw_f_gp = pl.origin;
+        pl.bw_f_fly = undefined;
+        return;
+    }
+    level.bw_f_lo = undefined;
+    if (isdefined(level.bw_f_h))
+    {
+        for (level.bw_f_i = 1; level.bw_f_i < level.bw_f_h.size; level.bw_f_i += 2)
+        {
+            level.bw_f_q = level.bw_f_o[2] + float(level.bw_f_h[level.bw_f_i]);
+            if (!isdefined(level.bw_f_lo) || level.bw_f_q < level.bw_f_lo)
+            {
+                level.bw_f_lo = level.bw_f_q;
+            }
+        }
+    }
+    else if (isdefined(level.bw_m_ground))
+    {
+        level.bw_f_lo = level.bw_m_ground;
+    }
+    // 12-07 RUND-READ-137 (Claude 2): Run D h_falls "holes 224", last at BO3 (-257,-769,92): the foyer floor under the stairs,
+    // where the floor map lists only the upper floor (BO3 296), so every step or jump there was taken back (owner: "put me
+    // under the stair case", "could not get to jug"). Ground mode: the limit is the lowest floor of the whole map (bw_m_ground),
+    // and off our floor map (Ashes ground, apron boxes) there is no catch. dvar bw_hole_cell 1 = the old per-cell limit.
+    if (isdefined(level.bw_m_ground) && getdvar(@"bw_hole_cell", "") != "1")
+    {
+        if (!isdefined(level.bw_f_h))
+        {
+            return;
+        }
+        level.bw_f_lo = level.bw_m_ground;
+    }
+    if (!isdefined(level.bw_f_lo) || !isdefined(pl.bw_f_gp) || pl.origin[2] > level.bw_f_lo - 120)
+    {
+        return;
+    }
+    level.bw_f_hn++;
+    level.bw_f_s = "hole " + int(level.bw_f_x[level.bw_kia_z]) + " " + int(level.bw_f_x[1]) + " " + int(level.bw_f_x[2]);
+    pl setorigin(pl.bw_f_gp + (level.bw_kia_z, level.bw_kia_z, 4));
+    pl setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+    pl.bw_f_at = pl.bw_f_gp;
+}
+
 // the last place on our floor; who drops out of the map is back there at once
 bw_x_safe(pl)
 {
@@ -2869,6 +3195,10 @@ bw_x_safe(pl)
         }
         return;
     }
+    if (isdefined(level.bw_f_tl))
+    {
+        return;                                            // 12-07 DRAFT: tiles mode, real floors; bw_f_hole catches a real hole
+    }
     if (isdefined(pl.bw_x_out))
     {
         return;                                            // climbed down to the host map: no catch until back on our floor
@@ -2880,15 +3210,140 @@ bw_x_safe(pl)
     }
     if (isdefined(pl.bw_x_gp) && pl.origin[2] < pl.bw_x_gp[2] - 100 && distance2d(pl.origin, pl.bw_x_gp) < 500)
     {
-        pl setorigin(pl.bw_x_gp + (0, 0, 6));
-        pl setvelocity((0, 0, 0));
+        pl setorigin(pl.bw_x_gp + (level.bw_kia_z, level.bw_kia_z, 6));
+        pl setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
         if (!isdefined(level.bw_x_fell))
         {
-            level.bw_x_fell = 0;
+            level.bw_x_fell = level.bw_kia_z;
         }
         level.bw_x_fell++;
         setdvar(@"bw_x_fell", level.bw_x_fell + " at " + pl.bw_x_gp);
     }
+}
+
+// 12-07 DRAFT (Claude 2, KINO-DOORBLOCK-011): DOOR BLOCK. With real floor tiles a door gap is real empty space (tiles are
+// static; a bought door cannot be tile collision), and the door's cloned pieces have no collision (live 12-06: 0 of 169 rays).
+// So a closed door is a volume: width x 60 across the door plane x 180 high. A player inside it goes back to his last place
+// outside every closed door (setorigin only while he pushes in; no entity is made, none per frame). Scripted zombies already
+// route round closed doors (graph, bw_a_sh) and do not step into one in a direct chase (bw_a_zom). On while tiles mode is on
+// (level.bw_f_tl, engine_tiles_mode.patch) or with dvar bw_door_push 1; dvar bw_door_push 0 = never. Logbook u_doors.
+// -> the closed door whose volume holds p, or undefined
+bw_kd_in(p)
+{
+    foreach (d in level.bw_kib_d)
+    {
+        if (!isdefined(d) || d.bw_kia_kind == "open" || !isdefined(d.bw_kib_wd))
+        {
+            continue;
+        }
+        level.bw_kd_r = p - d.origin;
+        level.bw_kd_al = level.bw_kd_r[level.bw_kia_z] * d.bw_kib_pl + level.bw_kd_r[1] * (1 - d.bw_kib_pl);
+        level.bw_kd_ac = level.bw_kd_r[level.bw_kia_z] * (1 - d.bw_kib_pl) + level.bw_kd_r[1] * d.bw_kib_pl;
+        if (abs(level.bw_kd_al) < d.bw_kib_wd / 2 && abs(level.bw_kd_ac) < 30 && level.bw_kd_r[2] > level.bw_kia_z - 40 && level.bw_kd_r[2] < 140)
+        {
+            return d;
+        }
+    }
+    return undefined;
+}
+
+bw_kd_push()
+{
+    level endon("game_ended");
+    level.bw_kd_n = level.bw_kia_z;
+    level.bw_kd_tk = level.bw_kia_z;
+    level.bw_kd_said = "";
+    while (true)
+    {
+        wait 0.1;
+        if (getdvar(@"bw_door_push", "") == "0" || (!isdefined(level.bw_f_tl) && getdvar(@"bw_door_push", "") != "1") || !isdefined(level.bw_kib_d))
+        {
+            level.bw_kd_on = undefined;
+            continue;
+        }
+        level.bw_kd_on = 1;
+        foreach (pl in level.players)
+        {
+            if (!isdefined(pl) || !isalive(pl) || isdefined(pl.bw_a_at))
+            {
+                continue;
+            }
+            level.bw_kd_d = bw_kd_in(pl.origin);
+            if (!isdefined(level.bw_kd_d))
+            {
+                pl.bw_kd_ok = pl.origin;
+                continue;
+            }
+            // inside a closed door: back to where he was outside it (not after a teleport into it: nothing to go back to)
+            if (isdefined(pl.bw_kd_ok) && distance(pl.bw_kd_ok, pl.origin) < 120)
+            {
+                pl setorigin(pl.bw_kd_ok);
+                pl setvelocity((level.bw_kia_z, level.bw_kia_z, level.bw_kia_z));
+                level.bw_kd_n++;
+            }
+        }
+        level.bw_kd_tk++;
+        if (level.bw_kd_tk >= 20)
+        {
+            level.bw_kd_tk = level.bw_kia_z;
+            level.bw_kd_now = "door block on, doors " + level.bw_kib_d.size + ", push-backs " + level.bw_kd_n;
+            if (level.bw_kd_now != level.bw_kd_said)
+            {
+                level.bw_kd_said = level.bw_kd_now;
+                bw_x_say("u_doors", level.bw_kd_now);
+            }
+        }
+    }
+}
+
+// 12-07 DRAFT (Claude 2, KINO-DOORBLOCK-011, answers OM-COLL-001 q(a)): does a stock Ashes script_brushmodel keep its collision
+// when it is MOVED (not cloned)? Only with dvar bw_brush_test 1. For the two clone sources (A = col_ashwood_square, C = the
+// 32 x 85 clip near Ashes' start; offline names from zm_sat_firefly scriptbrushmodel assets): ray at its own place first
+// (does a ray see it at all?), then moved 2600 over Kino, ray again, then moved back. No entity is made. Logbook q_brush.
+bw_x_brushtest()
+{
+    level endon("game_ended");
+    wait 8;
+    level.bw_xb_s = "";
+    foreach (kind in strtok("A C", " "))
+    {
+        if (!isdefined(level.bw_a_c) || !isdefined(level.bw_a_c[kind]) || level.bw_a_c[kind].size < 1)
+        {
+            level.bw_xb_s = level.bw_xb_s + kind + ": none | ";
+            continue;
+        }
+        level.bw_xb_b = level.bw_a_c[kind][level.bw_kia_z];
+        level.bw_xb_o = level.bw_xb_b.origin;
+        level.bw_xb_m = level.bw_xb_b getboundsmidpoint();
+        level.bw_xb_s = level.bw_xb_s + kind + " at home " + bw_x_brushray(level.bw_xb_b, level.bw_xb_m);
+        level.bw_xb_to = level.bw_kib_o + (level.bw_kia_z, level.bw_kia_z, 2600);
+        level.bw_xb_b moveto(level.bw_xb_to, 0.1);
+        wait 0.5;
+        level.bw_xb_s = level.bw_xb_s + ", moved " + bw_x_brushray(level.bw_xb_b, level.bw_xb_b getboundsmidpoint());
+        level.bw_xb_b moveto(level.bw_xb_o, 0.1);
+        wait 0.5;
+        level.bw_xb_s = level.bw_xb_s + ", back " + int(distance(level.bw_xb_b.origin, level.bw_xb_o)) + " | ";
+    }
+    bw_x_say("q_brush", level.bw_xb_s);
+}
+
+// "hit" = a ray down through the middle of the brush stops on the brush itself
+bw_x_brushray(b, m)
+{
+    level.bw_xb_tr = trace::ray_trace(m + (level.bw_kia_z, level.bw_kia_z, 400), m - (level.bw_kia_z, level.bw_kia_z, 400), level.players, trace::create_default_contents());
+    if (!isdefined(level.bw_xb_tr) || level.bw_xb_tr["fraction"] >= 1)
+    {
+        return "miss";
+    }
+    if (isdefined(level.bw_xb_tr["entity"]) && level.bw_xb_tr["entity"] == b)
+    {
+        return "HIT itself z " + int(level.bw_xb_tr["position"][2] - m[2]);
+    }
+    if (isdefined(level.bw_xb_tr["entity"]))
+    {
+        return "other entity z " + int(level.bw_xb_tr["position"][2] - m[2]);
+    }
+    return "world z " + int(level.bw_xb_tr["position"][2] - m[2]);
 }
 
 bw_kib_begin()
@@ -2906,7 +3361,13 @@ bw_kib_begin()
         level thread bw_f_cols();
     }
     level thread bw_kie_glow();
+    level thread bw_kd_push();
+    if (getdvar(@"bw_brush_test", "") == "1")
+    {
+        level thread bw_x_brushtest();
+    }
     level thread bw_f_guard();
+    level thread bw_f_tiles();
     level thread bw_kib_rstart();
     level.bw_kib_play = 1;
     iprintlnbold(level.bw_m_title);
@@ -3051,7 +3512,7 @@ bw_x_mood()
 // guard's floor map), so the floor holds even where a streamed piece does not. dvar bw_pad_off 1 = off.
 bw_f_pad(pl)
 {
-    if (!isdefined(level.bw_a_c) || !isdefined(level.bw_a_c["C"]) || level.bw_a_c["C"].size < 1 || getdvar(@"bw_pad_on", "") != "1")
+    if (!isdefined(level.bw_a_c) || !isdefined(level.bw_a_c["C"]) || level.bw_a_c["C"].size < 1 || getdvar(@"bw_pad_on", "") != "1" || isdefined(level.bw_f_tl))
     {
         return;
     }
@@ -3085,9 +3546,9 @@ bw_f_pad(pl)
     {
         level.bw_f_pz = level.bw_f_g - 83;
     }
-    pl.bw_f_pd[level.bw_kia_z].origin = (pl.origin[0] - 32, pl.origin[1], level.bw_f_pz);
-    pl.bw_f_pd[1].origin = (pl.origin[0], pl.origin[1], level.bw_f_pz);
-    pl.bw_f_pd[2].origin = (pl.origin[0] + 32, pl.origin[1], level.bw_f_pz);
+    pl.bw_f_pd[level.bw_kia_z].origin = (pl.origin[level.bw_kia_z] - 32, pl.origin[1], level.bw_f_pz);
+    pl.bw_f_pd[1].origin = (pl.origin[level.bw_kia_z], pl.origin[1], level.bw_f_pz);
+    pl.bw_f_pd[2].origin = (pl.origin[level.bw_kia_z] + 32, pl.origin[1], level.bw_f_pz);
     foreach (pd in pl.bw_f_pd)
     {
         pd solid();                                        // re-link the collision at the new place
@@ -3097,6 +3558,16 @@ bw_f_pad(pl)
 // 12-06: the way out to the host map and back (Hold USE), data level.bw_m_exin (our map) / level.bw_m_exout (host ground)
 bw_x_exits()
 {
+    // 12-07 DRAFT (Claude 2): bw_own_theater_coll2b has 6 wall boxes in the door gap (real collision: the bought door
+    // cannot open it) and no ramp, and it replaces Ashes' ground in the cut cells: door + exit stay off until a tile build
+    // with the gap left out and ground under the ramp sets level.bw_m_tiles_exit. If the tile proof refuses, bw_f_tiles
+    // makes them after all.
+    if (bw_f_want() && !isdefined(level.bw_m_tiles_exit) && !isdefined(level.bw_f_tno))
+    {
+        level.bw_x_exskip = 1;
+        bw_x_say("j_exit", "door and exit to Ashes OFF (tile build: the door gap is real wall, Ashes' ground around Kino is replaced)");
+        return;
+    }
     if (isdefined(level.bw_m_dat))
     {
         // 12-06 owner "a door I open from Ashes to Kino": a door of our map (its wall gap is left out of the build) + ramp
@@ -3238,7 +3709,7 @@ bw_f_cols()
     while (true)
     {
         wait 0.1;
-        if (getdvar(@"bw_cols_off", "") == "1")
+        if (getdvar(@"bw_cols_off", "") == "1" || isdefined(level.bw_f_tl))
         {
             continue;
         }
@@ -3248,7 +3719,7 @@ bw_f_cols()
             {
                 continue;
             }
-            level.bw_fc_x = int((pl.origin[0] - level.bw_f_o[0]) / 32);
+            level.bw_fc_x = int((pl.origin[level.bw_kia_z] - level.bw_f_o[level.bw_kia_z]) / 32);
             level.bw_fc_y = int((pl.origin[1] - level.bw_f_o[1]) / 32);
             level.bw_fc_y = level.bw_fc_y - level.bw_fc_y % 2;
             for (level.bw_fc_i = level.bw_fc_x - 5; level.bw_fc_i <= level.bw_fc_x + 5; level.bw_fc_i++)
@@ -3279,7 +3750,7 @@ bw_f_cols()
                             {
                                 continue;
                             }
-                            level.bw_fc_e = spawn("script_model", (level.bw_f_o[0] + level.bw_fc_i * 32 + 16, level.bw_f_o[1] + level.bw_fc_j * 32 + 32, level.bw_fc_q - 82));
+                            level.bw_fc_e = spawn("script_model", (level.bw_f_o[level.bw_kia_z] + level.bw_fc_i * 32 + 16, level.bw_f_o[1] + level.bw_fc_j * 32 + 32, level.bw_fc_q - 82));
                             if (!isdefined(level.bw_fc_e))
                             {
                                 continue;

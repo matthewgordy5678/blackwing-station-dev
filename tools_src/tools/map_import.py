@@ -49,6 +49,7 @@ import bo3_room_to_bo7_geo as geo  # noqa: E402
 import map_maker_core as M  # noqa: E402
 from bo7_native.modular_room_adapter import MapCoordinateTransform  # noqa: E402
 import import_sources as IS  # noqa: E402   11-30 SOURCE TOOLS: Cast / SEModel / xmodel_export / PSK / FBX / USD readers
+from map_common import measured_base  # noqa: E402
 import map_import_marker_checks as MIC  # noqa: E402   # 12-01 crash hardening: marker pos + door-group + gap cap
 
 # map_build_timing (Muse 12-01, merge d2): per-stage build timing (stage <name>: <s>s + build report json).
@@ -1792,15 +1793,7 @@ HOST_MEASURED_FILE = os.path.join(M.MAPS_DIR, "host_measured.json")
 def host_base(proj):
     """host entities at match start: the MEASURED value (data/maps/host_measured.json, from in-game logs) when there is
     one and it is higher, else the probe's (11-30 Kowakujo: probe v1.1 355, measured in game 455)"""
-    base = int(proj["budget"]["base"])
-    try:
-        with open(HOST_MEASURED_FILE, encoding="utf-8") as stream:
-            meas = json.load(stream).get("hosts", {}).get(proj.get("bo7map"), {})
-        if int(meas.get("base", 0) or 0) > base:
-            return int(meas["base"])
-    except (OSError, ValueError, TypeError):
-        pass
-    return base
+    return measured_base(proj["budget"]["base"], proj.get("bo7map"), HOST_MEASURED_FILE)[0]
 
 
 def room_free(proj):
@@ -6215,36 +6208,38 @@ def switch_state(proj):
 
 
 def switch(proj, cmd, selftest=False):
+    from map_port import parked as PK
+    try:
+        return _switch(proj, cmd, selftest)
+    except PK.Stop as e:
+        print(str(e))
+        return 1
+
+
+def _switch(proj, cmd, selftest):
+    from map_port import parked as PK
     p = cfg_path(proj)
-    import shutil
+    sp = os.path.join(M.KRONOS, "geo_imp_cfg", "settings.json")
+    if cmd in ("on", "off"):
+        PK.closed()
+        shared = PK.store(sp)
     if cmd in ("on", "off"):
         if cmd == "on":
             if not os.path.isdir(mod_dir(proj)):
                 print("build the pack first")
                 return 1
-            if os.path.isdir(live_dir(proj)):
-                shutil.rmtree(live_dir(proj))
-            shutil.copytree(mod_dir(proj), live_dir(proj))
+            PK.put(mod_dir(proj), live_dir(proj))
             print("installed %s (+1 GSC script: Kronos links 64 per match - check the gsc: link count after launch)"
                   % live_dir(proj))
         elif os.path.isdir(live_dir(proj)):
-            shutil.rmtree(live_dir(proj))          # the built copy stays in staging
+            PK.out(live_dir(proj))                 # the built copy stays in staging
             print("parked: removed %s (staging copy kept)" % live_dir(proj))
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        sp = os.path.join(M.KRONOS, "geo_imp_cfg", "settings.json")
-        try:
-            shared = json.load(open(sp, encoding="utf-8"))
-        except (OSError, ValueError):
-            shared = {"dvars": {}, "values": {}, "version": 1}
-        shared.setdefault("values", {})
         shared["values"][proj["map"] + "_run"] = 1 if cmd == "on" else 0
         shared["values"][proj["map"] + "_selftest"] = 1 if (cmd == "on" and selftest) else 0
-        os.makedirs(os.path.dirname(sp), exist_ok=True)
-        with open(sp, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(shared, f, indent=4)
-        with open(p, "w", encoding="utf-8", newline="\n") as f:
-            json.dump({"dvars": {}, "values": {"run": 1 if cmd == "on" else 0,
-                                              "selftest": 1 if (cmd == "on" and selftest) else 0}, "version": 1}, f, indent=4)
+        PK.save(sp, shared)
+        PK.save(p, {"dvars": {}, "values": {"run": 1 if cmd == "on" else 0,
+                                            "selftest": 1 if (cmd == "on" and selftest) else 0}, "version": 1})
     print("%s test: %s (start a solo match on %s)" % (proj["map"], switch_state(proj), proj.get("bo7_title") or proj["bo7map"]))
     return 0
 
@@ -6793,11 +6788,8 @@ def bundle_stores(keys, on_key=None, selftest=False, tour=None, kronos=None, dry
     kronos: another root (tests). dry_run: nothing is written, log() gets what would be. Returns [(path, data)]."""
     root = kronos or M.KRONOS
     sp = os.path.join(root, "geo_imp_cfg", "settings.json")
-    try:
-        shared = json.load(open(sp, encoding="utf-8"))
-    except (OSError, ValueError):
-        shared = {"dvars": {}, "values": {}, "version": 1}
-    shared.setdefault("values", {})
+    from map_port import parked as PK
+    shared = PK.store(sp)
     writes = []
     for k in keys:
         on = 1 if k == on_key else 0
@@ -6840,25 +6832,34 @@ def bundle_selftest(key, tour=True, name=BUNDLE_NAME, log=print):
 
 
 def bundle_switch(cmd, name=BUNDLE_NAME, log=print):
+    from map_port import parked as PK
+    try:
+        return _bundle_switch(cmd, name, log)
+    except PK.Stop as e:
+        log(str(e))
+        return 1
+
+
+def _bundle_switch(cmd, name, log):
     """on: copy the bundle into mods, take the single packs of the same keys out of mods, set every key's stores to
     run 0 (only the dvar switches a pack on). off: take the bundle out of mods."""
-    import shutil
+    from map_port import parked as PK
+    PK.closed()
     d = bundle_dir(name)
     live = os.path.join(M.KRONOS, "mods", os.path.basename(d))
     info = json.load(open(os.path.join(d, "bundle.json"), encoding="utf-8"))
     if cmd == "on":
-        if os.path.isdir(live):
-            shutil.rmtree(live)
-        shutil.copytree(d, live)
+        PK.store(os.path.join(M.KRONOS, "geo_imp_cfg", "settings.json"))         # a damaged file stops before anything is changed
+        PK.put(d, live, log)
         log("installed %s (1 GSC script for %d maps)" % (live, len(info["packs"])))
         for k in info["packs"]:
             single = os.path.join(M.KRONOS, "mods", "blackwing_import_" + k["key"].replace("imp_", "", 1))
             if os.path.isdir(single):
-                shutil.rmtree(single)
+                PK.out(single, log)
                 log("  single pack %s taken out of mods (the bundle has it)" % os.path.basename(single))
         bundle_stores([k["key"] for k in info["packs"]], on_key=None, selftest=False, tour=None)
     elif os.path.isdir(live):
-        shutil.rmtree(live)
+        PK.out(live, log)
         log("parked: removed %s" % live)
     return 0
 

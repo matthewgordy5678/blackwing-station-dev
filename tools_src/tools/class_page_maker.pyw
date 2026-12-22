@@ -1,4 +1,12 @@
 """class_page_maker.pyw - Class Page Maker: our original BO3 guns in BO7's OWN class page (CUSTOM LOADOUT > weapon tabs), each in the tab you choose."""
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os, queue, sys, threading, tkinter as tk
 from tkinter import messagebox, ttk
 HERE = os.path.dirname(os.path.abspath(__file__))

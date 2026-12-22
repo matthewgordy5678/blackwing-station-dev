@@ -16,6 +16,28 @@ DOOR_CATCH_MIN = {'zm_prototype': 40}
 # waypoints. Rule: every waypoint link that crosses the door plane within 64 of the opening (z within 120) is cut by shutting
 # its end nearest the opening. Checked: on Kino/Giant doors that already have shut points it picks exactly the same ones.
 DOOR_LINK_CROSS = {'zm_theater', 'zm_factory'}   # zm_factory: GIANT-008 wnuen_inside_stair
+# UCE-1213: the link-cross repair was an allow-list, so a map outside it (Verruckt: 5 of 10 doors) shipped doors that
+# shut no waypoint at all -- and a door that shuts nothing does not stop a zombie, it is decoration with a price.
+# The geometric rule is conservative (it only cuts a link that actually crosses the door plane, within 64 units along
+# the opening and 120 in z), it reproduced the hand-found Giant and Kino points exactly, so it now runs for every map.
+# Set False only to reproduce the pre-1213 output in a test.
+DOOR_LINK_CROSS_ALL = True
+
+
+def door_cross_for(r, P, links, x, y, z, width, al):
+    """Which waypoints a door shuts: the emitter's own catch, else the per-map widening, else the link-cross rule.
+
+    One function so the nav audit and the emitter cannot disagree. `width` is the door opening; `al` is True when the
+    opening runs along x. Returns a list of waypoint ids (possibly empty when nothing crosses the doorway).
+    """
+    w = width / 2 + 8
+    ins = [j for j, q in enumerate(P) if abs(q[2] - z) < 120 and abs(q[0] - x) < (w if al else 60) and abs(q[1] - y) < (60 if al else w)]
+    if not ins and r.get('map') in DOOR_CATCH_MIN:                       # NACHT-006: narrow opening between waypoint columns
+        w = max(w, DOOR_CATCH_MIN[r['map']])
+        ins = [j for j, q in enumerate(P) if abs(q[2] - z) < 120 and abs(q[0] - x) < (w if al else 60) and abs(q[1] - y) < (60 if al else w)]
+    if not ins and (r.get('map') in DOOR_LINK_CROSS or DOOR_LINK_CROSS_ALL):   # KINO-PATH-007 / UCE-1213
+        ins = door_link_cross(P, links, x, y, z, al)
+    return ins
 
 
 def door_link_cross(P, links, x, y, z, along_x, lateral=64):
@@ -49,6 +71,17 @@ PERK = {'specialty_quickrevive': ('t10_zm_machine_quick_revive', 'specialty_quic
         'specialty_electriccherry': ('t10_zm_machine_elemental_pop', 'specialty_elemental_pop', 'Elemental Pop')}
 KIND = {'smg': ('sat_sm_otter_mp', 1000), 'ar': ('sat_ar_eagle_mp', 1200), 'shotgun': ('sat_sh_husky_mp', 1100), 'lmg': ('sat_lm_typhon_mp', 1500), 'sniper': ('sat_sn_caspian_mp', 1500),
         'pistol': ('sat_sm_gecko_mp', 750)}
+# wall guns of add-on packs: their BO3 file name has no class in front -> the same gun under BO3's own name
+ADDON = {'t4_ppsh': 'smg_ppsh'}
+
+
+def gun(what, recipe=None):
+    """the BO3 name whose first word is the class of the gun. A recipe that places the gun by hand (bw_script "wallguns", Harvest) keeps doing it"""
+    if any(w.get('bo3') == what for w in ((recipe or {}).get('bw_script') or {}).get('wallguns') or []):
+        return what
+    return ADDON.get(what, what)
+
+
 COST = {'smg_fastfire': 1000, 'smg_standard': 1000, 'ar_standard': 1200, 'ar_accurate': 1200, 'smg_versatile': 1250, 'pistol_fullauto': 750, 'smg_burst': 1000, 'shotgun_precision': 1100,
         'ar_marksman': 500, 'ar_longburst': 1500, 'shotgun_pump': 500, 'pistol_burst': 500, 'ar_cqb': 1000, 'sniper_fastbolt': 1500}
 PRICES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'own_map_wallbuy_prices.json')
@@ -72,6 +105,7 @@ def wall_price(m, what, prices=PRICES):
         if what not in t:
             raise ValueError('G4: no price for %s on %s' % (what, m))
         return t[what]
+    what = gun(what)
     k = KIND.get(what.split('_')[0])
     return COST.get(what, k[1] if k else 0)
 
@@ -140,6 +174,8 @@ def ground(r):
 
 def stage(r, c=None):
     f = r['floor_box']
+    if c is not None and r.get('stands_at'):                                 # the collision is built already, perhaps moved to a free spot: the rooms go where it stands
+        return tuple(float(a) + float(b) for a, b in zip(r['stands_at'], c))
     g = ground(r)
     if g and c is not None:
         # the lowest floor of the map lands 2 units over the highest host ground of the footprint
@@ -158,6 +194,13 @@ def ground_lines(r, c=None):
         st = np.array(stage(r, c), float)
         out += '\n    level.bw_m_exin = (%s);' % vec(np.array(g['exit_in'], float) - np.array(c, float))
         out += '\n    level.bw_m_exout = (%s);' % vec(np.array(g['exit_out'], float) - st)
+        # GEN-DRIFT-142 E: Kino collision-tile values that were set by hand in the live bw_m3_set (absent = no lines)
+        if g.get('tiles'):
+            out += '\n    level.bw_m_tiles = "%s";' % g['tiles']
+        if g.get('tcut'):
+            out += '\n    level.bw_m_tcut = strtok("%s", " ");' % ' '.join(str(int(v)) for v in g['tcut'])
+        if g.get('tiles_exit'):
+            out += '\n    level.bw_m_tiles_exit = %d;' % int(g['tiles_exit'])
     dg = g.get('door')
     if c is not None and dg:
         # 12-06 owner "a door I open from Ashes to Kino": door (BO3 units) + ramp down to the host ground (z_end in BO7 world)
@@ -194,6 +237,18 @@ def data(i, r, plan, looks, c):
     r2, c2 = chunks(p + 'pts', pts)
     merged_guard = X.guard_rows(r, plan)
     grd = ['    bw_f_row("%d %d", "%s");' % (x, y, s) for x, y, l in merged_guard for s in joined(l, 230)]
+    if not grd and plan.get('floors'):
+        # 12-13 (P0 collision): a plan with floors and no floor guard emits a map with NO scripted floor collision, and
+        # nothing downstream notices -- `bw_f_o` is simply never written, so bw_a_floorz() returns immediately and the
+        # fall-catch is the only thing left. That is how The Giant shipped: its live solid.json is a stale 6-key plan
+        # (no guard, no guard_box) from 2026-12-04, while Harvest Feast, Nacht and Kino all carry theirs. Say so loudly
+        # rather than emit a quiet no-collision map; do not fail closed, because an owner test may be mid-flight.
+        import sys as _sys
+        print('WARNING %s: this solid plan has %d floor rows but NO floor guard -- the map will ship with scripted floor '
+              'collision OFF (level.bw_f_o never set). Regenerate the plan (bo3_own_map.py <map> --step solid) from the '
+              'recipe it was built from, or pass the guard through, before using this script for a real build.'
+              % (plan.get('map') or '?', len(plan['floors'])), file=_sys.stderr)
+        r['guard_missing'] = True
     r3, c3 = chunks(p + 'grd', ['    level.bw_f_o = level.bw_a_o + (%s);' % R(*plan['guard_box'])] + grd) if grd else ([], '')
     L = []
     T = {'door': {}, 'prop': {}}                                              # the map's own models (step things)
@@ -210,18 +265,16 @@ def data(i, r, plan, looks, c):
             x, y = o['pos']
             z = o['z'] if o['z'] is not None else d['at'][0][2] - 30
             w, al = o['width'] / 2 + 8, o['along'] == 'x'
-            ins = [j for j, q in enumerate(P) if abs(q[2] - z) < 120 and abs(q[0] - x) < (w if al else 60) and abs(q[1] - y) < (60 if al else w)]
-            if not ins and r.get('map') in DOOR_CATCH_MIN:              # NACHT-006: narrow opening between the 96-unit waypoint columns
-                w = max(w, DOOR_CATCH_MIN[r['map']])
-                ins = [j for j, q in enumerate(P) if abs(q[2] - z) < 120 and abs(q[0] - x) < (w if al else 60) and abs(q[1] - y) < (60 if al else w)]
-            if not ins and r.get('map') in DOOR_LINK_CROSS:              # KINO-PATH-007: shut the near end of each waypoint link crossing the door
-                ins = door_link_cross(P, plan['links'], x, y, z, al)
+            ins = door_cross_for(r, P, plan['links'], x, y, z, o['width'], al)
             el = d['electric'] or d['cost'] >= 10000                          # BO3: these open with the power
+            lock = el and r.get('power')                                      # no power switch found = it could never be opened: free, as before
             if oi == 0 and di in T['door']:
                 model(T['door'][di], T['door'][di]['at'], (0, 0, 0))
-            L.append('    bw_kib_door("%s", %s, %s, %s, %d, "%s");' % (d['id'], num(0 if el else d['cost']), num(1 if al else 0), R(x, y, z), o['width'], ' '.join(map(str, ins))))
+            L.append('    bw_kib_door("%s", %s, %s, %s, %d, "%s");' % (d['id'], num(0 if el and not lock else d['cost']), num(1 if al else 0), R(x, y, z), o['width'], ' '.join(map(str, ins))))
             if el:
                 L.append('    level.bw_kib_e.bw_kib_el = 1;')
+            if lock:
+                L.append('    level.bw_kib_e.bw_kib_epw = 1;')                 # the engine keeps it shut until the power is on
     boxes = []
     for ei, e in enumerate(r['props']):
         x, y, z = e['pos']
@@ -235,7 +288,7 @@ def data(i, r, plan, looks, c):
                 L += X.window(r, e, P, R)
         elif q and e['kind'] == 'box':
             L.append('    level.bw_m_box = "%s";' % q['model'])
-        elif q and (e['kind'] != 'wallbuy' or e['what'].split('_')[0] in KIND):
+        elif q and (e['kind'] != 'wallbuy' or gun(e['what'], r).split('_')[0] in KIND):
             model(q, e.get('gun_at') or e['pos'], e.get('gun_angles') or (0, e['yaw'], 0))
         elif q:
             L.append('    bw_m_prop("%s", (%s), (%s));' % (q['model'], R(*(e.get('gun_at') or e['pos'])), vec([(a + 180) % 360 - 180 for a in e.get('gun_angles') or (0, e['yaw'], 0)])))
@@ -245,11 +298,13 @@ def data(i, r, plan, looks, c):
         elif e['kind'] == 'pap':
             L.append('    bw_kib_mach2("t10_zm_pap_fxanim", %s, %s, "pap", 5000, "", "Pack-a-Punch");' % (R(x, y, z), num(e['front'])))
         elif e['kind'] == 'wallbuy':
-            k = KIND.get(e['what'].split('_')[0])
+            k = KIND.get(gun(e['what'], r).split('_')[0])
             if k:
                 L.append('    bw_kib_wallgun("%s", %s, %s, %d, "gun");' % (k[0], R(x, y, f), num((e['front'] + 180) % 360), wall_price(r.get('map'), e['what'])))
-                if real(e['what']):
-                    L.append('    bw_kib_rgun("%s");' % real(e['what']))
+                # GEN-DRIFT-142 (Claude 1 decision): recipe bw_script "wallbuy_rgun_off" = no BO3 real-gun rows for the
+                # wall-buys (Harvest, until Claude 5 shows the 19 guns belong to the original gameplay); absent = as before
+                if real(e['what'], r.get('map')) and not (r.get('bw_script') or {}).get('wallbuy_rgun_off'):
+                    L.append('    bw_kib_rgun("%s");' % real(e['what'], r.get('map')))
         elif e['kind'] == 'box':
             boxes.append('%d,%d,%d,%d,%d' % (*(np.array((x, y, z)) - c).round(), e['front'], e['yaw']))
     L += X.lines(r, P, R, num)
@@ -269,8 +324,7 @@ def data(i, r, plan, looks, c):
     else:
         L.append('    bw_kib_power();')                                       # this map has no switch: BO3 has the power on from the start
     if boxes:
-        if r.get('map') in BOX:
-            L.append('    level.bw_m_boxguns = "%s";' % BOX[r['map']])
+        L.append('    level.bw_m_boxguns = "%s";' % roster(r['map']))
         L.append('    level.bw_kib_bx = strtok("%s", "|");' % '|'.join(boxes[:9]))
     lamp = [str(j) for j, q in enumerate(P) if (q[0] // 96) % 4 == 0 and (q[1] // 96) % 4 == 0]
     f = r['floor_box']
@@ -298,9 +352,36 @@ def mood_lines(r):
     return '\n    level.bw_m_sun = (%g, %g, %g);\n    level.bw_m_suni = %g;' % (a, b, g, float(m.get('intensity', .08)))
 
 
-def real(what):
-    """BO3's weapon file name of a wall gun -> our gun (tools/bo3_gun_stats.py)"""
+_OVR = {}
+
+
+def _overrides():
+    """Owner-assigned wall-buy keys, per map. NOT part of the global BO3 table: a map that needed a weapon the source
+    never names gets its own entry here, so no other map can inherit it."""
+    global _OVR
+    if _OVR:
+        return _OVR
+    import json as _j
+    p = os.path.join(os.path.dirname(HERE), 'data', 'mustafar_wallbuy_assignments.json')
+    try:
+        d = _j.load(open(p, encoding='utf-8'))
+        _OVR = {(d.get('map'), k): v.get('key') for k, v in (d.get('assignments') or {}).items()}
+    except (OSError, ValueError):
+        _OVR = {}
+    return _OVR
+
+
+def real(what, map_name=None):
+    """BO3's weapon file name of a wall gun -> our gun (tools/bo3_gun_stats.py).
+
+    A map-keyed owner assignment is consulted first (see _overrides) so a class label the BO3 source never named still
+    resolves for THAT map only.
+    """
     import bo3_gun_stats as S
+    own = _overrides().get((map_name, what))
+    if own:
+        return own
+    what = gun(what)
     return next((k for k, w in S.WEAPON.items() if w == what), None)
 
 
@@ -309,11 +390,22 @@ EVERY = 'kn44 icr1 hvk30 m8a7 manowar sheiva vmp weevil vesper pharo kuda brm di
 BOX = {'zm_theater': EVERY + ' mp40 ppsh galil m16 famas garand peacekeeper razorback', 'zm_prototype': EVERY + ' mp40 ppsh stg44 thompson famas garand peacekeeper razorback'}
 
 
+def roster(m):
+    """The Mystery Box's guns for a map.
+
+    UCE-1213: this used to be an allow-list, so any map outside it (Verruckt, Harvest, ...) registered box spots and
+    then rolled from an EMPTY list -- `bw_kib_rbox` returns before paying when `bw_m_boxguns` is undefined, so the box
+    was a prop with a price and no gun. Every BO3 Zombies map has the standard set, so that is the floor for any map
+    the table does not name; the two maps measured from their own weapon files keep their extra guns.
+    """
+    return BOX.get(m) or EVERY
+
+
 def guns_of(m, r):
     """all BO3 guns of a map: start, walls, box"""
-    w = [real(e['what']) for e in r['props'] if e['kind'] == 'wallbuy']
+    w = [real(e['what'], r.get('map')) for e in r['props'] if e['kind'] == 'wallbuy']
     authored = [q['weapon'] for q in X.wall_buy_rows(r)]
-    return list(dict.fromkeys(['mr6'] + [k for k in w if k] + BOX.get(m, '').split() + authored))
+    return list(dict.fromkeys(['mr6'] + [k for k in w if k] + roster(m).split() + authored))
 
 
 OVERLAYS = os.path.join(HERE, '..', 'data', 'own_map_overlays')

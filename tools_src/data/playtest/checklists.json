@@ -1,0 +1,56 @@
+{
+ "version": 1,
+ "checklists": [
+  {
+   "id": "mustafar",
+   "name": "Mustafar (Paradox Junction, Standard)",
+   "slot": "zm_sat_mantis",
+   "gametype": "zm_rb",
+   "pick": "mustafar",
+   "our_map": true,
+   "start": [
+    "Turn test mode OFF first (Control Panel), so you can die and points are normal.",
+    "In BO7: Select Match > Additional Modes > Starting Room > BLACKWING STATION > MUSTAFAR.",
+    "It starts Paradox Junction in Standard mode. Play to round 5 if you can.",
+    "Leave this window open on your other screen. It fills in by itself."
+   ],
+   "questions": [
+    {"id": "spawn", "ask": "Did you start ON the Mustafar pad, and stay there?"},
+    {"id": "look", "ask": "Does it look like Mustafar around you (walls, rock, refinery)?"},
+    {"id": "floor", "ask": "Can you walk everywhere without falling or hitting invisible walls?"},
+    {"id": "doors", "ask": "Do the doors open and take your points?"},
+    {"id": "zombies", "ask": "Do zombies reach you, and come from sensible places?"},
+    {"id": "perks", "ask": "Do the perk machines face the right way, and work?"},
+    {"id": "box", "ask": "Does the Mystery Box work?"},
+    {"id": "wonder", "ask": "Did you get the wonder weapon from the box? (write its name in the note)"},
+    {"id": "pap", "ask": "Does Pack-a-Punch work?"},
+    {"id": "round", "ask": "Do rounds end and the next one start normally?"},
+    {"id": "hud", "ask": "Is the HUD right (points, perks, round number)?"},
+    {"id": "smooth", "ask": "Did it run smoothly, with no freezes?"}
+   ]
+  },
+  {
+   "id": "any",
+   "name": "Any map (general check)",
+   "slot": "",
+   "gametype": "",
+   "pick": "",
+   "our_map": false,
+   "start": [
+    "Turn test mode OFF first (Control Panel), so you can die and points are normal.",
+    "Start any zombies map and play a few rounds.",
+    "Leave this window open on your other screen. It fills in by itself."
+   ],
+   "questions": [
+    {"id": "spawn", "ask": "Did you start in the right place?"},
+    {"id": "zombies", "ask": "Do zombies reach you?"},
+    {"id": "perks", "ask": "Do perks work?"},
+    {"id": "box", "ask": "Does the Mystery Box work?"},
+    {"id": "pap", "ask": "Does Pack-a-Punch work?"},
+    {"id": "round", "ask": "Do rounds end and the next one start normally?"},
+    {"id": "hud", "ask": "Is the HUD right?"},
+    {"id": "smooth", "ask": "Did it run smoothly, with no freezes?"}
+   ]
+  }
+ ]
+}

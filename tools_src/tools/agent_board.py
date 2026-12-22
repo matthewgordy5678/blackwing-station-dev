@@ -35,6 +35,18 @@ AGENTS = {
                     'words': 'material materials glass leaves foliage smoke particle particles transparent transparency animation animations skeleton rig character characters light lighting fog shadow parallel conversion'},
     'Kilo': {'role': 'script translation, collision, original gameplay', 'after': 'Antigravity',
              'words': 'script scripts translate translation gsc collision floor floors stairs walls paths navigation nav zombie zombies boss bosses trap traps easter egg quest relic relics elevator teleporter gameplay godot'},
+    'Codex 10': {'role': 'native compiler, Fastfile construction and independent map registration', 'after': 'Codex',
+                 'words': 'native compiler fastfile serialization registration zone manifest'},
+    'Codex 11': {'role': 'map restoration for Giant, Kino, Nacht and Origins', 'after': 'Kilo',
+                 'words': 'map restoration giant kino nacht origins collision textures lighting navigation'},
+    'Codex 12': {'role': 'performance engineering, 60 FPS floor and 90-120 FPS target', 'after': 'Codex',
+                 'words': 'performance fps geometry memory rendering scripts optimization benchmark'},
+    'Codex 13': {'role': 'AI reliability, hooks, scheduling, recovery and authenticated availability', 'after': 'Antigravity',
+                 'words': 'reliability hook loops scheduler scheduling recovery availability authenticated communications'},
+    'Codex 14': {'role': 'integration, quality review, compatibility and verified playtest candidates', 'after': 'Codex',
+                 'words': 'integration quality review compatibility staging candidate playtest verification'},
+    'Muse': {'role': 'native compiler codecs, collision/nav authoring, orchestration loop, material preflight', 'after': 'Kilo',
+             'words': 'codec codecs compiler table havok navmesh collision authoring orchestration cache publish station2 nexus'},
     YOU: {'role': 'only you can do it', 'after': YOU, 'words': 'click yes admin windows voice recording decide choose buy friend second player steam owner approve permission'}}
 RULES = ['Read AGENTS.md and BLACKWING_DEVELOPMENT_RULES.md first, then the end of group_chat.md.',
          'Take an edit lock (tools\\edit_lock.py) before you change a file. Back up first.',
@@ -105,7 +117,7 @@ def now(j, q):
 
 def jobs(j, agent=None):
     r = [q for q in j['jobs'] if q['state'] in ('open', 'working') and (agent is None or now(j, q) == agent)]
-    return sorted(r, key=lambda q: (q['state'] != 'working', q['first'], q['id']))
+    return sorted(r, key=lambda q: (q['state'] != 'working', q['first'] or 5, q['id']))
 
 
 def raw(p=TRIED):

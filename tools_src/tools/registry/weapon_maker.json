@@ -1,11 +1,11 @@
 {
   "id": "weapon_maker",
-  "name": "Blackwing Gun Tool",
+  "name": "Blackwing Weapon Tool",
   "script": "tools\\weapon_maker.pyw",
-  "description": "The one gun tool (was: Weapon Maker; 12-01). Weapon tab: BO3 weapons to BO7 - names, stats, Pack-a-Punch name, wall cost, effects, Gun Gauntlet; writes the weapon GSC + Lua after lupa + acts checks and a backup; Weapon test switch; Target BO3. Gun Tool tabs (tools\\gun_tool_tabs.py, own Check / Save & Build bar, Target BO7/BO3): MYSTERY BOX (per-map box lists: search all guns + BO7's own, weight with % chance, wonder weapon one at a time, remove BO7 defaults / BO7 share, + All maps guns, Kronos BO6/BO7 stock mode), WALL GUNS (per map, world spots, price + half-price ammo, yellow/green glow; Mustafar start-room wall buys in its truth file), PACK-A-PUNCH (levels 1-3, cost, extra damage % per level, PaP name, ammo mod data), RARITY (5 tiers: extra damage %, salvage + rare salvage cost, box rarity odds per map, max tier per gun), ARMORY (rarity up for salvage, armor wall buys). Game side: zm_blackwing_weapons.gsc bw_wp_boxl_* + bw_gt_* (proven calls only). Box = tools\\box_maker.pyw opens this window on the Box tab.",
+  "description": "Every gun in one window. ARMORY: all BO3 guns as pictures, in your game or not yet, with View / Install / Update / Remove on each one, backup and Undo; it reads the real game folder. CONVERT: turn a gun of your own BO3, its mods or a folder into a BO7 one. HISTORY: undo. WORKBENCH (was: Gun Tool, Weapon Maker): Weapon tab: BO3 weapons to BO7 - names, stats, Pack-a-Punch name, wall cost, effects, Gun Gauntlet; writes the weapon GSC + Lua after lupa + acts checks and a backup; Weapon test switch; Target BO3. Weapon Tool tabs (tools\\gun_tool_tabs.py, own Check / Save & Build bar, Target BO7/BO3): MYSTERY BOX (per-map box lists: search all guns + BO7's own, weight with % chance, wonder weapon one at a time, remove BO7 defaults / BO7 share, + All maps guns, Kronos BO6/BO7 stock mode), WALL GUNS (per map, world spots, price + half-price ammo, yellow/green glow; Mustafar start-room wall buys in its truth file), PACK-A-PUNCH (levels 1-3, cost, extra damage % per level, PaP name, ammo mod data), RARITY (5 tiers: extra damage %, salvage + rare salvage cost, box rarity odds per map, max tier per gun), ARMORY (rarity up for salvage, armor wall buys). Game side: zm_blackwing_weapons.gsc bw_wp_boxl_* + bw_gt_* (proven calls only). Box = tools\\box_maker.pyw opens this window on the Box tab.",
   "category": "content",
-  "exe_name": "Blackwing Gun Tool",
-  "icon": "tools\\weapon_maker.ico",
+  "exe_name": "Blackwing Weapon Tool",
+  "icon": "tools\\blackwing_weapon_tool.ico",
   "helpers": [
     "bo3_target.py",
     "bo3_weapons_to_bo7.py",
@@ -33,7 +33,11 @@
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",
     "tools\\game_targets.py",
-    "storage_manager.py"
+    "storage_manager.py",
+    "bw_armory_core.py",
+    "bw_armory_ui.py",
+    "kronos_merge_core.py",
+    "bw_zone_gate.py"
   ],
   "data_files": [
     "data\\box_lists.json",
@@ -43,11 +47,12 @@
     "tools\\bo3_weapons_to_bo7_template.lua",
     "data\\game_targets.json"
   ],
-  "tests": "tools\\tests\\test_weapon_maker.py + tools\\tests\\test_box_maker.py",
+  "tests": "tools\\tests\\test_weapon_maker.py + tools\\tests\\test_box_maker.py + tools\\test_bw_armory_core.py + tools\\test_bw_ui.py",
   "needs": "Python 3.12 + lupa (the exe carries them); acts.exe for the GSC compile check",
   "aliases": [
     "Blackwing Weapon Maker",
-    "Blackwing Mystery Box Maker"
+    "Blackwing Mystery Box Maker",
+    "Blackwing Gun Tool"
   ],
   "cod_targets": [
     "bo7",

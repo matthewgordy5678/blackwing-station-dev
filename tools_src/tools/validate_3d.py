@@ -86,16 +86,9 @@ UV_AREA3_MIN = 1e-6      # same rule as check_model_lod_uv.py
 UV_AREA2_MAX = 1e-10
 UV_TILE_ADVISORY = 16.0
 
+from map_common import load_json as _load_json, room_ids as _room_ids  # noqa: E402
+
 # ------------------------------------------------------------------ small helpers
-
-
-def _load_json(path):
-    """-> (data, error-string-or-None)."""
-    try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f), None
-    except (OSError, ValueError) as e:
-        return None, "could not read %s: %s" % (path, e)
 
 
 def _sha256_file(path):
@@ -104,10 +97,6 @@ def _sha256_file(path):
         for chunk in iter(lambda: f.read(65536), b""):
             h.update(chunk)
     return h.hexdigest()
-
-
-def _room_ids(proj):
-    return [r["id"] for r in (proj.get("rooms") or []) if isinstance(r, dict) and r.get("id")]
 
 
 # ------------------------------------------------------------------ bundle check reuse

@@ -139,30 +139,15 @@ LOOK_WARN_BELOW = 50.0
 LOOK_GOOD_AT = 80.0
 GEOMETRY_LIST_MAX = 5          # max walls named in one geometry row
 
-# --- self-test summary line, same grammar as map_live_results.RE_SUM ---
-RE_SUM = re.compile(r"walls (\d+)/(\d+) blocked(.*?), door (.+?), pad (.+?), nav rooms (\d+)/(\d+)")
-RE_FAILS = re.compile(r"; walls \d+/\d+ blocked \(fail:([^)]*)\)")
-RE_JUMPSUM = re.compile(r"; jump (\d+)/(\d+) held(?: \(over:([^)]*)\))?")
-RE_DOORWAY = re.compile(r"; doorway (.*)$")
-RE_TILE = re.compile(r"\[(?:(\S+) )?((?:m:\S+)|\d+x\d+x\d+) yaw (-?\d+) mid-ground (-?\d+) push (-?\d+)/(-?\d+)\]")
-RE_TILE_AT = re.compile(r"tile at (-?\d+) (-?\d+) (-?\d+)")
-RE_SRC = re.compile(r"\{src (-?\d+) (-?\d+)(?: clone #(\d+))?")
-RE_RES = re.compile(r"=(BLOCKS|FAILS|MISS)")
-RE_JUMP = re.compile(r"\(jump (Pass|Fail)[^)]*?peak (-?\d+) vs top")
-RE_BAD = re.compile(r"(?:(\S+) @ )?(-?\d+) (-?\d+);")
+# the self-test line grammar lives in map_live_results.py (one copy)
+import map_live_results as _LR  # noqa: E402  (standard library only)
+RE_TILE, RE_DOORWAY = _LR.RE_TILE, _LR.RE_DOORWAY
 RE_SOURCE_WALL = re.compile(r"source wall (e0_\w+)")
 
 
+from map_common import load_json as _load_json, room_ids as _room_ids, read_look_score  # noqa: E402
+
 # ------------------------------------------------------------------ small helpers
-
-
-def _load_json(path):
-    """-> (data, error-string-or-None)."""
-    try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f), None
-    except (OSError, ValueError) as e:
-        return None, "could not read %s: %s" % (path, e)
 
 
 def _mtime(path):
@@ -188,101 +173,18 @@ def _wall_ids(proj):
             if isinstance(w, dict) and w.get("id")]
 
 
-def _room_ids(proj):
-    return [r["id"] for r in (proj.get("rooms") or [])
-            if isinstance(r, dict) and r.get("id")]
-
-
 # ------------------------------------------------------------------ live-results parsing
-# map_live_results.py is the reference parser (parse_summary /
-# parse_tiles / parse_badspots); it is used when importable, and the
-# regexes above are the fallback so this module stays stdlib-only and
-# usable next to a bare results.json. The diag v2b pack appends
-# "<source wall e0_b37>" to the self-test tile detail string; both
-# paths extract that id when the tile bracket carries no box.
-
-
-def _live_parsers():
-    """(parse_summary, parse_tiles, parse_badspots) from map_live_results, or None."""
-    try:
-        import map_live_results as _LR
-        return _LR.parse_summary, _LR.parse_tiles, _LR.parse_badspots
-    except Exception:  # noqa: BLE001 - the fallback regexes below cover it
-        return None
-
-
-def parse_summary_text(text):
-    """'walls B/N blocked, door .., pad .., nav rooms R/T[; ...]' -> dict or None."""
-    parsers = _live_parsers()
-    if parsers:
-        s = parsers[0](text or "")
-        if s is not None:
-            return s
-    m = RE_SUM.search(text or "")
-    if not m:
-        return None
-    out = {"walls_blocked": int(m.group(1)), "walls_tested": int(m.group(2)),
-           "door": m.group(4).strip(), "pad": m.group(5).strip(),
-           "nav_rooms": int(m.group(6)), "nav_total": int(m.group(7)),
-           "source_switched": "source brush switched" in m.group(3),
-           "fail_boxes": {}, "jump": None, "doorway": None}
-    rest = (text or "")[m.end():]
-    f = RE_FAILS.search(rest)
-    if f:
-        for part in f.group(1).split(","):
-            pm = re.match(r"\s*(\S+) x(\d+)", part)
-            if pm:
-                out["fail_boxes"][pm.group(1)] = int(pm.group(2))
-    j = RE_JUMPSUM.search(rest)
-    if j:
-        out["jump"] = {"held": int(j.group(1)), "tried": int(j.group(2)),
-                       "over": (j.group(3) or "").split()}
-    d = RE_DOORWAY.search(rest)
-    if d:
-        out["doorway"] = parse_doorway_text(d.group(1))
-    return out
-
-
-def parse_doorway_text(text):
-    text = (text or "").strip()
-    res = text.split(" ", 1)[0] if text else "none"
-    boxes = []
-    m = re.search(r"closed by our walls:([^;]*);", text)
-    if m:
-        boxes = m.group(1).split()
-    return {"result": res, "boxes": boxes, "text": text}
+# map_live_results.py has the parsers; this module only adds the wall id of the
+# diag v2b pack: "<source wall e0_b37>" in the tile detail string names the wall
+# when the tile bracket carries no box.
+parse_summary_text = _LR.parse_summary
+parse_doorway_text = _LR.parse_doorway
+parse_badspots_text = _LR.parse_badspots
 
 
 def parse_tiles_text(text):
-    """selftest_walls text -> [{box, cls, yaw, mid, push_solid, push_open, at, src, result, jump}]."""
-    parsers = _live_parsers()
-    if parsers:
-        tiles = parsers[1](text or "")
-        return [_fix_tile_source_wall(t, text) for t in tiles]
-    heads = list(RE_TILE.finditer(text or ""))
-    out = []
-    for i, h in enumerate(heads):
-        seg = (text or "")[h.end():heads[i + 1].start() if i + 1 < len(heads) else len(text or "")]
-        box = h.group(1)
-        t = {"box": box if box and box != "?" else None, "cls": h.group(2),
-             "yaw": int(h.group(3)), "mid": int(h.group(4)),
-             "push_solid": int(h.group(5)), "push_open": int(h.group(6)),
-             "at": None, "src": None, "result": None, "jump": None}
-        a = RE_TILE_AT.search(seg)
-        if a:
-            t["at"] = [int(a.group(1)), int(a.group(2)), int(a.group(3))]
-        s = RE_SRC.search(seg)
-        if s:
-            t["src"] = {"x": int(s.group(1)), "y": int(s.group(2)),
-                        "clone": int(s.group(3)) if s.group(3) else None}
-        r = RE_RES.search(seg)
-        if r:
-            t["result"] = r.group(1)
-        jm = RE_JUMP.search(seg)
-        if jm:
-            t["jump"] = {"result": jm.group(1), "peak": int(jm.group(2))}
-        out.append(_fix_tile_source_wall(t, seg))
-    return out
+    """selftest_walls text -> [{box, cls, yaw, mid, push_solid, push_open, at, src, result, jump, resolid}]."""
+    return [_fix_tile_source_wall(t, text) for t in _LR.parse_tiles(text or "")]
 
 
 def _fix_tile_source_wall(tile, seg):
@@ -295,16 +197,6 @@ def _fix_tile_source_wall(tile, seg):
         tile = dict(tile)
         tile["box"] = m.group(1)
     return tile
-
-
-def parse_badspots_text(text):
-    """'tiles that let the player through at: e0_b37 @ x y; ...' -> [{box, x, y}]."""
-    parsers = _live_parsers()
-    if parsers:
-        return parsers[2](text or "")
-    body = (text or "").split(":", 1)[1] if ":" in (text or "") else (text or "")
-    return [{"box": m.group(1), "x": int(m.group(2)), "y": int(m.group(3))}
-            for m in RE_BAD.finditer(body)]
 
 
 def _lines_from_store(data):
@@ -422,17 +314,7 @@ def default_score_path(proj, project_path=None):
 
 def load_look_score(score_path=None, proj=None, project_path=None):
     """Cached score file -> (score dict|None, error-or-None)."""
-    path = score_path or (default_score_path(proj, project_path) if proj else None)
-    if not path:
-        return None, "no look-alike score file known (no project path)"
-    data, err = _load_json(path)
-    if err:
-        return None, err
-    if not isinstance(data, dict) or not isinstance(data.get("rooms"), list):
-        return None, "%s is not a look-alike score file (no rooms list)" % path
-    data = dict(data)
-    data.setdefault("path", path)
-    return data, None
+    return read_look_score(score_path or (default_score_path(proj, project_path) if proj else None))
 
 
 def compute_look_score(proj, write=False):

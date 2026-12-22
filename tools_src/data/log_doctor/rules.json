@@ -76,7 +76,17 @@
       "text": "Kronos logs this once in every session (also in kronos\\crash\\crash.txt). It is handled and not a crash on its own.",
       "fix": "Nothing to do unless a 'CRASH code' line follows for the same pid in kronos\\crash\\crash.txt.",
       "source": "all 10 logs in D:\\zm_bo7_logs; kronos\\crash\\crash.txt"
-    }
+    },
+    "audio_heap_crash": {"fix": "Close BO7, remove kronos\\Assets\\Audio\\bw_imp_audio, reboot. Re-add only what tools\\sound_budget.py plan says fits.", "source": "group chat 2026-12-01 01:15 ET (main pc Claude, MAP AUDIO crash); tools\\sound_budget.py", "text": "2026-12-01 01:15 ET (main pc Claude): with D:\\zm_bo7_staging\\map_audio\\bw_imp_audio in kronos\\Assets\\Audio, BO7 crashes at the CoD HQ screen with 0xC0000374 heap corruption, every time (6 runs: 12 files, mono, stereo, 1 file, 1 file renamed hash_<fnv>, with v4 or v6 packs). Without it: boots fine (baseline 3,168 sounds). The files are format-identical to working files (Opus 48k, 20 ms packets, Lavf63, same header; FNV-1a64 alias hash confirmed). Existing audio already decodes to ~305M samples (~582 MB 16-bit) — theory: Kronos's audio pool is (nearly) full and has no bounds check, so ANY sizeable addition corrupts the heap. A tiny 2 s file test was next. Fix options: much shorter clips (6-8 s ambience loop, 20-30 s music), retire unused voice packs to free audio memory (owner decision), or ask Kronos about the audio memory limit. See tools\\sound_budget.py (CAL_BASE_SAMPLES = 305321280).", "title": "Map audio crashes BO7 at startup: Kronos audio pool is full (0xC0000374)"},
+    "selftest_walls": {"fix": "Run tools\\wall_piece_check.py, then tools\\map_live_results.py fix (fix_walls) for the named wall ids, rebuild the pack and re-run the self-test. Compare the failing wall's band/half-height/z with a pack whose walls pass (e.g. imp_mustafar_m_lf_v2).", "source": "group chat 2026-12-01 07:15 ET (Barn draft walls 1/4); tools\\map_live_results.py (RE_FAILS/RE_JUMPSUM/RE_DOORWAY); tools\\wall_piece_check.py", "text": "The import pack's self-test walks each wall tile and reports 'walls B/N blocked (fail: <wall id> x<n>)'. A failing tile means the player crossed that wall box. 2026-12-01 07:15 ET: the AbacusAI Barn draft scored 'walls 1/4 blocked' in game (3 of 4 walls let the player through); the draft had band -8..148 but half-height 208 at z 192. The self-test detail string now reports which wall each sampled tile belongs to (Codex diag v2b), so the fail list names the wall to fix. A jump-over is different: 'jump X/Y held (over: <ids>)' means the player jumped OVER the wall (raise it or check the jump peak vs the wall top). A doorway fail means the doorway check found a gap the walls should have closed.", "title": "Self-test walls blocked less than tested: wall tiles let the player through"}
+  },
+
+  "crash_codes": {
+    "C0000005": {"cause": "The game crashed with an access violation (0xC0000005).", "fix": "If the last lines are ours, start there; a crash right at match load is often a script/asset the match could not handle. Compare with the previous session (Diff tab).", "kind": "Access violation", "lesson": "", "severity": 100},
+    "C000001D": {"cause": "The game crashed with an illegal instruction (0xC000001D).", "fix": "Usually a corrupt or mismatched binary / compiled file: check for a bad .gscc in a scripts\\compiled folder or a mod file written while BO7 was running, remove it and retry. Compare with the previous session (Diff tab).", "kind": "Illegal instruction", "lesson": "", "severity": 100},
+    "C0000374": {"cause": "Heap corruption (0xC0000374) while BO7 was starting, with our map audio installed (kronos\\Assets\\Audio\\bw_imp_audio). Kronos's audio pool is (nearly) full: everything already installed decodes to ~305M samples (~582 MB 16-bit), and registering more audio corrupts the heap. It happened every time (6 runs: 12 files, mono, stereo, 1 file, 1 file renamed hash_<fnv>), with v4 or v6 packs; without the audio folder BO7 boots fine.", "fix": "Close BO7, remove kronos\\Assets\\Audio\\bw_imp_audio (or move it to D:\\zm_bo7_staging\\map_audio) and reboot. Do NOT reinstall it until the audio fits: use tools\\sound_budget.py plan to see what fits, keep clips short (6-8 s ambience loop, 20-30 s music), or retire unused voice packs first (owner decision). Map audio is parked until then.", "kind": "Heap corruption (audio pool full)", "lesson": "audio_heap_crash", "severity": 100},
+    "C0000409": {"cause": "The game crashed with a stack buffer overrun / fail-fast exception (0xC0000409).", "fix": "A buffer overrun in native code, not a script error: look at the last lines before the crash for what BO7/Kronos was loading (audio, images, a new mod file), remove the most recent addition and retry. Compare with the previous session (Diff tab).", "kind": "Stack buffer overrun / fail-fast", "lesson": "", "severity": 100},
+    "1338": {"cause": "BO7 stopped with code 0x1338. Seen once (Allen, 2026-12-07, ALLEN-SALVAGE-141) when an enabled mod's .ff was not a BO7 fastfile: his converter wrote its own 'KRN7' container (gscc + text, no fastfile header, no assets). EXACT ERROR TEXT TBD until his crash log / crash.txt arrives.", "fix": "Run py -3.12 tools\\bw_mods_ff_guard.py (or look for 'Mod .ff is not a BO7 fastfile' above): every .ff of an enabled mod must start with IWff?100. Turn the mod it names off in mods.json (or move it to F:\\Blackwing_Backups\\holding) and retry. If every .ff is fine, this is a different cause: compare with the previous session (Diff tab).", "kind": "0x1338 (exact text TBD)", "lesson": "", "severity": 100}
   },
 
   "our_mods": ["blackwing_menu", "blackwing_hud", "blackwing_hud_styles", "blackwing_rooms", "blackwing_station", "blackwing_geo_probe", "blackwing_harvest_test", "harvest_feast_survival", "harvest_feast_hud", "mustafar_survival", "mustafar_hud"],
@@ -126,7 +136,7 @@
     {"mod": "blackwing_menu", "pattern": "blackwing frontend: loaded", "file": "blackwing_menu\\lua\\blackwing_frontend_post.lua", "label": "main-menu takeover"},
     {"mod": "blackwing_menu", "pattern": "blackwing hero assault: loaded", "file": "blackwing_menu\\lua\\blackwing_heroassault_post.lua", "label": "Hero Assault"},
     {"mod": "blackwing_menu", "pattern": "menu spy: loaded", "file": "blackwing_menu\\lua\\blackwing_menu_spy_post.lua", "label": "menu spy"},
-    {"mod": "blackwing_menu", "pattern": "blackwing menu tile: v[\\d.]+ installed", "file": "blackwing_menu\\lua\\blackwing_menu_tile_post.lua", "label": "menu tile"},
+    {"mod": "blackwing_menu", "pattern": "blackwing menu tile: (v[\\d.]+ installed|menu tile hidden for normal players)", "file": "blackwing_menu\\lua\\blackwing_menu_tile_post.lua", "label": "menu tile (12-12: 'hidden for normal players' is logged by the file's own last statement when bw_dev_menu is 0, so that line proves the file ran to its end; only 'install failed' is a real stop)"},
     {"mod": "blackwing_menu", "pattern": "native modes: v[\\d.]+ installed", "file": "blackwing_menu\\lua\\blackwing_native_modes_post.lua", "label": "Select Match modes"},
     {"mod": "blackwing_menu", "pattern": "native pages: v[\\d.]+ loaded", "file": "blackwing_menu\\lua\\blackwing_native_pages_post.lua", "label": "Settings rows"},
     {"mod": "blackwing_menu", "pattern": "blackwing opsgrid: loaded", "file": "blackwing_menu\\lua\\blackwing_operators_grid_post.lua", "label": "operator grid heroes"},
@@ -247,6 +257,11 @@
      "cause": "{file} includes a script (hash {hash}) that is not installed.",
      "fix": "Install/enable the script it needs or remove the #using.", "group": "file"},
 
+    {"id": "gsc_link_failed", "kind": "GSC link error", "severity": 95, "lesson": "unknown_builtin",
+     "pattern": "^gsc: link (?P<file>\\S+) -> (?P<n>-\\d+)$",
+     "cause": "{file} failed to link ({n}). On Kronos a failed link drops EVERY custom script in the match, other mods too (BT-7274 v21, 12-01 handoff).",
+     "fix": "Look for an unknown builtin or a wrong argument count in {file} (e.g. a builtin BO7 has with fewer arguments); fix it, rebuild and re-test.", "group": "file"},
+
     {"id": "gsc_link_nonzero", "kind": "GSC link error", "severity": 85, "lesson": "unknown_builtin",
      "pattern": "^gsc: link (?P<file>\\S+) -> (?P<n>[1-9]\\d*)$",
      "cause": "{file} linked with {n} problem(s) (0 is good).",
@@ -322,7 +337,13 @@
      "pattern": "blackwing menu: input hook installed verified=true",
      "cause": "The F7 menu input hook was re-installed {count} times in one session (log spam; maybe a re-hook every frame/menu).",
      "fix": "Log it only the first time (or only when it really changed) in blackwing_menu_post.lua.", "group": "rule",
-     "file": "blackwing_menu\\lua\\blackwing_menu_post.lua"}
+     "file": "blackwing_menu\\lua\\blackwing_menu_post.lua"},
+
+    {"cause": "The import pack's self-test found wall tiles the player walks through: {msg}", "fix": "Run tools\\wall_piece_check.py, then tools\\map_live_results.py fix (fix_walls) for the named wall ids, rebuild the pack and re-run the self-test.", "group": "rule", "id": "selftest_walls_fail", "kind": "Self-test walls FAIL", "lesson": "selftest_walls", "pattern": "walls \\d+/\\d+ blocked \\(fail:[^)]*\\)", "severity": 60},
+
+    {"cause": "The player jumped OVER these walls in the self-test: {msg}", "fix": "Raise the named walls (or check the jump peak vs the wall top in tools\\map_live_results.py) and re-run the self-test.", "group": "rule", "id": "selftest_jump_over", "kind": "Self-test jump-over", "lesson": "selftest_walls", "pattern": "; jump \\d+/\\d+ held \\(over:[^)]*\\)", "severity": 55},
+
+    {"cause": "The self-test doorway check failed: {msg}", "fix": "See the doorway detail in tools\\map_live_results.py (doorway boxes / text) and fix the named walls, then re-run the self-test.", "group": "rule", "id": "selftest_doorway_fail", "kind": "Self-test doorway FAIL", "lesson": "selftest_walls", "pattern": "; doorway Fail\\b", "severity": 55}
   ],
 
   "lua_message_hints": [

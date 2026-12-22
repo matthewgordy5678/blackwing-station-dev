@@ -121,6 +121,9 @@ def plan(entry):
     files += data_files
     if "bw_paths.py" not in [os.path.basename(f) for f in files]:
         files.append(os.path.join(TOOLS, "bw_paths.py"))
+    for look in ("bw_ui.py", "bw_ui_art.py"):   # 12-22: the shared look goes into every EXE (bw_paths.boot switches it on)
+        if look not in [os.path.basename(f) for f in files]:
+            files.append(os.path.join(TOOLS, look))
     for f in files:
         if not os.path.isfile(f):
             # data files are owner-edited JSON the tool creates on first save (e.g. box_lists.json):
@@ -131,6 +134,8 @@ def plan(entry):
         datas.append((f, bundle_dest(f)))
         if f.lower().endswith(".py") and os.path.dirname(f) == TOOLS:
             hidden.append(os.path.splitext(os.path.basename(f))[0])
+    if os.path.isfile(script) and script not in files:      # 12-22: some tools start their own file again for the work (HUD Maker: Write to mod)
+        datas.append((script, bundle_dest(script)))
     package_files = entry.get("package_files") or []
     for row in package_files:
         if not isinstance(row, dict) or not row.get("path") or not row.get("destination"):
@@ -543,6 +548,11 @@ def main(argv=None):
         t0 = time.time()
         build_started = datetime.datetime.now().isoformat(timespec="seconds")
         sources = snapshot_sources(source_files(e, pl))  # taken BEFORE PyInstaller reads them
+        if len(subprocess.list2cmdline(cmd)) > 30000:       # 12-22: Windows stops at 32767 letters and Map Maker packs about 280 files
+            args_file = os.path.join(work, "args.json")
+            with open(args_file, "w", encoding="utf-8") as fh:
+                json.dump(cmd[3:], fh)
+            cmd = [sys.executable, "-c", "import json, sys; from PyInstaller.__main__ import run; run(json.load(open(sys.argv[1], encoding='utf-8')))", args_file]
         r = subprocess.run(cmd, cwd=TOOLS, capture_output=True, text=True)
         built = [p for p in glob.glob(os.path.join(dist, "*.exe"))]
         if r.returncode != 0 or not built:

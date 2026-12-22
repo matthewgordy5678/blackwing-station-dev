@@ -8,6 +8,14 @@ harvest_pack.py, release_check.py, acts, lupa, <publish>\\make_drive_zip.py).
 It never uploads to Steam or the Workshop, never changes visibility, never starts or closes BO7.
 Tkinter only (Python standard library); the core runs with a Python that has lupa (py -3.12 / the tools venv).
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import datetime
 import json
 import os

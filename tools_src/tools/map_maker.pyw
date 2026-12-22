@@ -40,6 +40,14 @@ proven port tools (bo3_room_to_bo7_geo.py tiler, harvest_pack.py builder + switc
                    Test in BO7 button (dry run with the host's row, then asks), room floor / height / pads in the room
                    panel, perk machines vs the 30-machine limit, Tighten for yellow rooms, Help > Make your first map.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import csv
 import io
@@ -311,6 +319,7 @@ TIPS = {
     "Apply selected to this project (undo)": "Apply the chosen link fixes here (Ctrl+Z undoes).",
     "Apply selected to a COPY...": "Apply the chosen link fixes to a _links copy.",
     "Open the ready copy": "Open the _rd copy Make it ready wrote.",
+    "One-Click: put this map into BO7...": "Opens this map in Blackwing One-Click Map: ready copy, checks, package, install after a question.",
     "Delete": "Delete the selection.",
     "...": "Browse for the file or folder.",
 }
@@ -4309,7 +4318,8 @@ class EaseMixin:
         w.title("New map")
         w.configure(bg=BG)
         w.transient(self.root)
-        w.geometry("900x620")
+        w.geometry("900x800")
+        w.minsize(900, 800)
         self.nm_win = w
         w.bind("<Destroy>", lambda e: setattr(self, "nm_win", None) if e.widget is w else None, add="+")
         left = ttk.Frame(w)
@@ -4347,6 +4357,7 @@ class EaseMixin:
         sr = ttk.Frame(tf)
         sr.grid(row=3, column=1, sticky="w", padx=4)
         ttk.Entry(sr, textvariable=self.nm_seed, width=10).pack(side="left")
+        self.nm_seed.trace_add("write", lambda *_: self._nm_params_changed())
         ttk.Button(sr, text="New seed", command=lambda: (self.nm_seed.set(str(random.randint(1, 99999))),
                                                          self._nm_params_changed())).pack(side="left", padx=4)
         ttk.Label(tf, text="The seed picks the room sizes and order: the same seed makes the same map.",
@@ -4456,6 +4467,8 @@ class EaseMixin:
     def nm_preview(self, then=None):
         style, size, seed, host = self._nm_params()
         key = (style, size, seed, host)
+        window = self.nm_win
+        settings = (self.nm_style.get(), self.nm_size.get(), self.nm_seed.get(), self.nm_host.get())
         title = self.nm_title.get().strip() or "My map"
         if key in self._nm_cache:
             proj, png = self._nm_cache[key]
@@ -4470,9 +4483,13 @@ class EaseMixin:
         def done(r):
             proj, png = r
             self._nm_cache[key] = (proj, png)
-            if getattr(self, "nm_win", None) is not None:
-                self._show_png(png)
-                self.nm_info.configure(text=self._template_summary(proj))
+            if getattr(self, "nm_win", None) is not window or not window.winfo_exists():
+                return
+            current = (self.nm_style.get(), self.nm_size.get(), self.nm_seed.get(), self.nm_host.get())
+            if current != settings:
+                return
+            self._show_png(png)
+            self.nm_info.configure(text=self._template_summary(proj))
             if then:
                 then(proj)
         self.run_fn("New map from template (%s %s, seed %d)" % (style, size, seed),
@@ -5075,6 +5092,8 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
                    command=self.make_ready).grid(row=2, column=0, columnspan=2, sticky="ew", padx=2, pady=2)
         ttk.Button(r3, text="Make all maps ready (batch)...", command=self.batch_ready).grid(
             row=3, column=0, columnspan=2, sticky="ew", padx=2, pady=2)                                # 12-01 wave 2
+        ttk.Button(r3, text="One-Click: put this map into BO7...", style="Go.TButton", command=self.one_click).grid(
+            row=4, column=0, columnspan=2, sticky="ew", padx=2, pady=2)                                # 12-22
         r3.columnconfigure(0, weight=1)
         r3.columnconfigure(1, weight=1)
         rt = ttk.LabelFrame(self.t_checks, text="BO7 room tests (12-01)")
@@ -5973,6 +5992,24 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
             cmd += ["--host", host]
         self.run_cmd(cmd, "Prepare Hina BO3 FastFile manifest", done)
 
+    def one_click(self):
+        """12-22: the open map in Blackwing One-Click Map (tools/bw_one_click.pyw): ready copy, checks, Kronos package, install after a
+        question, undo. That tool does the work; this button only saves the project and opens it there."""
+        script = os.path.join(HERE, "bw_one_click.pyw")
+        if not os.path.isfile(script):
+            messagebox.showerror(APP, "Blackwing One-Click Map is missing:\n" + script)
+            return
+        if self.need_saved_path() is None:
+            return
+        want = os.path.join(M.MAPS_DIR, self.proj["map"] + ".json")
+        if os.path.normcase(os.path.abspath(self.path)) != os.path.normcase(os.path.abspath(want)):
+            messagebox.showinfo(APP, "One-Click Map reads the project from\n%s\n\nSave this project under that name first." % want)
+            return
+        try:
+            subprocess.Popen(py_cmd() + [script, self.proj["map"]], cwd=HERE, creationflags=NOWIN, close_fds=True)
+        except OSError as exc:
+            messagebox.showerror(APP, "Could not open Blackwing One-Click Map.\n\n" + str(exc))
+
     def open_hina_route_converter(self):
         """Open the offline converter with optional BO3 FastFile fingerprinting."""
         script = os.path.join(HERE, "bo3_to_bo7_offline_converter.pyw")
@@ -6222,9 +6259,17 @@ class App(EaseMixin, DrawMixin, W3Mixin, W2Mixin):
     def s2w(self, sx, sy):
         return self.vx + sx / self.scale, self.vy - sy / self.scale
 
+    def _fit_when_laid_out(self, e):
+        if self._fit_later and e.width > 2:
+            self._fit_later = False
+            self.cv.after_idle(self.fit_view)
+
     def fit_view(self):
         if not self.proj:
             return
+        if self.cv.winfo_width() < 2 and not getattr(self, "_fit_later", False):     # 12-22: the window has no size yet, the map came out tiny in a corner
+            self._fit_later = True
+            self.cv.bind("<Configure>", self._fit_when_laid_out, add="+")
         xs = [r["bounds"]["x0"] for r in self.proj["rooms"]] + [r["bounds"]["x1"] for r in self.proj["rooms"]]
         ys = [r["bounds"]["y0"] for r in self.proj["rooms"]] + [r["bounds"]["y1"] for r in self.proj["rooms"]]
         W, H = max(200, self.cv.winfo_width()), max(200, self.cv.winfo_height())

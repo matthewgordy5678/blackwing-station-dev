@@ -116,6 +116,18 @@ def menu_text(maps, zones, staged):
     return t
 
 
+def would_lose(mods, folders, zones, staged):
+    """12-22: this older tool puts in ITS script and deletes the other maps' folders. The script in Kronos has had work of its own since, and
+    character and gun packs have the same kind of name. -> why it may not go on, or None"""
+    live, mine = (os.path.join(a, SCRIPTS, 'scripts', 'zm_blackwing_own_maps.gsc') for a in (mods, staged))
+    if os.path.isfile(live) and not (os.path.isfile(mine) and filecmp.cmp(live, mine, False)):
+        return 'The map script in Kronos has newer work in it than this tool knows, and this tool would throw it away. Use Blackwing One-Click Map.'
+    lost = [n for n in folders if n != SCRIPTS and not os.path.isfile(os.path.join(zones, n, 'mod.ff'))]
+    if lost:
+        return 'This would delete zone packs that have no copy anywhere: %s. Use Blackwing One-Click Map.' % ', '.join(lost[:5])
+    return None
+
+
 def put_in(maps, game=GAME, zones=ZONES, staged=STAGED, keep=KEEP, dry=False, log=print, up=running):
     k, mods = paths(game)
     if up():
@@ -155,6 +167,9 @@ def put_in(maps, game=GAME, zones=ZONES, staged=STAGED, keep=KEEP, dry=False, lo
         raise Stop('The mod "Blackwing menu" is missing in BO7. The map list needs it.')
     copy = [f for f in fs if not same(os.path.join(zones, f), os.path.join(mods, f))]
     old = [n for n in os.listdir(mods) if ours(n) and n != SCRIPTS and n not in fs]
+    why = would_lose(mods, old, zones, staged)
+    if why:
+        raise Stop(why)
     more = sum(size(os.path.join(zones, f)) for f in copy) - sum(size(os.path.join(mods, n)) for n in old)
     if shutil.disk_usage(mods).free - more < FREE:
         raise Stop('The disk with BO7 is too full: the map needs %.1f GB.' % (more / 2 ** 30))
@@ -179,7 +194,7 @@ def put_in(maps, game=GAME, zones=ZONES, staged=STAGED, keep=KEEP, dry=False, lo
         shutil.copy2(to, b)
         shutil.copy2(os.path.join(k, 'mods.json'), b)
         rec = {'backup': b}
-    rec.update(maps=list(maps), folders=sorted(set(fs) | {SCRIPTS}), time=datetime.datetime.now().isoformat(timespec='seconds'))
+    rec.update(zones=zones, staged=staged, maps=list(maps), folders=sorted(set(fs) | {SCRIPTS}), time=datetime.datetime.now().isoformat(timespec='seconds'))
     with open(os.path.join(keep, 'receipt.json'), 'w', encoding='utf-8') as f:     # before the first change, so `out` also cleans up a broken copy
         json.dump(rec, f, indent=1)
     for n in old:
@@ -207,6 +222,9 @@ def take_out(game=GAME, keep=KEEP, log=print, up=running):
         raise Stop('BO7 is running. Close it first.')
     rec = receipt(keep)
     n = [x for x in os.listdir(mods) if ours(x.removesuffix('.tmp'))]
+    why = would_lose(mods, [x for x in n if not x.endswith('.tmp')], (rec or {}).get('zones') or ZONES, (rec or {}).get('staged') or STAGED)
+    if why:
+        raise Stop(why)
     for x in n:
         shutil.rmtree(os.path.join(mods, x))
     settings(k, (), [x for x in n] + (rec or {}).get('folders', []))

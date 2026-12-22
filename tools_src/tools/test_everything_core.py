@@ -605,6 +605,79 @@ def suite_release_check(ctx):
                  secs=time.time() - t0)]
 
 
+def suite_collision(ctx):
+    """Automatic collision repairs, measured per map with the module that generates them (UCE-1213).
+
+    For every plan the pipeline can find it reports the three things the Giant's collision work established:
+    a floor guard exists (a plan without one ships with scripted floor collision OFF), stair treads are generated
+    for edges a player cannot step up, and the builder's own ray test says what fraction of waypoints stand.
+    A map with more than 1% of its waypoints standing on nothing is a finding, not a pass.
+    """
+    import json
+    import os
+    t0 = time.time()
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    try:
+        import bw_collision_auto as CA
+    except Exception as exc:
+        return [item("collision", "bw_collision_auto importable", RED, "%s: %s" % (type(exc).__name__, exc))]
+    roots = [os.path.join(os.path.dirname(HERE), 'staged', 'uce_v1_1213'),
+             os.path.join('E:' + os.sep, 'zm_bo7_custom_ff', '_own')]
+    rows, checked = [], 0
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        where = 'staged' if 'staged' in root.replace(os.sep, '/') else 'live'
+        for name in sorted(os.listdir(root)):
+            plan_path = os.path.join(root, name, 'out', '_own', name, 'solid.json')
+            if not os.path.isfile(plan_path):
+                plan_path = os.path.join(root, name, 'solid.json')
+            if not os.path.isfile(plan_path):
+                continue
+            try:
+                with open(plan_path, encoding='utf-8-sig') as f:
+                    plan = json.load(f)
+            except (OSError, ValueError):
+                continue
+            checked += 1
+            problems = CA.guard_problems(plan)
+            guard_bad = [p for p in problems if 'NO guard' in p or 'guard_box' in p]
+            st = RED if guard_bad else (YELLOW if problems else GREEN)
+            rows.append(item("collision", '%s floor guard [%s]' % (name, where), st,
+                             '; '.join(guard_bad) if guard_bad else ('; '.join(problems) if problems else 'ok'),
+                             [plan_path], secs=0.0))
+            rec_candidates = [os.path.join(os.path.dirname(root), 'uce_v1_1213', name, 'recipes', name + '.json'),
+                              os.path.join(root, name, 'recipes', name + '.json'),
+                              os.path.join(os.path.dirname(HERE), 'data', 'recipes', name + '.json')]
+            at = None
+            for rc in rec_candidates:
+                if os.path.isfile(rc):
+                    try:
+                        with open(rc, encoding='utf-8-sig') as f:
+                            at = (json.load(f) or {}).get('at')
+                    except (OSError, ValueError):
+                        at = None
+                    break
+            if not at:
+                continue
+            treads, refused = CA.stair_treads(plan, at)
+            standing = CA.standing(plan, at)
+            share = (standing.get('not_standing', 0) / standing['points']) if standing.get('points') else 0
+            rows.append(item("collision", '%s stair treads [%s]' % (name, where), GREEN if treads else YELLOW,
+                             '%d tread(s), %d long link(s) refused (never filled)' % (len(treads), len(refused)),
+                             secs=0.0))
+            rows.append(item("collision", '%s waypoints standing [%s]' % (name, where),
+                             GREEN if share <= 0.01 else RED,
+                             '%d of %d stand on the collision geometry (%.2f%% not)'
+                             % (standing.get('points', 0) - standing.get('not_standing', 0),
+                                standing.get('points', 0), share * 100),
+                             [str(standing.get('indices'))[:400]], secs=0.0))
+    if not checked:
+        return [item("collision", "plans found", SKIP, "no solid plan on disk", secs=time.time() - t0)]
+    return rows
+
+
 def release_set():
     """what really goes out: the newest public release zip of toolso7_release.py (data
 elease    bo7_release_plans.json); when there is none, the shipped mod folders of the release maker"""
@@ -1705,6 +1778,7 @@ SUITES = [
     ("gsc_compile", "offline", "GSC compile (bundles, start room, map packs)", suite_gsc_compile),
     ("game_log", "offline", "Did BO7 take our scripts in the last match", suite_game_log),
     ("lua", "offline", "Lua syntax + no new globals", suite_lua),
+    ("collision", "offline", "Collision (guard, stair treads, walk test)", suite_collision),
     ("release_check", "offline", "release_check", suite_release_check),
     ("publish_safety", "offline", "publish_safety on the release set", suite_publish_safety),
     ("tool_start", "offline", "Every tool window starts", suite_tool_start),

@@ -7,6 +7,14 @@ ammo, guns, points; ammo mods / field upgrades are listed but NOT WIRED in BO7 y
 1. Check, 2. Save & Build: Target BO7 = data\\workbench.json + zm_blackwing_weapons.gsc rows (compile GetZero 0, pool check,
 install when BO7 is closed); Target BO3 = crafting-table T7 script + spots (staging only). Engine: tools\\workbench_core.py.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import os
 import sys

@@ -60,6 +60,8 @@ ALIASES = {
     "iw5": "iw5", "mw3": "iw5", "mw32011": "iw5", "plutonium_iw5": "iw5",
     "iw3": "cod4", "cod4mw": "cod4", "mw1": "cod4",
     "iw2": "cod2",
+    # import-only sources (we read them, we never write them): Ghosts
+    "iw6": "ghosts", "cod10": "ghosts", "codghosts": "ghosts", "callofdutyghosts": "ghosts",
 }
 
 ENGINE_LIMITS = {
@@ -72,6 +74,11 @@ ENGINE_LIMITS = {
     "iw5": {"bones": 0, "tris": 0, "max_tex": 0, "pow2": False, "models": False, "maps": False, "scripts": True, "ui": True, "gsc_cap": None},
     "cod4": {"bones": 128, "tris": 20000, "max_tex": 2048, "pow2": True, "models": True, "maps": True, "scripts": True, "ui": True, "gsc_cap": None},
     "cod2": {"bones": 128, "tris": 10000, "max_tex": 1024, "pow2": True, "models": True, "maps": True, "scripts": True, "ui": True, "gsc_cap": None},
+    # Ghosts (IW6): an IMPORT SOURCE only. Reading is possible offline (GrayWolf ships a zonekit iw6 profile);
+    # writing a Ghosts zone is not implemented and is not claimed. `models/maps/scripts/ui` are False on purpose so
+    # a converter fails with "this target is import-only" instead of attempting something unverified.
+    "ghosts": {"bones": 0, "tris": 0, "max_tex": 0, "pow2": False, "models": False, "maps": False,
+               "scripts": False, "ui": False, "gsc_cap": None, "import_only": True},
 }
 
 

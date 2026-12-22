@@ -151,6 +151,27 @@ def _load_json(path, what):
         _refuse("MISSING_INPUT", "cannot read %s %s: %s" % (what, path, exc))
 
 
+def _bundle_path(bundle_dir, relative, what):
+    """Resolve a bundle-relative path and refuse absolute or escaping paths.
+
+    Bundle manifests are converter input and may be malformed. Resolve links
+    before checking containment so a symlink/junction cannot point the emitter
+    outside the bundle either.
+    """
+    if (not isinstance(relative, str) or not relative or "\0" in relative
+            or os.path.isabs(relative) or os.path.splitdrive(relative)[0]):
+        _refuse("PATH_ESCAPE", "%s must be a safe bundle-relative path: %r" % (what, relative))
+    root = os.path.realpath(os.path.abspath(bundle_dir))
+    try:
+        target = os.path.realpath(os.path.join(root, relative))
+        common = os.path.commonpath((root, target))
+    except (OSError, ValueError):
+        _refuse("PATH_ESCAPE", "%s cannot be resolved inside the bundle: %r" % (what, relative))
+    if os.path.normcase(common) != os.path.normcase(root):
+        _refuse("PATH_ESCAPE", "%s escapes the bundle: %r" % (what, relative))
+    return target
+
+
 def load_bundle(bundle_dir, only_models=None):
     """Load and validate a bw_models bundle. Returns (index, models).
 
@@ -162,6 +183,8 @@ def load_bundle(bundle_dir, only_models=None):
         _refuse("MISSING_INPUT", "bw_models directory not found: %s" % bundle_dir)
     index_path = os.path.join(bundle_dir, "index.json")
     index = _load_json(index_path, "bw_models index.json")
+    if not isinstance(index, dict):
+        _refuse("BAD_INDEX", "index.json must contain a JSON object")
     if index.get("format") != INDEX_FORMAT or index.get("version") != INDEX_VERSION:
         _refuse(
             "BAD_INDEX",
@@ -175,16 +198,22 @@ def load_bundle(bundle_dir, only_models=None):
 
     models = []
     for row in rows:
+        if not isinstance(row, dict):
+            _refuse("BAD_INDEX", "index model rows must be objects: %r" % (row,))
         name = row.get("model")
         room = row.get("room")
-        if not name or not room:
+        if not isinstance(name, str) or not name or not isinstance(room, str) or not room:
             _refuse("BAD_INDEX", "index model row missing 'model'/'room': %r" % (row,))
+        if any(ch in name or ch in room for ch in ('"', "\n", "\r")):
+            _refuse("BAD_INDEX", "index model/room names contain unsafe text: %r" % (row,))
         if only_models and room not in only_models and name not in only_models:
             continue
-        mdir = os.path.join(bundle_dir, room)
+        mdir = _bundle_path(bundle_dir, room, "model directory for %s" % name)
         if not os.path.isdir(mdir):
             _refuse("MISSING_INPUT", "model directory not found: %s" % mdir)
         mesh = _load_json(os.path.join(mdir, "mesh.json"), "mesh.json for %s" % name)
+        if not isinstance(mesh, dict):
+            _refuse("BAD_MODEL", "%s mesh.json must contain a JSON object" % name)
         if mesh.get("format") != MESH_FORMAT or mesh.get("version") != MESH_VERSION:
             _refuse(
                 "BAD_MODEL",
@@ -192,6 +221,8 @@ def load_bundle(bundle_dir, only_models=None):
                 % (name, MESH_FORMAT, MESH_VERSION, mesh.get("format"), mesh.get("version")),
             )
         mat = _load_json(os.path.join(mdir, "material.json"), "material.json for %s" % name)
+        if not isinstance(mat, dict):
+            _refuse("BAD_MODEL", "%s material.json must contain a JSON object" % name)
         if mat.get("format") != MATERIAL_FORMAT or mat.get("version") != MATERIAL_VERSION:
             _refuse(
                 "BAD_MODEL",
@@ -202,6 +233,8 @@ def load_bundle(bundle_dir, only_models=None):
         cpath = os.path.join(mdir, "collision.json")
         if os.path.isfile(cpath):
             collision = _load_json(cpath, "collision.json for %s" % name)
+            if not isinstance(collision, dict):
+                _refuse("BAD_MODEL", "%s collision.json must contain a JSON object" % name)
             if collision.get("format") != COLLISION_FORMAT or collision.get("version") != COLLISION_VERSION:
                 _refuse(
                     "BAD_MODEL",
@@ -210,14 +243,17 @@ def load_bundle(bundle_dir, only_models=None):
                        collision.get("format"), collision.get("version")),
                 )
         lods = mesh.get("lods") or []
-        if not lods:
+        if not isinstance(lods, list) or not lods or any(not isinstance(lod, dict) for lod in lods):
             _refuse("BAD_MODEL", "%s mesh.json has no LODs" % name)
         lod0 = lods[0]
         # lod0.bin must hold at least verts*48 bytes of vertex data.
-        lod0_path = os.path.join(mdir, lod0.get("buffer", "lod0.bin"))
+        lod0_path = _bundle_path(mdir, lod0.get("buffer", "lod0.bin"),
+                                 "LOD0 buffer for %s" % name)
         if not os.path.isfile(lod0_path):
             _refuse("MISSING_INPUT", "LOD0 buffer not found: %s" % lod0_path)
-        nverts = int(lod0.get("verts", 0))
+        nverts = lod0.get("verts", 0)
+        if isinstance(nverts, bool) or not isinstance(nverts, int) or nverts < 0:
+            _refuse("BAD_MODEL", "%s LOD0 verts must be a non-negative integer" % name)
         size = os.path.getsize(lod0_path)
         if size < nverts * VERTEX_BYTES:
             _refuse(
@@ -326,14 +362,25 @@ def plan_emit(bundle_dir, only_models=None, allow_untextured=False, strict=False
             "collision_boxes": collision.get("boxes"),
             "materials": [],
         }
-        for mat in m["material"].get("materials") or []:
+        materials = m["material"].get("materials") or []
+        if not isinstance(materials, list):
+            _refuse("BAD_MODEL", "%s material.json 'materials' must be a list" % m["model"])
+        for mat in materials:
+            if not isinstance(mat, dict):
+                _refuse("BAD_MODEL", "%s material rows must be objects: %r" % (m["model"], mat))
             mname = mat.get("name")
             if not mname:
                 _refuse("BAD_MODEL", "%s material row has no 'name': %r" % (m["model"], mat))
             textures = mat.get("textures") or {}
+            if not isinstance(textures, dict):
+                _refuse("BAD_MODEL", "%s material %r 'textures' must be an object" % (m["model"], mname))
             colour = textures.get("colour")
             nog = textures.get("nog")
             extra = mat.get("extra_slots") or {}
+            if (not isinstance(extra, dict)
+                    or any(not isinstance(slot_name, str) for slot_name in extra)):
+                _refuse("BAD_MODEL", "%s material %r 'extra_slots' must be an object with string keys"
+                        % (m["model"], mname))
 
             # --- unproven slots present in the source data: report, never emit.
             unproven = []
@@ -362,7 +409,9 @@ def plan_emit(bundle_dir, only_models=None, allow_untextured=False, strict=False
             colour_rel = _texture_relpath(colour)
             colour_name = None
             if colour_rel:
-                cpath = os.path.join(bundle_dir, colour_rel)
+                _gdt_safe(colour_rel)
+                cpath = _bundle_path(bundle_dir, colour_rel,
+                                     "%s material %r colour texture" % (m["model"], mname))
                 if not os.path.isfile(cpath):
                     _refuse(
                         "MISSING_TEXTURE",
@@ -370,6 +419,10 @@ def plan_emit(bundle_dir, only_models=None, allow_untextured=False, strict=False
                         % (m["model"], mname, cpath),
                     )
                 colour_name = os.path.splitext(os.path.basename(colour_rel))[0]
+                colour_size = colour.get("size") or [None, None]
+                if not isinstance(colour_size, (list, tuple)) or len(colour_size) != 2:
+                    _refuse("BAD_MODEL", "%s material %r colour texture size must have two values"
+                            % (m["model"], mname))
             else:
                 if not allow_untextured:
                     _refuse(
@@ -390,8 +443,8 @@ def plan_emit(bundle_dir, only_models=None, allow_untextured=False, strict=False
                 gdt_lines.append('    "colorMap" "%s"' % _gdt_safe(image_name))
                 image_rows.append(
                     (image_name, colour_rel,
-                     (colour.get("size") or [None, None])[0],
-                     (colour.get("size") or [None, None])[1],
+                     colour_size[0],
+                     colour_size[1],
                      colour.get("srgb"), m["model"], mname)
                 )
             else:

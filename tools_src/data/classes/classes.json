@@ -1,0 +1,183 @@
+{
+ "version": 1,
+ "options": {
+  "mode": "refill",
+  "spawn_pick": true,
+  "pick_seconds": 8,
+  "replace_start": true,
+  "equip": false
+ },
+ "classes": [
+  {
+   "id": "assault",
+   "name": "Assault",
+   "icon": "assault",
+   "primary": {
+    "gun": "ar_standard",
+    "rarity": 0,
+    "attachments": []
+   },
+   "secondary": {
+    "gun": "pistol_standard",
+    "rarity": 0,
+    "attachments": []
+   },
+   "lethal": "frag",
+   "tactical": "decoy",
+   "perks": [
+    "steady_hands",
+    "iron_skin"
+   ],
+   "perk_level": 1,
+   "stock_perks": [
+    "juggernog"
+   ],
+   "field_upgrade": 1,
+   "ammo_mod": 0,
+   "points": 500,
+   "armor": 1,
+   "hero": -1,
+   "maps": {
+    "mode": "all",
+    "list": []
+   }
+  },
+  {
+   "id": "closequarters",
+   "name": "Close Quarters",
+   "icon": "smg",
+   "primary": {
+    "gun": "smg_fastfire",
+    "rarity": 0,
+    "attachments": []
+   },
+   "secondary": {
+    "gun": "shotgun_pump",
+    "rarity": 0,
+    "attachments": []
+   },
+   "lethal": "frag",
+   "tactical": "stun",
+   "perks": [
+    "second_wind"
+   ],
+   "perk_level": 1,
+   "stock_perks": [
+    "speed_cola"
+   ],
+   "field_upgrade": 5,
+   "ammo_mod": 5,
+   "points": 500,
+   "armor": 1,
+   "hero": -1,
+   "maps": {
+    "mode": "all",
+    "list": []
+   }
+  },
+  {
+   "id": "marksman",
+   "name": "Marksman",
+   "icon": "sniper",
+   "primary": {
+    "gun": "sniper_fastsemi",
+    "rarity": 0,
+    "attachments": []
+   },
+   "secondary": {
+    "gun": "pistol_burst",
+    "rarity": 0,
+    "attachments": []
+   },
+   "lethal": "mine",
+   "tactical": "smoke",
+   "perks": [
+    "headhunter"
+   ],
+   "perk_level": 1,
+   "stock_perks": [
+    "deadshot"
+   ],
+   "field_upgrade": 15,
+   "ammo_mod": 1,
+   "points": 500,
+   "armor": 0,
+   "hero": -1,
+   "maps": {
+    "mode": "all",
+    "list": []
+   }
+  },
+  {
+   "id": "medic",
+   "name": "Medic",
+   "icon": "medic",
+   "primary": {
+    "gun": "lmg_light",
+    "rarity": 0,
+    "attachments": []
+   },
+   "secondary": {
+    "gun": "pistol_standard",
+    "rarity": 0,
+    "attachments": []
+   },
+   "lethal": "",
+   "tactical": "decoy",
+   "perks": [
+    "second_wind",
+    "fat_wallet"
+   ],
+   "perk_level": 1,
+   "stock_perks": [
+    "quick_revive"
+   ],
+   "field_upgrade": 2,
+   "ammo_mod": 7,
+   "points": 1000,
+   "armor": 2,
+   "hero": -1,
+   "maps": {
+    "mode": "all",
+    "list": []
+   }
+  },
+  {
+   "id": "trooper",
+   "name": "Trooper",
+   "icon": "trooper",
+   "primary": {
+    "gun": "sw_e11",
+    "rarity": 0,
+    "attachments": []
+   },
+   "secondary": {
+    "gun": "sw_dl44",
+    "rarity": 0,
+    "attachments": []
+   },
+   "lethal": "frag",
+   "tactical": "flash",
+   "perks": [
+    "iron_skin"
+   ],
+   "perk_level": 1,
+   "stock_perks": [
+    "juggernog",
+    "staminup"
+   ],
+   "field_upgrade": 14,
+   "ammo_mod": 10,
+   "points": 500,
+   "armor": 1,
+   "hero": -1,
+   "maps": {
+    "mode": "except",
+    "list": [
+     "harvest"
+    ]
+   }
+  }
+ ],
+ "note": "Blackwing Class Maker (tools/class_maker.pyw). Build: py -3.12 tools/class_core.py build all -> D:/zm_bo7_staging/classes/<game>/"
+}

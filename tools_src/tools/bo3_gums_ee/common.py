@@ -101,6 +101,8 @@ def acts_compile(gsc_path, work):
     with open(staged, "w", encoding="utf-8") as fh:
         fh.write(re.sub(r"^#precache\(", "// #precache(", text, flags=re.M))
     try:
+        from bw_build_guard import assert_build_allowed
+        assert_build_allowed("bo3 gums acts gscc")
         p = _acts_run([acts, "gscc", "-g", "bo3", "-p", "pc", "-o", out, staged], cwd=work,
                            capture_output=True, text=True, timeout=300, creationflags=NOWIN)
     except (OSError, subprocess.SubprocessError) as e:

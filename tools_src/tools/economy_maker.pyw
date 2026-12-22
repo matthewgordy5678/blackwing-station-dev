@@ -6,6 +6,14 @@ salvage by round 5 / 10 / 20 against door, perk, box, Pack-a-Punch, rarity and w
 1. Check, 2. Save & Build: Target BO7 = data\\economy.json + zm_blackwing_weapons.gsc rows (compile GetZero 0, pool check,
 install when BO7 is closed); Target BO3 = a custom currency script (staging only). Engine: tools\\economy_core.py.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import os
 import sys

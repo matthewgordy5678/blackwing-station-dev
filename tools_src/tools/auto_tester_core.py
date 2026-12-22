@@ -7,6 +7,11 @@ Scripts:  data\\autotest\\<name>.json      {"name","description","vars":{},"step
           "close_on_fail": true (KINO-MENU-PATH-290) = a FAILed run closes the BO7 IT started (WM_CLOSE to that pid's
           windows, "close_on_fail_s" seconds (40), then taskkill of that pid) before the finally steps. Never after an
           owner STOP, never a BO7 the run did not start; the outcome is steps.json "close_on_fail".
+          "close_launched" (TESTER-AUTOCLOSE-308c) = closing the BO7 this run itself launched (only that pid, only if
+          its full image path is <COD25>\\cod25-cod.exe; WM_CLOSE, then taskkill), never after an OWNER stop (STOP
+          button / window closed / Esc held 2 s). Always after an automatic safety STOP, an unexpected error or Ctrl+C.
+          After PASS / INCOMPLETE / FAIL too when the script says true or --close-launched forces it (the elevated runner
+          and serve mode). false = the script opts out (not when forced). The outcome is steps.json "close_launched".
 Points:   data\\autotest\\points.json      named screen points (2560x1440 screen pixels). A point with
                                           "calibrate": true is a guess: the runner REFUSES to click it until someone
                                           sets the real spot (window: Calibrate point) and removes the flag.
@@ -69,7 +74,7 @@ CLI (for the main session):
   py -3 auto_tester_core.py --list
   py -3 auto_tester_core.py --validate
   py -3.12 auto_tester_core.py --dry-run <script> [--image <png>] [--out <png>] [--var k=v ...]
-  py -3 auto_tester_core.py --run <script> [--confirm-live-run] [--var k=v ...] [--close-at-end]
+  py -3 auto_tester_core.py --run <script> [--confirm-live-run] [--var k=v ...] [--close-at-end] [--close-launched]
       --confirm-live-run is required before live BO7 input, installation, or launch; --help and --dry-run are read-only.
 """
 import ctypes
@@ -103,6 +108,9 @@ SCRIPTS_DIR = os.path.join(WORKBENCH, "data", "autotest")
 POINTS_FILE = os.path.join(SCRIPTS_DIR, "points.json")
 LOG_FILE = os.path.join(COD25, "poi_reg.log")
 SMZ_LOG = os.path.join(COD25, "kronos", "Logs", "stock_mod_zones.log")   # PROBE-TOOLING-099: Stock Mod Zones' own log
+# RESULTS-ARCHIVE: the own-maps script rewrites this every match; each version is COPIED (never moved / deleted)
+OWN_RESULTS = os.path.join(COD25, "kronos", "blackwing_own_maps_out", "results.json")
+RESULTS_ARCHIVE = os.environ.get("BW_RESULTS_ARCHIVE") or r"D:\zm_bo7_logs\results_archive"
 LOG_KINDS = ("game", "smz")
 RESULTS_ROOT = os.environ.get("BW_AUTOTEST_RESULTS") or (
     os.path.join(globals()["bw_paths"].logs(), "autotest") if globals().get("bw_paths") else os.path.join(WORKBENCH, "autotest_results"))
@@ -155,6 +163,66 @@ LIVE_STEPS = ("focus_game", "click", "scroll", "key", "look", "hand", "perf", "s
 GAME_CLAIM_STEPS = ("launch", "focus_game", "click", "scroll", "key", "close_game", "pack_test", "overnight", "look", "hand",
                     "perf", "screenshot", "check_pixel", "wait_log", "check_log")
 PERF_LABEL = re.compile(r"[A-Za-z0-9_\-]+( [A-Za-z0-9_\-]+)*")   # 285c: perf step labels (no dot, no path)
+# FPS-CAP-330 (a) (Claude 9 finding, task TESTER-VARS-329): BO7 out of focus is throttled to a flat 30 FPS (33.3 ms).
+# TESTER-FLATCAP-331 (Claude 1): any common frame limit / refresh rate is a cap too (vsync, limiter, background throttle)
+PERF_CAPS_FPS = (30, 60, 72, 90, 120, 144, 165)
+# 331 v2 (Claude 9, from the real presentmon.csv files): a real cap is flat on AVERAGE, not in spread. The six 30-cap runs
+# (12-06 15:26 mantis, W327 a1/b/c/d/a2) have avg 33.34-33.36 and p50 33.29-33.33 ms but p10..p90 spread 1.97-2.93 ms;
+# vsync-60 runs spread 0.14-0.16; uncapped BO7 spreads 13-20 ms with the avg nowhere near a cap.
+PERF_CAP_TOL_MS = 0.1        # |avg - 1000/N| and |p50 - 1000/N| (120 FPS: 119.1-120.9; the cap windows never overlap)
+PERF_CAP_SPREAD_FRAC = 0.10  # p10..p90 at most 10 % of 1000/N (3.3 ms at 30, 1.7 ms at 60)
+
+
+def perf_flat_cap(frames):
+    """TESTER-FLATCAP-331: the common FPS cap the frame times sit at, or None. Pure. Capped = frametime_avg_ms AND
+    frametime_p50_ms both within PERF_CAP_TOL_MS of 1000/N, and (when p10 / p90 are known) p10..p90 within
+    PERF_CAP_SPREAD_FRAC of 1000/N."""
+    f = frames or {}
+    avg, p50 = f.get("frametime_avg_ms"), f.get("frametime_p50_ms")
+    p10, p90 = f.get("frametime_p10_ms"), f.get("frametime_p90_ms")
+    if f.get("fps_status") != "MEASURED" or avg is None or p50 is None:
+        return None
+    for n in PERF_CAPS_FPS:
+        t = 1000.0 / n
+        if abs(float(avg) - t) > PERF_CAP_TOL_MS + 1e-6 or abs(float(p50) - t) > PERF_CAP_TOL_MS + 1e-6:
+            continue   # +1e-6: summary values are rounded to 3 decimals
+        if p10 is not None and p90 is not None and float(p90) - float(p10) > PERF_CAP_SPREAD_FRAC * t + 1e-6:
+            continue
+        return n
+    return None
+PERF_FG_EVERY_S = 0.5   # foreground window sample interval during a BO7 perf measurement
+PERF_GATE_HOLD_S = 2.0  # input gate held the phase start longer than this -> INVALID (game-timed phases)
+
+
+def perf_phase_invalid(frames, fg_samples, game_pid):
+    """FPS-CAP-330 (a): why a BO7 perf phase is INVALID (empty list = valid). Pure.
+    frames: bo7_perf_monitor frame summary; fg_samples: [(t, pid, title), ...] taken during the measurement;
+    game_pid: this run's BO7 pid. INVALID when BO7 was not the foreground window for the whole measurement, or the
+    frame times sit flat at a common FPS cap (perf_flat_cap: 30/60/72/90/120/144/165, TESTER-FLATCAP-331)."""
+    why = []
+    if not fg_samples:
+        why.append("no foreground samples: BO7 in front not proven")
+    else:
+        off = [s for s in fg_samples if not game_pid or int(s[1] or 0) != int(game_pid)]
+        if off:
+            why.append("BO7 not in front for %d of %d samples (first: %r pid %s)"
+                       % (len(off), len(fg_samples), str(off[0][2])[:60], off[0][1]))
+    cap = perf_flat_cap(frames)
+    if cap:
+        f = frames
+        why.append("INVALID-cap: flat %d FPS cap (%.2f ms): avg %.2f ms, p50 %.2f ms, p10..p90 %s..%s ms (%s)"
+                   % (cap, 1000.0 / cap, float(f["frametime_avg_ms"]), float(f["frametime_p50_ms"]),
+                      f.get("frametime_p10_ms"), f.get("frametime_p90_ms"), "BO7 throttled, out of focus?" if cap == 30
+                      else "vsync / frame limiter: the measurement shows the cap, not the scene"))
+    return why
+
+
+def perf_run_result(result, perf_invalid):
+    """FPS-CAP-330 (a): a PASS run with an INVALID perf phase becomes 'INVALID: perf ...'. FAIL / STOPPED / INCOMPLETE
+    stay as they are. Pure."""
+    if result in ("PASS", "PASS (optional steps failed)") and perf_invalid:
+        return "INVALID: perf " + "; ".join(perf_invalid)
+    return result
 GONE_RECHECK_S = 1.0   # a second tasklist look before "gone": one failed tasklist call alone does not end a run
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -314,6 +382,31 @@ def pid_exe(pid):
         return ""
     finally:
         kernel32.CloseHandle(h)
+
+
+def pid_image(pid):
+    """TESTER-AUTOCLOSE-308c: FULL exe path of a process (normcase, normpath), '' when it cannot be read"""
+    h = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+    if not h:
+        return ""
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        n = wintypes.DWORD(1024)
+        if kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)):
+            return os.path.normcase(os.path.normpath(buf.value))
+        return ""
+    finally:
+        kernel32.CloseHandle(h)
+
+
+def game_image_path():
+    """TESTER-AUTOCLOSE-308c: the only image a launched BO7 may have before the tester closes it"""
+    return os.path.normcase(os.path.normpath(os.path.join(COD25, GAME_EXE)))
+
+
+# TESTER-AUTOCLOSE-308c (owner-approved via Claude 1): Windows shell surfaces that can sit over BO7 (W308 run 1: the
+# Start/Search panel); focus_game presses Esc ONCE when one of them is the front window, then checks again
+SHELL_SURFACES = ("searchhost.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe")
 
 
 def pid_elevated(pid):
@@ -1009,6 +1102,8 @@ def validate_script(script, points=None):
     probs = ["collect: " + p for p in (collect_problem(r) for r in (script.get("collect") or [])) if p]
     if "close_on_fail" in script and not isinstance(script["close_on_fail"], bool):   # KINO-MENU-PATH-290
         probs.append("close_on_fail must be true or false")
+    if "close_launched" in script and not isinstance(script["close_launched"], bool):   # TESTER-AUTOCLOSE-308c
+        probs.append("close_launched must be true or false")
     if "close_on_fail_s" in script:
         cs = script["close_on_fail_s"]
         if isinstance(cs, bool) or not isinstance(cs, (int, float)) or not 5 <= cs <= 300:
@@ -1185,6 +1280,9 @@ class StepIncomplete(StepFail):
     """TESTER-FALSEPASS-125: the step could not do its job (hand step timed out, BO7 gone during it): status incomplete"""
 
 
+OWNER_STOP_REASONS = ("STOP button", "window closed", "Esc held for 2 s", "STOP pressed")   # TESTER-AUTOCLOSE-308c
+
+
 class Safety:
     """the ONE copy of the run safety, shared by a Runner, the click sub-run of a map pack test and
     bo7_test_runner.run(): one STOP flag (STOP button / Esc held 2 s / a check), the security-prompt check
@@ -1192,6 +1290,7 @@ class Safety:
 
     def __init__(self, overlays=None):
         self.event = threading.Event()
+        self.owner_event = threading.Event()   # TESTER-AUTOCLOSE-308c: set only by the OWNER's stop (OWNER_STOP_REASONS)
         self.reason = ""
         if overlays is None:
             try:
@@ -1202,6 +1301,8 @@ class Safety:
         self._watching = False
 
     def stop(self, reason="STOP pressed"):
+        if reason in OWNER_STOP_REASONS:      # also after an automatic stop: the owner is here, leave BO7 to them
+            self.owner_event.set()
         if not self.event.is_set():
             self.reason = reason
             self.event.set()
@@ -1317,6 +1418,128 @@ class Safety:
             time.sleep(0.05)
 
 
+# ------------------------------------------------------------------ TESTER-HEARTBEAT-397 (Claude 7, 12-08) -------
+# The elevated tester's command line is unreadable from a normal process, so tools (bw_install_bundle) can't tell it
+# apart from other elevated pythons. While this module runs a tester, a daemon thread writes HEARTBEAT_PATH every
+# HEARTBEAT_EVERY s: {"state": "idle"|"busy", "pid", "ppid", "exe", "run", "time"}. busy = inside Runner.run (dry
+# runs too, conservative). Readers must treat a file older than ~3 x HEARTBEAT_EVERY as no heartbeat. Write is
+# atomic (temp + os.replace); a write error is ignored (never breaks a run). Nothing is ever deleted.
+HEARTBEAT_PATH = os.environ.get("BW_TESTER_HEARTBEAT", r"E:\Blackwing_Temp\tester_heartbeat.json")
+HEARTBEAT_EVERY = 30
+
+
+def _parent_pid():
+    try:
+        import ctypes as _c
+        from ctypes import wintypes as _w
+
+        class PE(_c.Structure):
+            _fields_ = [("dwSize", _w.DWORD), ("cntUsage", _w.DWORD), ("th32ProcessID", _w.DWORD),
+                        ("th32DefaultHeapID", _c.c_void_p), ("th32ModuleID", _w.DWORD), ("cntThreads", _w.DWORD),
+                        ("th32ParentProcessID", _w.DWORD), ("pcPriClassBase", _c.c_long), ("dwFlags", _w.DWORD),
+                        ("szExeFile", _c.c_char * 260)]
+        k = _c.windll.kernel32
+        snap = k.CreateToolhelp32Snapshot(2, 0)
+        e = PE()
+        e.dwSize = _c.sizeof(PE)
+        ok = k.Process32First(snap, _c.byref(e))
+        me = os.getpid()
+        while ok:
+            if e.th32ProcessID == me:
+                k.CloseHandle(snap)
+                return int(e.th32ParentProcessID)
+            ok = k.Process32Next(snap, _c.byref(e))
+        k.CloseHandle(snap)
+    except Exception:   # noqa: BLE001 - heartbeat must never break the tester
+        pass
+    return None
+
+
+class Heartbeat:
+    def __init__(self, path=None, every=None):
+        self.path = path or HEARTBEAT_PATH
+        self.every = every or HEARTBEAT_EVERY
+        self.state, self.run_name = "idle", None
+        self.ppid = _parent_pid()
+        self._lock = threading.Lock()
+        self._thread = None
+
+    def write(self):
+        rec = {"state": self.state, "pid": os.getpid(), "ppid": self.ppid, "exe": sys.executable,
+               "run": self.run_name, "time": time.time()}
+        try:
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            tmp = "%s.%d.tmp" % (self.path, os.getpid())
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(rec, f)
+            os.replace(tmp, self.path)
+        except Exception:   # noqa: BLE001
+            pass
+        return rec
+
+    def set(self, state, run_name=None):
+        with self._lock:
+            self.state, self.run_name = state, run_name
+            self.write()
+        self.start()
+
+    def start(self):
+        if self._thread is None:
+            def loop():
+                while True:
+                    time.sleep(self.every)
+                    with self._lock:
+                        self.write()
+            self._thread = threading.Thread(target=loop, name="tester-heartbeat", daemon=True)
+            self._thread.start()
+
+
+HEARTBEAT = None
+
+
+def heartbeat():
+    global HEARTBEAT
+    if HEARTBEAT is None:
+        HEARTBEAT = Heartbeat()
+    return HEARTBEAT
+
+
+
+def archive_results(label, src=None, dst_dir=None):
+    """RESULTS-ARCHIVE: COPY results.json to <archive>/<file time YYYYmmdd_HHMMSS>_<label>.json when this version
+    (by sha256) is not archived yet. Never moves or deletes anything. Returns what happened (text), never raises."""
+    src, dst_dir = src or OWN_RESULTS, dst_dir or RESULTS_ARCHIVE
+    try:
+        if not os.path.isfile(src):
+            return "no results.json"
+        import hashlib
+        with open(src, "rb") as fh:
+            data = fh.read()
+        h = hashlib.sha256(data).hexdigest()
+        os.makedirs(dst_dir, exist_ok=True)
+        seen = os.path.join(dst_dir, "archived_sha256.txt")
+        known = set()
+        if os.path.isfile(seen):
+            with open(seen, encoding="utf-8") as fh:
+                known = {ln.split()[0] for ln in fh if ln.strip()}
+        if h in known:
+            return "already archived (%s)" % h[:8]
+        lab = (re.sub(r"[^A-Za-z0-9_\-]+", "_", str(label)) or "run")[:60]
+        stamp = time.strftime("%Y%m%d_%H%M%S", time.localtime(os.path.getmtime(src)))
+        dst = os.path.join(dst_dir, "%s_%s.json" % (stamp, lab))
+        n = 1
+        while os.path.exists(dst):
+            dst = os.path.join(dst_dir, "%s_%s_%d.json" % (stamp, lab, n))
+            n += 1
+        with open(dst, "wb") as fh:
+            fh.write(data)
+        with open(seen, "a", encoding="utf-8") as fh:
+            fh.write("%s %s\n" % (h, os.path.basename(dst)))
+        return "archived %s (%s)" % (os.path.basename(dst), h[:8])
+    except Exception as e:   # never break a run start/end (bad archived_sha256.txt, etc.)
+        return "archive failed: %s" % e
+
+
 class Runner:
     """runs one script. emit(kind, **kw) is called from the runner thread:
        ('begin', steps=[(i, label)]), ('step', i=, status='run'|'ok'|'fail'|'skip'|'incomplete', detail=), ('shot', path=, small=),
@@ -1325,8 +1548,9 @@ class Runner:
        report = False skips the poi_reg.log copy + Log Doctor at the end (sub-runs)."""
 
     def __init__(self, script, overrides=None, emit=None, dry=False, close_at_end=False, safety=None, folder=None,
-                 report=True, launch_authorized=False, gate_evidence=None):
+                 report=True, launch_authorized=False, gate_evidence=None, close_launched=None):
         self.script = script
+        self._close_launched_force = close_launched   # TESTER-AUTOCLOSE-308c: True = every result (elevated / serve)
         self.vars = script_vars(script, overrides)
         self.points = load_points()
         self.emit = emit or (lambda kind, **kw: None)
@@ -1352,6 +1576,9 @@ class Runner:
         self.evidence_pid = None   # TESTER-EVIDENCE-244: the BO7 this run used (kept after close_game) and its real start
         self.launched_pid = None   # KINO-MENU-PATH-290: the BO7 this run's own launch step started (close_on_fail closes only it)
         self.close_on_fail_note = None
+        self.close_launched_note = None   # TESTER-AUTOCLOSE-308c
+        self.shell_esc_note = None        # TESTER-AUTOCLOSE-308c: the one Esc to a shell surface in focus_game
+        self.perf_invalid = []            # FPS-CAP-330 (a): INVALID perf phases (the run result becomes INVALID)
         self.game_pid_start = None
         self.game_image = None     # 244b: its image path from Windows (must be cod25-cod.exe under the BO7 install)
         self.game_end_t = None     # when that BO7 closed or was found gone
@@ -1673,7 +1900,7 @@ class Runner:
         w = main_game_window()
         if not w:
             raise StepFail("no BO7 window (%s) found" % GAME_EXE)
-        if not bring_to_front(w[0]):
+        if not bring_to_front(w[0]) and not self._shell_esc_once(w[0]):
             hwnd, pid, exe, title = foreground()
             self.stop("BO7 did not come to the front (front: %r %s) - stopped" % (title, exe))
             raise StopRun(self.stop_reason)
@@ -1682,6 +1909,25 @@ class Runner:
         if moved is False:
             raise StepFail("BO7 is on another monitor and can not be moved to the main one")
         return "BO7 window in front: %r %s%s" % (w[3], w[4], " (moved to the main monitor)" if moved else "")
+
+    def _shell_esc_once(self, hwnd):
+        """TESTER-AUTOCLOSE-308c: the front window is a Windows shell surface (Start / Search panel over BO7, W308 run 1):
+        press Esc ONCE (it goes to that panel and closes it), log it, then try to bring BO7 to the front again. Any
+        other front window: nothing is pressed. True = BO7 is in front now."""
+        if self.dry or self.shell_esc_note is not None:
+            return False
+        _h, _pid, exe, title = foreground()
+        if (exe or "").lower() not in SHELL_SURFACES:
+            return False
+        self.check_security()
+        self.shell_esc_note = "front was %s (%r): pressed Esc once" % (exe, title)
+        self.log("focus_game: " + self.shell_esc_note)
+        do_key(VK["esc"])
+        time.sleep(1.0)
+        ok = bring_to_front(hwnd)
+        self.shell_esc_note += ", BO7 in front after it" if ok else ", BO7 still not in front"
+        self.log("focus_game: " + self.shell_esc_note)
+        return ok
 
     def st_wait_log(self, st):
         rx = re.compile(st["regex"])
@@ -1804,9 +2050,39 @@ class Runner:
         if not PERF_LABEL.fullmatch(label):
             raise StepFail("perf: label %r must be letters, digits, _ or - (single spaces between words; no dots, "
                            "no path)" % label)
+        is_bo7 = proc.lower() == pm.BO7_PROCESS
+        watch = is_bo7 and not self.dry and IS_WIN
+        fg, stop_fg, game_pid, held = [], threading.Event(), None, 0.0
+        if watch:   # FPS-CAP-330 (a): BO7 to the front at the phase start (focus_game path, incl. the shell-surface Esc)
+            self.check_security()   # the same gate _one gives a focus_game step (security, idle, screen, remote)
+            t_gate = time.time()
+            self.safety.wait_input_ok(None, self.log)
+            held = time.time() - t_gate
+            self.log("perf %s: %s" % (label, self.st_focus_game({})))
+            w = main_game_window()
+            game_pid = w[1] if w else None
+            self.log("perf %s: front at start: %s" % (label, self._fg_text()))
+
+            def _sample():
+                while not stop_fg.is_set():
+                    _h, pid, _exe, title = foreground()
+                    fg.append((time.time(), pid, title))
+                    stop_fg.wait(PERF_FG_EVERY_S)
+            threading.Thread(target=_sample, daemon=True).start()
         t_measure = time.time()
-        res = pm.run(proc, int(st.get("seconds", 60)), float(st.get("interval", 1.0)), label,
-                     pm.DEFAULT_OUT, st.get("graphics"))
+        try:
+            res = pm.run(proc, int(st.get("seconds", 60)), float(st.get("interval", 1.0)), label,
+                         pm.DEFAULT_OUT, st.get("graphics"))
+        finally:
+            stop_fg.set()
+        invalid = []
+        if watch:
+            self.log("perf %s: front at end: %s (%d foreground samples)" % (label, self._fg_text(), len(fg)))
+            invalid = perf_phase_invalid(res.get("frames"), list(fg), self.evidence_pid or game_pid)
+            if held > PERF_GATE_HOLD_S:   # the phase window is timed by the game: a late start measures the wrong phase
+                invalid.append("measurement started %.0f s late (input gate held it)" % held)
+            if invalid:
+                self.perf_invalid.append(("%s: %s" % (label, "; ".join(invalid)))[:240])
         if not res.get("ok"):
             raise StepFail("perf: " + str(res.get("error")))
         # FPS-SESSION-285: pm.run picks the process by NAME; for BO7 it must be THIS run's BO7 pid, else the frame times
@@ -1819,8 +2095,10 @@ class Runner:
         f, r = res.get("frames") or {}, res.get("resources") or {}
         ws = (r.get("working_set_mb") or {}).get("avg")
         if f.get("fps_status") == "MEASURED":
-            msg = ("%s: %.1f avg FPS, %.1f 1%% low, frame time avg %.2f / p99 %.2f ms, %d frames, RAM %s MB -> %s"
-                   % (proc, f["avg_fps"], f["low_1pct_fps"], f["frametime_avg_ms"], f["frametime_p99_ms"],
+            msg = ("%s: %.1f avg FPS, %.1f 1%% / %s 0.1%% low, frame time avg %.2f / p99 %.2f ms, %d frames, RAM %s MB -> %s"
+                   % (proc, f["avg_fps"], f["low_1pct_fps"],
+                      "%.1f" % f["low_0_1pct_fps"] if f.get("low_0_1pct_fps") is not None else "n/a",
+                      f["frametime_avg_ms"], f["frametime_p99_ms"],
                       f["frames"], ws, res["out_dir"]))
         else:
             msg = "%s: FPS UNAVAILABLE (%s), RAM %s MB -> %s" % (proc, (f.get("reason") or "")[:160], ws, res["out_dir"])
@@ -1828,7 +2106,14 @@ class Runner:
                 raise StepFail("perf: " + msg)
         if res.get("exited_during_run"):
             raise StepFail("perf: %s exited during the measurement -> %s" % (proc, res["out_dir"]))
+        if invalid:   # FPS-CAP-330 (a): files kept, the phase is not a valid measurement and the run can not PASS
+            return "INVALID (%s) - %s" % ("; ".join(invalid), msg)
         return msg
+
+    @staticmethod
+    def _fg_text():
+        _h, pid, exe, title = foreground()
+        return "%r pid %s %s" % (str(title)[:80], pid, exe)
 
     def _keep_perf(self, res, is_bo7, t_measure=None):
         """FPS-SESSION-285: summary.json AND the frame times themselves (PresentMon's presentmon.csv) are copied into the
@@ -2189,6 +2474,27 @@ class Runner:
 
     # ---------------------------------------------------------------- main loop
     def run(self):
+        """TESTER-AUTOCLOSE-308c: _run_body + an unexpected error / Ctrl+C (not a step fail) still closes the BO7 this
+        run launched (unless the owner stopped it). TESTER-HEARTBEAT-397: busy for the whole run, idle after."""
+        heartbeat().set("busy", self.script.get("name", "script"))
+        try:
+            return self._run_body()
+        except BaseException as e:
+            if self.close_launched_note is None and self._close_launched_wanted("ERROR"):
+                self.close_launched_note = self._close_launched("unexpected error: %s" % type(e).__name__)
+                try:
+                    self.log("close_launched: " + self.close_launched_note)
+                except Exception:   # noqa: BLE001 - never hide the original error
+                    pass
+            try:   # PERF-LIVE-RUNS: AFTER closing BO7 (Claude 9: the stop may wait up to 120 s); the watcher also
+                self._run_perf_stop()   # ends by itself when BO7 or this tester (--parent-pid) is gone
+            except BaseException:   # noqa: BLE001 - never hide the original error
+                pass
+            raise
+        finally:
+            heartbeat().set("idle")
+
+    def _run_body(self):
         requires_live = any(s.get("type") in INPUT_STEPS for s in self.steps)
         if not self.dry and requires_live and not self.launch_authorized:
             message = "live game interaction refused: explicit owner authorization is required"
@@ -2206,6 +2512,8 @@ class Runner:
         self.emit("begin", steps=allsteps, folder=self.folder)
         self.log("script %s  vars %s  -> %s" % (name, json.dumps(self.vars), self.folder))
         watching = self._own_safety and self.safety.watch_esc()
+        self.archive_note_start = None if self.dry else archive_results("before_" + name)   # RESULTS-ARCHIVE: a results.json from an earlier match
+        self._run_perf_start(name)   # PERF-LIVE-RUNS (owner #5): FPS / frame times for the whole run
         result = "PASS"
         t_start = time.time()
         idx = 0
@@ -2248,9 +2556,13 @@ class Runner:
             self._game_gone_now("at the end of the run (after the last step)")   # no-op without a game / after close_game
         if result in ("PASS", "PASS (optional steps failed)") and self.incomplete:  # TESTER-FALSEPASS-125: never PASS
             result = "INCOMPLETE: " + "; ".join(self.incomplete)
+        result = perf_run_result(result, self.perf_invalid)   # FPS-CAP-330 (a): an INVALID perf phase is never PASS
         if result == "FAIL" and self.script.get("close_on_fail") is True and not self.dry:   # KINO-MENU-PATH-290
             self.close_on_fail_note = self._close_on_fail()
             self.log("close_on_fail: " + self.close_on_fail_note)
+        if self._close_launched_wanted(result):   # TESTER-AUTOCLOSE-308c (W308: an automatic STOP left BO7 running)
+            self.close_launched_note = self._close_launched("end of run: %s" % result)
+            self.log("close_launched: " + self.close_launched_note)
         # finally: always (switch off etc.); never input
         self._phase_final = True
         if watching:
@@ -2259,8 +2571,73 @@ class Runner:
             self._one(len(self.steps) + k, st, final=True)
         for k in range(idx + 1, len(self.steps)):
             self.emit("step", i=k, status="skip", detail="")
+        self.run_perf = self._run_perf_stop()
+        self.archive_note_end = None if self.dry else archive_results(name)   # RESULTS-ARCHIVE: this run's match results
         result = self._finish(result, t_start)
         return result
+
+    RUN_PERF_WAIT_S = 120   # window 30 s + PresentMon stop (30 s) + the table
+
+    def _run_perf_start(self, name):
+        """PERF-LIVE-RUNS: a top-level, non-dry run that starts BO7 (or "run_perf": true) also starts
+        tools/bw_run_perf.py watch into <run folder>/run_perf (own PresentMon session "BwRunPerf", read-only, its own
+        process). "run_perf": false switches it off. ETW needs this elevated tester; elsewhere FPS stays UNAVAILABLE."""
+        self.run_perf_proc, self.run_perf = None, None
+        want = self.script.get("run_perf")
+        live = any(x.get("type") in LAUNCH_STEPS for x in list(self.script.get("steps") or []) + list(self.script.get("finally") or []))
+        if self.dry or not self._own_safety or want is False or not (want is True or live):
+            return
+        tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bw_run_perf.py")
+        lab = (re.sub(r"[^A-Za-z0-9_\-]+", "_", str(name)) or "run")[:40]
+        self.run_perf_dir = os.path.join(self.folder, "run_perf")
+        self.run_perf_stopfile = os.path.join(self.run_perf_dir, "STOP")
+        try:
+            os.makedirs(self.run_perf_dir, exist_ok=True)
+            self.run_perf_log = open(os.path.join(self.run_perf_dir, "watch.log"), "w", encoding="utf-8")
+            self.run_perf_proc = subprocess.Popen(
+                [sys.executable, tool, "watch", "--label", lab, "--out", self.run_perf_dir, "--stop-file", self.run_perf_stopfile,
+                 "--parent-pid", str(os.getpid())],
+                stdout=self.run_perf_log, stderr=subprocess.STDOUT,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            self.log("run_perf: watching BO7 frame times -> %s" % self.run_perf_dir)
+        except (OSError, ValueError) as e:
+            self.run_perf_proc = None
+            self.log("run_perf: not started (%s): FPS UNAVAILABLE for this run" % e)
+
+    def _run_perf_stop(self):
+        """stop file -> the watcher ends after its current window and writes results.json + perf_table.md"""
+        p = getattr(self, "run_perf_proc", None)
+        if p is None:
+            return getattr(self, "run_perf", None)
+        self.run_perf_proc = None                     # once only (the error path in run() may call it too)
+        try:
+            open(self.run_perf_stopfile, "w").close()
+            p.wait(timeout=self.RUN_PERF_WAIT_S)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            self.log("run_perf: watcher did not stop in %d s, killed" % self.RUN_PERF_WAIT_S)
+        except OSError as e:
+            self.log("run_perf: %s" % e)
+        finally:
+            lg = getattr(self, "run_perf_log", None)   # Claude 9 nit 2: the watch.log handle is closed
+            if lg is not None:
+                lg.close()
+                self.run_perf_log = None
+        res = os.path.join(self.run_perf_dir, "results.json")
+        try:
+            with open(res, encoding="utf-8") as fh:
+                run = (json.load(fh).get("run") or {})
+        except (OSError, ValueError):
+            self.log("run_perf: no results.json: FPS UNAVAILABLE for this run")
+            self.run_perf = {"fps_status": "UNAVAILABLE", "reason": "the watcher wrote no results.json"}
+            return self.run_perf
+        keys = ("fps_status", "frames", "avg_fps", "low_1pct_fps", "low_0_1pct_fps", "frametime_p95_ms", "frametime_p99_ms",
+                "frametime_max_ms", "stutters_over_50ms", "windows_used", "windows_capped", "windows_unavailable")
+        out = {k: run.get(k) for k in keys}
+        out["table"] = "run_perf/perf_table.md"
+        self.log("run_perf: %s" % json.dumps(out))
+        self.run_perf = out
+        return out
 
     def _close_on_fail(self):
         """KINO-MENU-PATH-290 (b): after a FAIL, close the BO7 this run started (only that pid). Never runs after an owner
@@ -2303,6 +2680,69 @@ class Runner:
             self._game_ended()
         self.game_pid = None
         return "BO7 pid %d closed after the FAIL (%ds)" % (pid, time.time() - t0)
+
+    def _close_launched_wanted(self, result):
+        """TESTER-AUTOCLOSE-308c: a top-level live run whose own launch step started BO7. Forced (elevated runner / serve)
+        = every result; the script key decides next; default = only after an automatic STOP or an error / Ctrl+C"""
+        if self.dry or not self._own_safety or not self.launched_pid:
+            return False
+        if self._close_launched_force is not None:
+            return bool(self._close_launched_force)
+        if "close_launched" in self.script:
+            return self.script.get("close_launched") is True
+        return result in ("STOPPED", "ERROR")
+
+    def _close_launched(self, why):
+        """TESTER-AUTOCLOSE-308c: close the BO7 THIS run launched, after any result except an owner STOP. Only that pid and
+        only while its full image path is <COD25>\\cod25-cod.exe (a reused pid is never touched). Waits with time.sleep:
+        Runner.sleep raises once the (automatic) stop event is set, which is why W308 could not close. Never raises."""
+        pid = self.launched_pid
+        if not pid:
+            return "not closed: this run did not start BO7 (a BO7 it did not start is never touched)"
+        if self.safety.owner_event.is_set():
+            return "owner STOP: BO7 pid %d left as it is (the owner is here)" % pid
+        try:
+            state = self._bo7_pid_state(pid)
+            if state == "unknown":
+                return "UNKNOWN: tasklist failed; BO7 pid %d not closed and not reported gone: the owner checks" % pid
+            if state == "gone":
+                if pid == self.evidence_pid:
+                    self._game_ended()
+                self.game_pid = None
+                return "BO7 pid %d was already gone (%s)" % (pid, why)
+            want = game_image_path()
+            img = pid_image(pid)
+            if img != want:
+                return "NOT closed: pid %d image %r is not %r (reused pid or unreadable): the owner checks" % (
+                    pid, img, want)
+            t0 = time.time()
+            for w in game_windows():
+                if w[1] == pid:
+                    close_window(w[0])
+            limit = float(self.script.get("close_on_fail_s", 40))
+            while time.time() - t0 < limit:
+                if self.safety.owner_event.is_set():
+                    return "owner STOP while closing: BO7 pid %d left as it is" % pid
+                time.sleep(1)
+                state = self._bo7_pid_state(pid)
+                if state == "gone":
+                    break
+            else:
+                if pid_image(pid) != want:
+                    return "NOT killed: pid %d image changed to %r while closing: the owner checks" % (pid, pid_image(pid))
+                kill_pid(pid)
+                time.sleep(3)
+                state = self._bo7_pid_state(pid)
+        except Exception as e:   # noqa: BLE001 - the close must never turn into a new error
+            return "ERROR while closing BO7 pid %d: %s: the owner checks" % (pid, e)
+        if state == "unknown":
+            return "UNKNOWN: tasklist failed after WM_CLOSE / taskkill; BO7 pid %d may still run: the owner checks" % pid
+        if state == "running":
+            return "BO7 pid %d STILL RUNNING after WM_CLOSE and taskkill: the owner has to close it" % pid
+        if pid == self.evidence_pid:
+            self._game_ended()
+        self.game_pid = None
+        return "BO7 pid %d closed (%s, %ds)" % (pid, why, time.time() - t0)
 
     @staticmethod
     def _bo7_pid_state(pid):
@@ -2409,7 +2849,10 @@ class Runner:
                    "started": datetime.datetime.fromtimestamp(t_start).isoformat(timespec="seconds"),
                    "steps": self.records, "screenshots": [os.path.basename(s) for s in self.shots],
                    "pack_tests": self.pack_results, "incomplete": self.incomplete, "game_gone": self.game_gone,
-                   "collected": collected, "evidence": self.evidence, "close_on_fail": self.close_on_fail_note}
+                   "collected": collected, "evidence": self.evidence, "close_on_fail": self.close_on_fail_note,
+                   "close_launched": self.close_launched_note, "shell_esc": self.shell_esc_note,
+                   "perf_invalid": self.perf_invalid, "run_perf": getattr(self, "run_perf", None),
+                   "results_archive": [getattr(self, "archive_note_start", None), getattr(self, "archive_note_end", None)]}
         with open(os.path.join(self.folder, "steps.json"), "w", encoding="utf-8") as fh:
             json.dump(summary, fh, indent=2)
         self.log("RESULT %s (%ds) - %s" % (result, time.time() - t_start, self.folder))
@@ -2493,6 +2936,7 @@ def _arg(argv, flag, default=None):
 
 
 def main(argv):
+    heartbeat().set("idle")   # TESTER-HEARTBEAT-397: a running tester process says so, idle until a run starts
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(errors="replace")
@@ -2574,7 +3018,7 @@ def main(argv):
             if kind == "log":
                 print(kw["text"], flush=True)
         r = Runner(sc, _vars_from_argv(argv), emit=emit, close_at_end="--close-at-end" in argv,
-                   launch_authorized=launch_authorized)
+                   launch_authorized=launch_authorized, close_launched=True if "--close-launched" in argv else None)
         res = r.run()
         return 0 if res.startswith("PASS") else 1
     print(__doc__)

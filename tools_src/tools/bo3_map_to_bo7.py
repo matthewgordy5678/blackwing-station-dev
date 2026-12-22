@@ -19,6 +19,12 @@ import argparse, json, math, os, re, subprocess, sys, zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) if os.path.dirname(os.path.abspath(__file__)) not in sys.path else None
 import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+try:  # CCD-LINKER-LOCK-1213: one acts.exe at a time
+    from bw_acts_lock import subprocess_run as _acts_run  # noqa: E402
+except ImportError:  # tool copied without bw_acts_lock: old behaviour, said once
+    _acts_run = subprocess.run
+    print("WARNING: bo3_map_to_bo7.py: bw_acts_lock is missing; acts.exe runs WITHOUT the acts lock", file=sys.stderr)
+from map_common import letters as _pn  # noqa: E402
 from bo7_native.modular_room_adapter import (MapCoordinateTransform, resolve_map_source_anchor)  # noqa: E402
 EXPORT_ROOT = bw_paths.map_export()
 KRONOS = bw_paths.kronos_mods()
@@ -53,7 +59,7 @@ PRESETS = {
                       # 113: frame of the installed 2l line (BO3 start point 1728,-256 = offset 0,0), as Mustafar 036
                       anchor_bo3=(1728.0, -256.0, 0.0), legacy_frame036=True,
                       # 113: runbook 2l4/2l5/2l6 hand edits + G6 stock perks as data (STATION-PARITY-105)
-                      overrides="data/maps/blackwing_overrides_113.json",
+                      overrides="data/maps/blackwing_overrides_113.json", door_base_z=True, full_deck=True,   # STATION-LAYOUT-1222
                       multigate=dict(n=3),                 # MULTIGATE-260: 3 gates per played door (258: 256 openings)
                       # STATION-GUM-018: the BO3 Station GobbleGum machine (2l row); other presets leave it out
                       gum=True),
@@ -334,10 +340,6 @@ _PERK_ROWS = None
 _VILLAGE = None
 
 
-def _pn(n):
-    return re.sub(r"[^a-z]", "", str(n or "").lower())
-
-
 def perk_rows():
     global _PERK_ROWS
     if _PERK_ROWS is None:
@@ -464,6 +466,27 @@ def floor_rows(d):
         for k in range(n):
             posts.append((ax + (bx - ax) * k / n, ay + (by - ay) * k / n, fz))
     return tiles, posts
+
+
+def full_deck(b, extra=1):
+    # STATION-LAYOUT-1222: decks that cover the whole room. floor_rows() fits one tile per grid cell, so a cell that is not 1:2 kept
+    # holes (38 % of a corridor covered). Here the deck may lie either way round and neighbours overlap; the edges stay flush with the room.
+    w, l = b["x1"] - b["x0"], b["y1"] - b["y0"]
+    best = None
+    for yaw in (0, 90):
+        for s in [FLOOR_S - 0.25 * k for k in range(29)]:
+            tx, ty = (FLOOR_W * s, FLOOR_L * s) if yaw == 0 else (FLOOR_L * s, FLOOR_W * s)
+            if tx > w + 1 or ty > l + 1:
+                continue
+            nx, ny = math.ceil(w / tx - 0.01), math.ceil(l / ty - 0.01)
+            if best is None or nx * ny < best[0]:
+                best = (nx * ny, yaw, s, nx, ny, tx, ty)
+    if best is None:
+        raise SystemExit("full_deck: the room is smaller than the smallest deck")
+    _n, yaw, s, nx, ny, tx, ty = best
+    at = lambda lo, size, t, n, i: lo + size / 2 if n == 1 else lo + t / 2 + (size - t) * i / (n - 1)
+    # a tenth of a unit between neighbours: overlapping decks must not flicker, and nobody trips over 0.1
+    return [(at(b["x0"], w, tx, nx, i), at(b["y0"], l, ty, ny, j), b["floor_z"] - FLOOR_TOP * s - 0.1 * ((i + j) % 2), s, yaw) for i in range(nx) for j in range(ny)]
 
 
 def importance(d):
@@ -774,6 +797,11 @@ def apply_station_overrides(ov, F, title, start_zone, body, doors, zsp, mach):
     if w:
         assert len(w) == 22, "113 window_rows: expected the 22 BO3 window spawn points"
         zsp = list(zsp) + list(w)
+    for x, y, _why in ov.get("drop_zspawn") or []:                      # STATION-LAYOUT-1222: a spot inside a prop
+        n = len(zsp)
+        zsp = [r for r in zsp if [float(v) for v in r.split(",")[1:3]] != [x, y]]
+        if len(zsp) != n - 1:
+            raise SystemExit("drop_zspawn: %s matches %d spots" % ([x, y], n - len(zsp)))
     st = (ov.get("stockfor") or {}).get("rows") or []
     if st:
         mach = list(mach) + ["stock,%s,0,%s,%.1f,%.1f,%.1f,%s,%s" % (r[1], r[2], r[3], r[4], r[5], MARK["perk"], r[6]) for r in st]
@@ -912,8 +940,12 @@ def main(argv=None):
     for name, d in rooms.items():
         fz = d["bounds"]["floor_z"]; zone = d.get("zone") or name
         tiles, posts = floor_rows(d)
-        for cx, cy, z, sc in tiles:
-            floor.append(row(FLOOR, cx, cy, z, 0, 0, FLOOR_ROLL, sc))
+        if pre.get("full_deck"):
+            tiles = full_deck(d["bounds"])
+            ways = [(i[2], 120 if i[0] == "door" else 60) for q in rooms.values() for i in room_items(q)]
+            posts = [p for p in posts if all(math.hypot(p[0] - o[0], p[1] - o[1]) > far for o, far in ways)]   # no post in a doorway or a machine
+        for cx, cy, z, sc, *turn in tiles:
+            floor.append(row(FLOOR, cx, cy, z, 0, turn[0] if turn else 0, FLOOR_ROLL, sc))
             boxes.append(("floor", cx - FLOOR_W * sc / 2, cy - FLOOR_L * sc / 2, cx + FLOOR_W * sc / 2, cy + FLOOR_L * sc / 2))
         for px, py, z in posts:
             floor.append(row(post, px, py, z)); boxes.append(("post", px - 16, py - 16, px + 16, py + 16))
@@ -1049,7 +1081,7 @@ def main(argv=None):
     elif not a.no_compile:
         cdir = os.path.join(os.environ.get("BO3BO7_COMPILE_DIR", os.path.join(os.environ.get("TEMP", "."), "bo3_map_to_bo7")))
         os.makedirs(cdir, exist_ok=True)
-        r = subprocess.run([ACTS, "gscc", "-g", "bo7", "-p", "pc", "-o", os.path.join(cdir, key), out], capture_output=True, text=True)
+        r = _acts_run([ACTS, "gscc", "-g", "bo7", "-p", "pc", "-o", os.path.join(cdir, key), out], capture_output=True, text=True)
         print("compile:", "OK" if r.returncode == 0 else "FAILED", (r.stdout + r.stderr).strip()[-1500:])
     print("wrote", out)
 
@@ -1216,6 +1248,7 @@ autoexec @F@_autoexec()
         @F@_log("mode", "gamemodebundle never came (20 s timeout), carrying on");
     }
     @F@_init_state();
+    @F@_handoff();
     for (;;)
     {
         wait 1;
@@ -1235,6 +1268,12 @@ autoexec @F@_autoexec()
         level.@F@_want0 = getdvarint(@"@K@", int("0"));
         level.@F@_want1 = getdvarint(@"@K@_marks", int("0"));
         level.@F@_want2 = getdvarint(@"@K@_props", int("0"));
+        if (isdefined(level.@F@_hk) && level.@F@_hk == 1)
+        {
+            level.@F@_want_play = int("1");   // the menu row of this map started the match
+            level.@F@_want0 = int("1");
+            level.@F@_want2 = int("1");
+        }
         level.@F@_dv = "@K@=" + level.@F@_want0 + " @K@_marks=" + level.@F@_want1 + " @K@_props=" + level.@F@_want2 + " @K@_play=" + level.@F@_want_play;
         if (level.@F@_want0 != 1 && level.@F@_want1 != 1 && level.@F@_want2 != 1 && level.@F@_want_play != 1)
         {
@@ -1267,6 +1306,23 @@ autoexec @F@_autoexec()
             level.@F@_anchored = int("0");
         }
     }
+}
+
+// STATION-HANDOFF-1222: a menu row can not hand plain dvars to the match; it writes bwrooms=<key> into kronos_bo6_var, which survives
+// the map load. Read once at the match start. Same reader as MUSTAFAR-NOT-BUILT-340 (there it was added by hand).
+@F@_handoff()
+{
+    level.@F@_hk = int("0");
+    level.@F@_hp = strtok(getdvar(@"kronos_bo6_var", ""), ";");
+    for (level.@F@_hi = int("0"); level.@F@_hi < level.@F@_hp.size; level.@F@_hi++)
+    {
+        level.@F@_hkv = strtok(level.@F@_hp[level.@F@_hi], "=");
+        if (level.@F@_hkv.size == 2 && level.@F@_hkv[int("0")] == "bwrooms" && level.@F@_hkv[1] == "@KEY@")
+        {
+            level.@F@_hk = int("1");
+        }
+    }
+    @F@_log("handoff", "kronos_bo6_var bwrooms=@KEY@: " + level.@F@_hk);
 }
 
 @F@_layer(idx, want)
@@ -1852,9 +1908,9 @@ autoexec @F@_autoexec()
             ai.@F@_moved = 1;
             spot = level.@F@_spots[randomint(level.@F@_spots.size)];
             nav = getclosestpointonnavmesh(spot);
-            if (!isdefined(nav))
+            if (!isdefined(nav) || distance2d(nav, spot) > 160 || abs(nav[2] - spot[2]) > 96)
             {
-                continue;
+                continue;   // STATION-HANDOFF-1222: no host navmesh at this spot, the zombie stays at the host's own spawn
             }
             ai forceteleport(nav + (0, 0, @PLAYER_HEIGHT@), (int("0"), randomint(360), int("0")));
         }

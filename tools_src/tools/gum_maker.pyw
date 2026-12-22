@@ -10,6 +10,14 @@ Target BO3:      (top bar) Write to mod makes a Black Ops III pack instead: tool
 Test in BO7:     writes kronos\\blackwing_gums\\settings.json (gums on, chew key, a gum for the host at spawn).
 Tkinter only (Python standard library); the icons need Pillow (found in py -3.12 by itself).
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import os
 import queue

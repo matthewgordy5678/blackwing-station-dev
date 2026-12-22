@@ -18,6 +18,14 @@ It never starts or touches the game.
 Command line (no window):  python hud_maker.pyw --cli status | check | set id.field=value ... [--write] | restore <dir>
 The last line printed by write/set/check is "RESULT <json>".
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import datetime
 import json

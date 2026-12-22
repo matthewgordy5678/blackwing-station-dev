@@ -9,6 +9,14 @@ cosmetic and progress only.
 Target BO3 (12-01, top bar): WRITE TO MOD makes a Black Ops III pack instead: tools\\battlepass_bo3_export.py ->
 D:\\zm_bo7_staging\\bo3_export\\battlepass\\ (T7 GSC in the owner's BO3 pass style, zone lines, README). BO7 unchanged.
 Needs Python 3.12 (Pillow + lupa); started with another Python it starts itself again with py -3.12."""
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy, os, queue, subprocess, sys, threading, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))

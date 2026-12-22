@@ -1,6 +1,14 @@
 """map_copier.pyw - Map Copier, the one big map tool: pick a BO3 map (also one somebody made), press COPY AND PLAY, and it stands in BO7.
 Copy out of BO3, rooms, floor, doors, perks, light, sky, script, card and loading screen, into BO7, share with a friend: all in this window.
 The work is done by bo3_own_map.py, bo3_map_light.py, own_map_play.py and own_map_share.py. BO7 must be closed when a map goes in."""
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import multiprocessing, os, queue, subprocess, sys, threading, time, tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 HERE = os.path.dirname(os.path.abspath(__file__))

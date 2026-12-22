@@ -1,0 +1,37 @@
+{
+  "id": "kronos_merge",
+  "name": "Kronos Merge Tool",
+  "script": "tools\\kronos_merge.pyw",
+  "description": "Somebody sends you a Kronos mod: drop the .zip, .7z, .rar or folder on the window (or on the desktop icon). It is checked (real mod, zone names, 64 scripts, 14 model packs and the point limit per map, files that clash with your other mods), your old files are backed up, it goes into the mods folder and is switched on. A clean mod goes in at once; one that replaces or clashes asks first. My tools: is what every tool makes really in the game, and one button (Put everything in) that writes the newest scripts and switches on what fits. My mods: a switch for every mod. History: Undo puts everything back. Programs and install scripts are never run or copied, and the loader is never replaced. BO7 must be closed; it never starts BO7. Without a window: tools\\kronos_merge_core.py check|add|undo|list.",
+  "category": "content",
+  "exe_name": "Kronos Merge Tool",
+  "icon": "tools\\kronos_merge.ico",
+  "helpers": [
+    "bw_paths.py",
+    "bw_zone_gate.py",
+    "kronos_merge_core.py",
+    "bw_in_game.py",
+    "bw_tool_landing.py",
+    "bw_gsc_live_map.py",
+    "gsc_bundle.py",
+    "bw_backup.py",
+    "bw_acts_lock.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py"
+  ],
+  "tests": "tools\\test_kronos_merge_core.py + tools\\test_bw_in_game.py",
+  "needs": "Python 3.12 (standard library only); .7z and .rar are opened with Windows' own tar.exe",
+  "cod_targets": [
+    "bo7"
+  ],
+  "online_offline_status": {
+    "offline": "implemented_local_cli_gui_only",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
+}

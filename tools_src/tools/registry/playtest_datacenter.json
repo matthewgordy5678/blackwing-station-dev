@@ -1,0 +1,53 @@
+{
+  "id": "playtest_datacenter",
+  "name": "Blackwing Playtest Data Center",
+  "script": "tools\\playtest_datacenter.pyw",
+  "description": "Playtest Data Center: 20 features across report collection, standalone playtesting, diagnostic storage, and report synchronization. Collects AI-readable gameplay reports from BO7 logs and playtest packages, stores them offline and/or on Google Drive (G:\\My Drive\\Blackwing\\PLAYTEST_DATA), synchronizes approved reports for authorized AI agents including ChatGPT. Offline-first: never launches BO7, never bypasses signatures, never modifies game files.",
+  "category": "test",
+  "exe_name": "Blackwing Playtest Data Center",
+  "helpers": [
+    "playtest_datacenter.py",
+    "playtest_center_core.py",
+    "playtest_package_check.py",
+    "playtest_policy.py",
+    "playtest_restore.py",
+    "playtest_library.py",
+    "storage_manager.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py"
+  ],
+  "data_files": [
+    "data\\game_targets.json"
+  ],
+  "cli": "playtest_datacenter.py [--collect | --list | --sync | --verify] [--game FOLDER] [--log FILE] [--package ZIP] [--offline | --online] [--approve]",
+  "tests": "tools\\tests\\test_playtest_datacenter.py",
+  "cod_targets": [
+    "bo7"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": false,
+  "kronos_optional": true,
+  "online_offline_status": {
+    "offline": "implemented_local_report_collection_storage_and_analysis",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "implemented_google_drive_playtest_data_folder_sync",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  },
+  "delivery_channels": {
+    "offline_workflow": "implemented_local_json_report_storage",
+    "browser_app": "not_implemented",
+    "cloud_project_sync": "implemented_google_drive_playtest_data_folder",
+    "local_lan_access": "not_implemented",
+    "drive_source_archive": "not_verified",
+    "github_source": "not_verified"
+  }
+}

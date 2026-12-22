@@ -19,6 +19,14 @@ CLI: py -3.12 model_viewer.pyw [path] [--model NAME] [--lod N] [--side] [--boxes
      py -3.12 model_viewer.pyw check <path> [...] [--quiet]   headless checks: exit 0 PASS, 1 FAIL, 2 no model
      (same as model_viewer_core.py check; merged 12-01 with the second Model Viewer from the owner's upload)
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import argparse
 import os
 import sys

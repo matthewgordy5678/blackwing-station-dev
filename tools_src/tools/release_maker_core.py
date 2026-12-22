@@ -38,6 +38,14 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+try:  # CCD-LINKER-LOCK-1213: acts.exe / bo7-linker.exe run under the shared acts lock (bw_acts_lock); other commands pass through
+    from bw_acts_lock import subprocess_run as _acts_run
+except ImportError:  # pragma: no cover - tool copied without bw_acts_lock: old behaviour (NO lock), said once
+    _acts_run = subprocess.run
+    try:
+        sys.stderr.write("WARNING: release_maker_core.py: bw_acts_lock could not be imported; acts.exe / bo7-linker.exe run WITHOUT the acts lock\n")
+    except Exception:  # no usable stderr
+        pass
 try:
     import bw_paths
     KRONOS = bw_paths.kronos()
@@ -86,10 +94,10 @@ def emit(n, title, status, detail="", rows=None, data=None):
 
 def run(cmd, cwd=None, timeout=900):
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, creationflags=NOWIN,
+        r = _acts_run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, creationflags=NOWIN,
                            encoding="utf-8", errors="replace")
         return r.returncode, (r.stdout or "") + (r.stderr or "")
-    except (OSError, subprocess.TimeoutExpired) as e:
+    except (OSError, subprocess.SubprocessError) as e:  # CCD-LINKER-LOCK-1213: + ActsLockBusy
         return -1, str(e)
 
 

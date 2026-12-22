@@ -775,6 +775,8 @@ def build(S, apply=False, say=print):
     else:
         base = os.path.join(st, "compiled", "zm_blackwing_battlepass")
         os.makedirs(os.path.dirname(base), exist_ok=True)
+        from bw_build_guard import assert_build_allowed
+        assert_build_allowed("battlepass acts gscc")
         code, txt = run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, p_gsc], cwd=os.path.dirname(acts))
         if step(code == 0 and os.path.isfile(base + ".gscc"), "GSC compiles (acts gscc -g bo7 -p pc)",
                 ("%d bytes" % os.path.getsize(base + ".gscc")) if os.path.isfile(base + ".gscc") else txt.strip()[-500:]):

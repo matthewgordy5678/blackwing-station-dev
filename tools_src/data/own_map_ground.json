@@ -1,0 +1,94 @@
+{
+ "_note": "12-06 owner: 'keep it inside Ashes ... walk out to Ashes, have both maps'. Map set down ON the host map's ground instead of floating in the fog. Spot from data/nav_survey/zm_sat_firefly.json (old geo probe, partial coverage): best flat walkable area for the map's floor box. ground_z = highest navmesh point in the footprint, so Ashes ground does not poke through our floor. UNTESTED live until a run says so. Remove a row to go back to the floating stage.",
+ "zm_sat_firefly": {
+  "zm_theater": {
+   "x": 46479,
+   "y": -549,
+   "ground_z": -34,
+   "range": 184,
+   "walkable": 0.95,
+   "source": "nav_survey zm_sat_firefly 12-06",
+   "exit_in": [
+    -1,
+    -1419,
+    88
+   ],
+   "exit_out": [
+    46412,
+    -2900,
+    -110
+   ],
+   "exit_note": "12-06 owner 'add the ladder so I can leave Kino for Ashes': Hold USE climb down / climb up (no climbable ladders in BO7 script)",
+   "exit_out_note": "GEN-DRIFT-142: y -2658 -> -2900 = the exit moved by hand in live bw_m3_set (local y -2351)",
+   "tiles": "bw_own_theater_coll2d",
+   "tcut": [40960, -8192, 49152, 8192],
+   "tiles_exit": 1,
+   "door": {
+    "note": "12-06 owner: 'a door I open from Ashes to Kino'. BO3 units of our map except ramp z_end (BO7 world). gap = wall pieces dropped, the door blocks it until bought.",
+    "at": [
+     0,
+     -1480,
+     88
+    ],
+    "width": 160,
+    "plane": 1,
+    "cost": 1000,
+    "name": "Door to Ashes",
+    "gap": [
+     -150,
+     -1535,
+     150,
+     -1425
+    ],
+    "ramp": {
+     "x": 0,
+     "half": 90,
+     "y0": -1500,
+     "y1": -2000,
+     "z_end_world": -128
+    }
+   }
+  },
+  "zm_prototype": {
+   "x": 14863,
+   "y": -5221,
+   "ground_z": 574,
+   "range": 72,
+   "walkable": 0.91,
+   "source": "nav_survey zm_sat_firefly 12-06 (plaza under the old floating stage)",
+   "door": {
+    "note": "12-06 owner 'do same thing for Nacht': north wall, Ashes ground there 582 = our floor 580 (level).",
+    "at": [
+     485,
+     1005,
+     2
+    ],
+    "width": 160,
+    "plane": 1,
+    "cost": 1000,
+    "name": "Door to Ashes",
+    "gap": [
+     410,
+     980,
+     560,
+     1040
+    ],
+    "ramp": {
+     "x": 485,
+     "half": 90,
+     "y0": 1020,
+     "y1": 1300,
+     "z_end_world": 584
+    }
+   }
+  },
+  "zm_factory": {
+   "x": 46607,
+   "y": -1125,
+   "ground_z": -34,
+   "range": 184,
+   "walkable": 0.76,
+   "source": "nav_survey zm_sat_firefly 12-06 (east end, same area as Kino: only one own map per match)"
+  }
+ }
+}

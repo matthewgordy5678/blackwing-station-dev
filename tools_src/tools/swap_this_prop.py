@@ -161,16 +161,9 @@ SIZE_RATIO = (0.6, 1.6)   # kitbash gate: max BO3 size / max BO7 size
 TOP_CANDIDATES = 3        # candidates kept per source in the swap cache file
 
 
+from map_common import load_json as _load_json, room_ids as _room_ids, read_look_score  # noqa: E402
+
 # ------------------------------------------------------------------ small helpers
-
-
-def _load_json(path):
-    """-> (data, error-string-or-None)."""
-    try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f), None
-    except (OSError, ValueError) as e:
-        return None, "could not read %s: %s" % (path, e)
 
 
 def _num(v, default=None):
@@ -178,11 +171,6 @@ def _num(v, default=None):
         return float(v)
     except (TypeError, ValueError):
         return default
-
-
-def _room_ids(proj):
-    return [r["id"] for r in (proj.get("rooms") or [])
-            if isinstance(r, dict) and r.get("id")]
 
 
 def _fmt(x):
@@ -228,17 +216,7 @@ def default_swap_cache_path(proj, project_path=None, score_path=None):
 
 def load_look_score(score_path=None, proj=None, project_path=None):
     """Cached score file -> (score dict|None, error-or-None)."""
-    path = score_path or (default_score_path(proj, project_path) if proj else None)
-    if not path:
-        return None, "no look-alike score file known (no project path)"
-    data, err = _load_json(path)
-    if err:
-        return None, err
-    if not isinstance(data, dict) or not isinstance(data.get("rooms"), list):
-        return None, "%s is not a look-alike score file (no rooms list)" % path
-    data = dict(data)
-    data.setdefault("path", path)
-    return data, None
+    return read_look_score(score_path or (default_score_path(proj, project_path) if proj else None))
 
 
 # ------------------------------------------------------------------ placed props + candidates (inputs)

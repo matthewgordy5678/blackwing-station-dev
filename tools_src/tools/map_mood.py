@@ -639,6 +639,13 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help", "help"):
         print(__doc__)
         return 0
+    if argv[0] == "apply" and len(argv) >= 3:  # upgrade #2: before data = load() (apply takes --data)
+        try:
+            import map_mood_apply as _APPLY
+        except Exception as e:  # noqa: BLE001
+            print("map_mood_apply.py is missing next to map_mood.py: %s" % e)
+            return 2
+        return _APPLY.main(["apply"] + argv[1:])
     data = load()
     cmd = argv[0]
     if cmd == "list":

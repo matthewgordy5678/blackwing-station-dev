@@ -321,7 +321,8 @@ def lines(r, P, R, num):
     for s in x.get('songs', []):
         L.append(use(s, 'meteor', 0, '', 'Strange object'))
     if x.get('dogs'):
-        L.append('    level.bw_x_dogs = 1;')
+        # HARVEST-STAMPEDE-112: BO3 Harvest has no hellhounds; its special round is The Stampede (map3 enemies.json)
+        L.append('    level.bw_x_stamp = 1;' if r.get('map') == 'zm_harvest_feast' else '    level.bw_x_dogs = 1;')
     t = x.get('tele')
     if t:
         L.append(use((t['pad'][0], t['pad'][1], t['pad'][2] - 75), 'tele', 0, '', 'Teleporter'))

@@ -6,7 +6,7 @@ This tool always writes an EXPLICIT true/false for every test package folder pre
 
   py -3.12 tools/bw_probe_session.py status
   py -3.12 tools/bw_probe_session.py arm bw_coll_probe4 [--from E:/zm_bo7_custom_ff/bw_coll_probe4] [--helper bw_coll_probe_tp]
-  py -3.12 tools/bw_probe_session.py arm bw_coll_probe3b --helper bw_coll_probe_tp --isolate   # also bw_walk_der OFF
+  py -3.12 tools/bw_probe_session.py arm bw_coll_probe3b --helper bw_coll_probe_tp --isolate   # also bw_walk_der, bw_giantroom OFF
   py -3.12 tools/bw_probe_session.py restore
   py -3.12 tools/bw_probe_session.py watch          # waits for BO7 to start and exit, saves its logs, then restores
 
@@ -49,6 +49,8 @@ SESSION_FILES = (
     ("crash.txt", os.path.join(KRONOS, "crash", "crash.txt"), "crash"),   # 144: append-only, one section per pid
     ("bw_coll_probe_tp_results.json", os.path.join(KRONOS, "bw_coll_probe_tp_out", "results.json"), None),
     ("bw_coll_probe_kino_walk_results.json", os.path.join(KRONOS, "bw_coll_probe_kino_walk_out", "results.json"), None),
+    # 12-12: the Giant collision walk helper's verdict (tools/giant_coll_walk_gen.py writes the helper)
+    ("bw_giant_coll_walk_results.json", os.path.join(KRONOS, "bw_giant_coll_walk_out", "results.json"), None),
     # PROBE-FOLLOWUP-117 (Claude 10): own_maps' logbook (h_falls holes) for the Run B verdict (bw_runb_result.py)
     ("blackwing_own_maps_results.json", os.path.join(KRONOS, "blackwing_own_maps_out", "results.json"), None),
 )
@@ -70,7 +72,9 @@ def is_test_name(n):
 THEATER_PREFIX = "bw_own_theater_"
 # --isolate (Claude 2, 12-07, Claude 1 request): normal mods that load extra zones but are not part of the probe; switched
 # OFF while armed with --isolate so they cannot confound the result, and put back to their exact previous key on restore.
-ISOLATE_MODS = ("bw_walk_der",)
+# 12-12: bw_giantroom added - it dumps 221 Giant starting-room models at the host's own position, which sits in the middle
+# of a collision walk's screenshots and costs 21 MB of zone memory.
+ISOLATE_MODS = ("bw_walk_der", "bw_giantroom")
 
 
 def bo7_running():

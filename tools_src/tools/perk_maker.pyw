@@ -10,6 +10,14 @@ research Lua and the perk-test tables, runs every check (Lua, GSC compile, no li
 after a backup to <backups>\\<MMDD_HHMM>_perkmaker\\. It never starts or touches the game.
 Tkinter only (Python standard library).
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import csv
 import datetime
@@ -422,9 +430,17 @@ class NewPerkWizard(tk.Toplevel):
             f = ttk.Frame(sf.inner, style="Card.TFrame")
             f.pack(fill="x", pady=2)
             ttk.Radiobutton(f, text=kind_label(k), variable=kv, value=k, command=pick, style="Card.TRadiobutton").pack(anchor="w")
-            ttk.Label(f, text="     e.g. " + kk["example"] + ("   (requested effect)" if kk.get("requested") else ""),
-                      style="CardDim.TLabel").pack(anchor="w")
-        ttk.Label(b, text="Something the list cannot do? Close this and use 'Request a new effect type'.", style="Dim.TLabel").pack(anchor="w", pady=4)
+            note = "   (requested effect)" if kk.get("requested") else ""
+            if kk.get("custom"):
+                note = "   (your own option \u2014 saved as a request; a coder must build it before it works in game)"
+            ttk.Label(f, text="     e.g. " + kk["example"] + note, style="CardDim.TLabel").pack(anchor="w")
+        # UCE-1213: the owner asked to add a custom option from here instead of leaving the wizard. The button
+        # adds the option to THIS list at once, saves it as an effect request, and marks it honestly: a coder
+        # still has to build the kind in zm_blackwing_perks.gsc before a perk using it does anything in game.
+        row = ttk.Frame(b)
+        row.pack(fill="x", pady=4)
+        ttk.Button(row, text="\uff0b Add your own option\u2026", command=self.own_option_form).pack(side="left")
+        ttk.Label(row, text="  it joins the list above and is saved as an effect request", style="Dim.TLabel").pack(side="left")
 
     def s2(self):
         b = self.body
@@ -2477,6 +2493,64 @@ class App(items_ui.ItemsMixin):
         for r in d.get("requests", []):
             self.req_list.insert("end", "[%s] %s  (%s, by %s)\n    %s\n    example: %s\n\n" % (
                 r.get("status", "open").upper(), r.get("name"), r.get("date"), r.get("asked_by"), r.get("what"), r.get("example") or "-"))
+
+    def own_option_form(self):
+        """Add your own effect type from inside the wizard: it joins 'What it does' and is saved as a request."""
+        w = tk.Toplevel(self.root)
+        w.title("Add your own option")
+        w.configure(bg=BG)
+        w.transient(self.root)
+        w.geometry("680x470")
+        f = ttk.Frame(w)
+        f.pack(fill="both", expand=True, padx=14, pady=12)
+        ttk.Label(f, text="What is it called? (plain words, e.g. 'Freeze on hit')").pack(anchor="w")
+        nv = tk.StringVar()
+        ttk.Entry(f, textvariable=nv, width=60).pack(anchor="w", pady=(2, 10))
+        ttk.Label(f, text="When does it happen, and what does it do? (trigger + effect)").pack(anchor="w")
+        tx = tk.Text(f, height=5, bg=PANEL, fg=FG, insertbackground=FG, wrap="word")
+        tx.pack(fill="x", pady=(2, 10))
+        ttk.Label(f, text="An example perk that would use it:").pack(anchor="w")
+        ev = tk.StringVar()
+        ttk.Entry(f, textvariable=ev, width=80).pack(anchor="w", pady=(2, 10))
+        row = ttk.Frame(f)
+        row.pack(anchor="w", pady=(0, 10))
+        ttk.Label(row, text="Strength is counted in:").pack(side="left")
+        unit = tk.StringVar(value="%")
+        ttk.Combobox(row, textvariable=unit, values=("%", "points", "health", "seconds", "rounds", "on/off"),
+                     width=12, state="readonly").pack(side="left", padx=6)
+        ttk.Label(f, text="Saved to data\\perk_requests.json. It is listed as YOUR OPTION and marked 'needs a coder' "
+                          "until the kind exists in zm_blackwing_perks.gsc - the wizard will not pretend otherwise.",
+                  style="Dim.TLabel", wraplength=620).pack(anchor="w", pady=(0, 8))
+
+        def save():
+            name = nv.get().strip()
+            what = tx.get("1.0", "end").strip()
+            if not name or not what:
+                messagebox.showinfo(APP, "Give it a name and say what it does.", parent=w)
+                return
+            d = G.load_requests()
+            reqs = d.setdefault("requests", [])
+            n = len(reqs) + 1
+            kind = max([int(k) for k in G.KINDS if str(k).isdigit()] + [20]) + 1
+            unit_v = unit.get().strip()
+            mode = "pct" if unit_v == "%" else ("none" if unit_v == "on/off" else "int")
+            reqs.append({"id": "req_%03d" % n, "name": name, "what": what, "example": ev.get().strip(),
+                         "asked_by": "owner", "date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                         "status": "open", "kind": kind, "short": name, "mode": mode, "unit": unit_v,
+                         "presets": [1, 2, 3], "origin": "added from the New Perk wizard"})
+            G.save_requests(d)
+            G.KINDS[kind] = dict(short=name, mode=mode, unit=unit_v, total=None, example=what,
+                                 presets=(1, 2, 3), flat=None, requested=True, custom=True)
+            self.p["kind"] = kind
+            self.research["base_kind"] = kind
+            self.research["gsc_effect"] = what
+            if hasattr(self, "req_list"):
+                self.fill_req()
+            w.destroy()
+            self.say("Your option '%s' added as kind %d (saved to %s)" % (name, kind, G.REQUESTS_JSON))
+            self.s1()
+
+        ttk.Button(f, text="Add it to the list", style="Accent.TButton", command=save).pack(anchor="e")
 
     def request_form(self):
         w = tk.Toplevel(self.root)

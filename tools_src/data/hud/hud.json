@@ -39,8 +39,8 @@
       "pattern": "level bw_qol_default\\(\"bw_zcount\", \"(?P<v>[01])\"\\);", "fields": {"v": "bool01"}},
     "zcount_style": {"file": "qol", "label": "Counter style default (bw_zcount_style)",
       "pattern": "getDvar\\(\"bw_zcount_style\", \"(?P<v>[a-z0-9]+)\"\\)", "fields": {"v": "choice:bo3,theme"}},
-    "zcount_team": {"file": "qol", "label": "Counter team line default (bw_zcount_team: split = PLAYERS n + COMPUTERS n, one = TEAM n + m, off)",
-      "pattern": "getDvar\\(\"bw_zcount_team\", \"(?P<v>[a-z]+)\"\\)", "fields": {"v": "choice:split,one,off"},
+    "zcount_team": {"file": "qol_gsc", "label": "Counter team line until a player picks one in F7 (bw_zcount_team: split = PLAYERS n + COMPUTERS n, one = TEAM n + m, none)",
+      "pattern": "level\\.bwq_sd\\[\"bw_zcount_team\"\\] = \"(?P<v>[a-z]+)\"", "fields": {"v": "choice:split,one,none"},
       "note": "11-29 owner: team line(s) in the BO3 block under ZOMBIES / HITS. zm_blackwing_qol.gsc bw_qol_host_lines publishes bw_qol_team = \"players|computers\" (level.players count | bw_comp_count); a 0 line is hidden. The block can now have 5 lines: ZOMBIES, HITS, PLAYERS, COMPUTERS, TURNED."},
     "zcount_x": {"file": "qol", "label": "Counter nudge X default (bw_zcount_x, every HUD)",
       "pattern": "getDvar\\(\"bw_zcount_x\", \"(?P<v>-?\\d+)\"\\)", "fields": {"v": "int:-1900:1900"}},
@@ -76,7 +76,7 @@
   "pieces": [
     {"id": "bo3", "name": "Zombie counter: BO3 block (top right)", "kind": "bo3_block", "file": "qol"},
     {"id": "theme_counter", "name": "Zombie counter: HUD theme box", "kind": "theme_counter", "file": "qol"},
-    {"id": "perkrow", "name": "Perk row (bottom, one row on every HUD)", "kind": "perk_row", "file": "menu"},
+    {"id": "perkrow", "name": "Perk wall (bottom, up to 3 rows + '+N more' past 40 perks)", "kind": "perk_row", "file": "menu"},
     {"id": "testtag", "name": "TEST MODE tag (top centre)", "kind": "test_tag", "file": "testmode"}
   ],
   "perk_scale": {"dvar": "bw_perk_scale", "default": 100, "choices": [70, 85, 100, 125, 150],

@@ -1,4 +1,4 @@
-﻿r"""voice_bo3_export.py - the Voice Maker's "Target: BO3" output (12-01, claude-bo3-char-voice-text).
+r"""voice_bo3_export.py - the Voice Maker's "Target: BO3" output (12-01, claude-bo3-char-voice-text).
 
 Our hero voice lines (data\bo3_hero_vo_lines.json, made by bo3_vo_pack.py lines from the owner's own voice sheets
 and sound_assets) as Black Ops III voice-over for any BO3 map, in the owner's format:

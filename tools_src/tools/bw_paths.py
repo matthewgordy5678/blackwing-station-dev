@@ -797,11 +797,20 @@ def _run_child(args):
         else:
             script = os.path.abspath(args[0])
             inner = os.path.join(getattr(sys, "_MEIPASS", ""), os.path.basename(script))
-            if (os.environ.get("BW_TOOLS_RUN_BUNDLED") or not os.path.isfile(script)) and os.path.isfile(inner):
-                script = inner  # tests: run the copy packed inside this exe
+            packed = _packed_copy(script)
+            if not packed and (os.environ.get("BW_TOOLS_RUN_BUNDLED") or not os.path.isfile(script)) and os.path.isfile(inner):
+                packed = inner  # tests: run the copy packed inside this exe
+            script = real_file(packed) if packed else script
             sys.argv = [script] + args[1:]
             sys.path.insert(0, os.path.dirname(script))
-            runpy.run_path(script, run_name="__main__")
+            if packed:      # 12-22: the packed code, but it knows its real folder
+                import types
+                main = sys.modules["__main__"] = types.ModuleType("__main__")
+                main.__file__ = script
+                with open(packed, "rb") as f:
+                    exec(compile(f.read(), script, "exec"), main.__dict__)
+            else:
+                runpy.run_path(script, run_name="__main__")
     except SystemExit as e:
         c = e.code
         code = c if isinstance(c, int) else (0 if c is None else 1)
@@ -819,6 +828,70 @@ def _run_child(args):
         except Exception:  # noqa: BLE001
             pass
     os._exit(code)
+
+
+_REAL_TOOLS = None      # <project>\tools, looked up once: the finder below must not read settings (that imports, which asks the finder again)
+
+
+def real_file(path):
+    """12-22: inside an EXE a tool's __file__ is in a temporary unpack folder, so the folder above that was taken for the project: saved work of
+    several makers was not found and new work went to TEMP. -> the same file in the project's tools folder, when it is there"""
+    global _REAL_TOOLS
+    base = getattr(sys, "_MEIPASS", "")
+    if not frozen() or not base:
+        return path
+    try:
+        if _REAL_TOOLS is None:
+            _REAL_TOOLS = os.path.join(workbench(), "tools")
+        rel = os.path.relpath(os.path.abspath(path), base)
+        if rel.startswith("..") or os.path.isabs(rel):
+            return path
+        rel = rel[:-1] if rel.lower().endswith(".pyc") else rel
+        if rel.lower().endswith((".py", ".pyw")):
+            for real in (os.path.join(_REAL_TOOLS, rel), os.path.join(_REAL_TOOLS, rel + "w")):     # in an EXE the main program x.pyw is called x.py
+                if os.path.isfile(real):
+                    return real
+        return path
+    except (OSError, ValueError, TypeError, PathMissing):
+        return path
+
+
+def _packed_copy(script):
+    """a helper script by its place in the project or in the unpack folder -> the copy inside this EXE (it fits the packed modules), or None"""
+    base = getattr(sys, "_MEIPASS", "")
+    for root in (base, _REAL_TOOLS):
+        try:
+            rel = os.path.relpath(script, root) if root else ".."
+        except ValueError:                                  # an other drive
+            continue
+        inner = os.path.join(base, rel)
+        if not rel.startswith("..") and os.path.isfile(inner):
+            return inner
+    return None
+
+
+import importlib.machinery  # noqa: E402 - before the finder below: it must not import anything itself
+
+
+class _PackedFirst:
+    """the packed modules are used (never an other version from the disk), but each knows its real place"""
+
+    @staticmethod
+    def find_spec(name, path=None, target=None):
+        spec = importlib.machinery.PathFinder.find_spec(name, [sys._MEIPASS] if path is None else path)
+        real = real_file(spec.origin) if spec is not None and spec.has_location and spec.origin else None
+        if not real or real == spec.origin:
+            return None
+        spec.origin = real
+        return spec
+
+
+def _use_real_files():
+    global _REAL_TOOLS
+    _REAL_TOOLS = None
+    real_file(os.path.join(getattr(sys, "_MEIPASS", ""), "bw_paths.py"))     # the lookup, before the finder is in
+    if _REAL_TOOLS and os.path.isdir(_REAL_TOOLS) and not any(f is _PackedFirst for f in sys.meta_path):
+        sys.meta_path.insert(0, _PackedFirst)
 
 
 def _excepthook_for_gui(title):
@@ -856,9 +929,15 @@ def boot(app_title=None):
     _install_subprocess_shim()
     argv = sys.argv[1:]
     if argv and argv[0] == "--bw-run":
+        _use_real_files()
         _run_child(argv[1:])
     _exe_icon_for_windows()
     title = app_title or os.path.splitext(os.path.basename(sys.executable))[0]
+    try:                                                                   # 12-22: one look for every tool (bw_ui.py; off with --classic)
+        import bw_ui
+        bw_ui.install(title)
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
     _excepthook_for_gui(title)
     force = "--settings" in argv
     if force:
@@ -877,6 +956,7 @@ def boot(app_title=None):
             except Exception:  # noqa: BLE001
                 pass
     os.environ.setdefault("BW_TOOLS_EXE", sys.executable)
+    _use_real_files()                                                       # last: the question above can change the folders
 
 
 def _exe_icon_for_windows():

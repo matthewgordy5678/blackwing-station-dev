@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import struct
 import tempfile
 
@@ -273,21 +274,41 @@ def _validate_document(document: dict) -> dict:
         })
 
     named_joint_rows = []
+    attachment_markers = []
+    lod_named_nodes = []
+    lod_extension_groups = []
     mapping_matches: dict[str, list[dict]] = {}
-    for node_index in sorted(joint_node_indices):
-        node = nodes[node_index]
+    for node_index, node in enumerate(nodes):
         if not isinstance(node, dict):
             continue
         name = node.get("name")
-        if not isinstance(name, str) or not name.strip():
-            warnings.append(f"joint node {node_index} has no name; it cannot be mapped by bone name")
-            continue
-        normalized = name.strip().lower()
-        mapping = COD_RIG_MAP.get(normalized)
-        row = {"node_index": node_index, "name": name, "universal_slot": mapping}
-        named_joint_rows.append(row)
-        if mapping:
-            mapping_matches.setdefault(normalized, []).append(row)
+        if isinstance(name, str) and name.strip():
+            if name.strip().lower().startswith("tag_"):
+                attachment_markers.append({"node_index": node_index, "name": name})
+            if re.search(r"(?i)(?:^|[_\-.])lod[_-]?\d+(?:$|[_\-.])", name):
+                lod_named_nodes.append({"node_index": node_index, "name": name})
+            if node_index in joint_node_indices:
+                normalized = name.strip().lower()
+                mapping = COD_RIG_MAP.get(normalized)
+                row = {"node_index": node_index, "name": name, "universal_slot": mapping}
+                named_joint_rows.append(row)
+                if mapping:
+                    mapping_matches.setdefault(normalized, []).append(row)
+        extensions = node.get("extensions")
+        if isinstance(extensions, dict) and "MSFT_lod" in extensions:
+            detail = extensions.get("MSFT_lod")
+            ids = detail.get("ids") if isinstance(detail, dict) else None
+            if not isinstance(ids, list):
+                errors.append(f"nodes[{node_index}] MSFT_lod.ids must be an array")
+                ids = []
+            valid_ids = []
+            for lod_node in ids:
+                if not _valid_index(lod_node, len(nodes)):
+                    errors.append(f"nodes[{node_index}] MSFT_lod has out-of-range node index {lod_node!r}")
+                else:
+                    valid_ids.append(lod_node)
+            lod_extension_groups.append({"node_index": node_index, "node_name": name,
+                                         "lod_node_indices": valid_ids})
     for bone_name, matches in mapping_matches.items():
         if len(matches) > 1:
             warnings.append(f"bone name {bone_name!r} is duplicated across skin joint nodes")
@@ -310,6 +331,9 @@ def _validate_document(document: dict) -> dict:
         "named_joint_count": len(named_joint_rows),
         "unmapped_joint_count": len(unmapped),
         "mapped_bones": mapping_matches,
+        "attachment_marker_nodes": attachment_markers,
+        "lod_named_nodes": lod_named_nodes,
+        "lod_extension_groups": lod_extension_groups,
     }
 
 
@@ -382,6 +406,23 @@ def inspect_glb_rig(glb_path: str, out_path: str) -> dict:
         "animation_count": len(animations),
         "mapped_cod_bones": mapped_bones,
         "unmapped_joint_count": validation["unmapped_joint_count"],
+        "attachment_marker_inventory": {
+            "status": "candidate_names_found" if validation["attachment_marker_nodes"] else "no_named_markers_found",
+            "nodes": validation["attachment_marker_nodes"],
+            "runtime_attachment_verified": False,
+        },
+        "lod_inventory": {
+            "status": "metadata_found" if (validation["lod_named_nodes"] or validation["lod_extension_groups"])
+                     else "no_lod_metadata_found",
+            "named_nodes": validation["lod_named_nodes"],
+            "extension_groups": validation["lod_extension_groups"],
+            "skinned_lod_parity": "not_evaluated",
+            "visual_quality_verified": False,
+        },
+        "first_person_third_person_compatibility": {
+            "status": "not_evaluated",
+            "reason": "requires an explicitly paired first-person and third-person source/candidate set",
+        },
         "skin_summaries": validation["skin_summaries"],
         "animation_summaries": validation["animation_summaries"],
         "structural_validation": {"valid": validation["valid"], "errors": validation["errors"],

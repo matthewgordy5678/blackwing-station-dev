@@ -1,0 +1,17 @@
+{
+ "_about": "Host entity counts MEASURED in game (stream loop 'map entities' at match start), used by map_import.host_base when higher than the probe's. Add a host when a log shows a new value.",
+ "hosts": {
+  "zm_sat_hornet": {
+   "base": 455,
+   "from": "11-30 Harvest on Kowakujo, in game (probe v1.1 said 355)"
+  },
+  "zm_sat_firefly": {
+   "base": 515,
+   "from": "11-30 Giant on the Ashes Farm (Survival), stream start"
+  },
+  "zm_sat_mantis": {
+   "base": 456,
+   "from": "12-01 Paradox Junction measured in game ~456 (probe said 437); per main pc Claude brief for the Starting Room round 2"
+  }
+ }
+}

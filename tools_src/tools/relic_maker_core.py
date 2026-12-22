@@ -2989,8 +2989,9 @@ def lua_text(D):
         "  R.stock = { { num = 0, name = \"Blessing\", rgb = 0x7dd3fc }, { num = 1, name = \"Grim\", rgb = 0x72c6e3 },",
         "    { num = 2, name = \"Sinister\", rgb = 0xc2a0fb }, { num = 3, name = \"Wicked\", rgb = 0xff8188 } }",
         "  local function sec(id, name, rows) R.sections[#R.sections + 1] = { id = id, name = name, rows = rows } end",
-        "  local function relic(id, name, tier, desc, pts)",
-        "    return { name = name .. \" (\" .. tier .. \")\", dvar = \"bw_rm_\" .. id, desc = desc, opts = OFF_ON, pts = pts }",
+        "  local function relic(id, name, tier, desc, pts, art)",
+        "    return { name = name .. \" (\" .. tier .. \")\", dvar = \"bw_rm_\" .. id, desc = desc, opts = OFF_ON, pts = pts,"
+        " art = (art ~= \"\" and art or nil) }",
         "  end",
         "  local function tier(id, num, name, rgb, icon, pts, fx)",
         "    local t = { id = id, num = num, name = name, rgb = rgb, icon = icon, points = pts, fx = fx, items = {} }",
@@ -3013,8 +3014,8 @@ def lua_text(D):
                                        lstr("BLACKWING STATION: RELICS - " + mname.upper())))
         for r in by_map[mname]:
             tier = TIERS.get(r.get("points"), "Grim") + (" +%d" % r["points"] if r.get("points") else "")
-            out.append("    relic(%s, %s, %s, %s, %d)," % (lstr(r["id"]), lstr(r["name"]), lstr(tier), lstr(relic_desc(r)),
-                                                          int(r.get("points") or 0)))
+            out.append("    relic(%s, %s, %s, %s, %d, %s)," % (lstr(r["id"]), lstr(r["name"]), lstr(tier), lstr(relic_desc(r)),
+                                                          int(r.get("points") or 0), lstr(r.get("icon") or "")))
         out.append("  })")
     for t in tiers:
         var = "t_" + t["id"]

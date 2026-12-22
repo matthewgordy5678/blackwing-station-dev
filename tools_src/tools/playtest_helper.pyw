@@ -1,6 +1,14 @@
 """Blackwing Play Test Helper - a checklist that fills itself in while you play (12-02).
 
 It only reads BO7's log (tools\\playtest_core.py): it never starts, clicks or changes the game."""
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import sys
 import tkinter as tk

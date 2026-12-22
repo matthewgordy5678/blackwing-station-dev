@@ -1,0 +1,47 @@
+{
+  "id": "playtest_center",
+  "name": "Blackwing Playtest Center",
+  "script": "tools\\playtest_center.pyw",
+  "description": "Pick a play-test package, press Install, press PLAY, press Remove. Every package is checked first (archive, CRC, every file's SHA-256) and the game folder is compared before and after so a Remove is shown to restore it. It wraps the package's own install.ps1, never switches your other mods off, refuses while BO7 is running, and refuses a package that would silently add the Stock Mod Zones loader DLL. PLAY only opens KronosLauncher.exe after you press it and confirm. Offline. Package integrity and installer behaviour only: it says nothing about whether the map loads or plays in BO7. Now includes automatic package discovery (PLAYTEST_*.zip in the Blackwing PLAYTEST folder) plus standalone Godot map discovery with ready/blocked status, a one-window map selection menu, and Data Center diagnostic collection after install.",
+  "category": "test",
+  "features": [
+    "automatic_playtest_package_discovery",
+    "map_selection_menu",
+    "standalone_map_launch",
+    "install_then_play_workflow",
+    "diagnostic_report_collection"
+  ],
+  "exe_name": "Blackwing Playtest Center",
+  "helpers": [
+    "playtest_center_core.py",
+    "playtest_package_check.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py",
+    "tools\\cod_targets.py",
+    "tools\\cod_clipboard.py",
+    "tools\\game_targets.py",
+    "playtest_datacenter.py",
+    "playtest_library.py",
+    "playtest_policy.py",
+    "playtest_restore.py",
+    "storage_manager.py"
+  ],
+  "data_files": [
+    "data\\game_targets.json",
+    "data\\launcher_photos"
+  ],
+  "cli": "playtest_package_check.py <package.zip> [--json] [--no-crc]",
+  "tests": "tools\\tests\\test_playtest_center_core.py",
+  "tests_full": "tools\\tests\\test_playtest_discovery.py, tools\\tests\\test_playtest_center_core.py, tools\\tests\\test_playtest_restore.py, tools\\tests\\test_playtest_center_gui.py, tools\\tests\\test_playtest_package_check.py, tools\\tests\\test_playtest_library.py, tools\\tests\\test_playtest_datacenter.py, tools\\tests\\test_playtest_core.py",
+  "cod_targets": [
+    "bo7"
+  ],
+  "auto_detect_games": true,
+  "compat_checks": true,
+  "supports_clipboard": false,
+  "kronos_optional": false,
+  "smoke_args": [
+    "--bw-self-test"
+  ]
+}

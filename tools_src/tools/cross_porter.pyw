@@ -8,6 +8,14 @@ Bottom  Port, Open folder, Support table; the log and the report.
 Output: D:\zm_bo7_staging\ports\<name>_<from>_to_<to>\ (README.txt + port_report.json). Never writes into a game,
 kronos\mods or the owner's BO3 project; local-only licences are blocked from publishing.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import json
 import queue
@@ -99,7 +107,7 @@ class App:
         self.opt = opt
         ttk.Label(opt, text="Hint words (nearest-model match)").pack(side="left")
         ttk.Entry(opt, textvariable=self.v["hints"], width=28).pack(side="left", padx=4)
-        ttk.Label(opt, text="Gun Tool key").pack(side="left", padx=(8, 2))
+        ttk.Label(opt, text="Weapon Tool key").pack(side="left", padx=(8, 2))
         ttk.Entry(opt, textvariable=self.v["gun_key"], width=18).pack(side="left")
         ttk.Label(opt, text="Class").pack(side="left", padx=(8, 2))
         ttk.Combobox(opt, textvariable=self.v["cls"], values=CLASSES, state="readonly", width=12).pack(side="left")

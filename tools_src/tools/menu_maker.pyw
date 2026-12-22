@@ -10,6 +10,14 @@ D:\\zm_bo7_staging\\menu_maker (install = BO7 closed: py -3.12 tools\\menu_maker
 Target BO3: LUI Lua + GSC in D:\\zm_bo7_staging\\bo3_export\\menu. Target WaW / BO1: menudef .menu files + GSC in
 D:\\zm_bo7_staging\\waw_export\\menu and bo1_export\\menu (UNVERIFIED). All work is in menu_maker_core.py.
 Needs Python 3.12 with lupa; started with another Python it starts itself again with py -3.12."""
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import os
 import queue
