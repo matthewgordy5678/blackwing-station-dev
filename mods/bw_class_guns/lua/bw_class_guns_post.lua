@@ -325,28 +325,103 @@ do
       if type(r) == "table" and r.bundleData then host = r end
     end
     if not host then return end
-    local cat = catOf(rows)
-    if not cat then return end
+    -- Only populate BO3 weapons when our dedicated BO3 tab (to the right of SPECIALS) is active.
+    -- Keep every stock BO7 weapon category (Assault Rifles, SMGs, Specials, etc.) 100% stock BO7!
+    if not S.bo3TabActive then return end
+    -- Replace the cloned Specials stock rows with ONLY our 87 BO3 weapons grouped by category
+    for i = #rows, 1, -1 do rows[i] = nil end
     local function title(s)
       local t = { bwtitle = true, isUnlocked = true }
       t[H("e960b8e9adb741b0")] = true
       t[H("39f7fcec8fcb623d")] = s
       return t
     end
-    -- owner 12-04: the SPECIAL tab holds all our guns: BLACKWING WEAPONS (own ones, tab "own") first, then every kind of BO3 gun. They stay in their own tabs too
     local ours, last = {}, nil
     for _, g in ipairs(GUNS) do
-      if g[2] == cat or cat == "special" then
-        if g[2] ~= last then
-          last = g[2]
-          rows[#rows + 1] = title(TITLE[g[2]] or "BLACK OPS 3")
-        end
-        ours[#ours + 1] = g
-        rows[#rows + 1] = { bundleData = host.bundleData, isUnlocked = true, unlockRank = 0, isBaseUnlocked = true, bwgun = g[1], bwrow = g }
+      if g[2] ~= last then
+        last = g[2]
+        rows[#rows + 1] = title(TITLE[g[2]] or "BLACK OPS 3")
       end
+      ours[#ours + 1] = g
+      rows[#rows + 1] = { bundleData = host.bundleData, isUnlocked = true, unlockRank = 0, isBaseUnlocked = true, bwgun = g[1], bwrow = g }
     end
     if #ours < 1 then return end
-    once("n" .. cat, "added " .. #ours .. " " .. cat .. " guns, rows now " .. #rows)
+    once("nbo3", "BO3 tab populated with " .. #ours .. " BO3 guns (" .. #rows .. " rows)")
+  end
+
+  -- ===== Dedicated BO3 tab to the right of SPECIALS on the Primary Weapon category bar =====
+  local function tabLabelOf(e)
+    if type(e) ~= "table" then return "" end
+    local nm = nget(e, "name")
+    if type(nm) == "string" then return nm end
+    local ok, s = pcall(function()
+      local E = rawget(G, "Engine")
+      local fn = E and (nget(E, "Localize") or nget(E, "C318308295C5C3D3"))
+      return (type(fn) == "function" and nm ~= nil) and fn(nm) or tostring(nm or "")
+    end)
+    return ok and tostring(s or "") or ""
+  end
+  local function hookWeaponTabs()
+    local L = rawget(G, "LUI")
+    local TM = L and nget(L, "TabManager")
+    if type(TM) ~= "table" or S.tabHooked then return end
+    local orig = nget(TM, "SetTabs")
+    if type(orig) ~= "function" then return end
+    local wrap = function(self, list, ...)
+      if S.alive and type(list) == "table" and #list >= 5 and zombies() then
+        local spIdx, hasBo3 = nil, false
+        local isWeaponBar = false
+        for i, e in ipairs(list) do
+          local lb = tabLabelOf(e):upper()
+          if lb == "BO3" or (type(e) == "table" and e.bwBo3Tab) then hasBo3 = true end
+          if lb:find("SPECIAL", 1, true) then spIdx = i; isWeaponBar = true end
+          if lb:find("PISTOL", 1, true) or lb:find("LAUNCHER", 1, true) or lb:find("SNIPER", 1, true) or lb:find("WONDER", 1, true) then
+            isWeaponBar = true
+          end
+        end
+        if isWeaponBar and not hasBo3 then
+          local tplIdx = spIdx or #list
+          local tpl = list[tplIdx]
+          if type(tpl) == "table" then
+            -- Wrap every stock weapon tab's focusFunction so focusing any stock tab turns S.bo3TabActive OFF
+            for i, e in ipairs(list) do
+              if type(e) == "table" and not e.bwStockWrapped then
+                e.bwStockWrapped = true
+                local of = nget(e, "focusFunction")
+                if type(of) == "function" then
+                  pcall(function()
+                    e.focusFunction = function(...)
+                      S.bo3TabActive = false
+                      hidePanel()
+                      return of(...)
+                    end
+                  end)
+                end
+              end
+            end
+            -- Clone SPECIALS tab -> "BO3" right after SPECIALS
+            local bo3 = { bwBo3Tab = true }
+            for k, v in pairs(tpl) do
+              if k ~= "bwStockWrapped" then bo3[k] = v end
+            end
+            bo3.name = "BO3"
+            local tplFocus = nget(tpl, "focusFunction")
+            bo3.focusFunction = function(...)
+              S.bo3TabActive = true
+              if type(tplFocus) == "function" then return tplFocus(...) end
+            end
+            table.insert(list, tplIdx + 1, bo3)
+            once("bo3tab", "injected BO3 tab right after SPECIALS (pos " .. tostring(tplIdx + 1) .. "/" .. tostring(#list) .. ")")
+          end
+        end
+      end
+      return orig(self, list, ...)
+    end
+    pcall(function() TM.SetTabs = wrap end)
+    if nget(TM, "SetTabs") ~= wrap and type(hashName) == "function" then
+      pcall(function() TM[hashName("SetTabs")] = wrap end)
+    end
+    if nget(TM, "SetTabs") == wrap then S.tabHooked = true; log("weapon SetTabs hook on") end
   end
 
   -- ===== one button =====
@@ -585,6 +660,7 @@ do
   local function tick()
     pcall(sendPick)                                           -- CLASSPICK-395
     S.n = install()
+    pcall(hookWeaponTabs)
     pcall(builderHook); local okl, el = pcall(loadoutTick); if not okl then once("lt", "loadout: " .. tostring(el)) end
     -- every button of the open list (BO7 tells us only about the one under the mouse): its neighbours in the same list
     local lists = {}
