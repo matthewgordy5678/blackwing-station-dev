@@ -970,7 +970,7 @@ bw_cl_give(c)
         }
         if (int(self.bw_cg_f[17]) >= 1)
         {
-            setdvar("bw_hero", self.bw_cg_f[17]);
+            setdvar("bw_class_hero_request", self.bw_cg_f[17]);
         }
     }
     if (!isdefined(self.bw_cl_paid) && int(self.bw_cg_f[15]) >= 1)
