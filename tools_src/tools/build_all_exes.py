@@ -121,6 +121,9 @@ def plan(entry):
     files += data_files
     if "bw_paths.py" not in [os.path.basename(f) for f in files]:
         files.append(os.path.join(TOOLS, "bw_paths.py"))
+    for look in ("bw_ui.py", "bw_ui_art.py"):   # 12-22: the shared look goes into every EXE (bw_paths.boot switches it on)
+        if look not in [os.path.basename(f) for f in files]:
+            files.append(os.path.join(TOOLS, look))
     for f in files:
         if not os.path.isfile(f):
             # data files are owner-edited JSON the tool creates on first save (e.g. box_lists.json):

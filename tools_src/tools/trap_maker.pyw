@@ -9,6 +9,12 @@ is a patch main Claude merges with edit locks, and even then a bought trap only 
 thread is a documented follow-up (trap_maker.EFFECT_THREAD_GAP). Target BO3 = data + validation only.
 Offline only: no game launch, no mod writes.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import glob
 import json
 import os

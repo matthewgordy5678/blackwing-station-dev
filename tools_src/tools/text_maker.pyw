@@ -13,6 +13,12 @@ Also: spell check (word list built from our own text + Python's own files, no do
 perk named two ways, descriptions that claim what the effect kind cannot do), CSV export / import for translation.
 The data side is text_maker_core.py. The string table is data\\text\\strings.json.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import queue
 import sys

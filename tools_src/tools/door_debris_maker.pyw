@@ -9,6 +9,12 @@ Target: the same project feeds BO7 (map_import pack) and BO3 (tools\export_to_bo
 list and the edits are the same for both; the combo only says which path will read the copy.
 Offline only: no game launch, no mod writes.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import glob
 import os
 import sys

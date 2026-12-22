@@ -10,6 +10,12 @@ GetZero must be 0; optional sandbox bundle + pool check). It never writes kronos
 an existing bundle. In game it is OFF until dvar bw_powerups 1, and nothing calls the drop functions yet.
 Target BO3: data + reference only (no BO3 power-up format is proven) -> D:\zm_bo7_staging\bo3_export\powerups.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import json
 import os

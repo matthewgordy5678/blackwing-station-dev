@@ -5,6 +5,12 @@ Texture test (stage / install / uninstall / status of the Kronos texture-overrid
 Texture pack (our BO3 walls and floors on BO7 surfaces, matched by itself) | Camo maker (our picture as a weapon camo).
 All work is done by tools\\bo3_asset_port.py (the Map Maker calls the same port_asset()).
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import json
 import os
 import sys

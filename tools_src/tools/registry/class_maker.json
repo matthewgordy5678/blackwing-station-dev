@@ -2,7 +2,7 @@
   "id": "class_maker",
   "name": "Class Maker",
   "script": "tools\\class_maker.pyw",
-  "description": "Create-a-class / loadouts for every CoD target (BO7 Kronos, BO3, WaW, BO1, BO2 Plutonium, MW2 IW4x, MW3 Plutonium IW5, CoD4): name, icon, primary + secondary gun from the Gun Tool (BO7 rarity, attachments where the game has them), lethal + tactical, our 215 perks + stock perks, field upgrade + ammo mod, start points / armor, optional hero, map rules. Option: class locks the starting loadout only, or refill on respawn; players may pick at spawn (D-pad left). BO7 = a block inside zm_blackwing_weapons.gsc (staged + acts compile GetZero 0 + pool check, main Claude installs); F7 rows in MATCH SETUP (Class / Class Mode / Give Class Now). Other games: give-loadout scripts (+ classTable-style presets for MP), UNVERIFIED when the game is not installed.",
+  "description": "Create-a-class / loadouts for every CoD target (BO7 Kronos, BO3, WaW, BO1, BO2 Plutonium, MW2 IW4x, MW3 Plutonium IW5, CoD4): name, icon, primary + secondary gun from the Weapon Tool (BO7 rarity, attachments where the game has them), lethal + tactical, our 215 perks + stock perks, field upgrade + ammo mod, start points / armor, optional hero, map rules. Option: class locks the starting loadout only, or refill on respawn; players may pick at spawn (D-pad left). BO7 = a block inside zm_blackwing_weapons.gsc (staged + acts compile GetZero 0 + pool check, main Claude installs); F7 rows in MATCH SETUP (Class / Class Mode / Give Class Now). Other games: give-loadout scripts (+ classTable-style presets for MP), UNVERIFIED when the game is not installed.",
   "category": "content",
   "exe_name": "Blackwing Class Maker",
   "core": "tools\\class_core.py",

@@ -1,5 +1,11 @@
 """Build a checked offline BO3 world-asset conversion bundle; no BO7 package is written."""
 from __future__ import annotations
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 
 import argparse
 import hashlib

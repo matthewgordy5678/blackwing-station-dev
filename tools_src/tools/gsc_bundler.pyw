@@ -4,6 +4,12 @@ Kronos loads at most 64 custom GSC scripts per match. Our blackwing_menu sources
 kronos\\mods\\blackwing_menu\\gsc_src\\; this window runs tools\\gsc_bundle.py to pack them into a few
 scripts\\zm_bwb_*.gsc bundles (Status = look only, Build + install = compile-check, back up, write).
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import queue
 import subprocess

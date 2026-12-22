@@ -1,5 +1,11 @@
 """Blackwing Runtime Loader GUI (Component 3 of the BO7 Native Pipeline)."""
 from __future__ import annotations
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 
 import json
 from pathlib import Path

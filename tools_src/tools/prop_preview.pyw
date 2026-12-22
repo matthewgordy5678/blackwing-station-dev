@@ -1,4 +1,10 @@
 """Open a Blackwing experimental prop stream in a standalone browser preview."""
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import base64
 import hashlib
 import json

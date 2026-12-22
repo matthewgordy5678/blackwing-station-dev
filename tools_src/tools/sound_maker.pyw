@@ -12,6 +12,12 @@ zm_blackwing_sounds.gsc ("Write hooks to the mod"), which stays OFF until the HO
 The data side is sound_maker_core.py (hashes / install helpers shared with the Voice Maker). Tkinter only.
 It never starts or touches a game, never downloads anything.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import queue
 import sys

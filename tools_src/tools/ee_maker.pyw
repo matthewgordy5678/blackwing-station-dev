@@ -16,6 +16,12 @@ Double-click (or: py -3 ee_maker.pyw). main pc helper EE MAKER, 11-29. Tkinter o
                       effect per item, optional order + reset rules, one-time or repeatable, music on / off -> a song
                       (an existing BO7 alias: the sound budget is full) + a reward. A step with trigger 'song' waits for it.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import os
 import queue

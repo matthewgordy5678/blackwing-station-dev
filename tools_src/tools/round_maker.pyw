@@ -9,6 +9,12 @@ Save & Build = data\\rounds\\rounds.json + the Enemy Maker's GSC with our sectio
 D:\\zm_bo7_staging\\round_maker (installed by main Claude). Export BO3 = a T7 GSC + README (offline).
 Core: tools\\round_build.py. Tkinter only (Python standard library).
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import os
 import queue

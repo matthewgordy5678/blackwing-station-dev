@@ -1,4 +1,10 @@
 """Blackwing Perk / Augment Maker - the same window as perk_maker.pyw (perks, ammo mods, field upgrades). Kept as a second name."""
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import runpy
 

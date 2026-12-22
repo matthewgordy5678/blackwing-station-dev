@@ -859,6 +859,11 @@ def boot(app_title=None):
         _run_child(argv[1:])
     _exe_icon_for_windows()
     title = app_title or os.path.splitext(os.path.basename(sys.executable))[0]
+    try:                                                                   # 12-22: one look for every tool (bw_ui.py; off with --classic)
+        import bw_ui
+        bw_ui.install(title)
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
     _excepthook_for_gui(title)
     force = "--settings" in argv
     if force:

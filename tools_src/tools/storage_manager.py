@@ -121,7 +121,19 @@ def drive_root(path: str) -> str:
     """The actual drive/volume that will receive writes to path (never an assumed letter)."""
     p = os.path.abspath(str(path or "."))
     drive, _ = os.path.splitdrive(p)
-    return (drive + os.sep) if drive else p
+    if drive:
+        return drive + os.sep
+    # POSIX (no drive letter): the volume root always exists, but a
+    # not-yet-created destination path does not. Walk up to the nearest
+    # existing ancestor so free-space checks measure the real volume
+    # instead of reporting the destination itself as "not available".
+    q = p
+    while not os.path.exists(q):
+        parent = os.path.dirname(q)
+        if parent == q:
+            break
+        q = parent
+    return q
 
 
 def free_gb_strict(path: str) -> float:

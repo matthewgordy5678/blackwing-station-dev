@@ -2,6 +2,12 @@
 Since 11-29 the Control Panel IS Blackwing Studio (blackwing_studio.pyw), opened on its Switches page:
 every test switch with ON / OFF, release check, last test results, game log folder, plus the tool sidebar.
 Switch scripts are still run as  py -3 -I <script> on|off|status ; nothing here touches a running game."""
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import runpy
 import sys

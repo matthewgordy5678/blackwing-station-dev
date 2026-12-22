@@ -9,6 +9,12 @@ Buttons call the tools' own functions (no copies of their logic):
 Long jobs run in a worker thread; output goes to the log box. Nothing here installs anything by itself except the
 real test run (which backs up and restores) - every other button is offline / staging only.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import queue
 import sys

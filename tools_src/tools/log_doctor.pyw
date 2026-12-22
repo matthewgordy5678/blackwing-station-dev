@@ -24,6 +24,12 @@ Exit code: 0 = no errors, 1 = at least one error (severity >= 70) or a crash, 2 
 
 Read only: it never launches, closes or changes the game, Kronos or the mod files.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import argparse
 import datetime
 import glob

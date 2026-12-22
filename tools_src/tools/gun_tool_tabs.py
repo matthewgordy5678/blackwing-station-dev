@@ -367,10 +367,10 @@ class GunToolTabs:
         if errs:
             for _l, _m, t in errs:
                 lb.log("ERROR " + t)
-            messagebox.showerror("Gun Tool", "%d problems - fix them first (see the log)." % len(errs))
+            messagebox.showerror("Weapon Tool", "%d problems - fix them first (see the log)." % len(errs))
             return
         if target == "BO7" and install and C.bo7_running():
-            if not messagebox.askyesno("Gun Tool", "BO7 is running: nothing can be installed now.\n\nBuild and check only?"):
+            if not messagebox.askyesno("Weapon Tool", "BO7 is running: nothing can be installed now.\n\nBuild and check only?"):
                 return
             install = False
         lists, gt, sr = C.normalize(copy.deepcopy(self.lists)), G.normalize(copy.deepcopy(self.gt)), copy.deepcopy(self.startroom)
@@ -519,7 +519,7 @@ class GunToolTabs:
         ml = self.ml()
         if ml and ml.get("own"):
             return True
-        if self.cur != "all" and ask and not messagebox.askyesno("Gun Tool", "%s uses the All maps list now.\n\nGive it its own box "
+        if self.cur != "all" and ask and not messagebox.askyesno("Weapon Tool", "%s uses the All maps list now.\n\nGive it its own box "
                                                                             "list (it keeps the All maps guns and adds yours)?" % C.MAP_TITLE[self.cur]):
             return False
         if ml is None:
@@ -752,7 +752,7 @@ class GunToolTabs:
         gid = s[0]
         g = self.cat[gid]
         if self.cur in C.NO_STAR_WARS and g["star_wars"]:
-            messagebox.showwarning("Gun Tool", "%s is a Star Wars gun. The Harvest map has no Star Wars (owner's rule)." % g["name"])
+            messagebox.showwarning("Weapon Tool", "%s is a Star Wars gun. The Harvest map has no Star Wars (owner's rule)." % g["name"])
             return
         e = self.entry(gid)
         if e is None:
@@ -769,7 +769,7 @@ class GunToolTabs:
     def copy_to(self):
         ml = self.ml()
         if not ml or not ml.get("own"):
-            messagebox.showinfo("Gun Tool", "This map has no own list to copy.")
+            messagebox.showinfo("Weapon Tool", "This map has no own list to copy.")
             return
         w = tk.Toplevel(self.root)
         w.title("Copy list")
@@ -800,11 +800,11 @@ class GunToolTabs:
     def suggest(self):
         sug = C.default_lists(self.cat)["maps"].get(self.cur)
         if sug is None:
-            if not messagebox.askyesno("Gun Tool", "No suggested list for %s (it uses All maps).\nRemove its own list?" % C.MAP_TITLE[self.cur]):
+            if not messagebox.askyesno("Weapon Tool", "No suggested list for %s (it uses All maps).\nRemove its own list?" % C.MAP_TITLE[self.cur]):
                 return
             self.lists["maps"].pop(self.cur, None)
         else:
-            if not messagebox.askyesno("Gun Tool", "Replace the %s list with the suggested one?" % C.MAP_TITLE[self.cur]):
+            if not messagebox.askyesno("Weapon Tool", "Replace the %s list with the suggested one?" % C.MAP_TITLE[self.cur]):
                 return
             self.lists["maps"][self.cur] = sug
         self.mark()
@@ -812,7 +812,7 @@ class GunToolTabs:
 
     def clear_list(self):
         ml = self.ml()
-        if ml and ml.get("guns") and messagebox.askyesno("Gun Tool", "Take every gun off the %s list?" % C.MAP_TITLE[self.cur]):
+        if ml and ml.get("guns") and messagebox.askyesno("Weapon Tool", "Take every gun off the %s list?" % C.MAP_TITLE[self.cur]):
             ml["guns"] = []
             self.mark()
             self.fill_box()
@@ -981,7 +981,7 @@ class GunToolTabs:
         v = self.pg_gun.get()
         k = v.rsplit("{", 1)[-1].rstrip("}").strip() if "{" in v else v.strip()
         if k not in self.cat:
-            messagebox.showwarning("Gun Tool", "Pick a gun from the list.")
+            messagebox.showwarning("Weapon Tool", "Pick a gun from the list.")
             return
         self.gt["pap"]["guns"][k] = {"levels": int(num(self.pg_v["levels"].get(), 3)),
                                      "cost": [int(num(x)) for x in self.pg_v["costs"].get().split(",") if x.strip()],

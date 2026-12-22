@@ -1,7 +1,10 @@
-"""Blackwing Gun Tool (was: Weapon Maker; 12-01 owner: "put it under gun tool") - make and edit Blackwing Station guns
+"""Blackwing Weapon Tool (was: Gun Tool, Weapon Maker; 12-01 owner: "put it under gun tool") - make and edit Blackwing Station guns
 for BO7 (Kronos) without commands or code. Tabs: Weapon, Gun Gauntlet, Checks, Test, Build log + the Gun Tool tabs
 Mystery Box, Wall Guns, Pack-a-Punch, Rarity, Armory (tools\\gun_tool_tabs.py; their own Save & Build bar).
-Double-click the desktop shortcut "Blackwing Gun Tool" (or: pyw -3.12 weapon_maker.pyw). main pc helper WEAPON MAKER, 11-29.
+Double-click the desktop shortcut "Blackwing Weapon Tool" (or: pyw -3.12 weapon_maker.pyw).
+12-22 pages (bw_armory_ui.py): ARMORY (which BO3 guns are really in the game: View / Install / Update / Remove, undo), CONVERT (any gun of
+your BO3 and its mods), HISTORY, SETTINGS. This file is the WORKBENCH page, with everything it had. --classic = only this old window.
+ main pc helper WEAPON MAKER, 11-29.
 
 What it edits: data\\weapons_map.json (the source of truth): our name, PaP name, rarity, the BO7 gun(s) it becomes,
 box weights (Star Wars / Harvest theme), wall cost, wonder effect + numbers, saber element + Awakened kills, the Gun
@@ -12,6 +15,12 @@ then rebuilds the Drive zip. It never starts or touches the game.
 Kronos cannot load new 3D models: every gun here is an existing BO7 gun with OUR name and our effects.
 Tkinter only (Python standard library).
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import copy
 import json
 import os
@@ -33,7 +42,7 @@ import gun_tool_tabs as GTT  # noqa: E402
 import game_targets as GT  # noqa: E402  (12-01 claude-cod-coverage: one target list, data\game_targets.json)
 
 W = WB.W
-APP = "Blackwing Gun Tool"
+APP = "Blackwing Weapon Tool"
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingWeaponMaker")
 STAGE = os.path.join(CACHE, "stage")
 PY312_CANDIDATES = [[sys.executable.replace("pythonw.exe", "python.exe")],
@@ -634,12 +643,14 @@ class NewWeaponWizard(tk.Toplevel):
 
 # ===================================================================================================== app
 class App:
-    def __init__(self, root):
+    def __init__(self, root, parent=None):
         self.root = root
-        root.title(APP)
-        root.geometry("1420x880")
-        root.minsize(1120, 700)
-        root.configure(bg=BG)
+        self.parent = parent if parent is not None else root    # 12-22: a page of the new window, or the whole old window
+        if parent is None:
+            root.title(APP)
+            root.geometry("1420x880")
+            root.minsize(1120, 700)
+            root.configure(bg=BG)
         self.style()
         self.runner = Runner(self)
         self.py312 = None
@@ -760,7 +771,7 @@ class App:
         self.root.option_add("*TCombobox*Listbox.foreground", FG)
 
     def build_ui(self):
-        r = self.root
+        r = self.parent
         bar = ttk.Frame(r)
         bar.pack(fill="x", padx=10, pady=(10, 4))
         ttk.Button(bar, text="+  NEW WEAPON", style="New.TButton", command=lambda: NewWeaponWizard(self)).pack(side="left")
@@ -795,7 +806,8 @@ class App:
 
         main = ttk.Frame(r)
         main.pack(fill="both", expand=True, padx=10, pady=8)
-        left = ttk.Frame(main, width=520)
+        page = self.parent is not self.root
+        left = ttk.Frame(main, width=430 if page else 520)
         left.pack(side="left", fill="y")
         left.pack_propagate(False)
         sr = ttk.Frame(left)
@@ -834,8 +846,15 @@ class App:
         self.count_lbl.pack(anchor="w", pady=2)
         ttk.Label(left, text="*  = changed, not built yet     !  = has a problem", style="Dim.TLabel").pack(anchor="w")
 
-        self.nb = ttk.Notebook(main)
-        self.nb.pack(side="left", fill="both", expand=True, padx=(10, 0))
+        right = ttk.Frame(main) if page else main
+        self.nb = ttk.Notebook(right)
+        if page:
+            import bw_ui
+            right.pack(side="left", fill="both", expand=True, padx=(10, 0))
+            bw_ui.TabRow(right, self.nb).pack(side="top", fill="x", pady=(0, 6))
+            self.nb.pack(side="top", fill="both", expand=True)
+        else:
+            self.nb.pack(side="left", fill="both", expand=True, padx=(10, 0))
         self.tab_gun = ttk.Frame(self.nb)
         self.tab_gg = ttk.Frame(self.nb)
         self.tab_chk = ttk.Frame(self.nb)
@@ -853,8 +872,8 @@ class App:
         self.gtt = GTT.GunToolTabs(self.nb, self.root)
         self.nb.bind("<<NotebookTabChanged>>", lambda e: self.fill_chk() if self.nb.select() == str(self.tab_chk) else None)
         self.update_status()
-        r.protocol("WM_DELETE_WINDOW", self.on_close)
-        r.bind_all("<Control-z>", lambda e: self.do_undo())
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+        self.root.bind_all("<Control-z>", lambda e: self.do_undo() if self.parent.winfo_ismapped() else None)
 
     # ---------------------------------------------------------------- list
     def renamed_keys(self):
@@ -1673,9 +1692,29 @@ def main():
         windll.shcore.SetProcessDpiAwareness(1)
     except Exception:  # noqa: BLE001
         pass
-    app = App(root)
-    if "--tab" in sys.argv and sys.argv.index("--tab") + 1 < len(sys.argv):   # box_maker.pyw opens the Box tab
-        app.gtt.select(sys.argv[sys.argv.index("--tab") + 1])
+    tab = sys.argv[sys.argv.index("--tab") + 1] if "--tab" in sys.argv and sys.argv.index("--tab") + 1 < len(sys.argv) else None
+    new = False
+    try:                                                    # 12-22: the new window, when the shared look is there
+        import bw_ui
+        if getattr(root, "_bw_look", None) is not None:
+            import bw_armory_ui
+            new = True
+    except ImportError:
+        pass
+    if new:
+        root.title(APP)
+        root.geometry("%dx%d" % (min(1640, root.winfo_screenwidth() - 60), min(940, root.winfo_screenheight() - 100)))
+        root.minsize(1180, 720)
+        apps = []
+        tool = bw_armory_ui.WeaponTool(root, lambda parent: apps.append(App(root, parent)), start="workbench" if tab else "armory")
+        root.protocol("WM_DELETE_WINDOW", lambda: tool.close(apps[0].on_close if apps else root.destroy))
+        tool.on_workbench = lambda: root.protocol("WM_DELETE_WINDOW", lambda: tool.close(apps[0].on_close))
+        if apps:
+            tool.on_workbench()
+    else:
+        apps = [App(root)]
+    if tab:   # box_maker.pyw opens the Box tab
+        apps[0].gtt.select(tab)
     from shared_asset_review import attach
     attach(root, skeleton=True)
     root.mainloop()

@@ -15,6 +15,12 @@ Target BO3 (12-01, top bar): Write to mod makes a Black Ops III pack instead: to
 D:\\zm_bo7_staging\\bo3_export\\relics\\ (the Relic Maker's relics as T7 GSC; the 39 Cursed Holocrons are the owner's own
 BO3 relics - listed with their outbreak_relic_<id> dvar, not generated again). BO7 unchanged.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import json
 import os
 import queue
