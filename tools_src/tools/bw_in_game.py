@@ -23,7 +23,9 @@ import kronos_merge_core as K  # noqa: E402
 MAIN = 'blackwing_menu'
 MAPS = {'zm_sat_firefly': 'Ashes', 'zm_sat_ruby': 'Astra Malorum', 'zm_sat_mantis': 'zm_sat_mantis', 'zm_sat_scarab': 'zm_sat_scarab'}
 # a part made of many packs: one of them on = the part is in the game
-SETS = {'bw_own_theater_out': r'bw_own_(?!harvest)[a-z0-9]+_out$', 'bw_own_chars_loose01': r'bw_own_chars_(loose)?\d\d$', 'bw_own_chars_01': r'bw_own_chars_(loose)?\d\d$'}
+SETS = {'bw_own_theater_out': r'bw_own_(?!harvest|chars|nacht)[a-z0-9_]+_(out|floor|things|[0-9][0-9])$', 'bw_own_chars_loose01': r'bw_own_chars_(loose)?\d\d$', 'bw_own_chars_01': r'bw_own_chars_(loose)?\d\d$'}
+# one pack of a map that is made of many: never switched on alone, half a map is no map
+PIECE = r'bw_own_(?!chars)[a-z0-9_]+_(out|floor|sky|things|coll[a-z0-9_]*|tex[a-z0-9_]*|guns[a-z0-9_]*|[0-9][0-9])$'
 WORD = {'on': 'In your game', 'off': 'Switched off', 'missing': 'Not there', 'helper': 'Helper'}
 
 
@@ -130,6 +132,8 @@ class Look:
         f = dict(self.live[folder.lower()], turn_on=[])
         if f['problem']:
             return 'It cannot be used: ' + f['problem'] + '.'
+        if re.match(PIECE, folder.lower()):
+            return 'It is one part of a whole map. Pick the map you want to play in One-Click Map.'
         if f.get('own_map'):
             return 'It is a whole map. Pick the map you want to play yourself.'
         for q in f['requires']:

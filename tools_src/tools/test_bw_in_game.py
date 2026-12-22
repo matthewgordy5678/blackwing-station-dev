@@ -67,6 +67,18 @@ class InGame(M.Base):
         K.undo(self.g, I.put_in(self.g, ['p1'], log=lambda *_: None)['id'], lambda *_: None)
         self.assertEqual(before, open(self.json, 'rb').read())
 
+    def test_one_pack_of_a_map_is_never_switched_on_alone(self):
+        self.table['c'] = ('own maps', 'mod', 'bw_own_theater_out')
+        for n in ('bw_own_theater_out', 'bw_own_theater_00', 'bw_own_theater_coll2d', 'bw_own_theater_guns_02'):
+            self.pack(n)
+        self.assertEqual(I.look(self.g)['todo'], [])
+        self.assertEqual(self.state()['c']['state'], 'off')
+        self.assertIn('part of a whole map', self.state()['c']['why'])
+        with self.assertRaises(K.Stop):
+            I.put_in(self.g, ['bw_own_theater_out'], log=lambda *_: None)
+        self.pack('bw_own_battlefront_outbreak_floor', on=True)              # an other map is in: the part of this tool is in the game
+        self.assertEqual(self.state()['c']['state'], 'on')
+
     def test_game_open(self):
         self.busy = 'BO7'
         with self.assertRaises(K.Stop):
