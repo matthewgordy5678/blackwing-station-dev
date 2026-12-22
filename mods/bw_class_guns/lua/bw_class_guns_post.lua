@@ -399,16 +399,22 @@ do
                 end
               end
             end
-            -- Clone SPECIALS tab -> "BO3" right after SPECIALS
+            -- Clone SPECIALS tab safely (skip id/auto_id/parent/hasDefaultFocus so C++ LUI never hits duplicate/null ptrs)
+            local SKIP_COPY = { id = true, auto_id = true, parent = true, hasDefaultFocus = true, isDestinationTabWhenBacking = true, loseFocusFunction = true, bwStockWrapped = true }
             local bo3 = { bwBo3Tab = true }
             for k, v in pairs(tpl) do
-              if k ~= "bwStockWrapped" then bo3[k] = v end
+              if not SKIP_COPY[k] then bo3[k] = v end
             end
             bo3.name = "BO3"
+            bo3.disabled = false
             local tplFocus = nget(tpl, "focusFunction")
             bo3.focusFunction = function(...)
               S.bo3TabActive = true
               if type(tplFocus) == "function" then return tplFocus(...) end
+            end
+            bo3.loseFocusFunction = function()
+              S.bo3TabActive = false
+              hidePanel()
             end
             table.insert(list, tplIdx + 1, bo3)
             once("bo3tab", "injected BO3 tab right after SPECIALS (pos " .. tostring(tplIdx + 1) .. "/" .. tostring(#list) .. ")")
