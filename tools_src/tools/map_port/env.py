@@ -46,7 +46,7 @@ def _tools():
 class Env:
     """All folders of one run. Tests give their own (a fake game folder); the owner's PC uses the defaults."""
 
-    def __init__(self, game=None, work=None, tools=None, exports=None, receipts=None, busy=None, approval=None):
+    def __init__(self, game=None, work=None, tools=None, exports=None, receipts=None, busy=None, approval=None, mod_tools=None, ghosts=None):
         self.tools = os.path.abspath(tools or _tools())
         self.project = os.path.dirname(self.tools)
         self.game = os.path.abspath(game or os.environ.get('BW_GAME') or r'C:\BO7 Kronos')
@@ -57,6 +57,8 @@ class Env:
         self.exports = os.path.abspath(exports or r'E:\zm_bo7_propmatch\gw')
         self.receipts = os.path.abspath(receipts or os.path.join(self.project, 'data', 'one_click_receipts'))
         self._busy, self._approval = busy, approval
+        self.mod_tools = mod_tools or ('auto' if busy is None else None)       # BO3 Mod Tools (multiplayer map sources); tests give their own or none
+        self.ghosts = ghosts or (r'F:\Ghosts_IW6_Exports' if busy is None else None)       # what Husky and Greyhound took out of Call of Duty Ghosts
         self.own_mod = os.path.join(self.mods, 'blackwing_own_maps')
         self.script = os.path.join(self.own_mod, 'scripts', 'zm_blackwing_own_maps.gsc')
         self.gscc = os.path.join(self.own_mod, 'scripts', 'compiled', 'zm_blackwing_own_maps.gscc')

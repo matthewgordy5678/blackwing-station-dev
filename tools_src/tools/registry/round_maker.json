@@ -7,6 +7,7 @@
   "exe_name": "Blackwing Round Maker",
   "icon": "tools\\round_maker.ico",
   "helpers": [
+    "bw_put_script.py",
     "round_build.py",
     "enemy_build.py",
     "enemy_gsc_template.gsc",

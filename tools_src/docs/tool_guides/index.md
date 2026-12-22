@@ -4,6 +4,8 @@ How to use every Blackwing tool, in plain words. Written from each tool's own fi
 
 Each page has: what the tool is for (one sentence), when to use it, step-by-step in plain words, what good output looks like, what to do when it fails (the named errors, not raw tracebacks), what it does NOT do, and a screenshot slot to capture on the PC. No screenshots are faked: there is no display in the offline build environment, so every page carries an exact capture slot instead — see [SCREENSHOT_CHECKLIST.md](SCREENSHOT_CHECKLIST.md).
 
+**The two big ones (12-22):** [Map Studio](pages/map-studio.md) holds every map tool, [Character Studio](pages/character-studio.md) every operator and zombie tool.
+
 Start here if you are new: [Map Maker](pages/map-maker.md) first, then [New Map Wizard](pages/new-map-wizard.md), [Pick Imported Map](pages/pick-imported-map.md), [Auto Tester](pages/auto-tester.md).
 
 ## Maps

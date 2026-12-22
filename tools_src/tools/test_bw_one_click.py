@@ -278,6 +278,56 @@ bw_m7_build()
         rows, n = gate.walk(E, self.MAP.replace('    level.bw_kib_e.bw_kib_el = 1;\n', ''))
         self.assertIn('d2', next(r['text'] for r in rows if 'price' in r['text']))
 
+    def test_start_behind_a_shut_door_goes(self):
+        row = '    level.bw_m_starts[level.bw_m_starts.size] = (%s);\n'
+        P = gate._points(env.Env(tools=TOOLS), self.MAP)
+        st = gate.vec(self.MAP, 'bw_m_start')
+        far = max((p for p, _l in P), key=lambda p: abs(p[0] - st[0]) + abs(p[1] - st[1]))
+        both = [row % ', '.join('level.bw_kia_z - %g' % -v if v < 0 else 'level.bw_kia_z' if not v else '%g' % v for v in q) for q in (st, far)]
+        t, n = gate.open_starts(env.Env(tools=TOOLS), self.MAP + both[0] + both[1])
+        self.assertEqual((t, n), (self.MAP + both[0], 1))
+
+    def test_zombies_walk_at_their_speed(self):
+        t = gsc.map_text('zm_asylum', 4, DATA, {}, 'bw_own_asylum_coll', [1], 6)
+        body = t[t.index('bw_m4_set()'):]
+        self.assertIn('level.bw_zmv = 1;', body[:body.index('\n}')])
+        self.assertEqual(t.count('level.bw_zmv = 1;'), 1)
+        self.assertNotRegex(t, r'bw_zmv_\w = 0;')                                # Kronos' scripts take no plain 0
+
+    def test_helper_surfaces(self):
+        """black pillars on Nacht, live 12-22: BO3's invisible material was built as a black surface"""
+        import bo3_map_room_to_ff as R
+        self.assertEqual(R.undrawn({}, 'global_invisible'), 'helper')
+        self.assertEqual(R.undrawn(None, 'caulk'), 'helper')
+        self.assertEqual(R.undrawn({'techset': 'wc/shadowcaster#882572b8'}, 'any'), 'shadow')
+        self.assertEqual(R.undrawn({'albedo': {'path': 'images/$identitynormalmap.png'}}, 't7_puddle'), 'helper')
+        for m, n in (({'albedo': {'path': 'x/$black_color.png'}, 'techset': 'wc/lit_plus'}, 'infinite_blackness'), ({'albedo': None}, 'x'), ({}, 'wall_invisible_ink')):
+            self.assertIsNone(R.undrawn(m, n))
+
+    def test_door_models_stand_in_their_doorway(self):
+        import numpy as np, bo3_own_map_things as H
+        d = new('doors')
+        env.write(os.path.join(d, 'm.map_ents'), '{\n"classname" "script_brushmodel"\n"model" "*7"\n"origin" "100 200 30"\n"angles" "0 90 0"\n}\n{\n"classname" "script_brushmodel"\n"model" "*8"\n}\n')
+        p = H.brush_places(os.path.join(d, 'm.glb'))
+        self.assertEqual(sorted(p), ['7'])
+        self.assertTrue(np.allclose(p['7'] @ [10, 0, 0, 1], [100, 210, 30, 1]))
+
+    def test_shown_name(self):
+        t = gsc.insert(SCRIPT, 'zm_asylum', gsc.map_text('zm_asylum', 4, DATA, {}, None))
+        self.assertIn('level.bw_sc_t = "Verruckt";', t)
+        self.assertEqual(gsc.remove(t, 'zm_asylum'), SCRIPT)
+        self.assertEqual(gsc.remove(t.replace('"Verruckt"', '"asylum"'), 'zm_asylum'), SCRIPT)      # put in before 12-22
+
+    def test_start_order(self):
+        import bo3_own_map as M
+        e = lambda c, *p: {'classname': c, 'origin': '%d %d %d' % p}
+        S, I = 'script_struct', 'info_player_start'
+        at = lambda sp: [M.vec(q['origin'])[0] for q in M.start_order(sp)]
+        self.assertEqual(at([e(I, 0, 0, 0), e(S, 100, 0, 0), e(S, 2100, 0, 0), e(S, 200, 0, 0), e(S, 2200, 0, 0)]), [0, 100, 200, 2100, 2200])
+        self.assertEqual(at([e(I, 1, 0, 4000), e(S, 100, 0, 0), e(S, 200, 0, 0)]), [100, 200, 1])                  # a placeholder in the sky
+        self.assertEqual(at([e(I, 0, 0, 0), e(S, 100, 0, 0), e(S, 100, 0, 0)]), [0, 100])                          # one spot for both teams
+        self.assertEqual(at([e(I, 7, 0, 0)]), [7])
+
     def test_standing_needs_a_floor_file(self):
         rows, _n = gate.stands(env.Env(tools=TOOLS), self.MAP, r'F:\nothing\mod.ff', .98)
         self.assertFalse(gate.passed(rows))
@@ -290,6 +340,7 @@ bw_m7_build()
 
 class Kronos(unittest.TestCase):
     """install and undo on a made-up game folder"""
+    packs = ['bw_own_test_00']
 
     def setUp(self):
         self.d = new('game')
@@ -311,7 +362,7 @@ class Kronos(unittest.TestCase):
 
     def make(self, where, checks):
         I.make(self.E, 'zm_test', 'Test', where, {I.SCRIPT: self.new, I.MENU: menu.add_row(MENU, 'zm_test', 'Test', 'BO1', TOOLS)},
-               {'bw_own_test_00': self.zone}, {}, {'bw_own_test_00': True, 'bw_own_old_00': False}, checks, os.path.join(self.d, 'new.gscc'))
+               {'bw_own_test_00': self.zone}, {}, {'bw_own_test_00': True, 'bw_own_old_00': False}, checks, os.path.join(self.d, 'new.gscc'), packs=self.packs)
 
     def state(self):
         out = {}
@@ -356,6 +407,129 @@ class Kronos(unittest.TestCase):
             f.write(keep)
         self.assertEqual(env.sha(self.E.gscc), good)
         self.out()
+
+    def meant(self):
+        """like state(), but a switch that is off counts the same as no switch"""
+        out = self.state()
+        for f in out:
+            if f.endswith('.json') and 'mod.json' not in f:
+                d = json.loads(env.read(os.path.join(self.E.kronos, f)))
+                out[f] = {k: v for g in ('enabled', 'values') for k, v in d.get(g, {}).items() if v}
+        return {k: v for k, v in out.items() if v != {}}
+
+    def killed(self, after):
+        """the program ends right after this many files; None = after everything, before the receipt says so"""
+        put, write, n = I._put, env.jwrite, []
+
+        def _put(a, b):
+            if after is not None and len(n) == after:
+                raise SystemError('killed')
+            n.append(b)
+            put(a, b)
+
+        def jwrite(p, d):
+            if d.get('state') not in (None, 'started'):
+                raise SystemError('killed')
+            write(p, d)
+        back = I._back
+        I._put, env.jwrite, I._back = _put, jwrite, lambda *a: []
+        try:
+            self.assertRaises(SystemError, self.put)
+        finally:
+            I._put, env.jwrite, I._back = put, write, back
+
+    def test_out_of_a_map_that_was_there_before(self):
+        """an install of a known map only repairs shared lines. When the script changed since, both files stay and only the switches go back"""
+        if not self.packs:
+            return
+        self.new = SCRIPT.replace('// head', '// head repaired')
+        pack = os.path.join(self.d, 'package_known')
+        self.make(pack, self.ok)
+        I.install(self.E, pack, lambda t: True, log=lambda *a: None)
+        env.write(self.E.script, gsc.insert(env.read(self.E.script), 'zm_two', gsc.map_text('zm_two', 5, DATA, {}, None)))
+        env.write(self.E.gscc, 'compiled by the next install')
+        now = env.read(self.E.script)
+        self.out()
+        self.assertEqual(env.read(self.E.script), now)
+        self.assertEqual(env.read(self.E.gscc), 'compiled by the next install')
+        self.assertFalse(json.loads(env.read(self.E.mods_json))['enabled']['bw_own_test_00'])
+
+    def test_install_that_was_cut_off(self):
+        for after in (1, 2, None):
+            self.setUp()                                                        # a new Kronos folder each time
+            was = self.meant()
+            self.killed(after)
+            self.assertEqual(I.cut_off(self.E)['map'], 'zm_test')
+            half = self.state()
+            with self.assertRaises(env.Stop):                                   # no without a yes
+                self.put(yes=False)
+            self.assertEqual(self.state(), half)
+            self.out()                                                          # taking the map out takes the half install back
+            self.assertIsNone(I.cut_off(self.E))
+            self.assertEqual(self.meant(), was)
+            self.killed(after)
+            self.assertEqual(self.put()['state'], 'installed')                  # and so does the next install
+            self.out()
+            self.assertEqual({k: v for k, v in self.meant().items() if k in was}, was)
+            self.assertIsNone(I.last(self.E, 'zm_test'))
+
+    def test_cut_off_and_changed_since(self):
+        self.killed(None)
+        with open(os.path.join(self.E.mods, I.cut_off(self.E)['files'][0]['path']), 'ab') as f:
+            f.write(b'// by hand')
+        now = self.state()
+        self.assertRaises(env.Stop, self.put)
+        self.assertEqual(self.state(), now)
+
+    def test_a_script_of_another_mod_without_a_name(self):
+        """it stops ours only when it loads before ours, and only when its mod is on"""
+        blind = bytes([26]) + b'GSC' + bytes([13, 10]) + bytes(10)
+        for mod, stops in (('aaa_mod', True), ('zzz_mod', False)):
+            p = os.path.join(self.E.mods, mod, 'scripts', 'x.gscc')
+            os.makedirs(os.path.dirname(p))
+            with open(p, 'wb') as f:
+                f.write(blind)
+            self.assertEqual('aaa_mod' in I.script_fault(self.E), stops, mod)
+            on = env.read(self.E.mods_json)
+            env.write(self.E.mods_json, menu.switch(on, {mod: False}))
+            self.assertEqual(I.script_fault(self.E), '')
+            env.write(self.E.mods_json, on)
+            os.remove(p)
+
+    def other(self, on=True):
+        """another map comes into Kronos"""
+        env.write(os.path.join(self.E.mods, 'bw_own_later_00', 'mod.ff'), 'zone')
+        env.write(os.path.join(self.E.mods, 'bw_own_later_00', 'mod.json'), '{}')
+        env.write(self.E.mods_json, menu.switch(env.read(self.E.mods_json), {'bw_own_later_00': on}))
+
+    def on(self):
+        return {k for k, v in json.loads(env.read(self.E.mods_json))['enabled'].items() if v}
+
+    def test_a_map_that_came_after_the_package_goes_off(self):
+        if not self.packs:
+            self.skipTest('a map of BO7 props has no zone packs')
+        self.other()
+        self.put()
+        self.assertEqual(self.on() & {'bw_own_later_00', 'bw_own_old_00', 'bw_own_test_00'}, {'bw_own_test_00'})
+
+    def test_undo_brings_no_second_map(self):
+        if not self.packs:
+            self.skipTest('a map of BO7 props has no zone packs')
+        env.write(os.path.join(self.E.mods, 'bw_own_old_00', 'mod.ff'), 'zone')
+        self.put()
+        self.other()
+        env.write(self.E.mods_json, menu.switch(env.read(self.E.mods_json), {'bw_own_test_00': False}))
+        self.out()
+        self.assertEqual(self.on() & {'bw_own_later_00', 'bw_own_old_00', 'bw_own_test_00'}, {'bw_own_later_00'})
+
+    def test_switches_changed_while_asked(self):
+        if not self.packs:
+            self.skipTest('a look-alike package has no switches')
+        def yes(_q):
+            self.other()
+            return True
+        self.assertRaises(env.Stop, I.install, self.E, self.pack, yes, lambda *a: None)
+        self.assertEqual(env.read(self.E.script), SCRIPT)
 
     def test_in_and_out(self):
         r = self.put()
@@ -450,6 +624,7 @@ class Kronos(unittest.TestCase):
 
 class LookAlike(Kronos):
     """a map made of BO7 props: one script mod and two switch files, over the same install and undo"""
+    packs = []
     SHARED = {'dvars': {}, 'values': {'imp_old_run': 1, 'imp_test_run': 0, 'spots': ' 1 2;'}, 'version': 1}
 
     def setUp(self):
@@ -582,6 +757,68 @@ class LookAlike(Kronos):
         rows = L.rules(lines)
         self.assertEqual([(r['ok'], r['must']) for r in rows], [(False, True), (False, True), (True, False), (False, False)])
         self.assertEqual(L.dead_rooms({'zombie_spawns': [{'room': 'r2'}, {'room': 'r5'}]}, lines), (['r2'], ['r1', 'r2']))
+
+
+def box(middle, size, yaw=0):
+    import math
+    import numpy as np
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    m, h = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]]), np.array(size, float) / 2
+    return np.array(middle, float), m, h, np.abs(m) @ h
+
+
+class Floor(unittest.TestCase):
+    """a player falls through where nothing is under any part of him"""
+    CELLS = [(16 + 32 * x, 16 + 32 * y, 0) for x in range(8) for y in range(8)]
+
+    def bad(self, boxes, cells=None):
+        sys.path[:0] = [os.path.join(TOOLS, 're')]
+        from map_port import floor
+        return floor.falls(cells or self.CELLS, boxes)
+
+    def test_whole(self):
+        self.assertFalse(self.bad([box((128, 128, -8), (256, 256, 16))]))
+        self.assertFalse(self.bad([box((128, 128, -8), (380, 380, 16), 30)]))
+
+    def test_gap(self):
+        two = lambda g: [box((64 - g / 2, 128, -8), (128, 256, 16)), box((192 + g / 2, 128, -8), (128, 256, 16))]
+        self.assertFalse(self.bad(two(16)))                                     # he does not fit
+        n = self.bad(two(48))
+        self.assertTrue(n)
+        self.assertTrue(all(100 < x < 156 for v in n.values() for x, _y in v))
+
+    def test_nothing_and_lower_floor(self):
+        self.assertEqual(len(self.bad([])), 64)
+        self.assertFalse(self.bad([box((128, 128, -308), (256, 256, 16))]))     # a drop inside the map is no hole
+        self.assertTrue(self.bad([box((128, 128, 300), (256, 256, 16))]))       # a ceiling is no floor
+        self.assertTrue(self.bad([box((64, 128, -8), (128, 256, 16))]))
+
+    def test_two_levels(self):
+        up = [(x, y, 400) for x, y, _z in self.CELLS]
+        self.assertTrue(set(self.bad([box((128, 128, 392), (256, 100, 16))], up)))
+        self.assertFalse(self.bad([box((128, 128, -8), (256, 256, 16)), box((128, 128, 392), (256, 256, 16))], self.CELLS + up))
+
+
+class Brushes(unittest.TestCase):
+    """the exporter leaves every door slab at 0 0 0; its place and turn are in the entity"""
+
+    def test_place(self):
+        import numpy as np
+        import bo3_own_map as M
+        import bo3_own_map_things as T
+        ents = [{'model': '*1', 'origin': '10 20 30', 'angles': '15 40 -25'}, {'model': '*2', 'origin': '500 0 0'}, {'model': '*3', 'origin': '1 1 1'}, {'model': '*4'}]
+        nodes = [{'name': 'brushmodel_%d' % i, 'mesh': 0} for i in (1, 2, 3, 4)] + [{'name': 'world_0', 'mesh': 0}]
+        mp = type('Map', (), {'j': {'nodes': nodes}})()
+        old, M.W.entities = M.W.entities, lambda p: ents
+        try:
+            M.place_brushes(mp, 'x.glb', {'doors': [{'brushes': ['*3']}]}, lambda nd: np.eye(4))
+        finally:
+            M.W.entities = old
+        a = np.array(nodes[0]['matrix']).reshape(4, 4).T
+        self.assertTrue(np.allclose(a[:3, 3], (10, 20, 30)) and np.allclose(a[:3, :3], T.turn((15, 40, -25))))
+        self.assertEqual(nodes[1]['matrix'][12:15], [500, 0, 0])
+        self.assertNotIn('mesh', nodes[2])                                      # a door one buys has a model of its own
+        self.assertTrue('mesh' in nodes[3] and 'matrix' not in nodes[3] and 'matrix' not in nodes[4])
 
 
 class Rooms(unittest.TestCase):

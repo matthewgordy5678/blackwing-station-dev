@@ -82,7 +82,22 @@ def boards(src):
     return [('p7_anim_zm_barricade_board_0%d' % (k + 1), *last_pose(p)) for k, p in enumerate(f)]
 
 
-def brush(mp, name):
+def brush_places(glb):
+    """{'18': 4x4 matrix}: where BO3 puts every script_brushmodel. The exporter leaves them all at (0, 0, 0); the place is in the entity
+    (origin, angles). Without this every door model lies at the map's zero point, the leaves of a double door on each other (Station thread, 12-22)"""
+    import bo3_whole_map_to_ff as W
+    out = {}
+    for e in W.entities(os.path.splitext(glb)[0] + '.map_ents'):
+        m = str(e.get('model', ''))
+        if m.startswith('*') and 'origin' in e:
+            T = np.eye(4)
+            T[:3, :3] = turn([float(v) for v in (e.get('angles') or '0 0 0').split()])
+            T[:3, 3] = [float(v) for v in e['origin'].split()]
+            out[m[1:]] = T
+    return out
+
+
+def brush(mp, name, places):
     """triangles of a moving brush of the map -> [(pos, normal, uv, faces, material)], world places"""
     out, key = [], 'brushmodel_%s/' % name[1:]
     for nd in mp.j['nodes']:
@@ -91,7 +106,7 @@ def brush(mp, name):
         me = mp.j['meshes'][nd['mesh']]
         if key not in me['name'] + '/' and key not in nd.get('name', '') + '/':
             continue
-        M = R.matrix(nd)
+        M = places.get(name[1:], np.eye(4)) @ R.matrix(nd)
         for q in me['primitives']:
             a = q['attributes']
             uv = mp.acc(a['TEXCOORD_0']).astype(float) if 'TEXCOORD_0' in a else np.zeros((mp.j['accessors'][a['POSITION']]['count'], 2))
@@ -109,10 +124,19 @@ def short_name(folder, name, taken=()):
     return n
 
 
+def mesh(mp, name):
+    """a model that only this BO3 map has, out of the map's own .glb, in its own frame -> [(pos, normal, uv, faces, material)], [] = not in there"""
+    for me in mp.j['meshes']:
+        if me['name'].split('/')[-1] == name:
+            return [(mp.acc(q['attributes']['POSITION']).astype(float), mp.acc(q['attributes']['NORMAL']).astype(float), mp.acc(q['attributes']['TEXCOORD_0']).astype(float),
+                     mp.acc(q['indices']).reshape(-1, 3).astype(np.int64), mp.j['materials'][q['material']]) for q in me['primitives']]
+    return []
+
+
 def make(glb, r, folder, out, gain=4.0, sky_gain=12.0, sky=(.55, .62, .75), cap=512, pixels=190e6, src=None, log=print, lifted=1.0):
     """-> {thing name: {'model', 'at', 'use'}}, the zone is written to out/folder"""
     import bo3_fetch as F
-    mp, work = R.Map(glb), os.path.join(out, '_work_' + folder)
+    mp, work, places = R.Map(glb), os.path.join(out, '_work_' + folder), brush_places(glb)
     shutil.rmtree(work, ignore_errors=True)
     tex = os.path.join(work, 'textures')
     os.makedirs(tex, exist_ok=True)                                         # 12-06: rmtree can leave a locked file behind (it ignores errors)
@@ -130,8 +154,17 @@ def make(glb, r, folder, out, gain=4.0, sky_gain=12.0, sky=(.55, .62, .75), cap=
                     bad.append('%s: %s' % (t['name'], str(e)[:120]))
             for p in ps:
                 if p[0] == 'brush':
-                    S += [(*q[:4], mp, q[4]['name'], q[4]) for q in brush(mp, p[1])]
+                    S += [(*q[:4], mp, q[4]['name'], q[4]) for q in brush(mp, p[1], places)]
                     continue
+                if p[1].startswith('custom_'):                                 # 12-22 (Station thread): stands in the map's own file, not in BO3's
+                    q = mesh(mp, p[1])
+                    if q:
+                        A, at = turn(p[3]) if np.ndim(p[3]) == 1 else p[3], np.array(p[2], float)
+                        S += [(v @ A.T + at, n @ A.T, uv, f, mp, m['name'], m) for v, n, uv, f, m in q]
+                        continue
+                    if t['use'][0] == 'prop' and r['props'][t['use'][1][0]]['kind'] == 'box':
+                        bad.append('%s: %s is not in the map file, the standard box stands there' % (t['name'], p[1]))
+                        p = (p[0], BOX, *p[2:])
                 try:
                     d = src.model(p[1])
                 except (F.NotFound, RuntimeError) as e:
@@ -170,6 +203,9 @@ def make(glb, r, folder, out, gain=4.0, sky_gain=12.0, sky=(.55, .62, .75), cap=
         for pos, nrm, uv, f, side, mat, gm in S:
             gm = gm or {'name': mat}
             m = side.mats.get(mat) or {}
+            if R.undrawn(m, mat):
+                notes.append('%s: %s is a helper surface, BO3 never draws it' % (t['name'], mat))
+                continue
             if m.get('alpha') == 'blend' or R.holes(side, m)[0] < .45:
                 notes.append('%s: %s is see-through, left out' % (t['name'], mat))
                 continue

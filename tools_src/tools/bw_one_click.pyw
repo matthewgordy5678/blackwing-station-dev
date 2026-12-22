@@ -80,6 +80,7 @@ class App:
         root.geometry('1180x800')
         root.minsize(940, 720)
         self.only, self.tour = tk.BooleanVar(root, False), tk.BooleanVar(root, True)
+        self.plain = tk.BooleanVar(root, False)               # Ghosts Extinction maps: False = keep hives, drill and Cryptid places (the owner's default)
         self.shell = U.Shell(root, 'One-Click Map', [('maps', 'Maps', self.maps_page), ('mission', 'Mission', self.mission_page)])
         self.shell.bar.add_action('Guide', lambda: self.open(guide()))
         self.shell.bar.add_action('Open Kronos', self.kronos)
@@ -111,8 +112,11 @@ class App:
         if self.problem:
             return self.rack.set_sections([], 'The map list could not be read:\n\n%s\n\nNothing was changed. Press "Look again" when it is fixed.' % self.problem)
         secs = []
-        for head, way in (('Real BO3 maps', ('known', 'new')), ('Rebuilt from BO7 props (Map Maker)', ('lookalike',))):
-            rows = [m for m in self.maps if m['way'] in way]
+        mp = lambda m: m['map'].startswith('mp_')
+        for head, way in (('Real BO3 maps', ('known', 'new')), ('Multiplayer maps (become Zombies maps)', None), ('Rebuilt from BO7 props (Map Maker)', ('lookalike',))):
+            rows = [m for m in self.maps if (m['way'] in way and not mp(m) if way else mp(m))]
+            if not rows and not way:
+                continue
             inn = sum(1 for m in rows if m['state'].startswith('in Kronos'))
             secs.append({'title': head, 'note': '%d of %d in your game' % (inn, len(rows)), 'cards': [
                 {'key': m['map'], 'name': m['title'], 'sub': m['state'][:1].upper() + m['state'][1:], 'lit': m['state'].startswith('in Kronos'),
@@ -137,6 +141,8 @@ class App:
         tk.Checkbutton(o, text='Only make the package, do not install', variable=self.only, **kw).pack(fill='x')
         self.c_tour = tk.Checkbutton(o, text='The map tests itself in the next match (prop maps)', variable=self.tour, state='disabled', **kw)
         self.c_tour.pack(fill='x', pady=(2, 0))
+        self.c_plain = tk.Checkbutton(o, text='Extinction map: normal Zombies rules, no hives and drill', variable=self.plain, state='disabled', **kw)
+        self.c_plain.pack(fill='x', pady=(2, 0))
         self.row = U.Panel(c, 'This map', pad=16)
         r = self.row.inside
         self.b_sel = U.Button(r, text='Load this map', kind='soft', command=lambda: self.other('choose'), state='disabled')
@@ -319,7 +325,7 @@ class App:
     def choose(self, key, keep_steps=False):
         self.map = key
         m = self.chosen()
-        self.head.set(m['title'] if m else 'Mission', (m['state'][:1].upper() + m['state'][1:] + '.  ' + ('A real BO3 map.' if m['way'] != 'lookalike' else 'Rebuilt from BO7 props in the Map Maker.'))
+        self.head.set(m['title'] if m else 'Mission', (m['state'][:1].upper() + m['state'][1:] + '.  ' + ('A multiplayer map: it becomes a Zombies map first, then it shows up under its new name.' if m['map'].startswith('mp_') else 'A real BO3 map.' if m['way'] != 'lookalike' else 'Rebuilt from BO7 props in the Map Maker.'))
                       if m else 'Pick a map on the Maps page first.')
         if not self.busy and not keep_steps:
             self.track.reset()
@@ -338,8 +344,9 @@ class App:
         else:
             self.hero.set('Put this map into BO7', '%s: convert, check, package, then it asks before it goes into Kronos' % m['title'], on=not self.busy)
         self.c_tour.configure(state=on(m and not real))
+        self.c_plain.configure(state=on(m and m['map'].startswith('mp_alien_')))
         self.b_sel.configure(state=on(real and m['state'].startswith('in Kronos')))
-        self.b_out.configure(state=on(m and install.last(self.E, m['map'])))
+        self.b_out.configure(state=on(m and (install.last(self.E, m['map']) or (install.cut_off(self.E) or {}).get('map') == m['map'])))
         self.b_folder.configure(state=on(m and self.package(m['map'])))
         self.b_stop.configure(state='normal' if self.busy and self.runner else 'disabled')
 
@@ -354,9 +361,10 @@ class App:
         self.track.reset()
         self.runner = r = pipeline.Run(self.E, m['map'], log, lambda k, s, t='': self.q.put(('step', k, s, t)))
         r.self_tour = self.tour.get()
+        more = {'mode': 'zombies' if self.plain.get() else 'preserve'} if m['map'].startswith('mp_alien_') else {}
 
         def go():
-            d = go_(self.E, m['map'], log, confirm, runner=r)
+            d = go_(self.E, m['map'], log, confirm, runner=r, **more)
             if d['state'] == 'installed' and d['way'] == 'lookalike':
                 return '%s is in Kronos. Start a solo match on %s to play it: only the game shows that it works.' % (d['title'], d['facts']['host'])
             if d['state'] == 'installed':

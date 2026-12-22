@@ -1975,7 +1975,7 @@ REQ_MAN = {"schema": str, "version": str, "map": str, "bo3_name": str, "units": 
 REQ_ENT = {"id": str, "source": str, "classname": str, "role": str, "subtype": str, "angles": list, "kv": dict}
 
 
-def validate(key, out_root, check_hash=True):
+def validate(key, out_root, check_hash=True, *, save=True):
     out = os.path.join(out_root, key)
     errors, warnings = [], []
     res = {"map": key, "made": time.strftime("%Y-%m-%d %H:%M"), "errors": errors, "warnings": warnings}
@@ -2141,8 +2141,9 @@ def validate(key, out_root, check_hash=True):
     else:
         warnings.append("no rigs/index.json")
     res["ok"] = not errors
-    with open(os.path.join(out, "validation.json"), "w", encoding="utf-8") as f:
-        json.dump(res, f, indent=1)
+    if save:
+        with open(os.path.join(out, "validation.json"), "w", encoding="utf-8") as f:
+            json.dump(res, f, indent=1)
     log("validate %s: %s - %d errors, %d warnings (entities %s, rooms %s, rigs %s, NaN %d)" % (
         key, "PASS" if res["ok"] else "FAIL", len(errors), len(warnings), res.get("entities"), res.get("rooms"),
         res.get("rigs"), nan))

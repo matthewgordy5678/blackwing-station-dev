@@ -5,6 +5,7 @@
   "category": "maps",
   "description": "Check original room mesh and base-colour files, flag world settings not covered by the export, and score fit on the existing BO7 host navmesh. Read-only; does not load any assets into BO7.",
   "helpers": [
+    "bw_port_ui.py",
     "tools\\bw_target.py",
     "tools\\asset_loading_backends.py",
     "tools\\cod_targets.py",

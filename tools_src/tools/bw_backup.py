@@ -441,8 +441,9 @@ def legacy_files(backup_id, backup_root=None, root_map=None):
             e.update(target=pathm[0][1], confidence="path")
         elif len(cands) == 1:
             e.update(target=cands[0], confidence="name")
-        elif cands:
-            e.update(target=None, confidence="ambiguous")
+        elif cands:                                    # copies in the workbench: the one file in the game's mods is the best guess, still a guess
+            inmod = [c for c in cands if split_root(c, rm)[0] == "mod"]
+            e.update(target=inmod[0] if len(inmod) == 1 else None, confidence="ambiguous")
         out.append(e)
     return out
 

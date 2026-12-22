@@ -6,6 +6,7 @@
   "category": "maps",
   "exe_name": "Blackwing Native Asset Bridge",
   "helpers": [
+    "bw_port_ui.py",
     "native_asset_bridge.py",
     "bo7_model_loader_bridge.pyw",
     "bo3_to_bo7_offline_converter.pyw",

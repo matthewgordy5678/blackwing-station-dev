@@ -1,8 +1,9 @@
 """Star Wars zombies for BO7: each BO3 Star Wars zombie body -> the closest BO7 look-alike (main pc helper ENEMY MAKER, 11-29).
 
 BO3 (read only): tools\\fit_rigged.py BF2_TROOPERS (the 37 Battlefront II 2005 zombie bodies) + sheets\\map_settings.json
-zombie_look_mix / zombie_look_mix_swtor (every Star Wars zombie body the BO3 maps wear). BO7 cannot load those models,
-so every BO3 type gets a LOOK CLASS (white trooper, heavy trooper, droid, snow, officer, pilot, rebel, robed, creature)
+zombie_look_mix / zombie_look_mix_swtor (every Star Wars zombie body the BO3 maps wear). MY CHARACTERS (12-22): the
+owner's own models (bw_ch_*, a character pack in kronos\\mods with characters.json) are the map "own": a zombie wears one on
+every map that has them loaded. Where they are not loaded, every BO3 type gets a LOOK CLASS (white trooper, heavy trooper, droid, snow, officer, pilot, rebel, robed, creature)
 and every class has BO7 zombie bodies PER MAP: only bodies that the map's own Forge list says that map loads, plus an
 "any" list of bodies in the every-Zombies-map list (zm_all / every_mode). Player operator bodies (body_c_*_pl_*) are
 NOT used: Forge marks them "cosmetic (does not spawn in a match)", so a setmodel to them is a crash risk on a zombie.
@@ -14,6 +15,7 @@ Used by enemy_build.py (data section "star_wars_zombies" of data\\enemies\\enemi
 import json
 import os
 import re
+import time
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -121,6 +123,32 @@ BODIES = [
     ("creature", "any", "c_sat_zmb_farm_zombie_shirtless_male_brown", 0, ""),
 ]
 
+# MY CHARACTERS (12-22): the owner's own models for each look. OWN_HEAVY = big ones (25,000 points and more, no smaller copy for far
+# away): they can be picked in the window, but are not used by themselves, so a full round stays smooth.
+OWN = "own"
+OWN_LOOKS = {
+    "trooper_white": """stormtrooper_2017 scout_trooper_2017 clone_trooper_2005 clone_trooper_phase_i_2005 clone_commander_2005
+        clone_sharpshooter_2005 clone_trooper_republic_commando shock_trooper_2005""",
+    "trooper_heavy": """dark_trooper_2005 arc_trooper_2005 clone_jet_trooper_2005 clone_heavy_trooper_2005 boba_fett_2005 jango_fett_2005
+        sabine_wren bo_katan_kryze boss_republic_commando fixer_republic_commando scorch_republic_commando sev_republic_commando""",
+    "droid": """b1_battle_droid_2005 super_battle_droid_2005 magnaguard_2005 bx_commando_droid_2017 general_grievous_2005""",
+    "snow": """snowtrooper_2005 hoth_rebel_trooper_2005""",
+    "officer": """imperial_officer_2005 galak_fyyar_jedi_outcast""",
+    "pilot": """rebel_pilot_2005 tie_fighter_pilot_2005 at_at_driver_2005""",
+    "rebel": """rebel_vanguard_2005 rebel_fleet_trooper_2005 bothan_spy_2005 han_solo_2005 princess_leia princess_leia_2005 padme_amidala
+        hera_syndulla kyle_katarn_jedi_outcast jan_ors_jedi_outcast lando_calrissian_jedi_outcast""",
+    "robed": """tusken_raider_2005 jawa_2005 darth_vader_2005 darth_vader_2017 darth_maul_2005 count_dooku_2005 emperor_palpatine_2005
+        tavion_axmis_jedi_outcast luke_skywalker luke_skywalker_2005 luke_skywalker_jedi_outcast obi_wan_kenobi obi_wan_kenobi_2005
+        mace_windu mace_windu_2005 anakin_skywalker_2005 ahsoka_tano cal_kestis kanan_jarrus ezra_bridger yoda yoda_2005
+        aayla_secura_2005 ki_adi_mundi_2005 darth_vader_lego darth_vader_cloaked_lego""",
+    "creature": """chewbacca wookiee_warrior_2005 trandoshan_mercenary_republic_commando desann_jedi_outcast""",
+}
+OWN_HEAVY = {"clone_trooper_phase_ii_2017": "trooper_white", "din_djarin": "trooper_heavy", "b1_battle_droid_2017": "droid",
+             "han_solo_hoth": "snow", "anakin_skywalker": "robed", "orgus_din_jedi_master": "robed", "obi_wan_kenobi_2017": "robed"}
+NOT_STAR_WARS = {"bw_ch_pilgrim_1621", "bw_ch_wampanoag_1621"}     # the Thanksgiving characters stay on Harvest Feast
+MAP_NAMES = {"zm_sat_firefly": "Ashes of the Damned", "zm_sat_ruby": "Astra Malorum", "zm_sat_mantis": "Paradox Junction",
+             "zm_sat_scarab": "Rex Infernus", "zm_sat_hornet": "Kowakujo", "zm_sat_locust": "Totenreich"}
+
 # keyword -> class, first hit wins
 RULES = [
     ("snow", r"snow|hoth"),
@@ -208,6 +236,117 @@ BAD_PART = re.compile(r"(^|_)(head|arm|leg|gore|chunks?|gib|pose|sword|kanabo|tr
 EVERY_MAP = ("zm_all", "every_mode")
 
 
+def kronos_dir():
+    return os.environ.get("BW_ENEMYMAKER_KRONOS") or bw_paths.kronos()
+
+
+def _json(p):
+    try:
+        with open(p, encoding="utf-8-sig") as fh:
+            d = json.load(fh)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+NO_PACK = "no installed character pack has it"
+_PACKS = {}      # {kronos folder: (time, packs)}: the checks ask once per body
+
+
+def own_packs(kronos=None):
+    """the installed character packs: [{"pack", "on", "maps", "models": {model: row}}] (kronos\\mods\\*\\characters.json)"""
+    k = kronos or kronos_dir()
+    if k in _PACKS and 0 <= time.monotonic() - _PACKS[k][0] < 5:
+        return _PACKS[k][1]
+    en = _json(os.path.join(k, "mods.json")).get("enabled") or {}
+    out, md = [], os.path.join(k, "mods")
+    for m in sorted(os.listdir(md)) if os.path.isdir(md) else []:
+        c = _json(os.path.join(md, m, "characters.json"))
+        if not str(c.get("format", "")).startswith("blackwing_own_characters"):
+            continue
+        rows = {str(r.get("model")): r for r in c.get("characters") or [] if isinstance(r, dict) and r.get("model")}
+        j = _json(os.path.join(md, m, "mod.json"))
+        needs = [str(x) for x in j.get("requires") or []]
+        on = en.get(m, True) is not False
+        miss = [x for x in needs if not os.path.isdir(os.path.join(md, x)) or en.get(x, True) is False]
+        out.append({"pack": m, "on": on and not miss, "needs": miss, "maps": [str(x) for x in j.get("zone_maps") or []], "models": rows})
+    _PACKS[k] = (time.monotonic(), out)
+    return out
+
+
+def own_models(kronos=None):
+    """{model: row} of every installed character pack, on or off"""
+    out = {}
+    for p in sorted(own_packs(kronos), key=lambda p: p["on"]):
+        out.update({m: dict(r, pack=p["pack"], on=p["on"]) for m, r in p["models"].items()})
+    return out
+
+
+def own_listed(sec=None):
+    """the characters the looks use (sec None = the default ones)"""
+    rows = own_rows() if sec is None else [b for b in sec.get("bodies") or [] if b.get("map") == OWN]
+    return {str(b.get("body")) for b in rows}
+
+
+def own_status(kronos=None, sec=None):
+    """(good, text) short, for the window: how many of the listed characters a switched-on pack loads, and on which maps"""
+    ps, want = own_packs(kronos), own_listed(sec)
+    if not want:
+        return False, "No look has one of my characters: the zombies wear BO7 bodies on every map."
+    if not ps:
+        return False, "No character pack is installed: the zombies wear BO7 bodies on every map."
+    has = lambda p: len(want & set(p["models"]))
+    use = [p for p in ps if p["on"] and p["maps"] and has(p)]
+    got = set().union(*[want & set(p["models"]) for p in use]) if use else set()
+    left = want - got
+    best = max([p for p in ps if p not in use], key=lambda p: (len(left & set(p["models"])), has(p)), default=None)
+    why = ""
+    if best is not None and left & set(best["models"]):
+        if best["needs"]:
+            why = "%s needs %s, which is not installed or switched off." % (best["pack"], ", ".join(best["needs"]))
+        elif not best["on"]:
+            why = "%s is switched OFF: switch it on in the Kronos Library." % best["pack"]
+        else:
+            why = "%s loads on no map." % best["pack"]
+    if not use:
+        return False, "None of the %d listed characters is loaded. %s The zombies wear BO7 bodies." % (
+            len(want), why or "No installed character pack has them.")
+    maps = [m for m in MAPS if any(m in p["maps"] for p in use)]
+    text = "%d of %d listed characters are loaded on %s. On the other maps the zombies wear BO7 bodies." % (
+        len(got), len(want), ", ".join(MAP_NAMES.get(m, m) for m in maps) or "no Zombies map")
+    if left:
+        text += " The other %d: %s" % (len(left), why or "in no installed character pack.")
+    return bool(maps), text
+
+
+def own_counts(kronos=None, sec=None):
+    """(how many of the listed characters a switched-on pack loads on a map, how many are listed)"""
+    want = own_listed(sec)
+    got = set().union(*[want & set(p["models"]) for p in own_packs(kronos) if p["on"] and p["maps"]] or [set()])
+    return len(got), len(want)
+
+
+def for_file(sec):
+    """the section as it is saved: my characters under a key of their own, so an older Enemy Maker still accepts the file"""
+    out = {k: v for k, v in sec.items() if k != "own_bodies"}
+    out["bodies"] = [b for b in sec.get("bodies") or [] if b.get("map") != OWN]
+    own = [b for b in sec.get("bodies") or [] if b.get("map") == OWN]
+    if own or sec.get("own_characters"):
+        out["own_bodies"] = own
+    return out
+
+
+def own_rows():
+    """the default "my characters" rows"""
+    return [{"class": c, "map": OWN, "body": "bw_ch_" + n, "full_body": 1, "attach": ""} for c, s in OWN_LOOKS.items() for n in s.split()]
+
+
+def own_label(row):
+    v = int(row.get("verts") or 0)
+    return "%s   %s points%s%s" % (row.get("name") or row.get("model"), format(v, ","), "  (BIG: can cost frames)" if v >= 25000 else "",
+                                   "" if row.get("on", True) else "  [pack %s is OFF]" % row.get("pack"))
+
+
 def model_maps(name):
     A = _ai()
     e = A.get(name) if A else None
@@ -228,6 +367,17 @@ def body_problem(name, mp, helmet=False):
     """None when the model may be put on a zombie on map mp, else the reason it is refused"""
     if not name or not re.match(r"^[a-z0-9_]+$", name):
         return "bad model name"
+    if mp == OWN or name.startswith("bw_ch_"):
+        if not re.match(r"^bw_ch_[a-z0-9_]+$", name):
+            return "not one of your characters (their names start with bw_ch_)"
+        if mp != OWN:
+            return "one of your own characters: add it to \"my characters\", not to one map (the game checks by itself where it is loaded)"
+        if helmet:
+            return "a whole character, not a helmet"
+        if name in NOT_STAR_WARS:
+            return "a Thanksgiving character, not a Star Wars one"
+        have = own_models()
+        return None if not have or name in have else NO_PACK
     maps = model_maps(name)
     if maps is None:
         return "not a BO7 model we know"
@@ -248,6 +398,10 @@ def body_problem(name, mp, helmet=False):
 
 def candidates(mp, text="", helmet=False):
     """[(name, label)] bodies (or helmets) the picker offers for map mp: loaded there and not refused"""
+    if mp == OWN:
+        ws = (text or "").lower().split()
+        return sorted((n, own_label(r)) for n, r in own_models().items() if not body_problem(n, mp, helmet)
+                      and all(w in (n + " " + str(r.get("name", ""))).lower() for w in ws))
     A = _ai()
     if A is None:
         return []
@@ -300,19 +454,31 @@ def check_section(sec):
             out.append(("error", w, "has a %% but no body"))
     if tot > 100:
         out.append(("error", "zombie looks", "the classes add up to %d%% of the zombies (100%% at most)" % tot))
+    gone = []
     for bd in sec.get("bodies") or []:
         w = "zombie looks %s %s" % (bd.get("class"), bd.get("map"))
         if bd.get("class") not in cls:
             out.append(("error", w, "body %s names an unknown class" % bd.get("body")))
-        if bd.get("map") not in MAPS + ["any"]:
+        if bd.get("map") not in MAPS + ["any", OWN]:
             out.append(("error", w, "unknown map %s" % bd.get("map")))
         pr = body_problem(bd.get("body"), bd.get("map"))
-        if pr:
+        if pr == NO_PACK:
+            gone.append(str(bd.get("body")))      # the game skips a model that is not loaded, so this is no error
+        elif pr:
             out.append(("error", w, "body %s refused: %s" % (bd.get("body"), pr)))
         if bd.get("attach"):
             pr = body_problem(bd["attach"], bd.get("map"), helmet=True)
             if pr:
                 out.append(("error", w, "helmet %s refused: %s" % (bd["attach"], pr)))
+    if gone:
+        out.append(("warn", "zombie looks", "my characters: %d of them are in no character pack on this PC and are left out in the game (%s%s)" % (
+            len(gone), ", ".join(gone[:3]), ", ..." if len(gone) > 3 else "")))
+    lst = own_listed(sec) - set(gone)
+    if lst:
+        have = own_models()
+        off = sorted(n for n in lst if n in have and not have[n].get("on"))
+        if off or not own_status(sec=sec)[0]:
+            out.append(("warn", "zombie looks", "my characters: " + own_status(sec=sec)[1]))
     for cid, c in cls.items():
         if c.get("pct", 0) > 0:
             for mp in MAPS:
@@ -326,11 +492,32 @@ def check_bodies():
     return [(lv, w + ": " + m) for lv, w, m in check_section(section())]
 
 
+def add_own(sec):
+    """12-22: a section from before MY CHARACTERS gets the default ones once (removed ones stay removed after that)"""
+    if sec.get("own_bodies"):                 # as saved (for_file): back into the one list the tool works with
+        have = {(b.get("class"), b.get("map"), b.get("body")) for b in sec.get("bodies") or []}
+        sec.setdefault("bodies", []).extend(b for b in sec["own_bodies"] if (b.get("class"), b.get("map"), b.get("body")) not in have)
+    sec.pop("own_bodies", None)
+    if not sec.get("own_characters"):
+        have = {(b.get("class"), b.get("body")) for b in sec.get("bodies") or []}
+        sec.setdefault("bodies", []).extend(r for r in own_rows() if r["class"] in (sec.get("classes") or {}) and (r["class"], r["body"]) not in have)
+        sec["own_characters"] = 1
+        if "BO7 cannot load the BO3 models" in str(sec.get("note", "")):
+            sec["note"] = NOTE
+    return sec
+
+
+NOTE = ("Owner 11-29: 'turn the zombies into the Star Wars zombies we have from BO3', 12-22: 'make the zombies the star wars operators'. "
+        "A zombie wears one of the owner's own characters (map 'own', bw_ch_* of a character pack) on every map that has them loaded, else the "
+        "closest BO7 zombie body that the map loads (tools/sw_zombie_map.py, the Enemy Maker ZOMBIE LOOKS tab). OFF by default: "
+        "switch kronos/blackwing_sw_zombies/settings.json or dvar bw_sw_zombies 1. Never on Harvest Feast.")
+
+
 def upgrade(sec):
     """11-29 ZOMBIE LOOKS: old sections (one global pct + class weights) get a % + start round + helmet per class"""
     cls = sec.get("classes") or {}
     if cls and all("pct" in c for c in cls.values()):
-        return sec
+        return add_own(sec)
     total = max(0, min(100, int(sec.get("pct", 60))))
     wsum = sum(max(0, int(c.get("weight", 0))) for c in cls.values()) or 1
     left = total
@@ -348,7 +535,7 @@ def upgrade(sec):
     sec["bodies"] = [b for b in sec.get("bodies") or [] if not body_problem(b.get("body"), b.get("map"))]
     sec["pct_note"] = "Each class: % of the round zombies that wear it (all classes together 100 at most). dvar " \
                       "bw_sw_zombies_pct N (or 'swz on --pct N') scales them so they add up to N."
-    return sec
+    return add_own(sec)
 
 
 def section(pct=60):
@@ -387,6 +574,9 @@ def table(sec, mp=None):
             ("  helmet " + info["attach"]) if info.get("attach") else "", len(ts)))
         if ts:
             L.append("    BO3: " + ", ".join(ts[:14]) + (" ..." if len(ts) > 14 else ""))
+        own = [b["body"] for b in sec.get("bodies") or [] if b.get("class") == c and b.get("map") == OWN]
+        if own:
+            L.append("    %-15s %s" % ("my characters", ", ".join(own)))
         for m in ([mp] if mp else MAPS):
             use = bodies_on(sec, c, m)
             L.append("    %-15s %s" % (m, ", ".join(b["body"] + ((" + " + b["attach"]) if b.get("attach") else "")

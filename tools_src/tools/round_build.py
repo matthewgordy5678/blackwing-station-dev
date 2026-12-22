@@ -872,7 +872,7 @@ def build(full=True, log=print, stage_root=None):
         exe = sys.executable
         if exe.lower().endswith("pythonw.exe"):
             exe = exe[:-len("pythonw.exe")] + "python.exe"
-        code, out = _run([exe, "-I", os.path.join(HERE, "gsc_bundle.py"), "stage"], env=env)
+        code, out = _run([exe, "-I", os.path.join(HERE, "gsc_bundle.py"), "stage"], env=env, timeout=3600)
         tail = "\n".join(out.strip().splitlines()[-8:])
         bres = {}
         try:
@@ -1409,16 +1409,10 @@ def install_bo7(log=print):
     staged = os.path.join(r["stage"], "zm_blackwing_enemies.gsc")
     if not os.path.isfile(staged):
         return False, "Missing staged zm_blackwing_enemies.gsc at " + staged
-    live = r"C:\BO7 Kronos\cod25\kronos\mods\blackwing_menu\gsc_src\zm_blackwing_enemies.gsc"
-    if os.path.isfile(live):
-        shutil.copy2(live, live + ".bak_round_maker")
-    shutil.copy2(staged, live)
-    p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "gsc_bundle.py"), "install"],
-                       capture_output=True, text=True, timeout=180)
-    if p.returncode != 0:
-        return False, "gsc_bundle install failed: " + ((p.stdout or "") + (p.stderr or ""))[-400:]
-    log("Installed Round Maker live into " + live + " and rebuilt BO7 bundles.")
-    return True, "Installed Round Maker live into " + live
+    import bw_put_script
+    ok, said = bw_put_script.put(staged, "zm_blackwing_enemies.gsc", "roundmaker", log)
+    log(said)
+    return ok, said
 
 
 # ------------------------------------------------------------------------------------------------ CLI

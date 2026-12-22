@@ -4,10 +4,24 @@
   "script": "tools\\bw_visual_fidelity.pyw",
   "category": "test",
   "description": "Compare matched reference and converted screenshots. Writes JSON metrics and a difference heatmap; offline visual QA only, not native BO7 certification.",
-  "helpers": ["bw_visual_fidelity.py"],
+  "helpers": [
+    "bw_visual_fidelity.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py"
+  ],
   "tests": "tools\\tests\\test_bw_visual_fidelity.py",
   "needs": "Python 3.12 + numpy + Pillow",
-  "cod_targets": ["bo7", "bo3", "waw", "bo1", "bo2", "iw4x", "iw5", "cod4", "cod2"],
+  "cod_targets": [
+    "bo7",
+    "bo3",
+    "waw",
+    "bo1",
+    "bo2",
+    "iw4x",
+    "iw5",
+    "cod4",
+    "cod2"
+  ],
   "auto_detect_games": false,
   "compat_checks": false,
   "supports_clipboard": false,

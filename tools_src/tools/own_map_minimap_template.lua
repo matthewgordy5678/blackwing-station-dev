@@ -225,6 +225,13 @@ do
     end
     local dx, dy, yaw = tonumber(sx), tonumber(sy), tonumber(syaw) or 0
     local si, off = pickSheet(pack, dx, dy)
+    -- 12-22: the ELIMINATED screen still showed it. The script sends the place 4 times a second while the match runs and stops at the end;
+    -- somebody who is out and looks on is nowhere on the sheet
+    M.offMs = off and (M.offMs or M.ms) or nil
+    if M.ms - (M.lastRawMs or M.ms) > 3000 or (M.offMs and M.ms - M.offMs > 1500) then
+      if M.panel then dropPanel() end
+      return
+    end
     local sheet = pack.sheets[si]
     local sk = key .. "#" .. si
     if M.sheetKey ~= sk or not M.panel or not M.pic then

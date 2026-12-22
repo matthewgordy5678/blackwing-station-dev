@@ -552,6 +552,30 @@ def read_obj(path, log=print):
     return out
 
 
+def is_husky(path):
+    """Husky writes no name into its .obj, but always these header lines. Its vertices are inches x 2.54 (= cm) while the
+    models in its .map stay in inches (WavefrontOBJ.cs, Games\\*.cs)"""
+    if not path.lower().endswith(".obj"):
+        return False
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        head = "".join(fh.readline() for _ in range(12))
+    return "# Export Path" in head and "# Vertex Count" in head and "# UV Count" in head
+
+
+def find_entities(main, name):
+    """Husky writes no entity list. Look for <map>_map_ents.txt / _mapEnts.txt / .map_ents next to the export, and in an
+    `entities` folder up to six folders above it"""
+    d = os.path.dirname(os.path.abspath(main))
+    for _i in range(7):
+        for sub in ("", "entities"):
+            for e in ("_map_ents.txt", "_mapEnts.txt", ".map_ents"):
+                f = os.path.join(d, sub, name + e)
+                if os.path.isfile(f):
+                    return f
+        d = os.path.dirname(d)
+    return None
+
+
 def obj_up(path):
     with open(path, encoding="utf-8", errors="replace") as fh:
         head = "".join(fh.readline() for _ in range(12)).lower()
@@ -609,6 +633,9 @@ def parse_entities(text):
                 ents.append(cur)
                 cur = None
             depth = max(0, depth - 1)
+            continue
+        if depth == 1 and s is None and key is None and other and other.isdigit():
+            key = other                # Ghosts (IW6) writes its numbered keys without quotes: 97 "worldspawn"
             continue
         if depth == 1 and s is not None:
             if key is None:
@@ -709,10 +736,18 @@ def nums(s, n=3):
     return v if len(v) == n else None
 
 
+# Ghosts numbers. Checked on the entity lists of all five Extinction maps (12-22): 640 names a 642 in 99 - 100 % of the rows
+IW6_KEYS = {"97": "classname", "430": "origin", "392": "model", "642": "targetname", "640": "target", "47": "angles",
+            "506": "script_noteworthy", "52": "animscript"}
+
+
 def resolve_numbered_keys(ents):
-    """entity strings with numbered keys (newer CoD): guess classname / origin / angles / model by the values"""
+    """entity strings with numbered keys (newer CoD): Ghosts by its known numbers, else guess classname / origin /
+    angles / model by the values"""
     if not ents or any(k in ("classname", "origin") for e in ents[:50] for k in e):
         return ents
+    if ents[0].get("97") == "worldspawn" or sum("97" in e and "430" in e for e in ents) > 0.8 * len(ents):
+        return [dict({IW6_KEYS.get(k, k): v for k, v in e.items()}, _iw6=True) for e in ents]
     stats = {}
     for e in ents:
         for k, v in e.items():
@@ -1117,6 +1152,9 @@ def detect(path):
             r.update(source="mesh", main=path)
         if ext in (".map", ".obj") and os.path.isfile(sib("_mapEnts.txt")):
             r["entities"] = sib("_mapEnts.txt")
+        for e in ("_mapEnts.txt", "_map_ents.txt", ".map_ents"):
+            if ext in (".map", ".obj") and not r["entities"] and os.path.isfile(sib(e)):
+                r["entities"] = sib(e)
         return r
     if not os.path.isdir(path):
         r["notes"].append("not found")
@@ -1135,8 +1173,7 @@ def detect(path):
         geo = next((stem + e for e in (".obj", ".glb") if os.path.isfile(stem + e)), None)
         if geo:
             r.update(source="cod_radiant", main=mp, geometry=geo, placements=mp)
-            if os.path.isfile(stem + "_mapEnts.txt"):
-                r["entities"] = stem + "_mapEnts.txt"
+            r["entities"] = next((stem + e for e in ("_mapEnts.txt", "_map_ents.txt", ".map_ents") if os.path.isfile(stem + e)), None)
             if any(f.lower().endswith(".c2m") for f in fs):
                 r["notes"].append("C2M export (the .c2m file itself is not read; its .obj + .map are)")
             return r
@@ -1196,9 +1233,14 @@ def write_obj(meshes, path, header):
 
 def convert(path, source="auto", name=None, out=None, models=None, units="auto", up="auto", scale=1.0,
             keep_sky=False, min_prop=8.0, markers=True, crop=True, mirror_y=False, blender="", model_units="auto",
-            log=print):
+            log=print, mode="copy", entities=None, zones=0, extinction="preserve"):
+    """mode "zm": a Multiplayer / Extinction map becomes a Zombies map on the way (mp_to_zm.py)"""
     t0 = time.time()
     det = detect(path)
+    if entities:
+        if not os.path.isfile(entities):
+            raise SourceError("the entity file is not there: %s" % entities)
+        det["entities"] = os.path.abspath(entities)
     src = det["source"] if source == "auto" else source
     if not src:
         raise SourceError("Could not tell which tool wrote %s. Pick the Source game by hand. %s" % (
@@ -1243,7 +1285,7 @@ def convert(path, source="auto", name=None, out=None, models=None, units="auto",
         if geo:
             gu = obj_up(geo) or "z"
             g = read_obj(geo, log) if geo.lower().endswith(".obj") else read_gltf(geo, log, not keep_sky)
-            gunits = units if units != "auto" else ("in" if geo.lower().endswith(".obj") else "m")
+            gunits = units if units != "auto" else ("cm" if is_husky(geo) else "in" if geo.lower().endswith(".obj") else "m")
             meshes = to_game(g, up if up != "auto" else ("y" if geo.lower().endswith((".glb", ".gltf")) else gu),
                              gunits, mirror_y, scale)
             log("geometry %s: %d meshes" % (os.path.basename(geo), len(g)))
@@ -1338,12 +1380,34 @@ def convert(path, source="auto", name=None, out=None, models=None, units="auto",
         log("left out %d placed models smaller than %g units (--min-prop 0 keeps them)" % (small, min_prop))
     meshes = kept
     # entities -> markers
-    mk = None
-    if markers:
+    mk, zres = None, None
+    if markers or mode == "zm":
         if det.get("entities") and os.path.isfile(det["entities"]):
             ents2 = parse_entities(open(det["entities"], encoding="utf-8", errors="replace").read())
             ents2 = resolve_numbered_keys(ents2)
             ents = ents + ents2
+        if mode == "zm":
+            import mp_to_zm
+            own_ents = src == "graywolf_map"      # one export: mesh and entities have the same units
+            old = os.path.splitext(os.path.basename(main))[0].lower()
+            old = old if re.match(r"mp_", old) else name
+            if not det.get("entities"):
+                det["entities"] = find_entities(main, old)
+                if det["entities"]:
+                    log("entity list: %s" % det["entities"])
+                    with open(det["entities"], encoding="utf-8", errors="replace") as stream:
+                        ents = ents + resolve_numbered_keys(parse_entities(stream.read()))
+                else:
+                    warn.append("no entity list found for %s: the start and the zones are guessed from the floor. Give one with --entities, "
+                                "or put %s_map_ents.txt into an 'entities' folder of the export" % (old, old))
+            if units == "auto" and up == "auto" and not own_ents and not is_husky(det.get("geometry") or main):
+                meshes, warn2 = fit_to_entities(meshes, ents, log)
+                warn += warn2
+            try:
+                meshes, ents, zres = mp_to_zm.convert(meshes, ents, old, out, main, zones=zones, extinction=extinction, log=log)
+            except mp_to_zm.PlanError as ex:
+                raise SourceError("MP to Zombies: %s" % ex)
+            name = zres["name"]
         if ents:
             mk = markers_from_entities(ents, log, crop)
             # a machine the mesh already holds (vending_* / magic_box / packapunch groups become use points in
@@ -1378,10 +1442,59 @@ def convert(path, source="auto", name=None, out=None, models=None, units="auto",
         log("WARNING: " + w)
     res = {"obj": obj, "markers": mpath, "units": "in", "up": "z", "ground_plane": "auto", "source": src,
            "read_units": s_units, "read_up": s_up}
+    if zres:
+        res["zombies"] = {"name": zres["name"], "tour": zres["report"]["result"], "handoff": zres["handoff"], "glb": zres["glb"],
+                          "report": os.path.join(out, "tour_report.md")}
+        res["ground_plane"] = "off"
     if visual_scene:
         res["visual_scene"] = {**visual_scene, "layout_obj": os.path.abspath(obj)}
     _save_summary(out, name, res, det, warn, t0)
     return res
+
+
+def fit_to_entities(meshes, ents, log=print):
+    """a Husky / Greyhound mesh and its entity list can differ in units (inch, cm, m) and in the up axis. The spawns and path
+    points must stand on the mesh, so try each and keep the one where they do. -> meshes, warnings"""
+    import mp_to_zm
+    import numpy as np
+    pts = [s[0] for s in mp_to_zm.spots_of(ents)]
+    if len(pts) < 8 or not meshes:
+        return meshes, []
+    pts = np.array(pts[::max(1, len(pts) // 150)], float)
+    T = np.concatenate([np.array(m.v, float)[np.array(m.f, int)] for m in meshes if m.f])
+
+    def score(up, unit):
+        """the share of the points with a face within 72 units above or below them, and how much of the mesh they span"""
+        t = T * TO_INCH[unit]
+        if up == "y":
+            t = np.stack([t[..., 0], -t[..., 2], t[..., 1]], -1)
+        lo, hi, hit = t[..., :2].min(1), t[..., :2].max(1), 0
+        for q in pts:
+            f = t[((lo <= q[:2]) & (hi >= q[:2])).all(1)]
+            a, u, v = f[:, 0], f[:, 1] - f[:, 0], f[:, 2] - f[:, 0]
+            det = u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]
+            f = np.abs(det) > 1e-6
+            a, u, v, det, w = a[f], u[f], v[f], det[f], q[:2] - a[f][:, :2]
+            b, c = (w[:, 0] * v[:, 1] - w[:, 1] * v[:, 0]) / det, (u[:, 0] * w[:, 1] - u[:, 1] * w[:, 0]) / det
+            z = a[:, 2] + b * u[:, 2] + c * v[:, 2]
+            hit += bool(((b >= -.001) & (c >= -.001) & (b + c <= 1.001) & (np.abs(z - q[2]) < 72)).any())
+        return hit / len(pts), float((np.ptp(pts[:, :2], axis=0) / np.maximum(hi.max(0) - lo.min(0), 1)).max())
+    fit = {(u, n): score(u, n) for u in ("z", "y") for n in ("in", "cm", "m")}
+    top = max(v[0] for v in fit.values())
+    good = [k for k, v in fit.items() if v[0] >= max(.5, top - .05)]
+    if not good:
+        return meshes, []              # nothing fits: the converter refuses with the numbers
+    # flat maps can fit at two sizes: the points of a mode span a good part of its map
+    best = next((k for k in good if fit[k][1] >= .4), good[0])
+    warn = []
+    good = [k for k in good if fit[k][1] >= .4] or good
+    if len(good) > 1:
+        warn.append("the spawns fit this mesh at more than one size (%s): %s was taken, check the scale" % (
+            ", ".join("up %s %s" % k for k in good), "up %s %s" % best))
+    log("entities on the mesh: %.0f%% (up %s, units %s)" % (100 * fit[best][0], *best))
+    if best == ("z", "in"):
+        return meshes, warn
+    return to_game(meshes, *best), warn + ["the mesh was turned to up=%s, units=%s so that its spawns stand on it" % best]
 
 
 def _save_summary(out, name, res, det, warn, t0):
@@ -1406,6 +1519,334 @@ def load_groups(path, log=print):
         return out
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+# ===================================================================================================== Ghosts export folder
+# One folder with whatever Husky and Greyhound wrote (their own layouts, read from their public sources):
+#   exported_maps\ghosts\<mp|sp>\<map>\<map>.obj .mtl .map          Husky: surfaces in cm, models of the map in inches
+#   exported_files\ghosts\xmodels\<model>\<model>_LOD0.semodel      Greyhound: cm; <material>_images.txt = "semantic,image_name"
+#   exported_files\ghosts\xmodels\_images\  or  <model>\_images\    pictures of the models;  ximages\ = pictures alone
+#   exported_files\ghosts\xanims\*.seanim, sounds\...               animations and sound
+#   entities\<map>_map_ents.txt                                     the entity list; neither tool writes one
+GHOST_KINDS = (("drill", r"(^|_)drill"), ("hive", r"hive|cortex|_lung|seeder"), ("weapon", r"^(weapon|viewmodel|viewhands|vm|wm|attach\w*|projectile)_|^(ak|ar|smg|lmg|sniper|shotgun|pistol)_"),
+               ("operator", r"^(mp_|sp_)?(body|fullbody|head|character|char)_"),
+               ("cryptid", r"^alien_(minion|goon|brute|spitter|elite|seeder|locust|leper|mammoth|spider|gargoyle|phantom|bomber|ancestor|kraken|tentacle|body|dlc)|cryptid|scorpion|kraken|gargoyle|mammoth|locust|^alien_\w*(body|head)"))
+PICTURES = (".dds", ".png", ".tga", ".tif", ".tiff", ".jpg")
+CUTOUT_RX = re.compile(r"foliage|leaf|leaves|fence|chain|grate|grass|ivy|branch|bush|wire|railing|cutout", re.I)
+NOTHING_RX = re.compile(r"^(~?\$|\$)|^(default|identitynormalmap|white|black|gray|grey|_?missing\w*|placeholder\w*|nullimage)$", re.I)
+
+
+def ghosts_kind(name):
+    """cryptid / drill / hive / operator / weapon / prop, by the asset's own name"""
+    return next((k for k, rx in GHOST_KINDS if re.search(rx, name, re.I)), "prop")
+
+
+def ghosts_folder(folder):
+    """what lies in an export folder -> {maps, entities, models, anims, sounds, pictures, materials}. Reads names and the small text lists only"""
+    if not os.path.isdir(folder):
+        raise SourceError("the export folder is not there: %s" % folder)
+    r = {"root": os.path.abspath(folder), "maps": {}, "entities": {}, "models": {}, "anims": {}, "sounds": {}, "pictures": {}, "materials": {}}
+    rank = {".cast": 0, ".semodel": 1, ".xmodel_export": 2}
+    for d, ds, fs in os.walk(folder):
+        ds[:] = sorted(q for q in ds if not q.startswith((".", "_bw")) and q != "zombies")          # not into our own results
+        for f in sorted(fs):
+            p, (stem, ext) = os.path.join(d, f), os.path.splitext(f)
+            ext, low = ext.lower(), stem.lower()
+            if ext == ".obj":
+                if is_husky(p):
+                    r["maps"][low] = p
+            elif ext in rank:
+                lod = re.search(r"_lod(\d+)$", low)
+                key = re.sub(r"_lod\d+$", "", low)
+                new = (int(lod[1]) if lod else 0, rank[ext], p)
+                if key not in r["models"] or new < r["models"][key]:
+                    r["models"][key] = new
+            elif ext == ".seanim":
+                r["anims"][low] = p
+            elif ext in (".wav", ".flac", ".mp3", ".ogg"):
+                r["sounds"][os.path.relpath(p, folder).lower().replace(os.sep, "/")] = p
+            elif ext in PICTURES:
+                r["pictures"].setdefault(low, p)
+            elif f.lower().endswith("_images.txt"):
+                with open(p, encoding="utf-8", errors="replace") as fh:
+                    rows = [q.strip().split(",", 1) for q in fh if "," in q]
+                if rows and rows[0][0].lower() == "semantic":
+                    r["materials"][low[:-len("_images")]] = {a.strip().lower(): os.path.splitext(os.path.basename(b.strip().replace("\\", "/")))[0].lower() for a, b in rows[1:]}
+            else:
+                m = re.match(r"((?:mp|sp|zm|so)_\w+?)(?:_map_ents\.txt|_mapents\.txt|\.map_ents)$", f, re.I)
+                if m:
+                    r["entities"][m[1].lower()] = p
+    r["models"] = {k: v[2] for k, v in r["models"].items()}
+    return r
+
+
+def ghosts_report(r):
+    """the folder in words: what can be used and what is still missing"""
+    import collections
+    kinds = collections.Counter(ghosts_kind(m) for m in r["models"])
+    return {"schema": "blackwing_ghosts_folder/1", "root": r["root"],
+            "maps": {m: {"mesh": p, "entities": r["entities"].get(m), "ready": m in r["entities"]} for m, p in sorted(r["maps"].items())},
+            "entity_lists_without_mesh": sorted(set(r["entities"]) - set(r["maps"])), "models": dict(sorted(kinds.items())),
+            "assets": {k: sorted(m for m in r["models"] if ghosts_kind(m) == k) for k in ("cryptid", "drill", "hive", "operator", "weapon")},
+            "animations": len(r["anims"]), "sounds": len(r["sounds"]), "pictures": len(r["pictures"]), "materials": len(r["materials"]),
+            "evidence": "files only; no game was read"}
+
+
+def ghosts_maps(folder):
+    """{mp_x: its Husky .obj}: the Ghosts maps of an export folder that can be made into Zombies maps (mesh AND entity list)"""
+    if not os.path.isdir(folder):
+        return {}
+    r = ghosts_folder(folder)
+    return {m: p for m, p in r["maps"].items() if m.startswith("mp_") and (m in r["entities"] or find_entities(p, m))}
+
+
+def read_husky(path):
+    """-> [(material, corners, normals, uv, triangles)] in inches with the front of every face on the side of its normals, {material: {slot: picture}}"""
+    import numpy as np
+    rows, cur, groups = {"v": [], "vn": [], "vt": []}, "?", {}
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            k, _, rest = line.partition(" ")
+            if k in rows:
+                rows[k].append(rest)
+            elif k == "f":
+                groups.setdefault(cur, []).append(rest)
+            elif k == "usemtl":
+                cur = rest.strip()
+    if not rows["v"] or not groups:
+        raise SourceError("%s has no surfaces" % path)
+    V, N, T = (np.array(" ".join(rows[k]).split(), float).reshape(len(rows[k]), -1 if rows[k] else 3) for k in ("v", "vn", "vt"))
+    if not np.isfinite(V).all():
+        raise SourceError("%s has corners that are no numbers" % path)
+    out = []
+    for m, fs in groups.items():
+        parts = [re.split(r"\s+", f.strip()) for f in fs]
+        if any(len(p) != 3 for p in parts):                     # Husky writes triangles only; a changed file may have more
+            parts = [[p[0], p[i], p[i + 1]] for p in parts for i in range(1, len(p) - 1)]
+        c = np.array([[int(x or 0) for x in (q.split("/") + ["", ""])[:3]] for p in parts for q in p], np.int64)
+        for col, a in zip((0, 1, 2), (V, T, N)):
+            c[:, col] = np.where(c[:, col] < 0, len(a) + c[:, col], c[:, col] - 1)
+        if c[:, 0].min() < 0 or c[:, 0].max() >= len(V):
+            raise SourceError("%s: a face names a corner that is not there" % path)
+        u, f = np.unique(c, axis=0, return_inverse=True)
+        f = f.reshape(-1, 3)
+        v = V[u[:, 0]] * TO_INCH["cm"]
+        fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+        if len(N) and u[:, 2].min() >= 0:
+            n = N[u[:, 2]]
+            if (np.einsum("ij,ij->i", fn, n[f].sum(1)) < 0).sum() > len(f) / 2:
+                f = f[:, [0, 2, 1]]
+        else:
+            n = np.zeros_like(v)
+            for i in range(3):
+                np.add.at(n, f[:, i], fn)
+        n = n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12)
+        uv = np.c_[T[u[:, 1], 0], 1 - T[u[:, 1], 1]] if len(T) and u[:, 1].min() >= 0 else np.zeros((len(v), 2))
+        out.append((m, v, n, uv, f))
+    mats, cur = {}, None
+    mtl = os.path.splitext(path)[0] + ".mtl"
+    if os.path.isfile(mtl):
+        slot = {"map_kd": "colormap", "map_bump": "normalmap", "map_ks": "specularmap"}
+        with open(mtl, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                k, _, rest = line.strip().partition(" ")
+                if k == "newmtl":
+                    cur = mats.setdefault(rest.strip().lower(), {})
+                elif k.lower() in slot and cur is not None and rest.strip():
+                    cur[slot[k.lower()]] = os.path.splitext(os.path.basename(rest.strip().replace("\\", "/")))[0].lower()
+    return out, mats
+
+
+def ghosts_pictures(material, r, mats=None):
+    """{colormap / normalmap / specularmap: (picture name, file or None, "ok" | "placeholder" | "missing")} of one material"""
+    names = dict((mats or {}).get(material.lower(), {}))
+    names.update({k: v for k, v in r["materials"].get(material.lower(), {}).items()})
+    out = {}
+    for slot, keys in (("colormap", ("colormap", "diffusemap", "basecolormap", "colormap00")), ("normalmap", ("normalmap",)), ("specularmap", ("specularmap", "speccolormap"))):
+        n = next((names[k] for k in keys if names.get(k)), None)
+        if not n:
+            continue
+        f = r["pictures"].get(n)
+        out[slot] = (n, f, "placeholder" if NOTHING_RX.search(n) else "ok" if f else "missing")
+    return out
+
+
+def ghosts_model(path):
+    """a Greyhound model as [(material, corners, normals, uv, triangles)] in inches"""
+    import numpy as np
+    if path.lower().endswith(".xmodel_export"):
+        rows = [(m.name, np.array(m.v, float), None, None, np.array(m.f, np.int64)) for m in read_xmodel_export(path)]
+    else:
+        import bw_operator_rig as RIG
+        _b, ms = RIG.read_model(path)
+        rows = [(m["m"] or "?", m["vp"].astype(float) * TO_INCH["cm"], m["vn"].astype(float), m["u0"].astype(float), m["f"]) for m in ms if len(m["f"])]
+    out = []
+    for mat, v, n, uv, f in rows:
+        fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+        if n is None:
+            n = np.zeros_like(v)
+            for i in range(3):
+                np.add.at(n, f[:, i], fn)
+        elif (np.einsum("ij,ij->i", fn, n[f].sum(1)) < 0).sum() > len(f) / 2:
+            f = f[:, [0, 2, 1]]
+        out.append((mat, v, n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12), uv if uv is not None else np.zeros((len(v), 2)), f))
+    return out
+
+
+def ghosts_import(name, path, out, folder=None, log=print):
+    """one Ghosts map -> <out>/<zm_x>.glb + .materials.json + .map_ents + .mp_source.json, the same four files map_port/mp_source.py
+    writes for a BO3 map, so every later step is shared. path = its Husky .obj. Nothing is taken out here: mp_to_zm.py does that, in
+    the way that is chosen there (preserve / zombies). -> the .glb"""
+    import collections
+    import numpy as np
+    import mp_to_zm as Z
+    from map_port import mp_source as S
+    from handoff_standard import euler_matrix
+    zm, name = Z.zm_name(name), name.lower()
+    if folder is None:                                           # the top of the export folder: where exported_maps or entities lies
+        d = os.path.dirname(os.path.abspath(path))
+        folder = d
+        for _i in range(6):
+            if any(os.path.isdir(os.path.join(d, q)) for q in ("exported_maps", "exported_files", "entities")):
+                folder = d
+                break
+            d = os.path.dirname(d)
+    r = ghosts_folder(folder)
+    lst = r["entities"].get(name) or find_entities(path, name)
+    if not lst:
+        raise SourceError("%s has no entity list. Husky writes none: put %s_map_ents.txt into %s" % (name, name, os.path.join(folder, "entities")))
+    with open(lst, encoding="utf-8", errors="replace") as fh:
+        ents = resolve_numbered_keys(parse_entities(fh.read()))
+    iw6 = any(e.get("_iw6") for e in ents)
+    if not ents or not any(e.get("classname") == "worldspawn" for e in ents):
+        raise SourceError("%s is no entity list of a map" % lst)
+    surf, mats = read_husky(path)
+    hit = spawn_floor([(v, f) for _m, v, _n, _u, f in surf], ents)
+    if hit is not None and hit < .5:
+        raise SourceError("only %.0f%% of the spawn places of %s lie on the mesh: they are not from the same map" % (100 * hit, os.path.basename(lst)))
+    g = S.Glb()
+    for m, v, n, uv, f in surf:
+        g.node("world/" + m, g.mesh("world/" + m, [(m, v, n, uv, f)]))
+    # models of the map: Husky's .map has the still ones, the entity list the moving ones
+    todo = []
+    mp = os.path.splitext(path)[0] + ".map"
+    if os.path.isfile(mp):
+        with open(mp, encoding="utf-8", errors="replace") as fh:
+            todo += [e for e in parse_entities(fh.read()) if e.get("classname") == "misc_model"]
+    profile = Z.profile_of(name, ents)
+    todo += [e for e in ents if e.get("classname") in ("script_model", "dyn_model") and e.get("model") and not e["model"].startswith("*") and not Z.reason_to_drop(e, profile)]
+    shape, placed, missing, bad = {}, 0, collections.Counter(), {}
+    for e in todo:
+        k = os.path.splitext(os.path.basename(e.get("model", "").replace("\\", "/")))[0].lower()
+        if k and k not in shape:
+            shape[k] = None
+            if k in r["models"]:
+                try:
+                    prims = ghosts_model(r["models"][k])
+                    shape[k] = g.mesh(k, prims) if prims else None
+                except (SourceError, OSError, ValueError, KeyError, struct.error) as ex:
+                    bad[k] = "%s: %s" % (type(ex).__name__, str(ex)[:80])
+        if not k or shape[k] is None:
+            missing[k or "?"] += 1
+            continue
+        M = np.eye(4)
+        M[:3, :3] = euler_matrix(S.vec(e.get("angles"))) * float(e.get("modelscale") or 1)
+        M[:3, 3] = S.vec(e.get("origin"))
+        g.node("smodel_%d" % placed, shape[k], M)
+        placed += 1
+    # pictures
+    os.makedirs(out, exist_ok=True)
+    img, rows, flags = os.path.join(os.path.dirname(out), "images"), [], {}
+    os.makedirs(img, exist_ok=True)
+    for m in g.mat:
+        q = {"name": m, "alpha": "cutout" if CUTOUT_RX.search(m) else "opaque", "metalness_value": 0.0, "roughness_value": 0.6}
+        pics = ghosts_pictures(m, r, mats)
+        c = pics.get("colormap")
+        if c and c[2] == "ok":
+            f = "%s_%08x.png" % (re.sub(r"[^a-z0-9_]+", "_", c[0]), S.hash_of(c[1].lower()))
+            if S._safe_picture((c[1], os.path.join(img, f))):
+                q["albedo"] = {"path": "../images/" + f}
+            else:
+                pics["colormap"] = (c[0], c[1], "missing")
+        flags[m] = {s: v[2] for s, v in pics.items()} or {"colormap": "missing"}
+        flags[m].setdefault("colormap", "missing")
+        q["source_pictures"] = {s: {"name": v[0], "path": v[1], "state": v[2]} for s, v in pics.items()}
+        if "albedo" not in q:
+            q["alpha"] = "opaque"
+        rows.append(q)
+    base = os.path.join(out, zm)
+    g.write(base + ".glb")
+    S._json(base + ".materials.json", {"adapter": "iw6", "format": "greyhound-materials", "game": "iw6", "materials": rows})
+    S.write_ents(base + ".map_ents", [{k: v for k, v in e.items() if not k.startswith("_")} for e in ents])
+    nopic = sorted(m for m, q in flags.items() if q["colormap"] != "ok")
+    n_brush = sum(e.get("model", "").startswith("*") for e in ents)
+    info = {"schema": S.SCHEMA, "game": "iw6" if iw6 else "other", "map_from": name, "map_to": zm, "source": os.path.relpath(path, folder).replace(os.sep, "/"), "entity_list": os.path.relpath(lst, folder).replace(os.sep, "/")
+            if os.path.splitdrive(lst)[0] == os.path.splitdrive(os.path.abspath(folder))[0] else lst,
+            "missing_models": dict(missing.most_common()), "unreadable_models": bad, "no_picture": nopic, "picture_states": flags,
+            "brush_models": {"count": n_brush, "note": "Husky writes no separate shapes for moving brushes (doors, lifts). They may lie at the zero point of the map or be missing: look there first"},
+            "spawns_on_mesh": hit, "counts": {"entities": len(ents), "surfaces": len(surf), "props": placed, "props_missing": sum(missing.values()), "materials": len(rows), "triangles_in_file": g.tris},
+            "evidence": "offline files only; nothing was run in Ghosts or BO7"}
+    S._json(base + ".mp_source.json", info)
+    log("   %s -> %s: %d surfaces, %d props (%d places have no file), %d of %d materials without their picture, %.0f%% of the spawn places on the mesh" % (
+        name, zm, len(surf), placed, sum(missing.values()), len(nopic), len(rows), 100 * (hit if hit is not None else 0)))
+    return base + ".glb"
+
+
+def spawn_floor(parts, ents):
+    """the share of the spawn places with a face from 100 below to 24 above them; None = under 4 spawn places"""
+    import numpy as np
+    import mp_to_zm as Z
+    pt = np.array([s[0] for s in Z.spots_of(ents)], float)
+    if len(pt) < 4:
+        return None
+    ok = np.zeros(len(pt), bool)
+    T = np.concatenate([v[f] for v, f in parts])
+    lo, hi = T.min(1), T.max(1)
+    for i, p in enumerate(pt):
+        t = T[(lo[:, 0] <= p[0]) & (hi[:, 0] >= p[0]) & (lo[:, 1] <= p[1]) & (hi[:, 1] >= p[1]) & (lo[:, 2] <= p[2] + 24) & (hi[:, 2] >= p[2] - 100)]
+        if not len(t):
+            continue
+        a, b, c = t[:, 0], t[:, 1], t[:, 2]
+        d = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1])
+        keep = np.abs(d) > 1e-6
+        a, b, c, d = a[keep], b[keep], c[keep], d[keep]
+        u = ((b[:, 1] - c[:, 1]) * (p[0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (p[1] - c[:, 1])) / d
+        w = ((c[:, 1] - a[:, 1]) * (p[0] - c[:, 0]) + (a[:, 0] - c[:, 0]) * (p[1] - c[:, 1])) / d
+        z = u * a[:, 2] + w * b[:, 2] + (1 - u - w) * c[:, 2]
+        ok[i] = ((u > -1e-6) & (w > -1e-6) & (u + w < 1 + 1e-6) & (z <= p[2] + 24) & (z >= p[2] - 100)).any()
+    return float(ok.mean())
+
+
+def ghosts_convert(folder, out, only=None, extinction="preserve", zones=0, assets=True, log=print):
+    """a whole export folder: every map with a mesh and an entity list -> Zombies; operators, weapons, Cryptids, drill and hive -> checked
+    files with DDS pictures. What is missing is written down, never made up. -> the summary (also <out>/ghosts_import.json)"""
+    import mp_to_zm as Z
+    r = ghosts_folder(folder)
+    rep = ghosts_report(r)
+    os.makedirs(out, exist_ok=True)
+    todo = {m: p for m, p in r["maps"].items() if m.startswith("mp_") and (not only or m in only)}
+    res = {}
+    for m, p in sorted(todo.items()):
+        t0 = time.time()
+        try:
+            zm = Z.zm_name(m)
+            glb = ghosts_import(m, p, os.path.join(out, m, "source", "maps"), folder, log)
+            q = Z.scaffold_folder(os.path.dirname(glb), zm, os.path.join(out, m, "zombies"), zones=zones, mode=extinction, log=log)[2]
+            res[m] = {"name": zm, "result": q["report"]["result"], "failed": [x["check"] for x in q["report"]["rows"] if x["ok"] is False], "report": os.path.join(q["folder"], "tour_report.md"),
+                      "handoff": q["handoff"], "source": glb, "extinction": extinction if m.startswith("mp_alien_") else None}
+        except (SourceError, Z.PlanError) as e:
+            res[m] = {"result": "STOPPED", "why": str(e)}
+            log("%s: %s" % (m, e))
+        res[m]["seconds"] = round(time.time() - t0)
+    rep["zombies"] = res
+    if assets and any(rep["assets"].values()):
+        import bw_operator_rig as RIG
+        rep["rigs"] = RIG.port_ghosts(r, os.path.join(out, "assets"), log)
+    if not todo:
+        log("no Husky map (mp_*) is in %s yet" % folder)
+    with open(os.path.join(out, "ghosts_import.json"), "w", encoding="utf-8") as fh:
+        json.dump(rep, fh, indent=1)
+    return rep
 
 
 # ===================================================================================================== CLI
@@ -1433,7 +1874,27 @@ def main(argv=None):
     c.add_argument("--no-crop", action="store_true")
     c.add_argument("--mirror-y", action="store_true")
     c.add_argument("--blender", default="")
+    c.add_argument("--mode", default="copy", choices=["copy", "zm"], help="zm: make a Zombies map out of a Multiplayer / Extinction map")
+    c.add_argument("--entities", help="the map's entity list when it is not next to the mesh (map_ents text)")
+    c.add_argument("--extinction", default="preserve", choices=["preserve", "zombies"], help="with --mode zm on mp_alien_* maps: "
+                   "preserve keeps hive, drill, barrier and Cryptid anchors as data in entities.json; zombies leaves them out")
+    c.add_argument("--zones", type=int, default=0, help="with --mode zm: how many zones (default: by size)")
+    g = sub.add_parser("ghosts", help="a folder with Husky / Greyhound exports of Call of Duty: Ghosts")
+    g.add_argument("folder")
+    g.add_argument("--out", help="make the Zombies maps and the checked models here; without it the folder is only listed")
+    g.add_argument("--map", action="append", help="only this map (repeatable)")
+    g.add_argument("--extinction", default="preserve", choices=["preserve", "zombies"])
+    g.add_argument("--zones", type=int, default=0)
+    g.add_argument("--no-assets", action="store_true", help="maps only")
     a = ap.parse_args(argv)
+    if a.cmd == "ghosts":
+        try:
+            rep = ghosts_convert(a.folder, a.out, a.map, a.extinction, a.zones, not a.no_assets) if a.out else ghosts_report(ghosts_folder(a.folder))
+        except (SourceError, OSError, ValueError, struct.error, KeyError) as e:
+            print("ERROR: %s" % e)
+            return 1
+        print(json.dumps(rep, indent=1))
+        return 0 if all(q["result"] == "PASS" for q in rep.get("zombies", {}).values()) else 3
     if a.cmd == "tools":
         if a.json:
             print(json.dumps({k: {"label": v[0], "engine": v[1], "how": v[2], "pick": v[3]} for k, v in SOURCES.items()}, indent=1))
@@ -1447,7 +1908,8 @@ def main(argv=None):
         return 0 if r["source"] else 2
     try:
         r = convert(a.path, a.source, a.name, a.out, a.models, a.units, a.up, a.scale, a.keep_sky, a.min_prop,
-                    not a.no_markers, not a.no_crop, a.mirror_y, a.blender, a.model_units)
+                    not a.no_markers, not a.no_crop, a.mirror_y, a.blender, a.model_units, mode=a.mode, entities=a.entities,
+                    zones=a.zones, extinction=a.extinction)
     except (SourceError, OSError, ValueError, struct.error, KeyError) as e:
         print("ERROR: %s" % e)
         return 1
@@ -1457,6 +1919,10 @@ def main(argv=None):
     print("RESULT_UP=%s" % r["up"])
     print("RESULT_GROUND=%s" % r.get("ground_plane", "auto"))
     print("RESULT_SOURCE=%s" % r["source"])
+    if r.get("zombies"):
+        print("RESULT_NAME=%s" % r["zombies"]["name"])
+        print("RESULT_TOUR=%s" % r["zombies"]["tour"])
+        print("RESULT_REPORT=%s" % r["zombies"]["report"])
     return 0
 
 

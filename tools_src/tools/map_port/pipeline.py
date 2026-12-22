@@ -90,6 +90,8 @@ def catalog(E):
             state = 'not out of BO3'
         out.append({'map': n, 'title': C.TITLES.get(n, n), 'way': 'known' if n in have and n not in ours else 'new', 'state': state,
                     'packs': Z.installed_for(E.mods, n)})
+    for n in sorted(C.multiplayer(E)):
+        out.append({'map': n, 'title': n[3:].replace('_', ' ').title() + ' (multiplayer)', 'way': 'new', 'state': 'multiplayer map, becomes a Zombies map', 'packs': []})
     return out
 
 
@@ -116,7 +118,7 @@ def _new_part(E, name, M, old):
     """the script text of a new map with the next free number, fitted to the installed engine"""
     i = max(gsc.maps_in(old).values(), default=-1) + 1
     arity = len(gsc.functions(old)['bw_kib_wallfrag']['params'])
-    return gsc.map_text(name, i, V.read(M['data']), M['recipe'], M['coll_folder'], M['cells'], arity, E.tools)
+    return gate.open_starts(E, gsc.map_text(name, i, V.read(M['data']), M['recipe'], M['coll_folder'], M['cells'], arity, E.tools))[0]
 
 
 def packs_in_kronos(E, name):
@@ -137,13 +139,17 @@ def _need_kronos(E):
         raise Stop('The mod stock_mod_zones is not in Kronos; without it BO7 loads no zone of ours.')
 
 
-def run(E, name, log=print, confirm=None, step=None, runner=None, rebuild=False):
+def run(E, name, log=print, confirm=None, step=None, runner=None, rebuild=False, mode='preserve'):
     """All the way to the package; with confirm (a question to the person at the PC) also into Kronos. -> report"""
     R = runner or Run(E, name, log, step)
     V.full_speed()
-    if not gsc.NAME.match(name):
+    if not gsc.NAME.match(name) and not re.match(r'^mp_[a-z0-9_]+$', name):
         raise Stop('%r is no map name (like zm_asylum).' % name)
     try:
+        if name.startswith('mp_'):
+            R.log('== Multiplayer map to Zombies map')
+            R.name = name = C.from_multiplayer(E, name, R.log, rebuild, mode)
+            R.work = C.work_of(E, name)
         _run(R, confirm, rebuild)
     except Stop as e:
         R.report('stopped', str(e))
@@ -188,8 +194,11 @@ def _run(R, confirm, rebuild):
             R.work = C.set_aside(E, name, R.work, bad, log)
         if C.offline_missing(E, name, R.work) or rebuild:
             C.offline(E, name, R.work, log, lambda: R.stop_after)
-            return 'made in ' + R.work
-        return 'there already in ' + R.work
+            text = 'made in ' + R.work
+        else:
+            text = 'there already in ' + R.work
+        did = C.finish_floor(E, name, R.work, log)
+        return text + (' (%s)' % did if did else '')
     R.stage('convert', conv)
 
     def tour():
@@ -318,6 +327,12 @@ def _run(R, confirm, rebuild):
             if has_floor:                     # the best floor measured so far: The Giant 574 of 611, the others 97 % and more
                 more, F['floor'] = gate.stands(E, S['part'], os.path.join(S['dirs'][S['floor']], 'mod.ff'), .93)
                 rows += more
+                w = os.path.join(C.BUILT_BEFORE, '_own', name)
+                o, c = gate.vec(S['part'], 'bw_kib_o'), gate.vec(S['part'], 'bw_m_c')
+                sol = V.jread(os.path.join(w, 'solid.json'))
+                if sol and o and c:
+                    more, F['gaps'] = gate.falls(E, os.path.join(S['dirs'][S['floor']], 'mod.ff'), sol, [a - b for a, b in zip(o, c)], V.jread(os.path.join(w, 'recipe.json')), must=False)
+                    rows += more
             more, F['walk'] = gate.walk(E, S['part'])
             for q in more:
                 q['must'] = False
@@ -328,6 +343,8 @@ def _run(R, confirm, rebuild):
             ok &= R.add(rows + gate.names(E, S['dirs']))
             ok &= R.add(gate.frame(S['part'], M['at']))
             rows, F['floor'] = gate.stands(E, S['part'], os.path.join(M['collision'], 'mod.ff'), .98)
+            ok &= R.add(rows)
+            rows, F['gaps'] = gate.falls(E, os.path.join(M['collision'], 'mod.ff'), V.jread(C.own(R.work, name, 'solid.json')), M['at'], M['recipe'])
             ok &= R.add(rows)
             rows, F['walk'] = gate.walk(E, S['part'])
             ok &= R.add(rows)
@@ -353,7 +370,7 @@ def _run(R, confirm, rebuild):
     def package():
         dst = os.path.join(R.work, 'one_click', 'package_' + V.stamp())
         dirs = {f: p for f, p in S['dirs'].items() if not V.within(p, E.mods)}
-        h = I.make(E, name, F['title'], dst, S['texts'], dirs, S['images'], S['switches'], R.rows, S.get('gscc'))
+        h = I.make(E, name, F['title'], dst, S['texts'], dirs, S['images'], S['switches'], R.rows, S.get('gscc'), packs=sorted(S['dirs']))
         I.verify(dst)
         F['package'] = dst
         return '%d files, checksums right: %s' % (len(h['files']), dst)

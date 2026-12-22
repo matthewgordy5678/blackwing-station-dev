@@ -3,6 +3,7 @@ r"""bw_one_click.py - one tool that takes a BO3 Zombies map into BO7 (Kronos). T
   py -3.12 tools\bw_one_click.py list                  every map and how far it is
   py -3.12 tools\bw_one_click.py run <map>             everything up to the checked package; at a keyboard it then asks to install
   py -3.12 tools\bw_one_click.py run <map> --stage     the same, but stops at the package
+  py -3.12 tools\bw_one_click.py run mp_combine         a multiplayer map: it becomes the Zombies map zm_combine first
   py -3.12 tools\bw_one_click.py install <package>     put a finished package into Kronos (asks first)
   py -3.12 tools\bw_one_click.py choose <map>          switch the mods so that this map is loaded (asks first)
   py -3.12 tools\bw_one_click.py undo <map>            take a map out again (asks first; deletes nothing)
@@ -54,6 +55,7 @@ def main(argv=None):
     r.add_argument('map')
     r.add_argument('--stage', action='store_true', help='stop at the package')
     r.add_argument('--rebuild', action='store_true', help='convert again, also when it was done')
+    r.add_argument('--extinction', choices=convert.MODES, default='preserve', help='Ghosts Extinction maps: keep hives, drill and Cryptid places (preserve), or a normal Zombies setup (zombies)')
     for n in ('choose', 'undo'):
         sub.add_parser(n).add_argument('map')
     sub.add_parser('install').add_argument('package')
@@ -69,7 +71,7 @@ def main(argv=None):
                 print('%-26s %-20s %-34s %s' % (m['map'], m['title'], m['state'], '%d packs in Kronos' % len(m['packs']) if m['packs'] else ''))
         elif a.do == 'run':
             here = not a.stage and sys.stdin and sys.stdin.isatty()
-            d = pipeline.run(E, a.map, confirm=ask if here else None, rebuild=a.rebuild)
+            d = pipeline.run(E, a.map, confirm=ask if here else None, rebuild=a.rebuild, mode=a.extinction)
             print('\n%s: %s' % (d['title'], d['state']))
             print('Package: %s' % d['facts']['package'])
             print('Not played yet: only a match in BO7 shows that the map works.')

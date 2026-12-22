@@ -82,6 +82,8 @@ def best_material(side, mat, own, tex, cap=1024):
     """-> (row, refs, note), or None for a see-through part (hair strands, lashes, threads): BO7 would draw it solid"""
     import bo3_map_room_to_ff as R
     m = side.mats.get(mat)
+    if R.undrawn(m, mat):
+        return None
     if m and os.environ.get("BW_EXPERIMENTAL_MATERIALS", "0") != "1" and (m.get("alpha") == "blend" or R.holes(side, m)[0] < 0.45):
         return None   # default opaque profile: caller notes "see-through, left out" (explicit, not silent); experimental mode keeps the part and its preserved meta
     if m and (side.img((m.get("albedo") or {}).get("path") or "-") or m.get("layers")):

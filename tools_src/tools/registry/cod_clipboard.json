@@ -21,6 +21,7 @@
   "supports_clipboard": true,
   "kronos_optional": true,
   "helpers": [
+    "bw_port_ui.py",
     "bw_paths.py",
     "tools\\cod_targets.py",
     "tools\\cod_clipboard.py",

@@ -114,7 +114,7 @@ def enclosed(body, p, codec, margin=MARGIN):
     """
     m = codec.matrix(body["rotation"])
     d = [(p[k] / codec.UNIT) - body["place"][k] for k in range(3)]
-    loc = [sum(m[j][k] * d[k] for k in range(3)) for j in range(3)]
+    loc = [sum(m[k][j] * d[k] for k in range(3)) for j in range(3)]
     hs = [h * s for h, s in zip(body["half_size"], body["scale"])]
     mh = margin / codec.UNIT
     return all(abs(loc[j]) <= hs[j] - mh for j in range(3))

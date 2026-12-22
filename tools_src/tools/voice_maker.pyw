@@ -175,6 +175,9 @@ class App:
         self.button(bar, "Build only", lambda: self.build_ops(install=False)).pack(side="left", padx=4)
         self.button(bar, "Build all packs", self.build_all).pack(side="left", padx=4)
         self.button(bar, "Build & install all 12", self.install_all).pack(side="left", padx=4)
+        if getattr(self.root, "_bw_page", False):              # a page of the Character Studio is less wide: two rows
+            bar = tk.Frame(bar.master, bg=BG)
+            bar.pack(fill="x", pady=(4, 0))
         self.button(bar, "Uninstall", self.uninstall).pack(side="left", padx=4)
         self.button(bar, "Sound budget", self.sound_budget).pack(side="left", padx=4)   # 12-01 sound_budget.scan
         self.button(bar, "Export coverage", self.export).pack(side="left", padx=4)
@@ -226,7 +229,7 @@ class App:
         self.ops_tree.bind("<<TreeviewSelect>>", self.on_op)
         tk.Label(left, text="White = BO7 lets you pick this operator.  Grey = a pack nobody hears (BO7 has no pick for it).",
                  bg=BG, fg=DIM, font=F(9), wraplength=520, justify="left").pack(anchor="w", pady=(4, 0))
-        pw.add(left, minsize=430, width=560)
+        pw.add(left, minsize=400, width=400 if getattr(self.root, "_bw_page", False) else 560)
 
         right = tk.Frame(pw, bg=BG)
         self.head = tk.Label(right, text="Pick an operator on the left", bg=BG, fg=FG, font=F(17, True), anchor="w")

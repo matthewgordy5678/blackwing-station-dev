@@ -112,7 +112,7 @@ except ImportError:  # noqa: BLE001 - timing is optional, never break a build
         def __call__(self, fn):
             return fn
 
-    def write_build_report(_path, _stages=None, _counts=None):
+    def write_build_report(_path, stages=None, counts=None):
         return None
 
     def reset_timings():

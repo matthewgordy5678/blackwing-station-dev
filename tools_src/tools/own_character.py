@@ -8,9 +8,15 @@ bones and goes into a BO7 zone (mod.ff) for Stock Mod Zones. Never a lookalike: 
   py -3.12 tools\own_character.py pack [--era X]                 only the zones (bw_own_chars_01 ...) out of everything that is made
   py -3.12 tools\own_character.py sheet                          the contact sheets
   py -3.12 tools\own_character.py script <idx | name> [...]      the GSC that puts a character on the player / shows them in a row
+  py -3.12 tools\own_character.py hero <idx | name> --out DIR [--map zm_sat_mantis] [--tag T] [--folder F] [--compile]
+        ONE hero for a live test (12-09, HERO-MODELS-405): zone + OWNER ONLY marks + anim-probe GSC + tester script + README +
+        SUMS in DIR.
+
+12-12: `coverage`, `list`, `make`, `pack`, `sheet` and `script` were promised by this header but had been dropped from the
+file; they are restored here on the functions that never left (heroes/convert_many/made/groups/zone/sheets/make_gsc).
 
 Big files go to E:\zm_bo7_custom_ff\_characters. Never starts the game, never installs. Offline proof only: a picture is not a live test."""
-import argparse, glob, json, math, os, re, shutil, struct, sys, time
+import argparse, collections, glob, json, math, os, re, shutil, struct, subprocess, sys, time
 import numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -397,8 +403,12 @@ def retarget(bones, skel):
     return rt
 
 
-def loose(bones, meshes):
-    """how much of the hands and feet lies far (over 30 cm) from the bone it hangs on: a body that never fitted its skeleton (0..1)"""
+def loose(bones, meshes, tol=30.0):
+    """how much of the hands and feet lies far from the bone it hangs on: a body that never fitted its skeleton (0..1)
+
+    `tol` is in cm and is scaled by the caller to the figure's own height: a fixed 30 cm is a fair line for a 185 cm
+    human and half the body of a 66 cm Yoda, which failed every small character by construction, not by bad geometry.
+    """
     at, far, all_ = {i: b for i, b in enumerate(bones) if re.match(r'j_(wrist|ankle|elbow|knee|head)(_|$)', b[0])}, 0, 0
     for m in meshes:
         wb, wv = m['wb'].reshape(len(m['vp']), -1), m['wv'].reshape(len(m['vp']), -1)
@@ -409,12 +419,12 @@ def loose(bones, meshes):
                 c = [q[2] for q in bones if q[0] == X.NEXT.get(b[0])] or [b[2]]
                 d = c[0] - b[2]
                 t = np.clip((v - b[2]) @ d / (d @ d + 1e-9), 0, 1)[:, None]
-                far += int((np.linalg.norm(v - b[2] - t * d, axis=1) > 30).sum())
+                far += int((np.linalg.norm(v - b[2] - t * d, axis=1) > tol).sum())
                 all_ += len(v)
     return far / all_ if all_ else 0.0
 
 
-def brick(bones, meshes, skel, k=1.35):
+def brick(bones, meshes, skel, k=1.35, why=None):
     """LEGO figures are 109 cm high and every part sits on one bone of a 180 cm man, far from its joint. The parts are put on BO7's joints: legs and
     body longer, arms and hands moved and turned, the head only bigger. The legs can bend. -> meshes that are already on BO7's stand, or None"""
     at7, at = {b['name']: np.array(b['wp'], float) for b in skel}, {b[0]: i for i, b in enumerate(bones)}
@@ -427,9 +437,15 @@ def brick(bones, meshes, skel, k=1.35):
         return v if len(v) else None
     legs, head, torso = part('j_hip_le', 'j_hip_ri'), part('j_head'), part('j_spine4')
     if legs is None or head is None or torso is None:
+        if why is not None:
+            missing = [n for n, v in (('legs (j_hip_le/ri)', legs), ('head (j_head)', head),
+                                      ('torso (j_spine4)', torso)) if v is None]
+            why['declined'] = 'no vertices weighted to ' + ', '.join(missing)
         return None
     hip, neck = float(np.percentile(legs[:, 2], 97)), float(np.percentile(torso[:, 2], 97))
     if not 8 < hip < neck - 5:
+        if why is not None:
+            why['declined'] = 'hips at z=%.1f, neck at z=%.1f: the figure is not a standing body' % (hip, neck)
         return None
     xc = float(np.median(torso[:, 0]))
     hip7, neck7, new, i7 = 97.0, float(at7['j_neck'][2]) - 3, [], {b['name']: i for i, b in enumerate(skel)}
@@ -475,6 +491,8 @@ def brick(bones, meshes, skel, k=1.35):
                     wb[q, :2] = i7['j_shoulder_' + s], i7['j_elbow_' + s]
                     wv[q, 0], wv[q, 1] = 1 - t, t
         new.append(dict(m, vp=p, vn=n, on_bo7=(wb, wv)))
+    if why is not None:
+        why['repaired'] = 'parts moved onto BO7 joints (k=%.2f, hip %.1f -> 97.0, neck %.1f -> %.1f)' % (k, hip, neck, neck7)
     return new
 
 
@@ -482,10 +500,13 @@ def brick(bones, meshes, skel, k=1.35):
 FLAT = {'n': (128, 128, 255, 255), 'g': (72, 72, 72, 255), 'o': (255, 255, 255, 255)}
 
 
-def flat(tex, k):
-    p = os.path.join(tex, 'bw_flat_%s.png' % k)
+def flat(tex, k, size=(16, 16)):
+    """one flat picture per kind and size. 12-09 (Claude 2, HERO-MODELS-403): the linker refuses a material whose normal map
+    is not the size of its colour map ([BO7_TEXTURE_SIZE]), so a flat goes in at the colour map's size; 16x16 keeps its old name"""
+    size = (int(size[0]), int(size[1]))
+    p = os.path.join(tex, 'bw_flat_%s.png' % k if size == (16, 16) else 'bw_flat_%s_%dx%d.png' % (k, size[0], size[1]))
     if not os.path.isfile(p):
-        Image.new('RGBA', (16, 16), FLAT[k]).save(p)
+        Image.new('RGBA', size, FLAT[k]).save(p)
     return p
 
 
@@ -500,19 +521,24 @@ def material(book, name, own, tex, cap=PIC):
     col = C._rgba(c) if c else Image.new('RGBA', (16, 16), (120, 120, 120, 255))
     k = min(1, cap / max(col.size))
     size = tuple(C._pow2_floor(max(4, round(x * k)), cap) for x in col.size)
-    col = (col if col.size == size else col.resize(size, Image.LANCZOS)).convert('RGB')
+    col = col if col.size == size else col.resize(size, Image.LANCZOS)   # RGBA: source alpha kept (batch5)
     q = {x: book.picture((m or {}).get(y)) for x, y in (('n', 'normalMap'), ('g', 'glossMap'), ('o', 'occMap'), ('s', 'specColorMap'))}
-    if q['s']:                                                                 # BO3 keeps the colour of metal in its own picture
-        a = np.asarray(col, float) + 0.6 * np.asarray(C._rgba(q['s'], size).convert('RGB'), float)
-        col = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    if q['s']:                                                                 # BO3 keeps the colour of metal in its own picture; RGB only, alpha untouched
+        a = np.asarray(col, float).copy()
+        a[..., :3] = np.clip(a[..., :3] + 0.6 * np.asarray(C._rgba(q['s'], size).convert('RGB'), float), 0, 255)
+        col = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
     f = {'a': os.path.join(tex, own + '_col.png')}
-    col.convert('RGBA').save(f['a'])
+    col.save(f['a'])
     for x in 'ngo':
-        f[x] = os.path.join(tex, '%s_%s.png' % (own, x)) if q[x] else flat(tex, x)
+        f[x] = os.path.join(tex, '%s_%s.png' % (own, x)) if q[x] else flat(tex, x, size)
         if q[x]:
             C._rgba(q[x], size).save(f[x])
-    return ({'name': own, 'alpha': 'opaque', 'techset': C.TECHSET, 'albedo': {'path': f['a']}, 'normal': {'path': f['n'], 'encoding': 'xy'},
-             'roughness': {'path': f['g'], 'channel': 'r', 'invert': True}, 'occlusion': {'path': f['o'], 'channel': 'r'}}, {'albedo': f['a'], 'normal': f['n']}, note)
+    alpha_val, techset_val, src_meta = C.resolve_material_props(m if isinstance(m, dict) else None)   # batch5: the material m, not q (the normal/gloss/occ/spec picture dict, which never has alpha/emissive/techset)
+    mat_row = {'name': own, 'alpha': alpha_val, 'techset': techset_val, 'albedo': {'path': f['a']}, 'normal': {'path': f['n'], 'encoding': 'xy'},
+               'roughness': {'path': f['g'], 'channel': 'r', 'invert': True}, 'occlusion': {'path': f['o'], 'channel': 'r'}}
+    if src_meta is not None:
+        mat_row['source_material_meta'] = src_meta
+    return (mat_row, {'albedo': f['a'], 'normal': f['n']}, note)
 
 
 # ------------------------------------------------------------------------------------------------ one character
@@ -561,7 +587,31 @@ def load(h, book, src=None):
     return out
 
 
-def convert(h, book=None, log=print):
+def _apply_skin_repairs(wb, wv, faces, skel, repair_seams=False, repair_legs=False):
+    """Apply opt-in C97 weight-diffusion repairs (SPINE_CHAIN / LEG_PANEL) on BO7 skeleton weights."""
+    if not repair_seams and not repair_legs:
+        return wb, wv, []
+    import bw_character_skin_repairs as SR
+    n_verts = len(wb)
+    n_bones = len(skel)
+    bidx = {b['name']: i for i, b in enumerate(skel)}
+    W = np.zeros((n_verts, n_bones), dtype=float)
+    for k in range(wb.shape[1]):
+        np.add.at(W, (np.arange(n_verts), wb[:, k].astype(int)), wv[:, k].astype(float))
+    applied = []
+    if repair_seams:
+        ids = [bidx[nm] for nm in SR.SPINE_CHAIN if nm in bidx]
+        W, moved = SR.diffuse(W, faces, ids, iters=8)
+        applied.append('seams:%d' % moved)
+    if repair_legs:
+        ids = [bidx[nm] for nm in SR.LEG_PANEL if nm in bidx]
+        W, moved = SR.diffuse(W, faces, ids, iters=8)
+        applied.append('legs:%d' % moved)
+    wb2, wv2 = SR.top4(W)
+    return wb2.astype(wb.dtype), wv2.astype(wv.dtype), applied
+
+
+def convert(h, book=None, log=print, repair_seams=False, repair_legs=False):
     """the character with BO7's bones -> <out>\\made\\<slug>: cast, textures, character.json. Raises Missing / BadInput with one sentence"""
     book, skel = book or Book(), skeleton()
     src = source(h, book)
@@ -581,10 +631,19 @@ def convert(h, book=None, log=print):
             body = bones
         elif src['kind'] == 'game':
             X.put_on(body, bones, meshes)
-        off = max(off, loose(bones, meshes))
         if '(LEGO' in h['name'] or h['era'] == 'LEGO':
-            meshes = brick(bones, meshes, skel) or meshes
+            _why = {}
+            _fixed = brick(bones, meshes, skel, why=_why)
+            meshes = _fixed or meshes
+            notes.append('LEGO repair: ' + (_why.get('repaired') or _why.get('declined') or 'no reason reported'))
+        # measured on the mesh that is actually written: skip meshes already on BO7 skeleton (where source bones != BO7 bones)
+        _top = max((float(b[2][2]) for b in bones if len(b) > 2 and hasattr(b[2], '__len__')), default=72.8)
+        _tol = max(10.0, min(30.0, 30.0 * _top / 72.8))
+        _src_meshes = [m for m in meshes if 'on_bo7' not in m]
+        if _src_meshes:
+            off = max(off, loose(bones, _src_meshes, tol=_tol))
         rt = retarget(bones, skel)
+        repair_notes = []
         for m in meshes:
             if any(x in m['m'] for x in src.get('drop') or ()):
                 continue
@@ -603,9 +662,14 @@ def convert(h, book=None, log=print):
             p, n, wb, wv = (m['vp'], m['vn']) + m['on_bo7'] if 'on_bo7' in m else X.bind(m, rt)
             p, n = (p / CM).astype('f4'), n.astype('f4')
             f, _t = C.orient_faces(p, n, m['f'])
+            if repair_seams or repair_legs:
+                wb, wv, _rn = _apply_skin_repairs(wb, wv, f, skel, repair_seams=repair_seams, repair_legs=repair_legs)
+                repair_notes.extend(_rn)
             before.append((np.asarray(m['vp'], float) / CM, p.astype(float), f))
             for old, ff in C.split_surface(len(p), f):
-                surfs.append((p[old], n[old], np.asarray(m['u0'])[old].astype('f4'), ff, own, wb[old], wv[old]))
+                surfs.append((p[old], n[old], np.asarray(m['u0'])[old].astype('f4'), ff, own, wb[old], wv[old], C.cast_extras(m, old, tangent=False)))   # uv/colour layers kept; skinned tangents need the retarget rotation, not carried (see batch5 report)
+    if repair_seams or repair_legs:
+        notes.append('skinning repair (non-original; offline evidence only): ' + ', '.join(repair_notes[:6]))
     if src.get('note'):
         notes.insert(0, src['note'])
     if not surfs:
@@ -812,10 +876,11 @@ def groups(infos, pixels=PIXELS, most=MAX_IN_ZONE):
     return [g for g in out if g]
 
 
-def zone(folder, infos, maps=None, shown=None, log=print):
-    """the characters -> <zones>\<folder> (mod.ff + bw_models.json + characters.json)"""
+def zone(folder, infos, maps=None, shown=None, log=print, zones=None):
+    """the characters -> <zones>/<folder> (mod.ff + bw_models.json + characters.json)"""
     C.check_folder_name(folder)
-    work = os.path.join(ZONES, '_work_' + folder)
+    zones = zones or ZONES
+    work = os.path.join(zones, '_work_' + folder)
     shutil.rmtree(work, ignore_errors=True)
     tex = os.path.join(OUT, '_flat')
     os.makedirs(tex, exist_ok=True)
@@ -824,9 +889,11 @@ def zone(folder, infos, maps=None, shown=None, log=print):
     for i in infos:
         for r in i['rows']:
             r = json.loads(json.dumps(r))
+            with Image.open(r['albedo']['path']) as im:
+                size = im.size
             for k, x in (('normal', 'n'), ('roughness', 'g'), ('occlusion', 'o')):
-                if 'bw_flat_' in r[k]['path']:                                 # one flat picture for all
-                    r[k]['path'] = flat(tex, x)
+                if 'bw_flat_' in r[k]['path']:                                 # one flat picture per size (linker: same size as colour)
+                    r[k]['path'] = flat(tex, x, size)
             rows.append(r)
         models.append({'name': i['model'], 'source': ' + '.join(i['source']), 'cast': os.path.join(OUT, 'made', i['slug'], i['model'] + '.cast'), 'radius': i['radius'],
                        'placement': None, 'surfaces': i['surfaces'], 'verts': i['verts'], 'tris': i['tris'], 'turned': 0})
@@ -836,11 +903,481 @@ def zone(folder, infos, maps=None, shown=None, log=print):
         json.dump({'materials': rows}, f, indent=1)
     lk, z = C.linker_exe(), 'kmod_' + folder
     ff, _p = C.linker_build(lk, C.linker_profile(lk), z, side, models, os.path.join(work, 'build'), log)
-    mod, _g = C.write_mod(ZONES, folder, ff, z, models, {'gsc': 'none', 'name': shown or folder, 'author': 'Blackwing', 'zone_maps': maps or MAPS,
+    mod, _g = C.write_mod(zones, folder, ff, z, models, {'gsc': 'none', 'name': shown or folder, 'author': 'Blackwing', 'zone_maps': maps or MAPS,
                                                          'source_label': "the owner's BO3 project and BO3 install"}, notes, log=log)
     with open(os.path.join(mod, 'characters.json'), 'w', encoding='utf-8') as f:
         json.dump({'format': 'blackwing_own_characters/1', 'zone': z, 'live_tested': False,
                    'characters': [{k: i[k] for k in ('idx', 'name', 'slug', 'era', 'model', 'verts', 'height_inches')} for i in infos]}, f, indent=1)
-    shutil.copyfile(os.path.join(work, 'build', 'linker.log'), os.path.join(ZONES, folder + '.linker.log'))
+    shutil.copyfile(os.path.join(work, 'build', 'linker.log'), os.path.join(zones, folder + '.linker.log'))
     shutil.rmtree(work, ignore_errors=True)
     return mod
+
+
+# ------------------------------------------------------------------------------------------------ one hero for a live test
+# 12-09 HERO-MODELS-405 (Claude 2): the manual steps of HERO-MODELS-403 as one command. Builds a folder to REVIEW (staged), never
+# installs, never starts the game. The live run and the install stay owner-gated.
+HERO_PROBE_IN = os.path.join(HERE, 'own_character_hero_probe.gsc.in')
+PROBE_MOD, PROBE_GSC, PROBE_NAME = 'zz_blackwing_anim_probe', 'zm_blackwing_anim_probe.gsc', 'custom_scripts/zm_blackwing_anim_probe.gsc'
+PROBE_H1 = '// zm_blackwing_anim_probe.gsc - Blackwing ANIMATION PROBE (12-06, Claude).'
+PROBE_H2 = '// zm_blackwing_anim_probe.gsc - Blackwing ANIMATION PROBE (12-06, Claude; 12-09 + HERO-MODELS-{TAG} part, Claude 2).'
+TESTER = 'hybrid_anim_probe.json'
+MAP_LABEL = {'zm_sat_mantis': 'Paradox Junction'}
+
+
+def _sub(text, h, tag, zone_name, model):
+    ip = 'Star Wars' if is_star_wars(h) else 'third-party'
+    for a, b in (('{MODEL}', model), ('{ZONE}', zone_name), ('{TAG}', str(tag)), ('{IDX}', str(h['idx'])), ('{IP}', ip)):
+        text = text.replace(a, b)
+    return text
+
+
+def hero_probe_gsc(base, h, tag, zone_name, model):
+    """the installed anim probe + the hero block (a: 4 stock clips on the model, b: Route B on the host, restore of the old pick)"""
+    if PROBE_H1 not in base:
+        raise C.BadInput('the anim probe does not start with the 12-06 header line, so it is not the file this tool knows')
+    i = base.rstrip().rfind('}')
+    if i < 0 or 'bw_ap_main()' not in base:
+        raise C.BadInput('the anim probe has no bw_ap_main() to extend')
+    with open(HERO_PROBE_IN, encoding='utf-8', newline='') as f:
+        block = f.read()
+    head = base[:i].rstrip('\n') + '\n'
+    return head.replace(PROBE_H1, _sub(PROBE_H2, h, tag, zone_name, model), 1) + _sub(block, h, tag, zone_name, model)
+
+
+def hero_tester(base, tag, zone_name, model):
+    """the 12-06 anim-probe tester script + the hero waits, checks and screenshots (only for the map that script starts)"""
+    d = json.loads(base)
+    s, t, mp = d['steps'], str(tag), d['vars']['map']
+    if not s or s[-1].get('type') != 'close_game':
+        raise C.BadInput('the anim-probe tester script does not end with close_game')
+    d['name'] = 'hybrid_hero_probe_' + t
+    d['description'] = (
+        "HERO-MODELS-%s (Claude 2, staged): hybrid_anim_probe + the hero part. Same arm (autostart anim_probe, bwanim=1), same map (%s, %s). "
+        "After the 4 stock-rig clips: (a) the same 4 clips on %s (zone %s, OWNER ONLY), (b) Route B on the host via the hero dvars, third person. "
+        "Proof = bw_anim_st HERO%s lines + hero gsc line + screenshots. Needs zz_blackwing_anim_probe %s build + the zone installed (owner GO)."
+        " The probe puts the owner's old hero pick back 90 s after (b) or at game_ended; the script waits for that line before closing."
+        % (t, MAP_LABEL.get(mp, mp), mp, model, zone_name, t, t))
+    add = [
+        {"type": "wait_log", "regex": "bw_anim_st = HERO%s (a DONE|FAILED)" % t, "timeout": 60, "label": "hero part (a) finished"},
+        {"type": "screenshot", "name": "hero_a_poses"},
+        {"type": "check_log", "regex": "bw_anim_st = HERO%s a DONE %s: 4/4 clips started" % (t, model), "label": "(a) 4/4 stock clips started on the hero model"},
+        {"type": "wait", "s": 4},
+        {"type": "screenshot", "name": "hero_a_poses_later"},
+        {"type": "wait_log", "regex": "bw_anim_st = HERO%s b DONE" % t, "timeout": 60, "label": "hero part (b) finished"},
+        {"type": "screenshot", "name": "hero_b_third_person"},
+        {"type": "check_log", "regex": "hero gsc: BODY %s" % model, "label": "(b) hero script reports Route B body = our model"},
+        {"type": "check_log", "regex": "bw_anim_st = HERO%s b DONE host model now %s = OURS" % (t, model), "label": "(b) host model is ours"},
+        {"type": "wait", "s": 6},
+        {"type": "screenshot", "name": "hero_b_later"},
+        {"type": "check_log", "regex": "Com_ERROR", "expect": "absent", "label": "no Com_ERROR after the hero part"},
+        {"type": "wait_log", "regex": "bw_anim_st = HERO%s restored the old hero pick" % t, "timeout": 130,
+         "label": "old hero pick put back (Claude 10 review: the menu Lua saves hero dvars)"},
+        {"type": "wait", "s": 3},
+        {"type": "screenshot", "name": "hero_restored"},
+    ]
+    d['steps'] = s[:-1] + add + [s[-1]]
+    return d
+
+
+def mark_owner_only(mod, h, info, tag, zone_name, map_name):
+    """OWNER ONLY in mod.json (name, description, owner_only) and a README banner: these models are third-party IP"""
+    ip = 'Star Wars third-party' if is_star_wars(h) else 'third-party'
+    where = map_name + (' (%s)' % MAP_LABEL[map_name] if map_name in MAP_LABEL else '')
+    p = os.path.join(mod, 'mod.json')
+    with open(p, encoding='utf-8') as f:
+        m = json.load(f)
+    m['zone_maps'] = [map_name]
+    m['description'] = ("OWNER ONLY - never in a friends' zip or any public release (%s model; owner decision pending). "
+                        "HERO-MODELS-%s test zone: 1 model (%s, BO3 hero moved onto BO7's %d-bone human skeleton). "
+                        "Served by Stock Mod Zones as %s, only on %s. Visual only. Switch off after the test."
+                        % (ip, tag, info['model'], len(skeleton()), zone_name, where))
+    m['owner_only'] = True
+    with open(p, 'w', encoding='utf-8') as f:
+        json.dump(m, f, indent=4)
+    p = os.path.join(mod, 'README.md')
+    with open(p, encoding='utf-8') as f:
+        r = f.read()
+    r = ("# OWNER ONLY - HERO-MODELS-%s test zone (%s)\n\n"
+         "Never copy this folder into a friends' zip, a PLAYTEST folder, GitHub or the Workshop. %s; the owner decides later. "
+         "Loads only on %s. Switch it off after the test.\n\n"
+         % (tag, info['name'], 'Star Wars is third-party IP' if is_star_wars(h) else 'This model is third-party IP', where)) + r
+    with open(p, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(r)
+
+
+def _sums(out):
+    import hashlib
+    rows = []
+    for dp, dn, fn in os.walk(out):
+        dn[:] = sorted(d for d in dn if not d.endswith('_asm'))
+        for n in sorted(fn):
+            q = os.path.join(dp, n)
+            rel = os.path.relpath(q, out).replace('\\', '/')
+            if rel != 'SHA256SUMS.txt':
+                with open(q, 'rb') as f:
+                    rows.append('%s *./%s' % (hashlib.sha256(f.read()).hexdigest(), rel))
+    with open(os.path.join(out, 'SHA256SUMS.txt'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join(sorted(rows, key=lambda x: x.split('*', 1)[1])) + '\n')
+
+
+def hero_package(text, out, map_name='zm_sat_mantis', tag=None, folder=None, shown=None, mods=None, tester=None, log=print):
+    """one hero -> <out>: zone/<folder> (+ linker log), the probe GSC (+ base copies + diff), the tester script, README, SUMS.
+    Needs the character made (character.json). Never installs."""
+    import difflib
+    h = pick(text)
+    info = made(h)
+    if not info:
+        raise Missing('%s is not made yet (no %s): convert it first.' % (h['name'], os.path.join(home(h), 'character.json')))
+    tag = str(tag or h['idx'])
+    folder = folder or 'bw_hero_%s_%s' % (h['slug'][:24].strip('_'), tag)
+    zone_name = 'kmod_' + folder
+    if os.path.exists(out) and os.listdir(out):
+        raise C.BadInput('the output folder is not empty: ' + out)
+    zones = os.path.join(out, 'zone')
+    os.makedirs(zones)
+    mod = zone(folder, [info], maps=[map_name], shown=shown or 'HERO PROBE %s %s (OWNER ONLY)' % (tag, info['name']), log=log, zones=zones)
+    mark_owner_only(mod, h, info, tag, zone_name, map_name)
+    mods = mods or bw_paths.kronos_mods()
+    src = os.path.join(mods, PROBE_MOD, 'scripts')
+    base = os.path.join(out, 'base')
+    os.makedirs(base)
+    for a, b in ((os.path.join(src, PROBE_GSC), PROBE_GSC), (os.path.join(src, 'compiled', PROBE_GSC + 'c'), PROBE_GSC + 'c'),
+                 (os.path.join(mods, PROBE_MOD, 'mod.json'), 'mod.json')):
+        shutil.copyfile(a, os.path.join(base, b))
+    with open(os.path.join(base, PROBE_GSC), encoding='utf-8', newline='') as f:
+        old = f.read()
+    new = hero_probe_gsc(old, h, tag, zone_name, info['model'])
+    with open(os.path.join(out, PROBE_GSC), 'w', encoding='utf-8', newline='') as f:
+        f.write(new)
+    with open(os.path.join(out, 'probe.diff'), 'w', encoding='utf-8', newline='') as f:
+        f.writelines(difflib.unified_diff(old.splitlines(True), new.splitlines(True), 'base/' + PROBE_GSC, PROBE_GSC))
+    tester = tester or os.path.join(os.path.dirname(HERE), 'data', 'autotest', TESTER)
+    with open(tester, encoding='utf-8') as f:
+        t = json.load(f)
+    tp = None
+    if t.get('vars', {}).get('map') == map_name:
+        tp = os.path.join(out, 'hybrid_hero_probe_%s.json' % tag)
+        with open(tester, encoding='utf-8') as f:
+            d = hero_tester(f.read(), tag, zone_name, info['model'])
+        with open(tp, 'w', encoding='utf-8', newline='\r\n') as f:
+            json.dump(d, f, indent=1)
+    else:
+        log('no tester script: the anim-probe tester starts %s, not %s (write that one by hand)' % (t.get('vars', {}).get('map'), map_name))
+    summary = {'format': 'blackwing_hero_package/1', 'idx': h['idx'], 'name': info['name'], 'model': info['model'], 'zone': zone_name,
+               'map': map_name, 'tag': tag, 'owner_only': True, 'probe_compile_name': PROBE_NAME, 'live_tested': False,
+               'tester': os.path.basename(tp) if tp else None}
+    with open(os.path.join(out, 'hero_package.json'), 'w', encoding='utf-8') as f:
+        json.dump(summary, f, indent=1)
+    with open(os.path.join(out, 'README.md'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('# OWNER ONLY - hero test package %s: %s (made by own_character.py hero)\n\n'
+                'Never put this folder or its zone into a friends\' zip, the PLAYTEST folder, GitHub or the Workshop.\n\n'
+                '- zone: `zone/%s/` (`%s`, model `%s`), loads only on %s.\n'
+                '- probe: `%s` = the installed %s + the hero block (compile name `%s`); `base/` = the installed files; `probe.diff`.\n'
+                '- tester: %s\n'
+                '- Not compiled unless `c/` exists (`own_character.py hero ... --compile`, under bw_acts_lock).\n'
+                '- Hybrid/SMZ only: native stays RED. Install and live run: owner GO only (see HERO-MODELS-403 README for the steps).\n'
+                % (tag, info['name'], folder, zone_name, info['model'], map_name, PROBE_GSC, PROBE_MOD, PROBE_NAME,
+                   '`%s`' % os.path.basename(tp) if tp else 'none for this map'))
+    _sums(out)
+    return summary
+
+
+def compile_probe(out):
+    """acts gscc (+ gscd GetZero check) of <out>/base and <out>/<probe>; run ONLY under tools/bw_acts_lock.py with BO7 closed"""
+    import hashlib, subprocess
+    nowin = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+    if 'cod25-cod.exe' in subprocess.run(['tasklist', '/NH'], capture_output=True, text=True, creationflags=nowin).stdout.lower():
+        raise C.BadInput('refused: BO7 is running')
+    acts = bw_paths.acts()
+
+    def run(args):
+        r = subprocess.run([acts, '-t'] + args, cwd=os.path.dirname(acts), capture_output=True, text=True, timeout=900, creationflags=nowin)
+        return r.returncode, (r.stdout + r.stderr)[-600:]
+
+    def sha(p):
+        with open(p, 'rb') as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    res, ok = {}, True
+    for tag, src in (('base', os.path.join(out, 'base', PROBE_GSC)), ('new', os.path.join(out, PROBE_GSC))):
+        b = os.path.join(out, 'c', tag, PROBE_GSC[:-4])
+        os.makedirs(os.path.dirname(b), exist_ok=True)
+        rc, tail = run(['gscc', '-g', 'bo7', '-p', 'bo7', '--name', PROBE_NAME, '-o', b, src])
+        r = {'src_sha256': sha(src), 'gscc_rc': rc, 'gscc_tail': tail}
+        g = b + '.gscc'
+        if os.path.isfile(g):
+            r['gscc_sha256'], r['gscc_bytes'] = sha(g), os.path.getsize(g)
+            rc2, _t = run(['gscd', '-a', '-o', b + '_asm', g])
+            n = z = 0
+            for dp, _d, fs in os.walk(b + '_asm'):
+                for fn in fs:
+                    n += 1
+                    with open(os.path.join(dp, fn), 'rb') as f:
+                        z += len(re.findall(rb'\bGetZero\b', f.read()))
+            r.update(gscd_rc=rc2, asm_files=n, getzero=z)
+        res[tag] = r
+        ok = ok and rc == 0 and r.get('getzero') == 0 and 'gscc_sha256' in r
+    res['installed_gscc_sha256'] = sha(os.path.join(out, 'base', PROBE_GSC + 'c'))
+    res['base_reproduces_installed'] = res['base'].get('gscc_sha256') == res['installed_gscc_sha256']
+    res['ok'] = ok and res['base_reproduces_installed']
+    with open(os.path.join(out, 'compile.json'), 'w', encoding='utf-8') as f:
+        json.dump(res, f, indent=1)
+    _sums(out)
+    return res
+
+
+# ------------------------------------------------------------------------------------------------ commands (restored 12-12)
+# These were promised by the header from 12-04 and the code behind them had been dropped from this file. They are written
+# again on the functions that never left: heroes/pick/convert_many/made/groups/zone/sheets/make_gsc. Nothing here installs
+# into the game, starts BO7 or writes into cod25: `make` and `pack` build mod folders under ZONES, the install stays a
+# separate, owner-gated step.
+COV_JSON = os.path.join(DATA, 'one_button_coverage.json')
+COV_MD = os.path.join(DATA, 'one_button_coverage.md')
+
+
+def coverage(book=None, log=print):
+    """where every character's ORIGINAL model is, and whether it can be made -> data\\characters\\one_button_coverage.json + .md"""
+    book = book or Book()
+    rows, tally, made_n = [], collections.Counter(), 0
+    for h in heroes():
+        s = source(h, book)
+        j = made(h)
+        pic = picture_path(h)
+        made_n += 1 if j else 0
+        tally[s['kind']] += 1
+        rows.append({'idx': h['idx'], 'name': h['name'], 'slug': h['slug'], 'era': h['era'], 'bo3_id': h['bo3_id'],
+                     'star_wars': is_star_wars(h), 'source_kind': s['kind'],
+                     'source': ' + '.join(os.path.basename(x) for x in s['names']),
+                     'parts': [os.path.basename(x) for x in s['parts']], 'why': s['why'],
+                     'made': bool(j), 'model': (j or {}).get('model'), 'verts': (j or {}).get('verts'),
+                     'pixels': (j or {}).get('pixels'), 'height_inches': (j or {}).get('height_inches'),
+                     'stretch_rest': (j or {}).get('stretch_rest'), 'stretch_pose': (j or {}).get('stretch_pose'),
+                     'picture': os.path.basename(pic) if os.path.isfile(pic) else None})
+    os.makedirs(DATA, exist_ok=True)
+    with open(COV_JSON, 'w', encoding='utf-8') as f:
+        json.dump({'format': 'blackwing_one_button_coverage/1', 'made': made_n, 'characters': rows}, f, indent=1)
+    sw = [r for r in rows if r['star_wars']]
+    L = ['# One button coverage: where every character\'s original model is', '',
+         '%d characters, **%d made**, %d Star Wars.' % (len(rows), made_n, len(sw)), '',
+         'Source kinds: ' + ', '.join('%s %d' % (k, v) for k, v in sorted(tally.items())) + '.', '',
+         '| idx | name | source | model found | made | model | verts |', '|---|---|---|---|---|---|---|']
+    for r in rows:
+        L.append('| %d | %s | %s | %s | %s | %s | %s |' % (
+            r['idx'], r['name'], r['source_kind'], r['source'] or '-', 'yes' if r['made'] else 'no',
+            r['model'] or '-', r['verts'] or '-'))
+    with open(COV_MD, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(L) + '\n')
+    log('%d characters: %d made, %d Star Wars | sources: %s' % (
+        len(rows), made_n, len(sw), ', '.join('%s %d' % (k, v) for k, v in sorted(tally.items()))))
+    log('wrote %s and %s' % (COV_JSON, COV_MD))
+    return rows
+
+
+def cmd_list(era=None, log=print):
+    """idx, name, source, made or not, its zone"""
+    zones = {}
+    for dp, _dn, fn in os.walk(ZONES):
+        if 'characters.json' in fn and os.path.basename(dp) != '_characters':
+            try:
+                with open(os.path.join(dp, 'characters.json'), encoding='utf-8') as f:
+                    for c in json.load(f).get('characters', []):
+                        zones[c['idx']] = os.path.basename(dp)
+            except (OSError, ValueError):
+                continue
+    rows = [h for h in heroes() if not era or era.upper() in h['era'].upper()]
+    n = 0
+    for h in rows:
+        j = made(h)
+        n += 1 if j else 0
+        log('%-4d %-38s %-24s %-7s %s' % (h['idx'], h['name'], h['era'], 'made' if j else '-',
+                                          zones.get(h['idx'], (j or {}).get('model') or '')))
+    log('%d characters, %d made, %d in a built zone' % (len(rows), n, len(zones)))
+    return rows
+
+
+def cmd_make(what, workers=3, again=False, build_zone=True, log=print):
+    """convert + picture one character, or all Star Wars / all characters, then (unless --no-zone) pack them"""
+    if what in ('all', 'all-star-wars'):
+        rows = [h for h in heroes() if what == 'all' or is_star_wars(h)]
+    else:
+        rows = [pick(what)]
+    log('%d character(s) to make (workers %d)%s' % (len(rows), workers, ', again' if again else ''))
+    got, bad = convert_many(rows, again=again, workers=workers, log=log)
+    log('made %d of %d' % (len(got), len(rows)))
+    for idx, why in sorted(bad.items()):
+        log('  not made %d: %s' % (idx, why))
+    if build_zone and got:
+        if len(got) == 1:
+            j = made(got[0])
+            mod = zone(MY, [j], maps=MAPS, shown='MY CHARACTERS', log=log)
+            log('zone: %s' % mod)
+        else:
+            cmd_pack(who=[h['idx'] for h in got], log=log)
+    return got, bad
+
+
+def cmd_pack(era=None, who=None, maps=None, most=MAX_IN_ZONE, pixels=PIXELS, dry=False, log=print, tag=None):
+    """only the zones (bw_own_chars_01 ...) out of everything that is made"""
+    infos = []
+    for h in heroes():
+        if era and era.upper() not in h['era'].upper():
+            continue
+        if who and h['idx'] not in who:
+            continue
+        j = made(h)
+        if j:
+            infos.append(j)
+    infos.sort(key=lambda i: i['idx'])
+    if not infos:
+        raise Missing('nothing is made yet: run `make all-star-wars` first.')
+    gs = groups(infos, pixels=pixels, most=most)
+    total = sum(i['pixels'] for i in infos)
+    log('%d made characters, %d pixels, %d zone(s) of at most %d models / %.0fM pixels'
+        % (len(infos), total, len(gs), most, pixels / 1e6))
+    if dry:
+        for k, g in enumerate(gs, 1):
+            log('  %s%02d: %d models, %.1fM pixels, %d verts' % (
+                PACK, k, len(g), sum(i['pixels'] for i in g) / 1e6, sum(i['verts'] for i in g)))
+        return []
+    out = []
+    family = ('%s_%s' % (PACK.rstrip('_'), tag)) if tag else PACK      # bw_own_chars_loose_01 ... for a tagged run
+    for k, g in enumerate(gs, 1):
+        folder = '%s%02d' % (family, k)
+        log('== %s: %d model(s), %.1fM pixels' % (folder, len(g), sum(i['pixels'] for i in g) / 1e6))
+        out.append(zone(folder, g, maps=maps or MAPS,
+                        shown='BLACKWING %sCHARACTERS %02d (%d-%d)' % (
+                            (tag.upper() + ' ') if tag else '', k, g[0]['idx'], g[-1]['idx']), log=log))
+    return out
+
+
+def cmd_sheet(log=print):
+    out = sheets()
+    log('%d contact sheet(s) in %s' % (len(out), OUT))
+    return out
+
+
+def cmd_script(who, mode='preview', out=None, map_name=None, compile_it=False, log=print):
+    """the GSC that puts a character on the player / shows them in a row: built from the zone's own bw_models.json
+
+    --compile matters: Kronos loads scripts\\compiled\\<name>.gscc and ignores a .gsc that has no .gscc beside it, so a
+    script written but not compiled is inert in game (that trap has already cost this project one false conclusion)."""
+    model = 'bw_ch_' + pick(who)['slug']
+    for dp, _dn, fn in os.walk(ZONES):
+        if 'bw_models.json' not in fn:
+            continue
+        with open(os.path.join(dp, 'bw_models.json'), encoding='utf-8') as f:
+            bm = json.load(f)
+        if any(m['name'] == model for m in bm.get('models', [])):
+            folder = os.path.basename(dp)
+            text = C.make_gsc(folder, bm['zone'], bm['models'], mode, map_name)
+            dst = out or os.path.join(dp, 'scripts', 'zm_bwff_%s_%s.gsc' % (C._gsc_id(folder), mode))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(text)
+            log('%s is in the zone %s (%s): wrote %s' % (model, bm['zone'], folder, dst))
+            if compile_it:
+                cc = compile_mod_script(dst, log=log)
+                log('compiled  : %s (%d bytes)' % (cc, os.path.getsize(cc)))
+            return dst
+    raise Missing('%s is not in any built zone yet: run `make` or `pack` first.' % model)
+
+
+def compile_mod_script(gsc, acts=None, log=print):
+    """compile one mod script to scripts\\compiled\\<name>.gscc with the exact line Kronos runs. BO7 must be CLOSED.
+
+    Kronos only takes a *.gscc, or a *.gsc with no same-name .gscc. Compiling is therefore not optional for a script
+    that has to be in effect.
+    """
+    acts = acts or os.path.join(bw_paths.kronos(), 'tools', 'acts.exe')
+    if not os.path.isfile(acts):
+        raise Missing('acts.exe was not found at %s, so the script cannot be compiled' % acts)
+    script_dir = os.path.dirname(os.path.abspath(gsc))
+    stem = os.path.splitext(os.path.basename(gsc))[0]
+    compiled = os.path.join(script_dir, 'compiled')
+    os.makedirs(compiled, exist_ok=True)
+    base = os.path.join(compiled, stem)
+    r = C._run_locked([acts, 'gscc', gsc, '-o', base, '-g', 'bo7', '-p', 'bo7', '--name',
+                        'custom_scripts/%s.gsc' % stem], capture_output=True, text=True, errors='replace')
+    out = ((r.stdout or '') + (r.stderr or '')).strip()
+    if r.returncode != 0 or not os.path.isfile(base + '.gscc'):
+        raise Missing('acts could not compile %s (exit %d): %s' % (os.path.basename(gsc), r.returncode, out[-600:]))
+    return base + '.gscc'
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description='own_character.py: the owner\'s own characters -> BO7 zones (never installs, never starts the game)')
+    sp = ap.add_subparsers(dest='cmd', required=True)
+    a = sp.add_parser('hero', help='one hero -> a review folder (zone, OWNER ONLY marks, probe GSC, tester, README, SUMS)')
+    a.add_argument('who')
+    a.add_argument('--out', required=True)
+    a.add_argument('--map', default='zm_sat_mantis')
+    a.add_argument('--tag')
+    a.add_argument('--folder')
+    a.add_argument('--shown')
+    a.add_argument('--mods', help='the Kronos mods folder to read the installed anim probe from (default: bw_paths)')
+    a.add_argument('--compile', action='store_true', help='then compile the probe under tools/bw_acts_lock.py (BO7 must be closed)')
+    c = sp.add_parser('compile-probe', help='(used by hero --compile, inside the acts lock)')
+    c.add_argument('out')
+    v = sp.add_parser('coverage', help="where every character's model is (data\\characters\\one_button_coverage.json + .md)")
+    v.set_defaults(func=lambda _x: cmd_coverage_quiet())
+    li = sp.add_parser('list', help='idx, name, source, made or not, its zone')
+    li.add_argument('--era', help='only one era, e.g. "CLONE WARS"')
+    mk = sp.add_parser('make', help='convert + picture a character, or all Star Wars / all, then pack them')
+    mk.add_argument('who', nargs='?', default='all-star-wars', help='an idx, a name, all-star-wars or all (default all-star-wars)')
+    mk.add_argument('--workers', type=int, default=3)
+    mk.add_argument('--again', action='store_true', help='rebuild characters that are already made')
+    mk.add_argument('--no-zone', action='store_true', help='only convert and draw pictures; build no zone')
+    pk = sp.add_parser('pack', help='only the zones (bw_own_chars_01 ...) out of everything that is made')
+    pk.add_argument('--era')
+    pk.add_argument('--most', type=int, default=MAX_IN_ZONE, help='most models in one zone (default %d)' % MAX_IN_ZONE)
+    pk.add_argument('--pixels', type=float, default=PIXELS, help='pixel budget of one zone (default %.0fM)' % (PIXELS / 1e6))
+    pk.add_argument('--dry', action='store_true', help='say how it would split, build nothing')
+    sh = sp.add_parser('sheet', help='the contact sheets')
+    sh.set_defaults(func=lambda _x: cmd_sheet())
+    sc = sp.add_parser('script', help='the GSC that shows a character (preview row) or places them (placement)')
+    sc.add_argument('who')
+    sc.add_argument('--mode', default='preview', choices=('preview', 'placement'))
+    sc.add_argument('--out')
+    sc.add_argument('--map', dest='map_name')
+    sc.add_argument('--compile', action='store_true', help='then compile it to scripts\\compiled\\<name>.gscc (BO7 closed)')
+    x = ap.parse_args(argv)
+    try:
+        if x.cmd == 'hero':
+            print(json.dumps(hero_package(x.who, x.out, x.map, x.tag, x.folder, x.shown, x.mods), indent=1))
+            if x.compile:
+                import subprocess
+                r = subprocess.run([sys.executable, os.path.join(HERE, 'bw_acts_lock.py'), 'run', '--task', 'own_character hero compile ' + x.out,
+                                    '--', sys.executable, os.path.abspath(__file__), 'compile-probe', x.out])
+                return r.returncode
+            return 0
+        if x.cmd == 'compile-probe':
+            r = compile_probe(x.out)
+            print(json.dumps({k: ({q: v.get(q) for q in ('gscc_rc', 'gscc_sha256', 'gscc_bytes', 'getzero')} if isinstance(v, dict) else v)
+                              for k, v in r.items()}))
+            return 0 if r['ok'] else 1
+        if x.cmd == 'list':
+            cmd_list(x.era)
+        elif x.cmd == 'make':
+            cmd_make(x.who, workers=x.workers, again=x.again, build_zone=not x.no_zone)
+        elif x.cmd == 'pack':
+            cmd_pack(era=x.era, most=x.most, pixels=x.pixels, dry=x.dry)
+        elif x.cmd == 'script':
+            cmd_script(x.who, mode=x.mode, out=x.out, map_name=x.map_name, compile_it=x.compile)
+        else:
+            getattr(x, 'func', lambda _x: 1)(x)
+        return 0
+    except (Missing, C.BadInput) as e:
+        print('refused: %s' % e)
+        return 2
+
+
+def cmd_coverage_quiet():
+    try:
+        coverage()
+    except Missing as e:
+        print('refused: %s' % e)
+        return 2
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

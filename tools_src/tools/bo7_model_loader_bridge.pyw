@@ -1,21 +1,30 @@
 """Offline BO7 model-loader bridge preflight. It never installs or launches anything."""
 from __future__ import annotations
-if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py)
     try:
         import bw_paths
         __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
         import bw_ui
         bw_ui.install()
-    except Exception:  # noqa: BLE001 - the tool also works without it
+    except Exception:  # noqa: BLE001 - tried again at the end of this file
         pass
 
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
+import sys
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog
 from zipfile import ZipFile
+
+HERE = str(Path(__file__).resolve().parent)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import bw_port_ui as P  # noqa: E402
+from bw_port_ui import Head, plain  # noqa: E402
+import bw_ui as U  # noqa: E402
 
 
 CONTRACT_KIND = "blackwing_supported_bo7_model_loader"
@@ -167,30 +176,111 @@ def cli():
 class App:
     def __init__(self, root):
         self.root = root
+        root.app = self
         root.title("BO7 Model Loader Bridge — dry run")
-        root.geometry("720x500")
-        root.minsize(620, 420)
+        root.geometry("1060x%d" % min(740, root.winfo_screenheight() - 90))
+        root.minsize(860, 620)
+        root._bw_framed = True                      # it draws its own page head
         self.handoff = tk.StringVar()
         self.contract = tk.StringVar()
-        ttk.Label(root, text="Offline loader bridge preflight", font=("Segoe UI", 15, "bold")).pack(anchor="w", padx=16, pady=(16, 4))
-        ttk.Label(root, text="Checks the validated Harvest handoff and looks for a documented BO7 model-loader contract. It never installs or launches anything.", wraplength=670).pack(anchor="w", padx=16, pady=(0, 12))
-        self._picker(root, "Validated handoff ZIP", self.handoff, self.pick_handoff)
-        self._picker(root, "Optional supported-loader contract JSON", self.contract, self.pick_contract)
-        row = ttk.Frame(root); row.pack(fill="x", padx=16, pady=10)
-        ttk.Button(row, text="Run dry-run preflight", command=self.run).pack(side="left")
-        ttk.Button(row, text="Audit asset package", command=self.audit_package).pack(side="left", padx=5)
-        ttk.Button(row, text="Runtime plan", command=self.runtime_plan).pack(side="left", padx=5)
-        ttk.Button(row, text="Compare packages", command=self.compare_packages).pack(side="left", padx=5)
-        live = ttk.Frame(root); live.pack(fill="x", padx=16, pady=5)
+        self.report = None
+        head = root._bw_bar = Head(root, "Model Loader Check", "A dry run: is this model package complete, and is there a documented way to load it into BO7? "
+                                   "Nothing is installed or started.")
+        head.pack(fill="x")
+        U.watch_bo7(root, head)
+        self.page = b = tk.Frame(root, bg=U.BG)
+        b.pack(fill="both", expand=True, padx=26, pady=(10, 16))
+        side = tk.Frame(b, bg=U.BG, width=282)
+        side.pack(side="right", fill="y", padx=(16, 0))
+        side.pack_propagate(False)
+        left = tk.Frame(b, bg=U.BG)
+        left.pack(side="left", fill="both", expand=True)
+
+        for label, var, hint, need, cmd in (
+                ("Model package", self.handoff, "The checked handoff ZIP from Map Maker", True, self.pick_handoff),
+                ("Loader description", self.contract, "Optional: a .json that documents a real loader", False, self.pick_contract)):
+            s = P.Slot(left, label, var, hint, need=need)
+            s.browse = lambda _what, cmd=cmd: cmd()
+            s.pack(fill="x", pady=(0, 8))
+        self.hero = U.Hero(left, "Check the package", "", self.run)
+        self.hero.pack(fill="x", pady=(0, 8))
+        self.verdict = P.Verdict(left)
+        self.verdict.pack(fill="x", pady=(0, 6))
+        self.out = self.log = b.out = P.Out(left, "Report", "First every file of the package is compared with its checksum. Then the check looks for a documented "
+                                            "loader that takes new models, materials and pictures without replacing the ones of the game.\n\n"
+                                            "Without a loader description the answer is: blocked. With one it stays a dry run: only a test in "
+                                            "the game proves that a model really loads.", height=5)
+        self.out.pack(fill="both", expand=True)
+
+        def group(title, *rows):
+            p = U.Panel(side, title, pad=14)
+            p.pack(fill="x", pady=(0, 10))
+            for text, cmd in rows:
+                last = U.Button(p.inside, text=text, kind="neutral", command=cmd)
+                last.pack(fill="x", pady=2)
+            return p.inside, last
+        self.save_b = group("Package check", ("Save the check ...", self.save_report))[1]
+        self.save_b.configure(state="disabled")
+        group("Asset folder", ("What is missing? ...", self.audit_package), ("Loading order ...", self.runtime_plan),
+              ("Compare two folders ...", self.compare_packages))
+        L = U.look_of(root)
         self.live_server = None
         self.live_thread = None
-        self.live_status = tk.StringVar(value="Local bridge stopped; native game disconnected")
-        ttk.Button(live, text="Start local bridge", command=self.start_bridge).pack(side="left")
-        ttk.Button(live, text="Stop bridge", command=self.stop_bridge).pack(side="left", padx=5)
-        ttk.Label(root, textvariable=self.live_status, wraplength=680).pack(anchor="w", padx=16)
+        box = U.Panel(side, "Local bridge", pad=14)
+        box.pack(fill="x")
+        self.live_status = tk.StringVar(value="")
+        self.live_light = tk.Label(box.inside, textvariable=self.live_status, bg=U.CARD, fg=U.DIM, font=L.font(9), justify="left", anchor="w", wraplength=244)
+        self.live_light.pack(fill="x", pady=(0, 8))
+        row = tk.Frame(box.inside, bg=U.CARD)
+        row.pack(fill="x")
+        self.start_b = U.Button(row, text="Start ...", kind="go", command=self.start_bridge)
+        self.stop_b = U.Button(row, text="Stop", kind="danger", command=self.stop_bridge)
+        for i, w in enumerate((self.start_b, self.stop_b)):
+            w.grid(row=0, column=i, sticky="ew", padx=(0, 4) if not i else (4, 0))
+            row.columnconfigure(i, weight=1, uniform="b")
+        self._live("")
         root.protocol("WM_DELETE_WINDOW", self.close)
-        self.log = tk.Text(root, height=15, wrap="word", state="disabled")
-        self.log.pack(fill="both", expand=True, padx=16, pady=(0, 16))
+        self.handoff.trace_add("write", lambda *_a: self._where())
+        self._where()
+
+    # ------------------------------------------------------------ helpers
+    def _where(self):
+        have = bool(self.handoff.get().strip())
+        busy = getattr(self.page, "_bw_job", False)
+        self.hero.set("Working ..." if busy else "Check the package", "dry run, reads only" if have else "choose the model package first", have and not busy)
+
+    def job(self, what, work, done):
+        """work() beside the window, then done(result) in it; a refusal is shown word for word"""
+        def end(res, exc):
+            self._where()
+            if exc is not None:
+                self.verdict.show("bad", what + ": refused", plain(exc))
+                self.out.say(f"REFUSED {what}: {exc}")
+            else:
+                done(res)
+        if P.run(self.page, lambda _say: work(), end):
+            self.verdict.show("run", what + " ...", "Reads only.")
+            self._where()
+        else:
+            self.verdict.show("run", "Something is still running", "Wait until it is done.")
+
+    def show(self, title, lines, report):
+        """a new report: a heading, the lines that matter, then every detail"""
+        self.out.clear()
+        self.out.say(title, "head")
+        for text, kind in lines:
+            self.out.say("  " + text, kind)
+        self.out.say(json.dumps(report, indent=2), "dim")
+        self.root.update_idletasks()
+        self.out.text.yview("1.0")
+
+    # ------------------------------------------------------- local bridge
+    def _live(self, address):
+        self.live_status.set("Runs on this PC only: " + address + "\nThe game is not connected." if address else
+                             "Stopped. Shows the state of an asset folder to other tools on this PC. The game is never connected.")
+        self.live_light.configure(fg=U.GOOD if address else U.DIM)
+        self.start_b.configure(state="disabled" if address else "normal")
+        self.stop_b.configure(state="normal" if address else "disabled")
 
     def start_bridge(self):
         if self.live_server is not None:
@@ -198,16 +288,19 @@ class App:
         folder = filedialog.askdirectory(parent=self.root, title="Select asset package for local bridge")
         if not folder:
             return
-        from runtime_bridge import make_server
         from threading import Thread
         try:
+            from runtime_bridge import make_server
             self.live_server = make_server(folder, 0, poll_interval=5)
             self.live_thread = Thread(target=self.live_server.serve_forever, daemon=True)
             self.live_thread.start()
-            self.live_status.set(f"Local bridge: http://127.0.0.1:{self.live_server.server_port}/status | Native game disconnected")
-        except OSError as exc:
+            address = f"http://127.0.0.1:{self.live_server.server_port}/status"
+            self._live(address)
+            self.verdict.show("good", "The local bridge runs", "Only this PC can reach it. The game is not connected.")
+            self.out.say("Local bridge: " + address + " | Native game disconnected", "info")
+        except (OSError, ValueError, ImportError) as exc:
             self.stop_bridge()
-            messagebox.showerror("Local bridge", str(exc))
+            self.verdict.show("bad", "The local bridge did not start", str(exc))
 
     def stop_bridge(self):
         if self.live_server is not None:
@@ -217,78 +310,128 @@ class App:
             self.live_server.server_close()
             self.live_server = None
             self.live_thread = None
-        self.live_status.set("Local bridge stopped; native game disconnected")
+            self.verdict.show("info", "The local bridge is stopped", "Nothing reads the asset folder any more.")
+        self._live("")
 
     def close(self):
         self.stop_bridge()
         self.root.destroy()
 
-    def _picker(self, root, label, var, callback):
-        row = ttk.Frame(root); row.pack(fill="x", padx=16, pady=5)
-        ttk.Label(row, text=label, width=35).pack(side="left")
-        ttk.Entry(row, textvariable=var).pack(side="left", fill="x", expand=True)
-        ttk.Button(row, text="Browse…", command=callback).pack(side="left", padx=(6, 0))
-
+    # ------------------------------------------------------------ actions
     def pick_handoff(self):
         value = filedialog.askopenfilename(parent=self.root, title="Select validated offline handoff", filetypes=[("Offline handoff ZIP", "*.zip")])
-        if value: self.handoff.set(value)
+        if value:
+            self.handoff.set(value)
 
     def pick_contract(self):
         value = filedialog.askopenfilename(parent=self.root, title="Select a documented supported-loader capability file", filetypes=[("JSON", "*.json")])
-        if value: self.contract.set(value)
+        if value:
+            self.contract.set(value)
+
+    @staticmethod
+    def _blockers(report):
+        """'hero: missing dependency categories (model, skeleton)' out of every blocker the backend names"""
+        out = []
+        for b in report.get("blockers", []):
+            more = ", ".join(map(str, b.get("details", [])))
+            out.append((("%s: " % b["id"] if b.get("id") else "") + str(b.get("reason", "")).replace("_", " ") + (" (%s)" % more if more else ""), "warn"))
+        return out
 
     def runtime_plan(self):
-        from runtime_plan import build_plan
-        folder = filedialog.askdirectory(title="Select asset package")
+        folder = filedialog.askdirectory(parent=self.root, title="Select asset package")
         if not folder:
             return
-        try:
-            report = build_plan(folder)
-            self.log.configure(state="normal"); self.log.delete("1.0", "end"); self.log.insert("1.0", json.dumps(report, indent=2)); self.log.configure(state="disabled")
-        except Exception as exc:
-            messagebox.showerror("Runtime plan", str(exc))
+
+        def work():
+            from runtime_plan import build_plan
+            return build_plan(folder)
+
+        def done(report):
+            steps = report["steps"]
+            self.verdict.show("warn", f"{len(steps)} asset{'s'[:len(steps) != 1]} in loading order", "A plan on paper: there is no proven loader in BO7 that could run it.")
+            self.show("LOADING ORDER " + Path(folder).name, [("%d  %s" % (i, s["id"]), "info") for i, s in enumerate(steps, 1)] + self._blockers(report), report)
+        self.job("Loading order", work, done)
 
     def audit_package(self):
-        from asset_readiness import audit
         folder = filedialog.askdirectory(parent=self.root, title="Select asset package folder")
-        if not folder: return
-        try:
-            report = audit(folder, validate_contract(self.contract.get()) if self.contract.get() else None)
-            self.log.configure(state="normal"); self.log.delete("1.0", "end"); self.log.insert("1.0", json.dumps(report, indent=2)); self.log.configure(state="disabled")
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            messagebox.showerror("Asset audit", str(exc))
+        if not folder:
+            return
+        contract = self.contract.get().strip()
+
+        def work():
+            from asset_readiness import audit
+            return audit(folder, validate_contract(contract) if contract else None)
+
+        def done(report):
+            rows = self._blockers(report)
+            if rows:
+                self.verdict.show("warn", f"{len(rows)} thing{'s'[:len(rows) != 1]} missing or not proven", "The report names them.")
+            else:
+                self.verdict.show("good", "Nothing is missing in this folder", "Not proof that BO7 loads it.")
+            self.show("WHAT IS MISSING " + Path(folder).name, rows or [("Every needed part is there", "good")], report)
+        self.job("Asset folder check", work, done)
 
     def compare_packages(self):
-        from asset_conflicts import compare
         left = filedialog.askdirectory(parent=self.root, title="Select first asset package")
-        if not left: return
+        if not left:
+            return
         right = filedialog.askdirectory(parent=self.root, title="Select second asset package")
-        if not right: return
-        try:
-            report = compare(left, right)
-            self.log.configure(state="normal"); self.log.delete("1.0", "end"); self.log.insert("1.0", json.dumps(report, indent=2)); self.log.configure(state="disabled")
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            messagebox.showerror("Package comparison", str(exc))
+        if not right:
+            return
+
+        def work():
+            from asset_conflicts import compare
+            return compare(left, right)
+
+        def done(report):
+            bad = [("Different in both: " + k, "bad") for k in report["conflicting_asset_ids"]] + \
+                  [("Same file name, other contents: " + c["normalized_path"], "bad") for c in report["path_collisions"] if c["content_differs"]] + \
+                  [("Same file name, other spelling: " + c["normalized_path"], "warn") for c in report["path_collisions"] if not c["content_differs"]]
+            if report["portable_conflict_detected"]:
+                self.verdict.show("bad", "These two clash", "Do not use both together. The report names the files.")
+            else:
+                self.verdict.show("good", "No clash between the two folders", "Files only: names inside the game and scripts were not compared.")
+            self.show("COMPARED", bad + [(f"{len(report['identical_declared_assets'])} the same, {len(report['left_only'])} only in the first, "
+                                          f"{len(report['right_only'])} only in the second", "info")], report)
+        self.job("Compare", work, done)
 
     def run(self):
+        path, contract = self.handoff.get().strip(), self.contract.get().strip() or None
+        if not path:
+            self.verdict.show("bad", "No package", "Select the validated handoff ZIP first.")
+            return
+        self.report = None
+        self.save_b.configure(state="disabled")
+        self.job("Check the package", lambda: inspect_handoff(path, contract), self._checked)
+
+    def _checked(self, report):
+        self.report = report
+        self.save_b.configure(state="normal")
+        if report["loader_contract"]["status"] == "not_found":
+            self.verdict.show("warn", "Files are fine, but blocked: no known loader", "Our check of Kronos v1.42 found no documented way to load new world models. No game files changed.")
+        else:
+            self.verdict.show("warn", "Files are fine, a loader is described: dry run only", "A description is no proof that the game takes the model. No game files changed.")
+        self.show("DRY RUN " + str(report["input"]), [(x, "good") for x in report["actions_performed"]] + [(x, "warn") for x in report["issues"]] +
+                  [("Next: " + report["next_step"], "info")], report)
+
+    def save_report(self):
+        out = filedialog.asksaveasfilename(parent=self.root, title="Save loader preflight report", initialfile="bw_barrel_loader_preflight.json",
+                                           defaultextension=".json", filetypes=[("JSON", "*.json")])
+        if not out:
+            return
         try:
-            if not self.handoff.get():
-                raise ValueError("Select the validated handoff ZIP first")
-            report = inspect_handoff(self.handoff.get(), self.contract.get() or None)
-            out = filedialog.asksaveasfilename(parent=self.root, title="Save loader preflight report", initialfile="bw_barrel_loader_preflight.json", defaultextension=".json", filetypes=[("JSON", "*.json")])
-            if not out: return
-            write_report(report, out)
-            summary = json.dumps(report, indent=2)
-            self.log.configure(state="normal"); self.log.delete("1.0", "end"); self.log.insert("1.0", summary); self.log.configure(state="disabled")
-            messagebox.showinfo("Loader preflight", f"{report['status']}\n\nReport saved. No game files changed.")
-        except (OSError, ValueError, json.JSONDecodeError) as exc:
-            messagebox.showerror("Loader preflight", str(exc))
+            write_report(self.report, out)
+            self.verdict.show("good", "Saved: " + Path(out).name, "No game files changed.")
+        except OSError as exc:
+            self.verdict.show("bad", "Not saved", str(exc))
 
 
 if __name__ == "__main__":
-    if len(__import__("sys").argv) > 1:
+    if len(sys.argv) > 1:
         cli()
     else:
+        os.environ.pop("BW_UI", None)       # --classic: this window is only there in the new look
+        U.install()
         root = tk.Tk()
         App(root)
         root.mainloop()

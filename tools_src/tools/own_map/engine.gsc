@@ -766,6 +766,29 @@ bw_a_make(key)
     }
 }
 
+// -> 1 when the straight line from a to b goes through one of the shut doors in level.bw_a_nd, else undefined
+bw_a_acr(a, b)
+{
+    foreach (d in level.bw_a_nd)
+    {
+        level.bw_a_ra = a - d.origin;
+        level.bw_a_rb = b - d.origin;
+        level.bw_a_ca = level.bw_a_ra[level.bw_kia_z] * (1 - d.bw_kib_pl) + level.bw_a_ra[1] * d.bw_kib_pl;
+        level.bw_a_cb = level.bw_a_rb[level.bw_kia_z] * (1 - d.bw_kib_pl) + level.bw_a_rb[1] * d.bw_kib_pl;
+        if (level.bw_a_ca * level.bw_a_cb >= level.bw_kia_z)
+        {
+            continue;
+        }
+        level.bw_a_la = level.bw_a_ra[level.bw_kia_z] * d.bw_kib_pl + level.bw_a_ra[1] * (1 - d.bw_kib_pl);
+        level.bw_a_lb = level.bw_a_rb[level.bw_kia_z] * d.bw_kib_pl + level.bw_a_rb[1] * (1 - d.bw_kib_pl);
+        if (abs(level.bw_a_la + (level.bw_a_lb - level.bw_a_la) * level.bw_a_ca / (level.bw_a_ca - level.bw_a_cb)) < d.bw_kib_wd / 2)
+        {
+            return 1;
+        }
+    }
+    return undefined;
+}
+
 // which way point comes next on the way to the nearest player. Closed doors are no way
 bw_a_bfs()
 {
@@ -782,16 +805,54 @@ bw_a_bfs()
             {
                 continue;
             }
+            // 12-22: a player at a shut door must not open the room behind it. So a point across a shut door is no start, and a point in the door
+            // itself only when none of its open neighbours is across; only when nothing else is near, the nearest point of all
+            level.bw_a_nd = [];
+            if (isdefined(level.bw_kib_d))
+            {
+                foreach (d in level.bw_kib_d)
+                {
+                    if (isdefined(d) && d.bw_kia_kind != "open" && isdefined(d.bw_kib_wd) && distance(d.origin, pl.origin) < 700 && abs(d.origin[2] - pl.origin[2]) < 150)
+                    {
+                        level.bw_a_nd[level.bw_a_nd.size] = d;
+                    }
+                }
+            }
             level.bw_a_bd = 400;
             level.bw_a_b0 = undefined;
+            level.bw_a_be = 400;
+            level.bw_a_b1 = undefined;
             for (level.bw_a_u = level.bw_kia_z; level.bw_a_u < level.bw_a_p.size; level.bw_a_u++)
             {
                 level.bw_a_dd = distance(level.bw_a_p[level.bw_a_u], pl.origin);
-                if (level.bw_a_dd < level.bw_a_bd)
+                if (level.bw_a_dd < level.bw_a_be)
                 {
-                    level.bw_a_bd = level.bw_a_dd;
-                    level.bw_a_b0 = level.bw_a_u;
+                    level.bw_a_be = level.bw_a_dd;
+                    level.bw_a_b1 = level.bw_a_u;
                 }
+                if (level.bw_a_dd < level.bw_a_bd && !isdefined(bw_a_acr(pl.origin, level.bw_a_p[level.bw_a_u])))
+                {
+                    level.bw_a_oz = 1;
+                    if (isdefined(level.bw_a_sh[level.bw_a_u]))
+                    {
+                        foreach (w in level.bw_a_l[level.bw_a_u])
+                        {
+                            if (!isdefined(level.bw_a_sh[w]) && isdefined(bw_a_acr(pl.origin, level.bw_a_p[w])))
+                            {
+                                level.bw_a_oz = undefined;
+                            }
+                        }
+                    }
+                    if (isdefined(level.bw_a_oz))
+                    {
+                        level.bw_a_bd = level.bw_a_dd;
+                        level.bw_a_b0 = level.bw_a_u;
+                    }
+                }
+            }
+            if (!isdefined(level.bw_a_b0))
+            {
+                level.bw_a_b0 = level.bw_a_b1;
             }
             if (isdefined(level.bw_a_b0))
             {

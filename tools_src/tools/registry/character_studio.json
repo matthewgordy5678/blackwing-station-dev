@@ -1,0 +1,47 @@
+{
+  "id": "character_studio",
+  "name": "Blackwing Character Studio",
+  "script": "tools/bw_character_studio.pyw",
+  "description": "Operators and zombies in one window. One button puts your own characters on the zombies and into the match, after checks and a backup, with an undo. Shows which characters a map really loads and what the last match did. Character Maker, Voice Maker, Enemy Maker, Round Maker, Class Maker and more open as pages.",
+  "category": "content",
+  "guide": "docs/tool_guides/pages/character-studio.md",
+  "holds": [
+    "character_maker",
+    "voice_maker",
+    "cross_porter",
+    "unit_readiness",
+    "enemy_maker",
+    "round_maker",
+    "class_maker",
+    "class_page_maker",
+    "bot_brain_maker"
+  ],
+  "cod_targets": [
+    "bo7"
+  ],
+  "helpers": [
+    "bw_real_python.py",
+    "bw_studio_host.py",
+    "bw_embed.py",
+    "bw_ui.py",
+    "bw_paths.py",
+    "bw_characters.py",
+    "bw_put_script.py",
+    "enemy_build.py",
+    "enemy_gsc_template.gsc",
+    "sw_zombie_map.py",
+    "gsc_bundle.py",
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py"
+  ],
+  "test": "tools/tests/test_bw_studios.py",
+  "cli": "py -3.12 tools/bw_characters.py",
+  "data": "data/enemies/enemies.json",
+  "needs": "Python 3.12; acts.exe for the compile check; BO7 closed while writing.",
+  "online_offline_status": {
+    "offline": "implemented_local",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
+}

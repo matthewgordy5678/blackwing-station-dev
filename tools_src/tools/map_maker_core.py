@@ -3317,6 +3317,8 @@ def host_copy(proj, pick, base_path=None):
     P = copy.deepcopy(proj)
     h = pick["host"]
     P["bo7map"] = h
+    if not pick.get("title"):
+        from map_import import HOST_TITLES
     P["bo7_title"] = pick.get("title") or HOST_TITLES.get(h, h)
     P["anchor_bo7"] = [float(v) for v in pick["anchor_bo7"]]
     P["yaw"] = 0

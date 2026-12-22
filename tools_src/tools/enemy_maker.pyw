@@ -123,6 +123,9 @@ class AssetPicker(tk.Toplevel):
 
 
 # ===================================================================================================== app
+WEAR = ["By itself (tries both ways)", "Over the zombie (keeps its hits)", "Instead of the zombie body"]
+
+
 class App:
     def __init__(self, root):
         self.root = root
@@ -136,6 +139,7 @@ class App:
         self.cur = None       # selected enemy dict
         self.cur_sr = None    # selected special round dict
         self.loading = False
+        self.file_sha = B.sha(B.DATA_JSON) if os.path.isfile(B.DATA_JSON) else None      # did another window save meanwhile?
         try:
             self.data = B.load()
         except (OSError, ValueError) as e:
@@ -211,6 +215,10 @@ class App:
         self.target = K3.target_combo(bar, tool="enemy_maker", only=("bo7", "bo3", "waw", "bo1"))
         self.status = ttk.Label(r, text="", style="Dim.TLabel")
         self.status.pack(fill="x", padx=12)
+        # the list of errors keeps its place at the bottom: it is packed before the tabs, which take what is left
+        self.log = self.text(r, 6)
+        self.log.pack(side="bottom", fill="x", padx=10, pady=(0, 10))
+        self.log.insert("end", "Data: %s\nGSC:  %s" % (B.DATA_JSON, B.MOD_GSC))
         self.nb = ttk.Notebook(r)
         self.nb.pack(fill="both", expand=True, padx=10, pady=8)
         self.tab_enemies()
@@ -219,15 +227,14 @@ class App:
         self.tab_swz()
         self.tab_cando()
         self.tab_test()
-        self.log = self.text(r, 7)
-        self.log.pack(fill="x", padx=10, pady=(0, 10))
-        self.log.insert("end", "Data: %s\nGSC:  %s\n" % (B.DATA_JSON, B.MOD_GSC))
+        self.nb.bind("<<NotebookTabChanged>>", lambda _e: self.fresh_swz(), add="+")
+        r.bind("<FocusIn>", lambda e: self.fresh_swz() if e.widget is r else None, add="+")
 
     def say(self, s, style="Dim.TLabel"):
         self.status.configure(text=s, style=style)
 
     def logline(self, s):
-        self.log.insert("end", s + "\n")
+        self.log.insert("end", "\n" + s)
         self.log.see("end")
 
     def mark_dirty(self):
@@ -886,17 +893,44 @@ class App:
         ttk.Button(head, text="Last match result", command=self.show_swz_result).pack(side="left")
         self.swz_lbl = ttk.Label(head, text="", style="Big.TLabel")
         self.swz_lbl.pack(side="left", padx=14)
-        ttk.Label(f, text="Each look = a share of the round zombies wearing BO7 bodies picked per map. Only bodies THAT map loads "
-                          "can be added (a body the map does not load crashes the game), no shirtless bodies, no boss rigs. "
-                          "Never on Harvest Feast. Write to mod (top) saves + installs; the switch is dvar bw_sw_zombies.",
+        # MY CHARACTERS (12-22): the owner's own models on the zombies
+        own = ttk.Frame(f)
+        own.pack(fill="x", pady=(2, 2))
+        v = B.sw_values()
+        self.own_on = tk.IntVar(value=0 if str(v.get("own", "1")) == "0" else 1)
+        ttk.Checkbutton(own, text="Zombies wear MY Star Wars characters", variable=self.own_on, command=self.own_changed).pack(side="left")
+        ttk.Label(own, text="Zombies dressed % (empty = as set per look)").pack(side="left", padx=(18, 4))
+        self.own_pct = tk.StringVar(value=str(v.get("pct") or ""))
+        e = ttk.Entry(own, textvariable=self.own_pct, width=5)
+        e.pack(side="left")
+        e.bind("<Return>", lambda _e: self.own_changed())
+        e.bind("<FocusOut>", lambda _e: self.own_changed())
+        ttk.Label(own, text="Worn").pack(side="left", padx=(18, 4))
+        self.own_wear = tk.StringVar(value={"over": WEAR[1], "replace": WEAR[2]}.get(v.get("wear"), WEAR[0]))
+        cb = ttk.Combobox(own, textvariable=self.own_wear, values=WEAR, state="readonly", width=34)
+        cb.pack(side="left")
+        cb.bind("<<ComboboxSelected>>", lambda _e: self.own_changed())
+        self.own_lbl = ttk.Label(f, text="", style="Good.TLabel", wraplength=1280, justify="left")
+        self.own_lbl.pack(fill="x")
+        ttk.Label(f, text="Each look = a share of the round zombies. Map 'own' = my characters: used on every map that has them loaded. The other maps "
+                          "list BO7 bodies, used where my characters are not loaded (only bodies THAT map loads: another one crashes the game). "
+                          "Never on Harvest Feast. Write to mod (top) saves + installs.",
                   style="Dim.TLabel", wraplength=1280, justify="left").pack(fill="x")
+        self.lk_prob = ttk.Label(f, text="", style="Bad.TLabel", wraplength=1280, justify="left")
+        self.lk_prob.pack(side="bottom", fill="x")
         body = ttk.Frame(f)
         body.pack(fill="both", expand=True, pady=6)
         # looks list
         left = ttk.Frame(body, width=360)
         left.pack(side="left", fill="y")
         left.pack_propagate(False)
-        self.lk_tv = ttk.Treeview(left, columns=("pct", "from"), show="tree headings", selectmode="browse")
+        self.lk_total = ttk.Label(left, text="", style="Dim.TLabel", wraplength=350, justify="left")
+        self.lk_total.pack(side="bottom", fill="x")
+        bb = ttk.Frame(left)
+        bb.pack(side="bottom", fill="x", pady=4)
+        ttk.Button(bb, text="+ New look", command=self.look_new).pack(side="left")
+        ttk.Button(bb, text="Delete", style="Red.TButton", command=self.look_del).pack(side="left", padx=4)
+        self.lk_tv = ttk.Treeview(left, columns=("pct", "from"), show="tree headings", selectmode="browse", height=6)
         self.lk_tv.heading("#0", text="Look (BO3 name)")
         self.lk_tv.heading("pct", text="% zombies")
         self.lk_tv.heading("from", text="from round")
@@ -905,12 +939,6 @@ class App:
         self.lk_tv.column("from", width=70)
         self.lk_tv.pack(fill="both", expand=True)
         self.lk_tv.bind("<<TreeviewSelect>>", self.on_look)
-        bb = ttk.Frame(left)
-        bb.pack(fill="x", pady=4)
-        ttk.Button(bb, text="+ New look", command=self.look_new).pack(side="left")
-        ttk.Button(bb, text="Delete", style="Red.TButton", command=self.look_del).pack(side="left", padx=4)
-        self.lk_total = ttk.Label(left, text="", style="Dim.TLabel")
-        self.lk_total.pack(fill="x")
         # editor
         ed = ttk.Frame(body)
         ed.pack(side="left", fill="both", expand=True, padx=(12, 0))
@@ -936,9 +964,9 @@ class App:
         mp = ttk.Frame(ed)
         mp.grid(row=n + 2, column=0, columnspan=2, sticky="w")
         ttk.Label(mp, text="Map:").pack(side="left")
-        self.lk_map = tk.StringVar(value=S.MAPS[0])
-        ttk.Combobox(mp, textvariable=self.lk_map, values=S.MAPS + ["any"], state="readonly", width=18).pack(side="left", padx=4)
-        ttk.Label(mp, text="('any' = bodies every Zombies map loads; used on a map that has none of its own)", style="Dim.TLabel").pack(side="left")
+        self.lk_map = tk.StringVar(value=S.OWN)
+        ttk.Combobox(mp, textvariable=self.lk_map, values=[S.OWN] + S.MAPS + ["any"], state="readonly", width=18).pack(side="left", padx=4)
+        ttk.Label(mp, text="('own' = my characters, 'any' = BO7 bodies every Zombies map loads, used on a map that has none of its own)", style="Dim.TLabel").pack(side="left")
         self.lk_map.trace_add("write", lambda *a: self.refresh_look_bodies())
         lists = ttk.Frame(ed)
         lists.grid(row=n + 3, column=0, columnspan=2, sticky="nsew", pady=4)
@@ -948,7 +976,12 @@ class App:
         lf = ttk.Frame(lists)
         lf.pack(side="left", fill="both", expand=True)
         ttk.Label(lf, text="Bodies on this map", style="Big.TLabel").pack(anchor="w")
-        self.lk_bt = ttk.Treeview(lf, columns=("helmet", "fb"), show="tree headings", height=12)
+        b2 = ttk.Frame(lf)
+        b2.pack(side="bottom", fill="x", pady=3)
+        ttk.Button(b2, text="Remove", command=self.look_body_del).pack(side="left")
+        ttk.Button(b2, text="Helmet for this body...", command=lambda: self.pick_helmet("body")).pack(side="left", padx=4)
+        ttk.Button(b2, text="Toggle full body", command=self.look_body_fb).pack(side="left")
+        self.lk_bt = ttk.Treeview(lf, columns=("helmet", "fb"), show="tree headings", height=5)
         self.lk_bt.heading("#0", text="BO7 body")
         self.lk_bt.heading("helmet", text="helmet")
         self.lk_bt.heading("fb", text="full body")
@@ -956,11 +989,6 @@ class App:
         self.lk_bt.column("helmet", width=230)
         self.lk_bt.column("fb", width=60)
         self.lk_bt.pack(fill="both", expand=True)
-        b2 = ttk.Frame(lf)
-        b2.pack(fill="x", pady=3)
-        ttk.Button(b2, text="Remove", command=self.look_body_del).pack(side="left")
-        ttk.Button(b2, text="Helmet for this body...", command=lambda: self.pick_helmet("body")).pack(side="left", padx=4)
-        ttk.Button(b2, text="Toggle full body", command=self.look_body_fb).pack(side="left")
         # picker
         rf = ttk.Frame(lists)
         rf.pack(side="left", fill="both", expand=True, padx=(10, 0))
@@ -971,16 +999,15 @@ class App:
         self.lk_q = tk.StringVar()
         ttk.Entry(sr, textvariable=self.lk_q).pack(side="left", fill="x", expand=True, padx=4)
         self.lk_q.trace_add("write", lambda *a: self.refresh_look_pick())
-        self.lk_pk = ttk.Treeview(rf, columns=("maps",), show="tree headings", height=11)
+        self.lk_add = ttk.Button(rf, text="<  Add to this look", style="Accent.TButton", command=self.look_body_add)
+        self.lk_add.pack(side="bottom", anchor="w", pady=3)
+        self.lk_pk = ttk.Treeview(rf, columns=("maps",), show="tree headings", height=5)
         self.lk_pk.heading("#0", text="BO7 body")
         self.lk_pk.heading("maps", text="loaded on")
         self.lk_pk.column("#0", width=300)
         self.lk_pk.column("maps", width=170)
         self.lk_pk.pack(fill="both", expand=True)
         self.lk_pk.bind("<Double-1>", lambda _e: self.look_body_add())
-        ttk.Button(rf, text="<  Add to this look", style="Accent.TButton", command=self.look_body_add).pack(anchor="w", pady=3)
-        self.lk_prob = ttk.Label(f, text="", style="Bad.TLabel", wraplength=1280, justify="left")
-        self.lk_prob.pack(fill="x")
         self.refresh_looks()
         self.refresh_swz()
 
@@ -990,11 +1017,18 @@ class App:
         for cid, c in self.sec.get("classes", {}).items():
             self.lk_tv.insert("", "end", iid=cid, text=c.get("name", cid), values=(c.get("pct", 0), c.get("first_round", 1)))
             tot += as_int(c.get("pct"), 0)
-        self.lk_total.configure(text="all looks together: %d%% of the zombies (100 at most)" % tot,
-                                style="Bad.TLabel" if tot > 100 else "Dim.TLabel")
+        self.looks_sum(tot)
         if keep and self.lk_tv.exists(keep):
             self.lk_tv.selection_set(keep)
         self.look_problems()
+
+    def looks_sum(self, tot=None):
+        if tot is None:
+            tot = sum(as_int(c.get("pct"), 0) for c in self.sec.get("classes", {}).values())
+        s = "all looks together: %d%% of the zombies (100 at most)" % tot
+        if self.own_choice()[0] != "" and tot:
+            s = "%s%% of the zombies are dressed; the numbers above are each look's share of them (%d together)" % (self.own_choice()[0], tot)
+        self.lk_total.configure(text=s, style="Bad.TLabel" if tot > 100 else "Dim.TLabel")
 
     def on_look(self, _e=None):
         sel = self.lk_tv.selection()
@@ -1060,7 +1094,7 @@ class App:
             messagebox.showinfo(APP, "Refused: %s\n%s" % (sel[0], pr))
             return
         self.sec.setdefault("bodies", []).append({"class": self.look, "map": mp, "body": sel[0],
-                                                  "full_body": 1 if re.search(r"_fb$|fullbody|_fb_", sel[0]) else 0, "attach": ""})
+                                                  "full_body": 1 if mp == self.S.OWN or re.search(r"_fb$|fullbody|_fb_", sel[0]) else 0, "attach": ""})
         self.mark_dirty()
         self.refresh_look_bodies()
         self.look_problems()
@@ -1175,12 +1209,36 @@ class App:
     def do_swz(self, on):
         if on and not os.path.isfile(B.MOD_GSC):
             messagebox.showinfo(APP, "Press Write to mod first so the game has the script.")
-        self.logline(B.sw_switch(on))
+        self.logline(B.sw_switch(on, *self.own_choice()))
+        self.refresh_swz()
+
+    def own_choice(self):
+        """(% of the zombies or "" = as set per look, my characters yes/no, how they are worn) as set in the window"""
+        i = WEAR.index(self.own_wear.get()) if self.own_wear.get() in WEAR else 0
+        p = self.own_pct.get().strip().rstrip("%").strip()
+        p = max(0, min(100, int(p))) if p.isdigit() else ""
+        return p, bool(self.own_on.get()), ("auto", "over", "replace")[i]
+
+    def own_changed(self):
+        """kept at once, ON or off; ON counts from the next match on, no extra button"""
+        c = self.own_choice()
+        self.own_pct.set(str(c[0]))
+        v = B.sw_values()
+        if (str(v.get("pct", "")), str(v.get("own", "1")), v.get("wear", "auto")) != (str(c[0]), "1" if c[1] else "0", c[2]):
+            self.logline(B.sw_switch(None, *c))
+        self.refresh_swz()
+
+    def fresh_swz(self):
+        """the window came to the front or another tab opened: a pack may have been switched in the Kronos Library meanwhile"""
+        self.S._PACKS.clear()
         self.refresh_swz()
 
     def refresh_swz(self):
         on, p = B.sw_state()
-        self.swz_lbl.configure(text="bw_sw_zombies: %s" % ("ON" if on else "off"), style="Good.TLabel" if on else "Big.TLabel")
+        self.swz_lbl.configure(text="Zombie looks: %s" % ("ON" if on else "off"), style="Good.TLabel" if on else "Big.TLabel")
+        good, text = self.S.own_status(sec=self.sec)
+        self.own_lbl.configure(text=text, style="Good.TLabel" if good else "Bad.TLabel")
+        self.looks_sum()
 
     def show_swz_result(self):
         st, lines = B.sw_last()
@@ -1270,10 +1328,11 @@ class App:
 
     # ------------------------------------------------------------------ actions
     def check(self):
+        self.fresh_swz()
         probs = B.validate(self.data)
         errs = [p for p in probs if p[0] == "error"]
         self.logline("CHECK: %d errors, %d warnings" % (len(errs), len(probs) - len(errs)))
-        for lv, w, m in probs:
+        for lv, w, m in sorted(probs, key=lambda p: p[0] == "error"):      # the errors last: the log shows its end
             self.logline("  %-5s %s: %s" % (lv.upper(), w, m))
         self.say("Check: %d errors, %d warnings" % (len(errs), len(probs) - len(errs)), "Bad.TLabel" if errs else "Good.TLabel")
         self.refresh_list(keep=self.tree.selection()[0] if self.tree.selection() else None)
@@ -1282,7 +1341,13 @@ class App:
 
     def save_data(self):
         try:
+            now = B.sha(B.DATA_JSON) if os.path.isfile(B.DATA_JSON) else None
+            if now != self.file_sha and not messagebox.askyesno(
+                    APP, "The settings were changed in another window since you opened this one (for example in the Character Studio).\n\n"
+                         "Save anyway? The changes from the other window are lost then.", icon="warning", default="no", parent=self.root):
+                return False
             B.save(self.data)
+            self.file_sha = B.sha(B.DATA_JSON)
         except OSError as e:
             messagebox.showerror(APP, "Could not save: %s" % e)
             return False
@@ -1318,10 +1383,16 @@ class App:
             return
         if self.target.get() != "BO7":
             return self.write_bo3()
+        self.run_build(["build", "--apply"], "building + checking ...")
+
+    def run_build(self, args, words):
+        """enemy_build.py beside the window, its lines go into the log"""
+        if self.busy:
+            return
         self.busy = True
         self.write_b.configure(state="disabled")
-        self.say("building + checking ...", "Warn.TLabel")
-        cmd = py_cmd() + [os.path.join(HERE, "enemy_build.py"), "build", "--apply"]
+        self.say(words, "Warn.TLabel")
+        cmd = py_cmd() + [os.path.join(HERE, "enemy_build.py")] + args
 
         def work():
             try:
@@ -1346,6 +1417,12 @@ class App:
         threading.Thread(target=work, daemon=True).start()
 
     def build_done(self, res):
+        if res and "undo" in res:
+            self.busy = False
+            self.write_b.configure(state="normal")
+            self.say(res["undo"], "Good.TLabel" if res["ok"] else "Bad.TLabel")
+            self.refresh_test()
+            return
         self.busy = False
         self.write_b.configure(state="normal")
         if res and res.get("ok"):
@@ -1360,8 +1437,7 @@ class App:
     def undo_write(self):
         if not messagebox.askyesno(APP, "Put back the enemies script from the last Enemy Maker backup?"):
             return
-        self.logline(B.restore_last())
-        self.refresh_test()
+        self.run_build(["restore"], "putting the last write back ...")
 
     def pump(self):
         try:

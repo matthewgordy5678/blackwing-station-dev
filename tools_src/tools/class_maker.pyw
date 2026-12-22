@@ -49,6 +49,24 @@ class App:
         if self.data["classes"]:
             self.lst.selection_set(0)
             self._select()
+        self.saved = self._now()
+        root.protocol("WM_DELETE_WINDOW", self.close)
+
+    def _now(self):
+        return json.dumps(self._collect(), sort_keys=True)
+
+    def close(self):
+        if self._now() != self.saved:
+            a = messagebox.askyesnocancel(TITLE, "Your classes have changes that are not saved. Save them?", parent=self.root)
+            if a is None:
+                return
+            if a:
+                try:
+                    self.save()
+                except OSError as e:
+                    messagebox.showerror(TITLE, "Could not save: %s" % e, parent=self.root)
+                    return
+        self.root.destroy()
 
     # ------------------------------------------------------------------ layout
     def _ui(self):
@@ -312,6 +330,7 @@ class App:
 
     def save(self):
         p = C.save(self._collect())
+        self.saved = self._now()
         self.say("saved %s" % p)
 
     def check(self):
@@ -329,6 +348,7 @@ class App:
     def build(self, game):
         data = self._collect()
         C.save(data)
+        self.saved = self._now()
         self.say("building %s ... (BO7 also runs the acts compile + GSC pool check: a few minutes)" % game)
 
         def work():

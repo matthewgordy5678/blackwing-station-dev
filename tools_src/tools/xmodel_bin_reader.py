@@ -132,11 +132,15 @@ def records(p):
         elif tag == 0x6DD8:                      # COLOR gap + 4 x u8
             yield "COLOR", tuple(x / 255.0 for x in p[o + 4:o + 8])
             o += 8
-        elif tag == 0x1AD4:                      # UV uint16 layer + 2 floats
-            layer = u16(o + 2)
+        elif tag == 0x1AD4:                      # UV uint16 number of layers + 2 floats for each; the first layer is the one that is used
+            layers = u16(o + 2)                  # 12-22: was read as a layer number, so props with two layers (p7_shelf_metal_lab_01) stopped the reader
+            if not 1 <= layers <= 8:
+                raise XModelBinError("UV with %d layers at payload offset %d" % (layers, o))
             uv = struct.unpack_from("<2f", p, o + 4)
-            o += 12
-            yield "UV", (layer, uv)
+            o += 4 + 8 * layers
+            yield "UV", (layers, uv)
+        elif tag == 0x1FC2 and o + 8 <= n:       # NUMSBONES: a second list of bones (fxanim props) after the complete mesh; not needed, not read
+            return
         elif tag == 0x87D4:                      # OBJECT int16 index + name
             idx, = struct.unpack_from("<h", p, o + 2)
             s, o = _str(p, o + 4)

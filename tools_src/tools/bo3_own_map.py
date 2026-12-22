@@ -88,6 +88,17 @@ def vec(s):
     return [float(v) for v in s.split()]
 
 
+def start_order(sp):
+    """the start spots of a BO3 map, the usable ones first. info_player_start is often only a placeholder (Origins: up in the sky, Verruckt: another floor);
+    then the first real spot leads. Spots near the leading one come first: the Treyarch start room prefab has a second set for a second team, behind a door (Station)."""
+    at = [vec(e['origin']) for e in sp]
+    near = lambda p, q: abs(p[2] - q[2]) <= 100 and abs(p[0] - q[0]) + abs(p[1] - q[1]) <= 1500      # the same rule as map_port.gsc.lift_starts
+    real = [i for i, e in enumerate(sp) if e.get('classname') != 'info_player_start']
+    lead = 0 if not real or 0 in real or any(near(at[0], at[i]) for i in real) else real[0]
+    once = [i for i in range(len(sp)) if at[i] not in at[:i]]
+    return [sp[i] for i in sorted(once, key=lambda i: (i != lead, not near(at[i], at[lead])))]
+
+
 def read(name, ents):
     """what the BO3 map itself says about its places -> recipe (BO3 units)"""
     by = collections.defaultdict(list)
@@ -98,6 +109,7 @@ def read(name, ents):
     sp = [e for e in sp if 'origin' in e]
     if not sp:
         raise SystemExit('%s: the map has no player start' % name)
+    sp = start_order(sp)
     r = {'format': 'blackwing_own_map/1', 'map': name, 'title': title, 'game': game, 'host': get_host_for_map(name), 'start': vec(sp[0]['origin']), 'starts': [vec(e['origin']) for e in sp[:8]], 'start_yaw': vec(sp[0].get('angles', '0 0 0'))[1],
          'doors': [], 'props': [], 'models': [], 'power': None, 'sky': None}
     doors = {}
@@ -126,6 +138,12 @@ def read(name, ents):
     r['doors'] = [d for d in doors.values()]
     seen = set()
 
+    def drawn(e, what):
+        """the zbarrier (what BO3 really draws) at this use point, or None"""
+        q = [z for z in ents if z.get('classname', '').lower().startswith('zbarrier') and what in z['classname'].lower() and 'origin' in z]
+        q = min(q, key=lambda z: np.linalg.norm(np.subtract(vec(z['origin']), vec(e['origin']))), default=None)
+        return q if q and np.linalg.norm(np.subtract(vec(q['origin']), vec(e['origin']))) <= 48 else None
+
     def prop(kind, e, **kw):
         k = (kind, e['origin'])
         if k not in seen:
@@ -142,13 +160,16 @@ def read(name, ents):
             g = next((q for q in by.get(e.get('target', '-'), []) if q.get('model') and 'origin' in q), None)       # BO3 itself says which gun hangs where
             prop('wallbuy', e, what=e['zombie_weapon_upgrade'], **({'gun': g['model'], 'gun_at': vec(g['origin']), 'gun_angles': vec(g.get('angles', '0 0 0'))} if g else {}))
         elif t == 'treasure_chest_use':
-            prop('box', e, name=e.get('script_noteworthy', ''))
+            z = drawn(e, 'magicbox')                                          # 12-22: some maps have a box of their own (Station: custom_crate_sw)
+            m = (z or {}).get('zbarrierboardmodel1', '')                      # stock maps name helpers here (p6_anim_zm_magic_box_fake), so only a custom_ model counts
+            prop('box', e, name=e.get('script_noteworthy', ''), **({'model': m} if m.startswith('custom_') else {}))
         elif t == 'zm_pack_a_punch' or 'packapunch' in c:
             prop('pap', e)
         elif 'wallbarrier' in c or 'woodbarrier' in c or 'barrier' in c and 'window' in c:
             prop('window', e)
-        elif t == 'bgb_machine_use':
-            prop('gum', e)
+        elif t == 'bgb_machine_use':                                         # 12-22: the machine you see is the zbarrier; in the owner's own maps the use point hangs 16 above the floor, turned
+            z = drawn(e, 'bgb_machine')
+            prop('gum', {**e, 'origin': z['origin'], 'angles': z.get('angles', '0 0 0')} if z else e)
         elif t == 'perk_random_machine':
             prop('wunderfizz', e)
         elif re.match(r'use_(elec|power|master)\w*switch', t) and not r['power']:
@@ -410,18 +431,58 @@ def room_mask(fl, fu, r):
     fu[~ok] = True
 
 
+# BO3 never shows these to a player: shadow helpers and invisible walls. Without this they come out teal or black
+UNSEEN = ('shadowcaster', 'global_invisible')
+
+
+def place_brushes(mp, glb, r, matrix, reach=40):
+    """STATION-1222: the exporter leaves every script_brushmodel (door slabs) at (0, 0, 0) and BO3 puts it at the origin of its entity. Without this
+    all doors of the map stand in one pile at the map's middle (Station: 129 of them, in the start room). A buyable door has its own model (things
+    step): its slab goes. The slab of any other door stands where BO3 has it; with chosen rooms only when it touches one of them.
+    Same idea as staged/conv_brush_147 (Claude 6, 12-07), which never reached tools/."""
+    import math
+    ents = {str(e['model'])[1:]: e for e in W.entities(os.path.splitext(glb)[0] + '.map_ents') if str(e.get('model', '')).startswith('*')}
+    sold = {b[1:] for d in r['doors'] for b in d['brushes']}
+    count = collections.Counter()
+    for nd in mp.j['nodes']:
+        m = re.match(r'brushmodel_([0-9]+)', nd.get('name') or '')
+        if not m or 'mesh' not in nd:
+            continue
+        e = ents.get(m.group(1))
+        at = vec(e['origin']) if e and 'origin' in e else None
+        if m.group(1) in sold:
+            del nd['mesh']
+            count['buyable, own model'] += 1
+        elif at is None:
+            count['no entity, left alone'] += 1
+        elif r.get('rooms') and not in_rooms(r['rooms'], at, reach):
+            del nd['mesh']
+            count['door of another room, left out'] += 1
+        else:
+            p, y, z = (math.radians(float(v)) for v in (e.get('angles') or '0 0 0').split())
+            cp, sp, cy, sy, cr, sr = math.cos(p), math.sin(p), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
+            T = np.eye(4)
+            T[:3, :3] = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]]) @ np.array([[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]]) @ np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]])
+            T[:3, 3] = at
+            nd['matrix'] = [float(v) for v in (T @ matrix(nd)).T.reshape(-1)]
+            for k in ('translation', 'rotation', 'scale'):
+                nd.pop(k, None)
+            count['put where BO3 has it'] += 1
+    say('door slabs:', dict(count))
+
+
 def rooms_map(R, r, grow=128):
-    """R.Map without the props of the other rooms (their nodes lose the mesh). grow keeps the alcoves behind the windows. World brushes stay whole"""
-    if not r.get('rooms'):
-        if hasattr(R, '_bw_full_map'):
-            R.Map = R._bw_full_map
-        return
+    """R.Map without the props of the other rooms (their nodes lose the mesh). grow keeps the alcoves behind the windows. World brushes stay whole,
+    door slabs go through place_brushes"""
     full = getattr(R, '_bw_full_map', R.Map)
     R._bw_full_map = full
 
     class Rooms(full):
         def __init__(self, path):
             super().__init__(path)
+            place_brushes(self, path, r, R.matrix)
+            if not r.get('rooms'):
+                return
             for nd in self.j['nodes']:
                 if 'mesh' not in nd or nd.get('name', '').startswith(('world', 'terrain', 'brushmodel')):
                     continue
@@ -471,11 +532,12 @@ def grid(o, r):
     p = folder(o, 'grid.npz')
     if os.path.isfile(p):
         z = np.load(p)
-        if list(z['box']) == r['box']:
+        if list(z['box']) == r['box'] and 'brushes' in z.files:              # a grid from before 12-22 has all door slabs in one pile
             return z['fl'], z['fu']
     import bo3_map_room_to_ff as R
-    fl, fu = S.grids(R.Map(glb_of(o.map)), r['box'][:3], r['box'][3:], skip=S.SKIP + moving(r), log=say)
-    np.savez_compressed(p, fl=fl, fu=fu, box=r['box'])
+    rooms_map(R, r)
+    fl, fu = S.grids(R.Map(glb_of(o.map)), r['box'][:3], r['box'][3:], skip=S.SKIP + UNSEEN[:1] + moving(r), log=say)
+    np.savez_compressed(p, fl=fl, fu=fu, box=r['box'], brushes=1)
     return fl, fu
 
 
@@ -860,7 +922,7 @@ def one_piece(o, r, i, p, only=False):
     tell = lambda *a: say('[%d]' % (i + 1), *a)
     tell('piece', i + 1, 'of', len(r['pieces']), p)
     cap = getattr(o, 'cap', 0) or (512 if not p['ring'] else 256)            # KINO-ZONE-ONE-006: --cap raises the picture size (default unchanged)
-    R.build(glb, fo, lo, hi, at, o.out, p['tris'], 260 if not p['ring'] else 150, cap, skip=moving(r), solid_min=getattr(o, 'solid_min', None), shown='%s %d' % (r['title'], i + 1),
+    R.build(glb, fo, lo, hi, at, o.out, p['tris'], 260 if not p['ring'] else 150, cap, skip=UNSEEN + moving(r), solid_min=getattr(o, 'solid_min', None), shown='%s %d' % (r['title'], i + 1),
             maps=(r['host'],), detail=p['detail'], baked=bake, log=tell, **({'prio': o.prio} if getattr(o, 'prio', None) else {}),
             **({'chunk': o.chunk, 'chunk_from': o.chunk_from} if getattr(o, 'chunk', 0) else {}))
     if only:
@@ -961,6 +1023,9 @@ def zone(m):
 
 def step_things(o):
     import bo3_own_map_things as T
+    import bo3_map_room_to_ff as R
+    if hasattr(R, '_bw_full_map'):                                            # it needs the buyable doors, and places them itself (brush_places)
+        R.Map = R._bw_full_map
     shine(o)
     r = load(o)
     o.gain = o.gain or (r.get('build') or {}).get('gain') or light_level(o, r)[0]

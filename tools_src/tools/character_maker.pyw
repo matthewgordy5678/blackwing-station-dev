@@ -1085,7 +1085,7 @@ class App:
     def export_bo3(self):
         """Target BO3: every hero -> the owner's BO3 character setup in staging (never his project, never Kronos)"""
         if GT.is_other(self.v_target.get()):        # WaW / BO1: hero table + model swap script (partial)
-            return GT.gui_export(self.root, 'character_maker', self.v_target.get(), log=self.log, app=APP)
+            return GT.gui_export(self.root, 'character_maker', self.v_target.get(), log=self.log, app="Blackwing Character Maker")
         if self.busy:
             return
         self.root.focus_set()
