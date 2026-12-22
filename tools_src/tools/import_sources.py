@@ -1530,7 +1530,7 @@ def load_groups(path, log=print):
 #   entities\<map>_map_ents.txt                                     the entity list; neither tool writes one
 GHOST_KINDS = (("drill", r"(^|_)drill"), ("hive", r"hive|cortex|_lung|seeder"), ("weapon", r"^(weapon|viewmodel|viewhands|vm|wm|attach\w*|projectile)_|^(ak|ar|smg|lmg|sniper|shotgun|pistol)_"),
                ("operator", r"^(mp_|sp_)?(body|fullbody|head|character|char)_"),
-               ("cryptid", r"^alien_(minion|goon|brute|spitter|elite|seeder|locust|leper|mammoth|spider|gargoyle|phantom|bomber|ancestor|kraken|tentacle|body|dlc)|cryptid|scorpion|kraken|gargoyle|mammoth|locust|^alien_\w*(body|head)"))
+               ("cryptid", r"^alien_(minion|goon|brute|queen|spitter|elite|seeder|locust|leper|mammoth|spider|gargoyle|phantom|bomber|ancestor|kraken|tentacle|body|dlc)|cryptid|scorpion|kraken|gargoyle|mammoth|locust|^alien_\w*(body|head)"))
 PICTURES = (".dds", ".png", ".tga", ".tif", ".tiff", ".jpg")
 CUTOUT_RX = re.compile(r"foliage|leaf|leaves|fence|chain|grate|grass|ivy|branch|bush|wire|railing|cutout", re.I)
 NOTHING_RX = re.compile(r"^(~?\$|\$)|^(default|identitynormalmap|white|black|gray|grey|_?missing\w*|placeholder\w*|nullimage)$", re.I)
@@ -1539,6 +1539,11 @@ NOTHING_RX = re.compile(r"^(~?\$|\$)|^(default|identitynormalmap|white|black|gra
 def ghosts_kind(name):
     """cryptid / drill / hive / operator / weapon / prop, by the asset's own name"""
     return next((k for k, rx in GHOST_KINDS if re.search(rx, name, re.I)), "prop")
+
+
+def is_graywolf(p):
+    """a map as GrayWolf writes it: <map>.glb with <map>.materials.json beside it"""
+    return p.lower().endswith(".glb") and os.path.isfile(os.path.splitext(p)[0] + ".materials.json")
 
 
 def ghosts_folder(folder):
@@ -1554,6 +1559,9 @@ def ghosts_folder(folder):
             ext, low = ext.lower(), stem.lower()
             if ext == ".obj":
                 if is_husky(p):
+                    r["maps"].setdefault(low, p)
+            elif ext == ".glb":
+                if is_graywolf(p):                               # it also has the lights and the moving parts, so it goes before Husky's
                     r["maps"][low] = p
             elif ext in rank:
                 lod = re.search(r"_lod(\d+)$", low)
@@ -1572,6 +1580,14 @@ def ghosts_folder(folder):
                     rows = [q.strip().split(",", 1) for q in fh if "," in q]
                 if rows and rows[0][0].lower() == "semantic":
                     r["materials"][low[:-len("_images")]] = {a.strip().lower(): os.path.splitext(os.path.basename(b.strip().replace("\\", "/")))[0].lower() for a, b in rows[1:]}
+            elif re.search(r"_lod\d+\.materials\.json$", f, re.I):       # GrayWolf: the materials of one model
+                try:
+                    with open(p, encoding="utf-8") as fh:
+                        rows = json.load(fh)["materials"]
+                    for q in rows:
+                        r["materials"].setdefault(q["name"].lower(), {s: os.path.splitext(os.path.basename(q[k]["path"]))[0].lower() for s, k in (("colormap", "albedo"), ("normalmap", "normal"), ("specularmap", "specular")) if (q.get(k) or {}).get("path")})
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    r.setdefault("damaged", []).append(p)
             else:
                 m = re.match(r"((?:mp|sp|zm|so)_\w+?)(?:_map_ents\.txt|_mapents\.txt|\.map_ents)$", f, re.I)
                 if m:
@@ -1593,7 +1609,7 @@ def ghosts_report(r):
 
 
 def ghosts_maps(folder):
-    """{mp_x: its Husky .obj}: the Ghosts maps of an export folder that can be made into Zombies maps (mesh AND entity list)"""
+    """{mp_x: its Husky .obj or GrayWolf .glb}: the Ghosts maps of an export folder that can be made into Zombies maps (mesh AND entity list)"""
     if not os.path.isdir(folder):
         return {}
     r = ghosts_folder(folder)
@@ -1696,7 +1712,8 @@ def ghosts_model(path):
 def ghosts_import(name, path, out, folder=None, log=print):
     """one Ghosts map -> <out>/<zm_x>.glb + .materials.json + .map_ents + .mp_source.json, the same four files map_port/mp_source.py
     writes for a BO3 map, so every later step is shared. path = its Husky .obj. Nothing is taken out here: mp_to_zm.py does that, in
-    the way that is chosen there (preserve / zombies). -> the .glb"""
+    the way that is chosen there (preserve / zombies). A GrayWolf .glb has the right shape already: it is taken over as it is, with
+    the models of the entity list added. -> the .glb"""
     import collections
     import numpy as np
     import mp_to_zm as Z
@@ -1707,12 +1724,12 @@ def ghosts_import(name, path, out, folder=None, log=print):
         d = os.path.dirname(os.path.abspath(path))
         folder = d
         for _i in range(6):
-            if any(os.path.isdir(os.path.join(d, q)) for q in ("exported_maps", "exported_files", "entities")):
+            if any(os.path.isdir(os.path.join(d, q)) for q in ("exported_maps", "exported_files", "entities", "models")):
                 folder = d
                 break
             d = os.path.dirname(d)
     r = ghosts_folder(folder)
-    lst = r["entities"].get(name) or find_entities(path, name)
+    lst = next((q for q in [os.path.splitext(path)[0] + ".map_ents"] if os.path.isfile(q)), None) or r["entities"].get(name) or find_entities(path, name)
     if not lst:
         raise SourceError("%s has no entity list. Husky writes none: put %s_map_ents.txt into %s" % (name, name, os.path.join(folder, "entities")))
     with open(lst, encoding="utf-8", errors="replace") as fh:
@@ -1720,17 +1737,22 @@ def ghosts_import(name, path, out, folder=None, log=print):
     iw6 = any(e.get("_iw6") for e in ents)
     if not ents or not any(e.get("classname") == "worldspawn" for e in ents):
         raise SourceError("%s is no entity list of a map" % lst)
-    surf, mats = read_husky(path)
+    wolf = is_graywolf(path)
+    g = Wolf(path) if wolf else S.Glb()
+    surf, mats = ([(m.name, m.v, None, None, m.f) for m in Z.glb_meshes(path, g.renamed) if m.kind == "world"], {}) if wolf else read_husky(path)
     hit = spawn_floor([(v, f) for _m, v, _n, _u, f in surf], ents)
     if hit is not None and hit < .5:
         raise SourceError("only %.0f%% of the spawn places of %s lie on the mesh: they are not from the same map" % (100 * hit, os.path.basename(lst)))
-    g = S.Glb()
-    for m, v, n, uv, f in surf:
+    for m, v, n, uv, f in () if wolf else surf:
         g.node("world/" + m, g.mesh("world/" + m, [(m, v, n, uv, f)]))
+    clips = player_clips(path) if wolf else None
+    if clips:
+        v, n = np.concatenate([q[0] for q in clips]), np.concatenate([q[1] for q in clips])
+        g.node("world_clip/bw_clip_player", g.mesh("world_clip/bw_clip_player", [("bw_clip_player", v, n, np.zeros((len(v), 2)), np.arange(len(v)).reshape(-1, 3))]), np.eye(4))
     # models of the map: Husky's .map has the still ones, the entity list the moving ones
     todo = []
     mp = os.path.splitext(path)[0] + ".map"
-    if os.path.isfile(mp):
+    if os.path.isfile(mp) and not wolf:
         with open(mp, encoding="utf-8", errors="replace") as fh:
             todo += [e for e in parse_entities(fh.read()) if e.get("classname") == "misc_model"]
     profile = Z.profile_of(name, ents)
@@ -1752,13 +1774,22 @@ def ghosts_import(name, path, out, folder=None, log=print):
         M = np.eye(4)
         M[:3, :3] = euler_matrix(S.vec(e.get("angles"))) * float(e.get("modelscale") or 1)
         M[:3, 3] = S.vec(e.get("origin"))
-        g.node("smodel_%d" % placed, shape[k], M)
+        g.node("smodel_%d" % (g.first + placed if wolf else placed), shape[k], M)
         placed += 1
     # pictures
     os.makedirs(out, exist_ok=True)
     img, rows, flags = os.path.join(os.path.dirname(out), "images"), [], {}
     os.makedirs(img, exist_ok=True)
     for m in g.mat:
+        if m == "bw_clip_player":                                # solid but never drawn, like the clips map_port/mp_source.py writes
+            rows.append({"name": m, "alpha": "blend", "bw_collision": True})
+            continue
+        if wolf and m in g.rows:                                 # GrayWolf's own row, its pictures stay where they are
+            q = g.rows[m]
+            c = (q.get("albedo") or {}).get("path")
+            flags[m] = {"colormap": "missing" if not c or not os.path.isfile(c) else "placeholder" if NOTHING_RX.search(os.path.splitext(os.path.basename(c))[0]) else "ok"}
+            rows.append(q)
+            continue
         q = {"name": m, "alpha": "cutout" if CUTOUT_RX.search(m) else "opaque", "metalness_value": 0.0, "roughness_value": 0.6}
         pics = ghosts_pictures(m, r, mats)
         c = pics.get("colormap")
@@ -1783,13 +1814,177 @@ def ghosts_import(name, path, out, folder=None, log=print):
     info = {"schema": S.SCHEMA, "game": "iw6" if iw6 else "other", "map_from": name, "map_to": zm, "source": os.path.relpath(path, folder).replace(os.sep, "/"), "entity_list": os.path.relpath(lst, folder).replace(os.sep, "/")
             if os.path.splitdrive(lst)[0] == os.path.splitdrive(os.path.abspath(folder))[0] else lst,
             "missing_models": dict(missing.most_common()), "unreadable_models": bad, "no_picture": nopic, "picture_states": flags,
-            "brush_models": {"count": n_brush, "note": "Husky writes no separate shapes for moving brushes (doors, lifts). They may lie at the zero point of the map or be missing: look there first"},
-            "spawns_on_mesh": hit, "counts": {"entities": len(ents), "surfaces": len(surf), "props": placed, "props_missing": sum(missing.values()), "materials": len(rows), "triangles_in_file": g.tris},
+            "exporter": "GrayWolf" if wolf else "Husky", "brush_models": {"count": n_brush, "in_file": g.brushes, "note": "Moving parts stand in the file as brushmodel_<number>. A number without a mesh was an invisible clip in Ghosts"} if wolf else {"count": n_brush, "note": "Husky writes no separate shapes for moving brushes (doors, lifts). They may lie at the zero point of the map or be missing: look there first"},
+            "spawns_on_mesh": hit, "solid_by_colour_name": g.renamed if wolf else {}, "player_clips": None if clips is None else len(clips), "counts": {"entities": len(ents), "surfaces": len(surf), "props": placed + (g.first if wolf else 0), "props_missing": sum(missing.values()), "materials": len(rows), "triangles_in_file": g.tris},
             "evidence": "offline files only; nothing was run in Ghosts or BO7"}
     S._json(base + ".mp_source.json", info)
+    placed += g.first if wolf else 0
+    if wolf and g.renamed:
+        log("   %d surfaces with light or vista in their name are floor or rock, they count as solid" % len(g.renamed))
+    if wolf and g.soft:
+        log("   %d kinds of plants are drawn but not solid" % g.soft)
+    if clips is not None:
+        log("   %d invisible walls that stop players are in the map" % len(clips))
     log("   %s -> %s: %d surfaces, %d props (%d places have no file), %d of %d materials without their picture, %.0f%% of the spawn places on the mesh" % (
         name, zm, len(surf), placed, sum(missing.values()), len(nopic), len(rows), 100 * (hit if hit is not None else 0)))
     return base + ".glb"
+
+
+# leaves and grass on models: drawn, but you walk through them. The converter knows that kind of surface by the word curtain_cloth in
+# its name (bo3_solid_map.SKIP), so they get it. Bark, logs and stumps have other materials and stay solid
+SOFT, SOFT_RX = "_curtain_cloth", re.compile(r"foliage|grass|shrub|fern|flower|(^|_)ivy|weed|canopy|shadow_caster|bush|brush_|leaf|leaves|(^|_)vine|tree_line|root_cutout|trenchroots", re.I)
+PLAYER_CLIP = 0x10000                                            # content bit "stops players" of the IW engine
+
+
+def brush_faces(sides):
+    """a brush as its planes [nx, ny, nz, d, ...] (inside: n*x <= d) -> (corners, triangles), fronts outward; None = no body"""
+    import numpy as np
+    P = np.array([q[:4] for q in sides], float)
+    v, f = [], []
+    for i, (nx, ny, nz, d) in enumerate(P):
+        n = np.array([nx, ny, nz])
+        a = np.cross(n, (0, 0, 1.0) if abs(nz) < .9 else (1.0, 0, 0))
+        a /= np.linalg.norm(a)
+        b, o = np.cross(n, a), n * d
+        q = [o + 2e5 * (s * a + u * b) for s, u in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        for j, w in enumerate(P):
+            if j == i or not q:
+                continue
+            h, new = [float(w[:3] @ x - w[3]) for x in q], []
+            if j < i and np.allclose(w, P[i], atol=.002):          # the same plane twice: only the first counts
+                q = []
+                break
+            for k in range(len(q)):
+                m = k - 1
+                if (h[k] > .01) != (h[m] > .01):
+                    new.append(q[m] + (q[k] - q[m]) * min(1.0, max(0.0, h[m] / (h[m] - h[k]))))        # an edge that nearly lies in the plane must not shoot past its end
+                if h[k] <= .01:
+                    new.append(q[k])
+            q = new
+        if len(q) >= 3:
+            f += [(len(v), len(v) + k, len(v) + k + 1) for k in range(1, len(q) - 1)]
+            v += q
+    return (np.array(v), np.array(f, np.int64)) if len(f) >= 4 else None
+
+
+def player_clips(path):
+    """the invisible walls that hold players inside a map, from GrayWolf's <map>_collision.json -> [(corners, normals, triangles)].
+    Without them a map has no edge: every roof and hill behind the play area counts as floor"""
+    import numpy as np
+    p = os.path.splitext(path)[0] + "_collision.json"
+    if not os.path.isfile(p):
+        return None
+    with open(p, encoding="utf-8") as fh:
+        c = json.load(fh)
+    if c.get("format") != "graywolf-collision":
+        raise SourceError("%s is no GrayWolf collision file" % p)
+    out = []
+    for b in c.get("brushes", []):
+        if b["contents"] & PLAYER_CLIP:
+            q = brush_faces(b["sides"])
+            if q:
+                v, f = q
+                n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+                n = np.repeat(n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12), 3, 0)
+                out.append((v[f].reshape(-1, 3), n, np.arange(3 * len(f)).reshape(-1, 3)))
+    return out
+
+
+class Wolf:
+    """a GrayWolf map file that gets a few models more; the same four calls as the writer in map_port/mp_source.py"""
+    def __init__(self, path):
+        import mp_to_zm as Z
+        self.Z, src = Z, os.path.dirname(os.path.abspath(path))
+        self.doc, self.buf = Z.read_glb(path)
+        full = lambda q: {k: os.path.normpath(os.path.join(src, v)) if k == "path" and isinstance(v, str) else full(v) for k, v in q.items()} if isinstance(q, dict) else [full(v) for v in q] if isinstance(q, list) else q
+        with open(os.path.splitext(path)[0] + ".materials.json", encoding="utf-8") as fh:
+            self.rows = {q["name"]: full(q) for q in json.load(fh)["materials"]}
+        for im in self.doc.get("images", []):
+            if im.get("uri") and not im["uri"].startswith("data:"):
+                im["uri"] = os.path.normpath(os.path.join(src, im["uri"])).replace(os.sep, "/")
+        names = [n.get("name") or "" for n in self.doc["nodes"]]
+        self.first = 1 + max((int(m[1]) for m in (re.match(r"smodel_(\d+)", n) for n in names) if m), default=-1)
+        self.colour_names(os.path.splitext(path)[0] + "_collision.json")
+        self.soften()
+        self.brushes = len({n.split("/")[0] for n in names if n.startswith("brushmodel_")})
+        root = self.doc["scenes"][self.doc.get("scene", 0)]["nodes"]
+        self.top = self.doc["nodes"][root[0]].setdefault("children", []) if len(root) == 1 and "mesh" not in self.doc["nodes"][root[0]] else root
+        self.tris = sum(self.doc["accessors"][q["indices"]]["count"] // 3 for m in self.doc["meshes"] for q in m["primitives"] if "indices" in q)
+
+    @property
+    def mat(self):
+        return [m["name"] for m in self.doc["materials"]]
+
+    def colour_names(self, collision):
+        """the converter takes no surface as floor that has light_ (a lamp) or vista (far scenery) in its name. In Ghosts asphalt_road_light_01
+        is a light grey road and ag_rock_light_01 a rock: the first real map had holes in its main road. A surface that is solid in the game,
+        or a "light" on a model that is no lamp, gets the word broken up"""
+        solid = set()
+        if os.path.isfile(collision):
+            with open(collision, encoding="utf-8") as fh:
+                solid = {n.lower() for n, bits in json.load(fh).get("materials", []) if bits & 1}
+        ms, where = self.doc["materials"], {}
+        for n in self.doc["nodes"]:
+            if "mesh" in n:
+                me = self.doc["meshes"][n["mesh"]]
+                for q in me["primitives"]:
+                    if "material" in q:
+                        where.setdefault(ms[q["material"]]["name"], set()).add(None if (n.get("name") or "").startswith(("world", "terrain", "brushmodel")) else (me.get("name") or "").lower())
+        self.renamed = {}
+        for m, on in where.items():
+            low = m.lower()
+            if any(w in low for w in ("sky", "fog", "decal")) or not any(w in low for w in ("light_", "vista")):
+                continue
+            if low in solid if None in on else "light_" in low and "vista" not in low and not any("light" in k or "lamp" in k for k in on):
+                self.renamed[m] = re.sub("vista", "vsta", re.sub("light_", "lite_", m, flags=re.I), flags=re.I)
+        taken = {m["name"] for m in ms}
+        self.renamed = {a: b for a, b in self.renamed.items() if b not in taken}
+        for m in ms:
+            if m["name"] in self.renamed:
+                new = self.renamed[m["name"]]
+                if m["name"] in self.rows:
+                    self.rows[new] = dict(self.rows.pop(m["name"]), name=new)
+                m["name"] = new
+        for q in self.doc["nodes"] + self.doc["meshes"]:
+            k, _, m = (q.get("name") or "").partition("/")
+            if m in self.renamed:
+                q["name"] = k + "/" + self.renamed[m]
+
+    def soften(self):
+        """plants must not stop anybody: with their leaves solid a forest floor falls into a hundred pieces"""
+        ms, new = self.doc["materials"], {}
+        used = {n["mesh"] for n in self.doc["nodes"] if "mesh" in n and (n.get("name") or "").startswith(("smodel_", "dynent_"))}
+        self.soft = 0
+        for i in used:
+            for q in self.doc["meshes"][i]["primitives"]:
+                m = ms[q["material"]]["name"] if "material" in q else ""
+                if not SOFT_RX.search(m) or m.endswith(SOFT):
+                    continue
+                if m not in new:
+                    new[m] = len(ms)
+                    ms.append(dict(ms[q["material"]], name=m + SOFT))
+                    if m in self.rows:                        # a shadow caster is never seen in Ghosts, only its shadow
+                        self.rows[m + SOFT] = dict(self.rows[m], name=m + SOFT, **({"alpha": "blend"} if "shadow_caster" in m.lower() else {}))
+                q["material"] = new[m]
+                self.soft += 1
+
+    def mesh(self, name, prims):
+        """all surfaces of one model in one mesh; add_mesh makes a node for each, those are taken back"""
+        keep, first = len(self.doc["nodes"]), len(self.doc["meshes"])
+        for m, v, n, uv, f in prims:
+            self.Z.add_mesh(self.doc, self.buf, name, v, f, m, uv, n)
+            self.tris += len(f)
+        del self.doc["nodes"][keep:]
+        self.doc["meshes"][first]["primitives"] = [q for m in self.doc["meshes"][first:] for q in m["primitives"]]
+        del self.doc["meshes"][first + 1:]
+        return first
+
+    def node(self, name, mesh, M):
+        self.top.append(len(self.doc["nodes"]))
+        self.doc["nodes"].append({"name": name, "mesh": mesh, "matrix": [float(q) for q in M.T.reshape(-1)]})
+
+    def write(self, path):
+        self.Z.save_glb(path, self.doc, self.buf)
 
 
 def spawn_floor(parts, ents):
@@ -1843,7 +2038,7 @@ def ghosts_convert(folder, out, only=None, extinction="preserve", zones=0, asset
         import bw_operator_rig as RIG
         rep["rigs"] = RIG.port_ghosts(r, os.path.join(out, "assets"), log)
     if not todo:
-        log("no Husky map (mp_*) is in %s yet" % folder)
+        log("no Husky or GrayWolf map (mp_*) is in %s yet" % folder)
     with open(os.path.join(out, "ghosts_import.json"), "w", encoding="utf-8") as fh:
         json.dump(rep, fh, indent=1)
     return rep
@@ -1879,7 +2074,7 @@ def main(argv=None):
     c.add_argument("--extinction", default="preserve", choices=["preserve", "zombies"], help="with --mode zm on mp_alien_* maps: "
                    "preserve keeps hive, drill, barrier and Cryptid anchors as data in entities.json; zombies leaves them out")
     c.add_argument("--zones", type=int, default=0, help="with --mode zm: how many zones (default: by size)")
-    g = sub.add_parser("ghosts", help="a folder with Husky / Greyhound exports of Call of Duty: Ghosts")
+    g = sub.add_parser("ghosts", help="a folder with Husky / Greyhound or GrayWolf exports of Call of Duty: Ghosts")
     g.add_argument("folder")
     g.add_argument("--out", help="make the Zombies maps and the checked models here; without it the folder is only listed")
     g.add_argument("--map", action="append", help="only this map (repeatable)")
