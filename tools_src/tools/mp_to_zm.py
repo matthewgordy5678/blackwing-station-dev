@@ -35,6 +35,7 @@ MANTLE = 64.0       # a player climbs this
 DROP = 256.0        # and jumps down this
 WALL_H = 128.0      # height of a barricade above the floor on its high side
 ZONE_CELLS = 1200   # one zone per this many cells (35 x 35 cells = 1100 x 1100 units): MP lanes are wide
+NET, NET_REACH = 200, 8   # a map with this many AI path points: only the floor up to 8 cells (256 units) from one of them belongs to it
 ZONE_MAX, ZONE_SMALL = 12, 120
 DOOR_CELLS = 5      # a gap in a wide border is this many cells (160 units)
 DOOR_RUN = 8        # a border of at most this many cells is all door
@@ -417,9 +418,47 @@ class Plan:
     def __init__(self, g, spots, log=print, zones=0, outside=()):
         self.g, self.log, self.warn, self.ban = g, log, [], set()
         self.inside = {n for n in range(len(g.at)) if not any(all(b[i] <= c <= b[i + 3] for i, c in enumerate(g.xyz(n))) for b in outside)}
+        self.net = self.ai_net(spots)
         self.playable(spots)
+        if self.net:                                 # the net also covers woods behind a fence, where only Cryptids jumped out
+            off = [q for q in g.level_parts(self.play & g.strict)[1:] if len(q) >= ZONE_SMALL]
+            if off:
+                self.inside -= set().union(*off)
+                self.warn = [w for w in self.warn if not w.endswith("check them")]        # counted again for the smaller area
+                self.playable(spots)
+                self.warn.append("%d parts (%d cells) that no zombie can walk to are closed off with an invisible wall" % (len(off), sum(map(len, off))))
         self.pick_start(spots)
         self.lay_out(zones)
+
+    def ai_net(self, spots):
+        """Ghosts maps are open: hills and roofs behind the play area are floor too. Their AI path points cover exactly the ground that
+        is played on, so they are the edge. -> True when the map has such a net"""
+        at = [s for s in spots if s[2] == "ai"]
+        if len(at) < NET:
+            return False
+        g, near = self.g, {}
+        for s in at:
+            n = g.near(s[0], up=64)
+            if n is not None:
+                near[n] = 0
+        if len(near) < NET // 2:
+            return False
+        back = collections.defaultdict(list)
+        for a in self.inside:
+            for b in g.climb[a]:
+                back[b].append(a)
+        todo = collections.deque(near)
+        while todo:
+            a = todo.popleft()
+            if near[a] < NET_REACH:
+                for q in (g.walk[a], g.climb[a], back[a]):
+                    for b in q:
+                        if b not in near and b in self.inside:
+                            near[b] = near[a] + 1
+                            todo.append(b)
+        self.inside &= set(near)
+        self.log("%d AI path points mark the play area: %d places" % (len(at), len(self.inside)))
+        return True
 
     def lay_out(self, want):
         """a cut that looks fine on the grid may leave no real doorway: several numbers of zones are tried, the most even one stays"""
@@ -1499,7 +1538,7 @@ def add_mesh(doc, buf, name, v, f, mat, uv=None, nrm=None):
     return len(doc["nodes"]) - 1
 
 
-def real_rooms(out, key, brush, meshes, wall, main, log=print):
+def real_rooms(out, key, brush, meshes, wall, main, log=print, hidden=None):
     """bo3_map_<key>\\bo3\\maps\\<key>.glb. A GrayWolf source keeps its own meshes and materials; anything else gets the plain meshes"""
     maps = os.path.join(out, "gw", "bo3_map_" + key, "bo3", "maps")
     os.makedirs(maps, exist_ok=True)
@@ -1531,6 +1570,10 @@ def real_rooms(out, key, brush, meshes, wall, main, log=print):
                 new.append(add_mesh(doc, buf, ("smodel_%d" % i if m.kind == "prop" else "world/%s" % re.sub(r"[^A-Za-z0-9_]+", "_", m.name)), m.v, m.f, "bw_plain"))
     if wall and wall.f:
         new.append(add_mesh(doc, buf, "world/bw_barricade", wall.v, wall.f, "bw_barricade"))
+    if hidden and hidden.f:                                  # solid, never drawn, like the clips of map_port/mp_source.py
+        new.append(add_mesh(doc, buf, "world_clip/bw_clip_edge", hidden.v, hidden.f, "bw_clip_player"))
+        if not any(m["name"] == "bw_clip_player" for m in mats["materials"]):
+            mats["materials"].append({"name": "bw_clip_player", "alpha": "blend", "bw_collision": True})
     import import_sources as IS
     for no, bx in brush.items():
         m = box_mesh(IS, "door", bx)
@@ -1564,8 +1607,9 @@ def report_md(key, rep, gone, profile, moved):
     return "\n".join(s) + "\n"
 
 
-def glb_meshes(path):
-    """the solid meshes of a GrayWolf-shaped GLB: inches, Z up, own node matrix only (as bo3_map_room_to_ff reads it)"""
+def glb_meshes(path, solid=()):
+    """the solid meshes of a GrayWolf-shaped GLB: inches, Z up, own node matrix only (as bo3_map_room_to_ff reads it).
+    solid: materials that count although a word like light_ is in their name"""
     import numpy as np
     import bo3_map_room_to_ff as R
     import import_sources as IS
@@ -1573,11 +1617,12 @@ def glb_meshes(path):
     mp, out = R.Map(path), []
     for nd in mp.j["nodes"]:
         name = nd.get("name") or ""
-        if "mesh" not in nd or any(q in name.lower() for q in S.SKIP):
+        if "mesh" not in nd or any(q in name.lower() for q in S.SKIP) and name.partition("/")[2] not in solid:
             continue
         M, v, f = R.matrix(nd), [], []
         for q in mp.j["meshes"][nd["mesh"]]["primitives"]:
-            if "material" in q and any(k in mp.j["materials"][q["material"]].get("name", "").lower() for k in S.SKIP):
+            mat = mp.j["materials"][q["material"]].get("name", "") if "material" in q else ""
+            if mat not in solid and any(k in mat.lower() for k in S.SKIP):
                 continue
             a = mp.acc(q["attributes"]["POSITION"]).astype(float) @ M[:3, :3].T + M[:3, 3]
             i = mp.acc(q["indices"]).astype(np.int64) if "indices" in q else np.arange(len(a))
@@ -1664,8 +1709,10 @@ def convert(meshes, ents, name, out, main=None, profile="auto", zones=0, hints=N
     if main and str(main).lower().endswith(".glb"):
         used += [int(m[1]) for m in (re.match(r"brushmodel_(\d+)", x.name or "") for x in meshes) if m]
     brush = door_brushes(p, max(used, default=0) + 1)
-    wall = box_mesh(IS, "bw_barricade", boxes_of(p, p.block - p.door_nodes()))
-    glb = real_rooms(out, key, brush, meshes, wall, main, log)
+    shut = p.block - p.door_nodes()
+    rim = {n for n in shut if n in p.edge and n not in p.zone} if p.net else set()       # the edge of the map: invisible, no planks through a forest
+    wall, hidden = box_mesh(IS, "bw_barricade", boxes_of(p, shut - rim)), box_mesh(IS, "bw_clip_edge", boxes_of(p, rim))
+    glb = real_rooms(out, key, brush, meshes, wall, main, log, hidden)
     a = [g.xyz(n) for n in p.zone]
     second = Second(glb, [min(q[i] for q in a) - (64, 64, 160)[i] for i in range(3)], [max(q[i] for q in a) + (64, 64, 320)[i] for i in range(3)], ["brushmodel_%d/" % n for n in brush])
     second.p, second.done = p, True
@@ -1682,7 +1729,7 @@ def convert(meshes, ents, name, out, main=None, profile="auto", zones=0, hints=N
     rep["rows"] += second.rows(r, rep["buy_order"])
     if any(q["ok"] is False for q in rep["rows"]):
         rep["result"] = "FAIL"
-    folder, v = handoff(out, key, key, ents, brush, meshes + ([wall] if wall.f else []), p, old, log)
+    folder, v = handoff(out, key, key, ents, brush, meshes + [w for w in (wall, hidden) if w.f], p, old, log)
     write_ents(os.path.splitext(glb)[0] + ".map_ents", ents)
     write_ents(os.path.join(out, key + ".map_ents"), ents)
     IS.write_obj([box_mesh(IS, d["id"], brush[d["brush"]]) for d in p.doors], os.path.join(out, key + "_doors.obj"), ["mp_to_zm.py doors of %s" % key, "z-up, units in (game units)"])
@@ -1702,4 +1749,4 @@ def convert(meshes, ents, name, out, main=None, profile="auto", zones=0, hints=N
     with open(os.path.join(out, "tour_report.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(report_md(key, rep, gone, profile, moved))
     log("offline tour: %s (%s)" % (rep["result"], ", ".join(q["check"] for q in rep["rows"] if q["ok"] is False) or "all checks"))
-    return meshes + ([wall] if wall.f else []), ents, {"name": key, "report": rep, "handoff": folder, "glb": glb, "folder": out}
+    return meshes + [w for w in (wall, hidden) if w.f], ents, {"name": key, "report": rep, "handoff": folder, "glb": glb, "folder": out}

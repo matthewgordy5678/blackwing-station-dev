@@ -389,6 +389,83 @@ class Ghosts(unittest.TestCase):
         self.assertEqual((self.rep["rigs"]["checked"], self.rep["rigs"]["clean"]), (5, 4))
         self.assertEqual({p.name.rsplit("_", 1)[1] for p in (self.out / "assets/textures").glob("*.dds")}, {"albedo.dds", "normal.dds", "roughness.dds", "occlusion.dds"})
 
+    def test_graywolf_layout(self):
+        """the layout of the first real export (12-22): maps/<map>.glb + .map_ents + .materials.json with paths, models/<m>/<m>_LOD0.materials.json"""
+        with tempfile.TemporaryDirectory(dir=TMP) as d:
+            m, src = self.names[0], Path(self.rep["zombies"][self.names[0]]["source"])
+            g = Path(d) / "graywolf" / "ghosts"
+            (g / "maps").mkdir(parents=True)
+            (g / "images").mkdir()
+            Image.new("RGB", (8, 8), (90, 60, 30)).save(g / "images" / "wall_col.png")
+            doc, buf = Z.read_glb(str(src))
+            kids = doc["scenes"][0]["nodes"]                                        # GrayWolf hangs all under one node in metres, Y up
+            doc["nodes"].append({"name": "cod_to_gltf", "children": list(kids), "matrix": [.0254, 0, 0, 0, 0, 0, -.0254, 0, 0, .0254, 0, 0, 0, 0, 0, 1]})
+            doc["scenes"][0]["nodes"] = [len(doc["nodes"]) - 1]
+            Z.save_glb(str(g / "maps" / (m + ".glb")), doc, buf)
+            old = next(q["name"] for q in doc["materials"] if "ground" in q["name"])     # a road with light_ in its name must stay floor
+            for q in doc["materials"] + doc["nodes"] + doc["meshes"]:
+                q["name"] = (q.get("name") or "").replace(old, "road_light_01")
+            Z.save_glb(str(g / "maps" / (m + ".glb")), doc, buf)
+            cube_at = [[s * n for n in v] + [s * c + 40, 0, 0x10000, 0] for c, v in ((1900, (1, 0, 0)), (1300, (0, 1, 0)), (4000, (0, 0, 1))) for s in (1, -1)]
+            (g / "maps" / (m + "_collision.json")).write_text(json.dumps({"format": "graywolf-collision", "materials": [["road_light_01", 1]],
+                                                                         "brushes": [{"contents": 0x10000, "sides": cube_at}, {"contents": 1, "sides": cube_at}]}))
+            rows = [{"name": q["name"], "alpha": "auto", "albedo": {"path": "../images/wall_col.png"}} for q in doc["materials"][::-1]]
+            (g / "maps" / (m + ".materials.json")).write_text(json.dumps({"adapter": "ghosts", "materials": rows[1:] + [dict(rows[0], albedo={"path": "../images/not_there.png"})]}))
+            text = entities(m, True) + '{NL97 "script_model"NL392 "crate_test"NL430 "900 1000 40"NL}NL'.replace("NL", chr(10))
+            (g / "maps" / (m + ".map_ents")).write_text(text)
+            x = g / "models" / "crate_test"
+            semodel(x / "crate_test_LOD0.semodel", [("tag_origin", -1, (0, 0, 0))], [("m_crate", *cube(25.4), 0)])
+            (x / "crate_test_LOD0.materials.json").write_text(json.dumps({"materials": [{"name": "m_crate", "albedo": {"path": "images/wall_col.png"}}]}))
+            self.assertEqual(list(IS.ghosts_maps(d)), [m])
+            before = {p: p.read_bytes() for p in g.rglob("*") if p.is_file()}
+            out = Path(IS.ghosts_import(m, IS.ghosts_maps(d)[m], str(Path(d) / "o" / "maps"), log=QUIET))
+            self.assertEqual(before, {p: p.read_bytes() for p in g.rglob("*") if p.is_file()})      # the export is only read
+            i = json.loads(out.with_suffix("").with_suffix(".mp_source.json").read_text(encoding="utf-8"))
+            self.assertEqual((i["exporter"], i["spawns_on_mesh"], i["counts"]["props"], i["no_picture"]), ("GrayWolf", 1.0, 2, [rows[0]["name"]]))
+            new = np.array(Z.glb_meshes(str(out))[-1].v)
+            self.assertLess(np.abs(np.r_[new.min(0), new.max(0)] - (890, 990, 30, 910, 1010, 50)).max(), .1)      # cm -> inches, at its own place
+            self.assertEqual((i["player_clips"], i["solid_by_colour_name"]), (1, {"road_light_01": "road_lite_01"}))
+            clip = np.array(next(q for q in Z.glb_meshes(str(out)) if "bw_clip_player" in q.name).v)
+            self.assertLess(np.abs(np.r_[clip.min(0), clip.max(0)] - (1860, 1260, 3960, 1940, 1340, 4040)).max(), .1)
+            j = json.loads(out.with_suffix("").with_suffix(".materials.json").read_text(encoding="utf-8"))["materials"]
+            self.assertEqual({q["name"] for q in j}, {q["name"].replace("light_", "lite_") for q in doc["materials"]} | {"m_crate", "bw_clip_player"})
+            self.assertEqual([(q["alpha"], q["bw_collision"]) for q in j if q["name"] == "bw_clip_player"], [("blend", True)])
+            self.assertTrue(all(os.path.isfile(q["albedo"]["path"]) or os.path.isfile(out.parent / q["albedo"]["path"]) for q in j if q["name"] not in (rows[0]["name"], "bw_clip_player")))
+            r = Z.scaffold_folder(str(out.parent), out.stem, str(Path(d) / "z"), log=QUIET)[2]["report"]
+            self.assertEqual(r["result"], "PASS", r["rows"])
+
+    def test_brush_faces(self):
+        """planes of a brush -> a closed body, fronts outward"""
+        side = [[1, 0, 0, 10], [-1, 0, 0, 10], [0, 1, 0, 20], [0, -1, 0, 20], [0, 0, 1, 30], [0, 0, -1, 0], [.7071068, 0, .7071068, 25]]
+        for sides in (side, side + [side[0]]):                       # a doubled plane changes nothing
+            v, f = IS.brush_faces(sides)
+            t = v[f]
+            self.assertLess(abs(np.einsum("ij,ij->i", t[:, 0], np.cross(t[:, 1], t[:, 2])).sum() / 6 - (20 * 40 * 30 - 40 * (40 - 25 * 2 ** .5) ** 2 / 2)), .5)
+            self.assertLess((v @ np.array([q[:3] for q in sides]).T - np.array([q[3] for q in sides])).max(), .02)
+        self.assertIsNone(IS.brush_faces([[1, 0, 0, -10], [-1, 0, 0, -10], [0, 1, 0, 20], [0, -1, 0, 20], [0, 0, 1, 30], [0, 0, -1, 0]]))
+
+    def test_plants_are_soft(self):
+        g = IS.Wolf.__new__(IS.Wolf)
+        names = ["mtl_fern_01", "mtl_bark_01", "mtl_tree_shadow_caster_01", "mtl_grass_ground"]
+        g.doc = {"materials": [{"name": n} for n in names], "meshes": [{"primitives": [{"material": i} for i in range(3)]}, {"primitives": [{"material": 3}]}],
+                 "nodes": [{"name": "smodel_1", "mesh": 0}, {"name": "world/mtl_grass_ground", "mesh": 1}]}
+        g.rows = {n: {"name": n, "alpha": "cutout"} for n in names}
+        g.soften()
+        on = [[g.doc["materials"][q["material"]]["name"] for q in m["primitives"]] for m in g.doc["meshes"]]
+        self.assertEqual(on, [["mtl_fern_01" + IS.SOFT, "mtl_bark_01", "mtl_tree_shadow_caster_01" + IS.SOFT], ["mtl_grass_ground"]])     # the ground itself stays solid
+        self.assertEqual([g.rows[n + IS.SOFT]["alpha"] for n in (names[0], names[2])], ["cutout", "blend"])
+
+    def test_path_net_is_the_edge(self):
+        """a long floor with AI path points on its first part only: the rest does not belong to the map"""
+        class P:
+            log = QUIET
+        p, way = P(), {n: [q for q in (n - 1, n + 1) if 0 <= q < 1000] for n in range(1000)}
+        p.g = type("G", (), {"walk": way, "climb": way, "near": staticmethod(lambda at, up: int(at[0]))})
+        for many, end in ((Z.NET, Z.NET + Z.NET_REACH), (Z.NET - 1, 1000)):      # too few points are no net
+            p.inside = set(range(1000))
+            self.assertEqual(Z.Plan.ai_net(p, [((n, 0, 0), 0, "ai") for n in range(many)]), many == Z.NET)
+            self.assertEqual(p.inside, set(range(end)))
+
     def test_wrong_list_is_refused(self):
         with tempfile.TemporaryDirectory(dir=TMP) as d:
             n = ghosts(d, False)
