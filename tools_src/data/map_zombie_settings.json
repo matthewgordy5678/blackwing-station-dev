@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "about": "Per-map ZOMBIE settings for imported maps (tools/map_zombie_settings.py, 12-01). Layered on top of the Enemy Maker (data/enemies/enemies.json, GSC zm_blackwing_enemies.gsc): the Enemy Maker stays the global rules; these are per-map multipliers / caps applied only while that map's import pack is live, restored when it turns off. 'status': proven = the same call / dvar is already used by a working script of ours or Forge; hook_dump = a BO7 hook seen in the decompiled round code but never set by any mod yet; proposed = a dvar NO script reads yet (the Enemy Maker would need a change to honour it). Nothing here has been seen in game yet.",
+  "settings": {
+    "max_alive": {"status": "proven", "gsc": "setdvar bw_max_zombies N (only when the player left it at Default = empty / 0); restored to the old value", "read_by": "zm_blackwing_enemies.gsc bw_mz_main (pause_round_spawning at the cap + fill), menu bwset=<maxZombies>", "range": "0 = leave alone, 8..64 (engine 64, practical 56)"},
+    "spawn_delay_pct": {"status": "hook_dump", "gsc": "level.override_zombie_spawn_delay = our fn: stock zm_round_spawning::function_5f35aa2e209190da(round, special) x pct / 100, min 0.1 s", "read_by": "BO7 zm_round_spawning.gsc zm_round_spawning_thread (line ~547 of the dump)", "range": "25..400, 100 = stock; lower = faster rounds"},
+    "health_pct": {"status": "proven", "gsc": "maxhealth / health x pct / 100 on each new zombie-team AI (marked once)", "read_by": "our snippet; same fields the Enemy Maker writes (bw_en_apply)", "range": "10..1000, 100 = stock", "note": "multiplies on top of Enemy Maker 'stock' health; with its 'bo3' / 'linear' modes the result depends on which tick sees the zombie first"},
+    "health_per_round_pct": {"status": "proven", "gsc": "extra pct x (round - 1) on top of health_pct, round from zm_utility::get_round_number()", "range": "0..20"},
+    "speed_floor": {"status": "proven", "gsc": "zombie_utils::function_a8ce00e0448cb6f0(speed, \"bw_zs_speed\", 185) from the given round: walk | run | sprint | super_sprint", "read_by": "BO7 zombie speed stack (Enemy Maker uses priority 190, so its own speed mix wins)", "note": "priority meaning (higher wins) is inferred from the Enemy Maker, not tested"},
+    "specials": {"status": "proposed", "gsc": "setdvar bw_map_specials \"<pct>|<allow ids>|<deny ids>\"", "read_by": "NOBODY yet - the Enemy Maker GSC would need to read it in bw_en_spawn_due / its plan pick", "note": "ids are Enemy Maker enemy ids; allow = the ONLY specials allowed (empty = all), deny = removed variants or specials; validate() checks ids and the map theme"}
+  },
+  "defaults": {"max_alive": 0, "spawn_delay_pct": 100, "health_pct": 100, "health_per_round_pct": 0, "speed_floor": [], "specials": {"pct": 100, "allow": [], "deny": []}},
+  "maps": {
+    "imp_harvest": {
+      "title": "Harvest Feast (Thanksgiving)", "theme": "harvest",
+      "max_alive": 24, "spawn_delay_pct": 110, "health_pct": 90,
+      "speed_floor": [],
+      "specials": {"pct": 60, "allow": [], "deny": ["lava_fiend", "b1_droid", "super_battle_droid", "droideka", "tactical_droid"]},
+      "note": "small flat map; no Star Wars enemies ever (owner rule)"
+    },
+    "harvest": {"same_as": "imp_harvest"},
+    "imp_mustafar": {
+      "title": "Mustafar", "theme": "star_wars",
+      "max_alive": 32, "spawn_delay_pct": 90, "health_pct": 100, "health_per_round_pct": 1,
+      "speed_floor": [{"from": 12, "speed": "run"}],
+      "specials": {"pct": 120, "allow": [], "deny": ["scarecrow"]},
+      "note": "lava fiends + droids; Purge Protocol from the Enemy Maker"
+    },
+    "imp_swbf_mus1": {"same_as": "imp_mustafar"},
+    "imp_blackwing": {
+      "title": "Blackwing Station", "theme": "star_wars",
+      "max_alive": 32, "spawn_delay_pct": 100, "health_pct": 100,
+      "speed_floor": [],
+      "specials": {"pct": 100, "allow": [], "deny": ["scarecrow"]}
+    },
+    "imp_giant": {
+      "title": "The Giant", "theme": "any",
+      "max_alive": 24, "spawn_delay_pct": 100, "health_pct": 100,
+      "speed_floor": [{"from": 8, "speed": "run"}],
+      "specials": {"pct": 100, "allow": ["ravager_hound"], "deny": ["scarecrow", "b1_droid", "super_battle_droid", "droideka", "tactical_droid"]},
+      "note": "BO3 Giant: hounds fit"
+    },
+    "imp_kino": {
+      "title": "Kino der Toten", "theme": "any",
+      "max_alive": 24, "spawn_delay_pct": 95, "health_pct": 100,
+      "speed_floor": [{"from": 10, "speed": "run"}],
+      "specials": {"pct": 100, "allow": ["ravager_hound"], "deny": ["scarecrow", "b1_droid", "super_battle_droid", "droideka", "tactical_droid"]}
+    },
+    "imp_origins": {
+      "title": "Origins", "theme": "any",
+      "max_alive": 32, "spawn_delay_pct": 100, "health_pct": 105,
+      "speed_floor": [],
+      "specials": {"pct": 110, "allow": ["mangler_elite", "abomination"], "deny": ["scarecrow", "b1_droid", "super_battle_droid", "droideka", "tactical_droid"]},
+      "note": "big open map: more alive, Panzer-like Manglers"
+    },
+    "imp_naboo": {
+      "title": "Naboo Temple", "theme": "star_wars",
+      "max_alive": 24, "spawn_delay_pct": 100, "health_pct": 100,
+      "speed_floor": [],
+      "specials": {"pct": 100, "allow": [], "deny": ["scarecrow", "lava_fiend", "droideka"]}
+    },
+    "imp_tantive": {
+      "title": "Tantive IV", "theme": "star_wars",
+      "max_alive": 24, "spawn_delay_pct": 105, "health_pct": 100,
+      "speed_floor": [],
+      "specials": {"pct": 80, "allow": [], "deny": ["scarecrow", "lava_fiend"]},
+      "note": "narrow corridors: fewer specials"
+    },
+    "imp_swbf_tan1": {"same_as": "imp_tantive"},
+    "imp_swbf_dea1": {
+      "title": "Death Star", "theme": "star_wars",
+      "max_alive": 24, "spawn_delay_pct": 100, "health_pct": 100,
+      "speed_floor": [],
+      "specials": {"pct": 100, "allow": ["droideka", "tactical_droid", "mangler_elite"], "deny": ["scarecrow", "lava_fiend"]}
+    }
+  }
+}

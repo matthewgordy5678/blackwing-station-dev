@@ -11,6 +11,7 @@ via map_import.mod_dir) and the test runner is called with dry_run=True (read-on
 """
 import argparse
 import copy
+import json
 import os
 import sys
 import time
@@ -23,7 +24,7 @@ import map_reach as R  # noqa: E402
 STEPS = ["Validate", "Offer fixes", "Dedupe ids", "Auto spawns (copy)", "Wall piece check", "Look score",
          "Build to staging", "Test in BO7 (dry run)"]
 # validate kinds that later steps (or the build's own room split) take care of: not a stop
-HANDLED_LATER = {"over budget", "no spawns", "overlap", "room ref", "unreachable"}
+HANDLED_LATER = {"budget", "navmesh", "over budget", "no spawns", "overlap", "room ref", "unreachable"}
 
 
 def ready_key(proj):
@@ -37,6 +38,97 @@ def _live_mods():
         return os.path.normcase(os.path.abspath(bw_paths.kronos_mods()))
     except Exception:  # noqa: BLE001
         return os.path.normcase(os.path.abspath(os.path.join(os.path.dirname(M.PROTO), "cod25", "kronos", "mods")))
+
+
+def _blocked(P):
+    """(blocked doorways, plan, catalog) as the build sees them"""
+    plan, cat = M.derive_plan(P)[:2]
+    return [b for r in plan["rooms"] for b in r["stats"].get("doorways_blocked", [])], plan, cat
+
+
+def open_doorways(P):
+    """cut the walls away that stand in a doorway; the door slab stays. Changes P. -> (doors opened, doors still blocked)"""
+    was = {b["door"] for b in _blocked(P)[0]}
+    for door in sorted(was):
+        d = next((x for x in P.get("doors", []) if x["id"] == door), None)
+        if not d or not d.get("trigger"):
+            continue
+        fz = d["trigger"]["center"][2] - d["trigger"]["half"][2]
+        for w in [w for w in P["walls"] if w.get("purpose") == "door" and w.get("targetname") == door]:
+            (cx, cy), (hx, hy) = w["center"][:2], w["half"][:2]
+            for deep in (40.0, 72.0, 104.0):                   # a wall can be thicker than the door that stands in it
+                a, b = (max(hx, deep), hy) if hx < hy else (hx, max(hy, deep))
+                M.cut_walls_in_rect(P, (cx - a, cy - b, cx + a, cy + b), fz)
+                if not any(q["door"] == door for q in _blocked(P)[0]):
+                    break
+    left = {b["door"] for b in _blocked(P)[0]}
+    return sorted(was - left), sorted(left)
+
+
+def spawns_off_walls(P):
+    """spawns inside a wall piece go to the nearest open floor of their room. Changes P. -> (moved ids, ids without a spot)"""
+    moved, lost = [], []
+    for _round in range(5):                                    # a moved spawn can change the wall pieces next to it (Tantive zs89)
+        now, lost = _spawns_off_walls(P)
+        moved += [i for i in now if i not in moved]
+        if not now:
+            return moved, lost
+    return moved, lost + [i for i in now if i not in lost]
+
+
+def _spawns_off_walls(P):
+    import spawn_pad_placement as S
+    _b, plan, cat = _blocked(P)
+    rects = M._tile_rects(plan, cat)
+    moved, lost = [], []
+    for layer in ("zombie_spawns", "player_spawns"):
+        for s in P.get(layer) or []:
+            if not M._in_rects(rects, s["pos"]):
+                continue
+            x, y = s["pos"][:2]
+            room = M.room_by_id(P, M.room_at(P["rooms"], x, y) or s.get("room"))
+            spot = S._nearest_open_spot(room, rects, x, y, 16.0) if room else None
+            if spot:
+                s["pos"] = [round(spot[0], 1), round(spot[1], 1), float(room["bounds"].get("floor_z", 0.0))]
+                moved.append(s["id"])
+            else:
+                lost.append(s["id"])
+    return moved, lost
+
+
+def repair(P, log=print):
+    """what stops the build and has a sure repair -> (project, notes, what is left)"""
+    import map_buyables as MB
+    import map_coop_check as MC
+    quiet = lambda *a, **k: None                                                                              # noqa: E731
+    notes, left = [], []
+    opened, shut = open_doorways(P)
+    if opened:
+        notes.append("%d blocked doorway(s) opened (%s)" % (len(opened), ", ".join(opened)))
+    if shut:
+        left.append("doorway(s) still blocked: " + ", ".join(shut))
+    if any(i["level"] == "error" and "spawn" in i["code"] for i in MC.check(P, log=quiet)["issues"]):
+        P, n = M.apply_fix(P, "coop", log=quiet)
+        notes.append(n)
+    for key, fix in (("pap", "buy_pap"), ("box", "buy_box")):
+        if not any(it["key"] == key for it in MB.items(P)):
+            try:
+                P, n = M.apply_fix(P, fix, log=quiet)
+                notes.append(n)
+            except ValueError as e:
+                left.append("%s: %s" % (fix, e))
+    if P.get("builder") != "harvest_pack":                     # every machine takes a little from what each room may hold
+        Q, b, a = R.split_over_budget(P, log=quiet)
+        if b["over"]:
+            P = Q
+            notes.append("split again: rooms %d -> %d, over %d -> %d" % (b["rooms"], a["rooms"], len(b["over"]), len(a["over"])))
+    moved, lost = spawns_off_walls(P)                          # last: other walls get other pieces, and new player spawns must stand free
+    if moved:
+        notes.append("%d spawn(s) moved out of walls" % len(moved))
+    if lost:
+        left.append("spawn(s) in a wall without free floor near them: " + ", ".join(lost))
+    left += [i["text"] if "text" in i else str(i) for i in MC.check(P, log=quiet)["issues"] if i["level"] == "error"]
+    return P, notes, left
 
 
 def run(project, ask=None, log=print, on_step=None, test_dry_run=True):
@@ -101,7 +193,7 @@ def run(project, ask=None, log=print, on_step=None, test_dry_run=True):
             notes.append("links: %d proposed, declined" % len(fx))
         else:
             notes.append("links: none proposed (%d unreachable)" % rm["counts"]["unreachable"])
-        over = [p for p in bad if p["kind"] == "over budget"]
+        over = [p for p in bad if p["kind"] in ("budget", "over budget")]
         if over and P.get("builder") != "harvest_pack" and ask(
                 "Split rooms", "%d room(s) over the per-room tile budget. Split them in the copy (map_import.fit_rooms, "
                                "the build's own split)?" % len(over)):
@@ -152,8 +244,17 @@ def run(project, ask=None, log=print, on_step=None, test_dry_run=True):
     except Exception as e:  # noqa: BLE001
         mark(i, "error", "spawn_placer failed: %s" % e)
         return done(False)
-    mark(i, "ok", "%d spawns added, %d rooms skipped (no navmesh spot)" % (len(sres.get("added", [])),
-                                                                          len(sres.get("skipped", []))))
+    said = "%d spawns added, %d rooms skipped (no navmesh spot)" % (len(sres.get("added", [])), len(sres.get("skipped", [])))
+    left = []
+    if ask("Repairs", "Open blocked doorways, move spawns out of walls and add what is missing for 4 players (player spawns, "
+                      "Pack-a-Punch, Mystery Box)? Only the copy is changed."):
+        try:
+            P, notes, left = repair(P, log)
+        except Exception as e:  # noqa: BLE001
+            mark(i, "error", "repair failed: %s: %s" % (type(e).__name__, e))
+            return done(False)
+        said = "; ".join([said] + notes + ["LEFT: " + x for x in left])
+    mark(i, "warn" if left else "ok", said)
 
     # save the copy (the build and the test runner read a file)
     P["map"] = ready_key(src)
@@ -203,8 +304,13 @@ def run(project, ask=None, log=print, on_step=None, test_dry_run=True):
         import contextlib
         buf = io.StringIO()
         t0 = time.time()
+        # the pre-build check reads the tile counts from <map>_plan.json; without one it guesses from the floor area and
+        # refuses every map that has a new name (Naboo 12-22: guess 1024 tiles, real 71). An old plan would be as wrong.
+        now_plan = M.derive_plan(P)[0]
+        with open(os.path.join(M.MAPS_DIR, P["map"] + "_plan.json"), "w", encoding="utf-8") as f:
+            json.dump(now_plan, f, indent=1)
         with contextlib.redirect_stdout(buf):
-            ok = MI.build_pack(P)
+            ok = MI.build_pack(P, project_path=cpath)
         for ln in buf.getvalue().splitlines():
             log("  " + ln)
         M.save_project(P, cpath)

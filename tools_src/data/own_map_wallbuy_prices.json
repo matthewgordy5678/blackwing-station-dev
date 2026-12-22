@@ -88,7 +88,8 @@
    "smg_fastfire": 1250,
    "smg_standard": 1250,
    "smg_versatile": 1300,
-   "t4_ppsh": 1500
+   "t4_ppsh": 1500,
+   "ar_longburst": 1500
   }
  }
 }

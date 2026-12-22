@@ -10,6 +10,7 @@ import argparse, hashlib, json, os, re, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bo3_map_room_to_ff as R
+EXTRAS_SEEN = set()   # vertex attributes beyond POSITION/NORMAL/UV that the source carries
 CELL = 128
 ZONE_MB = 389                                                                # zone memory of one linker zone (Stock Mod Zones README)
 USED = re.compile(r'spawn|door|debris|perk|vending|chest|weapon_upgrade|player_volume|zbarrier|elec_switch|respawn|exterior_goal', re.I)
@@ -51,7 +52,15 @@ def triangles(mp, skip=(), detail=0):
             a, n = mp.j['accessors'][q['attributes']['POSITION']], mp.j['accessors'][q['indices']]['count'] // 3
             lo, hi = np.array(a['min'], float), np.array(a['max'], float)
             small = np.linalg.norm((hi - lo) * np.linalg.norm(M[:3, :3], axis=0)) < 4 * CELL
-            v, _n, _u, t = R.prim(mp, q, detail, M, cache) if prop and detail else (None, None, None, None)
+            # UCE-1213: prim() refuses to silently drop extra vertex attributes (u1../c0../vt). Ask for them
+            # explicitly and keep the geometry; the extras are counted so the loss is reported, not hidden.
+            if prop and detail:
+                _r = R.prim(mp, q, detail, M, cache, with_extras=True)
+                v, _n, _u, t = _r[0], _r[1], _r[2], _r[3]
+                if len(_r) > 4 and _r[4]:
+                    EXTRAS_SEEN.update(_r[4].keys())
+            else:
+                v, _n, _u, t = None, None, None, None
             if small:                                                        # a prop: its middle is enough
                 n = len(t) if t is not None else n
                 C.append(np.floor((M[:3, :3] @ ((lo + hi) / 2) + M[:3, 3]) / CELL)[None]); N.append(np.array([n]))

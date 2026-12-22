@@ -19,7 +19,6 @@ reach_map), spawn_placer (_walls_near, _wall_dist), map_maker_core (ids, add_wal
   py -3.12 tools\map_doors_auto.py data\maps\imp_kino_lf_v2.json [--write] [--out x.json] [--reprice]
 """
 import argparse
-import copy
 import json
 import math
 import os
@@ -55,10 +54,7 @@ def _sp():
     return spawn_placer
 
 
-def _load(project):
-    if isinstance(project, str):
-        return os.path.abspath(project), M.load_project(project)
-    return None, copy.deepcopy(project)
+_load = M.load_project_or_copy
 
 
 def is_debris(d):

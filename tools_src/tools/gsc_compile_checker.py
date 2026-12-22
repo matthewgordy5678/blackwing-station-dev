@@ -1569,6 +1569,12 @@ KRONOS_RULES = [
                "tools/bo3_own_map_script.py L2 ('GSC rules of Kronos: ... texts up to 255 letters')"),
     KronosRule("KR009", "error", "foreach loop variable is a field (foreach (level.x in ...)); acts: mismatched input '.' - use a local",
                "COMPILE-2AE-101 (Claude 11, 12-07): heads 2t..2af lint-clean but acts failed at bw_x_wnames() foreach (level.bw_x_wn in ...)"),
+    KronosRule("KR010", "error", "member access on a method call whose entity is a field or index (level.x f().size, self.x f().y, "
+               "level.p[i] f().z); acts: mismatched input '.' - store the result in a var first, or write (level.x f()).size",
+               "GSC-CHECKER-KR010 (Claude 10, 12-08): staged/ashes_round_394 head 165644d6 was --kronos lint-clean but acts failed at "
+               "new_394.gsc#632:160 (compile_394_fail_165644d6.json). acts probe 12-08 (staged/gsc_checker_method_member/probe_kr010*.json, "
+               "18 one-line scripts): FAIL for level.b / self.bw / level.p[1] f().size in =, +, if and call args; OK for self / a local / "
+               "level f().size, (level.b f()).size and level.b f() with no member. Plain calls f().size compile (live Mustafar scripts)"),
 ]
 KRONOS_RULE_BY_ID = {r.rule_id: r for r in KRONOS_RULES}
 KRONOS_BAD_BUILTINS = ("physicstrace", "vectortoangles", "getdvarstring")
@@ -1578,6 +1584,47 @@ KRONOS_NS_ALIAS = {"val": "values", "callback": "callbacks"}
 _KR_NUM = r"(?:\d+\.\d*|\.\d+|\d+)"
 _KR_KEYWORDS = frozenset("""if else for foreach while do switch case default return break continue wait waitframe waittill waittillmatch
     notify endon thread childthread self level game anim true false undefined in isdefined function""".split())
+
+
+# GSC-CHECKER-SPEED (Claude 10, 12-08): exact, local replacements for prefix copies + "...\\s*$" searches (were O(n) per match)
+import bisect as _kr_bisect
+_KR_WORD = re.compile(r"\w")
+
+
+def _kr_prev_end(s: str, pos: int) -> int:
+    """index just after the last non-whitespace character before pos (= len(s[:pos].rstrip()))"""
+    while pos > 0 and s[pos - 1].isspace():
+        pos -= 1
+    return pos
+
+
+def _kr_next_start(s: str, pos: int) -> int:
+    """index of the first non-whitespace character at or after pos (= len(s) - len(s[pos:].lstrip()))"""
+    n = len(s)
+    while pos < n and s[pos].isspace():
+        pos += 1
+    return pos
+
+
+def _kr_ends_with_word(s: str, end: int, words) -> bool:
+    """re.search(r"\\b(w1|w2)\\s*$", s[:end]) for an s[:end] that has no trailing whitespace"""
+    for w in words:
+        st = end - len(w)
+        if st >= 0 and s.startswith(w, st) and (st == 0 or not _KR_WORD.match(s[st - 1])):
+            return True
+    return False
+
+
+def _kr_ident_ends_at(s: str, k: int) -> bool:
+    """re.search(r"[A-Za-z_]\\w*$", s[:k + 1]): the run of word characters ending at k holds a letter or '_'"""
+    if k >= 0 and s[k] == "\n":
+        k -= 1                                                   # '$' also matches before one final newline
+    while k >= 0 and _KR_WORD.match(s[k]):
+        c = s[k]
+        if c == "_" or ("a" <= c <= "z") or ("A" <= c <= "Z"):
+            return True
+        k -= 1
+    return False
 
 
 class KronosRuleChecker:
@@ -1657,7 +1704,11 @@ class KronosRuleChecker:
             directives.add(line_of(m.start()))
         code_only = re.sub(r"(?m)^[ \t]*#[^\n]*", lambda m: " " * len(m.group(0)), clean)
         vecs = self._const_vectors(code_only)
-        in_vec = lambda p: any(a <= p < b for a, b in vecs)
+        vec_starts = [a for a, _b in vecs]                                  # finditer spans: sorted, never overlapping
+
+        def in_vec(p):
+            k = _kr_bisect.bisect_right(vec_starts, p) - 1
+            return k >= 0 and p < vecs[k][1]
 
         # KR001 literal zero / KR004 negative literal
         for m in re.finditer(r"(?<![\w.])(%s)(?![\w.])" % _KR_NUM, code_only):
@@ -1666,28 +1717,28 @@ class KronosRuleChecker:
             if "." not in m.group(1) and int(m.group(1)) == 0:     # integer zero only: acts 12-07, 0.0 compiles to GetFloat
                 hit("KR001", m.start())
         for m in re.finditer(r"(?<![\w.)\]])-\s*(%s)(?![\w.])" % _KR_NUM, code_only):
-            before = code_only[:m.start()].rstrip()
-            prev = before[-1:] if before else ""
+            e = _kr_prev_end(code_only, m.start())
+            prev = code_only[e - 1] if e else ""
             if prev and (prev.isalnum() or prev in "_)]"):
-                if not re.search(r"\b(return|case)\s*$", before):
+                if not _kr_ends_with_word(code_only, e, ("return", "case")):
                     continue                                              # binary minus: a - 5
             if not in_vec(m.start()) and float(m.group(1)) != 0:
                 hit("KR004", m.start())
         # KR002 non-empty array literal: '[' that does not follow an expression (so it is not an index)
         for m in re.finditer(r"\[", code_only):
-            before = code_only[:m.start()].rstrip()
-            prev = before[-1:] if before else ""
-            if prev and (prev.isalnum() or prev in "_)]\"") and not re.search(r"\b(return|in)\s*$", before):
+            e = _kr_prev_end(code_only, m.start())
+            prev = code_only[e - 1] if e else ""
+            if prev and (prev.isalnum() or prev in "_)]\"") and not _kr_ends_with_word(code_only, e, ("return", "in")):
                 continue
             if prev == "[":
                 continue                                                  # [[ func ]]() pointer call
-            after = code_only[m.end():].lstrip()
-            if after.startswith("]") or after.startswith("["):
+            nx = _kr_next_start(code_only, m.end())
+            if code_only[nx:nx + 1] in ("]", "["):
                 continue
             hit("KR002", m.start())
         # KR005 x.f( method syntax
         for m in re.finditer(r"[\w\])]\.([A-Za-z_]\w*)\s*\(", code_only):
-            if re.match(r"\d", code_only[m.start()]) and not re.search(r"[A-Za-z_]\w*$", code_only[:m.start() + 1]):
+            if re.match(r"\d", code_only[m.start()]) and not _kr_ident_ends_at(code_only, m.start()):
                 continue
             hit("KR005", m.start(), extra="." + m.group(1) + "(")
         # KR006 namespaced call without #using
@@ -1710,6 +1761,9 @@ class KronosRuleChecker:
             bad = [v for v in m.groups() if v and "." in v]
             if bad:
                 hit("KR009", m.start(), extra=", ".join(bad))
+        # KR010 member access on a method call: <ent> <func>(...).member (GSC-CHECKER-KR010, Claude 10)
+        if "KR010" in self.rules:
+            self._method_member(code_only, hit)
         # KR008 strings over 255
         for ln, size in longs:
             if size > 255:
@@ -1719,6 +1773,40 @@ class KronosRuleChecker:
             self._locals(code_only, line_of, hit)
         hits.sort(key=lambda h: (h["line"], h["rule"]))
         return hits
+
+    # words that can stand before a call without being its entity (return f().size is a plain call)
+    _KR010_NOT_ENT = frozenset("""if else for foreach while do switch case default return break continue wait waitframe waittill
+        waittillmatch notify endon thread childthread in function autoexec private new""".split())
+
+    def _method_member(self, code: str, hit):
+        """<ent> <func>(...) then '.', where ent is a field chain or an indexed field (level.x, self.x, level.players[i])"""
+        ident = r"[A-Za-z_]\w*"
+        ent = r"(?<![\w.\]\)])(" + ident + r"(?:[ \t]*\[(?:[^\[\]\n]|\[[^\[\]\n]*\])*\]|[ \t]*\.[ \t]*" + ident + r")*)"
+        callent = r"(\)(?:[ \t]*\.[ \t]*" + ident + r")+)"   # g().b f().x and (self).b f().x: field entities after a call or paren
+        tail = r"[ \t]+(?:thread[ \t]+|childthread[ \t]+)?(?:(?:" + ident + r"::)?(" + ident + r")|\[\[[^\]\n]*\]\])[ \t]*\("
+        for m in list(re.finditer(ent + tail, code)) + list(re.finditer(callent + tail, code)):
+            fn = m.group(2) or "[[ptr]]"
+            if not m.group(1).startswith(")"):
+                first = re.match(r"[A-Za-z_]\w*", m.group(1)).group(0).lower()
+                if first in self._KR010_NOT_ENT or fn.lower() in self._KR010_NOT_ENT:
+                    continue
+                if "." not in m.group(1) and "[" not in m.group(1):
+                    continue                              # acts probe: self / a local / level f().x compile; only fields + indexes fail
+            depth, j = 0, m.end() - 1
+            for j in range(m.end() - 1, len(code)):
+                if code[j] == "(":
+                    depth += 1
+                elif code[j] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                elif code[j] in ";{}":
+                    break
+            if depth != 0:
+                continue
+            after = re.match(r"\s*\.\s*([A-Za-z_]\w*)", code[j + 1:])
+            if after:
+                hit("KR010", j + 1 + after.start(1) - 1, extra="%s %s(...).%s" % (m.group(1), fn, after.group(1)))
 
     def _locals(self, code: str, line_of, hit):
         # function definitions start in column 0 (an indented "if (...) {" is not one)
@@ -1765,7 +1853,7 @@ class KronosRuleChecker:
                     continue
                 if t.group("set"):
                     name = t.group("set")
-                    prev = body[:t.start()].rstrip()[-1:]
+                    prev = body[_kr_prev_end(body, t.start()) - 1:_kr_prev_end(body, t.start())] if _kr_prev_end(body, t.start()) else ""
                     if name.lower() not in _KR_KEYWORDS and prev != ".":
                         if t.group("op") == "=":
                             known[name] = "fresh"
@@ -1775,7 +1863,7 @@ class KronosRuleChecker:
                     continue
                 name = t.group("read")
                 if name and known.get(name) == "stale" and name not in said:
-                    prev = body[:t.start()].rstrip()[-1:]
+                    prev = body[_kr_prev_end(body, t.start()) - 1:_kr_prev_end(body, t.start())] if _kr_prev_end(body, t.start()) else ""
                     if prev != ".":
                         said.add(name)
                         hit("KR003", body_at + t.start(), extra=name)

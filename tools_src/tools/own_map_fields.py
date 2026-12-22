@@ -6,6 +6,13 @@ import re
 
 KEYS = {'starts', 'start_yaws', 'start_yaw', 'starts_comment', 'box0', 'machines_from_props', 'wallfrags_from_props',
         'perk_swaps', 'wallguns', 'door_cells', 'extra_doors', 'wall_barriers'}
+KEYS |= {'wallbuy_rgun_off'}   # GEN-DRIFT-142: read by the data step (bo3_own_map_script.data), nothing to do here
+# UCE-REPAIRS-1213: the two rows The Giant's conversion proved were being dropped (GobbleGum machines with no BO3
+# vending model, and the frag wall-buy). Positions are CENTRE-RELATIVE (already through the data step's R()), the
+# same units bw_m_start uses. `wallfrag_arity` follows the engine that will assemble the mod: 6 = the Giant's
+# verified (wn, x, y, z, a, cost) form in the frozen candidate, 4 = tools/own_map/engine.gsc today. Guessing an
+# arity silently sells nothing, so it is data, not a default.
+KEYS |= {'gum_rows', 'wallfrag_rows', 'wallfrag_arity'}
 GUM, FIZZ, FRAG = '_zod_bubblegum_machine_with_lion"', '_fxanim_zm_vending_wonder_body_mod"', '_grenade_frag_world"'
 
 
@@ -112,6 +119,19 @@ def apply(t, i, f, price=None):
             except FieldError:
                 k = _find(a, lambda l: l.startswith('    bw_kib_mach2("t10_zm_power_switch",'), 'power switch')
             a[k + 1:k + 1] = ['    level.bw_m_box0 = %s;' % num(f['box0'])]
+        if f.get('gum_rows') or f.get('wallfrag_rows'):
+            rows = ['    // UCE-REPAIRS-1213: rows a map prop alone never produced (GobbleGum machine, frag wall-buy)']
+            for g in f.get('gum_rows') or []:
+                rows.append('    bw_kib_machine("gum", %s, "GobbleGum");' % ', '.join(num(x) for x in g['pos']))
+            arity = int(f.get('wallfrag_arity') or 4)
+            for w in f.get('wallfrag_rows') or []:
+                p = ', '.join(num(x) for x in w['pos'])
+                if arity == 6:
+                    rows.append('    bw_kib_wallfrag("%s", %s, %s, %s);'
+                                % (w.get('weapon') or 'sat_frag_grenade_zm', p, num(w.get('yaw') or 0), num(w.get('cost') or 250)))
+                else:
+                    rows.append('    bw_kib_wallfrag(%s, %s);' % (p, num(w.get('cost') or 250)))
+            a = a + rows
         return a
 
     def setf(a):
@@ -136,14 +156,15 @@ def reprice(t, i, name, recipe, kind, price):
     (recipe props in emit order: kind wallbuy, a floor, a KIND weapon). Fail-closed if the count or the BO7 gun differs."""
     if not recipe:
         return t
-    wb = [e for e in recipe.get('props') or [] if e.get('kind') == 'wallbuy' and e.get('floor') is not None and e['what'].split('_')[0] in kind]
+    from bo3_own_map_script import gun
+    wb = [e for e in recipe.get('props') or [] if e.get('kind') == 'wallbuy' and e.get('floor') is not None and gun(e['what'], recipe).split('_')[0] in kind]
     rx = re.compile(r'^(    bw_kib_wallgun\("([^"]+)", .*, )(\d+)(, "gun"\);)$', re.M)
     hits = list(rx.finditer(t))
     if len(hits) != len(wb):
         raise FieldError('%s: %d wall guns vs %d recipe wall-buys' % (name, len(hits), len(wb)))
     out, at = [], 0
     for m, e in zip(hits, wb):
-        if m.group(2) != kind[e['what'].split('_')[0]][0]:
+        if m.group(2) != kind[gun(e['what'], recipe).split('_')[0]][0]:
             raise FieldError('%s: wall gun %s does not match %s' % (name, m.group(2), e['what']))
         out += [t[at:m.start(3)], str(price(name, e['what']))]
         at = m.end(3)

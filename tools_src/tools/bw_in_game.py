@@ -222,7 +222,8 @@ def put_in(game, folders, scripts=False, log=print):
     if not folders:
         return {'scripts': kept, 'mods': [], 'state': 'in'}
     game.closed()
-    rid = time.strftime('%Y%m%d_%H%M%S_') + uuid.uuid4().hex[:4]
+    os.makedirs(game.keep, exist_ok=True)
+    rid = K.new_id(game.keep)
     rec = {'format': 'blackwing_kronos_merge/1', 'id': rid, 'when': time.strftime('%Y-%m-%d %H:%M:%S'), 'sent': 'My tools', 'state': 'started', 'mods': [], 'switched': {}, 'by': '',
            'title': 'Switched on: ' + ', '.join(folders), 'scripts': kept}
     p = os.path.join(game.keep, rid, 'receipt.json')

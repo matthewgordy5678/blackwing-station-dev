@@ -2,10 +2,10 @@
  "about": "Blackwing CHARACTER MAKER source of truth (one row per hero, idx = place in the BO7 hero list). Edit with the desktop shortcut 'Blackwing Character Maker' (tools/character_maker.pyw); Save & Build regenerates the marked blocks of the BO7 hero Lua files from this file.",
  "version": 1,
  "blocks": {
-  "heroes": "d1253069222afe3e7644e1c7b4da921e9c2c9d7b",
-  "sig": "5f6d47071d4e68124c31a6063ca648028c66a669",
+  "heroes": "9fd6ba6f90e7414d5a52acf4e4008de1d1713aaf",
+  "sig": "6b457b6aad9feb60172113cf2a15c96a1f9494b1",
   "outfits": "6642b4f3be7b8c7b5be5172fbaf2079492e7cf09",
-  "bodies": "ba8711d64ca131d379e3fcc0a319ac246c469627",
+  "bodies": "f651713c19c3b224eebd95b4a9405de7a71b4474",
   "era_picks": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
   "bo3_era_picks": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
  },
@@ -54,11 +54,11 @@
     "you hit 15 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_robe_brown",
-   "body_score": "86",
+   "body": "body_c_sat_rus_pl_weaver_rogue",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "carv",
    "bo3_id": "dempsey"
   },
   {
@@ -83,11 +83,11 @@
     "zombie hits do 15 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_scarab_zombie_male_hood_brown",
-   "body_score": "86",
+   "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "voss",
    "bo3_id": "nikolai"
   },
   {
@@ -112,11 +112,11 @@
     "your knife hits 3 times as hard"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_robe_brown",
-   "body_score": "86",
+   "body": "body_c_sat_rus_pl_weaver_rogue",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "maya",
    "bo3_id": "richtofen"
   },
   {
@@ -141,11 +141,11 @@
     "your knife stuns zombies for 2 seconds"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_fem_kimono",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_2",
+   "body_score": "52",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "iris",
    "bo3_id": "takeo"
   },
   {
@@ -170,11 +170,11 @@
     "every kill heals you 10"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_scarab_zombie_male_hood_brown",
-   "body_score": "86",
+   "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "voss",
    "bo3_id": "boxer"
   },
   {
@@ -203,7 +203,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "voss",
    "bo3_id": "detective"
   },
   {
@@ -232,7 +232,7 @@
    "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "grey",
    "bo3_id": "femme"
   },
   {
@@ -261,7 +261,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "voss",
    "bo3_id": "magician"
   },
   {
@@ -290,7 +290,7 @@
    "body_score": "94",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "ambr",
    "bo3_id": "model_chewie"
   },
   {
@@ -319,7 +319,7 @@
    "body_score": "86",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "scar",
    "bo3_id": "model_anakin"
   },
   {
@@ -348,7 +348,7 @@
    "body_score": "94",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "mgnt",
    "bo3_id": "model_yoda"
   },
   {
@@ -377,7 +377,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "five",
    "bo3_id": "model_din"
   },
   {
@@ -406,7 +406,7 @@
    "body_score": "68",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "bljk",
    "bo3_id": "model_sabine"
   },
   {
@@ -435,7 +435,7 @@
    "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "iris",
    "bo3_id": "model_hera"
   },
   {
@@ -464,7 +464,7 @@
    "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "prpl",
    "bo3_id": "model_han"
   },
   {
@@ -493,7 +493,7 @@
    "body_score": "86",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "voss",
    "bo3_id": "model_orgus"
   },
   {
@@ -522,7 +522,7 @@
    "body_score": "68",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "iris",
    "bo3_id": "model_bokatan"
   },
   {
@@ -551,7 +551,7 @@
    "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "vrmk",
    "bo3_id": "model_padme"
   },
   {
@@ -580,7 +580,7 @@
    "body_score": "69",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "voss",
    "bo3_id": "model_obiwan_2005"
   },
   {
@@ -609,7 +609,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "five",
    "bo3_id": "model_bobafett_2005"
   },
   {
@@ -643,11 +643,11 @@
     "HELMET IV",
     "UNHELMETED"
    ],
-   "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_white",
-   "body_score": "72",
+   "body": "body_sp_opforce_aq_jugg_qamis",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_clone_p2_2017"
   },
   {
@@ -672,8 +672,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_masked",
-   "body_score": "69",
+   "body": "body_c_sat_jpn_pl_scarlet_proto",
+   "body_score": "67",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": "harp",
@@ -710,7 +710,7 @@
    "body_score": "67",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "jura",
    "bo3_id": "model_stormtrooper_2017"
   },
   {
@@ -735,11 +735,11 @@
     "headshots hit 30 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_silver_proto",
+   "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
    "body_score": "67",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "slvr",
    "bo3_id": "model_arc_trooper_2005"
   },
   {
@@ -768,11 +768,11 @@
     "SCOUT TROOPER (2005)",
     "SPECIALIST"
    ],
-   "body": "body_c_sat_usa_pl_silver_proto_neo",
-   "body_score": "67",
+   "body": "body_c_sat_ger_pl_purple_proto",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "jura",
    "bo3_id": "model_scout_trooper_2017"
   },
   {
@@ -801,7 +801,7 @@
    "body_score": "94",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "sblu",
    "bo3_id": "model_wampanoag_1621"
   },
   {
@@ -830,7 +830,7 @@
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "sblu",
    "bo3_id": "model_pilgrim_1621"
   },
   {
@@ -859,7 +859,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "oney",
    "bo3_id": "model_dark_trooper_2005"
   },
   {
@@ -890,7 +890,7 @@
     "OFFICER",
     "SPECIALIST"
    ],
-   "body": "body_c_sat_scorestreak_pl_juggerbot_base_board_dst",
+   "body": "body_sat_pl_juggerbot_ai_guild",
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -919,11 +919,11 @@
     "zombies that hit you are shocked"
    ],
    "outfits": null,
-   "body": "body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst",
+   "body": "body_c_sat_scorestreak_pl_juggerbot_base",
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "oney",
    "bo3_id": "model_magnaguard_2005"
   },
   {
@@ -952,7 +952,7 @@
    "body_score": "94",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "ambr",
    "bo3_id": "model_wookiee_2005"
   },
   {
@@ -1074,8 +1074,8 @@
     "DEFAULT",
     "WITH HAT"
    ],
-   "body": "c_sat_zmb_cabin_zombie_hunter_male_bando",
-   "body_score": "69",
+   "body": "body_civ_me_male_1_1",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -1106,8 +1106,8 @@
     "DEFAULT",
     "NO HAT"
    ],
-   "body": "c_sat_zmb_cabin_zombie_hunter_male_binoculars",
-   "body_score": "69",
+   "body": "body_c_sat_gbr_pl_grey_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -1138,8 +1138,8 @@
     "DEFAULT",
     "WITH HAT"
    ],
-   "body": "c_sat_zmb_cabin_zombie_hunter_male_sack",
-   "body_score": "69",
+   "body": "body_c_jup_sp_hero_price_urban",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -1167,8 +1167,8 @@
     "you hit 12 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_male_cook",
-   "body_score": "69",
+   "body": "body_c_sat_phl_pl_maya_rogue_mld",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -1196,8 +1196,8 @@
     "zombie hits do 15 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_male_cook_2",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_carver_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -1225,8 +1225,8 @@
     "every round's end refills your ammo and health"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_male_cook_thin",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -1254,8 +1254,8 @@
     "your knife hits 2.5 times as hard"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_male_tanktop",
-   "body_score": "69",
+   "body": "body_c_t10_gbr_pl_stone_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -1460,11 +1460,11 @@
     "SPACE PILOT",
     "ARMORED PILOT"
    ],
-   "body": "body_c_sat_usa_pl_white_proto",
-   "body_score": "67",
+   "body": "body_c_sat_rus_pl_magenta_proto",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "slvr",
    "bo3_id": "model_clone_trooper_2005"
   },
   {
@@ -1493,7 +1493,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_rebel_pilot_2005"
   },
   {
@@ -1522,7 +1522,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "jura",
    "bo3_id": "model_tie_pilot_2005"
   },
   {
@@ -1547,11 +1547,11 @@
     "explosions and fire do 40 percent less damage to you"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_white",
-   "body_score": "72",
+   "body": "body_opforce_juggernaut_buttpads",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "jura",
    "bo3_id": "model_snowtrooper_2005"
   },
   {
@@ -1580,7 +1580,7 @@
    "body_score": "94",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "maya",
    "bo3_id": "model_tusken_2005"
   },
   {
@@ -1609,7 +1609,7 @@
    "body_score": "76",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "jura",
    "bo3_id": "model_imperial_officer_2005"
   },
   {
@@ -1637,11 +1637,11 @@
     "DEFAULT",
     "JET TROOPER B"
    ],
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_masked",
-   "body_score": "69",
+   "body": "body_opforce_juggernaut_neckguard",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_clone_jet_2005"
   },
   {
@@ -1670,7 +1670,7 @@
    "body_score": "67",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_clone_phase1_2005"
   },
   {
@@ -1698,11 +1698,11 @@
     "DEFAULT",
     "HOTH MARKSMAN"
    ],
-   "body": "body_c_sat_usa_pl_silver_proto",
-   "body_score": "67",
+   "body": "body_sp_opforce_aq_jugg_basebody",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_hoth_rebel_2005"
   },
   {
@@ -1731,7 +1731,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "jura",
    "bo3_id": "model_shock_trooper_2005"
   },
   {
@@ -1756,11 +1756,11 @@
     "every fifth kill pays 100"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overall_male_flannel",
-   "body_score": "69",
+   "body": "body_c_t10_npc_pilot_chopper",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_bothan_spy_2005"
   },
   {
@@ -1792,7 +1792,7 @@
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "jura",
    "bo3_id": "model_atat_driver_2005"
   },
   {
@@ -1817,11 +1817,11 @@
     "headshots hit 40 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_silver_proto_neo",
-   "body_score": "67",
+   "body": "body_sp_opforce_aq_jugg_helmet",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "slvr",
    "bo3_id": "model_clone_sniper_2005"
   },
   {
@@ -1855,7 +1855,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_rebel_vanguard_2005"
   },
   {
@@ -1884,7 +1884,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_clone_heavy_2005"
   },
   {
@@ -1913,7 +1913,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_fleet_trooper_2005"
   },
   {
@@ -1942,7 +1942,7 @@
    "body_score": "94",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "sblu",
    "bo3_id": "model_jawa_2005"
   },
   {
@@ -1996,8 +1996,8 @@
     "every round's end refills your ammo and health"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overall_male_flannel_green",
-   "body_score": "69",
+   "body": "body_c_t10_phl_pl_maya_rogue",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -2025,8 +2025,8 @@
     "every fifth kill pays 150"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_black_bot",
-   "body_score": "60",
+   "body": "body_opforce_juggernaut_neutral",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -2149,7 +2149,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "oney",
    "bo3_id": "model_bx_droid_2017"
   },
   {
@@ -2182,7 +2182,7 @@
    "body_score": "69",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "carv",
    "bo3_id": "model_luke_2005"
   },
   {
@@ -2211,7 +2211,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "weav",
    "bo3_id": "model_vader_2005"
   },
   {
@@ -2240,7 +2240,7 @@
    "body_score": "86",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "rave",
    "bo3_id": "model_maul_2005"
   },
   {
@@ -2298,7 +2298,7 @@
    "body_score": "86",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "davi",
    "bo3_id": "model_dooku_2005"
   },
   {
@@ -2330,7 +2330,7 @@
    "body_score": "74",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "brie",
    "bo3_id": "model_palpatine_2005"
   },
   {
@@ -2362,7 +2362,7 @@
    "body_score": "69",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "scar",
    "bo3_id": "model_anakin_2005"
   },
   {
@@ -2390,11 +2390,11 @@
     "DEFAULT",
     "STORMTROOPER DISGUISE"
    ],
-   "body": "c_sat_zmb_farm_zombie_overall_male_shirtless",
-   "body_score": "69",
+   "body": "body_c_t10_phl_pl_maya_rogue_mld",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "prpl",
    "bo3_id": "model_han_2005"
   },
   {
@@ -2423,7 +2423,7 @@
    "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "grey",
    "bo3_id": "model_leia_2005"
   },
   {
@@ -2452,7 +2452,7 @@
    "body_score": "94",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "mgnt",
    "bo3_id": "model_yoda_2005"
   },
   {
@@ -2477,11 +2477,11 @@
     "you move 10 percent faster"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_fem_kimono_masked",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_3",
+   "body_score": "52",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "reap",
    "bo3_id": "model_aayla_2005"
   },
   {
@@ -2539,7 +2539,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "falk",
    "bo3_id": "model_grievous_2005"
   },
   {
@@ -2596,11 +2596,11 @@
     "every kill puts 1 round back in your magazine"
    ],
    "outfits": null,
-   "body": "body_c_sat_scorestreak_pl_juggerbot_base_board_dst",
+   "body": "body_sat_pl_juggerbot_ai_guild",
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "oney",
    "bo3_id": "model_b1_droid_2005"
   },
   {
@@ -2625,11 +2625,11 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst",
-   "body_score": "72",
+   "body": "body_sp_opforce_aq_jugg_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "oney",
    "bo3_id": "model_super_battle_droid_2005"
   },
   {
@@ -2654,11 +2654,11 @@
     "you hit 12 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_hazmat_shirtless_green",
-   "body_score": "74",
+   "body": "body_sp_opforce_aq_jugg_qamis",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_rc_boss"
   },
   {
@@ -2683,11 +2683,11 @@
     "every kill puts 1 round back in your magazine"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_hazmat_shirtless_green",
-   "body_score": "74",
+   "body": "body_c_sat_jpn_pl_scarlet_proto",
+   "body_score": "67",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "slvr",
    "bo3_id": "model_rc_fixer"
   },
   {
@@ -2712,11 +2712,11 @@
     "explosions and fire do 60 percent less damage to you"
    ],
    "outfits": null,
-   "body": "body_c_sat_mex_pl_green_proto",
+   "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
    "body_score": "67",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "harp",
    "bo3_id": "model_rc_scorch"
   },
   {
@@ -2741,11 +2741,11 @@
     "headshots hit 45 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_hazmat_shirtless_green",
-   "body_score": "74",
+   "body": "body_c_sat_ger_pl_purple_proto",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "slvr",
    "bo3_id": "model_rc_sev"
   },
   {
@@ -2770,11 +2770,11 @@
     "every kill puts 1 round back in your magazine"
    ],
    "outfits": null,
-   "body": "body_c_sat_mex_pl_green_proto",
-   "body_score": "67",
+   "body": "body_c_sat_rus_pl_magenta_proto",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "slvr",
    "bo3_id": "model_rc_clone_trooper"
   },
   {
@@ -2803,7 +2803,7 @@
    "body_score": "94",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "jura",
    "bo3_id": "model_rc_trandoshan"
   },
   {
@@ -2861,7 +2861,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "iris",
    "bo3_id": "model_jko_jan"
   },
   {
@@ -2890,7 +2890,7 @@
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "carv",
    "bo3_id": "model_jko_luke"
   },
   {
@@ -2919,7 +2919,7 @@
    "body_score": "86",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "evil",
    "bo3_id": "model_jko_lando"
   },
   {
@@ -2948,7 +2948,7 @@
    "body_score": "86",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "weav",
    "bo3_id": "model_jko_desann"
   },
   {
@@ -2977,7 +2977,7 @@
    "body_score": "63",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "lnrk",
    "bo3_id": "model_jko_tavion"
   },
   {
@@ -3006,7 +3006,7 @@
    "body_score": "63",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "wrdn",
    "bo3_id": "model_jko_galak"
   },
   {
@@ -3060,8 +3060,8 @@
     "every round's end refills your ammo and health"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_fem_kimono_ripped",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_2",
+   "body_score": "52",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -3350,8 +3350,8 @@
     "headshots hit 35 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_fem_kimono_ripped_black",
-   "body_score": "86",
+   "body": "body_civ_amsterdam_girl_3_3",
+   "body_score": "52",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": "vrmk",
@@ -3437,8 +3437,8 @@
     "near the Mystery Box you hit 25 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_kimono",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_2",
+   "body_score": "52",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -3756,8 +3756,8 @@
     "explosions and fire do 45 percent less damage to you"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_shirtless_male",
-   "body_score": "69",
+   "body": "body_c_t10_usa_pl_bravo_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -3929,8 +3929,8 @@
     "every fifth kill pays 150"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_white_proto",
-   "body_score": "67",
+   "body": "body_opforce_juggernaut_buttpads",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -3958,8 +3958,8 @@
     "headshots hit 35 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_fem_heavy_flannel",
-   "body_score": "56",
+   "body": "body_opforce_juggernaut_neckguard",
+   "body_score": "54",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -4219,8 +4219,8 @@
     "near the Mystery Box your health comes back fast"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_kimono_masked",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_3",
+   "body_score": "52",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -4248,8 +4248,8 @@
     "your knife stuns zombies for 3 seconds"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overalls_male_heavy",
-   "body_score": "69",
+   "body": "body_opforce_juggernaut_neutral",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -4306,8 +4306,8 @@
     "zombie hits do 10 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_white",
-   "body_score": "72",
+   "body": "body_sp_opforce_aq_jugg_basebody",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -4567,8 +4567,8 @@
     "every kill pays 25 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_brown",
-   "body_score": "72",
+   "body": "body_c_sat_usa_pl_amber_proto",
+   "body_score": "89",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -4712,8 +4712,8 @@
     "headshots hit 35 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_zmb_npc_pops_humanoid",
-   "body_score": "63",
+   "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -4741,8 +4741,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_yellow",
-   "body_score": "69",
+   "body": "body_sp_opforce_aq_jugg_helmet",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -4876,7 +4876,7 @@
     "perk": "Echani Reflex",
     "desc": "you move 12 percent faster",
     "grp": 4,
-    "bo7_skin": "sat_chn_pl_gold_hooded_skin"
+    "bo7_skin": "sat_mex_pl_indigo_heist_skin"
    },
    "sig": [
     "light",
@@ -4905,7 +4905,7 @@
     "perk": "Repulsor Arm",
     "desc": "your knife stuns zombies for 3 seconds",
     "grp": 4,
-    "bo7_skin": "sat_ind_pl_violet_assassin_skin"
+    "bo7_skin": "sat_usa_pl_red_proto_skin"
    },
    "sig": [
     "light",
@@ -4963,7 +4963,7 @@
     "perk": "Wrist Rocket",
     "desc": "explosions and fire do 45 percent less damage to you",
     "grp": 1,
-    "bo7_skin": "sat_ind_pl_violet_techcult_skin"
+    "bo7_skin": "sat_usa_pl_cyan_deadeye_skin"
    },
    "sig": [
     "light",
@@ -5031,8 +5031,8 @@
     "zombie hits do 15 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_hazmat_1",
-   "body_score": "58",
+   "body": "body_c_sat_jpn_pl_scarlet_proto",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -5079,7 +5079,7 @@
     "perk": "Wookiee Bloodlust",
     "desc": "your knife hits 2.5 times as hard",
     "grp": 4,
-    "bo7_skin": "sat_ind_pl_violet_assassin_skin"
+    "bo7_skin": "sat_usa_pl_amber_alpine_bp_skin"
    },
    "sig": [
     "dark",
@@ -5195,7 +5195,7 @@
     "perk": "Kolto Field Pack",
     "desc": "every kill heals you 8",
     "grp": 1,
-    "bo7_skin": "sat_jpn_pl_scarlet_shepard_skin"
+    "bo7_skin": "sat_usa_pl_maroon_medic_bp_skin"
    },
    "sig": [
     "light",
@@ -5263,8 +5263,8 @@
     "every kill pays 15 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_vip_pl_fukusama_proto",
-   "body_score": "50",
+   "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -5321,8 +5321,8 @@
     "you hit 12 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_saloon_duster_1",
-   "body_score": "60",
+   "body": "body_c_t10_phl_pl_maya_rogue_mld",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -5350,8 +5350,8 @@
     "every fifth kill pays 150"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_saloon_duster_red",
-   "body_score": "60",
+   "body": "body_c_t10_usa_pl_bravo_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -5456,7 +5456,7 @@
     "perk": "Imperial Logistics",
     "desc": "every kill puts 1 round back in your magazine",
     "grp": 3,
-    "bo7_skin": "sat_ind_pl_violet_assassin_skin"
+    "bo7_skin": "sat_usa_pl_voss_base_bc_skin"
    },
    "sig": [
     "dark",
@@ -5543,7 +5543,7 @@
     "perk": "Pirate Dual-Blasters",
     "desc": "every kill puts 2 rounds back in your magazine",
     "grp": 3,
-    "bo7_skin": "sat_ind_pl_violet_techcult_skin"
+    "bo7_skin": "sat_mex_pl_indigo_heist_skin"
    },
    "sig": [
     "neutral",
@@ -5572,7 +5572,7 @@
     "perk": "Scorekeeper's Hunt",
     "desc": "your knife hits 2.25 times as hard",
     "grp": 4,
-    "bo7_skin": "sat_nzl_pl_rose_toa_skin"
+    "bo7_skin": "sat_usa_pl_cyan_deadeye_skin"
    },
    "sig": [
     "neutral",
@@ -5611,8 +5611,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_hazmat_2",
-   "body_score": "58",
+   "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -5640,8 +5640,8 @@
     "zombie hits do 13 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_hazmat_shirtless",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_neckguard",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -5814,7 +5814,7 @@
     "every round's end refills your ammo and health"
    ],
    "outfits": null,
-   "body": "c_t10_pl_base_female_viewlegs",
+   "body": "body_c_t10_usa_pl_carver_infiltration",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -6133,7 +6133,7 @@
     "falls never hurt you"
    ],
    "outfits": null,
-   "body": "c_t10_pl_base_female_viewlegs",
+   "body": "body_ctsfo_2",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -6162,8 +6162,8 @@
     "zombie hits do 10 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc3_zombie_light_armor_helmet",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_qamis",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -6220,8 +6220,8 @@
     "every round's end refills your ammo and health"
    ],
    "outfits": null,
-   "body": "c_sat_ava_opforce_robot_guild_adv_body_2",
-   "body_score": "44",
+   "body": "body_sp_opforce_aq_jugg_basebody",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -6249,8 +6249,8 @@
     "every round's end refills your ammo and health"
    ],
    "outfits": null,
-   "body": "c_sat_ava_opforce_robot_guild_body_1",
-   "body_score": "44",
+   "body": "body_sp_opforce_aq_jugg_helmet",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -6278,8 +6278,8 @@
     "headshots hit 30 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_ava_opforce_robot_guild_body_1_ingame",
-   "body_score": "44",
+   "body": "body_sp_opforce_aq_jugg_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -6369,7 +6369,7 @@
    "body_score": "63",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "sims",
    "bo3_id": "model_jk_jaden_f"
   },
   {
@@ -6539,8 +6539,8 @@
     "headshots hit 30 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_amber_super",
-   "body_score": "67",
+   "body": "body_c_sat_usa_pl_amber_proto",
+   "body_score": "89",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -6858,8 +6858,8 @@
     "every kill puts 1 round back in your magazine"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_shirtless_male_brown",
-   "body_score": "69",
+   "body": "body_c_t10_usa_pl_carver_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -7237,8 +7237,8 @@
     "your knife stuns zombies for 3 seconds"
    ],
    "outfits": null,
-   "body": "body_c_sat_zaf_pl_peach_proto",
-   "body_score": "67",
+   "body": "body_c_sat_usa_pl_amber_proto",
+   "body_score": "89",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -7497,7 +7497,7 @@
     "zombies that hit you are shocked"
    ],
    "outfits": null,
-   "body": "body_c_sat_scorestreak_pl_juggerbot_base_board_dst",
+   "body": "body_sat_pl_juggerbot_ai_guild",
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -7526,7 +7526,7 @@
     "headshots hit 25 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst",
+   "body": "body_c_sat_scorestreak_pl_juggerbot_base",
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -7613,8 +7613,8 @@
     "explosions and fire do 50 percent less damage to you"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_shirtless_male_jeans",
-   "body_score": "69",
+   "body": "body_ctsfo_2",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -7729,8 +7729,8 @@
     "your knife stuns zombies for 3 seconds"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_mechanic_heavy",
-   "body_score": "69",
+   "body": "body_opforce_juggernaut_buttpads",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -7748,7 +7748,7 @@
     "perk": "Blind Master's Sense",
     "desc": "your knife stuns zombies for 3 seconds",
     "grp": 4,
-    "bo7_skin": "sat_usa_pl_voss_base_skin"
+    "bo7_skin": "sat_usa_pl_amber_magic_skin"
    },
    "sig": [
     "light",
@@ -8599,8 +8599,8 @@
     "zombies that hit you are shocked"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_galileo_drone",
-   "body_score": "58",
+   "body": "body_sat_pl_juggerbot_ai_guild",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -8773,8 +8773,8 @@
     "headshots hit 30 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_saloon_shirtless",
-   "body_score": "60",
+   "body": "body_mp_default",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -8802,7 +8802,7 @@
     "headshots hit 30 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_technician_shirtless",
+   "body": "body_civ_me_male_1_1",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -8976,8 +8976,8 @@
     "explosions and fire do 50 percent less damage to you"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_gray_proto",
-   "body_score": "50",
+   "body": "body_c_sat_ger_pl_purple_proto",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -9394,7 +9394,7 @@
     "grp": 4,
     "bo3_export": "zm_outbreak_hero_swtor_pierce",
     "source": "Star Wars",
-    "bo7_skin": "sat_chn_pl_gold_hooded_skin"
+    "bo7_skin": "sat_usa_pl_red_proto_skin"
    },
    "sig": [
     "neutral",
@@ -9532,8 +9532,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_t10_zmb_zombie_male_technician",
-   "body_score": "60",
+   "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -9586,7 +9586,7 @@
     "grp": 4,
     "bo3_export": "zm_outbreak_hero_swtor_tharan",
     "source": "Star Wars",
-    "bo7_skin": "sat_nzl_pl_rose_toa_skin"
+    "bo7_skin": "sat_usa_pl_maroon_medic_bp_skin"
    },
    "sig": [
     "neutral",
@@ -9714,7 +9714,7 @@
     "grp": 4,
     "bo3_export": "zm_outbreak_hero_swtor_felix",
     "source": "Star Wars",
-    "bo7_skin": "sat_usa_pl_voss_cape_skin"
+    "bo7_skin": "sat_usa_pl_red_proto_skin"
    },
    "sig": [
     "neutral",
@@ -9852,8 +9852,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_t10_zmb_zombie_male_technician_shirtless",
-   "body_score": "60",
+   "body": "body_c_t10_gbr_pl_grey_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10044,8 +10044,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_suspenders_male_body",
-   "body_score": "69",
+   "body": "body_mp_default",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10076,7 +10076,7 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_scarab_zombie_male_hood_brown",
+   "body": "body_c_sat_rus_pl_weaver_rogue",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -10108,7 +10108,7 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_shade_eyeball_dish",
+   "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -10140,8 +10140,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_shade_dark",
-   "body_score": "74",
+   "body": "body_c_sat_rus_pl_weaver_rogue",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10172,8 +10172,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_shade_eyeball",
-   "body_score": "74",
+   "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10300,8 +10300,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_ava_opforce_robot_guild_body_1_rozar",
-   "body_score": "40",
+   "body": "body_sp_opforce_aq_jugg_qamis",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10332,8 +10332,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_galileo_drone_fx_holo",
-   "body_score": "58",
+   "body": "body_opforce_juggernaut_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10364,8 +10364,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_gbl_ability_robot_jsoc_body_1",
-   "body_score": "44",
+   "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10386,7 +10386,7 @@
     "grp": 4,
     "bo3_export": "zm_outbreak_hero_swtor_bowdaar",
     "source": "Star Wars",
-    "bo7_skin": "sat_rus_pl_magenta_handler_bc_skin"
+    "bo7_skin": "sat_usa_pl_amber_alpine_bp_skin"
    },
    "sig": [
     "neutral",
@@ -10396,8 +10396,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_galileo_drone",
-   "body_score": "58",
+   "body": "body_sat_pl_juggerbot_ai_guild",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10428,8 +10428,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_galileo_drone_fx_holo",
-   "body_score": "58",
+   "body": "body_opforce_juggernaut_buttpads",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10460,8 +10460,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_galileo_drone_mq_prototype",
-   "body_score": "58",
+   "body": "body_opforce_juggernaut_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10492,8 +10492,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_galileo_drone_no_scripable",
-   "body_score": "58",
+   "body": "body_opforce_juggernaut_neutral",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10524,8 +10524,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hermes_humanoid_body",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_basebody",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10588,8 +10588,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_galileo_drone_mq_prototype",
-   "body_score": "58",
+   "body": "body_opforce_juggernaut_neutral",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -10652,7 +10652,7 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_usmc_ar_invisible",
+   "body": "body_c_sat_gbr_pl_grey_sable",
    "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -10876,7 +10876,7 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_t10_pl_base_male_viewlegs",
+   "body": "body_c_jup_sp_hero_price_urban",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -10985,8 +10985,8 @@
     "YOUNG HAN (SOLO)",
     "YOUNG HAN, VEST"
    ],
-   "body": "c_sat_zmb_hornet_zombie_male_gardener",
-   "body_score": "69",
+   "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": "prpl",
@@ -11023,8 +11023,8 @@
     "BOUSHH DISGUISE",
     "BESPIN"
    ],
-   "body": "c_sat_zmb_cabin_zombie_hiker_fem_pack_body",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_2",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": "grey",
@@ -11232,8 +11232,8 @@
     "BATTLE WORN",
     "COWLED"
    ],
-   "body": "c_sat_zmb_galileo_drone_no_scripable",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_basebody",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": "falk",
@@ -11377,8 +11377,8 @@
     "THE FORCE AWAKENS",
     "RESISTANCE"
    ],
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_blue_ripped",
-   "body_score": "69",
+   "body": "body_c_t10_gbr_pl_grey_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11409,8 +11409,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_fem_waitress_heavy",
-   "body_score": "56",
+   "body": "body_c_sat_ger_pl_purple_proto",
+   "body_score": "68",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11446,7 +11446,7 @@
     "REBEL JACKET",
     "NEW REPUBLIC"
    ],
-   "body": "c_t10_pl_base_female_viewlegs",
+   "body": "body_c_sat_phl_pl_maya_rogue_mld",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -11484,8 +11484,8 @@
     "YOUNG LANDO (SOLO)",
     "YOUNG LANDO, BLUE CAPE"
    ],
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_green",
-   "body_score": "69",
+   "body": "body_civ_me_male_1_1",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": "evil",
@@ -11616,8 +11616,8 @@
     "headshots hit 30 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_silver_proto",
-   "body_score": "67",
+   "body": "body_c_sat_rus_pl_magenta_proto",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11654,8 +11654,8 @@
     "SPECIALIST",
     "SPECIALIST, RED"
    ],
-   "body": "body_c_sat_usa_pl_silver_proto_neo",
-   "body_score": "67",
+   "body": "body_sp_opforce_aq_jugg_helmet",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11721,8 +11721,8 @@
     "DEFAULT",
     "HEAVY"
    ],
-   "body": "body_c_sat_usa_pl_white_proto",
-   "body_score": "67",
+   "body": "body_sp_opforce_aq_jugg_neckguard",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11753,8 +11753,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_hazmat_shirtless_green",
-   "body_score": "74",
+   "body": "body_sp_opforce_aq_jugg_qamis",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11824,8 +11824,8 @@
     "R5-A2",
     "R5-J2"
    ],
-   "body": "c_sat_zmb_npc_diana_humanoid_fb",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_helmet",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11859,8 +11859,8 @@
     "R2-D2",
     "R2-Q5"
    ],
-   "body": "c_sat_zmb_hermes_humanoid_body",
-   "body_score": "58",
+   "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11891,8 +11891,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_npc_diana_humanoid_fb",
-   "body_score": "58",
+   "body": "body_sat_pl_juggerbot_ai_guild",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11923,8 +11923,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_npc_diana_humanoid_powerup",
-   "body_score": "58",
+   "body": "body_opforce_juggernaut_buttpads",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11955,8 +11955,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_npc_diana_humanoid_powerup",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -11993,7 +11993,7 @@
     "STORMTROOPER DISGUISE",
     "NEW REPUBLIC"
    ],
-   "body": "body_c_sat_usa_pl_silver_proto_neo",
+   "body": "body_c_sat_rus_pl_magenta_proto",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -12028,8 +12028,8 @@
     "INFERNO SQUAD",
     "FIRST ORDER OFFICER"
    ],
-   "body": "c_sat_zmb_cosmo_zombie_technician_blue",
-   "body_score": "58",
+   "body": "body_c_sat_usa_pl_carver_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -12060,8 +12060,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_scarab_zombie_fem_dress_rope",
-   "body_score": "58",
+   "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -12095,7 +12095,7 @@
     "REBEL",
     "NEW REPUBLIC"
    ],
-   "body": "c_t10_usa_pl_poodle_turd_gem_blue",
+   "body": "body_c_sat_usa_pl_jack_base",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -12164,8 +12164,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_ripped",
-   "body_score": "69",
+   "body": "body_c_sat_gbr_pl_grey_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -12298,8 +12298,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_yellow_ripped",
-   "body_score": "69",
+   "body": "body_c_jup_sp_hero_price_urban",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -12362,7 +12362,7 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_t10_usa_pl_poodle_turd_gem_pink",
+   "body": "body_c_sat_usa_pl_jill_base",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -12397,8 +12397,8 @@
     "C-3PO",
     "PROTOCOL DROID"
    ],
-   "body": "body_c_sat_chn_pl_gold_droid",
-   "body_score": "67",
+   "body": "body_opforce_juggernaut_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -12429,8 +12429,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_hazmat_1",
-   "body_score": "58",
+   "body": "body_c_sat_jpn_pl_scarlet_proto",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -12525,7 +12525,7 @@
     "every kill heals you 7"
    ],
    "outfits": null,
-   "body": "c_t10_usa_pl_poodle_turd_gem_blue",
+   "body": "body_c_t10_gbr_pl_stone_sable",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -12593,8 +12593,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_hazmat_2",
-   "body_score": "58",
+   "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -12657,11 +12657,11 @@
     "your knife stuns zombies for 3 seconds"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overalls_male_heavy",
-   "body_score": "69",
+   "body": "body_opforce_juggernaut_neutral",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "weav",
    "bo3_id": "model_lego_darth_vader",
    "crlf": true
   },
@@ -12849,8 +12849,8 @@
     "every kill pays 20 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_scarab_zombie_male_shirtless",
-   "body_score": "69",
+   "body": "body_c_sat_phl_pl_maya_rogue_mld",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -12881,8 +12881,8 @@
     "every fifth kill pays 150"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_fem_patron",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_3",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -13073,8 +13073,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_chn_pl_gold_droid",
-   "body_score": "67",
+   "body": "body_sp_opforce_aq_jugg_basebody",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -13201,8 +13201,8 @@
     "every fifth kill pays 150"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_mechanic_sleeveless",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_carver_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -13425,8 +13425,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_saloon_blacksmith_1",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -13489,8 +13489,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_jpn_pl_scarlet_super",
-   "body_score": "67",
+   "body": "body_c_sat_jpn_pl_scarlet_proto",
+   "body_score": "89",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -13617,7 +13617,7 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_t10_usa_pl_poodle_turd_gem_purple",
+   "body": "body_c_t10_npc_pilot_chopper",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -13649,8 +13649,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_brown",
-   "body_score": "72",
+   "body": "body_c_sat_usa_pl_amber_proto",
+   "body_score": "89",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -13745,8 +13745,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_saloon_blacksmith_2",
-   "body_score": "69",
+   "body": "body_c_t10_gbr_pl_stone_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -14065,8 +14065,8 @@
     "every fifth kill pays 120"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_fem_patron_tanktop",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_2",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -14129,7 +14129,7 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_t10_usa_pl_poodle_turd_gem_red",
+   "body": "body_c_t10_phl_pl_maya_rogue",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -14289,8 +14289,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_saloon_duster_1",
-   "body_score": "69",
+   "body": "body_c_t10_npc_pilot_chopper",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -14321,8 +14321,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_nzl_pl_rose_proto",
-   "body_score": "67",
+   "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
+   "body_score": "89",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -14417,8 +14417,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_npc_pops_humanoid_powerup",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_helmet",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -14449,8 +14449,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_zmb_npc_pops_humanoid",
-   "body_score": "63",
+   "body": "body_sp_opforce_aq_jugg_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -14513,8 +14513,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_scorestreak_pl_juggerbot_base_board_dst",
-   "body_score": "72",
+   "body": "body_sp_opforce_aq_jugg_qamis",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -14545,7 +14545,7 @@
     "zombies that hit you are shocked"
    ],
    "outfits": null,
-   "body": "body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst",
+   "body": "body_c_sat_scorestreak_pl_juggerbot_base",
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -14708,8 +14708,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_black_bot",
-   "body_score": "67",
+   "body": "body_sat_pl_juggerbot_ai_guild",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -14740,8 +14740,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_black_bot",
-   "body_score": "67",
+   "body": "body_opforce_juggernaut_buttpads",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -14772,8 +14772,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_black_bot",
-   "body_score": "67",
+   "body": "body_opforce_juggernaut_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -15156,8 +15156,8 @@
     "your knife stuns zombies for 3 seconds"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_yellow",
-   "body_score": "69",
+   "body": "body_opforce_juggernaut_neutral",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -15252,8 +15252,8 @@
     "every kill pays 20 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_saloon_duster_red",
-   "body_score": "69",
+   "body": "body_c_t10_phl_pl_maya_rogue",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -15412,8 +15412,8 @@
     "every fifth kill pays 150"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_fem_patron_tanktop_blue",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_3",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -15604,8 +15604,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_maroon_mask",
-   "body_score": "67",
+   "body": "body_c_sat_jpn_pl_scarlet_proto",
+   "body_score": "89",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -15668,8 +15668,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_saloon_shirtless",
-   "body_score": "69",
+   "body": "body_c_t10_phl_pl_maya_rogue_mld",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -15832,8 +15832,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_technician_shirtless",
-   "body_score": "69",
+   "body": "body_c_t10_usa_pl_bravo_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -15864,8 +15864,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_chn_pl_gold_droid",
-   "body_score": "67",
+   "body": "body_sp_opforce_aq_jugg_basebody",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -15963,8 +15963,8 @@
     "DEFAULT",
     "PRISONER"
    ],
-   "body": "c_t10_zmb_zombie_male_technician",
-   "body_score": "69",
+   "body": "body_c_t10_usa_pl_carver_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16131,8 +16131,8 @@
     "DEFAULT",
     "PRISONER"
    ],
-   "body": "c_t10_zmb_zombie_male_technician_shirtless",
-   "body_score": "69",
+   "body": "body_ctsfo_2",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16195,8 +16195,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_t10_pl_base_male_viewlegs",
-   "body_score": "64",
+   "body": "body_mp_default",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16368,8 +16368,8 @@
     "DEFAULT",
     "PRISONER"
    ],
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_brown",
-   "body_score": "86",
+   "body": "body_civ_me_male_1_1",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16400,8 +16400,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_cabin_zombie_hunter_male_bando",
-   "body_score": "69",
+   "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+   "body_score": "53",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16436,8 +16436,8 @@
     "SWAMP CIVILIAN II",
     "SWAMP CIVILIAN III"
    ],
-   "body": "c_sat_zmb_cabin_zombie_hunter_male_binoculars",
-   "body_score": "69",
+   "body": "body_c_t10_gbr_pl_grey_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16472,8 +16472,8 @@
     "PRISONER",
     "MASKED PRISONER"
    ],
-   "body": "c_t10_zmb_triton_bicep_armor_lt",
-   "body_score": "58",
+   "body": "body_c_sat_ger_pl_purple_proto",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16568,8 +16568,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_patron_flannel",
-   "body_score": "58",
+   "body": "body_c_t10_phl_pl_maya_rogue_mld",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16600,8 +16600,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_technician_shirtless_tan",
-   "body_score": "54",
+   "body": "body_c_sat_rus_pl_weaver_rogue",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16632,8 +16632,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_t10_zmb_triton_bicep_armor_rt",
-   "body_score": "58",
+   "body": "body_c_sat_rus_pl_magenta_proto",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16664,8 +16664,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_cabin_zombie_hunter_male_sack",
-   "body_score": "69",
+   "body": "body_c_sat_gbr_pl_grey_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16696,8 +16696,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_robed_templar_black",
-   "body_score": "74",
+   "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16952,8 +16952,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_patron_flannel_blue",
-   "body_score": "58",
+   "body": "body_c_t10_usa_pl_bravo_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -16974,7 +16974,7 @@
     "grp": 4,
     "bo3_export": "zm_outbreak_hero_swtor_cytharat",
     "source": "Star Wars",
-    "bo7_skin": "sat_usa_pl_red_proto_skin"
+    "bo7_skin": "sat_chn_pl_gold_hooded_skin"
    },
    "sig": [
     "neutral",
@@ -17006,7 +17006,7 @@
     "grp": 4,
     "bo3_export": "zm_outbreak_hero_swtor_kanoth",
     "source": "Star Wars",
-    "bo7_skin": "sat_usa_pl_red_urban_bc_skin"
+    "bo7_skin": "sat_chn_pl_gold_hooded_skin"
    },
    "sig": [
     "neutral",
@@ -17080,8 +17080,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_patron_flannel_green",
-   "body_score": "58",
+   "body": "body_c_t10_usa_pl_carver_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17112,8 +17112,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_patron_trucker",
-   "body_score": "58",
+   "body": "body_ctsfo_2",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17144,8 +17144,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_patron_trucker_quest",
-   "body_score": "58",
+   "body": "body_mp_default",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17208,8 +17208,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_male_cook",
-   "body_score": "69",
+   "body": "body_c_jup_sp_hero_price_urban",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17304,8 +17304,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_male_cook_2",
-   "body_score": "69",
+   "body": "body_c_sat_phl_pl_maya_rogue_mld",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17336,8 +17336,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_male_cook_thin",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_carver_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17464,8 +17464,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_male_tanktop",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17496,8 +17496,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_amber_super",
-   "body_score": "67",
+   "body": "body_c_sat_usa_pl_amber_proto",
+   "body_score": "89",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17640,8 +17640,8 @@
     "JAKKU TRADER",
     "JAKKU SETTLER"
    ],
-   "body": "c_sat_zmb_farm_zombie_overall_male_flannel",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_jack_base",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17713,8 +17713,8 @@
     "CLASSIC",
     "RED"
    ],
-   "body": "c_sat_zmb_galileo_drone",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_helmet",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17745,7 +17745,7 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_usmc_ar_invisible",
+   "body": "body_c_sat_gbr_pl_grey_sable_gearless",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -17777,7 +17777,7 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "c_t10_pl_base_male_viewlegs",
+   "body": "body_c_t10_gbr_pl_grey_sable",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -17812,8 +17812,8 @@
     "CLASSIC",
     "CAPPED"
    ],
-   "body": "body_c_sat_usa_pl_cdl_male_away_base",
-   "body_score": "56",
+   "body": "body_c_sat_gbr_pl_grey_sable",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17876,7 +17876,7 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_chn_pl_gold_nm",
+   "body": "body_c_jup_sp_hero_price_urban",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -17908,8 +17908,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_breach",
-   "body_score": "56",
+   "body": "body_c_sat_phl_pl_maya_rogue_mld",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -17972,8 +17972,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_cloud9",
-   "body_score": "56",
+   "body": "body_c_sat_usa_pl_carver_infiltration",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18004,8 +18004,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_falcons",
-   "body_score": "56",
+   "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18036,8 +18036,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_faze",
-   "body_score": "56",
+   "body": "body_c_sat_usa_pl_jack_base",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18068,8 +18068,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_heretics",
-   "body_score": "56",
+   "body": "body_c_sat_usa_pl_jill_base",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18100,8 +18100,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_koi",
-   "body_score": "56",
+   "body": "body_c_t10_gbr_pl_stone_sable",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18132,8 +18132,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_m8s",
-   "body_score": "56",
+   "body": "body_c_t10_npc_pilot_chopper",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18167,8 +18167,8 @@
     "REBEL",
     "NEW REPUBLIC"
    ],
-   "body": "c_sat_zmb_npc_pops_humanoid_powerup",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_qamis",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18199,8 +18199,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_galileo_drone_fx_holo",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18231,8 +18231,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_galileo_drone_mq_prototype",
-   "body_score": "58",
+   "body": "body_sp_opforce_aq_jugg_qamis",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18263,8 +18263,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_galileo_drone_no_scripable",
-   "body_score": "58",
+   "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18295,8 +18295,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hermes_humanoid_body",
-   "body_score": "58",
+   "body": "body_sat_pl_juggerbot_ai_guild",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18327,8 +18327,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_npc_diana_humanoid_fb",
-   "body_score": "58",
+   "body": "body_opforce_juggernaut_buttpads",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18359,8 +18359,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_npc_diana_humanoid_powerup",
-   "body_score": "58",
+   "body": "body_opforce_juggernaut_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18391,8 +18391,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_npc_pops_humanoid_powerup",
-   "body_score": "58",
+   "body": "body_opforce_juggernaut_neutral",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18423,7 +18423,7 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_gray_robot_bc",
+   "body": "body_sp_opforce_aq_jugg_basebody",
    "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -18487,7 +18487,7 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_gray_robot_bp",
+   "body": "body_sp_opforce_aq_jugg_helmet",
    "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -18519,8 +18519,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_zmb_npc_pops_humanoid",
-   "body_score": "63",
+   "body": "body_sp_opforce_aq_jugg_neckguard",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18551,7 +18551,7 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_sat_juggerbot_ai_guild_bongo",
+   "body": "body_sp_opforce_aq_jugg_qamis",
    "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -18583,8 +18583,8 @@
     "every fifth kill pays 150"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_fem_waitress_1",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_2",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18711,8 +18711,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_1",
-   "body_score": "56",
+   "body": "body_c_t10_phl_pl_maya_rogue",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18743,8 +18743,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overall_male_flannel_green",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_jill_base",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18871,8 +18871,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_zaf_pl_peach_proto",
-   "body_score": "67",
+   "body": "body_c_sat_usa_pl_amber_proto",
+   "body_score": "89",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18967,8 +18967,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_rus_pl_weaver_bloodstone",
-   "body_score": "50",
+   "body": "body_c_sat_rus_pl_weaver_rogue",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -18999,8 +18999,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_250",
-   "body_score": "56",
+   "body": "body_c_t10_phl_pl_maya_rogue_mld",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -19095,8 +19095,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overall_male_shirtless",
-   "body_score": "69",
+   "body": "body_c_t10_gbr_pl_stone_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -19223,7 +19223,7 @@
     "every round's end refills your ammo and health"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_white_proto",
+   "body": "body_c_sat_jpn_pl_scarlet_proto",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -19319,8 +19319,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_base",
-   "body_score": "56",
+   "body": "body_c_t10_usa_pl_bravo_infiltration",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -19415,8 +19415,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_shirtless_male",
-   "body_score": "69",
+   "body": "body_c_t10_npc_pilot_chopper",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -19511,8 +19511,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_crimson",
-   "body_score": "56",
+   "body": "body_c_t10_usa_pl_carver_infiltration",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -19543,8 +19543,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_green",
-   "body_score": "86",
+   "body": "body_c_t10_phl_pl_maya_rogue",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -19575,8 +19575,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_shirtless_male_jeans",
-   "body_score": "69",
+   "body": "body_c_t10_phl_pl_maya_rogue_mld",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -19639,8 +19639,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_chn_pl_gold_cute",
-   "body_score": "67",
+   "body": "body_c_t10_usa_pl_bravo_infiltration",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -19863,8 +19863,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_flannel_fem_orange",
-   "body_score": "86",
+   "body": "body_civ_amsterdam_girl_3_3",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -19895,8 +19895,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_fem_hoodie_up_brown",
-   "body_score": "86",
+   "body": "body_c_t10_usa_pl_carver_infiltration",
+   "body_score": "54",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -19927,8 +19927,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_fem_waitress_2",
-   "body_score": "69",
+   "body": "body_ctsfo_2",
+   "body_score": "54",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20023,8 +20023,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_fem_dress",
-   "body_score": "69",
+   "body": "body_mp_default",
+   "body_score": "54",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20055,8 +20055,8 @@
     "headshots hit 35 percent harder"
    ],
    "outfits": null,
-   "body": "body_sat_juggerbot_ai_guild_ob",
-   "body_score": "50",
+   "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": "prya",
@@ -20087,8 +20087,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_saw_ava_opforce_robot_guild_body_1_bongo",
-   "body_score": "44",
+   "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20119,8 +20119,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_rus_pl_weaver_drained",
-   "body_score": "50",
+   "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20151,8 +20151,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_shade_dark",
-   "body_score": "74",
+   "body": "body_c_sat_rus_pl_weaver_rogue",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20183,8 +20183,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_shade_eyeball",
-   "body_score": "74",
+   "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20215,8 +20215,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_diamond",
-   "body_score": "56",
+   "body": "body_ctsfo_2",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20247,8 +20247,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_suspenders_male_body",
-   "body_score": "69",
+   "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20279,8 +20279,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_gold",
-   "body_score": "56",
+   "body": "body_mp_default",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20631,8 +20631,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc3_zombie_shirtless_body",
-   "body_score": "58",
+   "body": "body_civ_me_male_1_1",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20663,8 +20663,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc3_zombie_tanktop_1_body",
-   "body_score": "58",
+   "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20695,8 +20695,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc3_zombie_tanktop_2_body",
-   "body_score": "58",
+   "body": "body_c_t10_gbr_pl_grey_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20727,8 +20727,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_maroon_proto_sp_merged_base",
-   "body_score": "50",
+   "body": "body_c_sat_jpn_pl_scarlet_proto_hornet",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20759,8 +20759,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_gardener",
-   "body_score": "69",
+   "body": "body_c_t10_gbr_pl_grey_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20791,8 +20791,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_blue_ripped",
-   "body_score": "69",
+   "body": "body_civ_me_male_1_1",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20823,8 +20823,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_shirtless",
-   "body_score": "58",
+   "body": "body_civ_me_male_1_1",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20855,8 +20855,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_shirtless_2",
-   "body_score": "58",
+   "body": "body_c_sat_gbr_pl_grey_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20919,8 +20919,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_rus_pl_weaver_quest",
-   "body_score": "50",
+   "body": "body_c_sat_rus_pl_weaver_rogue",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -20983,8 +20983,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_rus_pl_weaver_super",
-   "body_score": "50",
+   "body": "body_c_sat_t10_rus_pl_weaver_rogue_clean",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21303,8 +21303,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_ripped",
-   "body_score": "69",
+   "body": "body_c_sat_gbr_pl_grey_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21335,8 +21335,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_iridescent",
-   "body_score": "56",
+   "body": "body_c_jup_sp_hero_price_urban",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21367,8 +21367,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_mp_ranked_platinum",
-   "body_score": "56",
+   "body": "body_c_sat_phl_pl_maya_rogue_mld",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21399,8 +21399,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_optic",
-   "body_score": "56",
+   "body": "body_c_sat_usa_pl_carver_infiltration",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21431,8 +21431,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_ravens",
-   "body_score": "56",
+   "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21463,8 +21463,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_rokkr",
-   "body_score": "56",
+   "body": "body_c_sat_usa_pl_jack_base",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21581,7 +21581,7 @@
     "grp": 4,
     "bo3_export": "zm_outbreak_hero_swtor_dramath",
     "source": "Star Wars",
-    "bo7_skin": "sat_usa_pl_cyan_augment_skin"
+    "bo7_skin": "sat_chn_pl_gold_hooded_skin"
    },
    "sig": [
     "neutral",
@@ -21591,8 +21591,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_surge",
-   "body_score": "56",
+   "body": "body_c_sat_usa_pl_jill_base",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21687,8 +21687,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_gray_robot_bc",
-   "body_score": "50",
+   "body": "body_sat_pl_juggerbot_ai_guild",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21719,7 +21719,7 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_scorestreak_pl_juggerbot_base_board_dst",
+   "body": "body_sat_pl_juggerbot_ai_guild",
    "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -21751,8 +21751,8 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "body_c_sat_scorestreak_pl_juggerbot_base_upleg_dst",
-   "body_score": "72",
+   "body": "body_opforce_juggernaut_buttpads",
+   "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21783,7 +21783,7 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_gray_robot_bp",
+   "body": "body_opforce_juggernaut_buttpads",
    "body_score": "50",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -21847,8 +21847,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_away_thieves",
-   "body_score": "56",
+   "body": "body_c_t10_gbr_pl_stone_sable",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21879,8 +21879,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_home_base",
-   "body_score": "56",
+   "body": "body_c_t10_npc_pilot_chopper",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21911,7 +21911,7 @@
     "every kill heals you 7"
    ],
    "outfits": null,
-   "body": "c_t10_usa_pl_poodle_turd_gem_blue",
+   "body": "body_c_t10_phl_pl_maya_rogue",
    "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
@@ -21943,8 +21943,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_home_breach",
-   "body_score": "56",
+   "body": "body_c_t10_phl_pl_maya_rogue_mld",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -21975,8 +21975,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_home_cloud9",
-   "body_score": "56",
+   "body": "body_c_t10_usa_pl_bravo_infiltration",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22007,8 +22007,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_red_proto",
-   "body_score": "50",
+   "body": "body_c_sat_ger_pl_purple_proto",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22135,11 +22135,11 @@
     "you hit 10 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_mechanic_heavy",
-   "body_score": "69",
+   "body": "body_opforce_juggernaut_neckguard",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
-   "voice": null,
+   "voice": "weav",
    "bo3_id": "model_lego_vader_cloaked",
    "crlf": true
   },
@@ -22263,8 +22263,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_fem_dress_blue",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_2",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22295,8 +22295,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_dlc2_zombie_fem_dress_red",
-   "body_score": "69",
+   "body": "body_civ_amsterdam_girl_3_3",
+   "body_score": "83",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22327,8 +22327,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_fem_hoodie_up",
-   "body_score": "69",
+   "body": "body_c_jup_sp_hero_price_urban",
+   "body_score": "54",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22359,8 +22359,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_diner_zombie_fem_waitress_heavy",
-   "body_score": "56",
+   "body": "body_c_sat_ger_pl_purple_proto",
+   "body_score": "68",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22391,8 +22391,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_fem_hoodie_up_blue",
-   "body_score": "69",
+   "body": "body_c_sat_phl_pl_maya_rogue_mld",
+   "body_score": "54",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22423,8 +22423,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_flannel_fem",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_carver_infiltration",
+   "body_score": "54",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22519,8 +22519,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_hornet_zombie_male_gardener_yellow_ripped",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_carver_infiltration_clean",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22551,8 +22551,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_scarab_zombie_male_shirtless",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_jack_base",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22583,8 +22583,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_home_falcons",
-   "body_score": "56",
+   "body": "body_c_t10_usa_pl_carver_infiltration",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22615,8 +22615,8 @@
     "every round's end refills your ammo and health"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_home_faze",
-   "body_score": "56",
+   "body": "body_ctsfo_2",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22647,8 +22647,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_mechanic_sleeveless",
-   "body_score": "69",
+   "body": "body_c_sat_usa_pl_jill_base",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22679,8 +22679,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_valkyrie_proto",
-   "body_score": "50",
+   "body": "body_c_sat_rus_pl_magenta_proto",
+   "body_score": "72",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22743,8 +22743,8 @@
     "every kill pays 10 more"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_home_heretics",
-   "body_score": "56",
+   "body": "body_mp_default",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22807,8 +22807,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "body_c_sat_usa_pl_cdl_male_home_koi",
-   "body_score": "56",
+   "body": "body_c_sat_gbr_pl_grey_sable_gearless",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22871,8 +22871,8 @@
     "zombie hits do 12 percent less damage"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_farm_zombie_overalls_male_heavy_blue",
-   "body_score": "56",
+   "body": "body_c_sat_rus_pl_magenta_proto",
+   "body_score": "60",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22903,8 +22903,8 @@
     "headshots hit 35 percent harder"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_saloon_blacksmith_1",
-   "body_score": "69",
+   "body": "body_c_t10_gbr_pl_stone_sable",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22935,8 +22935,8 @@
     "every kill puts 1 round back in your magazine"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_scarab_zombie_fem_dress",
-   "body_score": "69",
+   "body": "body_c_t10_npc_pilot_chopper",
+   "body_score": "54",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -22967,8 +22967,8 @@
     "you move 12 percent faster"
    ],
    "outfits": null,
-   "body": "c_sat_zmb_zombie_male_saloon_blacksmith_2",
-   "body_score": "69",
+   "body": "body_c_t10_phl_pl_maya_rogue",
+   "body_score": "59",
    "era_pick": null,
    "bo3_era_pick": null,
    "voice": null,
@@ -23006,6 +23006,198 @@
    "voice": null,
    "bo3_id": "model_rey",
    "crlf": true
+  },
+  {
+   "idx": 739,
+   "row": {
+    "idx": 739,
+    "name": "OUTRIDER",
+    "cap": "OUTRIDER",
+    "era": 1,
+    "img": "bw_face_outrider",
+    "side": "NEUTRAL",
+    "perk": "Vision Pulse",
+    "desc": "headshots hit 35 percent harder",
+    "grp": 4,
+    "bo3_export": "",
+    "source": "Black Ops III multiplayer specialist (BO7: name, perk, kit and look-alike only; no BO3 model in our project)",
+    "kit": 6,
+    "bo7_skin": "sat_chn_pl_gold_jungle_skin"
+   },
+   "sig": [
+    "neutral",
+    "Vision Pulse",
+    "headshot",
+    1.35,
+    "headshots hit 35 percent harder"
+   ],
+   "outfits": null,
+   "body": "body_c_sat_usa_pl_jill_base",
+   "body_score": "owner pick",
+   "era_pick": null,
+   "bo3_era_pick": null,
+   "voice": null,
+   "bo3_id": null
+  },
+  {
+   "idx": 740,
+   "row": {
+    "idx": 740,
+    "name": "SERAPH",
+    "cap": "SERAPH",
+    "era": 1,
+    "img": "bw_face_seraph",
+    "side": "NEUTRAL",
+    "perk": "Combat Focus",
+    "desc": "every kill pays 20 more",
+    "grp": 4,
+    "bo3_export": "",
+    "source": "Black Ops III multiplayer specialist (BO7: name, perk, kit and look-alike only; no BO3 model in our project)",
+    "kit": 6,
+    "bo7_skin": "sat_chn_pl_gold_force_skin"
+   },
+   "sig": [
+    "neutral",
+    "Combat Focus",
+    "pts_kill",
+    20,
+    "every kill pays 20 more"
+   ],
+   "outfits": null,
+   "body": "body_c_sat_usa_pl_jill_base",
+   "body_score": "owner pick",
+   "era_pick": null,
+   "bo3_era_pick": null,
+   "voice": null,
+   "bo3_id": null
+  },
+  {
+   "idx": 741,
+   "row": {
+    "idx": 741,
+    "name": "NOMAD",
+    "cap": "NOMAD",
+    "era": 1,
+    "img": "bw_face_nomad",
+    "side": "NEUTRAL",
+    "perk": "Rejack",
+    "desc": "every kill heals you 9",
+    "grp": 4,
+    "bo3_export": "",
+    "source": "Black Ops III multiplayer specialist (BO7: name, perk, kit and look-alike only; no BO3 model in our project)",
+    "kit": 6,
+    "bo7_skin": "sat_rus_pl_magenta_wasteland_skin"
+   },
+   "sig": [
+    "neutral",
+    "Rejack",
+    "heal_kill",
+    9,
+    "every kill heals you 9"
+   ],
+   "outfits": null,
+   "body": "body_c_sat_usa_pl_jack_base",
+   "body_score": "owner pick",
+   "era_pick": null,
+   "bo3_era_pick": null,
+   "voice": null,
+   "bo3_id": null
+  },
+  {
+   "idx": 742,
+   "row": {
+    "idx": 742,
+    "name": "REAPER",
+    "cap": "REAPER",
+    "era": 1,
+    "img": "bw_face_reaper",
+    "side": "NEUTRAL",
+    "perk": "Scythe",
+    "desc": "you hit 15 percent harder",
+    "grp": 4,
+    "bo3_export": "",
+    "source": "Black Ops III multiplayer specialist (BO7: name, perk, kit and look-alike only; no BO3 model in our project)",
+    "kit": 4,
+    "bo7_skin": "sat_usa_pl_gray_robot_bc_skin"
+   },
+   "sig": [
+    "neutral",
+    "Scythe",
+    "dmg",
+    1.15,
+    "you hit 15 percent harder"
+   ],
+   "outfits": null,
+   "body": "body_c_sat_scorestreak_pl_juggerbot_base",
+   "body_score": "owner pick",
+   "era_pick": null,
+   "bo3_era_pick": null,
+   "voice": null,
+   "bo3_id": null
+  },
+  {
+   "idx": 743,
+   "row": {
+    "idx": 743,
+    "name": "SPECTRE",
+    "cap": "SPECTRE",
+    "era": 1,
+    "img": "bw_face_spectre",
+    "side": "NEUTRAL",
+    "perk": "Ripper",
+    "desc": "your knife hits 2.5 times as hard",
+    "grp": 4,
+    "bo3_export": "",
+    "source": "Black Ops III multiplayer specialist (BO7: name, perk, kit and look-alike only; no BO3 model in our project)",
+    "kit": 6,
+    "bo7_skin": "sat_ind_pl_violet_assassin_skin"
+   },
+   "sig": [
+    "neutral",
+    "Ripper",
+    "melee_mult",
+    2.5,
+    "your knife hits 2.5 times as hard"
+   ],
+   "outfits": null,
+   "body": "body_c_sat_usa_pl_jack_base",
+   "body_score": "owner pick",
+   "era_pick": null,
+   "bo3_era_pick": null,
+   "voice": null,
+   "bo3_id": null
+  },
+  {
+   "idx": 744,
+   "row": {
+    "idx": 744,
+    "name": "FIREBREAK",
+    "cap": "FIREBREAK",
+    "era": 1,
+    "img": "bw_face_firebreak",
+    "side": "NEUTRAL",
+    "perk": "Heat Wave",
+    "desc": "explosions and fire do 45 percent less damage to you",
+    "grp": 4,
+    "bo3_export": "",
+    "source": "Black Ops III multiplayer specialist (BO7: name, perk, kit and look-alike only; no BO3 model in our project)",
+    "kit": 6,
+    "bo7_skin": "sat_ger_pl_purple_chemicals_skin"
+   },
+   "sig": [
+    "neutral",
+    "Heat Wave",
+    "blast_resist",
+    0.55,
+    "explosions and fire do 45 percent less damage to you"
+   ],
+   "outfits": null,
+   "body": "body_opforce_juggernaut_neutral",
+   "body_score": "owner pick",
+   "era_pick": null,
+   "bo3_era_pick": null,
+   "voice": null,
+   "bo3_id": null
   }
  ]
 }

@@ -1,0 +1,29 @@
+{
+  "id": "fidelity_report",
+  "name": "Blackwing Fidelity Report",
+  "script": "tools\\bw_fidelity_report.pyw",
+  "core": "tools\\bw_fidelity_report.py",
+  "description": "12-06 SHARED FIDELITY REPORT (Operation Blackwing). Kino / Giant / Origins x 20 systems x synthetic / real asset / live BO7, merged from every agent's data\\fidelity\\<lane>_fidelity_report.json. GREEN only when another agent verified it (data\\fidelity\\verifications.json) and the evidence exists; YELLOW partial; RED failed or blocked; GRAY not tested. Missing tests never count as passing. Opens data\\fidelity\\FIDELITY_REPORT.html. Read only: no install, no game launch.",
+  "category": "test",
+  "exe_name": "Blackwing Fidelity Report",
+  "data": "data\\fidelity\\FIDELITY_REPORT.json",
+  "needs": "Python 3.12; read only",
+  "kronos_optional": true,
+  "online_offline_status": {
+    "offline": "implemented_local_cli_html",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "cloud_project_sync": "not_implemented",
+    "public_internet_hosting": "not_implemented",
+    "user_accounts": "not_implemented",
+    "remote_build_queue": "not_implemented",
+    "native_bo7_runtime_verified": false
+  },
+  "helpers": [
+    "tools\\bw_target.py",
+    "tools\\asset_loading_backends.py"
+  ],
+  "cod_targets": [
+    "bo7"
+  ]
+}

@@ -20,6 +20,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import optimize_camo_wall_packing as PACK
+import sys  # CCD-LINKER-LOCK-1213: for the one warning line below
+try:  # CCD-LINKER-LOCK-1213: acts.exe / bo7-linker.exe run under the shared acts lock (bw_acts_lock); other commands pass through
+    from bw_acts_lock import subprocess_run as _acts_run
+except ImportError:  # pragma: no cover - tool copied without bw_acts_lock: old behaviour (NO lock), said once
+    _acts_run = subprocess.run
+    try:
+        sys.stderr.write("WARNING: bo7_hybrid_surface.py: bw_acts_lock could not be imported; acts.exe / bo7-linker.exe run WITHOUT the acts lock\n")
+    except Exception:  # no usable stderr
+        pass
 
 PROFILE_ID = "kronos_world_weapon_camo_v1"
 COLOR_SLOTS = tuple(range(0, 7))
@@ -840,7 +849,7 @@ def compile_gsc_offline(script_path: str) -> dict:
                 "syntax_compiled": False, "engine_linked": False, "runtime_verified": False}
     work = tempfile.mkdtemp(prefix="bw_hybrid_gsc_compile_")
     base = os.path.join(work, os.path.splitext(os.path.basename(script_path))[0])
-    compile_result = subprocess.run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, script_path],
+    compile_result = _acts_run([acts, "-t", "gscc", "-g", "bo7", "-p", "pc", "-o", base, script_path],
                                     capture_output=True, text=True, cwd=os.path.dirname(acts))
     gscc = base + ".gscc"
     compiled = compile_result.returncode == 0 and os.path.isfile(gscc)
@@ -854,7 +863,7 @@ def compile_gsc_offline(script_path: str) -> dict:
     if compiled:
         asm_dir = base + "_asm"
         os.makedirs(asm_dir, exist_ok=True)
-        dis = subprocess.run([acts, "-t", "gscd", "-a", "-o", asm_dir, gscc],
+        dis = _acts_run([acts, "-t", "gscd", "-a", "-o", asm_dir, gscc],
                              capture_output=True, text=True, cwd=os.path.dirname(acts))
         zero_count = 0
         for root, _dirs, files in os.walk(asm_dir):

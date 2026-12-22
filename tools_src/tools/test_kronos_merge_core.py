@@ -308,6 +308,27 @@ class Looking(Base):
         self.assertEqual(open(self.json, 'rb').read(), b'{oops')
 
 
+class Numbers(unittest.TestCase):
+    """undo goes by the order of the receipt numbers, so they must rise even inside one second"""
+
+    def test_numbers_rise_inside_one_second(self):
+        keep = tempfile.mkdtemp(prefix='merge_ids_', dir=os.environ.get('BW_TEST_TMP') or None)
+        made = []
+        for _i in range(300):
+            made.append(K.new_id(keep))
+            os.makedirs(os.path.join(keep, made[-1]))
+        self.assertEqual(made, sorted(made))
+        self.assertEqual(len(set(made)), 300)
+        self.assertTrue(all(K._ID.match(x) for x in made))
+
+    def test_number_after_a_clock_set_back(self):
+        keep = tempfile.mkdtemp(prefix='merge_ids_', dir=os.environ.get('BW_TEST_TMP') or None)
+        os.makedirs(os.path.join(keep, '29991231_235959_0abc'))
+        os.makedirs(os.path.join(keep, 'mods.json.29991231_235959_ffff'))      # not a receipt folder
+        self.assertEqual(K.new_id(keep), '29991231_235959_0abd')
+        self.assertTrue(K._ID.match(K.new_id(os.path.join(keep, 'not_there_yet'))))
+
+
 if __name__ == '__main__':
     t = time.time()
     unittest.main(verbosity=1)

@@ -22,12 +22,12 @@ JSON = os.path.join(RM.RELIC_DIR, "rewards.json")
 GSC = os.path.join(RM.MOD, "gsc_src", "zm_blackwing_parity_holocrons.gsc")
 LUA = RM.LUA_MENU
 A, B = "    // <BW TIER REWARDS> made by tools\\relic_rewards_core.py from data\\relics\\rewards.json: edit that, not these lines\n", "    // </BW TIER REWARDS>\n"
-POINTS_PER_TIER, MAX_TIERS = 3, 60
+POINTS_PER_TIER, MAX_TIERS = 3, 300
 BO7_TIERS = ["Golden Armor (BO7's relics only)", "Ultra Weapon Rarity (BO7's relics only)", "Pack-a-Punch IV (BO7's relics only)"]
 # type -> label, level field, nothing-value, kind (mult / int / flag), lowest, highest, text
 TYPES = {
-    "points_mult": ("Points x", "bw_ph_mult", "1.0", "mult", 1.1, 10, "Points x%s"),
-    "damage_pct": ("Guns do n% more damage", "bw_ph_dm", "1.0", "pct", 5, 400, "Your guns do %d%% more damage"),
+    "points_mult": ("Points x", "bw_ph_mult", "1.0", "mult", 1.1, 25, "Points x%s"),
+    "damage_pct": ("Guns do n% more damage", "bw_ph_dm", "1.0", "pct", 5, 1000, "Your guns do %d%% more damage"),
     "speed_pct": ("Move n% faster", "bw_ph_rspd", "1.0", "pct", 1, 50, "You move %d%% faster"),
     "health": ("Extra max health", "bw_ph_rhp", None, "int", 10, 1000, "+%d max health"),
     "perks": ("Free random perks at the start (total)", "bw_ph_rperk", None, "int", 1, 12, "%d free random perks"),

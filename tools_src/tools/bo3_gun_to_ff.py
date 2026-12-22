@@ -29,23 +29,39 @@ def maps(img_dir, mat):
 def material(mat, m, own, tex):
     """PNGs + the linker's material row. -> (row, refs, note)"""
     note = None
+    # RGBA throughout (batch5): the old convert("RGB") destroyed the colour
+    # map's alpha before any cutout/blend label could use it. The specular
+    # addition touches RGB only; alpha is the source alpha (resampled only
+    # when _fit must change the size).
     if "col" in m:
-        col = C._fit(C._rgba(m["col"]).convert("RGB"))
+        col = C._fit(C._rgba(m["col"]))
     elif "glow" in m:
-        col, note = C._fit(C._rgba(m["glow"]).convert("RGB")), mat + ": colour from its glow map"
+        col, note = C._fit(C._rgba(m["glow"])), mat + ": colour from its glow map"
     else:
-        col, note = Image.new("RGB", (64, 64), (40, 44, 40)), mat + ": no colour map, dark flat colour"
-    size, a = col.size, np.asarray(col, np.float32)
+        col, note = Image.new("RGBA", (64, 64), (40, 44, 40, 255)), mat + ": no colour map, dark flat colour"
+    size, a = col.size, np.asarray(col, np.float32).copy()
     if "spec" in m:
-        a = np.clip(a + 0.6 * np.asarray(C._rgba(m["spec"], size).convert("RGB"), np.float32), 0, 255)
+        a[..., :3] = np.clip(a[..., :3] + 0.6 * np.asarray(C._rgba(m["spec"], size).convert("RGB"), np.float32), 0, 255)
     p = {k: os.path.join(tex, own + s) for k, s in (("a", "_col.png"), ("n", "_nrm.png"), ("g", "_gls.png"), ("o", "_occ.png"))}
-    Image.fromarray(a.astype(np.uint8)).convert("RGBA").save(p["a"])
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").save(p["a"])
     (C._rgba(m["nrm"], size) if "nrm" in m else Image.new("RGBA", size, (128, 128, 255, 255))).save(p["n"])
     (C._rgba(m["gloss"], size) if "gloss" in m else Image.new("RGBA", size, (90, 90, 90, 255))).save(p["g"])
     (C._rgba(m["occ"], size) if "occ" in m else Image.new("RGBA", size, (255, 255, 255, 255))).save(p["o"])
-    return ({"name": own, "alpha": "opaque", "techset": C.TECHSET, "albedo": {"path": p["a"]},
-             "normal": {"path": p["n"], "encoding": "xy"}, "roughness": {"path": p["g"], "channel": "r", "invert": True},
-             "occlusion": {"path": p["o"], "channel": "r"}}, {"albedo": p["a"], "normal": p["n"]}, note)
+    alpha_val, techset_val, src_meta = C.resolve_material_props(m if isinstance(m, dict) else None)
+    mat_row = {"name": own, "alpha": alpha_val, "techset": techset_val, "albedo": {"path": p["a"]},
+               "normal": {"path": p["n"], "encoding": "xy"}, "roughness": {"path": p["g"], "channel": "r", "invert": True},
+               "occlusion": {"path": p["o"], "channel": "r"}}
+    if src_meta is not None:
+        mat_row["source_material_meta"] = src_meta
+    refs = {"albedo": p["a"], "normal": p["n"]}
+    if "glow" in m and "col" in m and (src_meta or {}).get("experimental_preservation"):
+        # real emissive picture, kept as its own slot (not baked into colour);
+        # experimental only, and native consumption remains unproven
+        e = os.path.join(tex, own + "_emi.png")
+        C._rgba(m["glow"], size).save(e)
+        mat_row["emissive"] = {"path": e}
+        refs["emissive"] = e
+    return (mat_row, refs, note)
 
 
 class Side:
@@ -66,8 +82,8 @@ def best_material(side, mat, own, tex, cap=1024):
     """-> (row, refs, note), or None for a see-through part (hair strands, lashes, threads): BO7 would draw it solid"""
     import bo3_map_room_to_ff as R
     m = side.mats.get(mat)
-    if m and (m.get("alpha") == "blend" or R.holes(side, m)[0] < 0.45):
-        return None
+    if m and os.environ.get("BW_EXPERIMENTAL_MATERIALS", "0") != "1" and (m.get("alpha") == "blend" or R.holes(side, m)[0] < 0.45):
+        return None   # default opaque profile: caller notes "see-through, left out" (explicit, not silent); experimental mode keeps the part and its preserved meta
     if m and (side.img((m.get("albedo") or {}).get("path") or "-") or m.get("layers")):
         return R.material(side, {"name": mat}, own, tex, cap)
     return material(mat, maps(os.path.join(side.src, "images"), mat), own, tex)
@@ -110,7 +126,7 @@ def build(src, folder, model, out, shown=None, author="Blackwing", log=print, sc
         turned += n
         lo, hi = np.minimum(lo, pos.min(0)), np.maximum(hi, pos.max(0))
         for old, f in C.split_surface(len(pos), faces):
-            surfs.append((pos[old], nrm[old], m["u0"][old].astype(np.float32), f, names[m["m"]]))
+            surfs.append((pos[old], nrm[old], m["u0"][old].astype(np.float32), f, names[m["m"]], C.cast_extras(m, old)))
             v, t = v + len(old), t + len(f)
     if not surfs:
         raise C.BadInput("nothing solid in this model")

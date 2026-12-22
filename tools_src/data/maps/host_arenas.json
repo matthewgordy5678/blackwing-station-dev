@@ -1,0 +1,77 @@
+{
+ "_about": "BO7 Survival arenas per host map (Survival / Cursed Survival play in ONE zone of the map). Names from a community tool's list (read only); centres: set here, or from a v1.1 geo probe run in that Survival match (spawn_<gametype>, only used for hosts with one arena: single_arena) or its zone rows. radius = how far from the centre the imported map's start may land.",
+ "hosts": {
+  "zm_sat_firefly": {
+   "farm": {
+    "zone": "zone_farm",
+    "mode": "zm_rb_survival",
+    "center": [
+     13519,
+     -5359,
+     554
+    ],
+    "radius": 2500,
+    "center_note": "ESTIMATE: the Harvest pack's farm anchor (the farm survival play layer); confirm with the v1.1 probe"
+   },
+   "exit115": {
+    "zone": "zone_exit115",
+    "mode": "zm_rb_survival",
+    "center": null,
+    "radius": 2500
+   },
+   "cosmodrome": {
+    "zone": "zone_launchpad",
+    "mode": "zm_rb_survival",
+    "center": null,
+    "radius": 2500
+   },
+   "ashwood": {
+    "zone": "ashwood",
+    "mode": "zm_rb_survival",
+    "center": null,
+    "radius": 2500
+   }
+  },
+  "zm_sat_ruby": {
+   "mars": {
+    "zone": "zone_temple",
+    "mode": "zm_rb_survival",
+    "center": null,
+    "radius": 2500,
+    "single_arena": true
+   }
+  },
+  "zm_sat_mantis": {
+   "nuked": {
+    "zone": "future",
+    "mode": "zm_rb_survival",
+    "center": null,
+    "radius": 2500,
+    "single_arena": true
+   }
+  },
+  "zm_sat_locust": {
+   "lighthouse": {
+    "zone": "zone_lighthouse",
+    "mode": "zm_rb_survival",
+    "center": null,
+    "radius": 2500,
+    "single_arena": true
+   }
+  },
+  "zm_sat_hornet": {
+   "castle": {
+    "zone": "castle",
+    "mode": "zm_rb_survival",
+    "center": [
+     -33,
+     -19662,
+     769
+    ],
+    "center_note": "v1.1 geo probe 11-30: Survival Tenshu spawn",
+    "radius": 2500,
+    "single_arena": true
+   }
+  }
+ }
+}

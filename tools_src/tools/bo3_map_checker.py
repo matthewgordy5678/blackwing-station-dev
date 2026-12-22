@@ -1126,6 +1126,13 @@ class Checker:
             self.log("Compiling %s (%d / %d) ..." % (os.path.basename(p), i + 1, len(own)))
             out = os.path.join(work, "chk")
             try:
+                from bw_build_guard import assert_build_allowed
+                assert_build_allowed("map checker acts gscc")
+            except Exception as _gm_exc:
+                # fail closed: no compiler run happens, and the reason is recorded, not swallowed
+                self.r.add(cid, "error", str(_gm_exc), self.rel(p))
+                return
+            try:
                 res = subprocess.run([acts, "gscc", "-g", "bo3", "-p", "pc", "-o", out, p], cwd=os.path.dirname(p),
                                      capture_output=True, text=True, timeout=120, creationflags=NOWIN)
             except (OSError, subprocess.SubprocessError) as e:

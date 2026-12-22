@@ -357,10 +357,20 @@ def run(cmd, task, path=LOCK, poll=5, log=print, prio=None):
             drop_ticket(ticket)
 
 
-def subprocess_run(cmd, *args, task=None, lock_wait=None, lock_path=None, lock_log=None, **kw):
-    """ACTS-LOCK-TESTS-289: drop-in for subprocess.run. acts.exe commands run under the acts lock (see the docstring)."""
+def subprocess_run(cmd, *args, task=None, lock_wait=None, lock_path=None, lock_log=None,
+                   pre_spawn=None, force_lock=False, **kw):
+    """ACTS-LOCK-TESTS-289: drop-in for subprocess.run. acts.exe commands run under the acts lock (see the docstring).
+
+    pre_spawn: optional callable invoked AFTER the lock is held and IMMEDIATELY BEFORE the child is
+    created. If it raises, the lock is released and nothing is spawned. This closes the window where a
+    guard checked before a long FIFO wait could be stale by the time the build actually starts.
+    force_lock: take the lock even for a non-acts executable (e.g. bo7-linker.exe, which is_acts()
+    does not match but which must still never run concurrently).
+    """
     path = lock_path or LOCK
-    if not is_acts(cmd) or _held(path, kw.get("env")) or _held(path):
+    if not (is_acts(cmd) or force_lock) or _held(path, kw.get("env")) or _held(path):
+        if pre_spawn is not None:
+            pre_spawn()
         return subprocess.run(cmd, *args, **kw)
     if lock_wait is None:
         try:
@@ -377,6 +387,8 @@ def subprocess_run(cmd, *args, task=None, lock_wait=None, lock_path=None, lock_l
         ticket = None
         try:
             kw["env"] = dict(kw.get("env") or os.environ, **{HELD_ENV: path})
+            if pre_spawn is not None:
+                pre_spawn()          # re-validate with the lock held, immediately before spawn
             return subprocess.run(cmd, *args, **kw)
         finally:
             release(path)

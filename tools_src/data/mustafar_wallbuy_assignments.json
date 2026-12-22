@@ -1,0 +1,23 @@
+{
+ "about": "Mustafar wall-buy weapons that the source does not name. These are INTENTIONALLY ASSIGNED REPLACEMENTS approved by the owner on 2026-12-14, not verified original mappings. They apply to zm_battlefront_mustafar ONLY and must never be folded into the global BO3 weapon table (tools/bo3_gun_stats.py) or data/weapons_map.json.",
+ "map": "zm_battlefront_mustafar",
+ "status": "assigned by owner, NOT sourced from the map",
+ "assignments": {
+  "ar_cqb": {"key": "kn44", "class": "ar", "note": "class-appropriate: assault rifle"},
+  "ar_famas": {"key": "hvk30", "class": "ar", "note": "class-appropriate: assault rifle"},
+  "ar_marksman": {"key": "sheiva", "class": "ar", "note": "class-appropriate: marksman rifle"},
+  "pistol_burst": {"key": "rk5", "class": "pistol", "note": "class-appropriate: burst pistol slot"},
+  "smg_standard": {"key": "vmp", "class": "smg", "note": "class-appropriate: standard SMG"}
+ },
+ "must_hold": [
+  "every assigned key must be registered by zm_blackwing_bo3guns.gsc (bw_kib_rhas) or the wall buy refuses",
+  "wall-buy prices stay the source prices; an assigned weapon does not change a price",
+  "the strict gate (bw_wall_strict) must keep refusing an unregistered key instead of selling a stand-in"
+ ],
+ "wiring_point": "tools/bo3_own_map_script.py real(what) -> falls back to this file when the BO3 name is absent from bo3_gun_stats.WEAPON; must be keyed by map so no other map inherits these",
+ "verify_with": "py -3.12 tools/bw_uce.py run zm_battlefront_mustafar --through verify  (wall weapons check: 13 rows / 13 source slots)",
+ "open_questions": [
+  "ammunition, view-model animation and purchase behaviour are NOT validated by this file - they are runtime facts",
+  "prices have not been compared against the BO3 source for this map"
+ ]
+}

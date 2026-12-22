@@ -129,6 +129,25 @@ def write_atomic(path, data):
     os.replace(t, path)
 
 
+_ID = re.compile(r'\d{8}_\d{6}_[0-9a-f]{4}$')
+
+
+def new_id(keep):
+    """a receipt number that sorts after every one already in <keep>, also when two are made in the same second (undo goes by this order)"""
+    now = time.strftime('%Y%m%d_%H%M%S')
+    while True:
+        try:
+            last = max((d for d in os.listdir(keep) if _ID.match(d)), default='')
+        except OSError:
+            last = ''
+        if last[:15] < now:
+            return '%s_%04x' % (now, uuid.uuid4().int & 0x0fff)
+        if last[16:] != 'ffff':                                             # same second, or the clock was set back: one more than the newest
+            return '%s_%04x' % (last[:15], int(last[16:], 16) + 1)
+        time.sleep(0.2)
+        now = max(now, time.strftime('%Y%m%d_%H%M%S'))
+
+
 def mb(n):
     return '%.1f GB' % (n / 2 ** 30) if n >= 2 ** 30 else '%d MB' % round(n / 2 ** 20) if n >= 2 ** 20 else '%d KB' % max(1, round(n / 1024))
 
@@ -716,7 +735,7 @@ def add(mods, game, sent='', log=print, on=True, by=''):
     os.makedirs(game.keep, exist_ok=True)
     if shutil.disk_usage(game.keep).free < old + (100 << 20):
         raise Stop('Not enough room to keep a copy of the old one: %s needed.' % mb(old))
-    rid = time.strftime('%Y%m%d_%H%M%S_') + uuid.uuid4().hex[:4]
+    rid = new_id(game.keep)
     box = os.path.join(game.keep, rid)
     os.makedirs(box)
     rec = {'format': 'blackwing_kronos_merge/1', 'id': rid, 'when': time.strftime('%Y-%m-%d %H:%M:%S'), 'sent': os.path.basename(sent.rstrip('\\/')), 'state': 'started',

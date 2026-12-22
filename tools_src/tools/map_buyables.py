@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROTO = os.path.dirname(HERE)
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+from map_common import letters as _norm  # noqa: E402
 
 PERKS_JSON = os.path.join(PROTO, "data", "perks", "perks.json")
 
@@ -125,10 +126,6 @@ def all_perks():
         except (OSError, ValueError):
             _PERKS = []
     return _PERKS
-
-
-def _norm(n):
-    return re.sub(r"[^a-z]", "", str(n or "").lower())
 
 
 def _play():

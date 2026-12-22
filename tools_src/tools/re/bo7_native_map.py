@@ -84,6 +84,7 @@ def zone_parts(path, oodle):
 # keep a FlatBuffers asset manifest (TAFA entry 0x7337dacf, main zone 1.2 MB, eng/ens 105 KB) before it, so they are refused
 # ("no IWffs100 stream header in the first 64 KB", live 2026-12-06 18:22). BO7 Linker zones carry no manifest and load live, so ours
 # go without it (strip_blob). Whether a MAP zone needs it is answered by the next live test.
+# 422 (Claude 2, 12-09): a kept manifest now gets its real checksum, XXH3_64(blob) (needs the xxhash package: py -3.15).
 SMZ_WINDOW = 0x10000
 # Stock Mod Zones' "header words" check (d3dcompiler_47.dll 4.10, function at file 0x88b0, read 2026-12-06): byte 0xF0 (first data
 # byte of TAFA entry 0xfd3d473d) == 1 and the 16 bytes at 0xF4 == the BO7 Linker's words; a zone whose name starts with "srv_"
@@ -141,7 +142,18 @@ def smz_admission(nb, zone_name):
     return bad
 
 
-def build(template, name, cod25, out, oodle=None, display=None, gametypes="zm_rb zm_guided", log=print, strip_blob=True, blank=(), mode=None, map_table=None):
+def _block_guard(raw, label, log=print, allow_undef=False):
+    """Refuse to emit a zone with in-zone block references that have no local definition."""
+    if allow_undef:
+        log(label, "block-key guard SKIPPED (allow_undef)")
+        return
+    import bo7_block_keys as BK
+    err = BK.guard(raw, label)
+    if err:
+        log(label, "block-key guard: walk stopped early; only assets before it were judged:", err[:160])
+
+
+def build(template, name, cod25, out, oodle=None, display=None, gametypes="zm_rb zm_guided", log=print, strip_blob=True, blank=(), mode=None, map_table=None, allow_undef=False):
     if not re.fullmatch(r"zm_[a-z0-9_]{1,40}", name) or name.endswith("_tr"):
         raise ValueError("map name must be zm_ + letters/digits/_ (not a _tr name)")
     oodle = oodle or os.path.join(cod25, "oo2core_8_win64.dll")
@@ -160,16 +172,18 @@ def build(template, name, cod25, out, oodle=None, display=None, gametypes="zm_rb
         raw2, counts = rename(raw, table)
         zname = pre + name
         kept = "dropped"
+        blob_template = len(blob)                        # NATIVE-BUILDREPORT-350: the template's manifest size (0 = it has none)
         if strip_blob == "small" and blob:               # 12-06 ~22:0x (Claude 2): keep the manifest where it still fits SMZ's window
             blob2, _bc = rename(blob, table)             # it lists the zone's asset name hashes (ww_<map> x2 etc.): rename those too
             trial = W.write(raw2, zname, hdr, set_words(ents, zname), sig, blob2, fs)
             if not smz_admission(trial, zname):
-                blob, kept = blob2, "kept (renamed %s; its 64-bit checksum left stock: algorithm unknown)" % {k: v for k, v in _bc.items() if v}
+                blob, kept = blob2, "kept (renamed %s; size + XXH3_64 checksum rewritten by bo7_ff_writer.write, 422)" % {k: v for k, v in _bc.items() if v}
         if kept == "dropped" and strip_blob:             # see SMZ_WINDOW
             ents, blob = [e for e in ents if e[0] != W.TAFA_BLOB], b""
         if not strip_blob:
             kept = "kept"
         ents = set_words(ents, zname)
+        _block_guard(raw2, zname, log, allow_undef)
         nb = W.write(raw2, zname, hdr, ents, sig, blob, fs)
         fs_at = nb.find(b"IWffs100")
         adm = smz_admission(nb, zname)
@@ -180,7 +194,8 @@ def build(template, name, cod25, out, oodle=None, display=None, gametypes="zm_rb
             f.write(nb)
         checks, facts = W.verify(nb)
         rows.append({"zone": zname, "from": os.path.basename(src), "patched_with": patched, "bytes": len(nb), "stream_header_at": fs_at,
-                     "manifest_blob": kept, "smz_admission": "ok (offline copy of its checks)",
+                     "manifest_blob": kept, "manifest_bytes": len(blob), "manifest_bytes_template": blob_template,
+                     "smz_admission": "ok (offline copy of its checks)",
                      "sha256": hashlib.sha256(nb).hexdigest(), "raw_bytes": len(raw2), "renamed": counts,
                      "checks_ok": all(checks.values()), "checks": checks, "seconds": round(time.time() - t, 1)})
         zones.append(zname)
@@ -253,7 +268,7 @@ def splice(raw, assets, swaps):
     return b"".join(out)
 
 
-def swap_tiles(zone_path, swaps, out_path, oodle, profile=None):
+def swap_tiles(zone_path, swaps, out_path, oodle, profile=None, allow_undef=False):
     """Replace collision tiles in a built map zone (our own package only) and check it again.
     swaps {tile name hash: tile bytes from bo7_collision_boxes.encode()}; the new tile must keep the old name hash.
     -> report dict. Writes out_path only (refuses to overwrite)."""
@@ -286,6 +301,7 @@ def swap_tiles(zone_path, swaps, out_path, oodle, profile=None):
         if raw2[a["offset"]:a["offset"] + a["size"]] != nb:
             raise ValueError("tile %016x does not read back as written" % h)
     hdr = grow_blocks(b[:0xE0], len(raw2) - len(raw))
+    _block_guard(raw2, name, print, allow_undef)
     nb = W.write(raw2, name, hdr, p["tafa"], p["signature"], p["blob"], bytes(b[p["fs_at"]:p["fs_at"] + W.CHUNK]))
     checks, facts = W.verify(nb)
     if not all(checks.values()):
@@ -349,7 +365,7 @@ def host_tile_hashes(host_ff, oodle, profile=None):
 
 
 def pack_tiles(tiles, zone_name, label, template_ff, out_path, oodle, profile=None, orders=None, host_ff=None, allow_unslotted=False,
-               in_place=False, define_base_string=False):
+               in_place=False, define_base_string=False, allow_undef=False):
     """A NEW zone that holds only collision tiles (for Stock Mod Zones per_map + zone_maps, v4.8/4.9).
     tiles = [tile bytes from bo7_collision_boxes.encode()], box tiles only, one per cell. Each tile gets its own name/content hashes
     (tile_names(label, cell)). The container frame (memory block sizes, TAFA entries, signature slot, FS header) is a BO7 Linker zone's
@@ -437,6 +453,7 @@ def pack_tiles(tiles, zone_name, label, template_ff, out_path, oodle, profile=No
     adm = smz_admission(nb, zone_name)
     if adm:
         raise ValueError("Stock Mod Zones would refuse it: %s" % "; ".join(adm))
+    _block_guard(raw, zone_name, print, allow_undef)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     with open(out_path, "wb") as f:
         f.write(nb)

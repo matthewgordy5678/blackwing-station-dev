@@ -9,6 +9,14 @@ Tabs
   BO7 models   every BO7 model name we can see: search by text / colour / size / host, thumbnail, 'Use in look-alike'
 Nothing here extracts from a game, downloads, or bypasses anything: inputs are files already on disk.
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import os
 import queue
 import sys
@@ -42,6 +50,7 @@ class App:
         self._import_tab(nb)
         self._library_tab(nb)
         self._oldcod_tab(nb)
+        self._ghosts_tab(nb)
         self._bo7_tab(nb)
         self._source_qa_tab(nb)
         root.after(150, self._pump)
@@ -65,6 +74,19 @@ class App:
         for kind, label, file_label, pattern in rows:
             ttk.Button(f, text=label, command=lambda k=kind, fl=file_label, p=pattern:
                        self._run_source_qa(k, fl, p)).pack(anchor="w", pady=4)
+        ttk.Button(f, text="Audit all GLB animation assets in a folder...",
+                   command=self._run_animation_batch_qa).pack(anchor="w", pady=4)
+        ttk.Button(f, text="Compare source and candidate skeletons / animation structure...",
+                   command=self._run_animation_pair_qa).pack(anchor="w", pady=4)
+        ttk.Button(f, text="Compare first-person and third-person source/candidate pairs...",
+                   command=self._run_animation_role_pair_qa).pack(anchor="w", pady=4)
+        ttk.Button(f, text="Hash-check an animation source manifest...",
+                   command=self._run_animation_provenance_qa).pack(anchor="w", pady=4)
+        ttk.Label(f, text=("Paired reports compare same-name attachment markers in glTF rest-pose world space and include LOD metadata. "
+                           "Role-pair reports compare first-person and third-person source/candidate models separately. "
+                           "They do not prove animated socket alignment, cross-role gameplay compatibility, LOD deformation quality, "
+                           "animation playback, or FPS."),
+                  wraplength=850, justify="left").pack(anchor="w", pady=(8, 0))
         ttk.Label(
             f,
             text=("Online/cloud status: not connected on this page. Offline reports can be synchronized using "
@@ -100,6 +122,134 @@ class App:
             self.log("Offline report written: %s (%s). No game or online service was contacted." % (output, detail))
 
         self.run_bg(work, "Running offline source check")
+
+    def _run_animation_batch_qa(self):
+        source = filedialog.askdirectory(parent=self.root, title="Choose a folder of GLB assets to audit")
+        if not source:
+            return
+        output = filedialog.asksaveasfilename(
+            parent=self.root, title="Save animation batch report", defaultextension=".json",
+            initialfile="blackwing_animation_batch_qa.json", filetypes=[("JSON report", "*.json")],
+        )
+        if not output:
+            return
+        try:
+            if os.path.commonpath([os.path.abspath(source), os.path.abspath(output)]) == os.path.abspath(source):
+                messagebox.showerror(TITLE, "Choose a report destination outside the audited source folder.", parent=self.root)
+                return
+        except ValueError:
+            pass
+
+        def work():
+            from asset_source_qa import run_source_qa
+            result = run_source_qa("animation_batch", source, output)
+            fields = ("glb_files", "structurally_valid", "structural_failures", "skinned_files",
+                      "files_with_animation_clips", "skin_weight_pass", "skin_weight_fail",
+                      "unique_skinned_file_hashes")
+            detail = ", ".join("%s=%s" % (key, result[key]) for key in fields if key in result)
+            self.log("Read-only animation batch report written: %s (%s). No source assets were changed." %
+                     (output, detail))
+
+        self.run_bg(work, "Auditing GLB animation assets")
+
+    def _run_animation_provenance_qa(self):
+        source = filedialog.askopenfilename(
+            parent=self.root, title="Choose animation source manifest",
+            filetypes=[("JSON manifest", "*.json"), ("All files", "*.*")],
+        )
+        if not source:
+            return
+        output = filedialog.asksaveasfilename(
+            parent=self.root, title="Save animation provenance report", defaultextension=".json",
+            initialfile="animation_source_provenance.json", filetypes=[("JSON report", "*.json")],
+        )
+        if not output:
+            return
+
+        def work():
+            from asset_source_qa import run_source_qa
+            result = run_source_qa("animation_provenance", source, output)
+            detail = "files=%s, missing=%s, rejected=%s" % (
+                result.get("source_files_hashed"), result.get("source_files_missing"),
+                result.get("invalid_or_rejected_entries"),
+            )
+            self.log("Read-only source provenance report written: %s (%s). No clips were changed or converted." %
+                     (output, detail))
+
+        self.run_bg(work, "Hash-checking animation provenance")
+
+    def _run_animation_pair_qa(self):
+        filetypes = [("Binary glTF model", "*.glb"), ("All files", "*.*")]
+        source = filedialog.askopenfilename(parent=self.root, title="Choose source/reference GLB", filetypes=filetypes)
+        if not source:
+            return
+        candidate = filedialog.askopenfilename(parent=self.root, title="Choose converted/candidate GLB", filetypes=filetypes)
+        if not candidate:
+            return
+        output = filedialog.asksaveasfilename(
+            parent=self.root, title="Save paired skeleton report", defaultextension=".json",
+            initialfile="animation_pair_qa.json", filetypes=[("JSON report", "*.json")],
+        )
+        if not output:
+            return
+        try:
+            resolved_output = os.path.normcase(os.path.realpath(output))
+            for tree in (os.path.dirname(os.path.realpath(source)), os.path.dirname(os.path.realpath(candidate))):
+                tree = os.path.normcase(tree)
+                if os.path.commonpath([tree, resolved_output]) == tree:
+                    messagebox.showerror(TITLE, "Choose a report destination outside both selected model folders.", parent=self.root)
+                    return
+        except ValueError:
+            pass
+
+        def work():
+            from asset_source_qa import run_source_qa
+            result = run_source_qa("animation_pair", source, output, candidate_path=candidate)
+            self.log("Offline paired report written: %s (skeleton=%s, channels=%s, attachment-rest-transforms=%s). "
+                     "No runtime compatibility is claimed." %
+                     (output, result["skeleton_status"], result["animation_status"], result["attachment_marker_status"]))
+
+        self.run_bg(work, "Comparing source and candidate rigs")
+
+    def _run_animation_role_pair_qa(self):
+        filetypes = [("Binary glTF model", "*.glb"), ("All files", "*.*")]
+        selections = (
+            ("Choose first-person source GLB", "first-person source"),
+            ("Choose first-person candidate GLB", "first-person candidate"),
+            ("Choose third-person source GLB", "third-person source"),
+            ("Choose third-person candidate GLB", "third-person candidate"),
+        )
+        inputs = []
+        for title, _label in selections:
+            selected = filedialog.askopenfilename(parent=self.root, title=title, filetypes=filetypes)
+            if not selected:
+                return
+            inputs.append(selected)
+        output = filedialog.asksaveasfilename(
+            parent=self.root, title="Save role-specific animation QA report", defaultextension=".json",
+            initialfile="animation_role_pair_qa.json", filetypes=[("JSON report", "*.json")],
+        )
+        if not output:
+            return
+        try:
+            resolved_output = os.path.normcase(os.path.realpath(output))
+            for source in inputs:
+                tree = os.path.normcase(os.path.dirname(os.path.realpath(source)))
+                if os.path.commonpath([tree, resolved_output]) == tree:
+                    messagebox.showerror(TITLE, "Choose a report destination outside all four selected model folders.",
+                                         parent=self.root)
+                    return
+        except ValueError:
+            pass
+
+        def work():
+            from asset_source_qa import run_animation_role_pair_qa
+            result = run_animation_role_pair_qa(*inputs, report_path=output)
+            self.log("Offline role-pair report written: %s (first-person skeleton=%s, third-person skeleton=%s). "
+                     "Cross-role gameplay compatibility and playback are not claimed." %
+                     (output, result["first_person_skeleton_status"], result["third_person_skeleton_status"]))
+
+        self.run_bg(work, "Comparing role-specific source and candidate rigs")
 
     # ------------------------------------------------------------------ helpers
     def log(self, msg):
@@ -432,6 +582,68 @@ class App:
         self.oc_list = tk.Listbox(f)
         self.oc_list.pack(fill="both", expand=True)
         self.show_installs()
+
+    def _ghosts_tab(self, nb):
+        """Ghosts (IW6): an import source, never a write target. What can read it, and how."""
+        f = ttk.Frame(nb, padding=6)
+        nb.add(f, text="Ghosts (IW6)")
+        ttk.Label(f, text="Call of Duty: Ghosts is an IMPORT SOURCE. We read its files and convert them towards BO7; "
+                          "we never write a Ghosts zone. Ghosts has no Mod Tools raw folders -- extraction goes "
+                          "through a zone reader, and this tab reports which one is actually present and verified.",
+                  wraplength=1100).pack(anchor="w")
+        self.gh_status = tk.Text(f, height=10)
+        self.gh_status.pack(fill="x", pady=4)
+        bar = ttk.Frame(f)
+        bar.pack(fill="x", pady=4)
+        ttk.Button(bar, text="Refresh backends", command=self.gh_refresh).pack(side="left")
+        ttk.Button(bar, text="Pick extractor for Ghosts", command=self.gh_pick).pack(side="left", padx=4)
+        ttk.Button(bar, text="Where is a Ghosts install?", command=self.gh_find_install).pack(side="left")
+        ttk.Label(f, text="A GUI-only extractor cannot be driven from here (no input injection). When only the GUI "
+                          "is available this tab shows the exact command to run or the steps to click.",
+                  wraplength=1100).pack(anchor="w", pady=(6, 0))
+        self.gh_refresh()
+
+    def gh_refresh(self):
+        import bw_extract_backend as EB
+        self.gh_status.delete("1.0", "end")
+        for b in EB.backends():
+            self.gh_status.insert("end", "%-12s %-18s %-9s %-14s %s\n" % (
+                b['name'], b['state'], b['interface'], b['licence'][:14],
+                ('iw6 profile present' if 'iw6' in (b.get('games') or []) else 'no Ghosts support')))
+        self.gh_status.insert("end", "\nGhosts-capable backends present: %d\n"
+                              % len([b for b in EB.backends() if b['present'] and 'iw6' in (b.get('games') or [])]))
+
+    def gh_pick(self):
+        import bw_extract_backend as EB
+        rows = EB.pick('ghosts', 'model')
+        self.gh_status.insert("end", "\n")
+        if not rows:
+            self.gh_status.insert("end", "no present backend claims Ghosts. Acquire GrayWolf or ZoneKit first.\n")
+            return
+        for b in rows:
+            self.gh_status.insert("end", "pick: %s (%s, %s)\n" % (b['name'], b['state'], b['interface']))
+            if b.get('cli'):
+                self.gh_status.insert("end", "  " + b['cli'][0].format(
+                    exe=b['path'], game='iw6', install='<Ghosts install>', out='<out>') + "\n")
+            if b['state'] != 'verified':
+                self.gh_status.insert("end", "  needs a human: %s\n" % b.get('why', ''))
+
+    def gh_find_install(self):
+        import glob
+        roots = [r'C:\Program Files (x86)\Steam\steamapps\common\Call of Duty Ghosts',
+                 r'D:\SteamLibrary\steamapps\common\Call of Duty Ghosts',
+                 r'E:\SteamLibrary\steamapps\common\Call of Duty Ghosts',
+                 r'D:\Games\Call of Duty Ghosts', r'E:\Games\Call of Duty Ghosts']
+        found = [r for r in roots if os.path.isdir(r)]
+        more = []
+        for base in ('D:/', 'E:/', 'C:/Program Files (x86)/Steam/steamapps/common'):
+            try:
+                more += glob.glob(os.path.join(base, '*Ghosts*'))
+            except OSError:
+                pass
+        out = found + [m for m in more if m not in found]
+        self.gh_status.insert("end", "\nGhosts installs found: %s\n" % (', '.join(out) if out else
+                                                                         'none on this PC (extraction needs the game files)'))
 
     def show_installs(self):
         self.inst.delete("1.0", "end")

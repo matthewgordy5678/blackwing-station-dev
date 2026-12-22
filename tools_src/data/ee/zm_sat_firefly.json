@@ -21,10 +21,10 @@
   "note": "positions = BO3 Harvest Feast point minus the BO3 start (-320 -256 0). In game the anchor is the Harvest layout's (Harvest Feast test on), else this preview anchor = the survey's best navmesh fit (survey_zm_sat_firefly_harvest.json), else dvar bw_ee_anchor."
  },
  "start_text": "The harvest has spoiled. Follow the yellow markers to brew the remedy.",
- "end_text": "The village is cured. Infection gain halved for the rest of the game (BO3 reward; BO7: points).",
+ "end_text": "The village is cured. Infection gain halved for the rest of the game (BO3 reward; BO7: the Jet Gun for everyone).",
  "reward": {
-  "kind": "points",
-  "value": "2500"
+  "kind": "wonder",
+  "value": ""
  },
  "steps": [
   {

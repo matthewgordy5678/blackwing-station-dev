@@ -46,7 +46,8 @@ def triangles(mp, lo, hi, detail=0, log=print):
                     cache[n] = R.holes(mp, mp.mats[n])[0]
                 if cache[n] < 0.6:
                     continue
-            v, _n, _u, t = R.prim(mp, q, detail if prop else 0, M, cache)
+            _r = R.prim(mp, q, detail if prop else 0, M, cache, with_extras=True)   # UCE-1213: c0/u1/vt are carried, not dropped
+            v, _n, _u, t = _r[0], _r[1], _r[2], _r[3]
             if not len(t):
                 continue
             v = v.astype(float) @ M[:3, :3].T + M[:3, 3]
@@ -277,7 +278,8 @@ def textured(mp, lo, hi, cap=512, log=print):
                 al = np.ones(im.size[::-1], np.float32) if h is None else np.asarray(Image.fromarray((h * 255).astype(np.uint8)).resize(im.size), np.float32) / 255
                 no[n] = len(pic)
                 pic.append(np.dstack([(np.asarray(im.convert('RGB'), np.float32) / 255) ** 2.2, al]))
-            v, _n, uv, t = R.prim(mp, q, 0, M, cache)
+            _r = R.prim(mp, q, 0, M, cache, with_extras=True)                      # UCE-1213: extras carried
+            v, _n, uv, t = _r[0], _r[1], _r[2], _r[3]
             P.append((v.astype(float) @ M[:3, :3].T + M[:3, 3])[t].astype(np.float32)); U.append(uv[t].astype(np.float32)); K.append(np.full(len(t), no[n]))
     log('%d triangles, %d materials in the picture' % (sum(map(len, P)), len(pic)))
     return np.concatenate(P), np.concatenate(U), np.concatenate(K), pic

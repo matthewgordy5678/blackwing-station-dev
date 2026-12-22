@@ -475,6 +475,13 @@ def load_project(path):
     return proj
 
 
+def load_project_or_copy(project):
+    """a path -> (full path, project); a project dict -> (None, its own copy)"""
+    if isinstance(project, str):
+        return os.path.abspath(project), load_project(project)
+    return None, copy.deepcopy(project)
+
+
 KNOWN_BUILDERS = ("harvest_pack", "import_pack", "standalone_godot")
 
 

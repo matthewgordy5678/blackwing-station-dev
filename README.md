@@ -12,6 +12,18 @@ Tested in game on BO7 + Kronos v1.42: the in-match **Our Maps** pick (F7 > PLAY 
 ## Map tool: what it does
 The Map Maker brings a map's layout and gameplay (walls, doors, perks, Mystery Box, Pack-a-Punch, spawns) from BO3, Battlefront and other games into BO7 Zombies, on top of a BO7 host map. Players pick the map in the match with **F7**.
 
+## New on December 22: one look, three new tools
+
+All windows share one look now (`tools/bw_ui.py`; start a tool with `--classic` for the old one).
+
+| Tool | What it does |
+|---|---|
+| **One-Click Map** (`tools/bw_one_click.pyw`) | Takes a BO3 Zombies map from your own BO3 into BO7 (Kronos): convert, check, package, and it asks before it installs. Undo is included. New maps also need `custom_ff_core.py`, which belongs to its author and is not here |
+| **Blackwing Weapon Tool** (`tools/weapon_maker.pyw`) | The old Gun Tool with an armory page: see, install and take out the guns |
+| **Kronos Merge Tool** (`tools/kronos_merge.pyw`) | Adds a mod that somebody sent you: checks it, keeps your old files, never runs programs from it. With undo |
+
+These were tested offline on one PC, not in a match.
+
 ## New on December 4: original BO3 models in BO7
 The **Cross-Game Copy Paste** tool (`tools/cod_clipboard.pyw`) takes original content out of **your own Black Ops 3 install** and builds BO7 model zones from it. Type a BO3 name and paste.
 
@@ -35,7 +47,7 @@ Pasted maps have **no solid walls, no floor and no walking zombies of their own*
 | `mods/` | Our Kronos mods: `blackwing_menu`, `blackwing_hud`, `blackwing_hud_styles`, `blackwing_rooms`, `blackwing_startroom`, `blackwing_startroom_mode`, `blackwing_station`, `harvest_feast_hud`, `harvest_feast_survival`, `mustafar_hud`, `mustafar_survival` |
 | `staging_packs/` | Map import packs made by the Map Maker (`blackwing_import_*`, `blackwing_geo_probe`, ...), staged before install |
 | `tools_src/` | The workbench (`blackwing_bo7_prototype`): `tools/` (Python tools, `.pyw` = windowed), `docs/`, `data/` (map projects, prop catalogs, maker JSONs), `scripts/`, `lua/`, `sheets/`, `staged/`, `TEST_CHECKLIST.md` |
-| `tools_exe/` | The same tools as Windows `.exe` builds (PyInstaller, no Python needed), their `README.txt` and `THIRD_PARTY/` licences |
+| `tools_exe/` | Only the `THIRD_PARTY/` licences. The old `.exe` builds from November and December 4 were taken out on December 22, run the tools from source |
 
 ## Install the mods
 
@@ -48,16 +60,18 @@ Kronos loads at most 64 custom scripts per match. Before testing, bundle the GSC
 
 ## Run the tools
 
-**From the .exe files:** keep every `.exe` in `tools_exe/` in one folder and start **`Blackwing Studio.exe`**. Its sidebar opens every tool. **`Blackwing Map Maker.exe`** edits our maps on a BO7 host map. On the first start, a tool asks for your BO7 Kronos folder and the workbench folder (`tools_src`). Read `tools_exe/README.txt` for the settings, the antivirus note and the optional parts. The GSC compile check needs `acts.exe` from https://github.com/ate47/atian-cod-tools, placed next to the .exe files.
-
 **From source (Python 3.12):**
 
 ```
-py -3.12 -m pip install pillow lupa
+py -3.12 -m pip install pillow lupa numpy
 cd tools_src\tools
 py -3.12 blackwing_studio.pyw
 py -3.12 map_maker.pyw
+py -3.12 bw_one_click.pyw
+py -3.12 kronos_merge.pyw
 ```
+
+The GSC compile check needs `acts.exe` from https://github.com/ate47/atian-cod-tools.
 
 ## Docs
 

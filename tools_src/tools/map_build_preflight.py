@@ -248,18 +248,8 @@ def _host_base(proj, roots):
     base = proj.get("budget", {}).get("base")
     if not _is_num(base):
         return None, "missing"
-    base = int(base)
-    src = "budget.base"
-    md = roots.get("maps_dir")
-    if md:
-        try:
-            with open(os.path.join(md, "host_measured.json"), encoding="utf-8") as f:
-                meas = json.load(f).get("hosts", {}).get(proj.get("bo7map"), {})
-            if int(meas.get("base", 0) or 0) > base:
-                return int(meas["base"]), "host_measured.json"
-        except (OSError, ValueError, TypeError, KeyError):
-            pass
-    return base, src
+    from map_common import measured_base
+    return measured_base(base, proj.get("bo7map"), os.path.join(roots.get("maps_dir") or "", "host_measured.json") if roots.get("maps_dir") else "")
 
 
 def _machine_model_count(proj):

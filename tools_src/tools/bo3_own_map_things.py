@@ -100,6 +100,15 @@ def brush(mp, name):
     return out
 
 
+def short_name(folder, name, taken=()):
+    """BO7 takes model names of up to 63 letters (Station: folder + zod_bubblegum_machine_with_lion has 66)"""
+    n = ('%s_%s' % (folder, name))[:63].rstrip('_')
+    k = 2
+    while n in taken:
+        n, k = '%s_%d' % (('%s_%s' % (folder, name))[:63 - len(str(k)) - 1].rstrip('_'), k), k + 1
+    return n
+
+
 def make(glb, r, folder, out, gain=4.0, sky_gain=12.0, sky=(.55, .62, .75), cap=512, pixels=190e6, src=None, log=print, lifted=1.0):
     """-> {thing name: {'model', 'at', 'use'}}, the zone is written to out/folder"""
     import bo3_fetch as F
@@ -156,7 +165,7 @@ def make(glb, r, folder, out, gain=4.0, sky_gain=12.0, sky=(.55, .62, .75), cap=
         k += n
         x = lift(x[None], lifted)[0]
         light = x / (1 + x.max())
-        mod = '%s_%s' % (folder, t['name'])
+        mod = short_name(folder, t['name'], {q['name'] for q in infos})
         surfs = []
         for pos, nrm, uv, f, side, mat, gm in S:
             gm = gm or {'name': mat}

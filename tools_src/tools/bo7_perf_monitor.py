@@ -35,17 +35,25 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 # ---------------------------------------------------------------- pure maths (unit tested)
 def summarize_frametimes(ms: list[float]) -> dict:
-    """Frame times in milliseconds -> avg FPS, 1% low FPS (mean of the slowest 1% of frames), p99/p50 frame time."""
+    """Frame times in milliseconds -> average, 1%/0.1% lows and spike statistics.
+
+    Low values use the mean frametime of the slowest ceil(N*pct) frames, then
+    invert to FPS. Ceil ensures short captures still include at least one frame.
+    """
     ft = sorted(float(x) for x in ms if x and float(x) > 0)
     if not ft:
         return {"frames": 0, "fps_status": "UNAVAILABLE"}
     n = len(ft)
-    worst = ft[-max(1, n // 100):]
+    worst_1pct = ft[-max(1, (n + 99) // 100):]
+    worst_01pct = ft[-max(1, (n + 999) // 1000):]
     pct = lambda q: ft[min(n - 1, int(round(q * (n - 1))))]
     mean = sum(ft) / n
     return {"frames": n, "fps_status": "MEASURED", "avg_fps": round(1000.0 / mean, 2),
-            "low_1pct_fps": round(1000.0 / (sum(worst) / len(worst)), 2),
+            "low_1pct_fps": round(1000.0 / (sum(worst_1pct) / len(worst_1pct)), 2),
+            "low_0_1pct_fps": round(1000.0 / (sum(worst_01pct) / len(worst_01pct)), 2),
             "frametime_avg_ms": round(mean, 3), "frametime_p50_ms": round(pct(0.50), 3),
+            "frametime_p10_ms": round(pct(0.10), 3), "frametime_p90_ms": round(pct(0.90), 3),   # 329: flat-cap check
+            "frametime_p95_ms": round(pct(0.95), 3),                                              # PERF: owner priority #5
             "frametime_p99_ms": round(pct(0.99), 3), "frametime_max_ms": round(ft[-1], 3),
             "stutters_over_50ms": sum(1 for x in ft if x > 50.0)}
 
@@ -86,7 +94,7 @@ def compare(before: dict, after: dict) -> dict:
         res["comparable"] = False
         res["reason"] = "graphics settings differ between the two runs"
     fb, fa = before.get("frames") or {}, after.get("frames") or {}
-    for k in ("avg_fps", "low_1pct_fps", "frametime_p99_ms", "stutters_over_50ms"):
+    for k in ("avg_fps", "low_1pct_fps", "low_0_1pct_fps", "frametime_p99_ms", "stutters_over_50ms"):
         if k in fb and k in fa:
             res["deltas"][k] = round(fa[k] - fb[k], 3)
     rb, ra = before.get("resources") or {}, after.get("resources") or {}
@@ -197,13 +205,16 @@ def find_presentmon() -> str | None:
     return next((c for c in cands if c and Path(c).is_file()), None)
 
 
-def presentmon_command(exe: str, pid: int, seconds: int, csv_path: Path) -> list[str]:
+def presentmon_command(exe: str, pid: int, seconds: int, csv_path: Path, session: str | None = None) -> list[str]:
+    """session: own ETW session name (bw_run_perf's watcher), so --stop_existing_session of the tester's perf step
+    (default session "PresentMon") never stops it and the other way round"""
     return [exe, "--process_id", str(pid), "--output_file", str(csv_path), "--timed", str(seconds),
-            "--terminate_after_timed", "--stop_existing_session", "--no_console_stats"]
+            "--terminate_after_timed", "--stop_existing_session", "--no_console_stats"] + \
+        (["--session_name", session] if session else [])
 
 
 def run(process: str, seconds: int, interval: float, label: str, out_root: Path = DEFAULT_OUT,
-        graphics_settings: str | None = None) -> dict:
+        graphics_settings: str | None = None, session: str | None = None) -> dict:
     pid = find_pid(process)
     if not pid:
         return {"ok": False, "error": "process %r is not running" % process}
@@ -211,7 +222,7 @@ def run(process: str, seconds: int, interval: float, label: str, out_root: Path 
     out.mkdir(parents=True, exist_ok=True)
     pm_exe, pm_proc, pm_csv = find_presentmon(), None, out / "presentmon.csv"
     if pm_exe:
-        pm_proc = subprocess.Popen(presentmon_command(pm_exe, pid, seconds, pm_csv), stdout=subprocess.DEVNULL,
+        pm_proc = subprocess.Popen(presentmon_command(pm_exe, pid, seconds, pm_csv, session), stdout=subprocess.DEVNULL,
                                    stderr=subprocess.PIPE, creationflags=NO_WINDOW)
     rows, t0, last_cpu = [], time.time(), None
     while time.time() - t0 < seconds:

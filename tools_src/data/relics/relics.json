@@ -5113,6 +5113,1774 @@
     "voice": "owner",
     "note": "dvar bw_relic_slow"
    }
+  },
+  {
+   "id": "ash_1",
+   "name": "Cinder Plate",
+   "map": "Ashes Of The Damned",
+   "points": 1,
+   "description": "Any hit burns off all the armor you have",
+   "unlock": {
+    "type": "trial",
+    "text": "Ashes Of The Damned, round 20. 1) Find 3 pieces of hot steel. 2) Kill 8 zombies at the forge fire. Then the green portal: 4 waves, 9 kills a wave: a hit you take costs 2 kills.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "armor_melt",
+    "value": 1
+   },
+   "icon": "bw_rel_ash_1",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ash_2",
+   "name": "Farmhand's Lantern",
+   "map": "Ashes Of The Damned",
+   "points": 1,
+   "description": "Every 60 seconds your screen goes black for 2 seconds",
+   "unlock": {
+    "type": "trial",
+    "text": "Ashes Of The Damned, round 20. 1) Shoot 3 old lanterns. 2) Stand at the dark porch for 15 seconds. Then the green portal: 4 waves, 25 seconds a wave: stay near the marker.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "blackout",
+    "value": 60
+   },
+   "icon": "bw_rel_ash_2",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ash_3",
+   "name": "Dry Canteen",
+   "map": "Ashes Of The Damned",
+   "points": 1,
+   "description": "Every new perk makes you sick and leaves you with 20 health",
+   "unlock": {
+    "type": "trial",
+    "text": "Ashes Of The Damned, round 20. 1) Find 4 empty bottles. 2) Give 500 essence to the dry well. Then the green portal: 4 waves, 10 kills a wave: any weapon works, no healing inside a wave.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_sick",
+    "value": 20
+   },
+   "icon": "bw_rel_ash_3",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ash_4",
+   "name": "Rusted Trailer Hitch",
+   "map": "Ashes Of The Damned",
+   "points": 2,
+   "description": "Walking backwards is very slow",
+   "unlock": {
+    "type": "trial",
+    "text": "Ashes Of The Damned, round 40, after all Grim relics. 1) Find 4 trailer parts. 2) 8 kills up close. 3) Kill 12 zombies at the wreck. Then the orange portal: 5 waves, 11 kills a wave: only hits up close work, far from the marker you lose health.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "slow_backwards",
+    "value": 1
+   },
+   "icon": "bw_rel_ash_4",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ash_5",
+   "name": "Scorched Map",
+   "map": "Ashes Of The Damned",
+   "points": 2,
+   "description": "Opening a door also takes 50% of the points you have left",
+   "unlock": {
+    "type": "trial",
+    "text": "Ashes Of The Damned, round 40, after all Grim relics. 1) Touch 3 burning map corners in 45 seconds. 2) Find 4 map scraps. 3) 6 melee kills. Then the orange portal: 5 waves, 11 kills a wave: only hits from 10 m away work, 15 seconds without a kill hurts you.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "door_toll",
+    "value": 50
+   },
+   "icon": "bw_rel_ash_5",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ash_6",
+   "name": "Wrecker's Toll",
+   "map": "Ashes Of The Damned",
+   "points": 2,
+   "description": "Everything you buy also costs 40 health",
+   "unlock": {
+    "type": "trial",
+    "text": "Ashes Of The Damned, round 40, after all Grim relics. 1) Give 1500 essence to the wrecker. 2) Shoot 4 tail lights. 3) 10 kills without aiming. Then the orange portal: 5 waves, 14 kills a wave: only explosives work, you get a launcher, each shot costs 20 essence.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "buy_hurts",
+    "value": 40
+   },
+   "icon": "bw_rel_ash_6",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ash_7",
+   "name": "Ember Heart",
+   "map": "Ashes Of The Damned",
+   "points": 3,
+   "description": "Fire for over 2 seconds and your gun jams for 3 seconds",
+   "unlock": {
+    "type": "trial",
+    "text": "Ashes Of The Damned, round 60, after all Sinister relics. 1) Kill 15 zombies at the ember pit. 2) Shoot 5 flying embers. 3) 15 headshot kills. Then the red portal: 6 waves, 14 kills a wave: only headshots work, dead zombies explode.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "gun_overheat",
+    "value": 3
+   },
+   "icon": "bw_rel_ash_7",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ash_8",
+   "name": "Burned Dog Tags",
+   "map": "Ashes Of The Damned",
+   "points": 3,
+   "description": "When a player goes down, the whole team loses all points",
+   "unlock": {
+    "type": "trial",
+    "text": "Ashes Of The Damned, round 60, after all Sinister relics. 1) Find 6 dog tags. 2) 10 kills crouched or prone. 3) Kill 18 zombies at the soldier's grave. Then the red portal: 6 waves, 14 kills a wave: only hits while crouched or prone work, no perks.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "down_team_broke",
+    "value": 1
+   },
+   "icon": "bw_rel_ash_8",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ash_9",
+   "name": "Last Match",
+   "map": "Ashes Of The Damned",
+   "points": 3,
+   "description": "Your guns hold only one spare magazine",
+   "unlock": {
+    "type": "trial",
+    "text": "Ashes Of The Damned, round 60, after all Sinister relics. 1) Touch 4 candles in 45 seconds. 2) Stand at the last flame for 25 seconds. 3) 15 headshot kills. Then the red portal: 6 waves, 16 kills a wave: only aimed shots work, 15 seconds without a kill hurts you.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "one_spare_mag",
+    "value": 1
+   },
+   "icon": "bw_rel_ash_9",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "ash_10",
+   "name": "Crown of Ashes",
+   "map": "Ashes Of The Damned",
+   "points": 5,
+   "description": "A gun is ash after 350 shots. The last gun only loses ammo",
+   "unlock": {
+    "type": "trial",
+    "text": "Ashes Of The Damned, round 70, after all Wicked relics. 1) Find 6 crown shards. 2) Touch 4 pyres in 45 seconds. 3) Kill 25 zombies at the ash throne. 4) Give 5000 essence to the ash king. Then the red portal: 7 waves, 20 kills a wave: only shots without aiming work, dead zombies explode.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "gun_burns_up",
+    "value": 350
+   },
+   "icon": "bw_rel_ash_10",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "doomed"
+  },
+  {
+   "id": "ash_11",
+   "name": "Heart of the Damned",
+   "map": "Ashes Of The Damned",
+   "points": 8,
+   "description": "Every kill costs you 8 health",
+   "unlock": {
+    "type": "trial",
+    "text": "Find the other 10 relics of Ashes Of The Damned. This one then comes by itself.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "kill_costs_health",
+    "value": 8
+   },
+   "icon": "bw_rel_ash_11",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "eternal"
+  },
+  {
+   "id": "astra_1",
+   "name": "Cracked Lens",
+   "map": "Astra Malorum",
+   "points": 1,
+   "description": "Aiming makes everything blurry",
+   "unlock": {
+    "type": "trial",
+    "text": "Astra Malorum, round 20. 1) Find 3 glass pieces. 2) Shoot 3 false stars. Then the green portal: 4 waves, 9 kills a wave: only aimed shots work.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "ads_blur",
+    "value": 1
+   },
+   "icon": "bw_rel_astra_1",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "astra_2",
+   "name": "Star Chart",
+   "map": "Astra Malorum",
+   "points": 1,
+   "description": "No points in the first 20 seconds of every round",
+   "unlock": {
+    "type": "trial",
+    "text": "Astra Malorum, round 20. 1) Shoot 4 star points. 2) Stand at the star table for 15 seconds. Then the green portal: 4 waves, 10 kills a wave: any weapon works, far from the marker you lose health.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_early_points",
+    "value": 20
+   },
+   "icon": "bw_rel_astra_2",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "astra_3",
+   "name": "Lead Boots",
+   "map": "Astra Malorum",
+   "points": 1,
+   "description": "After a jump you can hardly walk for 1 second",
+   "unlock": {
+    "type": "trial",
+    "text": "Astra Malorum, round 20. 1) Find 3 lead plates. 2) 6 kills up close. Then the green portal: 4 waves, 8 kills a wave: only hits while you stand still work.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "landing_stop",
+    "value": 1
+   },
+   "icon": "bw_rel_astra_3",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "astra_4",
+   "name": "Dead Orrery",
+   "map": "Astra Malorum",
+   "points": 2,
+   "description": "Every 30 seconds you are turned around",
+   "unlock": {
+    "type": "trial",
+    "text": "Astra Malorum, round 40, after all Grim relics. 1) Touch 3 planets in 45 seconds. 2) Kill 12 zombies at the orrery. 3) Stand at the sun ring for 20 seconds. Then the orange portal: 5 waves, 30 seconds a wave: stay near the marker, zombies run faster.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "spin_around",
+    "value": 30
+   },
+   "icon": "bw_rel_astra_4",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "astra_5",
+   "name": "Thin Air",
+   "map": "Astra Malorum",
+   "points": 2,
+   "description": "Sprinting costs 3 health a second",
+   "unlock": {
+    "type": "trial",
+    "text": "Astra Malorum, round 40, after all Grim relics. 1) Find 4 air tanks. 2) 6 melee kills. 3) Stand at the air leak for 20 seconds. Then the orange portal: 5 waves, 13 kills a wave: only hits while crouched or prone work, no healing inside a wave.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "sprint_costs_health",
+    "value": 3
+   },
+   "icon": "bw_rel_astra_5",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "astra_6",
+   "name": "Void Coin",
+   "map": "Astra Malorum",
+   "points": 2,
+   "description": "Each round flips a coin: win 500 points or lose half",
+   "unlock": {
+    "type": "trial",
+    "text": "Astra Malorum, round 40, after all Grim relics. 1) Give 1500 essence to the void. 2) Find 5 void coins. 3) 8 kills without aiming. Then the orange portal: 5 waves, 11 kills a wave: only headshots work, each shot costs 20 essence.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "coin_flip",
+    "value": 500
+   },
+   "icon": "bw_rel_astra_6",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "astra_7",
+   "name": "Black Telescope",
+   "map": "Astra Malorum",
+   "points": 3,
+   "description": "Zombies more than 10 meters away take no damage",
+   "unlock": {
+    "type": "trial",
+    "text": "Astra Malorum, round 60, after all Sinister relics. 1) Shoot 5 black stars. 2) 15 headshot kills. 3) Kill 15 zombies at the telescope. Then the red portal: 6 waves, 13 kills a wave: only snipers work, you get one, far from the marker you lose health.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "far_immune",
+    "value": 10
+   },
+   "icon": "bw_rel_astra_7",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "astra_8",
+   "name": "Red Comet",
+   "map": "Astra Malorum",
+   "points": 3,
+   "description": "Every 45 seconds a comet falls on you: move or lose 80 health",
+   "unlock": {
+    "type": "trial",
+    "text": "Astra Malorum, round 60, after all Sinister relics. 1) Touch 4 comet tails in 45 seconds. 2) 14 kills without aiming. 3) Shoot 5 red sparks. Then the red portal: 6 waves, 18 kills a wave: only explosives work, you get a launcher, dead zombies explode.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "comet",
+    "value": 45
+   },
+   "icon": "bw_rel_astra_8",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "astra_9",
+   "name": "Silent Observatory",
+   "map": "Astra Malorum",
+   "points": 3,
+   "description": "Zombies that nobody looks at run at full speed",
+   "unlock": {
+    "type": "trial",
+    "text": "Astra Malorum, round 60, after all Sinister relics. 1) 12 kills crouched or prone. 2) Stand at the quiet dome for 30 seconds. 3) Find 6 broken bells. Then the red portal: 6 waves, 12 kills a wave: only hits from 10 m away work, guns do half damage.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "unwatched_zombies",
+    "value": 1
+   },
+   "icon": "bw_rel_astra_9",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "astra_10",
+   "name": "Crown of Stars",
+   "map": "Astra Malorum",
+   "points": 5,
+   "description": "Every 15 seconds you fly up and cannot shoot until you land",
+   "unlock": {
+    "type": "trial",
+    "text": "Astra Malorum, round 70, after all Wicked relics. 1) Shoot 6 crown stars. 2) Touch 4 moons in 45 seconds. 3) Kill 25 zombies at the star gate. 4) Give 5000 essence to the astronomer. Then the red portal: 7 waves, 17 kills a wave: a hit you take costs 2 kills, no perks.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "lift_off",
+    "value": 15
+   },
+   "icon": "bw_rel_astra_10",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "doomed"
+  },
+  {
+   "id": "astra_11",
+   "name": "The Evil Star",
+   "map": "Astra Malorum",
+   "points": 8,
+   "description": "Every hit lowers your max health by 10, down to 40",
+   "unlock": {
+    "type": "trial",
+    "text": "Find the other 10 relics of Astra Malorum. This one then comes by itself.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "shrinking_health",
+    "value": 10
+   },
+   "icon": "bw_rel_astra_11",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "eternal"
+  },
+  {
+   "id": "paradox_1",
+   "name": "Stopped Watch",
+   "map": "Paradox Junction",
+   "points": 1,
+   "description": "After a reload you cannot shoot for 1 second",
+   "unlock": {
+    "type": "trial",
+    "text": "Paradox Junction, round 20. 1) Find 3 clock hands. 2) Stand at the stopped clock for 12 seconds. Then the green portal: 4 waves, 10 kills a wave: any weapon works, 15 seconds without a kill hurts you.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "reload_pause",
+    "value": 1
+   },
+   "icon": "bw_rel_paradox_1",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "paradox_2",
+   "name": "Torn Ticket",
+   "map": "Paradox Junction",
+   "points": 1,
+   "description": "Every new gun comes with no spare ammo",
+   "unlock": {
+    "type": "trial",
+    "text": "Paradox Junction, round 20. 1) Find 4 ticket pieces. 2) Give 500 essence to the ticket booth. Then the green portal: 4 waves, 8 kills a wave: only headshots work.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "new_gun_no_ammo",
+    "value": 1
+   },
+   "icon": "bw_rel_paradox_2",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "paradox_3",
+   "name": "Test Dummy Hand",
+   "map": "Paradox Junction",
+   "points": 1,
+   "description": "Swapping guns empties the magazine of the old gun",
+   "unlock": {
+    "type": "trial",
+    "text": "Paradox Junction, round 20. 1) Shoot 3 test dummies. 2) 6 kills up close. Then the green portal: 4 waves, 8 kills a wave: only melee works.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "swap_dump",
+    "value": 1
+   },
+   "icon": "bw_rel_paradox_3",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "paradox_4",
+   "name": "Yesterday's Paper",
+   "map": "Paradox Junction",
+   "points": 2,
+   "description": "You get the points you earn when the next round starts",
+   "unlock": {
+    "type": "trial",
+    "text": "Paradox Junction, round 40, after all Grim relics. 1) Find 5 newspaper pages. 2) 8 headshot kills. 3) Stand at the news stand for 20 seconds. Then the orange portal: 5 waves, 13 kills a wave: only hits while crouched or prone work, each shot costs 20 essence.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "pay_later",
+    "value": 1
+   },
+   "icon": "bw_rel_paradox_4",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "paradox_5",
+   "name": "Broken Crosswalk",
+   "map": "Paradox Junction",
+   "points": 2,
+   "description": "Every 30 seconds: stand still for 3 seconds or lose 30 health",
+   "unlock": {
+    "type": "trial",
+    "text": "Paradox Junction, round 40, after all Grim relics. 1) Touch 3 traffic lights in 45 seconds. 2) Kill 12 zombies at the crossing. 3) 8 kills without aiming. Then the orange portal: 5 waves, 11 kills a wave: only hits while you stand still work, far from the marker you lose health.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "red_light",
+    "value": 30
+   },
+   "icon": "bw_rel_paradox_5",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "paradox_6",
+   "name": "Echo Coil",
+   "map": "Paradox Junction",
+   "points": 2,
+   "description": "Every hit comes back 3 seconds later for half the damage",
+   "unlock": {
+    "type": "trial",
+    "text": "Paradox Junction, round 40, after all Grim relics. 1) Shoot 4 echo coils. 2) 8 kills crouched or prone. 3) Stand at the echo for 20 seconds. Then the orange portal: 5 waves, 13 kills a wave: a hit you take costs 2 kills, zombies heal when not hit.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "echo_hit",
+    "value": 3
+   },
+   "icon": "bw_rel_paradox_6",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "paradox_7",
+   "name": "Split Second",
+   "map": "Paradox Junction",
+   "points": 3,
+   "description": "You do half damage if you have no kill in the last 5 seconds",
+   "unlock": {
+    "type": "trial",
+    "text": "Paradox Junction, round 60, after all Sinister relics. 1) Touch 4 lost seconds in 45 seconds. 2) 12 kills without aiming. 3) Find 6 watch springs. Then the red portal: 6 waves, 16 kills a wave: only shots without aiming work, 15 seconds without a kill hurts you.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "kill_tempo",
+    "value": 5
+   },
+   "icon": "bw_rel_paradox_7",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "paradox_8",
+   "name": "Wrong Timeline",
+   "map": "Paradox Junction",
+   "points": 3,
+   "description": "Every 60 seconds you go back to where you were 10 seconds ago",
+   "unlock": {
+    "type": "trial",
+    "text": "Paradox Junction, round 60, after all Sinister relics. 1) Find 6 time pieces. 2) 16 headshot kills. 3) Touch 4 time rifts in 45 seconds. Then the red portal: 6 waves, 14 kills a wave: only hits from 10 m away work, zombies heal when not hit.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "rewind",
+    "value": 60
+   },
+   "icon": "bw_rel_paradox_8",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "paradox_9",
+   "name": "Fallout Badge",
+   "map": "Paradox Junction",
+   "points": 3,
+   "description": "A zombie closer than 2.5 meters costs 5 health a second",
+   "unlock": {
+    "type": "trial",
+    "text": "Paradox Junction, round 60, after all Sinister relics. 1) Shoot 5 fallout lamps. 2) 10 melee kills. 3) Kill 16 zombies at the test site. Then the red portal: 6 waves, 18 kills a wave: only explosives work, you get a launcher, no healing inside a wave.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "zombie_radiation",
+    "value": 5
+   },
+   "icon": "bw_rel_paradox_9",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "paradox_10",
+   "name": "Crown of Hours",
+   "map": "Paradox Junction",
+   "points": 5,
+   "description": "90 seconds into a round you start to lose 5 health a second",
+   "unlock": {
+    "type": "trial",
+    "text": "Paradox Junction, round 70, after all Wicked relics. 1) Touch 5 hours in 45 seconds. 2) Find 6 crown gears. 3) Kill 25 zombies at the time gate. 4) Give 5000 essence to the clockmaker. Then the red portal: 7 waves, 45 seconds a wave: stay near the marker, no perks.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "round_clock",
+    "value": 90
+   },
+   "icon": "bw_rel_paradox_10",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "doomed"
+  },
+  {
+   "id": "paradox_11",
+   "name": "The Paradox",
+   "map": "Paradox Junction",
+   "points": 8,
+   "description": "Every 3rd hit heals the zombie instead of hurting it",
+   "unlock": {
+    "type": "trial",
+    "text": "Find the other 10 relics of Paradox Junction. This one then comes by itself.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "third_hit_heals",
+    "value": 3
+   },
+   "icon": "bw_rel_paradox_11",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "eternal"
+  },
+  {
+   "id": "toten_1",
+   "name": "Grave Nail",
+   "map": "Totenreich",
+   "points": 1,
+   "description": "You cannot slide",
+   "unlock": {
+    "type": "trial",
+    "text": "Totenreich, round 20. 1) Find 3 grave nails. 2) Kill 8 zombies at the open grave. Then the green portal: 4 waves, 9 kills a wave: only hits while crouched or prone work.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_slide",
+    "value": 1
+   },
+   "icon": "bw_rel_toten_1",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "toten_2",
+   "name": "Bone Whistle",
+   "map": "Totenreich",
+   "points": 1,
+   "description": "Every 60 seconds all zombies sprint for 8 seconds",
+   "unlock": {
+    "type": "trial",
+    "text": "Totenreich, round 20. 1) 4 melee kills. 2) Find 3 whistle bones. Then the green portal: 4 waves, 10 kills a wave: any weapon works, zombies run faster.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "whistle_sprint",
+    "value": 60
+   },
+   "icon": "bw_rel_toten_2",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "toten_3",
+   "name": "Wet Powder",
+   "map": "Totenreich",
+   "points": 1,
+   "description": "1 bullet in 6 does nothing",
+   "unlock": {
+    "type": "trial",
+    "text": "Totenreich, round 20. 1) Shoot 3 powder kegs. 2) 5 headshot kills. Then the green portal: 4 waves, 10 kills a wave: only explosives work, you get a launcher.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "misfire",
+    "value": 6
+   },
+   "icon": "bw_rel_toten_3",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "toten_4",
+   "name": "Iron Muzzle",
+   "map": "Totenreich",
+   "points": 2,
+   "description": "You cannot aim down the sights",
+   "unlock": {
+    "type": "trial",
+    "text": "Totenreich, round 40, after all Grim relics. 1) Find 4 iron chains. 2) 8 kills up close. 3) Give 1000 essence to the blacksmith. Then the orange portal: 5 waves, 11 kills a wave: only shots without aiming work, guns do half damage.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "no_ads",
+    "value": 1
+   },
+   "icon": "bw_rel_toten_4",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "toten_5",
+   "name": "Undertaker's Fee",
+   "map": "Totenreich",
+   "points": 2,
+   "description": "Every 10th kill costs you 300 points",
+   "unlock": {
+    "type": "trial",
+    "text": "Totenreich, round 40, after all Grim relics. 1) Give 2000 essence to the undertaker. 2) Kill 12 zombies at the coffin cart. 3) Find 4 silver coins. Then the orange portal: 5 waves, 30 seconds a wave: stay near the marker, each shot costs 20 essence.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "kill_fee",
+    "value": 300
+   },
+   "icon": "bw_rel_toten_5",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "toten_6",
+   "name": "Empty Coffin",
+   "map": "Totenreich",
+   "points": 2,
+   "description": "Every round one of your guns loses all its spare ammo",
+   "unlock": {
+    "type": "trial",
+    "text": "Totenreich, round 40, after all Grim relics. 1) Touch 3 coffin lids in 45 seconds. 2) 8 kills crouched or prone. 3) Kill 10 zombies at the empty coffin. Then the orange portal: 5 waves, 11 kills a wave: only hits up close work, no healing inside a wave.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "round_ammo_loss",
+    "value": 1
+   },
+   "icon": "bw_rel_toten_6",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "toten_7",
+   "name": "Death Mask",
+   "map": "Totenreich",
+   "points": 3,
+   "description": "The less health you have, the less damage you do",
+   "unlock": {
+    "type": "trial",
+    "text": "Totenreich, round 60, after all Sinister relics. 1) Shoot 5 death masks. 2) 16 headshot kills. 3) Stand at the mask wall for 25 seconds. Then the red portal: 6 waves, 12 kills a wave: only headshots work, no perks.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "hurt_weak",
+    "value": 1
+   },
+   "icon": "bw_rel_toten_7",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "toten_8",
+   "name": "Restless Bell",
+   "map": "Totenreich",
+   "points": 3,
+   "description": "Every 45 seconds a bell rings: nobody can shoot for 4 seconds",
+   "unlock": {
+    "type": "trial",
+    "text": "Totenreich, round 60, after all Sinister relics. 1) Touch 4 church bells in 45 seconds. 2) Kill 18 zombies at the bell tower. 3) Shoot 5 bell ropes. Then the red portal: 6 waves, 16 kills a wave: only aimed shots work, zombies heal when not hit.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "bell_no_shoot",
+    "value": 45
+   },
+   "icon": "bw_rel_toten_8",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "toten_9",
+   "name": "Sealed Crypt",
+   "map": "Totenreich",
+   "points": 3,
+   "description": "Every 3 rounds one of your perks rots away",
+   "unlock": {
+    "type": "trial",
+    "text": "Totenreich, round 60, after all Sinister relics. 1) Find 6 crypt keys. 2) 10 melee kills. 3) Stand at the crypt door for 30 seconds. Then the red portal: 6 waves, 14 kills a wave: only melee works, far from the marker you lose health.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "perk_rot",
+    "value": 3
+   },
+   "icon": "bw_rel_toten_9",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "toten_10",
+   "name": "Crown of Bone",
+   "map": "Totenreich",
+   "points": 5,
+   "description": "3 hits within 5 seconds and you go down",
+   "unlock": {
+    "type": "trial",
+    "text": "Totenreich, round 70, after all Wicked relics. 1) Kill 25 zombies at the bone throne. 2) Find 6 crown bones. 3) Touch 4 grave fires in 45 seconds. 4) Give 5000 essence to the bone king. Then the red portal: 7 waves, 15 kills a wave: only snipers work, you get one, dead zombies explode.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "three_hits_down",
+    "value": 5
+   },
+   "icon": "bw_rel_toten_10",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "doomed"
+  },
+  {
+   "id": "toten_11",
+   "name": "Lord of the Dead",
+   "map": "Totenreich",
+   "points": 8,
+   "description": "Every zombie has to be killed twice",
+   "unlock": {
+    "type": "trial",
+    "text": "Find the other 10 relics of Totenreich. This one then comes by itself.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "killed_twice",
+    "value": 1
+   },
+   "icon": "bw_rel_toten_11",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "eternal"
+  },
+  {
+   "id": "kowa_1",
+   "name": "Paper Talisman",
+   "map": "Kowakujo",
+   "points": 1,
+   "description": "The first hit of every round leaves you with 10 health",
+   "unlock": {
+    "type": "trial",
+    "text": "Kowakujo, round 20. 1) Shoot 3 paper talismans. 2) Stand at the shrine for 12 seconds. Then the green portal: 4 waves, 8 kills a wave: only hits from 10 m away work.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "first_hit",
+    "value": 10
+   },
+   "icon": "bw_rel_kowa_1",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "kowa_2",
+   "name": "Cracked Tea Bowl",
+   "map": "Kowakujo",
+   "points": 1,
+   "description": "Over 500 points you lose 5 points every second",
+   "unlock": {
+    "type": "trial",
+    "text": "Kowakujo, round 20. 1) Find 4 cup pieces. 2) Kill 8 zombies at the tea room. Then the green portal: 4 waves, 8 kills a wave: any weapon works, guns do half damage.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_leak",
+    "value": 5
+   },
+   "icon": "bw_rel_kowa_2",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "kowa_3",
+   "name": "Dull Blade",
+   "map": "Kowakujo",
+   "points": 1,
+   "description": "Bullets in the arms and legs do nothing",
+   "unlock": {
+    "type": "trial",
+    "text": "Kowakujo, round 20. 1) Find 3 blade splinters. 2) 3 melee kills. Then the green portal: 4 waves, 8 kills a wave: only hits up close work.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "limbs_immune",
+    "value": 1
+   },
+   "icon": "bw_rel_kowa_3",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "kowa_4",
+   "name": "Fox Mask",
+   "map": "Kowakujo",
+   "points": 2,
+   "description": "1 zombie in 5 is invisible",
+   "unlock": {
+    "type": "trial",
+    "text": "Kowakujo, round 40, after all Grim relics. 1) Touch 3 fox fires in 45 seconds. 2) 8 kills up close. 3) Find 4 fox tails. Then the orange portal: 5 waves, 13 kills a wave: only aimed shots work, zombies run faster.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "invisible_zombies",
+    "value": 5
+   },
+   "icon": "bw_rel_kowa_4",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "kowa_5",
+   "name": "Temple Debt",
+   "map": "Kowakujo",
+   "points": 2,
+   "description": "The first 3000 points you earn go to the temple",
+   "unlock": {
+    "type": "trial",
+    "text": "Kowakujo, round 40, after all Grim relics. 1) Give 1500 essence to the temple. 2) Stand at the prayer mat for 20 seconds. 3) Kill 12 zombies at the temple steps. Then the orange portal: 5 waves, 10 kills a wave: only snipers work, you get one, each shot costs 20 essence.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "start_debt",
+    "value": 3000
+   },
+   "icon": "bw_rel_kowa_5",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "kowa_6",
+   "name": "Broken Bow",
+   "map": "Kowakujo",
+   "points": 2,
+   "description": "A reload throws away the bullets left in the magazine",
+   "unlock": {
+    "type": "trial",
+    "text": "Kowakujo, round 40, after all Grim relics. 1) Shoot 4 archery targets. 2) Find 4 arrow heads. 3) 8 headshot kills. Then the orange portal: 5 waves, 14 kills a wave: only explosives work, you get a launcher, 15 seconds without a kill hurts you.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "mag_dump",
+    "value": 1
+   },
+   "icon": "bw_rel_kowa_6",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "kowa_7",
+   "name": "Oni Horn",
+   "map": "Kowakujo",
+   "points": 3,
+   "description": "1 zombie in 8 is an Oni: fast, 4x health, 200 extra points",
+   "unlock": {
+    "type": "trial",
+    "text": "Kowakujo, round 60, after all Sinister relics. 1) 10 melee kills. 2) Kill 16 zombies at the oni gate. 3) Shoot 5 oni eyes. Then the red portal: 6 waves, 14 kills a wave: only melee works, no healing inside a wave.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "oni_zombies",
+    "value": 8
+   },
+   "icon": "bw_rel_kowa_7",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "kowa_8",
+   "name": "Silent Gong",
+   "map": "Kowakujo",
+   "points": 3,
+   "description": "You can only reload while you crouch or lie down",
+   "unlock": {
+    "type": "trial",
+    "text": "Kowakujo, round 60, after all Sinister relics. 1) Touch 4 silent gongs in 45 seconds. 2) 16 headshot kills. 3) Stand at the gong hall for 25 seconds. Then the red portal: 6 waves, 12 kills a wave: only hits while you stand still work, guns do half damage.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "crouch_reload",
+    "value": 1
+   },
+   "icon": "bw_rel_kowa_8",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "kowa_9",
+   "name": "Blood Lotus",
+   "map": "Kowakujo",
+   "points": 3,
+   "description": "After a hit you lose 3 health a second until you get a kill",
+   "unlock": {
+    "type": "trial",
+    "text": "Kowakujo, round 60, after all Sinister relics. 1) Find 6 lotus flowers. 2) 12 kills crouched or prone. 3) Kill 16 zombies at the blood pond. Then the red portal: 6 waves, 16 kills a wave: only hits while crouched or prone work, 15 seconds without a kill hurts you.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "bleed_until_kill",
+    "value": 3
+   },
+   "icon": "bw_rel_kowa_9",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "kowa_10",
+   "name": "Crown of the Shogun",
+   "map": "Kowakujo",
+   "points": 5,
+   "description": "A hit from behind leaves you with 1 health",
+   "unlock": {
+    "type": "trial",
+    "text": "Kowakujo, round 70, after all Wicked relics. 1) Shoot 6 war banners. 2) Touch 4 watch fires in 45 seconds. 3) Kill 25 zombies at the shogun's seat. 4) Give 5000 essence to the shogun. Then the red portal: 7 waves, 18 kills a wave: only headshots work, zombies heal when not hit.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "back_hits",
+    "value": 1
+   },
+   "icon": "bw_rel_kowa_10",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "doomed"
+  },
+  {
+   "id": "kowa_11",
+   "name": "Castle of Fear",
+   "map": "Kowakujo",
+   "points": 8,
+   "description": "You cannot shoot while 3 zombies are within 3 meters",
+   "unlock": {
+    "type": "trial",
+    "text": "Find the other 10 relics of Kowakujo. This one then comes by itself.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "fear_no_shoot",
+    "value": 3
+   },
+   "icon": "bw_rel_kowa_11",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "eternal"
+  },
+  {
+   "id": "rex_1",
+   "name": "Scarab Shell",
+   "map": "Rex Infernus",
+   "points": 1,
+   "description": "The first hit on every zombie does nothing",
+   "unlock": {
+    "type": "trial",
+    "text": "Rex Infernus, round 20. 1) Find 3 scarab shells. 2) Kill 8 zombies at the sand pit. Then the green portal: 4 waves, 7 kills a wave: only snipers work, you get one.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "first_bullet_nothing",
+    "value": 1
+   },
+   "icon": "bw_rel_rex_1",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "rex_2",
+   "name": "Sand Glass",
+   "map": "Rex Infernus",
+   "points": 1,
+   "description": "Picking up a power-up makes you slow for 5 seconds",
+   "unlock": {
+    "type": "trial",
+    "text": "Rex Infernus, round 20. 1) Touch 3 sand glasses in 45 seconds. 2) 5 kills up close. Then the green portal: 4 waves, 9 kills a wave: only shots without aiming work.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "powerup_slow",
+    "value": 5
+   },
+   "icon": "bw_rel_rex_2",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "rex_3",
+   "name": "Beggar's Cup",
+   "map": "Rex Infernus",
+   "points": 1,
+   "description": "You cannot hold more than 15000 points",
+   "unlock": {
+    "type": "trial",
+    "text": "Rex Infernus, round 20. 1) Give 500 essence to the beggar. 2) Find 3 lost coins. Then the green portal: 4 waves, 10 kills a wave: any weapon works, each shot costs 20 essence.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "points_max",
+    "value": 15000
+   },
+   "icon": "bw_rel_rex_3",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "easy",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "rex_4",
+   "name": "Sunken Idol",
+   "map": "Rex Infernus",
+   "points": 2,
+   "description": "With more than 5000 points on you, you are slow",
+   "unlock": {
+    "type": "trial",
+    "text": "Rex Infernus, round 40, after all Grim relics. 1) Find 5 idol pieces. 2) Stand at the sunken altar for 20 seconds. 3) Kill 10 zombies at the idol. Then the orange portal: 5 waves, 11 kills a wave: only hits while you stand still work, zombies heal when not hit.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "heavy_points",
+    "value": 5000
+   },
+   "icon": "bw_rel_rex_4",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "rex_5",
+   "name": "Cold Torch",
+   "map": "Rex Infernus",
+   "points": 2,
+   "description": "A hit makes you half as fast for 3 seconds",
+   "unlock": {
+    "type": "trial",
+    "text": "Rex Infernus, round 40, after all Grim relics. 1) Shoot 4 cold torches. 2) 8 kills crouched or prone. 3) Touch 3 torch stands in 45 seconds. Then the orange portal: 5 waves, 13 kills a wave: only hits while crouched or prone work, far from the marker you lose health.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "hit_freeze",
+    "value": 3
+   },
+   "icon": "bw_rel_rex_5",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "rex_6",
+   "name": "King's Tax",
+   "map": "Rex Infernus",
+   "points": 2,
+   "description": "Everything you buy costs 25% more",
+   "unlock": {
+    "type": "trial",
+    "text": "Rex Infernus, round 40, after all Grim relics. 1) Give 2500 essence to the tax chest. 2) 8 kills without aiming. 3) Kill 12 zombies at the treasury. Then the orange portal: 5 waves, 13 kills a wave: only aimed shots work, each shot costs 20 essence.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "price_up",
+    "value": 25
+   },
+   "icon": "bw_rel_rex_6",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "medium",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "rex_7",
+   "name": "Burning Sceptre",
+   "map": "Rex Infernus",
+   "points": 3,
+   "description": "Every shot costs you 1 health",
+   "unlock": {
+    "type": "trial",
+    "text": "Rex Infernus, round 60, after all Sinister relics. 1) Shoot 5 sceptre gems. 2) Kill 18 zombies at the fire altar. 3) 14 headshot kills. Then the red portal: 6 waves, 15 kills a wave: only explosives work, you get a launcher, no perks.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "shot_costs_health",
+    "value": 1
+   },
+   "icon": "bw_rel_rex_7",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "rex_8",
+   "name": "Royal Guard",
+   "map": "Rex Infernus",
+   "points": 3,
+   "description": "Zombies next to another zombie take a third of the damage",
+   "unlock": {
+    "type": "trial",
+    "text": "Rex Infernus, round 60, after all Sinister relics. 1) Find 6 guard badges. 2) Stand at the guard post for 25 seconds. 3) 14 kills up close. Then the red portal: 6 waves, 14 kills a wave: a hit you take costs 2 kills, guns do half damage.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "pack_guard",
+    "value": 1
+   },
+   "icon": "bw_rel_rex_8",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "rex_9",
+   "name": "Open Tomb",
+   "map": "Rex Infernus",
+   "points": 3,
+   "description": "For every 4 zombies you kill, a new one climbs out right there",
+   "unlock": {
+    "type": "trial",
+    "text": "Rex Infernus, round 60, after all Sinister relics. 1) Touch 4 tomb seals in 45 seconds. 2) Find 6 burial masks. 3) 12 kills without aiming. Then the red portal: 6 waves, 40 seconds a wave: stay near the marker, dead zombies explode.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "tomb_spawn",
+    "value": 4
+   },
+   "icon": "bw_rel_rex_9",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   }
+  },
+  {
+   "id": "rex_10",
+   "name": "Crown of the King",
+   "map": "Rex Infernus",
+   "points": 5,
+   "description": "Bullets only hurt zombies while you stand still",
+   "unlock": {
+    "type": "trial",
+    "text": "Rex Infernus, round 70, after all Wicked relics. 1) Find 6 crown jewels. 2) Touch 4 royal braziers in 45 seconds. 3) Kill 25 zombies at the king's throne. 4) Give 5000 essence to the dead king. Then the red portal: 7 waves, 18 kills a wave: only hits from 10 m away work, no healing inside a wave.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "still_to_shoot",
+    "value": 1
+   },
+   "icon": "bw_rel_rex_10",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "doomed"
+  },
+  {
+   "id": "rex_11",
+   "name": "Infernal Rex",
+   "map": "Rex Infernus",
+   "points": 8,
+   "description": "After 30 seconds a zombie is bulletproof: use knife or bombs",
+   "unlock": {
+    "type": "trial",
+    "text": "Find the other 10 relics of Rex Infernus. This one then comes by itself.",
+    "ee_step": ""
+   },
+   "effect": {
+    "type": "old_zombies",
+    "value": 30
+   },
+   "icon": "bw_rel_rex_11",
+   "owner": "relic_maker",
+   "enabled": true,
+   "source": "hunt",
+   "difficulty_band": "hard",
+   "video": {
+    "status": "later",
+    "voice": "owner",
+    "note": ""
+   },
+   "tier": "eternal"
+  }
+ ],
+ "tiers": [
+  {
+   "id": "doomed",
+   "num": 4,
+   "name": "Doomed",
+   "color": "#ff9f1c",
+   "icon": "bw_tier_champion",
+   "points": 5,
+   "difficulty": {
+    "zombie_health": 2.0,
+    "zombie_damage": 2.0,
+    "zombie_speed": "super_sprint"
+   },
+   "reward": {
+    "points": 2.0,
+    "xp": 3,
+    "salvage": 2.0
+   },
+   "note": "one for each BO7 map, from the hardest Relic Trial"
+  },
+  {
+   "id": "eternal",
+   "num": 5,
+   "name": "Eternal",
+   "color": "#f5f3ff",
+   "icon": "bw_tier_crystal",
+   "points": 8,
+   "difficulty": {
+    "zombie_health": 3.0,
+    "zombie_damage": 2.6,
+    "zombie_speed": "super_sprint"
+   },
+   "reward": {
+    "points": 3.0,
+    "xp": 5,
+    "salvage": 3.0
+   },
+   "note": "given when the other 10 relics of the map are found"
   }
  ]
 }

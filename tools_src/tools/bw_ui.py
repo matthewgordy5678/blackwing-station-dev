@@ -1111,7 +1111,12 @@ def _patch():
     ttk.Treeview.tag_configure = tag
 
     def tk_init(self, *a, **kw):
+        embed = os.environ.pop("BW_EMBED", "") if threading.current_thread() is threading.main_thread() else ""
+        if embed and "use" not in kw and len(a) < 6:          # this window is a page of another one (see page_of)
+            kw["use"] = embed
         _o["tk_init"](self, *a, **kw)
+        if kw.get("use") == embed != "":
+            page_of(self, int(embed, 0))
         try:
             self._bw_look = Look(self)
             self.configure(bg=BG)
@@ -1524,6 +1529,9 @@ class Sidebar(tk.Canvas):
     def _room(self):
         """(top, bottom) of the page list; the big badge only when there is room for it"""
         h = self.winfo_height()
+        if in_page(self):                              # the window around it has the badge and the BO7 light
+            self.big = None
+            return 12, max(52, h - 14 - 26 * len(self.actions))
         foot = (44 if self.foot else 14) + 26 * len(self.actions)
         self.big = h >= 162 + len(self.items) * self.step + foot
         top = 162 if self.big else 86
@@ -1542,7 +1550,7 @@ class Sidebar(tk.Canvas):
             self.create_text(w // 2, 115, text=spaced(self.title_text), fill=GOLD, font=L.font(14, semi=True))
             f = L.font(9)
             self.create_text(w // 2, 136, text=fit(self.sub_text, f, w - 20), fill="#b4c8dc", font=f)
-        else:
+        elif self.big is False:
             self.create_image(12, 14, image=logo(L, 48), anchor="nw")
             f = L.font(12, semi=True)
             self.create_text(70, 29, text=fit(spaced(self.title_text), f, w - 76), anchor="w", fill=GOLD, font=f)
@@ -1566,12 +1574,13 @@ class Sidebar(tk.Canvas):
         if full > y1 - y0:
             a, b = self.top / full, (self.top + (y1 - y0)) / full
             self.create_rectangle(w - 6, y0 + a * (y1 - y0), w - 3, y0 + b * (y1 - y0), fill=THUMB, outline="")
-        y = h - (44 if self.foot else 14)
+        foot = self.foot and self.big is not None
+        y = h - (44 if foot else 14)
         for label, _c in reversed(self.actions):
             y -= 26
             self.create_text(34, y + 13, text=label, anchor="w", fill=HOLO if self.hot == ("act", label) else DIM, font=L.font(9),
                              tags=("act", "act:" + label))
-        if self.foot:
+        if foot:
             self.create_line(14, h - 38, w - 14, h - 38, fill=LINE)
             self.create_image(20, h - 19, image=L.ball(9, _LIGHT.get(self.stat_kind, FAINT)))
             f = L.font(9)
@@ -1767,6 +1776,7 @@ class Header(tk.Canvas):
     """slim top bar for tools without pages: badge, name, menus, the BO7 light, a line of light below"""
 
     def __init__(self, parent, subtitle, height=64):
+        height = 1 if in_page(parent) else height
         super().__init__(parent, height=height, bg=SIDE, highlightthickness=0, bd=0)
         self.look, self.sub_text, self.stat, self.stat_kind, self.hh = look_of(self), subtitle, "", "dim", height
         self.strip = None
@@ -1781,6 +1791,13 @@ class Header(tk.Canvas):
         L, w, h = self.look, self.winfo_width(), self.hh
         self.delete("all")
         if w < 10:
+            return
+        if in_page(self):                              # only the menus are left of it
+            if self.strip is not None and self.strip.count:
+                self.hh = 34
+                self.create_window(8, 17, window=self.strip, anchor="w")
+            if int(self.cget("height")) != self.hh:
+                self.configure(height=self.hh)
             return
         sky(self, -260, -40)
         self.create_image(-10, h - 6, image=L.blade(w + 40, None, False, False, core=2.0, dim=.9), anchor="w")
@@ -1986,6 +2003,53 @@ def make_room(root, tries=6, size=None):
         pass
 
 
+def in_page(widget):
+    """is this window a page of another window (Map Studio)?"""
+    return getattr(widget._root(), "_bw_page", False)
+
+
+def page_of(root, holder):
+    """this window lives inside another program's window. Twice a second: is that window still there, does it ask us to close?
+
+    BW_EMBED_KEY = name of three Windows events: <key>_ready is set here when the tool has drawn itself, <key>_close by the window
+    around us: the tool then does what its own X does (it may ask to save), and <key>_stay says that it stays open. Windows on a page have no title bar and no size of their own."""
+    root._bw_page = True
+    key = os.environ.pop("BW_EMBED_KEY", "")
+    try:
+        import ctypes
+        k, u = ctypes.WinDLL("kernel32"), ctypes.WinDLL("user32")
+        k.OpenEventW.restype = ctypes.c_void_p
+        k.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        k.SetEvent.argtypes = [ctypes.c_void_p]
+        u.IsWindow.argtypes = [ctypes.c_void_p]
+        ask, stay, ready = (k.OpenEventW(0x100002, False, key + n) if key else None for n in ("_close", "_stay", "_ready"))
+    except Exception as e:  # noqa: BLE001
+        return _complain(e)
+
+    def first():
+        if ready:
+            k.SetEvent(ready)
+        look()
+
+    def look():
+        try:
+            if not u.IsWindow(holder):
+                root.destroy()                          # the window around us is gone (it ended without asking)
+                return
+            if ask and k.WaitForSingleObject(ask, 0) == 0:
+                cmd = str(root.tk.call("wm", "protocol", root._w, "WM_DELETE_WINDOW"))
+                if cmd:
+                    root.tk.eval(cmd)
+                else:
+                    root.destroy()
+                if root.winfo_exists() and stay:
+                    k.SetEvent(stay)
+            root.after(500, look)
+        except tk.TclError:
+            pass                                        # closed
+    root.after(300, first)
+
+
 def watch_bo7(root, bar):
     """'BO7 is closed' / 'BO7 is running' next to the light, looked up every few seconds"""
     def look():
@@ -2066,10 +2130,11 @@ class Console(tk.Canvas):
             return
         sky(self, -120, -300)
         self.create_line(0, 0, w, 0, fill=LINE)
-        f, y = L.font(9), h // 2
-        self.create_image(20, y + 1, image=L.ball(9, _LIGHT.get(self.stat_kind, FAINT)))
-        self.create_text(32, y, text=self.stat, anchor="w", fill="#b4c8dc", font=f)
-        x = 32 + f.measure(self.stat) + 22
+        f, y, page = L.font(9), h // 2, in_page(self)
+        if not page:
+            self.create_image(20, y + 1, image=L.ball(9, _LIGHT.get(self.stat_kind, FAINT)))
+            self.create_text(32, y, text=self.stat, anchor="w", fill="#b4c8dc", font=f)
+        x = 18 if page else 32 + f.measure(self.stat) + 22
         right = w - 16
         if self.part is not None:
             n = 230
@@ -2081,7 +2146,8 @@ class Console(tk.Canvas):
                 saber(self, right, y, int(82 + (n - 82) * max(0.0, min(1.0, self.part))))
             right -= 16
         if self.text:
-            self.create_line(x - 10, 9, x - 10, h - 9, fill=LINE)
+            if not page:
+                self.create_line(x - 10, 9, x - 10, h - 9, fill=LINE)
             col = {"good": GOOD, "warn": WARN, "bad": "#ff8f88", "info": "#9fdcff"}.get(self.kind, DIM)
             self.create_text(x, y, text=fit(self.text, f, right - x), anchor="w", fill=col, font=f)
 
@@ -2613,3 +2679,224 @@ def _show(title=None, message=None, _icon=None, _type=None, **options):
     except Exception as e:  # noqa: BLE001
         _complain(e)
     return _o["show"](title, message, _icon, _type, **options)
+
+
+# ---------------------------------------------------------------- mission parts (12-22) --------------------------------
+# for the porting windows: a hologram picture for a map tile, the steps of one job, one big button.
+def holo_plan(w, h, name, colour=HOLO):
+    """PNG bytes: a small hologram floor plan (rooms and corridors). The same name always gives the same plan."""
+    import random
+    w, h = int(w), int(h)
+    rnd = random.Random("plan:" + str(name))
+    a = [[0.0] * w for _ in range(h)]
+
+    def dot(x, y, v):
+        if 0 <= x < w and 0 <= y < h and a[y][x] < v:
+            a[y][x] = v
+
+    def box(x0, y0, x1, y1):
+        for x in range(x0, x1 + 1):
+            dot(x, y0, 1.0)
+            dot(x, y1, 1.0)
+        for y in range(y0, y1 + 1):
+            dot(x0, y, 1.0)
+            dot(x1, y, 1.0)
+        for y in range(y0 + 1, y1):
+            for x in range(x0 + 1, x1):
+                dot(x, y, .16 if (x + y) % 4 else .30)
+
+    def way(x0, y0, x1, y1):
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            dot(x, y0, .75)
+            dot(x, y0 + 3, .75)
+        for y in range(min(y0, y1), max(y0, y1) + 1):
+            dot(x1, y, .75)
+            dot(x1 + 3, y, .75)
+
+    cols = rnd.randint(4, 6)
+    cw = (w - 24) // cols
+    mids = []
+    for i in range(cols):
+        for _row in range(rnd.choice((1, 1, 2))):
+            rw, rh = rnd.randint(cw * 5 // 10, cw * 9 // 10), rnd.randint(h * 22 // 100, h * 40 // 100)
+            x0 = 12 + i * cw + rnd.randint(0, max(0, cw - rw - 2))
+            y0 = rnd.randint(8, max(9, h - rh - 10))
+            box(x0, y0, x0 + rw, y0 + rh)
+            mids.append((x0 + rw // 2, y0 + rh // 2))
+    mids.sort()
+    for (x0, y0), (x1, y1) in zip(mids, mids[1:]):
+        way(x0, y0, x1, y1)
+    sx, sy = mids[rnd.randrange(len(mids))]                                 # the start pad
+    for dx in range(-3, 4):
+        for dy in range(-3, 4):
+            if abs(dx) + abs(dy) <= 4:
+                dot(sx + dx, sy + dy, 1.6)
+    r, g, b = _rgb(colour)
+    rows = []
+    for y in range(h):
+        row = bytearray(w * 4)
+        fade = 1.0 if y % 3 else .62                                        # scan lines
+        edge = min(1.0, y / 10.0, (h - 1 - y) / 10.0 + .25)
+        for x in range(w):
+            v = a[y][x]
+            if v < 1.0:                                                     # the light around a line
+                n = 0.0
+                for yy in (y - 1, y + 1):
+                    if 0 <= yy < h:
+                        n += a[yy][x]
+                if x:
+                    n += a[y][x - 1]
+                if x + 1 < w:
+                    n += a[y][x + 1]
+                v = max(v, min(.55, n * .16))
+            if v <= 0:
+                continue
+            k = min(1.0, v) * fade * edge
+            white = .55 if v > 1.2 else .18 if v >= 1.0 else 0.0
+            i = x * 4
+            row[i] = int(r + (255 - r) * white)
+            row[i + 1] = int(g + (255 - g) * white)
+            row[i + 2] = int(b + (255 - b) * white)
+            row[i + 3] = int(235 * k)
+        rows.append(row)
+    return png(w, h, rows)
+
+
+def map_picture(widget, name, lit=False, size=(236, 86)):
+    """the hologram plan of one map as a picture for a Rack tile: gold when the map is in the game, blue when it is not"""
+    L = look_of(widget)
+    col = GOLD if lit else HOLO
+    return L.photo(("plan", str(name), size[0], size[1], col), lambda: holo_plan(size[0], size[1], name, col))
+
+
+class StepTrack(tk.Canvas):
+    """the steps of one job under each other: a light for every step (wait, run, ok, bad) and one short line of what happened.
+
+    steps = [(key, words), ...];  set(key, state, note);  reset();  done() = how many are ok"""
+    ROW = 36
+
+    def __init__(self, parent, steps=(), bg=CARD, width=360):
+        self.steps = list(steps)
+        super().__init__(parent, bg=bg, highlightthickness=0, bd=0, width=width, height=max(1, len(self.steps)) * self.ROW + 6)
+        self.look, self.state, self._beat_n = look_of(self), {}, 0
+        self.bind("<Configure>", lambda e: self._bw_draw())
+        self._beat()
+
+    def set_steps(self, steps):
+        self.steps, self.state = list(steps), {}
+        self.configure(height=max(1, len(self.steps)) * self.ROW + 6)
+        self._bw_draw()
+
+    def set(self, key, state, note=""):
+        self.state[key] = (state if state in ("wait", "run", "ok", "bad") else "wait", note or "")
+        self._bw_draw()
+
+    def reset(self):
+        self.state = {}
+        self._bw_draw()
+
+    def done(self):
+        return sum(1 for s, _n in self.state.values() if s == "ok")
+
+    def _beat(self):
+        if not self.winfo_exists():
+            return
+        if any(s == "run" for s, _n in self.state.values()):
+            self._beat_n = (self._beat_n + 1) % 12
+            self._bw_draw()
+        self.after(110, self._beat)
+
+    def _bw_draw(self):
+        L, w, R = self.look, self.winfo_width(), self.ROW
+        self.delete("all")
+        if w < 40:
+            return
+        x = 15
+        f, fb, fs = L.font(11), L.font(11, semi=True), L.font(9)
+        for i, (key, words) in enumerate(self.steps):
+            st, note = self.state.get(key, ("wait", ""))
+            y = 3 + i * R + R // 2
+            if i + 1 < len(self.steps):
+                self.create_line(x, y + 9, x, y + R - 9, fill=mix(CARD_LINE, GOOD, .55) if st == "ok" else CARD_LINE, width=2)
+            if st == "run":
+                k = abs(self._beat_n - 6) / 6.0
+                self.create_image(x, y, image=L.ball(24, None, mix(GOLD, CARD, .25 + .6 * k), 1.6))
+                self.create_image(x, y, image=L.ball(13, GOLD))
+            elif st == "ok":
+                self.create_image(x, y, image=L.ball(17, "#0b2c1d", GOOD, 1.4))
+                self.create_text(x, y, text="✓", fill=GOOD, font=L.font(9, bold=True))
+            elif st == "bad":
+                self.create_image(x, y, image=L.ball(17, "#2e0d10", BAD, 1.4))
+                self.create_text(x, y - 1, text="✕", fill="#ff8f88", font=L.font(8, bold=True))
+            else:
+                self.create_image(x, y, image=L.ball(11, None, FAINT, 1.4))
+            tx = x + 24
+            col = GOLD if st == "run" else "#ffffff" if st == "ok" else "#ff8f88" if st == "bad" else "#9fb6cc"
+            if note:
+                self.create_text(tx, y - 8, anchor="w", text=fit(words, fb, w - tx - 8), fill=col, font=fb if st != "wait" else f)
+                self.create_text(tx, y + 9, anchor="w", text=fit(note, fs, w - tx - 8), fill="#ff8f88" if st == "bad" else DIM, font=fs)
+            else:
+                self.create_text(tx, y, anchor="w", text=fit(words, fb, w - tx - 8), fill=col, font=fb if st != "wait" else f)
+
+
+class Hero(tk.Canvas):
+    """the one big button of a page: gold when it can be pressed, a second small line under the words.
+
+    set(text=, sub=, on=, kind=): kind is a button kind ("primary", "go", "danger", ...)"""
+
+    def __init__(self, parent, text, sub="", command=None, height=76, bg=BG, kind="primary", on=True):
+        super().__init__(parent, bg=bg, highlightthickness=0, bd=0, height=height, takefocus=1)
+        self.look, self.text, self.sub, self.command, self.kind, self.on, self.hh = look_of(self), text, sub, command, kind, on, height
+        self.hot = self.down = False
+        self.bind("<Configure>", lambda e: self._bw_draw())
+        self.bind("<Enter>", lambda e: self._state(hot=True))
+        self.bind("<Leave>", lambda e: self._state(hot=False, down=False))
+        self.bind("<ButtonPress-1>", lambda e: (self.focus_set(), self._state(down=True)))
+        self.bind("<ButtonRelease-1>", self._release)
+        for k in ("<Return>", "<space>"):
+            self.bind(k, lambda e: self._go())
+        self.bind("<FocusIn>", lambda e: self._bw_draw())
+        self.bind("<FocusOut>", lambda e: self._bw_draw())
+
+    def set(self, text=None, sub=None, on=None, kind=None):
+        new = (self.text if text is None else text, self.sub if sub is None else sub, self.on if on is None else bool(on), kind or self.kind)
+        if new != (self.text, self.sub, self.on, self.kind):
+            self.text, self.sub, self.on, self.kind = new
+            self._bw_draw()
+
+    def _state(self, hot=None, down=None):
+        self.hot = self.hot if hot is None else hot
+        self.down = self.down if down is None else down
+        self._bw_draw()
+
+    def _release(self, e):
+        was = self.down
+        self._state(down=False)
+        if was and 0 <= e.x < self.winfo_width() and 0 <= e.y < self.winfo_height():
+            self._go()
+
+    def _go(self):
+        if self.on and self.command:
+            self.command()
+
+    def _bw_draw(self):
+        L, w, h = self.look, self.winfo_width(), self.hh
+        self.delete("all")
+        if w < 40:
+            return
+        i = 3 if not self.on else 2 if self.down else 1 if self.hot else 0
+        a, b = KINDS[self.kind][i]
+        gold = self.kind == "primary" and self.on
+        self.create_image(0, 0, anchor="nw", image=L.box(w, h, 18, a, None if gold else b, b if gold else None, lw=1.6))
+        if self.on and self.focus_get() is self:
+            self.create_image(0, 0, anchor="nw", image=L.box(w, h, 18, None, "#ffffff" if gold else HOLO, lw=1.0, pad=4))
+        fg = KINDS[self.kind][4 if self.on else 5]
+        f = L.font(15, semi=True)
+        t = spaced(self.text)
+        if f.measure(t) > w - 40:
+            t = fit(self.text, f, w - 40)
+        self.create_text(w // 2, h // 2 - (9 if self.sub else 0), text=t, fill=fg, font=f)
+        if self.sub:
+            fs = L.font(9)
+            self.create_text(w // 2, h // 2 + 16, text=fit(self.sub, fs, w - 40), fill=mix(fg, a or BG, .25) if self.on else fg, font=fs)
+        self.configure(cursor="hand2" if self.on else "")

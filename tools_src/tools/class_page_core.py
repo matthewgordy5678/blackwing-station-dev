@@ -94,9 +94,11 @@ def lq(s):
 def lua(rs):
     with open(os.path.join(HERE, "class_page_template.lua"), encoding="utf-8") as f:
         t = f.read()
-    for mark in ("--GUNS", "--TITLE"):
+    for mark in ("--GUNS", "--TITLE", "--CODES"):
         assert t.count(mark) == 1, mark
     t = t.replace("--GUNS", "\n" + "\n".join("    { %s }," % ", ".join(lq(x) for x in r) for r in rs))
+    import bw_class_pick_codes as PC                                                   # CLASSPICK-395 (Claude 10): gun -> code for the host
+    t = t.replace("--CODES", "\n" + PC.lua_rows(PC.load()))
     t = t.replace("--TITLE", "\n" + "\n".join("    %s = %s," % (c, lq(n if c == "own" else "BLACK OPS 3 " + n)) for c, n in CATS))
     check(t)
     return t

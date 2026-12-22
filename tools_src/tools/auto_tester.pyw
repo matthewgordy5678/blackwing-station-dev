@@ -11,6 +11,14 @@ It stops by itself when any window other than BO7 is in front, or a Windows Secu
 touches those). Results: <logs>\\autotest\\<time>_<script>\\. Dry run only lists the steps and draws the click
 points on the newest screenshot; nothing is clicked. Tkinter only (Python standard library).
 """
+if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
+    try:
+        import bw_paths
+        __file__ = bw_paths.real_file(__file__)     # in an EXE: the project's folder, not the temporary one
+        import bw_ui
+        bw_ui.install()
+    except Exception:  # noqa: BLE001 - the tool also works without it
+        pass
 import json
 import math
 import os
@@ -431,7 +439,7 @@ class App:
         elif kind == "done":
             res = kw.get("result", "?")
             self.folder = kw.get("folder") or self.folder
-            col = GOOD if res.startswith("PASS") else (WARN if res == "STOPPED" or res.startswith("INCOMPLETE") else BAD)
+            col = GOOD if res.startswith("PASS") else (WARN if res == "STOPPED" or res.startswith(("INCOMPLETE", "INVALID")) else BAD)
             why = (" - " + self.runner.stop_reason) if self.runner and self.runner.stop_reason else ""
             self.set_status("%s%s   (%s)" % (res, why, self.folder), col)
             self.run_btn.config(state="normal")
@@ -663,6 +671,10 @@ class App:
 
 
 def main():
+    try:   # TESTER-HEARTBEAT-398: an open GUI says so (idle) before its first run; never blocks the GUI
+        C.heartbeat().set("idle")
+    except Exception:   # noqa: BLE001
+        pass
     root = tk.Tk()
     App(root)
     from shared_asset_review import attach

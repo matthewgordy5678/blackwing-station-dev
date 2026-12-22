@@ -1136,32 +1136,35 @@ def build(proj, host, palette, rows, mod_dir, no_compile, unit_max):
 
 
 def switch(proj, cmd):
+    from map_port import parked as PK
+    try:
+        return _switch(proj, cmd)
+    except PK.Stop as e:
+        print(str(e))
+        return 1
+
+
+def _switch(proj, cmd):
+    from map_port import parked as PK
     key = key_of(proj)
     stage = os.path.join(STAGING, mod_name(proj))
     live = os.path.join(geo.KRONOS, "mods", mod_name(proj))
     sp = os.path.join(geo.KRONOS, "geo_vis_cfg", "settings.json")
     if cmd in ("on", "off"):
+        PK.closed()
+        s = PK.store(sp)
         if cmd == "on":
             if not os.path.isdir(stage):
                 print("build the pack first")
                 return 1
-            if os.path.isdir(live):
-                shutil.rmtree(live)
-            shutil.copytree(stage, live)
+            PK.put(stage, live)
             print("installed %s (+1 GSC script: Kronos links 64 per match)" % live)
         elif os.path.isdir(live):
-            shutil.rmtree(live)
+            PK.out(live)
             print("parked: removed %s (staging copy kept)" % live)
-        try:
-            s = json.load(open(sp, encoding="utf-8"))
-        except (OSError, ValueError):
-            s = {"dvars": {}, "values": {}, "version": 1}
-        s.setdefault("values", {})
         s["values"]["run"] = 1 if cmd == "on" else 0
         s["values"][key + "_run"] = 1 if cmd == "on" else 0
-        os.makedirs(os.path.dirname(sp), exist_ok=True)
-        with open(sp, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(s, f, indent=4)
+        PK.save(sp, s)
     inst = os.path.isdir(live)
     print("%s visible walls: %s" % (key, "installed in mods" if inst else "parked in staging" if os.path.isdir(stage)
                                     else "not built"))

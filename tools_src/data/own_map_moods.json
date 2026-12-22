@@ -1,0 +1,51 @@
+{
+ "about": "12-06 LIGHTING OVERHAUL. Owner: 'a mix of both BO1 and BO3, like in the middle'. Per own map BO7 sun colour + intensity (setsuncolorandintensity, proven builtin: data/map_moods.json settings.sun). Values are the halfway point between a BO1-style look (greyer, flatter) and the BO3 Chronicles look (Kino warm tungsten #FFB870, Nacht cool moonlight #9BB8D3). Intensity unverified until seen live. Read by tools/bo3_own_map_script.py mood_lines (step script); engine bw_x_mood applies it; dvar bw_mood_off 1 skips it.",
+ "zm_theater": {
+  "sun": [
+   1.0,
+   0.84,
+   0.66
+  ],
+  "intensity": 0.07,
+  "blend": "BO1/BO3 middle",
+  "bo3": [
+   1.0,
+   0.72,
+   0.44
+  ],
+  "bo1": [
+   0.92,
+   0.92,
+   0.86
+  ]
+ },
+ "zm_prototype": {
+  "sun": [
+   0.72,
+   0.77,
+   0.83
+  ],
+  "intensity": 0.055,
+  "blend": "BO1/BO3 middle",
+  "bo3": [
+   0.61,
+   0.72,
+   0.83
+  ],
+  "bo1": [
+   0.84,
+   0.82,
+   0.78
+  ]
+ },
+ "zm_factory": {
+  "sun": [
+   0.42,
+   0.52,
+   0.72
+  ],
+  "intensity": 0.09,
+  "blend": "night (BO3 The Giant)",
+  "note": "BO3 The Giant is a night map. Until 12-13 the Giant had no entry at all, so level.bw_m_sun was undefined, bw_x_mood() took its 'none' branch and the host's daylight was used - the map played far too bright."
+ }
+}

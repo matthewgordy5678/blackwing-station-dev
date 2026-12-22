@@ -15,7 +15,6 @@ area (existing good ones kept). Writes a COPY (default data\maps\<key>_coop.json
   py -3.12 tools\map_coop_check.py data\maps\imp_kino_lf_v2.json [--players 4] [--fix] [--write] [--out x.json]
 """
 import argparse
-import copy
 import math
 import os
 import sys
@@ -38,10 +37,7 @@ DOOR_MIN, DOOR_MAX = 250, 5000
 FIRST_DOOR_MAX = 1500   # a door you need to leave the start area should be cheap
 
 
-def _load(project):
-    if isinstance(project, str):
-        return os.path.abspath(project), M.load_project(project)
-    return None, copy.deepcopy(project)
+_load = M.load_project_or_copy
 
 
 def _mi():

@@ -267,7 +267,7 @@ class Converter(unittest.TestCase):
     def tools(self):
         import bw_paths
         me = os.path.join(bw_paths.workbench(), 'tools', 'bw_armory_core.py')
-        if not os.path.isfile(me) or not os.path.isfile(os.path.join(os.path.dirname(me), 'own_weapon.py')):
+        if not os.path.isfile(me) or any(not os.path.isfile(os.path.join(os.path.dirname(me), n)) for n in ('own_weapon.py', 'custom_ff_core.py')):
             self.skipTest('needs the whole tools folder')
 
     def test_says_what_is_missing(self):

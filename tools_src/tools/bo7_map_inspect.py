@@ -14,6 +14,7 @@ Formats: docs\BO7_NEW_MAP_RESEARCH.md"""
 import argparse
 import collections
 import json
+import math
 import os
 import re
 import shutil
@@ -142,6 +143,7 @@ class Walker:
         if name not in self.T:
             raise ZoneError('no table ' + name)
         lines, out, d, i = self.T[name], ['def F(P,ix):', ' B=P[-1]'], 1, 0
+        ifs = []                                        # 426c: [is ptr-IF, had ELSE] per open IF
         for i, ln in enumerate(lines):
             op, _, a = ln.partition('|')
             x = None
@@ -149,14 +151,23 @@ class Walker:
                 m = re.match(r'u64@(%*-?(?:0x)?[0-9a-f]+) != 0$', a)
                 if m and i + 1 < len(lines) and lines[i + 1] == 'IF|(u64@%s >> 63) != 0' % m.group(1):
                     out.append(' ' * d + 'if W.ptr(%s):' % _expr('u64@' + m.group(1)))
+                    ifs.append([True, False])
                 else:
                     out.append(' ' * d + 'if %s:' % _expr(a))
+                    ifs.append([False, False])
                 d += 1
                 x = 'pass'
             elif op == 'ELSE':
+                if ifs and ifs[-1][0] and not ifs[-1][1]:
+                    out.append(' ' * d + 'W.pend()')
+                    ifs[-1][1] = True
                 out.append(' ' * (d - 1) + 'else:')
                 x = 'pass'
             elif op == 'ENDIF':
+                if ifs:
+                    f_ = ifs.pop()
+                    if f_[0] and not f_[1]:
+                        out.append(' ' * d + 'W.pend()')
                 d -= 1
             elif op == 'READ':
                 x = 'W.read(%s)' % _expr(a)
@@ -178,6 +189,9 @@ class Walker:
         exec('\n'.join(out), self.g, ns)                # only our own generated lines; expressions passed _SAFE
         self.fn[name] = f = ns['F'] if len(out) > 2 else None
         return f
+
+    def pend(self):                                     # 426c: end of a followed pointer's block (no-op by default)
+        pass
 
     def _take(self, n):
         if n < 0 or self.c + n > len(self.b):
@@ -357,6 +371,74 @@ def decode_entities(b, h):
             val = 'token_%08x' % t
         out[-1][KEYS.get(keys[k], '%016x' % keys[k])] = val
     return out
+
+
+def encode_entities(entities):
+    """Encode the observed map_game_objects entity token block (not the enclosing asset).
+
+    Supported values are UTF-8 strings and three-component positions. This is the inverse of
+    ``decode_entities`` for fields represented by its local BO7 key table. Unknown field names
+    must be supplied as their 16-digit key hash. No pointer/fixup or map_ents wrapper is emitted.
+    """
+    if not isinstance(entities, (list, tuple)):
+        raise ZoneError('entities must be a list')
+    reverse_keys = {name: key for key, name in KEYS.items()}
+    keys, key_index = [], {}
+    tokens, vec3, strings = [], [], bytearray()
+
+    def key_id(name):
+        if not isinstance(name, str) or not name:
+            raise ZoneError('entity keys must be non-empty strings')
+        if name in reverse_keys:
+            return reverse_keys[name]
+        if re.fullmatch(r'[0-9a-fA-F]{16}', name):
+            return int(name, 16)
+        raise ZoneError('unknown entity key; provide its 16-digit hash: ' + name)
+
+    for ei, entity in enumerate(entities):
+        if not isinstance(entity, dict):
+            raise ZoneError('entity[%d] must be an object' % ei)
+        tokens.append(5 << 29)
+        for name, value in entity.items():
+            kid = key_id(name)
+            if kid not in key_index:
+                if len(keys) >= 256:
+                    raise ZoneError('entity key table exceeds token key index capacity (256)')
+                key_index[kid] = len(keys)
+                keys.append(kid)
+            ki = key_index[kid]
+            if isinstance(value, str):
+                vb = value.encode('utf-8')
+                if b'\0' in vb:
+                    raise ZoneError('entity strings may not contain NUL')
+                vi = len(strings)
+                if vi > 0x1FFFFF:
+                    raise ZoneError('entity text offset exceeds observed token capacity')
+                strings.extend(vb + b'\0')
+                kind = 0
+            elif isinstance(value, (list, tuple)) and len(value) == 3:
+                try:
+                    coords = tuple(float(v) for v in value)
+                except (TypeError, ValueError, OverflowError):
+                    raise ZoneError('entity vec3 values must be finite numbers')
+                if not all(math.isfinite(v) for v in coords):
+                    raise ZoneError('entity vec3 values must be finite numbers')
+                vi = len(vec3)
+                vec3.append(coords)
+                kind = 2
+            else:
+                raise ZoneError('entity values must be strings or three-component vectors')
+            if ki > 0xFF or vi > 0x1FFFFF:
+                raise ZoneError('entity token field index exceeds observed token capacity')
+            tokens.append((kind << 29) | (ki << 21) | vi)
+
+    if any(v > 0xFFFFFFFF for v in (len(tokens), len(keys), len(vec3), len(strings))):
+        raise ZoneError('entity block count exceeds u32 capacity')
+    head = struct.pack('<5I', len(tokens), len(keys), 0, len(vec3), len(strings)).ljust(0x60, b'\0')
+    packed = struct.pack('<%dI' % len(tokens), *tokens) if tokens else b''
+    packed += struct.pack('<%dQ' % len(keys), *keys) if keys else b''
+    packed += struct.pack('<%df' % (3 * len(vec3)), *(v for xyz in vec3 for v in xyz)) if vec3 else b''
+    return head + packed + strings
 
 
 def tile_groups(zone):

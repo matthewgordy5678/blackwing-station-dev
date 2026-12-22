@@ -786,6 +786,19 @@ def compile_model_package(
 
     # Validate/profile the source before creating or modifying an output package.
     geometry_budget = _geometry_budget_report(model_p, lod_profile, lod0_triangle_budget)
+    if (not str(asset_name).strip() or str(asset_name) in (".", "..")
+            or any(ch in str(asset_name) for ch in '/\\:')):
+        raise ValueError("asset_name must be a single filename component")
+    texture_paths = [Path(t).resolve() for t in (textures or [])]
+    for tp in texture_paths:
+        if not tp.is_file():
+            raise FileNotFoundError(f"Texture file not found: {tp}")
+    # Package paths use the basename and asset ids use the stem, so either
+    # collision would silently overwrite a texture / duplicate an id.
+    for label, keys in (("basename", [p.name.casefold() for p in texture_paths]),
+                        ("stem", [p.stem.casefold() for p in texture_paths])):
+        if len(keys) != len(set(keys)):
+            raise ValueError(f"Duplicate texture {label} would collide in the package")
 
     out = Path(out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -800,15 +813,12 @@ def compile_model_package(
 
     assets_spec: list[dict] = []
     tex_ids: list[str] = []
-    for t in (textures or []):
-        tp = Path(t).resolve()
-        if not tp.is_file():
-            raise FileNotFoundError(f"Texture file not found: {tp}")
+    for tp in texture_paths:
         rel_tex = f"textures/{tp.name}"
         shutil.copy2(tp, out / rel_tex)
-        tid = f"tex:{asset_name}:{tp.stem}"
-        tex_ids.append(tid)
-        assets_spec.append({"id": tid, "kind": "texture", "files": [rel_tex], "dependencies": []})
+        tex_id = f"tex:{asset_name}:{tp.stem}"
+        tex_ids.append(tex_id)
+        assets_spec.append({"id": tex_id, "kind": "texture", "files": [rel_tex], "dependencies": []})
 
     mat_deps = list(tex_ids)
     mat_files: list[str] = []

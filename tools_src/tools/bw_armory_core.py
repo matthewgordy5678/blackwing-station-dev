@@ -346,7 +346,8 @@ class Armory:
     def _start(self, what, names):
         self.game.ready()
         self.game.closed()
-        i = time.strftime('%Y%m%d_%H%M%S_') + uuid.uuid4().hex[:4]
+        os.makedirs(self.keep, exist_ok=True)
+        i = K.new_id(self.keep)
         box = os.path.join(self.keep, i)
         os.makedirs(box)
         return box, {'format': 'blackwing_armory/1', 'id': i, 'when': time.strftime('%Y-%m-%d %H:%M:%S'), 'what': what, 'guns': names, 'state': 'started', 'did': []}

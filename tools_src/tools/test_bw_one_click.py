@@ -1,0 +1,848 @@
+"""Tests of the one-click map tool. No game, no linker, no compiler: a small made-up Kronos folder in a temp place.
+Run: py -3.12 -B tools\\test_bw_one_click.py     (temp folders are left where BW_TEST_TMP says, default F:\\bw_p0_run\\oneclick_tests)"""
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+TOOLS = os.environ.get('BW_TOOLS') or (HERE if os.path.isfile(os.path.join(HERE, 'own_map_rows.py')) else r'C:\BO7 Kronos\blackwing_bo7_prototype\tools')
+sys.path.insert(1, TOOLS)
+from map_port import convert, env, gate, gsc, install as I, lookalike as L, menu, pipeline, zones as Z  # noqa: E402
+
+TMP = os.environ.get('BW_TEST_TMP') or r'F:\bw_p0_run\oneclick_tests'
+SCRIPT = '''// head
+bw_kia_init()
+{
+    level.bw_kia_z = int("0");
+    waitframe();
+    level.bw_cfg = strtok("a b", " ");
+}
+
+bw_kib_door(name, cost, plane, x, y, z, width, pts)
+{
+}
+
+bw_kib_wallfrag(wn, x, y, z, a, cost)
+{
+}
+
+bw_a_look(name, at, see)
+{
+}
+
+bw_a_pt(s)
+{
+}
+
+bw_sc_probe()
+{
+    level.bw_sc_p = "bw_own_" + level.bw_own;
+    level.bw_sc_l = [];
+}
+
+bw_sc_run()
+{
+    if (level.bw_own != "zm_theater" && level.bw_own != "zm_prototype")
+    {
+        return 1;
+    }
+}
+
+bw_m_is(n)
+{
+    return n == "zm_theater";
+}
+
+bw_m_set()
+{
+    if (level.bw_own == "zm_theater")
+    {
+        bw_m3_set();
+    }
+}
+
+bw_m_load()
+{
+}
+
+bw_m_looks()
+{
+}
+
+bw_m_build()
+{
+}
+
+bw_m3_set()
+{
+    level.bw_m_tiles = "bw_own_theater_coll2d";
+}
+'''
+DATA = '''bw_m0_set()
+{
+    level.bw_kib_o = (100, level.bw_kia_z - 50, 4500);
+    level.bw_m_start = (1, 2, 14);
+    level.bw_m_c = (10, level.bw_kia_z - 5, 4);
+}
+
+bw_m0_load()
+{
+    bw_a_pt("0,0,0,1|10,0,0,0");
+}
+
+bw_m0_looks()
+{
+    bw_a_look("bw_own_test_00_01", (1, 2, 3), 100);
+}
+
+bw_m0_build()
+{
+    bw_kib_door("d1", 750, level.bw_kia_z, 1, 2, 3, 96, "1");
+}
+'''
+RECIPE = {'map': 'zm_test', 'start': [0, 0, 0], 'start_floor': 4, 'floor_box': [0] * 6,
+          'bw_script': {'starts': [[1, 2, 0], [5, 6, 0]], 'start_yaw': 90, 'wallfrag_rows': [{'pos': [1, 2, 3], 'yaw': 90, 'cost': 250}], 'wallfrag_arity': 4}}
+MENU = '''  local SR_CUSTOM = {
+    { key = "sr_a", title = "A" },
+  }
+  -- OWN MAPS BEGIN (x)
+  local OWN = {
+    { slot = 0, key = "own_zm_theater", own = "zm_theater", title = "Kino",
+      game = "BO1", map = "zm_sat_firefly",
+      desc = "x" },
+  }
+  -- OWN MAPS END
+  local x = { cursed_base = 1000002300, cursed_surv_base = 1000002320 }
+  -- { cursed_base = 1000002306 } an old row, switched off
+  local ext_base = (1 == 1) and 1000002306 or 1000002326
+'''
+
+
+def new(name):
+    os.makedirs(TMP, exist_ok=True)
+    return tempfile.mkdtemp(prefix=name + '_', dir=TMP)
+
+
+class Script(unittest.TestCase):
+    def make(self):
+        return gsc.map_text('zm_test', 4, DATA, RECIPE, 'bw_own_test_coll', [497, 498], 6)
+
+    def test_in_and_out_is_the_same(self):
+        t = gsc.insert(SCRIPT, 'zm_test', self.make())
+        self.assertEqual(gsc.maps_in(t), {'zm_theater': 3, 'zm_test': 4})
+        self.assertEqual(gsc.placed_by_us(t), ['zm_test'])
+        self.assertEqual(gsc.remove(t, 'zm_test'), SCRIPT)
+        self.assertEqual(gsc.lint(t, SCRIPT), [])
+
+    def test_map_another_tool_put_in(self):
+        """own_map_merge.py leaves a remark behind its line (Station, 12-22): the script is still read, and ours goes in and out"""
+        line = 'if (level.bw_own == "zm_theater")\n    {\n        bw_m3_set();'
+        t = SCRIPT.replace(line, line.replace(')\n', ')   // own_map_merge zm_theater\n', 1))
+        self.assertNotEqual(t, SCRIPT)
+        self.assertEqual(gsc.maps_in(t), {'zm_theater': 3})
+        self.assertEqual(gsc.remove(gsc.insert(t, 'zm_test', self.make()), 'zm_test'), t)
+
+    def test_two_maps(self):
+        a = gsc.insert(SCRIPT, 'zm_test', self.make())
+        b = gsc.insert(a, 'zm_two', gsc.map_text('zm_two', 5, DATA, {}, 'bw_own_two_coll', [497], 6))
+        self.assertEqual(gsc.remove(gsc.remove(b, 'zm_test'), 'zm_two'), SCRIPT)
+
+    def test_repairs(self):
+        t = self.make()
+        self.assertIn('= (5, 6, 14);', t)                                      # 14 above the floor, not in it
+        self.assertIn('bw_kib_wallfrag("sat_frag_grenade_zm", 1, 2, 3, 90, 250);', t)
+        self.assertIn('level.bw_m_tcut = strtok("8192 -8192 24576 0", " ");', t)
+        self.assertEqual(gsc.exact_arity(t, SCRIPT), [])
+
+    def test_refuses(self):
+        t = gsc.insert(SCRIPT, 'zm_test', self.make())
+        for f in (lambda: gsc.insert(t, 'zm_test', self.make()), lambda: gsc.remove(SCRIPT, 'zm_theater'), lambda: gsc.tcut([497, 530]),
+                  lambda: gsc.insert(SCRIPT, '../x', self.make()), lambda: gsc.functions('a()\n{\n}\n\na()\n{\n}\n'),
+                  lambda: gsc.remove(t.replace('bw_m4_load();\n    }\n', 'bw_m4_load();\n        x();\n    }\n'), 'zm_test')):
+            self.assertRaises(env.Stop, f)
+
+    def test_lint(self):
+        bad = gsc.lint(SCRIPT + '\nx()\n{\n    nothing_like_it();\n    bw_a_pt(1, 2);\n    y = "%s";\n}\n' % ('a' * 256), SCRIPT)
+        self.assertEqual(len(bad), 3, bad)
+        self.assertEqual(gsc.lint(SCRIPT + '\nx()\n{\n    // nothing_like_it();\n    y = "gone(1)";\n    waitframe();\n}\n', SCRIPT), [])
+
+    def test_zero(self):
+        t, rows = gsc.no_zero('a = 0; // 0 stays\nb = "0 0"; c = x0 + 10 + 0.5 + y[0];\n#using 0;\nd = (0, 1.0, -0);\n/* 0 */\n')
+        self.assertEqual(t, 'a = level.bw_kia_z; // 0 stays\nb = "0 0"; c = x0 + 10 + 0.5 + y[level.bw_kia_z];\n#using 0;\nd = (level.bw_kia_z, 1.0, level.bw_kia_z);\n/* 0 */\n')
+        self.assertEqual([r[0] for r in rows], [1, 2, 4])
+
+    def test_doors(self):
+        self.assertEqual(gsc.spots(DATA), (2, [], []))
+        self.assertTrue(gsc.spots(DATA.replace('96, "1"', '96, "7"'))[1])
+        self.assertEqual(gsc.spots(DATA.replace('96, "1"', '96, ""'))[1:], ([], ['d1']))
+        rows = gate.lines(SCRIPT, DATA.replace('96, "1"', '96, ""'))
+        self.assertTrue(gate.passed(rows))
+        self.assertFalse(all(r['ok'] for r in rows))
+
+
+class Menu(unittest.TestCase):
+    def test_row(self):
+        for eol in ('\n', '\r\n'):
+            m = MENU.replace('\n', eol)
+            a = menu.add_row(m, 'zm_test', 'A "test"', 'BO1', TOOLS)
+            self.assertEqual(menu.rows(a, TOOLS), {'zm_theater': 0, 'zm_test': 1})
+            self.assertEqual(menu.drop_row(a, 'zm_test', TOOLS), m)
+            self.assertEqual(a.count('\n'), a.count(eol))
+            self.assertEqual(menu.add_row(a, 'zm_test', 'x', 'BO1', TOOLS), a)
+
+    def test_cursed_numbers(self):
+        self.assertEqual(menu.cursed_clash(MENU, TOOLS), (2, 7, []))            # fixed rows at 2320: room for seven
+        self.assertEqual(menu.cursed_clash(MENU, TOOLS, 5), (7, 7, []))
+        self.assertTrue(menu.cursed_clash(MENU, TOOLS, 6)[2])
+        self.assertRaises(env.Stop, menu.add_row, MENU.replace('2320', '2310'), 'zm_test', 'T', 'BO1', TOOLS)
+
+    def test_switches_keep_the_style(self):
+        for eol, end in (('\n', '\n'), ('\r\n', '\r\n'), ('\n', '')):
+            s = json.dumps({'enabled': {'a': True, 'b': False}}, indent=4).replace('\n', eol) + end
+            self.assertEqual(menu.switch(s, {}), s)
+            self.assertEqual(menu.switch(menu.switch(s, {'b': True}), {'b': False}), s)
+
+
+class Room(unittest.TestCase):
+    P = staticmethod(lambda n, pts=10, off=(): {'folder': 'p%d' % n, 'points': pts, 'bytes': 1, 'tiles_off': list(off), 'counted': True})
+
+    def test_limits(self):
+        self.assertEqual(Z.room([self.P(i) for i in range(14)])['bad'], [])
+        self.assertTrue(Z.room([self.P(i) for i in range(15)])['warn'])
+        self.assertTrue(Z.room([self.P(i) for i in range(24)])['bad'])
+        self.assertTrue(Z.room([self.P(1, 8_200_000)])['warn'])                 # between what worked and what did not
+        self.assertEqual(Z.room([self.P(1, 8_200_000)])['bad'], [])
+        self.assertTrue(Z.room([self.P(1, 8_580_000)])['bad'])
+        self.assertTrue(Z.room([self.P(1, off='a'), self.P(2, off='a')])['bad'])
+
+
+class Tour(unittest.TestCase):
+    def test_finds_what_is_wrong(self):
+        r = {'start': [0, 0, 0], 'start_floor': 0, 'doors': [{'id': 'd', 'at': [[50, 0, 30]], 'openings': [{'along': 'x', 'pos': [0, 50], 'z': 0}]}],
+             'props': [{'kind': 'window', 'pos': [0, 100, 0], 'floor': 0}, {'kind': 'window', 'pos': [5000, 0, 0], 'floor': 0}, {'kind': 'perk', 'pos': [0, 0, 0], 'floor': None}]}
+        s = {'points': [[0, 0, 0], [0, 100, 0], [900, 0, 0]], 'links': [[1], [0], []]}
+        rows, n = gate.tour(r, s)
+        self.assertFalse(gate.passed(rows))                                     # one walk point of three can not be reached
+        self.assertEqual(n['reached'], 2)
+        self.assertEqual(len(n['out_of_reach']), 2)
+        self.assertEqual(n['one_sided_doors'], [])
+        s['links'][0].append(2)
+        self.assertTrue(gate.passed(gate.tour(r, s)[0]))
+        self.assertFalse(gate.passed(gate.tour(r, {})[0]))
+
+    def test_frame(self):
+        t = gsc.map_text('zm_test', 4, DATA, {}, None)
+        self.assertTrue(gate.passed(gate.frame(t, [90, -45, 4496])))
+        self.assertFalse(gate.passed(gate.frame(t, [90, -45, 4400])))
+        self.assertFalse(gate.passed(gate.frame(t, None)))
+        self.assertFalse(gate.passed([]))
+        t = t.replace('(100, ', '(level.bw_x_dx + 20, ').replace('    level.bw_kib_o', '    level.bw_x_dy = 80;\n    level.bw_x_dx = level.bw_x_dy;\n    level.bw_kib_o')
+        self.assertEqual(gate.vec(t, 'bw_kib_o'), [100, -50, 4500])
+        self.assertIsNone(gate.vec(t.replace('bw_x_dy = 80', 'bw_x_dy = f()'), 'bw_kib_o'))
+
+    MAP = '''bw_m7_set()
+{
+    level.bw_kib_o = (100, level.bw_kia_z, 4500);
+    level.bw_m_start = (level.bw_kia_z, level.bw_kia_z, 14);
+}
+
+bw_m7_pts1()
+{
+    bw_a_pt("2000,0,0,1,3|3000,0,0,2");
+}
+
+bw_m7_pts0()
+{
+    bw_a_pt("0,0,0,1|1000,0,0,0,2");
+}
+
+bw_m7_build()
+{
+    bw_kib_door("d1", 750, level.bw_kia_z, 100, level.bw_kia_z, 3, 96, "1");
+    bw_kib_door("d2", 0, level.bw_kia_z, 1900, level.bw_kia_z, 3, 96, "3");
+    level.bw_kib_e.bw_kib_el = 1;
+}
+'''
+
+    def test_walk_door_by_door(self):
+        E = env.Env(tools=TOOLS)
+        rows, n = gate.walk(E, self.MAP)
+        self.assertTrue(all(r['ok'] for r in rows), rows)
+        self.assertEqual((n['bought'], n['reached'], n['points']), (['d1', 'd2'], 4, 4))          # the second table comes first in the file
+        rows, n = gate.walk(E, self.MAP.replace('_z, 100, ', '_z, 900, '))       # the first door stands where nobody can get to it
+        self.assertEqual((n['never'], n['reached']), (['d1', 'd2'], 1))
+        self.assertFalse(gate.passed(rows))
+        rows, n = gate.walk(E, self.MAP.replace('    level.bw_kib_e.bw_kib_el = 1;\n', ''))
+        self.assertIn('d2', next(r['text'] for r in rows if 'price' in r['text']))
+
+    def test_standing_needs_a_floor_file(self):
+        rows, _n = gate.stands(env.Env(tools=TOOLS), self.MAP, r'F:\nothing\mod.ff', .98)
+        self.assertFalse(gate.passed(rows))
+
+    def test_starts_elsewhere_are_left_out(self):
+        r = {'start': [0, 0, 91], 'start_floor': 60, 'floor_box': [0] * 6, 'starts': [[0, 0, 91], [50, 0, 91], [60, 0, 264], [5000, 0, 91]],
+             'bw_script': {'starts': [[0, 0, 0], [50, 0, 0], [60, 0, 0], [5000, 0, 0]]}}
+        self.assertEqual(gsc.lift_starts(r)['starts'], [[0, 0, 14], [50, 0, 14]])
+
+
+class Kronos(unittest.TestCase):
+    """install and undo on a made-up game folder"""
+
+    def setUp(self):
+        self.d = new('game')
+        self.busy = []
+        self.E = env.Env(game=self.d, work=os.path.join(self.d, 'work'), tools=TOOLS, receipts=os.path.join(self.d, 'receipts'), busy=lambda: self.busy)
+        env.write(self.E.script, SCRIPT)
+        env.write(self.E.gscc, 'compiled old')
+        env.write(self.E.menu, MENU)
+        env.write(self.E.mods_json, json.dumps({'enabled': {'blackwing_menu': True, 'bw_own_old_00': True}}, indent=4) + '\n')
+        self.zone = os.path.join(self.d, 'built', 'bw_own_test_00')
+        env.write(os.path.join(self.zone, 'mod.ff'), 'zone')
+        env.write(os.path.join(self.zone, 'mod.json'), '{}')
+        env.write(os.path.join(self.d, 'new.gscc'), 'compiled new')
+        self.new = gsc.insert(SCRIPT, 'zm_test', gsc.map_text('zm_test', 4, DATA, {}, None))
+        self.pack = os.path.join(self.d, 'package')
+        self.ok = [{'group': 'x', 'ok': True, 'must': True, 'text': 'fine'}]
+        self.make(self.pack, self.ok)
+        self.before = self.state()
+
+    def make(self, where, checks):
+        I.make(self.E, 'zm_test', 'Test', where, {I.SCRIPT: self.new, I.MENU: menu.add_row(MENU, 'zm_test', 'Test', 'BO1', TOOLS)},
+               {'bw_own_test_00': self.zone}, {}, {'bw_own_test_00': True, 'bw_own_old_00': False}, checks, os.path.join(self.d, 'new.gscc'))
+
+    def state(self):
+        out = {}
+        for dp, _dn, fn in os.walk(self.E.kronos):
+            for f in fn:
+                p = os.path.join(dp, f)
+                out[os.path.relpath(p, self.E.kronos)] = env.sha(p)
+        return out
+
+    def put(self, yes=True):
+        return I.install(self.E, self.pack, lambda q: yes, lambda *a: None)
+
+    def out(self, yes=True):
+        return I.undo(self.E, 'zm_test', lambda q: yes, lambda *a: None)
+
+    def test_compiled_script_without_a_name(self):
+        """BO7 links nothing after such a file: say so and change nothing. Undo stays possible."""
+        blind = bytes([26]) + b'GSC' + bytes([13, 10]) + bytes(10) + b'rest'
+        self.assertEqual(I.script_fault(self.E), '')
+        self.put()
+        good = env.sha(self.E.gscc)
+        with open(self.E.gscc, 'r+b') as f:
+            keep = f.read()
+            f.seek(0)
+            f.write(blind)
+            f.truncate()
+        t = os.path.getmtime(self.E.script) + 2
+        os.utime(self.E.gscc, (t, t))
+        now = self.state()
+        self.assertIn('without its name', I.script_fault(self.E))
+        for go in (self.put, lambda: I.choose(self.E, 'zm_test', ['bw_own_test_00'], lambda q: True, lambda *a: None)):
+            with self.assertRaises(env.Stop):
+                go()
+        self.assertEqual(self.state(), now)
+        os.utime(self.E.gscc, (t - 9, t - 9))                                   # older than the script: Kronos compiles it again
+        self.assertEqual(I.script_fault(self.E), '')
+        os.utime(self.E.gscc, (t, t))
+        with open(self.E.gscc, 'r+b') as f:
+            f.write(blind[:8] + bytes([1]) * 8)
+        self.assertEqual(I.script_fault(self.E), '')
+        with open(self.E.gscc, 'wb') as f:
+            f.write(keep)
+        self.assertEqual(env.sha(self.E.gscc), good)
+        self.out()
+
+    def test_in_and_out(self):
+        r = self.put()
+        self.assertEqual(r['state'], 'installed')
+        self.assertEqual(env.read(self.E.script), self.new)
+        self.assertGreater(os.path.getmtime(self.E.gscc), os.path.getmtime(self.E.script))
+        self.assertEqual(json.loads(env.read(self.E.mods_json))['enabled'], {'blackwing_menu': True, 'bw_own_old_00': False, 'bw_own_test_00': True})
+        self.assertIsNone(self.put())                                           # a second time: nothing to do
+        self.out()
+        now = self.state()
+        for k, v in self.before.items():
+            if k != 'mods.json':
+                self.assertEqual(now[k], v, k)
+        self.assertEqual(json.loads(env.read(self.E.mods_json))['enabled'], {'blackwing_menu': True, 'bw_own_old_00': True, 'bw_own_test_00': False})
+        self.assertTrue(os.path.isfile(os.path.join(self.E.mods, 'bw_own_test_00', 'mod.ff')))    # never deleted, only off
+        self.assertRaises(env.Stop, self.out)
+
+    def test_only_with_a_yes(self):
+        for answer in (False, None, 'yes'):
+            self.assertRaises(env.Stop, self.put, answer)
+            self.assertEqual(self.state(), self.before)
+        self.put()
+        a = self.state()
+        self.assertRaises(env.Stop, self.out, False)
+        self.assertEqual(self.state(), a)
+
+    def test_not_while_the_game_runs(self):
+        self.busy = ['Black Ops 7']
+        self.assertRaises(env.Stop, self.put)
+        self.assertEqual(self.state(), self.before)
+
+    def test_somebody_else_changed_the_script(self):
+        env.write(self.E.script, SCRIPT + '// new work\n')
+        b = self.state()
+        self.assertRaises(env.Stop, self.put)
+        self.assertEqual(self.state(), b)
+
+    def test_undo_keeps_later_work(self):
+        self.put()
+        env.write(self.E.script, env.read(self.E.script).replace('// head', '// head 2'))
+        self.out()
+        self.assertEqual(env.read(self.E.script), SCRIPT.replace('// head', '// head 2'))
+        self.assertFalse(os.path.isfile(self.E.gscc))                           # compiled file of a script that is gone: moved away, Kronos makes it new
+
+    def test_damaged_or_failed_package(self):
+        env.write(os.path.join(self.pack, 'mods', *I.MENU.split('/')), 'broken')
+        self.assertRaises(env.Stop, self.put)
+        p2 = os.path.join(self.d, 'package2')
+        self.make(p2, [{'group': 'x', 'ok': False, 'must': True, 'text': 'no'}])
+        self.assertRaises(env.Stop, I.install, self.E, p2, lambda q: True)
+        p3 = os.path.join(self.d, 'package3')
+        self.make(p3, [])
+        self.assertRaises(env.Stop, I.install, self.E, p3, lambda q: True)
+        self.assertEqual(self.state(), self.before)
+
+    def test_goes_back_when_it_fails_half_way(self):
+        put, n = I._put, []
+
+        def broken(src, dst):
+            n.append(dst)
+            put(src, dst)
+            if len(n) == 3:
+                raise OSError('disk full')
+        I._put = broken
+        try:
+            self.assertRaises(env.Stop, self.put)
+        finally:
+            I._put = put
+        now = self.state()
+        self.assertEqual({k: now.get(k) for k in self.before}, self.before)
+        self.assertEqual(I.receipts(self.E)[0]['state'], 'went back')
+
+    def test_path_outside(self):
+        for rel in ('../mods.json', 'C:/Windows/x', 'F:/x', '/x', 'a//b', 'a\\..\\..\\b', 'a/./b', ''):
+            self.assertRaises(env.Stop, I._at, self.E.mods, rel)
+        self.assertTrue(I._at(self.E.mods, 'a/b.txt').startswith(self.E.mods))
+
+    def test_the_second_name_of_a_zone_file_stays_the_same_file(self):
+        z = os.path.join(self.E.mods, 'bw_own_test_00', 'mod.ff')
+        env.write(z, 'old zone, longer than the new one')
+        k = os.path.join(self.d, 'cod25', 'kmod_bw_own_test_00.ff')
+        os.link(z, k)
+        p = os.path.join(self.d, 'package4')
+        self.make(p, self.ok)
+        I.install(self.E, p, lambda q: True, lambda *a: None)
+        self.assertEqual(env.read(k), 'zone')
+        self.assertEqual(env.read(os.path.join(self.zone, 'mod.ff')), 'zone')
+        self.out()
+        self.assertEqual(env.read(k), 'old zone, longer than the new one')
+        self.assertEqual(env.read(os.path.join(self.zone, 'mod.ff')), 'zone')   # the built file is never changed
+
+
+class LookAlike(Kronos):
+    """a map made of BO7 props: one script mod and two switch files, over the same install and undo"""
+    SHARED = {'dvars': {}, 'values': {'imp_old_run': 1, 'imp_test_run': 0, 'spots': ' 1 2;'}, 'version': 1}
+
+    def setUp(self):
+        super().setUp()
+        self.shared = os.path.join(self.E.kronos, 'geo_imp_cfg', 'settings.json')
+        env.write(self.shared, json.dumps(self.SHARED, indent=4))
+        env.write(os.path.join(self.E.kronos, 'geo_imp_old_cfg', 'settings.json'), json.dumps({'dvars': {}, 'values': {'run': 1}, 'version': 1}, indent=4))
+        self.lookfile = os.path.join(self.E.kronos, 'geo_look_cfg', 'settings.json')
+        env.write(self.lookfile, json.dumps({'dvars': {}, 'values': {'run': 0, 'old_run': 1, 'room_run': 1}, 'version': 1}, indent=4))
+        env.write(os.path.join(self.E.mods, 'blackwing_lookalike_room', 'scripts', 'a.gsc'), 'if (getdvar(@"bw_startroom_key", "") == "x")')
+        env.write(os.path.join(self.E.mods, 'blackwing_lookalike_old', 'scripts', 'a.gsc'), 'x()')
+        env.write(os.path.join(self.E.mods, 'blackwing_import_old', 'scripts', 'a.gsc'), 'x()')
+        self.pack = os.path.join(self.d, 'package_look')
+        I.make(self.E, 'zm_test', 'Test', self.pack, {'blackwing_import_test/scripts/a.gsc': 'x()', 'blackwing_import_test/mod.json': '{}'}, {}, {},
+               {'blackwing_import_test': True}, self.ok, host='zm_sat_mantis', stores=L.stores(self.E, 'imp_test', 'test'))
+        self.before = self.state()
+
+    def values(self, rel='geo_imp_cfg/settings.json'):
+        return json.loads(env.read(os.path.join(self.E.kronos, *rel.split('/'))))['values']
+
+    def test_in_and_out(self):
+        self.put()
+        self.assertEqual(self.values(), {'imp_old_run': 0, 'imp_test_run': 1, 'imp_test_selftest': 0, 'spots': ' 1 2;'})
+        self.assertEqual(self.values('geo_imp_test_cfg/settings.json'), {'run': 1, 'selftest': 0})
+        self.assertEqual(self.values('geo_imp_old_cfg/settings.json'), {'run': 0})
+        self.assertEqual(self.values(L.LOOK), {'run': 1, 'old_run': 0, 'room_run': 1, 'test_run': 1})      # a Starting Room minds itself
+        self.assertEqual(L.others(self.E, ('blackwing_import_test', 'blackwing_lookalike_test')), ['blackwing_import_old', 'blackwing_lookalike_old'])
+        self.assertTrue(json.loads(env.read(self.E.mods_json))['enabled']['blackwing_import_test'])
+        self.assertIsNone(self.put())
+        self.out()
+        self.assertEqual(self.values(), {'imp_old_run': 1, 'imp_test_run': 0, 'imp_test_selftest': 0, 'spots': ' 1 2;'})
+        self.assertEqual(self.values('geo_imp_test_cfg/settings.json')['run'], 0)
+        self.assertEqual(self.values('geo_imp_old_cfg/settings.json'), {'run': 1})
+        self.assertEqual(self.values(L.LOOK), {'run': 0, 'old_run': 1, 'room_run': 1, 'test_run': 0})
+        self.assertFalse(json.loads(env.read(self.E.mods_json))['enabled']['blackwing_import_test'])
+
+    def test_undo_keeps_later_work(self):
+        self.put()
+        d = json.loads(env.read(self.shared))
+        d['values'].update(imp_old_run=2, spots=' 9 9;')
+        env.write(self.shared, json.dumps(d))
+        self.out()
+        self.assertEqual((self.values()['imp_old_run'], self.values()['spots'], self.values()['imp_test_run']), (2, ' 9 9;', 0))
+
+    def test_goes_back_when_it_fails_half_way(self):
+        w, n = I._set_values, []
+
+        def broken(E, rel, values):
+            n.append(rel)
+            if len(n) == 2:
+                raise OSError('disk full')
+            w(E, rel, values)
+        I._set_values = broken
+        try:
+            self.assertRaises(env.Stop, self.put)
+        finally:
+            I._set_values = w
+        self.assertEqual(self.values(), self.SHARED['values'])
+        self.assertEqual(self.state()['mods.json'], self.before['mods.json'])
+
+    def test_only_our_switch_files(self):
+        for rel in ('geo_imp_cfg/../../x.json', 'mods.json', 'geo_other_cfg/settings.json', 'geo_imp_A_cfg/settings.json'):
+            self.assertRaises(env.Stop, I._values, self.E, rel)
+        env.write(self.shared, '{broken')
+        self.assertRaises(env.Stop, self.put)
+        self.assertNotIn('blackwing_import_test', json.loads(env.read(self.E.mods_json))['enabled'])
+
+    def test_damaged_or_failed_package(self):
+        env.write(os.path.join(self.pack, 'mods', 'blackwing_import_test', 'mod.json'), 'broken')
+        self.assertRaises(env.Stop, self.put)
+        self.assertEqual(self.state(), self.before)
+
+    def test_memory(self):
+        env.write(os.path.join(self.E.mods, 'blackwing_menu', 'scripts', 'm.gscc'), 'x' * 1000)
+        n = gate.memory(self.E, {}, {})[1]
+        rows, m = gate.memory(self.E, {'blackwing_import_old': False}, {('blackwing_import_test', 'a.gsc'): 5000})
+        self.assertTrue(gate.passed(rows))
+        self.assertEqual(m['scripts'], n['scripts'])                            # one out, one in
+        self.assertGreater(m['bytes'], n['bytes'])
+        self.assertFalse(gate.passed(gate.memory(self.E, {}, {('blackwing_import_test', 'a.gsc'): 4 * 2 ** 20})[0]))
+        self.assertFalse(gate.passed(gate.memory(self.E, {}, {('m%d' % i, 'a.gsc'): 8 for i in range(64)})[0]))
+
+    def test_a_big_map_rests_the_real_maps(self):
+        """Tantive 12-22: 712,769 bytes of script, 317,576 free. The real maps come back with undo."""
+        own = I.OWN_MOD
+        env.write(self.E.gscc, 'x' * (1 << 20))
+        j = json.loads(env.read(self.E.mods_json))
+        j['enabled'][own] = True
+        env.write(self.E.mods_json, json.dumps(j, indent=4))
+        on = menu.switches(env.read(self.E.mods_json))['enabled']
+        base = {'blackwing_import_test': True}
+        small, big, huge = ({('blackwing_import_test', 'a.gsc'): n} for n in (5000, 4194304 - (1 << 19), 4 * 2 ** 20))
+        from unittest import mock
+        import gsc_pool_check as Q
+        with mock.patch.object(Q, 'compiled_size', lambda p, *a, **k: (1 << 20 if own in p else 100, 'gscc')):
+            self.assertEqual(L.fit(self.E, base, small, on, 'zm_sat_mantis')[2], base)
+            rows, _m, sw = L.fit(self.E, base, big, on, 'zm_sat_mantis')
+            self.assertTrue(gate.passed(rows))
+            self.assertEqual(sw, {'blackwing_import_test': True, own: False})
+            for sizes, host in ((huge, 'zm_sat_mantis'), (big, env.HOST)):       # hopeless, or the real maps' own host
+                rows, _m, sw = L.fit(self.E, base, sizes, on, host)
+                self.assertFalse(gate.passed(rows))
+                self.assertEqual(sw, base)
+        pack, asked = os.path.join(self.d, 'package_big'), []
+        I.make(self.E, 'zm_big', 'Big', pack, {'blackwing_import_test/scripts/a.gsc': 'x()'}, {}, {}, {'blackwing_import_test': True, own: False}, self.ok, host='zm_sat_mantis')
+        I.install(self.E, pack, lambda q: asked.append(q) or True, lambda *a: None)
+        self.assertIn('off: ' + own, asked[0])
+        self.assertIs(json.loads(env.read(self.E.mods_json))['enabled'][own], False)
+        with mock.patch.object(gate, 'memory', lambda *a: ([{'group': 'room', 'ok': False, 'must': True, 'text': 'full'}], {})):
+            self.assertRaises(env.Stop, I.choose, self.E, 'zm_old', ['bw_own_old_00'], lambda q: True, lambda *a: None)
+        self.assertIs(json.loads(env.read(self.E.mods_json))['enabled'][own], False)
+        I.undo(self.E, 'zm_big', lambda q: True, lambda *a: None)
+        self.assertIs(json.loads(env.read(self.E.mods_json))['enabled'][own], True)
+
+    test_somebody_else_changed_the_script = test_the_second_name_of_a_zone_file_stays_the_same_file = None
+
+    def test_walls(self):
+        data = 'a = "78x78x198|1 2 3";  // 10x10x10\nm clonebrushmodeltoscriptmodel(b);\n'
+        self.assertTrue(L.walls(data)[0])
+        bad = data + 'if (level.k_thin < 4 || level.k_thin > 24 || level.k_long < 24 || level.k_long > 200 || level.k_ht > 200) {}\nif (level.k_valid == 0) return;'
+        ok, words = L.walls(bad)
+        self.assertFalse(ok)
+        self.assertIn('78x78x198', words)
+        self.assertTrue(L.walls(bad.replace('78x78x198', '40x78x198'))[0])
+        self.assertFalse(L.walls('x()')[0])
+
+    def test_checks_and_dead_rooms(self):
+        lines = [('bad', "Rooms you can't reach (doors open): r9"), ('bad', 'Doorways: BLOCKED d1 by w2'), ('info', 'x'), ('ok', 'Spawns: 4 zombie'),
+                 ('bad', "Host navmesh under the rooms (surveyed part only): 2 rooms mostly on navmesh; mostly NO navmesh (zombies can't walk there): r1, r2; not surveyed: r3")]
+        rows = L.rules(lines)
+        self.assertEqual([(r['ok'], r['must']) for r in rows], [(False, True), (False, True), (True, False), (False, False)])
+        self.assertEqual(L.dead_rooms({'zombie_spawns': [{'room': 'r2'}, {'room': 'r5'}]}, lines), (['r2'], ['r1', 'r2']))
+
+
+class Rooms(unittest.TestCase):
+    """rooms that stand where an older cut of the map had them (Shangri-La 12-22)"""
+
+    def make(self, at, names=('bw_own_t_01_a',), rows=('bw_own_t_01_a',)):
+        w = new('rooms')
+        env.jwrite(convert.own(w, 'zm_t', 'recipe.json'), {'floor_box': [0, 0, 0, 200, 200, 10], 'start_floor': 5,
+                                                          'pieces': [{'folder': 'bw_own_t_01', 'box': [100, 100, 0, 300, 200, 50]}]})
+        o = os.path.join(w, 'out', 'bw_own_t_01')
+        env.jwrite(os.path.join(o, 'place.json'), [[n, at, 900] for n in rows])
+        env.jwrite(os.path.join(o, 'bw_models.json'), {'models': [{'name': n, 'radius': 900} for n in names]})
+        return w
+
+    def test_right(self):
+        self.assertEqual(convert.places('zm_t', self.make([100, 50, 0])), [])
+
+    def test_broken_rooms(self):
+        def build(points, tris, radius):
+            w = self.make([100, 50, 0])
+            env.jwrite(convert.own(w, 'zm_t', 'recipe.json'), {'box': [0, 0, 0, 4000, 4000, 100], 'floor_box': [0, 0, 0, 200, 200, 10], 'start_floor': 5, 'pieces': [
+                {'folder': 'bw_own_t_01', 'box': [3000, 0, 0, 4000, 1000, 100], 'tris': 1000, 'in_map': 5000}]})
+            env.jwrite(convert.own(w, 'zm_t', 'solid.json'), {'points': points})
+            env.jwrite(os.path.join(w, 'out', 'bw_own_t_01', 'bw_models.json'), {'models': [{'name': 'bw_own_t_01_a', 'radius': radius, 'tris': tris}]})
+            return convert.room_faults('zm_t', w)
+        good = [[3500, 500, 50]] * 60
+        self.assertEqual(build(good, 900, 700), [])
+        self.assertIn('in no room', build(good + [[100, 100, 50]] * 2, 900, 700)[0])
+        self.assertIn('triangles', build(good, 300, 700)[0])
+        self.assertIn('heap', build(good, 900, 3536)[0])                        # as far as the piece is from the zero point: shrunk
+        self.assertEqual(convert.room_faults('zm_t', new('nothing')), [])
+
+    def test_set_aside_deletes_nothing(self):
+        w = new('aside')
+        work = os.path.join(w, 'zm_t')
+        env.write(os.path.join(work, 'a'), 'old')
+        E = env.Env(work=w, tools=TOOLS, busy=list)
+        self.assertEqual(convert.set_aside(E, 'zm_t', work, ['x'], lambda *a: None), work)
+        self.assertFalse(os.path.exists(work))
+        old = [d for d in os.listdir(w) if d.startswith('zm_t.broken_')]
+        self.assertEqual(env.read(os.path.join(w, old[0], 'a')), 'old')
+
+    def test_builder_with_the_fault(self):
+        E = env.Env(work=new('work'), tools=new('tools'), busy=list, approval=lambda n: (True, ''))
+        p = os.path.join(E.tools, 'bo3_map_room_to_ff.py')
+        env.write(p, 'me, M = x, GT.world_matrix(mp.j, ni, parents)')
+        self.assertTrue(convert.builder_fault(E))
+        with self.assertRaises(env.Stop) as c:
+            convert.rooms(E, 'zm_t', os.path.join(E.work, 'zm_t'), print, ['look'])
+        self.assertIn('39 times', str(c.exception))
+        env.write(p, 'me, M = x, cod_matrix(mp.j, ni, parents)')
+        self.assertFalse(convert.builder_fault(E))
+
+    def test_repair(self):
+        w = self.make([10, 50, 0], ('bw_own_t_01_a', 'bw_own_t_01_b'))
+        self.assertEqual(convert.places('zm_t', w), [('bw_own_t_01', 'wrong')])
+        self.assertTrue(any(not r['ok'] for r in gate.places('zm_t', w)))
+        self.assertEqual(convert.places('zm_t', w, repair=True), [('bw_own_t_01', 'repaired')])
+        self.assertEqual(convert.places('zm_t', w), [])
+        rows = env.jread(os.path.join(w, 'out', 'bw_own_t_01', 'place.json'))
+        self.assertEqual(rows, [['bw_own_t_01_a', [100.0, 50.0, 0.0], 900], ['bw_own_t_01_b', [100.0, 50.0, 0.0], 900]])
+
+
+class Parked(unittest.TestCase):
+    """the older on/off switches of the Map Maker family: same settings as before, but nothing is ever lost"""
+    def setUp(self):
+        import map_import
+        import map_maker_core
+        from map_port import parked
+        self.PK, self.MI, self.root = parked, map_import, tempfile.mkdtemp(dir=TMP)
+        self.old = parked.SAVED, parked.closed, map_maker_core.KRONOS, map_import.STAGING
+        parked.SAVED, parked.closed = os.path.join(self.root, 'saved'), lambda: None
+        map_maker_core.KRONOS, map_import.STAGING = os.path.join(self.root, 'kronos'), os.path.join(self.root, 'staging')
+        self.P = {'map': 'imp_x', 'bo7map': 'zm_sat_firefly'}
+        self.stage, self.live = map_import.mod_dir(self.P), map_import.live_dir(self.P)
+        self.put(self.stage, 'new')
+        self.shared = os.path.join(self.root, 'kronos', 'geo_imp_cfg', 'settings.json')
+        os.makedirs(os.path.dirname(self.shared))
+        json.dump({'dvars': {}, 'values': {'other_run': 1}, 'version': 1}, open(self.shared, 'w'))
+
+    def tearDown(self):
+        import map_maker_core
+        self.PK.SAVED, self.PK.closed, map_maker_core.KRONOS, self.MI.STAGING = self.old
+
+    def put(self, d, text):
+        os.makedirs(os.path.join(d, 'scripts'), exist_ok=True)
+        open(os.path.join(d, 'scripts', 'a.gsc'), 'w').write(text)
+
+    def text(self, d):
+        return open(os.path.join(d, 'scripts', 'a.gsc')).read()
+
+    def test_on_and_off_lose_nothing(self):
+        self.put(self.live, 'what a person changed by hand')
+        self.assertEqual(self.MI.switch(self.P, 'on', True), 0)
+        self.assertEqual(self.text(self.live), 'new')
+        saved = os.listdir(self.PK.SAVED)
+        self.assertEqual([self.text(os.path.join(self.PK.SAVED, s)) for s in saved], ['what a person changed by hand'])
+        v = json.load(open(self.shared))['values']
+        self.assertEqual(v, {'other_run': 1, 'imp_x_run': 1, 'imp_x_selftest': 1})
+        self.assertEqual(self.MI.switch(self.P, 'off'), 0)
+        self.assertFalse(os.path.exists(self.live))
+        self.assertEqual(len(os.listdir(self.PK.SAVED)), 2)
+        self.assertEqual(json.load(open(self.shared))['values'], {'other_run': 1, 'imp_x_run': 0, 'imp_x_selftest': 0})
+
+    def test_a_damaged_settings_file_stops(self):
+        self.put(self.live, 'old')
+        open(self.shared, 'w').write('{"values": {"other_run": 1')
+        self.assertEqual(self.MI.switch(self.P, 'on'), 1)
+        self.assertEqual((self.text(self.live), open(self.shared).read()), ('old', '{"values": {"other_run": 1'))
+
+    def test_not_while_the_game_runs(self):
+        def no():
+            raise env.Stop('BO7 is running')
+        self.PK.closed = no
+        self.put(self.live, 'old')
+        self.assertEqual(self.MI.switch(self.P, 'off'), 1)
+        self.assertEqual(self.text(self.live), 'old')
+
+
+class Exe(unittest.TestCase):
+    """in an EXE this code sits in a temporary folder that is deleted afterwards; the work belongs in the real tools folder"""
+    def setUp(self):
+        self.d = new('exe')
+        self.mei, self.bench = os.path.join(self.d, '_MEI1'), os.path.join(self.d, 'bench')
+        self.out = os.path.join(self.d, 'started.json')
+        os.makedirs(self.mei)
+        self.window('import json, os, sys, numpy, lupa\njson.dump([sys.argv, sys.executable, bool(getattr(sys, "frozen", 0)), [k for k in os.environ if k.startswith("_PYI")]], open(%r, "w"))\n' % self.out)
+        env.write(os.path.join(self.bench, 'tools', 'map_port', 'pipeline.py'), '')
+
+    def window(self, text):
+        env.write(os.path.join(self.bench, 'tools', 'bw_one_click.pyw'), text)
+
+    def packed(self, code, bench=None):
+        """runs code the way an EXE does: sys.frozen, a temporary unpack folder that holds map_port, the EXE as sys.executable"""
+        import shutil
+        import subprocess
+        if not os.path.isdir(os.path.join(self.mei, 'map_port')):
+            shutil.copytree(os.path.dirname(env.__file__), os.path.join(self.mei, 'map_port'), ignore=shutil.ignore_patterns('__pycache__'))
+            for f in ('bw_paths.py', 'bw1_proclist.py'):
+                shutil.copy2(next(p for p in (os.path.join(HERE, f), os.path.join(TOOLS, f)) if os.path.isfile(p)), self.mei)
+            shutil.copy2(os.path.join(HERE, 'bw_one_click.pyw'), self.mei)
+        cfg = os.path.join(self.d, 'config.json')
+        env.write(cfg, json.dumps({'workbench': bench or self.bench, 'kronos_root': self.d}))
+        real = sys.executable
+        head = 'import sys, os\nsys.frozen, sys._MEIPASS = True, %r\nsys.executable = %r\nsys.path.insert(0, %r)\n' % (self.mei, os.path.join(self.d, 'Blackwing.exe'), self.mei)
+        e = {k: v for k, v in os.environ.items() if k not in ('BW_TOOLS', 'BW_WORKBENCH', 'BW_KRONOS_ROOT', 'BW_ONE_CLICK_HANDED_OVER')}
+        e.update(BW_TOOLS_SETTINGS=cfg, _PYI_TEST='1', PYTHONDONTWRITEBYTECODE='1')
+        r = subprocess.run([real, '-B', '-c', head + code], capture_output=True, text=True, env=e, cwd=self.d, timeout=120)
+        return r.stdout.strip(), r.stderr
+
+    def test_nothing_is_kept_in_the_temporary_folder(self):
+        out, err = self.packed('from map_port import env\nE = env.Env()\nprint(E.tools); print(E.receipts)')
+        self.assertEqual(out.splitlines(), [os.path.join(self.bench, 'tools'), os.path.join(self.bench, 'data', 'one_click_receipts')], err)
+
+    def test_the_real_tool_is_started(self):
+        out, err = self.packed('import runpy\nsys.argv = ["x", "imp_test"]\ntry:\n    runpy.run_path(os.path.join(sys._MEIPASS, "bw_one_click.pyw"), run_name="__main__")\nexcept SystemExit as e:\n    print("code", e.code)')
+        self.assertEqual(out, 'code 0', err)
+        argv, exe, frozen, left = json.load(open(self.out))
+        self.assertEqual(argv, [os.path.join(self.bench, 'tools', 'bw_one_click.pyw'), 'imp_test'])
+        self.assertNotIn('Blackwing.exe', exe)
+        self.assertEqual((frozen, left), (False, []))
+
+    def test_says_what_is_missing(self):
+        code = 'from map_port import env, packed\ntry:\n    packed.hand_over([])\nexcept env.Stop as e:\n    print(e)'
+        self.assertIn('needs the Blackwing tools folder', self.packed(code, os.path.join(self.d, 'nowhere'))[0])
+        self.window('raise SystemExit("no window today")')
+        self.assertIn('no window today', self.packed(code)[0])
+        self.assertIn('Python 3.12 with numpy', self.packed('import bw_paths\nbw_paths.python312_candidates = lambda *a, **k: [["no_such_python"]]\n' + code)[0])
+
+    def test_a_running_window_is_left_alone(self):
+        self.window('import time\ntime.sleep(4)\n')
+        self.assertEqual(self.packed('from map_port import packed\nprint(packed.hand_over([], seconds=1))')[0], '0')
+
+    def test_a_python_without_numpy_hands_over_once(self):
+        from unittest import mock
+        from map_port import packed
+        with mock.patch.dict(os.environ):
+            os.environ.pop(packed.MARK, None)
+            self.assertFalse(packed.needed())
+            with mock.patch.object(packed.importlib.util, 'find_spec', lambda n: None):
+                self.assertTrue(packed.needed())
+                os.environ[packed.MARK] = '1'
+                self.assertFalse(packed.needed())
+
+
+class Packs(unittest.TestCase):
+    def test_a_merged_pack_replaces_its_parts(self):
+        root = tempfile.mkdtemp(dir=TMP)
+        for f, ms in (('bw_own_a_00', ['a1', 'a2']), ('bw_own_a_04', ['b1']), ('bw_own_a_05', ['b2']), ('bw_own_a_out', ['b1', 'b2', 's']), ('bw_nacht_tex', ['t'])):
+            p = os.path.join(root, 'mods', f)
+            os.makedirs(p)
+            open(os.path.join(p, 'mod.ff'), 'wb').write(b'x')
+            json.dump({'zone_maps': [Z.HOST]}, open(os.path.join(p, 'mod.json'), 'w'))
+            json.dump({'zone': 'kmod_' + f, 'models': [{'name': m, 'verts': 5} for m in ms]}, open(os.path.join(p, 'bw_models.json'), 'w'))
+        E = env.Env(game=root, work=os.path.join(root, 'w'), tools=TOOLS)
+        E.mods = os.path.join(root, 'mods')
+        out, miss = convert.find_packs(E, ['a1', 'a2', 'b1', 'b2', 's', 'nobody'])
+        self.assertEqual((sorted(out), miss), (['bw_own_a_00', 'bw_own_a_out'], ['nobody']))
+        self.assertIs(Z.switch_plan(E.mods, {}, 'zm_prototype', [])['bw_nacht_tex'], True)
+        self.assertIs(Z.switch_plan(E.mods, {}, 'zm_asylum', [])['bw_nacht_tex'], False)
+
+
+class CheckedOnce(unittest.TestCase):
+    def test_only_the_same_script(self):
+        w = new('compile')
+        src, out = os.path.join(w, 'a.gsc'), os.path.join(w, 'a.gscc')
+        env.write(src, 'x()')
+        env.write(out, 'made')
+        rec = {'ok': True, 'detail': 'fine', 'gscc': out, 'gscc_sha256': env.sha(out), 'source_sha256': env.sha(src), 'checker': gsc._checker(TOOLS)}
+        run, n = gsc.subprocess.run, []
+
+        class Answer:
+            stdout = stderr = 'asked again'
+
+        gsc.subprocess.run = lambda *a, **k: n.append(1) or Answer
+        try:
+            env.jwrite(os.path.join(w, 'compile.json'), rec)
+            self.assertTrue(gsc.compile_script(src, w, TOOLS)['ok'])
+            self.assertEqual(n, [])
+            for bad in (dict(rec, checker='old'), dict(rec, gscc_sha256='0'), dict(rec, source_sha256='0'), dict(rec, ok=False)):
+                env.jwrite(os.path.join(w, 'compile.json'), bad)
+                self.assertFalse(gsc.compile_script(src, w, TOOLS)['ok'])
+            self.assertEqual(len(n), 4)
+        finally:
+            gsc.subprocess.run = run
+
+
+class Waiting(unittest.TestCase):
+    def test_waits_for_a_linker_but_not_for_the_game(self):
+        said, turns = [], [['the BO7 linker/compiler (acts)'], ['the BO7 linker/compiler (acts)'], [], []]
+        E = env.Env(tools=TOOLS, busy=lambda: turns.pop(0) if len(turns) > 1 else [])
+        nap, env.time.sleep = env.time.sleep, lambda s: None
+        try:
+            E.wait_linker(said.append)
+            self.assertEqual(len(said), 1)
+            self.assertRaises(env.Stop, env.Env(tools=TOOLS, busy=lambda: ['Black Ops 7']).wait_linker)
+            self.assertRaises(env.Stop, env.Env(tools=TOOLS, busy=lambda: ['acts']).wait_linker, print, 90, lambda: True)
+        finally:
+            env.time.sleep = nap
+
+
+class Limits(unittest.TestCase):
+    def test_approval(self):
+        E = env.Env(work=new('work'), tools=TOOLS, busy=list, approval=lambda n: (False, 'expired'))
+        with self.assertRaises(env.Stop) as c:
+            convert.rooms(E, 'zm_test', os.path.join(E.work, 'zm_test'), print, ['things'])
+        self.assertIn('approval', str(c.exception))
+
+    def test_not_out_of_bo3(self):
+        E = env.Env(work=new('work'), tools=TOOLS, busy=list, exports=new('ex'))
+        self.assertRaises(env.Stop, convert.source, E, 'zm_nothing')
+
+    def test_no_child_can_say_yes(self):
+        import bw_one_click as B
+        old, sys.stdin = sys.stdin, open(os.devnull)
+        try:
+            self.assertRaises(env.Stop, B.ask, 'x')
+        finally:
+            sys.stdin.close()
+            sys.stdin = old
+
+
+if __name__ == '__main__':
+    unittest.main()

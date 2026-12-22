@@ -1,0 +1,21 @@
+{
+  "id": "unit_readiness",
+  "name": "Blackwing Unit Readiness",
+  "script": "tools\\bw_unit_readiness.pyw",
+  "category": "content",
+  "exe_name": "Blackwing Unit Readiness",
+  "description": "Answers one question per weapon and per character: can it actually work in the game, and if not, what is missing. Five stages per unit -- SOURCE (the BO3 world/view model export), ANIMS (the BO3 clips that belong to it), BODY (a BO7 model to carry it), ZONE (a converted zone with its own checks), IN GAME (a recorded result). It measures from files on disk and never guesses: when the animation owner index is too thin to be meaningful it says UNMEASURED instead of blaming the weapon, and GAME READY is only ever set when a human recorded seeing it work. Use it to drive the weapon and character work instead of guessing which gun is 'done'. CLI: py -3.12 tools\\bw_unit_readiness.py --weapons --json out.json --markdown out.md.",
+  "helpers": [
+    "bw_unit_readiness.py",
+    "bw_paths.py",
+    "tools\\bw_target.py",
+    "tools\\cod_targets.py"
+  ],
+  "needs": "Python 3.12, standard library only",
+  "cod_targets": ["bo3", "bo7"],
+  "auto_detect_games": false,
+  "compat_checks": false,
+  "supports_clipboard": false,
+  "kronos_optional": true,
+  "owner_gate": "reads only; it never converts, installs or launches"
+}

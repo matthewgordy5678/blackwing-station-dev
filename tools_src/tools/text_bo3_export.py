@@ -1,4 +1,4 @@
-﻿r"""text_bo3_export.py - the Text Maker's "Target: BO3" output (12-01, claude-bo3-char-voice-text).
+r"""text_bo3_export.py - the Text Maker's "Target: BO3" output (12-01, claude-bo3-char-voice-text).
 
 Every player-facing string the Text Maker scanned (data\text\strings.json; area "test" left out) as a Black Ops III
 localized strings file in the owner's format (his community_assets\sat_perks\share\raw\localizedstrings\

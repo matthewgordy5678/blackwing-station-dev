@@ -2128,12 +2128,24 @@ def preview(proj, host, pl, log=print):
 
 
 def switch(proj, cmd, log=print):
+    from map_port import parked as PK
+    try:
+        return _switch(proj, cmd, log)
+    except PK.Stop as e:
+        log(str(e))
+        return 1
+
+
+def _switch(proj, cmd, log):
+    from map_port import parked as PK
     stage = os.path.join(STAGING, mod_name(proj))
     live = os.path.join(VW.geo.KRONOS, "mods", mod_name(proj))
     vis = os.path.join(VW.geo.KRONOS, "mods", VW.mod_name(proj))
     sp = os.path.join(VW.geo.KRONOS, "geo_look_cfg", "settings.json")
     key = key_of(proj)
     if cmd in ("on", "off"):
+        PK.closed()
+        s = PK.store(sp)
         if cmd == "on":
             if not os.path.isdir(stage):
                 log("build the pack first")
@@ -2141,23 +2153,14 @@ def switch(proj, cmd, log=print):
             if os.path.isdir(vis):
                 log("the visible-walls pack %s is installed: switch it off first (visible_walls.py switch ... off)" % vis)
                 return 1
-            if os.path.isdir(live):
-                shutil.rmtree(live)
-            shutil.copytree(stage, live)
+            PK.put(stage, live, log)
             log("installed %s (+1 GSC script: Kronos links 64 per match)" % live)
         elif os.path.isdir(live):
-            shutil.rmtree(live)
+            PK.out(live, log)
             log("parked: removed %s (staging copy kept)" % live)
-        try:
-            s = json.load(open(sp, encoding="utf-8"))
-        except (OSError, ValueError):
-            s = {"dvars": {}, "values": {}, "version": 1}
-        s.setdefault("values", {})
         s["values"]["run"] = 1 if cmd == "on" else 0
         s["values"][key + "_run"] = 1 if cmd == "on" else 0
-        os.makedirs(os.path.dirname(sp), exist_ok=True)
-        with open(sp, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(s, f, indent=4)
+        PK.save(sp, s)
     log("%s look-alike: %s" % (key, "installed in mods" if os.path.isdir(live) else
                                "parked in staging" if os.path.isdir(stage) else "not built"))
     return 0

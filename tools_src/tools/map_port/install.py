@@ -1,0 +1,409 @@
+"""The staged package and its way into Kronos and out again. Files only.
+
+The package is the hand-over: whole new files, the zone folders, checksums, and for every changed file the checksum the installed
+file must have (so work somebody did in between is never overwritten). Install backs up first, puts mods.json in last, checks
+every file, and goes back by itself when anything fails. Undo switches off and takes our parts out; it deletes nothing."""
+import json
+import os
+import re
+import shutil
+
+from . import env as V
+from . import gsc, menu, zones as Z
+from .env import Stop
+
+FORMAT = 'blackwing_kronos_handoff/1'
+OWN_MOD = 'blackwing_own_maps'
+SCRIPT = 'blackwing_own_maps/scripts/zm_blackwing_own_maps.gsc'
+GSCC = 'blackwing_own_maps/scripts/compiled/zm_blackwing_own_maps.gscc'
+LOADING = 'blackwing_own_maps/lua/blackwing_own_maps_post.lua'
+MINIMAP = 'blackwing_own_maps/lua/blackwing_own_minimap_post.lua'
+MODTXT = 'blackwing_own_maps/mod.json'
+MENU = 'blackwing_menu/lua/blackwing_native_modes_post.lua'
+STORE = re.compile(r'^geo_(?:imp_(?:[a-z0-9_]+_)?|look_)cfg/settings[.]json$')
+ZONE_FILES = ('mod.ff', 'mod.json', 'bw_models.json', 'custom_ff_maker.json', 'build_report.json', 'README.md')
+
+
+OWN = 'LOCAL ONLY: the rooms and pictures come from your own BO3. Do not publish.'
+PROPS = 'Rebuilt from BO7\'s own props: no BO3 files inside.'
+
+
+def _at(root, rel):
+    parts = rel.split('/')
+    p = os.path.join(root, *parts)
+    if ':' in rel or '\\' in rel or {'', '.', '..'} & set(parts) or not V.within(p, root):
+        raise Stop('The package names a place outside its folder: %s' % rel)
+    return p
+
+
+def _link(src, dst):
+    """zone files are big: the same file under a second name when the drive allows it, else a copy"""
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
+
+
+# ---- the package -----------------------------------------------------------------------------------------------------
+def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gscc=None, host=V.HOST, stores=None):
+    """texts = {rel: new text}, zone_dirs = {folder in mods: source folder}, images = {rel: source},
+    stores = {switch file in kronos: {name: value}} (look-alike maps)"""
+    if os.path.exists(folder):
+        raise Stop('The package folder is there already: %s' % folder)
+    mods, files = os.path.join(folder, 'mods'), []
+
+    def add(rel, base):
+        p = _at(mods, rel)
+        files.append({'path': rel, 'sha256': V.sha(p), 'bytes': os.path.getsize(p), 'base_sha256': base})
+    base = lambda rel: V.sha(_at(E.mods, rel)) if os.path.isfile(_at(E.mods, rel)) else None
+    for rel, text in texts.items():
+        V.write(_at(mods, rel), text)
+        add(rel, base(rel))
+    if gscc:
+        V.copy_checked(gscc, _at(mods, GSCC))
+        add(GSCC, base(GSCC))
+    for rel, src in images.items():
+        V.copy_checked(src, _at(mods, rel))
+        add(rel, base(rel))
+    for f, src in zone_dirs.items():
+        for n in ZONE_FILES:
+            if os.path.isfile(os.path.join(src, n)):
+                rel = '%s/%s' % (f, n)
+                _link(os.path.join(src, n), _at(mods, rel))
+                add(rel, base(rel))
+    hand = {'format': FORMAT, 'map': name, 'title': title, 'made': V.now(), 'host': host, 'files': files, 'switches': switches, 'stores': stores or {},
+            'checks': checks, 'played': 'not by this tool: only a match in BO7 shows that the map works',
+            'how': 'Install with the one-click map tool. By hand: BO7 and the launcher closed, copy the folders in mods to '
+                   'cod25/kronos/mods, set the switches in cod25/kronos/mods.json and the values of stores in the files named there '
+                   '(below cod25/kronos). Files with a base_sha256 replace exactly that file.'}
+    V.jwrite(os.path.join(folder, 'KRONOS_HANDOFF.json'), hand)
+    V.write(os.path.join(folder, 'SHA256SUMS.txt'), ''.join('%s *mods/%s\n' % (f['sha256'], f['path']) for f in files))
+    V.write(os.path.join(folder, 'README.txt'), '%s for BO7 (Kronos), made %s\n\n%s\n'
+            'State: staged. Checks passed on this PC; not played yet.\n\n%s\n' % (title, V.now(), OWN if zone_dirs or images else PROPS, '\n'.join(
+                '%s  %-10s %s' % ('ok  ' if c['ok'] else 'FAIL' if c['must'] else 'note', c['group'], c['text']) for c in checks)))
+    return hand
+
+
+def verify(folder):
+    """the package is complete and unchanged; -> its hand-over file"""
+    h = V.jread(os.path.join(folder, 'KRONOS_HANDOFF.json'))
+    if not h or h.get('format') != FORMAT:
+        raise Stop('This folder is no package of the one-click map tool: %s' % folder)
+    for f in h['files']:
+        p = _at(os.path.join(folder, 'mods'), f['path'])
+        if not os.path.isfile(p) or V.sha(p) != f['sha256']:
+            raise Stop('The package is damaged (%s). Make it again.' % f['path'])
+    if not all(c['ok'] or not c['must'] for c in h['checks']) or not h['checks']:
+        raise Stop('This package did not pass its checks and is not installed.')
+    return h
+
+
+# ---- install ---------------------------------------------------------------------------------------------------------
+def _put(src, dst):
+    """Into the file that is there (the loader keeps a second name of each mod.ff, so it must stay the same file), or as a new file."""
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if os.path.isfile(dst):
+        with open(src, 'rb') as a, open(dst, 'r+b') as b:
+            shutil.copyfileobj(a, b, 1 << 22)
+            b.truncate()
+            b.flush()
+            os.fsync(b.fileno())
+    else:
+        V.copy_checked(src, dst)
+
+
+def closed(E):
+    b = E.game_open()
+    if b:
+        raise Stop('Not now: %s is running. Close it first; nothing was changed.' % ' and '.join(b))
+
+
+def script_fault(E):
+    """'' or why none of our real maps can start now: a compiled script without its name inside is not linked by BO7 (12-22, Station v1).
+    A script newer than its compiled file is compiled again by Kronos, so then the old file does not count."""
+    s, g = _at(E.mods, SCRIPT), _at(E.mods, GSCC)
+    try:
+        with open(g, 'rb') as f:
+            b = f.read(16)
+        if b[:4] != b'\x1aGSC' or any(b[8:16]) or os.path.getmtime(s) > os.path.getmtime(g):
+            return ''
+    except OSError:
+        return ''
+    return ('No real BO3 map can start in BO7 right now: the compiled own-maps script in Kronos was built without its name inside. '
+            'Take the package that put it there out again, or put in its repaired version. Then this tool works again.')
+
+
+def ready(E):
+    b = script_fault(E)
+    if b:
+        raise Stop(b + ' Nothing was changed.')
+
+
+def plan(E, folder):
+    """what an install would do; raises when it may not. Changes nothing."""
+    h = verify(folder)
+    todo, same = [], []
+    for f in h['files']:
+        p = _at(E.mods, f['path'])
+        have = V.sha(p) if os.path.isfile(p) else None
+        if have == f['sha256']:
+            same.append(f['path'])
+        elif have != f['base_sha256']:
+            raise Stop('%s was changed after this package was made. Run the map again, so that nobody\'s work is lost.' % f['path'])
+        else:
+            todo.append(dict(f, new=have is None))
+    need = sum(f['bytes'] for f in todo) * 2 / V.GB
+    if V.free_gb(E.mods) - need < 5:
+        raise Stop('The game drive has %.1f GB free; this map needs %.1f GB and 5 GB should stay free.' % (V.free_gb(E.mods), need))
+    en = menu.switches(V.read(E.mods_json))['enabled']
+    return h, todo, same, {k: v for k, v in h['switches'].items() if en.get(k) is not v}
+
+
+def _values(E, rel):
+    if not STORE.match(rel):
+        raise Stop('The package names a switch file that is none of ours: %s' % rel)
+    p = _at(E.kronos, rel)
+    t = V.read(p) if os.path.isfile(p) else None
+    try:
+        return p, t, (json.loads(t).get('values') or {}) if t else {}
+    except (ValueError, AttributeError):
+        raise Stop('The switch file %s in Kronos is damaged; nothing was changed.' % rel) from None
+
+
+def _set_values(E, rel, values):
+    """values into one switch file, the way Kronos and the Map Maker write it; None takes a name out"""
+    p, t, _v = _values(E, rel)
+    d = json.loads(t) if t else {'dvars': {}, 'values': {}, 'version': 1}
+    v = d.setdefault('values', {})
+    for k, x in values.items():
+        if x is None:
+            v.pop(k, None)
+        else:
+            v[k] = x
+    V.write(p, json.dumps(d, indent=4))
+
+
+def install(E, folder, confirm, log=print):
+    """confirm(text) must come back True: the caller asks the person at the PC"""
+    closed(E)
+    ready(E)
+    h, todo, same, sw = plan(E, folder)
+    st = {}
+    for rel, want in (h.get('stores') or {}).items():
+        have = _values(E, rel)[2]
+        diff = {k: v for k, v in want.items() if have.get(k) != v}
+        if diff:
+            st[rel] = {'set': diff, 'before': {k: have.get(k) for k in diff}}
+    if not todo and not sw and not st:
+        log('%s is in Kronos already, nothing to do.' % h['title'])
+        return None
+    ask = '%s goes into Kronos: %d new files, %d changed files (saved first), %d mods switched%s. Go on?' % (
+        h['title'], sum(f['new'] for f in todo), sum(not f['new'] for f in todo), len(sw) + sum(len(s['set']) for s in st.values()),
+        ' (off: %s)' % ', '.join(sorted(k for k, v in sw.items() if v is False)) if False in sw.values() else '')
+    if confirm(ask) is not True:
+        raise Stop('Nothing was changed.')
+    closed(E)
+    rid = '%s_%s' % (V.stamp(), h['map'])
+    keep = os.path.join(E.receipts, rid)
+    os.makedirs(keep)
+    before = V.read(E.mods_json)
+    V.write(os.path.join(keep, 'mods.json'), before)
+    for f in todo:
+        if not f['new']:
+            V.copy_checked(_at(E.mods, f['path']), _at(os.path.join(keep, 'before'), f['path']))
+    rec = {'format': 'blackwing_one_click_receipt/1', 'id': rid, 'map': h['map'], 'title': h['title'], 'at': V.now(), 'package': os.path.abspath(folder),
+           'files': todo, 'switches_before': {k: menu.switches(before)['enabled'].get(k) for k in sw}, 'switches': sw, 'stores': st, 'state': 'started'}
+    V.jwrite(os.path.join(keep, 'receipt.json'), rec)
+    done, set_ = [], []
+    try:
+        order = sorted(todo, key=lambda f: (f['path'] in (SCRIPT, GSCC, MENU, LOADING, MINIMAP, MODTXT), f['path'] == GSCC, f['path']))
+        for f in order:
+            log('  ' + f['path'])
+            done.append(f)
+            _put(_at(os.path.join(folder, 'mods'), f['path']), _at(E.mods, f['path']))
+        s, g = _at(E.mods, SCRIPT), _at(E.mods, GSCC)
+        if os.path.isfile(g) and os.path.isfile(s):               # Kronos compiles again when the script is newer than its compiled file
+            t = max(os.path.getmtime(s), os.path.getmtime(g)) + 2
+            os.utime(g, (t, t))
+        for f in todo:
+            if V.sha(_at(E.mods, f['path'])) != f['sha256']:
+                raise Stop('%s did not arrive right.' % f['path'])
+        if V.read(E.mods_json) != before:
+            raise Stop('mods.json was changed by another program in the meantime.')
+        for rel, s in st.items():
+            set_.append(rel)
+            _set_values(E, rel, s['set'])
+        V.write(E.mods_json, menu.switch(before, h['switches']))
+    except BaseException as e:
+        bad = _back(E, keep, done, before)
+        for rel in set_:
+            try:
+                _set_values(E, rel, st[rel]['before'])
+            except (OSError, Stop):
+                bad.append(rel)
+        rec.update(state='went back' if not bad else 'BROKEN: %s' % bad, why=str(e))
+        V.jwrite(os.path.join(keep, 'receipt.json'), rec)
+        if bad:
+            raise Stop('The install failed (%s) and these files could not be put back: %s. The saved files are in %s' % (e, bad, keep))
+        if isinstance(e, Exception):
+            raise Stop('The install failed and everything is as it was before: %s' % e)
+        raise
+    rec['state'] = 'installed'
+    V.jwrite(os.path.join(keep, 'receipt.json'), rec)
+    log('%s is in Kronos. Receipt: %s' % (h['title'], keep))
+    return rec
+
+
+def _back(E, keep, done, before):
+    bad = []
+    for f in done:
+        p = _at(E.mods, f['path'])
+        try:
+            if f['new']:
+                if os.path.isfile(p):
+                    _aside(E, keep, f['path'])
+            else:
+                _put(_at(os.path.join(keep, 'before'), f['path']), p)
+                if V.sha(p) != f['base_sha256']:
+                    raise OSError('not the same')
+        except OSError:
+            bad.append(f['path'])
+    try:
+        if V.read(E.mods_json) != before and menu.switches(V.read(E.mods_json)):
+            V.write(E.mods_json, before)
+    except OSError:
+        bad.append('mods.json')
+    return bad
+
+
+def _aside(E, keep, rel):
+    """take a file we placed out of the game folder into the receipt folder (moved, never deleted)"""
+    dst = _at(os.path.join(keep, 'taken_out'), rel)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.move(_at(E.mods, rel), dst)
+
+
+# ---- out again -------------------------------------------------------------------------------------------------------
+def receipts(E):
+    out = []
+    for d in sorted(os.listdir(E.receipts), reverse=True) if os.path.isdir(E.receipts) else []:
+        r = V.jread(os.path.join(E.receipts, d, 'receipt.json'))
+        if r:
+            out.append(r)
+    return out
+
+
+def last(E, name):
+    return next((r for r in receipts(E) if r['map'] == name and r['state'] == 'installed'), None)
+
+
+def _take_out(rel, text, rec, tools):
+    if rel == SCRIPT:
+        return gsc.remove(text, rec['map'])
+    if rel == MENU:
+        return menu.drop_row(text, rec['map'], tools)
+    if rel == LOADING:
+        return menu.drop_loading(text, rec['map'])
+    if rel == MINIMAP:
+        return menu.drop_minimap(text, rec['map'])
+    if rel == MODTXT:
+        return menu.drop_desc(text, rec['title'])
+    return None
+
+
+def undo(E, name, confirm, log=print):
+    """The last install of this map goes back. A file nobody touched since gets its saved bytes; in a file somebody changed only
+    our part comes out. New zone folders stay on the drive, switched off."""
+    closed(E)
+    rec = last(E, name)
+    if not rec:
+        raise Stop('This tool has not installed %s.' % name)
+    keep = os.path.join(E.receipts, rec['id'])
+    if confirm('%s goes out of Kronos: our parts are taken out, its own folders stay on the drive but are switched off. Go on?' % rec['title']) is not True:
+        raise Stop('Nothing was changed.')
+    closed(E)
+    now = {f['path']: V.sha(_at(E.mods, f['path'])) if os.path.isfile(_at(E.mods, f['path'])) else None for f in rec['files']}
+    script_changed = now.get(SCRIPT, None) != next((f['sha256'] for f in rec['files'] if f['path'] == SCRIPT), None)
+    writes, aside = {}, []
+    for f in rec['files']:
+        rel = f['path']
+        if now[rel] is None or f['new']:
+            continue
+        if now[rel] == f['sha256'] and not (rel == GSCC and script_changed):
+            writes[rel] = None
+        elif rel == GSCC:
+            aside.append(rel)                 # it belongs to a script that no longer exists: Kronos makes a new one from the .gsc
+        else:
+            t = _take_out(rel, V.read(_at(E.mods, rel)), rec, E.tools)
+            if t is None:
+                log('  left alone (somebody changed it): ' + rel)
+            else:
+                writes[rel] = t
+    safe = os.path.join(keep, 'undo_' + V.stamp())
+    for rel in list(writes) + aside:
+        V.copy_checked(_at(E.mods, rel), _at(os.path.join(safe, 'before'), rel))
+    before = V.read(E.mods_json)
+    V.write(os.path.join(safe, 'mods.json'), before)
+    want = {k: v for k, v in rec['switches_before'].items() if v is not None}
+    want.update({k: False for k, v in rec['switches_before'].items() if v is None})
+    now_on = menu.switches(before)['enabled']
+    want = {k: v for k, v in want.items() if now_on.get(k) is rec['switches'].get(k)}      # a switch somebody moved since stays
+    st = {}
+    for rel, s in (rec.get('stores') or {}).items():
+        have = _values(E, rel)[2]
+        back = {k: 0 if s['before'].get(k) is None else s['before'][k] for k, v in s['set'].items() if have.get(k) == v}
+        if back:
+            st[rel] = (back, {k: have[k] for k in back})
+    try:
+        V.write(E.mods_json, menu.switch(before, want))
+        for rel, (back, _now) in st.items():
+            _set_values(E, rel, back)
+        for rel, t in writes.items():
+            if t is None:
+                _put(_at(os.path.join(keep, 'before'), rel), _at(E.mods, rel))
+            else:
+                V.write(_at(E.mods, rel), t)
+        for rel in aside:
+            _aside(E, safe, rel)
+        s, g = _at(E.mods, SCRIPT), _at(E.mods, GSCC)
+        if SCRIPT in writes and GSCC in writes and writes[SCRIPT] is None and writes[GSCC] is None:
+            t = max(os.path.getmtime(s), os.path.getmtime(g)) + 2
+            os.utime(g, (t, t))
+    except BaseException as e:
+        V.write(E.mods_json, before)
+        for rel, (_back_, now_) in st.items():
+            _set_values(E, rel, now_)
+        for rel in list(writes) + aside:
+            _put(_at(os.path.join(safe, 'before'), rel), _at(E.mods, rel))
+        raise Stop('Taking it out failed, everything is as it was: %s' % e) if isinstance(e, Exception) else e
+    rec.update(state='taken out', out_at=V.now())
+    V.jwrite(os.path.join(keep, 'receipt.json'), rec)
+    log('%s is out of Kronos. The saved files are in %s' % (rec['title'], keep))
+    return rec
+
+
+def choose(E, name, folders, confirm, log=print):
+    """switch the shared host map to this map's packs (mods.json only)"""
+    closed(E)
+    ready(E)
+    t = V.read(E.mods_json)
+    en = menu.switches(t)['enabled']
+    want = Z.switch_plan(E.mods, en, name, folders)
+    if en.get(OWN_MOD) is False:                      # a big look-alike map switched the real maps off: only back on when there is room
+        from . import gate
+        want[OWN_MOD] = True
+        rows, _m = gate.memory(E, want, {})
+        if not gate.passed(rows):
+            raise Stop('The script of the real BO3 maps is switched off and does not fit beside what is on now. Take the other new map out first '
+                       '(Undo), then choose this one. Nothing was changed.')
+    if not want:
+        log('mods.json is set for this map already.')
+        return {}
+    if confirm('%d mods are switched so that this map is loaded. Go on?' % len(want)) is not True:
+        raise Stop('Nothing was changed.')
+    closed(E)
+    V.write(os.path.join(E.receipts, '%s_switch_%s' % (V.stamp(), name), 'mods.json'), t)
+    V.write(E.mods_json, menu.switch(t, want))
+    log('mods.json is set for this map.')
+    return want

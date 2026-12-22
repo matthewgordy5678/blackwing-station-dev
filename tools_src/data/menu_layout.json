@@ -1,0 +1,1309 @@
+{
+ "version": 1,
+ "name": "Blackwing F7 menu",
+ "stamp": "2026-12-04 01:28:35",
+ "theme": {
+  "accent": "#7b5cff",
+  "tabIdle": "#0e1118",
+  "tabText": "#ffffff",
+  "tabTextIdle": "#8b93a7",
+  "toastOk": "#23854a",
+  "toastBad": "#b3322a",
+  "valOn": "#6ee7a0",
+  "valOff": "#ff8a80",
+  "valOther": "#e6e0ff",
+  "bg": "#0a0c11",
+  "panel": "#141821",
+  "rowIdle": "#1b202b",
+  "line": "#2c3240",
+  "text": "#f2f4f8",
+  "textDim": "#9aa3b5",
+  "title": "#ffffff"
+ },
+ "tabs": [
+  {
+   "id": "setup",
+   "title": "MATCH SETUP",
+   "hidden": false,
+   "special": "",
+   "rows": [
+    {
+     "key": "PLAY/Our Maps",
+     "label": "Load Our Map",
+     "desc": "Start a match on the map in brackets, then choose it here.",
+     "kind": "pick",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "load_map"
+     }
+    },
+    {
+     "key": "PLAY/Mode Preset",
+     "label": "Rules Preset",
+     "desc": "Sets speed, XP, points and gun game in one go.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "preset"
+     }
+    },
+    {
+     "key": "MODES/Gun Gauntlet",
+     "label": "Gun Game",
+     "desc": "Kills move you up a ladder of 19 BO7 guns.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_gungame",
+      "values": [
+       "0",
+       "1",
+       "2"
+      ],
+      "labels": [
+       "OFF",
+       "Standard (10 kills)",
+       "Reverse (5 kills)"
+      ]
+     }
+    },
+    {
+     "key": "MODES/Knife Only",
+     "label": "Knife Only",
+     "desc": "Melee weapons only. +1x XP.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_knife_only",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/Map Look",
+     "label": "Map Look",
+     "desc": "Original = like BO3. Sharper = same map, clearer pictures. Only maps built with a sharper version. Works in the match.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": true,
+     "export": {
+      "dvar": "bw_look_hd",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "Original",
+       "Sharper"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/Starting Points",
+     "label": "Starting Points",
+     "desc": "Extra Essence when the match starts.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_start_points",
+      "values": [
+       "0",
+       "2500",
+       "10000",
+       "50000"
+      ],
+      "labels": [
+       "Stock",
+       "+2,500",
+       "+10,000",
+       "+50,000"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/Max Zombies",
+     "label": "Max Zombies",
+     "desc": "How many zombies can be alive at once.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_max_zombies",
+      "values": [
+       "24",
+       "32",
+       "48",
+       "64"
+      ],
+      "labels": [
+       "24",
+       "32",
+       "48",
+       "64"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/Zombie Difficulty",
+     "label": "Zombie Difficulty",
+     "desc": "How tough zombies are: health, speed, numbers. Changes apply from the next round.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_zm_diff",
+      "values": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "labels": [
+       "Off",
+       "Easy",
+       "BO3 Classic",
+       "Hard",
+       "Insane",
+       "Custom"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/Lobby Max Players",
+     "label": "Player Slots",
+     "desc": "Set in the lobby, before you start the match.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_max_players",
+      "values": [
+       "4",
+       "8",
+       "12",
+       "18"
+      ],
+      "labels": [
+       "4",
+       "8",
+       "12",
+       "18"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/Keep Perks on Down",
+     "label": "Keep Perks When Downed",
+     "desc": "You keep your perks after a revive.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_perk_keep",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/Round Ammo Refill",
+     "label": "Ammo Refill Each Round",
+     "desc": "Your gun is refilled at every new round.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_round_ammo",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/Fast Health Regen",
+     "label": "Faster Health Regen",
+     "desc": "Health comes back faster after a hit.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_fast_regen",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "MODES/One in the Chamber",
+     "label": "One in the Chamber",
+     "desc": "One bullet; every kill gives one back.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "one_in_chamber"
+     }
+    },
+    {
+     "key": "MODES/Sharpshooter",
+     "label": "Sharpshooter",
+     "desc": "Everyone's gun changes on a timer.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "sharpshooter"
+     }
+    },
+    {
+     "key": "PLAY/Jump to Round",
+     "label": "Jump to Round",
+     "desc": "Left / Right picks the round, Enter jumps.",
+     "kind": "pick",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "round_jump"
+     }
+    },
+    {
+     "key": "PLAY/Skip +1 Round",
+     "label": "Skip Rounds",
+     "desc": "Enter: +1 round. Right: +5 rounds.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "next_round"
+     }
+    },
+    {
+     "key": "CLASSES/Wonder Weapon",
+     "label": "Wonder Weapon",
+     "desc": "Start with this wonder weapon. [ ] = the BO7 gun it uses. Works with or without a class.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": true,
+     "export": {
+      "dvar": "bw_cl_ww",
+      "values": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5",
+       "6",
+       "7",
+       "8",
+       "9",
+       "10",
+       "11",
+       "12",
+       "13",
+       "14",
+       "15",
+       "16",
+       "17",
+       "18",
+       "19",
+       "20",
+       "21",
+       "22",
+       "23",
+       "24",
+       "25",
+       "26",
+       "27",
+       "28",
+       "29",
+       "30",
+       "31",
+       "32",
+       "33",
+       "34"
+      ],
+      "labels": [
+       "OFF",
+       "Ray Gun",
+       "Ray Gun Mark II",
+       "Necrofluid Gauntlet",
+       "Nekomancer",
+       "Jotunn Star",
+       "Blundergat",
+       "LGM-1",
+       "Warden's Blight",
+       "Thunder Gun (real BO3 model)",
+       "Sith Lightning Cannon [DG-2 in Dead Ops, else Ray Gun]",
+       "Kyber Disruptor [Ray Gun Mark II]",
+       "Force Repulsor [Jet Gun in Dead Ops, else Blundergat]",
+       "Mandalorian Scattergun [Blundergat]",
+       "Ice Rotary Cannon [Death Machine in Dead Ops, else an LMG]",
+       "Grudge Winch [NX Ravager]",
+       "Shock Therapy [DG-2 in Dead Ops, else Ray Gun]",
+       "The Stormbrand [DG-2 in Dead Ops, else Ray Gun Mark II]",
+       "The Frost Lamp [Ray Gun Mark II]",
+       "The Orbit Breaker [Ray Gun]",
+       "The Sky Slinger [Ray Gun Mark II]",
+       "The Wildcard [Ray Gun]",
+       "The Rift Shard [Ray Gun Mark II]",
+       "Vril-Chrono Rift Cannon [Ray Gun]",
+       "The Venom Sprayer [Ray Gun]",
+       "The Projector Beam [Ray Gun]",
+       "The Lunar Lance [Ray Gun Mark II]",
+       "The Blunderbuss [Blundergat]",
+       "The Last Light [Ray Gun]",
+       "The Flak Fist [Ray Gun Mark II]",
+       "The Firefly Lantern [Ray Gun]",
+       "The Sunstone [Ray Gun]",
+       "The Trench Torch [Ray Gun]",
+       "The Road Flare [Ray Gun]",
+       "The Night Ticket [Ray Gun Mark II]"
+      ]
+     }
+    },
+    {
+     "key": "CLASSES/Class",
+     "label": "Class",
+     "desc": "Loadout everyone spawns with (D-pad left at spawn = own pick).",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": true,
+     "export": {
+      "dvar": "bw_cl_pick",
+      "values": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "labels": [
+       "OFF",
+       "Assault",
+       "Close Quarters",
+       "Marksman",
+       "Medic",
+       "Trooper"
+      ]
+     }
+    },
+    {
+     "key": "CLASSES/Class Mode",
+     "label": "Class Mode",
+     "desc": "First spawn only, or the class again on every respawn.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": true,
+     "export": {
+      "dvar": "bw_cl_refill",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "Start Loadout Only",
+       "Refill On Respawn"
+      ]
+     }
+    },
+    {
+     "key": "CLASSES/Give Class Now",
+     "label": "Give Class Now",
+     "desc": "Gives the picked class to every player now.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": true,
+     "export": {
+      "dvar": "bw_cl_now",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "-",
+       "GIVE"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "heroes",
+   "title": "CHARACTERS",
+   "hidden": false,
+   "special": "hero",
+   "rows": []
+  },
+  {
+   "id": "perks",
+   "title": "PERKS",
+   "hidden": false,
+   "special": "perks",
+   "rows": []
+  },
+  {
+   "id": "relics",
+   "title": "RELICS",
+   "hidden": false,
+   "special": "relics",
+   "rows": []
+  },
+  {
+   "id": "squad",
+   "title": "SQUAD",
+   "hidden": false,
+   "special": "",
+   "rows": [
+    {
+     "key": "BOTS/Lobby Bots",
+     "label": "Lobby Bots",
+     "desc": "Real bot players in your lobby. Right adds one, Left takes one out.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "lobby_bots"
+     }
+    },
+    {
+     "key": "BOTS/Bot Button",
+     "label": "Bot Button",
+     "desc": "Shows or hides the small BOTS button in the Zombies lobby.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "bot_button"
+     }
+    },
+    {
+     "key": "BOTS/Spawn +1 Computer",
+     "label": "Add AI Teammate",
+     "desc": "Adds a friendly AI fighter dressed as one of our heroes. Uses BO7's Forge AI.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "add_bot"
+     }
+    },
+    {
+     "key": "BOTS/Zombie Teammates",
+     "label": "Zombie Teammates",
+     "desc": "Friendly zombies that fight for you. Needs Forge Tools.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_zomb_team",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "BOTS/Smart Computers",
+     "label": "Smart Teammates",
+     "desc": "Teammates follow you, buy perks and revive you.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_bb_smart",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "BOTS/Regroup Computers",
+     "label": "Regroup Teammates",
+     "desc": "Brings every teammate to you.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "regroup"
+     }
+    },
+    {
+     "key": "BOTS/Heal & Refill",
+     "label": "Heal + Refill Everyone",
+     "desc": "Full health and ammo for you and your team.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "heal_all"
+     }
+    },
+    {
+     "key": "BOTS/Dismiss All Computers",
+     "label": "Dismiss AI Teammates",
+     "desc": "Sends the AI teammates away.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "dismiss_bots"
+     }
+    },
+    {
+     "key": "BOTS/Kick All Computers",
+     "label": "Kick Bot Players",
+     "desc": "Removes bot players from the match.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "kick_bots"
+     }
+    },
+    {
+     "key": "BOTS/Arm All Bots",
+     "label": "Give Bots Ray Gun Mk II",
+     "desc": "Every bot gets a Ray Gun Mark II.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "arm_bots"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cheats",
+   "title": "CHEATS",
+   "hidden": false,
+   "special": "",
+   "rows": [
+    {
+     "key": "SANDBOX/God Mode",
+     "label": "God Mode",
+     "desc": "You can't take damage.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_godmode",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "SANDBOX/Invisible to Zombies",
+     "label": "Zombies Ignore You",
+     "desc": "Zombies don't attack you.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_ignoreme",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "SANDBOX/Infinite Ammo",
+     "label": "Infinite Ammo",
+     "desc": "Your ammo never runs out.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_inf_ammo",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "SANDBOX/+50K / +250K",
+     "label": "Add Essence",
+     "desc": "Enter: +50,000. Right: +250,000.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "add_points"
+     }
+    },
+    {
+     "key": "WEAPONS/Refill All Ammo",
+     "label": "Refill Ammo",
+     "desc": "Full ammo for every player.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "refill_ammo"
+     }
+    },
+    {
+     "key": "SANDBOX/Drop Power-Up",
+     "label": "Drop Power-Up",
+     "desc": "Left / Right picks one, Enter drops it at your feet.",
+     "kind": "pick",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "drop_powerup"
+     }
+    },
+    {
+     "key": "SANDBOX/Movement Speed",
+     "label": "Speed / Low Gravity",
+     "desc": "Left / Right: run speed. Enter: low gravity on/off.",
+     "kind": "pick",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_speed",
+      "values": [
+       "1.0",
+       "1.15",
+       "1.25",
+       "1.5",
+       "2.0"
+      ],
+      "labels": [
+       "1.0x",
+       "1.15x",
+       "1.25x",
+       "1.5x",
+       "2.0x"
+      ]
+     }
+    },
+    {
+     "key": "WEAPONS/Wonder Weapon",
+     "label": "Give Wonder Weapon",
+     "desc": "Left / Right picks one, Enter gives it.",
+     "kind": "pick",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "wonder_weapon"
+     }
+    },
+    {
+     "key": "WEAPONS/Assault / Marksman",
+     "label": "Give Rifle",
+     "desc": "Left / Right picks one, Enter gives it.",
+     "kind": "pick",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "assault_marksman"
+     }
+    },
+    {
+     "key": "WEAPONS/SMG / Shotgun / Heavy",
+     "label": "Give Other Gun",
+     "desc": "Left / Right picks one, Enter gives it.",
+     "kind": "pick",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "smg_shotgun_heavy"
+     }
+    },
+    {
+     "key": "WEAPONS/Give Ray Gun",
+     "label": "Give Ray Gun",
+     "desc": "Enter: Ray Gun. Right: Ray Gun Mark II.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "give_ray_gun"
+     }
+    },
+    {
+     "key": "WEAPONS/Pack-a-Punch Held Gun",
+     "label": "Pack-a-Punch Gun",
+     "desc": "Left / Right picks the tier, Enter applies it.",
+     "kind": "pick",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "pack_a_punch_held_gun"
+     }
+    },
+    {
+     "key": "WEAPONS/Weapon Rarity Upgrade",
+     "label": "Gun Rarity",
+     "desc": "Left / Right picks the rarity, Enter applies it.",
+     "kind": "pick",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "weapon_rarity_upgrade"
+     }
+    },
+    {
+     "key": "WEAPONS/Max Loadout",
+     "label": "Max Loadout",
+     "desc": "Perks, full armor, Legendary gun, Pack-a-Punch III.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "max_loadout"
+     }
+    },
+    {
+     "key": "WEAPONS/Rapid Fire",
+     "label": "Rapid Fire",
+     "desc": "Faster fire and instant reload.",
+     "kind": "toggle",
+     "hidden": true,
+     "needs": "phantom",
+     "custom": false,
+     "export": {
+      "cmd": "rapid_fire"
+     }
+    },
+    {
+     "key": "SANDBOX/Golden Armor",
+     "label": "Armor",
+     "desc": "Full armor + 3 plates.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "golden_armor"
+     }
+    },
+    {
+     "key": "SANDBOX/Infinite Field Upgrade",
+     "label": "Infinite Field Upgrade",
+     "desc": "Your field upgrade is always ready.",
+     "kind": "toggle",
+     "hidden": true,
+     "needs": "phantom",
+     "custom": false,
+     "export": {
+      "cmd": "infinite_field_upgrade"
+     }
+    },
+    {
+     "key": "SANDBOX/Weapon Damage Multiplier",
+     "label": "Damage Boost",
+     "desc": "How hard your guns hit zombies.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "weapon_damage_multiplier"
+     }
+    },
+    {
+     "key": "SANDBOX/Zombie ESP",
+     "label": "See Zombies Through Walls",
+     "desc": "Red outline on every zombie.",
+     "kind": "toggle",
+     "hidden": true,
+     "needs": "phantom",
+     "custom": false,
+     "export": {
+      "cmd": "zombie_esp"
+     }
+    },
+    {
+     "key": "SANDBOX/Chain-Reaction",
+     "label": "Exploding Kills",
+     "desc": "Killed zombies blow up the ones near them.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "chain_reaction"
+     }
+    },
+    {
+     "key": "SANDBOX/Kill Pinata",
+     "label": "More Power-Ups",
+     "desc": "Kills drop extra power-ups.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "kill_pinata"
+     }
+    },
+    {
+     "key": "SANDBOX/Kill All / Freeze All",
+     "label": "Kill / Freeze Zombies",
+     "desc": "Enter: kill all. Right: freeze / unfreeze.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "kill_all_freeze_all"
+     }
+    },
+    {
+     "key": "MODES/Spawn Boss",
+     "label": "Spawn Boss",
+     "desc": "Left / Right picks a boss of this map, Enter spawns it.",
+     "kind": "pick",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "spawn_boss"
+     }
+    },
+    {
+     "key": "MODES/Clear Spawned Bosses",
+     "label": "Remove Spawned Bosses",
+     "desc": "Removes bosses spawned from this menu.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "clear_spawned_bosses"
+     }
+    }
+   ]
+  },
+  {
+   "id": "more",
+   "title": "MORE",
+   "hidden": false,
+   "special": "",
+   "rows": [
+    {
+     "key": "MODES/Start S.A.M.",
+     "label": "S.A.M. Trial (45 s)",
+     "desc": "Survive 45 s for +15,000 Essence.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "start_s_a_m"
+     }
+    },
+    {
+     "key": "MODES/Start Horde Rush",
+     "label": "Horde Rush (60 s)",
+     "desc": "Survive 60 s for +25,000 Essence.",
+     "kind": "button",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "start_horde_rush"
+     }
+    },
+    {
+     "key": "RELICS/Base Rank XP Multiplier",
+     "label": "XP Boost",
+     "desc": "Extra XP for this match.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_xp_mult",
+      "values": [
+       "1",
+       "2",
+       "3",
+       "4",
+       "5"
+      ],
+      "labels": [
+       "1x",
+       "2x",
+       "3x",
+       "4x",
+       "5x"
+      ]
+     }
+    },
+    {
+     "key": "RELICS/Relic: Start Broke",
+     "label": "Hard Rule: Start Broke",
+     "desc": "Start with 0 Essence. +1x XP.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_relic_broke",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "RELICS/Relic: Glass Cannon",
+     "label": "Hard Rule: 75 Health",
+     "desc": "Max health 75. +1x XP.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_relic_lowhp",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "RELICS/Relic: Heavy Boots",
+     "label": "Hard Rule: Slow Walk",
+     "desc": "You move slower. +1x XP.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_relic_slow",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "RELICS/Total Effective XP",
+     "label": "Total XP Boost",
+     "desc": "XP Boost plus your hard rules.",
+     "kind": "info",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "info": "bw_xp_mult"
+     }
+    },
+    {
+     "key": "PLAY/Camera View",
+     "label": "Camera",
+     "desc": "First or third person.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "cg_thirdPerson",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "FIRST PERSON",
+       "THIRD PERSON"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/Perk Icon Size",
+     "label": "Perk Icon Size",
+     "desc": "Size of the perk icons at the bottom.",
+     "kind": "cycle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_perk_scale",
+      "values": [
+       "0.75",
+       "1",
+       "1.25"
+      ],
+      "labels": [
+       "Small",
+       "Normal",
+       "Big"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/Wonder Weapon Melee Slot",
+     "label": "Extra Melee Weapon Slot",
+     "desc": "Carry a wonder weapon in the melee slot.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_melee_wonder",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "RELICS/Career: Total Kills",
+     "label": "Stats: Total Kills",
+     "desc": "All your Blackwing kills.",
+     "kind": "info",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "info": "bw_total_kills"
+     }
+    },
+    {
+     "key": "RELICS/Career: Best / Total Rounds",
+     "label": "Stats: Best Round",
+     "desc": "Your highest round and total rounds.",
+     "kind": "info",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "info": "bw_best_round"
+     }
+    },
+    {
+     "key": "RELICS/Career: Milestones Done",
+     "label": "Stats: Milestones",
+     "desc": "50/150/500 kills, round 10/20, gun game.",
+     "kind": "info",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "info": "bw_ch_done"
+     }
+    },
+    {
+     "key": "PLAY/Blackwing Mod",
+     "label": "Blackwing Mod On / Off",
+     "desc": "Turns every Blackwing feature on or off.",
+     "kind": "toggle",
+     "hidden": false,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_enabled",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "PLAY/HUD Style",
+     "label": "HUD Style",
+     "desc": "HUD look (needs the Blackwing HUD Styles mod on).",
+     "kind": "cycle",
+     "hidden": true,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_hud_style",
+      "values": [
+       "0",
+       "1",
+       "2"
+      ],
+      "labels": [
+       "Blackwing",
+       "Classic",
+       "Minimal"
+      ]
+     }
+    },
+    {
+     "key": "RELICS/Relic: Knife Only",
+     "label": "Hard Rule: Knife Only",
+     "desc": "Same as MATCH SETUP > Knife Only.",
+     "kind": "toggle",
+     "hidden": true,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "dvar": "bw_knife_only",
+      "values": [
+       "0",
+       "1"
+      ],
+      "labels": [
+       "OFF",
+       "ON"
+      ]
+     }
+    },
+    {
+     "key": "RELICS/Career: Active Hero",
+     "label": "Stats: Hero",
+     "desc": "Your hero.",
+     "kind": "info",
+     "hidden": true,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "info": "bw_hero"
+     }
+    },
+    {
+     "key": "RELICS/Career: Owned Perks",
+     "label": "Stats: Perks Owned",
+     "desc": "Blackwing perks owned this match.",
+     "kind": "info",
+     "hidden": true,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "info": "bw_perks_count"
+     }
+    },
+    {
+     "key": "RELICS/Close Blackwing Menu",
+     "label": "Close Menu",
+     "desc": "Same as Esc / F7.",
+     "kind": "button",
+     "hidden": true,
+     "needs": "",
+     "custom": false,
+     "export": {
+      "cmd": "close"
+     }
+    }
+   ]
+  }
+ ],
+ "style": "bo7",
+ "theme_preset": "BO7",
+ "relicMax": 5
+}
