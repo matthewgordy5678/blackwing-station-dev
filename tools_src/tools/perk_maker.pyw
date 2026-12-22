@@ -2606,7 +2606,15 @@ def main():
         windll.shcore.SetProcessDpiAwareness(1)
     except Exception:  # noqa: BLE001
         pass
-    App(root)
+    try:
+        App(root)
+    except FileNotFoundError as e:              # a PC without the Blackwing menu mod: say it, no error window
+        root.withdraw()
+        messagebox.showerror(APP, "This tool reads and changes the perks of the Blackwing menu mod, and this file of the mod is not there:\n\n%s\n\n"
+                             "Put the Blackwing menu mod into Kronos first. If your Kronos is in another folder, start this tool with --settings. "
+                             "Nothing was changed." % e.filename, parent=root)
+        root.destroy()
+        raise SystemExit(2) from None
     root.mainloop()
 
 
