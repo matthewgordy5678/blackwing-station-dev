@@ -1,0 +1,7 @@
+{
+    "name": "Blackwing BO3 guns script",
+    "author": "Blackwing",
+    "version": "1",
+    "type": "script",
+    "description": "LOCAL ONLY (BO3 models from the owner's own BO3 install; never in a friends or public package). The original BO3 guns for the own maps: Kino's wall wonder weapons and box (Ray Gun, Ray Gun Mark II, Wunderwaffe DG-2, Thundergun). Script only: the models come from the installed bw_own_theater_guns zone; a gun whose model is not loaded is not registered. Keep bw_thundergun OFF while this is on."
+}

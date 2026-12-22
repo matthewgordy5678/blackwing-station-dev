@@ -1,0 +1,7 @@
+{
+    "name": "Real BO3 guns: HUD",
+    "author": "Blackwing",
+    "version": "1",
+    "type": "ui",
+    "description": "Shows the name and the ammo of the original BO3 gun in your hand, in every HUD theme and in BO7's own HUD. BO7's own numbers come back when the gun is put away. Needs the script of the BO3 guns (dvar bw_rg_hud). Built, not live tested."
+}
