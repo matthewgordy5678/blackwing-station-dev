@@ -1,0 +1,24 @@
+{
+    "dvars": {},
+    "values": {
+        "a_start": "script runs | 0",
+        "b_picked": "picked zm_prototype on zm_sat_firefly, entries 22, letters 974 | 2048",
+        "c_player": "player is there | 2048",
+        "d_loaded": "solid kinds 1 1, blocks 178 | 5184",
+        "d_source": "C source at (3004, -118, 429) name pf7b27e09d54cbf71_auto15606030979714359240 | 5184",
+        "e_tried": "stands C0:15 | 6208",
+        "f_models": "models 63 missing 0, solid 0 | 8224",
+        "g_built": "machines 25 | 9184",
+        "h_falls": "sank 0 out 0 last  | pieces 0 | tiles ON (rays 16 of 16 hit the tiles) bw_own_nacht_coll106c holes 0 zombies caught 0 | fallback spawns 0 lost 36 cap 24 held 0 | source there (kept from hiding) | 116704",
+        "j_exit": "door and exit to Ashes OFF (tile build: the door gap is real wall, Ashes' ground around Kino is replaced) | 9152",
+        "m_donor": "origin (3004, -118, 429) mid (-0.259559, -0.132904, -0.197971) half (16.2404, 42.619, 67.1481) angles (0, 0, 0) | 11200",
+        "m_flat": "angles (0, 0, 0) clone hits 0 of 169 (any hit 0) x 9999..-9999 y 9999..-9999 top -9999 | 12128",
+        "m_pitch": "angles (-90, 0, 0) clone hits 0 of 169 (any hit 0) x 9999..-9999 y 9999..-9999 top -9999 | 13056",
+        "n_pieces": "floor pieces off (no collision, entity cost) | 8224",
+        "t_tiles": "tiles mode ON (rays 16 of 16 hit the tiles) bw_own_nacht_coll106c | 11712",
+        "u_doors": "door block on, doors 3, push-backs 6, last upstairs_blocker x6 at -258 -52 104 | 121120",
+        "u_mainc": "walk graph parts 1, main 175 of 175 | 9248",
+        "w_names": "sat_frag_grenade_zm=1 sat_eq_frag_zm=0 sat_me_nashira_mp=1 sat_me_knife_mp=1 sat_me_knife=0 sat_eq_claymore_zm=0  | 2048"
+    },
+    "version": 1
+}
