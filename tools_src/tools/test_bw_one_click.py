@@ -155,6 +155,10 @@ class Script(unittest.TestCase):
         self.assertIn('= (5, 6, 14);', t)                                      # 14 above the floor, not in it
         self.assertIn('bw_kib_wallfrag("sat_frag_grenade_zm", 1, 2, 3, 90, 250);', t)
         self.assertIn('level.bw_m_tcut = strtok("8192 -8192 24576 0", " ");', t)
+        self.assertEqual(gsc.tcut([497, 498, 529]), '8192 -8192 24576 8192')            # an L: the box round it
+        self.assertEqual(gsc.tcut([497, 498, 529]), gsc.tcut([497, 498, 529, 530]))
+        with self.assertRaises(env.Stop):
+            gsc.tcut([511, 512])                                                       # the end of one row and the start of the next do not touch
         self.assertEqual(gsc.exact_arity(t, SCRIPT), [])
 
     def test_refuses(self):
@@ -546,6 +550,15 @@ class Kronos(unittest.TestCase):
         self.assertEqual(json.loads(env.read(self.E.mods_json))['enabled'], {'blackwing_menu': True, 'bw_own_old_00': True, 'bw_own_test_00': False})
         self.assertTrue(os.path.isfile(os.path.join(self.E.mods, 'bw_own_test_00', 'mod.ff')))    # never deleted, only off
         self.assertRaises(env.Stop, self.out)
+
+    def test_a_package_without_a_script_hides_no_change_of_it(self):
+        """somebody wrote into the script and Kronos has not compiled it yet: it must still see that afterwards"""
+        p = os.path.join(self.d, 'package_menu_only')
+        I.make(self.E, 'zm_test', 'Test', p, {I.MENU: menu.add_row(MENU, 'zm_test', 'Test', 'BO1', TOOLS)}, {}, {}, {}, self.ok, None, packs=[])
+        t = os.path.getmtime(self.E.gscc)
+        os.utime(self.E.script, (t + 9, t + 9))
+        self.assertEqual(I.install(self.E, p, lambda q: True, lambda *a: None)['state'], 'installed')
+        self.assertLess(os.path.getmtime(self.E.gscc), os.path.getmtime(self.E.script))
 
     def test_only_with_a_yes(self):
         for answer in (False, None, 'yes'):

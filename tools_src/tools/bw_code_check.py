@@ -15,7 +15,7 @@ import symtable
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FOLDERS = ('*.py', '*.pyw', 'map_port/*.py', 'startroom/*.py', 'own_map/*.py', 'tester/*.py')
+FOLDERS = ('*.py', '*.pyw', 'map_port/*.py', 'startroom/*.py', 'own_map/*.py', 'tester/*.py', 'bw_port/*.py')
 KNOWN = set(dir(builtins)) | {'__file__', '__name__', '__doc__', '__spec__', '__path__', '__package__', '__loader__', '__annotations__', 'WindowsError'}
 # not programs: one is a sketch of game script written in Python's shape, one needs a function that was never made (nothing uses it)
 SKIP = {'bw_dynamic_collision.py', 'kilo_smz_gate.py'}

@@ -5,6 +5,7 @@ the gun and its magazine are put in the pose of one picture of that move and bak
 Used by bo3_weapon_pack.py. Only reads the game.
 
   py -3.12 tools\bo3_view_pose.py t7_zmb_thundergun vm_thunder_gun_idle out.png [frame]      a picture of the hold"""
+import functools
 import os, struct, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -102,7 +103,7 @@ def bent(bones, meshes, W):
         p = np.einsum('vij,vj->vi', M[:, :3, :3], p) + M[:, :3, 3]
         n = np.einsum('vij,vj->vi', M[:, :3, :3], n)
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-        out.append((p, n, m['u0'].reshape(-1, 2), m['f'], m['m']))
+        out.append((p, n, m['u0'].reshape(-1, 2), m['f'].copy(), m['m']))
     return out
 
 
@@ -118,6 +119,17 @@ def charts(n, f):
         if (d == c).all():
             return c
         c = d
+
+
+def nearest(there, want):
+    """for every row of want the number of the nearest row of there. With scipy in a blink and with little memory (12-23: 76 MB at a time was too much on a busy PC)"""
+    try:
+        from scipy.spatial import cKDTree
+        d, i = cKDTree(there).query(want, k=min(8, len(there)))
+        d, i = d.reshape(len(want), -1), i.reshape(len(want), -1)
+        return np.where(d <= d[:, :1] + 1e-7, i, len(there)).min(1)               # several on one place: the first one, as before
+    except ImportError:
+        return np.concatenate([((want[a:a + 128, None] - there[None]) ** 2).sum(2).argmin(1) for a in range(0, len(want), 128)])
 
 
 def fewer(m, keep):
@@ -153,17 +165,14 @@ def fewer(m, keep):
     unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-12)
     n0, n1, piece = unit(nrm(p[f0])), unit(nrm(w[g])), np.zeros(len(g), np.int64)
     size = np.linalg.norm(p.max(0) - p.min(0))
-    for a in range(0, len(g), 256):
-        far = ((want[a:a + 256, None] - mid[None]) ** 2).sum(2) + (1 - n1[a:a + 256] @ n0.T) * (size * .01) ** 2
-        piece[a:a + 256] = ch[f0[far.argmin(1), 0]]
+    turn = size * .01 / 2 ** .5                                                 # for two directions of length 1: 1 - a.b = |a - b|^2 / 2, so this is a nearest place in 6 numbers
+    piece[:] = ch[f0[nearest(np.hstack([mid, n0 * turn]), np.hstack([want, n1 * turn])), 0]]
     corner = np.stack([g.ravel(), np.repeat(piece, 3)], 1)
     pair, g = np.unique(corner, axis=0, return_inverse=True)
     src = np.zeros(len(pair), np.int64)                                         # whose picture place and light direction a point takes
     for k in np.unique(pair[:, 1]):
         mine, pts = np.where(pair[:, 1] == k)[0], np.where(ch == k)[0]
-        for a in range(0, len(mine), 512):
-            b = mine[a:a + 512]
-            src[b] = pts[((w[pair[b, 0]][:, None] - p[pts][None]) ** 2).sum(2).argmin(1)]
+        src[mine] = pts[nearest(p[pts], w[pair[mine, 0]])]
     at, out = rep[pair[:, 0]], dict(m)
     for k in ('vp', 'vn', 'u0', 'wb', 'wv'):
         if k in m and len(m[k]):
@@ -172,24 +181,30 @@ def fewer(m, keep):
     return out
 
 
+@functools.lru_cache(maxsize=12)
+def lighter(folder, keep):
+    """a model with only that part of its triangles, worked out once: the hands are the same for every gun, a gun is the same in all its poses (12-23: 17 times the same work before)"""
+    from bo3_weapon_pack import cast_of
+    b, m = CH.read(cast_of(folder))
+    return b, [fewer(x, keep) for x in m]
+
+
 def hold(hands, gun, move, f=0, mag=None, keep=(1, 1)):
     """hands, gun, mag = folders of models, move = (curves, last) -> ([(places in inches, normals, uv, faces, material, folder)], {bone: matrix})"""
-    from bo3_weapon_pack import cast_of
     mv, out, where = move[0], [], {}
-    hb, hm = CH.read(cast_of(hands))
-    hm, small = [fewer(m, keep[0]) for m in hm], lambda ms: [fewer(m, keep[1]) for m in ms]
+    hb, hm = lighter(hands, keep[0])
     W = posed(hb, mv, f)
     where.update({b[0]: w for b, w in zip(hb, W)})
     out += [x + (hands,) for x in bent(hb, hm, W)]
-    gb, gm = CH.read(cast_of(gun))
+    gb, gm = lighter(gun, keep[1])
     G = posed(gb, mv, f, where['tag_weapon_right'], skip=(gb[0][0],) if gb[0][0] in ('tag_weapon', 'tag_weapon_right') else ())
     where.update({b[0]: w for b, w in zip(gb, G) if b[0] not in where})
-    out += [x + (gun,) for x in bent(gb, small(gm), G)]
+    out += [x + (gun,) for x in bent(gb, gm, G)]
     if mag:
         for k in ('tag_clip', 'tag_mag', 'tag_clip_animate', 'tag_mag_animate', 'tag_fastmag'):
             if k in where:
-                mb, mm = CH.read(cast_of(mag))
-                out += [x + (mag,) for x in bent(mb, small(mm), posed(mb, {}, 0, where[k]))]
+                mb, mm = lighter(mag, keep[1])
+                out += [x + (mag,) for x in bent(mb, mm, posed(mb, {}, 0, where[k]))]
                 break
     return [(p / 2.54, n, u, fa, m, d) for p, n, u, fa, m, d in out], where
 

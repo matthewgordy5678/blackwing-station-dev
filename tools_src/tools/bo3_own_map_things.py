@@ -97,6 +97,24 @@ def brush_places(glb):
     return out
 
 
+def door_slabs(glb, r):
+    """{door id: (along, middle x, middle y, bottom z, width)} of the doors that are brushes: BO3's own closed door. The measured opening is narrower (up to one grid
+    cell, the player's width), so a player could walk past a closed door at its side (found 12-23: Harvest 5 of 9 doors, The Giant 7 of 11)"""
+    if not any(d.get('brushes') for d in r['doors']):
+        return {}
+    mp, pl, out = getattr(R, '_bw_full_map', R.Map)(glb), brush_places(glb), {}
+    for d in r['doors']:
+        v = [q[0] for b in d.get('brushes') or [] for q in brush(mp, b, pl)]
+        if not v:
+            continue
+        v = np.concatenate(v)
+        a, b = v.min(0), v.max(0)
+        s = b - a
+        if min(s[:2]) <= 96 < max(s[:2]) + 40 and s[2] >= 64 and max(s[:2]) >= 2 * min(s[:2]):          # a slab, not a heap of rubble or a stair full of planks
+            out[d['id']] = ('x' if s[0] > s[1] else 'y', float(a[0] + b[0]) / 2, float(a[1] + b[1]) / 2, float(a[2]), float(max(s[:2])))
+    return out
+
+
 def brush(mp, name, places):
     """triangles of a moving brush of the map -> [(pos, normal, uv, faces, material)], world places"""
     out, key = [], 'brushmodel_%s/' % name[1:]

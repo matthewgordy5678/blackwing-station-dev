@@ -3,9 +3,12 @@ Run the checks with py -3.12 (lupa). The window is tools\\weapon_maker.pyw.
 
     py -3.12 weapon_build.py check                                   checks of data\\weapons_map.json only (no files written)
     py -3.12 weapon_build.py build --stage <dir> [--pending <p.json>]  CHECK: stage every generated file, run every check
-    py -3.12 weapon_build.py build --stage <dir> [--pending <p.json>] --apply
+    py -3.12 weapon_build.py build --stage <dir> [--pending <p.json>] --apply --pack
                                                                      SAVE & BUILD: the same, then (only when all checks
-                                                                     pass) back up, copy, rebuild the Drive zip
+                                                                     pass) back up, copy, pack the scripts for BO7
+                          without --pack (Text Maker)                copy only: BO7 gets the script with the next packing
+    py -3.12 weapon_build.py undo [--backup <dir>]                   the last Save & Build back out of the game (only while nobody
+                                                                     changed its files since)
     py -3.12 weapon_build.py export [--out <dir>]                    weapon list for the owner's sheet (CSV + Markdown)
 
 SOURCE OF TRUTH: data\\weapons_map.json. tools\\bo3_weapons_to_bo7.py stays the generator: this file calls its own
@@ -16,8 +19,11 @@ pending.json (written by weapon_maker.pyw): {"guns": {key: gun | null}, "order":
   Only those guns / the gauntlet change; everything else is read fresh from weapons_map.json at build time.
 Build steps: 1 merge  2 checks (names, stems, Harvest rule, effect values, gauntlet)  3 stage (weapons_map.json, review,
   zm_blackwing_weapons.gsc, blackwing_weapons_post.lua)  4 lupa (Lua 5.1) runs the Lua (rows + gun count, no new
-  globals), acts gscc -g bo7 -p pc compiles the GSC, gscd -a shows 0 GetZero  5 (--apply) backup to
-  <backups>\\<MMDD_HHMM>_weaponmaker\\ (+RESTORE.txt), copy, verify, py -3 make_drive_zip.py.
+  globals), acts gscc -g bo7 -p pc compiles the GSC, gscd -a shows 0 GetZero  5 (--apply, BO7 closed) backup to
+  <backups>\\<MMDD_HHMM>_weaponmaker\\ (+RESTORE.txt), copy, gsc_bundle.py install (Kronos only loads the bundles in
+  scripts\\), look into the bundle. When any of that fails, the files this build copied are put back (gsc_bundle puts its own
+  back); a file another tool changed meanwhile is left alone. The friends' Drive zip is not made here: that is the Release
+  Maker's work, after a test.
 The last line printed is "RESULT <json>".
 """
 import copy
@@ -41,19 +47,16 @@ try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
     KRONOS = bw_paths.kronos()
     BACKUP_ROOT = os.environ.get("BW_WEAPONMAKER_BACKUP") or bw_paths.backups()
     ACTS = bw_paths.acts()
-    DRIVE_ZIP = bw_paths.drive_zip_script()
 except ImportError:
     bw_paths = None
     WORKBENCH = os.path.dirname(HERE)
     KRONOS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "cod25", "kronos")
     BACKUP_ROOT = os.environ.get("BW_WEAPONMAKER_BACKUP") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Backups")
     ACTS = os.path.join(KRONOS, "tools", "acts.exe")
-    DRIVE_ZIP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "publish", "make_drive_zip.py")
 if os.environ.get("BW_WEAPONMAKER_WORKBENCH"):      # tests: a sandbox copy of the workbench + mod folder
     WORKBENCH = os.environ["BW_WEAPONMAKER_WORKBENCH"]
 if os.environ.get("BW_WEAPONMAKER_KRONOS"):
     KRONOS = os.environ["BW_WEAPONMAKER_KRONOS"]
-NO_ZIP = bool(os.environ.get("BW_WEAPONMAKER_NO_ZIP"))
 
 MOD = os.path.join(KRONOS, "mods", "blackwing_menu")
 DATA_JSON = os.path.join(WORKBENCH, "data", "weapons_map.json")
@@ -475,7 +478,10 @@ RESULT = {"ok": False, "steps": [], "errors": [], "warnings": [], "changed": [],
 
 
 def say(msg):
-    print(msg, flush=True)
+    try:
+        print(msg, flush=True)
+    except (OSError, ValueError):                            # the window was closed: nobody reads this any more, but the work goes on to its end
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
 
 
 def step(name, ok, detail=""):
@@ -645,7 +651,160 @@ def mtime(p):
     return os.path.getmtime(p) if os.path.exists(p) else None
 
 
-def apply(st, seen):
+def bo7_open():
+    """names of a running BO7, [] = closed (a test copy of the mod folder has nothing to do with the game)"""
+    if os.environ.get("BW_WEAPONMAKER_KRONOS"):
+        return []
+    import box_maker_core                                    # here, not at the top: it loads this file itself
+    return box_maker_core.bo7_running()
+
+
+def read_text(p):
+    try:
+        with open(p, encoding="utf-8-sig", errors="replace") as fh:
+            return fh.read().replace("\r\n", "\n")
+    except OSError:
+        return ""
+
+
+def in_game_text():
+    """the weapon script as BO7 gets it: out of the bundle in scripts\\ (Kronos never reads gsc_src). "" = not there. A loose copy does
+    not count: that is an old one, or one BO7 refuses"""
+    d = os.path.join(MOD, "scripts")
+    mark = "// ======== source: "
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.lower().endswith(".gsc"):
+            t = read_text(os.path.join(d, f))
+            if mark + GSC_NAME in t:
+                return t.split(mark + GSC_NAME, 1)[1].split("\n", 1)[1].split(mark, 1)[0]
+    return ""
+
+
+def script_lines(t):
+    """without the lines the bundler moves or adds (#using, #namespace, empty ones)"""
+    return [ln.rstrip() for ln in t.split("\n") if ln.strip() and not re.match(r"\s*(// \()?#(using|namespace)\b", ln)]
+
+
+def not_in_game(gsc=None):
+    """True = this weapon script (default: the saved one in gsc_src) is not the one BO7 loads"""
+    t = read_text(gsc or os.path.join(MOD, "gsc_src", GSC_NAME))
+    return bool(t) and script_lines(t) != script_lines(in_game_text())
+
+
+def guns_in_game():
+    """keys of the guns in the script BO7 loads"""
+    return {d.split("|")[0] for d in re.findall(r'level\.bw_wp_def\[level\.bw_wp_def\.size\] = "([^"]*)";', in_game_text())}
+
+
+def pack_scripts():
+    """gsc_bundle.py install: Kronos only loads the bundles. (ok, its last line). It is never cut off (every compile in it has its
+    own time limit): stopped halfway, half of the bundles would be new and half old"""
+    e = dict(os.environ)
+    if e.get("BW_WEAPONMAKER_KRONOS"):                       # tests: the bundler must stay in the same copy, never in the real game
+        e.update(BW_GSCBUNDLE_KRONOS=KRONOS, BW_TESTALL_RUNNING="1")
+    if e.get("BW_WEAPONMAKER_WORKBENCH"):
+        e["BW_GSCBUNDLE_WORKBENCH"] = WORKBENCH
+    if e.get("BW_WEAPONMAKER_BACKUP"):
+        e["BW_BACKUPS"] = BACKUP_ROOT
+    last = ""
+    try:
+        p = subprocess.Popen([sys.executable, "-I", os.path.join(HERE, "gsc_bundle.py"), "install"], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env=e, creationflags=NOWIN)
+        for ln in p.stdout:
+            if ln.strip():
+                last = ln.strip()
+                say("  " + ln.rstrip())
+        code = p.wait()
+    except OSError as ex:
+        code, last = -1, str(ex)
+    return code == 0, last[:400]
+
+
+def can_pack():
+    """"" or why the scripts cannot be packed (asked before anything is copied)"""
+    if bool(os.environ.get("BW_WEAPONMAKER_KRONOS")) != bool(os.environ.get("BW_WEAPONMAKER_WORKBENCH")):
+        return "a test copy needs both BW_WEAPONMAKER_KRONOS and BW_WEAPONMAKER_WORKBENCH. Nothing was changed"
+    if not ACTS or not os.path.isfile(ACTS):
+        return "acts.exe is missing (Settings > Paths). BO7 cannot use the change without it, so nothing was changed"
+    return ""
+
+
+def bytes_of(p):
+    """None = not there"""
+    try:
+        with open(p, "rb") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
+def put_in(done, dst, src):
+    """the file src becomes dst in one go (src None = dst goes away). done[dst] = (what was there, what this build puts there)"""
+    new = None
+    if src:
+        with open(src, "rb") as fh:
+            new = fh.read()
+    done[dst] = (bytes_of(dst), new)
+    if new is None:
+        os.remove(dst)
+        return
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    tmp = dst + ".tmp_wm"
+    try:
+        with open(tmp, "wb") as fh:
+            fh.write(new)
+        os.replace(tmp, dst)
+    except OSError:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+
+
+def put_back(done, packed_before=None):
+    """only the files put_in() changed, and only while they are still what it wrote: packing takes minutes, another tool may have saved
+    its own work meanwhile. The end is told in RESULT: "back" = True (all back) or the files that are not, "theirs" = left alone"""
+    import gsc_bundle
+    left, theirs = [], []
+    for p, (old, new) in done.items():
+        now = bytes_of(p)
+        if now == old:
+            continue
+        if now != new:
+            theirs.append(p)
+        else:
+            left += gsc_bundle._put_back({p: old})
+    # packed_before = in_game_text() of before. Packing puts its own files back when it fails; but BO7 can have the new script all the
+    # same (another tool packed it meanwhile, or it was packed next to the bundles): then the old one is packed again
+    if packed_before is not None and script_lines(in_game_text()) != script_lines(packed_before) and not_in_game():
+        say("packing the scripts as they were before ...")
+        if not pack_scripts()[0] or not_in_game():
+            left.append(os.path.join(MOD, "scripts"))
+    RESULT["back"], RESULT["theirs"], RESULT["changed"] = left or True, theirs, []
+    if left:
+        say("FAIL NOT PUT BACK: " + ", ".join(left))
+    else:
+        say("PUT BACK: every file this build changed is as it was before.")
+    if theirs:
+        say("NOTE left alone, another tool changed them meanwhile: " + ", ".join(theirs))
+    return not left and not theirs
+
+
+def pack_and_look(gsc=None):
+    """the last step of Save & Build and of Undo: only after it the game really has the script (gsc = the one it must have)"""
+    say("packing the scripts for BO7 - this can take a few minutes ...")
+    ok, last = pack_scripts()
+    step("packed for BO7 (gsc_bundle)", ok, last)
+    if ok:
+        out = not_in_game(gsc)
+        step("BO7 has the weapon script now", not out, "it is not in the packed scripts - see the lines above" if out else "")
+        RESULT["packed"] = not RESULT["errors"]
+
+
+def apply(st, seen, do_pack=False):
+    running = bo7_open()
+    if running:
+        step("BO7 is closed", False, "BO7 is running (%s). Close it, then press Save & Build again" % ", ".join(running))
+        return
     moved = [p for p, t in seen.items() if mtime(p) != t]
     if moved:
         step("nobody else changed the files during the build", False, ", ".join(os.path.basename(p) for p in moved)
@@ -653,71 +812,192 @@ def apply(st, seen):
         return
     todo = [(dst, os.path.join(st, rel)) for dst, rel in targets()]
     todo = [(d, s) for d, s in todo if not os.path.isfile(d) or sha(d) != sha(s)]
-    if not todo:
-        step("copied into the game folders", True, "nothing to copy: the files are already identical")
+    gsc = os.path.join(st, "staged", "weapons", "scripts", GSC_NAME)
+    late = not_in_game(gsc)
+    pack = late and do_pack
+    if not todo and not pack:
+        step("copied into the game folders", True, "nothing to copy: " + ("the files are there already" if late else "the game has all of this already"))
+        RESULT["late"] = late
         return
-    stamp = datetime.datetime.now().strftime("%m%d_%H%M")
+    why = can_pack() if pack else ""
+    if why:
+        step("the scripts can be packed for BO7", False, why)
+        return
+    done, packed_before = {}, in_game_text() if pack else None
+    bdir = backup(todo) if todo else None
+    try:
+        for dst, src in todo:
+            put_in(done, dst, src)
+            RESULT["changed"].append(dst)
+        bad = [d for d, s in todo if not os.path.isfile(d) or sha(d) != sha(s)]
+        step("copied into the game folders", not bad, ("%d files changed" % len(todo)) if not bad else "not equal: " + ", ".join(bad))
+        if pack and not bad:
+            pack_and_look(gsc)
+    except Exception as e:  # noqa: BLE001 - half of the files new and half old would be the worst: all back
+        step("copied into the game folders", False, "%s: %s" % (type(e).__name__, e))
+    if RESULT["errors"]:
+        if put_back(done, packed_before) and bdir:           # that backup is of no use any more: Undo must not offer it
+            try:
+                os.rename(bdir, bdir + "_put_back")
+                RESULT["backup"] = bdir + "_put_back"
+            except OSError:
+                pass
+        return
+    RESULT["late"] = late and not pack
+    if any(d == DATA_JSON for d, _s in todo):
+        try:
+            save_log(bdir)
+        except OSError as e:                                 # the save itself is good
+            RESULT["warnings"].append("the list of saves (%s) was not written: %s" % (SAVE_LOG, e))
+
+
+def backup(todo):
+    """copies of the files that change + RESTORE.txt; sha1_after = what this build writes (Undo looks at it)"""
+    now = datetime.datetime.now()
+    stamp = now.strftime("%m%d_%H%M")
     bdir = os.path.join(BACKUP_ROOT, stamp + "_weaponmaker")
     n = 2
-    while os.path.exists(bdir):
+    while any(os.path.exists(bdir + x) for x in ("", "_restored", "_put_back")):
         bdir = os.path.join(BACKUP_ROOT, "%s_weaponmaker_%d" % (stamp, n))
         n += 1
     os.makedirs(bdir)
     manifest = []
     for dst, src in todo:
+        m = {"file": dst, "backup": None, "sha1_after": sha(src), "when": now.strftime("%Y-%m-%d %H:%M")}
         if os.path.isfile(dst):
             rel = re.sub(r"[:\\/]+", "_", dst)
             shutil.copy2(dst, os.path.join(bdir, rel))
-            manifest.append({"file": dst, "backup": rel, "sha1": sha(dst)})
-        else:
-            manifest.append({"file": dst, "backup": None})
+            m.update(backup=rel, sha1=sha(dst))
+        manifest.append(m)
     with open(os.path.join(bdir, "RESTORE.txt"), "w", encoding="utf-8") as fh:
-        fh.write("Blackwing Weapon Maker backup %s. To undo this build: copy each backup file back over 'file'; delete the "
-                 "files whose backup is null (they were new). The Weapon Maker's Undo tab does this for you.\n" % stamp)
+        fh.write("Blackwing Weapon Maker backup %s. To undo this build use 'Undo the last Save & Build' in the Weapon Tool "
+                 "(it also packs the scripts for BO7 again). By hand: copy each backup file back over 'file'; delete the files "
+                 "whose backup is null (they were new); then run tools\\gsc_bundle.py install.\n" % now.strftime("%Y-%m-%d %H:%M"))
         fh.write(json.dumps(manifest, indent=1))
     RESULT["backup"] = bdir
     say("backup: " + bdir)
-    for dst, src in todo:
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy2(src, dst)
-        RESULT["changed"].append(dst)
-    bad = [d for d, s in todo if not os.path.isfile(d) or sha(d) != sha(s)]
-    step("copied into the game folders", not bad, ("%d files changed" % len(todo)) if not bad else "not equal: " + ", ".join(bad))
-    if any(d == DATA_JSON for d, _s in todo):
-        log = {"note": "Blackwing Weapon Maker saves. data/weapons_map.json is the source of truth; bo3_weapons_to_bo7.py "
-                       "refuses a plain re-import from BO3 while this file exists (use --from-bo3 to force it).", "saves": []}
-        try:
-            with open(SAVE_LOG, encoding="utf-8") as fh:
-                log = json.load(fh)
-        except (OSError, ValueError):
-            pass
-        log.setdefault("saves", []).append({"time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "backup": bdir,
-                                            "guns": sorted(RESULT.get("pending_keys") or []), "removed": RESULT.get("removed") or [],
-                                            "gauntlet": bool(RESULT.get("pending_gauntlet"))})
-        with open(SAVE_LOG, "w", encoding="utf-8", newline="\n") as fh:
-            json.dump(log, fh, indent=1, ensure_ascii=False)
-            fh.write("\n")
+    return bdir
 
 
-def drive_zip():
-    if NO_ZIP:
-        say("Drive zip: skipped (test run)")
-        return
-    if not DRIVE_ZIP or not os.path.isfile(DRIVE_ZIP):
-        RESULT["warnings"].append("Drive zip not rebuilt: no %s" % DRIVE_ZIP)
-        say("Drive zip: no " + str(DRIVE_ZIP))
-        return
-    cmd = (["py", "-3"] if shutil.which("py") else [sys.executable]) + [DRIVE_ZIP]
+def save_log(bdir):
+    log = {"note": "Blackwing Weapon Maker saves. data/weapons_map.json is the source of truth; bo3_weapons_to_bo7.py "
+                   "refuses a plain re-import from BO3 while this file exists (use --from-bo3 to force it).", "saves": []}
     try:
-        code, txt = run(cmd, timeout=900)
-    except (OSError, subprocess.SubprocessError) as e:
-        code, txt = -1, str(e)
-    if code == 0:
-        RESULT["drive_zip"] = txt.strip().splitlines()[-1] if txt.strip() else "ok"
-        say("Drive zip rebuilt: " + RESULT["drive_zip"])
+        with open(SAVE_LOG, encoding="utf-8") as fh:
+            log = json.load(fh)
+    except (OSError, ValueError):
+        pass
+    log.setdefault("saves", []).append({"time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "backup": bdir,
+                                        "guns": sorted(RESULT.get("pending_keys") or []), "removed": RESULT.get("removed") or [],
+                                        "gauntlet": bool(RESULT.get("pending_gauntlet"))})
+    with open(SAVE_LOG, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(log, fh, indent=1, ensure_ascii=False)
+        fh.write("\n")
+
+
+# ===================================================================================================== undo
+def long_date(s):
+    try:
+        d = datetime.datetime.strptime(s, "%Y-%m-%d %H:%M")
+        return "%d %s, %s" % (d.day, d.strftime("%B %Y"), d.strftime("%H:%M"))
+    except (TypeError, ValueError):
+        return str(s)
+
+
+def last_save():
+    """the newest Save & Build that may be undone: {"dir", "files", "when"}, else {"why": plain words}. Only while every file
+    is still the one that build wrote (sha1_after): an old backup, or files that were saved again later (also on the Mystery Box
+    ... tabs), would bring old scripts into the game."""
+    try:
+        dirs = sorted([os.path.join(BACKUP_ROOT, d) for d in os.listdir(BACKUP_ROOT) if re.match(r"\d{4}_\d{4}_weaponmaker(_\d+)?$", d)],
+                      key=os.path.getmtime, reverse=True)
+    except OSError:
+        dirs = []
+    ours = {os.path.normcase(os.path.abspath(d)) for d, _r in targets()}
+    why = "there is no Save & Build to undo"
+    for n, bdir in enumerate(dirs[:50]):
+        when = long_date(datetime.datetime.fromtimestamp(os.path.getmtime(bdir)).strftime("%Y-%m-%d %H:%M"))
+        try:
+            with open(os.path.join(bdir, "RESTORE.txt"), encoding="utf-8") as fh:
+                txt = fh.read()
+            man = json.loads(txt[txt.index("["):])
+            when = long_date(man[0].get("when")) if man[0].get("when") else when
+            if any(not m.get("sha1_after") or os.path.normcase(os.path.abspath(m["file"])) not in ours for m in man):
+                no = "the newest backup (%s) is too old: it would bring old scripts into the game" % when
+            elif any(not os.path.isfile(m["file"]) or sha(m["file"]) != m["sha1_after"] for m in man):
+                no = "the guns were changed again after the save of %s" % when
+            elif any(m.get("backup") and not os.path.isfile(os.path.join(bdir, m["backup"])) for m in man):
+                no = "files are missing in the backup of %s" % when
+            else:
+                return {"dir": bdir, "files": man, "when": when}
+        except (OSError, ValueError, KeyError, IndexError):
+            no = "the backup of %s cannot be read" % when
+        if n == 0:
+            why = no
+    return {"why": why}
+
+
+def undo(argv):
+    """the files of the last Save & Build as they were before it, and the scripts packed again; all or nothing"""
+    try:
+        running, s = bo7_open(), last_save()
+        want = argv[argv.index("--backup") + 1] if "--backup" in argv else s.get("dir")
+        if running:
+            step("BO7 is closed", False, "BO7 is running (%s). Close it, then try again" % ", ".join(running))
+        elif "dir" not in s or os.path.normcase(want) != os.path.normcase(s["dir"]):
+            step("a save to undo", False, s.get("why") or "the files changed meanwhile")
+        else:
+            old = next((os.path.join(s["dir"], m["backup"]) for m in s["files"]
+                        if m.get("backup") and m["file"] == os.path.join(MOD, "gsc_src", GSC_NAME)), None)
+            pack = not_in_game(old)
+            if pack and can_pack():
+                step("the scripts can be packed for BO7", False, can_pack())
+            else:
+                done, packed_before = {}, in_game_text() if pack else None
+                try:
+                    for m in s["files"]:                     # no backup = new in that build (its hash was looked at): it goes away
+                        put_in(done, m["file"], os.path.join(s["dir"], m["backup"]) if m.get("backup") else None)
+                        RESULT["changed"].append(m["file"])
+                    step("the files of before %s are back" % s["when"], True, "%d files" % len(s["files"]))
+                    if pack:
+                        pack_and_look(old)
+                except Exception as e:  # noqa: BLE001
+                    step("the files are back", False, "%s: %s" % (type(e).__name__, e))
+                if RESULT["errors"]:
+                    put_back(done, packed_before)
+                else:
+                    RESULT["backup"] = s["dir"]
+                    try:
+                        os.rename(s["dir"], s["dir"] + "_restored")
+                        RESULT["backup"] += "_restored"
+                    except OSError as e:
+                        RESULT["warnings"].append("the backup folder kept its name: %s" % e)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        RESULT["errors"].append("%s: %s" % (type(e).__name__, e))
+        say(traceback.format_exc())
+    RESULT["ok"] = RESULT["applied"] = not RESULT["errors"]
+    return finish("UNDONE")
+
+
+def finish(done):
+    """the last lines: never "installed" when it did not happen"""
+    if RESULT["ok"] and RESULT.get("late"):
+        why = "BO7 does not have the new weapon script yet: press 2. Save & Build in the Weapon Tool (or run gsc_bundle.py install)"
+        RESULT["warnings"].append(why)
+        say("ALL CHECKS PASSED - COPIED. " + why)
+    elif RESULT["ok"]:
+        say(("ALL CHECKS PASSED" if done == "INSTALLED" else "PASS") + ("" if not RESULT.get("applied") else " - " + (
+            done if RESULT["changed"] or RESULT.get("packed") else "nothing to change, the game has all of this already")))
+    elif RESULT.get("back") is True:
+        say("NOT %s - every file is as it was before%s" % (done, (", but another tool changed these meanwhile and they were left alone: "
+                                                                  + ", ".join(RESULT["theirs"])) if RESULT.get("theirs") else ""))
+    elif RESULT.get("back"):
+        say("NOT %s - these files could NOT be put back: %s. Backup: %s" % (done, ", ".join(RESULT["back"]), RESULT["backup"]))
     else:
-        RESULT["warnings"].append("Drive zip failed (the game files ARE installed): " + txt.strip()[-300:])
-        say("Drive zip FAILED (the game files are installed): " + txt.strip()[-300:])
+        say("CHECKS FAILED - nothing was copied" if done == "INSTALLED" else "NOT %s - nothing was changed" % done)
+    say("RESULT " + json.dumps(RESULT))
+    return 0 if RESULT["ok"] else 1
 
 
 def build(argv):
@@ -726,7 +1006,7 @@ def build(argv):
     if "--pending" in argv:
         with open(argv[argv.index("--pending") + 1], encoding="utf-8") as fh:
             pending = json.load(fh)
-    do_apply = "--apply" in argv
+    do_apply, do_pack = "--apply" in argv, "--pack" in argv
     try:
         seen = {d: mtime(d) for d, _r in targets()}
         say("1/5 merging your changes with weapons_map.json as it is now")
@@ -752,11 +1032,9 @@ def build(argv):
             say("  " + c)
         ok = not RESULT["errors"]
         if do_apply and ok:
-            say("5/5 backup + copy")
-            apply(st, seen)
+            say("5/5 backup + copy" + (" + pack for BO7" if do_pack else ""))
+            apply(st, seen, do_pack)
             ok = not RESULT["errors"]
-            if ok and RESULT["changed"]:
-                drive_zip()
         RESULT["ok"] = ok
         RESULT["applied"] = bool(do_apply and ok)
     except SystemExit as e:
@@ -766,10 +1044,7 @@ def build(argv):
         import traceback
         RESULT["errors"].append("%s: %s" % (type(e).__name__, e))
         say(traceback.format_exc())
-    say(("ALL CHECKS PASSED" if RESULT["ok"] else "CHECKS FAILED - nothing was copied") if not RESULT.get("applied") or not RESULT["ok"]
-        else "ALL CHECKS PASSED - installed")
-    print("RESULT " + json.dumps(RESULT), flush=True)
-    return 0 if RESULT["ok"] else 1
+    return finish("INSTALLED")
 
 
 # ===================================================================================================== export
@@ -798,7 +1073,7 @@ def export(data, out_dir=None):
         w.writeheader()
         w.writerows(rows)
     md = ["# Blackwing weapons for BO7 (%s)" % datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "",
-          "%d guns. Each is an existing BO7 gun with our name (Kronos cannot load new models). Made by Blackwing Weapon Maker." % len(rows),
+          "%d guns. Each is an existing BO7 gun with our name and effects. The real BO3 guns are on the Weapon Tool's Armory page, not in this list." % len(rows),
           "", "## Gun Gauntlet", ""]
     by = {g["key"]: g for g in data["guns"]}
     md += ["%d. %s" % (i + 1, by[k]["our_name"] if k in by else "(empty: %s)" % k) for i, k in enumerate(gg)]
@@ -811,7 +1086,7 @@ def export(data, out_dir=None):
 
 
 def main(argv):
-    if not argv or argv[0] not in ("check", "build", "export"):
+    if not argv or argv[0] not in ("check", "build", "undo", "export"):
         print(__doc__)
         return 2
     if argv[0] == "check":
@@ -826,7 +1101,7 @@ def main(argv):
         out = argv[argv.index("--out") + 1] if "--out" in argv else None
         print("exported:\n  %s\n  %s" % export(load_data(), out))
         return 0
-    return build(argv[1:])
+    return undo(argv[1:]) if argv[0] == "undo" else build(argv[1:])
 
 
 if __name__ == "__main__":

@@ -2505,14 +2505,29 @@ bw_kib_hold()
                 level.bw_kib_pl.bw_kib_hh = level.bw_kia_z;
             }
             level.bw_kib_hm = undefined;
-            level.bw_kib_hd = 90;
+            level.bw_kib_hd = 8100;   // 90 squared
             for (level.bw_kib_hi = level.bw_kia_z; level.bw_kib_hi < level.bw_kia_mc.size; level.bw_kib_hi++)
             {
                 level.bw_kib_he = level.bw_kia_mc[level.bw_kib_hi];
-                if (isdefined(level.bw_kib_he) && level.bw_kib_he.bw_kia_kind != "open" && distance(level.bw_kib_he.origin, level.bw_kib_pl.origin) < level.bw_kib_hd)
+                if (isdefined(level.bw_kib_he) && level.bw_kib_he.bw_kia_kind != "open")
                 {
-                    level.bw_kib_hm = level.bw_kib_he;
-                    level.bw_kib_hd = distance(level.bw_kib_he.origin, level.bw_kib_pl.origin);
+                    level.bw_kib_hq = distancesquared(level.bw_kib_he.origin, level.bw_kib_pl.origin);
+                    if (level.bw_kib_hq >= 8100 && level.bw_kib_hq < 1000000 && level.bw_kib_he.bw_kia_kind == "ndoor" && isdefined(level.bw_kib_he.bw_kib_wd) && level.bw_kib_he.bw_kib_wd > 128)
+                    {
+                        // 12-23 (claude_2): a wide door can be bought anywhere along it, as in BO3, not only within 90 of its middle
+                        level.bw_kib_hr = level.bw_kib_pl.origin - level.bw_kib_he.origin;
+                        level.bw_kib_ha = level.bw_kib_hr[level.bw_kia_z] * level.bw_kib_he.bw_kib_pl + level.bw_kib_hr[1] * (1 - level.bw_kib_he.bw_kib_pl);
+                        level.bw_kib_hb = level.bw_kib_hr[level.bw_kia_z] * (1 - level.bw_kib_he.bw_kib_pl) + level.bw_kib_hr[1] * level.bw_kib_he.bw_kib_pl;
+                        if (abs(level.bw_kib_ha) < level.bw_kib_he.bw_kib_wd / 2 && abs(level.bw_kib_hr[2]) < 60)
+                        {
+                            level.bw_kib_hq = level.bw_kib_hb * level.bw_kib_hb + 3000;   // a gun or machine right beside the player still wins
+                        }
+                    }
+                    if (level.bw_kib_hq < level.bw_kib_hd)
+                    {
+                        level.bw_kib_hm = level.bw_kib_he;
+                        level.bw_kib_hd = level.bw_kib_hq;
+                    }
                 }
             }
             if (!isdefined(level.bw_kib_hm))

@@ -179,9 +179,10 @@ DOOR = re.compile(r'(?m)^[ \t]*bw_kib_door[(]"([^"]+)", ([^,"]+), ([^,"]+), ([^,
 
 def _doors(map_text):
     doors = {}
-    for i, cost, _pl, x, y, z, _w, cells, after in DOOR.findall(map_text):
-        d = doors.setdefault(i, {'cost': _number(cost) or 0, 'at': [], 'cells': set(), 'power': False})
+    for i, cost, pl, x, y, z, w, cells, after in DOOR.findall(map_text):
+        d = doors.setdefault(i, {'cost': _number(cost) or 0, 'at': [], 'line': [], 'cells': set(), 'power': False})
         d['at'].append([_number(q) or 0 for q in (x, y, z)])
+        d['line'].append((_number(pl) or 0, max(0.0, float(w) / 2 - 64)))      # a wide door is bought anywhere along it, not only at its middle
         d['cells'] |= {int(c) for c in cells.split()}
         d['power'] |= 'bw_kib_el = 1' in after or 'bw_kib_epw = 1' in after
     return doors
@@ -220,22 +221,25 @@ def open_starts(E, map_text):
     return START.sub(one, map_text), len(gone)
 
 
-def walk(E, map_text):
+def walk(E, map_text, wide=False):
     """Buys the doors one after the other, like a player: from the start with every door shut, always the cheapest door that can be
-    reached; power doors last. A map where all doors stand open can hide a door nobody ever gets to. -> (rows, numbers)"""
+    reached; power doors last. wide: the script offers a wide door along its whole width (gsc.has_wide). A map where all doors stand open can hide a door nobody ever gets to. -> (rows, numbers)"""
     rows, P = [], _points(E, map_text)
     st = vec(map_text, 'bw_m_start')
     if not row(rows, 'walk', P and st, '%d walk points in the script' % len(P) if P else 'the script has no walk points'):
         return rows, {}
     doors = _doors(map_text)
-    dist = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1])
     s = _at(P, st)
+
+    def to(p, q, line):
+        dx, dy, along_x, half = abs(p[0] - q[0]), abs(p[1] - q[1]), line[0], line[1] if wide else 0
+        return math.hypot(max(0, dx - half) if along_x else dx, dy if along_x else max(0, dy - half))
     shut, order, seen = dict(doors), [], set()
     while True:
         wall = set().union(*(d['cells'] for d in shut.values())) if shut else set()
         seen = _flood(P, s, wall)
         can = [(d['power'], d['cost'], i) for i, d in shut.items()
-               if any(dist(P[k][0], q) <= 220 and abs(P[k][0][2] - q[2]) <= HIGH for q in d['at'] for k in seen)]
+               if any(to(P[k][0], q, n) <= 220 and abs(P[k][0][2] - q[2]) <= HIGH for q, n in zip(d['at'], d['line']) for k in seen)]
         if not can:
             break
         _p, _c, i = min(can)

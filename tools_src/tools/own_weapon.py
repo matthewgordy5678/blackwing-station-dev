@@ -26,6 +26,8 @@ import bo3_gun_stats as S
 import bo3_gun_icons as I
 import bo3_gun_sounds as GS
 import bo3_sound_names as N
+import bo3_view_pose as V
+import bo3_zone_merge as Z
 import class_page_core as CP
 
 FF = os.environ.get('BW_OWN_GUNS_FF', 'E:/zm_bo7_custom_ff')
@@ -36,6 +38,9 @@ CAP = 512                                # largest picture side in the zone
 ZONE_MPX = 300.0                         # million pixels of pictures in one zone (the linker stops somewhere above what the old packs have)
 OWNER = 'own_guns'                       # who has the borrowed sound names
 FORMAT = 'blackwing_own_weapon/1'
+SCAN = 4                                 # 12-23: 4 = with the idle moves and the shell by shell reload (3 = without: still good for the list)
+MADE = 5                                 # 12-23: 5 = with BO3's hands and the first-person model
+PACKED = 2                               # 12-23: 2 = packs with hands and their own light; packs without this number count as old
 
 
 class Bad(ValueError):
@@ -136,6 +141,7 @@ def zones():
 
 KEEP = re.compile(r'(?i)^(_gdf|displayName|weaponClass|weaponType|inventoryType|fireType|fireTime|burstCount|burstDelayTime|rechamberTime|boltAction|clipSize|maxAmmo|startAmmo|'
                   r'ammoCountClipRelative|damage|minDamage|explosionInnerDamage|shotCount|reloadTime|reloadEmptyTime|reloadAnim|reloadEmptyAnim|reloadStartAnim|reloadAnimRight|hipSpreadStandMin|'
+                  r'idleAnim|adsUpAnim|segmentedReload|reloadStartTime|reloadEndTime|reloadStartAdd|reloadAmmoAdd|'
                   r'adsSpread|isSniperWeapon|adsOverlayReticle|gunModel|worldModel|hideTags|sharedWeaponSounds|dualWield|DualWieldWeapon|meleeDamage|projectileModel|'
                   r'attach(View|World)Model\w*|\w*(fire|shot)\w*SoundPlayer|fireSound|loopFireSound|meleeWhooshPlayer|meleeSwipeSoundPlayer)$')
 
@@ -166,12 +172,12 @@ def texts(path):
     return r
 
 
-def scan_zone(z, pl, again=False):
-    """weapons of one zone file; kept until the file changes"""
+def scan_zone(z, pl, again=False, whole=False):
+    """weapons of one zone file; kept until the file changes. A scan from before 12-23 is good enough for the list; whole = with everything a gun needs"""
     st = os.stat(z['path'])
-    p, stamp = '%s/%s.json' % (pl.scan, z['id']), [os.path.normcase(z['path']), st.st_size, int(st.st_mtime), 3]
+    p, stamp = '%s/%s.json' % (pl.scan, z['id']), [os.path.normcase(z['path']), st.st_size, int(st.st_mtime), SCAN]
     j = None if again else load(p)
-    if j and j.get('stamp') == stamp:
+    if j and (j.get('stamp') == stamp or not whole and j.get('stamp') == stamp[:3] + [3]):
         return j
     tmp = pl.scan + '/_tmp_' + z['id']
     shutil.rmtree(tmp, ignore_errors=True)
@@ -269,7 +275,8 @@ def gun_rows(scans, words):
             dual = bool(re.search(r'_(ldw|rdw|lh|rh)(_|$)|(lh|_?dw)$|_dw(_|$)|^dual', b)) or (e.get('inventoryType') or '') == 'dwlefthand'
             short = KNOWN.get(b) or next((KNOWN_MODEL[m] for m in models if m in KNOWN_MODEL), None)
             rows.append({'weapon': n, 'zone': z['id'], 'path': z['path'], 'source': z['source'], 'group': z['group'], 'title': z['title'], 'shown': shown, 'base': b, 'dual': dual,
-                         'class': cls, 'models': models, 'pack': short, 'exact': KNOWN.get(b) is not None, 'e': e, 'shared': w.get(e.get('sharedWeaponSounds') or '', {})})
+                         'class': cls, 'models': models, 'pack': short, 'exact': KNOWN.get(b) is not None, 'e': e, 'shared': w.get(e.get('sharedWeaponSounds') or '', {}),
+                         'scan': (j.get('stamp') or [SCAN])[-1]})
             ups = [x for x in w if UP.search(x) and base_of(UP.sub('', x)) == b and x != n]
             if ups:
                 u = w[ups[0]]
@@ -387,6 +394,15 @@ def tab_of(e, name='', kind='a'):
     return 'dmr' if kind == 's' else 'ar'
 
 
+def reload_of(e, clip):
+    """the whole reload in 1/10 s. Shell by shell: the start (often with the first shell in it), one round for each shell, the end"""
+    t = num(e, 'reloadTime') or 2.4
+    if clip > 1 and (e.get('segmentedReload') == '1' or e.get('reloadStartAnim') or (e.get('reloadAnim') or '').endswith('_loop')):
+        add = max(1, int(num(e, 'reloadAmmoAdd', 1)))
+        t = t * math.ceil(max(0, clip - int(num(e, 'reloadStartAdd'))) / add) + (num(e, 'reloadStartTime') + num(e, 'reloadEndTime') or 1.0)
+    return int(round(min(60, max(8, t * 10))))
+
+
 def numbers(r):
     """-> (facts, notes). facts as data/bo3_gun_stats.json has them + the numbers of a pack row"""
     e, notes = r['e'], []
@@ -409,7 +425,7 @@ def numbers(r):
     deg = num(e, 'hipSpreadStandMin', 2) or num(e, 'adsSpread', 2)
     spread = math.tan(math.radians(min(20, deg))) * 1000 * (1.0 if shots > 1 else .35)
     dmg = max(num(e, 'damage'), num(e, 'explosionInnerDamage'))
-    f = {'kind': kind, 'tab': tab_of(e, r['weapon'] + ' ' + r['shown'], kind), 'rpm': rpm, 'clip': clip, 'reserve': res, 'reload': int(round(min(60, max(8, (num(e, 'reloadTime') or 2.4) * 10)))),
+    f = {'kind': kind, 'tab': tab_of(e, r['weapon'] + ' ' + r['shown'], kind), 'rpm': rpm, 'clip': clip, 'reserve': res, 'reload': reload_of(e, clip),
          'pellets': shots, 'spread': int(min(75, max(25 if shots > 1 else 1, spread))), 'damage': int(min(20000, max({'r': 500, 'm': 400}.get(kind, 30), dmg)))}
     f['name'] = r['shown'] or ' '.join(x.upper() if len(x) < 4 else x.capitalize() for x in r['key'].split('_'))
     if not r['shown']:
@@ -543,8 +559,191 @@ def material(src_dir, side, mat, own, tex, loose=None):
     return G.best_material(side, mat, own, tex, CAP)
 
 
-def build_model(r, out, get, hide, loose=None, log=say):
-    """the gun with everything that is on it -> facts. Writes <out>/gun.cast, materials.json, textures"""
+FLASH = ('tag_flash', 'tag_flash1', 'tag_muzzle')
+MOVES = ('_idle', '_ads_up')                                                  # how the moves of a gun end
+SCOPE = re.compile(r'scope|optic|reflex|acog|sight|holo')
+FINE = 8000, 6000                                                             # a gun is never made simpler than this many triangles: (in the hands, on the wall and in the box)
+
+
+def part_keep(n, part, least):
+    """how much of n triangles stays: `part`, but never under `least` (the guns of mods are often simple already)"""
+    return max(part, min(1.0, least / max(n, 1)))
+
+
+def as_placed(mv, hands):
+    """a move of a mod says "relative" to its places, but they are whole places like those of the game's own moves (12-23: the arms were twice as long and nothing was held).
+    The elbow tells: in a place that is only a small change it would be near zero"""
+    bind = next((b[3] for b in V.lighter(hands, 1)[0] if b[0] == 'j_elbow_ri'), None)
+    c = mv[0].get('j_elbow_ri', {}).get('tx')
+    if c is None or c[2] != 'relative' or bind is None or abs(c[1][0]) < abs(bind[0]) / 2:
+        return mv
+    return {b: {k: (x[0], x[1], 'absolute') for k, x in v.items()} for b, v in mv[0].items()}, mv[1]
+
+
+def at_hip(mv, ads):
+    """BO3 always shows a gun with its aiming move on top; that one only moves the whole body (tag_torso): its first picture is the place from the hip, its last one the place while aiming.
+    Without it guns from other games stand too high or too far left (12-23: AMP63 and Krig 6 above the eye, PPSh left of the middle).
+    -> (the idle move at the hip, [left, up] in inches from there to the aim or None)"""
+    c = (ads or ({}, 0))[0].get('tag_torso')
+    if not c or not all(k in c for k in ('tx', 'ty', 'tz')):
+        return mv, None
+    was, new = mv[0].get('tag_torso', {}), {}
+    for k in ('tx', 'ty', 'tz'):
+        new[k] = np.zeros(1), np.array([float(c[k][1][0]) + (float(was[k][1][0]) if k in was else 0)]), 'absolute'
+    q = c.get('rq')
+    if 'rq' in was or q:
+        new['rq'] = was.get('rq') or (np.zeros(1), q[1][:1], 'absolute')
+    go = [(float(c[k][1][-1]) - float(c[k][1][0])) / 2.54 for k in ('ty', 'tz')]
+    turns = q and abs(float(np.dot(q[1][0], q[1][-1]))) < .9995                 # the script can only shift the picture, not turn it (1911): then the sight is looked for
+    return ({**mv[0], 'tag_torso': new}, mv[1]), go if ads[1] and not turns and max(map(abs, go)) < 14 and any(go) else None
+
+
+SPARE = 3                                                                     # inches of air around a magazine: then it is the spare one of the reload, waiting next to the picture
+
+
+def no_spare(held, meshes, bones, hands):
+    """the gun without a spare magazine and its bullets that hang in the air (T9's 1911). It stays when it is close to the gun or a hand, or to a piece that is.
+    held = [(places, normals, uv, faces, ...)] of these meshes, hands = the same of the hands"""
+    there, loose = [x[0][np.unique(x[3])] for x in hands if len(x[3])], []
+    for i, (x, m) in enumerate(zip(held, meshes)):
+        p, f = x[0], x[3]
+        if not len(f):
+            continue
+        n, on = len(p), np.isin(np.arange(len(x[0])), f)
+        top = np.zeros(n, int)
+        if 'wb' in m:
+            wb = np.asarray(m['wb']).reshape(n, -1)
+            top = wb[np.arange(n), (np.asarray(m['wv']).reshape(n, -1) if 'wv' in m else np.ones(wb.shape)).argmax(1)]
+        for b in np.unique(top[on]):
+            q = p[(top == b) & on]
+            if 'wb' in m and re.search(r'clip|mag|bullet', bones[int(b)][0]):
+                loose.append((i, b, top, q))
+            else:
+                there.append(q)
+    more = bool(there)
+    while loose and more:
+        near = [y for y in loose if any(((q > y[3].min(0) - SPARE) & (q < y[3].max(0) + SPARE)).all(1).any() for q in there)]
+        there, more = [y[3] for y in near], bool(near)
+        loose = [y for y in loose if not any(y is z for z in near)]
+    out = list(held)
+    for i, b, top, _q in loose:
+        x = out[i]
+        out[i] = x[:3] + (x[3][~(top[x[3]] == b).any(1)],) + x[4:]
+    return out
+
+
+def in_hands(gun, att, have, hide, mv, hands, ads=None):
+    """the gun with its first-person parts in BO3's own hands, one still picture of its idle move -> ([(places in front of the eye, normals, uv, faces, material, folder)], facts).
+    The same rules as bo3_weapon_pack.hands. ads = its aiming move, for its true place"""
+    G0, (mv, go) = V.lighter(gun, 1), at_hip(as_placed(mv, hands), ads)
+    bad = hidden(G0[0], hide)
+    keep = Z.THIN[1][0][0], part_keep(sum(len(m['f']) for m in G0[1]), Z.THIN[1][0][1], FINE[0])
+    ms, where = V.hold(hands, gun, mv, 0, None, keep)
+    first = len(ms) - len(V.lighter(gun, keep[1])[1])
+
+    def seen(got, bones, meshes, bad):                                          # without the parts BO3 hides
+        out = []
+        for x, m in zip(got, meshes):
+            f = x[3]
+            if bad and 'wb' in m and len(f):
+                n = len(m['vp'].reshape(-1, 3))
+                wb = np.asarray(m['wb']).reshape(n, -1)
+                wv = np.asarray(m['wv']).reshape(n, -1) if 'wv' in m else np.ones(wb.shape)
+                f = f[~np.isin(wb[np.arange(n), wv.argmax(1)], list(bad))[f].any(1)]
+            out.append(x[:3] + (f,) + x[4:])
+        return out
+    gb, gm = V.lighter(gun, keep[1])
+    held = seen(ms[first:], gb, gm, bad)
+    root = where['tag_weapon_right']
+    A = V.posed(gb, mv[0], 0, root, skip=(gb[0][0],) if gb[0][0] in ('tag_weapon', 'tag_weapon_right') else ())
+    T = {}
+    for b, M in zip(gb, A):
+        T.setdefault(b[0], M)
+    held = no_spare(held, gm, gb, ms[:first])
+    body = A[0] @ np.linalg.inv(gb[0][5])                                       # the gun's own middle
+    for m, tag, o in att:
+        M = np.eye(4)
+        M[:3, :3], M[:3, 3] = euler(*o[3:]), np.array(o[:3]) * 2.54
+        M = (T[tag] if tag in T else body) @ M
+        ab, _m = V.lighter(have[m], 1)
+        k = part_keep(sum(len(x['f']) for x in _m), Z.THIN[1][0][1], FINE[0] / 4)
+        ab, am = V.lighter(have[m], k)
+        P = V.posed(ab, {}, 0, M)
+        held += seen([(p / 2.54, n, u, f, mat, have[m]) for p, n, u, f, mat in V.bent(ab, am, P)], ab, am, hidden(ab, hide))
+        for b, Q in zip(ab, P):
+            T.setdefault(b[0], Q)
+    hand = root[:3, 3] / 2.54                                                    # shells and spare parts BO3 puts far out of sight (Blundergat: 79 inches up) are not part of the picture
+    held = [x[:3] + (x[3][(np.linalg.norm(x[0][x[3]] - hand, axis=-1) < 60).all(1)],) + x[4:] if len(x[3]) else x for x in held]
+    if not sum(len(x[3]) for x in held):
+        raise C.BadInput('nothing of the gun is left')
+    fl = next((T[n][:3, 3] / 2.54 for n in FLASH if n in T), None)
+    aim = None
+    if go and not any(SCOPE.search(a[0]) for a in att):                         # BO3's own way to the aim
+        aim = [round(float(x * W.WIDE), 1) for x in go]
+    elif root[0, 0] >= .97:                                                     # held straight forward: over its middle line the highest point is the sight (bo3_weapon_pack.aim_of). A scope has no view
+        # of its own in BO7: over it, not into it
+        p = np.concatenate([x[0][np.unique(x[3])] for x in held if len(x[3])])
+        d = abs(p[:, 1] - hand[1])
+        if (d < .35).any():                                                     # a broad gun (Z-6) goes lower: not more than an inch of it may stand next to the middle of the screen
+            aim = [round(float(-hand[1] * W.WIDE), 1), round(float(-max(p[d < .35, 2].max(), p[d < 2.5, 2].max() - 1) * W.WIDE), 1)]
+    out = []
+    for p, n, u, f, mat, d in ms[:first] + held:
+        p = p * (1, W.WIDE, W.WIDE)
+        f = f[(p[f][..., 0] > W.NEAR).any(1)] if len(f) else f                  # what is nearer to the eye is never seen
+        if len(f):
+            q, inv = np.unique(f, return_inverse=True)
+            out.append((p[q], n[q], u[q], np.asarray(inv).reshape(-1, 3), mat, d))
+    return out, {'view_muzzle': [round(float(x), 1) for x in fl * (1, W.WIDE, W.WIDE)] if fl is not None else None, 'aim': aim}
+
+
+def view_text(key, kind, x):
+    """what bw_rg_view gets after the short name: no extra pictures, the muzzle (forward, right, down), the colour of its light, how far it goes while aiming (left, up in 1/10)"""
+    q, am = x.get('view_muzzle') or [24, -4, -5], [0, 0] if kind == 'm' else x.get('aim') or [0, 0]
+    return '- - - %d %d %d %s %d %d' % (round(q[0]), round(-q[1]), round(-q[2]), W.LIGHT.get(key, 'y'), round(am[0] * 10), round(am[1] * 10))
+
+
+def hands_model(pl):
+    """BO3's own hands; exported once"""
+    import prop_match as P
+    d = os.path.join(P.GW_OUT, 'bo3_models', 'bo3', 'models', V.HANDS)
+    return d if glob.glob(os.path.join(d, '*.cast')) else Models(pl.root + '/models_src/_hands', None).get([V.HANDS])[V.HANDS]
+
+
+def moves(r, pl):
+    """-> [the .cast of the gun's own idle move or None, the one of its aiming move or None]"""
+    want = [r['e'].get('idleAnim'), r['e'].get('adsUpAnim')]
+    if r.get('folder'):
+        l = sorted(glob.glob(os.path.join(r['folder'], '**', '*.cast'), recursive=True), key=len)
+        n = [os.path.splitext(os.path.basename(p))[0].lower() for p in l]
+        return [next((p for p, x in zip(l, n) if a and x == a.lower()), None) or next((p for p, x in zip(l, n) if x.endswith(end)), None) for a, end in zip(want, MOVES)]
+    if not want[0]:
+        return [None, None]
+    out, src = pl.root + '/anims_src/' + r['zone'], None
+    at = lambda a: os.path.join(out, 'bo3', 'anims', a + '.cast')
+    miss = [a for a in want if a and not os.path.isfile(at(a))]
+    if miss:
+        graywolf(r['path'], out, '--assets', ','.join('anim:' + a for a in miss), '--anim-format', 'cast')
+    got = []
+    try:
+        for a in want:
+            p = at(a) if a and os.path.isfile(at(a)) else None
+            if a and not p:                                                     # a mod may use a move of the game itself
+                import bo3_fetch as F
+                src = src or F.Source()
+                try:
+                    p = src.move(a)
+                except F.NotFound:
+                    pass
+            got.append(p)
+    finally:
+        if src:
+            src.close()
+    return got
+
+
+def build_model(r, out, get, hide, loose=None, log=say, move=None, hands=None):
+    """the gun with everything that is on it -> facts. Writes <out>/gun.cast, materials.json, textures. With its moves (see moves()) and the folder of BO3's hands also
+    <out>/view.cast = the gun in the hands"""
     e, notes = r['e'], []
     wm, vm = (e.get('worldModel') or ''), (e.get('gunModel') or '')
     world, view = attachments(e, False), attachments(e, True)
@@ -557,9 +756,9 @@ def build_model(r, out, get, hide, loose=None, log=say):
     if not opt:
         raise Bad('its model (%s) is in none of the files on this PC' % (wm or vm))
     use = 'world' if 'world' in opt else 'view'
-    if use == 'world' and 'view' in opt:
+    if use == 'world' and 'view' in opt:                                       # the one seen from near is the finer one, when all that belongs on it is there
         a, b = (tris(opt[k][0][0][1]) for k in ('world', 'view'))
-        if a < 12 or (a < 2500 and b > a * 3):
+        if a < 12 or (b > a * 1.2 and all(have.get(x[0]) for x in view)):
             use = 'view'
     parts, T, att = opt[use]
     T = dict(T)
@@ -579,7 +778,7 @@ def build_model(r, out, get, hide, loose=None, log=say):
         parts.append((m, sub, M))
         for k, v in t2.items():
             T.setdefault(k, M @ v)
-        if re.search(r'scope|optic|reflex|acog|sight|holo', m):
+        if SCOPE.search(m):
             q = [(M[:3, :3] @ x['vp'].T).T + M[:3, 3] for x in sub]
             if q:
                 q = np.concatenate(q)
@@ -588,16 +787,16 @@ def build_model(r, out, get, hide, loose=None, log=say):
         notes.append('not found, left out: ' + ', '.join(missing))
     tex = os.path.join(out, 'textures')
     os.makedirs(tex, exist_ok=True)
-    rows, refs, sides, surfs = {}, {}, {}, []
-    lo, hi = np.full(3, 1e9), np.full(3, -1e9)
-    for m, meshes, M in parts:
-        d = have[m]
-        side = sides.setdefault(m, G.Side(d))
-        for x in meshes:
-            mat = x['m'] or 'none'
+    rows, refs, sides = {}, {}, {}
+
+    def surfaces(meshes):
+        """[(places, normals, uv, faces, material, folder)] -> (surfaces for the linker with our materials, lowest corner, highest corner)"""
+        surfs, lo, hi = [], np.full(3, 1e9), np.full(3, -1e9)
+        for pos, nrm, uv, fa, mat, d in meshes:
+            side, mat = sides.setdefault(d, G.Side(d)), mat or 'none'
             own = 'bwog_' + hashlib.sha1((mat + '|' + ((side.mats.get(mat) or {}).get('albedo') or {}).get('path', '')).encode()).hexdigest()[:6] + '_' + re.sub(r'[^a-z0-9_]+', '_', mat.lower())[-34:]
             if own not in rows:
-                q = material(d, side, mat, own, tex, loose)
+                q = material(d, side, mat, own, tex, loose if d != hands else None)
                 rows[own] = None if q is None else q[0]
                 if q is None:
                     notes.append(mat + ': see-through, left out')
@@ -607,11 +806,14 @@ def build_model(r, out, get, hide, loose=None, log=say):
                         notes.append(q[2])
             if rows[own] is None:
                 continue
-            pos, nrm = ((M[:3, :3] @ x['vp'].T).T + M[:3, 3]).astype(np.float32), (M[:3, :3] @ x['vn'].T).T.astype(np.float32)
-            faces, _n = C.orient_faces(pos, nrm, x['f'])
+            pos, nrm = np.asarray(pos, np.float32), np.asarray(nrm, np.float32)
+            faces, _n = C.orient_faces(pos, nrm, fa)
             lo, hi = np.minimum(lo, pos.min(0)), np.maximum(hi, pos.max(0))
             for old, f in C.split_surface(len(pos), faces):
-                surfs.append((pos[old], nrm[old], x['u0'][old].astype(np.float32), f, own))
+                surfs.append((pos[old], nrm[old], np.asarray(uv)[old].astype(np.float32), f, own))
+        return surfs, lo, hi
+    body = [((M[:3, :3] @ x['vp'].T).T + M[:3, 3], (M[:3, :3] @ x['vn'].T).T, x['u0'], x['f'], x['m'], have[m]) for m, meshes, M in parts for x in meshes]
+    surfs, lo, hi = surfaces(body)
     if not surfs:
         raise Bad('its model has nothing solid to show')
     size = hi - lo
@@ -619,10 +821,32 @@ def build_model(r, out, get, hide, loose=None, log=say):
         raise Bad('its model is %.0f inches long: that is not a gun' % size.max())
     if size[0] < size[1] * .9 and size[0] < size[2] * .9:
         notes.append('the model does not lie along its barrel line, check the picture')
-    used = sorted({s[4] for s in surfs})
+    held, hold, why = [], None, ''
+    if not move or not move[0] or not hands:
+        why = 'its first-person move is not there'
+    elif not have.get(vm):
+        why = 'its first-person model is not there'
+    else:
+        try:
+            ms, hold = in_hands(have[vm], [a for a in view if have.get(a[0])], have, hide, V.curves(move[0]), hands, V.curves(move[1]) if move[1] else None)
+            held, a, b = surfaces(ms)
+            if not held:
+                hold, why = None, 'nothing solid to show'
+            else:
+                hold.update(size_of(held), radius=float(np.linalg.norm(np.maximum(abs(a), abs(b)))))
+                lost = [a[0] for a in view if not have.get(a[0])]
+                if lost:
+                    notes.append('in the hands without: ' + ', '.join(lost))
+        except (KeyError, ValueError, IndexError, np.linalg.LinAlgError) as x:
+            held, hold, why = [], None, 'its hold could not be read, %s' % (str(x)[:120] or type(x).__name__)
+    if not hold:
+        notes.append('no hands (%s)' % why)
+    used = sorted({s[4] for s in surfs + held})
     W.lighter([rows[k] for k in used])
     name = W.model_name(r['key'])
-    C.write_cast(os.path.join(out, 'gun.cast'), name, surfs, {k: refs[k] for k in used})
+    C.write_cast(os.path.join(out, 'gun.cast'), name, surfs, {k: refs[k] for k in sorted({s[4] for s in surfs})})
+    if hold:
+        C.write_cast(os.path.join(out, 'view.cast'), W.view_name(r['key']), held, {k: refs[k] for k in sorted({s[4] for s in held})})
     keep = {os.path.normcase(os.path.abspath(v['path'])) for k in used for v in rows[k].values() if isinstance(v, dict) and 'path' in v}
     for p in glob.glob(os.path.join(tex, '*')):
         if os.path.normcase(os.path.abspath(p)) not in keep:
@@ -635,12 +859,29 @@ def build_model(r, out, get, hide, loose=None, log=say):
 
     def tag(*names):
         return next((T[n][:3, 3] for n in names if n in T), None)
-    fl = tag('tag_flash', 'tag_flash1', 'tag_muzzle')
+    fl = tag(*FLASH)
     si = tag('tag_sights_on', 'tag_sights_up', 'tag_ads', 'tag_aim')
-    return {'model': name, 'bo3': wm if use == 'world' else vm, 'which': use, 'shown': None, 'parts': [m for m, _x, _M in parts], 'magazine': None,
+    return {**({'hold': hold, 'poses': [''], 'view_muzzle': hold['view_muzzle'], 'aim': None if r.get('kind') == 'm' else hold['aim'], 'view_tris': hold['tris']} if hold else {}),
+            'model': name, 'bo3': wm if use == 'world' else vm, 'which': use, 'shown': None, 'parts': [m for m, _x, _M in parts], 'magazine': None,
             'muzzle': [round(float(x), 1) for x in (fl if fl is not None else (hi[0], 0, hi[2] - 1))], 'sight': round(float(scope if scope is not None else si[2] if si is not None else hi[2]), 1),
-            'size': [round(float(x), 1) for x in size], 'back': round(float(lo[0]), 1), 'mid': round(float((lo[0] + hi[0]) / 2), 1), 'tris': int(sum(len(s[3]) for s in surfs)),
-            'surfaces': len(surfs), 'verts': int(sum(len(s[0]) for s in surfs)), 'radius': float(np.linalg.norm(np.maximum(abs(lo), abs(hi))))}, notes
+            'size': [round(float(x), 1) for x in size], 'back': round(float(lo[0]), 1), 'mid': round(float((lo[0] + hi[0]) / 2), 1), **size_of(surfs),
+            'radius': float(np.linalg.norm(np.maximum(abs(lo), abs(hi))))}, notes
+
+
+def size_of(surfs):
+    return {'tris': int(sum(len(s[3]) for s in surfs)), 'surfaces': len(surfs), 'verts': int(sum(len(s[0]) for s in surfs))}
+
+
+def thinner(out, model):
+    """a gun with hands is seen as bw_g_ only on walls and in the box: fewer triangles there, as the guns of the maps (bo3_zone_merge.THIN)"""
+    keep = part_keep(model['tris'], Z.THIN[0], FINE[1])
+    if keep >= 1:
+        return
+    c, mats = out + '/gun.cast', {m['name']: m for m in load(out + '/materials.json')['materials']}
+    ms = [V.fewer({**m, 'u0': np.asarray(m['u0'])}, keep) for m in C.read_cast(c)['meshes']]
+    surfs = [(np.reshape(m['vp'], (-1, 3)), np.reshape(m['vn'], (-1, 3)), np.reshape(m['u0'], (-1, 2)), np.reshape(m['f'], (-1, 3)), m['m']) for m in ms]
+    C.write_cast(c, model['model'], surfs, {s[4]: {k: mats[s[4]][k]['path'] for k in ('albedo', 'normal') if k in mats[s[4]]} for s in surfs})
+    model.update(size_of(surfs))
 
 
 # ------------------------------------------------------------------------------------------------ the sounds
@@ -825,27 +1066,47 @@ def hide_tags(e):
     return {x.lower() for x in re.split(r'(?:\\r|\\n|[\r\n\s])+', e.get('hideTags', '')) if x}
 
 
+def whole(r, pl):
+    """the row with everything of its weapon file, also when the list was made from an old scan"""
+    if r.get('folder') or r.get('scan', SCAN) >= SCAN:
+        return r
+    j = scan_zone({'id': r['zone'], 'path': r['path']}, pl, whole=True)
+    e = j['weapons'].get(r['weapon'])
+    return {**r, 'e': e, 'shared': j['weapons'].get(e.get('sharedWeaponSounds') or '', {}), 'scan': SCAN} if e else r
+
+
 def make_gun(r, lib, pl, log=say, again=False):
-    """everything of one gun -> its folder. Bad = why not"""
-    out = pl.gun(r['key'])
-    old = load(out + '/gun.json')
-    st = [r['weapon'], os.path.normcase(r['path']), os.path.getmtime(r['path']) if os.path.isfile(r['path']) else 0, 4]
-    if old and old.get('stamp') == st and not again and os.path.isfile(out + '/gun.cast'):
+    """everything of one gun -> its folder. Bad = why not; what was there before stays then"""
+    done = pl.gun(r['key'])
+    old = load(done + '/gun.json')
+    st = [r['weapon'], os.path.normcase(r['path']), os.path.getmtime(r['path']) if os.path.isfile(r['path']) else 0, MADE]
+    if old and old.get('stamp') == st and not again and os.path.isfile(done + '/gun.cast'):
         return old
+    out = done + '.new'
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     try:
+        r = whole(r, pl)
         facts, notes = numbers(r)
-        src = r.get('folder')
+        src, r, lost = r.get('folder'), {**r, 'kind': facts['kind']}, ''
+        try:
+            move = moves(r, pl)
+            hands = hands_model(pl) if move[0] else None
+        except (Bad, RuntimeError, OSError, ValueError) as x:
+            move, hands, lost = None, None, str(x)[:160]
+            log('  %s: no hands (%s)' % (r['key'], lost))
         if src:
-            model, n = build_model(r, out, lambda names: {m: folder_model(src, m) for m in names}, hide_tags(r['e']), src, log)
+            model, n = build_model(r, out, lambda names: {m: folder_model(src, m) for m in names}, hide_tags(r['e']), src, log, move, hands)
         else:
             m = Models(pl.root + '/models_src/' + r['zone'], r['path'], log)
-            model, n = build_model(r, out, m.get, hide_tags(r['e']), None, log)
-        notes += n
+            model, n = build_model(r, out, m.get, hide_tags(r['e']), None, log, move, hands)
+        notes += ['no hands (%s)' % lost if lost and x.startswith('no hands (') else x for x in n]
         model['shown'] = facts['name']
         tex = {m['name']: np.asarray(I.Image.open(os.path.join(out, m['albedo']['path'])).convert('RGB'), np.float32) / 255 for m in load(out + '/materials.json')['materials']}
         I.render(out + '/gun.cast', tex).save(out + '/icon.png')
+        hold = model.pop('hold', None)
+        if hold:
+            thinner(out, model)
         snd, n = folder_sounds(r, facts, out) if src else build_sounds(r, facts, lib, pl, out, log)
         notes += n
     except Bad:
@@ -855,8 +1116,49 @@ def make_gun(r, lib, pl, log=say, again=False):
         shutil.rmtree(out, ignore_errors=True)
         raise Bad('its files could not be read (%s: %s)' % (type(x).__name__, str(x)[:160]))
     j = {'format': FORMAT, 'stamp': st, 'key': r['key'], 'weapon': r['weapon'], 'from': r['title'], 'source': r['source'], 'group': r['group'], 'facts': facts, 'model': model, 'sounds': snd, 'notes': notes}
+    if old and (old.get('facts') or {}).get('view'):                          # the pack that is there has its hands still: its line stays until build_zone makes a new pack
+        facts['view'] = old['facts']['view']
+    if hold:                                                                  # facts['view'] comes when the hands are really in a pack (build_zone)
+        j['hold'] = {**hold, 'view': view_text(r['key'], facts['kind'], model)}
     save(out + '/gun.json', j)
+    try:
+        shutil.rmtree(done + '.old', ignore_errors=True)
+        if os.path.isdir(done):
+            os.rename(done, done + '.old')
+        os.rename(out, done)
+    except OSError as x:
+        if not os.path.isdir(done) and os.path.isdir(done + '.old'):
+            os.rename(done + '.old', done)
+        shutil.rmtree(out, ignore_errors=True)
+        raise Bad('its folder is in use (%s)' % str(x)[:120])
+    shutil.rmtree(done + '.old', ignore_errors=True)
     return j
+
+
+def renew(key, pl, log=say, again=False):
+    """a gun that was converted before the hands came (12-23) -> made again from the same file, with its old short name. again = also a new one. Bad = it stays as it is"""
+    j = load(pl.gun(key) + '/gun.json')
+    if not j:
+        raise Bad('The files of %s are gone. Convert it again.' % key)
+    if (j.get('stamp') or [0])[-1] == MADE and not again:
+        return j
+    weapon, path = j['stamp'][0], j['stamp'][1]
+    if j.get('source') == 'folder':
+        if not os.path.isdir(path):
+            raise Bad('the folder it came from is not there any more')
+        r, lib = folder_gun(path), None
+    else:
+        import types
+        l = zones()
+        z = next((z for z in l if os.path.normcase(z['path']) == path), None)
+        if not z:
+            raise Bad('the file it came from is not there any more')
+        lib = types.SimpleNamespace(by_id={x['id']: x for x in l})
+        r = next((r for r in gun_rows([(z, scan_zone(z, pl, whole=True))], stock_texts(pl))[0] if r['weapon'] == weapon), None)
+        if not r:
+            raise Bad('it is not in its file any more')
+    log('%s is made again%s' % (j['facts']['name'], '' if again else ', now with hands'))
+    return make_gun({**r, 'key': key}, lib, pl, log, again)
 
 
 # ------------------------------------------------------------------------------------------------ a folder with the gun's files
@@ -891,7 +1193,7 @@ def one_model(p):
 def folder_gun(folder):
     """a row for a folder with models (.cast), pictures, sounds and, if it is there, the weapon file (.gdt) or gun.json"""
     folder = os.path.abspath(folder)
-    casts = sorted(glob.glob(os.path.join(folder, '**', '*.cast'), recursive=True))
+    casts = sorted(p for p in glob.glob(os.path.join(folder, '**', '*.cast'), recursive=True) if not p.lower().endswith(tuple(m + '.cast' for m in MOVES)))       # those are moves, not models
     if not casts:
         other = {os.path.splitext(p)[1].lower() for p in glob.glob(os.path.join(folder, '**', '*.*'), recursive=True)} & {'.obj', '.fbx', '.glb', '.semodel', '.xmodel_bin', '.xmodel_export', '.blend', '.ma'}
         raise Bad('This folder has no .cast model%s. Export the gun as Cast (GrayWolf, Greyhound or Blender with the Cast add-on) and try again.' % (' (only %s)' % ', '.join(sorted(other)) if other else ''))
@@ -1017,42 +1319,58 @@ def gun_mpx(d):
             if isinstance(v, dict) and 'path' in v:
                 p = os.path.join(d, v['path'])
                 with I.Image.open(p) as im:
+                    im.load()                                                   # half a picture shows only here
                     r[(os.path.basename(p), os.path.getsize(p))] = im.size[0] * im.size[1] / 1e6
     return r
 
 
-def share(old, guns, mpx, limit):
-    """guns -> zones; a gun that has a zone stays there, a new one goes where there is room"""
-    out = {z: [k for k in l if k in guns] for z, l in old.items()}
-    size = {z: {} for z in out}
-    for z in out:
-        for k in list(out[z]):
-            size[z].update(mpx[k])
-    for k in guns:
-        if any(k in l for l in out.values()):
-            continue
-        z = next((z for z in sorted(out, key=int) if sum({**size[z], **mpx[k]}.values()) <= limit.get(z, ZONE_MPX)), None)
-        if z is None:
-            z = str(max([int(x) for x in out] + [0]) + 1)
-            out[z], size[z] = [], {}
-        out[z].append(k)
-        size[z].update(mpx[k])
-    return {z: l for z, l in out.items() if l}
+def gun_files(d):
+    """the pictures of a gun, see gun_mpx(). Bad = a file of it is missing or broken"""
+    try:
+        if not load(d + '/gun.json')['model']:
+            raise KeyError('model')
+        C.read_cast(d + '/gun.cast')
+        return gun_mpx(d)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, SyntaxError, struct.error) as e:       # SyntaxError: Pillow's word for a broken PNG
+        raise Bad('its files are not whole (%s)' % (os.path.basename(getattr(e, 'filename', None) or '') or str(e)[:80] or type(e).__name__))
 
 
-def build_zone(no, keys, pl, log=say):
-    """the guns' folders -> <ff>/bw_own_guns_<no> (mod.ff + guns.json)"""
+class NotTaken(RuntimeError):
+    """BO7's linker said no. full = the pack is too full, guns = whose fault it is (empty: it does not say), why = its own sentence, log = the file with all its words,
+    part = what it does not take: 'gun', 'hands' (only the model in the hands, the gun itself may be fine) or '' (it does not say)"""
+
+    def __init__(self, text, guns=(), full=False, log='', part=''):
+        super().__init__(text)
+        self.guns, self.full, self.log, self.part, self.why = list(guns), full, log, part, words(text)
+
+
+def words(text):
+    """the linker's own sentence out of everything it wrote"""
+    m = re.findall(r'\[([A-Z0-9_]{4,})\]\s*([^\r\n]*)', str(text))
+    if m:
+        return ('%s (%s)' % (m[-1][1].strip(), m[-1][0]) if m[-1][1].strip() else m[-1][0])[:240]
+    l = [x.strip() for x in str(text).splitlines() if x.strip()]
+    return l[-1][-240:] if l else 'it gave no reason'
+
+
+def build_zone(no, keys, pl, log=say, light=Z.LIGHT, bare=()):
+    """the guns' folders -> <ff>/bw_own_guns_<no> (mod.ff + guns.json): bw_g_<gun> and, where its hold is known, bw_v_<gun> = the gun in BO3's hands. NotTaken = the linker said no.
+    light = how much every material shines by itself (bo3_zone_merge.shines: without it guns are dark in our maps). bo3_zone_merge.merge makes the light itself: give it light=0. bare = guns that go in without their hands"""
     folder = 'bw_own_guns_' + no
     C.check_folder_name(folder)
     work = os.path.join(pl.ff, '_work_' + folder)
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
-    rows, infos, facts, same, notes = {}, [], {}, {}, []
-    for k in keys:
+    rows, infos, facts, same, notes, whose, views, parts, now = {}, [], {}, {}, [], {}, {}, {}, ['gun']
+
+    def one(k):
         d = pl.gun(k)
         j = load(d + '/gun.json')
-        names = {}
+        names, now[0] = {}, 'gun'
+        body = {m['m'] for m in C.read_cast(d + '/gun.cast')['meshes']}
         for m in load(d + '/materials.json')['materials']:
+            if k in bare and m['name'] not in body:                             # only the hands have it
+                continue
             with open(os.path.join(d, m['albedo']['path']), 'rb') as f:
                 h = m['name'] + hashlib.sha1(f.read()).hexdigest()
             if h not in same:
@@ -1062,38 +1380,277 @@ def build_zone(no, keys, pl, log=say):
                 same[h] = own
                 rows[own] = {**{a: ({**v, 'path': os.path.abspath(os.path.join(d, v['path']))} if isinstance(v, dict) and 'path' in v else v) for a, v in m.items()}, 'name': own}
             names[m['name']] = same[h]
-        cast = os.path.join(work, W.model_name(k) + '.cast')
-        ms = C.read_cast(d + '/gun.cast')['meshes']
-        C.write_cast(cast, W.model_name(k), [(m['vp'], m['vn'], m['u0'], m['f'], names[m['m']]) for m in ms],
-                     {names[m['m']]: {s: rows[names[m['m']]][s]['path'] for s in ('albedo', 'normal')} for m in ms})
+            whose.setdefault(same[h], set()).add(k)
+            parts.setdefault(same[h], set()).add('gun' if m['name'] in body else 'hands')
+
+        def put(cast_in, name, source, x):
+            cast = os.path.join(work, name + '.cast')
+            ms = C.read_cast(cast_in)['meshes']
+            C.write_cast(cast, name, [(m['vp'], m['vn'], m['u0'], m['f'], names[m['m']]) for m in ms],
+                         {names[m['m']]: {s: rows[names[m['m']]][s]['path'] for s in ('albedo', 'normal') if s in rows[names[m['m']]]} for m in ms})
+            infos.append({'name': name, 'source': source, 'cast': cast, 'radius': x['radius'], 'placement': None, 'surfaces': x['surfaces'], 'verts': x['verts'], 'tris': x['tris'], 'turned': 0})
         x = j['model']
-        infos.append({'name': W.model_name(k), 'source': x['bo3'], 'cast': cast, 'radius': x['radius'], 'placement': None, 'surfaces': x['surfaces'], 'verts': x['verts'], 'tris': x['tris'], 'turned': 0})
-        facts[k] = x
-        notes += ['%s: %s' % (k, n) for n in j['notes']]
-    side = os.path.join(work, 'materials.json')
+        put(d + '/gun.cast', W.model_name(k), x['bo3'], x)
+        if k not in bare and j.get('hold') and os.path.isfile(d + '/view.cast'):
+            now[0] = 'hands'
+            put(d + '/view.cast', W.view_name(k), x['bo3'] + ' in the hands', j['hold'])
+            views[k] = j['hold']['view']
+        facts[k] = x if k in views else {a: v for a, v in x.items() if a not in ('poses', 'view_muzzle', 'view_tris', 'aim')}
+        notes.extend('%s: %s' % (k, n) for n in j['notes'])
+    for k in keys:
+        try:
+            one(k)
+        except (C.BadInput, OSError, ValueError, KeyError, TypeError, IndexError) as e:
+            shutil.rmtree(work, ignore_errors=True)
+            raise NotTaken('its files are not whole (%s: %s)' % (type(e).__name__, str(e)[:160]), [k], part=now[0])
+    side, lit = os.path.join(work, 'materials.json'), set()
+    l = [rows[k] for k in sorted(rows)]
+    if light:
+        lit = Z.shines(l, work, light)
     with open(side, 'w', encoding='utf-8') as f:
-        json.dump({'materials': [rows[k] for k in sorted(rows)]}, f, indent=1)
-    log('%s: %d guns, %d materials -> the linker' % (folder, len(infos), len(rows)))
-    zone, lk = 'kmod_' + folder, C.linker_exe()
-    ff, _p = C.linker_build(lk, C.linker_profile(lk), zone, side, infos, os.path.join(work, 'build'), log)
+        json.dump({'materials': l}, f, indent=1)
+    log('%s: %d guns, %d of them in hands, %d materials -> the linker' % (folder, len(keys), len(views), len(rows)))
+    zone, lk, build, was = 'kmod_' + folder, C.linker_exe(), os.path.join(work, 'build'), C.MATERIAL_PATCH
+    if lit:
+        C.MATERIAL_PATCH = C.glow_strength(.01, lambda n: n in lit)              # the same strength as bo3_zone_merge.merge
+    try:
+        ff, _p = C.linker_build(lk, C.linker_profile(lk), zone, side, infos, build, log)
+    except RuntimeError as e:
+        kept = keep_log(build + '/linker.log', folder, pl)
+        at = re.match(r'p0[1-9]_[a-z]+(?:_(\d{3}))? failed \(exit', str(e))
+        if not at or re.search(r'IO_ERROR|out ?of ?memory|not enough (space|memory)|access .{0,40}denied', str(e), re.I):
+            raise                                                               # not a word about the guns: the build is not allowed now, the lock, the disk
+        who, part = set(), ''
+        if at[1] and 0 < int(at[1]) <= len(infos):
+            n = infos[int(at[1]) - 1]['name']
+            who, part = {n[5:]}, 'hands' if n.startswith('bw_v_') else 'gun'
+        else:
+            n = next((n for n in sorted(whose, key=len, reverse=True) if n in str(e)), None)
+            if n:
+                who, part = whose[n], 'gun' if 'gun' in parts[n] else 'hands'
+        shutil.rmtree(build, ignore_errors=True)
+        raise NotTaken(str(e), sorted(who) if len(who) == 1 or part == 'hands' else keys if len(keys) == 1 else (), too_big(e), kept, part) from e
+    finally:
+        C.MATERIAL_PATCH = was
     mod, _g = C.write_mod(pl.ff, folder, ff, zone, infos, {'gsc': 'none', 'name': 'Own BO3 guns %s' % no, 'author': 'Blackwing', 'source_label': "the owner's BO3 install and mods (GrayWolf)"}, notes, log=log)
     save(os.path.join(mod, 'guns.json'), facts)
-    shutil.copyfile(os.path.join(work, 'build', 'linker.log'), os.path.join(pl.ff, folder + '.linker.log'))
+    j = load(os.path.join(mod, 'custom_ff_maker.json'), {}) or {}
+    save(os.path.join(mod, 'custom_ff_maker.json'), {**j, 'light': light, 'hands': sorted(views)})
+    for k in keys:                                                            # the Armory writes the bw_rg_view line from this
+        g = pl.gun(k) + '/gun.json'
+        j = load(g)
+        j['facts'].pop('view', None)
+        if k in views:
+            j['facts']['view'] = views[k]
+        save(g, j)
+    shutil.copyfile(os.path.join(build, 'linker.log'), os.path.join(pl.ff, folder + '.linker.log'))
     shutil.rmtree(work, ignore_errors=True)
     return mod
 
 
+def keep_log(p, folder, pl):
+    """the linker's words of a try that failed, kept in _own_guns/failed_builds -> the file ('' = it wrote nothing)"""
+    if not os.path.isfile(p):
+        return ''
+    d, i = pl.root + '/failed_builds', 1
+    os.makedirs(d, exist_ok=True)
+    while True:
+        to = '%s/%s_%s_%02d.log' % (d, time.strftime('%Y%m%d_%H%M%S'), folder, i)
+        if not os.path.exists(to):
+            shutil.copyfile(p, to)
+            return to
+        i += 1
+
+
 def stamp_of(keys, pl):
-    h = hashlib.sha1()
+    h = hashlib.sha1(b'packed %d;' % PACKED)
     for k in sorted(keys):
-        for p in sorted(glob.glob(pl.gun(k) + '/textures/*')) + [pl.gun(k) + '/gun.cast', pl.gun(k) + '/materials.json']:
-            s = os.stat(p)
-            h.update(('%s %d %d;' % (os.path.basename(p), s.st_size, int(s.st_mtime))).encode())
+        for p in sorted(glob.glob(pl.gun(k) + '/textures/*')) + [pl.gun(k) + '/' + n for n in ('gun.cast', 'materials.json', 'view.cast') if n != 'view.cast' or os.path.isfile(pl.gun(k) + '/' + n)]:
+            try:
+                s = os.stat(p)
+                h.update(('%s %d %d;' % (os.path.basename(p), s.st_size, int(s.st_mtime))).encode())
+            except OSError:                                                     # a gun with a file that is gone has a stamp too: another one than before
+                h.update(('%s gone;' % os.path.basename(p)).encode())
     return h.hexdigest()
 
 
 def too_big(e):
-    return bool(re.search(r'ZONE_SIZE|size.?invalid|too large|exceeds', str(e), re.I))
+    """the pack is full. Only the linker's own word for that: its other "exceeds" and "size" errors are about one bad gun"""
+    return 'ZONE_SIZE_INVALID' in str(e) or 'Zone size is inconsistent or exceeds the limit' in str(e)
+
+
+def finished(no, p, pl):
+    """is this pack there, whole and from this version of the tool with exactly these guns?"""
+    x = p['zones'].get(no) or {}
+    return bool(x.get('guns')) and x.get('stamp') == stamp_of(x['guns'], pl) and on_disk(no, pl)
+
+
+def on_disk(no, pl):
+    return os.path.isfile('%s/bw_own_guns_%s/mod.ff' % (pl.ff, no))
+
+
+def linker_ready():
+    """stops before the long work when the build may not run at all (its own words)"""
+    lk = C.linker_exe()
+    C._require_linker_authorization(lk, C.linker_profile(lk))
+
+
+def build_packs(key=None, pl=None, log=say):
+    """converted guns -> finished packs. key = the gun that was asked for: only its pack is built (other waiting guns come along while there is room); None = all that are not in a finished pack.
+    A finished pack is never opened again for a new gun. A gun the linker does not take or whose files are broken is named, left out and remembered; the others go on.
+    When the linker does not take only its hands, it goes in without them.
+    -> {'pack': folder of the asked gun, 'built': [folders], 'left_out': {gun: why}, 'waiting': [guns in no pack at all], 'old': [guns in an older pack that is still there: Build makes it new],
+        'no_hands': {gun that was built without hands: why}}
+    Bad = the asked gun is in no finished pack, with the reason. Other errors (build not allowed now, the lock) come out as they are"""
+    pl = pl or Place()
+    p = picks(pl)
+    if key and p['guns'].get(key, {}).get('pack'):
+        raise Bad('%s is one of the 87 guns, it comes with the pack "%s".' % (p['guns'][key]['name'], p['guns'][key]['pack']))
+    if key:
+        j = load(pl.gun(key) + '/gun.json')
+        if not j or not os.path.isfile(pl.gun(key) + '/gun.cast'):
+            raise Bad('The files of %s are gone. Convert it again.' % p['guns'].get(key, {}).get('name', key))
+        if key not in p['guns']:
+            p['guns'][key] = {'weapon': j['weapon'], 'from': j['from'], 'name': j['facts']['name'], 'notes': j['notes']}
+    own = [k for k, g in p['guns'].items() if not g.get('pack') and os.path.isfile(pl.gun(k) + '/gun.json')]
+    if not own:
+        raise Bad('You have no converted gun yet. Pick one in Convert first.')
+    r, name = {'pack': None, 'built': [], 'left_out': {}, 'waiting': [], 'old': [], 'no_hands': {}}, lambda k: p['guns'][k]['name']
+    pics, stale, bare = {}, {}, {}                                              # gun -> its pictures (None: broken) / why it is still the old one / why it goes in without hands
+
+    def ready(no):
+        return finished(no, p, pl) and all(k in own for k in p['zones'][no]['guns'])
+
+    def bad(k, why, kept=''):
+        r['left_out'][k] = why
+        p['guns'][k]['bad'] = {'why': why, 'stamp': stamp_of([k], pl), 'log': kept}
+        save(pl.picked, p)
+        log('%s is left out: %s' % (name(k), why))
+
+    def fresh(k):
+        """a gun from before the hands came is made again first, and one with broken files too -> its pictures, None = it cannot go into a pack"""
+        if k in pics:
+            return pics[k]
+        why = ''
+        try:
+            pics[k] = gun_files(pl.gun(k))
+        except Bad as e:
+            pics[k], why = None, str(e)
+        try:
+            j = renew(k, pl, log, pics[k] is None)
+            p['guns'][k].update(name=j['facts']['name'], notes=j['notes'])
+            pics[k] = gun_files(pl.gun(k))
+        except (RuntimeError, OSError, ValueError, KeyError, TypeError, IndexError) as e:       # Bad is a ValueError
+            stale[k] = str(e)[:200].rstrip('.')
+            if pics[k] is None:
+                bad(k, '%s, and making it again did not work: %s' % (why, stale[k]) if why else stale[k])
+            else:
+                log('%s stays as it was converted: %s' % (name(k), stale[k]))
+        return pics[k]
+
+    def no_hands(k):
+        """why this gun is in the pack without hands, '' = it has them"""
+        j = load(pl.gun(k) + '/gun.json') or {}
+        if k in bare:
+            return bare[k]
+        if j.get('hold') and os.path.isfile(pl.gun(k) + '/view.cast'):
+            return ''
+        if k in stale:
+            return 'it could not be made again with hands: ' + stale[k]
+        if j.get('hold'):
+            return 'the file with its hands is gone, convert it again'
+        return next((n[10:-1] for n in j.get('notes') or [] if n.startswith('no hands (')), 'its files have no hold for the hands')
+
+    def pack(no, want):
+        """tries until the linker takes what is left -> the folder or None. The first gun is the one that matters, the others come along while there is room"""
+        keys, size = [], {}
+        for k in want:
+            q = fresh(k)
+            if q is None:
+                if k == key:
+                    return None
+            elif not keys or sum({**size, **q}.values()) <= ZONE_MPX:
+                keys, size = keys + [k], {**size, **q}
+        while keys:
+            log('Building pack %s: %s' % (no, ', '.join(map(name, keys))))
+            s = stamp_of(keys, pl)
+            try:
+                build_zone(no, keys, pl, log, bare=[k for k in keys if k in bare])
+            except NotTaken as e:
+                out = e.guns or keys
+                off = [k for k in out if e.part != 'gun' and not no_hands(k)]
+                if e.full and len(keys) > 1:
+                    out, keys = keys[len(keys) * 3 // 4:], keys[:len(keys) * 3 // 4]
+                    log('Pack %s is too full: %s have to wait for another one' % (no, ', '.join(map(name, out))))
+                elif not e.guns and len(keys) > 1:
+                    log('The linker does not say which gun it is (%s). Next try: only %s' % (e.why, name(keys[0])))
+                    keys = keys[:1]
+                elif off:                                                       # the gun itself may be fine
+                    for k in off:
+                        bare[k] = 'with hands it is too big for a pack' if e.full else ("BO7's linker does not take %s: " % ('its hands' if e.part else 'it with hands') if e.log else 'its hands: ') + e.why
+                        log('%s goes in without hands: %s' % (name(k), bare[k]))
+                else:
+                    for k in out:
+                        bad(k, 'it is too big for a pack of its own' if e.full else "BO7's linker does not take it: " + e.why if e.log else e.why, e.log)
+                    if key and key in out:
+                        return None
+                    keys = [k for k in keys if k not in out]
+                continue
+            p['zones'][no] = {'guns': keys, 'stamp': s}
+            for k in keys:
+                p['guns'][k].pop('bad', None)
+            save(pl.picked, p)
+            r['built'].append('bw_own_guns_' + no)
+            r['no_hands'].update({k: w for k in keys for w in [no_hands(k)] if w})
+            return 'bw_own_guns_' + no
+
+    def waiting():
+        inn = {k for no in p['zones'] if on_disk(no, pl) for k in p['zones'][no]['guns']}
+        return [k for k in own if k not in inn and k not in r['left_out']]
+
+    def answer():
+        r['waiting'] = waiting()
+        r['old'] = [k for no in sorted(p['zones'], key=int) if on_disk(no, pl) and not finished(no, p, pl) for k in p['zones'][no]['guns'] if k in own and k not in r['left_out']]
+        return r
+
+    def good(k):                                                                # a gun that failed before only tries again when it was asked for or converted anew
+        return p['guns'][k].get('bad', {}).get('stamp') != stamp_of([k], pl)
+
+    def new_no():
+        disk = [int(m[1]) for m in (re.fullmatch(r'bw_own_guns_(\d+)', os.path.basename(d)) for d in glob.glob(pl.ff + '/bw_own_guns_*')) if m]
+        return str(max([int(x) for x in p['zones']] + disk + [0]) + 1)
+
+    def home(k):
+        return next((no for no in sorted(p['zones'], key=int) if k in p['zones'][no]['guns']), None)
+    if key:
+        no = home(key)
+        if no and ready(no):
+            save(pl.picked, p)
+            r['pack'] = 'bw_own_guns_' + no
+        else:
+            linker_ready()
+            old = {k for x in p['zones'].values() for k in x['guns']}           # guns of an old pack stay with it until that one is built again
+            mates = [k for k in p['zones'][no]['guns'] if k in own and k != key] if no else []
+            r['pack'] = pack(no or new_no(), [key] + (mates if no else [k for k in waiting() if k != key and k not in old and good(k)]))
+        if not r['pack']:
+            raise Bad('%s is not built: %s%s' % (name(key), r['left_out'].get(key, 'it did not fit').rstrip('.') + '.', ' All its words: ' + p['guns'][key]['bad']['log'] if p['guns'][key].get('bad', {}).get('log') else ''))
+        return answer()
+    for no in sorted(p['zones'], key=int):
+        if not ready(no):
+            if not pics:
+                linker_ready()
+            l = [k for k in p['zones'][no]['guns'] if k in own]
+            if not l or not pack(no, l):
+                p['zones'].pop(no)
+                save(pl.picked, p)
+    while True:
+        l = [k for k in waiting() if good(k)]
+        if not l:
+            break
+        if not pics:
+            linker_ready()
+        pack(new_no(), l)
+    return answer()
 
 
 # ------------------------------------------------------------------------------------------------ scripts, sounds, class page
@@ -1191,32 +1748,28 @@ def make(pl=None, log=say, data=None, zones_too=True):
     for k, t in p['tabs'].items():
         if k in own and t != 'none':
             own[k]['facts']['tab'] = t
-    mpx = {k: gun_mpx(pl.gun(k)) for k in own}
-    limit = {z: x['limit'] for z, x in p['zones'].items() if x.get('limit')}
-    while True:
-        plan, again = share({z: x['guns'] for z, x in p['zones'].items()}, list(own), mpx, limit), False
-        for z, keys in plan.items():
-            s, mod = stamp_of(keys, pl), '%s/bw_own_guns_%s' % (pl.ff, z)
-            if (p['zones'].get(z) or {}).get('stamp') == s and os.path.isfile(mod + '/mod.ff') or not zones_too:
-                continue
-            try:
-                build_zone(z, keys, pl, log)
-            except (RuntimeError, C.BadInput) as e:
-                if too_big(e) and len(keys) > 1:                         # the linker says the zone is too full: the last guns go into the next one
-                    limit[z] = sum({a: b for k in keys[:max(1, len(keys) * 3 // 4)] for a, b in mpx[k].items()}.values()) + .01
-                    p['zones'][z] = {'guns': keys[:max(1, len(keys) * 3 // 4)], 'limit': limit[z]}
-                    log('zone %s is too full, %d guns go into the next one' % (z, len(keys) - len(p['zones'][z]['guns'])))
-                    again = True
-                    break
-                raise Bad('BO7\'s linker did not take the guns %s: %s' % (', '.join(keys), str(e)[-300:]))
-            p['zones'][z] = {'guns': keys, 'stamp': s, **({'limit': limit[z]} if z in limit else {})}
-            save(pl.picked, p)
-        if not again:
-            break
-    for z in set(p['zones']) - set(plan):
-        del p['zones'][z]
-        shutil.rmtree('%s/bw_own_guns_%s' % (pl.ff, z), ignore_errors=True)
-    save(pl.picked, p)
+    left = {}
+    if own and zones_too:
+        gone = [z for z, x in p['zones'].items() if not any(k in own for k in x['guns'])]      # packs of guns that were dropped
+        try:
+            left = build_packs(None, pl, log)['left_out']
+        except Bad:
+            raise
+        except (RuntimeError, OSError, C.BadInput) as e:                        # no permission, the lock, the disk
+            raise Bad('Building stopped: %s' % e)
+        p = picks(pl)
+        for z in gone:
+            shutil.rmtree('%s/bw_own_guns_%s' % (pl.ff, z), ignore_errors=True)
+        inn = {k for z in p['zones'] if finished(z, p, pl) for k in p['zones'][z]['guns']}
+        for k in [k for k in own if k not in inn]:                             # never in the script or the class page without its model
+            left.setdefault(k, (p['guns'][k].get('bad') or {}).get('why', 'it is in no pack'))
+        own = {k: load(pl.gun(k) + '/gun.json') for k in own if k in inn}
+        for k, t in p['tabs'].items():
+            if k in own and t != 'none':
+                own[k]['facts']['tab'] = t
+        if not own and not packs:
+            raise Bad('No gun could be built. ' + ' '.join('%s: %s.' % (p['guns'][k]['name'], str(w).rstrip('.')) for k, w in left.items()))
+    plan = p['zones']
     names, silent = sound_set(pl, own, packs, data, log)
     icons = pl.ready + '/_icons'
     shutil.rmtree(icons, ignore_errors=True)
@@ -1239,9 +1792,11 @@ def make(pl=None, log=say, data=None, zones_too=True):
     if os.path.isdir(HUD):
         mods.append(HUD)
     r = {'format': FORMAT, 'made': time.strftime('%Y-%m-%d %H:%M'), 'mods': mods, 'sounds': pl.ready + '/bw_guns', 'guns': {k: {'name': j['facts']['name'], 'tab': j['facts']['tab'] if p['tabs'].get(k) != 'none' else 'none',
-         'sounds': ''.join(c for c in 'fr' if '%s_%s' % (k, c) in names)} for k, j in own.items()}, 'packs': packs, 'class_page': len(rs), 'silent': silent, 'tested_in_game': False}
+         'sounds': ''.join(c for c in 'fr' if '%s_%s' % (k, c) in names)} for k, j in own.items()}, 'packs': packs, 'class_page': len(rs), 'silent': silent, 'left_out': left, 'tested_in_game': False}
     save(pl.ready + '/ready.json', r)
     log('%d own guns in %d zone(s)%s. Ready for the live test.' % (len(own), len(plan), ' + packs ' + ', '.join(packs) if packs else ''))
+    if left:
+        log('Left out: ' + '; '.join('%s (%s)' % (p['guns'][k]['name'], w) for k, w in left.items()))
     if silent:
         log('No shot sound in BO7 (no file in BO3, or BO7\'s borrowed sound names are used up): ' + ', '.join(silent))
     return r

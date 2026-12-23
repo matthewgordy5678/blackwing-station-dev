@@ -143,7 +143,7 @@ class Guns(unittest.TestCase):
         self.assertEqual(n, 1)
         self.assertIn('bw_rg_add("kn44", "KN-44"', s)
         self.assertNotIn('//GUNS', s)
-        self.assertNotIn('"galil"', s)
+        self.assertNotIn('bw_rg_add("galil"', s)      # its name stays in the class page's number list
 
 
 class Start(unittest.TestCase):

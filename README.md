@@ -24,6 +24,17 @@ All windows share one look now (`tools/bw_ui.py`; start a tool with `--classic` 
 
 These were tested offline on one PC, not in a match.
 
+## New on December 23: Universal Port, better maps and guns
+
+| Tool | What it does |
+|---|---|
+| **Universal Port** (`tools/bw_universal_port.pyw`, or `py -3.12 -m bw_port` in `tools`) | A gun, a character or a map of any game becomes one checked folder with the same description file. Reads Call of Duty exports (`.cast`, `.semodel`, `.xmodel_export`, GrayWolf `.glb`, Husky `.obj`, BO3 `.map`) and files of other games (`.glb`, `.gltf`, `.fbx`, `.obj`). See `docs/UNIVERSAL_PORT.md` |
+| **One-Click Map** | Wide doors can be bought along their whole width, shut doors have no gaps, gum machines and wall power switches of more maps work |
+| **Multiplayer / Ghosts to Zombies** | Parts of a map that only had a ladder, a lift or a jump get stairs or catwalks |
+| **Weapon Tool** | Aiming, damage and sounds of BO3 guns, clearer pages |
+
+Universal Port works on files only. It does not write into BO7, and BO7 has no known way to load new animations or sounds, so it names stock ones instead. All of this was tested offline. Nothing of Universal Port was loaded in BO7 yet, and its non-Call of Duty samples were made by us. It needs `custom_ff_core.py`, which belongs to its author and is not here.
+
 ## New on December 4: original BO3 models in BO7
 The **Cross-Game Copy Paste** tool (`tools/cod_clipboard.pyw`) takes original content out of **your own Black Ops 3 install** and builds BO7 model zones from it. Type a BO3 name and paste.
 

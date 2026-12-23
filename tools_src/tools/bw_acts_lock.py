@@ -58,7 +58,20 @@ HELD_ENV = "BW_ACTS_LOCK_HELD"   # ACTS-LOCK-TESTS-289: set for children of the 
 WAIT_SECS = 900                  # ACTS-LOCK-TESTS-289: default cap on waiting for the lock in subprocess_run
 
 
+def _snapshot():
+    """2026-12-23 (claude_2, 1aaa7ade): [(pid, name)] straight from Windows in a few ms, None = cannot tell -> tasklist as before.
+    tasklist needed 10 s to minutes on the busy PC, so the whole queue stood still for half an hour."""
+    try:
+        import bw1_proclist
+        return bw1_proclist.snapshot()
+    except Exception:  # noqa: BLE001 - this way cannot tell: the old way is asked
+        return None
+
+
 def _tasklist(image):
+    snap = _snapshot()
+    if snap is not None:
+        return any(image.lower() == name.lower() for _pid, name in snap)
     try:
         out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq " + image, "/NH"], capture_output=True, text=True,
                              creationflags=NOWIN).stdout
@@ -78,6 +91,9 @@ def pid_alive(pid):
         return False
     if pid <= 0:
         return False
+    snap = _snapshot()
+    if snap is not None:
+        return any(pid == p for p, _name in snap)
     out = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/NH"], capture_output=True, text=True,
                          creationflags=NOWIN).stdout
     return (" %d " % pid) in out

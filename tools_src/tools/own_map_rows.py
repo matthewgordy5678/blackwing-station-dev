@@ -30,12 +30,13 @@ FORMAT = "blackwing_own_map/1"
 BEGIN, END = "  -- OWN MAPS BEGIN", "  -- OWN MAPS END"
 MAX_MAPS = 40
 STD_BASE, LIST_BASE = 1000002000, 1000002100
-GAMES = ["WaW", "BO1", "BO2", "BO3", "BO4", "CW", "BO6", "Blackwing"]  # = GROUPS in the Lua, same order
+GAMES = ["WaW", "BO1", "BO2", "BO3", "BO4", "CW", "BO6", "Blackwing", "Ghosts"]  # = GROUPS in the Lua, same order
 HOSTS = ("zm_sat_ruby", "zm_sat_firefly", "zm_sat_mantis", "zm_sat_locust", "zm_sat_hornet", "zm_sat_scarab")  # = BASE_MAPS in the Lua
 # the game each map of BO3 came from FIRST (wins over the recipe), in release order
 FIRST_GAME = {"zm_prototype": "WaW", "zm_asylum": "WaW", "zm_sumpf": "WaW", "zm_theater": "BO1", "zm_cosmodrome": "BO1",
               "zm_temple": "BO1", "zm_moon": "BO1", "zm_tomb": "BO2", "zm_zod": "BO3", "zm_factory": "BO3",
-              "zm_castle": "BO3", "zm_island": "BO3", "zm_stalingrad": "BO3", "zm_genesis": "BO3"}
+              "zm_castle": "BO3", "zm_island": "BO3", "zm_stalingrad": "BO3", "zm_genesis": "BO3",
+              "zm_town": "Ghosts", "zm_armory": "Ghosts", "zm_beacon": "Ghosts", "zm_dlc3": "Ghosts", "zm_last": "Ghosts"}
 ORDER = {m: i for i, m in enumerate(FIRST_GAME)}
 NAME_RE = re.compile(r"^[a-z0-9_]{1,40}$")
 PICTURE_RE = re.compile(r"^[A-Za-z0-9_]{1,64}$")

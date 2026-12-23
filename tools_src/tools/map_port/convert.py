@@ -21,7 +21,7 @@ TITLES = {'zm_prototype': 'Nacht der Untoten', 'zm_asylum': 'Verruckt', 'zm_sump
           'zm_cosmodrome': 'Ascension', 'zm_temple': 'Shangri-La', 'zm_moon': 'Moon', 'zm_tomb': 'Origins', 'zm_factory': 'The Giant',
           'zm_zod': 'Shadows of Evil', 'zm_castle': 'Der Eisendrache', 'zm_island': 'Zetsubou No Shima', 'zm_stalingrad': 'Gorod Krovi',
           'zm_genesis': 'Revelations', 'zm_harvest_feast': 'Harvest Feast', 'zm_battlefront_mustafar': 'Mustafar',
-          'zm_battlefront_outbreak': 'Blackwing Station', 'zm_combine': 'Combine', 'zm_sector': 'Combine (second copy)'}
+          'zm_battlefront_outbreak': 'Blackwing Station', 'zm_combine': 'Combine', 'zm_sector': 'Combine (second copy)', 'zm_town': 'Point of Contact', 'zm_armory': 'Nightfall', 'zm_beacon': 'Mayday', 'zm_dlc3': 'Awakening', 'zm_last': 'Exodus'}
 
 
 def _path(E):
@@ -315,6 +315,21 @@ def places(name, work, repair=False):
     return bad
 
 
+def full_size(work, fo, got, heap):
+    """True = the triangles the models were really made of are spread wider than the whole shrunk map could be. One long piece can have a radius
+    that is its distance from the zero point by chance (Point of Contact, piece 7, 12-23: 5212 and 5233). The room step keeps the middle of every
+    triangle in out/_light; the file counts only when it has exactly the triangles of the finished models. No such file, nothing proven."""
+    import numpy as np
+    try:
+        with np.load(os.path.join(work, 'out', '_light', fo + '.npz')) as z:
+            at = z['at']
+    except (OSError, ValueError, KeyError, EOFError):
+        return False
+    if at.ndim != 2 or len(at) != sum(q.get('tris') or 0 for q in got) or not np.isfinite(at).all():
+        return False
+    return float(np.linalg.norm(at.max(0) - at.min(0))) > 2 * heap
+
+
 def room_faults(name, work):
     """Signs of broken rooms in finished files. Between 12-13 and 12-22 the room step kept GrayWolf's metre scale: the whole map shrank to a
     heap around its zero point, and pieces in which it then found nothing were dropped without a word. The size written in bw_models.json
@@ -343,7 +358,7 @@ def room_faults(name, work):
         if have < .4 * want:
             out.append('%s has %d triangles, its piece of the map has %d' % (fo, have, want))
         far = math.dist([(p['box'][i] + p['box'][i + 3]) / 2 for i in range(3)], (0, 0, 0))
-        if all(q.get('radius') and abs(q['radius'] - far) <= heap for q in got) and far > 2 * heap:
+        if all(q.get('radius') and abs(q['radius'] - far) <= heap for q in got) and far > 2 * heap and not full_size(work, fo, got, heap):
             out.append('%s is shrunk to a heap at the zero point of the map' % fo)
     return out
 

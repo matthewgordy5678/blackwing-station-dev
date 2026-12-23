@@ -155,11 +155,38 @@ def export(pack,made,reference,hands,out):
 WEAPON_ROOT=('tag_weapon','j_gun','tag_weapon_right')
 RESEARCH=Path(r'F:/Blackwing_Projects/OperatorResearch/build')
 
+def read_export(path):
+    """the text file of the Mod Tools (.xmodel_export), read by the Cross-Game Porter, in the shape of read_model.
+    This format is in inches, CAST and SEModel exports are in centimetres"""
+    import cross_porter_core as XPC
+    m=XPC.read_xmodel_export(path)
+    bones=[]
+    for b in m.bones:
+        if b.parent>=len(bones):raise ValueError('a bone stands before its parent: '+b.name)
+        W=np.eye(4)
+        W[:3,:3],W[:3,3]=np.array(b.axes,float).T,np.array(b.pos)/X.CM   # its X, Y and Z lines are the axes
+        L=np.linalg.inv(bones[b.parent][5]) @ W if b.parent>=0 else W
+        bones.append([b.name.lower(),b.parent,W[:3,3].copy(),L[:3,3].copy(),quat(L[:3,:3]),W])
+    meshes=[]
+    for k in sorted({f[1] for f in m.faces}):                    # one mesh per material; a corner is a place with its normal and UV
+        rows,f={},[]
+        for _obj,mat,c in m.faces:
+            if mat==k:f.append([rows.setdefault((v,n,uv),len(rows)) for v,n,_col,uv in c])
+        w=max(len(m.verts[v][1]) for v,_n,_uv in rows)
+        wt=[m.verts[v][1]+[(m.verts[v][1][0][0],0.)]*(w-len(m.verts[v][1])) for v,_n,_uv in rows]
+        meshes.append(dict(vp=np.array([m.verts[v][0] for v,_n,_uv in rows],np.float32)/np.float32(X.CM),vn=np.array([n for _v,n,_uv in rows],np.float32),
+                           u0=np.array([uv for _v,_n,uv in rows],np.float32),f=np.array(f,np.int64),mi=np.array([w]),
+                           wb=np.array([[b for b,_x in r] for r in wt]).reshape(-1),wv=np.array([[x for _b,x in r] for r in wt],float).reshape(-1),
+                           m=m.materials[k][0] if k<len(m.materials) else None))
+    return bones,meshes
+
 def read_model(path):
-    """CAST or SEModel in the one shape X.read gives: bones [name, parent, world place, local place, local turn, matrix], meshes"""
+    """CAST, SEModel or .xmodel_export in the one shape X.read gives: bones [name, parent, world place, local place, local turn, matrix], meshes"""
     path=str(path)
     if path.lower().endswith('.cast'):
         return X.read(path)
+    if path.lower().endswith('.xmodel_export'):
+        return read_export(path)
     r=semodel_reader.read(path)
     bones=[]
     for b in r['bones']:
@@ -188,18 +215,21 @@ def read_model(path):
         meshes.append(q)
     return bones,meshes
 
-def port_model(srcs,model,dst,skel,refs,own=False):
-    """models (a body, then its head) on the given skeleton -> CAST. own = the model keeps its own bones"""
+def port_model(srcs,model,dst,skel,refs,own=False,prefix=None,only=None):
+    """models (a body, then its head) on the given skeleton -> CAST. own = the model keeps its own bones.
+    A source is a file or an already read (bones, meshes). prefix = the name in front of the materials (default: the model's);
+    only = numbers of the sources that are written, the others just place it (bw_port)"""
     surfs,body=[],None
-    for src in srcs:
-        bones,meshes=read_model(src)
+    for no,src in enumerate(srcs):
+        bones,meshes=read_model(src) if isinstance(src,(str,Path)) else src
         if body is None:body=bones
         else:X.put_on(body,bones,meshes)
+        if only is not None and no not in only:continue
         # nothing may hang on the attachment: such corners go to the hand it sits on
         rt=[(i,np.eye(3),np.zeros(3)) for i in range(len(bones))] if own else X.retarget(bones,[b for b in skel if b['name']!=TAG])
         for m in meshes:
             if m['m'] is None:raise ValueError('a mesh has no material')
-            name=C.material_name(model,m['m'])
+            name=C.material_name(prefix or model,m['m'])
             if name not in refs:continue
             p,n,wb,wv=X.bind(m,rt)
             if wb.shape[1]<4:                                    # under 4 bones in the whole model

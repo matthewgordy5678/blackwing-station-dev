@@ -962,6 +962,8 @@ if not done:
 n = len([o for o in bpy.data.objects if o.type == "MESH"])
 kw = dict(filepath=dst, export_format="GLB", export_apply=True, export_animations=False, export_materials="NONE",
           export_texcoords=False, export_normals=False, export_skins=False, export_morph=False)
+if "keep" in a[2:]:      # weapons and characters: bones, pictures and moves stay in the file (bw_port)
+    kw = dict(filepath=dst, export_format="GLB", export_animations=True, export_skins=True, export_morph=False, export_yup=True)
 try:
     bpy.ops.export_scene.gltf(**kw)
 except TypeError:
@@ -987,7 +989,8 @@ def find_blender(explicit=""):
     return w or ""
 
 
-def blender_to_glb(src, work, blender="", log=print):
+def blender_to_glb(src, work, blender="", log=print, keep=False):
+    """keep = with bones, materials and moves (weapons, characters); without it only the shapes (maps)"""
     exe = find_blender(blender)
     if not exe:
         raise SourceError("Blender not found (needed for %s). Install Blender or set BLENDER=<blender.exe>."
@@ -998,7 +1001,7 @@ def blender_to_glb(src, work, blender="", log=print):
         fh.write(BRIDGE)
     dst = os.path.join(work, os.path.splitext(os.path.basename(src))[0] + "_bridge.glb")
     log("Blender bridge: %s -> %s" % (os.path.basename(src), dst))
-    r = subprocess.run([exe, "-b", "--python", script, "--", src, dst], capture_output=True, text=True,
+    r = subprocess.run([exe, "-b", "--python", script, "--", src, dst] + ["keep"] * bool(keep), capture_output=True, text=True,
                        errors="replace", timeout=3600, creationflags=NOWIN)
     lines = [ln for ln in (r.stdout + r.stderr).splitlines() if ln.startswith("BRIDGE_")]
     for ln in lines:
@@ -1738,8 +1741,8 @@ def ghosts_import(name, path, out, folder=None, log=print):
     if not ents or not any(e.get("classname") == "worldspawn" for e in ents):
         raise SourceError("%s is no entity list of a map" % lst)
     wolf = is_graywolf(path)
-    g = Wolf(path) if wolf else S.Glb()
-    surf, mats = ([(m.name, m.v, None, None, m.f) for m in Z.glb_meshes(path, g.renamed) if m.kind == "world"], {}) if wolf else read_husky(path)
+    g = Wolf(path, {e["model"][1:] for e in ents if e.get("model", "").startswith("*") and Z.LUNG.search(e.get("targetname", ""))}) if wolf else S.Glb()
+    surf, mats = ([(m.name, m.v, None, None, m.f) for m in Z.glb_meshes(path, g.renamed, ents) if m.kind == "world"], {}) if wolf else read_husky(path)
     hit = spawn_floor([(v, f) for _m, v, _n, _u, f in surf], ents)
     if hit is not None and hit < .5:
         raise SourceError("only %.0f%% of the spawn places of %s lie on the mesh: they are not from the same map" % (100 * hit, os.path.basename(lst)))
@@ -1774,7 +1777,8 @@ def ghosts_import(name, path, out, folder=None, log=print):
         M = np.eye(4)
         M[:3, :3] = euler_matrix(S.vec(e.get("angles"))) * float(e.get("modelscale") or 1)
         M[:3, 3] = S.vec(e.get("origin"))
-        g.node("smodel_%d" % (g.first + placed if wolf else placed), shape[k], M)
+        e["bw_mesh"] = "smodel_%d" % (g.first + placed if wolf else placed)       # mp_to_zm must find the shape of a gate again
+        g.node(e["bw_mesh"], shape[k], M)
         placed += 1
     # pictures
     os.makedirs(out, exist_ok=True)
@@ -1815,14 +1819,14 @@ def ghosts_import(name, path, out, folder=None, log=print):
             if os.path.splitdrive(lst)[0] == os.path.splitdrive(os.path.abspath(folder))[0] else lst,
             "missing_models": dict(missing.most_common()), "unreadable_models": bad, "no_picture": nopic, "picture_states": flags,
             "exporter": "GrayWolf" if wolf else "Husky", "brush_models": {"count": n_brush, "in_file": g.brushes, "note": "Moving parts stand in the file as brushmodel_<number>. A number without a mesh was an invisible clip in Ghosts"} if wolf else {"count": n_brush, "note": "Husky writes no separate shapes for moving brushes (doors, lifts). They may lie at the zero point of the map or be missing: look there first"},
-            "spawns_on_mesh": hit, "solid_by_colour_name": g.renamed if wolf else {}, "player_clips": None if clips is None else len(clips), "counts": {"entities": len(ents), "surfaces": len(surf), "props": placed + (g.first if wolf else 0), "props_missing": sum(missing.values()), "materials": len(rows), "triangles_in_file": g.tris},
+            "gates": g.gates if wolf else {}, "spawns_on_mesh": hit, "solid_by_colour_name": g.renamed if wolf else {}, "player_clips": None if clips is None else len(clips), "counts": {"entities": len(ents), "surfaces": len(surf), "props": placed + (g.first if wolf else 0), "props_missing": sum(missing.values()), "materials": len(rows), "triangles_in_file": g.tris},
             "evidence": "offline files only; nothing was run in Ghosts or BO7"}
     S._json(base + ".mp_source.json", info)
     placed += g.first if wolf else 0
     if wolf and g.renamed:
         log("   %d surfaces with light or vista in their name are floor or rock, they count as solid" % len(g.renamed))
     if wolf and g.soft:
-        log("   %d kinds of plants are drawn but not solid" % g.soft)
+        log("   %d surfaces of plants, tissue, dust, light or water are drawn but not solid (%d of the map itself)" % (g.soft, g.thin))
     if clips is not None:
         log("   %d invisible walls that stop players are in the map" % len(clips))
     log("   %s -> %s: %d surfaces, %d props (%d places have no file), %d of %d materials without their picture, %.0f%% of the spawn places on the mesh" % (
@@ -1832,6 +1836,7 @@ def ghosts_import(name, path, out, folder=None, log=print):
 
 # leaves and grass on models: drawn, but you walk through them. The converter knows that kind of surface by the word curtain_cloth in
 # its name (bo3_solid_map.SKIP), so they get it. Bark, logs and stumps have other materials and stay solid
+GATE_RX = re.compile(r"(?<![a-z])(?:door(?!_?frame|way)|gate(?!_?(?:frame|post))|blocker|force_?field|roadblock)", re.I)
 SOFT, SOFT_RX = "_curtain_cloth", re.compile(r"foliage|grass|shrub|fern|flower|(^|_)ivy|weed|canopy|shadow_caster|bush|brush_|leaf|leaves|(^|_)vine|tree_line|root_cutout|trenchroots", re.I)
 PLAYER_CLIP = 0x10000                                            # content bit "stops players" of the IW engine
 
@@ -1892,9 +1897,9 @@ def player_clips(path):
 
 class Wolf:
     """a GrayWolf map file that gets a few models more; the same four calls as the writer in map_port/mp_source.py"""
-    def __init__(self, path):
+    def __init__(self, path, tissue=()):
         import mp_to_zm as Z
-        self.Z, src = Z, os.path.dirname(os.path.abspath(path))
+        self.Z, self.air, src = Z, set(), os.path.dirname(os.path.abspath(path))
         self.doc, self.buf = Z.read_glb(path)
         full = lambda q: {k: os.path.normpath(os.path.join(src, v)) if k == "path" and isinstance(v, str) else full(v) for k, v in q.items()} if isinstance(q, dict) else [full(v) for v in q] if isinstance(q, list) else q
         with open(os.path.splitext(path)[0] + ".materials.json", encoding="utf-8") as fh:
@@ -1905,7 +1910,9 @@ class Wolf:
         names = [n.get("name") or "" for n in self.doc["nodes"]]
         self.first = 1 + max((int(m[1]) for m in (re.match(r"smodel_(\d+)", n) for n in names) if m), default=-1)
         self.colour_names(os.path.splitext(path)[0] + "_collision.json")
-        self.soften()
+        self.soften(tissue)
+        me = self.doc["meshes"]                                  # still models that may shut a way: mp_to_zm.barriers measures which do
+        self.gates = {n["name"]: me[n["mesh"]].get("name") or "" for n in self.doc["nodes"] if "mesh" in n and (n.get("name") or "").startswith("smodel_") and GATE_RX.search(me[n["mesh"]].get("name") or "")}
         self.brushes = len({n.split("/")[0] for n in names if n.startswith("brushmodel_")})
         root = self.doc["scenes"][self.doc.get("scene", 0)]["nodes"]
         self.top = self.doc["nodes"][root[0]].setdefault("children", []) if len(root) == 1 and "mesh" not in self.doc["nodes"][root[0]] else root
@@ -1919,10 +1926,12 @@ class Wolf:
         """the converter takes no surface as floor that has light_ (a lamp) or vista (far scenery) in its name. In Ghosts asphalt_road_light_01
         is a light grey road and ag_rock_light_01 a rock: the first real map had holes in its main road. A surface that is solid in the game,
         or a "light" on a model that is no lamp, gets the word broken up"""
-        solid = set()
+        solid, self.air = set(), set()                           # air: dust, light beams, water. The game itself lets everybody through
         if os.path.isfile(collision):
             with open(collision, encoding="utf-8") as fh:
-                solid = {n.lower() for n, bits in json.load(fh).get("materials", []) if bits & 1}
+                rows = json.load(fh).get("materials", [])
+            solid = {n.lower() for n, bits in rows if bits & 1}
+            self.air = {n.lower() for n, _bits in rows} - solid
         ms, where = self.doc["materials"], {}
         for n in self.doc["nodes"]:
             if "mesh" in n:
@@ -1950,16 +1959,20 @@ class Wolf:
             if m in self.renamed:
                 q["name"] = k + "/" + self.renamed[m]
 
-    def soften(self):
-        """plants must not stop anybody: with their leaves solid a forest floor falls into a hundred pieces"""
+    def soften(self, tissue=()):
+        """plants must not stop anybody: with their leaves solid a forest floor falls into a hundred pieces. The same for the tissue round
+        the hives (numbers of the moving parts): it lies across the roads, and no script takes it away here when a hive dies"""
         ms, new = self.doc["materials"], {}
         used = {n["mesh"] for n in self.doc["nodes"] if "mesh" in n and (n.get("name") or "").startswith(("smodel_", "dynent_"))}
-        self.soft = 0
-        for i in used:
+        grown = {n["mesh"] for n in self.doc["nodes"] if "mesh" in n and (n.get("name") or "").startswith("brushmodel_") and n["name"].split("/")[0][11:] in tissue}
+        air = {n["mesh"] for n in self.doc["nodes"] if "mesh" in n and (n.get("name") or "").startswith("world/")} - used - grown
+        self.soft, self.tissue, self.thin = 0, len(tissue), 0
+        for i in sorted(used | grown | air):
             for q in self.doc["meshes"][i]["primitives"]:
                 m = ms[q["material"]]["name"] if "material" in q else ""
-                if not SOFT_RX.search(m) or m.endswith(SOFT):
+                if not m or m.endswith(SOFT) or not (m.lower() in self.air if i in air else i in grown or SOFT_RX.search(m)):
                     continue
+                self.thin += i in air
                 if m not in new:
                     new[m] = len(ms)
                     ms.append(dict(ms[q["material"]], name=m + SOFT))

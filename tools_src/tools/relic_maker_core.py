@@ -863,9 +863,32 @@ bw_rm_tier(id, pts, hm, dm, spd, pm, xm, sm)
     level.bw_rmk_ton[level.bw_rmk_ton.size] = level.bw_rmz;
 }
 
+bw_rm_is_cursed()
+{
+    // 12-23 owner: relics only in Cursed, no switch around it any more
+    level.bw_rmk_gt = getdvar("g_gametype", "");
+    if (!isdefined(level.bw_rmk_gt) || level.bw_rmk_gt == "")
+    {
+        level.bw_rmk_gt = getdvar("ui_gametype", "");
+    }
+    if (!isdefined(level.bw_rmk_gt))
+    {
+        return level.bw_rmz;
+    }
+    if (level.bw_rmk_gt == "zm_rb_r_mod" || level.bw_rmk_gt == "zm_rb_r_mod_survival" || level.bw_rmk_gt == "zm_rb_rh_mod")
+    {
+        return 1;
+    }
+    return level.bw_rmz;
+}
+
 bw_rm_wanted()
 {
     if (getdvarint("bw_enabled", 1) < 1)
+    {
+        return level.bw_rmz;
+    }
+    if (bw_rm_is_cursed() < 1)
     {
         return level.bw_rmz;
     }
