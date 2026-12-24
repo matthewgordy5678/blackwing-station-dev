@@ -418,8 +418,8 @@ class Ghosts(unittest.TestCase):
             text = entities(m, True) + '{NL97 "script_model"NL392 "crate_test"NL430 "900 1000 40"NL}NL'.replace("NL", chr(10))
             (g / "maps" / (m + ".map_ents")).write_text(text)
             x = g / "models" / "crate_test"
-            semodel(x / "crate_test_LOD0.semodel", [("tag_origin", -1, (0, 0, 0))], [("m_crate", *cube(25.4), 0)])
-            (x / "crate_test_LOD0.materials.json").write_text(json.dumps({"materials": [{"name": "m_crate", "albedo": {"path": "images/wall_col.png"}}]}))
+            semodel(x / "crate_test_LOD0.semodel", [("tag_origin", -1, (0, 0, 0))], [("m_crate", *cube(25.4), 0), ("mtl_fern_01", *cube(90), 0)])      # its leaves are bigger than itself
+            (x / "crate_test_LOD0.materials.json").write_text(json.dumps({"materials": [{"name": "m_crate", "albedo": {"path": "images/wall_col.png"}}, {"name": "mtl_fern_01", "albedo": {"path": "images/wall_col.png"}}]}))
             self.assertEqual(list(IS.ghosts_maps(d)), [m])
             before = {p: p.read_bytes() for p in g.rglob("*") if p.is_file()}
             out = Path(IS.ghosts_import(m, IS.ghosts_maps(d)[m], str(Path(d) / "o" / "maps"), log=QUIET))
@@ -432,11 +432,20 @@ class Ghosts(unittest.TestCase):
             clip = np.array(next(q for q in Z.glb_meshes(str(out)) if "bw_clip_player" in q.name).v)
             self.assertLess(np.abs(np.r_[clip.min(0), clip.max(0)] - (1860, 1260, 3960, 1940, 1340, 4040)).max(), .1)
             j = json.loads(out.with_suffix("").with_suffix(".materials.json").read_text(encoding="utf-8"))["materials"]
-            self.assertEqual({q["name"] for q in j}, {q["name"].replace("light_", "lite_") for q in doc["materials"]} | {"m_crate", "bw_clip_player"})
+            self.assertEqual({q["name"] for q in j}, {q["name"].replace("light_", "lite_") for q in doc["materials"]} | {"m_crate", "mtl_fern_01" + IS.SOFT, "bw_clip_player"})     # the leaves of an added model are soft too, with their picture (below)
             self.assertEqual([(q["alpha"], q["bw_collision"]) for q in j if q["name"] == "bw_clip_player"], [("blend", True)])
             self.assertTrue(all(os.path.isfile(q["albedo"]["path"]) or os.path.isfile(out.parent / q["albedo"]["path"]) for q in j if q["name"] not in (rows[0]["name"], "bw_clip_player")))
-            r = Z.scaffold_folder(str(out.parent), out.stem, str(Path(d) / "z"), log=QUIET)[2]["report"]
+            z = Z.scaffold_folder(str(out.parent), out.stem, str(Path(d) / "z"), log=QUIET)[2]
+            r = z["report"]
             self.assertEqual(r["result"], "PASS", r["rows"])
+            mats = {q["name"]: q for q in json.loads((Path(z["handoff"]) / "geometry" / "rooms" / "map" / "map.gltf").read_text(encoding="utf-8"))["materials"]}
+            self.assertEqual((mats["bw_clip"]["alphaMode"], mats["bw_clip"]["pbrMetallicRoughness"]["baseColorFactor"][3]), ("BLEND", 0))      # the player clips: in the handoff, but nobody sees them
+            self.assertNotIn("alphaMode", mats["world"])
+            obj = (Path(z["handoff"]) / "geometry" / "rooms" / "map" / "map.obj").read_text(encoding="utf-8")
+            use = {}
+            for o in obj.split(chr(10) + "o ")[1:]:                  # every part of the .obj names its material as well
+                use.setdefault(re.search("usemtl (.+)", o)[1], set()).add("bw_clip" in o.split(chr(10))[0])
+            self.assertEqual((use["bw_clip"], use["world"], "mtllib map.mtl" in obj), ({True}, {False}, True))
 
     def test_brush_faces(self):
         """planes of a brush -> a closed body, fronts outward"""
@@ -742,6 +751,23 @@ class Ghosts(unittest.TestCase):
             gc.collect()                                          # the reader keeps the file open until then
             self.assertEqual((row["ok"], "power at -400 -400 0" in row["found"]), (False, True), row)
         self.assertFalse(Z.converter_row(str(glb.with_name("not_there.glb")), "not_there")["ok"])
+
+    def test_another_name_stays(self):
+        """zm_town is taken, so the reader called the map zm_town_mp: every file has that name"""
+        src = Path(self.rep["zombies"][self.names[1]]["source"])
+        with tempfile.TemporaryDirectory(dir=TMP) as d:
+            for e in (".glb", ".materials.json", ".map_ents", ".mp_source.json"):
+                Path(d, "zm_other_mp" + e).write_bytes(src.with_suffix("").with_suffix(e).read_bytes())
+            if (src.parent.parent / "images").is_dir():
+                import shutil
+                shutil.copytree(src.parent.parent / "images", Path(d) / "images")
+            out = Path(d) / "z"
+            r = Z.scaffold_folder(d, "zm_other_mp", str(out), log=QUIET)[2]
+            self.assertEqual((r["name"], Path(r["glb"]).name), ("zm_other_mp", "zm_other_mp.glb"))
+            self.assertTrue((out / "gw" / "bo3_map_zm_other_mp" / "bo3" / "maps" / "zm_other_mp.glb").is_file())
+            self.assertTrue((out / "zm_other_mp.map_ents").is_file())
+            self.assertEqual(json.loads((Path(r["handoff"]) / "manifest.json").read_text(encoding="utf-8"))["map"], "zm_other_mp")
+            gc.collect()
 
     def test_a_hole_in_a_barricade_is_found(self):
         """the walk test must be able to fail"""

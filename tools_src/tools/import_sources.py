@@ -1220,16 +1220,21 @@ def detect(path):
 
 
 # ===================================================================================================== convert
-def write_obj(meshes, path, header):
+def write_obj(meshes, path, header, mtl=None, look=None):
+    """mtl = the materials file beside it, look(mesh) = which of its materials the mesh has"""
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         for ln in header:
             fh.write("# %s\n" % ln)
+        if mtl:
+            fh.write("mtllib %s\n" % mtl)
         base, seen = 1, {}
         for m in meshes:
             nm = re.sub(r"\s+", "_", m.name or "mesh")
             seen[nm] = seen.get(nm, 0) + 1     # one OBJ group per placement: the importer groups by name
             fh.write("o %s\n" % (nm if seen[nm] == 1 else "%s__%d" % (nm, seen[nm])))
             fh.write("".join("v %.3f %.3f %.3f\n" % p for p in m.v))
+            if mtl:
+                fh.write("usemtl %s\n" % look(m))
             fh.write("".join("f %d %d %d\n" % (a + base, b + base, c + base) for a, b, c in m.f))
             base += len(m.v)
 
@@ -1767,7 +1772,7 @@ def ghosts_import(name, path, out, folder=None, log=print):
             shape[k] = None
             if k in r["models"]:
                 try:
-                    prims = ghosts_model(r["models"][k])
+                    prims = [(m + SOFT if SOFT_RX.search(m) else m, *q) for m, *q in ghosts_model(r["models"][k])]      # leaves of a new model stop nobody either, as in Wolf.soften
                     shape[k] = g.mesh(k, prims) if prims else None
                 except (SourceError, OSError, ValueError, KeyError, struct.error) as ex:
                     bad[k] = "%s: %s" % (type(ex).__name__, str(ex)[:80])
@@ -1794,8 +1799,9 @@ def ghosts_import(name, path, out, folder=None, log=print):
             flags[m] = {"colormap": "missing" if not c or not os.path.isfile(c) else "placeholder" if NOTHING_RX.search(os.path.splitext(os.path.basename(c))[0]) else "ok"}
             rows.append(q)
             continue
-        q = {"name": m, "alpha": "cutout" if CUTOUT_RX.search(m) else "opaque", "metalness_value": 0.0, "roughness_value": 0.6}
-        pics = ghosts_pictures(m, r, mats)
+        old = m[:-len(SOFT)] if m.endswith(SOFT) else m          # its pictures are listed under the name it had
+        q = {"name": m, "alpha": "cutout" if CUTOUT_RX.search(old) else "opaque", "metalness_value": 0.0, "roughness_value": 0.6}
+        pics = ghosts_pictures(old, r, mats)
         c = pics.get("colormap")
         if c and c[2] == "ok":
             f = "%s_%08x.png" % (re.sub(r"[^a-z0-9_]+", "_", c[0]), S.hash_of(c[1].lower()))
@@ -1808,6 +1814,8 @@ def ghosts_import(name, path, out, folder=None, log=print):
         q["source_pictures"] = {s: {"name": v[0], "path": v[1], "state": v[2]} for s, v in pics.items()}
         if "albedo" not in q:
             q["alpha"] = "opaque"
+        if old != m and "shadow_caster" in old.lower():          # never seen in Ghosts, only its shadow
+            q["alpha"] = "blend"
         rows.append(q)
     base = os.path.join(out, zm)
     g.write(base + ".glb")

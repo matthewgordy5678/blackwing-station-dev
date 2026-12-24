@@ -46,9 +46,10 @@ def _link(src, dst):
 
 
 # ---- the package -----------------------------------------------------------------------------------------------------
-def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gscc=None, host=V.HOST, stores=None, packs=None):
+def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gscc=None, host=V.HOST, stores=None, packs=None, sizes=None):
     """texts = {rel: new text}, zone_dirs = {folder in mods: source folder}, images = {rel: source},
-    stores = {switch file in kronos: {name: value}} (look-alike maps), packs = every zone folder of the map, also the ones that are in Kronos already"""
+    stores = {switch file in kronos: {name: value}} (look-alike maps), packs = every zone folder of the map, also the ones that are in Kronos already,
+    sizes = {(mod, script file): bytes compiled} of scripts that go in as source only (Kronos compiles them); limits() counts with them"""
     if os.path.exists(folder):
         raise Stop('The package folder is there already: %s' % folder)
     mods, files = os.path.join(folder, 'mods'), []
@@ -72,7 +73,7 @@ def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gsc
                 rel = '%s/%s' % (f, n)
                 _link(os.path.join(src, n), _at(mods, rel))
                 add(rel, base(rel))
-    hand = {'format': FORMAT, 'map': name, 'title': title, 'made': V.now(), 'host': host, 'files': files, 'switches': switches, 'stores': stores or {}, 'packs': packs or [],
+    hand = {'format': FORMAT, 'map': name, 'title': title, 'made': V.now(), 'host': host, 'files': files, 'switches': switches, 'stores': stores or {}, 'packs': packs or [], 'script_bytes': {'%s/scripts/%s' % k: n for k, n in (sizes or {}).items()},
             'checks': checks, 'played': 'not by this tool: only a match in BO7 shows that the map works',
             'how': 'Install with the one-click map tool. By hand: BO7 and the launcher closed, copy the folders in mods to '
                    'cod25/kronos/mods, set the switches in cod25/kronos/mods.json and the values of stores in the files named there '
@@ -214,6 +215,31 @@ def _set_values(E, rel, values):
     V.write(p, json.dumps(d, indent=4))
 
 
+def limits(E, folder, h, sw):
+    """the package was checked when it was made; since then other mods can have been switched on. Counts again with what is on NOW: packs, model points, floors and script memory"""
+    from . import gate
+    after, rows = dict(menu.switches(V.read(E.mods_json))['enabled'], **sw), []
+    packs = {p['folder']: p for p in Z.on_host(E.mods, after, h.get('host') or V.HOST)}
+    ours = {}
+    for f in h['files']:
+        mod, _s, rest = f['path'].partition('/')
+        if rest == 'mod.ff' and after.get(mod, True):
+            packs[mod] = Z.pack(_at(os.path.join(folder, 'mods'), mod)) or packs.get(mod)
+        if rest.startswith('scripts/compiled/') and rest.endswith('.gscc') and after.get(mod, True):
+            ours[(mod, os.path.splitext(os.path.basename(rest))[0] + '.gsc')] = f['bytes']
+    for rel, n in (h.get('script_bytes') or {}).items():
+        mod, _s, file = rel.partition('/scripts/')
+        if after.get(mod, True):
+            ours.setdefault((mod, file), n)
+    if h.get('packs'):
+        rows += gate.room([p for p in packs.values() if p])[0]
+    if ours:
+        rows += gate.memory(E, sw, ours)[0]
+    bad = [r['text'] for r in rows if r['must'] and not r['ok']]
+    if bad:
+        raise Stop('With the mods that are on now this package does not fit any more: %s It was not put in.' % ' | '.join(bad))
+
+
 def install(E, folder, confirm, log=print):
     """confirm(text) must come back True: the caller asks the person at the PC"""
     closed(E)
@@ -229,6 +255,7 @@ def install(E, folder, confirm, log=print):
     if not todo and not sw and not st:
         log('%s is in Kronos already, nothing to do.' % h['title'])
         return None
+    limits(E, folder, h, sw)
     ask = '%s goes into Kronos: %d new files, %d changed files (saved first), %d mods switched%s. Go on?' % (
         h['title'], sum(f['new'] for f in todo), sum(not f['new'] for f in todo), len(sw) + sum(len(s['set']) for s in st.values()),
         ' (off: %s)' % ', '.join(sorted(k for k, v in sw.items() if v is False)) if False in sw.values() else '')
