@@ -19,6 +19,7 @@ import argparse
 import sys
 import json
 import os
+import re
 import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -81,7 +82,7 @@ def char_mods(mods):
 
 
 def slot_use(mods, zone_folder, switches):
-    """which custom-script slot this mod's scripts land in, counted the way Kronos counts them: ENABLED mods only (a
+    """(all scripts, [slots]): which custom-script slots this mod's scripts land in, counted the way Kronos counts them: ENABLED mods only (a
     mod missing from mods.json counts as on), alphabetical, each mod's scripts\\ in name order"""
     order = []
     for d in sorted(os.listdir(mods)):
@@ -97,7 +98,12 @@ def slot_use(mods, zone_folder, switches):
             if low.endswith(".gscc") or (low.endswith(".gsc") and os.path.splitext(low)[0] not in stems_cc):
                 order.append((d, f))
     mine = [i + 1 for i, (d, _f) in enumerate(order) if d == zone_folder]
-    return len(order), (mine[0] if mine else None)
+    return len(order), mine
+
+
+def offered(text):
+    """the characters a menu file offers: its lines  [number] = "bw_ch_..." """
+    return set(re.findall(r'^\s*\[\d+\]\s*=\s*"(bw_ch_[a-z0-9_]+)"', text, re.M))
 
 
 def map_scope(meta):
@@ -125,9 +131,14 @@ def check(mods, folder, zone, names, switches, menu):
     ok("Stock Mod Zones is on (it serves the .ff)",
        switches.get("stock_mod_zones") is True, "enabled=%r" % switches.get("stock_mod_zones"))
 
-    with open(os.path.join(mod_dir, "mod.json"), encoding="utf-8") as f:
-        mj = json.load(f)
-    status, maps, detail = map_scope(mj)
+    try:
+        with open(os.path.join(mod_dir, "mod.json"), encoding="utf-8") as f:
+            mj = json.load(f)
+        if not isinstance(mj, dict):
+            raise ValueError("not a table")
+        status, maps, detail = map_scope(mj)
+    except (OSError, ValueError) as e:                                       # one broken pack must not hide the others
+        status, maps, detail = "FAILED", [], "mod.json cannot be read (%s)" % e
     res.append((status, "map scope (per_map)", detail))
 
     # 12-13 correction: EVERY own map is hosted on zm_sat_firefly (zm_factory = The Giant, zm_theater = Kino, and the
@@ -160,15 +171,16 @@ def check(mods, folder, zone, names, switches, menu):
                         loose.append(f)
     ok("every script has a compiled .gscc (an uncompiled one is inert)", not loose, ", ".join(loose) or "all compiled")
 
-    total, slot = slot_use(mods, folder, switches)
-    ok("its script lands inside Kronos's %d-slot limit" % SLOT_LIMIT,
-       slot is None or slot <= SLOT_LIMIT, "slot %s of %d" % (slot, total))
+    total, slots = slot_use(mods, folder, switches)
+    ok("its scripts land inside Kronos's %d-slot limit" % SLOT_LIMIT,
+       all(s <= SLOT_LIMIT for s in slots), "slot %s of %d" % (", ".join(map(str, slots)) or "None", total))
 
     if "O.ownModel = function" in menu:                                      # since 12-22 the pack says itself what it holds
         lst = os.path.join(mod_dir, "lua", folder + "_list_post.lua")
         with open(lst if os.path.isfile(lst) else os.devnull, encoding="utf-8") as f:
             menu = f.read()
-    missing = [n for n in names if n.startswith("bw_ch_") and '"%s"' % n not in menu and n not in menu.split('"')]
+    there = offered(menu)
+    missing = [n for n in names if str(n).startswith("bw_ch_") and n not in there]
     ok("every model is offered by the Operators menu", not missing,
        "missing from the menu: " + ", ".join(missing) if missing else "%d model(s) in the menu list" % len(names))
     return res
@@ -193,13 +205,10 @@ def main(argv=None):
         return 2
 
     lua_path = os.path.join(mods, "blackwing_menu", "lua", LUA)
-    menu = set()
+    menu = ""
     try:
         with open(lua_path, encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if "= \"bw_ch_" in line and line.startswith("["):
-                    menu.add(line.split('"')[1])
+            menu = f.read()
     except OSError:
         pass
 

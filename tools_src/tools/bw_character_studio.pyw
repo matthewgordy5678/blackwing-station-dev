@@ -136,7 +136,7 @@ class App(H.Host):
         self.facts.set_sections([{"title": "Ready for a match?", "note": "", "cards": cards},
                                  {"title": "Last match", "note": last["map"], "cards": said}])
         try:
-            self.parade.show([c["picture"] for c in self.C.cast() if c["looks"] and c["picture"]])
+            self.parade.show([c["picture"] for c in self.C.cast() if c["looks"] and c["on"] and c["picture"]])
         except Exception:  # noqa: BLE001 - only decoration
             pass
         self.face()
@@ -882,14 +882,16 @@ class App(H.Host):
         for c in self.people:
             if self.words2 and not all(w in ("%s %s %s" % (c["name"], c["era"], c["model"])).lower() for w in self.words2.split()):
                 continue
-            on = bool(c["looks"])
+            chosen = bool(c["looks"])
+            on = chosen and c["on"]                                             # the game has no model of a pack that is off
             n += on
-            by.setdefault(c["looks"][0] if on else "", []).append({
+            by.setdefault(c["looks"][0] if chosen else "", []).append({
                 "key": c["model"], "name": c["name"], "sub": c["era"] or c["model"], "lit": on, "image": self.photos.get(c["model"]),
                 "pill": ("Big", "warn") if c["big"] else None,
-                "buttons": [{"id": "z", "text": "Zombies wear it" if on else "Put on zombies", "kind": "soft" if on else "neutral", "on": c["star_wars"],
+                "buttons": [{"id": "z", "text": "Zombies wear it" if on else "Chosen, pack is off" if chosen else "Put on zombies", "kind": "soft" if on else "neutral", "on": c["star_wars"],
                              "tip": "Stays on Harvest Feast" if not c["star_wars"] else
                              "%s points. A full round of big ones can cost frames." % format(c["verts"], ",") if c["big"] else
+                             "The zombies wear it when its character pack is switched on. Click to take it off the zombies" if chosen and not on else
                              "Click to take it off the zombies" if on else "Click and the zombies wear it"}]})
         secs = [{"title": self.names.get(k, k), "note": "%d" % len(v), "cards": v} for k, v in by.items() if k]
         secs.sort(key=lambda s: s["title"])
