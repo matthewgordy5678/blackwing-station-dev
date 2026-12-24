@@ -75,7 +75,7 @@ def _name_mats(raw, flags):
 
 def _finish(man, home, log):
     """the shared end: budgets, checks, hand-off, manifest"""
-    counts = man.pop("counts", None)
+    counts, reg = man.pop("counts", None), man.pop("registry", None)
     for slot, gone in rigged.clips(home, man) if man["kind"] != "map" else ():
         if gone:
             man["flags"].append(M.flag("clip_bones_outside", slot, "%d bones of the clip are not in this model (the hands, most of the time): they are in the .seanim, not in the glTF" % len(gone)))
@@ -94,7 +94,7 @@ def _finish(man, home, log):
     man["handoff"] = "manifest.json"
     p = os.path.join(home, S.FILE[man["kind"]])
     S.write(p, man)
-    res = check.run(home, man, log, counts)
+    res = check.run(home, man, log, counts, reg)
     return {"manifest": p, "folder": home, "result": res["result"], "problems": res["problems"], "review": [f for f in man["flags"] if f["level"] != "info"], "data": man}
 
 

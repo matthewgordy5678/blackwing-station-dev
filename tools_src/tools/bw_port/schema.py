@@ -45,6 +45,9 @@ SPEC = {
             "doors": [{"id": "str", "kind": "str", "cost": "int", "width": "num"}],
             "scaffold": {"added": "bool", "why": "str"}, "nav": {"path": "str?", "mesh": {"result": "str", "path": "str?", "obj": "str?", "detour": "str?", "coverage_pct": "num?", "on_foot_pct": "num?",
                     "pieces": "int", "links": "int", "islands": "int", "narrow_doors": "int", "dead_spawners": "int"}},
+            "environment": {"path": "str", "sky": "str", "sun": "str", "fog": "str", "lights": "int"},
+            "standalone": {"host_map_id": "str", "zone_prefix": "str", "worldspawn_id": "str", "mode": "str", "level_below": "str?", "host_slot": "str", "entry": "str", "unload": "str", "result": "str", "live_verified": "bool",
+                           "checks": [{"check": "str", "result": "str", "found": "str"}]},
             "tour": {"result": "str", "path": "str?", "checks": [{"check": "str", "result": "str", "found": "str"}]}, **TAIL},
 }
 ID = {k: "blackwing_%s_manifest" % k for k in SPEC}
@@ -63,6 +66,8 @@ def problems(data, spec=None, at=""):
             out.append("schema or version is not %s %s" % (ID[kind], VERSION))
         if data.get("offline_only") is not True or data.get("live_verified") is not False:
             out.append("a manifest never claims more than files: offline_only true, live_verified false")
+        if kind == "map" and (data.get("standalone") or {}).get("level_below") is not None:
+            out.append("a map stands on no other map")
         return out
     if isinstance(spec, dict):
         if not isinstance(data, dict):

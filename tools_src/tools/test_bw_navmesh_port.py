@@ -91,6 +91,22 @@ class Nets(unittest.TestCase):
         a, b = N.snap(n, (60, 256, 0)), N.snap(n, (900, 256, 316))
         self.assertTrue(a >= 0 and b >= 0 and n.nodes[a] != n.nodes[b])
 
+    def test_a_kerb_is_no_wall_but_a_ledge_is(self):
+        """a bevel too steep to stand on: up to one step high one goes over it, also close to it; higher than a step it stays a wall"""
+        for h, one in ((12, True), (40, False)):
+            n = net(coll([box(0, 0, -16, 512, 512, 0), box(520, 0, h - 16, 1024, 512, h)], [ramp(504, 520, 0, 512, h * 1.6)] if h > 12 else [ramp(512, 520, 0, 512, h)]), cell=4)
+            self.whole(n)
+            a, b = N.snap(n, (60, 256, 0)), N.snap(n, (900, 256, h))
+            self.assertEqual(a >= 0 and b >= 0 and n.nodes[a] == n.nodes[b], one, h)
+            self.assertEqual(N.snap(n, (508, 256, 0), 4, 14) >= 0, one, h)            # his middle right before it
+
+    def test_a_low_rail_stays_a_wall(self):
+        """thin and steep on both sides, higher than a step: no kerb"""
+        n = net(coll([FLOOR, box(508, 0, 0, 516, 512, 30)]), cell=4)
+        self.whole(n)
+        a, b = N.snap(n, (60, 256, 0)), N.snap(n, (900, 256, 0))
+        self.assertNotEqual(n.nodes[a], n.nodes[b])
+
     def test_two_floors_over_each_other(self):
         n = net(coll([FLOOR, box(0, 0, 150, 1024, 512, 160)]))
         self.whole(n)

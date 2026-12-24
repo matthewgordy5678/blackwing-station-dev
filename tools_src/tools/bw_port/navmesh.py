@@ -138,6 +138,35 @@ def merge(cols):
     return c, f, np.where(np.r_[c[1:] == c[:-1], False], np.r_[lo[1:], 0], BIG), walk
 
 
+def kerbs(c, f, t, ok, g, climb, height, reach=16.0):
+    """A bevelled kerb is a strip too steep to stand on, but one steps over it: floor on both sides, no further apart in height than one step.
+    Without this rule every bevel of a detailed map was a wall, and a zombie kept a body's width away from it"""
+    bad, ok = np.flatnonzero(~ok & (t - f >= height)), ok.copy()
+    if not len(bad):
+        return ok
+    floor, hit = ok.copy(), np.zeros(len(bad), bool)
+
+    def side(d):
+        """the height of the nearest floor this way, nan if there is none"""
+        z = np.full(len(bad), np.nan)
+        for k in range(1, max(1, int(reach / g.cell)) + 1):
+            q = _beside(c[bad], g, (d[0] * k, d[1] * k))
+            a, b, near = np.searchsorted(c, q, "left"), np.searchsorted(c, q, "right"), np.full(len(bad), BIG)
+            new = np.isnan(z)
+            for m in range(int((b - a).max())):
+                r = np.minimum(a + m, len(c) - 1)
+                df = np.abs(f[r] - f[bad])
+                w = new & (a + m < b) & floor[r] & (t[r] - f[r] >= height) & (df <= climb) & (df < near)
+                z[w], near[w] = f[r][w], df[w]
+        return z
+    for d in ((1, 0), (0, 1), (1, 1), (1, -1)):
+        a, b = side(d), side((-d[0], -d[1]))
+        with np.errstate(invalid="ignore"):
+            hit |= (np.abs(a - b) <= climb) & (f[bad] <= np.maximum(a, b) + 2) & (f[bad] >= np.minimum(a, b) - 2)
+    ok[bad[hit]] = True
+    return ok
+
+
 # --------------------------------------------------------------------------------------------- places to stand
 def _beside(col, g, d):
     """the column next door, -1 at the rim"""
@@ -529,6 +558,7 @@ def build(coll, nav=None, ents=None, agent=None, cell=None, log=print):
     log("walkable net: %d boxes, %d bodies, %d x %d columns of %g" % (len(net.boxes), len(net.hulls), g.w, g.h, cell))
     near = [(q[:, 5] > lo[2] - WALL) & (q[:, 2] < hi[2] + WALL) for q in (net.boxes, net.hb)]       # the sky is not asked
     c, f, t, ok = merge(columns(net.boxes[near[0]], [net.hulls[i] for i in np.flatnonzero(near[1])], net.hb[near[1]], g, a["slope"]))
+    ok = kerbs(c, f, t, ok, g, a["climb"], a["height"])
     k = np.flatnonzero(ok & (t - f >= a["height"]))
     if not len(k):
         raise PortError("nobody can stand anywhere on this map")
@@ -793,7 +823,8 @@ def spots(P, wide=160.0, most=12):
 
 
 def clearance(net, clip, cell=2.0, side=176.0, far=40.0):
-    """the width of the narrowest place on the way through a hole (axis box of its blocker), on a fine grid; None if nobody gets through"""
+    """the width of the narrowest place on the way through a hole (axis box of its blocker), on a fine grid; None if nobody gets through.
+    The way may turn a corner in the hole: what counts is that it joins two floors that hang together only through it"""
     if len(clip) != 6:
         return None
     lo, hi = np.array(clip[:3], float), np.array(clip[3:], float)
@@ -805,6 +836,7 @@ def clearance(net, clip, cell=2.0, side=176.0, far=40.0):
             return (q[:, 0] < b[0]) & (q[:, 3] > a[0]) & (q[:, 1] < b[1]) & (q[:, 4] > a[1]) & (q[:, 5] > lo[2] - 128) & (q[:, 2] < hi[2] + 128)
     g, h = Grid(a, b, cell), np.flatnonzero(touch(net.hb))
     c, f, t, ok = merge(columns(net.boxes[touch(net.boxes)], [net.hulls[i] for i in h], net.hb[h], g, net.agent["slope"]))
+    ok = kerbs(c, f, t, ok, g, net.agent["climb"], net.agent["height"])
     p = np.stack(g.xy(c), 1)
     k = np.flatnonzero(ok & (t - f >= net.agent["height"]) & (p > a[:2]).all(1) & (p < b[:2]).all(1) & (f > lo[2] - 128) & (f < hi[2]))
     if not len(k):
@@ -820,20 +852,26 @@ def clearance(net, clip, cell=2.0, side=176.0, far=40.0):
         layer[new & ~bad] = n
         bad = new
     layer[layer == 0] = 66
-    v = p[:, ax]
+    v, inside = p[:, ax], ((p >= lo[:2]) & (p <= hi[:2])).all(1)
+    away = np.maximum(np.maximum(lo[:2] - p, p - hi[:2]), 0).max(1) > far
 
     def through(n):
         free = layer > n
+        out = groups(without(con, free & ~inside))               # floors without the hole; those that go on for a while and touch it
+        big, meet = set(out[free & ~inside & away].tolist()), {}
+        whole = groups(without(con, free))
+        for q in con:
+            m = np.flatnonzero(free & ~inside & (q >= 0) & inside[q] & free[q])
+            for x, y in {*zip(whole[m].tolist(), out[m].tolist())}:
+                if y in big:
+                    meet.setdefault(x, set()).add(y)
+        if any(len(q) > 1 for q in meet.values()):
+            return True
         part = groups(without(con, free))
         zone = [set(part[free & q].tolist()) for q in (v < lo[ax] - far, v > hi[ax] + far, (v >= lo[ax]) & (v <= hi[ax]))]
         return bool(zone[0] & zone[1] & zone[2])
-    if not through(0):
-        return None
-    lo_, hi_ = 0, 65
-    while lo_ < hi_:
-        m = (lo_ + hi_ + 1) // 2
-        lo_, hi_ = (m, hi_) if through(m) else (lo_, m - 1)
-    return (2 * lo_ + 1) * cell
+    # from wide to narrow, not halving: a slit of 3 units between two boxes beside the hole joins its two sides for a point, and for nobody wider
+    return next(((2 * n + 1) * cell for n in range(65, -1, -1) if through(n)), None)
 
 
 def _spawners(net, ents, goal, lost):

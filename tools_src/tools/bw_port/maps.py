@@ -19,7 +19,7 @@ import import_sources as IS
 import model_convert as MC
 
 from . import PortError
-from . import assets as A, check, model as M, navmesh, port as P, schema as S, solid
+from . import assets as A, check, isolation as I, model as M, navmesh, port as P, registry as G, schema as S, solid
 
 CAP, JOBS = 1024, 4                                              # a map has hundreds of pictures: 1024 is what its walls and floors get
 INCH = {"m": 39.3701, "cm": 0.393701, "mm": 0.0393701, "in": 1.0}
@@ -210,7 +210,7 @@ def _thin(v, t, n, f, ratio):
     """simplify() stops early to save the picture on every triangle; over the budget the number of triangles wins"""
     want = max(16, int(len(f) * ratio))
     r = MC.simplify(v, t, n, f, ratio)[:4]
-    if len(r[3]) <= want:
+    if 0 < len(r[3]) <= want:                                    # a tiny shape can fall together to nothing: then it stays as it is
         return r
     lo, hi, island = np.ptp(v, axis=0).max() / 4096, np.ptp(v, axis=0).max(), MC.uv_islands(v, t, f)
     for _ in range(16):
@@ -249,6 +249,8 @@ def fit(glb, flags, log):
             a = q["attributes"]
             v, n = src.acc(a["POSITION"]).astype(float), src.acc(a["NORMAL"]).astype(float)
             t = src.acc(a["TEXCOORD_0"]).astype(float) if "TEXCOORD_0" in a else np.zeros((len(v), 2))
+            if not src.acc(q["indices"]).size:                    # an empty part of an export: nothing to thin
+                continue
             v, t, n, f = _thin(v, t, n, src.acc(q["indices"]).astype(np.int64).reshape(-1, 3), want[i] / tris[i])
             Z.add_mesh(doc, buf, "thin", v, f, names[q["material"]], t, n)
             q.clear()
@@ -299,6 +301,67 @@ def pictures(glb, roots, flags):
     return out, col, hidden
 
 
+def _pathless(d):
+    """without the picture files of the source, however deep they are named (layers, tints): they do not come along"""
+    if isinstance(d, dict):
+        return {k: _pathless(v) for k, v in d.items() if not (isinstance(v, dict) and "path" in v)}
+    return [_pathless(v) for v in d if not (isinstance(v, dict) and "path" in v)] if isinstance(d, list) else d
+
+
+def shut_doors(shapes, ents, props, export, flags):
+    """an export without the invisible walls has doors that stop nobody. Their body comes from the door models of the same door, as they stand"""
+    from bw_operator_rig import read_model
+    import mp_to_zm as Z
+    known = {p["name"]: p["bounds"] for p in props}
+    dirs = [export] if export else []                            # then the other exports beside this one: door models are shared
+    for near in (os.path.dirname(export), os.path.dirname(os.path.dirname(export))) if export else ():
+        dirs += [os.path.join(near, q) for q in sorted(os.listdir(near)) if os.path.isdir(os.path.join(near, q))]
+
+    def size(n):
+        if n not in known:
+            known[n] = None
+            for d in dirs:
+                f = next((p for q in ("models", "bo3/models", "ghosts/models") for p in [os.path.join(d, q, n, n + "_LOD0.cast")] if os.path.isfile(p)), None)
+                if f:
+                    v = np.concatenate([m["vp"] for m in read_model(f)[1]]) / 2.54      # a CAST is in centimetres
+                    known[n] = {"mins": v.min(0).tolist(), "maxs": v.max(0).tolist()}
+                    break
+        return known[n]
+    by, made = {}, []
+    for e in ents:
+        if e.get("targetname"):
+            by.setdefault(e["targetname"], []).append(e)
+    for t in sorted({e.get("target", "") for e in ents if re.match(r"zombie_(door|debris|airlock_buy)$", e.get("targetname", ""))}):
+        group = by.get(t, [])
+        gone = [e for e in group if e.get("model", "").startswith("*") and not (e["model"] in shapes.movers and (shapes.movers[e["model"]].boxes or shapes.movers[e["model"]].hulls))]
+        if not gone:
+            continue
+        pts = []
+        for e in group:
+            b = size(e.get("model", "")) if e.get("model") and not e["model"].startswith("*") else None
+            if b and Z.num3(e.get("origin")):
+                c = np.array([[x, y, z] for x in (b["mins"][0], b["maxs"][0]) for y in (b["mins"][1], b["maxs"][1]) for z in (b["mins"][2], b["maxs"][2])], float)
+                pts.append(c @ np.array(HS.euler_matrix(Z.num3(e.get("angles")) or [0, 0, 0]), float).T + Z.num3(e["origin"]))
+        for e in gone:
+            at = np.array(Z.num3(e.get("origin")) or [0, 0, 0], float)
+            if pts:
+                q = np.concatenate(pts)
+                lo, hi = q.min(0), q.max(0)
+                mid = (lo + hi) / 2
+                lo, hi = np.minimum(lo, mid - 8), np.maximum(hi, mid + 8)       # never thinner than 16
+            else:
+                lo, hi = at - (48, 48, 64), at + (48, 48, 64)
+            box = solid.Shapes()
+            box.boxes.append([float(x) for x in (*lo, *hi)])
+            shapes.movers[e["model"]] = box
+            made.append((e["model"], bool(pts)))
+    for how, text in ((True, "the export has no body for these shut doors: each got the box around its door models"), (False, "the export has no body and no door model here: a box of 96 x 96 x 128 stands in, look at its size")):
+        n = [m for m, k in made if k is how]
+        if n:
+            flags.append(M.flag("door_body_made", ", ".join(n), text, "review"))
+    return len(made)
+
+
 def scene(glb, home, rows, key):
     """the finished map as one file that can be moved, with the lists the map tools want beside it. All pictures are the DDS files of textures/"""
     import mp_to_zm as Z
@@ -330,7 +393,7 @@ def scene(glb, home, rows, key):
     lst, out = S.read(glb[:-4] + ".materials.json"), []
     for r in lst["materials"]:
         s = slot.get(r["name"])
-        q = {k: v for k, v in r.items() if k not in ("albedo", "normal", "sources", "source_pictures") and not (isinstance(v, dict) and "path" in v)}
+        q = _pathless({k: v for k, v in r.items() if k not in ("albedo", "normal", "sources", "source_pictures")})
         if s:
             q.update(albedo={"path": "../" + s["albedo"]["path"]}, normal={"path": "../" + s["normal"]["path"], "encoding": "xy"})
         out.append(q)
@@ -383,23 +446,95 @@ def _room(folder, name, prims, key):
     return {"room": name, "mesh": {k: "rooms/map/%s.%s" % (name, e) for k, e in (("file", "obj"), ("mtl", "mtl"), ("gltf", "gltf"), ("bin", "bin"))}, "triangles": st["triangles"], "bounds": st["bounds"]}
 
 
-def port(path, out, name=None, adapter="auto", game="auto", colour=None, entities=None, extinction="preserve", zones=0, units="auto", up="auto", agent=None, log=print):
-    import bo3_solid_map as SOLID
-    from map_port import mp_source as SRC
+def walk_net(meshes, ents, log=print, every=3):
+    """a map that is Zombies already: the places a player reaches from its own starts (all doors open), thinned. No BO7 navmesh"""
     import mp_to_zm as Z
-    out, path = os.path.abspath(out), os.path.abspath(path)
-    if "cod25" in out.replace(os.sep, "/").lower().split("/"):
+    spots = Z.spots_of(ents)
+    if not spots:
+        return None
+    try:
+        g = Z.Grid([m for m in meshes if not m.name.startswith("brushmodel_")], spots, log)
+    except Z.PlanError:
+        return None
+    seeds = [n for n in (g.near(s[0], reach=3, up=160) for s in spots) if n is not None]
+    ok = g.flood(seeds)
+    at, pts = {}, []
+    for n in sorted(ok):
+        if g.at[n][0] % every == 0 and g.at[n][1] % every == 0:
+            at[n] = len(pts)
+            pts.append(n)
+    links = set()
+    for n in at:                                                 # to the next points of the net, through at most `every` steps
+        ring, seen = [n], {n}
+        for _ in range(every):
+            ring = [b for a in ring for b in g.walk[a] if b in ok and not (b in seen or seen.add(b))]
+            links |= {(at[n], at[b]) for b in ring if b in at}
+    return {"units": "inches", "points": [[round(c, 1) for c in g.xyz(n)] for n in pts], "zone": [], "door": {}, "links": [[a, b, "walk"] for a, b in sorted(links)],
+            "note": "planning data from the walk grid, from the starts of the map with all doors open; not a BO7 navmesh"}
+
+
+def which(path, adapter, game, extinction, name=None):
+    """-> game, map and mode as host_map_registry.json calls them, before anything is built"""
+    if adapter == "generic":
+        return game if game != "auto" else "generic", os.path.splitext(os.path.basename(path))[0], "zombies"
+    if os.path.isdir(path):
+        import mp_to_zm as Z
+        game, old = "ghosts", next((m for m in IS.ghosts_maps(path) if name in (m, Z.zm_name(m))), None) or next(iter(IS.ghosts_maps(path)))
+    else:
+        stem, ext = os.path.splitext(path)
+        old = os.path.basename(stem).lower()
+        if ext.lower() == ".map":
+            game = "bo3"
+        elif ext.lower() == ".glb":
+            with open(stem + ".materials.json", encoding="utf-8") as f:
+                game = json.load(f).get("game") or "Call of Duty"
+        elif game == "auto":
+            from .adapters import _game
+            game = _game(path)
+    alien = G.game_of(game) == "iw6" and old.startswith("mp_alien_")
+    return game, old, ("extinction_preservation" if extinction == "preserve" else "extinction_to_zombies") if alien else "zombies"
+
+
+def port(path, out=None, name=None, adapter="auto", game="auto", colour=None, entities=None, extinction="preserve", zones=0, units="auto", up="auto", registry=None, auto_resolve=False, agent=None, log=print):
+    """the map gets its own place first (host_map_registry.json), then it is built into an empty folder. out = the folder of all maps"""
+    path = os.path.abspath(path)
+    if out and "cod25" in os.path.abspath(out).replace(os.sep, "/").lower().split("/"):
         raise PortError("the result never goes into the game's folder: pick another one")
     if not os.path.exists(path):
         raise PortError("not there: %s" % path)
     if adapter == "auto":
         adapter = "cod" if is_cod(path) else "generic"
+    g, old, mode = which(path, adapter, game, extinction, name)
+    if os.path.isdir(path):                                      # the file that is read, not the folder around it
+        maps = IS.ghosts_maps(path) if adapter == "cod" else {}
+        file = maps.get(old) or max((os.path.join(d, f) for d, _s, x in os.walk(path) for f in x if f.lower().endswith((".glb", ".gltf", ".fbx", ".obj"))), key=os.path.getsize, default=None)
+        if file is None:
+            raise PortError("no .glb, .gltf, .fbx or .obj in this folder")
+    else:
+        file = path
+    reg = G.path_of(registry, out)
+    slot = G.claim(reg, g, old, mode, file, out, None if name == old or os.path.isdir(path) and adapter == "cod" else name, auto_resolve)
+    if "cod25" in G.folder(reg, slot).replace(os.sep, "/").lower().split("/"):
+        raise PortError("the result never goes into the game's folder: pick another one")
+    log("%s: %s" % (slot["host_map_id"], slot["message"]))
+    with G.Slot(reg, slot, log) as at:
+        I.scaffold_host(at.home, slot)
+        r = _build(path, at, slot, reg, name, adapter, game, colour, entities, extinction, zones, units, up, agent, log)
+        if r["result"] == "PASS":                                # only a clean build is stamped
+            r["last_built"] = G.done(reg, slot)
+        return dict(r, slot={k: slot[k] for k in (*G.H.UNIQUE_FIELDS, "mode", "output_folder")}, registry=reg)
+
+
+def _build(path, at, slot, reg, name, adapter, game, colour, entities, extinction, zones, units, up, agent, log):
+    import bo3_solid_map as SOLID
+    from map_port import mp_source as SRC
+    import mp_to_zm as Z
     given = name if name and not os.path.isdir(path) else None
-    key = Z.zm_name(given or name or os.path.splitext(os.path.basename(path))[0])
-    raw = {"kind": "map", "adapter": adapter, "game": game, "name": key, "display": given or key, "known": False, "files": [], "licence": "unknown: ask the maker before you share it", "flags": [], "turned": "as in the source", "scale": 1.0}
-    flags, home, work = raw["flags"], os.path.join(out, key), os.path.join(out, "_work", key)
+    said = given or name or os.path.splitext(os.path.basename(path))[0]
+    key, own, ns = Z.zm_name(said), slot["host_map_id"], slot["zone_prefix"].rstrip("_")      # key: only in the work folder, the name mp_to_zm.py gives. own and ns: everything that leaves this file
+    raw = {"kind": "map", "adapter": adapter, "game": game, "name": own, "display": slot["display_name"], "known": False, "files": [], "licence": "unknown: ask the maker before you share it", "flags": [], "turned": "as in the source", "scale": 1.0}
+    flags, home, work = raw["flags"], at.home, at.work
     to = os.path.join(work, "source", "maps")
-    os.makedirs(home, exist_ok=True)
     os.makedirs(to, exist_ok=True)
     try:
         src = {"cod": cod, "generic": generic}[adapter](path, key, to, raw, work=work, name=name, entities=entities, units=units, up=up, log=log)
@@ -418,7 +553,7 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
             if not ours:
                 fit(glb, flags, log)
             hand, _v = Z.handoff(made, key, key, first, {}, meshes, None, (), log)
-            tour, nav, ents = {"result": "NOT RUN", "rows": [], "zones": [], "doors": []}, None, first
+            tour, nav, ents = {"result": "NOT RUN", "rows": [], "zones": [], "doors": []}, walk_net(meshes, first, log), first
             flags.append(M.flag("tour_not_run", key, "the map has its own Zombies parts: the walk test of the scaffold does not fit it, use the map tool's own check", "review"))
         else:
             meshes, ents, q = Z.scaffold_folder(to, key, made, zones, extinction, log)
@@ -430,18 +565,18 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
         flags.append(M.flag("model_missing", w, "a model of the source has no file: its places stay empty", "review"))
 
     log("pictures and geometry ...")
-    pics, colours, hidden = pictures(glb, raw.get("export") and [raw["export"], out], flags)
+    pics, colours, hidden = pictures(glb, raw.get("export") and [raw["export"], work], flags)
     build, move, props = drawn(glb, hidden)
     room = os.path.join(home, "geometry", "rooms", "map")
     os.makedirs(room, exist_ok=True)
     used = sorted({*build, *move, *(m for p in props for m in p["materials"])} - hidden)
-    refs, rows = A.textures(key, used, pics, colours, os.path.join(home, "textures"), flags, colour, log, cap=CAP, jobs=JOBS)
+    refs, rows = A.textures(ns, used, pics, colours, os.path.join(home, "textures"), flags, colour, log, cap=CAP, jobs=JOBS)
     new = {r["source"]: r["name"] for r in rows}
     parts = lambda group: [(new[m], *SRC.joined(group[m]), {}) for m in sorted(group)]
     prims = parts(build)
-    rooms = [_room(room, "map", prims, key)]
+    rooms = [_room(room, "map", prims, own)]
     if move:                                                     # doors, lifts and barricades: they stand where the closed map has them
-        rooms.append(_room(room, "movers", parts(move), key))
+        rooms.append(_room(room, "movers", parts(move), own))
     S.write(os.path.join(home, "geometry", "manifest.json"), {"format": "blackwing_visual_bundle", "version": 1, "rooms": rooms, "scene": "scene.glb"})
 
     cols = os.path.splitext(path)[0] + "_collision.json"         # GrayWolf keeps the invisible walls as exact bodies
@@ -451,22 +586,43 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
         meshes = [m for m in meshes if m.name != "world_clip/bw_clip_player"]
     have = {m.name for m in meshes}                              # the doors the scaffold built stand only in the finished map
     meshes = list(meshes) + [m for m in Z.glb_meshes(glb, ents=ents) if m.name.startswith("brushmodel_") and m.name not in have]
-    floor = np.array(nav["points"], float) if nav else None
+    floor = np.array(nav["points"], float) if nav and not done else None      # the net of a finished Zombies map is no proof of its floors
     shapes, res = solid.make(meshes, floor, exact, log)
+    shut_doors(shapes, ents, props, raw.get("export"), flags)
     origin = "made from the solid shapes" + (" and %d invisible walls of the source" % len(exact) if exact else "")
-    S.write(os.path.join(home, "collision.json"), solid.data(shapes, key, origin, res))
+    S.write(os.path.join(home, "collision.json"), solid.data(shapes, own, origin, res))
 
-    for f in ("nav.json", "tour_report.json", "tour_report.md", key + ".map_ents"):
-        if os.path.isfile(os.path.join(made, f)):
-            shutil.copyfile(os.path.join(made, f), os.path.join(home, f))
-    SRC.write_ents(os.path.join(home, key + ".map_ents"), [{k: v for k, v in e.items() if not k.startswith("_")} for e in ents])
-    scene(glb, home, rows, key)
-    shutil.copyfile(os.path.join(hand, "entities.json"), os.path.join(home, "entities.json"))
+    olds = {key, os.path.splitext(os.path.basename(raw["files"][0][1]))[0]}
+    ents = [{k: v for k, v in e.items() if not k.startswith("_")} for e in ents]
+    I.rename(ents, olds, own)
+    I.one_world(ents, slot["worldspawn_id"])
+    SRC.write_ents(os.path.join(home, own + ".map_ents"), ents)
+    en = S.read(os.path.join(hand, "entities.json"))
+    listed = en["entities"]
+    I.rename_all(listed, olds, own)
+    I.one_listed(listed, slot["worldspawn_id"])
+    en.update(map=own, bo3_name=own)
+    S.write(os.path.join(home, "entities.json"), en)
+    env = I.environment(ents, own)
+    S.write(os.path.join(home, "environment.json"), env)
+    if nav:
+        S.write(os.path.join(home, "nav.json"), I.rename_all(dict(nav, map=own), olds, own))
+    tour = I.rename_all(json.loads(json.dumps(tour)), olds, own)
+    S.write(os.path.join(home, "tour_report.json"), dict(tour, map=own))
+    text = os.path.join(made, "tour_report.md")
+    if done:
+        text = "# %s\n\n**NOT RUN**: the map has its own Zombies parts, so nothing was built into it.\n" % own
+    else:
+        with open(text, encoding="utf-8") as f:
+            text = I.renamed(f.read(), olds, own)
+    with open(os.path.join(home, "tour_report.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    scene(glb, home, rows, own)
     log("walkable net ...")
-    rep, mesh = navmesh.into(home, agent, log=log)
+    rep, mesh = navmesh.into(home, agent, log=log)               # after the renaming: it writes the map's own name and its rows into the tour report
     tour["rows"] = tour["rows"] + rep["rows"]
-    flags += [M.flag("navmesh", key, "%s: %s" % (q["check"], q["found"]), "review") for q in rep["rows"] if q["ok"] is False]
-    listed, md = S.read(os.path.join(home, "entities.json"))["entities"], S.read(os.path.join(hand, "models.json"))
+    flags += [M.flag("navmesh", own, "%s: %s" % (q["check"], q["found"]), "review") for q in rep["rows"] if q["ok"] is False]
+    md = S.read(os.path.join(hand, "models.json"))
     tex = {s["path"]: {"name": os.path.basename(s["path"]), "file": s["path"], "semantic": k, "dds_target": s["format"], "sha256": s["sha256"]} for t in rows for k, s in t["slots"].items()}
     by = {}
     for m in md["models"]:                                       # named in the entity list
@@ -474,14 +630,16 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
     for p in props:
         p["materials"] = [new.get(m, m) for m in p["materials"]]
         by[p["name"].lower()] = dict(by.get(p["name"].lower(), {}), **p)
-    md.update(models=sorted(by.values(), key=lambda m: m["name"]), textures=[tex[k] for k in sorted(tex)])
+    for m in by.values():                                        # the file it was, and the name it gets in this map
+        m["asset"] = A.C.material_name(ns, m["name"])
+    md.update(map=own, models=sorted(by.values(), key=lambda m: m["name"]), textures=[tex[k] for k in sorted(tex)])
     S.write(os.path.join(home, "models.json"), md)
     soft = lambda m: m not in hidden and not any(k in m.lower() for k in SOLID.SKIP)
     back = {b: a for a, b in new.items()}
     roles = {}
     for e in listed:
         roles[e["role"]] = roles.get(e["role"], 0) + 1
-    word = {True: "PASS", False: "FAIL", None: "note"}
+    word = I.WORD
     man = dict(P._head(raw, raw["turned"], raw["scale"]), mode="zombies", extinction=tour.get("extinction"),
                geometry={"gltf": "geometry/rooms/map/map.gltf", "obj": "geometry/rooms/map/map.obj", "scene": "geometry/scene.glb", "converter": "geometry/scene.glb", "triangles": int(sum(r["triangles"] for r in rooms)),
                          "vertices": int(sum(len(p[1]) for p in prims)), "materials": len(used), "surfaces": [{"material": p[0], "triangles": len(p[4]), "solid": bool(soft(back[p[0]]))} for p in prims], "bounds": rooms[0]["bounds"]},
@@ -489,7 +647,8 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
                models={"path": "models.json", "count": len(props), "placed": sum(p["count"] for p in props), "triangles": sum(p["triangles"] for p in props)},
                zones=[{k: z[k] for k in ("name", "cells", "spawners")} for z in tour["zones"]], doors=[{"id": d["id"], "kind": d["kind"], "cost": int(d["cost"]), "width": float(d["width"])} for d in tour["doors"]],
                scaffold={"added": not done, "why": "%d Zombies parts were in the source" % done if done else "the source is no Zombies map: zones, doors, windows, spawners, wall-buys, box, perks and power were added"},
-               nav={"path": "nav.json" if nav else None, "mesh": mesh}, tour={"result": tour["result"], "path": "tour_report.json" if nav else None, "checks": [{"check": q["check"], "result": word[q["ok"]], "found": q["found"]} for q in tour["rows"]]},
+               nav={"path": "nav.json" if nav else None, "mesh": mesh}, environment={"path": "environment.json", **{k: env[k]["origin"] for k in ("sky", "sun", "fog")}, "lights": len(env["lights"])}, standalone=I.head(slot), tour={"result": tour["result"], "path": "tour_report.json", "checks": [{"check": q["check"], "result": word[q["ok"]], "found": q["found"]} for q in tour["rows"]]},
                textures=rows, flags=flags)
     man["counts"] = {"rooms": len(rooms), "entities": len(listed), "entities_by_role": roles, "models": len(props), "textures": len(tex)}
+    man["registry"] = (reg, slot)
     return P._finish(man, home, log)

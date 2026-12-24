@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "pipeline": "blackwing-station-bo7",
+  "auto_resolve_conflicts": false,
+  "entries": [
+    {
+      "source_game": "bo3",
+      "source_map": "zm_factory",
+      "display_name": "The Giant",
+      "host_map_id": "zm_bw_the_giant",
+      "zone_prefix": "zone_bw_giant_",
+      "worldspawn_id": "ws_bw_the_giant",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_the_giant",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "bo3",
+      "source_map": "harvest",
+      "display_name": "Harvest",
+      "host_map_id": "zm_bw_harvest",
+      "zone_prefix": "zone_bw_harvest_",
+      "worldspawn_id": "ws_bw_harvest",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_harvest",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "bo3",
+      "source_map": "mustafar",
+      "display_name": "Mustafar",
+      "host_map_id": "zm_bw_mustafar",
+      "zone_prefix": "zone_bw_mustafar_",
+      "worldspawn_id": "ws_bw_mustafar",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_mustafar",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "bo3",
+      "source_map": "naboo",
+      "display_name": "Naboo",
+      "host_map_id": "zm_bw_naboo",
+      "zone_prefix": "zone_bw_naboo_",
+      "worldspawn_id": "ws_bw_naboo",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_naboo",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "bo3",
+      "source_map": "tantive",
+      "display_name": "Tantive",
+      "host_map_id": "zm_bw_tantive",
+      "zone_prefix": "zone_bw_tantive_",
+      "worldspawn_id": "ws_bw_tantive",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_tantive",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "bo3",
+      "source_map": "blackwing",
+      "display_name": "Blackwing",
+      "host_map_id": "zm_bw_blackwing",
+      "zone_prefix": "zone_bw_blackwing_",
+      "worldspawn_id": "ws_bw_blackwing",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_blackwing",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "bo3",
+      "source_map": "hoth",
+      "display_name": "Hoth",
+      "host_map_id": "zm_bw_hoth",
+      "zone_prefix": "zone_bw_hoth_",
+      "worldspawn_id": "ws_bw_hoth",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_hoth",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "bo3",
+      "source_map": "thanksgiving",
+      "display_name": "Thanksgiving",
+      "host_map_id": "zm_bw_thanksgiving",
+      "zone_prefix": "zone_bw_thanksgiving_",
+      "worldspawn_id": "ws_bw_thanksgiving",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_thanksgiving",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "bo3",
+      "source_map": "christmas",
+      "display_name": "Christmas",
+      "host_map_id": "zm_bw_christmas",
+      "zone_prefix": "zone_bw_christmas_",
+      "worldspawn_id": "ws_bw_christmas",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_christmas",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "iw6",
+      "source_map": "mp_alien_town",
+      "display_name": "Point of Contact (Extinction-Preservation)",
+      "host_map_id": "zm_bw_mp_alien_town",
+      "zone_prefix": "zone_bw_alien_town_",
+      "worldspawn_id": "ws_bw_mp_alien_town",
+      "mode": "extinction_preservation",
+      "output_folder": "exports/maps/zm_bw_mp_alien_town",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "iw6",
+      "source_map": "mp_alien_town",
+      "display_name": "Point of Contact (Extinction-to-Zombies)",
+      "host_map_id": "zm_bw_mp_alien_town_zm",
+      "zone_prefix": "zone_bw_alien_town_zm_",
+      "worldspawn_id": "ws_bw_mp_alien_town_zm",
+      "mode": "extinction_to_zombies",
+      "output_folder": "exports/maps/zm_bw_mp_alien_town_zm",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "bo3",
+      "source_map": "zm_theater",
+      "display_name": "Kino der Toten",
+      "host_map_id": "zm_bw_kino",
+      "zone_prefix": "zone_bw_kino_",
+      "worldspawn_id": "ws_bw_kino",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_kino",
+      "host_stripped": true,
+      "last_built": null
+    },
+    {
+      "source_game": "bo3",
+      "source_map": "zm_prototype",
+      "display_name": "Nacht der Untoten",
+      "host_map_id": "zm_bw_nacht",
+      "zone_prefix": "zone_bw_nacht_",
+      "worldspawn_id": "ws_bw_nacht",
+      "mode": "zombies",
+      "output_folder": "exports/maps/zm_bw_nacht",
+      "host_stripped": true,
+      "last_built": null
+    }
+  ]
+}
