@@ -30,10 +30,6 @@ bw_rg_main()
         return;
     }
     level.bw_rg_z = int("0");
-    if (getdvarint("bw_hero_cam", 2) == 2)                 // nobody chose: first person with a hero too. 1 = behind the player
-    {
-        setdvar("bw_hero_cam", "0");
-    }
     level.bw_rg_key = [];
     level.bw_rg_vw = [];
     level.bw_rg_nam = [];
@@ -452,6 +448,10 @@ bw_rg_lead()
 bw_rg_muz()
 {
     self.bw_rg_mv = strtok(level.bw_rg_vw[self.bw_rg_no], " ");
+    if (isdefined(self.bw_r5_t) && isdefined(self.bw_rg_x))
+    {
+        return self.bw_rg_x.origin + anglestoforward(self.bw_rg_x.angles) * int(self.bw_rg_row[7]);
+    }
     if (!modelexists("bw_v_" + level.bw_rg_key[self.bw_rg_no]) || getdvarint("bw_rg_hands", 1) != 1)
     {
         return self.bw_rg_e + self bw_rg_lead() + self.bw_rg_ff * (getdvarfloat("bw_rg_fwd", 14) + self.bw_rg_bk * 0.4 + int(self.bw_rg_row[7]))
@@ -1132,7 +1132,7 @@ bw_rg_hudnow()
 // the upgraded look is its own model (packs bw_gunup_*). Not loaded = the normal one stays
 bw_rg_model()
 {
-    if (modelexists("bw_v_" + level.bw_rg_key[self.bw_rg_no]) && getdvarint("bw_rg_hands", 1) == 1)
+    if (!isdefined(self.bw_r5_t) && modelexists("bw_v_" + level.bw_rg_key[self.bw_rg_no]) && getdvarint("bw_rg_hands", 1) == 1)
     {
         self.bw_rg_vp = strtok(level.bw_rg_vw[self.bw_rg_no], " ");
         self.bw_rg_vm = "bw_v_" + level.bw_rg_key[self.bw_rg_no];
@@ -1377,93 +1377,92 @@ bw_rg_putback()
         self.bw_rg_off = undefined;
         self enableweapons();
     }
-    if (isdefined(self.bw_rg_c3))
+}
+
+// third person: where the gun is held -> self.bw_r5_h. The gun bone, else the wrist, else a place beside the body (a droid has no hand)
+bw_rg_hand()
+{
+    self.bw_r5_hn = "";
+    if (self tagexists("tag_weapon_right"))
     {
-        // the hero's own third person comes back with the BO7 gun, but only while the same hero is still worn. F7's choice (dvar bw_cam3)
-        // is put back by bw_modes_camera_start.
-        self.bw_rg_c3 = undefined;
-        if (isdefined(self.bwh_applies) && isdefined(self.bw_rg_c4) && self.bwh_applies == self.bw_rg_c4 && istrue(self.bwh_cam_want)
-            && isdefined(self.bwh_mode) && self.bwh_mode != "")
+        self.bw_r5_h = self gettagorigin("tag_weapon_right");
+        self.bw_r5_hn = "tag_weapon_right";
+    }
+    else if (self tagexists("j_wrist_ri"))
+    {
+        self.bw_r5_h = self gettagorigin("j_wrist_ri");
+        self.bw_r5_hn = "j_wrist_ri";
+    }
+    if (self.bw_r5_hn != "" && isdefined(self.bw_r5_h))
+    {
+        self.bw_r5_d = self.bw_r5_h - self.origin;
+        if (self.bw_r5_d[2] > 12 && self.bw_r5_d[2] < 80 && length((self.bw_r5_d[level.bw_rg_z], self.bw_r5_d[1], level.bw_rg_z)) < 45)
         {
-            self.bwh_cam3 = 1;
-            self setcamerathirdperson(1);
+            return;
         }
+    }
+    self.bw_r5_hn = "a place beside the body";
+    self.bw_r5_d = self geteye();
+    self.bw_r5_a = (level.bw_rg_z, self.angles[1], level.bw_rg_z);
+    self.bw_r5_h = self.origin + anglestoforward(self.bw_r5_a) * 10 - anglestoleft(self.bw_r5_a) * 15 + (level.bw_rg_z, level.bw_rg_z, (self.bw_r5_d[2] - self.origin[2]) * 0.6);
+}
+
+// third person: the gun without the big hands, at the hand, always pointing where the player aims
+bw_rg_body()
+{
+    self bw_rg_hand();
+    self.bw_rg_x.origin = self.bw_r5_h + self bw_rg_lead();
+    self.bw_rg_x.angles = combineangles(self.bw_rg_aa, (self.bw_r4_rv * 25 - self.bw_rg_kk * 0.5, level.bw_rg_z, level.bw_rg_z));
+}
+
+// third person: the crosshair belongs to the camera behind the player, the shot starts at the eye: turned so that both meet
+bw_rg_aim3()
+{
+    if (!isdefined(self.bw_r5_t))
+    {
+        return;
+    }
+    self.bw_r5_c = self getcamerathirdpersonorigin();
+    if (!isdefined(self.bw_r5_c))
+    {
+        return;
+    }
+    self.bw_r5_o = trace::ray_trace(self.bw_r5_c, self.bw_r5_c + self.bw_rg_ff * 3000, self);
+    if (!isdefined(self.bw_r5_o) || !isdefined(self.bw_r5_o["position"]))
+    {
+        return;
+    }
+    self.bw_r5_v = self.bw_r5_o["position"] - self.bw_rg_e;
+    if (vectordot(self.bw_r5_v, self.bw_rg_ff) > 60)       // nearer or behind him: straight ahead
+    {
+        self.bw_rg_ff = vectornormalize(self.bw_r5_v);
     }
 }
 
-// 12-23 HOLD (owner: "how i am holding it"): our gun and BO3's hands stand at the player's eye. With the camera behind the player they float
-// far in front of you, seen from behind. So a BO3 gun is always first person. Off with dvar bw_rg_first 0.
+// 12-24 the camera is the player's own choice (pause menu, F7, hero): this script only looks which view is on, it never changes it.
+// First person: BO3's hands and gun at the eye. Third person: the gun itself at the hand of the body.
 bw_rg_eye()
 {
-    // looked at every time: the hero script puts its third person back at every round
-    if (isdefined(self.bw_r4_e3) && gettime() >= self.bw_r4_e4)
+    self.bw_r5_q = level.bw_rg_z;
+    if (self getcamerathirdperson())
     {
-        // once was not enough on 12-24: the camera stayed behind the player for 27 seconds
-        self.bw_r4_e4 = gettime() + 250;
-        self.bw_r4_e3--;
-        self setcamerathirdperson(level.bw_rg_z);
-        if (self.bw_r4_e3 < 1)
+        self.bw_r5_q = 1;
+    }
+    if (!isdefined(self.bw_r5_w) || self.bw_r5_w != self.bw_r5_q)
+    {
+        self.bw_r5_w = self.bw_r5_q;
+        self.bw_r4_xn = 1;                                 // the other view: the model is made anew
+        self.bw_r5_t = undefined;
+        if (self.bw_r5_q == 1)
         {
-            self.bw_r4_e3 = undefined;
-            self.bw_r4_xn = 1;                             // the model is made anew: it was not seen after the camera had been behind the player
+            self.bw_r5_t = 1;
         }
-    }
-    if (getdvarint("bw_rg_first", 1) >= 1 && !isdefined(self.bw_r4_e3) && (!isdefined(self.bw_r4_e5) || gettime() >= self.bw_r4_e5))
-    {
-        self.bw_r4_e5 = gettime() + 200;
-        if (!(self getcamerathirdperson()))
-        {
-            self.bw_r4_e6 = level.bw_rg_z;
-        }
-        else
-        {
-            if (!isdefined(self.bw_r4_e6))
-            {
-                self.bw_r4_e6 = level.bw_rg_z;
-            }
-            self.bw_r4_e6++;
-            if (self.bw_r4_e6 > 3)                         // it does not help: not over and over, only every ten seconds
-            {
-                self.bw_r4_e5 = gettime() + 10000;
-            }
-            self.bw_r4_e3 = 4;
-            self.bw_r4_e4 = gettime();
-            bw_rg_say("gun_camera_real", "the camera was behind the player with a BO3 gun in the hand: first person now");
-        }
-    }
-    if (isdefined(self.bwh_cam3) && self.bwh_cam3 >= 1 && getdvarint("bw_rg_first", 1) >= 1)
-    {
-        self.bw_r4_e3 = 4;
-        self.bw_r4_e4 = gettime() + 100;
-        self.bwh_cam3 = level.bw_rg_z;
-        self.bw_rg_c3 = 1;
-        self.bw_rg_c4 = self.bwh_applies;
-        self setcamerathirdperson(level.bw_rg_z);
-        if (!isdefined(self.bw_rg_e2))
-        {
-            self.bw_rg_e2 = 1;
-            bw_rg_say("gun_camera_hero", "third person of the hero or F7 with a BO3 gun in the hand: first person until it is put away");
-        }
-        return;
-    }
-    if (isdefined(self.bw_rg_ey) && gettime() < self.bw_rg_ey)
-    {
-        return;
-    }
-    self.bw_rg_ey = gettime() + 500;
-    if (getdvarint("bw_rg_first", 1) < 1)
-    {
-        return;
-    }
-    if (isdefined(level.players) && level.players.size >= 1 && self == level.players[level.bw_rg_z] && getdvarint("cg_thirdPerson", level.bw_rg_z) >= 1)
-    {
-        setdvar("cg_thirdPerson", "0");
-        bw_rg_say("gun_camera", "cg_thirdPerson was 1 with a BO3 gun in the hand: first person now");
+        self bw_rg_hand();
+        bw_rg_say("gun_view", "third person " + self.bw_r5_q + ", gun at " + self.bw_r5_hn);
     }
     if (!isdefined(self.bw_rg_e1))
     {
         self.bw_rg_e1 = 1;
-        self setcamerathirdperson(level.bw_rg_z);
         level.bw_rg_cy = level.bw_rg_z;
         if (istrue(level.bw_cursed))
         {
@@ -1494,6 +1493,7 @@ bw_rg_hold()
             wait 0.1;
             continue;
         }
+        self bw_rg_eye();
         if (isdefined(self.bw_r4_xn) && isdefined(self.bw_rg_x))
         {
             self.bw_rg_x delete();
@@ -1516,7 +1516,6 @@ bw_rg_hold()
             self.bw_rg_x showonlytoplayer(self);
             self.bw_rg_dn = 14;
         }
-        self bw_rg_eye();
         self bw_rg_holdkey();
         if (!isdefined(self.bw_rg_off))
         {
@@ -1632,9 +1631,10 @@ bw_rg_trigger()
     self.bw_rg_rr = anglestoright(self getplayerangles());
     self.bw_rg_uu = anglestoup(self getplayerangles());
     self.bw_rg_e = self geteye();
+    self bw_rg_aim3();
     self bw_rg_play("f");
     self.bw_rg_mz = self bw_rg_muz();
-    if (self.bw_rg_k != "m" && self.bw_rg_k != "f" && !(self adsbuttonpressed()))
+    if (self.bw_rg_k != "m" && self.bw_rg_k != "f" && (isdefined(self.bw_r5_t) || !(self adsbuttonpressed())))
     {
         self bw_rg_glow("bw_fx_flash_" + self.bw_rg_mv[6], self.bw_rg_mz, combineangles(self getplayerangles(), (level.bw_rg_z, level.bw_rg_z, randomint(360))), 0.05);
     }
@@ -1682,7 +1682,12 @@ bw_rg_shot()
             self.bw_rg_fk = level.bw_rg_fxk[self.bw_rg_no];
             if (self.bw_rg_fk == "1" || self.bw_rg_fk == "2")
             {
-                self thread bw_rg_ray(self.bw_rg_fk, self.bw_rg_e + self.bw_rg_ff * 30 - self.bw_rg_uu * 5 + self.bw_rg_rr * 4, self.bw_rg_h);
+                self.bw_r5_f = self.bw_rg_e + self.bw_rg_ff * 30 - self.bw_rg_uu * 5 + self.bw_rg_rr * 4;
+                if (isdefined(self.bw_r5_t))
+                {
+                    self.bw_r5_f = self bw_rg_muz();
+                }
+                self thread bw_rg_ray(self.bw_rg_fk, self.bw_r5_f, self.bw_rg_h);
             }
             self.bw_rg_ka2 = level.bw_rg_z;
             if (isdefined(level.bw_rg_all[level.bw_rg_key[self.bw_rg_no]]))
@@ -2314,6 +2319,11 @@ bw_rg_follow()
     if (self.bw_rg_n > level.bw_rg_z && gettime() - self.bw_rg_t < self.bw_rg_kt)
     {
         self.bw_rg_kk = self.bw_rg_ka * (self.bw_rg_kt - gettime() + self.bw_rg_t) / self.bw_rg_kt;
+    }
+    if (isdefined(self.bw_r5_t))
+    {
+        self bw_rg_body();
+        return;
     }
     self.bw_rg_bb = level.bw_rg_z;
     if (length(self getvelocity()) > 30 && self.bw_rg_ad < 0.5)

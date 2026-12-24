@@ -377,6 +377,45 @@ def names(E, folders):
     return rows
 
 
+def _title(E, mod):
+    """the name of a look-alike map as the owner knows it"""
+    name = str((V.jread(os.path.join(E.mods, mod, 'mod.json'), {}) or {}).get('name') or mod)
+    return name.split(': ', 1)[-1].split(' (')[0].strip()
+
+
+def no_room(E, have, sizes, ours, out):
+    """what the owner reads when the scripts do not fit, and what he can do about it. have, sizes = the installed scripts and their sizes"""
+    import gsc_pool_check as Q
+    new, taken, names = [(m, f, f) for m, f in ours], set(), []
+    fits = lambda: all(q['result'] == 'placed' for q in Q.simulate(
+        [q for q in have if q[0] not in taken] + new, [s for q, s in zip(have, sizes) if q[0] not in taken] + sizes[len(have):])[0])
+    size = {}
+    for q, s in zip(have, sizes):
+        k = next((q[0][len(p):] for p in ('blackwing_import_', 'blackwing_lookalike_') if q[0].startswith(p)), None)
+        if k:
+            size.setdefault(k, [0, set()])
+            size[k][0] += s[0]
+            size[k][1].add(q[0])
+    for k, (_n, mods) in sorted(size.items(), key=lambda x: -x[1][0]):          # the biggest first: the fewest maps to take out
+        if fits():
+            break
+        taken |= mods
+        names.append(_title(E, sorted(mods)[0]))
+    free = Q.POOL - sum(s[0] for q, s in zip(have, sizes) if q[0] not in taken)
+    need = sum(ours.values())
+    text = 'There is no room in the game for this map yet. Nothing is broken and nothing was changed. '
+    if fits() and names:
+        text += 'What you can do: pick %s in the list, press "Take it out", then press the button for this map again.' % ' and then '.join(names)
+    elif len(have) - sum(q[0] in taken for q in have) + len(ours) <= Q.SLOT_CAP:
+        text += 'It is about %d KB too big%s. You can not fix this yourself: it needs an update of this tool.' % (
+            max(1, -(-(need - free) // 1024)), ', also with %s taken out' % ' and '.join(names) if names else '')
+    else:
+        text += 'The game takes %d scripts and there are more%s. You can not fix this yourself: it needs an update of this tool.' % (
+            Q.SLOT_CAP, ', also with %s taken out' % ' and '.join(names) if names else '')
+    return text + ' (For the makers: %s left out, %s bytes needed, %s free)' % (
+        ', '.join(out), f'{need:,}', f'{max(0, Q.POOL - sum(s[0] for s in sizes[:len(have)])):,}')
+
+
 def memory(E, switches, ours):
     """Kronos has 4,194,304 bytes and 64 places for all scripts together; what does not fit is left out without a word.
     ours = {(mod, script file): bytes compiled} of the new scripts; the rest is what is installed"""
@@ -393,8 +432,7 @@ def memory(E, switches, ours):
     res, used = Q.simulate(have + [(m, f, f) for m, f in ours], sizes)
     out = [q['file'] for q in res if q['result'] != 'placed']
     row(rows, 'room', not out, '%d of %d script places and %s of %s bytes script memory used' % (len(res), Q.SLOT_CAP, f'{used:,}', f'{Q.POOL:,}') if not out else
-        'Kronos has no room for these scripts and would leave them out: %s (%s bytes needed, %s free)' % (
-            ', '.join(out), f'{sum(ours.values()):,}', f'{Q.POOL - sum(n for n, _h in sizes[:len(have)]):,}'))
+        no_room(E, have, sizes, ours, out))
     guess = sum(h == 'estimate' for _b, h in sizes)
     if guess:
         row(rows, 'room', False, 'the size of %d installed scripts is only estimated' % guess, must=False)
