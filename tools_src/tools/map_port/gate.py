@@ -278,7 +278,9 @@ def firm_starts(E, map_text, ff, measure=None):
     for q, h in zip(spots, high):
         if h is None:
             if good is None:
-                near = sorted((p for i, (p, _l) in enumerate(P) if i in seen), key=lambda p: math.dist(p, st))[:200]
+                can = [tuple(p) for i, (p, _l) in enumerate(P) if i in seen]      # the 200 nearest to EACH place over a hole, and to the first player
+                near = list(dict.fromkeys(p for c in [b for b, f in zip(spots, high) if f is None] + [st]
+                                          for p in sorted(can, key=lambda p: math.dist(p, c))[:200]))
                 good = [(p[0], p[1], round(f) + 14) for p, f in zip(near, measure(near) or []) if f is not None]
             free = [p for p in good if all(math.hypot(p[0] - u[0], p[1] - u[1]) >= 40 for u in new.values())]
             if not free:
@@ -406,7 +408,7 @@ def no_room(E, have, sizes, ours, out):
     text = 'There is no room in the game for this map yet. Nothing is broken and nothing was changed. '
     if fits() and names:
         text += 'What you can do: pick %s in the list, press "Take it out", then press the button for this map again.' % ' and then '.join(names)
-    elif len(have) - sum(q[0] in taken for q in have) + len(ours) <= Q.SLOT_CAP:
+    elif need > free:
         text += 'It is about %d KB too big%s. You can not fix this yourself: it needs an update of this tool.' % (
             max(1, -(-(need - free) // 1024)), ', also with %s taken out' % ' and '.join(names) if names else '')
     else:

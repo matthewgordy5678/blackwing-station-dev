@@ -44,6 +44,13 @@ class Starts(unittest.TestCase):
         t, moved = self.go(lambda p: None if p[2] == 14 else p[2])
         self.assertEqual(len({p for _q, p in moved}), 2)
 
+    def test_a_far_spot_goes_to_its_own_nearest_point(self):
+        """more than 200 walk points lie nearer to the first player than to the spot over a hole (review of PR 6)"""
+        text = TEXT.replace('(100, level.bw_kia_z - 50, 14)', '(9000, level.bw_kia_z, 14)').replace(
+            'bw_a_pt("0,0,0,1|100,0,0,0,2|200,0,20,1");', 'bw_a_pt("%s");' % '|'.join('%d,0,0,%s' % (i * 30, ','.join(str(n) for n in (i - 1, i + 1) if 0 <= n <= 300)) for i in range(301)))
+        _t, moved = gate.firm_starts(E, text, 'x', measure=lambda pts: [None if p[0] > 8900 else 0 for p in pts])
+        self.assertEqual(moved, [((9000.0, 0.0, 14.0), (8880.0, 0.0, 14))])
+
     def test_height(self):
         t, moved = self.go(lambda p: 27 if p[0] == 100 else 0)            # its feet were in the floor
         self.assertEqual(moved, [((100.0, -50.0, 14.0), (100.0, -50.0, 41))])

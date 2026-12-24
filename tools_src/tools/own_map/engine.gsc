@@ -937,12 +937,12 @@ bw_a_str(z)
             // a map with a floor map: no two places without floor, 40 apart, one after the other on the line
             if (isdefined(level.bw_f_o))
             {
-                level.bw_a_sd = z.bw_a_pp - z.bw_a_ap;
                 level.bw_a_su = int(distance(z.bw_a_pp, z.bw_a_ap) / 40) + 1;
+                level.bw_a_sd = (z.bw_a_pp - z.bw_a_ap) * (1.0 / level.bw_a_su);     // one step; never a whole number divided by a whole number
                 level.bw_a_smiss = level.bw_kia_z;
                 for (level.bw_a_si = 1; level.bw_a_si < level.bw_a_su; level.bw_a_si++)
                 {
-                    bw_a_floorz(z.bw_a_ap + level.bw_a_sd * (level.bw_a_si / level.bw_a_su));
+                    bw_a_floorz(z.bw_a_ap + level.bw_a_sd * level.bw_a_si);
                     level.bw_a_smiss++;
                     if (isdefined(level.bw_a_fz))
                     {

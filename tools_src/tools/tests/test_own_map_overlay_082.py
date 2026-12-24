@@ -15,7 +15,7 @@ NAMES = ['zm_factory', 'zm_harvest_feast', 'zm_prototype', 'zm_theater']
 # 12-22 round 5: the way search starts at the nearest open point (engine.gsc bw_a_bfs), nothing else differs
 # 12-24 (claude_2): even zombie mover + quick path search in engine.gsc. The value before (3135e12a) was out of date already: the unchanged tools gave bb928867
 # 12-24 (claude_2), after the review: no old ways after a jump to another part, no straight line over a gap (bw_a_str); before: 413b6346
-WANT = 'e0ca6f70fda07c4599e422a6d88ab5bec451153b22a7cf7e5311a8f6a993f558'
+WANT = '2bcdf006bfce566158986a38f14ca30c7ff272f1ea0ba446dcf972fefe1ace26'
 
 
 def maps():
