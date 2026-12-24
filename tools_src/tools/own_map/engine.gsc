@@ -801,7 +801,7 @@ bw_a_bfs()
     level.bw_a_sg = [];
     level.bw_a_gn = level.bw_kia_z;
     level.bw_a_nt = level.bw_kia_z - 10000;
-    level.bw_a_ql = level.bw_kia_z;
+    level.bw_a_known = level.bw_kia_z;
     while (true)
     {
         level.bw_a_zs = getdvar(@"bw_zsnap", "") != "0";   // KINO-SCRIPTCOST-181a S5
@@ -860,6 +860,10 @@ bw_a_bfs()
             if (isdefined(pl) && isdefined(pl.bw_a_wp) && (!isdefined(level.bw_a_sg[pl.bw_a_wp]) || level.bw_a_sg[pl.bw_a_wp] != level.bw_a_gn))
             {
                 level.bw_a_qq[level.bw_a_qq.size] = pl.bw_a_wp;
+                if (!isdefined(level.bw_a_sg[pl.bw_a_wp]))
+                {
+                    level.bw_a_known++;
+                }
                 level.bw_a_sg[pl.bw_a_wp] = level.bw_a_gn;
                 level.bw_a_nx[pl.bw_a_wp] = pl.bw_a_wp;
                 level.bw_a_dx[pl.bw_a_wp] = level.bw_kia_z;
@@ -872,6 +876,10 @@ bw_a_bfs()
             {
                 if (!isdefined(level.bw_a_sh[w]) && (!isdefined(level.bw_a_sg[w]) || level.bw_a_sg[w] != level.bw_a_gn))
                 {
+                    if (!isdefined(level.bw_a_sg[w]))
+                    {
+                        level.bw_a_known++;
+                    }
                     level.bw_a_sg[w] = level.bw_a_gn;
                     level.bw_a_nx[w] = level.bw_a_v;
                     level.bw_a_dx[w] = level.bw_a_dx[level.bw_a_v] + 1;
@@ -883,9 +891,9 @@ bw_a_bfs()
                 waitframe();
             }
         }
-        // fewer points than last time (a player stands in a closed part now): the others are no way any more
+        // points of an old search are left (a player stands in a closed or in another part now): they are no way any more. bw_a_known = how many points have a way
         level.bw_a_al = level.bw_a_u < level.bw_a_lx;   // it went to its end
-        if (level.bw_a_al && level.bw_a_qq.size < level.bw_a_ql)
+        if (level.bw_a_al && level.bw_a_qq.size < level.bw_a_known)
         {
             for (level.bw_a_u = level.bw_kia_z; level.bw_a_u < level.bw_a_p.size; level.bw_a_u++)
             {
@@ -899,9 +907,61 @@ bw_a_bfs()
         }
         if (level.bw_a_al)
         {
-            level.bw_a_ql = level.bw_a_qq.size;
+            level.bw_a_known = level.bw_a_qq.size;
         }
         wait 0.05;
+    }
+}
+
+// 12-24 (review): may zombie z go straight to its player although his walk point is two or three on? Only where the way itself runs along that line: every walk point of it at most 60 beside the
+// line, the player's own at most 100. So never across a pit or through a wall that the way goes round, also on maps without a floor map. -> level.bw_a_sk
+bw_a_str(z)
+{
+    level.bw_a_sk = undefined;
+    level.bw_a_sf = vectornormalize((z.bw_a_pp[level.bw_kia_z] - z.bw_a_ap[level.bw_kia_z], z.bw_a_pp[1] - z.bw_a_ap[1], level.bw_kia_z));
+    level.bw_a_su = z.bw_a_i;
+    for (level.bw_a_si = level.bw_kia_z; level.bw_a_si < 4; level.bw_a_si++)
+    {
+        if (!isdefined(level.bw_a_dx[level.bw_a_su]))
+        {
+            return;
+        }
+        level.bw_a_sd = level.bw_a_p[level.bw_a_su] - z.bw_a_ap;
+        level.bw_a_sd = abs(level.bw_a_sd[level.bw_kia_z] * level.bw_a_sf[1] - level.bw_a_sd[1] * level.bw_a_sf[level.bw_kia_z]);
+        if (level.bw_a_dx[level.bw_a_su] < 1)
+        {
+            if (level.bw_a_sd >= 100)
+            {
+                return;
+            }
+            // a map with a floor map: no two places without floor, 40 apart, one after the other on the line
+            if (isdefined(level.bw_f_o))
+            {
+                level.bw_a_sd = z.bw_a_pp - z.bw_a_ap;
+                level.bw_a_su = int(distance(z.bw_a_pp, z.bw_a_ap) / 40) + 1;
+                level.bw_a_smiss = level.bw_kia_z;
+                for (level.bw_a_si = 1; level.bw_a_si < level.bw_a_su; level.bw_a_si++)
+                {
+                    bw_a_floorz(z.bw_a_ap + level.bw_a_sd * (level.bw_a_si / level.bw_a_su));
+                    level.bw_a_smiss++;
+                    if (isdefined(level.bw_a_fz))
+                    {
+                        level.bw_a_smiss = level.bw_kia_z;
+                    }
+                    if (level.bw_a_smiss > 1)
+                    {
+                        return;
+                    }
+                }
+            }
+            level.bw_a_sk = 1;
+            return;
+        }
+        if (level.bw_a_sd > 60)
+        {
+            return;
+        }
+        level.bw_a_su = level.bw_a_nx[level.bw_a_su];
     }
 }
 
@@ -1080,9 +1140,18 @@ bw_a_zom()
         self.bw_a_dr = undefined;
         if (self.bw_a_kd == 1 && isdefined(level.bw_kib_np) && isdefined(level.bw_a_dx[self.bw_a_i]) && level.bw_a_dx[self.bw_a_i] < 4 && distance2d(self.bw_a_ap, self.bw_a_pp) < 300 && abs(self.bw_a_ap[2] - self.bw_a_pp[2]) < 40)
         {
-            if (level.bw_a_dx[self.bw_a_i] < 2 || sighttracepassed(self.bw_a_ap + (level.bw_kia_z, level.bw_kia_z, 20), self.bw_a_pp + (level.bw_kia_z, level.bw_kia_z, 20), level.bw_kia_z, self))
+            level.bw_a_sk = 1;
+            if (level.bw_a_dx[self.bw_a_i] > 1)
+            {
+                bw_a_str(self);
+            }
+            if (level.bw_a_dx[self.bw_a_i] < 2 || (isdefined(level.bw_a_sk) && sighttracepassed(self.bw_a_ap + (level.bw_kia_z, level.bw_kia_z, 20), self.bw_a_pp + (level.bw_kia_z, level.bw_kia_z, 20), level.bw_kia_z, self)))
             {
                 self.bw_a_dr = 1;
+                if (level.bw_a_dx[self.bw_a_i] > 1 && distance(level.bw_a_p[level.bw_a_nx[self.bw_a_i]], self.bw_a_ap) < distance(level.bw_a_p[self.bw_a_i], self.bw_a_ap))
+                {
+                    self.bw_a_i = level.bw_a_nx[self.bw_a_i];   // its point goes along the way
+                }
                 if (isdefined(level.bw_kib_np.bw_a_wp) && distance(level.bw_a_p[level.bw_kib_np.bw_a_wp], self.bw_a_ap) < distance(level.bw_a_p[self.bw_a_i], self.bw_a_ap))
                 {
                     self.bw_a_i = level.bw_kib_np.bw_a_wp;
