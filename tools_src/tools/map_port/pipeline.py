@@ -118,7 +118,8 @@ def _new_part(E, name, M, old):
     """the script text of a new map with the next free number, fitted to the installed engine"""
     i = max(gsc.maps_in(old).values(), default=-1) + 1
     arity = len(gsc.functions(old)['bw_kib_wallfrag']['params'])
-    return gate.open_starts(E, gsc.map_text(name, i, V.read(M['data']), M['recipe'], M['coll_folder'], M['cells'], arity, E.tools))[0]
+    part = gate.open_starts(E, gsc.map_text(name, i, V.read(M['data']), M['recipe'], M['coll_folder'], M['cells'], arity, E.tools))[0]
+    return gate.firm_starts(E, part, os.path.join(M['collision'], 'mod.ff'))[0]
 
 
 def packs_in_kronos(E, name):

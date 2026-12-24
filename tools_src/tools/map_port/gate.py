@@ -203,6 +203,7 @@ def _at(P, q):
 
 
 START = re.compile(r'(?m)^[ \t]*level[.]bw_m_starts\[level[.]bw_m_starts[.]size[]] = [(]([^;\n]*)[)];[^\n]*\n')
+SPOT = re.compile(r'(level[.]bw_m_(?:start|tele|starts\[level[.]bw_m_starts[.]size\]) = [(])([^;]*)([)];)')
 
 
 def open_starts(E, map_text):
@@ -219,6 +220,52 @@ def open_starts(E, map_text):
         gone.append(q)
         return ''
     return START.sub(one, map_text), len(gone)
+
+
+def firm_starts(E, map_text, ff, measure=None):
+    """Every start spot has to stand on the finished floor. One that hangs over a hole goes to the nearest walk point that stands (on the first
+    player's side of the doors, 40 away from the other spots); one a little under or over its floor gets the right height. -> (text, what was moved)"""
+    P, o, st = _points(E, map_text), vec(map_text, 'bw_kib_o'), vec(map_text, 'bw_m_start')
+    if not P or not o or not st:
+        return map_text, []
+    if measure is None:
+        import bw_coll_standings as S
+
+        def measure(points):
+            r = S.measure(ff, points, o, diagnose_failures=False)
+            return None if r.get('cannot_assess') else [q['floor'] - o[2] if q['verdict'] == 'stands' else None for q in r['rows']]
+    names, spots = {k: v for k, v in re.findall(r'(?m)^[ 	]*level[.]([a-z0-9_]+) = (-?[0-9.]+|level[.][a-z0-9_]+);', map_text)}, []
+    for m in SPOT.finditer(map_text):
+        q = [_number(v, names) for v in m.group(2).split(',')]
+        if len(q) == 3 and None not in q and tuple(q) not in spots:
+            spots.append(tuple(q))
+    high = measure(spots)
+    if high is None:
+        return map_text, []
+    seen = _flood(P, _at(P, st), set().union(*(d['cells'] for d in _doors(map_text).values())))
+    new, moved, good = {}, [], None
+    for q, h in zip(spots, high):             # the good ones keep their place first
+        if h is not None:
+            new[q] = q if -8 <= q[2] - h <= 24 and q[2] >= h else (q[0], q[1], round(h) + 14)
+    for q, h in zip(spots, high):
+        if h is None:
+            if good is None:
+                near = sorted((p for i, (p, _l) in enumerate(P) if i in seen), key=lambda p: math.dist(p, st))[:200]
+                good = [(p[0], p[1], round(f) + 14) for p, f in zip(near, measure(near) or []) if f is not None]
+            free = [p for p in good if all(math.hypot(p[0] - u[0], p[1] - u[1]) >= 40 for u in new.values())]
+            if not free:
+                continue                      # nothing better near: the checks speak up
+            new[q] = min(free, key=lambda p: math.dist(p, q))
+    moved = [(q, p) for q, p in new.items() if q != p]
+
+    def say(v):
+        v = round(v)
+        return 'level.bw_kia_z' if not v else '%d' % v if v > 0 else 'level.bw_kia_z - %d' % -v
+
+    def one(m):
+        q = tuple(_number(v, names) for v in m.group(2).split(','))
+        return m.group(0) if new.get(q, q) == q else m.group(1) + ', '.join(say(v) for v in new[q]) + m.group(3)
+    return SPOT.sub(one, map_text), moved
 
 
 def walk(E, map_text, wide=False):
