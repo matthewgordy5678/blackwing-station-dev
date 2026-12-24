@@ -526,6 +526,28 @@ class Kronos(unittest.TestCase):
         self.out()
         self.assertEqual(self.on() & {'bw_own_later_00', 'bw_own_old_00', 'bw_own_test_00'}, {'bw_own_later_00'})
 
+    def test_a_package_is_counted_again_before_it_goes_in(self):
+        """staged first, then somebody switches on other packs or a big script: the old checks do not count any more"""
+        if not self.packs:
+            self.skipTest('a look-alike package has no packs')
+        on = os.path.join(self.E.mods, 'bw_guns_big')
+        env.write(os.path.join(on, 'mod.ff'), 'zone')
+        env.write(os.path.join(on, 'mod.json'), json.dumps({'zone_maps': [env.HOST]}))
+        env.write(os.path.join(on, 'bw_models.json'), json.dumps({'models': [{'name': 'x', 'verts': 9000000}]}))
+        now = self.state()
+        with self.assertRaisesRegex(env.Stop, 'model points'):
+            self.put()
+        self.assertEqual(self.state(), now)
+        env.write(os.path.join(on, 'bw_models.json'), json.dumps({'models': [{'name': 'x', 'verts': 9}]}))
+        import gsc_pool_check as Q
+        real, Q.simulate = Q.simulate, lambda rows, sizes: real(rows, sizes, 5)
+        try:
+            with self.assertRaisesRegex(env.Stop, 'no room'):
+                self.put()
+        finally:
+            Q.simulate = real
+        self.assertEqual(self.put()['state'], 'installed')
+
     def test_switches_changed_while_asked(self):
         if not self.packs:
             self.skipTest('a look-alike package has no switches')

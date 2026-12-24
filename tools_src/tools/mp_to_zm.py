@@ -1943,9 +1943,11 @@ def handoff(out, key, title, ents, brush, meshes, p, old=(), log=print):
     flat = lambda q: [tuple(t) for t in q.tolist()] if hasattr(q, "tolist") else q
     IS.write_obj([IS.Mesh(m.name, flat(m.v), flat(m.f), m.kind) for m in meshes], os.path.join(room, "map.obj"), ["mp_to_zm.py: %s" % key, "z-up, units in (game units)"])
     with open(os.path.join(room, "map.mtl"), "w", encoding="utf-8") as f:
-        f.write("newmtl world\nKd 0.6 0.6 0.6\nnewmtl bw_barricade\nKd 0.35 0.25 0.15\n")
-    prims = []
-    for name, group in (("world", [m for m in meshes if not m.name.startswith("bw_barricade")]), ("bw_barricade", [m for m in meshes if m.name.startswith("bw_barricade")])):
+        f.write("newmtl world\nKd 0.6 0.6 0.6\nnewmtl bw_barricade\nKd 0.35 0.25 0.15\nnewmtl bw_clip\nd 0.0\n")
+    prims, groups = [], {"world": [], "bw_barricade": [], "bw_clip": []}
+    for m in meshes:                                         # bw_clip: walls nobody sees (the edge of the map, the clips of the source); solid, never drawn
+        groups["bw_clip" if "bw_clip" in m.name else "bw_barricade" if m.name.startswith("bw_barricade") else "world"].append(m)
+    for name, group in groups.items():
         v, f, n = [], [], 0
         for m in group:
             if len(m.f):
@@ -1953,7 +1955,7 @@ def handoff(out, key, title, ents, brush, meshes, p, old=(), log=print):
                 v.append(np.asarray(m.v, np.float64))
                 n += len(m.v)
         if f:
-            prims.append((name, np.concatenate(v), None, None, np.concatenate(f), {}))
+            prims.append((name, np.concatenate(v), None, None, np.concatenate(f), {"hidden": name == "bw_clip"}))
     st = HS.write_gltf_arrays(prims, os.path.join(room, "map.gltf"), "map")
     js("geometry/manifest.json", {"format": "blackwing_visual_bundle", "version": 1, "rooms": [{"room": "map", "mesh": {k: "rooms/map/map" + e for k, e in (
         ("file", ".obj"), ("mtl", ".mtl"), ("gltf", ".gltf"), ("bin", ".bin"))}, "triangles": st["triangles"], "bounds": st["bounds"]}]})
@@ -2217,7 +2219,7 @@ def scaffold_folder(maps, name, out, zones=0, mode="preserve", log=print):
             raise PlanError("%s: unknown schema %r" % (q(".mp_source.json"), hints.get("schema")))
         if hints.get("game") == "iw6":
             ents = [dict(e, _iw6=True) for e in ents]
-    return convert(glb_meshes(q(".glb"), ents=ents), ents, hints.get("map_from") or name, out, q(".glb"), zones=zones, hints=hints, extinction=mode, log=log)
+    return convert(glb_meshes(q(".glb"), ents=ents), ents, hints.get("map_from") or name, out, q(".glb"), zones=zones, hints=hints, extinction=mode, log=log, to=name)
 
 
 def preserved(ents):
@@ -2230,11 +2232,11 @@ def preserved(ents):
     return out
 
 
-def convert(meshes, ents, name, out, main=None, profile="auto", zones=0, hints=None, extinction="preserve", log=print):
-    """extinction = "preserve" (default, owner 12-22) or "zombies"; only used for Extinction maps.
+def convert(meshes, ents, name, out, main=None, profile="auto", zones=0, hints=None, extinction="preserve", log=print, to=None):
+    """name = the map it was, to = the name it gets (zm_town_mp when zm_town is taken). extinction = "preserve" (default, owner 12-22) or "zombies"; only used for Extinction maps.
     -> (meshes with barricades, Zombies entities, result). Called by import_sources.convert(mode='zm')"""
     import import_sources as IS
-    key = zm_name(name)
+    key = zm_name(to or name)
     hints = hints or {}
     if profile == "auto":
         profile = profile_of(name, ents)

@@ -2610,9 +2610,10 @@ def main():
         App(root)
     except FileNotFoundError as e:              # a PC without the Blackwing menu mod: say it, no error window
         root.withdraw()
+        how = "start this tool with --settings" if bw_paths.frozen() else "run  py -3.12 bw_paths.py --setup  in the tools folder"
         messagebox.showerror(APP, "This tool reads and changes the perks of the Blackwing menu mod, and this file of the mod is not there:\n\n%s\n\n"
-                             "Put the Blackwing menu mod into Kronos first. If your Kronos is in another folder, start this tool with --settings. "
-                             "Nothing was changed." % e.filename, parent=root)
+                             "Put the Blackwing menu mod into Kronos first. If your Kronos is in another folder, %s. "
+                             "No file of the game was changed." % (e.filename, how), parent=root)
         root.destroy()
         raise SystemExit(2) from None
     root.mainloop()

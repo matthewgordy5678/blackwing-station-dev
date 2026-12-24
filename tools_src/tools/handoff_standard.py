@@ -615,7 +615,7 @@ def write_std_project(work, key, cfg, rooms, area=None):
 
 def write_gltf_arrays(prims, gltf_path, room_id):
     """prims = [(material name, pos Nx3, nrm Nx3 or None, uv Nx2 (glTF v-down) or None, idx Mx3,
-    {"colour": tex file name or None, "normal": ...})] -> .gltf + .bin. Vertex data = game frame (inches, Z up); the
+    {"colour": tex file name or None, "normal": ..., "hidden": True = solid but never drawn})] -> .gltf + .bin. Vertex data = game frame (inches, Z up); the
     scene's single root node "cod_to_gltf" maps it to metres / Y up for viewers. Textures: ../../textures/<name>."""
     buf = bytearray()
     views, accessors, gprims, materials, images, textures = [], [], [], [], [], []
@@ -659,6 +659,9 @@ def write_gltf_arrays(prims, gltf_path, room_id):
         iacc = add_acc(idx.astype(idt).reshape(-1, 1), ct, "SCALAR", 34963)
         mat = {"name": mname, "doubleSided": True,
                "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0.0, "roughnessFactor": 0.9}}
+        if tx.get("hidden"):
+            mat["pbrMetallicRoughness"]["baseColorFactor"] = [1, 1, 1, 0]
+            mat.update(alphaMode="BLEND", extras={"bw_collision": True})
         ci, ni = tex(tx.get("colour")), tex(tx.get("normal"))
         if ci is not None:
             mat["pbrMetallicRoughness"]["baseColorTexture"] = {"index": ci}

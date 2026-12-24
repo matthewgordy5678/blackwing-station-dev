@@ -564,6 +564,13 @@ def game_open():
 
 
 def _apply(src):
+    """one writer at a time with the Round Maker and the others (bw_put_script.Turn), from the backup to the end of the packing"""
+    import bw_put_script
+    with bw_put_script.Turn(BACKUP_ROOT, say):
+        _apply_now(src)
+
+
+def _apply_now(src):
     if game_open():
         step("BO7 is closed", False, "Close BO7 first: nothing was written into the mod.")
         return
@@ -629,6 +636,12 @@ def restore_last():
     """undo the last write of this script, by the Enemy Maker or the Round Maker: what was there before comes back (or the script goes when
     it was new) and the bundles are packed again, because the game loads those and not the source. Each press goes one write further back.
     Only while the script in the mod is still the one from that write. (ok, text)"""
+    import bw_put_script
+    with bw_put_script.Turn(BACKUP_ROOT, say):
+        return _restore_now()
+
+
+def _restore_now():
     if game_open():
         return False, "Close BO7 first: nothing was changed."
     import bw_put_script

@@ -205,7 +205,7 @@ def schedule(only="", max_seconds=0, resume=False, dry=False, timeout=300, poll=
     secs = known_seconds()
     queue = [p for p in discover(only) if not (resume and st["results"].get(p.name, {}).get("status") == "PASS")]
     queue.sort(key=lambda p: is_heavy(p, secs))              # light first, heavy last
-    deferred_log, start = {}, time.time()
+    deferred_log, start, tried = {}, time.time(), set()      # tried: had its second chance; run_one gives a new result each time and does not know
     while queue:
         if max_seconds and time.time() - start > max_seconds:
             break
@@ -222,12 +222,15 @@ def schedule(only="", max_seconds=0, resume=False, dry=False, timeout=300, poll=
                 print("WOULD RUN %s %s" % ("HEAVY" if heavy else "light", p.name))
                 continue
             res = run_one(p, timeout, snap)
+            again = res["status"] == "RESOURCE" and p.name not in tried
+            if p.name in tried:
+                res["retried"] = 1
             st["results"][p.name] = res
             save_state(st)
             print("%-8s %6.1fs %s%s" % (res["status"], res["sec"], p.name,
-                                       "  (resource pressure; will retry when free)" if res["status"] == "RESOURCE" else ""))
-            if res["status"] == "RESOURCE" and res.get("retried") is None:
-                res["retried"] = 1
+                                       "  (resource pressure; will retry when free)" if again else ""))
+            if again:
+                tried.add(p.name)
                 queue.append(p)                                 # resume it later when eligible
             ran_any = True
             snap = snapshot(fast=True)                           # re-check before the next job
