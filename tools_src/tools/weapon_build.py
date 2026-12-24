@@ -691,6 +691,11 @@ def not_in_game(gsc=None):
     return bool(t) and script_lines(t) != script_lines(in_game_text())
 
 
+def left_in_game():
+    """True = gsc_src has no weapon script (any more), but BO7 still loads one"""
+    return not os.path.isfile(os.path.join(MOD, "gsc_src", GSC_NAME)) and bool(in_game_text())
+
+
 def guns_in_game():
     """keys of the guns in the script BO7 loads"""
     return {d.split("|")[0] for d in re.findall(r'level\.bw_wp_def\[level\.bw_wp_def\.size\] = "([^"]*)";', in_game_text())}
@@ -775,9 +780,9 @@ def put_back(done, packed_before=None):
             left += gsc_bundle._put_back({p: old})
     # packed_before = in_game_text() of before. Packing puts its own files back when it fails; but BO7 can have the new script all the
     # same (another tool packed it meanwhile, or it was packed next to the bundles): then the old one is packed again
-    if packed_before is not None and script_lines(in_game_text()) != script_lines(packed_before) and not_in_game():
+    if packed_before is not None and script_lines(in_game_text()) != script_lines(packed_before) and (not_in_game() or left_in_game()):
         say("packing the scripts as they were before ...")
-        if not pack_scripts()[0] or not_in_game():
+        if not pack_scripts()[0] or not_in_game() or left_in_game():
             left.append(os.path.join(MOD, "scripts"))
     RESULT["back"], RESULT["theirs"], RESULT["changed"] = left or True, theirs, []
     if left:
@@ -789,14 +794,16 @@ def put_back(done, packed_before=None):
     return not left and not theirs
 
 
-def pack_and_look(gsc=None):
-    """the last step of Save & Build and of Undo: only after it the game really has the script (gsc = the one it must have)"""
+def pack_and_look(gsc=None, gone=False):
+    """the last step of Save & Build and of Undo: only after it the game really has the script (gsc = the one it must have; gone = it
+    must have none: Undo of the save that made the script)"""
     say("packing the scripts for BO7 - this can take a few minutes ...")
     ok, last = pack_scripts()
     step("packed for BO7 (gsc_bundle)", ok, last)
     if ok:
-        out = not_in_game(gsc)
-        step("BO7 has the weapon script now", not out, "it is not in the packed scripts - see the lines above" if out else "")
+        out = bool(in_game_text()) if gone else not_in_game(gsc)
+        step("BO7 has no weapon script any more, as before" if gone else "BO7 has the weapon script now", not out,
+             "it is %s in the packed scripts - see the lines above" % ("still" if gone else "not") if out else "")
         RESULT["packed"] = not RESULT["errors"]
 
 
@@ -947,9 +954,11 @@ def undo(argv):
         elif "dir" not in s or os.path.normcase(want) != os.path.normcase(s["dir"]):
             step("a save to undo", False, s.get("why") or "the files changed meanwhile")
         else:
-            old = next((os.path.join(s["dir"], m["backup"]) for m in s["files"]
-                        if m.get("backup") and m["file"] == os.path.join(MOD, "gsc_src", GSC_NAME)), None)
-            pack = not_in_game(old)
+            script = os.path.normcase(os.path.abspath(os.path.join(MOD, "gsc_src", GSC_NAME)))
+            m = next((m for m in s["files"] if os.path.normcase(os.path.abspath(m["file"])) == script), None)
+            gone = m is not None and not m.get("backup")     # that save made the script: it goes away, and out of BO7 too
+            old = os.path.join(s["dir"], m["backup"]) if m is not None and not gone else None
+            pack = bool(in_game_text()) if gone else not_in_game(old)
             if pack and can_pack():
                 step("the scripts can be packed for BO7", False, can_pack())
             else:
@@ -960,7 +969,7 @@ def undo(argv):
                         RESULT["changed"].append(m["file"])
                     step("the files of before %s are back" % s["when"], True, "%d files" % len(s["files"]))
                     if pack:
-                        pack_and_look(old)
+                        pack_and_look(old, gone)
                 except Exception as e:  # noqa: BLE001
                     step("the files are back", False, "%s: %s" % (type(e).__name__, e))
                 if RESULT["errors"]:

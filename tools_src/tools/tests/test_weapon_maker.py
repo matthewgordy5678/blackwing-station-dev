@@ -464,6 +464,56 @@ W.pack_scripts = pack
         self.assertIn("changed again after the save of", out)
         self.assertIn("Third Name", self.packed())
 
+    def without_script(self):
+        """a game that never had the weapon script: not in gsc_src, not in the bundles"""
+        os.remove(os.path.join(self.src, WB.GSC_NAME))
+        r = subprocess.run([PY, "-B", os.path.join(TOOLS, "gsc_bundle.py"), "install"], capture_output=True, text=True, timeout=600,
+                           env=dict(self.env, BW_GSCBUNDLE_KRONOS=self.kr, BW_GSCBUNDLE_WORKBENCH=self.wb, BW_BACKUPS=self.bk,
+                                    BW_TESTALL_RUNNING="1"))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("bw_wp_def", self.packed())
+        self.orig = {p: read(p) for p in self.files()}
+
+    def test_undo_of_the_first_save_takes_the_script_out_of_the_game(self):
+        """the save made the script: Undo deletes it AND packs again, else BO7 keeps the guns while Undo says it is done"""
+        self.without_script()
+        res, out = self.build(self.renamed("First Ever"))
+        self.assertTrue(res["ok"], out)
+        self.assertIn("First Ever", self.packed())
+        now = {p: read(p) for p in self.files()}
+        res, out = self.build_with("W.pack_scripts = lambda: (False, 'BUNDLE FAILS')", {}, "undo")      # everything stays, script and guns
+        self.assertFalse(res["ok"], out)
+        self.assertEqual({p: read(p) for p in self.files()}, now)
+        res, out = self.undo()
+        self.assertTrue(res["ok"], out)
+        self.assertNotIn("bw_wp_def", self.packed())
+        self.assertEqual({p: read(p) for p in self.files()}, self.orig)
+
+    def test_undo_of_the_first_save_never_says_done_while_bo7_has_the_guns(self):
+        self.without_script()
+        res, out = self.build(self.renamed("First Ever"))
+        self.assertTrue(res["ok"], out)
+        now = {p: read(p) for p in self.files()}
+        res, out = self.build_with("W.pack_scripts = lambda: (True, 'fine')", {}, "undo")
+        self.assertFalse(res["ok"], out)
+        self.assertEqual({p: read(p) for p in self.files()}, now)
+
+    def test_a_first_save_that_fails_leaves_no_guns_in_the_game(self):
+        """another tool packed the new script while our own packing failed: with the script gone again the bundles must lose it too"""
+        self.without_script()
+        res, out = self.build_with("""
+real, n = W.pack_scripts, []
+def pack():
+    n.append(1)
+    r = real()
+    return (False, "ours fails") if len(n) == 1 else r
+W.pack_scripts = pack
+""", self.renamed("Never Seen"))
+        self.assertFalse(res["ok"], out)
+        self.assertIs(res["back"], True)
+        self.assertNotIn("bw_wp_def", self.packed())
+        self.assertEqual(self.changed_files(), [])
+
     def test_only_maker_guns_can_be_removed(self):
         res, out = self.build({"guns": {"sw_e11": None}}, apply=False)
         self.assertFalse(res["ok"])

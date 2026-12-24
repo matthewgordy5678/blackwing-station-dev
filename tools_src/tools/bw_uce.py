@@ -465,7 +465,8 @@ def stage_nav(map_name, work, cp, repair=True):
             for oi, o in enumerate(door.get('openings') or []):
                 x, y = o['pos']
                 z = o['z'] if o.get('z') is not None else door['at'][0][2] - 30
-                ins = X.door_cross_for(rec, P, L, x, y, z, o['width'], o.get('along') == 'x')
+                wide = o.get('hold') or o['width']     # as the emitter: the whole opening the closed door holds
+                ins = X.door_cross_for(rec, P, L, x, y, z, wide, o.get('along') == 'x')
                 if ins:
                     got = {'opening': oi, 'pts': sorted(ins)}
             (doors if got else empty).append(dict(door_id=door.get('id'), **(got or {})))

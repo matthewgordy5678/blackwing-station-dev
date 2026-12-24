@@ -54,6 +54,9 @@ put("mods.json", json.dumps({"enabled": {"pack": True, "broken_off": False}}))
 with open(C.HEROES, "w", encoding="utf-8") as fh:
     json.dump({"heroes": [{"idx": 1, "row": {"img": "face1"}}]}, fh)
 put("mods/blackwing_menu/images/face1.png", b"x", "wb")
+for d in ("blackwing_menu", "stock_mod_zones"):
+    put("mods/%s/mod.json" % d, "{}")
+os.environ["BW_CHARACTER_PACKS"] = os.path.join(BOX, "no_packs")                      # this PC has no finished packs: only the zombies go in
 LINK = "gsc: link zm_blackwing_own_maps.gsc failed (-2)"
 SAVE = "calling SaveInit\nsave init ok=1 slot=zm_sat_firefly load=0:1\n"
 
@@ -101,7 +104,7 @@ class Facts(unittest.TestCase):
 
     def test_ready_list(self):
         now = {k: s for k, s, _h, _t in C.checks()}
-        self.assertEqual(now, {"link": "ok", "pack": "warn", "script": "warn", "switch": "warn"})     # 3 of 73 characters are there
+        self.assertEqual(now, {"link": "ok", "pack": "warn", "script": "warn", "switch": "warn", "operator": "warn"})     # 3 of 73 characters are there
         C.B.sw_switch(True, 100, True)
         self.assertEqual({k: s for k, s, _h, _t in C.checks()}["switch"], "ok")
         C.B.sw_switch(None, own=False)
@@ -205,8 +208,18 @@ class Windows(unittest.TestCase):
             app.shell.show("start")
             if not os.path.isfile(C.B.ACTS or ""):
                 self.skipTest("no acts.exe here")
+            import bw_one_button as O
+            N, real = O.N, (O.N.room, O.N.todo)                             # new characters have their own test: this one has no hero list, and never looks into the real inbox
+            self.addCleanup(lambda: (setattr(N, "room", real[0]), setattr(N, "todo", real[1])))
+            N.room, N.todo = lambda: os.path.join(BOX, "new_characters"), lambda game: (False, [])
+            if O.first_do():                                                # the scripts copied from this PC have no Station repairs yet: it says so and writes nothing
+                app.go()
+                self.assertFalse(app.busy)
+                self.assertIn("9 PUT STATION REPAIRS IN", said[-1])
+                self.assertFalse(os.path.isfile(C.B.MOD_GSC))
+                put("mods/blackwing_menu/gsc_src/zm_test_repairs.gsc", "// level.bw_cursed = the repairs are in")
             app.go()
-            self.assertTrue(app.busy)
+            self.assertTrue(app.busy, said[-1:])
             app.close()                                                     # not while it writes
             self.assertIn("Please wait", said[-1])
             self.assertTrue(until(lambda: not app.busy, 1500), "no end")
@@ -214,6 +227,11 @@ class Windows(unittest.TestCase):
             self.assertEqual(log, [], app.bad)
             self.assertTrue(os.path.isfile(C.B.MOD_GSC))
             self.assertEqual((C.B.sw_state(), C.B.sw_values()["own"]), ((True, "100"), "1"))
+            self.assertTrue(app.hero.on)                                    # the packing is switched off in this test, and a script the game does not load is not done
+            with open(C.B.MOD_GSC, encoding="utf-8-sig") as fh:
+                put("mods/blackwing_menu/scripts/zm_bwb_makers2.gsc", "// ======== source: %s ========\n%s" % (C.B.GSC_NAME, fh.read()))
+            app.look()
+            self.assertFalse(app.hero.on, app.words4)                       # nothing left to do
             app.undo()
             self.assertTrue(until(lambda: not app.busy, 60))
             self.assertFalse(os.path.isfile(C.B.MOD_GSC))

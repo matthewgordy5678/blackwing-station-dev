@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 
 import numpy as np
 from PIL import Image
@@ -35,7 +36,7 @@ def sha(path):
 def pbr_pictures(name, m, work):
     """a glTF / MTL material -> the slots import_sources.ghosts_pictures gives for a Call of Duty one, so one compiler serves both"""
     os.makedirs(work, exist_ok=True)
-    out, base = {}, os.path.join(work, C.asset_name(name))
+    out, base = {}, os.path.join(work, C.asset_name(name)[:40] + "_" + hashlib.sha1(name.encode("utf-8")).hexdigest()[:8])
     if m.get("albedo"):
         out["colormap"] = (name, m["albedo"], "ok")
         k = np.array((list(m["colour"]) + [1])[:4], float)
@@ -54,6 +55,10 @@ def pbr_pictures(name, m, work):
             a = np.asarray(im.convert("RGB"), np.float32)
         g = 255 - a[..., 1] * float(m["roughness"] if m["roughness"] is not None else 1)
         rgb = np.repeat(a[..., 2:3], 3, 2)
+    elif m.get("rough"):                                         # a grey picture of its own, as map_Pr of an .mtl
+        with Image.open(m["rough"]) as im:
+            g = 255 - np.asarray(im.convert("L"), np.float32)
+        rgb = np.zeros((*g.shape, 3), np.float32)
     elif m.get("roughness") is not None and m["roughness"] < 1:   # 1 is only the default of the file format
         g, rgb = np.full((4, 4), 255 * (1 - m["roughness"]), np.float32), np.zeros((4, 4, 3), np.float32)
     if g is not None:
@@ -92,8 +97,9 @@ def textures(owner, used, pictures, colours, out, flags, colour=None, log=print,
     from pathlib import Path
     refs, rows, work, todo, ready, fits = {}, [], os.path.join(out, "_prepared"), {}, [], {}
     os.makedirs(work, exist_ok=True)
+    names = own_names(owner, used)
     for m in sorted(used):
-        own, p = C.material_name(owner, m), dict(pictures.get(m) or {})
+        own, p = names[m], dict(pictures.get(m) or {})
         state = (p.get("colormap") or (0, 0, "missing"))[2]
         for k, v in list(p.items()):
             if v[2] == "ok":
@@ -116,7 +122,7 @@ def textures(owner, used, pictures, colours, out, flags, colour=None, log=print,
             _placeholder(f, colours.get(m) or (.5, .5, .5))
             p["colormap"] = (m, f, "ok")
             flags.append(flag("placeholder", m, "no colour picture in the source (%s): a chequered stand-in is used" % state, "review"))
-        key = tuple(sorted((k, v[1]) for k, v in p.items() if v[2] == "ok"))
+        key = (MAT.surface(own)[0], *sorted((k, v[1]) for k, v in p.items() if v[2] == "ok"))          # what has no picture is worked out for its surface: cloth is not metal
         todo.setdefault(key, (own, p, Path(out), colour))
         ready.append((m, own, state, key))
     if jobs > 1 and len(todo) > 8:
@@ -141,6 +147,20 @@ def textures(owner, used, pictures, colours, out, flags, colour=None, log=print,
     n = sum(r["state"] == "ok" for r in rows)
     log("   materials: %d with their picture, %d with a stand-in, %d DDS files" % (n, len(rows) - n, 4 * len(made)))
     return refs, rows
+
+
+def own_names(owner, used):
+    """{source material: its name in BO7}: "Mat.A" and "mat_a" would be the same one there"""
+    out, taken = {}, set()
+    for m in sorted(used):
+        n = k = C.material_name(owner, m)
+        i = 1
+        while k in taken:
+            i += 1
+            k = "%s_%d" % (n[:56], i)
+        taken.add(k)
+        out[m] = k
+    return out
 
 
 def rel(path, out):
@@ -174,6 +194,51 @@ def choose(kind, names, stems=()):
                 out[slot] = at[hit[0]]
                 break
     return out
+
+
+def absolute(clip, rest, flags, name):
+    """keys that count from the rest place (CAST says it per curve, SEAnim per bone or for the whole file) -> places and turns under the parent,
+    as every later step reads them. rest = {bone: (place, turn)} of the model. A bone the model does not have keeps its keys and its word for them"""
+    from bo3_viewmodel_glb import qmul, qnorm
+    from bw_asset_readers import infer_translation_modes
+    where, modes, how, kind = "%s/%s" % (name, clip["slot"]), clip.pop("modes", None) or {}, clip["modifiers"], clip["anim_type"]
+    guess, words, tracks, keep = {}, {1: "additive", 2: "relative"}, {}, {}
+    seen = {k: set() for k in ("relative", "guessed", "additive", "left")}
+    if not modes and not how and not kind:                       # GrayWolf writes no word into a SEAnim, though its CAST of the same clip has one
+        guess = infer_translation_modes(clip, {b: tuple(p) for b, (p, _q) in rest.items()})["bones"]
+
+    def word(b, k):
+        if k == "loc" and guess.get(b) == "relative":
+            return "guessed"
+        return (modes.get(b) or {}).get(k) or words.get(how.get(b, kind), "absolute")
+    for b, t in clip["tracks"].items():
+        t = {k: t[k] for k in ("loc", "rot") if t.get(k)}
+        w = {k: word(b, k) for k in t}
+        gap = any(x is None for _f, v in t.get("loc", ()) for x in v)      # a curve for one axis only
+        for q in set(w.values()) - {"absolute"}:
+            seen[q].add(b)
+        if b not in rest:
+            if set(w.values()) - {"absolute"} and (len(set(w.values())) > 1 or gap) or gap:   # SEAnim has one word for the whole bone
+                seen["left"].add(b)
+                t = {k: v for k, v in t.items() if w[k] == "absolute" and not (gap and k == "loc")}
+            elif w and w[next(iter(w))] != "absolute":
+                keep[b] = 1 if "additive" in w.values() else 2
+        else:
+            p, q = rest[b]
+            for k in t:
+                on = w[k] != "absolute"
+                if k == "loc" and (on or gap):
+                    t[k] = [(f, tuple(float((0 if on else r) if x is None else x) + (float(r) if on else 0) for x, r in zip(v, p))) for f, v in t[k]]
+                elif k == "rot" and on:
+                    t[k] = [(f, qnorm(qmul(tuple(map(float, q)), v))) for f, v in t[k]]
+        if t:
+            tracks[b] = t
+    say = lambda k: "%d bones (%s%s)" % (len(seen[k]), ", ".join(sorted(seen[k])[:4]), ", ..." if len(seen[k]) > 4 else "")
+    for k, text, level in (("relative", "%s count from the rest pose, as the file says", "info"), ("guessed", "%s count from the rest pose, though the file does not say so: their keys lie around zero", "review"),
+                           ("additive", "%s are made to lie on top of another clip: put on the rest pose", "review"), ("left", "moves of %s are left out: they count from a rest pose this model does not have", "review")):
+        if seen[k]:
+            flags.append(flag("clip_" + k, where, text % say(k), level))
+    return dict(clip, tracks=tracks, modifiers=keep, anim_type=0)
 
 
 def one_rate(clip, fps=FPS):
@@ -249,14 +314,21 @@ def bank_names(bank):
     return out
 
 
-def audio(sounds, stats, archetype, flags, name, clips=None):
-    """files of the source, or the bank of the stand-in. The source's own sound names (weapon file, or the notes in its clips) are kept as names"""
+def audio(sounds, stats, archetype, flags, name, clips=None, home=None):
+    """files of the source, copied into <home>/sounds, or the bank of the stand-in. The source's own sound names (weapon file, or the notes in its clips) are kept as names"""
     bank = ARCHETYPE["weapon"][archetype]["bank"]
     have, names, out = {e: [] for e in EVENTS}, bank_names(bank), {}
     for n in sorted(sounds):
         e = event_of(n)
         if e:
-            have[e].append({"path": sounds[n], "sha256": sha(sounds[n])})
+            stem, ext = os.path.splitext(os.path.basename(sounds[n]))
+            to, i = "sounds/%s/%s%s" % (e, stem, ext), 1
+            while any(q["path"].lower() == to.lower() for q in have[e]):
+                i += 1
+                to = "sounds/%s/%s_%d%s" % (e, stem, i, ext)
+            os.makedirs(os.path.join(home, "sounds", e), exist_ok=True)
+            shutil.copyfile(sounds[n], os.path.join(home, to))
+            have[e].append({"path": to, "sha256": sha(os.path.join(home, to))})
         else:
             flags.append(flag("sound_unused", n, "its name does not say when it plays"))
     for e in EVENTS:

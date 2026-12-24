@@ -2,6 +2,8 @@
 local place, local turn, world matrix] and meshes {vp, vn, u0, f, m, mi, wb, wv, name}, in cm, Z up, forward +X.
 read() -> {"bones", "meshes", "materials" {name: pictures}, "clips", "flags"}"""
 import copy
+import hashlib
+import json
 import os
 import re
 
@@ -24,15 +26,38 @@ def flag(code, where, text, level="info"):
     return {"code": code, "where": where, "text": text, "level": level}
 
 
-def read(path, work, log=print, axes=MODEL, pictures=True):
+def own(path):
+    """a short name for the results of one input file: two files called body.glb must not share them"""
+    return "%s_%s" % (re.sub(r"[^A-Za-z0-9_]+", "_", os.path.splitext(os.path.basename(path))[0])[:40], hashlib.sha1(os.path.normcase(os.path.abspath(path)).encode("utf-8")).hexdigest()[:8])
+
+
+def inside(root, folder, name):
+    """the file a downloaded file names, or None when it is an absolute path or leads out of root: whoever made the file does not get
+    to say which files of this PC end up in a result that is passed on"""
+    if os.path.splitdrive(name)[0] or name[:1] in "/\\":
+        return None
+    p, root = os.path.realpath(os.path.join(folder, name)), os.path.realpath(root)
+    return p if os.path.normcase(p).startswith(os.path.normcase(os.path.join(root, ""))) else None
+
+
+def beside(folder, name, flags):
+    """a picture a model file names -> its path or None"""
+    p = inside(folder, folder, name)
+    if p and os.path.isfile(p):
+        return p
+    flags.append(flag("picture_missing", name, "the file names a picture that is not there", "review") if p else
+                 flag("picture_outside", name, "the file names a picture outside its own folder: not used. Put it beside the model", "review"))
+
+
+def read(path, work, log=print, axes=MODEL, pictures=True, up=None):
     ext = os.path.splitext(path)[1].lower()
     if ext in (".cast", ".semodel", ".xmodel_export"):
         bones, meshes = RIG.read_model(path)
         return {"bones": bones, "meshes": [dict(m, name=m.get("n") or "mesh%d" % i) for i, m in enumerate(meshes)], "materials": {}, "clips": [], "flags": []}
     if ext == ".obj":
-        return read_obj(path, axes)
+        return read_obj(path, axes, up)
     if ext in IS.BLENDER_EXTS:
-        path, ext = IS.blender_to_glb(path, os.path.join(work, "_bridge"), log=log, keep=True), ".glb"
+        path, ext = IS.blender_to_glb(path, os.path.join(work, "_bridge", own(path)), log=log, keep=True), ".glb"
     if ext not in (".glb", ".gltf"):
         raise PortError("%s: no reader for %s" % (os.path.basename(path), ext))
     return read_gltf(path, work, axes, pictures)
@@ -91,7 +116,22 @@ def _up(i, parents):
         i = parents.get(i)
 
 
+def _buffers(path):
+    """the numbers of a glTF lie in it or beside it, never somewhere else"""
+    with open(path, "rb") as f:
+        head = f.read(20)
+        glb = head[:4] == b"glTF"
+        f.seek(20 if glb else 0)
+        js = json.loads(f.read(int.from_bytes(head[12:16], "little")) if glb else f.read().decode("utf-8-sig"))
+    folder = os.path.dirname(os.path.abspath(path))
+    for b in js.get("buffers") or []:
+        u = b.get("uri", "")
+        if u and not u.startswith("data:") and not inside(folder, folder, IS.unquote(u)):
+            raise PortError("%s names a data file outside its own folder: %s" % (os.path.basename(path), u))
+
+
 def read_gltf(path, work, axes=MODEL, pictures=True, unit_cm=100.0):
+    _buffers(path)
     js, bufs = IS._gltf_load(path)
     bad = [e for e in js.get("extensionsRequired", []) if e in IS.UNSUPPORTED_GLTF]
     if bad:
@@ -130,7 +170,13 @@ def read_gltf(path, work, axes=MODEL, pictures=True, unit_cm=100.0):
         seen[n] = seen.get(n, 0) + 1
         if seen[n] > 1:
             b[0] = "%s_%d" % (n, seen[n])
-    mats = [m.get("name") or "material_%d" % i for i, m in enumerate(js.get("materials") or [])]
+    mats = []
+    for i, m in enumerate(js.get("materials") or []):              # two materials may share a name in glTF; here a name is all that tells them apart
+        n = k = m.get("name") or "material_%d" % i
+        while k in mats:
+            k = "%s_%d" % (n, i)
+            i += 1
+        mats.append(k)
     meshes = []
     for i in order:
         n = nodes[i]
@@ -189,7 +235,7 @@ def read_gltf(path, work, axes=MODEL, pictures=True, unit_cm=100.0):
         if info[k]:
             flags.append(flag("outside_scene", os.path.basename(path), "%d meshes are in no scene and are left out" % len(info[k])))
     clips = [_clip(js, acc, a, no, ids, bones, parents, nodes, world, scale, axes, unit_cm, flags) for no, a in enumerate(js.get("animations") or [])]
-    return {"bones": bones, "meshes": meshes, "materials": _materials(js, bufs, path, work, flags) if pictures else {}, "clips": [c for c in clips if c], "flags": flags}
+    return {"bones": bones, "meshes": meshes, "materials": _materials(js, bufs, path, work, flags, mats) if pictures else {}, "clips": [c for c in clips if c], "flags": flags}
 
 
 def _clip(js, acc, a, no, ids, bones, parents, nodes, world, scale, axes, unit_cm, flags):
@@ -225,9 +271,9 @@ def _clip(js, acc, a, no, ids, bones, parents, nodes, world, scale, axes, unit_c
     return {"name": a.get("name") or "clip_%d" % no, "fps": fps, "source_fps": round(1 / step, 3), "frames": int(round(end * fps)) + 1, "tracks": tracks, "notes": [], "modifiers": {}, "anim_type": 0}
 
 
-def _materials(js, bufs, path, work, flags):
+def _materials(js, bufs, path, work, flags, names):
     """-> {material: {"albedo" / "normal" / "rough_metal" / "occlusion" / "specgloss": file, "colour": [r, g, b, a], "roughness": number}}"""
-    out, folder, made = {}, os.path.join(work, "_pictures"), {}
+    out, folder, made = {}, os.path.join(work, "_pictures", own(path)), {}
 
     def picture(ref):
         if not ref:
@@ -239,10 +285,7 @@ def _materials(js, bufs, path, work, flags):
         if i not in made:
             im = js["images"][i]
             if "uri" in im and not im["uri"].startswith("data:"):
-                p = os.path.normpath(os.path.join(os.path.dirname(path), IS.unquote(im["uri"])))
-                made[i] = p if os.path.isfile(p) else None
-                if made[i] is None:
-                    flags.append(flag("picture_missing", im["uri"], "the file names a picture that is not there", "review"))
+                made[i] = beside(os.path.dirname(os.path.abspath(path)), IS.unquote(im["uri"]), flags)
             else:
                 if "uri" in im:
                     raw = IS._uri_bytes(im["uri"], "")
@@ -258,7 +301,7 @@ def _materials(js, bufs, path, work, flags):
     for i, m in enumerate(js.get("materials") or []):
         p = m.get("pbrMetallicRoughness", {})
         sg = m.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness", {})
-        out[m.get("name") or "material_%d" % i] = {
+        out[names[i]] = {
             "albedo": picture(p.get("baseColorTexture") or sg.get("diffuseTexture")), "normal": picture(m.get("normalTexture")),
             "rough_metal": picture(p.get("metallicRoughnessTexture")), "specgloss": picture(sg.get("specularGlossinessTexture")),
             "occlusion": picture(m.get("occlusionTexture")), "colour": p.get("baseColorFactor") or sg.get("diffuseFactor") or [1, 1, 1, 1],
@@ -266,11 +309,11 @@ def _materials(js, bufs, path, work, flags):
     return out
 
 
-def read_obj(path, axes=MODEL):
-    """a shape without bones; pictures through its .mtl"""
+def read_obj(path, axes=MODEL, up=None):
+    """a shape without bones; pictures through its .mtl. up = what the person says, else what the file says, else Y"""
     import weapon_source_extractor as W
     r = W.read_obj(path)
-    up = IS.obj_up(path) or "y"
+    up = up or IS.obj_up(path) or "y"
     turn = axes if up == "y" else np.eye(3)
     V, T, N = (np.array(r[k], float).reshape(-1, n) for k, n in (("positions", 3), ("uvs", 2), ("normals", 3)))
     groups = dict(r["materials"])
@@ -291,17 +334,18 @@ def read_obj(path, axes=MODEL):
                        "wb": np.zeros(len(v), int), "wv": np.ones(len(v)), "name": m})
     if not meshes:
         raise PortError("%s has no triangles" % os.path.basename(path))
-    return {"bones": [bone("root", -1, np.eye(4), [])], "meshes": meshes, "materials": _mtl(path), "clips": [], "flags": flags}
+    return {"bones": [bone("root", -1, np.eye(4), [])], "meshes": meshes, "materials": _mtl(path, flags), "clips": [], "flags": flags}
 
 
-def _mtl(path):
+def _mtl(path, flags):
     out, cur, base = {}, None, os.path.dirname(os.path.abspath(path))
     with open(path, encoding="utf-8", errors="replace") as f:
         libs = [ln.split(None, 1)[1].strip().strip('"') for ln in f if ln.lower().startswith("mtllib ")]
-    slot = {"map_kd": "albedo", "map_bump": "normal", "bump": "normal", "norm": "normal", "map_ka": None, "map_pr": "rough"}
+    slot = {"map_kd": "albedo", "map_bump": "normal", "bump": "normal", "norm": "normal", "map_pr": "rough"}
     for lib in libs:
-        p = os.path.join(base, lib)
-        if not os.path.isfile(p):
+        p = inside(base, base, lib)
+        if not p or not os.path.isfile(p):
+            flags.append(flag("mtl_missing", lib, "the material list is not in the folder of the model", "review"))
             continue
         with open(p, encoding="utf-8", errors="replace") as f:
             for ln in f:
@@ -310,13 +354,14 @@ def _mtl(path):
                     continue
                 k, v = a[0].lower(), a[1].strip()
                 if k == "newmtl":
-                    cur = out[v] = {"albedo": None, "normal": None, "rough_metal": None, "specgloss": None, "occlusion": None, "colour": [1, 1, 1, 1], "roughness": None, "alpha": "opaque"}
+                    cur = out[v] = {"albedo": None, "normal": None, "rough_metal": None, "rough": None, "specgloss": None, "occlusion": None, "colour": [1, 1, 1, 1], "roughness": None, "alpha": "opaque"}
                 elif cur is not None and k == "kd":
                     cur["colour"] = [float(x) for x in v.split()[:3]] + [1]
-                elif cur is not None and slot.get(k):
-                    q = os.path.normpath(os.path.join(base, v.split()[-1] if not os.path.isfile(os.path.join(base, v)) else v))
-                    if os.path.isfile(q) and slot[k] in cur:
-                        cur[slot[k]] = q
+                elif cur is not None and k == "pr":
+                    cur["roughness"] = float(v.split()[0])
+                elif cur is not None and k in slot:                 # options like -bm 1 stand before the name; a name may have spaces
+                    whole = inside(base, base, v)
+                    cur[slot[k]] = beside(base, v if whole and os.path.isfile(whole) else v.split()[-1], flags) or cur[slot[k]]
     return out
 
 

@@ -68,7 +68,8 @@ def cod(path, key, to, raw, name=None, log=print, **k):
         with open(stem + ".materials.json", encoding="utf-8") as f:
             raw["game"] = str(json.load(f).get("game") or "Call of Duty").lower()
         raw["game"] = "t7" if raw["game"] == "bo3" else raw["game"]
-        if not old.startswith("mp_"):
+        raw["export"] = _export(path)
+        if _has_zombies(stem + ".map_ents"):
             return path                                          # already Zombies: read where it lies, never changed there
         if raw["game"] == "t7":
             return SRC.from_export(path, key, to, log)
@@ -81,6 +82,22 @@ def cod(path, key, to, raw, name=None, log=print, **k):
             os.replace(glb[:-4] + e, os.path.join(to, key + e))
         glb = os.path.join(to, key + ".glb")
     return glb
+
+
+def _entities(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return IS.resolve_numbered_keys(IS.parse_entities(f.read()))
+
+
+def _has_zombies(path):
+    """the entity list says it, not the name of the map"""
+    return os.path.isfile(path) and any(ZOMBIES.match(e.get("targetname", "")) for e in _entities(path))
+
+
+def _export(path):
+    """the top folder of an export: pictures and models its lists name lie in there"""
+    up = list(_above(path))
+    return next((d for d in up[:6] if any(os.path.isdir(os.path.join(d, q)) for q in ("exported_maps", "exported_files", "entities", "models", "images"))), up[min(1, len(up) - 1)])
 
 
 def _above(p):
@@ -101,7 +118,7 @@ def generic(path, key, to, raw, work, entities=None, units="auto", up="auto", lo
     raw["files"].append(("map", path))
     said = up if up != "auto" else IS.obj_up(path) if path.lower().endswith(".obj") else None
     R = np.eye(3) if said == "z" else M.MAP
-    d = M.read(path, work, log, axes=np.eye(3) if path.lower().endswith(".obj") and IS.obj_up(path) == "z" else R)
+    d = M.read(path, work, log, axes=R, up=said)               # shapes and places are turned the same way
     raw["flags"] += d["flags"]
     size = np.ptp(np.array([f(m["vp"].astype(float)) for m in d["meshes"] for f in (lambda v: v.min(0), lambda v: v.max(0))]), axis=0)[:2].max() / 100     # as the file counts
     unit = units
@@ -245,12 +262,20 @@ def fit(glb, flags, log):
     return len(todo)
 
 
-def pictures(glb):
-    """<map>.materials.json -> ({material: slots}, {material: colour}, materials that are never drawn)"""
-    base, out, col, hidden = os.path.dirname(os.path.abspath(glb)), {}, {}, set()
+def pictures(glb, roots, flags):
+    """<map>.materials.json -> ({material: slots}, {material: colour}, materials that are never drawn). roots = the only folders a list that
+    came with the map may name pictures in; None = the list was made here"""
+    base, out, col, hidden, shut = os.path.dirname(os.path.abspath(glb)), {}, {}, set(), set()
     with open(glb[:-4] + ".materials.json", encoding="utf-8") as f:
         rows = json.load(f)["materials"]
-    full = lambda p: os.path.normpath(os.path.join(base, p)) if p else None
+    ok = roots and [os.path.normcase(os.path.join(os.path.realpath(r), "")) for r in roots]
+
+    def full(p):
+        q = os.path.normpath(os.path.join(base, p)) if p else ""
+        if q and ok and (q.startswith(("//", "\\\\")) or not os.path.normcase(os.path.realpath(q)).startswith(tuple(ok))):
+            shut.add(os.path.basename(q))
+            return ""
+        return q
 
     def slot(p):
         n = os.path.splitext(os.path.basename(p))[0]
@@ -260,6 +285,7 @@ def pictures(glb):
             hidden.add(r["name"])
         if r.get("source_pictures"):
             q = {k: (v["name"], full(v["path"]), v["state"]) for k, v in r["source_pictures"].items()}
+            q = {k: v if v[1] or v[2] != "ok" else (v[0], None, "missing") for k, v in q.items()}
         else:
             q = {k: slot(r[w]["path"]) for k, w in (("colormap", "albedo"), ("normalmap", "normal")) if (r.get(w) or {}).get("path")}
             spec = next((x["path"] for x in r.get("sources") or [] if re.search(r"_spc|_spec|_s\.", os.path.basename(x.get("path") or ""), re.I)), None)
@@ -268,7 +294,48 @@ def pictures(glb):
         out[r["name"]] = q
         if r.get("colour"):
             col[r["name"]] = r["colour"]
+    for n in sorted(shut):
+        flags.append(M.flag("picture_outside", n, "the material list names a picture outside the export: not used", "review"))
     return out, col, hidden
+
+
+def scene(glb, home, rows, key):
+    """the finished map as one file that can be moved, with the lists the map tools want beside it. All pictures are the DDS files of textures/"""
+    import mp_to_zm as Z
+    doc, buf = Z.read_glb(glb)
+    slot = {r["source"]: r["slots"] for r in rows}
+    at = {}
+    doc.update(images=[], textures=[])
+
+    def tex(p):
+        if p not in at:
+            at[p] = len(doc["images"])
+            doc["images"].append({"uri": "../" + p, "name": os.path.basename(p)})
+            doc["textures"].append({"source": at[p]})
+        return {"index": at[p]}
+    for i, m in enumerate(doc["materials"]):
+        p = m.get("pbrMetallicRoughness") or {}
+        new = {"name": m.get("name", ""), "pbrMetallicRoughness": {k: p[k] for k in ("baseColorFactor", "metallicFactor", "roughnessFactor") if k in p}}
+        new.update({k: m[k] for k in ("alphaMode", "alphaCutoff", "doubleSided") if k in m})
+        s = slot.get(new["name"])
+        if s:
+            new["pbrMetallicRoughness"]["baseColorTexture"] = tex(s["albedo"]["path"])
+            new["normalTexture"] = tex(s["normal"]["path"])
+        doc["materials"][i] = new
+    for k in ("images", "textures"):
+        if not doc[k]:
+            del doc[k]
+    to = os.path.join(home, "geometry", "scene")
+    Z.save_glb(to + ".glb", doc, buf)
+    lst, out = S.read(glb[:-4] + ".materials.json"), []
+    for r in lst["materials"]:
+        s = slot.get(r["name"])
+        q = {k: v for k, v in r.items() if k not in ("albedo", "normal", "sources", "source_pictures") and not (isinstance(v, dict) and "path" in v)}
+        if s:
+            q.update(albedo={"path": "../" + s["albedo"]["path"]}, normal={"path": "../" + s["normal"]["path"], "encoding": "xy"})
+        out.append(q)
+    S.write(to + ".materials.json", {"adapter": "bw_port", "format": "greyhound-materials", "game": str(lst.get("game") or "other"), "materials": out})
+    shutil.copyfile(os.path.join(home, key + ".map_ents"), to + ".map_ents")
 
 
 def drawn(glb, hidden):
@@ -341,8 +408,7 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
         if ours:
             fit(src, flags, log)
         info = S.read(src[:-4] + ".mp_source.json") if os.path.isfile(src[:-4] + ".mp_source.json") else {}
-        with open(src[:-4] + ".map_ents", encoding="utf-8", errors="replace") as f:
-            first = IS.resolve_numbered_keys(IS.parse_entities(f.read()))
+        first = _entities(src[:-4] + ".map_ents")
         done = sum(bool(ZOMBIES.match(e.get("targetname", ""))) for e in first)
         made = os.path.join(work, "zombies")
         if done:                                                 # it is a Zombies map: nothing is built into it
@@ -364,7 +430,7 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
         flags.append(M.flag("model_missing", w, "a model of the source has no file: its places stay empty", "review"))
 
     log("pictures and geometry ...")
-    pics, colours, hidden = pictures(glb)
+    pics, colours, hidden = pictures(glb, raw.get("export") and [raw["export"], out], flags)
     build, move, props = drawn(glb, hidden)
     room = os.path.join(home, "geometry", "rooms", "map")
     os.makedirs(room, exist_ok=True)
@@ -376,7 +442,6 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
     rooms = [_room(room, "map", prims, key)]
     if move:                                                     # doors, lifts and barricades: they stand where the closed map has them
         rooms.append(_room(room, "movers", parts(move), key))
-    shutil.copyfile(glb, os.path.join(home, "geometry", "scene.glb"))
     S.write(os.path.join(home, "geometry", "manifest.json"), {"format": "blackwing_visual_bundle", "version": 1, "rooms": rooms, "scene": "scene.glb"})
 
     cols = os.path.splitext(path)[0] + "_collision.json"         # GrayWolf keeps the invisible walls as exact bodies
@@ -395,6 +460,7 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
         if os.path.isfile(os.path.join(made, f)):
             shutil.copyfile(os.path.join(made, f), os.path.join(home, f))
     SRC.write_ents(os.path.join(home, key + ".map_ents"), [{k: v for k, v in e.items() if not k.startswith("_")} for e in ents])
+    scene(glb, home, rows, key)
     shutil.copyfile(os.path.join(hand, "entities.json"), os.path.join(home, "entities.json"))
     listed, md = S.read(os.path.join(home, "entities.json"))["entities"], S.read(os.path.join(hand, "models.json"))
     tex = {s["path"]: {"name": os.path.basename(s["path"]), "file": s["path"], "semantic": k, "dds_target": s["format"], "sha256": s["sha256"]} for t in rows for k, s in t["slots"].items()}
@@ -413,7 +479,7 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
         roles[e["role"]] = roles.get(e["role"], 0) + 1
     word = {True: "PASS", False: "FAIL", None: "note"}
     man = dict(P._head(raw, raw["turned"], raw["scale"]), mode="zombies", extinction=tour.get("extinction"),
-               geometry={"gltf": "geometry/rooms/map/map.gltf", "obj": "geometry/rooms/map/map.obj", "scene": "geometry/scene.glb", "converter": os.path.relpath(glb, home).replace(os.sep, "/"), "triangles": int(sum(r["triangles"] for r in rooms)),
+               geometry={"gltf": "geometry/rooms/map/map.gltf", "obj": "geometry/rooms/map/map.obj", "scene": "geometry/scene.glb", "converter": "geometry/scene.glb", "triangles": int(sum(r["triangles"] for r in rooms)),
                          "vertices": int(sum(len(p[1]) for p in prims)), "materials": len(used), "surfaces": [{"material": p[0], "triangles": len(p[4]), "solid": bool(soft(back[p[0]]))} for p in prims], "bounds": rooms[0]["bounds"]},
                collision={"path": "collision.json", "boxes": len(shapes.boxes), "hulls": len(shapes.hulls), "movers": len(shapes.movers), "origin": origin, **res}, entities={"path": "entities.json", "count": len(listed), "roles": [{"role": r, "count": c} for r, c in sorted(roles.items())]},
                models={"path": "models.json", "count": len(props), "placed": sum(p["count"] for p in props), "triangles": sum(p["triangles"] for p in props)},

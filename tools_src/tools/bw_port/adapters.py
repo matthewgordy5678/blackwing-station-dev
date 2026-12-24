@@ -28,11 +28,23 @@ GEAR = r"gear|backpack|pack|vest|pouch|belt|holster|strap|cape|armou?r|rig"
 
 def _preset(path, given, more=None):
     p = _read_preset(path, given)
+    p["_hand"] = set(p) if given else set()                      # what a person gave; the rest came with the files
     for k in more or ():                                         # --set field=value, one of the preset's own fields
         a, eq, v = k.partition("=")
         if not eq or a not in FIELDS:
             raise PortError("--set takes one of: %s (field=value), not %r" % (", ".join(FIELDS), k))
         p[a] = v
+        p["_hand"].add(a)
+    return p
+
+
+def _named(preset, field, folder, name, kinds=None):
+    """a file the preset names. One that came with the model may only name files of its own export: the folder of the model and the one above it"""
+    p = os.path.normpath(os.path.join(folder, name)) if field in preset["_hand"] else M.inside(os.path.dirname(folder), folder, name)
+    if p is None:
+        raise PortError("the preset beside the model names a file outside its export: %s. If you trust it, give the preset with --preset" % name)
+    if kinds and not p.lower().endswith(kinds):
+        raise PortError("the preset field %s takes a file of these kinds: %s, not %s" % (field, ", ".join(kinds), name))
     return p
 
 
@@ -75,7 +87,7 @@ def _stats(raw, path):
 
 def _sounds(raw, folder):
     for e, f in (raw["preset"].get("sounds") or {}).items():
-        q = os.path.join(folder, f)
+        q = _named(raw["preset"], "sounds", folder, f, SOUNDS)
         if not os.path.isfile(q):
             raise PortError("the preset names a sound that is not there: %s" % q)
         raw["sounds"]["%s.%s" % (e, os.path.basename(f))] = q
@@ -120,7 +132,7 @@ def cod(kind, path, work, preset=None, game="auto", anims=None, sounds=None, sta
             index[q] = IS.ghosts_folder(q)
         for m in {m["m"] for m in d["meshes"] if m["m"]}:
             raw["pictures"].setdefault(m, IS.ghosts_pictures(m, index[q]))
-    given = lambda k: os.path.join(folder, preset[k]) if preset.get(k) else None
+    given = lambda k, kinds=COD: _named(preset, k, folder, preset[k], kinds) if preset.get(k) else None
     if kind == "weapon":
         view = given("view") or (path if not re.match(r"(weapon|wm|worldmodel)_", stem) else beside(["viewmodel_" + base, "vm_" + base]))
         world = given("world") or (path if view != path else beside(["weapon_" + base, "wm_" + base, "worldmodel_" + base]))
@@ -134,7 +146,7 @@ def cod(kind, path, work, preset=None, game="auto", anims=None, sounds=None, sta
         if head:
             add("head", head)
         for g in preset.get("gear") or []:
-            add("gear", os.path.join(folder, g))
+            add("gear", _named(preset, "gear", folder, g, COD))
         stems = [stem, base]
     for d in [anims] if anims else [os.path.join(folder, "anims"), os.path.join(home, "anims"), os.path.join(os.path.dirname(home), "anims"), folder]:
         files = {}
@@ -146,7 +158,7 @@ def cod(kind, path, work, preset=None, game="auto", anims=None, sounds=None, sta
         if files:
             raw["clips"] = _cod_clips(kind, files, stems, preset, raw)
             break
-    _stats(raw, stats or given("stats_file"))
+    _stats(raw, stats or given("stats_file", None))
     if sounds:
         raw["sounds"] = {os.path.relpath(os.path.join(d, f), sounds): os.path.join(d, f) for d, _s, fs in os.walk(sounds) for f in fs if f.lower().endswith(SOUNDS)}
     _sounds(raw, folder)
@@ -161,14 +173,15 @@ def _game(path):
 
 def _cod_clips(kind, files, stems, preset, raw):
     from bw_asset_readers import read_anim
-    out = []
+    out, rest = [], {b[0]: (b[3], b[4]) for _w, p in reversed(raw["parts"]) for b in p["bones"]}
     for slot, n in {**A.choose(kind, files, stems), **{k: A.plain(v) for k, v in (preset.get("clips") or {}).items()}}.items():
         if n not in files:
             raise PortError("the preset names a clip that is not there: %s" % n)
         a = read_anim(files[n])
         raw["files"].append(("clip:" + slot, files[n]))
-        out.append({"slot": slot, "name": n, "fps": a["fps"], "source_fps": a["fps"], "frames": a["frames"], "tracks": {b.lower(): t for b, t in a["tracks"].items()}, "notes": a.get("notes") or [],
-                    "modifiers": {b.lower(): v for b, v in (a.get("modifiers") or {}).items()}, "anim_type": a.get("anim_type") or 0})
+        out.append(A.absolute({"slot": slot, "name": n, "fps": a["fps"], "source_fps": a["fps"], "frames": a["frames"], "tracks": {b.lower(): t for b, t in a["tracks"].items()}, "notes": a.get("notes") or [],
+                    "modifiers": {b.lower(): v for b, v in (a.get("modifiers") or {}).items()}, "anim_type": a.get("anim_type") or 0,
+                               "modes": {b.lower(): m for b, m in (a.get("modes") or {}).items()}}, rest, raw["flags"], raw["name"]))
     return out
 
 
@@ -183,21 +196,31 @@ def generic(kind, path, work, preset=None, game="auto", anims=None, sounds=None,
     path = os.path.abspath(path)
     preset, folder = _preset(path, preset, more), os.path.dirname(path)
     raw = _raw(kind, "generic", game if game != "auto" else preset.get("game") or "other", os.path.splitext(os.path.basename(path))[0], preset)
-    view = os.path.join(folder, preset["view"]) if preset.get("view") else path
+    view, looks = _named(preset, "view", folder, preset["view"], MODELS) if preset.get("view") else path, {}
 
     def add(part, p):
         d = M.read(p, work, log)
         raw["files"].append((part, p))
         raw["flags"] += d["flags"]
+        new = {}
         for n, m in d["materials"].items():
-            raw["pictures"].setdefault(n, A.pbr_pictures(n, m, os.path.join(work, "_slots")))
-            raw["colours"].setdefault(n, m["colour"][:3])
+            look = json.dumps({k: A.sha(v) if isinstance(v, str) and os.path.isfile(v) else v for k, v in m.items()}, sort_keys=True)
+            k, i = n, 1
+            while looks.setdefault(k, look) != look:                 # "Material" of the head is not "Material" of the body
+                i += 1
+                k = "%s_%s%s" % (n, part, "" if i == 2 else i)
+            new[n] = k
+            if k not in raw["pictures"]:
+                raw["pictures"][k] = A.pbr_pictures(k, m, os.path.join(work, "_slots"))
+                raw["colours"][k] = m["colour"][:3]
+        for q in d["meshes"]:
+            q["m"] = new.get(q["m"], q["m"])
         return d
     if kind == "weapon":
         d = add("viewmodel", view)
         raw["parts"].append(("viewmodel", {k: d[k] for k in ("bones", "meshes")}))
         if preset.get("world"):
-            w = add("worldmodel", os.path.join(folder, preset["world"]))
+            w = add("worldmodel", _named(preset, "world", folder, preset["world"], MODELS))
             raw["parts"].append(("worldmodel", {k: w[k] for k in ("bones", "meshes")}))
     else:
         d = add("body", view)
@@ -217,7 +240,7 @@ def generic(kind, path, work, preset=None, game="auto", anims=None, sounds=None,
             if sort[k]:
                 raw["parts"].append((k, M.copy_of({"bones": d["bones"], "meshes": sort[k]})))
             for f in ([preset["head"]] if k == "head" and preset.get("head") else preset.get("gear") or [] if k == "gear" else []):
-                e = add(k, os.path.join(folder, f))
+                e = add(k, _named(preset, k, folder, f, MODELS))
                 raw["parts"].append((k, {q: e[q] for q in ("bones", "meshes")}))
     clips = {}
     for c in d["clips"]:                                         # FBX has one clip per object: Slide|Slide|Fire and Bolt|Bolt|Fire are one

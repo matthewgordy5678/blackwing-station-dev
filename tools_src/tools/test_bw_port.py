@@ -296,6 +296,253 @@ class Solid(unittest.TestCase):
         self.assertLessEqual(np.linalg.norm(q - np.roll(q, 1, 1), axis=2).max(), 6 * solid.VOXEL)
 
 
+class Files(unittest.TestCase):
+    """what a result may take in, and that it can be moved"""
+    def model(self, folder, name="gun", colour=(1, 0, 0), change=None, png="skin.png"):
+        """a small gun with its picture inside the file"""
+        import base64
+        import io
+        g = samples.Gltf()
+        g.material("Material", colour, full=False)
+        n = g.node("Gun", mesh=g.mesh("Gun", *samples.boxes([((-.3, 0, -.02), (.3, .08, .02)), ((.1, -.1, -.01), (.15, 0, .01))]), 0))
+        g.node("Muzzle", n, translation=[-.3, .05, 0])
+        im = io.BytesIO()
+        g.pics.pop("Material_col.png").save(im, "PNG")
+        g.j["images"][0] = {"uri": "data:image/png;base64," + base64.b64encode(im.getvalue()).decode(), "name": "skin"}
+        if change:
+            change(g)
+        return g.write(os.path.join(ROOT, folder), name)
+
+    def mean(self, r, part):
+        from PIL import Image
+        m = r["data"]["models"][part]["materials"]
+        self.assertEqual(len(m), 1)
+        t = next(t for t in r["data"]["textures"] if t["name"] == m[0])
+        with Image.open(os.path.join(r["folder"], t["slots"]["albedo"]["path"])) as im:
+            return np.asarray(im.convert("RGB"), float).mean((0, 1))
+
+    def test_two_files_with_the_same_names_keep_their_own_pictures(self):
+        a = self.model("same/a")
+        self.model("same/b", colour=(0, 0, 1))
+        r = made("weapon", a, "same_out", preset={"name": "twins", "archetype": "ar", "world": "../b/gun.gltf"})
+        self.assertEqual((r["result"], r["problems"]), ("PASS", []))
+        v, w = self.mean(r, "viewmodel"), self.mean(r, "worldmodel")
+        self.assertTrue(v[0] > 150 > 60 > v[2] and w[2] > 150 > 60 > w[0], (v, w))
+
+    def test_two_materials_with_one_name(self):
+        def twice(g):
+            g.material("Material", (0, 1, 0), full=False)
+            g.mesh("Second", *samples.box((0, .08, -.01), (.05, .1, .01)), 1)
+            g.node("Second", 0, mesh=1)
+        d = model.read(self.model("twice", change=twice), os.path.join(ROOT, "_w"), QUIET)
+        self.assertEqual(sorted(m["m"] for m in d["meshes"]), ["Material", "Material_1"])
+        n = assets.own_names("gun", ["Mat.A", "mat_a", "x"])
+        self.assertEqual(len(set(n.values())), 3)
+
+    def test_nothing_outside_the_models_folder_is_read(self):
+        secret = os.path.join(ROOT, "secret.png")
+        __import__("PIL.Image").Image.new("RGB", (8, 8), (9, 200, 9)).save(secret)
+        for no, uri in enumerate(("../secret.png", "%2e%2e/secret.png", secret.replace(os.sep, "/"), "//127.0.0.1/x/secret.png", secret)):
+            p = self.model("out%d" % no, change=lambda g: g.j["images"].__setitem__(0, {"uri": uri}))
+            d = model.read(p, os.path.join(ROOT, "_w"), QUIET)
+            self.assertIsNone(d["materials"]["Material"]["albedo"], uri)
+            self.assertIn("picture_outside", [f["code"] for f in d["flags"]], uri)
+        p = self.model("buffer")
+        j = S.read(p)
+        shutil.copyfile(p[:-5] + ".bin", os.path.join(ROOT, "outside.bin"))
+        j["buffers"][0]["uri"] = "../outside.bin"
+        S.write(p, j)
+        with self.assertRaises(PortError):
+            model.read(p, os.path.join(ROOT, "_w"), QUIET)
+        f = os.path.join(ROOT, "mtl")
+        os.makedirs(f, exist_ok=True)
+        shutil.copyfile(secret, os.path.join(f, "in side.png"))
+        with open(os.path.join(f, "a.mtl"), "w") as h:
+            h.write("newmtl a\nmap_Kd ../secret.png\nmap_Pr -bm 1 secret.png\nnewmtl b\nmap_Kd in side.png\nmap_Pr in side.png\nPr 0.3\n")
+        with open(os.path.join(f, "a.obj"), "w") as h:
+            h.write("mtllib a.mtl\nmtllib ../mtl/../secret.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl a\nf 1 2 3\n")
+        flags = []
+        m = model._mtl(os.path.join(f, "a.obj"), flags)
+        self.assertIsNone(m["a"]["albedo"])
+        self.assertEqual((os.path.basename(m["b"]["albedo"]), os.path.basename(m["b"]["rough"]), m["b"]["roughness"]), ("in side.png", "in side.png", .3))
+        self.assertEqual(sorted(q["code"] for q in flags), ["mtl_missing", "picture_missing", "picture_outside"])
+        q = assets.pbr_pictures("b", m["b"], os.path.join(ROOT, "_slots"))["specularmap"][1]
+        with __import__("PIL.Image").Image.open(q) as im:
+            self.assertEqual(im.size, (8, 8))
+            self.assertEqual(im.getpixel((0, 0))[3], 255 - int(round(.299 * 9 + .587 * 200 + .114 * 9)))
+
+    def test_a_preset_that_came_with_the_model_stays_in_its_export(self):
+        p = self.model("came/with/it")
+        with open(os.path.join(ROOT, "loud.wav"), "wb") as f:
+            f.write(b"RIFF")
+        for q in ({"sounds": {"fire": "../../../loud.wav"}}, {"sounds": {"fire": os.path.join(ROOT, "loud.wav")}}, {"sounds": {"fire": "gun.bin"}}, {"world": "../../../same/b/gun.gltf"}):
+            S.write(p[:-5] + ".preset.json", q)
+            with self.assertRaises(PortError, msg=str(q)):
+                port.weapon(p, os.path.join(ROOT, "came_out"), log=QUIET)
+        r = port.weapon(p, os.path.join(ROOT, "came_out"), log=QUIET, preset={"archetype": "ar", "sounds": {"fire": "../../../loud.wav"}})
+        self.assertEqual(r["result"], "PASS", r["problems"])
+
+    def test_a_result_can_be_moved(self):
+        d = os.path.join(ROOT, "noise")
+        for n in ("Fire.wav", "far/fire.wav", "reload.ogg", "hum.wav"):
+            os.makedirs(os.path.dirname(os.path.join(d, n)), exist_ok=True)
+            with open(os.path.join(d, n), "wb") as f:
+                f.write(n.encode())
+        g = made("weapon", SRC["weapon"], "moved", sounds=d)
+        self.assertEqual((g["result"], g["problems"]), ("PASS", []))
+        files = [q["path"] for q in g["data"]["audio"]["fire"]["files"]]
+        self.assertEqual(sorted(f.lower() for f in files), ["sounds/fire/fire.wav", "sounds/fire/fire_2.wav"])
+        self.assertEqual(g["data"]["audio"]["reload"]["files"][0]["path"], "sounds/reload/reload.ogg")
+        to = os.path.join(ROOT, "elsewhere", "sample_blaster")
+        shutil.copytree(g["folder"], to)
+        self.assertEqual(check.sounds(to, g["data"]) + check.gltfs(to, g["data"]) + check.dds(to, g["data"]), [])
+        os.replace(os.path.join(to, files[0]), os.path.join(to, "gone.wav"))
+        self.assertEqual(len(check.sounds(to, g["data"])), 1)
+        me = [w for p in (ROOT, os.path.realpath(ROOT)) for q in (p, p.replace(os.sep, "/"), p.replace(os.sep, os.sep * 2)) for w in (q.lower().encode(), q.lower().encode("utf-16-le"))]
+        for r in (g, made("operator", SRC["operator"]), made("map", SRC["map"])):
+            for h, _d, fs in os.walk(r["folder"]):
+                for f in fs:
+                    with open(os.path.join(h, f), "rb") as x:
+                        b = x.read().lower()
+                    self.assertFalse([w for w in me if w in b], "a path of this PC in " + os.path.join(h, f))
+            self.assertFalse([q["path"] for q in r["data"]["source"]["files"] if "/" in q["path"] or os.sep in q["path"]])
+
+
+class Moves(unittest.TestCase):
+    REST = {"a": (np.array([10.0, 0, 0]), np.array([0, 0, np.sqrt(.5), np.sqrt(.5)])), "b": (np.array([0, 20.0, 0]), np.array([0, 0, 0, 1.0]))}
+
+    def go(self, tracks, **k):
+        flags = []
+        c = assets.absolute(dict({"slot": "idle", "tracks": tracks, "modifiers": {}, "anim_type": 0, "frames": 2}, **k), self.REST, flags, "t")
+        return c, {f["code"] for f in flags}
+
+    def test_keys_that_count_from_the_rest_pose(self):
+        half = (0, 0, float(np.sqrt(.5)), float(np.sqrt(.5)))
+        c, f = self.go({"a": {"loc": [(0, (1, 2, 3))], "rot": [(0, half)]}, "b": {"loc": [(0, (0, 21, 0))]}}, modes={"a": {"loc": "relative", "rot": "relative"}, "b": {"loc": "absolute"}})
+        self.assertEqual((c["tracks"]["a"]["loc"][0][1], c["tracks"]["b"]["loc"][0][1], f), ((11, 2, 3), (0, 21, 0), {"clip_relative"}))
+        np.testing.assert_allclose(c["tracks"]["a"]["rot"][0][1], (0, 0, 1, 0), atol=1e-9)
+        for k in ({"modifiers": {"a": 2}}, {"anim_type": 2}):    # a SEAnim says it for one bone, or for the file
+            c, f = self.go({"a": {"loc": [(0, (1, 2, 3))]}}, **k)
+            self.assertEqual((c["tracks"]["a"]["loc"][0][1], c["modifiers"], c["anim_type"]), ((11, 2, 3), {}, 0))
+        c, f = self.go({"a": {"loc": [(0, (1, 2, 3))]}}, modifiers={"a": 0}, anim_type=2)
+        self.assertEqual(c["tracks"]["a"]["loc"][0][1], (1, 2, 3), "the word for one bone goes before the word for the file")
+        self.assertEqual(self.go({"a": {"loc": [(0, (1, 2, 3))]}}, anim_type=1)[1], {"clip_additive"})
+
+    def test_a_file_that_says_nothing(self):
+        c, f = self.go({"a": {"loc": [(0, (.5, 0, 0)), (1, (.4, .1, 0))]}, "b": {"loc": [(0, (0, 19, 1))]}})
+        self.assertEqual((c["tracks"]["a"]["loc"][0][1], c["tracks"]["b"]["loc"][0][1], f), ((10.5, 0, 0), (0, 19, 1), {"clip_guessed"}))
+
+    def test_one_axis_only_and_bones_the_model_does_not_have(self):
+        c, f = self.go({"a": {"loc": [(0, (None, 5, None))]}, "hand": {"loc": [(0, (1, 1, 1))]}, "mixed": {"loc": [(0, (1, 1, 1))], "rot": [(0, (0, 0, 0, 1))]}},
+                       modes={"a": {"loc": "absolute"}, "hand": {"loc": "relative"}, "mixed": {"loc": "relative", "rot": "absolute"}})
+        self.assertEqual((c["tracks"]["a"]["loc"][0][1], c["modifiers"], list(c["tracks"]["mixed"])), ((10, 5, 0), {"hand": 2}, ["rot"]))
+        self.assertIn("clip_left", f)
+
+    def test_the_gltf_moves(self):
+        for kind, part in (("weapon", "viewmodel"), ("operator", "operator")):
+            r = made(kind, SRC[kind])
+            m = r["data"]["models"][part]
+            j = S.read(os.path.join(r["folder"], m["gltf"]))
+            self.assertEqual((len(j["skins"][0]["joints"]), j["asset"]["version"]), (m["bones"], "2.0"))
+            have = {s for s, c in r["data"]["animations"].items() if c["path"]}
+            self.assertEqual({a["name"] for a in j["animations"]}, have)
+            self.assertTrue(have and all("baseColorTexture" in q["pbrMetallicRoughness"] and "normalTexture" in q for q in j["materials"]))
+            for i in j["images"]:
+                self.assertTrue(os.path.isfile(os.path.join(r["folder"], os.path.dirname(m["gltf"]), i["uri"])), i)
+            self.assertEqual(check.gltfs(r["folder"], r["data"]), [])
+        j["nodes"][j["skins"][0]["joints"][5]]["translation"][0] += 1          # one bone in another place
+        to = os.path.join(ROOT, "bent")
+        shutil.copytree(r["folder"], to)
+        S.write(os.path.join(to, m["gltf"]), j)
+        self.assertTrue(check.gltfs(to, r["data"]))
+
+    def test_the_gltf_moves_like_the_seanim(self):
+        """the slide goes back in the shot as far as in the .seanim"""
+        r = made("weapon", SRC["weapon"])
+        d = model.read_gltf(os.path.join(r["folder"], r["data"]["models"]["viewmodel"]["gltf"]), "", model.MAP, pictures=False, unit_cm=1 / .0254)
+        from seanim_reader import read_keys
+        s = read_keys(os.path.join(r["folder"], r["data"]["animations"]["fire"]["path"]))
+        c = next(c for c in d["clips"] if c["name"] == "fire")
+        self.assertEqual(c["frames"], s["frames"])
+        b = next(n for n in s["tracks"] if "slide" in n)
+        way = lambda ks: max(np.linalg.norm(np.array(v) - ks[0][1]) for _f, v in ks)
+        self.assertAlmostEqual(way(c["tracks"][b]["loc"]), way(s["tracks"][b]["loc"]), 3)
+        self.assertGreater(way(c["tracks"][b]["loc"]), 1)         # 4 cm in the source, whose peak lies between two of the 30 frames
+
+
+class Review(unittest.TestCase):
+    def test_the_same_number_can_be_given_again(self):
+        for _ in range(2):
+            r = port.operator(SRC["operator"], os.path.join(ROOT, "pinned"), log=QUIET, id=800)
+            self.assertEqual(r["data"]["coop"]["id"], 800)
+        with self.assertRaises(PortError):
+            port.operator(SRC["operator"], os.path.join(ROOT, "pinned"), log=QUIET, name="other_scout", id=800)
+
+    def test_a_material_without_pictures_keeps_its_surface(self):
+        p = os.path.join(ROOT, "one.png")
+        samples.Gltf().picture("x", lambda x, y: [x, y, x])
+        __import__("PIL.Image").Image.effect_noise((64, 64), 40).convert("RGB").save(p)
+        refs, rows = assets.textures("t", {"cloth_a", "metal_a", "metal_b"}, {m: {"colormap": (m, p, "ok")} for m in ("cloth_a", "metal_a", "metal_b")}, {}, os.path.join(ROOT, "surf", "textures"), [], log=QUIET)
+        self.assertEqual({r["source"]: r["surface"] for r in rows}, {"cloth_a": "fabric", "metal_a": "hard", "metal_b": "hard"})
+        self.assertNotEqual(refs["t_cloth_a"]["roughness"], refs["t_metal_a"]["roughness"])
+        self.assertEqual(refs["t_metal_a"]["roughness"], refs["t_metal_b"]["roughness"])
+
+    def test_up_given_by_hand_turns_shapes_and_places(self):
+        f = os.path.join(ROOT, "zup")
+        os.makedirs(f, exist_ok=True)
+        p = os.path.join(f, "hall.obj")
+        with open(p, "w") as h:
+            h.write("# z-up\no floor\n" + "".join("v %d %d %d\n" % v for v in ((0, 0, 0), (100, 0, 0), (100, 0, 60), (0, 0, 60), (0, 20, 0))) + "f 1 2 3\nf 1 3 4\nf 1 2 5\n")
+        self.assertEqual(IS.obj_up(p), "z")
+        S.write(p[:-4] + ".entities.json", {"entities": [{"type": "player_spawn", "position": [50, 0, 30]}]})
+        import mp_to_zm as Z
+        for up, size, words in (("y", (100, 60, 20), "Y up -> Z up"), ("auto", (100, 20, 60), "as in the source"), ("z", (100, 20, 60), "as in the source")):
+            raw = {"files": [], "flags": [], "name": "hall"}
+            to = os.path.join(f, up, "source", "maps")
+            g = maps.generic(p, "zm_hall", to, raw, os.path.join(f, "w"), units="m", up=up, log=QUIET)
+            v = np.concatenate([np.asarray(m.v, float) for m in Z.glb_meshes(g)])
+            np.testing.assert_allclose(np.ptp(v, axis=0) / 39.3701, size, atol=.01, err_msg=up)
+            at = np.array(next(e for e in maps._entities(g[:-4] + ".map_ents") if "origin" in e)["origin"].split(), float)
+            self.assertTrue((at >= v.min(0) - 1).all() and (at <= v.max(0) + 1).all(), "the place lies in the map: " + up)
+            self.assertEqual(raw["turned"], words)
+
+    def test_a_map_is_no_zombies_map_because_of_its_name(self):
+        q = os.path.join(ROOT, "out", "_work", "zm_sample_lanes", "source", "maps", "zm_sample_lanes")
+        made("map", SRC["map"])
+        if not os.path.isfile(q + ".glb"):
+            q = next(os.path.join(d, f[:-4]) for d, _s, fs in os.walk(os.path.join(ROOT, "out", "_work")) for f in fs if f.endswith(".glb") and os.path.basename(d) == "maps" and "source" in d)
+        for name, sub in (("sp_test", "export/maps"), ("arena", "export2/maps")):
+            to = os.path.join(ROOT, sub, name)
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            for e in (".glb", ".map_ents"):
+                shutil.copyfile(q + e, to + e)
+            secret = os.path.join(ROOT, "secret2.png")
+            __import__("PIL.Image").Image.new("RGB", (8, 8), (9, 200, 9)).save(secret)
+            d = S.read(q + ".materials.json")
+            rows = [{"name": r["name"], "alpha": "opaque", "albedo": {"path": secret if i == 0 else "../../secret2.png"}} for i, r in enumerate(d["materials"])]
+            S.write(to + ".materials.json", {"game": "iw6" if name == "arena" else "bo3", "materials": rows})
+            r = maps.port(to + ".glb", os.path.join(ROOT, "named"), log=QUIET)
+            self.assertEqual((r["result"], r["problems"]), ("PASS", []), name)
+            self.assertTrue(r["data"]["scaffold"]["added"])
+            self.assertIn("picture_outside", codes(r))
+            self.assertEqual({t["state"] for t in r["data"]["textures"] if not t["source"].startswith("bw_")}, {"placeholder"})
+
+    def test_the_finished_map_can_be_read_again(self):
+        import mp_to_zm as Z
+        r = made("map", SRC["map"])
+        g = os.path.join(r["folder"], r["data"]["geometry"]["converter"])
+        for e in (".glb", ".materials.json", ".map_ents"):
+            self.assertTrue(os.path.isfile(g[:-4] + e), e)
+        self.assertTrue(maps._has_zombies(g[:-4] + ".map_ents"))
+        doc, _b = Z.read_glb(g)
+        for i in doc["images"]:
+            self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(g), i["uri"])), i)
+        flags = []
+        pics, _c, _h = maps.pictures(g, [r["folder"]], flags)
+        self.assertEqual(flags, [])
+        self.assertTrue(any(p.get("colormap", (0, 0, ""))[2] == "ok" for p in pics.values()))
+
+
 class Window(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

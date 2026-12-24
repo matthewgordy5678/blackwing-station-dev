@@ -15,7 +15,7 @@ import handoff_standard as HS
 import import_sources as IS
 from asset_hub_core import TARGETS
 
-from . import assets as A, schema as S
+from . import PortError, assets as A, model as M, schema as S
 
 LIMIT = TARGETS["bo7"]
 HAND = 6                                                         # inches from the weapon bone to the nearest skin
@@ -152,6 +152,34 @@ def clips(home, man):
     return bad
 
 
+def sounds(home, man):
+    return ["sound %s: %s is not the file of the manifest" % (e, q["path"]) for e, a in man["audio"].items() for q in a["files"]
+            if os.path.isabs(q["path"]) or not os.path.isfile(os.path.join(home, q["path"])) or A.sha(os.path.join(home, q["path"])) != q["sha256"]]
+
+
+def gltfs(home, man):
+    """the glTF files are read as any other program would: the same corners, bones and clips as the CAST"""
+    bad = []
+    for w, m in man["models"].items():
+        if not m["present"]:
+            continue
+        try:
+            d = M.read_gltf(os.path.join(home, m["gltf"]), "", M.MAP, pictures=False, unit_cm=1 / .0254)
+            bones, meshes = RIG.read_model(os.path.join(home, m["cast"]))
+            at = {b[0]: b[2] for b in d["bones"]}
+            if set(at) != {b[0] for b in bones} or len(d["bones"]) != len(bones) or max(np.abs(at[b[0]] - b[2]).max() for b in bones) > .01:
+                raise ValueError("other bones than the CAST")
+            a, b = (np.concatenate([q["vp"] for q in x]) for x in (d["meshes"], meshes))
+            if a.shape != b.shape or np.abs(a - b).max() > .01:
+                raise ValueError("other corners than the CAST")
+            here = {s for s, c in man["animations"].items() if c["path"]} if w in ("operator", "viewmodel") else set()
+            if not {c["name"] for c in d["clips"]} <= here:
+                raise ValueError("other clips than the manifest")
+        except (OSError, ValueError, KeyError, IndexError, PortError) as e:
+            bad.append("glTF %s: %s: %s" % (w, type(e).__name__, str(e)[:160]))
+    return bad
+
+
 def bundle(home, man):
     """the project's hand-off folder (handoff_standard) around a weapon or an operator"""
     rooms, models = [], []
@@ -204,7 +232,7 @@ def run(home, man, log=print, counts=None):
         finish_bundle(home, man, counts)
     else:
         rows = rigs(home, man)
-        bad += ["%s: %s" % (r["model"], i) for r in rows for i in r["issues"]] + clips(home, man)
+        bad += ["%s: %s" % (r["model"], i) for r in rows for i in r["issues"]] + clips(home, man) + gltfs(home, man) + (sounds(home, man) if man["kind"] == "weapon" else [])
         if man["kind"] == "operator":
             bad += coop(root, man)
         S.write(os.path.join(home, "rig-results.json"), {"scope": "bw_port: %s of %s, offline files only" % (man["kind"], man["source"]["game"]), "live_verified": False, "checked": len(rows), "clean": sum(not r["issues"] for r in rows),

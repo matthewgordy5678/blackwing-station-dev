@@ -19,6 +19,8 @@ def once(text,old,new):
     return text.replace(old,new)
 
 def manifest(menu,lua):
+    if "O.ownModel = function" in lua:
+        raise ValueError("since 2026-12-22 every pack says itself which heroes it holds: use bw_my_operator.py and tools/tests/test_bw_my_operator.py")
     mods=menu.parent
     enabled=read(mods.parent/'mods.json')['enabled']
     picks={int(i):m for i,m in re.findall(r'(?m)^\s*\[(\d+)\]\s*=\s*"(bw_ch_\w+)"',lua)}

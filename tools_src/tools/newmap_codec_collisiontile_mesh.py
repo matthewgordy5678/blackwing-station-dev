@@ -57,7 +57,7 @@ MESH FILE LAYOUT (offsets are relative to the DATA payload start "D"; arrays use
                that visits every node once and every primitive once (unique on 9,380 / 9,380 sections)  INFERRED rule
     primitives 4 u8 vertex indices; c == d is a triangle; a quad splits as (a,b,c) + (a,c,d)   INFERRED split
     vertices   u16 x,y,z: metres = (origin + q) / 512; float-vertex section: 3 f32 (1 section in 9,380)  PROVEN
-               the very last section of a file carries 2 extra zero bytes after its vertices   PROVEN
+               the very last section of a file carries 2 extra zero bytes after its u16 vertices (none after f32)   PROVEN
     flags      2 bits per primitive (bit 0 = triangle 0, bit 1 = triangle 1), unused high bits zero;
                bit 1 is never set for a triangle primitive                          PROVEN layout, meaning UNKNOWN
 
@@ -97,6 +97,19 @@ PAGE = 1024
 FLOAT_ORIGIN = 0x7FFFFFFF
 BIG = struct.unpack('<f', struct.pack('<I', 0x7F7FFFEE))[0]
 HEADER = 0x80
+_DONOR = None
+
+
+def _donor():
+    """The stock Havok 20240200 reflection donor (same file the table codec uses). Cached."""
+    global _DONOR
+    if _DONOR is None:
+        import json
+        import os
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bo7_havok_reflection_20240200.json')
+        with open(path, encoding='utf-8') as f:
+            _DONOR = json.load(f)
+    return _DONOR
 
 FIELDS = (
     ('root.shape_type', PROVEN, 'u16 0x0207 at +0x18'),
@@ -272,7 +285,7 @@ def decode_mesh(h, strict=True, tile=None):
         (a0, n0), (a1, n1), (a2, n2), (a3, n3) = arrays[s]
         floats = sec['origin'] == [FLOAT_ORIGIN] * 3
         stride = 12 if floats else 6
-        tail = 2 if s == last else 0
+        tail = 2 if s == last and not floats else 0          # float vertices are 4-aligned already (small tiles of the BO7 MP maps)
         need(n2 % stride == tail % stride and (n2 - tail) % stride == 0 and n2 > tail, 'section %d: vertex bytes %d' % (s, n2))
         if tail:
             need(b[a2 + n2 - tail:a2 + n2] == bytes(tail), 'last section: the 2 tail bytes are not zero')
@@ -374,7 +387,7 @@ def rebuild_mesh(m):
                            [l['min'][2] for l in L] + [l['max'][2] for l in L] + [l['child'] for l in L])
         prims = bytes(x for p in sec['primitives'] for x in p)
         fmt = '<3f' if sec['vertex_format'] == 'f32' else '<3H'
-        verts = b''.join(struct.pack(fmt, *v) for v in sec['vertices']) + (bytes(2) if s == n - 1 else b'')
+        verts = b''.join(struct.pack(fmt, *v) for v in sec['vertices']) + (bytes(2) if s == n - 1 and sec['vertex_format'] != 'f32' else b'')
         bits = sum(f << (2 * i) for i, f in enumerate(sec['triangle_flags']))
         flags = bits.to_bytes((2 * len(sec['primitives']) + 7) // 8, 'little')
         blobs.append((nodes, prims, verts, flags))
@@ -417,26 +430,42 @@ def decode_tile(t, strict=True):
     need(p08 in (0, HERE) and p28 in (0, HERE) and p30 in (0, HERE), 'header pointers are not 0 / follows-here')
     need(tile == tile2 and tile < WIDE * WIDE and rowcol == (tile // WIDE) << 8 | tile % WIDE, 'tile index fields disagree')
     need((cx, cy) == (((tile % WIDE) - WIDE // 2) * TILE + TILE / 2, ((tile // WIDE) - WIDE // 2) * TILE + TILE / 2), 'tile centre disagrees with the tile index')
-    need(p28 == HERE and mesh_size > 0, 'this tile has no compressed mesh (use bo7_collision_boxes.py for box tiles)')
+    need((mesh_size > 0) == (p28 == HERE), 'mesh pointer and size disagree')
     need((comp_size > 0) == (p30 == HERE), 'compound pointer and size disagree')
     mesh_at = len(t) - comp_size - mesh_size
     need(mesh_at >= HEADER and (mesh_at > HEADER) == (p08 == HERE), 'wrapper block pointer and mesh position disagree')
-    mesh = decode_mesh(t[mesh_at:mesh_at + mesh_size], strict, tile)
+    mesh = decode_mesh(t[mesh_at:mesh_at + mesh_size], strict, tile) if mesh_size else None
     comp = t[mesh_at + mesh_size:]
+    compound = None
     if comp:
         need(comp[4:8] == b'TAG0' and struct.unpack('>I', comp[:4])[0] == len(comp), 'the compound part is not one Havok file')
         need(struct.unpack_from('<H', comp, 0x38)[0] == 0x209, 'the part after the mesh is not a compound (0x209)')
+        # 2026-12-18 subq_savant: the compound is an SDKV+DATA tagfile like the root; decode it with
+        # the project's donor reflection (bo7_havok_reflection_20240200.json, same route as the
+        # collisiontile root test). A compound that cannot be parsed stays as raw hex (fail-closed).
+        try:
+            import bo7_havok_tag0 as HK
+            compound = HK.parse_external(comp, _donor())
+        except Exception:  # noqa: BLE001 - unreadable compound is kept raw, never guessed
+            compound = None
     return {'format': 'bo7_collisiontile_mesh_tile', 'name_hash': name, 'content_hash_a': ha, 'content_hash_b': hb, 'build_hash': build,
             'tile': tile, 'order_in_map': order, 'mesh': mesh,
-            'wrapper_block_unknown_hex': t[HEADER:mesh_at].hex(), 'compound_unknown_hex': comp.hex()}
+            'wrapper_block_unknown_hex': t[HEADER:mesh_at].hex(),
+            **({'compound': compound} if compound is not None else {'compound_unknown_hex': comp.hex()})}
 
 
 def rebuild_tile(d):
     need(d.get('format') == 'bo7_collisiontile_mesh_tile', 'not a decode_tile() dict')
-    mesh, pre, comp = rebuild_mesh(d['mesh']), bytes.fromhex(d['wrapper_block_unknown_hex']), bytes.fromhex(d['compound_unknown_hex'])
+    mesh = rebuild_mesh(d['mesh']) if d.get('mesh') else b''
+    pre = bytes.fromhex(d['wrapper_block_unknown_hex'])
+    if d.get('compound') is not None:
+        import bo7_havok_tag0 as HK
+        comp = HK.build_external(d['compound'], _donor())
+    else:
+        comp = bytes.fromhex(d['compound_unknown_hex'])
     tile = d['tile']
     head = struct.pack('<QQQQQQQII2fIIII', d['name_hash'], HERE if pre else 0, d['content_hash_a'], d['content_hash_b'], d['build_hash'],
-                       HERE, HERE if comp else 0, tile, tile, ((tile % WIDE) - WIDE // 2) * TILE + TILE / 2, ((tile // WIDE) - WIDE // 2) * TILE + TILE / 2,
+                       HERE if mesh else 0, HERE if comp else 0, tile, tile, ((tile % WIDE) - WIDE // 2) * TILE + TILE / 2, ((tile // WIDE) - WIDE // 2) * TILE + TILE / 2,
                        0, len(mesh), len(comp), d['order_in_map'])
     head += bytes(0x78 - len(head)) + struct.pack('<II', (tile // WIDE) << 8 | tile % WIDE, 0)
     return head + pre + mesh + comp
