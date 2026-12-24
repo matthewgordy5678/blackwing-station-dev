@@ -118,7 +118,8 @@ def _new_part(E, name, M, old):
     """the script text of a new map with the next free number, fitted to the installed engine"""
     i = max(gsc.maps_in(old).values(), default=-1) + 1
     arity = len(gsc.functions(old)['bw_kib_wallfrag']['params'])
-    return gate.open_starts(E, gsc.map_text(name, i, V.read(M['data']), M['recipe'], M['coll_folder'], M['cells'], arity, E.tools))[0]
+    part = gate.open_starts(E, gsc.map_text(name, i, V.read(M['data']), M['recipe'], M['coll_folder'], M['cells'], arity, E.tools))[0]
+    return gate.firm_starts(E, part, os.path.join(M['collision'], 'mod.ff'))[0]
 
 
 def packs_in_kronos(E, name):
@@ -222,7 +223,7 @@ def _run(R, confirm, rebuild):
             M = C.result(E, name, R.work)
             old = gsc.remove(S['live'], name) if S['ours'] else S['live']
             part = _new_part(E, name, M, old)
-            early = gate.frame(part, M['at']) + gate.stands(E, part, os.path.join(M['collision'], 'mod.ff'), .98)[0] + gate.walk(E, part, gsc.has_wide(gsc.wide_doors(old)))[0] + gate.lines(old, part)
+            early = gate.frame(part, M['at']) + gate.stands(E, part, os.path.join(M['collision'], 'mod.ff'), .98)[0] + gate.starts(E, part, os.path.join(M['collision'], 'mod.ff')) + gate.walk(E, part, gsc.has_wide(gsc.wide_doors(old)))[0] + gate.lines(old, part)
             bad = [q['text'] for q in early if q['must'] and not q['ok']]
             if bad:
                 R.add([q for q in early if not q['ok']])
@@ -343,7 +344,7 @@ def _run(R, confirm, rebuild):
             ok &= R.add(rows + gate.names(E, S['dirs']))
             ok &= R.add(gate.frame(S['part'], M['at']))
             rows, F['floor'] = gate.stands(E, S['part'], os.path.join(M['collision'], 'mod.ff'), .98)
-            ok &= R.add(rows)
+            ok &= R.add(rows + gate.starts(E, S['part'], os.path.join(M['collision'], 'mod.ff')))
             rows, F['gaps'] = gate.falls(E, os.path.join(M['collision'], 'mod.ff'), V.jread(C.own(R.work, name, 'solid.json')), M['at'], M['recipe'])
             ok &= R.add(rows)
             rows, F['walk'] = gate.walk(E, S['part'], gsc.has_wide(S['new']))

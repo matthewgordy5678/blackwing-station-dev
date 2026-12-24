@@ -11,7 +11,11 @@ OWN = os.environ.get('BW_OWN', os.path.join(ZONES, '_own'))
 NAMES = ['zm_factory', 'zm_harvest_feast', 'zm_prototype', 'zm_theater']
 # 12-07 (Claude 4, overlay g4 fix): GEN-DRIFT-142 v3.1 + extras_112 + 142a engine = 1f0c9ac5 (= Claude 2 / Claude 4 scratch regen).
 # History: 45e18cf8 (G4-REGEN-086), 282180b9 before the 083 prices. Update WANT with every generator/overlay change.
-WANT = '1f0c9ac5f0c073b2d26c73646a957531f09975ec025596cde9ec4d58d7ce156c'
+# 12-22: power doors carry their price and power flag now (were 0); overlays refitted, backup D:/zm_bo7_backups/overlay_rebase_1222.
+# 12-22 round 5: the way search starts at the nearest open point (engine.gsc bw_a_bfs), nothing else differs
+# 12-24 (claude_2): even zombie mover + quick path search in engine.gsc. The value before (3135e12a) was out of date already: the unchanged tools gave bb928867
+# 12-24 (claude_2), after the review: no old ways after a jump to another part, no straight line over a gap (bw_a_str); before: 413b6346
+WANT = '2bcdf006bfce566158986a38f14ca30c7ff272f1ea0ba446dcf972fefe1ace26'
 
 
 def maps():

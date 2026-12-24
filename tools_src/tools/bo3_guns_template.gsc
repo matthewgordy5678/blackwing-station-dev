@@ -441,20 +441,24 @@ bw_rg_air(from, ang)
 // how far the eye of the player is ahead of what the server knows (dvar bw_rg_lead = seconds, 0 = off)
 bw_rg_lead()
 {
-    return self getvelocity() * getdvarfloat("bw_rg_lead", 0.105);
+    return self getvelocity() * getdvarfloat("bw_rg_lead", 0.065);
 }
 
 // where the muzzle is now
 bw_rg_muz()
 {
     self.bw_rg_mv = strtok(level.bw_rg_vw[self.bw_rg_no], " ");
+    if (isdefined(self.bw_r5_t) && isdefined(self.bw_rg_x))
+    {
+        return self.bw_rg_x.origin + anglestoforward(self.bw_rg_x.angles) * int(self.bw_rg_row[7]);
+    }
     if (!modelexists("bw_v_" + level.bw_rg_key[self.bw_rg_no]) || getdvarint("bw_rg_hands", 1) != 1)
     {
         return self.bw_rg_e + self bw_rg_lead() + self.bw_rg_ff * (getdvarfloat("bw_rg_fwd", 14) + self.bw_rg_bk * 0.4 + int(self.bw_rg_row[7]))
             + self.bw_rg_rr * getdvarfloat("bw_rg_right", 6) * (1 - self.bw_rg_ad)
             - self.bw_rg_uu * (getdvarfloat("bw_rg_low", 8) * (1 - self.bw_rg_ad) + self.bw_rg_ad);
     }
-    return self.bw_rg_e + self bw_rg_lead() + self.bw_rg_ff * (int(self.bw_rg_mv[3]) + self.bw_rg_fs) + self.bw_rg_rr * (int(self.bw_rg_mv[4]) - self.bw_rg_al) + self.bw_rg_uu * (self.bw_rg_au - int(self.bw_rg_mv[5]));
+    return self.bw_rg_e + self bw_rg_lead() + self.bw_rg_ff * (int(self.bw_rg_mv[3]) + self.bw_rg_fs) + self.bw_rg_rr * (int(self.bw_rg_mv[4]) - self.bw_rg_al - int(self.bw_rg_mv[3]) * self.bw_r4_yq * 0.0175) + self.bw_rg_uu * (self.bw_rg_au - int(self.bw_rg_mv[5]) - int(self.bw_rg_mv[3]) * self.bw_r4_nq * 0.0175);
 }
 
 // the upgrade of the gun added last: name, "clip reserve damage*10 p" (p = BO3 upgrades it, - = it does not)
@@ -535,6 +539,186 @@ bw_rg_bursts()
     level.bw_rg_hip["raygun2"] = "-46 0 -16 -113";
     level.bw_rg_hip["shrinkray"] = "-46 0 -16 -162";
     level.bw_rg_hip["idg"] = "-46 0 -16 -107";
+    // 12-24 where the gun stands, 1/10 inch and 1/10 degree, for a field of view of 80, 100 and 120: forward left up, turn left, nose down, forward while aiming
+    level.bw_rg_hop = [];
+    level.bw_rg_hop["ak74u"] = "-32 -1 -18 7 -13 -92 -57 -1 -15 -5 15 -92 -68 -12 -20 -6 38 -92";
+    level.bw_rg_hop["an94"] = "-36 0 -17 9 -10 -86 -54 -3 -17 -8 12 -86 -60 -19 -25 -15 28 -86";
+    level.bw_rg_hop["argus"] = "-35 -1 -18 6 -12 -64 -54 -2 -15 -7 16 -64 -60 -13 -21 -10 38 -64";
+    level.bw_rg_hop["arm"] = "-33 1 -15 4 -5 -52 -58 -2 -18 -4 6 -52 -71 -13 -29 -7 14 -52";
+    level.bw_rg_hop["axe"] = "-17 1 -18 -4 -5 -17 -76 -2 -15 6 4 -76 -117 -14 -14 31 12 -117";
+    level.bw_rg_hop["banshii"] = "-27 -1 -18 2 -7 -68 -64 1 -14 -4 11 -68 -86 -1 -12 -5 32 -68";
+    level.bw_rg_hop["blackcell"] = "-29 -2 -18 9 -9 -210 -59 -3 -16 -11 12 -203 -73 -19 -21 -24 31 -163";
+    level.bw_rg_hop["bow_base"] = "-22 -3 -19 6 -10 -22 -74 4 -6 -15 22 -74 -95 16 11 -41 76 -95";
+    level.bw_rg_hop["bow_demon"] = "-22 -3 -19 6 -10 -22 -74 4 -6 -15 22 -74 -95 16 11 -41 76 -95";
+    level.bw_rg_hop["bow_rune"] = "-18 -3 -21 7 -12 -18 -72 5 -6 -15 21 -72 -93 17 11 -43 77 -93";
+    level.bw_rg_hop["bow_storm"] = "-18 -3 -21 7 -12 -18 -72 6 -7 -16 20 -72 -93 19 10 -47 75 -93";
+    level.bw_rg_hop["bow_wolf"] = "-21 -3 -20 7 -10 -21 -73 6 -6 -17 21 -73 -94 19 10 -49 75 -94";
+    level.bw_rg_hop["bowie"] = "-46 0 -16 0 0 -46 -46 0 -16 0 0 -46 -46 0 -16 0 0 -46";
+    level.bw_rg_hop["brecci"] = "-40 -1 -19 8 -19 -88 -54 -2 -15 -4 18 -88 -58 -15 -20 -3 50 -88";
+    level.bw_rg_hop["brm"] = "-38 -1 -18 9 -15 -64 -52 -1 -15 -9 18 -64 -56 -13 -20 -17 46 -64";
+    level.bw_rg_hop["chinalake"] = "-35 0 -18 6 -14 -126 -54 -3 -16 -4 18 -126 -58 -20 -27 0 43 -126";
+    level.bw_rg_hop["crossbow"] = "-27 -2 -18 10 -9 -90 -62 0 -16 -11 11 -90 -76 -10 -23 -25 28 -90";
+    level.bw_rg_hop["dg2"] = "-33 -1 -18 8 -10 -79 -55 -3 -16 -8 14 -79 -63 -20 -23 -13 35 -79";
+    level.bw_rg_hop["dingo"] = "-35 0 -18 7 -13 -82 -55 -1 -15 -7 17 -82 -62 -11 -20 -11 42 -82";
+    level.bw_rg_hop["drakon"] = "-36 0 -18 7 -13 -104 -53 -2 -16 -6 16 -104 -57 -17 -27 -6 36 -104";
+    level.bw_rg_hop["dredge"] = "-36 -1 -18 8 -14 -83 -53 -2 -15 -8 18 -83 -59 -12 -18 -14 46 -83";
+    level.bw_rg_hop["famas"] = "-35 -1 -18 8 -13 -100 -54 -1 -15 -8 16 -100 -60 -12 -22 -14 38 -100";
+    level.bw_rg_hop["flamer"] = "-39 -1 -19 7 -18 -89 -53 -1 -15 -5 19 -89 -51 -14 -26 -4 46 -89";
+    level.bw_rg_hop["food_churner"] = "22 -1 -1 3 -8 0 -22 1 2 -3 10 0 -52 1 3 -7 29 0";
+    level.bw_rg_hop["food_corncob"] = "13 -1 -3 6 -18 0 -11 0 2 -4 22 0 -16 -5 -3 -3 63 0";
+    level.bw_rg_hop["food_cranberry"] = "14 -1 -2 7 -12 0 -16 0 0 -4 8 0 -29 -5 -4 -10 27 0";
+    level.bw_rg_hop["food_drumstick"] = "17 0 1 2 -4 0 -16 -1 -2 -3 5 0 -34 -5 -10 -7 13 0";
+    level.bw_rg_hop["food_pie"] = "22 -2 -2 3 -5 0 -15 0 1 -9 14 0 -34 -2 0 -16 39 0";
+    level.bw_rg_hop["galil"] = "-35 -2 -19 8 -16 -94 -53 -4 -16 -2 19 -94 -60 -19 -21 0 49 -89";
+    level.bw_rg_hop["garand"] = "-37 0 -17 7 -12 -109 -54 -3 -16 -7 12 -109 -60 -18 -25 -9 30 -101";
+    level.bw_rg_hop["gorgon"] = "-40 -1 -18 10 -16 -100 -50 -4 -18 -6 15 -100 -49 -22 -30 -7 37 -100";
+    level.bw_rg_hop["haymaker"] = "-33 -1 -17 7 -10 -65 -56 -2 -16 -7 12 -65 -63 -15 -25 -11 28 -65";
+    level.bw_rg_hop["hero_bowlauncher"] = "27 -1 -5 3 -14 0 -23 2 7 -8 22 0 -44 10 19 -31 79 0";
+    level.bw_rg_hop["hero_chemicalgelgun"] = "12 0 -1 6 -13 0 -10 -1 1 -6 15 0 -20 -7 -3 -14 39 0";
+    level.bw_rg_hop["hero_lightninggun"] = "8 0 0 8 -12 0 -5 -2 -1 -10 16 0 -6 -16 -12 -17 34 0";
+    level.bw_rg_hop["hvk30"] = "-36 -1 -19 8 -15 -105 -56 0 -14 -7 16 -105 -62 -7 -17 -14 43 -95";
+    level.bw_rg_hop["icr1"] = "-35 -1 -18 7 -14 -89 -55 -1 -14 -7 17 -89 -62 -10 -18 -11 43 -89";
+    level.bw_rg_hop["idg"] = "-30 -2 -18 14 -10 -107 -59 -2 -16 -16 11 -107 -67 -25 -26 -39 29 -107";
+    level.bw_rg_hop["infinite"] = "-38 -1 -18 9 -15 -58 -53 -1 -15 -9 18 -58 -58 -9 -18 -19 46 -46";
+    level.bw_rg_hop["kard"] = "18 0 -1 0 -6 0 -18 0 0 1 7 0 -42 -3 0 8 23 0";
+    level.bw_rg_hop["katana"] = "-20 -2 -14 9 5 -20 -70 1 -21 -9 -8 -70 -100 -8 -38 -17 -34 -100";
+    level.bw_rg_hop["kn44"] = "-36 -1 -19 8 -15 -79 -54 -2 -14 -5 18 -79 -61 -13 -18 -6 48 -79";
+    level.bw_rg_hop["knife_loadout"] = "29 0 -1 0 -4 0 -28 0 1 1 5 0 -68 -2 3 6 16 0";
+    level.bw_rg_hop["krm262"] = "-37 0 -18 7 -14 -84 -52 -2 -15 -6 18 -84 -56 -16 -22 -7 43 -74";
+    level.bw_rg_hop["kuda"] = "-37 -1 -18 9 -14 -76 -50 -4 -17 -8 18 -76 -52 -20 -27 -12 40 -61";
+    level.bw_rg_hop["launcher_standard_df"] = "8 -2 -1 16 -15 0 -6 3 2 -36 21 0 -10 0 3 -93 65 0";
+    level.bw_rg_hop["lcar9"] = "-28 0 -17 3 -6 -38 -63 0 -15 -3 8 -80 -86 -3 -16 -4 24 -103";
+    level.bw_rg_hop["locus"] = "-32 0 -17 7 -10 -86 -57 -3 -16 -7 12 -86 -68 -19 -24 -12 29 -86";
+    level.bw_rg_hop["m14"] = "-38 0 -18 8 -16 -62 -54 -3 -16 -5 16 -62 -57 -20 -26 -4 40 -40";
+    level.bw_rg_hop["m16"] = "-36 -1 -18 8 -14 -109 -53 -2 -16 -7 17 -109 -57 -16 -23 -9 41 -102";
+    level.bw_rg_hop["m1911"] = "-32 1 -15 2 -5 -78 -59 -3 -18 -1 6 -100 -75 -14 -29 0 17 -108";
+    level.bw_rg_hop["m8a7"] = "-36 -1 -18 8 -12 -69 -54 -1 -15 -10 17 -69 -61 -13 -18 -18 42 -69";
+    level.bw_rg_hop["manowar"] = "-36 -1 -18 8 -14 -79 -54 -2 -15 -8 18 -79 -59 -15 -21 -12 44 -79";
+    level.bw_rg_hop["marshal"] = "-33 0 -16 7 -7 -68 -59 -1 -16 -8 9 -91 -74 -6 -22 -19 25 -91";
+    level.bw_rg_hop["mc96"] = "-31 1 -16 5 -4 -17 -60 -2 -18 -5 5 -32 -75 -14 -28 -12 12 -32";
+    level.bw_rg_hop["melee_bowie"] = "29 0 -1 0 -4 0 -28 0 1 1 6 0 -69 -3 3 6 16 0";
+    level.bw_rg_hop["melee_butterfly"] = "29 0 -1 -1 -3 0 -28 -1 1 2 3 0 -69 -3 1 8 10 0";
+    level.bw_rg_hop["melee_chainsaw"] = "28 1 -1 -2 -4 0 -27 -2 0 5 5 0 -65 -14 0 24 14 0";
+    level.bw_rg_hop["melee_crowbar"] = "32 0 -1 -4 -4 0 -31 -1 2 7 6 0 -74 -5 4 23 17 0";
+    level.bw_rg_hop["melee_shockbaton"] = "30 0 1 2 3 0 -30 0 -2 -3 -5 0 -72 -2 -7 -8 -21 0";
+    level.bw_rg_hop["melee_shovel"] = "33 -1 0 3 3 0 -32 1 -2 -4 -6 0 -79 2 -6 -13 -21 0";
+    level.bw_rg_hop["mg08"] = "-38 1 -19 14 -16 -61 -64 7 -12 -15 18 -61 -72 5 -11 -48 54 -61";
+    level.bw_rg_hop["micromissile_launcher"] = "8 0 -1 8 -14 0 -8 -1 0 -8 17 0 -12 -13 -9 -14 40 0";
+    level.bw_rg_hop["mirg"] = "-33 -1 -18 11 -12 -111 -57 -2 -16 -10 14 -111 -64 -20 -23 -19 34 -111";
+    level.bw_rg_hop["mosin"] = "-42 1 -17 9 -14 -132 -50 -6 -18 -7 15 -132 -51 -30 -30 -11 34 -127";
+    level.bw_rg_hop["mp40"] = "-36 -1 -18 5 -12 -75 -49 -5 -17 -8 20 -75 -50 -22 -28 -8 42 -75";
+    level.bw_rg_hop["mp400"] = "-38 0 -18 6 -12 -75 -51 -4 -16 -8 19 -75 -54 -22 -24 -7 42 -75";
+    level.bw_rg_hop["mr6"] = "-31 1 -15 2 -5 -68 -60 -3 -18 -2 6 -91 -76 -13 -29 -2 15 -91";
+    level.bw_rg_hop["msmc"] = "-35 -2 -18 10 -13 -84 -52 -4 -17 -7 15 -84 -57 -20 -24 -12 38 -84";
+    level.bw_rg_hop["nailgun"] = "-29 0 -19 6 -14 -130 -58 -3 -16 -5 17 -130 -67 -21 -28 -5 42 -130";
+    level.bw_rg_hop["olympia"] = "-35 -1 -19 7 -17 -120 -58 -1 -15 -5 15 -100 -66 -15 -20 -3 43 -95";
+    level.bw_rg_hop["peacekeeper"] = "-36 0 -18 7 -15 -75 -53 -2 -15 -6 18 -75 -58 -14 -20 -7 46 -75";
+    level.bw_rg_hop["pharo"] = "-37 0 -18 8 -14 -128 -53 -3 -17 -6 15 -94 -55 -19 -28 -8 37 -86";
+    level.bw_rg_hop["ppsh"] = "-33 -1 -18 6 -11 -94 -57 -1 -15 -6 14 -94 -66 -11 -18 -6 36 -94";
+    level.bw_rg_hop["pulse"] = "-35 1 -17 8 -11 -115 -55 -4 -18 -8 12 -115 -58 -27 -33 -13 27 -115";
+    level.bw_rg_hop["quad"] = "-39 0 -18 9 -17 -108 -51 -3 -16 -7 18 -108 -51 -22 -28 -9 43 -108";
+    level.bw_rg_hop["quickscope"] = "-46 2 -17 10 -20 -132 -55 -5 -18 -4 11 -132 -54 -27 -31 -5 33 -132";
+    level.bw_rg_hop["raygun"] = "47 0 -8 3 -3 25 5 0 -8 -4 4 25 -23 -2 -9 -10 14 25";
+    level.bw_rg_hop["raygun2"] = "-27 -1 -17 6 -7 -113 -64 -1 -16 -6 8 -113 -83 -11 -22 -11 23 -113";
+    level.bw_rg_hop["raygun3"] = "-29 2 -15 6 -2 -46 -62 -5 -19 -7 3 -46 -80 -26 -29 -14 8 -46";
+    level.bw_rg_hop["razorback"] = "-36 0 -17 10 -13 -134 -55 -2 -17 -9 13 -134 -58 -20 -32 -16 30 -134";
+    level.bw_rg_hop["reaper"] = "-36 -1 -18 10 -10 -36 -56 1 -14 -15 15 -56 -64 -2 -15 -43 41 -64";
+    level.bw_rg_hop["revolver38"] = "-24 0 -18 0 -6 -63 -66 -2 -15 4 7 -78 -91 -12 -18 25 17 -78";
+    level.bw_rg_hop["rift"] = "-34 2 -14 3 -5 -15 -57 -4 -20 -1 6 -15 -69 -20 -34 0 14 -15";
+    level.bw_rg_hop["rk5"] = "-31 1 -15 3 -4 -26 -60 -2 -18 -2 5 -84 -77 -12 -27 -3 14 -91";
+    level.bw_rg_hop["rpk"] = "-36 -3 -19 9 -16 -46 -56 2 -12 -10 21 -46 -60 -4 -9 -12 56 -46";
+    level.bw_rg_hop["sheiva"] = "-38 -1 -18 8 -16 -103 -53 -1 -14 -7 19 -88 -56 -10 -19 -10 49 -71";
+    level.bw_rg_hop["shotgun_dni"] = "8 -1 -2 10 -20 0 -8 -2 0 -5 20 0 -11 -15 -8 -4 53 0";
+    level.bw_rg_hop["shrinkray"] = "-32 -2 -19 10 -13 -162 -56 -1 -15 -9 17 -162 -60 -17 -25 -16 41 -162";
+    level.bw_rg_hop["sniper_chargeshot"] = "11 -1 -2 12 -17 0 -12 -1 1 -10 16 0 -16 -13 -8 -20 43 0";
+    level.bw_rg_hop["sniper_double"] = "12 1 0 9 -7 0 -9 -4 -2 -9 8 0 -15 -23 -14 -18 18 0";
+    level.bw_rg_hop["spartan_bat"] = "-19 -3 -14 10 7 -19 -71 2 -21 -10 -11 -71 -103 -6 -40 -17 -49 -103";
+    level.bw_rg_hop["special_discgun"] = "14 0 -1 8 -11 0 -10 -3 -1 -7 13 0 -18 -20 -13 -13 31 0";
+    level.bw_rg_hop["spike_launcher"] = "18 -3 -2 11 -13 0 -18 4 4 -16 21 0 -37 8 13 -33 79 0";
+    level.bw_rg_hop["staff"] = "-32 4 -12 4 -5 -32 -58 -9 -25 -4 4 -58 -66 -41 -59 -6 7 -66";
+    level.bw_rg_hop["sten"] = "-31 -2 -20 5 -15 -71 -59 0 -13 -4 20 -56 -72 -7 -11 4 56 -46";
+    level.bw_rg_hop["stg44"] = "-31 -3 -20 8 -18 -106 -56 -1 -13 -5 23 -106 -62 -10 -16 -1 62 -99";
+    level.bw_rg_hop["svg100"] = "-37 0 -18 9 -15 -91 -54 -4 -18 -6 15 -91 -55 -26 -33 -10 36 -91";
+    level.bw_rg_hop["sw_a280"] = "10 -2 -3 9 -20 0 -6 -2 -1 -1 25 0 -10 -12 -6 8 71 0";
+    level.bw_rg_hop["sw_a280s"] = "7 -1 -1 3 -10 0 -5 -1 2 -19 32 0 -9 -7 3 -29 79 0";
+    level.bw_rg_hop["sw_bowcaster"] = "17 -3 -4 8 -17 0 -16 2 2 -9 19 0 -30 -1 3 -16 56 0";
+    level.bw_rg_hop["sw_cycler"] = "7 -1 -1 3 -10 0 -6 0 2 -17 26 0 -13 -2 4 -32 68 12";
+    level.bw_rg_hop["sw_dc15a"] = "10 -2 -2 10 -18 0 -18 0 1 -5 13 0 -29 -4 -2 -8 48 0";
+    level.bw_rg_hop["sw_dc15x"] = "6 -1 -1 3 -14 0 -4 -2 1 -13 28 0 -9 -6 4 -22 72 0";
+    level.bw_rg_hop["sw_dc17"] = "18 0 0 2 -4 0 -16 -1 -1 -3 5 0 -34 -4 -8 -8 14 0";
+    level.bw_rg_hop["sw_dl44"] = "18 0 0 2 -5 0 -15 -1 -1 -3 6 0 -33 -4 -9 -8 17 0";
+    level.bw_rg_hop["sw_e11"] = "8 -1 -2 8 -22 0 -6 0 1 -5 29 0 -10 -8 -2 0 81 0";
+    level.bw_rg_hop["sw_e11s"] = "6 -2 -1 4 -13 0 -4 -3 1 -12 31 0 -9 -8 3 -21 77 0";
+    level.bw_rg_hop["sw_e5"] = "11 -5 -5 15 -23 0 -2 -7 -4 2 25 0 -6 -17 -10 7 71 0";
+    level.bw_rg_hop["sw_e5s"] = "11 0 -2 3 -16 0 -10 0 2 -8 22 0 -22 2 6 -25 66 0";
+    level.bw_rg_hop["sw_rg4d"] = "18 0 0 2 -5 0 -15 -1 -1 -3 6 0 -33 -4 -8 -8 17 0";
+    level.bw_rg_hop["sw_se14"] = "19 0 -1 2 -4 0 -16 0 -1 -3 5 0 -37 -3 -6 -8 16 0";
+    level.bw_rg_hop["sw_z6"] = "14 -1 -2 2 -15 0 -13 -1 2 2 20 0 -28 -4 3 12 62 0";
+    level.bw_rg_hop["sw_z6_ice"] = "14 -1 -2 2 -15 0 -13 -1 2 2 20 0 -28 -4 3 12 62 0";
+    level.bw_rg_hop["sword"] = "-19 -2 -14 9 5 -19 -70 1 -21 -10 -9 -70 -101 -8 -38 -21 -37 -101";
+    level.bw_rg_hop["t4_ppsh"] = "9 1 0 7 -11 0 -6 -5 -4 -5 12 0 -6 -26 -24 -6 24 0";
+    level.bw_rg_hop["t5_ak47"] = "12 -3 -3 12 -19 0 -4 -4 -2 0 19 0 -9 -14 -9 4 52 0";
+    level.bw_rg_hop["t5_commando"] = "11 -1 -2 7 -15 0 -8 0 1 -6 21 0 -16 -6 -1 -4 57 0";
+    level.bw_rg_hop["t5_cz75"] = "18 0 0 2 -3 0 -17 0 -1 -3 4 0 -38 -3 -6 -8 13 0";
+    level.bw_rg_hop["t5_galil"] = "13 -5 -4 14 -14 0 -1 -8 -3 3 26 0 -6 -18 -8 6 64 0";
+    level.bw_rg_hop["t5_hk21"] = "8 -1 -2 5 -20 0 -6 -1 1 -2 28 0 -9 -8 -2 5 78 0";
+    level.bw_rg_hop["t5_mp5k"] = "15 -4 -4 12 -18 0 -4 -8 -5 -1 18 0 -6 -26 -20 -1 45 0";
+    level.bw_rg_hop["t5_python"] = "22 0 -2 0 -5 0 -21 0 2 4 7 0 -47 -4 3 24 20 0";
+    level.bw_rg_hop["t5_spas12"] = "6 -1 -3 11 -22 0 -9 -5 -2 4 12 0 -16 -17 -8 8 42 0";
+    level.bw_rg_hop["t6_an94"] = "11 -1 -1 9 -12 0 -8 -1 0 -9 15 0 -15 -8 -6 -18 38 0";
+    level.bw_rg_hop["t6_blundergat"] = "9 0 0 9 -11 0 -6 -2 -1 -11 13 0 -11 -13 -8 -22 30 0";
+    level.bw_rg_hop["t6_dsr50"] = "11 -1 -2 10 -14 0 -17 1 1 -9 12 0 -30 -4 2 -25 40 0";
+    level.bw_rg_hop["t6_executioner"] = "21 -1 -1 5 -4 0 -20 1 1 -9 6 0 -45 4 2 -34 18 0";
+    level.bw_rg_hop["t6_fiveseven"] = "17 0 0 2 -3 0 -16 -1 -1 -2 4 0 -37 -4 -5 -6 12 0";
+    level.bw_rg_hop["t6_ksg"] = "12 -2 -2 9 -16 0 -10 -1 0 -7 21 0 -16 -12 -6 -8 55 0";
+    level.bw_rg_hop["t6_msmc"] = "12 -2 -2 8 -14 0 -7 -3 -1 -8 19 0 -12 -14 -9 -12 47 0";
+    level.bw_rg_hop["t6_pdw57"] = "12 -1 -2 7 -14 0 -6 -2 -1 -6 18 0 -11 -14 -11 -9 42 0";
+    level.bw_rg_hop["t6_scarh"] = "10 -1 -2 5 -16 0 -6 -1 1 -5 24 0 -12 -7 -2 -5 61 0";
+    level.bw_rg_hop["t6_scarh_launcher"] = "12 -2 -2 7 -14 0 -3 -5 -2 -3 20 0 -6 -19 -12 -1 46 0";
+    level.bw_rg_hop["t8_hades"] = "11 -1 -2 10 -17 0 -7 -2 0 -10 22 0 -8 -17 -9 -15 58 0";
+    level.bw_rg_hop["t8_icr7"] = "10 0 -2 8 -17 0 -7 -2 0 -6 20 0 -11 -13 -6 -7 53 0";
+    level.bw_rg_hop["t8_kn57"] = "13 0 -1 7 -12 0 -10 -2 -1 -6 14 0 -19 -17 -10 -8 36 0";
+    level.bw_rg_hop["t8_maddox_rfb"] = "1 2 -1 6 -23 0 -11 -1 0 -5 18 0 -13 -16 -8 -1 52 0";
+    level.bw_rg_hop["t8_mog12"] = "17 -1 -2 6 -15 0 -12 -1 1 -4 19 0 -21 -11 -5 2 51 0";
+    level.bw_rg_hop["t8_paladin_hb50"] = "12 -1 -2 10 -13 0 -17 0 2 -12 18 0 -27 -13 -2 -24 48 0";
+    level.bw_rg_hop["t8_saug9mm"] = "17 0 -1 6 -9 0 -16 -1 0 -5 11 0 -32 -12 -7 -8 31 0";
+    level.bw_rg_hop["t8_spitfire"] = "13 0 -2 6 -16 0 -10 -1 1 -5 20 0 -16 -13 -8 -5 53 0";
+    level.bw_rg_hop["t8_strife"] = "15 1 1 2 -6 0 -13 -3 -3 -1 8 0 -28 -14 -14 1 21 0";
+    level.bw_rg_hop["t8_titan"] = "9 -1 -2 9 -19 0 -6 -2 0 -6 22 0 -8 -18 -10 -3 58 0";
+    level.bw_rg_hop["t9_amp63"] = "22 -1 -1 2 -6 0 -20 0 1 -3 9 0 -45 -2 0 -4 29 0";
+    level.bw_rg_hop["t9_diamatti"] = "26 0 -1 0 -4 0 -25 0 0 1 5 0 -57 -2 -2 7 17 0";
+    level.bw_rg_hop["t9_gallo_sa12"] = "9 0 0 9 -14 0 -5 -5 -3 -5 14 0 -6 -26 -18 -8 32 0";
+    level.bw_rg_hop["t9_hauer77"] = "10 -1 -2 6 -16 0 -4 -4 -2 -2 20 0 -6 -17 -13 4 46 0";
+    level.bw_rg_hop["t9_krig6"] = "9 0 -1 6 -16 0 -7 -2 0 -5 20 0 -13 -13 -4 -4 54 0";
+    level.bw_rg_hop["t9_mac10"] = "16 0 -1 5 -8 0 -13 -1 -1 -5 11 0 -26 -10 -7 -10 30 0";
+    level.bw_rg_hop["t9_magnum"] = "15 1 1 3 -5 0 -12 -2 -3 -2 6 0 -24 -10 -19 -4 13 0";
+    level.bw_rg_hop["t9_mp5"] = "10 0 -2 8 -17 0 -8 -2 0 -6 21 0 -13 -14 -6 -6 56 0";
+    level.bw_rg_hop["t9_pelington703"] = "15 -1 -1 8 -10 0 -13 -1 1 -8 14 0 -25 -12 -2 -15 39 0";
+    level.bw_rg_hop["t9_pi_1911"] = "20 0 0 1 -4 0 -18 -1 -2 -1 5 0 -38 -4 -11 -3 14 0";
+    level.bw_rg_hop["t9_pi_burst"] = "25 0 0 0 -4 0 -24 0 0 1 6 0 -54 -2 -2 9 19 0";
+    level.bw_rg_hop["t9_stoner63"] = "12 -2 -2 14 -16 0 -8 -1 0 -14 20 0 -11 -16 -8 -30 54 0";
+    level.bw_rg_hop["t9_xm4"] = "11 0 -1 7 -15 0 -9 -2 0 -5 18 0 -14 -14 -9 -4 46 0";
+    level.bw_rg_hop["thompson"] = "-32 -3 -20 8 -17 -59 -55 -2 -14 -2 21 -59 -65 -11 -13 2 60 -59";
+    level.bw_rg_hop["thundergun"] = "-36 -2 -18 15 -17 -156 -64 -3 -18 -7 11 -156 -70 -27 -35 -15 32 -156";
+    level.bw_rg_hop["vesper"] = "-34 -2 -19 9 -15 -88 -56 -1 -15 -7 15 -88 -62 -9 -21 -15 40 -85";
+    level.bw_rg_hop["vmp"] = "-40 0 -17 10 -14 -101 -53 -2 -17 -8 13 -101 -54 -18 -29 -12 31 -101";
+    level.bw_rg_hop["warmachine"] = "-31 -2 -19 9 -14 -146 -58 0 -14 -11 19 -123 -67 -9 -17 -23 53 -116";
+    level.bw_rg_hop["wavegun"] = "-30 2 -15 9 -3 -46 -61 -5 -19 -9 3 -46 -77 -28 -30 -20 8 -46";
+    level.bw_rg_hop["weevil"] = "-37 0 -18 7 -14 -82 -54 -2 -15 -6 16 -82 -60 -13 -21 -10 40 -82";
+    level.bw_rg_hop["xm53"] = "-38 -2 -19 15 -16 -38 -53 6 -13 -36 20 -53 -56 8 -9 -92 60 -56";
+    level.bw_rg_hop["xpr50"] = "-34 0 -18 6 -14 -104 -54 -3 -16 -6 21 -104 -56 -24 -30 -3 48 -104";
+    level.bw_rg_hop["xr2"] = "-38 -1 -19 8 -17 -90 -52 -2 -15 -7 21 -90 -55 -14 -19 -9 53 -68";
+    level.bw_rg_hop["zm_outbreak_saber_held_ember"] = "29 -1 -3 1 -10 0 -28 0 2 0 8 0 -67 -2 6 4 28 0";
+    level.bw_rg_hop["zm_outbreak_saber_held_frost"] = "28 0 -2 0 -10 0 -28 0 1 0 6 0 -68 -1 5 4 23 0";
+    level.bw_rg_hop["zm_outbreak_saber_held_gale"] = "28 0 -3 0 -10 0 -28 0 2 0 6 0 -67 -2 5 5 23 0";
+    level.bw_rg_hop["zm_outbreak_saber_held_storm"] = "28 0 -2 0 -10 0 -28 0 1 0 5 0 -68 -2 5 5 21 0";
+    level.bw_rg_hop["-"] = "13 -1 -1 6 -13 0 -12 -1 0 -5 15 0 -21 -7 -6 -7 40 0";
+    // aiming, for the few guns BO3 turns while aiming and the RPK: forward left up, turn left, nose down, roll
+    level.bw_rg_aimq = [];
+    level.bw_rg_aimq["chinalake"] = "-60 46 -71 0 -89 0";
+    level.bw_rg_aimq["rpk"] = "-65 26 -37 0 0 0";
+    level.bw_rg_aimq["sten"] = "-60 22 28 0 0 320";
+    level.bw_rg_aimq["xm53"] = "-100 19 -35 -50 -141 182";
     level.bw_rg_bst = [];
     level.bw_rg_bst["raygun"] = "1 1 1";
     level.bw_rg_bst["raygun3"] = "1 1 1";
@@ -649,6 +833,12 @@ bw_rg_dogive()
     {
         self.bw_rg_bag = undefined;          // never the same gun twice
     }
+    if (isdefined(self.bw_rg_x))
+    {
+        self.bw_r4_lo = 1;
+        wait 0.15;
+        self.bw_r4_lo = undefined;
+    }
     // the same model is shown by one holder only
     self bw_rg_putback();
     self.bw_rg_gun = undefined;
@@ -700,6 +890,20 @@ bw_rg_pack()
 // the other BO3 gun into the hand
 bw_rg_swap()
 {
+    self.bw_r4_lo = 1;
+    for (self.bw_r4_li = level.bw_rg_z; self.bw_r4_li < 5; self.bw_r4_li++)
+    {
+        if (isdefined(self.bw_rg_x))
+        {
+            self bw_rg_follow();
+        }
+        waitframe();
+    }
+    self.bw_r4_lo = undefined;
+    if (!isdefined(self.bw_rg_bag))                        // taken away in these five pictures
+    {
+        return;
+    }
     self.bw_rg_bt = self.bw_rg_bag;
     self.bw_rg_bag = self bw_rg_pack();
     self.bw_rg_no = self.bw_rg_bt[level.bw_rg_z];
@@ -718,7 +922,7 @@ bw_rg_swap()
     self iprintln(self.bw_rg_nm);
     self bw_rg_ammo();
     setdvar("bw_rg_st", "swap " + level.bw_rg_key[self.bw_rg_no]);
-    wait 0.35;
+    wait 0.05;
 }
 
 // 1 = has the gun self.bw_rg_ask, 2 = has it upgraded
@@ -852,6 +1056,9 @@ bw_rg_set()
     self.bw_rg_al = level.bw_rg_z;
     self.bw_rg_au = level.bw_rg_z;
     self.bw_rg_fs = level.bw_rg_z;
+    self.bw_r4_yq = level.bw_rg_z;
+    self.bw_r4_nq = level.bw_rg_z;
+    self.bw_r4_rv = level.bw_rg_z;
     self.bw_rg_up = 1;
 }
 
@@ -925,7 +1132,7 @@ bw_rg_hudnow()
 // the upgraded look is its own model (packs bw_gunup_*). Not loaded = the normal one stays
 bw_rg_model()
 {
-    if (modelexists("bw_v_" + level.bw_rg_key[self.bw_rg_no]) && getdvarint("bw_rg_hands", 1) == 1)
+    if (!isdefined(self.bw_r5_t) && modelexists("bw_v_" + level.bw_rg_key[self.bw_rg_no]) && getdvarint("bw_rg_hands", 1) == 1)
     {
         self.bw_rg_vp = strtok(level.bw_rg_vw[self.bw_rg_no], " ");
         self.bw_rg_vm = "bw_v_" + level.bw_rg_key[self.bw_rg_no];
@@ -1170,56 +1377,92 @@ bw_rg_putback()
         self.bw_rg_off = undefined;
         self enableweapons();
     }
-    if (isdefined(self.bw_rg_c3))
+}
+
+// third person: where the gun is held -> self.bw_r5_h. The gun bone, else the wrist, else a place beside the body (a droid has no hand)
+bw_rg_hand()
+{
+    self.bw_r5_hn = "";
+    if (self tagexists("tag_weapon_right"))
     {
-        // the hero's own third person comes back with the BO7 gun, but only while the same hero is still worn. F7's choice (dvar bw_cam3)
-        // is put back by bw_modes_camera_start.
-        self.bw_rg_c3 = undefined;
-        if (isdefined(self.bwh_applies) && isdefined(self.bw_rg_c4) && self.bwh_applies == self.bw_rg_c4 && istrue(self.bwh_cam_want)
-            && isdefined(self.bwh_mode) && self.bwh_mode != "")
+        self.bw_r5_h = self gettagorigin("tag_weapon_right");
+        self.bw_r5_hn = "tag_weapon_right";
+    }
+    else if (self tagexists("j_wrist_ri"))
+    {
+        self.bw_r5_h = self gettagorigin("j_wrist_ri");
+        self.bw_r5_hn = "j_wrist_ri";
+    }
+    if (self.bw_r5_hn != "" && isdefined(self.bw_r5_h))
+    {
+        self.bw_r5_d = self.bw_r5_h - self.origin;
+        if (self.bw_r5_d[2] > 12 && self.bw_r5_d[2] < 80 && length((self.bw_r5_d[level.bw_rg_z], self.bw_r5_d[1], level.bw_rg_z)) < 45)
         {
-            self.bwh_cam3 = 1;
-            self setcamerathirdperson(1);
+            return;
         }
+    }
+    self.bw_r5_hn = "a place beside the body";
+    self.bw_r5_d = self geteye();
+    self.bw_r5_a = (level.bw_rg_z, self.angles[1], level.bw_rg_z);
+    self.bw_r5_h = self.origin + anglestoforward(self.bw_r5_a) * 10 - anglestoleft(self.bw_r5_a) * 15 + (level.bw_rg_z, level.bw_rg_z, (self.bw_r5_d[2] - self.origin[2]) * 0.6);
+}
+
+// third person: the gun without the big hands, at the hand, always pointing where the player aims
+bw_rg_body()
+{
+    self bw_rg_hand();
+    self.bw_rg_x.origin = self.bw_r5_h + self bw_rg_lead();
+    self.bw_rg_x.angles = combineangles(self.bw_rg_aa, (self.bw_r4_rv * 25 - self.bw_rg_kk * 0.5, level.bw_rg_z, level.bw_rg_z));
+}
+
+// third person: the crosshair belongs to the camera behind the player, the shot starts at the eye: turned so that both meet
+bw_rg_aim3()
+{
+    if (!isdefined(self.bw_r5_t))
+    {
+        return;
+    }
+    self.bw_r5_c = self getcamerathirdpersonorigin();
+    if (!isdefined(self.bw_r5_c))
+    {
+        return;
+    }
+    self.bw_r5_o = trace::ray_trace(self.bw_r5_c, self.bw_r5_c + self.bw_rg_ff * 3000, self);
+    if (!isdefined(self.bw_r5_o) || !isdefined(self.bw_r5_o["position"]))
+    {
+        return;
+    }
+    self.bw_r5_v = self.bw_r5_o["position"] - self.bw_rg_e;
+    if (vectordot(self.bw_r5_v, self.bw_rg_ff) > 60)       // nearer or behind him: straight ahead
+    {
+        self.bw_rg_ff = vectornormalize(self.bw_r5_v);
     }
 }
 
-// 12-23 HOLD (owner: "how i am holding it"): our gun and BO3's hands stand at the player's eye. With the camera behind the player they float
-// far in front of you, seen from behind. So a BO3 gun is always first person. Off with dvar bw_rg_first 0.
+// 12-24 the camera is the player's own choice (pause menu, F7, hero): this script only looks which view is on, it never changes it.
+// First person: BO3's hands and gun at the eye. Third person: the gun itself at the hand of the body.
 bw_rg_eye()
 {
-    // looked at every time: the hero script puts its third person back at every round
-    if (isdefined(self.bwh_cam3) && self.bwh_cam3 >= 1 && getdvarint("bw_rg_first", 1) >= 1)
+    self.bw_r5_q = level.bw_rg_z;
+    if (self getcamerathirdperson())
     {
-        self.bwh_cam3 = level.bw_rg_z;
-        self.bw_rg_c3 = 1;
-        self.bw_rg_c4 = self.bwh_applies;
-        self setcamerathirdperson(level.bw_rg_z);
-        if (!isdefined(self.bw_rg_e2))
+        self.bw_r5_q = 1;
+    }
+    if (!isdefined(self.bw_r5_w) || self.bw_r5_w != self.bw_r5_q)
+    {
+        self.bw_r5_w = self.bw_r5_q;
+        self.bw_r4_xn = 1;                                 // the other view: the model is made anew
+        self.bw_r5_t = undefined;
+        if (self.bw_r5_q == 1)
         {
-            self.bw_rg_e2 = 1;
-            bw_rg_say("gun_camera_hero", "third person of the hero or F7 with a BO3 gun in the hand: first person until it is put away");
+            self.bw_r5_t = 1;
         }
-        return;
-    }
-    if (isdefined(self.bw_rg_ey) && gettime() < self.bw_rg_ey)
-    {
-        return;
-    }
-    self.bw_rg_ey = gettime() + 500;
-    if (getdvarint("bw_rg_first", 1) < 1)
-    {
-        return;
-    }
-    if (isdefined(level.players) && level.players.size >= 1 && self == level.players[level.bw_rg_z] && getdvarint("cg_thirdPerson", level.bw_rg_z) >= 1)
-    {
-        setdvar("cg_thirdPerson", "0");
-        bw_rg_say("gun_camera", "cg_thirdPerson was 1 with a BO3 gun in the hand: first person now");
+        self bw_rg_hand();
+        bw_rg_say("gun_view", "third person " + self.bw_r5_q + ", gun at " + self.bw_r5_hn);
     }
     if (!isdefined(self.bw_rg_e1))
     {
         self.bw_rg_e1 = 1;
-        self setcamerathirdperson(level.bw_rg_z);
         level.bw_rg_cy = level.bw_rg_z;
         if (istrue(level.bw_cursed))
         {
@@ -1250,8 +1493,16 @@ bw_rg_hold()
             wait 0.1;
             continue;
         }
+        self bw_rg_eye();
+        if (isdefined(self.bw_r4_xn) && isdefined(self.bw_rg_x))
+        {
+            self.bw_rg_x delete();
+            self.bw_rg_x = undefined;
+        }
+        self.bw_r4_xn = undefined;
         if (!isdefined(self.bw_rg_x))
         {
+            self.bw_r4_lk = undefined;
             self.bw_rg_x = spawn("script_model", self geteye());
             self.bw_rg_x setmodel(self bw_rg_model());
             self.bw_rg_x notsolid();
@@ -1265,7 +1516,7 @@ bw_rg_hold()
             self.bw_rg_x showonlytoplayer(self);
             self.bw_rg_dn = 14;
         }
-        self bw_rg_eye();
+        self bw_rg_holdkey();
         if (!isdefined(self.bw_rg_off))
         {
             self.bw_rg_off = 1;
@@ -1380,9 +1631,10 @@ bw_rg_trigger()
     self.bw_rg_rr = anglestoright(self getplayerangles());
     self.bw_rg_uu = anglestoup(self getplayerangles());
     self.bw_rg_e = self geteye();
+    self bw_rg_aim3();
     self bw_rg_play("f");
     self.bw_rg_mz = self bw_rg_muz();
-    if (self.bw_rg_k != "m" && self.bw_rg_k != "f" && !(self adsbuttonpressed()))
+    if (self.bw_rg_k != "m" && self.bw_rg_k != "f" && (isdefined(self.bw_r5_t) || !(self adsbuttonpressed())))
     {
         self bw_rg_glow("bw_fx_flash_" + self.bw_rg_mv[6], self.bw_rg_mz, combineangles(self getplayerangles(), (level.bw_rg_z, level.bw_rg_z, randomint(360))), 0.05);
     }
@@ -1430,7 +1682,12 @@ bw_rg_shot()
             self.bw_rg_fk = level.bw_rg_fxk[self.bw_rg_no];
             if (self.bw_rg_fk == "1" || self.bw_rg_fk == "2")
             {
-                self thread bw_rg_ray(self.bw_rg_fk, self.bw_rg_e + self.bw_rg_ff * 30 - self.bw_rg_uu * 5 + self.bw_rg_rr * 4, self.bw_rg_h);
+                self.bw_r5_f = self.bw_rg_e + self.bw_rg_ff * 30 - self.bw_rg_uu * 5 + self.bw_rg_rr * 4;
+                if (isdefined(self.bw_r5_t))
+                {
+                    self.bw_r5_f = self bw_rg_muz();
+                }
+                self thread bw_rg_ray(self.bw_rg_fk, self.bw_r5_f, self.bw_rg_h);
             }
             self.bw_rg_ka2 = level.bw_rg_z;
             if (isdefined(level.bw_rg_all[level.bw_rg_key[self.bw_rg_no]]))
@@ -1849,6 +2106,176 @@ bw_rg_other()
     return 1;
 }
 
+// 12-24 the place of the gun for this player's field of view (dvar bw_rg_fov, the owner plays with 120): bw_rg_hq = forward left up, turn left, nose down, forward while aiming
+bw_rg_place()
+{
+    self.bw_r4_fv = getdvarfloat("bw_rg_fov", 120);
+    if (isdefined(self.bw_r4_hk) && self.bw_r4_hk == self.bw_rg_no && self.bw_r4_hf == self.bw_r4_fv)
+    {
+        return;
+    }
+    self.bw_r4_hk = self.bw_rg_no;
+    self.bw_r4_hf = self.bw_r4_fv;
+    self.bw_r4_hz = strtok(level.bw_rg_hop["-"], " ");
+    if (isdefined(level.bw_rg_hop[level.bw_rg_key[self.bw_rg_no]]))
+    {
+        self.bw_r4_hz = strtok(level.bw_rg_hop[level.bw_rg_key[self.bw_rg_no]], " ");
+    }
+    self.bw_r4_hb = level.bw_rg_z;                         // from 80 to 100, or from 100 to 120
+    self.bw_r4_hm = (self.bw_r4_fv - 80) / 20;
+    if (self.bw_r4_fv > 100)
+    {
+        self.bw_r4_hb = 6;
+        self.bw_r4_hm = (self.bw_r4_fv - 100) / 20;
+    }
+    if (self.bw_r4_hm < level.bw_rg_z)
+    {
+        self.bw_r4_hm = level.bw_rg_z;
+    }
+    if (self.bw_r4_hm > 1)
+    {
+        self.bw_r4_hm = 1;
+    }
+    self.bw_r4_hq = [];
+    for (self.bw_r4_hi = level.bw_rg_z; self.bw_r4_hi < 6; self.bw_r4_hi++)
+    {
+        self.bw_r4_hq[self.bw_r4_hi] = int(self.bw_r4_hz[self.bw_r4_hb + self.bw_r4_hi]) * (1 - self.bw_r4_hm) + int(self.bw_r4_hz[self.bw_r4_hb + 6 + self.bw_r4_hi]) * self.bw_r4_hm;
+    }
+    // aiming: forward left up, turn nose roll. A gun with its own row is turned in BO3 while aiming, or its sight stood wrong
+    self.bw_r4_ha = [];
+    self.bw_r4_ha[level.bw_rg_z] = self.bw_r4_hq[5];
+    self.bw_r4_ha[1] = int(self.bw_rg_vp[7]);
+    self.bw_r4_ha[2] = int(self.bw_rg_vp[8]);
+    self.bw_r4_ha[3] = level.bw_rg_z;
+    self.bw_r4_ha[4] = level.bw_rg_z;
+    self.bw_r4_ha[5] = level.bw_rg_z;
+    self.bw_r4_ho = undefined;
+    if (isdefined(level.bw_rg_aimq[level.bw_rg_key[self.bw_rg_no]]))
+    {
+        self.bw_r4_ho = 1;
+        self.bw_r4_hz = strtok(level.bw_rg_aimq[level.bw_rg_key[self.bw_rg_no]], " ");
+        for (self.bw_r4_hi = level.bw_rg_z; self.bw_r4_hi < 6; self.bw_r4_hi++)
+        {
+            self.bw_r4_ha[self.bw_r4_hi] = int(self.bw_r4_hz[self.bw_r4_hi]);
+        }
+    }
+}
+
+// where the player will be looking when the picture is drawn: the gun arrives 60 to 85 ms late (measured 12-24). Seven tenths of it, more overshoots when the mouse stops.
+// dvar bw_rg_turn = seconds, 0 = off
+bw_rg_look()
+{
+    self.bw_rg_aa = self getplayerangles();
+    self.bw_r4_an = self.bw_rg_aa;
+    self.bw_r4_at = gettime();
+    if (isdefined(self.bw_r4_ao) && self.bw_r4_at > self.bw_r4_ab2 && self.bw_r4_at < self.bw_r4_ab2 + 150)
+    {
+        self.bw_r4_am = getdvarfloat("bw_rg_turn", 0.046) * 1000 / (self.bw_r4_at - self.bw_r4_ab2);
+        self.bw_r4_ay = clamp(angleclamp180(self.bw_r4_an[1] - self.bw_r4_ao[1]) * self.bw_r4_am, -40, 40);
+        self.bw_r4_ax = clamp(angleclamp180(self.bw_r4_an[level.bw_rg_z] - self.bw_r4_ao[level.bw_rg_z]) * self.bw_r4_am, -25, 25);
+        self.bw_rg_aa = (self.bw_r4_an[level.bw_rg_z] + self.bw_r4_ax, self.bw_r4_an[1] + self.bw_r4_ay, self.bw_r4_an[2]);
+    }
+    if (!isdefined(self.bw_r4_ao) || self.bw_r4_at > self.bw_r4_ab2)
+    {
+        self.bw_r4_ao = self.bw_r4_an;
+        self.bw_r4_ab2 = self.bw_r4_at;
+    }
+}
+
+// the held model to a place in front of the eye (forward, left, up, own angles).
+// Hold 1: set in the world in every picture, always a little late. Hold 2: hung on the player, so BO7 itself carries it along; NOT seen in the game yet on 12-24.
+bw_rg_put(fw, le, up, own)
+{
+    if (getdvarint("bw_rg_grip", 1) != 2 || isdefined(self.bw_r4_l0) || !(self tagexists("tag_origin")))
+    {
+        if (isdefined(self.bw_r4_lk))
+        {
+            self.bw_r4_lk = undefined;
+            self.bw_rg_x unlink();
+        }
+        self.bw_rg_x.origin = self geteye() + self bw_rg_lead() + self.bw_rg_ff * fw + self.bw_rg_ll * le + self.bw_rg_uu * up;
+        self.bw_rg_x.angles = combineangles(self.bw_rg_aa, own);
+        return;
+    }
+    // everything seen from the player's own origin and turn. The turn cancels out: only looking up and down is still late
+    self.bw_r4_ey = self geteye();
+    self.bw_r4_l1 = invertangles(self.angles);
+    self.bw_r4_l2 = (self.bw_rg_aa[level.bw_rg_z], self.bw_r4_an[1], self.bw_rg_aa[2]);
+    self.bw_r4_l3 = combineangles(self.bw_r4_l1, combineangles(self.bw_r4_l2, own));
+    self.bw_r4_l4 = (level.bw_rg_z, level.bw_rg_z, self.bw_r4_ey[2] - self.origin[2]) + anglestoforward(self.bw_r4_l2) * fw + anglestoleft(self.bw_r4_l2) * le + anglestoup(self.bw_r4_l2) * up;
+    self.bw_r4_l5 = (vectordot(self.bw_r4_l4, anglestoforward(self.angles)), vectordot(self.bw_r4_l4, anglestoleft(self.angles)), vectordot(self.bw_r4_l4, anglestoup(self.angles)));
+    if (!isdefined(self.bw_r4_lk) || distance(self.bw_r4_l5, self.bw_r4_l6) > 0.12 || abs(angleclamp180(self.bw_r4_l3[level.bw_rg_z] - self.bw_r4_l7[level.bw_rg_z])) > 0.15
+        || abs(angleclamp180(self.bw_r4_l3[1] - self.bw_r4_l7[1])) > 0.15 || abs(angleclamp180(self.bw_r4_l3[2] - self.bw_r4_l7[2])) > 0.15)
+    {
+        if (!isdefined(self.bw_r4_lk))
+        {
+            self.bw_r4_lk = 1;
+            self.bw_r4_lb = level.bw_rg_z;
+            self.bw_r4_lc = gettime() + 500;
+        }
+        self.bw_r4_l6 = self.bw_r4_l5;
+        self.bw_r4_l7 = self.bw_r4_l3;
+        self.bw_rg_x linkto(self, "tag_origin", self.bw_r4_l5, self.bw_r4_l3);
+        return;
+    }
+    // does it stand where it should? Looked at while the player stands still; three times wrong = back to hold 1
+    if (gettime() > self.bw_r4_lc && length(self getvelocity()) < 5)
+    {
+        self.bw_r4_lc = gettime() + 500;
+        self.bw_r4_l8 = distance(self.bw_rg_x.origin, self.origin + self.bw_r4_l4);
+        self.bw_r4_l9 = vectordot(anglestoforward(self.bw_rg_x.angles), anglestoforward(combineangles(self.bw_r4_l2, own)));
+        if (self.bw_r4_l8 > 5 || self.bw_r4_l9 < 0.96)
+        {
+            self.bw_r4_lb++;
+            bw_rg_say("gun_hold_2_off", "hold 2: the gun is " + self.bw_r4_l8 + " inches from its place, direction " + self.bw_r4_l9);
+        }
+        else
+        {
+            self.bw_r4_lb = level.bw_rg_z;
+            bw_rg_say("gun_hold_2_ok", "hold 2: the gun is " + self.bw_r4_l8 + " inches from its place, direction " + self.bw_r4_l9);
+        }
+        if (self.bw_r4_lb > 2)
+        {
+            self.bw_r4_l0 = 1;
+            self iprintln("Gun hold 2 does not fit here: back to hold 1");
+        }
+    }
+}
+
+// aim and keep USE pressed for one second: the other way of holding the gun
+bw_rg_holdkey()
+{
+    if (!isdefined(self.bw_r4_hs) && level.players.size >= 1 && self == level.players[level.bw_rg_z])
+    {
+        self.bw_r4_hs = 1;
+        bw_rg_say("gun_hold", "hold " + getdvarint("bw_rg_grip", 1) + ", field of view used " + getdvarfloat("bw_rg_fov", 120) + ", cg_fov " + getdvarfloat("cg_fov", level.bw_rg_z) + ", cg_fovscale " + getdvarfloat("cg_fovscale", level.bw_rg_z));
+        self iprintln("BO3 guns: aim and hold USE for 1 second = the other gun hold (1 / 2)");
+    }
+    if (!(self adsbuttonpressed()) || !(self usebuttonpressed()))
+    {
+        self.bw_r4_hu = undefined;
+        return;
+    }
+    if (!isdefined(self.bw_r4_hu))
+    {
+        self.bw_r4_hu = gettime() + 1000;
+    }
+    if (self.bw_r4_hu < level.bw_rg_z + 1 || gettime() < self.bw_r4_hu)
+    {
+        return;
+    }
+    self.bw_r4_hu = level.bw_rg_z - 1;                     // once for each press
+    self.bw_r4_l0 = undefined;
+    if (getdvarint("bw_rg_grip", 1) == 2)
+    {
+        setdvar("bw_rg_grip", "1");
+        self iprintlnbold("Gun hold 1");
+        return;
+    }
+    setdvar("bw_rg_grip", "2");
+    self iprintlnbold("Gun hold 2");
+}
+
 // in the hand: right and low; aiming: the sight in the middle of the screen
 bw_rg_follow()
 {
@@ -1858,7 +2285,7 @@ bw_rg_follow()
         self.bw_rg_x.bw_rg_is = self.bw_rg_nw;
         self.bw_rg_x setmodel(self.bw_rg_nw);
     }
-    self.bw_rg_aa = self getplayerangles();
+    self bw_rg_look();
     self.bw_rg_ff = anglestoforward(self.bw_rg_aa);
     self.bw_rg_ll = anglestoleft(self.bw_rg_aa);
     self.bw_rg_uu = anglestoup(self.bw_rg_aa);
@@ -1866,7 +2293,13 @@ bw_rg_follow()
     self.bw_rg_hv = issubstr(self.bw_rg_nw, "bw_v_");
     if (self.bw_rg_rl > level.bw_rg_z && !(self.bw_rg_hv && self.bw_rg_vp[2] == "r"))
     {
-        self.bw_rg_go = 14;
+        self.bw_rg_go = 1;                                 // the gun is tilted and stays in the picture
+    }
+    self.bw_r4_rv = self.bw_r4_rv + (self.bw_rg_go - self.bw_r4_rv) * 0.25;
+    self.bw_rg_go = level.bw_rg_z;
+    if (isdefined(self.bw_r4_lo))                          // another gun comes: this one goes down first
+    {
+        self.bw_rg_dn = self.bw_rg_dn + (14 - self.bw_rg_dn) * 0.25;
     }
     self.bw_rg_dn = self.bw_rg_dn + (self.bw_rg_go - self.bw_rg_dn) * 0.2;
     self.bw_rg_go = level.bw_rg_z;
@@ -1887,10 +2320,19 @@ bw_rg_follow()
     {
         self.bw_rg_kk = self.bw_rg_ka * (self.bw_rg_kt - gettime() + self.bw_rg_t) / self.bw_rg_kt;
     }
+    if (isdefined(self.bw_r5_t))
+    {
+        self bw_rg_body();
+        return;
+    }
     self.bw_rg_bb = level.bw_rg_z;
     if (length(self getvelocity()) > 30 && self.bw_rg_ad < 0.5)
     {
         self.bw_rg_bb = sin(gettime() * 0.6) * 0.4;
+    }
+    if (isdefined(self.bw_r4_lk))
+    {
+        self.bw_rg_bb = level.bw_rg_z;
     }
     if (self.bw_rg_hv)                                     // BO3's hands: the model is already in front of the eye
     {
@@ -1901,32 +2343,34 @@ bw_rg_follow()
         }
         // aiming: the whole picture moves until the sight stands in the middle (a wonder gun has its own aiming picture)
         self.bw_rg_vp = strtok(level.bw_rg_vw[self.bw_rg_no], " ");
-        self.bw_rg_hz = strtok("-46 0 -16 -46", " ");
-        if (isdefined(level.bw_rg_hip[level.bw_rg_key[self.bw_rg_no]]))
-        {
-            self.bw_rg_hz = strtok(level.bw_rg_hip[level.bw_rg_key[self.bw_rg_no]], " ");
-        }
+        self bw_rg_place();
         self.bw_rg_hw = self.bw_rg_ad;
-        if (self.bw_rg_vp[7] == "0" && self.bw_rg_vp[8] == "0")            // a bow or a knife stays where it is while aiming
+        if (self.bw_rg_vp[7] == "0" && self.bw_rg_vp[8] == "0" && !isdefined(self.bw_r4_ho))            // a bow or a knife stays where it is while aiming
         {
             self.bw_rg_hw = level.bw_rg_z;
         }
-        self.bw_rg_fs = (int(self.bw_rg_hz[level.bw_rg_z]) * (1 - self.bw_rg_hw) + int(self.bw_rg_hz[3]) * self.bw_rg_hw) / 10;
-        self.bw_rg_al = (int(self.bw_rg_hz[1]) * (1 - self.bw_rg_hw) + int(self.bw_rg_vp[7]) * self.bw_rg_hw) / 10;
-        self.bw_rg_au = (int(self.bw_rg_hz[2]) * (1 - self.bw_rg_hw) + int(self.bw_rg_vp[8]) * self.bw_rg_hw) / 10;
+        self.bw_rg_fs = (self.bw_r4_hq[level.bw_rg_z] * (1 - self.bw_rg_hw) + self.bw_r4_ha[level.bw_rg_z] * self.bw_rg_hw) / 10;
+        self.bw_rg_al = (self.bw_r4_hq[1] * (1 - self.bw_rg_hw) + self.bw_r4_ha[1] * self.bw_rg_hw) / 10;
+        self.bw_rg_au = (self.bw_r4_hq[2] * (1 - self.bw_rg_hw) + self.bw_r4_ha[2] * self.bw_rg_hw) / 10;
+        self.bw_r4_yq = (self.bw_r4_hq[3] * (1 - self.bw_rg_hw) + self.bw_r4_ha[3] * self.bw_rg_hw) / 10;
+        self.bw_r4_nq = (self.bw_r4_hq[4] * (1 - self.bw_rg_hw) + self.bw_r4_ha[4] * self.bw_rg_hw) / 10;
+        self.bw_r4_rq = self.bw_r4_ha[5] * self.bw_rg_hw / 10;
         // 12-09 HOLD-POSE-H27 (Claude 10): live tuning without a rebuild. bw_rg_ads_l / _u / _p = extra left / up (units) / pitch (degrees) of the view model at
         // FULL aim (scaled by the aim blend bw_rg_ad); bw_rg_hip_l / _u / _p the same in the hip. All default 0 = exactly the old pose. Positive l = left,
         // positive u = up, positive p = nose down. A quick tool for the owner's pose photos; the final numbers then go into the bw_rg_view strings.
         self.bw_rg_al = self.bw_rg_al + getdvarfloat("bw_rg_ads_l", level.bw_rg_z) * self.bw_rg_ad + getdvarfloat("bw_rg_hip_l", level.bw_rg_z) * (1 - self.bw_rg_ad);
         self.bw_rg_au = self.bw_rg_au + getdvarfloat("bw_rg_ads_u", level.bw_rg_z) * self.bw_rg_ad + getdvarfloat("bw_rg_hip_u", level.bw_rg_z) * (1 - self.bw_rg_ad);
-        self.bw_rg_pq = getdvarfloat("bw_rg_ads_p", level.bw_rg_z) * self.bw_rg_ad + getdvarfloat("bw_rg_hip_p", level.bw_rg_z) * (1 - self.bw_rg_ad);
+        self.bw_rg_pq = self.bw_r4_nq + getdvarfloat("bw_rg_ads_p", level.bw_rg_z) * self.bw_rg_ad + getdvarfloat("bw_rg_hip_p", level.bw_rg_z) * (1 - self.bw_rg_ad);
         self.bw_rg_hw = 1;
         if (self.bw_rg_nw == "bw_v_" + level.bw_rg_key[self.bw_rg_no] + "_a")                 // this picture is already made in its aiming place
         {
             self.bw_rg_hw = level.bw_rg_z;
+            self.bw_r4_yq = level.bw_rg_z;
+            self.bw_r4_rq = level.bw_rg_z;
+            self.bw_rg_pq = level.bw_rg_z;
         }
-        self.bw_rg_x.origin = self geteye() + self bw_rg_lead() + self.bw_rg_ff * (self.bw_rg_fs * self.bw_rg_hw - self.bw_rg_kk) + self.bw_rg_ll * self.bw_rg_al * self.bw_rg_hw + self.bw_rg_uu * (self.bw_rg_bb * 0.5 - self.bw_rg_dn + self.bw_rg_au * self.bw_rg_hw);
-        self.bw_rg_x.angles = combineangles(self.bw_rg_aa, (self.bw_rg_pq - self.bw_rg_kk * 0.5, level.bw_rg_z, level.bw_rg_z));
+        self bw_rg_put(self.bw_rg_fs * self.bw_rg_hw - self.bw_rg_kk, self.bw_rg_al * self.bw_rg_hw, self.bw_rg_bb * 0.5 - self.bw_rg_dn - self.bw_r4_rv * 3 + self.bw_rg_au * self.bw_rg_hw,
+            (self.bw_rg_pq - self.bw_rg_kk * 0.5 + self.bw_r4_rv * -10, self.bw_r4_yq + self.bw_r4_rv * 6, self.bw_r4_rq + self.bw_r4_rv * 15));
         // 12-13 GUN-MOTION (CCD L05 proposal for Claude 5 / Claude 10; NOT compiled, NOT tested in the game). dvar bw_rg_motion, default 0 = this
         // block does nothing and the pose above stays. 1 = guns that have a table in bw_rg_trktabs (real BO3 gun-root motion, made by
         // bw_gun_motion_tracks.py) move the held still model along it in the reload, the shot and the melee swing. Hands stay in the grip.
@@ -1939,13 +2383,12 @@ bw_rg_follow()
     self.bw_rg_ow = getdvarfloat("bw_rg_fwd", 14) + self.bw_rg_bk * 0.4 - self.bw_rg_kk;
     self.bw_rg_ol = (level.bw_rg_z - getdvarfloat("bw_rg_right", 6)) * (1 - self.bw_rg_ad);
     self.bw_rg_ou = (level.bw_rg_z - getdvarfloat("bw_rg_low", 8)) * (1 - self.bw_rg_ad) - (self.bw_rg_si + 0.3) * self.bw_rg_ad;
-    self.bw_rg_x.origin = self geteye() + self bw_rg_lead() + self.bw_rg_ff * self.bw_rg_ow + self.bw_rg_ll * self.bw_rg_ol + self.bw_rg_uu * (self.bw_rg_ou - self.bw_rg_dn + self.bw_rg_bb);
     self.bw_rg_tl = level.bw_rg_z - self.bw_rg_kk;
     if (level.bw_rg_key[self.bw_rg_no] == "staff" || level.bw_rg_key[self.bw_rg_no] == "zodsword")         // these models stand upright
     {
         self.bw_rg_tl = self.bw_rg_tl + 62;
     }
-    self.bw_rg_x.angles = combineangles(self.bw_rg_aa, (self.bw_rg_tl, level.bw_rg_z, level.bw_rg_z));
+    self bw_rg_put(self.bw_rg_ow, self.bw_rg_ol, self.bw_rg_ou - self.bw_rg_dn - self.bw_r4_rv * 3 + self.bw_rg_bb, (self.bw_rg_tl, level.bw_rg_z, self.bw_r4_rv * 15));
 }
 
 // ---- 12-13 GUN-MOTION (CCD L05 proposal; NOT compiled, NOT tested in the game). Only reached from bw_rg_follow when dvar bw_rg_motion > 0.
@@ -2022,8 +2465,7 @@ bw_rg_trkmove()
     self.bw_rg_trk5 = (int(self.bw_rg_trka[5]) + (int(self.bw_rg_trkb[5]) - int(self.bw_rg_trka[5])) * self.bw_rg_trku) / 100;
     self.bw_rg_trk6 = (int(self.bw_rg_trka[6]) + (int(self.bw_rg_trkb[6]) - int(self.bw_rg_trka[6])) * self.bw_rg_trku) / 100;
     self.bw_rg_dn = level.bw_rg_z;                                 // the made-up 14 unit dip and the made-up kick are left out while a real move runs
-    self.bw_rg_x.origin = self geteye() + self bw_rg_lead() + self.bw_rg_ff * (self.bw_rg_trk1 + self.bw_rg_fs) + self.bw_rg_ll * (self.bw_rg_al + self.bw_rg_trk2) + self.bw_rg_uu * (self.bw_rg_bb * 0.5 + self.bw_rg_au + self.bw_rg_trk3);
-    self.bw_rg_x.angles = combineangles(self.bw_rg_aa, (self.bw_rg_pq + self.bw_rg_trk4, self.bw_rg_trk5, self.bw_rg_trk6));
+    self bw_rg_put(self.bw_rg_trk1 + self.bw_rg_fs, self.bw_rg_al + self.bw_rg_trk2, self.bw_rg_bb * 0.5 + self.bw_rg_au + self.bw_rg_trk3, (self.bw_rg_pq + self.bw_rg_trk4, self.bw_r4_yq + self.bw_rg_trk5, self.bw_r4_rq + self.bw_rg_trk6));
 }
 
 // BW_GUN_MOTION begin (bw_gun_motion_tracks.py gsc - do not edit by hand)

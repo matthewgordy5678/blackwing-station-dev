@@ -113,13 +113,12 @@ class Search(unittest.TestCase):
     def test_start_point(self):
         with open(os.path.join(T, 'own_map', 'engine.gsc'), encoding='utf-8') as f:
             t = f.read()
-        b = t[t.index('\nbw_a_bfs()'):]
-        b = b[:b.index('\n}\n')]
-        self.assertIn("level.bw_a_dd < level.bw_a_bd && !isdefined(bw_a_acr(pl.origin, level.bw_a_p[level.bw_a_u]))", b)
+        b = t[t.index('\nbw_a_bfs()'):t.index('\nbw_a_pn()')]                     # 12-24: the search and its helpers bw_a_npd / npc / npt / npa
+        self.assertIn("level.bw_a_dd < level.bw_a_bd && !isdefined(bw_a_acr(pl.origin, level.bw_a_p[u]))", b)
         self.assertIn("!isdefined(level.bw_a_sh[w]) && isdefined(bw_a_acr(pl.origin, level.bw_a_p[w]))", b)
         self.assertLess(b.index('level.bw_a_nd = [];'), b.index('bw_a_acr('))
-        self.assertLess(b.index('level.bw_a_b0 = level.bw_a_b1;'), b.index('level.bw_a_qq[level.bw_a_qq.size] = level.bw_a_b0;'))
-        self.assertEqual(b.count('{'), b.count('}') + 1)
+        self.assertIn('level.bw_a_b0 = level.bw_a_b1;', b[b.index('\nbw_a_npa(pl)'):])
+        self.assertEqual(b.count('{'), b.count('}'))
         self.assertNotRegex(b, r'= 0;')                                        # Kronos' scripts take no plain 0
 
 

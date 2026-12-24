@@ -203,6 +203,7 @@ def _at(P, q):
 
 
 START = re.compile(r'(?m)^[ \t]*level[.]bw_m_starts\[level[.]bw_m_starts[.]size[]] = [(]([^;\n]*)[)];[^\n]*\n')
+SPOT = re.compile(r'(level[.]bw_m_(?:start|tele|starts\[level[.]bw_m_starts[.]size\]) = [(])([^;]*)([)];)')
 
 
 def open_starts(E, map_text):
@@ -219,6 +220,82 @@ def open_starts(E, map_text):
         gone.append(q)
         return ''
     return START.sub(one, map_text), len(gone)
+
+
+def _spots(map_text):
+    """every start place of the script once, as three numbers"""
+    names, spots = {k: v for k, v in re.findall(r'(?m)^[ 	]*level[.]([a-z0-9_]+) = (-?[0-9.]+|level[.][a-z0-9_]+);', map_text)}, []
+    for m in SPOT.finditer(map_text):
+        q = [_number(v, names) for v in m.group(2).split(',')]
+        if len(q) == 3 and None not in q and tuple(q) not in spots:
+            spots.append(tuple(q))
+    return names, spots
+
+
+def _floors(ff, points, o):
+    """The floor under each point in the numbers of the map, or None. A floor up to 40 lower or 24 higher is the wrong height, no hole; further off it is
+    another floor or the top of something. -> None when nothing can be measured"""
+    import bw_coll_standings as S
+    r = S.measure(ff, points, o, diagnose_failures=False)
+    if r.get('cannot_assess'):
+        return None
+    return [q['floor'] - o[2] if q['floor'] is not None and -40 <= q['floor'] - q['world'][2] <= 24 else None for q in r['rows']]
+
+
+def starts(E, map_text, ff, must=True, measure=None):
+    """every start place stands on the finished floor: a player begins there, so one over a hole is one too many"""
+    rows, o, (_n, spots) = [], vec(map_text, 'bw_kib_o'), _spots(map_text)
+    try:
+        high = (measure(spots) if measure else _floors(ff, spots, o)) if o and spots else None
+    except Exception as e:  # noqa: BLE001
+        high = None
+    if high is None:
+        row(rows, 'collision', False, 'whether the start places stand on the floor could not be measured', must)
+        return rows
+    bad = [q for q, h in zip(spots, high) if h is None or not -8 <= q[2] - h <= 24]
+    row(rows, 'collision', not bad, '%d of %d start places stand on the floor%s' % (len(spots) - len(bad), len(spots), ': not ' + ', '.join('(%d, %d, %d)' % q for q in bad[:4]) if bad else ''), must)
+    return rows
+
+
+def firm_starts(E, map_text, ff, measure=None):
+    """Every start spot has to stand on the finished floor. One that hangs over a hole goes to the nearest walk point that stands (on the first
+    player's side of the doors, 40 away from the other spots); one a little under or over its floor gets the right height. -> (text, what was moved)"""
+    P, o, st = _points(E, map_text), vec(map_text, 'bw_kib_o'), vec(map_text, 'bw_m_start')
+    if not P or not o or not st:
+        return map_text, []
+    if measure is None:
+        def measure(points):
+            return _floors(ff, points, o)
+    names, spots = _spots(map_text)
+    high = measure(spots)
+    if high is None:
+        return map_text, []
+    seen = _flood(P, _at(P, st), set().union(*(d['cells'] for d in _doors(map_text).values())))
+    new, moved, good = {}, [], None
+    for q, h in zip(spots, high):             # the good ones keep their place first
+        if h is not None:
+            new[q] = q if -8 <= q[2] - h <= 24 and q[2] >= h else (q[0], q[1], round(h) + 14)
+    for q, h in zip(spots, high):
+        if h is None:
+            if good is None:
+                can = [tuple(p) for i, (p, _l) in enumerate(P) if i in seen]      # the 200 nearest to EACH place over a hole, and to the first player
+                near = list(dict.fromkeys(p for c in [b for b, f in zip(spots, high) if f is None] + [st]
+                                          for p in sorted(can, key=lambda p: math.dist(p, c))[:200]))
+                good = [(p[0], p[1], round(f) + 14) for p, f in zip(near, measure(near) or []) if f is not None]
+            free = [p for p in good if all(math.hypot(p[0] - u[0], p[1] - u[1]) >= 40 for u in new.values())]
+            if not free:
+                continue                      # nothing better near: starts() says no to the map
+            new[q] = min(free, key=lambda p: math.dist(p, q))
+    moved = [(q, p) for q, p in new.items() if q != p]
+
+    def say(v):
+        v = round(v)
+        return 'level.bw_kia_z' if not v else '%d' % v if v > 0 else 'level.bw_kia_z - %d' % -v
+
+    def one(m):
+        q = tuple(_number(v, names) for v in m.group(2).split(','))
+        return m.group(0) if new.get(q, q) == q else m.group(1) + ', '.join(say(v) for v in new[q]) + m.group(3)
+    return SPOT.sub(one, map_text), moved
 
 
 def walk(E, map_text, wide=False):
@@ -302,6 +379,45 @@ def names(E, folders):
     return rows
 
 
+def _title(E, mod):
+    """the name of a look-alike map as the owner knows it"""
+    name = str((V.jread(os.path.join(E.mods, mod, 'mod.json'), {}) or {}).get('name') or mod)
+    return name.split(': ', 1)[-1].split(' (')[0].strip()
+
+
+def no_room(E, have, sizes, ours, out):
+    """what the owner reads when the scripts do not fit, and what he can do about it. have, sizes = the installed scripts and their sizes"""
+    import gsc_pool_check as Q
+    new, taken, names = [(m, f, f) for m, f in ours], set(), []
+    fits = lambda: all(q['result'] == 'placed' for q in Q.simulate(
+        [q for q in have if q[0] not in taken] + new, [s for q, s in zip(have, sizes) if q[0] not in taken] + sizes[len(have):])[0])
+    size = {}
+    for q, s in zip(have, sizes):
+        k = next((q[0][len(p):] for p in ('blackwing_import_', 'blackwing_lookalike_') if q[0].startswith(p)), None)
+        if k:
+            size.setdefault(k, [0, set()])
+            size[k][0] += s[0]
+            size[k][1].add(q[0])
+    for k, (_n, mods) in sorted(size.items(), key=lambda x: -x[1][0]):          # the biggest first: the fewest maps to take out
+        if fits():
+            break
+        taken |= mods
+        names.append(_title(E, sorted(mods)[0]))
+    free = Q.POOL - sum(s[0] for q, s in zip(have, sizes) if q[0] not in taken)
+    need = sum(ours.values())
+    text = 'There is no room in the game for this map yet. Nothing is broken and nothing was changed. '
+    if fits() and names:
+        text += 'What you can do: pick %s in the list, press "Take it out", then press the button for this map again.' % ' and then '.join(names)
+    elif need > free:
+        text += 'It is about %d KB too big%s. You can not fix this yourself: it needs an update of this tool.' % (
+            max(1, -(-(need - free) // 1024)), ', also with %s taken out' % ' and '.join(names) if names else '')
+    else:
+        text += 'The game takes %d scripts and there are more%s. You can not fix this yourself: it needs an update of this tool.' % (
+            Q.SLOT_CAP, ', also with %s taken out' % ' and '.join(names) if names else '')
+    return text + ' (For the makers: %s left out, %s bytes needed, %s free)' % (
+        ', '.join(out), f'{need:,}', f'{max(0, Q.POOL - sum(s[0] for s in sizes[:len(have)])):,}')
+
+
 def memory(E, switches, ours):
     """Kronos has 4,194,304 bytes and 64 places for all scripts together; what does not fit is left out without a word.
     ours = {(mod, script file): bytes compiled} of the new scripts; the rest is what is installed"""
@@ -318,8 +434,7 @@ def memory(E, switches, ours):
     res, used = Q.simulate(have + [(m, f, f) for m, f in ours], sizes)
     out = [q['file'] for q in res if q['result'] != 'placed']
     row(rows, 'room', not out, '%d of %d script places and %s of %s bytes script memory used' % (len(res), Q.SLOT_CAP, f'{used:,}', f'{Q.POOL:,}') if not out else
-        'Kronos has no room for these scripts and would leave them out: %s (%s bytes needed, %s free)' % (
-            ', '.join(out), f'{sum(ours.values()):,}', f'{Q.POOL - sum(n for n, _h in sizes[:len(have)]):,}'))
+        no_room(E, have, sizes, ours, out))
     guess = sum(h == 'estimate' for _b, h in sizes)
     if guess:
         row(rows, 'room', False, 'the size of %d installed scripts is only estimated' % guess, must=False)
