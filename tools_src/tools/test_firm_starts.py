@@ -51,6 +51,29 @@ class Starts(unittest.TestCase):
     def test_nothing_can_be_measured(self):
         self.assertEqual(gate.firm_starts(E, TEXT, 'x', measure=lambda pts: None), (TEXT, []))
 
+    def test_no_place_left_stops_the_map(self):
+        t, _moved = self.go(lambda p: None)
+        rows = gate.starts(E, t, 'x', measure=lambda pts: [None for _p in pts])
+        self.assertTrue(rows[0]['must'])
+        self.assertFalse(rows[0]['ok'])
+        self.assertIn('0 of 2', rows[0]['text'])
+        self.assertTrue(gate.starts(E, TEXT, 'x', measure=lambda pts: [0 for _p in pts])[0]['ok'])
+        self.assertFalse(gate.starts(E, TEXT, 'x', measure=lambda pts: None)[0]['ok'])
+
+    def test_wrong_height_is_no_hole(self):
+        """through the real wrapper: the floor 25 under or 20 over a start place moves it up or down only; a floor 70 under it is another floor"""
+        import bw_coll_standings as S
+        was = S.measure
+        try:
+            for off, want in ((-25, (10.0, 0.0, 3)), (20, (10.0, 0.0, 48)), (-70, (0.0, 0.0, 14))):
+                def fake(ff, pts, at, tol=18, diagnose_failures=True, off=off):
+                    rows = [{'world': [p[0] + at[0], p[1] + at[1], p[2] + at[2]], 'floor': (p[2] + off if p[0] == 10 else 0 if p[0] in (0, 100) else p[2]) + at[2]} for p in pts]
+                    return {'cannot_assess': False, 'rows': rows}
+                S.measure = fake
+                self.assertEqual(dict(gate.firm_starts(E, TEXT, 'x')[1])[(10.0, 0.0, 14.0)], want)
+        finally:
+            S.measure = was
+
 
 if __name__ == '__main__':
     unittest.main()

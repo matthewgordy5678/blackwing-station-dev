@@ -222,6 +222,41 @@ def open_starts(E, map_text):
     return START.sub(one, map_text), len(gone)
 
 
+def _spots(map_text):
+    """every start place of the script once, as three numbers"""
+    names, spots = {k: v for k, v in re.findall(r'(?m)^[ 	]*level[.]([a-z0-9_]+) = (-?[0-9.]+|level[.][a-z0-9_]+);', map_text)}, []
+    for m in SPOT.finditer(map_text):
+        q = [_number(v, names) for v in m.group(2).split(',')]
+        if len(q) == 3 and None not in q and tuple(q) not in spots:
+            spots.append(tuple(q))
+    return names, spots
+
+
+def _floors(ff, points, o):
+    """The floor under each point in the numbers of the map, or None. A floor up to 40 lower or 24 higher is the wrong height, no hole; further off it is
+    another floor or the top of something. -> None when nothing can be measured"""
+    import bw_coll_standings as S
+    r = S.measure(ff, points, o, diagnose_failures=False)
+    if r.get('cannot_assess'):
+        return None
+    return [q['floor'] - o[2] if q['floor'] is not None and -40 <= q['floor'] - q['world'][2] <= 24 else None for q in r['rows']]
+
+
+def starts(E, map_text, ff, must=True, measure=None):
+    """every start place stands on the finished floor: a player begins there, so one over a hole is one too many"""
+    rows, o, (_n, spots) = [], vec(map_text, 'bw_kib_o'), _spots(map_text)
+    try:
+        high = (measure(spots) if measure else _floors(ff, spots, o)) if o and spots else None
+    except Exception as e:  # noqa: BLE001
+        high = None
+    if high is None:
+        row(rows, 'collision', False, 'whether the start places stand on the floor could not be measured', must)
+        return rows
+    bad = [q for q, h in zip(spots, high) if h is None or not -8 <= q[2] - h <= 24]
+    row(rows, 'collision', not bad, '%d of %d start places stand on the floor%s' % (len(spots) - len(bad), len(spots), ': not ' + ', '.join('(%d, %d, %d)' % q for q in bad[:4]) if bad else ''), must)
+    return rows
+
+
 def firm_starts(E, map_text, ff, measure=None):
     """Every start spot has to stand on the finished floor. One that hangs over a hole goes to the nearest walk point that stands (on the first
     player's side of the doors, 40 away from the other spots); one a little under or over its floor gets the right height. -> (text, what was moved)"""
@@ -229,16 +264,9 @@ def firm_starts(E, map_text, ff, measure=None):
     if not P or not o or not st:
         return map_text, []
     if measure is None:
-        import bw_coll_standings as S
-
         def measure(points):
-            r = S.measure(ff, points, o, diagnose_failures=False)
-            return None if r.get('cannot_assess') else [q['floor'] - o[2] if q['verdict'] == 'stands' else None for q in r['rows']]
-    names, spots = {k: v for k, v in re.findall(r'(?m)^[ 	]*level[.]([a-z0-9_]+) = (-?[0-9.]+|level[.][a-z0-9_]+);', map_text)}, []
-    for m in SPOT.finditer(map_text):
-        q = [_number(v, names) for v in m.group(2).split(',')]
-        if len(q) == 3 and None not in q and tuple(q) not in spots:
-            spots.append(tuple(q))
+            return _floors(ff, points, o)
+    names, spots = _spots(map_text)
     high = measure(spots)
     if high is None:
         return map_text, []
@@ -254,7 +282,7 @@ def firm_starts(E, map_text, ff, measure=None):
                 good = [(p[0], p[1], round(f) + 14) for p, f in zip(near, measure(near) or []) if f is not None]
             free = [p for p in good if all(math.hypot(p[0] - u[0], p[1] - u[1]) >= 40 for u in new.values())]
             if not free:
-                continue                      # nothing better near: the checks speak up
+                continue                      # nothing better near: starts() says no to the map
             new[q] = min(free, key=lambda p: math.dist(p, q))
     moved = [(q, p) for q, p in new.items() if q != p]
 
