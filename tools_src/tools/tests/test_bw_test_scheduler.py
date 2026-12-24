@@ -59,7 +59,12 @@ class SchedulerPolicy(unittest.TestCase):
             return {"status": "RESOURCE", "rc": 1, "sec": 0.0}
         with mock.patch.multiple(S, run_one=one, discover=lambda only: [p], known_seconds=dict, save_state=lambda st: None, snapshot=lambda fast=False: self.snap(), summarize=lambda st: {}):
             st = S.schedule()
-        self.assertEqual((ran, st["results"][p.name]["status"], st["results"][p.name]["retried"]), ([p.name] * 2, "RESOURCE", 1))
+            self.assertEqual((ran, st["results"][p.name]["status"], st["results"][p.name]["retried"]), ([p.name] * 2, "RESOURCE", 1))
+            for old in ({"status": "RESOURCE"}, {"status": "RESOURCE", "retried": 1}):      # resumed: the one try that is left, no new budget
+                ran.clear()
+                with mock.patch.object(S, "load_state", lambda: {"results": {p.name: old}}):
+                    S.schedule(resume=True)
+                self.assertEqual(ran, [p.name])
 
     def test_known_script_tests_are_script_style(self):
         self.assertEqual(S.style_of(S.HERE / "tests" / "test_map_budget.py"), "script")

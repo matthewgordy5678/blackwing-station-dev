@@ -205,7 +205,7 @@ def schedule(only="", max_seconds=0, resume=False, dry=False, timeout=300, poll=
     secs = known_seconds()
     queue = [p for p in discover(only) if not (resume and st["results"].get(p.name, {}).get("status") == "PASS")]
     queue.sort(key=lambda p: is_heavy(p, secs))              # light first, heavy last
-    deferred_log, start, tried = {}, time.time(), set()      # tried: had its second chance; run_one gives a new result each time and does not know
+    deferred_log, start, tried = {}, time.time(), {n for n, r in st["results"].items() if r.get("status") == "RESOURCE"}      # tried: had its first try (also in the run that is resumed); run_one gives a new result each time and does not know
     while queue:
         if max_seconds and time.time() - start > max_seconds:
             break

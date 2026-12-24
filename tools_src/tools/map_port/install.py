@@ -46,9 +46,10 @@ def _link(src, dst):
 
 
 # ---- the package -----------------------------------------------------------------------------------------------------
-def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gscc=None, host=V.HOST, stores=None, packs=None):
+def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gscc=None, host=V.HOST, stores=None, packs=None, sizes=None):
     """texts = {rel: new text}, zone_dirs = {folder in mods: source folder}, images = {rel: source},
-    stores = {switch file in kronos: {name: value}} (look-alike maps), packs = every zone folder of the map, also the ones that are in Kronos already"""
+    stores = {switch file in kronos: {name: value}} (look-alike maps), packs = every zone folder of the map, also the ones that are in Kronos already,
+    sizes = {(mod, script file): bytes compiled} of scripts that go in as source only (Kronos compiles them); limits() counts with them"""
     if os.path.exists(folder):
         raise Stop('The package folder is there already: %s' % folder)
     mods, files = os.path.join(folder, 'mods'), []
@@ -72,7 +73,7 @@ def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gsc
                 rel = '%s/%s' % (f, n)
                 _link(os.path.join(src, n), _at(mods, rel))
                 add(rel, base(rel))
-    hand = {'format': FORMAT, 'map': name, 'title': title, 'made': V.now(), 'host': host, 'files': files, 'switches': switches, 'stores': stores or {}, 'packs': packs or [],
+    hand = {'format': FORMAT, 'map': name, 'title': title, 'made': V.now(), 'host': host, 'files': files, 'switches': switches, 'stores': stores or {}, 'packs': packs or [], 'script_bytes': {'%s/scripts/%s' % k: n for k, n in (sizes or {}).items()},
             'checks': checks, 'played': 'not by this tool: only a match in BO7 shows that the map works',
             'how': 'Install with the one-click map tool. By hand: BO7 and the launcher closed, copy the folders in mods to '
                    'cod25/kronos/mods, set the switches in cod25/kronos/mods.json and the values of stores in the files named there '
@@ -226,6 +227,10 @@ def limits(E, folder, h, sw):
             packs[mod] = Z.pack(_at(os.path.join(folder, 'mods'), mod)) or packs.get(mod)
         if rest.startswith('scripts/compiled/') and rest.endswith('.gscc') and after.get(mod, True):
             ours[(mod, os.path.splitext(os.path.basename(rest))[0] + '.gsc')] = f['bytes']
+    for rel, n in (h.get('script_bytes') or {}).items():
+        mod, _s, file = rel.partition('/scripts/')
+        if after.get(mod, True):
+            ours.setdefault((mod, file), n)
     if h.get('packs'):
         rows += gate.room([p for p in packs.values() if p])[0]
     if ours:

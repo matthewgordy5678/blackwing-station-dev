@@ -248,7 +248,7 @@ def run(E, name, log=print, confirm=None, step=None, runner=None):
         texts = {'%s/scripts/%s' % (S['mod'], os.path.basename(S['gsc'])): S['text'], '%s/mod.json' % S['mod']: V.read(os.path.join(S['ready']['mod'], 'mod.json')),
                  '%s/scripts/%s' % (S['look'], S['look_file']): S['look_text'], '%s/mod.json' % S['look']: V.read(os.path.join(S['ready']['look']['mod'], 'mod.json'))}
         dst = os.path.join(R.work, 'one_click', 'package_' + V.stamp())
-        h = I.make(E, name, R.facts['title'], dst, texts, {}, {}, S['switches'], R.rows, host=S['host'], stores=stores(E, S['ready']['key'], S['ready']['look']['key'], R.self_tour))
+        h = I.make(E, name, R.facts['title'], dst, texts, {}, {}, S['switches'], R.rows, host=S['host'], stores=stores(E, S['ready']['key'], S['ready']['look']['key'], R.self_tour), sizes=S['sizes'])
         I.verify(dst)
         R.facts['package'] = dst
         if R.self_tour:

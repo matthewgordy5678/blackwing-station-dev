@@ -550,6 +550,11 @@ class Kronos(unittest.TestCase):
         with self.assertRaisesRegex(env.Stop, 'no room'):
             I.limits(self.E, self.pack, h, {})
         I.limits(self.E, self.pack, h, {'bw_guns_off': False})          # a script of a mod that is off takes no room
+        p = os.path.join(self.d, 'package_source_only')                 # a look-alike map brings its scripts as source: their size is written down
+        k = I.make(self.E, 'zm_look', 'Look', p, {'bw_look/scripts/walls.gsc': 'x'}, {}, {}, {}, self.ok, sizes={('bw_look', 'walls.gsc'): 9 << 20})
+        with self.assertRaisesRegex(env.Stop, 'no room'):
+            I.limits(self.E, p, I.verify(p), {})
+        self.assertEqual(k['script_bytes'], {'bw_look/scripts/walls.gsc': 9 << 20})
         self.assertEqual(self.put()['state'], 'installed')
 
     def test_switches_changed_while_asked(self):
