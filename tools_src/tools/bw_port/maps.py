@@ -522,6 +522,7 @@ def port(path, out=None, name=None, adapter="auto", game="auto", colour=None, en
         r = _build(path, at, slot, reg, name, adapter, game, colour, entities, extinction, zones, units, up, agent, log)
         if r["result"] == "PASS":                                # only a clean build is stamped
             r["last_built"] = G.done(reg, slot)
+            at.good = True
         return dict(r, slot={k: slot[k] for k in (*G.H.UNIQUE_FIELDS, "mode", "output_folder")}, registry=reg)
 
 

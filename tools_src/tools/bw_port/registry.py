@@ -170,12 +170,15 @@ def check(reg, home, man, e=None):
 
 
 class Slot:
-    """with Slot(...) as s: s.home and s.work are empty and nobody else builds this map"""
+    """with Slot(...) as s: s.home and s.work are empty and nobody else builds this map. s.good = True: the build is clean.
+    The last clean build is kept in <work>.before until the next clean one is there; a build that breaks off puts it back"""
+    good = False
 
     def __init__(self, reg, e, log=print):
         self.home, self.id, self.log = folder(reg, e), e["host_map_id"], log
         self.out = os.path.dirname(self.home)
         self.work = os.path.join(self.out, "_work", self.id)
+        self.before, self.open = self.work + ".before", self.work + ".unfinished"      # .unfinished: what lies in home is no clean build, also after a crash
 
     def _clear(self, p):
         """a folder of an earlier build of this same map goes; any other one stops the build"""
@@ -196,24 +199,50 @@ class Slot:
     def __enter__(self):
         os.makedirs(os.path.join(self.out, "_work"), exist_ok=True)
         self.lock = open(os.path.join(self.out, "_work", self.id + ".lock"), "a+b")
+        if not _hold(self.lock, 0):
+            self.lock.close()
+            raise PortError("%s is being built right now" % self.id)
         try:
-            if not _hold(self.lock, 0):
-                raise PortError("%s is being built right now" % self.id)
-            before = self.work + ".before"
             if os.path.lexists(self.home) and os.listdir(self.home):
                 self._ours(self.home)
-                self._clear(before)
-                os.replace(self.home, before)                    # the last one stays until the next build
-                self.log("the last build of %s is kept in %s" % (self.id, before))
+                if os.path.isfile(self.open):
+                    self._clear(self.home)                       # a failed one never takes the place of the last clean one
+                else:
+                    self._clear(self.before)
+                    os.replace(self.home, self.before)
+                    self.log("the last build of %s is kept in %s" % (self.id, self.before))
+            with open(self.open, "w", encoding="utf-8") as f:
+                f.write(self.id + "\n")
             self._clear(self.work)
             for p in (self.home, self.work):
                 os.makedirs(p, exist_ok=True)
                 with open(os.path.join(p, MARK), "w", encoding="utf-8") as f:
                     f.write(self.id + "\n")
         except BaseException:
+            self._back()
             self.lock.close()
             raise
         return self
 
-    def __exit__(self, *a):
-        self.lock.close()
+    def _back(self):
+        """a build broke off: the last clean one stands in its place again. Never hides why it broke off"""
+        try:
+            if os.path.isfile(self.open) and os.path.isdir(self.before):
+                if os.path.lexists(self.home) and os.listdir(self.home):
+                    self._clear(self.home)
+                elif os.path.isdir(self.home):
+                    os.rmdir(self.home)
+                os.replace(self.before, self.home)
+                os.remove(self.open)
+                self.log("the last clean build of %s is back in its place" % self.id)
+        except (OSError, PortError) as e:
+            self.log("the last clean build of %s is still in %s: %s" % (self.id, self.before, e))
+
+    def __exit__(self, kind, *a):
+        try:
+            if kind:
+                self._back()
+            elif self.good:
+                os.remove(self.open)
+        finally:
+            self.lock.close()

@@ -144,7 +144,43 @@ class Place(unittest.TestCase):
                 for p in (s.home, s.work):
                     with open(os.path.join(p, "old_%d" % i), "w") as f:
                         f.write("x")
+                s.good = True
         self.assertIn("old_1", os.listdir(s.work + ".before"))
+
+    def test_failed_builds_never_take_the_last_clean_one(self):
+        """finished with problems, broken off, or a crash (the mark stays): as often as you like"""
+        reg, e = self.slot()
+
+        def build(name, end=None, crash=False):
+            s = G.Slot(reg, e, QUIET)
+            s.__enter__()
+            with open(os.path.join(s.home, name), "w") as f:
+                f.write("x")
+            s.good = end is None and not crash
+            if crash:
+                s.lock.close()
+            else:
+                s.__exit__(type(end) if end else None, end, None)
+            return s
+        s = build("clean_1")
+        for name, k in (("problems", {"end": None}), ("stop", {"end": ValueError()}), ("stop", {"end": ValueError()}), ("crash", {"crash": True}), ("crash", {"crash": True})):
+            if name == "problems":                               # it ran to its end but is not clean: it stays to be looked at
+                for _ in range(2):
+                    with G.Slot(reg, e, QUIET) as q, open(os.path.join(q.home, name), "w") as f:
+                        f.write("x")
+                self.assertIn("problems", os.listdir(s.home))
+                self.assertIn("clean_1", os.listdir(s.before))
+                continue
+            build(name, **k)
+            self.assertIn("clean_1", os.listdir(s.before if name == "crash" else s.home), name)
+        with G.Slot(reg, e, QUIET):
+            with self.assertRaisesRegex(PortError, "right now"):      # the one that is turned away touches nothing
+                G.Slot(reg, e, QUIET).__enter__()
+            self.assertIn("clean_1", os.listdir(s.before))
+        build("clean_2")
+        self.assertIn("clean_2", os.listdir(s.home))
+        self.assertIn("clean_1", os.listdir(s.before))
+        self.assertFalse(os.path.exists(s.open))
 
     def test_a_folder_of_somebody_else_is_not_touched(self):
         reg, e = self.slot()
@@ -259,6 +295,17 @@ class Alone(unittest.TestCase):
         self.assertEqual({q["check"] for q in c["pairs"] if q["result"] == "FAIL"}, {"pair: no shared materials", "pair: no shared geometry"})
         with self.assertRaisesRegex(PortError, "CONFLICT"):
             I.compare([a["folder"], copy_of(a, "twin")[0]])
+
+    def test_a_copied_door_is_found(self):
+        """doors lie in geometry/rooms/map/movers.gltf and count like walls"""
+        r = two()[0]
+        d, m = copy_of(r, "door")
+        folder = os.path.join(d, "geometry", "rooms", "map")
+        self.assertIn("movers.gltf", os.listdir(folder))
+        both = I.triangles(d, m)
+        os.remove(os.path.join(folder, "map.gltf"))
+        door = I.triangles(d, m)
+        self.assertTrue(door and door < both)
 
     def test_names_of_models_are_not_turned_round(self):
         e = [{"classname": "actor_spawner_zm_factory_zombie", "model": "zm_factory_x", "a": "zm_factory_door", "zbarrierboardModel1": "p7_zm_factory_y", "b": "xzm_factory"}]
