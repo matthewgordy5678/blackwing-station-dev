@@ -441,6 +441,11 @@ class Ghosts(unittest.TestCase):
             mats = {q["name"]: q for q in json.loads((Path(z["handoff"]) / "geometry" / "rooms" / "map" / "map.gltf").read_text(encoding="utf-8"))["materials"]}
             self.assertEqual((mats["bw_clip"]["alphaMode"], mats["bw_clip"]["pbrMetallicRoughness"]["baseColorFactor"][3]), ("BLEND", 0))      # the player clips: in the handoff, but nobody sees them
             self.assertNotIn("alphaMode", mats["world"])
+            obj = (Path(z["handoff"]) / "geometry" / "rooms" / "map" / "map.obj").read_text(encoding="utf-8")
+            use = {}
+            for o in obj.split(chr(10) + "o ")[1:]:                  # every part of the .obj names its material as well
+                use.setdefault(re.search("usemtl (.+)", o)[1], set()).add("bw_clip" in o.split(chr(10))[0])
+            self.assertEqual((use["bw_clip"], use["world"], "mtllib map.mtl" in obj), ({True}, {False}, True))
 
     def test_brush_faces(self):
         """planes of a brush -> a closed body, fronts outward"""

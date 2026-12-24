@@ -224,7 +224,7 @@ def limits(E, folder, h, sw):
         mod, _s, rest = f['path'].partition('/')
         if rest == 'mod.ff' and after.get(mod, True):
             packs[mod] = Z.pack(_at(os.path.join(folder, 'mods'), mod)) or packs.get(mod)
-        if rest.startswith('scripts/compiled/') and rest.endswith('.gscc'):
+        if rest.startswith('scripts/compiled/') and rest.endswith('.gscc') and after.get(mod, True):
             ours[(mod, os.path.splitext(os.path.basename(rest))[0] + '.gsc')] = f['bytes']
     if h.get('packs'):
         rows += gate.room([p for p in packs.values() if p])[0]
@@ -232,7 +232,7 @@ def limits(E, folder, h, sw):
         rows += gate.memory(E, sw, ours)[0]
     bad = [r['text'] for r in rows if r['must'] and not r['ok']]
     if bad:
-        raise Stop('With the mods that are on now this package does not fit any more: %s Nothing was changed.' % ' | '.join(bad))
+        raise Stop('With the mods that are on now this package does not fit any more: %s It was not put in.' % ' | '.join(bad))
 
 
 def install(E, folder, confirm, log=print):

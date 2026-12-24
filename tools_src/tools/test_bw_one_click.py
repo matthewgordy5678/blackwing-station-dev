@@ -546,6 +546,10 @@ class Kronos(unittest.TestCase):
                 self.put()
         finally:
             Q.simulate = real
+        h = {'files': [{'path': 'bw_guns_off/scripts/compiled/x.gscc', 'bytes': 9 << 20}, ], 'packs': []}
+        with self.assertRaisesRegex(env.Stop, 'no room'):
+            I.limits(self.E, self.pack, h, {})
+        I.limits(self.E, self.pack, h, {'bw_guns_off': False})          # a script of a mod that is off takes no room
         self.assertEqual(self.put()['state'], 'installed')
 
     def test_switches_changed_while_asked(self):

@@ -1220,16 +1220,21 @@ def detect(path):
 
 
 # ===================================================================================================== convert
-def write_obj(meshes, path, header):
+def write_obj(meshes, path, header, mtl=None, look=None):
+    """mtl = the materials file beside it, look(mesh) = which of its materials the mesh has"""
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         for ln in header:
             fh.write("# %s\n" % ln)
+        if mtl:
+            fh.write("mtllib %s\n" % mtl)
         base, seen = 1, {}
         for m in meshes:
             nm = re.sub(r"\s+", "_", m.name or "mesh")
             seen[nm] = seen.get(nm, 0) + 1     # one OBJ group per placement: the importer groups by name
             fh.write("o %s\n" % (nm if seen[nm] == 1 else "%s__%d" % (nm, seen[nm])))
             fh.write("".join("v %.3f %.3f %.3f\n" % p for p in m.v))
+            if mtl:
+                fh.write("usemtl %s\n" % look(m))
             fh.write("".join("f %d %d %d\n" % (a + base, b + base, c + base) for a, b, c in m.f))
             base += len(m.v)
 

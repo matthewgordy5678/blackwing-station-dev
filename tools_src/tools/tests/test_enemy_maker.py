@@ -270,7 +270,10 @@ class T(unittest.TestCase):
             self.assertEqual(len([r for r in res if "in no character pack" in r[2]]), 1)
         finally:
             shutil.rmtree(pack)
-            shutil.rmtree(os.path.join(k, "mods", "need_me"), ignore_errors=True)
+            for n in ["need_me"] + ["bw_test_more_%02d" % i for i in range(12)]:      # also when a check above failed
+                shutil.rmtree(os.path.join(k, "mods", n), ignore_errors=True)
+            if os.path.isfile(os.path.join(k, "mods.json")):
+                os.replace(os.path.join(k, "mods.json"), os.path.join(k, "mods.json.used"))
             S._PACKS.clear()
         sec = B.sw_section(B.load())
         own = [b for b in sec["bodies"] if b["map"] == "own"]

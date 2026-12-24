@@ -1941,12 +1941,13 @@ def handoff(out, key, title, ents, brush, meshes, p, old=(), log=print):
     if sum(len(m.f) for m in meshes) > 400000:             # a full map: its props stay in the GLB, the bundle gets the building
         meshes = [m for m in meshes if m.kind != "prop"]
     flat = lambda q: [tuple(t) for t in q.tolist()] if hasattr(q, "tolist") else q
-    IS.write_obj([IS.Mesh(m.name, flat(m.v), flat(m.f), m.kind) for m in meshes], os.path.join(room, "map.obj"), ["mp_to_zm.py: %s" % key, "z-up, units in (game units)"])
+    look = lambda m: "bw_clip" if "bw_clip" in m.name else "bw_barricade" if m.name.startswith("bw_barricade") else "world"      # bw_clip: walls nobody sees (the edge of the map, the clips of the source); solid, never drawn
+    IS.write_obj([IS.Mesh(m.name, flat(m.v), flat(m.f), m.kind) for m in meshes], os.path.join(room, "map.obj"), ["mp_to_zm.py: %s" % key, "z-up, units in (game units)"], "map.mtl", look)
     with open(os.path.join(room, "map.mtl"), "w", encoding="utf-8") as f:
         f.write("newmtl world\nKd 0.6 0.6 0.6\nnewmtl bw_barricade\nKd 0.35 0.25 0.15\nnewmtl bw_clip\nd 0.0\n")
     prims, groups = [], {"world": [], "bw_barricade": [], "bw_clip": []}
-    for m in meshes:                                         # bw_clip: walls nobody sees (the edge of the map, the clips of the source); solid, never drawn
-        groups["bw_clip" if "bw_clip" in m.name else "bw_barricade" if m.name.startswith("bw_barricade") else "world"].append(m)
+    for m in meshes:
+        groups[look(m)].append(m)
     for name, group in groups.items():
         v, f, n = [], [], 0
         for m in group:
