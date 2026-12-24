@@ -222,7 +222,7 @@ def check(home, man, others=(), registry=None):
     if registry:
         bad = G.check(*((registry, home, man) if isinstance(registry, str) else (registry[0], home, man, registry[1])))
         row("its place in the list", not bad, "%s, %s and %s are its own in %s" % (key, me["zone_prefix"], me["worldspawn_id"], G.FILE) if not bad else "; ".join(bad[:4]))
-    need = {"entities.json": en, "models.json": md, "collision.json": col, "environment.json": env, "host_map/host_manifest.json": void, "host_map/zone.json": rd("host_map/zone.json"), "nav.json": rd("nav.json"), key + ".map_ents": os.path.isfile(os.path.join(home, key + ".map_ents")) or None}
+    need = {"entities.json": en, "models.json": md, "collision.json": col, "environment.json": env, "host_map/host_manifest.json": void, "host_map/zone.json": rd("host_map/zone.json"), "nav.json": rd("nav.json"), **{f: os.path.isfile(os.path.join(home, f)) or None for f in (key + ".map_ents", "host_map/%s.map_ents" % key)}}
     gone = [f for f, d in need.items() if d is None] + [man["geometry"][k] for k in ("gltf", "obj", "scene") if not os.path.isfile(os.path.join(home, man["geometry"][k]))]
     gone += [mesh[k] for k in ("path", "obj", "detour") if mesh.get(k) and not os.path.isfile(os.path.join(home, mesh[k]))]
     dds = [q["path"] for t in man["textures"] for q in t["slots"].values()]
@@ -281,9 +281,12 @@ def check(home, man, others=(), registry=None):
         full = [k for k in GONE if void["holds"].get(k) != 0] + ["entities"] * ([e.get("classname") for e in void["entities"]] != ["worldspawn"]) + ["a level below"] * (void["level_below"] is not None)
         full += ["zone.json"] * bool((need["host_map/zone.json"] or {}).get("assets")) + ["another worldspawn"] * ([e.get("worldspawn_id") for e in void["entities"]] != [me["worldspawn_id"]])
         p = os.path.join(home, "host_map", key + ".map_ents")
-        with open(p, encoding="utf-8") as h:
-            full += ["places in " + os.path.basename(p)] * (h.read().count("{") != 1)
-        row("plan of an empty level", not full, "host_map, a plan in files: no geometry, props, collision, lights or spawns, one bare worldspawn" if not full else "not empty: " + ", ".join(full))
+        if os.path.isfile(p):
+            with open(p, encoding="utf-8") as h:
+                full += ["places in " + os.path.basename(p)] * (h.read().count("{") != 1)
+        else:
+            full.append("%s is missing" % os.path.basename(p))
+        row("plan of an empty level", not full, "host_map, a plan in files: no geometry, props, collision, lights or spawns, one bare worldspawn" if not full else "not right: " + ", ".join(full))
 
     lo, hi = (np.array(man["geometry"]["bounds"][k], float) for k in ("mins", "maxs"))
     here = [(e.get("role"), np.array(e["origin"], float), e.get("id")) for e in (en or {}).get("entities", ()) if e.get("origin") and len(e["origin"]) == 3 and (e.get("kv") or {}).get("classname") != "worldspawn"]

@@ -4,6 +4,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -99,6 +100,52 @@ class List(unittest.TestCase):
         self.assertEqual([x["host_map_id"] for x in H.read(p)["entries"]], ["zm_bw_scene", "zm_bw_scene_2"])
         self.assertEqual(G.claim(p, "generic", "scene", "zombies", LANES, ROOT)["host_map_id"], "zm_bw_scene")
 
+    def test_a_name_that_was_asked_for_stays(self):
+        """the second zm_moon called the_giant gets that name, not zm_bw_moon_2; a rebuild finds it again"""
+        d = tempfile.mkdtemp(dir=ROOT)
+        p, other = os.path.join(d, "host_map_registry.json"), os.path.join(d, "zm_moon.glb")
+        with open(other, "wb") as f:
+            f.write(b"another moon")
+        G.done(p, G.claim(p, "bo3", "zm_moon", "zombies", LANES, d))
+        for _ in "ab":
+            q = G.claim(p, "bo3", "zm_moon", "zombies", other, d, name="the_giant", auto=True)
+            self.assertEqual((q["host_map_id"], q["source_map"], q["display_name"]), ("zm_bw_the_giant", "zm_moon_2", "the_giant"))
+            G.done(p, q)
+        self.assertEqual([x["host_map_id"] for x in H.read(p)["entries"]], ["zm_bw_moon", "zm_bw_the_giant"])
+
+    def test_a_place_claimed_twice_goes_to_one(self):
+        """two files called scene ask before either is in the list: the second is stopped, the first stays as it is"""
+        d = tempfile.mkdtemp(dir=ROOT)
+        p, other = os.path.join(d, "host_map_registry.json"), os.path.join(d, "scene.bin")
+        with open(other, "wb") as f:
+            f.write(b"another map")
+        one, two_ = (G.claim(p, "generic", "scene", "zombies", q, d) for q in (LANES, other))
+        self.assertEqual(one["host_map_id"], two_["host_map_id"])
+        with G.Slot(p, one, QUIET) as s:
+            with open(os.path.join(s.home, "first"), "w") as f:
+                f.write("x")
+            G.done(p, one)
+            s.good = True
+        was = open(p, encoding="utf-8").read()
+        with self.assertRaisesRegex(PortError, "CONFLICT"):
+            G.Slot(p, two_, QUIET).__enter__()
+        with self.assertRaisesRegex(PortError, "CONFLICT"):      # with another --out the folders do not meet, the list does
+            G.done(p, two_)
+        self.assertIn("first", os.listdir(s.home))
+        self.assertFalse(os.path.exists(s.before))
+        self.assertEqual(open(p, encoding="utf-8").read(), was)
+        with G.Slot(p, one, QUIET):                              # its own rebuild goes on, also when the file was changed
+            G.done(p, dict(one, source_sha256="0" * 64))
+
+    def test_the_game_of_a_folder_is_read_from_its_file(self):
+        for said, game in (("bo3", "bo3"), ("iw6", "iw6")):
+            d = tempfile.mkdtemp(dir=ROOT)
+            f = os.path.join(d, "mp_x.glb")
+            S.write(f[:-4] + ".materials.json", {"game": said, "materials": []})
+            with mock.patch.object(maps.IS, "ghosts_maps", lambda p: {"mp_x": f}):
+                g, old, mode = maps.which(d, "cod", "auto", "preserve")
+            self.assertEqual((G.game_of(g), old, mode), (game, "mp_x", "zombies"))
+
     def test_a_line_taken_by_its_name(self):
         """harvest = any file, once; zm_factory = only that file, also before its first build"""
         d = tempfile.mkdtemp(dir=ROOT)
@@ -181,6 +228,43 @@ class Place(unittest.TestCase):
         self.assertIn("clean_2", os.listdir(s.home))
         self.assertIn("clean_1", os.listdir(s.before))
         self.assertFalse(os.path.exists(s.open))
+
+    def test_the_mark_can_not_be_written(self):
+        """the clean build is moved aside and then the disk is full, or the program dies: it comes back"""
+        reg, e = self.slot()
+        with G.Slot(reg, e, QUIET) as s:
+            with open(os.path.join(s.home, "clean"), "w") as f:
+                f.write("x")
+            s.good = True
+        real = open
+
+        def full(p, *a, **k):
+            if p == s.open:
+                raise OSError("disk full")
+            return real(p, *a, **k)
+        with mock.patch.object(G, "open", full, create=True), self.assertRaisesRegex(OSError, "disk full"):
+            G.Slot(reg, e, QUIET).__enter__()
+        self.assertIn("clean", os.listdir(s.home))
+        self.assertFalse(os.path.exists(s.before))
+        os.replace(s.home, s.before)                             # died between the two steps: the next build keeps it, and brings it back when it breaks off
+        with self.assertRaises(ValueError), G.Slot(reg, e, QUIET):
+            self.assertIn("clean", os.listdir(s.before))
+            raise ValueError()
+        self.assertIn("clean", os.listdir(s.home))
+        self.assertFalse(os.path.exists(s.open))
+        move = os.replace
+
+        def stuck(a, b):
+            if b == s.home:
+                raise OSError("in use")
+            return move(a, b)
+        with mock.patch.object(G.os, "replace", stuck), self.assertRaises(ValueError), G.Slot(reg, e, QUIET):
+            raise ValueError()                                   # it can not be put back now: still there, and no mark calls it unfinished
+        self.assertIn("clean", os.listdir(s.before))
+        self.assertFalse(os.path.exists(s.open))
+        with self.assertRaises(ValueError), G.Slot(reg, e, QUIET):
+            raise ValueError()
+        self.assertIn("clean", os.listdir(s.home))
 
     def test_a_folder_of_somebody_else_is_not_touched(self):
         reg, e = self.slot()
@@ -277,6 +361,7 @@ class Alone(unittest.TestCase):
             ("plan of an empty level", host), ("plan of an empty level", places),
             ("own prefix", lambda d, m: m["textures"][0].update(name="wood")),
             ("everything is in the folder", lambda d, m: os.replace(os.path.join(d, "nav.json"), os.path.join(d, "x.txt"))),
+            ("everything is in the folder", lambda d, m: os.replace(os.path.join(d, "host_map", key + ".map_ents"), os.path.join(d, "y.txt"))),
             ("its place in the list", lambda d, m: m["standalone"].update(zone_prefix="zone_bw_second_hall_")),
         ]
         for i, (name, change) in enumerate(cases):

@@ -477,20 +477,20 @@ def which(path, adapter, game, extinction, name=None):
     """-> game, map and mode as host_map_registry.json calls them, before anything is built"""
     if adapter == "generic":
         return game if game != "auto" else "generic", os.path.splitext(os.path.basename(path))[0], "zombies"
-    if os.path.isdir(path):
+    if os.path.isdir(path):                                      # the file inside says which game it is, the same way cod() reads it
         import mp_to_zm as Z
-        game, old = "ghosts", next((m for m in IS.ghosts_maps(path) if name in (m, Z.zm_name(m))), None) or next(iter(IS.ghosts_maps(path)))
-    else:
-        stem, ext = os.path.splitext(path)
-        old = os.path.basename(stem).lower()
-        if ext.lower() == ".map":
-            game = "bo3"
-        elif ext.lower() == ".glb":
-            with open(stem + ".materials.json", encoding="utf-8") as f:
-                game = json.load(f).get("game") or "Call of Duty"
-        elif game == "auto":
-            from .adapters import _game
-            game = _game(path)
+        all_ = IS.ghosts_maps(path)
+        path = all_[next((m for m in all_ if name in (m, Z.zm_name(m))), None) or next(iter(all_))]
+    stem, ext = os.path.splitext(path)
+    old = os.path.basename(stem).lower()
+    if ext.lower() == ".map":
+        game = "bo3"
+    elif ext.lower() == ".glb":
+        with open(stem + ".materials.json", encoding="utf-8") as f:
+            game = json.load(f).get("game") or "Call of Duty"
+    elif game == "auto":
+        from .adapters import _game
+        game = _game(path)
     alien = G.game_of(game) == "iw6" and old.startswith("mp_alien_")
     return game, old, ("extinction_preservation" if extinction == "preserve" else "extinction_to_zombies") if alien else "zombies"
 

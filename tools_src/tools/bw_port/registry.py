@@ -98,6 +98,20 @@ def sha(p):
     return h.hexdigest()
 
 
+def _file(e, file, digest):
+    """does this line belong to this source file? A line without a file takes any, the same file may have changed"""
+    return digest is None or e.get("source_sha256") in (None, digest) or (e.get("source_file") or "").lower() == (file or "").lower()
+
+
+def still_free(reg, e):
+    """the list may have changed since the claim: another file can have got this place in the meantime. Stops the build then"""
+    rows = H.read(reg)["entries"] if os.path.isfile(reg) else []
+    for q in rows:
+        same = [q[k].lower() == e[k].lower() for k in H.UNIQUE_FIELDS]
+        if (H.key_of(q) == H.key_of(e) or any(same)) and not (H.key_of(q) == H.key_of(e) and all(same) and _file(q, e["source_file"], e["source_sha256"])):
+            raise PortError("CONFLICT: %s went to another map since this build began (%s). That one is not touched: build again with --name or --auto-resolve" % (q["host_map_id"], q.get("source_file") or q["source_map"]))
+
+
 def claim(reg, game, source, mode, file=None, out=None, name=None, auto=False):
     """-> the line of this map as it will be, with "message". The list is only read"""
     reg = os.path.abspath(reg)
@@ -114,13 +128,13 @@ def claim(reg, game, source, mode, file=None, out=None, name=None, auto=False):
         if e is None and name:                                   # a line somebody wrote before the first build, called by its name: harvest = zm_harvest_feast.glb
             own = lambda e: e["source_sha256"] == digest or e.get("source_file", "").lower() == (file or "").lower() if e.get("source_sha256") else not re.match(r"[a-z]{2}_", e["source_map"])      # zm_factory is a file's own name: no other file takes that line
             e = next((e for e in rows if one(e) and own(e) and short(name) in (short(e["host_map_id"]), short(e["display_name"]), short(e["source_map"]))), None)
-        if e and digest and e.get("source_sha256") not in (None, digest) and e.get("source_file", "").lower() != file.lower():      # scene.glb of one game and scene.glb of another
+        if e and not _file(e, file, digest):                     # scene.glb of one game and scene.glb of another
             if not auto:
                 raise PortError("CONFLICT: %s was built from %s, this is another file with the same name. Nothing was changed. Give it its own name with --name, or let it get a number with --auto-resolve" % (e["host_map_id"], e["source_file"]))
             n = 2
             while any(one(q) and q["source_map"] == "%s_%d" % (source, n) and q.get("source_sha256") != digest for q in rows):
                 n += 1
-            source = name = "%s_%d" % (source, n)
+            source = "%s_%d" % (source, n)                       # a name that was asked for stays: the ids are made from it
             e = next((q for q in rows if one(q) and q["source_map"] == source), None)
         want = short(name or source)
         if e:
@@ -142,6 +156,7 @@ def claim(reg, game, source, mode, file=None, out=None, name=None, auto=False):
 def done(reg, e):
     with _locked(reg):
         try:
+            still_free(reg, e)
             return H.stamp_last_built(reg, e["source_game"], e["source_map"], e["mode"], e, e["display_name"], True, **{k: e[k] for k in ("output_folder", "source_file", "source_sha256") if e[k]})
         except ValueError as x:
             raise PortError("the list was changed while %s was built: %s" % (e["host_map_id"], x)) from x
@@ -175,6 +190,7 @@ class Slot:
     good = False
 
     def __init__(self, reg, e, log=print):
+        self.reg, self.claim = os.path.abspath(reg), e
         self.home, self.id, self.log = folder(reg, e), e["host_map_id"], log
         self.out = os.path.dirname(self.home)
         self.work = os.path.join(self.out, "_work", self.id)
@@ -203,7 +219,9 @@ class Slot:
             self.lock.close()
             raise PortError("%s is being built right now" % self.id)
         try:
-            if os.path.lexists(self.home) and os.listdir(self.home):
+            with _locked(self.reg):
+                still_free(self.reg, self.claim)                 # whoever had the lock before may have been another map
+            if self._full():
                 self._ours(self.home)
                 if os.path.isfile(self.open):
                     self._clear(self.home)                       # a failed one never takes the place of the last clean one
@@ -224,16 +242,21 @@ class Slot:
             raise
         return self
 
+    def _full(self):
+        return os.path.lexists(self.home) and bool(os.listdir(self.home))
+
     def _back(self):
-        """a build broke off: the last clean one stands in its place again. Never hides why it broke off"""
+        """a build broke off: the last clean one stands in its place again. Never hides why it broke off.
+        An empty place needs it too: the clean one was moved away, but the mark could not be written any more"""
         try:
-            if os.path.isfile(self.open) and os.path.isdir(self.before):
-                if os.path.lexists(self.home) and os.listdir(self.home):
+            if os.path.isdir(self.before) and (os.path.isfile(self.open) or not self._full()):
+                if self._full():
                     self._clear(self.home)
                 elif os.path.isdir(self.home):
                     os.rmdir(self.home)
+                if os.path.isfile(self.open):                    # first the mark: a clean one in its place is never marked, whatever stops this
+                    os.remove(self.open)
                 os.replace(self.before, self.home)
-                os.remove(self.open)
                 self.log("the last clean build of %s is back in its place" % self.id)
         except (OSError, PortError) as e:
             self.log("the last clean build of %s is still in %s: %s" % (self.id, self.before, e))
