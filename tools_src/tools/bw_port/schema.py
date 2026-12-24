@@ -43,7 +43,8 @@ SPEC = {
             "collision": {"path": "str", "boxes": "int", "hulls": "int", "movers": "int", "origin": "str", "covered": "num?", "blocked": "num?"}, "entities": {"path": "str", "count": "int", "roles": [{"role": "str", "count": "int"}]},
             "models": {"path": "str", "count": "int", "placed": "int", "triangles": "int"}, "zones": [{"name": "str", "cells": "int", "spawners": "int"}],
             "doors": [{"id": "str", "kind": "str", "cost": "int", "width": "num"}],
-            "scaffold": {"added": "bool", "why": "str"}, "nav": {"path": "str?"},
+            "scaffold": {"added": "bool", "why": "str"}, "nav": {"path": "str?", "mesh": {"result": "str", "path": "str?", "obj": "str?", "detour": "str?", "coverage_pct": "num?", "on_foot_pct": "num?",
+                    "pieces": "int", "links": "int", "islands": "int", "narrow_doors": "int", "dead_spawners": "int"}},
             "tour": {"result": "str", "path": "str?", "checks": [{"check": "str", "result": "str", "found": "str"}]}, **TAIL},
 }
 ID = {k: "blackwing_%s_manifest" % k for k in SPEC}

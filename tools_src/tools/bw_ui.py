@@ -2343,6 +2343,15 @@ class _Cards(tk.Frame):
         c.bind("<MouseWheel>", self._wheel)
         for seq, n in (("<Down>", 60), ("<Up>", -60), ("<Next>", 400), ("<Prior>", -400)):
             c.bind(seq, lambda e, n=n: self._by(n))
+        # without a mouse: Tab comes here, Left / Right go from button to button, Enter or Space presses the lit one
+        c.configure(takefocus=1)
+        for seq, n in (("<Right>", 1), ("<Left>", -1)):
+            c.bind(seq, lambda e, n=n: self._next(n))
+        for seq in ("<Return>", "<KP_Enter>", "<space>"):
+            c.bind(seq, self._press)
+        c.bind("<FocusIn>", lambda e: self.keys and self._next(0))
+        c.bind("<FocusOut>", lambda e: self._set_hot(None, None))
+        self.keys = True
         self.tip = Tip(self)
         self._job = None
 
@@ -2477,8 +2486,31 @@ class _Cards(tk.Frame):
     def _light(self, key, on):
         """the panel under the mouse gets a brighter edge"""
 
+    def _next(self, n):
+        """keyboard: lights the button n places further (0 = the one that was lit last, or the first) and scrolls to it"""
+        on = [t for t, v in self.btn.items() if v[1].get("on", True)]
+        if not on:
+            return
+        old = getattr(self, "at", None)
+        self.at = on[(on.index(old) + n) % len(on)] if old in on else on[0]
+        key = self.btn[self.at][0]
+        a, b = self.pos.get(key, (0, 0))
+        top, h = self.cv.canvasy(0), self.cv.winfo_height()
+        if a < top or b > top + h:
+            self._by(a - 10 - top if a < top or b - a > h else b + 10 - top - h)
+        self._set_hot(self.at, key)
+
+    def _press(self, _e):
+        if self.hot in self.btn and self.btn[self.hot][1].get("on", True):
+            self.at = self.hot
+            self.tip.hide()
+            self.on_action(self.btn[self.hot][0], self.btn[self.hot][1]["id"])
+        return "break"
+
     def _click(self, _e):
+        self.keys = False   # a click must not light another button first
         self.cv.focus_set()
+        self.after_idle(lambda: setattr(self, "keys", True))
         self.tip.hide()
         bt, key = self._tags()
         if bt in self.btn:

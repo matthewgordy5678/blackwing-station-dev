@@ -1,4 +1,4 @@
-"""py -m bw_port weapon | operator | map | compare | schema"""
+"""py -m bw_port weapon | operator | map | navmesh | compare | schema"""
 import argparse
 import json
 import os
@@ -32,6 +32,12 @@ def main(argv=None):
             p.add_argument("--stats", help="numbers: JSON, a weapon file or a BO3 GDT")
         if k == "operator":
             p.add_argument("--id", type=int)
+    p = sp.add_parser("navmesh", help="the walkable net of a map that is ported already")
+    p.add_argument("folder")
+    p.add_argument("--cell", type=float, choices=(2, 4, 8, 16))
+    p.add_argument("--dry-run", action="store_true", help="only answers, no file is written")
+    for q, k in (("--radius", "radius"), ("--height", "height"), ("--climb", "climb"), ("--slope", "slope"), ("--jump", "jump"), ("--drop", "drop"), ("--crouch", "crouch")):
+        p.add_argument(q, type=float, metavar="DEGREES" if k == "slope" else "INCHES")
     p = sp.add_parser("compare")
     p.add_argument("a")
     p.add_argument("b")
@@ -51,6 +57,11 @@ def main(argv=None):
             bad = S.problems(a) + S.problems(b) + S.compare(a, b)
             print("\n".join(bad) or "the same schema: %s %s" % (a["schema"], a["version"]))
             return bool(bad)
+        if cmd == "navmesh":
+            from . import navmesh as N
+            r, _man = N.into(o["folder"], {k: o[k] for k in N.AGENT}, o["cell"], o["dry_run"])
+            print("\n".join(N.text(r)))
+            return r["result"] != "PASS"
         if cmd == "map":
             from .maps import port as go
         else:

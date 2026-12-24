@@ -87,14 +87,17 @@ def body(v, f, n, area):
         return None
     gap = (n * area[:, None]).sum(0)
     miss = float(np.linalg.norm(gap))
+    e = np.sort(np.r_[f[:, :2], f[:, 1:], f[:, ::2]], 1)
+    q, c = np.unique(e, axis=0, return_counts=True)
+    box = [*v.min(0), *v.max(0)]
     if miss > .02 * area.sum():                                  # open: only a flat lid of modest size may be missing
-        e = np.sort(np.r_[f[:, :2], f[:, 1:], f[:, ::2]], 1)
-        q, c = np.unique(e, axis=0, return_counts=True)
         rim, up = v[np.unique(q[c == 1])], -gap / miss
         if miss > .3 * area.sum() or not len(rim) or np.ptp(rim @ up) > FLAT:
             return None
         P = np.r_[P, [[*up, float((rim @ up).max())]]]
-    return P, [*v.min(0), *v.max(0)]
+    if (c == 1).any():                                           # small faces are missing: nothing goes on through them
+        P = np.r_[P, box_sides(box)]
+    return P, box
 
 
 def pieces(v, f):
@@ -177,6 +180,40 @@ def corners(P):
     return None if q is None else np.r_[q[0].min(0), q[0].max(0)]
 
 
+def box_sides(b):
+    return np.array([[*(-1.0 * (k == q) for q in range(3)), -b[k]] for k in range(3)] + [[*(1.0 * (k == q) for q in range(3)), b[k + 3]] for k in range(3)])
+
+
+def bounds_of(hulls):
+    """axis box of every convex body, not a number where nothing is inside. Straight sides say it themselves, for the rest the corners are worked out"""
+    out, size = np.full((len(hulls), 6), np.nan), np.array([len(q) for q in hulls], np.int64)
+    for k in np.unique(size).tolist():
+        who = np.flatnonzero(size == k)
+        P = np.array([hulls[i] for i in who], float).reshape(len(who), k, 4)
+        box = np.empty((len(who), 6))
+        for ax in range(3):
+            for s, c in ((-1, ax), (1, ax + 3)):
+                d = np.where(P[:, :, ax] * s > .99999, P[:, :, 3], np.inf).min(1, initial=np.inf)
+                box[:, c] = np.where(np.isfinite(d), s * d, np.nan)
+        T = np.array(list(itertools.combinations(range(k), 3)), np.int64).reshape(-1, 3)
+        rest = np.flatnonzero(np.isnan(box).any(1))
+        for s in range(0, len(rest) if len(T) else 0, max(1, int(3e7 / (len(T) * k)) or 1)):
+            r = rest[s:s + max(1, int(3e7 / (len(T) * k)) or 1)]
+            A, B, C = (P[r][:, T[:, i]] for i in range(3))
+            x, y, z = (np.cross(u[..., :3], v[..., :3]) for u, v in ((B, C), (C, A), (A, B)))
+            det = (A[..., :3] * x).sum(-1)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                q = (A[..., 3:] * x + B[..., 3:] * y + C[..., 3:] * z) / np.where(np.abs(det) > 1e-7, det, np.nan)[..., None]
+                ok = (np.einsum("nti,nki->ntk", q, P[r][:, :, :3]) <= P[r][:, None, :, 3] + .05).all(-1)
+            some = ok.any(1)
+            q = np.where(ok[..., None], q, np.nan)[some]
+            if len(q):
+                box[r[some]] = np.c_[np.nanmin(q, 1), np.nanmax(q, 1)]
+        box[np.isnan(box).any(1) | (box[:, 3:] < box[:, :3]).any(1)] = np.nan
+        out[who] = box
+    return out
+
+
 class Shapes:
     def __init__(self):
         self.boxes, self.hulls, self.bounds, self.lost, self.movers = [], [], [], 0, {}
@@ -192,6 +229,16 @@ class Shapes:
         else:
             self.hulls.append(P)
             self.bounds.append(b)
+
+    def close(self):
+        """a rod or a rail without its two small end faces has only its long sides: such a body would go on through the whole map. Where the corners
+        do not say what the axis box says, the box itself closes it -> how many were open"""
+        n = 0
+        for i, B in enumerate(bounds_of(self.hulls)):
+            if not np.abs(B - self.bounds[i]).max() <= 1:
+                self.hulls[i] = np.r_[self.hulls[i], box_sides(self.bounds[i])]
+                n += 1
+        return n
 
     def hits(self, pts):
         """which points lie inside any shape"""
@@ -250,7 +297,8 @@ def make(meshes, floor=None, extra=(), log=print):
     close = near(rest, floor)
     boxes = MC.collision_boxes(small(rest[~close]), VOXEL, 10 ** 9)[0] + MC.collision_boxes(small(rest[close], 6 * FINE), FINE, 10 ** 9)[0]
     s.boxes += [[float(x) for x in b] for b in boxes]
-    log("collision: %d boxes (%d of them small steps for %d triangles), %d convex bodies, %d moving parts" % (len(s.boxes), len(boxes), len(rest), len(s.hulls), len(s.movers)))
+    ends = sum(q.close() for q in (s, *s.movers.values()))
+    log("collision: %d boxes (%d of them small steps for %d triangles), %d convex bodies, %d moving parts, %d open rods closed" % (len(s.boxes), len(boxes), len(rest), len(s.hulls), len(s.movers), ends))
     return s, check(s, floor)
 
 

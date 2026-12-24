@@ -19,7 +19,7 @@ import import_sources as IS
 import model_convert as MC
 
 from . import PortError
-from . import assets as A, check, model as M, port as P, schema as S, solid
+from . import assets as A, check, model as M, navmesh, port as P, schema as S, solid
 
 CAP, JOBS = 1024, 4                                              # a map has hundreds of pictures: 1024 is what its walls and floors get
 INCH = {"m": 39.3701, "cm": 0.393701, "mm": 0.0393701, "in": 1.0}
@@ -383,7 +383,7 @@ def _room(folder, name, prims, key):
     return {"room": name, "mesh": {k: "rooms/map/%s.%s" % (name, e) for k, e in (("file", "obj"), ("mtl", "mtl"), ("gltf", "gltf"), ("bin", "bin"))}, "triangles": st["triangles"], "bounds": st["bounds"]}
 
 
-def port(path, out, name=None, adapter="auto", game="auto", colour=None, entities=None, extinction="preserve", zones=0, units="auto", up="auto", log=print):
+def port(path, out, name=None, adapter="auto", game="auto", colour=None, entities=None, extinction="preserve", zones=0, units="auto", up="auto", agent=None, log=print):
     import bo3_solid_map as SOLID
     from map_port import mp_source as SRC
     import mp_to_zm as Z
@@ -462,6 +462,10 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
     SRC.write_ents(os.path.join(home, key + ".map_ents"), [{k: v for k, v in e.items() if not k.startswith("_")} for e in ents])
     scene(glb, home, rows, key)
     shutil.copyfile(os.path.join(hand, "entities.json"), os.path.join(home, "entities.json"))
+    log("walkable net ...")
+    rep, mesh = navmesh.into(home, agent, log=log)
+    tour["rows"] = tour["rows"] + rep["rows"]
+    flags += [M.flag("navmesh", key, "%s: %s" % (q["check"], q["found"]), "review") for q in rep["rows"] if q["ok"] is False]
     listed, md = S.read(os.path.join(home, "entities.json"))["entities"], S.read(os.path.join(hand, "models.json"))
     tex = {s["path"]: {"name": os.path.basename(s["path"]), "file": s["path"], "semantic": k, "dds_target": s["format"], "sha256": s["sha256"]} for t in rows for k, s in t["slots"].items()}
     by = {}
@@ -485,7 +489,7 @@ def port(path, out, name=None, adapter="auto", game="auto", colour=None, entitie
                models={"path": "models.json", "count": len(props), "placed": sum(p["count"] for p in props), "triangles": sum(p["triangles"] for p in props)},
                zones=[{k: z[k] for k in ("name", "cells", "spawners")} for z in tour["zones"]], doors=[{"id": d["id"], "kind": d["kind"], "cost": int(d["cost"]), "width": float(d["width"])} for d in tour["doors"]],
                scaffold={"added": not done, "why": "%d Zombies parts were in the source" % done if done else "the source is no Zombies map: zones, doors, windows, spawners, wall-buys, box, perks and power were added"},
-               nav={"path": "nav.json" if nav else None}, tour={"result": tour["result"], "path": "tour_report.json" if nav else None, "checks": [{"check": q["check"], "result": word[q["ok"]], "found": q["found"]} for q in tour["rows"]]},
+               nav={"path": "nav.json" if nav else None, "mesh": mesh}, tour={"result": tour["result"], "path": "tour_report.json" if nav else None, "checks": [{"check": q["check"], "result": word[q["ok"]], "found": q["found"]} for q in tour["rows"]]},
                textures=rows, flags=flags)
     man["counts"] = {"rooms": len(rooms), "entities": len(listed), "entities_by_role": roles, "models": len(props), "textures": len(tex)}
     return P._finish(man, home, log)
