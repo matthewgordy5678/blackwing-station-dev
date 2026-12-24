@@ -237,6 +237,9 @@ def human(parts, skel, clips, flags, name, known, lego=False):
         if first is None:
             first = gap
             if len(gap) > 6:
+                if clips:                                        # their tracks belong to bones that are given up here: a clip would stand still
+                    flags.append(flag("clip_dropped", name, "%d clips of the source left out: they move bones that BO7's skeleton can not be matched to" % len(clips), "review"))
+                    del clips[:]
                 s = _no_skeleton(parts, base, flags, name)
                 return [{"model": w, "source": b[0], "target": b[0], "method": "no skeleton"} for w, p in parts for b in p["bones"]], "stood in the middle, feet on the floor", s
             for n in gap:

@@ -1,0 +1,414 @@
+"""Makes the 13 bodies of Dark Forces II (1997) / Mysteries of the Sith (1998) again from the games' own files (.3do node tree, .mat pictures, the level's
+own .cmp colours) onto the 117 bones of BO3's player -> F:/bw_p0_run/all_ops_1222/bodies_src/sith/<hero>.npz + .png, loaded by body_fix_sith.py.
+Why: the first fit put every rigid piece at a joint of the longer skeleton, so chest, head and arms floated apart. Here the whole figure is scaled evenly,
+the chest carries the arms and the neck like in the game's node tree, only the limbs are fitted to the bones, and the joints bend softly.
+   py -3.12 -B -X utf8 body_make_sith.py"""
+import math, os, re, sys
+sys.dont_write_bytecode = True
+sys.path[:0] = ['D:/Moved_From_C/Desktop/zm_battlefront_outbreak/zm_battlefront_outbreak/tools']
+import df2_read as D
+import body_tools as T
+import numpy as np
+from PIL import Image
+ROOT, OUT = 'D:/zm_outbreak_downloads/df2/', 'F:/bw_p0_run/all_ops_1222/bodies_src/sith/'
+# hero: game, file, colour map of the level in which the figure stands (world colormaps in its .jkl)
+WHO = {103: ('jk', 'ky', '01narsh'), 104: ('jk', 'je', '20val'), 105: ('jk', 'bo', '20val'), 106: ('jk', 'sa', '17sarris'), 107: ('jk', 'yu', '01narsh'),
+       108: ('jk', 'pi', '11pic'), 109: ('jk', 'go', '11pic'), 110: ('jk', 'ja', '20val'), 111: ('mots', 'mj', '01narsh'), 112: ('mots', 'kk', '01narsh'),
+       293: ('jk', 'bs', '09fuel'), 294: ('mots', 'ab', '06baron'), 295: ('mots', 'rc', '06baron')}
+HELD = re.compile('saber|weapon', re.I)                                         # things in the hand stay off
+KIND = [('head', 'head|ear$'), ('neck', 'neck'), ('fore', 'forearm|4arm'), ('up', 'shouldr|arm$'), ('hand', 'hand'), ('thigh', 'thigh|leg$'), ('calf', 'calf'), ('foot', 'foot'),
+        ('pad', '^[lr]pad$'), ('cloth', 'skirt|tail|tunic|flap'), ('body', '.')]
+
+
+def kind(name):
+    n = re.sub('^(k_|s_|y_|g_)', '', name.lower())
+    k = next(k for k, p in KIND if re.search(p, n))
+    return k, ('le' if n[0] == 'l' else 'ri') if k in ('up', 'fore', 'hand', 'thigh', 'calf', 'foot', 'pad') else None
+
+
+def extras(text):
+    """corner normals and the two-sided mark of every face of the full-detail meshes (df2_read leaves both out)"""
+    text = text[text.upper().index('GEOSET 0'):]
+    text = text[:text.upper().index('GEOSET 1')] if 'GEOSET 1' in text.upper() else text
+    out, lines = [], [x.split('#')[0].strip() for x in text.splitlines()]
+    lines = [x for x in lines if x]
+    for i, x in enumerate(lines):
+        w = x.upper().split()
+        if w[0] == 'MESH' and len(w) == 2:
+            out.append({'n': [], 'two': []})
+        elif w[0] == 'VERTICES':
+            count = int(w[1])
+        elif w[:2] == ['VERTEX', 'NORMALS']:
+            out[-1]['n'] = [[float(q) for q in l.split(':')[1].split()[:3]] for l in lines[i + 1:i + 1 + count]]
+        elif w[0] == 'FACES' and len(w) == 2:
+            out[-1]['two'] = [bool(int(l.split(':')[1].split()[1], 0) & 1) for l in lines[i + 1:i + 1 + int(w[1])]]
+    return out
+
+
+def figure(i):
+    """the figure standing straight (all turns 0), x forward, y left, z up, about cm -> pieces and joints"""
+    game, f, cmp_ = WHO[i]; root = ROOT + game; text = open('%s/3do/%s.3do' % (root, f), encoding='latin-1').read()
+    m, ex = D.parse_3do(text), extras(text)
+    for n in m['nodes']:
+        n['pyr'] = (0, 0, 0)
+    F, turn, joints, pieces = D.node_frames(m['nodes']), np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]) * 1000, {}, []
+    for n, (a, b) in zip(m['nodes'], F):
+        k, s = kind(n['name']); at = turn @ [a[0][3], a[1][3], a[2][3]]
+        if HELD.search(n['name']) or '$$$' in n['name']:
+            continue
+        if not n['name'].lower().endswith('ear') and k not in ('cloth', 'pad'):
+            joints.setdefault((k, s), at)
+        me = m['meshes'][n['mesh']] if n['mesh'] >= 0 else None
+        if me and me['faces']:
+            e = ex[n['mesh']]
+            pieces.append({'k': k, 's': s, 'name': n['name'], 'v': np.array([D._ap(b, v) for v in me['verts']]) @ turn.T, 'n': np.array(e['n']) @ turn.T / 1000,
+                           't': np.array(me['tverts'] or [(0, 0)], float), 'f': me['faces'], 'two': e['two'], 'at': at})
+    for s, o in (('ri', 'le'), ('le', 'ri')):                                   # Kyle's and Mara's right hand is empty in the file (the game draws it with the weapon): the left one mirrored
+        if not any(p['k'] == 'hand' and p['s'] == s for p in pieces):
+            q = next(p for p in pieces if p['k'] == 'hand' and p['s'] == o); w = np.array([1, -1, 1.])
+            pieces.append(dict(q, s=s, name='mirrored', v=(q['v'] - q['at']) * w + joints['hand', s], n=q['n'] * w, f=[(a, b[::-1], c[::-1]) for a, b, c in q['f']], at=joints['hand', s]))
+    arm = next((j for j, x in enumerate(m['materials']) if x.lower() == 'piarm.mat'), None)
+    for p in pieces if i == 108 else ():                                        # Pic's knees are closed with a piece of his face picture: bare skin of his arm instead
+        if p['k'] in ('thigh', 'calf'):
+            p['t'] = np.concatenate([p['t'], [(40, 16), (41, 16), (41, 17)]]); k = len(p['t']) - 3
+            p['f'] = [(arm, a, [k, k + 1, k + 2][:len(a)]) if 'face' in m['materials'][x].lower() else (x, a, b) for x, a, b in p['f']]
+    for p in list(pieces):                                                      # Kyle's shoulder plate is part of his arm piece: apart, so it stays lying on the shoulder
+        plate = [('shpad' in m['materials'][f[0]].lower()) for f in p['f']]
+        if p['k'] == 'up' and any(plate):
+            pieces.append(dict(p, k='pad', f=[f for f, x in zip(p['f'], plate) if x], two=[f for f, x in zip(p['two'], plate) if x]))
+            p['f'], p['two'] = [f for f, x in zip(p['f'], plate) if not x], [f for f, x in zip(p['two'], plate) if not x]
+    return game, m['materials'], cmp_, pieces, joints
+
+
+def atlas(game, names, cmp_, pieces):
+    """all pictures in one, each repeated as often as its faces need it (the game repeats pictures) -> picture, uv function"""
+    root = ROOT + game; pal = np.array(D.read_cmp('%s/misc/cmp/%s.cmp' % (root, cmp_)), np.uint8); pics, need = {}, {}
+    for p in pieces:
+        for m, vi, ti in p['f']:
+            if m not in pics:
+                src = D.find_mat(root, names[m]); im, col = D.read_mat(src) if src else (None, 0)
+                pics[m] = pal[np.frombuffer(im[2], np.uint8).reshape(im[1], im[0])] if im else np.tile(pal[col & 255], (8, 8, 1))
+            h, w = pics[m].shape[:2]; uv = p['t'][ti] / (w, h) if len(ti) else np.zeros((len(vi), 2)); lo = np.floor(uv.min(0) + 1e-3)
+            r = np.ceil(uv.max(0) - lo - 1e-3).clip(1, 4); need[m] = np.maximum(need.get(m, 1), r).astype(int)
+    for scale in (4, 2, 1, .5):
+        cells = {m: np.asarray(Image.fromarray(np.pad(np.tile(a, (need[m][1], need[m][0], 1)), ((1, 1), (1, 1), (0, 0)), 'edge')).resize(
+            (int((a.shape[1] * need[m][0] + 2) * scale), int((a.shape[0] * need[m][1] + 2) * scale)), Image.NEAREST if scale >= 1 else Image.LANCZOS)) for m, a in pics.items()}
+        x = y = high = 0; at, S = {}, 512
+        for m in sorted(cells, key=lambda m: -cells[m].shape[0]):
+            h, w = cells[m].shape[:2]
+            if x + w > S:
+                x, y, high = 0, y + high, 0
+            at[m] = (x, y); x += w; high = max(high, h)
+            if y + h > S or w > S:
+                break
+        else:
+            break
+    W = np.zeros((S, S, 3), np.uint8) + 40
+    for m, (x, y) in at.items():
+        h, w = cells[m].shape[:2]; W[y:y + h, x:x + w] = cells[m]
+
+    def uv(m, t):
+        h, w = pics[m].shape[:2]; q = t / (w, h); q = (q - np.floor(q.min(0) + 1e-3)).clip(0, need[m])
+        return (np.array(at[m]) + (q * (w, h) * (1 - .5 / max(w, h)) + 1.25) * scale) / S
+    print('   picture scale', scale, 'repeated', {names[m]: tuple(int(q) for q in r) for m, r in need.items() if max(r) > 1})
+    return Image.fromarray(W), uv
+
+
+def unit(a):
+    return a / np.linalg.norm(a)
+
+
+def frame(axis, front):
+    a = unit(axis); f = unit(front - a * (front @ a))
+    return np.column_stack([a, f, np.cross(a, f)])
+
+
+def soft(t):
+    t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+
+
+def fit(i, bones):
+    game, names, cmp_, pieces, J = figure(i); at = {b[0]: k for k, b in enumerate(bones)}; B = {b[0]: np.array(b[2], float) for b in bones}
+    B['j_shoulder_ri'] = B['j_shoulder_le'] * (1, -1, 1); at.setdefault('j_shoulder_ri', at.get('shoulder'))
+    all_ = np.concatenate([p['v'] for p in pieces]); floor, S = all_[:, 2].min(), 183 / np.ptp(all_[:, 2])
+    hz, sz = (J['thigh', 'le'] + J['thigh', 'ri'])[2] / 2, (J['up', 'le'] + J['up', 'ri'])[2] / 2
+    hx, sx = (J['thigh', 'le'] + J['thigh', 'ri'])[0] / 2, (J['up', 'le'] + J['up', 'ri'])[0] / 2
+    low, top = 94.6, 143.5
+    def body(p):
+        """chest, hips, neck: evenly scaled, only as high as the bones' hips and shoulders lie apart"""
+        t = np.clip((p[:, 2] - hz) / (sz - hz), 0, 1); z = np.where(p[:, 2] < hz, low + (p[:, 2] - hz) * S, np.where(p[:, 2] > sz, top + (p[:, 2] - sz) * S, low + t * (top - low)))
+        return np.column_stack([p[:, 0] * S + (1 - t) * (-2.6 - hx * S) + t * (-1.2 - (hx + sx) / 2 * S), p[:, 1] * S, z])
+    M = {}
+    for s in ('le', 'ri'):
+        E, W, K, FT = J['fore', s], J['hand', s], J['calf', s], J['foot', s]; A = np.array([FT[0], FT[1], floor + 12 / S]); side = 1 if s == 'le' else -1
+        S3, H3 = J['up', s], J['thigh', s]; S7, H7 = body(S3[None])[0], body(H3[None])[0]
+        far = np.array([0, side * max(0, abs(S7[1]) - 22), 0]); wide = np.array([0, side * max(0, abs(H7[1]) - 13), 0])
+        E7, W7, K7, A7 = B['j_elbow_' + s] + far * .7, B['j_wrist_' + s] + far * .35, B['j_knee_' + s] + wide * .8, B['j_ankle_' + s] + wide * .7
+        thumb = B['j_index_%s_1' % s] - B['j_pinky_%s_1' % s]; palm = B['j_mid_%s_1' % s] - W7 + far * .35; x = np.array([1., 0, 0])
+        def limb(a, b, a7, b7, front):
+            Q, P = frame(b - a, x), frame(b7 - a7, front); R = P @ np.diag([np.linalg.norm(b7 - a7) / np.linalg.norm(b - a), S, S]) @ Q.T
+            return lambda p: (p - a) @ R.T + a7
+        M['up', s] = limb(S3, E, S7, E7, W7 - E7); M['fore', s] = limb(E, W, E7, W7, thumb + unit(W7 - E7) * 0 + np.array([0, 0, 4.]))
+        G = frame(palm, thumb) * S @ frame(np.array([0, 0, -1.]), x).T
+        M['hand', s] = lambda p, G=G, W=W, W7=W7: (p - W) @ G.T + W7
+        M['thigh', s] = limb(H3, K, H7, K7, x); M['calf', s] = limb(K, A, K7, A7, x)
+        M['foot', s] = lambda p, A=A, A7=A7: (p - A) * S + A7 * (1, 1, 0) + (0, 0, 12)
+        J['ankle', s] = A
+    nk, hd = J['neck', None] if ('neck', None) in J else J['head', None], J['head', None]; nk7, hd7 = body(nk[None])[0], body(hd[None])[0]; r = 5 / S
+    M['head'] = lambda p: (p - nk) * S * 1.04 + nk7
+    def weigh(k, s, p):
+        """soft joints: the same rule for both pieces that meet, so they stay together in every pose -> {rule: weight}"""
+        n = len(p); w = {}
+        if k in ('up', 'fore', 'hand'):
+            e, h = soft((J['fore', s][2] - p[:, 2] + r) / (2 * r)), soft((J['hand', s][2] - p[:, 2] + r * .6) / (1.2 * r))
+            e = e if k != 'hand' else np.ones(n); h = h if k != 'up' else np.zeros(n)
+            u = soft((J['up', s][2] - p[:, 2] + 12 / S) / (14 / S)) * .75 + .25 if k == 'up' else np.ones(n)
+            return {('body',): 1 - u, ('up', s): u * (1 - e), ('fore', s): u * e * (1 - h), ('hand', s): u * e * h}
+        if k in ('thigh', 'calf', 'foot'):
+            e, h = soft((J['calf', s][2] - p[:, 2] + r) / (2 * r)), soft((J['ankle', s][2] - p[:, 2] + r * .8) / (1.6 * r))
+            e = e if k != 'foot' else np.ones(n); h = h if k != 'thigh' else np.zeros(n)
+            u = soft((J['thigh', s][2] - p[:, 2] + 9 / S) / (18 / S)) if k == 'thigh' else np.ones(n)
+            return {('body',): 1 - u, ('thigh', s): u * (1 - e), ('calf', s): u * e * (1 - h), ('foot', s): u * e * h}
+        if k == 'cloth':
+            d, y = np.clip((hz + 4 / S - p[:, 2]) / (30 / S), 0, 1) * .8, soft(p[:, 1] / (24 / S) + .5)
+            return {('body',): 1 - d, ('thigh', 'le'): d * y, ('thigh', 'ri'): d * (1 - y)}
+        return {('head',): np.ones(n)} if k == 'head' else {('body',): np.ones(n)}
+    spine = [('j_mainroot', 97), ('j_spinelower', 107), ('j_spineupper', 118), ('j_spine4', 129)]
+    P7, N7, U, F_, WB, picture_uv = [], [], [], [], [], atlas(game, names, cmp_, pieces)
+    for p in pieces:
+        v, k, s = p['v'], p['k'], p['s']; w = weigh(k, s, v)
+        def place(v):
+            return sum(x[:, None] * (body(v) if key == ('body',) else M['head'](v) if key == ('head',) else body(v) if k == 'cloth' else M[key](v)) for key, x in w.items())
+        if k == 'pad':                                                          # a little bigger and sloping, because the arm below hangs outward here
+            c, big = J['up', s], 1.1 if i in (103, 112) else 1.08; a = math.radians(-10 if s == 'le' else 10) * (i in (103, 112)); y, z = (v - c)[:, 1] * big, (v - c)[:, 2] * big
+            v = np.column_stack([(v - c)[:, 0] * big, y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)]) + c
+        q = place(v); bw = np.zeros((len(v), len(bones)))
+        for (key, *side), x in w.items():
+            if key == 'body':
+                if k == 'neck':
+                    t = np.clip((v[:, 2] - v[:, 2].min()) / max(1, np.ptp(v[:, 2])), 0, 1)
+                    for b, y in (('j_spine4', (1 - t) * .7), ('j_neck', .3 + 0 * t), ('j_head', .7 * t)):
+                        bw[:, at[b]] += x * y
+                    continue
+                c = soft((np.abs(q[:, 1]) - 7) / 14) * soft((q[:, 2] - 128) / 12) * (.8 if k in ('pad', 'up') else .45)
+                for sd, sg in (('le', 1), ('ri', -1)):
+                    bw[:, at['j_clavicle_' + sd]] += x * c * (q[:, 1] * sg > 0)
+                Z = [z for _b, z in spine]
+                for j, (b, _z) in enumerate(spine):
+                    bw[:, at[b]] += x * (1 - c) * np.interp(q[:, 2], Z, np.eye(4)[j])
+            else:
+                bw[:, at[{'head': 'j_head', 'up': 'j_shoulder_', 'fore': 'j_elbow_', 'hand': 'j_wrist_', 'thigh': 'j_hip_', 'calf': 'j_knee_', 'foot': 'j_ankle_'}[key] + (side[0] if side else '')]] += x
+        if k == 'pad':                                                          # shoulder plates go a quarter with the arm; Kyle's bends: inner edge on the chest, outer edge with the arm
+            a = .25 + 0 * q[:, 1] if i == 104 else .1 + .4 * soft((np.abs(q[:, 1]) - abs(body(J['up', s][None])[0][1]) + 4) / 16)
+            bw = bw * (1 - a)[:, None]; bw[:, at['j_shoulder_' + s]] += a
+        if k == 'foot':
+            t = soft((q[:, 0] - B['j_ball_le'][0] + 4) / 6); a = bw[:, at['j_ankle_' + s]].copy(); bw[:, at['j_ankle_' + s]] = a * (1 - t); bw[:, at['j_ball_' + s]] = a * t
+        nq = place(v + p['n'] * .01) - q
+        for (m, vi, ti), two in zip(p['f'], p['two']):
+            if len(vi) < 3:
+                continue
+            g = q[vi]; fn = np.cross(g, np.roll(g, -1, 0)).sum(0)
+            if np.linalg.norm(fn) < 1e-6:
+                continue
+            fn = unit(fn); n = nq[vi] / (np.linalg.norm(nq[vi], axis=1)[:, None] + 1e-9); n[n @ fn < .25] = fn; uv = picture_uv[1](m, p['t'][ti])
+            for sg in ((1, -1) if two or k == 'cloth' else (1,)):
+                b0 = len(P7); P7 += list(g); N7 += list(n * sg); U += list(uv); WB += list(bw[vi])
+                F_ += [(b0, b0 + j, b0 + j + 1)[::sg] for j in range(1, len(vi) - 1)]
+    P7, N7, U, F_, WB = np.array(P7), np.array(N7), np.array(U), np.array(F_), np.array(WB)
+    raw = np.round(np.column_stack([P7, N7, U * 100]), 3); _u, first, inv = np.unique(raw, axis=0, return_index=True, return_inverse=True); F_ = inv.reshape(-1)[F_]
+    a, b, c = P7[first][F_].transpose(1, 0, 2); F_ = F_[np.linalg.norm(np.cross(b - a, c - a), axis=1) > 1e-3]
+    o = np.argsort(-WB[first], axis=1)[:, :4]; w = np.take_along_axis(WB[first], o, 1)
+    np.savez_compressed(OUT + '%d.npz' % i, vp=P7[first], vn=N7[first], u0=U[first], f=F_, wb=o, wv=w / w.sum(1)[:, None]); picture_uv[0].save(OUT + '%d.png' % i)
+    print(i, WHO[i], 'scale %.2f' % S, 'corners', len(first), 'triangles', len(F_), 'high %.0f' % P7[:, 2].max(), 'low %.1f' % P7[:, 2].min(), 'shoulder', S7.round(1))
+
+
+# Battlefront II (2005): hero: file, height of the figure without antenna in the file's cm
+TURN = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0.]]) * 100                         # metres, y up, looking along z -> cm, x forward, y left, z up
+MSH = {85: ('side_cis/msh/cis_inf_bdroid.msh', 201), 83: ('side_cis/msh/cis_inf_generalgrevious.msh', 238), 243: ('side_ewk/msh/ewk_inf.msh', 140)}
+TO = {'pelvis': 'j_mainroot', 'root': 'j_mainroot', 'a_spine': 'j_spinelower', 'b_spine': 'j_spineupper', 'abdomen': 'j_spineupper', 'ribcage': 'j_spine4', 'neck': 'j_neck', 'head': 'j_head'}
+LIMB = {'upperarm': 'up', 'forearm': 'fore', 'hand': 'hand', 'wrist': 'hand', 'thigh': 'thigh', 'calf': 'calf', 'foot': 'foot', 'toe': 'toe'}
+BONE = {'up': 'j_shoulder_', 'fore': 'j_elbow_', 'hand': 'j_wrist_', 'thigh': 'j_hip_', 'calf': 'j_knee_', 'foot': 'j_ankle_', 'toe': 'j_ball_', 'clavicle': 'j_clavicle_', 'shoulder': 'j_clavicle_'}
+
+
+def fit_msh(i, bones):
+    """droid, Grievous and Ewok had their chest and neck squeezed or blown up by the first fit: again from the game's skinned model with the same rules as above,
+    the game's own weights stay. Grievous' back arms lie on his front arms like in the game's own stand and move with them"""
+    import msh_read as R
+    f, high = MSH[i]; os.makedirs(OUT + 'png', exist_ok=True); v, t, tm, mats, info = R.read_rigged('D:/zm_outbreak_downloads/swbf_tools/out/' + f, OUT + 'png')
+    turn = TURN; P, N, U = (np.array([x[k] for x in v], float) for k in range(3)); P, N = P @ turn.T, N @ turn.T / 100
+    J = {re.sub('^bone_', '', k.lower()): turn @ np.array(b['pos']) for k, b in info['bones'].items()}
+    names = sorted({re.sub('^bone_', '', b.lower()) for w in info['weights'] for b, _x in w}); num = {n: k for k, n in enumerate(names)}
+    W = np.zeros((len(P), len(names)))
+    for j, w in enumerate(info['weights']):
+        for b, x in w:
+            W[j, num[re.sub('^bone_', '', b.lower())]] += x
+    refit(i, bones, P, N, U, np.array(t), J, W, names, 181 / high, OUT + 'png/' + os.path.basename(mats[0]['texture']))
+
+
+def refit(i, bones, P, N, U, t, J, W, names, S, picture, fm=None):
+    """a skinned figure (joints J, weights W per joint name) onto the player's bones: evenly scaled, only the limbs fitted.
+    fm = number of the picture of every triangle, picture then a list"""
+    at = {b[0]: k for k, b in enumerate(bones)}; B = {b[0]: np.array(b[2], float) for b in bones}; at.setdefault('j_shoulder_ri', at.get('shoulder'))
+    num = {n: k for k, n in enumerate(names)}; g, bent = i == 83, i in (83, 70, 64); arm = lambda s: (s[0] + 'f_') if g else s[0] + '_'
+    hz, hx = J['l_thigh'][2], J['l_thigh'][0]; sz, sx = J[arm('l') + 'upperarm'][2], J[arm('l') + 'upperarm'][0]; top = 143.5; low = np.clip(top - (sz - hz) * S, 80, 94.6)
+    def body(p):
+        t = np.clip((p[:, 2] - hz) / (sz - hz), 0, 1); z = np.where(p[:, 2] < hz, low + (p[:, 2] - hz) * S, np.where(p[:, 2] > sz, top + (p[:, 2] - sz) * S, low + t * (top - low)))
+        return np.column_stack([p[:, 0] * S + (1 - t) * (-2.6 - hx * S) + t * (-1.2 - (hx + sx) / 2 * S), p[:, 1] * S, z])
+    M = {}
+    for s, q in (('le', 'l'), ('ri', 'r')):
+        side = 1 if s == 'le' else -1; B['j_shoulder_' + s] = B['j_shoulder_le'] * (1, side, 1); E7, W7, K7, A7 = (B[n + s] for n in ('j_elbow_', 'j_wrist_', 'j_knee_', 'j_ankle_'))
+        thumb = B['j_index_%s_1' % s] - B['j_pinky_%s_1' % s]; palm = B['j_mid_%s_1' % s] - W7; x, z = np.array([1., 0, 0]), np.array([0, 0, 1.])
+        def limb(a, b, a7, b7, front, front7, thick=S):
+            Q, G = frame(b - a, front), frame(b7 - a7, front7); T_ = G @ np.diag([np.linalg.norm(b7 - a7) / np.linalg.norm(b - a), thick, thick]) @ Q.T
+            return lambda p: (p - a) @ T_.T + a7
+        for c in (('f_', 'b_') if g else ('_',)):
+            u, e, w = (J[q + c + n] for n in ('upperarm', 'forearm', 'wrist' if g else 'hand')); main = [J[arm(q) + n] for n in ('forearm', 'wrist' if g else 'hand')]
+            u7, e7, w7 = body(u[None])[0], E7 + (e - main[0]) * S * (1, .3, .3), W7 + (w - main[1]) * S * .5
+            M[q + c + 'upperarm'] = limb(u, e, u7, e7, w - e if bent else x, w7 - e7)
+            M[q + c + 'forearm'] = limb(e, w, e7, w7, z if bent else x, z if bent else thumb + z * 4)
+            G = frame(w7 - e7, z) * S @ frame(w - e, z).T if g else frame(palm, thumb) * S @ frame(np.array([0, side, 0.]), x).T
+            if q + '_knuckle' in J:
+                G = frame(palm, B['j_thumb_%s_2' % s] - B['j_mid_%s_1' % s]) * S @ frame(J[q + '_knuckle'] - w, J[q + '_thumb'] - J[q + '_knuckle']).T
+            M[q + c + 'hand'] = M[q + c + 'wrist'] = lambda p, G=G, w=w, w7=w7: (p - w) @ G.T + w7
+        h, k, a = (J[q + '_' + n] for n in ('thigh', 'calf', 'foot')); az = np.clip(a[2] * S, 10, 22); a7 = K7 + (A7 - K7) * (K7[2] - az) / (K7[2] - A7[2])
+        h7 = body(h[None])[0]; M[q + '_thigh'] = limb(h, k, h7, K7, x, x); M[q + '_calf'] = limb(k, a, K7, a7, x, x)
+        M[q + '_foot'] = M[q + '_toe'] = lambda p, a=a, a7=a7: (p - a) * (S, S, a7[2] / a[2]) + a7
+    W = W / W.sum(1)[:, None]; bw, q0, q1 = np.zeros((len(P), len(bones))), np.zeros_like(P), np.zeros_like(P)
+    for n, k in num.items():
+        rule = M.get(n, body); q0 += W[:, [k]] * rule(P); q1 += W[:, [k]] * rule(P + N * .01)
+        m = re.match('([lr])[fb]?_(.+)', n); b = TO.get(n) or (BONE[LIMB.get(m[2], m[2])] + ('le' if m[1] == 'l' else 'ri') if m and LIMB.get(m[2], m[2]) in BONE else 'j_mainroot')
+        if g and m and m[2] == 'toe':                                           # his claws are one stiff piece
+            b = 'j_ankle_' + b[-2:]
+        if g and m and m[2] == 'shoulder':                                      # his shoulder plates follow the arms for the most part
+            bw[:, at['j_shoulder_' + b[-2:]]] += W[:, k] * .65; bw[:, at[b]] += W[:, k] * .35
+        else:
+            bw[:, at[b]] += W[:, k]
+    n = q1 - q0; n /= np.linalg.norm(n, axis=1)[:, None] + 1e-9; o = np.argsort(-bw, axis=1)[:, :4]; w = np.take_along_axis(bw, o, 1)
+    w = w / w.sum(1)[:, None]
+    if i in (70, 64):                                                           # thin shells and cloth: seen from both sides, like the first body had it
+        k = len(q0); q0, n, U, o, w, t = np.tile(q0, (2, 1)), np.concatenate([n, -n]), np.tile(U, (2, 1)), np.tile(o, (2, 1)), np.tile(w, (2, 1)), np.concatenate([t, t[:, ::-1] + k])
+        fm = None if fm is None else np.tile(fm, 2)
+    np.savez_compressed(OUT + '%d.npz' % i, vp=q0, vn=n, u0=U, f=t, wb=o, wv=w, **({} if fm is None else {'fm': fm}))
+    for k, x in enumerate(picture if fm is not None else ()):
+        x.save(OUT + '%d_%d.png' % (i, k))
+    if fm is not None:
+        return print(i, 'corners', len(q0), 'triangles', len(t), 'high %.0f low %.1f' % (q0[:, 2].max(), q0[:, 2].min()))
+    im = Image.open(picture).convert('RGB'); im.resize([max(4, round(x * min(1, 1024 / max(im.size)))) for x in im.size], Image.LANCZOS).save(OUT + '%d.png' % i)
+    print(i, 'scale %.2f' % S, 'corners', len(P), 'triangles', len(t), 'high %.0f' % q0[:, 2].max(), 'low %.1f' % q0[:, 2].min(), 'hips %.1f' % low, names)
+
+
+FULL = 'D:/zm_outbreak_downloads/bf2_2017/'
+
+
+def fbx(path):
+    import fbx_read
+    v, t, _m, _n, _i = fbx_read.read_fbx(FULL + path); P, N, U = (np.array([x[k] for x in v], float) for k in range(3))
+    return P @ TURN.T, N @ TURN.T / 100, U, np.array(t)
+
+
+def fit_bx(i, bones):
+    """the commando droid (2017) is 78 stiff parts, already standing with bent arms; the first fit took his arms for straight ones, so the forearms went inward and
+    the hands hung down. Here every part goes whole onto the bone it belongs to (joints = middles of his round joint parts)"""
+    P, N, U, t = fbx('bxdroid/bxcommanddroid_01_mesh.fbx'); q = T.pieces({'vp': P, 'f': t}, .05); names, part = [], np.zeros(len(P), int); J = {'pelvis': np.array([0, 0, 94.])}
+    for s, y in (('l', 1), ('r', -1)):
+        for n, p in (('upperarm', (0, 15, 143)), ('forearm', (1.8, 36.2, 124.7)), ('hand', (21.5, 48.6, 112.4)), ('knuckle', (29, 51.7, 107.3)), ('thumb', (28.6, 45.9, 105.3)),
+                     ('thigh', (.6, 12, 93.5)), ('calf', (.8, 13.4, 50.6)), ('foot', (-4.5, 17, 10.5))):
+            J['%s_%s' % (s, n)] = np.array(p, float) * (1, y, 1)
+    W = {}
+    for k in range(q.max() + 1):
+        v = np.unique(t[q == k]); c = P[v].mean(0); s, y, z = 'l' if c[1] > 0 else 'r', abs(c[1]), c[2]
+        n = (s + '_hand' if c[0] > 19 and y > 42 else s + '_forearm' if y > 34 else s + '_upperarm' if y > 14 and z > 128 else 'head' if z > 160 or z > 155 and c[0] > 2 else 'neck' if z > 149 else
+             'ribcage' if z > 128 else None if z > 104 else 'pelvis' if y < 9.5 and z > 84 else s + '_thigh' if z > 57 else s + '_calf' if z > 13 else s + '_foot')
+        for a, x in ({n: np.ones(len(v))} if n else {b: np.interp(P[v, 2], [100, 107, 116, 125], np.eye(4)[j]) for j, b in enumerate(('pelvis', 'a_spine', 'b_spine', 'ribcage'))}).items():
+            W.setdefault(a, np.zeros(len(P)))[v] += x
+        if len(v) > 60 or n in ('neck', 'head'):
+            print('  ', n, len(v), c.round(1))
+    names = sorted(W); refit(i, bones, P, N, np.column_stack([U[:, 0], U[:, 1]]), t, J, np.array([W[n] for n in names]).T, names, 1.03, PIC[i])
+
+
+def arm(r, tri, v):
+    """how much each point of Vader's suit goes with the arm (left arm, y mirrored for the other). By the side of the armpit crease (y 20.6, z 134) on which it lies, then
+    evened out along the cloth: a rule by distance also took the side of the chest along, which tore into strips when the arm went up"""
+    y, z = r[:, 1], r[:, 2]; a = np.where(z < 134, y > 20.6 + (134 - z) * .07, y > 20.6 - (z - 134) * .33).astype(float)
+    _u, w = np.unique(np.round(r / .03).astype(np.int64), axis=0, return_inverse=True); w = w.reshape(-1); f = w[np.searchsorted(v, tri)]
+    e = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0); m = w.max() + 1; x = np.bincount(w, a, m) / np.bincount(w, minlength=m); n = np.bincount(e.reshape(-1), minlength=m) + 1
+    for _ in range(EVEN):
+        x = (x + np.bincount(e[:, 0], x[e[:, 1]], m) + np.bincount(e[:, 1], x[e[:, 0]], m)) / n
+    return x[w]
+
+
+def fit_vader(i, bones):
+    """Vader (2017): the first fit took his bent arms for straight ones (forearms went inward, sleeves tore at the armpits) and pressed five pictures into one.
+    The export has no weights, so they are made here from the place of every point; stiff parts (belt boxes, chest box, helmet) stay stiff"""
+    import bf2017_read as G
+    V, X, U, F_, FM, WW, k0, pics = [], [], [], [], [], [], 0, []; J = {'pelvis': np.array([0, 0, 96.])}
+    for s, y in (('l', 1), ('r', -1)):
+        for n, p in (('upperarm', (0, 17, 144)), ('forearm', (1, 36.2, 124.7)), ('hand', (21.5, 48.6, 112.4)), ('knuckle', (28.5, 51, 106.5)), ('thumb', (27.5, 45, 105)), ('thigh', (1, 10.5, 95)),
+                     ('calf', (1.5, 14, 50)), ('foot', (-4, 16.8, 10.5))):
+            J['%s_%s' % (s, n)] = np.array(p, float) * (1, y, 1)
+    B4 = ('pelvis', 'a_spine', 'b_spine', 'ribcage'); spine = lambda z: {b: np.interp(z, [101, 109, 119, 128], np.eye(4)[j]) for j, b in enumerate(B4)}
+    for name, p, n, u, t in G.read_glb(FULL + 'vader/vader2017.glb'):
+        part = name.lower(); p, n = (np.array(a, float)[:, [1, 0, 2]] * (1, 1, -1) for a in (p, n)); t = np.array(t).reshape(-1, 3); q = T.pieces({'vp': p, 'f': t}, .03); w, on = {}, []
+        cape, inner, y, z = 'cape' in part and 'inner' not in part, 'inner' in part, np.abs(p[:, 1]), p[:, 2]; L = soft(p[:, 1] / 4 + .5)
+        def put(name, idx, x):
+            w.setdefault(name, np.zeros(len(p)))[idx] += x
+        for k in range(q.max() + 1):
+            v = np.unique(t[q == k]); c = p[v].mean(0); s = 'l' if c[1] > 0 else 'r'; one = np.ones(len(v))
+            if 'helmet' in part:
+                put('head', v, one)
+            elif cape:
+                for b, x in spine(z[v]).items():
+                    put(b, v, x)
+            elif inner:                                                         # the long skirt of the robe goes half with the legs
+                d, l = np.clip((100 - z[v]) / 45, 0, 1) * .7, soft(p[v, 1] / 24 + .5)
+                put('pelvis', v, 1 - d); put('l_thigh', v, d * l); put('r_thigh', v, d * (1 - l))
+            elif 'glove' in part:
+                a = soft(((p[v] - J[s + '_hand']) @ unit(J[s + '_hand'] - J[s + '_forearm'])) / 6 + .5); put(s + '_hand', v, a); put(s + '_forearm', v, 1 - a)
+            elif abs(c[1]) > 20 and c[2] > 130:                                 # shoulder plates
+                on.append(v)
+            elif c[2] < 45:                                                     # boots and shin plates
+                a = soft((14 - z[v]) / 8); b = a * soft((p[v, 0] - 5) / 5); put(s + '_calf', v, 1 - a); put(s + '_foot', v, a - b); put(s + '_toe', v, b)
+            elif len(v) > 4000:                                                 # suit: chest, sleeves, trousers in one
+                suit = v
+                a, neck = np.zeros(len(v)), soft((z[v] - 149) / 7)
+                for s, sg in (('l', 1), ('r', -1)):
+                    S0, E, W0 = (J[s + '_' + x] for x in ('upperarm', 'forearm', 'hand')); e = E - S0; r = p[v]
+                    up = arm(r * (1, sg, 1), t[q == k], v); f = soft((r - E) @ unit(unit(e) + unit(W0 - E)) / 9 + .5)
+                    put(s + '_upperarm', v, up * (1 - f)); put(s + '_forearm', v, up * f); a += up
+                rest = 1 - a; leg = soft((102 - z[v]) / 18); knee = soft((50 - z[v]) / 10 + .5)
+                for b, x in spine(z[v]).items():
+                    put(b, v, x * rest * (1 - neck) * (1 - leg))
+                put('neck', v, rest * neck)
+                for s, l in (('l', L[v]), ('r', 1 - L[v])):
+                    put(s + '_thigh', v, rest * leg * l * (1 - knee)); put(s + '_calf', v, rest * leg * l * knee)
+            elif len(v) > 1000 and c[2] > 135:                                  # striped collar and the chain
+                p[v] += n[v] * (.3 + 1.1 * soft((y[v] - 11) / 8))[:, None]; on.append(v)          # lies clear of the suit
+            else:
+                for b, x in spine(np.full(len(v), c[2] if c[2] > 110 else 100)).items():
+                    put(b, v, x)
+        for v in on:                                                            # collar and shoulder plates move like the suit under them, so they never cut into it
+            d = ((p[v, None] - p[suit][None]) ** 2).sum(2); near = np.argsort(d, 1)[:, :8]; g = 1 / (np.take_along_axis(d, near, 1) + 1); g /= g.sum(1)[:, None]
+            back = soft((p[v, 0] + 8) / 8) if len(v) > 1000 else np.ones(len(v))     # the collar's back edge stays under the cape
+            for b in list(w):
+                x = (w[b][suit][near] * g).sum(1); limb = 'arm' in b; put(b, v, x * back if limb else x)
+                if limb:
+                    put('ribcage', v, x * (1 - back))
+        x0, y0, a, side = {'body': (0, 0, 2048, 512), 'glove': (2048, 0, 1024, 256), 'helmet': (3072, 0, 1024, 512), 'innercape': (2048, 1024, 1024, 256), 'cape': (3072, 1024, 1024, 256)}[
+            next(k for k in ('innercape', 'cape', 'glove', 'helmet', 'body') if k in part)]
+        im = Image.open(PIC[i]).convert('RGB').resize((4096, 2048)) if not pics else im; pics.append(im.crop((x0, y0, x0 + a, y0 + a)).resize((side, side), Image.LANCZOS))
+        V.append(p); X.append(n); U.append(np.clip(np.array(u, float), 0, 1)); F_.append(t + k0); FM.append(np.full(len(t), len(pics) - 1)); WW.append((k0, len(p), w)); k0 += len(p)
+    names = sorted({n for _a, _b, w in WW for n in w}); W = np.zeros((k0, len(names)))
+    for a, m, w in WW:
+        for n, x in w.items():
+            W[a:a + m, names.index(n)] = x
+    refit(i, bones, np.concatenate(V), np.concatenate(X), np.concatenate(U), np.concatenate(F_), J, W, names, 1.0, pics, np.concatenate(FM))
+
+
+PIC, EVEN = {}, 24
+
+
+if __name__ == '__main__':
+    book, hs = T.O.Book(), {h['idx']: h for h in T.O.heroes()}
+    for i in ([int(x) for x in sys.argv[1:]] or list(WHO) + list(MSH) + [70, 64]):
+        part = T.O.load(hs[i], book)[0]; PIC[i] = book.picture((book.j['material'].get(part[1][0]['m'].lower()) or {}).get('colorMap'))
+        ({70: fit_bx, 64: fit_vader}.get(i) or (fit if i in WHO else fit_msh))(i, part[0])

@@ -2045,6 +2045,60 @@ def safe_names(doc, mats):
     return sum(a != b for a, b in to.items())
 
 
+def in_scratch(p):
+    """a temporary folder: Windows or a cleanup may empty it any day (12-23: three rooms of Exodus were built grey after one was cleared)"""
+    import tempfile
+    q = os.path.normcase(os.path.realpath(p))
+    return q.startswith(os.path.normcase(os.path.realpath(tempfile.gettempdir())) + os.sep) or "scratchpad" in q.split(os.sep)
+
+
+def lasting_pictures(doc, mats, folder, log=print):
+    """Pictures in the export's own folder stay there. Those in a temporary folder are copied into `folder` (the map's own images), and the built-in
+    $white / $black of Ghosts, which have no file, get a plain picture as colour (see-through for bloom cards). -> (copied, plain, colour pictures not found)"""
+    import hashlib
+    import shutil
+    from PIL import Image
+    done, plain, lost = {}, set(), set()
+
+    def flat(name, rgba):
+        if name not in plain:
+            Image.new("RGBA", (64, 64), rgba).save(os.path.join(folder, name))
+            plain.add(name)
+        return os.path.join(folder, name)
+
+    def home(p, colour, owner=""):
+        p = os.path.normpath(p)
+        if os.path.isfile(p):
+            if not in_scratch(p) or os.path.normcase(os.path.dirname(os.path.realpath(p))) == os.path.normcase(os.path.realpath(folder)):
+                return p
+            if p not in done:
+                a, e = os.path.splitext(os.path.basename(p))
+                done[p] = os.path.join(folder, "%s_%s%s" % (a, hashlib.sha256(os.path.normcase(p).encode()).hexdigest()[:8], e))
+                shutil.copyfile(p, done[p])
+            return done[p]
+        stem = os.path.splitext(os.path.basename(p))[0].lower()
+        if colour and stem in ("$white", "$black"):
+            if stem == "$white" and "bloom" in owner.lower():
+                return flat("bw_unseen.png", (255, 255, 255, 0))
+            return flat("bw_plain_white.png", (235, 235, 235, 255)) if stem == "$white" else flat("bw_plain_black.png", (10, 10, 10, 255))
+        if colour:
+            lost.add(p)
+        return p
+    for m in mats["materials"]:
+        for k, a in m.items():
+            if isinstance(a, dict) and isinstance(a.get("path"), str):
+                a["path"] = home(a["path"], k == "albedo", m.get("name") or "")
+    for im in doc.get("images", []):
+        u = im.get("uri", "")
+        if os.path.isabs(u):
+            im["uri"] = home(u, False).replace(os.sep, "/")
+    if done or plain:
+        log("pictures: %d copied out of a temporary folder, %d plain ones for the built-in colours" % (len(done), len(plain)))
+    if lost:
+        log("WARNING: %d colour pictures are not there, these surfaces will be grey: %s" % (len(lost), ", ".join(sorted(lost)[:3])))
+    return len(done), len(plain), len(lost)
+
+
 def real_rooms(out, key, brush, meshes, wall, main, log=print, hidden=None, ents=(), gone=()):
     """bo3_map_<key>\\bo3\\maps\\<key>.glb. A GrayWolf source keeps its own meshes and materials; anything else gets the plain meshes"""
     maps = os.path.join(out, "gw", "bo3_map_" + key, "bo3", "maps")
@@ -2058,7 +2112,7 @@ def real_rooms(out, key, brush, meshes, wall, main, log=print, hidden=None, ents
         with open(side, encoding="utf-8") as f:
             mats = json.load(f)
         src = os.path.dirname(os.path.abspath(main))
-        for im in doc.get("images", []):                 # the pictures stay where they are
+        for im in doc.get("images", []):                 # lasting_pictures() below decides which stay
             if im.get("uri", "").startswith(".."):
                 im["uri"] = os.path.normpath(os.path.join(src, im["uri"])).replace(os.sep, "/")
 
@@ -2067,6 +2121,7 @@ def real_rooms(out, key, brush, meshes, wall, main, log=print, hidden=None, ents
                 return {k: os.path.normpath(os.path.join(src, v)) if k == "path" and isinstance(v, str) else fix(v) for k, v in q.items()}
             return [fix(v) for v in q] if isinstance(q, list) else q
         mats = fix(mats)
+        lasting_pictures(doc, mats, os.path.join(os.path.dirname(maps), "images"), log)
         for k in ("materials", "meshes", "nodes", "accessors", "bufferViews"):
             doc.setdefault(k, [])
         import bo3_map_room_to_ff as R

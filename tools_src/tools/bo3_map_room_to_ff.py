@@ -428,7 +428,9 @@ def bake(mp, m, gm, cap):
             raise C.BadInput('material %r: %s uses texCoord %r / a texture transform; multi-UV material binding is undecided (PC design)' % (gm.get('name'), _k, _t.get('texCoord', 0)))
     base = mp.img((m.get('albedo') or {}).get('path') or '-')
     if not base and 'baseColorTexture' in pb:
-        base = mp.img(mp.j['images'][mp.j['textures'][pb['baseColorTexture']['index']]['source']]['uri'])
+        tx = mp.j['textures'][pb['baseColorTexture']['index']]                 # Ghosts exports name the picture in an extension (MSFT_texture_dds), not in 'source'
+        no = tx.get('source', next((x['source'] for x in (tx.get('extensions') or {}).values() if isinstance(x, dict) and 'source' in x), None))
+        base = mp.img(mp.j['images'][no].get('uri') or '-') if no is not None else None
     layers = m.get('layers') or []
     masks = [mp.img(l['mask']['path']) for l in layers if l.get('mask')]
     ref = next((x for x in masks if x), None) or mp.img((m.get('normal') or {}).get('path') or '-') if layers else base

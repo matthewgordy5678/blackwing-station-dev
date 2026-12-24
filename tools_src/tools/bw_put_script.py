@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -76,7 +77,41 @@ def last_write(live, name, backups):
                   "There is no write to undo.")
 
 
+class Turn:
+    """one writer at a time, from the backup to the end of the packing: else a second one backs up the first one's file, and when packing fails
+    each puts the other's work away. Windows gives the lock back when a program ends or dies"""
+
+    def __init__(self, folder, log):
+        self.path, self.log = os.path.join(folder, "put_script.lock"), log
+
+    def __enter__(self):
+        if os.name == "nt":
+            import msvcrt
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            self.fh, told = open(self.path, "a+b"), False
+            while True:
+                try:
+                    self.fh.seek(0)
+                    msvcrt.locking(self.fh.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if not told:
+                        self.log("Waiting: another tool is writing a script right now ...")
+                    told = True
+                    time.sleep(1)
+
+    def __exit__(self, *_e):
+        if os.name == "nt":
+            self.fh.close()
+
+
 def put(staged, name, tag, log=print, kronos=None, backups=None):
+    import bw_paths
+    with Turn(backups or bw_paths.backups(), log):
+        return _put(staged, name, tag, log, kronos, backups)
+
+
+def _put(staged, name, tag, log, kronos, backups):
     import bw_paths
     if game_open():
         return False, "Close BO7 first: nothing was written into the mod."

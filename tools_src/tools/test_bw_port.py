@@ -175,6 +175,21 @@ class Operator(unittest.TestCase):
         r = made("operator", p)
         self.assertEqual(r["result"], "PASS", r["problems"])
         self.assertTrue({"auto_skin", "no_uv", "placeholder"} <= codes(r))
+
+    def test_clips_of_unknown_bones_do_not_stand_still(self):
+        """bones nobody can name: the figure gets BO7's skeleton, and a clip that moved the old bones must not be handed on as a frozen one"""
+        with open(SRC["operator"], encoding="utf-8") as f:
+            j = json.load(f)
+        self.assertTrue(j.get("animations"))
+        for n, i in enumerate(sorted({i for s in j["skins"] for i in s["joints"]})):
+            j["nodes"][i]["name"] = "blob_%d" % n
+        p = os.path.join(os.path.dirname(SRC["operator"]), "blob_figure.gltf")
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(j, f)
+        r = made("operator", p)
+        self.assertEqual(r["result"], "PASS", r["problems"])
+        self.assertTrue({"auto_skin", "clip_dropped", "clip_fallback"} <= codes(r))
+        self.assertEqual({a["method"] for a in r["data"]["animations"].values()}, {"archetype fallback"})
         self.assertLess(S.read(os.path.join(r["folder"], "rig-results.json"))["results"][0]["hand_to_weapon_bone"], 3)
 
 

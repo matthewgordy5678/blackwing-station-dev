@@ -1,0 +1,321 @@
+"""Reads the owner's original LEGO figures (LEGO Star Wars: The Complete Saga, C:/Tools/LEGO/out_tcs*/CHARS/*_PC.GHG, READ ONLY) again, with the game's own
+bones and weights: the BO3 bodies had cut them into parts by height, so sheets hung on wrong bones, hats, capes and faces were lost and face prints solid.
+   py -3.12 -B -X utf8 body_make_lego.py [hero numbers]     -> F:/bw_p0_run/all_ops_1222/bodies_src/lego/<hero>.npz + <hero>_<picture>.png
+Space of the files: centimetres of the BO3 size, x forward, y left, z up, feet on z = 0. body_fix_lego.py puts them on BO7's bones."""
+import glob, io, json, os, re, sys
+sys.dont_write_bytecode = True
+sys.path[:0] = ['D:/Moved_From_C/Desktop/zm_battlefront_outbreak/zm_battlefront_outbreak/tools/lego', os.path.dirname(os.path.abspath(__file__))]
+import numpy as np
+from PIL import Image, ImageFilter
+from scipy.spatial import cKDTree
+import ghg_read as G
+import body_tools as T
+OUT, SRC, SIZE = 'F:/bw_p0_run/all_ops_1222/bodies_src/lego/', 'C:/Tools/LEGO/', 98 * 2.54
+DOC = 'D:/Moved_From_C/Desktop/zm_battlefront_outbreak/zm_battlefront_outbreak/docs/lego_characters.md'
+TURN = np.array([[0, 0, -1.0], [1, 0, 0], [0, 1, 0]])                      # the file: x left, y up, -z forward
+FILE = {'clone_trooper': 'CLONE/CLONE_EP3', 'luke_jedi': 'LUKESKYWALKER_JEDI/LUKESKYWALKER_JEDI', 'leia': 'PRINCESSLEIA/PRINCESSLEIA', 'obi_wan': 'BENKENOBI/BENKENOBI',
+        'count_dooku': 'COUNTDOOKU/COUNTDOOKU', 'mace_windu': 'MACEWINDU/MACEWINDU_EP3', 'stormtrooper': 'STORMTROOPER/STORMTROOPER'}
+# layers the BO3 bodies had missed (hats, hoods, faces) or that are a second choice of the same piece
+ADD = {'imperial_officer': ['Hat_NextGen'], 'nien_nunb': ['Hat_NextGen'], 'ten_numb': ['Hat_NextGen'], 'imperial_shuttle_pilot': ['Hat_NextGen'], 'bespin_guard': ['Hat_NextGen'],
+       'jawa': ['Hood_NextGen'], 'captain_panaka': ['Head_Nextgen'], 'naboo_guard': ['Head_Nextgen'], 'greedo': ['Body_Nextgen'], 'padme_pilot': ['defaultLayer'], 'rebel_scum': ['defaultLayer']}
+DROP = {'luke_hoth': ['Hair_Nextgen']}                          # the hair he only wears without the helmet
+# single meshes that stay out: brows and dot eyes over the printed Tusken mask; the plug arm the R2 droids only put out at a socket;
+# the pilot Padme's bare-headed hair, which the game keeps beside her while she wears the helmet
+NOT = {'tusken': (0, 1), 'r2d2': (6, 11), 'r4p17': (6, 11), 'r2q5': (5, 10), 'padme_pilot': (49,)}
+# stored in the middle of a jump: takes the straight stand of the Ewok with the same bones
+STAND = {'ewok_scout': 'C:/Tools/LEGO/out_tcs_all/CHARS/EWOK/EWOK_PC.GHG'}
+
+
+def heroes():
+    """hero number -> (name in the BO3 project, original file)"""
+    import own_character as O
+    doc, book, out = open(DOC, encoding='utf-8').read(), O.Book(), {}
+    files = [p.replace(os.sep, '/') for p in glob.glob(SRC + 'out_tcs*/CHARS/*/*.GHG')]
+    for h in O.heroes():
+        if '(LEGO' in h['name']:
+            k = O.source(h, book)['names'][0].replace('zm_outbreak_hero_lego_', '')
+            f = FILE[k] + '_PC.GHG' if k in FILE else re.search(r'^\| *lego_sw_%s *\| *TCS ([^|]*?) *\|' % k, doc, re.M).group(1).replace(os.sep, '/').replace('CHARS/', '')
+            out[h['idx']] = (k, next(p for p in files if p.upper().endswith('/' + f.upper())))
+    return out
+
+
+def places(f, gs):
+    """bones of a file and where each stands"""
+    bn, world = f.read_bones(gs), {}
+    for b in bn:
+        m = np.array(b['bind'], float).reshape(4, 4); world[b['index']] = m if b['parent'] < 0 else m @ world[b['parent']]
+    return bn, world
+
+
+def read(path, add=(), drop=(), like=None):
+    """-> bones [(name, parent, place)], meshes {vp vn u0 f wb wv tex}, pictures"""
+    f = G.Ghg(path); nu, _v = f.find_nu20(); f.read_data(); gs = f.gsnh(nu)
+    ms, mt = f.read_meshes(gs), f.read_materials(gs); bn, world = places(f, gs)
+    layers = f.read_layers(gs, len(bn))
+    tail = lambda l: l['name'].split('_', 1)[-1]
+    pick = [l for l in G.pick_layers(layers) if tail(l) not in drop]
+    pick += [l for l in layers if tail(l) in add or l['name'] in add]
+    worn = {e['mesh'] for l in pick if re.search('hair|_hat|helmet', l['name'], re.I) for e in l['entries']}          # hair, hats and helmets
+    if like:                                                                           # another stand of the same bones
+        g = G.Ghg(like); nu, _v = g.find_nu20(); g.read_data(); b2, w2 = places(g, g.gsnh(nu)); last = lambda b: b['name'].split('|')[-1]; to = {last(b): w2[b['index']] for b in b2}
+        move = np.array([np.linalg.inv(world[b['index']]) @ to[last(b)] for b in bn]); goal = {b['index']: to[last(b)] for b in bn}
+    out = []
+    for e in sorted({e['mesh']: e for l in pick for e in l['entries']}.values(), key=lambda e: e['mesh']):
+        m = ms[e['mesh']]
+        if not m['tri_count'] or not m['vertex_count']:
+            continue
+        t = mt[e['material']]; lay = {n: (k, o) for n, k, o in G.Ghg.vertex_layout(t['vertex_format'])[0]}
+        vp, uv, tri = f.mesh_geometry(m, G.Ghg.vertex_layout(t['vertex_format'])[0]); n = len(vp)
+        raw = np.frombuffer(f.b, np.uint8, count=n * m['stride'], offset=f.vbuf[m['vb_id']][0] + m['vertex_offset'] * m['stride']).reshape(n, -1)
+        vp = np.array(vp, float); o = lay['normal'][1]
+        vn = (raw[:, o:o + 3].astype(float) - 128) / 127 if lay['normal'][0] == 'b4' else np.frombuffer(raw[:, o:o + 12].tobytes(), '<f4').reshape(n, 3).astype(float)
+        if e['bone'] >= 0:
+            W = world[e['bone']]; vp = np.column_stack([vp, np.ones(n)]) @ W[:, :3]; vn = vn @ W[:3, :3]
+            wb, wv = np.full((n, 1), e['bone']), np.ones((n, 1))
+        else:
+            o = lay['blendw'][1]; wv = raw[:, o:o + 3].astype(float) / 255; ix = raw[:, o + 4:o + 7].astype(int)
+            wb = np.array(m['bones'])[np.clip(ix, 0, 7)]; wv = np.where(wb < 0, 0, wv); wb = np.maximum(wb, 0); wv /= np.maximum(wv.sum(1), 1e-9)[:, None]
+        if like:
+            P = np.einsum('nk,nkij->nij', wv, move[wb]); vp = np.einsum('ni,nij->nj', np.column_stack([vp, np.ones(n)]), P)[:, :3]; vn = np.einsum('ni,nij->nj', vn, P[:, :3, :3])
+        vn = vn @ TURN.T; key = f.slot_to_index.get(t['texture_id'], -1) if t['texture_id'] >= 0 else -1
+        out.append({'n': e['mesh'], 'worn': e['mesh'] in worn, 'vp': vp @ TURN.T * SIZE, 'vn': vn / (np.linalg.norm(vn, axis=1)[:, None] + 1e-9), 'u0': np.array(uv, float), 'f': np.array(tri, np.int64).reshape(-1, 3),
+                    'wb': wb, 'wv': wv, 'tex': 't%d' % key if key >= 0 else 'c%02x%02x%02x' % tuple(int(np.clip(round(c * 255), 0, 255)) for c in t['colour'][:3])})
+    for m in out:
+        m['f'] = m['f'][:, ::-1]                                             # the file's space is mirrored
+    low = min(m['vp'][:, 2].min() for m in out)
+    for m in out:
+        m['vp'][:, 2] -= low
+    world = goal if like else world
+    bones = [(b['name'].split(':')[-1], b['parent'], world[b['index']][3, :3] @ TURN.T * SIZE - [0, 0, low]) for b in bn]
+    pics = {}
+    for m in out:
+        if m['tex'] not in pics:
+            if m['tex'][0] == 't':
+                t = f.textures[int(m['tex'][1:])]; pics[m['tex']] = Image.open(io.BytesIO(f.b[t['offset']:t['offset'] + t['size']])).convert('RGBA')
+            else:
+                pics[m['tex']] = Image.new('RGBA', (16, 16), tuple(int(m['tex'][i:i + 2], 16) for i in (1, 3, 5)) + (255,))
+    return bones, out, pics
+
+
+def inner(m, tri):
+    """the inner side of a thin sheet that has only its outer side: BO7 may leave out what is seen from behind"""
+    v, q = np.unique(m['f'][tri], return_inverse=True); r = {x: m[x][v].copy() for x in ('vp', 'vn', 'u0', 'wb', 'wv')}; r['vp'] -= r['vn'] * .25; r['vn'] *= -1
+    return dict(m, f=q.reshape(-1, 3)[:, ::-1], **r)
+
+
+def one_sided(m, tri):
+    """does (nearly) all of a sheet look the same way? Front and back of a closed piece take each other out"""
+    t = m['vp'][m['f'][tri]]; n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); return np.linalg.norm(n.sum(0)) > .4 * np.linalg.norm(n, axis=1).sum()
+
+
+def cape(bones, ms):
+    """capes: the game keeps some straight out behind the shoulders (its animation lets them fall); they are bent down here on the line the hanging capes of
+    the same game have (the Geonosian's wings the same way, but they stand off more). A cape is one thin sheet with one side: it gets its inner side"""
+    cl = [j for j, b in enumerate(bones) if re.search('cloak|cape|^wing[m1-4]', b[0].lower())]; end = 60 if any('wing' in bones[j][0] for j in cl) else 87
+    if not cl:
+        return
+    root = next(j for j in cl if bones[j][1] not in cl); x0, z0 = bones[root][2][0], bones[root][2][2]; flat = all(abs(bones[j][2][2] - z0) < 6 for j in cl)
+    S = np.linspace(0, 90, 901); ang = np.interp(S, [0, 5, 18, 24], np.radians([25, 58, 60, end])); dx, dz = np.cos(ang), np.sin(ang); X = x0 - np.concatenate([[0], np.cumsum(dx[:-1]) * .1]); Z = z0 - np.concatenate([[0], np.cumsum(dz[:-1]) * .1])
+    for m in list(ms):
+        g = ((np.isin(m['wb'], cl)) & (m['wv'] > .02)).any(1)
+        if not g.any():
+            continue
+        pc = T.pieces(m); tri = np.isin(pc, np.unique(pc[g[m['f']].any(1)])); v = np.unique(m['f'][tri]); v = v[(m['vp'][v, 0] < x0)] if flat else v
+        if flat:
+            s = x0 - m['vp'][v, 0]; a = np.interp(s, S, ang); h = np.maximum(m['vp'][v, 2] - z0, -3); t = np.column_stack([-np.cos(a), 0 * a, -np.sin(a)]); up = np.column_stack([-np.sin(a), 0 * a, np.cos(a)]); n = m['vn'][v]
+            m['vp'][v] = np.column_stack([np.interp(s, S, X), m['vp'][v, 1], np.interp(s, S, Z)]) + up * h[:, None]
+            m['vn'][v] = -n[:, :1] * t + n[:, 2:] * up + n[:, 1:2] * [0, 1, 0]
+        f = m['f'][tri]; _u, w = np.unique(np.round(m['vp'] / .02).astype(np.int64), axis=0, return_inverse=True); w = w.reshape(-1)[f]; e = np.sort(np.concatenate([w[:, [0, 1]], w[:, [1, 2]], w[:, [2, 0]]]), 1)
+        if (np.unique(e, axis=0, return_counts=True)[1] == 1).mean() > .08 or one_sided(m, tri):
+            ms.append(inner(m, tri))
+
+
+def sample(m, pic, step=.12):
+    """points on a mesh with the colour its picture has there"""
+    t = m['vp'][m['f']]; ar = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2
+    i = np.repeat(np.arange(len(t)), np.minimum((ar / step ** 2).astype(int) + 4, 40000)); w = np.random.default_rng(5).random((len(i), 2)); z = w.sum(1) > 1; w[z] = 1 - w[z]
+    w = np.column_stack([1 - w.sum(1), w]); f = m['f'][i]
+    return np.einsum('nk,nkj->nj', w, m['vp'][f]), look(pic, np.einsum('nk,nkj->nj', w, m['u0'][f]))
+
+
+def look(pic, uv):
+    """colour and see-through of a picture at uv, smooth between the points, repeating"""
+    a = np.asarray(pic, float); H, W = a.shape[:2]; x, y = uv[:, 0] * W - .5, uv[:, 1] * H - .5; i, j = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = (x - i)[:, None], (y - j)[:, None]
+    g = lambda jj, ii: a[jj % H, ii % W]
+    return (g(j, i) * (1 - fx) + g(j, i + 1) * fx) * (1 - fy) + (g(j + 1, i) * (1 - fx) + g(j + 1, i + 1) * fx) * fy
+
+
+def nearest(p, tri, nrm):
+    """nearest place of every point on the triangles (t,3,3) -> places, the surface's direction there, distances"""
+    a, e1, e2 = tri[:, 0], tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]; d11, d12, d22 = (e1 * e1).sum(1), (e1 * e2).sum(1), (e2 * e2).sum(1); den = np.maximum(d11 * d22 - d12 ** 2, 1e-12)
+    P, N, D = np.zeros_like(p), np.zeros_like(p), np.zeros(len(p))
+    for s in range(0, len(p), 256):
+        q = p[s:s + 256, None] - a; x, y = (q * e1).sum(2), (q * e2).sum(2); u, v = (d22 * x - d12 * y) / den, (d11 * y - d12 * x) / den
+        k1, k2 = np.clip(x / np.maximum(d11, 1e-12), 0, 1), np.clip(y / np.maximum(d22, 1e-12), 0, 1); k3 = np.clip((y - x + d11 - d12) / np.maximum(d11 + d22 - 2 * d12, 1e-12), 0, 1); o = 0 * u
+        U, V = np.stack([u, k1, o, 1 - k3]), np.stack([v, o, k2, k3])                                                 # inside, or on one of the three sides
+        d = np.linalg.norm(q - U[..., None] * e1 - V[..., None] * e2, axis=3); d[0][(u < 0) | (v < 0) | (u + v > 1)] = 1e9
+        c, i = d.argmin(0), np.arange(len(q)); j = np.take_along_axis(d, c[None], 0)[0].argmin(1); c = c[i, j]; U, V = U[c, i, j], V[c, i, j]
+        P[s:s + 256] = a[j] + U[:, None] * e1[j] + V[:, None] * e2[j]; D[s:s + 256] = d[c, i, j]
+        n = nrm[j, 0] * (1 - U - V)[:, None] + nrm[j, 1] * U[:, None] + nrm[j, 2] * V[:, None]; N[s:s + 256] = n / (np.linalg.norm(n, axis=1)[:, None] + 1e-9)
+    return P, N, D
+
+
+def finer(g, *cols):
+    """every triangle in four; new corners lie in the middle of two old ones"""
+    e = np.sort(np.concatenate([g[:, [0, 1]], g[:, [1, 2]], g[:, [2, 0]]]), 1); u, inv = np.unique(e, axis=0, return_inverse=True); x, y, z = inv.reshape(3, -1) + len(cols[0])
+    return [np.concatenate([np.column_stack(q) for q in ((g[:, 0], x, z), (x, g[:, 1], y), (z, y, g[:, 2]), (x, y, z))])] + [np.concatenate([c, (c[u[:, 0]] + c[u[:, 1]]) / 2]) for c in cols]
+
+
+def find_teeth(ms, headbones, pics):
+    """the thin strips of teeth in the closed mouth, which show through a hole in the mouth print -> [(mesh, its triangles)]"""
+    tree, out = cKDTree(np.concatenate([sample(m, pics[m['tex']], .3)[0] for m in ms if m['clear']])), []
+    for o in ms:
+        on = np.isin(o['main'], headbones)[o['f']].all(1) & (not (o['clear'] or o['worn'])); pc = T.pieces(o)
+        for q in np.unique(pc[on]):
+            z = on & (pc == q); v = o['vp'][np.unique(o['f'][z])]
+            if z.sum() < 60 and np.ptp(v[:, 2]) < 1.2 and tree.query(v)[0].max() < 1.6:
+                out.append((o, z))
+    return out
+
+
+def head_under(m, ms, headbones, pics, teeth):
+    """what lies under a print: the bare head, no hair, no helmet, no teeth -> triangles, their directions, colour points"""
+    cand = []
+    for o in (o for o in ms if not (o['clear'] or o['worn'])):
+        on = np.isin(o['main'], headbones)[o['f']].all(1); on = on if on.any() else np.ones(len(on), bool)
+        for t, z in teeth:
+            on = on & ~z if t is o else on
+        if on.any():
+            r = dict(o); only(r, on); s = sample(r, pics[r['tex']]); cand.append((np.median(cKDTree(s[0]).query(m['vp'])[0]), r, s))
+    low = min(c[0] for c in cand); cand = [c for c in cand if c[0] < low + (.1 if headbones else 99)]
+    return [np.concatenate(x) for x in ([r['vp'][r['f']] for _d, r, _s in cand], [r['vn'][r['f']] for _d, r, _s in cand], [s[0] for _d, _r, s in cand], [s[1] for _d, _r, s in cand])]
+
+
+def mouthness(m, teeth, pc, q):
+    """how badly a piece of a print covers the teeth: the mouth has the smallest number"""
+    r = dict(m); only(r, pc == q); v = np.concatenate([o['vp'][np.unique(o['f'][z])] for o, z in teeth]); return cKDTree(sample(r, Image.new('RGBA', (4, 4)), .3)[0]).query(v)[0].max()
+
+
+def bake(m, pic, ms, headbones, pics, before, teeth, mouth, hood=False):
+    """a print with see-through parts (brows, eyes, mouth) painted onto the colours of the head behind it: BO7 draws it solid. Every piece gets a tile of
+    its own, is laid onto the head (in the game it floats up to 1.4 cm before it) and loses its plain skin parts, so no edge or step of it is seen (mouth: this print holds the mouth).
+    Heads of fur or scales are too rough for that: there the print stays where the game has it. Where nothing lies behind, the picture stays see-through (body_fix_lego cuts it out). before: prints already laid under this one. teeth: they are laid onto the head too, right under the mouth. -> new picture"""
+    tri, nrm, hp, hc = head_under(m, ms, headbones, pics, teeth); pc = T.pieces(m); n = pc.max() + 1; k = next(k for k in (1, 2, 4, 8, 16) if k * k >= n); s = 512 // k; img, mark = np.zeros((512, 512, 4), np.uint8), np.zeros((512, 512), np.uint8)
+    area = lambda q: np.linalg.norm(np.cross(*(m['vp'][m['f'][pc == q][:, i]] - m['vp'][m['f'][pc == q][:, 0]] for i in (1, 2))), axis=1).sum()
+    plain = (len(tri) <= 336 or hood) and len(headbones) > 0; z = (tri.min(1) < m['vp'].max(0) + 2).all(1) & (tri.max(1) > m['vp'].min(0) - 2).all(1); tri, nrm = tri[z], nrm[z]; order = sorted(range(n), key=lambda q: -area(q)); ht = cKDTree(hp); out = []           # big ones (beards) lie under small ones (mouth, eyes)
+    foot = lambda p: nearest(p, tri, nrm)[0] if plain else ht.data[ht.query(p)[1]]                       # the place on the head under a point
+    if mouth and plain:
+        low = min(order, key=lambda q: mouthness(m, teeth, pc, q)); order.sort(key=lambda q: q == low)                  # the mouth last
+    for q in order:
+        if mouth and plain and q == order[-1]:
+            level = max([b[2] for b in before], default=-1) + 1; vs = [np.unique(o['f'][z]) for o, z in teeth]; near_ = [nearest(o['vp'][v], tri, nrm) for (o, _z), v in zip(teeth, vs)]; rank = np.argsort(np.argsort([np.median(((o['vp'][v] - x[0]) * x[1]).sum(1)) for (o, _z), v, x in zip(teeth, vs, near_)]))
+            for (o, z), v, x, k_ in zip(teeth, vs, near_, rank):
+                o['vp'][v], o['vn'][v] = x[0] + x[1] * (.1 + .06 * level + .02 * k_), x[1]; r = dict(o); only(r, z); p_, c_ = sample(r, pics[r['tex']], .05); before.append((foot(p_), c_, level))
+        f = m['f'][pc == q]; v, g = np.unique(f, return_inverse=True); g = g.reshape(-1, 3); uv = m['u0'][v]; lo, hi = uv.min(0), uv.max(0); span = np.maximum(hi - lo, 1e-6)
+        P = (uv - lo) / span * (s - 9) + 4; col_, row = q % k, q // k                         # place in the tile, in picture points, 4 free all around
+        yy, xx = np.mgrid[0:s, 0:s] + .5; X = np.column_stack([xx.ravel(), yy.ravel()]); best, W, I = np.full(len(X), -1e9), np.zeros((len(X), 3)), np.zeros(len(X), int)
+        for t, (a, b, c) in enumerate(P[g]):
+            M = np.column_stack([b - a, c - a])
+            if abs(np.linalg.det(M)) < 1e-6:
+                continue
+            w = np.linalg.solve(M, (X - a).T).T; w = np.column_stack([1 - w.sum(1), w]); d = w.min(1); z = d > best; best[z], W[z], I[z] = d[z], w[z], t
+        W = np.clip(W, 0, None); W /= np.maximum(W.sum(1), 1e-9)[:, None]                       # around the piece: the nearest place on it
+        pos, tex = np.einsum('nk,nkj->nj', W, m['vp'][v][g[I]]), look(pic, np.einsum('nk,nkj->nj', W, uv[g[I]]))
+        d, i = ht.query(pos); base = hc[i][:, :3]; ok = d < 1.6; S = foot(pos); level = 0
+        for bp, bc, bl in before if headbones else []:                                                                # a beard under the mouth
+            e, i = cKDTree(bp).query(S); z = e < .12; base[z] = bc[i[z]][:, :3]; level = max(level, bl + 1) if (z & (best > 0)).any() else level
+        a = tex[:, 3:] / 255; rgb = np.where(ok[:, None], tex[:, :3] * a + base * (1 - a), tex[:, :3]); al = np.where(ok, 255, tex[:, 3])
+        img[row * s:row * s + s, col_ * s:col_ * s + s] = np.column_stack([rgb, al]).clip(0, 255).round().astype(np.uint8).reshape(s, s, 4)
+        mark[row * s:row * s + s, col_ * s:col_ * s + s] = np.where((np.abs(rgb - base).max(1) > 8) | ~ok, 255, 0).reshape(s, s)
+        vp, vn, u, w = m['vp'][v], m['vn'][v], P, np.zeros((len(v), int(m['wb'].max()) + 1)); np.add.at(w, (np.arange(len(v))[:, None], m['wb'][v]), m['wv'][v])
+        while headbones and np.linalg.norm(vp[g] - vp[np.roll(g, 1, 1)], axis=2).max() > 1 and len(g) < 1500:   # fine enough to follow the round head
+            g, vp, vn, u, w = finer(g, vp, vn, u, w)
+        L, N, d = nearest(vp, tri, nrm); d = np.clip((2.2 - d) / .6, 0, 1)[:, None] * plain; vp = vp * (1 - d) + (L + N * (.1 + .06 * level)) * d
+        N = N if plain else vn * np.where(vn[:, :1] < -.2, -1, 1)
+        x = np.cross(vp[g[:, 1]] - vp[g[:, 0]], vp[g[:, 2]] - vp[g[:, 0]]); z = (x * N[g].sum(1)).sum(1) < 0 if plain else x[:, 0] < -.2 * np.linalg.norm(x, axis=1); g[z] = g[z][:, ::-1]           # the Wookiees' right eye looked into the head
+        o = np.argsort(-w, axis=1)[:, :3]; w = np.take_along_axis(w, o, 1); r = {'vp': vp, 'vn': N, 'u0': (u + [col_ * s, row * s]) / 512, 'wb': o, 'wv': w / w.sum(1)[:, None], 'f': g}
+        out.append(r); p_, c_ = sample(r, Image.fromarray(img, 'RGBA'), .1); before.append((foot(p_), c_, level))
+    keep, F = 0, []
+    for r in out:
+        F.append(r['f'] + keep); keep += len(r['vp'])
+    m.update({x: np.concatenate([r[x] for r in out]) for x in ('vp', 'vn', 'u0', 'wb', 'wv')}, f=np.concatenate(F))
+    if headbones:                                                                             # the Gonk droid's two plates stay whole
+        only(m, T.seen(np.asarray(Image.fromarray(mark).filter(ImageFilter.MaxFilter(3))), m['u0'], m['f']) > 0)
+    return Image.fromarray(img, 'RGBA')
+
+
+def solid(a):
+    return Image.fromarray(np.dstack([np.asarray(a)[..., :3], np.full(np.asarray(a).shape[:2], 255, np.uint8)]), 'RGBA')
+
+
+def quarters(m, pic):
+    """the game's 1024 picture is halved for BO7; a quarter of it that holds a fine print goes in at full size as a picture of its own -> [(mesh, picture name end, picture)]"""
+    if max(pic.size) <= 512:
+        return [(m, '', pic)]
+    a = np.asarray(pic.convert('RGB'), float); small = np.asarray(pic.convert('RGB').resize((512, 512), Image.LANCZOS).resize(pic.size, Image.BILINEAR), float)
+    uv = m['u0'][m['f']]; mid = uv.mean(1); q = np.floor((mid - np.floor(mid)) * 2).astype(int); lo = np.floor(mid) + q / 2; loc = (uv - lo[:, None]) * 2; inside = ((loc > -.004) & (loc < 1.004)).all((1, 2)); out, rest = [], np.ones(len(uv), bool)
+    for c in range(4):
+        z = inside & (q[:, 0] == c % 2) & (q[:, 1] == c // 2)
+        if not z.any():
+            continue
+        p = np.einsum('sk,tkj->tsj', T._S, uv[z]).reshape(-1, 2); H, W = a.shape[:2]; y, x = np.floor(p[:, 1] * H).astype(int) % H, np.floor(p[:, 0] * W).astype(int) % W
+        t = m['vp'][m['f'][z]]; ar = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1)
+        if (np.abs(a[y, x] - small[y, x]).mean(1).reshape(-1, 48).mean(1) * ar).sum() / 1000 > .5:
+            f = m['f'][z]; r = dict(m); v, g = np.unique(f, return_inverse=True); g = g.reshape(-1, 3); L = np.zeros((len(v), 2)); L[g] = loc[z]
+            r.update({x: m[x][v] for x in ('vp', 'vn', 'wb', 'wv')}, u0=np.clip(L, .001, .999), f=g); W2, H2 = pic.size[0] // 2, pic.size[1] // 2
+            out.append((r, 'q%d' % c, pic.crop((c % 2 * W2, c // 2 * H2, c % 2 * W2 + W2, c // 2 * H2 + H2)))); rest &= ~z
+    if rest.any():
+        v, g = np.unique(m['f'][rest], return_inverse=True); out.append((dict(m, **{x: m[x][v] for x in ('vp', 'vn', 'wb', 'wv', 'u0')}, f=g.reshape(-1, 3)), '', pic))
+    return out
+
+
+def only(m, tri):
+    v, g = np.unique(m['f'][tri], return_inverse=True); m.update({x: m[x][v] for x in ('vp', 'vn', 'u0', 'wb', 'wv')}, f=g.reshape(-1, 3))
+
+
+def make(i, k, path):
+    """one hero -> <hero>.npz and its pictures"""
+    bones, ms, pics = read(path, ADD.get(k, ()), DROP.get(k, ()), STAND.get(k)); names = [b[0] for b in bones]
+    ms = [m for m in ms if m['n'] not in NOT.get(k, ())]
+    for m in ms:                                                                       # canes, axes and guns in the hands go: he holds BO7's guns
+        w = np.array([n.startswith('weapon') for n in names])[m['wb'][np.arange(len(m['wb'])), m['wv'].argmax(1)]]; pc = T.pieces(m); only(m, ~np.isin(pc, np.unique(pc[w[m['f']].all(1)])))
+    ms = [m for m in ms if len(m['f'])]
+    cape(bones, ms)
+    for m in list(ms):
+        if k == 'clone_trooper_sand' and m['n'] == 6:                                       # the stiff shoulder plate hangs on the body, not on the arm: the longer BO7 arm pulled it apart
+            m['wb'], m['wv'] = np.full((len(m['vp']), 1), names.index('chest')), np.ones((len(m['vp']), 1)); ms.append(inner(m, np.ones(len(m['f']), bool)))
+        if k.startswith('battle_droid') and names[m['wb'][0, 0]] == 'rightElbow':                  # the blaster built onto his hand goes: he holds BO7's guns. Kept: the same three pieces as on the left
+            c = np.bincount(T.pieces(m))[T.pieces(m)]; only(m, np.isin(c, (76, 8, 212)))
+    for m in ms:
+        m['main'] = m['wb'][np.arange(len(m['wb'])), m['wv'].argmax(1)]
+        m['clear'] = T.seen(np.asarray(pics[m['tex']])[..., 3], m['u0'], m['f']).mean() < .97 and max(pics[m['tex']].size) <= 512
+    headbones = [j for j, n in enumerate(names) if re.search('head|helmet|face|neck', n)]; baked, laid = {}, []; pr = [m for m in ms if m['clear']]; teeth = find_teeth(ms, headbones, pics) if pr else []
+    mouth = min(pr, key=lambda m: min(mouthness(m, teeth, T.pieces(m), q) for q in range(T.pieces(m).max() + 1))) if teeth else None
+    for m in sorted(pr, key=lambda m: (m is mouth, -len(m['f']))):
+        baked[m['n']] = bake(m, pics[m['tex']], ms, headbones, pics, laid, teeth, m is mouth, k == 'disguised_clone')
+    ms = [m for m in ms if len(m['f'])]                                                  # Vader's face print is as black as his head: nothing of it is left
+    done, files = [], {}
+    for m in ms:
+        if m['clear']:
+            done.append((m, 'f%d' % m['n'], baked[m['n']]))
+        else:
+            done += [(r, m['tex'] + e, solid(p)) for r, e, p in quarters(m, pics[m['tex']])]
+    os.makedirs(OUT, exist_ok=True); data = {}
+    for j, (m, t, p) in enumerate(done):
+        if t not in files:
+            a = np.asarray(p, float).copy(); a[..., :3] = a[..., :3].clip(.17 * 255, .91 * 255)         # LEGO white and black as in the BO3 bodies: never full white or black
+            files[t] = '%d_%s.png' % (i, t); im = Image.fromarray(a.round().astype(np.uint8), 'RGBA'); im = im.resize([min(512, x) for x in im.size], Image.LANCZOS); im.save(OUT + files[t])
+        for x in ('vp', 'vn', 'u0', 'f', 'wb', 'wv'):
+            data['%s_%d' % (x, j)] = m[x].astype('f4' if x in ('vp', 'vn', 'u0', 'wv') else 'i4')
+    info = {'name': k, 'file': path, 'meshes': [t for _m, t, _p in done], 'pictures': files, 'bones': [(n, int(p), [round(float(c), 3) for c in w]) for n, p, w in bones]}
+    np.savez_compressed(OUT + '%d.npz' % i, info=json.dumps(info), **data)
+    return len(done), sum(len(m['f']) for m, _t, _p in done), files
+
+
+if __name__ == '__main__':
+    H = heroes(); ids = [int(x) for x in sys.argv[1:]] or sorted(H)
+    for i in ids:
+        try:
+            r = make(i, *H[i]); print(i, H[i][0], r[0], 'meshes', r[1], 'triangles', list(r[2]), flush=True)
+        except Exception as e:
+            print(i, H[i][0], 'ERROR', repr(e), flush=True); raise

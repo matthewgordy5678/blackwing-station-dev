@@ -269,7 +269,7 @@ def own_packs(kronos=None):
         needs = [str(x) for x in j.get("requires") or []]
         on = en.get(m, True) is not False
         miss = [x for x in needs if not os.path.isdir(os.path.join(md, x)) or en.get(x, True) is False]
-        out.append({"pack": m, "on": on and not miss, "needs": miss, "maps": [str(x) for x in j.get("zone_maps") or []], "models": rows})
+        out.append({"pack": m, "on": on and not miss, "needs": miss, "maps": [str(x) for x in j.get("zone_maps") or (MAPS if j.get("zone_load") == "per_map" else [])], "models": rows})   # no zone_maps = every map
     _PACKS[k] = (time.monotonic(), out)
     return out
 
@@ -312,8 +312,13 @@ def own_status(kronos=None, sec=None):
         return False, "None of the %d listed characters is loaded. %s The zombies wear BO7 bodies." % (
             len(want), why or "No installed character pack has them.")
     maps = [m for m in MAPS if any(m in p["maps"] for p in use)]
-    text = "%d of %d listed characters are loaded on %s. On the other maps the zombies wear BO7 bodies." % (
-        len(got), len(want), ", ".join(MAP_NAMES.get(m, m) for m in maps) or "no Zombies map")
+    here = lambda m: len({b for p in use if m in p["maps"] for b in want & set(p["models"])})
+    most = max([here(m) for m in maps], default=0)
+    full = [m for m in maps if here(m) == most]                                # a pack for every map can bring one of them along
+    where = "every map" if len(full) == len(MAPS) else ", ".join(MAP_NAMES.get(m, m) for m in full) or "no Zombies map"
+    text = "%d of %d listed characters are loaded on %s." % (most, len(want), where)
+    if len(full) < len(MAPS):
+        text += " On the other maps the zombies wear BO7 bodies" + (", most of them." if len(maps) > len(full) else ".")
     if left:
         text += " The other %d: %s" % (len(left), why or "in no installed character pack.")
     return bool(maps), text

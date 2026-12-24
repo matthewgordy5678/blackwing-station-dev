@@ -1,0 +1,184 @@
+"""Prepares what body_fix_zlast.py uses: places, weights and lost pieces of single heroes, worked out from their own original game models (READ ONLY).
+   py -3.12 -B -X utf8 body_make_zlast.py [298 299 300 312 501 526 523 509 495 390 272]   -> F:/bw_p0_run/all_ops_1222/bodies_src/zlast/<hero>.npz + pictures
+The BO3 bodies keep the corners in the order of the original file (checked below), so every corner knows its original place and bone."""
+import glob, json, os, struct, sys
+sys.dont_write_bytecode = True
+OUT = 'F:/bw_p0_run/all_ops_1222/bodies_src/zlast/'
+os.environ.setdefault('BW_OWN_CHARACTERS', 'F:/bw_p0_run/all_ops_1222/bodies_r3_zlast')
+BO3 = 'D:/Moved_From_C/Desktop/zm_battlefront_outbreak/zm_battlefront_outbreak/tools'
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), BO3]
+import numpy as np
+from PIL import Image
+from scipy.spatial import cKDTree
+import body_tools as T
+O, DL, _B = T.O, 'D:/zm_outbreak_downloads/', []
+
+
+def hero(i):
+    """bones and meshes of the BO3 body as it is, no repairs"""
+    if not _B:
+        _B.extend([O.Book(), {x['idx']: x for x in O.heroes()}])
+    return O.load(_B[1][i], _B[0])[0][:2]
+
+
+class Body:
+    """one mesh of the BO3 body with the original place (s), direction and bone of each corner"""
+
+    def __init__(self, i, mesh, original, mat):
+        v, t, tm, _mats, info = original; self.bones, self.meshes = hero(i); self.m = self.meshes[mesh]; f = np.array(t)[np.array(tm) == mat]; u = np.unique(f)
+        assert len(u) == len(self.m['vp']) and np.abs(np.array([v[k][2] for k in u], float) - self.m['u0']).max() < 1e-4, 'other corners than the original'
+        self.s = np.array([v[k][0] for k in u], float); self.w = [info['weights'][k] for k in u]; self.b = np.array([max(w, key=lambda x: x[1])[0] if w else '' for w in self.w])
+        self.vp, self.names = np.asarray(self.m['vp'], float), [b[0] for b in self.bones]
+
+    def move(self, bone):
+        """how the fit moved the corners that hang on one original bone only: 4 x 3"""
+        k = np.array([len(w) and w[0][0] == bone and w[0][1] > .99 for w in self.w]); A = np.column_stack([self.s[k], np.ones(k.sum())]); X, _r, rank, _s = np.linalg.lstsq(A, self.vp[k], rcond=1e-4)
+        assert rank == 4 and np.abs(A @ X - self.vp[k]).max() < .02, bone
+        return X
+
+
+def to(X, p):
+    return np.column_stack([p, np.ones(len(p))]) @ X
+
+
+def turned(X, n):
+    q = n @ np.linalg.inv(X[:3]).T; return q / (np.linalg.norm(q, axis=1)[:, None] + 1e-9)
+
+
+def save(i, **a):
+    os.makedirs(OUT, exist_ok=True); np.savez_compressed(OUT + '%d.npz' % i, **a); print(i, {k: np.shape(v) for k, v in a.items()})
+
+
+def smooth(x, a, b):
+    t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+
+# ---------------------------------------------------------------- Battlefront 2004
+def msh(name):
+    import msh_read as M
+    p = DL + 'bf1_2004/sides/all/msh/' + name; return p, M.read_rigged(p, None)
+
+
+def marksman(i, name):
+    """the face: the list of bones per corner (.bf1skin.json) was read one part too far, so the face stayed in the space of its bone and landed 13 cm low.
+    Its own list is the first one: 83 corners on the head, 10 on the neck"""
+    p, o = msh(name); skin = next(s for s in json.load(open(p[:-4] + '.bf1skin.json')) if s and len(s['slot']) == 93); bones = ('bone_neck', 'bone_head')
+    import msh_read as M
+    from body_make_rest import nodes
+    at = nodes(open(p, 'rb').read())[0]; body = Body(i, 2, o, 2); P, N = np.array(skin['pos'], float), np.array(skin['nrm'], float); vp, vn = np.zeros((93, 3)), np.zeros((93, 3)); wb = np.zeros((93, 1), int)
+    face = Body(i, 0, o, 0)                                                     # its corners are all used and in order
+    assert np.abs(face.s - np.array([x[0] for x in o[0][:93]])).max() < 1e-6 or len(face.s) == 93
+    for slot, b in enumerate(bones):
+        k = np.array(skin['slot']) == slot; W = at[b]; X = body.move('bone_head') if b == 'bone_head' else body.move('bone_neck')
+        vp[k], vn[k] = to(X, P[k] @ W[:3, :3].T + W[:3, 3]), turned(X, N[k] @ W[:3, :3].T); wb[k] = body.names.index('j_head' if b == 'bone_head' else 'j_neck')
+    print('   face', vp.min(0).round(1), vp.max(0).round(1)); save(i, vp=vp, vn=vn, wb=wb)
+
+
+def pilot(i=300):
+    """the helmet hangs on a bone of its own whose joint lies 1.8 m off, near the arm: it took the arm's place. In the game that bone is a child of the head"""
+    _p, o = msh('all_inf_pilot.msh'); b = Body(i, 1, o, 1); k = b.b == 'ALL_Pilot_Helmet'; X = Body(i, 0, o, 0).move('bone_head'); n = np.array([o[0][j][1] for j in np.unique(np.array(o[1])[np.array(o[2]) == 1])], float)
+    vp = to(X, b.s[k]); print('   helmet', vp.min(0).round(1), vp.max(0).round(1)); save(i, on=np.where(k)[0], vp=vp, vn=turned(X, n[k]), bone=b.names.index('j_head'))
+
+
+# ---------------------------------------------------------------- Republic Commando
+def elite(i=312):
+    """four legs: the hands of the front pair had bones the fit did not know, they went with the hind feet and the skin between became 60 cm planks.
+    They go back to the end of the front legs; the game's own stand bends them forward on the ground, here they are bent once until the claws stand on the floor"""
+    import psk_read
+    o = psk_read.read_psk(DL + 'republic_commando/export/geonosian/SkeletalMesh/GeonosianElite.psk'); b = Body(i, 0, o, 0); vp = b.vp.copy(); on = np.zeros(len(vp), bool); W = np.zeros((len(vp), len(b.names)))
+    vn = np.asarray(b.m['vn'], float).copy(); n = np.array([o[0][k][1] for k in np.unique(np.array(o[1])[np.array(o[2]) == 0])], float)
+    for S, s in (('L', 'le'), ('R', 'ri')):
+        X = b.move('legElbow_' + S); hand = lambda x: x.startswith(('legWrist_' + S, 'footFinger_' + S, 'footThumb_' + S)); arm = lambda x: x.startswith(('legElbow_' + S, 'legShoulder_' + S)) or hand(x)
+        mine = np.where([any(arm(x) for x, _v in w) for w in b.w])[0]; h = np.array([sum(v for x, v in b.w[k] if hand(x)) for k in mine]); base = to(X, b.s[mine]); N = turned(X, n[mine]); far = np.array([hand(b.b[k]) for k in mine])
+        pads = np.array([b.b[k].startswith('legShoulder') and not h[j] > 0 for j, k in enumerate(mine)]); base[pads], N[pads] = vp[mine][pads], vn[mine][pads]
+        top = base[far]; joint = np.array(to(X, np.array([o[4]['bones']['legWrist_' + S]['pos']]))[0]); lo, hi = 0., 100.
+        for _ in range(30):
+            a = (lo + hi) / 2; q = joint + (top - joint) @ O.axis_turn((0, 1, 0), -a).T; lo, hi = (a, hi) if q[:, 2].min() < .5 else (lo, a)
+        R = O.axis_turn((0, 1, 0), -hi); vp[mine] = base * (1 - h[:, None]) + h[:, None] * (joint + (base - joint) @ R.T); q = N * (1 - h[:, None]) + h[:, None] * (N @ R.T); vn[mine] = q / (np.linalg.norm(q, axis=1)[:, None] + 1e-9)
+        z = vp[mine, 2]; x = b.names.index; hip, knee, foot = smooth(-z, -101, -84) * .55, smooth(-z, -62, -44), smooth(-z, -46, -12)      # his front feet stand far in front of a man's: half a man's stride, or they go into the floor
+        W[mine, x('j_mainroot')], W[mine, x('j_hip_' + s)], W[mine, x('j_knee_' + s)], W[mine, x('j_ankle_' + s)] = 1 - hip, hip * (1 - knee), hip * knee * (1 - foot), hip * knee * foot; on[mine] = True; print('   bent', round(hi), 'degrees', len(mine), 'corners, lowest', vp[mine, 2].min().round(1))
+    save(i, on=np.where(on)[0], vp=vp[on], vn=vn[on], W=W[on][:, W[on].any(0)], bones=np.where(W[on].any(0))[0])
+
+
+# ---------------------------------------------------------------- Empire at War
+def alo(path, drop=()):
+    import alo_read as A
+    tmp = OUT + 'png'; os.makedirs(tmp, exist_ok=True); p = DL + 'eaw_models/' + path; return p, A.read_rigged(p, tmp, drop=A.DROP)
+
+
+def thrown(path):
+    """the triangles alo_read left out because one of their corners hangs on the weapon's bone -> places, normals, uv, triangles, 'only weapon' per triangle"""
+    import alo_read as A
+    p = DL + 'eaw_models/' + path; m = A.parse(p); wb = list(A.weapon_bones(m)); s = A.pick_meshes(m, None, A.DROP)[0]; P = A.mesh_points(m, s, s['subs'][0]); f = np.array(s['subs'][0]['indices']).reshape(-1, 3); b = np.array([q[3] for q in P])
+    g = np.isin(b[f], wb); f, g = f[g.any(1)], g[g.any(1)]; return [np.array([q[k] for q in P], float) for k in (0, 1, 2)] + [f, g.all(1)]
+
+
+def hand(i, path, other=None, only_mixed=False):
+    """the right fore arm and hand were thrown away with the gun (their corners hang on the gun's bone). They come back from the original: the places are the
+    mirror of his own whole left arm, whose corners the fit had moved the right way"""
+    _p, o = alo(path); b = Body(i, 0, o, 0); s, _n, uv, f, gun = thrown(other or path); f = f[~gun] if only_mixed else f; left = b.s[:, 0] > 1; L = np.where(left)[0]; u, g = np.unique(f, return_inverse=True); src = s[u]
+    n0 = np.array([o[0][k][1] for k in np.unique(np.array(o[1]))], float); lu = np.asarray(b.m['u0'], float)[L]; d = np.linalg.norm(src[:, None] * [-1, 1, 1] - b.s[L][None], axis=2); e = d + .05 * np.abs(np.mod(uv[u], 1)[:, None] - np.mod(lu, 1)[None]).sum(2) + .05 * (1 - (_n[u][:, None] * [-1, 1, 1] * n0[L][None]).sum(2))
+    j = L[e.argmin(1)]; far = d[np.arange(len(u)), e.argmin(1)]; print('   corners', len(u), 'triangles', len(f), 'farthest from the left arm', far.max().round(3)); assert far.max() < .05
+    lr = lambda x: x.replace('_le', '_ri'); wb = np.array([b.names.index(lr(b.names[k])) for k in T.main_bone(b.m)[j]]); vp, vn = b.vp[j] * [1, -1, 1], np.asarray(b.m['vn'], float)[j] * [1, -1, 1]
+    for q in np.unique(wb):                                                     # where his right arm still has corners of the same bone they decide (the fit was some mm different)
+        k = T.main_bone(b.m) == q; r = np.unique(b.b[k])
+        if len(r) == 1 and not (b.names[q].startswith('j_wrist') and i != 523):
+            vp[wb == q] = to(b.move(r[0]), src[wb == q])
+    f = g.reshape(-1, 3); save(i, vp=vp, vn=vn, uv=uv[u], f=f, wb=wb[:, None])
+
+
+def legs(i=523):
+    """his bent insect legs were fitted as a man's straight ones: thighs 10 cm off the hips, feet on end. Here the whole leg goes with the hips, as in the game,
+    and is only made longer until the soles stand on the floor"""
+    _p, o = alo('eaw/DATA/ART/MODELS/NI_GEONOSIAN.ALO'); b = Body(i, 0, o, 0); X = b.move('B_Pelvis'); k = np.array([x.startswith(('B_Thigh', 'B_Calf', 'B_Foot')) for x in b.b]); vp = to(X, b.s[k]); n = np.array([o[0][j][1] for j in np.unique(np.array(o[1]))], float)
+    top, low = vp[:, 2].max(), vp[:, 2].min(); z = vp[:, 2]; hip = top - 6; r = hip / (hip - low); vn = turned(X, n[k]) * [r, r, 1]; vp[:, 2] = np.where(z < hip, (z - low) * r, z); print('   longer', round(r, 2), 'hips at', round(hip, 1), vp.min(0).round(1), vp.max(0).round(1))
+    vn /= np.linalg.norm(vn, axis=1)[:, None]; z, W, x = vp[:, 2], np.zeros((len(vp), len(b.names))), b.names.index; knee, foot = smooth(-z, -60, -46), np.array([q.startswith('B_Foot') for q in b.b[k]]) * 1.
+    for s, me in (('le', b.s[k][:, 0] > 0), ('ri', b.s[k][:, 0] <= 0)):
+        W[me, x('j_hip_' + s)], W[me, x('j_knee_' + s)], W[me, x('j_ankle_' + s)] = ((1 - knee) * (1 - foot))[me], (knee * (1 - foot))[me], foot[me]
+    save(i, on=np.where(k)[0], vp=vp, vn=vn, W=W[:, W.any(0)], bones=np.where(W.any(0))[0])
+
+
+def robe(i, path, top, low):
+    """the loose cloth was tied to whatever joint lay nearest (arms, head, knees). It goes back to where it hangs in the game: one soft scale for the whole
+    cloth, taken height by height from the body under it"""
+    _p, o = alo(path); b = Body(i, 0, o, 0); k = np.array([x.startswith('BC_') for x in b.b]); body = np.array([x.startswith(('B_Chest', 'B_Pelvis', 'B_Thigh', 'B_Calf', 'B_Foot')) for x in b.b]); s = np.column_stack([-b.s[:, 1], b.s[:, 0], b.s[:, 2]]); X = b.move('B_Chest')
+    g = np.linalg.svd(X[:3])[1][1]; r = np.unique(b.b[body]); at = {q: (s[b.b == q].mean(0), b.vp[b.b == q].mean(0)) for q in r}; both = lambda n: [np.mean([at[q][j] for q in r if q.startswith(n)], 0) for j in (0, 1)]
+    P = [both(n) for n in ('B_Foot', 'B_Calf', 'B_Thigh', 'B_Pelvis', 'B_Chest')]; zs, zd = [p[0][2] for p in P], [p[1][2] for p in P]; dx = [p[1][0] - g * p[0][0] for p in P]; z = s[k][:, 2]
+    line = lambda y: np.where(z > zs[-1], y[-1] + (z - zs[-1]) * (g if y is zd else 0), np.where(z < zs[0], y[0] + (z - zs[0]) * (g if y is zd else 0), np.interp(z, zs, y)))
+    vp = np.column_stack([s[k][:, 0] * g + line(dx), s[k][:, 1] * g, line(zd)]); print('   scale', g.round(2), 'heights', np.round(zs, 1), np.round(zd, 1), 'cloth', vp.min(0).round(1), vp.max(0).round(1))
+    n = np.array([o[0][j][1] for j in np.unique(np.array(o[1]))], float); save(i, on=np.where(k)[0], vp=vp, vn=np.column_stack([-n[k][:, 1], n[k][:, 0], n[k][:, 2]]), bone=b.b[k])
+
+
+# ---------------------------------------------------------------- Battlefront II (2017): the commando's visor
+def visor(i=390):
+    """the T-shaped visor is a glass part of its own in the helmet file (222 corners); the BO3 body left it out and showed the white shell behind it"""
+    d = DL + 'bf2_2017/frosty_all/characters/light/l_special_repcom_preq/l_special_repcom_preq_01/'; b = open(d + 'l_special_repcom_preq_helmet_01_mesh.glb', 'rb').read(); n = struct.unpack_from('<I', b, 12)[0]; j = json.loads(b[20:20 + n]); raw = b[28 + n:]
+
+    def acc(k):
+        a = j['accessors'][k]; v = j['bufferViews'][a['bufferView']]; c = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+        return np.frombuffer(raw, {5126: '<f4', 5123: '<u2', 5125: '<u4'}[a['componentType']], a['count'] * c, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, c)
+    part = {m['name']: m['primitives'][0] for m in j['meshes']}; g = lambda m, x: acc(part[m]['attributes'][x]).astype(float); P, U = g('M_Helmet', 'POSITION'), g('M_Helmet', 'TEXCOORD_0')
+    z = np.load('F:/bw_p0_run/all_ops_1222/bodies_src/bf17/repcom.npz'); k = next(x for x, p in enumerate(z['pics']) if 'helmet' in str(p)); vp, u0 = z['vp%d' % k], z['u0%d' % k]; assert len(vp) == len(P) and np.abs(u0 - U).max() < 1e-3
+    X = np.linalg.lstsq(np.column_stack([P, np.ones(len(P))]), vp, rcond=None)[0]; print('   fit', np.abs(to(X, P) - vp).max().round(3))
+    wb, wv = z['wb%d' % k], z['wv%d' % k]; one = np.bincount(wb.reshape(-1), wv.reshape(-1)); assert one.max() > .99 * one.sum(); assert hero(i)[0][one.argmax()][0] == 'j_head'
+    save(i, vp=to(X, g('Glass1', 'POSITION')), vn=turned(X, g('Glass1', 'NORMAL')), uv=g('Glass1', 'TEXCOORD_0'), f=acc(part['Glass1']['indices']).reshape(-1, 3).astype(int), wb=one.argmax())
+    c, e = [np.asarray(Image.open(d + 'texture/t_l_special_repcom_helmet_01_%s.jpg' % q).convert('RGB').resize((1024, 1024), Image.LANCZOS), float) for q in ('cs', 'e')]
+    Image.fromarray((c + e).clip(0, 255).astype(np.uint8)[:512, 512:]).save(OUT + '390_visor.png')                 # colours + the blue light it gives off; the visor lies in the right upper quarter
+
+
+def guard(i=272):
+    """The Force Unleashed II has this model without its pictures; the first game has the same model with them (the same material names, royalGuard_*)"""
+    d = DL + 'tfu1/chars/Scum/characters/PCDX/maleBrute/rigs/emperorsRoyalGuard/textures/ESG_'
+    for n, tint in (('helmet', (1, .815, .814)), ('body', (1, .751, .751)), ('props', (1, .746, .744))):
+        a = np.asarray(Image.open(d + n + '_diffuse.dds').convert('RGBA'), float); print('  ', n, a.shape, 'alpha', np.percentile(a[..., 3], [0, 5, 50, 100]), 'mean', a[..., :3].mean((0, 1)).round())
+        Image.fromarray((a[..., :3] * tint).clip(0, 255).astype(np.uint8)).save(OUT + '272_%s.png' % n); Image.fromarray(a[..., 3].astype(np.uint8)).save(OUT + '272_%s_layer.png' % n)
+
+
+JOBS = {298: lambda: marksman(298, 'all_inf_marksperson.msh'), 299: lambda: marksman(299, 'all_inf_marksperson_snow.msh'), 300: pilot, 312: elite, 501: lambda: hand(501, 'eaw/DATA/ART/MODELS/RI_LUKE.ALO'),
+        526: lambda: hand(526, 'eaw/DATA/ART/MODELS/NI_MONCALCIV.ALO', 'foc/DATA/ART/MODELS/NI_MONCALCIV_NOGUN.ALO'), 523: legs, 509: lambda: robe(509, 'foc/DATA/ART/MODELS/EI_ROYALGAURD.ALO', 0, 0),
+        495: lambda: robe(495, 'foc/DATA/ART/MODELS/EI_VADER.ALO', 0, 0), 390: visor, 272: guard}
+
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    for x in map(int, sys.argv[1:] or JOBS):
+        print(x); JOBS[x]()

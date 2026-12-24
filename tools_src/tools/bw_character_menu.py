@@ -35,16 +35,14 @@ def installed_models(mods=None, enabled_only=True):
     out = {}
     if not os.path.isdir(mods):
         return out
-    enabled = None
-    if enabled_only:
-        enabled = _read_object(Path(mods).parent / "mods.json").get("enabled")
-        if not isinstance(enabled, dict):
+    enabled = _read_object(Path(mods).parent / "mods.json").get("enabled")
+    if not isinstance(enabled, dict):
+        if enabled_only:
             return out
-    _en = _read_object(Path(mods).parent / "mods.json").get("enabled", {})
-    for d in sorted(os.listdir(mods)):
-        if isinstance(_en, dict) and d in _en and _en[d] is False:
-            continue
-        if enabled is not None and enabled.get(d) is not True:
+        enabled = {}
+    # switched-on packs come last: when two packs hold the same model, the one that is on counts
+    for d in sorted(os.listdir(mods), key=lambda d: (enabled.get(d) is True, d)):
+        if enabled_only and enabled.get(d) is not True:
             continue
         p = os.path.join(mods, d, "bw_models.json")
         if not os.path.isfile(p):
@@ -103,7 +101,8 @@ def audit(mods, rows, text, map_name=None):
                 reasons.append("invalid map scope")
                 maps = []
             if "zone_maps" in meta:
-                if len(maps) < 4 and (not map_name or map_name not in maps):
+                # a named map must be in the list; without a name a pack for the usual four maps counts as open
+                if (map_name not in maps) if map_name else len(maps) < 4:
                     reasons.append("map restricted")
             packs[folder] = dict(count=0, maps=maps, reasons=reasons)
         info = packs[folder]

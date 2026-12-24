@@ -223,7 +223,7 @@ class Light:
         x = self.space(E)
         i = self.rng.choice(len(x), min(60000, len(x)), p=w / w.sum())
         s = x[i]
-        c = s[self.rng.choice(len(s), colors, replace=False)]
+        c = s[self.rng.choice(len(s), colors, replace=len(s) < colors)]      # a thin piece can have fewer places than colours (Exodus, piece 8: numpy stops)
         for _ in range(20):
             k = near(s, c)
             for j in range(colors):

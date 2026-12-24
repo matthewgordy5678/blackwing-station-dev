@@ -1,0 +1,389 @@
+"""Prepares what body_fix_rest.py puts on: parts the BO3 fit left out (capes, robes, head tails), taken from the heroes' own game models and carried
+over to the player skeleton, and the original pictures (BO3 got them washed out or without their see-through layer).
+   py -3.12 -B -X utf8 body_make_rest.py [kit vader maris shaakti kota bounty alphas fur eaw | cloth 72 75 | rigid 75]   -> F:/bw_p0_run/all_ops_1222/bodies_src/rest/*.npz, *.png
+Reads the BO3 project and the downloads, writes nothing there."""
+import glob, os, sys
+sys.dont_write_bytecode = True
+OUT = 'F:/bw_p0_run/all_ops_1222/bodies_src/rest/'
+os.environ.setdefault('BW_OWN_CHARACTERS', 'F:/bw_p0_run/all_ops_1222/bodies_rest')
+TOOLS = 'D:/Moved_From_C/Desktop/zm_battlefront_outbreak/zm_battlefront_outbreak/tools'
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), TOOLS]
+import numpy as np
+from PIL import Image
+from scipy.spatial import cKDTree
+import body_tools as T
+O, BOOK = T.O, None
+DL = 'D:/zm_outbreak_downloads/'
+
+
+def hero(i):
+    global BOOK
+    BOOK = BOOK or O.Book()
+    h = {x['idx']: x for x in O.heroes()}[i]
+    return O.load(h, BOOK)[0][:2]
+
+
+# ---------------------------------------------------------------- game model -> player skeleton
+def flat(p):
+    """game points (x left, y up, z front) -> ours (x front, y left, z up)"""
+    p = np.asarray(p, float)
+    return np.column_stack([p[:, 2], p[:, 0], p[:, 1]])
+
+
+class Carry:
+    """where a place of the game model went in the fitted body: the same corners are found by their picture place (uv); new points follow the corners near them"""
+
+    def __init__(self, bones, meshes, src_p, src_uv, use=None, width=9.0):
+        fp, fu, W = [], [], []
+        for m in meshes:
+            wb, wv = T.weights(m); w = np.zeros((len(wb), len(bones)))
+            np.add.at(w, (np.arange(len(wb))[:, None], wb), wv)
+            fp.append(m['vp']); fu.append(np.asarray(m['u0'], float)); W.append(w)
+        fp, fu, W = np.concatenate(fp), np.mod(np.concatenate(fu) + 1e-6, 1), np.concatenate(W)
+        t = cKDTree(np.mod(src_uv + 1e-6, 1)); near = t.query_ball_point(fu, 2e-4)
+        one = [i for i, n in enumerate(near) if len(n) and np.ptp(src_p[n], axis=0).max() < .5]
+        A = np.column_stack([src_p[[near[i][0] for i in one]], np.ones(len(one))])
+        for _ in range(3):                                                      # a rough straight fit decides between places that share a picture place
+            X = np.linalg.lstsq(A, fp[one], rcond=None)[0]
+            g = np.linalg.norm(A @ X - fp[one], axis=1); ok = g < np.percentile(g, 80); A, one = A[ok], [i for i, k in zip(one, ok) if k]
+        s, f = [], []
+        for i, n in enumerate(near):
+            if len(n):
+                q = np.column_stack([src_p[n], np.ones(len(n))]) @ X; d = np.linalg.norm(q - fp[i], axis=1); k = d.argmin()
+                if d[k] < 30:
+                    s.append(src_p[n[k]]); f.append(i)
+        self.s, self.f, self.w = np.array(s), fp[f], W[f]
+        if use is not None:
+            k = use(self.s, self.f, self.w); self.s, self.f, self.w = self.s[k], self.f[k], self.w[k]
+        print('   the same corners', len(self.s), 'of', len(fp))
+        self.scale = float(np.sqrt(((self.f - self.f.mean(0)) ** 2).sum() / ((self.s - self.s.mean(0)) ** 2).sum())); self.width, self.bones = width, [b[0] for b in bones]
+
+    def __call__(self, p):
+        d2 = ((p[:, None] - self.s[None]) ** 2).sum(2)
+        w = np.exp(-(d2 - d2.min(1)[:, None]) / (2 * self.width ** 2)); w /= w.sum(1)[:, None]
+        return p * self.scale + w @ (self.f - self.s * self.scale)
+
+    def like(self, p, k=6):
+        """weights of the fitted corners near the new place"""
+        d, i = cKDTree(self.f).query(p, k); a = 1 / (d + 1); return (self.w[i] * a[..., None]).sum(1) / a.sum(1)[:, None]
+
+
+def normals(p, f):
+    n, g = np.zeros_like(p), np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])
+    _u, w = np.unique(np.round(p / .05).astype(int), axis=0, return_inverse=True); w = w.reshape(-1); s = np.zeros((w.max() + 1, 3))
+    for k in range(3):
+        np.add.at(s, w[f[:, k]], g)
+    n = s[w]; return n / (np.linalg.norm(n, axis=1)[:, None] + 1e-9)
+
+
+def out(name, material, p, uv, f, W, both=False, thick=.35):
+    """one new piece; both = cloth: a second layer looks the other way"""
+    f = np.asarray(f, np.int64); n = normals(p, f); W = np.asarray(W, float)
+    if both:
+        k = len(p); f = np.concatenate([f, f[:, ::-1] + k]); p, n = np.concatenate([p + n * thick / 2, p - n * thick / 2]), np.concatenate([n, -n]); uv, W = np.concatenate([uv, uv]), np.concatenate([W, W])
+    b = np.argsort(-W, axis=1)[:, :4]
+    np.savez_compressed(OUT + name + '.npz', m=material, vp=p, vn=n, uv=np.asarray(uv, 'f4'), f=f, wb=b, wv=np.take_along_axis(W, b, 1))
+    print('  ', name, len(p), 'corners', len(f), 'triangles', p.min(0).round(), p.max(0).round())
+
+
+def weigh(c, table):
+    """[(bone, how much per corner)] -> table corners x bones"""
+    n = max(len(np.atleast_1d(v)) for _b, v in table); W = np.zeros((n, len(c.bones)))
+    for b, v in table:
+        W[:, c.bones.index(b)] += v
+    return W
+
+
+def smooth(x, a, b):
+    t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+
+# ---------------------------------------------------------------- Kit Fisto: head tails and skirt are files / parts of their own in the game
+def kit():
+    import msh_read as M
+    S = DL + 'swbf_tools/out/side_bfc_dlc/msh/'
+    bones, meshes = hero(252); v, _t, _m, _mt, info = M.read_rigged(S + 'rep_inf_kitfisto.msh', None)
+    sp, su = flat([x[0] for x in v]) * 100, np.array([x[2] for x in v], float); c = Carry(bones, meshes, sp, su)
+    v, t, _m, _mt, ti = M.read_rigged(S + 'rep_inf_kitfisto_tenticles.msh', None)
+    # the tails hang on the head bone: its x is up, -y back, z to the side (then they close the hole in the skull exactly)
+    turn = lambda r: np.column_stack([r[:, 1], r[:, 2], r[:, 0]])
+    raw = np.array([x[0] for x in v], float) * 100; head = flat([info['bones']['bone_head']['pos']])[0] * 100
+    p = turn(raw); B = {k: turn(np.array([b['pos']]) * 100)[0] for k, b in ti['bones'].items()}
+    kids = {b['parent']: k for k, b in ti['bones'].items() if b['parent'] and b['parent'] != 'bone_root'}
+    q = np.zeros_like(p); ax = np.array([0, 1., 0])
+    M4 = {'bone_root': np.eye(4)}
+    for k in ti['bones']:                                                       # the game lets them fall; here they are bent once and for all, a little per joint
+        if ti['bones'][k]['parent'] == 'bone_root':
+            j, m, bend = k, np.eye(4), (-34, -24, -12)
+            for a in bend:
+                L = np.eye(4); L[:3, :3] = O.axis_turn(ax, a); L[:3, 3] = B[j] - L[:3, :3] @ B[j]; m = m @ L; M4[j] = m
+                if j not in kids:
+                    break
+                j = kids[j]
+    # smoother than the game's one or two bones per corner: along the tail between the joints
+    W4 = np.zeros((len(p), 4, 4))
+    for i, x in enumerate(v):
+        for b, w in ti['weights'][i]:
+            W4[i] += w * M4.get(b, np.eye(4))
+    q = np.einsum('nij,nj->ni', W4[:, :3, :3], p) + W4[:, :3, 3]
+    q = c(q + head)
+    out('kit_tails', 'zm_outbreak_hero_kitfisto_bfc_material2', q, [x[2] for x in v], t, weigh(c, [('j_head', np.ones(len(q)))]))
+    b = open(S + 'rep_inf_kitfisto.msh', 'rb').read(); at = b.index(b'CLTH'); d = b[at + 8:at + 8 + int.from_bytes(b[at + 4:at + 8], 'little')]; cl = M.read_cloth(d, 0, len(d))
+    i = d.index(b'CMSH'); n = int.from_bytes(d[i + 8:i + 12], 'little'); t = np.frombuffer(d, '<u4', n * 3, i + 12).reshape(-1, 3).astype(int)
+    p = flat(cl['pos']) * 100; q = c(p); a = smooth(-p[:, 2], -118, -84) * .75; s = smooth(q[:, 1], -11, 11)
+    out('kit_skirt', 'zm_outbreak_hero_kitfisto_bfc_material2', q, np.array(cl['uv'], float), t, weigh(c, [('j_mainroot', 1 - a), ('j_hip_le', a * s), ('j_hip_ri', a * (1 - s))]), both=True)
+
+
+# ---------------------------------------------------------------- The Force Unleashed: the cloth the game drapes itself
+TFU = {'vader': 'maleBrute/rigs/darthVader/mb_darthVader.gto', 'shaakti': 'femaleAverage/rigs/shaakTi/fa_shaakTi.gto', 'maris': 'femaleAverage/rigs/marisBrood/fa_marisBrood.gto',
+       'kota': 'maleAverage/rigs/jediGeneral/ma_jediGeneral.gto'}
+
+
+def tfu(name, idx):
+    import tfu1_gto as G
+    o = G.read_gto(DL + 'tfu1/chars/Scum/characters/PCDX/' + TFU[name]); sk, S = G.skeleton(o), {}
+    for s in G.submeshes(o):
+        w = [[(sk[b]['name'], x) for b, x in y] for y in s['bones']]
+        S.setdefault(s['name'], []).append((flat(np.array(s['positions'])[:, :3]) * 100, np.array(s['uvs'], float)[:, :2], np.array(s['tris']), w))
+    bones, meshes = hero(idx); body = [x for k, v in S.items() if 'Cloth' not in k and 'Cape' not in k and 'Skirt' not in k and 'robe' not in k for x in v]
+    return {k: v[0] for k, v in S.items()}, Carry(bones, meshes, np.concatenate([b[0] for b in body]), np.concatenate([b[1] for b in body]))
+
+
+def swing(p, top, deg, keep=6.0):
+    """turns hanging cloth about the side axis through top; the first centimetres bend softly. deg > 0: the lower end goes forward"""
+    a = deg * smooth(np.linalg.norm(p - top, axis=1), 0, keep); q = p - top; c, s = np.cos(np.radians(a)), np.sin(np.radians(a))
+    return np.column_stack([q[:, 0] * c - q[:, 2] * s, q[:, 1], q[:, 0] * s + q[:, 2] * c]) + top
+
+
+def vader():
+    S, c = tfu('vader', 142); m = 'zm_outbreak_hero_tfu1_vader_cape'
+    p, uv, t, w = S['ex_vaderSkirtMeshShapeDeformed']
+    to = [('hips', 'j_mainroot'), ('spine', 'j_spinelower'), ('lUpperLeg', 'j_hip_le'), ('rUpperLeg', 'j_hip_ri'), ('lLowerLeg', 'j_knee_le'), ('rLowerLeg', 'j_knee_ri')]
+    W = np.zeros((len(p), len(c.bones)))
+    for i, x in enumerate(w):
+        for b, v in x:
+            W[i, c.bones.index(next((n for k, n in to if b.startswith(k)), 'j_mainroot'))] += v
+    out('vader_robe', m, c(p), uv, t, W, both=True)
+    # the cape is stored as a flat fan lying on the shoulders (radius 1.8 m); it is let down: what reaches past the shoulders hangs, drawn together behind the arms
+    p, uv, t, w = S['ex_vaderCapeMeshShapeDeformed']; mid = np.array([-7., 0, 0]); d = p - mid
+    r, a = np.hypot(d[:, 0], d[:, 1]), np.arctan2(d[:, 1], -d[:, 0])            # a = 0 behind him
+    rim = 13 + 21 * np.abs(np.sin(a)) ** .7; L = np.maximum(r - rim, 0); a2 = a * (1 - .42 * smooth(L, 0, 45))
+    ho = np.minimum(r, rim + 1.5) + L * .07 + 1.6 * np.sin(a * 13) * smooth(L, 15, 60); z = p[:, 2] + (171 - p[:, 2]) * smooth(L, 0, 12) * (r > rim) - L * .985 * 400 / (400 + np.maximum(34 - rim, 0))
+    q = np.column_stack([mid[0] - np.cos(a2) * ho, np.sin(a2) * ho, np.where(L > 0, z, p[:, 2])]); k = smooth(L, 4, 26)[:, None]
+    arm = [c.bones.index(b) for b in c.bones if any(x in b for x in ('elbow', 'wrist', 'shoulder', 'thumb', 'index', 'mid_', 'ring', 'pinky'))]; body = c.w[:, arm].sum(1) < .3
+    on = c(q); c.s, c.f, c.w, c.width = c.s[body], c.f[body], c.w[body], 25.; on = on * (1 - k) + c(q) * k       # what hangs follows the back, not the hands
+    down, s = smooth(L, 20, 95), smooth(on[:, 1], -14, 14)
+    W = c.like(on) * (1 - k) + k * weigh(c, [('j_spine4', 1 - down), ('j_mainroot', down * .7), ('j_hip_le', down * .3 * s), ('j_hip_ri', down * .3 * (1 - s))])
+    out('vader_cape', m, on, uv, t, W, both=True)
+
+
+def maris():
+    """three braids, tied into loops, blow straight back in the file: they hang down her back; the two straps at the belt stay"""
+    S, c = tfu('maris', 140); p, uv, t, w = S['ex_fa_marisBrood_LOD0_LOD0_ClothMeshShapeDeformed']; k = p[:, 2] > 100
+    on = c(p); h = on[k]; root = h[h[:, 0] > h[:, 0].max() - 3].mean(0); d = h - root; r = np.hypot(d[:, 0], d[:, 2]); up, s = np.arctan2(d[:, 2], -d[:, 0]), smooth(r, 1, 16)
+    up = up * (1 - .9 * s) - np.radians(83) * s; on[k] = np.column_stack([root[0] - np.cos(up) * r - 4 * s, h[:, 1], root[2] + np.sin(up) * r])
+    v = on[k]; near = cKDTree(c.f[:, 1:]); skin = np.array([c.f[i, 0].min() if len(i) else 0 for i in near.query_ball_point(v[:, 1:], 7)]); need = np.maximum(v[:, 0] - (skin - 1.5), 0)
+    v[:, 0] -= np.array([need[i].max() for i in cKDTree(v).query_ball_point(v, 4)]); on[k] = v                                                             # outside her back, whole strands at a time
+    b = (p[:, 1] < -14) & (p[:, 2] > 46) & ~k; on[b, 1] = on[b, 1].max() + (on[b, 1] - on[b, 1].max()) * .35                                             # the straps at the belt hang down instead of standing off
+    W = c.like(on); low = smooth(-on[:, 2], -156, -112) * .7; W[k] = weigh(c, [('j_neck', 1 - low), ('j_spine4', low)])[k]
+    out('maris_braids', 'zm_outbreak_hero_tfu1_maris_marisbroodcloth', on, uv, t, W)
+
+
+def shaakti():
+    S, c = tfu('shaakti', 141); g = lambda k: next(v for n, v in S.items() if k in n)
+    p, uv, t, w = g('Tentacles'); q = p.copy(); main = np.array([x[0][0] for x in w])
+    for side in ('Main', 'Left', 'Right'):
+        k = np.array([('tentacle' + side) in x for x in main])
+        q[k] = swing(p[k], p[k][p[k][:, 2] > p[k][:, 2].max() - 3].mean(0), 13 if side == 'Main' else 7, 25)
+    on = c(q); h = smooth(q[:, 2], 128, 158)
+    out('shaakti_tails', 'zm_outbreak_hero_tfu1_shaakti_m12', on, uv, t, weigh(c, [('j_head', h), ('j_spine4', (1 - h) * smooth(q[:, 2], 85, 120)), ('j_spinelower', (1 - h) * (1 - smooth(q[:, 2], 85, 120)))]))
+    p, uv, t, w = g('FrontFlap'); q = swing(p, p[p[:, 2] > p[:, 2].max() - 2].mean(0), -24, 4); on = c(q); a = smooth(-q[:, 2], -108, -65) * .8; s = smooth(on[:, 1], -8, 8)
+    out('shaakti_flap', 'zm_outbreak_hero_tfu1_shaakti_m3', on, uv, t, weigh(c, [('j_mainroot', 1 - a), ('j_hip_le', a * s), ('j_hip_ri', a * (1 - s))]), both=True)
+
+
+def kota():
+    S, c = tfu('kota', 137); p, uv, t, w = S['ex_robeMeshShapeDeformed']; top = p[p[:, 2] > 150].mean(0); q = swing(p, top, 6, 20); on = c(q)
+    d, s = smooth(-q[:, 2], -140, -60), smooth(on[:, 1], -14, 14)
+    out('kota_robe', 'zm_outbreak_hero_tfu1_kota_m2', on, uv, t, weigh(c, [('j_spine4', 1 - d), ('j_mainroot', d * .7), ('j_hip_le', d * .3 * s), ('j_hip_ri', d * .3 * (1 - s))]), both=True)
+    p, uv, t, w = S['ex_SkirtsMeshShapeDeformed']; on = c(p); a = smooth(-p[:, 2], -108, -70) * .8; s = smooth(on[:, 1], -8, 8)
+    out('kota_flap', 'zm_outbreak_hero_tfu1_kota_m1', on, uv, t, weigh(c, [('j_mainroot', 1 - a), ('j_hip_le', a * s), ('j_hip_ri', a * (1 - s))]), both=True)
+
+
+# ---------------------------------------------------------------- pictures
+def bounty():
+    """Bounty Hunter: the BO3 pictures went through Blender's film look (AgX) and came out pale. Here the game's own .dds, with a curve because the game
+    lights its bright pictures at about half strength; its alpha is a shine mask on some and a real cut on others"""
+    A = DL + 'bounty_hunter/raw/data/actors/characters/'
+    for d, names in {'jango': 'jangomap_rgba ref_glass', 'zamwessel': 'zam_body zam_specs zam_collar zam_head', 'montrosswithhelmet': 'montross_body montross_helmet ref_glass',
+                     'komarivosa': 'hum_komarivosa_body hum_komarivosa_eye hum_komarivosa_head hum_komarivosa_hair01 hum_komarivosa_skirt01 hum_komarivosa_skirt02 hum_komarivosa_teeth01 hum_komarivosa_teeth02',
+                     'rozattacinematic': 'ctr_rozatta_head ctr_rozatta_body ctr_rozatta_lash ctr_rozatta_sash ctr_rozatta_slippers ctr_rozzatta_feather'}.items():
+        for n in names.split():
+            im = np.asarray(Image.open(A + d + '/textures/' + n + '.dds').convert('RGBA'), float) / 255
+            im[..., :3] = im[..., :3] ** 1.75 * .92
+            j = Image.fromarray((im * 255).round().clip(0, 255).astype(np.uint8), 'RGBA'); j.thumbnail((1024, 1024), Image.LANCZOS); j.save(OUT + 'bh_' + n + '.png')
+
+
+def alphas():
+    """see-through layers the BO3 pictures lost: {hero: {material part: (picture, only these triangles or all)}}"""
+    A = DL + 'tfu1/chars/Scum/characters/PCDX/femaleAverage/rigs/'
+    for k, f in (('juno_hair', 'junoEclipse/textures/hair.dds'), ('shaakti_tendrils', 'shaakTi/textures/shaakTi_tendrils.dds'), ('shaakti_cloth', 'shaakTi/textures/shaakTi_cloth.dds'),
+                 ('shaakti_necklace', 'shaakTi/textures/shaakTi_headwrap.dds')):
+        Image.open(A + f).convert('RGBA').save(OUT + 'tfu_' + k + '.png')
+    Image.open(glob.glob(DL + 'tfu1/chars/Scum/**/playerActTwo_blackcloth_diffuse.dds', recursive=True)[0]).convert('RGB').save(OUT + 'tfu_vader_cape.png')
+
+
+# ---------------------------------------------------------------- Battlefront 2004 / 2005: fur strips whose see-through layer was dropped
+def fur():
+    """the .msh marks these materials as see-through; the BO3 pictures have only the colours"""
+    for i, f in ((31, 'swbf_tools/out/side_all/textures/all_inf_wookie'), (250, 'swbf_tools/out/side_snw/textures/hot_inf_wampa'), (251, 'swbf_tools/out/side_wok/textures/wok_inf_wookiewarrior'),
+                 (302, 'bf1_2004/sides/all/textures/wookie'), (316, 'swbf_tools/out/side_all/textures/all_inf_chewbacca')):
+        Image.open(DL + f + '.tga').convert('RGBA').save(OUT + 'fur_%d.png' % i)
+
+
+# ---------------------------------------------------------------- Battlefront II 2005: capes and skirts are loose cloth there, the BO3 fit left them out
+CLOTH = (19, 20, 22, 24, 31, 50, 59, 61, 72, 73, 74, 75, 76, 77, 79, 80, 82, 247, 251, 253)
+
+
+def nodes(d):
+    """-> {node: 4 x 4 place in the world}, {node: its cloth chunk}"""
+    import struct
+    import msh_read as M
+    h = M.chunks(d, 0, len(d))[0]; ms = next(c for c in M.chunks(d, h[1], h[1] + h[2]) if c[0] == 'MSH2'); N, C = {}, {}
+    for t, o, z in M.chunks(d, ms[1], ms[1] + ms[2]):
+        if t == 'MODL':
+            name, up, m = None, None, np.eye(4)
+            for t2, o2, s2 in M.chunks(d, o, o + z):
+                if t2 == 'NAME':
+                    name = M.cstr(d, o2, s2)
+                elif t2 == 'PRNT':
+                    up = M.cstr(d, o2, s2)
+                elif t2 == 'TRAN':
+                    v = struct.unpack_from('<10f', d, o2); x, y, zz, w = v[3:7]
+                    m[:3, :3] = np.array([[1 - 2 * (y * y + zz * zz), 2 * (x * y - zz * w), 2 * (x * zz + y * w)], [2 * (x * y + zz * w), 1 - 2 * (x * x + zz * zz), 2 * (y * zz - x * w)],
+                                          [2 * (x * zz - y * w), 2 * (y * zz + x * w), 1 - 2 * (x * x + y * y)]]); m[:3, 3] = v[7:10]
+                elif t2 == 'GEOM':
+                    for t3, o3, s3 in M.chunks(d, o2, o2 + s2):
+                        if t3 == 'CLTH':
+                            C[name] = d[o3:o3 + s3]
+            N[name] = (up, m)
+    def world(n):
+        up, m = N[n]; return world(up) @ m if up in N else m
+    return {n: world(n) for n in N}, C
+
+
+def cloth(*ids):
+    import fit_rigged as F
+    import msh_read as M
+    hs = {x['idx']: x for x in O.heroes()}
+    for i in [int(x) for x in ids] or CLOTH:
+        bones, meshes = hero(i); s = F.CHARACTERS[O.source(hs[i], BOOK)['names'][0]]; path = os.path.join(F.SWBF_OUT, s['file'])
+        v = M.read_rigged(path, None)[0]; sp, su = flat([x[0] for x in v]) * 100, np.array([x[2] for x in v], float)
+        arms = [k for k, b in enumerate(bones) if any(x in b[0] for x in ('elbow', 'wrist', 'thumb', 'index', 'mid_', 'ring', 'pinky'))]
+        c = Carry(bones, meshes, sp, su, lambda s, f, w: w[:, arms].sum(1) < .3, 14.); at, C = nodes(open(path, 'rb').read()); pics = {}
+        for m in meshes:
+            q = BOOK.picture(BOOK.j['material'][m['m'].lower()].get('colorMap')); pics[m['m']] = np.asarray(Image.open(q).convert('RGB').resize((32, 32)), float)
+        for k, (n, d) in enumerate(C.items()):
+            cl = M.read_cloth(d, 0, len(d)); j = d.index(b'CMSH'); cnt = int.from_bytes(d[j + 8:j + 12], 'little'); t = np.frombuffer(d, '<u4', cnt * 3, j + 12).reshape(-1, 3).astype(int)
+            p = np.column_stack([np.array(cl['pos'], float), np.ones(len(cl['pos']))]) @ at[n].T; q = c(flat(p[:, :3]) * 100)
+            tga = next(x for x in glob.glob(os.path.dirname(os.path.dirname(path)) + '/textures/*.tga') if os.path.basename(x).lower() == cl['tex'].lower()); im = Image.open(tga).convert('RGBA')
+            same = min(pics, key=lambda x: np.abs(pics[x] - np.asarray(im.convert('RGB').resize((32, 32)), float)).mean()); ok = np.abs(pics[same] - np.asarray(im.convert('RGB').resize((32, 32)), float)).mean() < 6
+            mat = same if ok else 'zm_outbreak_hero_cloth_%d_%d' % (i, k)
+            if not ok:
+                im.convert('RGB').save(OUT + 'cloth_%d_%d.png' % (i, k))
+            if i == 20:                                                                 # Boba's cape is stored blown out to the side: it hangs down from the shoulder
+                o = q[q[:, 1] < q[:, 1].min() + 24]; o = o[o[:, 2] > o[:, 2].max() - 8].mean(0); y, z0, a = q[:, 1] - o[1], q[:, 2] - o[2], np.radians(-30 * smooth(np.hypot(q[:, 1] - o[1], q[:, 2] - o[2]), 6, 40))
+                q = np.column_stack([q[:, 0] - 13 * smooth(o[2] - q[:, 2], 4, 26), o[1] + y * np.cos(a) - z0 * np.sin(a), o[2] + y * np.sin(a) + z0 * np.cos(a)])
+            uv = np.array(cl['uv'], float)                                                # Obi-Wan's skirt has one corner without a picture place: it takes the one its neighbours point to
+            for e in np.where(np.abs(uv).max(1) < 1e-4)[0]:
+                g = np.setdiff1d(t[(t == e).any(1)], [e])
+                if np.abs(uv[g]).max(1).min() > .1:
+                    g = np.setdiff1d(cKDTree(q).query(q[e], 9)[1], [e]); A = np.column_stack([q[g], np.ones(len(g))]); uv[e] = np.append(q[e], 1) @ np.linalg.lstsq(A, uv[g], rcond=None)[0]; print('   uv', i, uv[e])
+            z = q[:, 2]; top, low = z.max(), z.min(); on = c.like(q); side = smooth(q[:, 1], -12, 12)
+            if i in (31, 251):                                                          # dreadlocks: the ends lie on the back
+                e = smooth(-q[:, 2], -165, -120) * .5; W = weigh(c, [('j_head', 1 - e), ('j_spine4', e)])
+            elif top > 178 and low > 140:                                                 # hair
+                W = weigh(c, [('j_head', np.ones(len(q)))])
+            elif low > 95:                                                              # ends of a sash
+                W = on
+            else:
+                hang = smooth(-z, *((-126, -98) if top > 135 else (-94, -70)))[:, None]             # a skirt moves with the seat under it, further down with both legs
+                hip = smooth(-z, -112, -72) * (.35 if top > 135 else .9 if low < 40 else .75)
+                W = on * (1 - hang) + hang * weigh(c, [('j_mainroot', 1 - hip), ('j_hip_le', hip * side), ('j_hip_ri', hip * (1 - side))])
+            print('  ', i, hs[i]['name'], n, cl['tex'], 'alpha<128 %.2f' % (np.asarray(im)[..., 3] < 128).mean(), '->', mat)
+            out('cloth_%d_%d' % (i, k), mat, q, uv, t, W, both=True)
+
+
+# ---------------------------------------------------------------- Battlefront II 2005: solid parts that ride one bone (hands, jet packs), left out by the BO3 fit too
+RIGID = {75: 'cis_inf_dooku', 51: 'Tusken', 63: 'jawa', 20: 'imp_inf_bobafett_jetpack', 84: 'cis_inf_jangofett_jetpack', 53: 'rep_inf_ep3jettrooperjetpack', 28: 'imp_inf_darktrooper_pack', 50: 'imp_inf_snowtrooper_pack', 214: 'rep_inf_ep3spacepilotvisor'}
+
+
+def similar(a, b):
+    """the turn, size and move that brings the points a onto b"""
+    ma, mb = a.mean(0), b.mean(0); u, s, vt = np.linalg.svd((b - mb).T @ (a - ma)); D = np.diag([1, 1, np.sign(np.linalg.det(u @ vt))]); R = u @ D @ vt
+    k = (s * np.diag(D)).sum() / ((a - ma) ** 2).sum(); return k * R, mb - k * R @ ma
+
+
+def swbf(i):
+    """-> hero's bones, Carry with all corners, node places, path of the game model"""
+    import fit_rigged as F
+    import msh_read as M
+    bones, meshes = hero(i); h = {x['idx']: x for x in O.heroes()}[i]; path = os.path.join(F.SWBF_OUT, F.CHARACTERS[O.source(h, BOOK)['names'][0]]['file']); v = M.read_rigged(path, None)[0]
+    return bones, meshes, Carry(bones, meshes, flat([x[0] for x in v]) * 100, np.array([x[2] for x in v], float)), nodes(open(path, 'rb').read())[0], path
+
+
+def rigid(*ids):
+    """a hand goes where the same game's skinned hands went (Mace Windu, same skeleton), a pack follows the back under it"""
+    import msh_read as M
+    b0, (m0,), c0, at0, p0 = swbf(74); v0, _t, _x, _y, i0 = M.read_rigged(p0, None); names = [b[0] for b in b0]
+    for i in [int(x) for x in ids] or RIGID:
+        bones, meshes, c, at, path = swbf(i); mats, models = M.read_msh(path); v1, _t, _x, _y, i1 = M.read_rigged(path, None)
+        for m in models:
+            if m['type'] != 4 or m['name'].startswith(('collision', 'p_')) or not mats[m['segments'][0][0]]['texture']:
+                continue
+            g = m['segments'][0]; p = flat((np.column_stack([np.array(g[1]), np.ones(len(g[1]))]) @ at[m['name']].T)[:, :3]) * 100; up = m['parent']
+            if 'hand' in up:
+                bone = 'j_wrist_' + ('le' if '_l_' in up else 'ri'); o0, o = [flat(a[up][None, :3, 3])[0] * 100 for a in (at0, at)]; k = T.main_bone(m0) == names.index(bone)
+                j = [n for n, w in enumerate(i0['weights']) if w and max(w, key=lambda x: x[1])[0] == up]; s0, u0 = flat([v0[n][0] for n in j]) * 100, np.mod(np.array([v0[n][2] for n in j], float) + 1e-6, 1)
+                d, n = cKDTree(u0).query(np.mod(np.asarray(m0['u0'], float)[k] + 1e-6, 1)); ok = d < 2e-4; M3, mv = similar(s0[n[ok]] - o0, m0['vp'][k][ok]); print('    hand of 74:', ok.sum(), 'rest', np.abs((s0[n[ok]] - o0) @ M3.T + mv - m0['vp'][k][ok]).max().round(2)); q = (p - o) @ M3.T * (c.scale / c0.scale) + mv
+            else:
+                bone = 'j_head' if 'head' in up else 'j_spine4'; side = np.array([1, -1, 1]); j = [n for n, w in enumerate(i1['weights']) if w and max(w, key=lambda x: x[1]) == (up, 1.0)]; s1 = flat([v1[n][0] for n in j]) * 100; t1 = cKDTree(np.mod(np.array([v1[n][2] for n in j], float) + 1e-6, 1)); a, b = [], []
+                for me in meshes:                                               # corners of the chest: the same picture place and the same side of the body
+                    on = T.main_bone(me) == c.bones.index(bone); f, f0 = me['vp'][on], np.mod(np.asarray(me['u0'], float)[on] + 1e-6, 1)   # (some heroes have only 78 bones)
+                    for x, n in zip(f, t1.query_ball_point(f0, 2e-4) if len(f) else []):
+                        n = [y for y in n if s1[y][1] * x[1] >= -.5]
+                        if n and np.ptp(s1[n], axis=0).max() < .5:
+                            a.append(s1[n[0]]); b.append(x)
+                a, b = np.array(a), np.array(b)
+                for _ in range(4):
+                    M3, mv = similar(np.concatenate([a, a * side]), np.concatenate([b, b * side])); e = np.linalg.norm(a @ M3.T + mv - b, axis=1); ok = e <= max(np.percentile(e, 85), .1); a, b = a[ok], b[ok]
+                print('    chest corners', len(a), 'rest', e[ok].max().round(2))
+                q = p @ M3.T + mv                                               # both halves alike: the pack hangs straight
+            print('  ', i, m['name'], up, 'size', round(float(np.linalg.norm(M3[0])), 3)); tex = RIGID[i]; mat = 'zm_outbreak_hero_rigid_%d' % i
+            tga = next(x for x in glob.glob(os.path.dirname(os.path.dirname(path)) + '/textures/*.tga') if os.path.basename(x).lower() == tex.lower() + '.tga'); Image.open(tga).convert('RGB').save(OUT + 'rigid_%d.png' % i)
+            uv = np.array(g[3], float); uv[:, 1] = 1 - uv[:, 1]; out('rigid_%d_%s' % (i, {'j_spine4': 'pack', 'j_head': 'visor'}.get(bone, bone[-2:])), mat, q, uv, g[4], weigh(c, [(bone, np.ones(len(q)))]))
+
+
+# ---------------------------------------------------------------- Empire at War: which parts the game draws see-through
+EAW = {477: ('foc', 'UI_TYBER'), 478: ('foc', 'UI_URAI_FEN'), 479: ('foc', 'UI_SILRI'), 503: ('eaw', 'RI_PRINCESSLEIA'), 528: ('eaw', 'NI_SANDPEOPLE'), 530: ('eaw', 'NI_PENGAUANI'),
+       533: ('eaw', 'NI_GMALE_SNOW'), 535: ('foc', None)}
+
+
+def eaw():
+    import alo_read as A
+    src = open(TOOLS + '/fit_rigged.py', encoding='utf-8').read(); s = src[src.index('EAW_BODIES = {'):]; ns = {}; exec(s[:s.index('\n}') + 2], ns); E = ns['EAW_BODIES']
+    hs = {x['idx']: x for x in O.heroes()}
+    for i in EAW:
+        hero(i); g, f, o = E[O.source(hs[i], BOOK)['names'][0]]; path = glob.glob(DL + 'eaw_models/%s/DATA/ART/MODELS/%s.ALO' % (g, f))[0]; m = A.parse(path); tri = []
+        for me in A.pick_meshes(m, None, o.get('alo_drop', ())):
+            for sm in me['subs']:
+                if 'alpha' in sm['shader'].lower():
+                    uv = np.array([x[2] for x in sm['verts']], float); tri.append(uv[np.array(sm['indices']).reshape(-1, 3)]); pic = A.texture_file(sm['textures']['BaseTexture'], path)
+        im = Image.open(pic).convert('RGBA'); im.save(OUT + 'eaw_%d.png' % i); np.savez_compressed(OUT + 'eaw_%d.npz' % i, uv=np.concatenate(tri), stem=os.path.splitext(os.path.basename(pic))[0].lower())
+        print('  ', i, hs[i]['name'], pic, im.size, 'see-through triangles', sum(len(x) for x in tri), 'alpha', np.percentile(np.asarray(im)[..., 3], [5, 50, 95, 100]))
+
+
+if __name__ == '__main__':
+    if sys.argv[1:2] in (['cloth'], ['rigid']):
+        globals()[sys.argv[1]](*sys.argv[2:]); sys.exit()
+    for n in sys.argv[1:] or ['kit', 'vader', 'maris', 'shaakti', 'kota', 'bounty', 'alphas', 'fur', 'cloth', 'rigid', 'eaw']:
+        print(n); globals()[n]()
