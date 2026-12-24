@@ -15,7 +15,7 @@ import handoff_standard as HS
 import import_sources as IS
 from asset_hub_core import TARGETS
 
-from . import PortError, assets as A, model as M, schema as S
+from . import PortError, assets as A, isolation as I, model as M, schema as S
 
 LIMIT = TARGETS["bo7"]
 HAND = 6                                                         # inches from the weapon bone to the nearest skin
@@ -222,7 +222,7 @@ def open_doors(home):
     return sorted({e["model"] for e in es if e.get("targetname") in to and str(e.get("model", "")).startswith("*")} - body)
 
 
-def run(home, man, log=print, counts=None):
+def run(home, man, log=print, counts=None, registry=None):
     """-> {"result": "PASS" | "FAIL", "problems": [...]}"""
     root, key = os.path.split(os.path.abspath(home))
     bad = ["schema: " + p for p in S.problems(man)]
@@ -230,6 +230,8 @@ def run(home, man, log=print, counts=None):
     bad += ["%s: %s" % (f["where"], f["text"]) for f in man["flags"] if f["level"] == "error"]
     if man["kind"] == "map":
         finish_bundle(home, man, counts)
+        bad += ["%s: %s" % (q["check"], q["found"]) for q in I.stamp(home, man, registry) if q["ok"] is False]
+        finish_bundle(home, man, counts)                         # once more: the report and the manifest have their last words now
     else:
         rows = rigs(home, man)
         bad += ["%s: %s" % (r["model"], i) for r in rows for i in r["issues"]] + clips(home, man) + gltfs(home, man) + (sounds(home, man) if man["kind"] == "weapon" else [])

@@ -6,6 +6,8 @@
     assets.py     pictures -> DDS, clips -> one frame rate and one set of slots, sounds, numbers, voices
     port.py       weapon() and operator(): raw data -> CAST + glTF + DDS + manifest
     maps.py       any map -> zones, spawns, doors, buys (mp_to_zm.py) + collision + DDS + map_manifest.json
+    registry.py   the place of every map: host_map_registry.json, own folders, locked while they are built
+    isolation.py  every map alone: own name zm_bw_<map>, own worldspawn, floor, light and lists; no host map; two maps share nothing
     schema.py     the three manifests, field by field, and the check that two of them have the same shape
     check.py      rig-results.json, budgets, DDS heads, co-op code, hand-off folder
 
@@ -15,7 +17,8 @@ every manifest says offline_only = true and live_verified = false.
     py -3.12 -m bw_port weapon   <file or folder> --out <folder> [--preset x.json]
     py -3.12 -m bw_port operator <file or folder> --out <folder> [--preset x.json]
     py -3.12 -m bw_port map      <file or folder> --out <folder> [--entities x.json] [--extinction preserve|zombies]
-    py -3.12 -m bw_port compare  <manifest> <manifest>"""
+    py -3.12 -m bw_port compare  <manifest> <manifest>
+    py -3.12 -m bw_port isolate  <map folder> [<map folder> ...]"""
 import os
 import sys
 

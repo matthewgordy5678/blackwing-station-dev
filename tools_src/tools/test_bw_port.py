@@ -15,6 +15,7 @@ from bw_port import PortError, adapters, assets, bones, check, maps, model, port
 
 HOLD = "F:/Blackwing_Backups/holding"
 ROOT = tempfile.mkdtemp(prefix="bw_port_test_", dir=HOLD if os.path.isdir(HOLD) else None)
+os.environ["BW_HOST_REGISTRY"] = os.path.join(ROOT, "host_map_registry.json")      # never the list of the project, also when a call names none
 QUIET = lambda *a: None
 SRC = samples.all_(os.path.join(ROOT, "samples"))
 MADE = {}
@@ -24,6 +25,8 @@ def made(kind, path, out="out", **k):
     key = (kind, path, out, tuple(sorted(k)))
     if key not in MADE:
         go = maps.port if kind == "map" else getattr(port, kind)
+        if kind == "map":
+            k.setdefault("registry", os.path.join(ROOT, out, "host_map_registry.json"))      # never the list of the project
         MADE[key] = go(path, os.path.join(ROOT, out), log=QUIET, **k)
     return MADE[key]
 
@@ -522,7 +525,7 @@ class Review(unittest.TestCase):
             self.assertEqual(raw["turned"], words)
 
     def test_a_map_is_no_zombies_map_because_of_its_name(self):
-        q = os.path.join(ROOT, "out", "_work", "zm_sample_lanes", "source", "maps", "zm_sample_lanes")
+        q = os.path.join(ROOT, "out", "_work", "zm_bw_sample_lanes", "source", "maps", "zm_sample_lanes")
         made("map", SRC["map"])
         if not os.path.isfile(q + ".glb"):
             q = next(os.path.join(d, f[:-4]) for d, _s, fs in os.walk(os.path.join(ROOT, "out", "_work")) for f in fs if f.endswith(".glb") and os.path.basename(d) == "maps" and "source" in d)
