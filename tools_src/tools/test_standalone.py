@@ -146,6 +146,21 @@ class List(unittest.TestCase):
                 g, old, mode = maps.which(d, "cod", "auto", "preserve")
             self.assertEqual((G.game_of(g), old, mode), (game, "mp_x", "zombies"))
 
+    def test_an_obj_of_ghosts_is_ghosts_without_a_word_in_its_path(self):
+        """Husky's .obj does not say its game; the claim and the build have to say the same"""
+        for d, m, in_folder, game, mode in (("plain", "mp_x", True, "iw6", "zombies"), ("plain", "mp_alien_town", True, "iw6", "extinction_preservation"), ("plain", "mp_alien_town", False, "iw6", "extinction_preservation"),
+                                            ("plain", "mp_x", False, "call_of_duty", "zombies"), ("bo2", "mp_x", True, "t6", "zombies")):
+            f = os.path.join(tempfile.mkdtemp(dir=ROOT), d, m + ".obj")
+            os.makedirs(os.path.dirname(f))
+            with open(f, "w") as h:
+                h.write("v 0 0 0\n")
+            path, raw = os.path.dirname(f) if in_folder else f, {"game": "auto", "files": [], "flags": []}
+            with mock.patch.object(maps.IS, "ghosts_maps", lambda p: {m: f}), mock.patch.object(maps.IS, "ghosts_import", side_effect=maps.IS.SourceError("far enough")):
+                g, old, kind = maps.which(path, "cod", "auto", "preserve")
+                with self.assertRaisesRegex(maps.IS.SourceError, "far enough"):
+                    maps.cod(path, "zm_x", ROOT, raw, log=QUIET)
+            self.assertEqual((G.game_of(g), old, kind, G.game_of(raw["game"])), (game, m, mode, game), (d, m, in_folder))
+
     def test_a_line_taken_by_its_name(self):
         """harvest = any file, once; zm_factory = only that file, also before its first build"""
         d = tempfile.mkdtemp(dir=ROOT)

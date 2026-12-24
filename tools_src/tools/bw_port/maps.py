@@ -35,11 +35,19 @@ def is_cod(path):
     return e.lower() == ".map" or IS.is_graywolf(path) or e.lower() == ".obj" and (IS.is_husky(path) or os.path.isfile(stem + ".map_ents"))
 
 
+def guess(path, folder):
+    """the game of an .obj, which does not say it itself: its path does. A folder read by ghosts_maps() and an mp_alien_ map are Ghosts when the path says nothing"""
+    from .adapters import _game
+    g = _game(path)
+    return "iw6" if g == "Call of Duty" and (folder or os.path.basename(path).lower().startswith("mp_alien_")) else g
+
+
 def cod(path, key, to, raw, name=None, log=print, **k):
     """GrayWolf .glb, Husky .obj (+ .mtl, .map and an entity list), or a BO3 .map of the Mod Tools -> the source files"""
     from map_port import mp_source as SRC
     import mp_to_zm as Z
-    if os.path.isdir(path):
+    folder = os.path.isdir(path)
+    if folder:
         maps = IS.ghosts_maps(path)
         pick = [m for m in maps if name in (None, m, Z.zm_name(m))]
         if len(pick) != 1:
@@ -74,8 +82,7 @@ def cod(path, key, to, raw, name=None, log=print, **k):
         if raw["game"] == "t7":
             return SRC.from_export(path, key, to, log)
     elif raw["game"] == "auto":
-        from .adapters import _game
-        raw["game"] = _game(path)
+        raw["game"] = guess(path, folder)
     glb = IS.ghosts_import(old, path, to, None, log)
     if glb != os.path.join(to, key + ".glb"):                    # another name was asked for
         for e in (".glb", ".materials.json", ".map_ents", ".mp_source.json"):
@@ -477,7 +484,8 @@ def which(path, adapter, game, extinction, name=None):
     """-> game, map and mode as host_map_registry.json calls them, before anything is built"""
     if adapter == "generic":
         return game if game != "auto" else "generic", os.path.splitext(os.path.basename(path))[0], "zombies"
-    if os.path.isdir(path):                                      # the file inside says which game it is, the same way cod() reads it
+    folder = os.path.isdir(path)
+    if folder:                                                   # the file inside says which game it is, the same way cod() reads it
         import mp_to_zm as Z
         all_ = IS.ghosts_maps(path)
         path = all_[next((m for m in all_ if name in (m, Z.zm_name(m))), None) or next(iter(all_))]
@@ -489,8 +497,7 @@ def which(path, adapter, game, extinction, name=None):
         with open(stem + ".materials.json", encoding="utf-8") as f:
             game = json.load(f).get("game") or "Call of Duty"
     elif game == "auto":
-        from .adapters import _game
-        game = _game(path)
+        game = guess(path, folder)
     alien = G.game_of(game) == "iw6" and old.startswith("mp_alien_")
     return game, old, ("extinction_preservation" if extinction == "preserve" else "extinction_to_zombies") if alien else "zombies"
 
