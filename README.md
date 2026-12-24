@@ -51,6 +51,8 @@ What you need, and what is **not** in this repository: GrayWolf, the BO7 Linker,
 ## Not possible yet
 Pasted maps have **no solid walls, no floor and no walking zombies of their own** (no collision and no navmesh). They need a BO7 map under them. A pasted gun has no hands and no reload animation of its own. Real player bots crash BO7 Zombies; only zombie-kind computers work.
 
+Our own maps are further: since December 24 their floor holds and their zombies walk (`mods/bw_zombie_walk`), played on The Giant. There is still no BO7 walk mesh; the map script finds the way.
+
 ## Folder map
 
 | Folder | What it holds |
