@@ -222,7 +222,7 @@ def _run(R, confirm, rebuild):
             M = C.result(E, name, R.work)
             old = gsc.remove(S['live'], name) if S['ours'] else S['live']
             part = _new_part(E, name, M, old)
-            early = gate.frame(part, M['at']) + gate.stands(E, part, os.path.join(M['collision'], 'mod.ff'), .98)[0] + gate.walk(E, part)[0] + gate.lines(old, part)
+            early = gate.frame(part, M['at']) + gate.stands(E, part, os.path.join(M['collision'], 'mod.ff'), .98)[0] + gate.walk(E, part, gsc.has_wide(gsc.wide_doors(old)))[0] + gate.lines(old, part)
             bad = [q['text'] for q in early if q['must'] and not q['ok']]
             if bad:
                 R.add([q for q in early if not q['ok']])
@@ -265,7 +265,7 @@ def _run(R, confirm, rebuild):
             new = live
         else:
             M = S['made']
-            old = gsc.remove(live, name) if S['ours'] else live
+            old = gsc.wide_doors(gsc.remove(live, name) if S['ours'] else live)
             S['part'] = _new_part(E, name, M, old)
             new = gsc.insert(old, name, S['part'])
             S['base'] = old
@@ -333,7 +333,7 @@ def _run(R, confirm, rebuild):
                 if sol and o and c:
                     more, F['gaps'] = gate.falls(E, os.path.join(S['dirs'][S['floor']], 'mod.ff'), sol, [a - b for a, b in zip(o, c)], V.jread(os.path.join(w, 'recipe.json')), must=False)
                     rows += more
-            more, F['walk'] = gate.walk(E, S['part'])
+            more, F['walk'] = gate.walk(E, S['part'], gsc.has_wide(S['live']))
             for q in more:
                 q['must'] = False
             ok &= R.add(rows + more)
@@ -346,7 +346,7 @@ def _run(R, confirm, rebuild):
             ok &= R.add(rows)
             rows, F['gaps'] = gate.falls(E, os.path.join(M['collision'], 'mod.ff'), V.jread(C.own(R.work, name, 'solid.json')), M['at'], M['recipe'])
             ok &= R.add(rows)
-            rows, F['walk'] = gate.walk(E, S['part'])
+            rows, F['walk'] = gate.walk(E, S['part'], gsc.has_wide(S['new']))
             ok &= R.add(rows)
             ok &= R.add(gate.places(name, R.work))
             ok &= R.add(gate.converted(E, name, R.work))

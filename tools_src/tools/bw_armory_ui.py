@@ -16,6 +16,7 @@ import bw_ui as U
 SUBS = {'k': 'Fully automatic', 'r': 'Wonder weapon'}
 PILL = {'in': ('In your game', 'good'), 'out': ('Taken out', 'dim'), 'packoff': ('Ready, pack is off', 'info'), 'ready': ('Ready to install', 'info'),
         'converted': ('Not built yet', 'warn'), 'none': ('No pack', 'dim')}
+STUCK = {'room': ('No room', 'warn'), 'twice': ('Needs a small pack', 'warn')}       # there is a pack, but it cannot go in (A.Armory.plan 'why')
 
 
 # ------------------------------------------------------------------------------------------------ pictures
@@ -108,7 +109,7 @@ class Worker:
 
 # ------------------------------------------------------------------------------------------------ the Armory page
 class ArmoryPage:
-    FILTERS = [('all', 'All guns'), ('in', 'In your game'), ('can', 'Ready to install'), ('rest', 'Not built yet')]
+    FILTERS = [('all', 'All guns'), ('in', 'In your game'), ('can', 'Ready to install'), ('rest', 'Not ready yet')]
 
     def __init__(self, parent, tool):
         self.t, self.root = tool, parent._root()
@@ -123,8 +124,17 @@ class ArmoryPage:
         self.which.current(0)
         self.which.bind('<<ComboboxSelected>>', lambda e: self.choose(self.FILTERS[self.which.current()][0]))
         self.which.pack(side='left', padx=(0, 10))
-        U.Search(f, 'Search guns', self.search, width=22).pack(side='left')
+        self.box = U.Search(f, 'Search guns', self.search, width=22)
+        self.box.pack(side='left')
+        U.Button(f, text='Tidy class page', kind='neutral', command=self.tidy).pack(side='left', padx=(10, 0))
         return f
+
+    def show_all(self):
+        """no filter and an empty search box with its hint; fills the page again"""
+        self.pick = 'all'
+        self.which.current(0)
+        self.box.clear()
+        self.box._out(None)
 
     def choose(self, k):
         self.pick = k
@@ -138,7 +148,7 @@ class ArmoryPage:
         def work(_log):
             a = self.t.armory
             a.refresh()
-            return {'room': a.room(), 'new': {k for k, g in a.guns.items() if g['state'] == 'in' and a.newer(k)}}
+            return {'room': a.room(), 'plan': {k: a.plan(k) for k in a.guns}, 'untidy': len(a.untidy())}
 
         def done(r):
             self.info = r
@@ -148,24 +158,37 @@ class ArmoryPage:
     info = None
 
     def card(self, g):
-        k, st = g['key'], g['state']
-        new = k in self.info['new']
+        k, st, a = g['key'], g['state'], self.t.armory
+        p = self.info['plan'].get(k) or {'steps': [], 'no': '', 'why': ''}
         lit = st == 'in'
+        kinds = {s[0] for s in p['steps']} if lit else set()
+        new = 'update' in kinds
+        dark = [] if a.problem else a.no_effects(k) if lit else []
+        pill = PILL['ready' if st == 'out' and not g['rows'] else st]       # its pack came in with another gun, it was never on the list
+        if lit:
+            pill = ('New version ready', 'warn') if new else ('Effects missing', 'warn') if dark else ('Room on more maps', 'warn') if 'maps' in kinds else pill
+        elif p['no']:
+            pill = STUCK.get(p['why'], pill)
         if (k, lit) not in self.pics:
             self.pics[(k, lit)] = picture(self.root, g['image'], not lit, U.Rack.PIC)
         b = [{'id': 'view', 'text': 'View'}]
         if k in self.busy:
             b.append({'id': 'wait', 'text': self.busy[k], 'on': False})
         elif lit:
-            b += [{'id': 'update', 'text': 'Update', 'kind': 'primary' if new else 'neutral', 'on': new, 'tip': '' if new else 'You have the newest one'},
-                  {'id': 'remove', 'text': 'Remove', 'kind': 'danger'}]
+            if kinds and not new:
+                b.append({'id': 'install', 'text': 'Add effects' if dark else 'Add maps' if 'maps' in kinds else 'Repair', 'kind': 'primary', 'tip': ' '.join(p['say'])})
+            else:
+                b.append({'id': 'update', 'text': 'Update', 'kind': 'primary' if new else 'neutral', 'on': new,
+                          'tip': '' if new else p['blocked'] if p.get('blocked') else 'You have the newest one' if a.compared(k) else 'There is no other finished pack of it to compare with'})
+            b.append({'id': 'remove', 'text': 'Remove', 'kind': 'danger'})
         elif st in ('converted',):
             b.append({'id': 'build', 'text': 'Build', 'kind': 'primary', 'tip': 'Makes its pack. After that you can install it.'})
         else:
-            b.append({'id': 'install', 'text': 'Install', 'kind': 'primary', 'on': st != 'none'})
+            b.append({'id': 'install', 'text': 'Install', 'kind': 'primary', 'on': not p['no'], 'tip': p['no'] or ''})
         n = g['nums']
         sub = 'Your own gun' if g['mine'] else ('Magazine %d  ·  %d a minute' % (n[1], n[0]) if len(n) > 2 and g['kind'] != 'm' else 'Close combat' if g['kind'] == 'm' else '')
-        return {'key': k, 'name': g['name'], 'sub': sub, 'image': self.pics[(k, lit)], 'lit': lit, 'pill': ('New version ready', 'warn') if new else PILL[st], 'buttons': b}
+        sub = '  ·  '.join([sub] * bool(sub) + a.notes(k))
+        return {'key': k, 'name': g['name'], 'sub': sub, 'image': self.pics[(k, lit)], 'lit': lit, 'pill': pill, 'buttons': b}
 
     def fill(self):
         a = self.t.armory
@@ -173,13 +196,17 @@ class ArmoryPage:
             return
         gs = list(a.guns.values())
         n = sum(g['state'] == 'in' for g in gs)
-        head = '%d of %d guns are in your game. Full colour = in your game. Blue hologram = not yet.' % (n, len(gs))
+        maps = [m for m in A.MAP_NAMES if any(m in a.where(g['key']) for g in gs if g['state'] == 'in')]
+        head = '%d of %d guns are in your game%s. Full colour = in your game. Blue hologram = not yet.' % (n, len(gs), ', on ' + A.words(A.MAP_NAMES[m].split()[0] for m in maps) if maps else '')
+        if self.info['untidy']:
+            head += " %d rows of BO7's class page do not fit that: press Tidy class page." % self.info['untidy']
         self.rack.head.set(sub=a.problem or head)
-        want = {'all': None, 'in': ('in',), 'can': ('ready', 'packoff', 'out'), 'rest': ('converted', 'none')}[self.pick]
+        stuck = {k for k, p in self.info['plan'].items() if p['no']}
+        group = {g['key']: 'in' if g['state'] == 'in' else 'rest' if g['state'] in ('converted', 'none') or g['key'] in stuck else 'can' for g in gs}
         out = []
         for tab, title in A.TABS:
             all_ = [g for g in gs if (g['tab'] if g['tab'] in dict(A.TABS) else 'own') == tab]
-            show = [g for g in all_ if (want is None or g['state'] in want) and (not self.find or self.find in (g['name'] + ' ' + g['key'] + ' ' + title).lower())]
+            show = [g for g in all_ if self.pick in ('all', group[g['key']]) and (not self.find or self.find in (g['name'] + ' ' + g['key'] + ' ' + title).lower())]
             if show:
                 out.append({'title': title, 'note': '%d of %d in your game' % (sum(g['state'] == 'in' for g in all_), len(all_)), 'cards': [self.card(g) for g in show]})
         self.rack.set_sections(out, 'No gun fits that.')
@@ -198,28 +225,54 @@ class ArmoryPage:
         run = U.bo7_running()
         if run:
             return self.t.tell('Close BO7 first', 'BO7 is running. Guns can only go in or out while it is closed.', 'warning')
+        a = self.t.armory
         if b in ('install', 'update'):
-            p = self.t.armory.plan(k)
+            p = a.plan(k)
             if p['no']:
                 return self.t.tell(g['name'], p['no'], 'info')
-            text = 'This puts %s in your game.' % g['name'] if b == 'install' else 'This puts the newer version of %s in your game.' % g['name']
+            lit = g['state'] == 'in'
+            b = 'update' if any(s[0] == 'update' for s in p['steps']) and lit else 'install'
+            text = 'This puts the newer version of %s in your game.' % g['name'] if b == 'update' else '%s is in your game. This adds what is missing.' % g['name'] if lit else 'This puts %s in your game.' % g['name']
+            if len(p['maps']) == A.MOST_MAPS and not lit:
+                p['say'].insert(0, 'It loads on %s. One pack can load on %d maps at most.' % (a.names(p['maps']), A.MOST_MAPS))
             if p['say']:
                 text += '\n\n' + '\n'.join(p['say'])
-            if not self.t.ask('Install %s?' % g['name'] if b == 'install' else 'Update %s?' % g['name'], text, 'Install' if b == 'install' else 'Update'):
+            if not self.t.ask('Update %s?' % g['name'] if b == 'update' else 'Complete %s?' % g['name'] if lit else 'Install %s?' % g['name'], text, 'Update' if b == 'update' else 'Add it' if lit else 'Install'):
                 return
             self.go(k, 'Installing ' + g['name'], lambda log: self.t.armory.install(k, log), 'Installing')
         elif b == 'remove':
             if self.t.ask('Remove %s?' % g['name'], '%s no longer shows up in the box and in the class page. You can put it back with one click.' % g['name'], 'Remove', 'danger'):
-                self.go(k, 'Removing ' + g['name'], lambda log: self.t.armory.remove(k, log), 'Removing')
+                self.go(k, 'Removing ' + g['name'], lambda log: self.t.armory.remove(k, log), 'Removing', lambda: self.free(k))
 
-    def go(self, k, label, work, short):
+    def free(self, k):
+        """the last gun of a pack is out, but the pack is still on and takes room: only the owner decides that it goes off"""
+        a = self.t.armory
+        for f, n in (a.idle(k) if k in a.guns else {}).items():
+            if self.t.ask('Switch the pack off too?', 'No gun of the pack %s is on the gun list any more, but it still takes %s points of room.\n\nIf one of your maps has guns of it on its walls or in its box, '
+                          'those are gone until it is on again. Install on one of its guns switches it on.' % (f, format(n, ',')), 'Switch it off'):
+                self.go(k, 'Switching off ' + f, lambda log, f=f: a.pack_off(k, f, log), 'Switching off')
+
+    def tidy(self):
+        a = self.t.armory
+        want = a.untidy()
+        if not self.info or a.problem or not want:
+            return self.t.tell('Tidy class page', a.problem or "BO7's class page is right already. It shows only guns that are loaded.", 'info')
+        if U.bo7_running():
+            return self.t.tell('Close BO7 first', 'BO7 is running. Its class page can only change while it is closed.', 'warning')
+        off, on = sum(not v for v in want.values()), sum(want.values())
+        text = ("%d guns are on BO7's class page although they are not loaded. Picking one of them does nothing. They go off the page and come back by themselves when you install them." % off if off else '') + \
+               ('\n\n%d loaded guns are missing there. They go back on it.' % on if on else '')
+        if self.t.ask('Tidy class page?', text.strip(), 'Tidy it'):
+            self.t.work.do('Tidying the class page', a.tidy, lambda _r: self.t.changed(), lambda e: (self.t.changed(), self.t.tell('That did not work', str(e), 'error')))
+
+    def go(self, k, label, work, short, then=None):
         self.busy[k] = short
         self.fill()
 
         def fail(e):
             self.after(k)
             self.t.tell('That did not work', str(e), 'error')
-        self.t.work.do(label, work, lambda _r: self.after(k), fail)
+        self.t.work.do(label, work, lambda _r: (self.after(k), then and then()), fail)
 
     def after(self, k=None):
         self.busy.pop(k, None)
@@ -231,14 +284,34 @@ class ArmoryPage:
         if len(n) > 6:
             lines.append('Magazine %d   Spare %d   %d shots a minute   Damage %d' % (n[1], n[2], n[0], n[6]))
         lines.append(SUBS.get(g['kind'], '') if len(n) > 6 else g['about'])
-        for q in g['on']:
-            lines.append('Loads on ' + A.words(A.MAP_NAMES.get(m, m) for m in q['maps'] or A.GUN_MAPS) + '.')
+        lit, run = g['state'] == 'in', U.bo7_running()
+        if g['on']:
+            m = a.where(g['key'])
+            off = [x for x in A.MAP_NAMES if x not in m]
+            lines.append('Loads on %s.' % a.names(m) + (' Not on %s.' % a.names(off) if off else '') + (' One pack can load on %d maps at most.' % A.MOST_MAPS if len(m) == A.MOST_MAPS else ''))
+            if not g['light']:
+                lines.append('Its pack has no light of its own: in Station and the other maps of ours it is darker than your other guns.')
+        if g['state'] != 'none':
+            miss = ([] if g['hands'] else [A.NO_HANDS]) + ([A.NO_SOUND] if g['mine'] else [])
+            if miss:
+                lines.append('This gun has %s.' % ' and '.join(miss))
         b = [('close', 'Close', 'neutral')]
-        p = a.plan(g['key']) if g['state'] == 'in' or not U.bo7_running() else {'no': 'BO7 is running. Close it to change guns.', 'steps': [], 'say': []}
-        if g['state'] != 'in':
-            lines += [p['no']] if p['no'] else p['say']
+        p = a.plan(g['key']) if lit or not run else {'no': 'BO7 is running. Close it to change guns.', 'steps': [], 'say': []}
+        if g['state'] == 'converted':
+            b.insert(0, ('build', 'Build', 'primary'))
+            if not run:
+                lines.append(p['no'].replace('Press Build on its card in the Armory.', 'Press Build here or on its card in the Armory.'))
+        elif lit and p['no']:
+            lines += p['no'].split('\n')[1:]                                # what is missing and cannot be added now
+        else:
+            lines += [x for x in ([p['no']] if p['no'] else p['say']) if not x.endswith(tuple('%s.' % w for w in (A.NO_HANDS, A.NO_SOUND)))]
             if not p['no']:
-                b.insert(0, ('install', 'Install', 'primary'))
+                b.insert(0, ('install', 'Install' if not lit else 'Update' if p['steps'][0][0] == 'update' else 'Add it', 'primary'))
+        if g['mine'] and g['state'] != 'converted' and not (g['hands'] and g['light']):
+            b.insert(-1, ('build', 'Build again', 'neutral'))
+            lines.append('Build again makes its pack new, with hands and light where that is possible.')
+        if not lit and a.idle(g['key']) and not run:
+            b.insert(-1, ('free', 'Switch its pack off', 'neutral'))
         big = picture(self.root, g['image'], g['state'] != 'in', (440, 190))
 
         def build(f):
@@ -246,8 +319,10 @@ class ArmoryPage:
             c.pack(pady=(14, 4))
         r = U.dialog(self.root, g['name'], '\n'.join(x for x in lines if x), tuple(b), icon='good' if g['state'] == 'in' else 'info', cancel='close', build=build,
                      detail='Short name: %s   State: %s' % (g['key'], A.SAY[g['state']]))
-        if r == 'install':
-            self.act(g['key'], 'install')
+        if r == 'free':
+            self.free(g['key'])
+        elif r in ('install', 'build'):
+            self.act(g['key'], r)
 
 
 # ------------------------------------------------------------------------------------------------ Convert
@@ -323,8 +398,10 @@ class ConvertPage:
             self.busy.pop(what, None)
             self.t.changed()
             self.fill()
+            if not new:                                                     # one of the guns that never were your own
+                return self.t.tell('Nothing to convert', 'This gun comes with one of the finished packs. Look for it in the Armory.')
             if self.t.ask('Converted', 'The gun is converted and in your Armory under its class.\n\nBuild its pack now? BO7 has to be closed for that, and it takes a few minutes.', 'Build now'):
-                self.t.build(new[0] if new else None, self.t.changed)
+                self.t.build(new[0], self.t.changed)
 
         def fail(e):
             self.busy.pop(what, None)
@@ -335,7 +412,7 @@ class ConvertPage:
 
 # ------------------------------------------------------------------------------------------------ History
 class HistoryPage:
-    WORD = {'install': 'put in your game', 'remove': 'taken out', 'update': 'updated'}
+    WORD = {'install': 'put in your game', 'remove': 'taken out', 'update': 'updated', 'tidy': 'tidied', 'pack off': 'switched off'}
     STATE = {'in': ('Done', 'good'), 'undone': ('Undone', 'dim'), 'put back': ('Failed, put back', 'warn'), 'broken': ('Needs a look', 'bad'), 'started': ('Not finished', 'warn')}
 
     def __init__(self, parent, tool):
@@ -389,6 +466,10 @@ def settings_page(parent, tool):
         U.Button(p.inside, text='Change folders', kind='neutral', command=lambda: bw_paths.paths_dialog(root, 'Blackwing Weapon Tool')).pack(anchor='w', pady=(10, 0))
     except (ImportError, AttributeError):
         pass
+    p = U.Panel(f, 'Building your own guns')
+    p.pack(fill='x', pady=(0, 14))
+    ok, say = A.permission()
+    tk.Label(p.inside, text=say, justify='left', anchor='w', bg=U.CARD, fg=U.FG if ok else U.WARN).pack(anchor='w')
     p = U.Panel(f, 'Room for models')
     p.pack(fill='x', pady=(0, 14))
     box = tk.Label(p.inside, text='Reading ...', justify='left', anchor='w', bg=U.CARD, fg=U.FG)
@@ -446,9 +527,7 @@ class WeaponTool:
     def show_gun(self, key):
         self.shell.show('armory')
         p = self.pages['armory']
-        p.pick = 'all'
-        p.which.current(0)
-        p.fill()
+        p.show_all()
         self.root.after(80, lambda: p.rack.see(key))
 
     def build(self, key, after):
@@ -456,9 +535,20 @@ class WeaponTool:
         if U.bo7_running():
             return self.tell('Close BO7 first', 'Building a pack needs the whole PC. Close BO7 and press Build again.', 'warning')
 
-        def done(packs):
+        def done(r):
             after()
-            self.tell('Built', 'The pack is ready. Press Install on the gun to put it in your game.' if packs else 'Your packs were already up to date.', 'good')
+            name = lambda k: self.armory.guns.get(k, {'name': k})['name']  # noqa: E731
+            there = r['pack'] or not (r['built'] or r['left_out'] or r['waiting'])      # nothing to do, because it was done before
+            text = ['The pack is ready. Press Install on the gun (Update, when it is in your game already).' if r['built'] else
+                    'Nothing had to be built: the pack was finished already.' if there else 'No pack was built.']
+            if r['no_hands']:
+                text.append('%s: no hands yet, their files have no hold for the hands.' % A.words(name(k) for k in r['no_hands']))
+            if r['built'] or there:
+                text.append('Your own guns have no sound yet.')
+            text += ['%s was left out: %s' % (name(k), why) for k, why in r['left_out'].items()]
+            if r['waiting']:
+                text.append('Still without a pack: %s. Press Build on the card in the Armory to try again; it says what is wrong then.' % A.words(name(k) for k in r['waiting']))
+            self.tell('Built' if r['built'] else 'Already built' if there else 'Nothing was built', '\n\n'.join(text), 'good' if r['built'] or there else 'info')
         self.work.do('Building the pack for ' + (g['name'] if g else 'your guns'), lambda log: A.guns_job(['build'] + ([key] if key else []), self.armory.built, log), done, lambda e: (after(), self.tell('The pack was not built', str(e), 'error')))
 
     def tell(self, title, text, icon='info'):

@@ -1,4 +1,5 @@
-r"""bo3_gun_pap.py (12-04): the Pack-a-Punch look for the original BO3 guns: a second model per gun, bw_g_<gun>_up, in its own pack.
+r"""bo3_gun_pap.py (12-04): the Pack-a-Punch look for the original BO3 guns: a second model per gun, bw_g_<gun>_up, and the same gun in BO3's hands, bw_v_<gun>_up
+(12-23: only the still hold; a gun with hands never shows bw_g_, so without it the upgrade was not to be seen), in its own pack.
 
   py -3.12 tools\bo3_gun_pap.py pictures thundergun --out E:\zm_bo7_custom_ff     only the pictures, normal next to upgraded
   py -3.12 tools\bo3_gun_pap.py build wonder --out E:\zm_bo7_custom_ff            the pack bw_gunup_wonder (mod.ff) and the pictures
@@ -109,8 +110,8 @@ def coat(col, size_in, wraps, pat, big=1024):
     return np.clip(new, 0, 1), cut * (1 - shine), shine
 
 
-def make_pictures(row, own, size_in, wraps, pat, tex, src_tex):
-    """one material of the normal pack -> the row of the upgraded one"""
+def make_pictures(row, own, size_in, wraps, pat, tex, src_tex, plain=False):
+    """one material of the normal pack -> the row of the upgraded one. plain = it stays as it is (the hands)"""
     def src(k):
         return os.path.join(src_tex, os.path.basename(row[k]['path'].replace('\\', '/')))
     out = json.loads(json.dumps(row))
@@ -119,6 +120,8 @@ def make_pictures(row, own, size_in, wraps, pat, tex, src_tex):
         if k in out:
             out[k]['path'] = os.path.join(tex, own + os.path.basename(src(k))[len(row['name']):])
             shutil.copyfile(src(k), out[k]['path'])
+    if plain:
+        return out, False
     col = Image.open(src('albedo'))
     if KEEP.search(row['name'].split('_', 3)[-1]) or (max(col.size) <= 64 and size_in < 6):   # tiny pictures are lamps and plain spots; on a whole gun body they are not
         return out, False
@@ -147,7 +150,15 @@ def make_pictures(row, own, size_in, wraps, pat, tex, src_tex):
     return out, True
 
 
-def prepare(pack, out, only=None, log=print):
+def hands_materials():
+    """the names of what the hands themselves are made of: skin and sleeves get no coat"""
+    import bo3_view_pose as V
+    import prop_match as P
+    d = os.path.join(P.GW_OUT, 'bo3_models', 'bo3', 'models', V.HANDS)
+    return {m['m'] for m in C.read_cast(W.cast_of(d))['meshes'] if m['m']}
+
+
+def prepare(pack, out, only=None, log=print, hands=None):
     """pictures and casts of the upgraded models -> (folder, work, infos, rows)"""
     work0, folder = os.path.join(out, '_work_bw_guns_' + pack), 'bw_gunup_' + pack
     C.check_folder_name(folder)
@@ -160,31 +171,36 @@ def prepare(pack, out, only=None, log=print):
     os.makedirs(tex)
     with open(os.path.join(work0, 'materials.json'), encoding='utf-8') as f:
         rows0 = {m['name']: m for m in json.load(f)['materials']}
-    pat, rows, infos, sizes, casts = pattern(), {}, [], {}, {}
+    pat, rows, infos, sizes, casts, skin = pattern(), {}, [], {}, {}, None
     for k in W.PACKS[pack]:
-        c = os.path.join(work0, W.model_name(k) + '.cast')
-        if (only and k not in only) or not facts.get(k, {}).get('can_pap') or not os.path.isfile(c):
+        if (only and k not in only) or not facts.get(k, {}).get('can_pap'):
             continue
-        casts[k] = C.read_cast(c)['meshes']
-        sizes.update({m: v for m, v in inches(casts[k]).items() if m not in sizes})
-    for k, meshes in casts.items():
-        surfs, refs, coated = [], {}, 0
+        for name in (W.model_name(k), W.view_name(k)):                         # the gun for walls and box, then the same gun in the hands
+            c = os.path.join(work0, name + '.cast')
+            if not os.path.isfile(c):
+                continue
+            if name == W.view_name(k) and skin is None:
+                skin = {C.material_name('bw_guns_' + pack, m) for m in (hands_materials() if hands is None else hands)}
+            casts[k, name] = C.read_cast(c)['meshes']
+            sizes.update({m: v for m, v in inches(casts[k, name]).items() if m not in sizes})
+    for (k, base), meshes in casts.items():
+        surfs, refs = [], {}
         for m in meshes:
             if 'decal' in m['m']:                                   # plain plates over the coat
                 continue
             own = folder + m['m'][len('bw_guns_' + pack):]
             if own not in rows:
-                rows[own], yes = make_pictures(rows0[m['m']], own, *sizes[m['m']], pat, tex, os.path.join(work0, 'textures'))
+                rows[own], yes = make_pictures(rows0[m['m']], own, *sizes[m['m']], pat, tex, os.path.join(work0, 'textures'), m['m'] in (skin or ()))
                 rows[own]['_coated'] = yes
             refs[own] = {s: rows[own][s]['path'] for s in ('albedo', 'normal') if s in rows[own]}
             surfs.append((m['vp'], m['vn'], m['u0'], np.asarray(m['f']).reshape(-1, 3), own))
-        name = W.model_name(k) + '_up'
+        name = base + '_up'
         cast = os.path.join(work, name + '.cast')
         C.write_cast(cast, name, surfs, refs)
         v = np.vstack([m['vp'] for m in meshes])
-        infos.append({'name': name, 'source': W.model_name(k), 'cast': cast, 'radius': float(np.linalg.norm(np.abs(v).max(0))), 'placement': None,
+        infos.append({'name': name, 'source': base, 'cast': cast, 'radius': float(np.linalg.norm(np.abs(v).max(0))), 'placement': None,
                       'surfaces': len(surfs), 'verts': len(v), 'tris': sum(len(s[3]) for s in surfs), 'turned': 0})
-        log('  %-12s %s: %d materials, %d with the coat' % (k, facts[k]['pap_name'], len(refs), sum(rows[r]['_coated'] for r in refs)))
+        log('  %-12s %s%s: %d materials, %d with the coat' % (k, facts[k]['pap_name'], ' in the hands' if base == W.view_name(k) else '', len(refs), sum(rows[r]['_coated'] for r in refs)))
     if not infos:
         raise C.BadInput('no gun to upgrade here')
     for r in rows.values():
@@ -218,6 +234,8 @@ def previews(pack, out, work, infos, log=print):
             break
     made = []
     for i in infos:
+        if not i['source'].startswith('bw_g_'):
+            continue
         k = i['source'][len('bw_g_'):]
         a, b = I.render(os.path.join(w0, i['source'] + '.cast'), t0, 900, 450), I.render(i['cast'], t1, 900, 450)
         black = {n: np.zeros((1, 1, 3), np.float32) for n in t1}
@@ -243,7 +261,7 @@ def build(pack, out, pictures=True, log=print):
     folder, work, infos, rows = prepare(pack, out, None, log)
     if pictures:
         previews(pack, out, work, infos, log)
-    log('%d upgraded guns, %d materials -> the linker' % (len(infos), len(rows)))
+    log('%d upgraded guns, %d of them in hands, %d materials -> the linker' % (sum(i['name'].startswith('bw_g_') for i in infos), sum(i['name'].startswith('bw_v_') for i in infos), len(rows)))
     zone, lk = 'kmod_' + folder, C.linker_exe()
     ff, _p = C.linker_build(lk, C.linker_profile(lk), zone, os.path.join(work, 'materials.json'), infos, os.path.join(work, 'build'), log)
     notes = ['Upgraded look: BO3 camo lines over the own texture, purple lines in the emissive map. Not live tested.']

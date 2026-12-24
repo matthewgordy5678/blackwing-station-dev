@@ -379,6 +379,8 @@ def pack_tiles(tiles, zone_name, label, template_ff, out_path, oodle, profile=No
     12-06 23:3x (Claude 2, OM-KINO-FLOOR-003): in_place=True gives every tile the host tile's OWN name, content hashes and +0x20 value
     (needs orders + host_ff), and the report's collision_tiles_off stays EMPTY (SMZ matches by name, so it would switch ours off too).
     The idea: a later zone's asset of the same name replaces the host's (SMZ README 4.9). UNPROVEN live (probe6 tests it).
+    12-24 (Claude 2): with host_ff every box gets a surface number a player stands on in THAT map's own table (bo7_shape_tags); a number that is
+    solid there already stays. Before, floors made for Ashes went to other maps with Ashes' number and players fell through.
     12-06 23:5x (COLL-PROPPARTS-004): define_base_string=True makes the first tile define the "base" string the others reference (define_base)."""
     sys.path.insert(0, os.path.dirname(HERE))
     import bo7_map_inspect as I
@@ -394,8 +396,13 @@ def pack_tiles(tiles, zone_name, label, template_ff, out_path, oodle, profile=No
     if in_place and not orders:
         raise ValueError("in_place needs orders={cell: slot} and host_ff")
     hashes = host_tile_hashes(host_ff, oodle, profile) if in_place else None
+    import bo7_shape_tags as S
+    ground, renumbered = S.table(host_ff, oodle) if host_ff else None, 0
     for tb in tiles:
         v = B.decode(tb)                                   # refuses anything that is not a box tile
+        if ground is not None:
+            v["bodies"], k = S.for_host(v["bodies"], ground)
+            renumbered += k
         if v["tile"] in cells:
             raise ValueError("two tiles for cell %d" % v["tile"])
         cells.add(v["tile"])
@@ -459,6 +466,7 @@ def pack_tiles(tiles, zone_name, label, template_ff, out_path, oodle, profile=No
         f.write(nb)
     return {"zone": zone_name, "out": out_path, "bytes": len(nb), "sha256": hashlib.sha256(nb).hexdigest(), "raw_bytes": len(raw),
             "tiles": [{k: v for k, v in m.items() if k != "data"} for m in made],
+            "ground": "not checked (no host map given)" if ground is None else {"number": S.ground(ground), "boxes_changed": renumbered},
             "collision_tiles_off": [] if in_place else [m["replaces_host_tile"] for m in made if m["replaces_host_tile"]],
             "mode": "in place (host tile's own name/slot/hashes)" if in_place else "own names",
             "base_string": "defined by the first tile (stock form)" if define_base_string else "referenced only (NOT defined in this zone)", "frame_from": os.path.basename(template_ff),

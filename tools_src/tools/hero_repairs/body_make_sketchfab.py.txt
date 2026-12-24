@@ -1,0 +1,628 @@
+"""Makes the prepared bodies of heroes 1 to 18 (the owner's Sketchfab downloads) again from the ORIGINAL files, for body_fix_sketchfab.py.
+1  blender -b --factory-startup --disable-autoexec --python body_make_sketchfab.py       reads the originals (read only) -> raw/<key>.npz
+2  py -3.12 -B -X utf8 body_make_sketchfab.py [key ...]                                  puts them on BO3's player skeleton -> <key>.npz"""
+import os, re, sys
+import numpy as np
+SRC, OUT = 'D:/zm_outbreak_downloads/characters/', 'F:/bw_p0_run/all_ops_1222/bodies_src/sketchfab/'
+FILES = {'luke': 'luke-skywalker-mandalorian/source/JediDoor.fbx', 'obi': 'obi-wan/source/Obi-wan.blend', 'ahsoka': 'ahsoka-tano-return-season-7-star-wars-clone-wars/source/ashokanew1.blend',
+         'anakin': 'anakin-skywalker-clone-wars-season-7/source/model lower2.blend', 'padme': 'heroes/padme-senator1/source/Padme_senator1.blend', 'han': 'heroes/han-solo-hoth-texture-in-a-mega-link/unzipped/HanSoloHoth.fbx',
+         'cal': 'heroes/low-poly-cal-kestis/unzipped/LowPolyCal Kestis.blend', 'hera': 'heroes/low-poly-hera-syndulla/unzipped/LowPolyHeraSyndulla.blend', 'sabine': 'heroes/low-poly-sabine-wren/unzipped/LowPolySabineWren.blend',
+         'kanan': 'heroes/lowpolykananjarrus/unzipped/LowPolyKananJarrus.blend', 'ezra': 'heroes/star-wars-rebels-ezra-bridger-low-poly/unzipped/LowPolyEzra.blend', 'orgus': 'heroes_export/orgus/orgus.gltf',
+         'din': 'heroes_export/din/din.gltf', 'mace': 'mace-windu/source/Unity2Skfb_unpacked/Unity2Skfb.gltf', 'leia': 'heroes/princess-leia/source/Princess Leia.fbx', 'yoda': 'heroes/yoda-rig/source/unzipped/YodaRig/YodaRigged.fbx',
+         'bokatan': 'heroes/bo-katan-kryze/source/Bo Katan Kryze.fbx'}
+
+
+def read_all():
+    """inside Blender: every mesh in the world's axes with its own corners, pictures, vertex groups and the bones' places"""
+    import bpy
+    os.makedirs(OUT + 'raw', exist_ok=True)
+    for key, p in FILES.items():
+        if '--' in sys.argv and key not in sys.argv:
+            continue
+        if p.endswith('.blend'):
+            bpy.ops.wm.open_mainfile(filepath=SRC + p, use_scripts=False)
+        else:
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            (bpy.ops.import_scene.fbx if p.endswith('.fbx') else bpy.ops.import_scene.gltf)(filepath=SRC + p)
+        bpy.context.view_layer.update()
+        d, names, joints, jname = {}, [], [], []
+        for o in bpy.data.objects:
+            if o.type == 'ARMATURE':
+                for b in o.data.bones:
+                    jname.append(b.name); joints.append(np.array(o.matrix_world @ b.head_local))
+            if o.type != 'MESH' or not len(o.data.polygons):
+                continue
+            if key == 'anakin':                                                 # 162,000 triangles, nearly all in the robe: only that is thinned
+                robe = [i for i, x in enumerate(o.data.materials) if x and x.name == 'ANAKIN BODY.001']; g = o.vertex_groups.new(name='robe'); g.add(sorted({v for q in o.data.polygons if q.material_index in robe for v in q.vertices}), 1., 'REPLACE')
+                x = o.modifiers.new('thin', 'DECIMATE'); x.ratio = .38; x.vertex_group = 'robe'; o.data = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+            me = o.data; me.calc_loop_triangles(); W = np.array(o.matrix_world); k = len(names)
+            v = np.empty(len(me.vertices) * 3, 'f8'); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3) @ W[:3, :3].T + W[:3, 3]
+            t = np.empty(len(me.loop_triangles) * 3, 'i4'); me.loop_triangles.foreach_get('loops', t)
+            mi = np.empty(len(me.loop_triangles), 'i4'); me.loop_triangles.foreach_get('material_index', mi)
+            lv = np.empty(len(me.loops), 'i4'); me.loops.foreach_get('vertex_index', lv)
+            n = np.empty(len(me.loops) * 3, 'f4'); me.corner_normals.foreach_get('vector', n); n = n.reshape(-1, 3) @ np.linalg.inv(W[:3, :3])
+            n /= np.linalg.norm(n, axis=1)[:, None] + 1e-9
+            uv = np.zeros(len(me.loops) * 2, 'f4')
+            if me.uv_layers.active:
+                me.uv_layers.active.uv.foreach_get('vector', uv)
+            uv = uv.reshape(-1, 2) * (1, -1) + (0, 1)
+            wt = np.array([(i, g.group, g.weight) for i, q in enumerate(me.vertices) for g in q.groups if g.weight > 1e-4], 'f8').reshape(-1, 3)
+            d.update({'v%d' % k: v, 'n%d' % k: n, 'uv%d' % k: uv, 'lv%d' % k: lv, 't%d' % k: t.reshape(-1, 3), 'mi%d' % k: mi, 'w%d' % k: wt, 'g%d' % k: np.array([g.name for g in o.vertex_groups] or ['']),
+                      'm%d' % k: np.array([m.name if m else '' for m in me.materials] or [''])})
+            names.append(o.name); print('READ', key, o.name, len(v), v.min(0).round(3), v.max(0).round(3), len(o.vertex_groups), len(wt))
+        np.savez_compressed(OUT + 'raw/' + key, names=np.array(names), jname=np.array(jname or ['']), joints=np.array(joints).reshape(-1, 3), **d)
+
+
+if 'bpy' in sys.modules or os.path.basename(sys.executable).lower().startswith('blender'):
+    read_all(); sys.exit()
+from scipy import ndimage, sparse
+from scipy.sparse import csgraph
+from scipy.spatial import cKDTree
+
+# yaw: turn into x forward, y left. only / drop: meshes or materials that start with this
+WHO = {'luke': dict(yaw=0, only=('Cloak', 'Luke')), 'obi': dict(yaw=180), 'ahsoka': dict(yaw=90, only=('ashokanew',)), 'anakin': dict(yaw=90), 'padme': dict(yaw=90, only=('padme12',)), 'han': dict(yaw=0, lying=True),
+       'cal': dict(yaw=0), 'hera': dict(yaw=0), 'sabine': dict(yaw=0), 'kanan': dict(yaw=0), 'ezra': dict(yaw=0), 'din': dict(yaw=90), 'mace': dict(yaw=200, only=('ma_',)), 'leia': dict(yaw=90), 'yoda': dict(yaw=-90),
+       'bokatan': dict(yaw=90), 'orgus': dict(yaw=90, drop=('ma_playerActTwo-TempVader', 'DLC_light', '186', 'Better'))}
+
+
+def raw(key):
+    """-> meshes in cm, feet on z 0, 183 cm high, x forward: {m, mesh, vp, vn, u0, f, w (groups x corners, sparse), g} + bone places"""
+    d, s = np.load(OUT + 'raw/' + key + '.npz'), WHO[key]; out = []
+    for k, nm in enumerate(d['names']):
+        if s.get('only') and not str(nm).startswith(s['only']):
+            continue
+        for j, mat in enumerate(d['m%d' % k]):
+            t = d['t%d' % k][d['mi%d' % k] == j]
+            if not len(t) or (s.get('drop') and (str(mat).startswith(s['drop']) or str(nm).startswith(s['drop']))):
+                continue
+            l, lv = t.reshape(-1), d['lv%d' % k]
+            q = np.column_stack([lv[l], np.round(d['n%d' % k][l] * 200), np.round(d['uv%d' % k][l] * 16384)]).astype(np.int64)
+            _u, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); l = l[first]; w = d['w%d' % k]
+            W = sparse.csr_matrix((w[:, 2], (w[:, 0].astype(int), w[:, 1].astype(int))), (len(d['v%d' % k]), len(d['g%d' % k])))[lv[l]]
+            out.append({'m': str(mat), 'mesh': str(nm), 'vp': d['v%d' % k][lv[l]].astype(float), 'vn': d['n%d' % k][l].astype(float), 'u0': d['uv%d' % k][l], 'f': inv.reshape(-1, 3), 'w': W, 'g': [str(x) for x in d['g%d' % k]]})
+    if s.get('lying'):
+        for m in out:
+            m['vp'], m['vn'] = m['vp'][:, [2, 0, 1]], m['vn'][:, [2, 0, 1]]
+    a = np.radians(s['yaw']); R = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+    for m in out:
+        m['vp'], m['vn'] = m['vp'] @ R.T, m['vn'] @ R.T
+    P = np.concatenate([m['vp'] for m in out]); lo, hi = P.min(0), P.max(0); c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]); k = s.get('high', 183.) / (hi[2] - lo[2])
+    for m in out:
+        m['vp'] = (m['vp'] - c) * k
+    return out, dict(zip(map(str, d['jname']), (d['joints'] @ R.T - c) * k))
+
+
+# ------------------------------------------------------------------------------------------------ joints
+C_ = np.array
+SIDES = ('le', 'ri')
+LIMB = {'arm': ('j_shoulder_', 'j_elbow_', 'j_wrist_'), 'leg': ('j_hip_', 'j_knee_', 'j_ankle_', 'j_ball_')}
+TORSO = ('j_mainroot', 'j_spinelower', 'j_spineupper', 'j_spine4')
+# BO3's player: name -> place in cm (x forward, y left, z up); mid / index / pinky = the first finger joints, they turn the palm
+T3 = {'j_mainroot': (-3.2, 0, 94.6), 'j_spinelower': (-1.8, 0, 102.7), 'j_spineupper': (-2.1, 0, 113.8), 'j_spine4': (-1.9, 0, 124.9), 'j_neck': (-.4, 0, 154.9), 'j_head': (.7, 0, 163.9), 'j_clavicle_le': (-2.6, 5.7, 145.3),
+      'j_shoulder_le': (-2.6, 20.3, 141.5), 'j_elbow_le': (5, 38.5, 122.8), 'j_wrist_le': (26.9, 46.3, 113.8), 'mid_le': (34.5, 49.4, 110.8), 'index_le': (35.9, 47.5, 112.5), 'pinky_le': (30.7, 50.3, 107.6),
+      'j_hip_le': (-3.2, 12.7, 94.6), 'j_knee_le': (-4, 12.7, 53), 'j_ankle_le': (-11.1, 12.7, 12.1), 'j_ball_le': (3.1, 12.7, 3.3)}
+T3 = {k: C_(v, float) for k, v in T3.items()}
+T3.update({k[:-2] + 'ri': v * (1, -1, 1) for k, v in T3.items() if k.endswith('le')})
+
+
+def both(**p):
+    """joints that are the same left and right, given for the left"""
+    out = {}
+    for k, v in p.items():
+        if k in ('shoulder', 'elbow', 'wrist', 'mid', 'hip', 'knee', 'ankle', 'ball'):
+            n = k + '_' if k == 'mid' else 'j_%s_' % k
+            out[n + 'le'], out[n + 'ri'] = C_(v, float), C_(v, float) * (1, -1, 1)
+        else:
+            out[{'pelvis': 'j_mainroot', 'neck': 'j_neck', 'head': 'j_head'}[k]] = C_(v, float)
+    return out
+
+
+def sided(le, ri, **mid):
+    o = both(**mid)
+    for s, d in (('le', le), ('ri', ri)):
+        for k, v in d.items():
+            o[(k + '_' if k in ('mid', 'index', 'pinky') else 'j_%s_' % k) + s] = C_(v, float)
+    return o
+
+
+JOINTS = {
+    'luke': lambda: sided(dict(shoulder=(1, 10, 141), elbow=(-1, 20, 107), wrist=(17, 16, 91), mid=(22, 14, 84), hip=(5, 0, 93), knee=(22, 3, 52), ankle=(26, 5, 11), ball=(38, 5, 3)),
+                          dict(shoulder=(0, -27, 141), elbow=(-4, -38.5, 113), wrist=(2.5, -43.5, 88), mid=(4, -45, 80), hip=(2, -17, 92), knee=(0, -19.5, 49), ankle=(-28, -20.5, 14), ball=(-17, -20.5, 4)), pelvis=(3, -8.5, 95), neck=(1, -8, 150), head=(2.5, -8, 158)),
+    'obi': lambda: both(pelvis=(-4, 0, 98), neck=(-4, 0, 155), head=(-3, 0, 163), shoulder=(-5, 20, 146), elbow=(-5, 45, 130), wrist=(-4.5, 62.5, 114), mid=(-4, 69, 106.5), hip=(-4, 10, 96), knee=(-6, 15.5, 48), ankle=(-9, 18.5, 11), ball=(2, 19, 3)),
+    'han': lambda: both(pelvis=(-6, 0, 97), neck=(-6, 0, 151), head=(-4, 0, 160), shoulder=(-8, 20, 142), elbow=(-5, 36.5, 125), wrist=(13, 47.5, 112), mid=(19, 52, 106), hip=(-6, 11, 94), knee=(-7.5, 15.5, 52), ankle=(-14, 17.5, 11), ball=(-2, 18.5, 3)),
+    'orgus': lambda: both(pelvis=(-1, 0, 96), neck=(-4, 0, 152), head=(-1, 0, 161), shoulder=(-5, 20, 145), elbow=(-5, 34.5, 124), wrist=(-5, 50, 99), mid=(-5, 56, 92), hip=(-2, 10.5, 93), knee=(-3, 12.5, 50), ankle=(-6, 15, 10), ball=(7, 17, 3)),
+    'cal': lambda: both(pelvis=(-1, 0, 93), neck=(-1, 0, 152), head=(1, 0, 159), shoulder=(-3, 20, 143), elbow=(-3.5, 31, 114), wrist=(-4, 43, 88), mid=(-4, 46, 81), hip=(-1, 9.5, 88), knee=(-2, 17, 49), ankle=(-5, 23.5, 11), ball=(3, 25, 3)),
+    'kanan': lambda: both(pelvis=(0, 0, 96), neck=(-2, 0, 152), head=(-1, 0, 160), shoulder=(-3, 17, 146.5), elbow=(-3, 47, 147), wrist=(-3, 77, 145), mid=(-3, 85, 143), hip=(0, 9.5, 93), knee=(0, 11, 50), ankle=(-3, 11.5, 10), ball=(8, 12, 3)),
+    'sabine': lambda: both(pelvis=(1, 0, 100), neck=(-1, 0, 150), head=(-1, 0, 156), shoulder=(-1, 13.5, 143), elbow=(-1, 34, 122.5), wrist=(0, 53, 103), mid=(0, 58, 97.5), hip=(1, 8, 95), knee=(2, 8.5, 54), ankle=(-2, 7.5, 10), ball=(8, 8, 3)),
+    'ezra': lambda: both(pelvis=(0, 0, 96), neck=(-2, 0, 150), head=(-1, 0, 157), shoulder=(0, 18, 140), elbow=(0, 36, 122), wrist=(0, 52, 106), mid=(0, 57, 100), hip=(0, 9, 93), knee=(0, 10.5, 50), ankle=(-2, 11, 10), ball=(8, 11.5, 3)),
+    'hera': lambda: both(pelvis=(5, 0, 104), neck=(6, 0, 152), head=(7, 0, 159), shoulder=(6, 16, 145), elbow=(6, 40, 145), wrist=(6, 66, 143.5), mid=(6, 75, 141.5), hip=(6, 8.5, 100), knee=(5.5, 11, 56), ankle=(4, 11, 11), ball=(14, 15, 4)),
+    'leia': lambda: both(pelvis=(4.6, 0, 100.4), neck=(4, 0, 152.7), head=(5.7, 0, 159.2), shoulder=(4.2, 16.9, 145.4), elbow=(3, 37.7, 123.1), wrist=(3.5, 56.5, 102.8), mid=(4.5, 64, 94.3), hip=(4.6, 10, 97), knee=(5.8, 13.8, 55.4), ankle=(-.4, 14.2, 10.8), ball=(12.9, 14.2, 3)),
+    'din': lambda: sided(dict(shoulder=(-4, 23, 145), elbow=(-9, 31, 119), wrist=(3, 36, 95), mid=(6, 36, 86), hip=(2, 9.5, 92), knee=(9.5, 21, 52), ankle=(4, 29, 13), ball=(16, 32, 3)),
+                         dict(shoulder=(-5, -24, 145), elbow=(-9, -30.5, 119), wrist=(2, -35, 95), mid=(6.5, -37, 86), hip=(-1, -11.5, 92), knee=(-2, -20, 50), ankle=(-15, -23.5, 11), ball=(-4, -28, 3)), pelvis=(1, 0, 97), neck=(1, -1, 153), head=(5, -1, 161)),
+}
+JOINTS['anakin'] = lambda: sided(dict(shoulder=(-5, 14.5, 147), elbow=(-12, 24, 121), wrist=(-2, 26, 97), mid=(0, 25.5, 90), hip=(0, 7, 93), knee=(6, 13.5, 50), ankle=(4, 17, 12), ball=(15, 21, 3)),
+                                 dict(shoulder=(-6, -20, 147), elbow=(-11, -28, 121), wrist=(-8, -30, 98), mid=(-5, -29, 91), hip=(-2, -13, 93), knee=(-10, -16.5, 50), ankle=(-17, -19, 12), ball=(-5, -24, 3)), pelvis=(-1, -3, 97), neck=(0, -3, 154), head=(2, -3, 162))
+# measured as the middle of the cuts through her arms and legs: the corners that hang on two bones gave a wrist 10 cm up the forearm, so hand and arm came apart
+JOINTS['ahsoka'] = lambda: sided(dict(shoulder=(-15.5, 9.5, 142), elbow=(-24, 20.5, 123.5), wrist=(-11.3, 27.5, 100), mid=(-7.5, 29, 92.5), hip=(-6.5, 7, 93), knee=(-19, 8.4, 55), ankle=(-32, 9.3, 13), ball=(-25, 15.5, 3)),
+                                 dict(shoulder=(-6, -12.5, 142), elbow=(0, -27, 122.5), wrist=(22.5, -29, 108.8), mid=(31, -29, 106), hip=(-4.5, -7, 93), knee=(17.3, -7.3, 57), ankle=(13.5, -15, 15), ball=(24, -14.5, 6)), pelvis=(-5.5, 0, 95), neck=(-10, -1, 147), head=(-8, -1, 149))
+VALVE = {'Pelvis': 'j_mainroot', 'Spine': 'j_spinelower', 'Spine1': 'j_spineupper', 'Spine2': 'j_spine4', 'Spine4': 'j_spine4', 'Neck1': 'j_neck', 'Head1': 'j_head', 'Clavicle': 'j_clavicle_', 'UpperArm': 'j_shoulder_',
+         'Forearm': 'j_elbow_', 'Hand': 'j_wrist_', 'Thigh': 'j_hip_', 'Calf': 'j_knee_', 'Foot': 'j_ankle_', 'Toe0': 'j_ball_'}
+LEIA = {'Spine': 'j_spineupper', 'Spine1': 'j_spine4', 'Neck': 'j_neck', 'Hat': 'j_spine4', 'Hat02': 'j_spine4', 'Hat03': 'j_spine4', 'Sleeves_': 'j_elbow_', 'Sleeves_02': 'j_elbow_', 'X_Elbow_': 'j_elbow_'}   # her file names them so
+BONES = [n for n in T3 if n.startswith('j_')]; AT = {n: i for i, n in enumerate(BONES)}
+
+
+def valve(name):
+    """BO3 bone of a ValveBiped group; the fingers go with the hand"""
+    if name.startswith('Bip001_'):
+        p = name[7:]; q = p.replace('_L0', '_0').replace('_R0', '_0').removesuffix('L').removesuffix('R') if p.startswith(('Sleeves', 'X_')) else p
+        if q in LEIA:
+            return LEIA[q] + (('le' if '_L' in p else 'ri') if q.endswith(('_', '_02')) else '')
+        if re.match('Jaw|Mouth|Teeth|Eye|Head', p):
+            return 'j_head'
+        name = 'Bip01_' + p
+    p = name.replace('ValveBiped.', '').replace('Bip01_', '').replace('Anim_Attachment_LH', 'L_Hand').replace('Anim_Attachment_RH', 'R_Hand')
+    s, q = ('le', p[2:]) if p.startswith('L_') else ('ri', p[2:]) if p.startswith('R_') else ('', p)
+    n = VALVE.get('Hand' if q.startswith('Finger') else q)
+    return n and n + s
+
+
+def own_weights(ms):
+    """the original skin weights, moved to BO3's bones; corners without any take those of the nearest corner that has some"""
+    for m in ms:
+        W = np.zeros((len(m['vp']), len(BONES))); w = np.asarray(m['w'].todense())
+        for j, g in enumerate(m['g']):
+            n = valve(g)
+            if n in AT:
+                W[:, AT[n]] += w[:, j]
+        m['cape'] = sum([w[:, j] for j, g in enumerate(m['g']) if g.startswith(('Bone', 'Bip001_Dress'))], np.zeros(len(W))); m['W'] = W
+    P, W, c = np.concatenate([m['vp'] for m in ms]), np.concatenate([m['W'] for m in ms]), np.concatenate([m['cape'] for m in ms]); ok = W.sum(1) + c > .2
+    _u, q = np.unique(np.round(P / .05).astype(np.int64), axis=0, return_inverse=True); q = q.reshape(-1); X, h = np.zeros((q.max() + 1, W.shape[1] + 1)), np.zeros(q.max() + 1, bool); i = np.flatnonzero(ok)
+    X[q[i]] = np.column_stack([W[i], c[i]]); h[q[i]] = True; F, k = [], 0          # along the surface, so a hip never takes the shares of the hand beside it
+    for m in ms:
+        F.append(q[m['f'] + k]); k += len(m['vp'])
+    F = np.concatenate(F); e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); A = sparse.csr_matrix((np.ones(len(e)), e.T), (len(h),) * 2)
+    for _ in range(60):
+        g = A @ h.astype(float); new = ~h & (g > 0); X[new] = (A @ (X * h[:, None]))[new] / g[new, None]; h |= new
+    X = X[q]; ok = np.flatnonzero(X.sum(1) > 0); no = np.flatnonzero(X.sum(1) <= 0); arm = X[ok][:, [AT[x + s] for x in LIMB['arm'] for s in SIDES]].sum(1) > .01; ok = ok[~arm]     # loose pieces: the nearest that is no arm
+    if len(no):
+        X[no] = X[ok[cKDTree(P[ok]).query(P[no])[1]]]; print('loose pieces without shares', len(no), P[no].min(0).round(), P[no].max(0).round())
+    W, c = X[:, :-1], X[:, -1]; k = 0
+    for m in ms:
+        n = len(m['vp']); m['W'], m['cape'] = W[k:k + n], c[k:k + n]; k += n
+
+
+def file_joints(own):
+    """the joints of the file's own skeleton (Padme's lies right in her body)"""
+    J = {}
+    for n, p in own.items():
+        k = valve(n)
+        if k and 'Finger' not in n and 'Anim' not in n and 'Spine2' not in n:
+            J[k] = p
+        q = re.fullmatch('.*_([LR])_Finger([124])', n)
+        if q:
+            J[{'1': 'index_', '2': 'mid_', '4': 'pinky_'}[q[2]] + {'L': 'le', 'R': 'ri'}[q[1]]] = p
+    J['j_mainroot'] = J['j_mainroot'] + (0, 0, 2)
+    return J
+
+
+def ahsoka_arms(ms, J):
+    """the skin of her arms and the arm holes of her top had hard, jagged shares (a flap in the armpit, a spike at the arm bands). Now both get them from the
+    place alone: skin and cloth stay on each other, and shoulder, upper arm and elbow follow evenly"""
+    for m in ms:
+        P = m['vp']; dy = np.abs(P[:, 1] - J['j_neck'][1]); k = ramp((dy - 8) / 9) * (ramp((P[:, 2] - 129) / 10) if m['m'] == 'body_d' else 1); share = np.zeros(len(P)); y = P[:, 1] > J['j_neck'][1]
+        if m['m'] in ('hands_d', 'self_d'):
+            p = parts(m)
+            for q in np.unique(p):
+                i = np.unique(m['f'][p == q]); share[i] = P[i, 2].min() > 115           # below that it is a hand
+            m['vp'] = P - m['vn'] * (.7 * share * ramp((15 - dy) / 3) * ramp((P[:, 2] - 136) / 5))[:, None]     # the top of the arm a little deeper under the strap
+        if m['m'] in ('body_d', 'detail_d'):
+            share = ramp((dy - 4) / 4) * ramp((P[:, 2] - 114) / 10)
+        L = np.zeros((len(P), 6)); L[:, 0] = 1 - k; L[y, 2] = k[y]; L[~y, 3] = k[~y]; W = split(P, L, J, {'elbow': 7})
+        for s in SIDES:
+            W[:, AT['j_spine4']] += W[:, AT['j_clavicle_' + s]]; W[:, AT['j_clavicle_' + s]] = 0
+        m['W'] = m['W'] / np.maximum(m['W'].sum(1), 1e-9)[:, None] * (1 - share)[:, None] + W * share[:, None]
+
+
+def padme_olive(ms):
+    """the body under her cloak wears an olive leftover of the picture; when an arm goes up it looks out. Those triangles take the white of her shirt"""
+    from PIL import Image
+    m = [x for x in ms if x['m'] == 'padme'][0]; a = np.asarray(Image.open(SRC + 'heroes/padme-senator1/' + 'textures/high_PadmeAmidara.tga.png').convert('RGB')).astype(float); H, W = a.shape[:2]; w = np.random.default_rng(6).dirichlet([1, 1, 1], 40)
+    u = np.einsum('sk,fkj->fsj', w, m['u0'][m['f']]); c = np.median(a[(u[..., 1] % 1 * H).astype(int) % H, (u[..., 0] % 1 * W).astype(int) % W], 1); z = m['vp'][m['f']][..., 2]; body = (z.min(1) > 118) & (z.max(1) < 156)
+    olive = body & (c[:, 0] - c[:, 2] > 25) & (c[:, 1] - c[:, 2] > 15) & (c[:, 0] - c[:, 1] < 25) & (c.max(1) < 190); white = body & (c.min(1) > 150) & (np.ptp(c, 1) < 25); print('olive', olive.sum(), 'white', white.sum(), c[olive].mean(0).round() if olive.any() else '')
+    t = np.flatnonzero(white); q = t[cKDTree(m['vp'][m['f'][t]].mean(1)).query(m['vp'][m['f'][olive]].mean(1))[1]]; n = len(m['vp']); k = m['f'][olive].reshape(-1)
+    for x in ('vp', 'vn', 'W', 'cape'):
+        m[x] = np.concatenate([m[x], m[x][k]])
+    m['u0'] = np.concatenate([m['u0'], np.repeat(m['u0'][m['f'][q]].mean(1), 3, 0)]); m['f'] = np.concatenate([m['f'][~olive], n + np.arange(len(k)).reshape(-1, 3)])
+
+
+def padme_waist(ms, J):
+    """belt bags and holster have no shares in the file and took them from hands and cloak: each hangs as one stiff piece on the hips. Loose corners of the
+    waist go with the trunk"""
+    for m in ms:
+        p, z, no = parts(m), m['vp'][:, 2], np.asarray(m['w'].sum(1)).ravel() < .2; L = np.zeros((len(z), 6)); L[:, 0] = 1; W = split(m['vp'], L, J)
+        for q in np.unique(p):
+            i = np.unique(m['f'][p == q])
+            if no[i].mean() > .7 and z[i].max() < 115:
+                m['W'][i] = 0; m['W'][i, AT['j_mainroot']] = 1; m['cape'][i] = 0; no[i] = False
+            if m['m'] == 'padme_wp' and z[i].max() > 150:                          # the whole cloak hangs as one: some of it was tied to the right collar bone alone
+                m['cape'][i] = 1; m['W'][i] = 0; no[i] = False
+        i = no & (z < 125) & (z > 75) & (np.abs(m['vp'][:, 1]) < 22); m['W'][i] = W[i]
+
+
+# ------------------------------------------------------------------------------------------------ weights for a body without bones
+def solid(ms, h=1.3):
+    """the body as filled little cubes -> (corner, cubes)"""
+    P = []
+    for m in ms:
+        A = m['vp'][m['f']]; n = np.minimum(np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1) / h ** 2 * 3 + 3, 5000).astype(int); i = np.repeat(np.arange(len(A)), n)
+        w = np.random.default_rng(3).dirichlet([1, 1, 1], len(i)); P.append(np.einsum('nk,nkj->nj', w, A[i]))
+    P = np.concatenate(P); lo = P.min(0) - 3 * h; q = ((P - lo) / h).astype(int); G = np.zeros(q.max(0) + 4, bool); G[tuple(q.T)] = True
+    vote = sum(np.stack([ndimage.binary_fill_holes(np.take(G, i, ax)) for i in range(G.shape[ax])], ax).astype(int) for ax in range(3))
+    return lo, G | (vote >= 2)
+
+
+def line(*pts, step=.6):
+    out = []
+    for a, b in zip(pts[:-1], pts[1:]):
+        out.append(np.linspace(a, b, max(2, int(np.linalg.norm(C_(b) - a) / step))))
+    return np.concatenate(out)
+
+
+def near(ms, J, h=1.3, power=6, pull={}):
+    """how near every corner lies to each limb, measured INSIDE the body: a hand beside the hip stays a hand. -> per corner torso, head, arms, legs"""
+    lo, G = solid(ms, h); idx = np.full(G.shape, -1); idx[G] = np.arange(G.sum()); at = np.argwhere(G); E = []
+    for d in [(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if (a, b, c) > (0, 0, 0)]:
+        q = at + d; ok = (q >= 0).all(1) & (q < G.shape).all(1); j = np.full(len(at), -1); j[ok] = idx[tuple(q[ok].T)]; ok = j >= 0
+        E.append((np.flatnonzero(ok), j[ok], np.full(ok.sum(), np.linalg.norm(d) * h)))
+    a, b, w = (np.concatenate(x) for x in zip(*E)); n = len(at); A = sparse.csr_matrix((w, (a, b)), (n, n)); tree = cKDTree(lo + (at + .5) * h)
+    N, S1, S2, R = J['j_neck'], J['j_shoulder_le'], J['j_shoulder_ri'], J['j_mainroot']; top = (S1 + S2) / 2
+    def col(f):
+        return line(R + (f * (J['j_hip_le'] - R) * (0, 1, 0)), top + f * .62 * (S1 - top) + (0, 0, -6), N + (0, 0, -3) if f == 0 else top + f * .62 * (S1 - top) + (0, 0, -1))
+    def two(f):
+        return line(R + (f * (J['j_hip_ri'] - R) * (0, 1, 0)), top + f * .62 * (S2 - top) + (0, 0, -6), top + f * .62 * (S2 - top) + (0, 0, -1))
+    seeds = [np.concatenate([col(0), col(1), two(1), col(.5), two(.5)]), line(N, J['j_head'], J['j_head'] + (0, 0, 12))]
+    for s in SIDES:
+        e = J['mid_' + s] + (J['mid_' + s] - J['j_wrist_' + s]); seeds.append(line(J['j_shoulder_' + s], J['j_elbow_' + s], J['j_wrist_' + s], J['mid_' + s], e))
+    for s in SIDES:
+        seeds.append(line(J['j_hip_' + s] + (0, 0, -3), J['j_knee_' + s], J['j_ankle_' + s], J['j_ball_' + s]))
+    P = np.concatenate([m['vp'] for m in ms]); _d, cube = tree.query(P); D = []
+    for k, sd in enumerate(seeds):
+        d, i = tree.query(sd); s = np.unique(i)
+        g = csgraph.dijkstra(A, directed=False, indices=s, min_only=True); g = g[cube]; far = ~np.isfinite(g); g[far] = cKDTree(sd).query(P[far])[0] * 1.5
+        D.append(np.maximum(g, cKDTree(sd).query(P)[0]) * pull.get(k, 1.))
+    w = 1 / (np.array(D).T + .8) ** power
+    return w / w.sum(1)[:, None]
+
+
+def smooth(ms, W, rounds=4, tol=.05):
+    """evens the weights out along the surface (corners at one place count as one)"""
+    P = np.concatenate([m['vp'] for m in ms]); _u, w = np.unique(np.round(P / tol).astype(np.int64), axis=0, return_inverse=True); w = w.reshape(-1); n = w.max() + 1
+    k, F = 0, []
+    for m in ms:
+        F.append(w[m['f'] + k]); k += len(m['vp'])
+    F = np.concatenate(F); e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); e = e[e[:, 0] != e[:, 1]]
+    A = sparse.csr_matrix((np.ones(len(e)), e.T), (n, n)); A.data[:] = 1; A = A + sparse.eye(n); A = sparse.diags(1 / np.asarray(A.sum(1)).ravel()) @ A
+    X = np.zeros((n, W.shape[1])); X[w] = W
+    for _ in range(rounds):
+        X = A @ X
+    return X[w]
+
+
+def ramp(t):
+    t = np.clip(t, 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def split(P, L, J, soft={}):
+    """limb shares -> BO3 bones: past the plane through a joint the next bone takes over, softly"""
+    W = np.zeros((len(P), len(BONES))); R, N, H = J['j_mainroot'], J['j_neck'], J['j_head']
+    t = (P - R) @ (N - R) / ((N - R) @ (N - R)); f = [((T3[n] - T3['j_mainroot']) @ (T3['j_neck'] - T3['j_mainroot'])) / ((T3['j_neck'] - T3['j_mainroot']) @ (T3['j_neck'] - T3['j_mainroot'])) for n in TORSO]
+    c = [0.] + [(f[i] + (f[i + 1] if i < 3 else .75)) / 2 for i in (1, 2, 3)]; tt = np.interp(t, c, [0, 1, 2, 3])
+    for i, n in enumerate(TORSO):
+        W[:, AT[n]] = L[:, 0] * np.clip(1 - np.abs(tt - i), 0, 1)
+    for s in SIDES:                                                             # the top of the shoulder follows the clavicle
+        S = J['j_shoulder_' + s]; y = (P - N) @ (S - N) / ((S - N) @ (S - N)); k = ramp((y - .25) / .7) * ramp((P[:, 2] - S[2] + 14) / 12) * .8
+        for n in TORSO:
+            mv = W[:, AT[n]] * k; W[:, AT[n]] -= mv; W[:, AT['j_clavicle_' + s]] += mv
+    k = ramp(((P - H) @ C_([.5, 0, 1.]) + soft.get('chin', 3)) / 5); W[:, AT['j_head']] += L[:, 1] * k; W[:, AT['j_neck']] += L[:, 1] * (1 - k)
+    for q, names, r in ((2, LIMB['arm'], (soft.get('elbow', 9), soft.get('wrist', 5))), (4, LIMB['leg'], (soft.get('knee', 10), 6, 5))):
+        for j, s in enumerate(SIDES):
+            p = [J[n + s] for n in names]; left = L[:, q + j].copy()
+            for i in range(1, len(p)):
+                a = p[i] - p[i - 1]; a = a / np.linalg.norm(a); b = (p[i + 1] if i + 1 < len(p) else J['mid_' + s] if q == 2 else p[i] + (1, 0, 0)) - p[i]; d = a + b / np.linalg.norm(b); d /= np.linalg.norm(d)
+                k = ramp(((P - p[i]) @ d) / r[i - 1] + .5); W[:, AT[names[i - 1] + s]] += left * (1 - k); left = left * k
+            W[:, AT[names[-1] + s]] += left
+    return W
+
+
+def cape(P, J, legs=.3, arms=0., span=50, wide=24):
+    """weights of a cloak: it hangs on chest and hips; below the hips a little on the legs"""
+    L = np.zeros((len(P), 6)); L[:, 0] = 1; W = split(P, L, J); z, R = P[:, 2], J['j_mainroot']; k = ramp((R[2] - 5 - z) / span) * legs; side = ramp((P[:, 1] - R[1]) / wide + .5)
+    W *= (1 - k)[:, None]; W[:, AT['j_hip_le']] += k * side; W[:, AT['j_hip_ri']] += k * (1 - side)
+    for s in SIDES:
+        S = J['j_shoulder_' + s]; q = ramp(1 - np.linalg.norm((P - S) * (1, 1, .7), axis=1) / 22) * arms; W *= (1 - q)[:, None]; W[:, AT['j_shoulder_' + s]] += q
+    return W
+
+
+# ------------------------------------------------------------------------------------------------ the pose
+def axes(a, pole):
+    """a turned box: first side along a, second towards pole"""
+    a = a / np.linalg.norm(a); p = pole - (pole @ a) * a; p = p / np.linalg.norm(p)
+    return np.stack([a, p, np.cross(a, p)], 1)
+
+
+def turn(a, b):
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); v, c = np.cross(a, b), a @ b; K = C_([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + K + K @ K / (1 + c)
+
+
+def spin(R0, R1, ax):
+    """angle about ax that brings R0 to R1"""
+    D = R1 @ R0.T; p = np.cross(ax, (1, 0, 0) if abs(ax[0]) < .8 else (0, 1, 0)); p = p / np.linalg.norm(p); q = D @ p; q = q - (q @ ax) * ax
+    return np.arctan2(np.cross(p, q) @ ax, p @ q)
+
+
+def about(ax, w):
+    K = C_([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3)[None] + np.sin(w)[:, None, None] * K + (1 - np.cos(w))[:, None, None] * (K @ K)
+
+
+def pose(ms, J, size=None, wide=1.12, slim=1., hand=None, pitched=(), palm={}, feet=1., headturn=0.):
+    """puts the body limb by limb on BO3's joints: every bone is turned, stretched along itself, and mixed by the weights. Changes ms"""
+    P, N0, flat = (np.concatenate([x(m) for m in ms]) for x in (lambda m: m['vp'], lambda m: m['vn'], lambda m: m.get('flat', np.zeros(len(m['vp'])))))   # flat 1 = hanging cloth: it does not twist with the feet
+    W = np.concatenate([m['W'] for m in ms]); W = W / np.maximum(W.sum(1), 1e-9)[:, None]
+    k = size or float(np.clip((T3['j_head'][2] - 10) / (J['j_head'][2] - 10), .92, 1.12)); T = {n: v.copy() for n, v in T3.items()}; X, Nn = np.zeros_like(P), np.zeros_like(P)
+    def put(n, M, a, b, R=None):
+        w = W[:, AT[n]]; i = np.flatnonzero(w > 0); M = np.asarray(M); R = M if R is None else R
+        d, v = P[i] - a, N0[i]
+        X[i] += w[i, None] * ((np.einsum('nij,nj->ni', M, d) if M.ndim == 3 else d @ M.T) + b); Nn[i] += w[i, None] * (np.einsum('nij,nj->ni', R, v) if R.ndim == 3 else v @ R.T)
+    r, n_, r3, n3 = J['j_mainroot'], J['j_neck'], T['j_mainroot'], T['j_neck']
+    y = float(np.clip(abs(T['j_shoulder_le'][1] * 2) / abs(J['j_shoulder_le'][1] - J['j_shoulder_ri'][1]) / k, 1 / wide, wide))
+    R = turn(n_ - r, n3 - r3); u = (n_ - r) / np.linalg.norm(n_ - r); body = R @ (np.eye(3) * k + (np.linalg.norm(n3 - r3) / np.linalg.norm(n_ - r) - k) * np.outer(u, u)) @ np.diag([1, y, 1])
+    for n in TORSO:
+        put(n, body, r, r3, R)
+    h = J['j_head']; a = np.radians(headturn); Rh = C_([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1.]])
+    put('j_head', Rh * k, h, T['j_head'], Rh); w = T['j_head'] - n3; v = h - n_; put('j_neck', turn(v, w) @ (np.eye(3) * k + (np.linalg.norm(w) / np.linalg.norm(v) - k) * np.outer(v, v) / (v @ v)), n_, n3, turn(v, w))
+    for s in SIDES:
+        S, E, Q, M_ = (J[x + s] for x in ('j_shoulder_', 'j_elbow_', 'j_wrist_', 'mid_')); S3, E3, Q3, M3 = (T[x + s] for x in ('j_shoulder_', 'j_elbow_', 'j_wrist_', 'mid_'))
+        put('j_clavicle_' + s, body, S, .8 * S3 + .2 * (body @ (S - r) + r3), R)
+        def out(a, b, c):
+            q = b - (a + (c - a) * ((b - a) @ (c - a)) / ((c - a) @ (c - a))); return q if np.linalg.norm(q) > 2.5 else None
+        o = out(S, E, Q); o = C_([-1., 0, 0]) if o is None else o; o3 = out(S3, E3, Q3)
+        ix = C_(palm.get(s, (1., 0, 0)), float) if ('index_' + s) not in J else J['index_' + s] - J['pinky_' + s]; ix3 = T['index_' + s] - T['pinky_' + s]
+        Rq = axes(M3 - Q3, ix3) @ axes(M_ - Q, ix).T; kh = hand or k; put('j_wrist_' + s, Rq * kh, Q, Q3, Rq)
+        a, b = E - S, E3 - S3; R0, R1 = turn(a, b), axes(b, o3) @ axes(a, o).T; ax = b / np.linalg.norm(b); i = W[:, AT['j_shoulder_' + s]] > 0; t = np.clip((P[i] - S) @ a / (a @ a), 0, 1)
+        q = about(ax, t * spin(R0, R1, ax)) @ R0; st = np.eye(3) * k * slim + (np.linalg.norm(b) / np.linalg.norm(a) - k * slim) * np.outer(a, a) / (a @ a); put('j_shoulder_' + s, q @ st, S, S3, q)
+        a, b = Q - E, Q3 - E3; R0, R1 = axes(b, o3) @ axes(a, o).T, axes(b, ix3) @ axes(a, ix).T; ax = b / np.linalg.norm(b); i = W[:, AT['j_elbow_' + s]] > 0; t = np.clip((P[i] - E) @ a / (a @ a), 0, 1)
+        q = about(ax, t * spin(R0, R1, ax)) @ R0; st = np.eye(3) * k * slim + (np.linalg.norm(b) / np.linalg.norm(a) - k * slim) * np.outer(a, a) / (a @ a); put('j_elbow_' + s, q @ st, E, E3, q)
+        H, K, A, B = (J[x + s] for x in LIMB['leg']); H3, K3, A3, B3 = (T[x + s] for x in LIMB['leg'])
+        f, f3 = (B - A) * (1, 1, 0), (B3 - A3) * (1, 1, 0); f, f3 = f / np.linalg.norm(f), f3 / np.linalg.norm(f3); Rf = axes(f3, C_([0, 0, 1.])) @ axes(f, C_([0, 0, 1.])).T
+        if s in pitched:
+            Rf = axes(B3 - A3, C_([0, 0, 1.])) @ axes(B - A, C_([0, 0, 1.])).T
+        kf = k * feet; q = np.flatnonzero(W[:, [AT['j_ankle_' + s], AT['j_ball_' + s]]].sum(1) > .9); low = (P[q] - A) @ Rf.T * kf; A3 = C_([A3[0], A3[1], -np.percentile(low[:, 2], .5)])
+        put('j_ankle_' + s, Rf * kf, A, A3, Rf); put('j_ball_' + s, Rf * kf, A, A3, Rf)
+        for n, a0, b0, a3, b3, c0, c1 in (('j_hip_', H, K, H3, K3, 0, 1), ('j_knee_', K, A, K3, A3, 1, 1)):
+            a, b = b0 - a0, b3 - a3; R0, R1 = turn(a, b), axes(b, f3) @ axes(a, f).T; ax = b / np.linalg.norm(b); i = W[:, AT[n + s]] > 0; t = (c0 + (c1 - c0) * np.clip((P[i] - a0) @ a / (a @ a), 0, 1)) * (1 - flat[i])
+            q = about(ax, t * spin(R0, R1, ax)) @ R0; st = np.eye(3) * k + (np.linalg.norm(b) / np.linalg.norm(a) - k) * np.outer(a, a) / (a @ a); put(n + s, q @ st, a0, a3, q)
+    Nn /= np.linalg.norm(Nn, axis=1)[:, None] + 1e-9; i = 0
+    for m in ms:
+        n = len(m['vp']); m['vp'], m['vn'], m['W'] = X[i:i + n], Nn[i:i + n], W[i:i + n]; i += n
+
+
+# ------------------------------------------------------------------------------------------------ the heroes
+HERO = {'luke': (1, 'zm_outbreak_jedi_luke_'), 'obi': (2, 'zm_outbreak_jedi_obiwan_'), 'ahsoka': (4, 'zm_outbreak_jedi_ahsoka_'), 'cal': (5, 'zm_outbreak_hero_cal_'), 'kanan': (6, 'zm_outbreak_hero_kanan_'), 'ezra': (8, 'zm_outbreak_hero_ezra_'),
+        'leia': (7, 'zm_outbreak_hero_leia_'), 'anakin': (10, 'zm_outbreak_jedi_anakin_'), 'din': (12, 'zm_outbreak_hero_din_'), 'sabine': (13, 'zm_outbreak_hero_sabine_'), 'hera': (14, 'zm_outbreak_hero_hera_'), 'han': (15, 'zm_outbreak_hero_han_'),
+        'orgus': (16, 'zm_outbreak_hero_orgus_'), 'padme': (18, 'zm_outbreak_hero_padme_')}
+NAME = {'high_ObiwanKenobi.002': 'm3', 'cine_bailOrgana-materialShader22': 'm0', 'ma_playerActTwo-ClothBlackMaterialShader': 'm10', 'ma_quiGonJinn-esport_quiGonjinn_head': 'm11', 'ma_quiGonJinn-esport_quiGonjinn_hair': 'm12',
+        'ma_quiGonJinn-esport_quiGonjinn_body': 'm13'}
+SOFT = {}
+POSE = {'luke': dict(pitched=('ri',)), 'ahsoka': dict(pitched=('ri',), palm={'ri': (0, .3, 1)})}
+ARM, LEG = [n + s for n in LIMB['arm'] for s in SIDES], [n + s for n in LIMB['leg'] for s in SIDES]
+
+
+def only(m, *names, soft=True):
+    """this part hangs only on these bones (its own shares are kept); where it has none of them the first bone holds it"""
+    i = [AT[n] for n in names]; W = np.zeros_like(m['W']); W[:, i] = m['W'][:, i]; bad = W.sum(1) < 1e-3; W[bad, i[0]] = 1; m['W'] = W / W.sum(1)[:, None]
+
+
+def parts(m, tol=.02):
+    """number of the connected piece of every triangle"""
+    _u, w = np.unique(np.round(m['vp'] / tol).astype(np.int64), axis=0, return_inverse=True); w = w.reshape(-1); f = w[m['f']]; n = w.max() + 1
+    return csgraph.connected_components(sparse.csr_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), (n, n)), directed=False)[1][f[:, 0]]
+
+
+def take(m, faces):
+    """only these triangles and their corners"""
+    f = m['f'][faces]; used, inv = np.unique(f, return_inverse=True); n = len(m['vp'])
+    for k, v in list(m.items()):
+        if isinstance(v, np.ndarray) and k != 'f' and len(v) == n:
+            m[k] = v[used]
+    m['w'] = m['w'][used]; m['f'] = inv.reshape(-1, 3); return m
+
+
+def ready(key):
+    """original -> weights: its own where it has them, else measured inside the body; then what is special about this hero"""
+    ms, own = raw(key)
+    if key == 'obi':                                                             # a scrap of the file lies on the floor between his feet
+        ms = [take(m, ~np.isin(parts(m), [p for p in np.unique(parts(m)) if (lambda q: q[:, 2].max() < 4 and np.abs(q[:, 1]).max() < 8)(m['vp'][m['f'][parts(m) == p]].reshape(-1, 3))])) for m in ms]
+    if key == 'ahsoka':                                                          # one loose triangle floats beside her shin
+        ms = [take(m, ~np.isin(parts(m), [p for p in np.unique(parts(m)) if (parts(m) == p).sum() == 1 and 40 < m['vp'][m['f'][parts(m) == p]][..., 2].mean() < 50])) for m in ms]
+    if key == 'anakin':                                                          # the glint card before his eyes is see-through in the original; here it would be a white patch
+        ms = [m for m in ms if not m['m'].startswith('eye gleam')]
+    if key in ('ahsoka', 'padme', 'leia'):
+        own_weights(ms); J = JOINTS[key]() if key in JOINTS else file_joints(own)
+        if key == 'padme':
+            padme_waist(ms, J); padme_olive(ms)
+        if key == 'ahsoka':
+            ahsoka_arms(ms, J)
+        for m in ms:
+            if m['cape'].any():
+                k = m['cape'] / np.maximum(m['cape'] + m['W'].sum(1), 1e-9); m['W'] = m['W'] / np.maximum(m['W'].sum(1), 1e-9)[:, None] * (1 - k)[:, None] + cape(m['vp'], J, *((1., .4, 35) if key == 'leia' else (.3, .4))) * k[:, None]
+                if key == 'leia':                                                # a skirt down to the floor: its hem goes with the lower legs, or the boots come through behind
+                    q = ramp((62 - m['vp'][:, 2]) / 22) * k
+                    for s in SIDES:
+                        mv = m['W'][:, AT['j_hip_' + s]] * q; m['W'][:, AT['j_hip_' + s]] -= mv; m['W'][:, AT['j_knee_' + s]] += mv
+        return ms, J
+    J = JOINTS[key](); body = [m for m in ms if not re.search('cloak|cape', m['mesh'], re.I) or m['mesh'] == 'Cape_LP_Armor_0']     # that one is Din's left shin guard
+    P = np.concatenate([m['vp'] for m in body]); L = near(body, J, pull=SOFT.get(key, {}).get('pull', {})); W = smooth(body, split(P, L, J, SOFT.get(key, {})), SOFT.get(key, {}).get('rounds', 4)); i = 0
+    for m in body:
+        m['W'] = W[i:i + len(m['vp'])]; i += len(m['vp'])
+    for m in ms:
+        if 'W' not in m:
+            m['W'] = cape(m['vp'], J, .25, .35)
+            if key == 'luke':                                                    # the hood goes with the head
+                k = ramp((m['vp'][:, 2] - 149) / 8)[:, None]; H = np.zeros_like(m['W']); H[:, AT['j_head']] = 1; m['W'] = m['W'] * (1 - k) + H * k
+    if key in SPECIAL:
+        SPECIAL[key](ms, J)
+    return ms, J
+
+
+def sp_luke(ms, J):
+    for m in ms:
+        if m['m'] == 'LukeFace':
+            only(m, 'j_head', 'j_neck', 'j_spine4')
+
+
+def sp_obi(ms, J):
+    for m in ms:
+        if m['m'].startswith(('high', 'head')):
+            only(m, 'j_head', 'j_neck', 'j_spine4')
+
+
+def sp_din(ms, J):
+    for m in ms:
+        if 'Gun' in m['mesh']:
+            c = C_([5., -35, 88]); a = np.radians(28); R = C_([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])   # out of his hand (BO7's own gun goes there), into the holster
+            m['vp'], m['vn'] = (m['vp'] - c) @ R.T + (-1, -27.5, 90), m['vn'] @ R.T; m['W'][:] = 0; m['W'][:, AT['j_hip_ri']] = 1
+        if m['mesh'].startswith('Cape_LP_001'):                                                  # the scarf goes half with the helmet, so it does not come through it
+            k = (ramp((m['vp'][:, 2] - 146) / 10) * .6)[:, None]; H = np.zeros_like(m['W']); H[:, AT['j_head']] = 1; m['W'] = m['W'] * (1 - k) + H * k
+        if m['mesh'] in ('Leg_Armor_LP_Armor_0', 'Cape_LP_Armor_0'):             # shin guards and their straps are stiff
+            m['W'][:] = 0; y = m['vp'][:, 1] > 0; m['W'][y, AT['j_knee_le']] = 1; m['W'][~y, AT['j_knee_ri']] = 1
+        if 'Helmet' in m['mesh']:
+            m['W'][:] = 0; m['W'][:, AT['j_head']] = 1
+
+
+def sp_han(ms, J):
+    for m in ms:
+        if re.search('helmet|eyes|teeth|head', m['mesh']):
+            only(m, 'j_head', 'j_neck', 'j_spine4')
+
+
+def sp_orgus(ms, J):
+    for m in ms:
+        if 'quiGon' in m['m'] or m['mesh'].startswith('Quigon'):
+            only(m, 'j_head', 'j_neck', 'j_spine4')
+        if m['mesh'] == 'Quigonjinnout.001':                                      # the throat stood through the robe: what lies under it goes, the rest a little back
+            P = m['vp']; P[:, 0] -= 1.2 * ramp((157 - P[:, 2]) / 3); take(m, ~(P[m['f']][..., 2] < 153.5).all(1))
+        if m['mesh'] == 'bailOrganaout.002':                                      # the collar belongs to the robe, not to the head
+            only(m, 'j_spine4')
+
+
+def sp_kanan(ms, J):
+    """the chest strap lies on two layers of cloth: it takes the shares of the cloth right under it. The white slivers below its edges (a leftover without
+    colour in the file, hidden there) get the strap's own colour"""
+    under = [m for m in ms if m['m'] in ('Armour', 'Clothing2', 'Clothing.001')]; w = np.random.default_rng(4).dirichlet([1, 1, 1], 400)
+    P = np.concatenate([np.einsum('sk,fkj->fsj', w, m['vp'][m['f']]).reshape(-1, 3) for m in under]); W = np.concatenate([np.einsum('sk,fkj->fsj', w, m['W'][m['f']]).reshape(-1, m['W'].shape[1]) for m in under]); t = cKDTree(P)
+    for m in list(ms):
+        if m['m'] in ('Utility', 'Material.001'):
+            p = parts(m); good = [q for q in np.unique(p) if (lambda x: x[:, 2].min() > 120 and np.abs(x[:, 1]).max() < 20)(m['vp'][m['f'][p == q]].reshape(-1, 3))]; f = np.isin(p, good); i = np.unique(m['f'][f]); d, q = t.query(m['vp'][i], 24)
+            v = 1 / (d + .3); m['W'][i] = np.einsum('nk,nkj->nj', v / v.sum(1)[:, None], W[q])
+            if m['m'] == 'Material.001':
+                n = take(dict(m), f); n['m'] = 'Utility'; take(m, ~f); ms.append(n)
+
+
+def sp_ezra(ms, J):
+    for m in ms:
+        if m['m'] in ('Hair', 'Eyes', 'Skin2', 'Scar'):
+            m['W'][:] = 0; m['W'][:, AT['j_head']] = 1
+        if m['m'] == 'Skin':
+            chin(m, m['vp'][:, 2] > 140, 2.5, 154.5, 151, 6)
+
+
+def chin(m, which, x, z, low, span):
+    """a flat-sided head on a thin neck: all of the jaw goes with the head, the neck turns evenly below it"""
+    P = m['vp']; k = np.where((P[:, 0] > x) & (P[:, 2] > z), 1., ramp((P[:, 2] - low) / span)); m['W'][which] = 0; m['W'][which, AT['j_head']] = k[which]; m['W'][which, AT['j_neck']] = 1 - k[which]
+
+
+def sp_hera(ms, J):
+    """the head tails hang from the head and rest on the back"""
+    for m in ms:
+        P = m['vp']; tail = (m['m'] in ('Skin', 'HeadPeice')) & ((P[:, 0] < -4) | (np.abs(P[:, 1]) > 10)); i = tail | (m['m'] in ('Goggles Base', 'GogglesGlass', 'Eyes')) | ((m['m'] in ('Skin', 'HeadPeice')) & (P[:, 0] > 8.4) & (P[:, 2] > 154.2))
+        k = np.where(tail, ramp((P[:, 2] - 136) / 26), 1.); m['W'][i] = 0; m['W'][i, AT['j_head']] = k[i]; m['W'][i, AT['j_spine4']] = 1 - k[i]
+        if m['m'] in ('Skin', 'HeadPeice'):
+            chin(m, ~tail & (P[:, 2] > 151.8), 8.4, 154.2, 151, 5)
+
+
+def sp_anakin(ms, J):
+    for m in ms:
+        if re.search('hair|eye', m['m']):
+            m['W'][:] = 0; m['W'][:, AT['j_head']] = 1
+        if m['m'] == 'ANAKIN BODY.001':                                          # skirt and the four strips over it: weights from the place alone, so the layers never cross
+            p = parts(m); i = np.unique(m['f'][np.isin(p, [q for q in np.unique(p) if (lambda x: 56 < x.min() < 66 and 109 < x.max() < 115)(m['vp'][m['f'][p == q]][..., 2])])]); m['W'][i] = cape(m['vp'][i], J, 1., 0., 34, 44); m['flat'] = np.zeros(len(m['vp'])); m['flat'][i] = 1
+        if m['m'] == 'ANAKIN BODY.001':                                          # shirt and the cloth over it move as one, or the shirt comes through
+            i = np.flatnonzero(m['vp'][:, 2] > 118); d, q = cKDTree(m['vp'][i]).query(m['vp'][i], 60); w = np.maximum(1 - d / 4, 1e-6); m['W'][i] = np.einsum('nk,nkj->nj', w / w.sum(1)[:, None], m['W'][i][q])
+
+
+SPECIAL = {k[3:]: v for k, v in list(globals().items()) if k.startswith('sp_')}
+
+
+def make(key):
+    ms, J = ready(key); pose(ms, J, **POSE.get(key, {})); d = {'bones': np.array(BONES)}
+    for m in ms:                                                                 # the converter cuts big meshes every 6000 corners: in order of height far fewer corners are doubled
+        if len(m['vp']) > 6000:
+            m['f'] = m['f'][np.argsort(m['vp'][m['f']][..., 2].mean(1), kind='stable')]
+    for i, m in enumerate(ms):
+        o = np.argsort(-m['W'], axis=1)[:, :4]; v = np.take_along_axis(m['W'], o, 1); mat = m['m'] or m['mesh'].removeprefix('mat_')
+        d.update({'m%d' % i: HERO[key][1] + (NAME.get(mat) or re.sub('[^a-z0-9]+', '_', mat.lower()).strip('_')), 'vp%d' % i: m['vp'].astype('f4'), 'vn%d' % i: m['vn'].astype('f4'), 'uv%d' % i: m['u0'].astype('f4'), 'f%d' % i: m['f'].astype('i4'),
+                  'wb%d' % i: o.astype('u1'), 'wv%d' % i: (v / v.sum(1)[:, None]).astype('f4')})
+    np.savez_compressed(OUT + key, **d); print(key, len(ms), 'parts', sum(len(m['vp']) for m in ms), 'corners', {k: v.round().astype(int).tolist() for k, v in J.items() if key in ('ahsoka', 'padme', 'leia')}, flush=True)
+
+
+# ------------------------------------------------------------------------------------------------ Ahsoka's pictures
+AHS = SRC + 'ahsoka-tano-return-season-7-star-wars-clone-wars/textures/'
+AHSOKA = {'hands_d': 'Hands_Base_Color', 'body_d': 'body_Base_Color', 'detail_d': 'Loews_Base_Color', 'detail_armor_d': 'armor_Base_Color', 'detailh_d': 'body.003_Base_Color', 'eyes_circle_d': 'Loews_Base_Color', 'armor_d': 'armor_Base_Color',
+          'eyes_d': 'eye_Base_Color', 'helmet_d': 'sss_Base_Color', 'metal': 'metal_Base_Color'}
+
+
+def ahsoka_pictures():
+    """The project had the armour sheet on her face and the black lash picture on her lekku. The download's striped picture fits the lekku exactly. A face
+    picture is not in the download: her skin colour is used, with the white marks and the lips of the SAME character from Republic Heroes (2009)"""
+    from PIL import Image
+    rgb = lambda n: np.asarray(Image.open(AHS + n + '.png').convert('RGB')).astype(float)
+    for m, n in AHSOKA.items():
+        a = rgb(n)
+        if m == 'hands_d':                                                       # the grey ground of the sheet is not skin
+            a[np.abs(a - 188).max(2) < 6] = np.median(a[np.abs(a - 188).max(2) >= 6], 0)
+        Image.fromarray(a.astype('u1')).resize((512, 512), Image.LANCZOS).save(OUT + 'ahsoka_' + m + '.png')
+    R = 'D:/zm_outbreak_downloads/republic_heroes/export/ahsoka/'; V, U, F, on = [], [], [], False
+    for l in open(R + 'a_ahsoka_bindpose.obj'):
+        q = l.split()
+        if q[:1] == ['v']:
+            V.append([float(x) for x in q[1:4]])
+        elif q[:1] == ['vt']:
+            U.append([float(x) for x in q[1:3]])
+        elif q[:1] == ['usemtl']:
+            on = q[1] == 'a_Ahsoka_Head'
+        elif q[:1] == ['f'] and on:
+            c = [[int(x) - 1 for x in y.split('/')[:2]] for y in q[1:]]; F += [[c[0], c[i], c[i + 1]] for i in range(1, len(c) - 1)]
+    V, U, F, rng = np.array(V)[:, [0, 2, 1]] * (100, -100, 100), np.array(U) * (1, -1) + (0, 1), np.array(F), np.random.default_rng(5); w = rng.dirichlet([1, 1, 1], (len(F), 1500))
+    X, t = np.einsum('fsk,fkj->fsj', w, V[F[..., 0]]).reshape(-1, 3), np.einsum('fsk,fkj->fsj', w, U[F[..., 1]]).reshape(-1, 2); g = (X[:, 0] > -1) & (np.abs(X[:, 1]) < 10) & (X[:, 2] > 130) & (X[:, 2] < 153); X, t = X[g], t[g]
+    pic = np.asarray(Image.open(R + 'a_ahsoka_head_c.png').convert('RGB')).astype(float); c = pic[(t[:, 1] % 1 * pic.shape[0]).astype(int) % pic.shape[0], (t[:, 0] % 1 * pic.shape[1]).astype(int) % pic.shape[1]]
+    H, front = np.full((230, 200, 3), np.nan), np.full((230, 200), -1e9); o = np.argsort(X[:, 0]); r, k = ((153 - X[o, 2]) * 10).astype(int).clip(0, 229), ((X[o, 1] + 10) * 10).astype(int).clip(0, 199); H[r, k] = c[o]   # her face from the front, 1 mm a point
+    bad = np.isnan(H[..., 0]); i = ndimage.distance_transform_edt(bad, return_distances=False, return_indices=True); H = H[tuple(i)]
+    lo, hi = H.min(2), H.max(2); yy, zz = np.meshgrid(np.arange(200) / 10 - 10, 153 - np.arange(230) / 10); face = (np.abs(yy) < 7.4) & (zz > 134)
+    white = ndimage.gaussian_filter((ramp((lo / (hi + 1) - .52) / .2) * (hi > 130) * face * ~((np.abs(zz - 142.7) < 2) & (np.abs(yy) > 1) & (np.abs(yy) < 6.5)) * (np.abs(yy) + np.abs(zz - 146) * .35 < 8.6)).astype(float), .8)
+    lips = ndimage.gaussian_filter((ramp((150 - hi) / 45) * (np.abs(yy) < 3.4) * (np.abs(zz - 136.7) < 1.7)).astype(float), 1.)
+    head = [m for m in raw('ahsoka')[0] if m['m'] == 'head_d'][0]; n = 512; P = np.full((n, n, 3), np.nan); skin = np.median(rgb('Hands_Base_Color')[:200, :100].reshape(-1, 3), 0)
+    f = head['f']; w = rng.dirichlet([1, 1, 1], (len(f), 6000)); u = np.einsum('fsk,fkj->fsj', w, head['u0'][f]).reshape(-1, 2); x = np.einsum('fsk,fkj->fsj', w, head['vp'][f]).reshape(-1, 3); P[(u[:, 1] * n).astype(int) % n, (u[:, 0] * n).astype(int) % n] = x
+    bad = np.isnan(P[..., 0]); i = ndimage.distance_transform_edt(bad, return_distances=False, return_indices=True); P = P[tuple(i)]
+    z = np.interp(P[..., 2], [148.5, 150.2, 153.7, 156.2, 161, 163.4, 168], [131, 133.3, 136.7, 139.7, 142.5, 145.6, 151]); y = (P[..., 1] - np.interp(P[..., 2], [150, 154, 161, 168], [-3.9, -4.4, -4.6, -4.4])) / 1.13
+    at = ((153 - z) * 10).astype(int).clip(0, 229), ((y + 10) * 10).astype(int).clip(0, 199); ok = (P[..., 0] > -4) & (P[..., 2] > 150) & (P[..., 2] < 168.5)
+    out = np.tile(skin, (n, n, 1)); k = (lips[at] * ok * .55)[..., None]; out = out * (1 - k) + C_([92., 45, 40]) * k; k = (white[at] * ok)[..., None]; out = out * (1 - k) + C_([226., 212, 200]) * k
+    Image.fromarray(out.clip(0, 255).astype('u1')).save(OUT + 'ahsoka_head_d.png')
+
+
+if __name__ == '__main__':
+    if not sys.argv[1:] or 'ahsoka' in sys.argv:
+        ahsoka_pictures()
+    for key in sys.argv[1:] or HERO:
+        make(key)

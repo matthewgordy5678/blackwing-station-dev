@@ -260,7 +260,8 @@ def install(E, folder, confirm, log=print):
             done.append(f)
             _put(_at(os.path.join(folder, 'mods'), f['path']), _at(E.mods, f['path']))
         s, g = _at(E.mods, SCRIPT), _at(E.mods, GSCC)
-        if os.path.isfile(g) and os.path.isfile(s):               # Kronos compiles again when the script is newer than its compiled file
+        ours = any(f['path'] == GSCC for f in h['files'])         # only then does the compiled file belong to the script that stands there
+        if ours and os.path.isfile(g) and os.path.isfile(s):      # Kronos compiles again when the script is newer than its compiled file
             t = max(os.path.getmtime(s), os.path.getmtime(g)) + 2
             os.utime(g, (t, t))
         for f in todo:

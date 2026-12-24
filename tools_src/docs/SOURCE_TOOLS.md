@@ -27,7 +27,7 @@ So in BO7, an imported map is still collision walls on a host map plus BO7 look-
 | 5 | **Cordycep** | [Scobalula/Cordycep](https://github.com/Scobalula/Cordycep/releases) | 2.4.1.0 (2024-07-23) on GitHub | GPL-3.0 | MW2019 and later (Ricochet titles) | Loads fast files through a **modified game exe** so Saluki / C2M can read them | none itself | n/a. **Not run** (modified game exe) |
 | 6 | **Husky** | [Scobalula/Husky](https://github.com/Scobalula/Husky/releases) | 0.8.0.0 (2022-06-05) | GPL-3.0 | CoD BSP maps up to BO3 / IW | Map geometry + static model placements | `.obj` (Z up) + Radiant `.map` | **Yes** (`cod_radiant`). **Reads a running game; 0.8 does not support the current BO3 exe** |
 | 7 | **Greyhound** | [Scobalula/Greyhound](https://github.com/Scobalula/Greyhound/releases) | 1.46.3.2 (2024-04-04) | GPL-3.0 | CoD (older titles: memory; newer: CASC + Cordycep) | Models, anims, images, sounds. No maps | Cast, SEModel, OBJ, xmodel_export, ... | Its models: **yes**. Superseded by Saluki and GrayWolf |
-| 8 | **atlas** | [kypwny/atlas](https://github.com/kypwny/atlas/releases) | v0.3.1 (2026-11-26) | GPL-3.0 | CoD4, MW2, MW3, Black Ops II, CoD Online (not BO3+) | Models, maps (Cast), zone unpack / rebuild for those games | Cast, glTF, OBJ, SEModel | Its Cast / glTF / OBJ: **yes** |
+| 8 | **atlas** | [kypwny/atlas](https://github.com/kypwny/atlas/releases) | **v0.6.0 (2026-12-04)**, installed at `C:\Tools\atlas` (was v0.3.1 in this table until 12-12) | GPL-3.0 | CoD4, MW2, MW3, Black Ops II, **Call of Duty Online** (not BO3+) | Models, maps (Cast), zone unpack / rebuild for those games, **and now: write edited CoD Online maps back to the zone, read CoD Online zones/assets/sounds from `ff_*.ifs` (IIPS), GUI theme engine + INI settings** | Cast, glTF, OBJ, SEModel | Its Cast / glTF / OBJ: **yes** |
 | 9 | **UE Viewer (UModel)** | [gildor.org](https://www.gildor.org/en/projects/umodel), [gildor2/UEViewer](https://github.com/gildor2/UEViewer) | Windows build 2023-07-07 | MIT | Unreal Engine 1 to 4 (300+ games) | Single meshes, anims, textures. **No level placements** | `.psk` / `.pskx`, glTF, md5mesh; TGA / DDS / PNG | **Yes** (`umodel`): one building at a time |
 | 10 | **Frosty Toolsuite** | [CadeEvs/FrostyToolsuite](https://github.com/CadeEvs/FrostyToolsuite/releases) | 1.0.6.3 (2023-09-29); fork wavebend Alpha5v4 (2025-01-30) | CC BY-NC-ND 4.0 | Frostbite: **Battlefront II 2017**, Battlefield, ... (Kyber uses BF2 2017 data) | Meshes, textures. **No level placement export** | FBX (meshes), PNG / DDS | **Yes**, through Blender (`frosty`), one piece at a time |
 | 11 | **AssetRipper** | [AssetRipper/AssetRipper](https://github.com/AssetRipper/AssetRipper/releases) | 2.0.0 (2026-08-24) | GPL-3.0 | Unity games | Whole scenes and models ("Primary content"), full Unity projects | `.glb`, Unity project | **Yes** (`unity`) |
@@ -133,6 +133,36 @@ Unmunge the level, then pick its folder (the one holding `world\*.wld`). This ru
 - `.obj` / `.glb` / `.gltf` are read directly.
 - `.fbx`, `.usd(a/c/z)`, `.abc`, `.ply`, `.stl` and `.dae` go through Blender.
 - `.uemodel`, `.cast` and `.psk` also go through Blender when that add-on is installed (`E:\tools_dl\`). We read `.cast` and `.psk` natively anyway.
+
+## Multiplayer and Ghosts maps as Zombies maps (2026-12-22)
+
+In **From game tool...**, tick **Turn a Multiplayer / Extinction map into a Zombies map**. `mp_combine` becomes `zm_combine`, `mp_alien_town` becomes `zm_town`.
+
+- Taken out: flags, bomb sites, team spawns, killstreak and match logic, and the clips and triggers that belong to them. Kept: geometry, collision, lights, models.
+- Added: a start zone and locked zones, buyable doors, barricades, spawners in every zone, wall weapons, Mystery Box, perks, Pack-a-Punch, power, and the walk points. All of it is in `entities.json` of the hand-over folder.
+- `tour_report.md` says PASS or FAIL for every check. It is an offline walk test, not a test in BO7. After a FAIL the Map Maker asks before it goes on.
+
+**Ghosts (IW6).** Two kinds of export folder are read: GrayWolf (`maps`, `models`, `anims`, `images`), or Husky for the map with Greyhound for the models, pictures, animations and sounds. Pick that folder in the window, or run:
+
+```
+py -3.12 tools\import_sources.py ghosts <folder>                          lists what is in it
+py -3.12 tools\import_sources.py ghosts <folder> --out <new folder>       makes every map in it
+        [--map mp_alien_town] [--extinction preserve|zombies] [--zones N] [--no-assets]
+```
+
+- `preserve` (the default) keeps the places of hives, drill, Cryptid spawns, barriers and checkpoints in `entities.json` as rows that do nothing (`extinction_<kind>`). `zombies` leaves them out. The Cryptid, drill and hive models stay in both.
+- Husky writes no entity list. Put it as `<map>_map_ents.txt` into `<folder>\entities`. Without one the tool still works, but it has to guess the play area.
+- GrayWolf writes the entity list itself. The tool takes `<map>.glb` with `<map>.materials.json`, `<map>_collision.json` and `<map>.map_ents` beside it. The map is in inches, the models are in cm; both are handled.
+- The play area of an open map comes from the AI path points (200 or more) and the invisible player walls. Parts that no zombie can walk to are closed off with an invisible wall, and the log says how many.
+- Moving parts (`brushmodel_<n>`) stand at the place of their entity. The living tissue round the hives stays in `preserve`, its burnt rest in `zombies`; both are drawn but not solid, because no script takes them away.
+- The tour row "converter's own walk reaches everything" uses only the converter's code on the finished file. If it fails, the map is not usable, whatever the other rows say.
+- Leaves and grass on models are drawn but not solid. A road or rock with `light_` or `vista` in its name counts as floor.
+- `assets\rig-results.json` lists every model with its weapon bone, idle, voice and missing pictures.
+- A full export with several hundred models takes about an hour. The maps are made first. `--no-assets` makes only the maps (minutes).
+- Steep stairs and ledges that Cryptids and players climbed but zombies can not walk get ramps (raised steps of at most 17), only where that joins places that were used in the old mode. Doors and gates of the old mode that cut the map in pieces are taken out.
+- "The whole map is used" counts how many places of the old mode (players, enemies, AI paths) are in the new play area; under 50 % is a FAIL.
+- Parts of the map that had a way only for the old mode (ladder, lift, jump) get new stairs or catwalks through free air (`mp_joins.py`), but only parts where players had something to do. "places players used" counts loot, lockers, bombs, hives and traps; under 80 % is a FAIL.
+- State 2026-12-23 (GrayWolf 0.17.0, zombies way, offline walk test, all PASS; places players used / all old places): Point of Contact 148 of 148 / 77 %, Awakening 406 of 418 / 89 %, Exodus 164 of 164 / 67 %, Mayday 168 of 179 / 62 %, Nightfall 290 of 315 / 70 %. Husky and Greyhound folders were only tested with self-made files. Nothing was played in BO7.
 
 ## Formats `import_sources.py` reads without other software
 

@@ -1,0 +1,2077 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "blackwing_weapon_manifest 1.0",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "type": "string"
+  },
+  "version": {
+   "type": "string"
+  },
+  "kind": {
+   "type": "string"
+  },
+  "name": {
+   "type": "string"
+  },
+  "display": {
+   "type": "string"
+  },
+  "source": {
+   "type": "object",
+   "properties": {
+    "adapter": {
+     "type": "string"
+    },
+    "game": {
+     "type": "string"
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "role": {
+        "type": "string"
+       },
+       "path": {
+        "type": "string"
+       },
+       "sha256": {
+        "type": "string"
+       },
+       "format": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "role",
+       "path",
+       "sha256",
+       "format"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "licence": {
+     "type": "string"
+    },
+    "turned": {
+     "type": "string"
+    },
+    "scale": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "adapter",
+    "game",
+    "files",
+    "licence",
+    "turned",
+    "scale"
+   ],
+   "additionalProperties": false
+  },
+  "units": {
+   "type": "object",
+   "properties": {
+    "length": {
+     "type": "string"
+    },
+    "up": {
+     "type": "string"
+    },
+    "forward": {
+     "type": "string"
+    },
+    "cast_length": {
+     "type": "string"
+    },
+    "clip_length": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "length",
+    "up",
+    "forward",
+    "cast_length",
+    "clip_length"
+   ],
+   "additionalProperties": false
+  },
+  "archetype": {
+   "type": "string"
+  },
+  "models": {
+   "type": "object",
+   "properties": {
+    "viewmodel": {
+     "type": "object",
+     "properties": {
+      "present": {
+       "type": "boolean"
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "cast": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "gltf": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "sha256": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "meshes": {
+       "type": "integer"
+      },
+      "vertices": {
+       "type": "integer"
+      },
+      "triangles": {
+       "type": "integer"
+      },
+      "materials": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "bounds": {
+       "type": "object",
+       "properties": {
+        "mins": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "maxs": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        }
+       },
+       "required": [
+        "mins",
+        "maxs"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "present",
+      "source",
+      "cast",
+      "gltf",
+      "sha256",
+      "bones",
+      "meshes",
+      "vertices",
+      "triangles",
+      "materials",
+      "bounds"
+     ],
+     "additionalProperties": false
+    },
+    "worldmodel": {
+     "type": "object",
+     "properties": {
+      "present": {
+       "type": "boolean"
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "cast": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "gltf": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "sha256": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "meshes": {
+       "type": "integer"
+      },
+      "vertices": {
+       "type": "integer"
+      },
+      "triangles": {
+       "type": "integer"
+      },
+      "materials": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "bounds": {
+       "type": "object",
+       "properties": {
+        "mins": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "maxs": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        }
+       },
+       "required": [
+        "mins",
+        "maxs"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "present",
+      "source",
+      "cast",
+      "gltf",
+      "sha256",
+      "bones",
+      "meshes",
+      "vertices",
+      "triangles",
+      "materials",
+      "bounds"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "viewmodel",
+    "worldmodel"
+   ],
+   "additionalProperties": false
+  },
+  "bone_map": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "method": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "model",
+     "source",
+     "target",
+     "method"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "sockets": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "bo7_name": {
+      "type": "string"
+     },
+     "parent": {
+      "type": "string"
+     },
+     "position": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "method": {
+      "type": "string"
+     },
+     "review": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "model",
+     "name",
+     "bo7_name",
+     "parent",
+     "position",
+     "method",
+     "review"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "animations": {
+   "type": "object",
+   "properties": {
+    "idle": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "path": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "format": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source_fps": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fps": {
+       "type": "integer"
+      },
+      "frames": {
+       "type": "integer"
+      },
+      "seconds": {
+       "type": "number"
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "notes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "frame": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "frame",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "bo7": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string"
+        },
+        "donor": {
+         "type": "string"
+        },
+        "clip": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode",
+        "donor",
+        "clip",
+        "why"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "method",
+      "path",
+      "format",
+      "source",
+      "source_fps",
+      "fps",
+      "frames",
+      "seconds",
+      "bones",
+      "notes",
+      "bo7"
+     ],
+     "additionalProperties": false
+    },
+    "fire": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "path": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "format": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source_fps": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fps": {
+       "type": "integer"
+      },
+      "frames": {
+       "type": "integer"
+      },
+      "seconds": {
+       "type": "number"
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "notes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "frame": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "frame",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "bo7": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string"
+        },
+        "donor": {
+         "type": "string"
+        },
+        "clip": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode",
+        "donor",
+        "clip",
+        "why"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "method",
+      "path",
+      "format",
+      "source",
+      "source_fps",
+      "fps",
+      "frames",
+      "seconds",
+      "bones",
+      "notes",
+      "bo7"
+     ],
+     "additionalProperties": false
+    },
+    "reload": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "path": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "format": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source_fps": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fps": {
+       "type": "integer"
+      },
+      "frames": {
+       "type": "integer"
+      },
+      "seconds": {
+       "type": "number"
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "notes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "frame": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "frame",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "bo7": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string"
+        },
+        "donor": {
+         "type": "string"
+        },
+        "clip": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode",
+        "donor",
+        "clip",
+        "why"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "method",
+      "path",
+      "format",
+      "source",
+      "source_fps",
+      "fps",
+      "frames",
+      "seconds",
+      "bones",
+      "notes",
+      "bo7"
+     ],
+     "additionalProperties": false
+    },
+    "reload_empty": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "path": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "format": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source_fps": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fps": {
+       "type": "integer"
+      },
+      "frames": {
+       "type": "integer"
+      },
+      "seconds": {
+       "type": "number"
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "notes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "frame": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "frame",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "bo7": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string"
+        },
+        "donor": {
+         "type": "string"
+        },
+        "clip": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode",
+        "donor",
+        "clip",
+        "why"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "method",
+      "path",
+      "format",
+      "source",
+      "source_fps",
+      "fps",
+      "frames",
+      "seconds",
+      "bones",
+      "notes",
+      "bo7"
+     ],
+     "additionalProperties": false
+    },
+    "sprint": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "path": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "format": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source_fps": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fps": {
+       "type": "integer"
+      },
+      "frames": {
+       "type": "integer"
+      },
+      "seconds": {
+       "type": "number"
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "notes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "frame": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "frame",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "bo7": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string"
+        },
+        "donor": {
+         "type": "string"
+        },
+        "clip": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode",
+        "donor",
+        "clip",
+        "why"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "method",
+      "path",
+      "format",
+      "source",
+      "source_fps",
+      "fps",
+      "frames",
+      "seconds",
+      "bones",
+      "notes",
+      "bo7"
+     ],
+     "additionalProperties": false
+    },
+    "raise": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "path": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "format": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source_fps": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fps": {
+       "type": "integer"
+      },
+      "frames": {
+       "type": "integer"
+      },
+      "seconds": {
+       "type": "number"
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "notes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "frame": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "frame",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "bo7": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string"
+        },
+        "donor": {
+         "type": "string"
+        },
+        "clip": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode",
+        "donor",
+        "clip",
+        "why"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "method",
+      "path",
+      "format",
+      "source",
+      "source_fps",
+      "fps",
+      "frames",
+      "seconds",
+      "bones",
+      "notes",
+      "bo7"
+     ],
+     "additionalProperties": false
+    },
+    "drop": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "path": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "format": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source_fps": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fps": {
+       "type": "integer"
+      },
+      "frames": {
+       "type": "integer"
+      },
+      "seconds": {
+       "type": "number"
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "notes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "frame": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "frame",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "bo7": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string"
+        },
+        "donor": {
+         "type": "string"
+        },
+        "clip": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode",
+        "donor",
+        "clip",
+        "why"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "method",
+      "path",
+      "format",
+      "source",
+      "source_fps",
+      "fps",
+      "frames",
+      "seconds",
+      "bones",
+      "notes",
+      "bo7"
+     ],
+     "additionalProperties": false
+    },
+    "ads_in": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "path": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "format": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source_fps": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fps": {
+       "type": "integer"
+      },
+      "frames": {
+       "type": "integer"
+      },
+      "seconds": {
+       "type": "number"
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "notes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "frame": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "frame",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "bo7": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string"
+        },
+        "donor": {
+         "type": "string"
+        },
+        "clip": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode",
+        "donor",
+        "clip",
+        "why"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "method",
+      "path",
+      "format",
+      "source",
+      "source_fps",
+      "fps",
+      "frames",
+      "seconds",
+      "bones",
+      "notes",
+      "bo7"
+     ],
+     "additionalProperties": false
+    },
+    "ads_out": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "path": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "format": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source_fps": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fps": {
+       "type": "integer"
+      },
+      "frames": {
+       "type": "integer"
+      },
+      "seconds": {
+       "type": "number"
+      },
+      "bones": {
+       "type": "integer"
+      },
+      "notes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "frame": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "frame",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "bo7": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string"
+        },
+        "donor": {
+         "type": "string"
+        },
+        "clip": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "why": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode",
+        "donor",
+        "clip",
+        "why"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "method",
+      "path",
+      "format",
+      "source",
+      "source_fps",
+      "fps",
+      "frames",
+      "seconds",
+      "bones",
+      "notes",
+      "bo7"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "idle",
+    "fire",
+    "reload",
+    "reload_empty",
+    "sprint",
+    "raise",
+    "drop",
+    "ads_in",
+    "ads_out"
+   ],
+   "additionalProperties": false
+  },
+  "audio": {
+   "type": "object",
+   "properties": {
+    "fire": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "files": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "sha256": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "sha256"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "source_alias": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bank": {
+       "type": "string"
+      },
+      "bo7_names": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "method",
+      "files",
+      "source_alias",
+      "bank",
+      "bo7_names"
+     ],
+     "additionalProperties": false
+    },
+    "fire_last": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "files": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "sha256": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "sha256"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "source_alias": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bank": {
+       "type": "string"
+      },
+      "bo7_names": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "method",
+      "files",
+      "source_alias",
+      "bank",
+      "bo7_names"
+     ],
+     "additionalProperties": false
+    },
+    "reload": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "files": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "sha256": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "sha256"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "source_alias": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bank": {
+       "type": "string"
+      },
+      "bo7_names": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "method",
+      "files",
+      "source_alias",
+      "bank",
+      "bo7_names"
+     ],
+     "additionalProperties": false
+    },
+    "reload_empty": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "files": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "sha256": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "sha256"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "source_alias": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bank": {
+       "type": "string"
+      },
+      "bo7_names": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "method",
+      "files",
+      "source_alias",
+      "bank",
+      "bo7_names"
+     ],
+     "additionalProperties": false
+    },
+    "equip": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "files": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "sha256": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "sha256"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "source_alias": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bank": {
+       "type": "string"
+      },
+      "bo7_names": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "method",
+      "files",
+      "source_alias",
+      "bank",
+      "bo7_names"
+     ],
+     "additionalProperties": false
+    },
+    "putaway": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "files": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "sha256": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "sha256"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "source_alias": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bank": {
+       "type": "string"
+      },
+      "bo7_names": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "method",
+      "files",
+      "source_alias",
+      "bank",
+      "bo7_names"
+     ],
+     "additionalProperties": false
+    },
+    "dry_fire": {
+     "type": "object",
+     "properties": {
+      "method": {
+       "type": "string"
+      },
+      "files": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "sha256": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "sha256"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "source_alias": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "bank": {
+       "type": "string"
+      },
+      "bo7_names": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "method",
+      "files",
+      "source_alias",
+      "bank",
+      "bo7_names"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "fire",
+    "fire_last",
+    "reload",
+    "reload_empty",
+    "equip",
+    "putaway",
+    "dry_fire"
+   ],
+   "additionalProperties": false
+  },
+  "stats": {
+   "type": "object",
+   "properties": {
+    "clip": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "origin": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "value",
+      "origin"
+     ],
+     "additionalProperties": false
+    },
+    "reserve": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "origin": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "value",
+      "origin"
+     ],
+     "additionalProperties": false
+    },
+    "rpm": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "origin": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "value",
+      "origin"
+     ],
+     "additionalProperties": false
+    },
+    "reload_s": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "origin": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "value",
+      "origin"
+     ],
+     "additionalProperties": false
+    },
+    "damage": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "origin": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "value",
+      "origin"
+     ],
+     "additionalProperties": false
+    },
+    "pellets": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "origin": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "value",
+      "origin"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "clip",
+    "reserve",
+    "rpm",
+    "reload_s",
+    "damage",
+    "pellets"
+   ],
+   "additionalProperties": false
+  },
+  "textures": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "surface": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "slots": {
+      "type": "object",
+      "properties": {
+       "albedo": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "format": {
+          "type": "string"
+         },
+         "mips": {
+          "type": "integer"
+         },
+         "width": {
+          "type": "integer"
+         },
+         "height": {
+          "type": "integer"
+         },
+         "sha256": {
+          "type": "string"
+         },
+         "origin": {
+          "type": "string"
+         },
+         "input": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "format",
+         "mips",
+         "width",
+         "height",
+         "sha256",
+         "origin",
+         "input"
+        ],
+        "additionalProperties": false
+       },
+       "normal": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "format": {
+          "type": "string"
+         },
+         "mips": {
+          "type": "integer"
+         },
+         "width": {
+          "type": "integer"
+         },
+         "height": {
+          "type": "integer"
+         },
+         "sha256": {
+          "type": "string"
+         },
+         "origin": {
+          "type": "string"
+         },
+         "input": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "format",
+         "mips",
+         "width",
+         "height",
+         "sha256",
+         "origin",
+         "input"
+        ],
+        "additionalProperties": false
+       },
+       "roughness": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "format": {
+          "type": "string"
+         },
+         "mips": {
+          "type": "integer"
+         },
+         "width": {
+          "type": "integer"
+         },
+         "height": {
+          "type": "integer"
+         },
+         "sha256": {
+          "type": "string"
+         },
+         "origin": {
+          "type": "string"
+         },
+         "input": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "format",
+         "mips",
+         "width",
+         "height",
+         "sha256",
+         "origin",
+         "input"
+        ],
+        "additionalProperties": false
+       },
+       "occlusion": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "format": {
+          "type": "string"
+         },
+         "mips": {
+          "type": "integer"
+         },
+         "width": {
+          "type": "integer"
+         },
+         "height": {
+          "type": "integer"
+         },
+         "sha256": {
+          "type": "string"
+         },
+         "origin": {
+          "type": "string"
+         },
+         "input": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "format",
+         "mips",
+         "width",
+         "height",
+         "sha256",
+         "origin",
+         "input"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "albedo",
+       "normal",
+       "roughness",
+       "occlusion"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "name",
+     "source",
+     "surface",
+     "state",
+     "slots"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "budgets": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "item": {
+      "type": "string"
+     },
+     "value": {
+      "type": "number"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "item",
+     "value",
+     "limit",
+     "ok"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "flags": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "where": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "level": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "where",
+     "text",
+     "level"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "handoff": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "offline_only": {
+   "type": "boolean"
+  },
+  "live_verified": {
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "schema",
+  "version",
+  "kind",
+  "name",
+  "display",
+  "source",
+  "units",
+  "archetype",
+  "models",
+  "bone_map",
+  "sockets",
+  "animations",
+  "audio",
+  "stats",
+  "textures",
+  "budgets",
+  "flags",
+  "handoff",
+  "offline_only",
+  "live_verified"
+ ],
+ "additionalProperties": false
+}

@@ -1,0 +1,391 @@
+"""Prepares what body_fix_swtor.py loads, from the owner's saved original SWTOR files (D:/zm_outbreak_downloads/swtor/gltf, only read):
+   py -3.12 -B -X utf8 body_make_swtor.py [pictures] [creatures] [frames] [hoods]     -> F:/bw_p0_run/all_ops_1222/bodies_src/swtor
+  pictures   eyes with the game's own light layer, skin under open gloves and shirts, see-through maps of bracelets   (pictures/*.png)
+  creatures  droids and furry bodies fitted again with joints measured on the mesh itself                             (creature_<name>.npz)
+  frames     how the BO3 project moved each bone of the original game body (needed to put hair and capes back)         (frames.npz)
+  hoods      the triangles of the raised hood or of the lying hood: the BO3 bodies wear both at the same time         (hoods.npz)"""
+import json, os, re, sys
+import numpy as np
+from PIL import Image
+import body_tools as T
+O = T.O
+G, OUT = 'D:/zm_outbreak_downloads/swtor/gltf/', 'F:/bw_p0_run/all_ops_1222/bodies_src/swtor/'
+HERO = 'zm_outbreak_hero_'
+
+
+def recipe(name):
+    return json.load(open(G + name + '/recipe.json'))
+
+
+def dds(name, r, kind, size=None, mode='RGBA'):
+    im = Image.open(G + name + '/dds/' + r['maps'][kind]).convert('RGBA')
+    im = im.resize(size, Image.LANCZOS) if size and im.size != size else im
+    return np.asarray(im, float)
+
+
+# ------------------------------------------------------------------------------------------------ pictures
+def eye(name, r):
+    """the colour picture of the eyes is nearly black; the game takes the light of the eye white from the second picture's alpha"""
+    d = dds(name, r, 'DiffuseMap')[..., :3]; S = (d.shape[1], d.shape[0])
+    a, k = dds(name, r, 'PaletteMap', S)[..., 3:], dds(name, r, 'PaletteMaskMap', S)[..., :1] / 255
+    if k.max() < .5 or a.min() > 200:
+        return None                                                            # eyes without the second picture are painted right already
+    out = (a * [1, .96, .92] + (d - (d @ [.299, .587, .114])[..., None]) * .9) * (1 - k) + d * 1.45 * k
+    return Image.fromarray(np.clip(out, 0, 255).astype('u1'))
+
+
+def skin_tone(name):
+    """average colour of the lit skin on the finished head picture"""
+    r = next(r for r in recipe(name) if r['name'].startswith('head_'))
+    a = np.asarray(Image.open(G + name + '/' + r['png']).convert('RGB').resize((128, 128)), float).reshape(-1, 3)
+    if 'PaletteMaskMap' in r['maps']:
+        m = dds(name, r, 'PaletteMaskMap', (128, 128))[..., 0].reshape(-1)
+        a = a[m > 128] if (m > 128).sum() > 500 else a
+    return np.median(a, 0)
+
+
+def toned(pic, rgb):
+    """a skin picture in the colour rgb, with its own light and dark"""
+    lum = pic @ [.299, .587, .114]
+    return np.clip(np.array(rgb) * np.clip(lum / np.median(lum), .3, 1.6)[..., None], 0, 255)
+
+
+NAKED = {'hand': 'swtor_darmas/dds/hand_naked_caucasian_young_a01c01_bmn_d.dds', 'chest': 'swtor_nomen/dds/chest_naked_caucasian_young_a01c01_bmn_d.dds',
+         'chest_f': 'swtor_holiday/dds/chest_naked_caucasian_young_a01c01_bfa_d.dds'}
+
+
+def skin_under(name, r, kind, black=False):
+    """open gloves and shirts: where the mask's alpha is empty the game shows the bare body's picture; the BO3 body showed black there"""
+    if kind == 'all':                                                          # hands painted in another tone than the head
+        return Image.fromarray(toned(dds(name, r, 'DiffuseMap')[..., :3], skin_tone(name)).astype('u1'))
+    d = np.asarray(Image.open(G + name + '/' + r['png']).convert('RGB'), float); S = (d.shape[1], d.shape[0])
+    k = (d.max(2) >= 6).astype(float) if black else dds(name, r, 'PaletteMaskMap', S)[..., 3] / 255
+    if black:                                                                  # the glove itself also has dark points: only big empty areas are skin
+        k = np.asarray(Image.fromarray((k * 255).astype('u1')).filter(__import__('PIL.ImageFilter', fromlist=['x']).MedianFilter(5)), float) / 255
+    skin = toned(np.asarray(Image.open(G + NAKED[kind]).convert('RGB').resize(S, Image.LANCZOS), float), skin_tone(name))
+    return Image.fromarray((d * k[..., None] + skin * (1 - k[..., None])).astype('u1'))
+
+
+def solid(name, r):
+    """bracelets (and fur) with a see-through picture: the empty part is pure black there. White = there is something. None = nothing is empty"""
+    from PIL import ImageFilter as F
+    d = np.asarray(Image.open(G + name + '/dds/' + r['maps']['DiffuseMap']).convert('RGBA')); a = d[..., 3]; full = d[..., :3].max(2) >= 9
+    if ((a > 30) & (a < 225)).mean() < .03 and .05 < (a > 128).mean() < .9:
+        full |= a > 128                                                        # this one has a real see-through layer
+    im = Image.fromarray((full * 255).astype('u1')).filter(F.MaxFilter(5)).filter(F.MinFilter(5)) # dark seams inside stay
+    return im if (np.asarray(im) == 0).mean() > (.05 if name == 'swtor_bowdaar' else .25) else None
+
+
+HOLES = {('swtor_ashara', 'chest_2')}                                           # her shoulder pads: the round plates are see-through in the game, black in the BO3 body
+UNDER = {('swtor_nomen', 'hand_5'): 'hand', ('swtor_yonlach', 'hand_5'): 'hand', ('swtor_tenebrae', 'hand_5'): 'hand', ('swtor_tenebrae', 'chest_2'): 'chest',
+         ('swtor_vowrawn', 'hand_6'): 'hand', ('swtor_satele', 'hand_3'): 'all'}
+
+
+def pictures():
+    os.makedirs(OUT + 'pictures', exist_ok=True); os.makedirs(OUT + 'solid', exist_ok=True); done = {}
+    for name in sorted(os.listdir(G)):
+        if not name.startswith('swtor_') or not os.path.isfile(G + name + '/recipe.json'):
+            continue
+        for r in recipe(name):
+            im = None
+            if r['kind'] == 'eye' and len(r['maps']) == 3 and name != 'swtor_bowdaar':
+                im = eye(name, r)
+            elif (name, r['name']) in UNDER:
+                im = skin_under(name, r, UNDER[name, r['name']], name == 'swtor_vowrawn')
+            if r['alpha'] == 'Test' and r['name'].startswith(('bracer', 'wookiee')) and r['maps'].get('DiffuseMap') and (a := solid(name, r)):
+                a.save(OUT + 'solid/%s_%s.png' % (name, r['name'])); print('see-through', name, r['name'])
+            if (name, r['name']) in HOLES:
+                Image.fromarray(dds(name, r, 'DiffuseMap')[..., 3].astype('u1')).save(OUT + 'solid/%s_%s.png' % (name, r['name'])); print('holes', name, r['name'])
+            if im:
+                im.save(OUT + 'pictures/%s_%s.png' % (name, r['name'])); done[HERO + name + '_' + r['name']] = 'colour'
+    json.dump(done, open(OUT + 'pictures.json', 'w'), indent=1); print(len(done), 'pictures')
+
+
+# ------------------------------------------------------------------------------------------------ the original glTF
+def gltf(name):
+    """-> [(bone name, place)], meshes; cm, x forward, y left, z up"""
+    j = json.load(open(G + name + '/' + name + '.gltf')); b = open(G + name + '/' + j['buffers'][0]['uri'], 'rb').read()
+
+    def acc(i):
+        a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; t = {5126: '<f4', 5123: '<u2', 5125: '<u4'}[a['componentType']]; k = {'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'SCALAR': 1}[a['type']]
+        return np.frombuffer(b, t, a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k)
+    N, pos = j['nodes'], {}
+
+    def walk(i, p):
+        pos[i] = p + np.array(N[i].get('translation', (0, 0, 0)), float)
+        for c in N[i].get('children', ()):
+            walk(c, pos[i])
+    for r in j['scenes'][0]['nodes']:
+        walk(r, np.zeros(3))
+    X = lambda v: np.asarray(v, float)[..., [2, 0, 1]]
+    ms = []
+    for p in j['meshes'][0]['primitives']:
+        a = p['attributes']
+        ms.append(dict(vp=X(acc(a['POSITION'])) * 100, vn=X(acc(a['NORMAL'])), u0=acc(a['TEXCOORD_0']).copy(), f=acc(p['indices']).reshape(-1, 3).astype(np.int64),
+                       wb=acc(a['JOINTS_0']).astype(int), wv=acc(a['WEIGHTS_0']).astype(float), m=j['materials'][p['material']]['name']))
+    return [(N[i]['name'], X(pos[i]) * 100) for i in j['skins'][0]['joints']], ms
+
+
+# ------------------------------------------------------------------------------------------------ droids and furry bodies again
+def limb(bone):
+    """original bone -> limb of ours"""
+    s = '_le' if bone.startswith('Left') else '_ri' if bone.startswith('Right') else ''
+    b = bone.replace('Left', '').replace('Right', '')
+    if not s:
+        return {'LowerBack': 'j_spinelower', 'Chest': 'j_spineupper', 'Chest1': 'j_spine4', 'Chest2': 'j_spine4', 'Neck': 'j_neck', 'Neck1': 'j_neck', 'Head': 'j_head'}.get(b, 'j_mainroot')
+    for start, to in (('Collar', 'j_clavicle'), ('Shoulder', 'j_shoulder'), ('Elbow', 'j_elbow'), ('Ulna', 'j_elbow'), ('Wrist', 'j_wrist'), ('HipTwist', 'j_hip'), ('Hip', 'j_hip'),
+                      ('Knee', 'j_knee'), ('Ankle', 'j_ankle'), ('Toe', 'j_ball')):
+        if b.startswith(start):
+            return to + s
+    return {'IndexFinger': 'j_index', 'MiddleFinger': 'j_mid', 'RingFinger': 'j_ring', 'PinkFinger': 'j_pinky', 'ThumbFinger': 'j_thumb'}[b] + s + '_1'
+
+
+def touch(a, b, share=.12):
+    """where two parts meet: the middle of the points of each that lie nearest to the other"""
+    from scipy.spatial import cKDTree
+    da, db = cKDTree(b).query(a)[0], cKDTree(a).query(b)[0]
+    n = lambda d: np.argsort(d)[:max(4, int(len(d) * share))]
+    return (a[n(da)].mean(0) + b[n(db)].mean(0)) / 2
+
+
+CREATURES = ('swtor_hk47', 'swtor_hk51', 'swtor_hk55', 'swtor_z0_0m', 'swtor_scorpio', 'swtor_bowdaar', 'swtor_broonmark', 'swtor_khem', 'swtor_m14x', 'swtor_t7', 'swtor_treek', 'swtor_blizz')
+UPRIGHT = {'swtor_treek': 1.5, 'swtor_blizz': 2.}                               # small round bodies under thick cloth: the middle of the body, front to back (cm)
+
+
+def mirrored(P, W, bones):
+    """his left shoulder hangs on other bones than his right one, although the shape is the same, and tore open: it takes the right one's weights; implants go with the skin they sit in"""
+    from scipy.spatial import cKDTree
+    no = {b[0]: i for i, b in enumerate(bones)}; swap = np.array([no.get(re.sub('_(le|ri)(?=_|$)', lambda x: {'le': '_ri', 'ri': '_le'}[x[1]], n), i) for n, i in no.items()]); tree = cKDTree(P)
+    left = np.flatnonzero((P[:, 1] > 5) & (P[:, 2] > 150) & (W[:, [no['j_elbow_le'], no['j_wrist_le'], no['j_head']]].sum(1) < .02)); d, k = tree.query(P[left] * (1, -1, 1)); same = d < .1; out = W.copy(); out[left[same]] = W[k[same]][:, swap]
+    d, k = cKDTree(P[left[same]]).query(P[left[~same]], 6); g = 1 / (d + .3); g /= g.sum(1)[:, None]; out[left[~same]] = np.einsum('nk,nkb->nb', g, out[left[same]][k])
+    return out
+
+
+def refit(name, bones):
+    """the BO3 body was bent with joints of another skeleton (a rigid droid shows no bend to measure), so hands and forearms flew away. Here each joint
+    is where the two parts of the mesh meet, the same on both sides; then every limb goes onto the BO3 player's bone, long as that bone"""
+    src, ms = gltf(name); at = {b[0]: b[2] for b in bones}; no = {b[0]: i for i, b in enumerate(bones)}
+    hand = lambda n: 'j_wrist' + n[-5:-2] if n.startswith(('j_index', 'j_mid_', 'j_ring', 'j_pinky', 'j_thumb')) else n
+    names = [limb(b) for b, _p in src]; part, fine = np.array([no[hand(n)] for n in names]), np.array([no.get(n, no[hand(n)]) for n in names]); P = np.concatenate([m['vp'] for m in ms]); W = np.zeros((len(P), len(bones))); o = 0
+    for m in ms:
+        n = len(m['vp'])
+        np.add.at(W, (np.repeat(np.arange(n) + o, 4), part[m['wb']].reshape(-1)), m['wv'].reshape(-1)); o += n
+    if name == 'swtor_khem':
+        W = mirrored(P, W, bones)
+    main, o = np.zeros(len(P), int), 0                                         # the part of every point, fingers apart
+    for m in ms:
+        n = len(m['vp']); main[o:o + n] = fine[m['wb'][np.arange(n), m['wv'].argmax(1)]]; o += n
+    if name == 'swtor_blizz':                                                  # his robe hung partly on the hip, partly on the knees: one soft cloth down to the hem
+        import body_fix_swtor as F
+        o, fs = 0, []
+        for m in ms:
+            fs.append(m['f'] + o); o += len(m['vp'])
+        W = F._spread(np.concatenate(fs), P, W, (P[:, 2] < 52) & ~np.isin(main, [no[x + s] for x in ('j_ankle', 'j_ball') for s in ('_le', '_ri')]) & (W[:, [no[x + s] for x in ('j_shoulder', 'j_elbow', 'j_wrist') for s in ('_le', '_ri')]].sum(1) < .05), 25)
+    pts = lambda *names: P[np.isin(main, [no[x] for x in names])]
+    J = {}
+    for s in ('_le', '_ri'):
+        k = [x + s + '_1' for x in ('j_index', 'j_mid', 'j_ring', 'j_pinky')]
+        body = pts('j_clavicle' + s, 'j_spine4', 'j_spineupper')
+        J['j_shoulder' + s] = touch(pts('j_shoulder' + s), body); J['j_elbow' + s] = touch(pts('j_shoulder' + s), pts('j_elbow' + s))
+        J['j_wrist' + s] = touch(pts('j_elbow' + s), pts('j_wrist' + s)); f = [touch(pts(x), pts('j_wrist' + s)) for x in k if len(pts(x)) > 5]; J['j_mid' + s + '_1'] = np.mean(f, 0)
+        J['j_hip' + s] = touch(pts('j_hip' + s), pts('j_mainroot')); J['j_knee' + s] = touch(pts('j_hip' + s), pts('j_knee' + s)); J['j_ankle' + s] = touch(pts('j_knee' + s), pts('j_ankle' + s))
+        foot = pts('j_ankle' + s, 'j_ball' + s); J['j_ball' + s] = np.array([J['j_ankle' + s][0] + .67 * (foot[:, 0].max() - J['j_ankle' + s][0]), foot[:, 1].mean(), foot[:, 2].min() + 2])
+    for n in [x for x in J if '_le' in x]:                                     # the same on both sides
+        q = n.replace('_le', '_ri'); v = (J[n] + J[q] * (1, -1, 1)) / 2; J[n], J[q] = v, v * (1, -1, 1)
+    for n in J:
+        if name in UPRIGHT and n.startswith(('j_shoulder', 'j_hip', 'j_knee')):
+            J[n][0] = UPRIGHT[name]
+    head = pts('j_head')[:, 2]; hz = head.min() + .27 * (np.percentile(head, 97) - head.min()); g = (at['j_head'][2] - at['j_ankle_le'][2]) / (hz - J['j_ankle_le'][2])
+    # body and head: heights go from hip to hip, shoulder to shoulder, head to head; widths so that the joints meet
+    hip, sh = J['j_hip_le'], J['j_shoulder_le']; hip3, sh3 = (at[a] * .5 + at[a.replace('_le', '_ri')] * (.5, -.5, .5) for a in ('j_hip_le', 'j_shoulder_le'))
+    clip = lambda v: np.clip(v, .85 * g, 1.2 * g)
+    ky = clip(hip3[1] / hip[1]), clip(sh3[1] / sh[1]); mid = pts('j_neck', 'j_head'); hx = UPRIGHT.get(name, np.median(mid[mid[:, 2] < hz][:, 0]))
+
+    def body(p):
+        z = p[:, 2]; low, top = z < hip[2], z > hz; y = np.interp(z, [hip[2], sh[2], hz], [ky[0], ky[1], g])
+        q = np.column_stack([g * (p[:, 0] - np.interp(z, [hip[2], sh[2], hz], [hip[0], sh[0], hx])) + np.interp(z, [hip[2], sh[2], hz], [hip3[0], sh3[0], at['j_head'][0]]), p[:, 1] * y,
+                             np.interp(z, [hip[2], sh[2], hz], [hip3[2], sh3[2], at['j_head'][2]])])
+        q[low, 2], q[top, 2] = hip3[2] + g * (z[low] - hip[2]), at['j_head'][2] + g * (z[top] - hz)
+        return q
+    N = np.concatenate([m['vn'] for m in ms]); V, VN = np.zeros_like(P), np.zeros_like(P)
+    for b in np.flatnonzero(W.any(0)):
+        n = bones[b][0]; q = W[:, b] > 0; w = W[q, b][:, None]; side = n[-3:]; k = n[:-3]
+        to = {'j_shoulder': 'j_elbow', 'j_elbow': 'j_wrist', 'j_hip': 'j_knee', 'j_knee': 'j_ankle', 'j_ankle': 'j_ball', 'j_ball': 'j_ball', 'j_wrist': 'j_mid'}.get(k)
+        if to is None:
+            V[q] += w * body(P[q]); VN[q] += w * N[q]; continue
+        near = 'j_ankle' if k == 'j_ball' else k; far = to + side + ('_1' if to == 'j_mid' else ''); a, e = J[near + side], J[far]
+        a3 = body(a[None])[0] if k in ('j_shoulder', 'j_hip') else at[near + side]; e3 = at[far]
+        u, u3 = (e - a) / np.linalg.norm(e - a), (e3 - a3) / np.linalg.norm(e3 - a3); R = O.X.turn(u, u3)
+        if k in ('j_ankle', 'j_ball'):
+            R = np.eye(3)                                                      # feet stay flat on the floor
+        l = np.linalg.norm(e3 - a3) / np.linalg.norm(e - a) / g if k not in ('j_ankle', 'j_ball', 'j_wrist') else 1.
+        d = P[q] - a; along = (d @ u)[:, None] * u
+        V[q] += w * (a3 + ((d - along) + along * l) @ R.T * g); VN[q] += w * (N[q] @ R.T)
+    VN /= np.linalg.norm(VN, axis=1)[:, None] + 1e-9
+    return ms, V, VN, W, J, {n: at[n] for n in J}, g
+
+
+def war_droid(name, bones, g=.76, wide=.72):
+    """M1-4X stands on three legs and is twice as broad as a player; the BO3 body sank his head into the chest and pulled the arms off. Legs and body keep their
+    shape (narrower, so that the sockets come near the player's shoulders); each part of the arms goes onto the player's bone, so the hands are where the gun is"""
+    src, ms = gltf(name); at = {b[0]: b[2] for b in bones}; no = {b[0]: i for i, b in enumerate(bones)}; m = ms[0]; P, N = m['vp'], m['vn']
+    names = [limb(b) for b, _p in src]; part = np.array([n[:-2] if n.endswith('_1') else n for n in names])[m['wb'][np.arange(len(P)), m['wv'].argmax(1)]]
+    arm = {s: [np.isin(part, x) for x in (['j_shoulder' + s], ['j_elbow' + s], ['j_wrist' + s] + [q + s for q in ('j_index', 'j_mid', 'j_ring', 'j_pinky', 'j_thumb')])] for s in ('_le', '_ri')}
+    trunk = part == 'j_mainroot'; W = np.zeros((len(P), len(bones))); k = np.array([g, g * wide, g]); V, VN = P * k + (at['j_mainroot'][0] + 4 * g, 0, 0), N / k; J = {}
+    up = np.clip((P[:, 2] - 118) / 25, 0, 1); W[:, no['j_spine4']], W[:, no['j_mainroot']] = up, 1 - up
+    q = part == 'j_head'; W[q] = 0; W[q, no['j_head']], W[q, no['j_spine4']] = .25, .75
+    a = {s: [touch(P[x], P[y]) for x, y in ((arm[s][0], trunk), (arm[s][0], arm[s][1]), (arm[s][1], arm[s][2]))] for s in arm}
+    for i in range(3):                                                         # the same on both sides
+        v = (a['_le'][i] + a['_ri'][i] * (1, -1, 1)) / 2; a['_le'][i], a['_ri'][i] = v, v * (1, -1, 1)
+    for s in arm:
+        so, el, wr = a[s]; hand = P[arm[s][2]]; tip = wr + (hand.mean(0) - wr) * 2; to = [so * k + (at['j_mainroot'][0] + 4 * g, 0, 0), at['j_elbow' + s], at['j_wrist' + s], at['j_mid' + s + '_1']]; J['j_shoulder' + s] = to[0]
+        for i, (b, c) in enumerate(((so, el), (el, wr), (wr, tip))):
+            q = arm[s][i]; l, l3 = np.linalg.norm(c - b), np.linalg.norm(to[i + 1] - to[i]); u, u3 = (c - b) / l, (to[i + 1] - to[i]) / l3; R = O.X.turn(u, u3); lon = l3 / l if i < 2 else .6; thick = np.clip(lon * 1.25, .5, g)
+            d = P[q] - b; al = (d @ u)[:, None] * u; V[q] = to[i] + ((d - al) * thick + al * lon) @ R.T; VN[q] = N[q] @ R.T; W[q] = 0; W[q, no[('j_shoulder', 'j_elbow', 'j_wrist')[i] + s]] = 1
+            print('  arm', s, i, 'long %.2f thick %.2f' % (lon, thick), b.round(), to[i].round())
+    VN /= np.linalg.norm(VN, axis=1)[:, None] + 1e-9; V[:, 2] -= V[:, 2].min() + 2.2    # body_stand lifts the hip by 2.2
+    return ms, V, VN, W, J, None, g
+
+
+def astromech(name, bones, g=.869):
+    """T7-O1 is one stiff piece on the hip bone. The BO3 project leaned it back by ten degrees and sank it into the floor: it stands level on its feet and wheel again, as big as before"""
+    ms = gltf(name)[1]; m = ms[0]; P = m['vp']; hip = [b[0] for b in bones].index('j_mainroot'); W = np.zeros((len(P), len(bones))); W[:, hip] = 1
+    V = P * g; V[:, 0] += bones[hip][2][0] + 4.2 * g; V[:, 2] -= V[:, 2].min() + 2.2    # body_stand lifts the hip by 2.2
+    return ms, V, m['vn'], W, {}, None, g
+
+
+def creatures(names=CREATURES):
+    for name in names:
+        bones = O.read_bin(O.Book().model(HERO + name))[0]; ms, V, VN, W, J, B, g = {'swtor_m14x': war_droid, 'swtor_t7': astromech}.get(name, refit)(name, bones)
+        print(name, 'size %.3f' % g, {k: v.round(1).tolist() for k, v in J.items() if k.endswith(('_le', '_le_1'))}, 'height', V[:, 2].min().round(1), V[:, 2].max().round(1))
+        o = np.argsort(-W, axis=1)[:, :4]; w = np.take_along_axis(W, o, 1); out, n = {}, 0
+        for i, m in enumerate(ms):
+            k = slice(n, n + len(m['vp'])); n = k.stop
+            out.update({'%d_%s' % (i, x): v for x, v in (('vp', V[k].astype('f4')), ('vn', VN[k].astype('f4')), ('u0', m['u0']), ('f', m['f'].astype('i4')), ('wb', o[k].astype('i2')), ('wv', w[k].astype('f4')),
+                                                         ('m', np.array(HERO + name + '_' + m['m'])))})
+        np.savez_compressed(OUT + 'creature_%s.npz' % name, **out)
+
+
+# ------------------------------------------------------------------------------------------------ frames
+PARTS = [n + s for n, ss in (('j_mainroot', ('',)), ('j_spinelower', ('',)), ('j_spineupper', ('',)), ('j_spine4', ('',)), ('j_neck', ('',)), ('j_head', ('',)), ('j_clavicle', '12'), ('j_shoulder', '12'),
+         ('j_elbow', '12'), ('j_wrist', '12'), ('j_hip', '12'), ('j_knee', '12'), ('j_ankle', '12')) for s in [{'1': '_le', '2': '_ri'}.get(x, x) for x in ss]]
+
+
+def frames():
+    """the BO3 project moved every bone's part of the original with one linear step; corners = weights x steps. The steps are measured back from all bodies with
+    the same game skeleton together, so that a corner hung on the wrong bone can be moved again with the right one"""
+    book, groups = O.Book(), {}
+    for name in sorted(os.listdir(G)):
+        p = book.model(model(name)) if os.path.isfile(G + name + '/report.json') else None
+        if not p or json.load(open(G + name + '/report.json')).get('creature'):
+            continue
+        J, src = gltf(name); d = dict(J); bones, mine = O.read_bin(p); no = {b[0]: i for i, b in enumerate(bones)}; rows = []
+        for b in mine:
+            ms = [m for m in src if b['m'].endswith(name + '_' + m['m'])]
+            if not ms:
+                continue
+            tri, pos = (np.concatenate([m[k][m['f']] for m in ms]) for k in ('u0', 'vp')); i = order(tri, b['u0'][b['f']]); ok = i >= 0; P = np.full(b['vp'].shape, np.nan)
+            for c in range(3):
+                e = np.abs(b['u0'][b['f']][ok][:, c, None] - tri[i[ok]]).sum(2).argmin(1); P[b['f'][ok][:, c]] = pos[i[ok], e]
+            wb, wv = T.weights(b); W = np.column_stack([(wv * (wb == no[n])).sum(1) for n in PARTS]); q = ~np.isnan(P[:, 0]) & (W.sum(1) > .999); rows.append((P[q], b['vp'][q], W[q]))
+        k = tuple(np.round([*d['Head'], *d['LeftShoulder'], *d['LeftHip'], *d['LeftWrist']]).astype(int)) + tuple(np.round([bones[no[n]][2][2] for n in PARTS[:7]], 1))
+        groups.setdefault(k, []).append((name, rows, [d[x][2] for x in ('Root', 'LowerBack', 'Chest', 'Chest1', 'Neck')]))
+    out = {'parts': np.array(PARTS)}
+    for v in groups.values():
+        P, Q, W = (np.concatenate([r[i] for x in v for r in x[1]]).astype(float) for i in range(3)); mid = P.mean(0); A = (W[:, :, None] * np.column_stack([P - mid, np.ones(len(P))])[:, None]).reshape(len(P), -1); q = np.ones(len(P), bool)
+        for _ in range(4):
+            X = np.linalg.lstsq(A[q], Q[q], rcond=1e-9)[0]; e = np.abs(A @ X - Q).max(1); q = e < max(.2, np.percentile(e, 80))
+        X = X.reshape(len(PARTS), 4, 3); X[:, 3] -= np.einsum('i,bij->bj', mid, X[:, :3]); X[(W[q] > .3).sum(0) < 12] = np.nan
+        print(len(v), 'bodies', v[0][0], 'error 50/99/100 %%: %.3f %.3f %.3f' % tuple(np.percentile(e, (50, 99, 100))), 'missing', [n for n, x in zip(PARTS, X) if np.isnan(x).any()])
+        for name, _r, z in v:
+            out[name], out[name + '_z'] = X, np.array(z)
+    np.savez_compressed(OUT + 'frames.npz', **out)
+
+
+# ------------------------------------------------------------------------------------------------ hoods
+UP = 'marr vowrawn heskal malgus kanoth kallig grathan skotia tormen rathari rivix vitiate vivicar arho revanite zash'.split()        # the others wear it down, with their hair
+CLIP = ('swtor_vowrawn', 'swtor_heskal', 'swtor_zash')                          # hair stays inside the raised hood, only what would stick out goes
+COLLAR = ('swtor_zhorrid',)                                     # long hair and a high stiff collar
+HAT = ('swtor_pyron', 'swtor_isric')                                           # hair under a cap: only what comes through the cap (and the bun) goes
+HELMET = ('swz_imperial_trooper',)                                             # nothing of the hair shows
+
+
+def model(name):
+    return ('zm_outbreak_' if name.startswith('swz_') else HERO) + name
+
+
+def order(tri, have):
+    """for each triangle of the BO3 mesh its number in the original one: the same order, a few flat triangles were left out. -1 = not found"""
+    key = lambda t: np.sort(t[..., 0] * 3.7 + t[..., 1], 1)
+    A, B, i, out = key(tri), key(have), 0, np.full(len(have), -1)
+    for j in range(len(B)):
+        n = i
+        while n < min(len(A), i + 400) and np.abs(A[n] - B[j]).max() > 2e-3:
+            n += 1
+        if n < min(len(A), i + 400):
+            out[j], i = n, n + 1
+    return out
+
+
+def outside(p, start, shell, margin=.4):
+    """which points p lie behind the shell's triangles, seen from start (one point or one per p)"""
+    a, e, g = shell[:, 0], shell[:, 1] - shell[:, 0], shell[:, 2] - shell[:, 0]; out = np.zeros(len(p), bool); start = np.broadcast_to(start, p.shape)
+    for i in range(len(p)):
+        d = p[i] - start[i]; l = np.linalg.norm(d); h = np.cross(d, g); det = (e * h).sum(1); det = np.where(np.abs(det) < 1e-9, 1e-9, det)
+        s = start[i] - a; u = (s * h).sum(1) / det; q = np.cross(s, e); v = (q @ d) / det; t = (g * q).sum(1) / det
+        out[i] = ((u >= -.01) & (v >= -.01) & (u + v <= 1.01) & (t > .05) & (t < 1 + margin / l)).any()
+    return out
+
+
+def hoods():
+    """the lists of the original name every piece: ..._hoodup and ..._hooddown are two states of one hood, the game shows one of them"""
+    import body_fix_swtor as F
+    F._J.pop('frames.npz', None); book, out = O.Book(), {}
+    for name in sorted(os.listdir(G)):
+        p = book.model(model(name)) if os.path.isfile(G + name + '/report.json') else None
+        r = json.load(open(G + name + '/report.json')) if p else {}
+        if not p or r.get('creature'):
+            continue
+        chest = [q.split(':')[0] for x in r['parts'] if x['slot'] == 'chest' for q in x['meshes']]; two = any('hoodup' in q for q in chest) and any('hooddown' in q for q in chest)
+        if not two and name not in HAT + COLLAR + HELMET:
+            continue
+        up = name.split('_', 1)[1] in UP; bones, mine = O.read_bin(p); F.roots([(bones, mine, None)], None, None); own = lambda m: m['m'][m['m'].index(name):]; src = gltf(name)[1]
+        if two:
+            ms = [m for m in src if m['m'].startswith('chest_')]; assert len(ms) == len(chest), name
+            for x in sorted({m['m'] for m in ms}):
+                tri = np.concatenate([m['u0'][m['f']] for m in ms if m['m'] == x]); lab = np.concatenate([[q] * len(m['f']) for m, q in zip(ms, chest) if m['m'] == x])
+                b = next(m for m in mine if own(m) == name + '_' + x); i = order(tri, b['u0'][b['f']]); lab = np.where(i >= 0, lab[i], '')
+                k = np.char.find(lab, 'hooddown' if up else 'hoodup') >= 0; out[own(b)] = np.flatnonzero(k); print(name, x, 'raised' if up else 'down', 'triangles', len(k), 'away', k.sum(), 'not found', (i < 0).sum())
+                if name in CLIP and (np.char.find(lab, 'hoodup') >= 0).any():
+                    shell = b['vp'][b['f'][np.char.find(lab, 'hoodup') >= 0]].astype(float)
+        for m in mine:
+            if '_hair_' in m['m'] and (up or name in HAT + HELMET):
+                k = np.ones(len(m['f']), bool)
+                if name in HAT:
+                    shell = np.concatenate([x['vp'][x['f']] for x in mine if '_face_' in x['m']]).astype(float)
+                if name in CLIP + HAT:
+                    head = next(x for x in mine if '_head_' in x['m'])['vp']; c = (head.min(0) + head.max(0)) / 2; c[2] = np.percentile(head[:, 2], 60)
+                    ends = np.concatenate([m['vp'][m['f']].astype(float), m['vp'][m['f']].astype(float).mean(1)[:, None]], 1); k = outside(ends.reshape(-1, 3), c, shell).reshape(-1, 4).any(1)
+                    hs = [x for x in src if own(m).endswith(x['m'])]; ns = [q.split(':')[0] for x in r['parts'] if x['slot'] == 'hair' for q in x['meshes']]
+                    if len(hs) == len(ns):                                     # a tail or bun does not fit under a hood
+                        i = order(np.concatenate([x['u0'][x['f']] for x in hs]), m['u0'][m['f']]); lab = np.concatenate([[q] * len(x['f']) for x, q in zip(hs, ns)]); k |= (np.char.find(lab[i], 'ponytail') >= 0) | (np.char.find(lab[i], 'mohawk') >= 0)
+                    print('  hair', name, 'triangles', len(k), 'away', k.sum())
+                out[own(m)] = np.flatnonzero(k)
+        if name in COLLAR:                                            # the hair came through the back of the high collar
+            sh = np.concatenate([m['vp'][m['f']] for m in mine if '_chest_' in m['m']]).astype(float); head = next(x for x in mine if '_head_' in x['m'])['vp']; low = head[head[:, 2] < np.percentile(head[:, 2], 25)].mean(0)
+            for m in mine:
+                if '_hair_' in m['m']:
+                    c = m['vp'][m['f']].astype(float).reshape(-1, 3); st = np.broadcast_to(low, c.shape).copy(); st[:, 2] = c[:, 2]; k = outside(c, st, sh, 1.).reshape(-1, 3).any(1); print('  hair', name, len(k), 'away', k.sum()); out[own(m)] = np.flatnonzero(k)
+    np.savez_compressed(OUT + 'hoods.npz', **out)
+
+
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True); a = sys.argv[1:] or ['pictures', 'creatures', 'frames', 'hoods']
+    if 'pictures' in a:
+        pictures()
+    if 'creatures' in a:
+        creatures()
+    if 'frames' in a:
+        frames()
+    if 'hoods' in a:
+        hoods()

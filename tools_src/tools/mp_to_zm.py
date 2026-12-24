@@ -22,21 +22,31 @@ on the walk grid. It is not a test in BO7: BO7's own navmesh and its limits are 
 """
 import bisect
 import collections
+import contextlib
 import heapq
+import io
 import json
 import math
 import os
 import re
 import struct
 
+import mp_joins
+
 C = 32.0            # the grid of map_import
+OFF, OFF_Z = 1, 5   # the cells start 1 unit further: map makers put walls on multiples of 8, and a wall exactly on the edge of a cell falls to one side or the other by
+                    # rounding, so three walks saw three different maps. Whole numbers only, the converter rounds its box
 STEP, HEAD = 24.0, 72.0   # step as in bo3_solid_map.walk: a 32-unit cell on a steep path rises more than 18
 MANTLE = 64.0       # a player climbs this
 DROP = 256.0        # and jumps down this
 WALL_H = 128.0      # height of a barricade above the floor on its high side
 ZONE_CELLS = 1200   # one zone per this many cells (35 x 35 cells = 1100 x 1100 units): MP lanes are wide
+START_FAR = 8900.0  # bo3_own_map.py takes what lies within 9000 units of the start
+START_ROOM = 60     # cells of open floor the start must lie on
+USED_MIN = .5       # this part of the old spawn places and AI path points must be in the play area. Not more: Cryptids also ran on roofs and behind walls only players stop at
 NET, NET_REACH = 200, 8   # a map with this many AI path points: only the floor up to 8 cells (256 units) from one of them belongs to it
 ZONE_MAX, ZONE_SMALL = 12, 120
+CUT_OFF = 40        # a piece of a zone this big, cut off by barricades, goes to the zone it is joined to
 DOOR_CELLS = 5      # a gap in a wide border is this many cells (160 units)
 DOOR_RUN = 8        # a border of at most this many cells is all door
 SPAWN_PER = 70      # one zombie spawner per this many cells of a zone
@@ -132,7 +142,10 @@ def profile_of(name, ents):
     return "iw6_mp" if any(e.get("_iw6") for e in ents) else "mp"
 
 
-def reason_to_drop(e, profile):
+LUNG = re.compile(r"_lung(_\d+)?(_dead)?$", re.I)              # the tissue round a hive, and what is left when the hive is burnt
+
+
+def reason_to_drop(e, profile, mode="preserve"):
     """None = stays, else the group it is counted under"""
     c, t, s = e.get("classname", ""), e.get("targetname", ""), e.get("script_noteworthy", "")
     if c == "worldspawn" or c == "info_player_start":
@@ -148,6 +161,11 @@ def reason_to_drop(e, profile):
     if MP_NAME.match(t) or MP_NAME.match(s):
         return "objectives and killstreaks"
     if profile == "iw6_alien":
+        lung = LUNG.search(t) if c == "script_brushmodel" else None
+        if lung and bool(lung[2]) == (mode == "preserve"):       # both lie at the same place, Ghosts shows one of them
+            return "hive tissue of the other state"
+        if t == "escape_zone_ring":
+            return "shapes that Extinction only shows at the end"
         if c in MODEL_CLASS and t != "delete_on_load":           # Cryptid, drill and hive models stay in both versions
             return None
         if ALIEN_NAME.match(t) or ALIEN_VALUE.match(s) or ALIEN_VALUE.match(e.get("animscript", "")):
@@ -188,11 +206,11 @@ def spots_of(ents):
     return out
 
 
-def strip(ents, profile):
+def strip(ents, profile, mode="preserve"):
     """-> what stays, how many went and why"""
     keep, gone = [], collections.Counter()
     for e in ents:
-        why = reason_to_drop(e, profile)
+        why = reason_to_drop(e, profile, mode)
         if not why and profile == "iw6_alien" and e.get("classname") in MODEL_CLASS and (ALIEN_NAME.match(e.get("targetname", "")) or alien_kind(e)):
             q = {k: v for k, v in e.items() if not k.startswith("_") and k not in ("targetname", "target", "script_noteworthy")}
             keep.append(dict(q, bw_asset=alien_kind(e) or "prop", bw_was=e.get("targetname", "")))      # the look stays, no old script name finds it
@@ -242,16 +260,18 @@ def samples(meshes, box=None):
             step = max(1, 2000000 // u.size)
             for a in range(0, len(q), step):
                 t = q[a:a + step]
-                P = t[:, None, 0] * (1 - u - v) + t[:, None, 1] * u + t[:, None, 2] * v
-                w0 = np.broadcast_to(z0[a:a + step, None], P.shape[:2])
-                if box is not None:
-                    ok2 = ((P[..., :2] >= box[:2]) & (P[..., :2] <= box[2:])).all(-1)
-                    P, w0 = P[ok2], w0[ok2]
-                k = ((np.floor(P[..., 0] / C).astype(np.int64) + lim) << 42) + ((np.floor(P[..., 1] / C).astype(np.int64) + lim) << 21) + np.rint(P[..., 2]).astype(np.int64) + lim
-                keys[0].append(uniq(k))
-                for d, w in ((1, w0 > .7), (2, w0 < -.7)):
-                    if w.any():
-                        keys[d].append(uniq(k[w]))
+                for s in range(0, u.size, 1000000):          # a ground plane is one face with millions of points: in slices
+                    us, vs = u[:, s:s + 1000000], v[:, s:s + 1000000]
+                    P = t[:, None, 0] * (1 - us - vs) + t[:, None, 1] * us + t[:, None, 2] * vs
+                    w0 = np.broadcast_to(z0[a:a + step, None], P.shape[:2])
+                    if box is not None:
+                        ok2 = ((P[..., :2] >= box[:2]) & (P[..., :2] <= box[2:])).all(-1)
+                        P, w0 = P[ok2], w0[ok2]
+                    k = ((np.floor((P[..., 0] - OFF) / C).astype(np.int64) + lim) << 42) + ((np.floor((P[..., 1] - OFF) / C).astype(np.int64) + lim) << 21) + np.rint(P[..., 2]).astype(np.int64) + lim
+                    keys[0].append(uniq(k))
+                    for d, w in ((1, w0 > .7), (2, w0 < -.7)):
+                        if w.any():
+                            keys[d].append(uniq(k[w]))
         for d in range(3):
             if len(keys[d]) > 400:
                 keys[d] = [uniq(np.concatenate(keys[d]))]
@@ -333,11 +353,11 @@ class Grid:
 
     @staticmethod
     def cell(p):
-        return int(math.floor(p[0] / C)), int(math.floor(p[1] / C))
+        return int(math.floor((p[0] - OFF) / C)), int(math.floor((p[1] - OFF) / C))
 
     def xyz(self, n):
         i, j, z = self.at[n]
-        return [(i + .5) * C, (j + .5) * C, z]
+        return [(i + .5) * C + OFF, (j + .5) * C + OFF, z]
 
     def near(self, p, reach=2, up=128, ok=None):
         i, j = self.cell(p)
@@ -421,12 +441,17 @@ class Plan:
         self.net = self.ai_net(spots)
         self.playable(spots)
         if self.net:                                 # the net also covers woods behind a fence, where only Cryptids jumped out
-            off = [q for q in g.level_parts(self.play & g.strict)[1:] if len(q) >= ZONE_SMALL]
-            if off:
+            total = []
+            for _k in range(6):                      # without them another piece may be the best one
+                off = [q for q in g.level_parts(self.play & g.strict) if len(q) >= ZONE_SMALL and q != self.level]
+                if not off:
+                    break
+                total += off
                 self.inside -= set().union(*off)
                 self.warn = [w for w in self.warn if not w.endswith("check them")]        # counted again for the smaller area
                 self.playable(spots)
-                self.warn.append("%d parts (%d cells) that no zombie can walk to are closed off with an invisible wall" % (len(off), sum(map(len, off))))
+            if total:
+                self.warn.append("%d parts (%d cells) that no zombie can walk to are closed off with an invisible wall" % (len(total), sum(map(len, total))))
         self.pick_start(spots)
         self.lay_out(zones)
 
@@ -456,9 +481,42 @@ class Plan:
                         if b not in near and b in self.inside:
                             near[b] = near[a] + 1
                             todo.append(b)
+        free = set(self.inside)
         self.inside &= set(near)
+        self.bridge(free, [n for n in near if near[n] == 0])
         self.log("%d AI path points mark the play area: %d places" % (len(at), len(self.inside)))
         return True
+
+    def bridge(self, free, marks):
+        """a stretch without AI points (a gate hall, a bridge) must not cut the play area: where zombies can walk from one piece to the
+        other over floor the net leaves out, the shortest way comes back in, two cells wide on each side"""
+        g = self.g
+        strict, marks = g.strict & free, collections.Counter(marks)
+        whole = max(g.level_parts(strict), key=lambda q: sum(marks[n] for n in q), default=set())
+        for _k in range(40):
+            parts = [q for q in g.level_parts(whole & self.inside) if sum(marks[n] for n in q) >= 3]
+            if len(parts) < 2:
+                return
+            here = max(parts, key=lambda q: sum(marks[n] for n in q))
+            other, back, todo, end = set().union(*parts) - here, dict.fromkeys(here), collections.deque(sorted(here)), None
+            while todo and end is None:
+                a = todo.popleft()
+                for b in g.foot[a]:
+                    if b in whole and b not in back:
+                        back[b] = a
+                        todo.append(b)
+                        if b in other:
+                            end = b
+                            break
+            if end is None:
+                return
+            way = {end}
+            while back[end] is not None:
+                end = back[end]
+                way.add(end)
+            for _w in range(2):
+                way |= {b for a in way for b in g.foot[a] if b in whole}
+            self.inside |= way
 
     def lay_out(self, want):
         """a cut that looks fine on the grid may leave no real doorway: several numbers of zones are tried, the most even one stays"""
@@ -470,7 +528,7 @@ class Plan:
                 self.make_zones(k)
                 self.close_borders()
                 size = [len(self.main[z]) for z in range(self.nz)]
-                score = min(self.nz, n) / n - max(size) / max(1, sum(size))
+                score = min(self.nz, n) / n - max(size) / max(1, sum(size)) - sum(map(len, self.cut_off().values())) / max(1, sum(size))
                 if best is None or score > best[0] + .05:
                     best = (score, k)
             except PlanError as e:
@@ -501,14 +559,18 @@ class Plan:
             self.warn.append("under 4 usable spawn spots in the entities: the largest walkable floor is taken as the play area")
         reach = g.flood([n for n in seeds if n in self.inside], self.inside)
         seeds = set(seeds)
-        self.play = max(g.both_ways(reach), key=lambda q: (len(q & seeds), len(q)), default=set())
-        pits = sum(1 for n in self.play if any(b not in self.play for b in g.fall[n]))
-        if pits:
-            self.warn.append("%d places where a player can drop to a floor he cannot come back from: the old map had a kill trigger or a clip there, check them" % pits)
+        parts = g.both_ways(reach)
+        if self.net:
+            # a start pit with one gate, a rooftop for a cutscene: the piece with most of the old places is the map, not the one with the start
+            marks = collections.Counter(n for n in (g.near(s[0], up=64) for s in spots) if n in self.inside)
+            parts += g.both_ways(g.flood(list(marks), self.inside))
+            seeds = set(marks)
+        decks = {} if not self.net else {id(q): max(g.level_parts(q & g.strict), key=lambda d: (len(d & seeds), len(d)), default=set()) for q in parts if q & seeds}
+        self.play = max(parts, key=lambda q: (len(decks.get(id(q), q) & seeds), len(q)), default=set())         # with a net: where zombies can walk to most of them
         if len(self.play) < 200:
             raise PlanError("only %d connected floor cells: too small for a Zombies map (check units, up axis and the entity file)" % len(self.play))
         self.clear = self._clear(self.play & g.strict)
-        self.level = g.level_parts(self.play & g.strict)[0]         # the floor zombies share: start, doors and things belong here
+        self.level = decks.get(id(self.play)) or g.level_parts(self.play & g.strict)[0]         # the floor zombies share: start, doors and things belong here
 
     def _clear(self, ok):
         """cells to the nearest edge or wall"""
@@ -528,11 +590,24 @@ class Plan:
     def pick_start(self, spots):
         """the tightest group of old start spots (a team's round start, info_player_start, start_point_*)"""
         g = self.g
+        wide = {n for n in self.level if self.clear[n] >= 2}
+        wide = {n for c in g.level_parts(wide) if len(c) >= START_ROOM for n in c} or self.level            # floor for a whole team
+        ends = [g.xyz(max(self.play, key=lambda n: g.at[n][0] * math.cos(a) + g.at[n][1] * math.sin(a))) for a in (math.pi * k / 8 for k in range(16))]
+        mid = {n for n in wide if max(math.dist(g.xyz(n)[:2], e[:2]) for e in ends) < START_FAR}
+        if mid:
+            wide = mid
+        else:
+            self.warn.append("the play area is so long that the converter, which looks %d units round the start, leaves its far end out" % 9000)
+        old = [s for s in spots if s[2] == "start"]
         for kinds in (("start",), ("start", "spawn"), ("start", "spawn", "ai")):
-            q = [(s, g.near(s[0], ok=self.level)) for s in spots if s[2] in kinds]
+            q = [(s, g.near(s[0], ok=wide)) for s in spots if s[2] in kinds]
             q = [(s, n) for s, n in q if n is not None]
-            if q:
+            if q or old and self.net:
                 break
+        if old and self.net and not q:                          # the old start lies in a closed-off corner: the nearest open floor of the map
+            n = min(wide, key=lambda n: (min(math.dist(g.xyz(n), s[0]) for s in old), n))
+            q = [((g.xyz(n), min(old, key=lambda s: math.dist(g.xyz(n), s[0]))[1]), n)]
+            self.log("the old start is cut off from the map: the new one is %d units away, on its nearest open floor" % min(math.dist(g.xyz(n), s[0]) for s in old))
         if q:
             pt = [s[0] for s, _n in q]
             i = max(range(len(q)), key=lambda i: (sum(math.dist(pt[i], p) < 512 for p in pt), -i))
@@ -540,8 +615,11 @@ class Plan:
         else:
             self.start, self.start_yaw = max(self.level, key=lambda n: (self.clear[n], -n)), 0.0
 
+    flip = frozenset()
+
     def make_zones(self, want=0):
         g, play = self.g, self.play
+        self.flip = set()
         nz = want or max(3, min(ZONE_MAX, round(len(play) / ZONE_CELLS)))
         back = collections.defaultdict(list)
         for a in play:
@@ -633,6 +711,65 @@ class Plan:
 
     # ---- 4 doors and barricades
     def close_borders(self):
+        """doors and barricades for these zones. A barricade may cut its own zone in two (a neck along the border): no door leads to the far
+        part and no zombie either. That part goes to the zone on the other side, or the boxes in the neck move to the other side of the border
+        (flip: a way along the top of a ledge stays free, the box stands at its foot). Then the borders are drawn again; the best try stays"""
+        best = None
+        for _k in range(8):
+            self._close()
+            cut = self.cut_off()
+            n = sum(map(len, cut.values()))
+            if best is None or n < best[0]:
+                best = (n, dict(self.zone), self.nz, set(self.flip))
+            if not cut or not self._hand_over(cut):
+                break
+        if best[0] < n or cut:
+            self.zone, self.nz, self.flip = best[1:]
+            self._close()
+
+    def cut_off(self):
+        """{(zone, a place): floor of this zone that its own barricades part from its main floor}"""
+        g, out = self.g, {}
+        for z in range(self.nz):
+            for q in g.level_parts({n for n in self.zone if self.zone[n] == z and n not in self.block and n in g.strict})[1:]:
+                if len(q) >= CUT_OFF:
+                    out[z, min(q)] = q
+        return out
+
+    def _hand_over(self, cut):
+        g, zone, moved = self.g, self.zone, 0
+        for (z, _n), q in sorted(cut.items()):
+            if self.start in q:
+                continue
+            rim = {b for a in q for b in g.foot[a] if b in self.block and zone.get(b) == z}
+            to = collections.Counter(zone[b] for a in q | rim for b in g.foot[a] if b in g.strict and zone.get(b, z) != z)
+            if to:
+                for a in q | rim:
+                    zone[a] = to.most_common(1)[0][0]
+                moved += 1
+                continue
+            back, todo, end = dict.fromkeys(q), collections.deque(sorted(q)), None      # the shortest way through the boxes to the rest of the zone
+            while todo and end is None:
+                a = todo.popleft()
+                for b in g.foot[a]:
+                    if b not in back and zone.get(b) == z and b in g.strict:
+                        back[b] = a
+                        if b not in self.block:
+                            end = b
+                            break
+                        todo.append(b)
+            if end is not None:
+                way = set()
+                while end is not None and end not in q:
+                    way.add(end)
+                    end = back[end]
+                way |= {b for a in way for b in g.foot[a]}                                 # wide enough for a horde
+                way = {b for b in way if b in self.block and zone.get(b) == z} - self.flip
+                self.flip |= way
+                moved += bool(way)
+        return moved
+
+    def _close(self):
         """a zone that gets no usable door joins the neighbour it touches most, until every zone has a way in"""
         while True:
             for _k in range(4):
@@ -669,7 +806,7 @@ class Plan:
         g, zone = self.g, self.zone
         cross = collections.defaultdict(set)          # zones -> the places to block
         flat = collections.defaultdict(set)           # those with a level way through
-        self.top = {}
+        self.top, high = {}, {}
         for a in zone:
             for b in g.out(a):
                 if b not in zone or zone[a] == zone[b]:
@@ -677,15 +814,23 @@ class Plan:
                 k = tuple(sorted((zone[a], zone[b])))
                 w = b in g.walk[a]
                 hi = (a if zone[a] == k[1] else b) if w else max(a, b, key=lambda n: g.at[n][2])
+                if hi in self.flip:
+                    up, hi = hi, b if hi == a else a
+                    high[hi] = max(high.get(hi, -1e9), g.at[up][2])
                 cross[k].add(hi)
                 if b in g.foot[a] and a in g.strict and b in g.strict:
                     flat[k].add(hi)
         self.block = {n for s in cross.values() for n in s}
         # a kill trigger guarded these ways in the old mode. It is gone now, so they are closed
-        self.edge = {b for a in zone for b in g.out(a) if b not in self.inside}
+        self.edge = set()
+        for a in zone:
+            for b in g.out(a):
+                if b not in zone:                      # also the floor under a ledge that nobody comes back from: the box reaches over the ledge
+                    self.edge.add(b)
+                    high[b] = max(high.get(b, -1e9), g.at[a][2])
         self.block |= self.edge
         for n in self.block:
-            self.top[n] = self._top(n, g.at[n][2] + WALL_H)
+            self.top[n] = self._top(n, max(g.at[n][2], high.get(n, -1e9)) + WALL_H)
         self.main = {}                                 # the big connected part of each zone: a door must lead there
         for z in range(self.nz):
             big = (g.level_parts({n for n in zone if zone[n] == z and n not in self.block and n in g.strict}) or [set()])[0]
@@ -764,7 +909,7 @@ class Plan:
             if w < 2:                                # 32 units: a player barely fits, a horde does not
                 continue
             return {"zones": list(k), "nodes": sorted(part), "along": al, "width": int(w * C), "kind": "door" if len(run) <= DOOR_RUN and walls and w <= 6 else "debris",
-                    "pos": [(min(xs) + max(xs) + 1) / 2 * C, (min(ys) + max(ys) + 1) / 2 * C, min(zs)]}
+                    "pos": [(min(xs) + max(xs) + 1) / 2 * C + OFF, (min(ys) + max(ys) + 1) / 2 * C + OFF, min(zs)]}
         return None
 
     def _next(self, n):
@@ -777,8 +922,9 @@ class Plan:
         i, j, z = self.g.at[n]
         return [self.g.node[(a, b), v] for a in range(i - r, i + r + 1) for b in range(j - r, j + r + 1) for v in self.g.levels.get((a, b), ()) if abs(v - z) < 160]
 
-    def around_boxes(self, seeds, shut):
-        """what a player reaches when `shut` places hold a box; he can also stand on a box -> places, {box: height} he stands on"""
+    def around_boxes(self, seeds, shut, gone=None):
+        """what a player reaches when `shut` places hold a box; he can also stand on a box -> places, {box: height} he stands on.
+        gone: a set that gets the places outside the map he comes to (he is not followed there)"""
         g, play = self.g, self.play
         seen, tops, todo = set(), set(), [(s, False) for s in seeds if s not in shut]
         boxes = self._boxes(shut)
@@ -797,6 +943,8 @@ class Plan:
                 for b in g.out(n):
                     if b in play and b not in shut:
                         todo.append((b, False))
+                    elif gone is not None and b not in shut:
+                        gone.add(b)
             for dx, dy in N4:
                 c = (i + dx, j + dy)
                 for b in boxes.get(c, ()):
@@ -806,8 +954,11 @@ class Plan:
                 if on:
                     for v in g.levels.get(c, ()):
                         b = g.node[c, v]
-                        if b in play and b not in shut and -DROP <= v - h <= MANTLE:
-                            todo.append((b, False))
+                        if b not in shut and -DROP <= v - h <= MANTLE:
+                            if b in play:
+                                todo.append((b, False))
+                            elif gone is not None and v > g.at[n][2] - 24:            # beside the box, not a cellar under the map
+                                gone.add(b)
         return seen, tops
 
     def _boxes(self, shut):
@@ -820,9 +971,10 @@ class Plan:
         """[(from zone, to zone, place)] with every door closed"""
         shut, out = self.block if shut is None else shut, []
         for z in range(self.nz):
-            seen, tops = self.around_boxes([n for n in self.zone if self.zone[n] == z], shut)
-            bad = [n for n in seen if self.zone.get(n, z) != z]
-            out += [(z, self.zone[n], n, tops) for n in bad]
+            gone = set()
+            seen, tops = self.around_boxes([n for n in self.zone if self.zone[n] == z], shut, gone)
+            bad = [n for n in seen if self.zone.get(n, z) != z] + sorted(gone)
+            out += [(z, self.zone.get(n, -1), n, tops) for n in bad]              # -1 = out of the map
         return out
 
     def _top(self, n, h):
@@ -923,7 +1075,7 @@ def windows(p, per=2):
             continue
         for dx, dy in ((1, 0), (0, 1)):
             q = [next((b for b in g.fall[n] if g.at[b][:2] == (i + s * dx, j + s * dy) and 24 <= h - g.at[b][2] <= 56), None) for s in (1, -1)]
-            if None in q or any(p.zone.get(b) != z or b in p.block for b in q):
+            if None in q or any(p.zone.get(b) != z or b in p.block or b not in p.main[z] for b in q):         # main: floor both walkers stand on
                 continue
             side = [any(h + 24 < v < h + HEAD + 40 for v in g.occ.get((i + s * k * dy, j + s * k * dx), ())) for s in (1, -1) for k in (1, 2)]
             if not (any(side[:2]) and any(side[2:])):
@@ -1045,6 +1197,17 @@ def fill(p, spots, log=print):
             if f is None or d[f] * C <= SPAWN_WALK or len(mine) >= 2 * SPAWN_MAX:
                 break
             add(f, "floor")
+        every = {n for n in p.zone if p.zone[n] == z and n in g.strict and n not in p.block and n not in shut}      # as the tour measures: also floor only this walker accepts
+        for _k in range(SPAWN_MAX):
+            d = walk_dist(g, mine, every)
+            f = max(d, key=lambda n: (d[n], n), default=None)
+            if f is None or d[f] * C <= SPAWN_WALK or len(mine) >= 3 * SPAWN_MAX:
+                break
+            back = walk_dist(g, [f], every)                    # the place next to it that both walkers accept
+            q = [n for n in ok if n in back and n not in mine and n not in taken and back[n] < d[f]]
+            if not q:
+                break
+            add(min(q, key=lambda n: (back[n], n)), "floor")
     for s in r["spawners"]:
         if s["how"] == "floor":
             roof = g.roof[s["node"]]
@@ -1070,17 +1233,250 @@ def walk_dist(g, seeds, ok):
 
 
 # ============================================================================================== 6 tour
+def shape_of(e):
+    """the name under which a moving thing stands in the .glb: brushmodel_<n>, or what import_sources wrote for a script_model"""
+    m = e.get("model", "")
+    return "brushmodel_" + m[1:] if m.startswith("*") else e.get("bw_mesh")
+
+
+def barriers(meshes, ents, spots, log=print, still=None, second=None):
+    """Doors, gates and force fields of the old mode. Its scripts opened them one after the other; here they stay shut and cut the map into
+    pieces. Not by name (a bridge is a moving part too) but measured: with the thing the floor on its two sides belongs to different pieces,
+    without it to one. What people walk on stays. second(grid, shapes that are out): the converter's walker takes part, it judges some
+    gates harder. -> the shapes that must go"""
+    import numpy as np
+    of = {k: {"targetname": m} for k, m in (still or {}).items()}                    # models of the map that are called door, gate ...
+    of.update({shape_of(e): e for e in ents if e.get("classname") in ("script_brushmodel", "script_model") and shape_of(e)})
+    group = collections.defaultdict(list)
+    for m in meshes:
+        k = (m.name or "").split("/")[0]
+        if k in of and len(m.v):
+            group[k].append(m)
+    if not group:
+        return set()
+    quiet = lambda *a, **k: None                                 # noqa: E731
+    shut, free = Grid(meshes, spots, quiet), Grid([m for m in meshes if (m.name or "").split("/")[0] not in group], spots, quiet)
+    marks = collections.Counter(n for n in (shut.near(s[0], up=64) for s in spots) if n is not None)
+    tests = [(lambda g, ok: g.both_ways(ok), None)] + ([(lambda g, ok: g.both_ways(ok), 1), (lambda g, ok: g.level_parts(ok), 1)] if second else [])
+    if second:                                                   # what both walkers accept; level = as zombies walk
+        both = {id(shut): second(shut, set()), id(free): second(free, set(group))}
+    pieces = []
+    for cut, by in tests:
+        ok = both[id(shut)] if by else set(range(len(shut.at)))
+        near = marks if not by else {n for n in (shut.near(s[0], up=64, ok=ok) for s in spots) if n is not None}
+        pieces.append({n: i for i, q in enumerate(cut(shut, ok)) if sum(n in near for n in q) >= 3 for n in q})
+    piece = pieces[0]
+
+    def piece_at(g, n, piece):
+        i, j, z = g.at[n]
+        return next((piece[b] for v in shut.levels.get((i, j), ()) if abs(v - z) <= 12 for b in [shut.node[(i, j), v]] if b in piece), None)
+    out = set()
+    for k, ms in sorted(group.items()):
+        v = np.concatenate([m.v for m in ms])
+        lo, hi = v.min(0), v.max(0)
+        a, b = Grid.cell(lo - 64), Grid.cell(hi + 64)
+        if (b[0] - a[0]) * (b[1] - a[1]) > 4096:
+            continue                                             # as big as a building: no door
+        on = sum(1 for i in range(a[0] + 2, b[0] - 1) for j in range(a[1] + 2, b[1] - 1) for z in shut.levels.get((i, j), ())
+                 if lo[2] + 8 < z <= hi[2] + 8 and shut.node[(i, j), z] in piece and not any(-12 <= z - q <= 160 for q in free.levels.get((i, j), ())))
+        if on >= 3:                                              # a bridge: nothing to stand on under it. The top of a wall has the ground under it
+            continue
+        here = {free.node[(i, j), z] for i in range(a[0], b[0] + 1) for j in range(a[1], b[1] + 1) for z in free.levels.get((i, j), ()) if lo[2] - 72 <= z <= hi[2] + 8}
+        for piece_of, (cut, by) in zip(pieces, tests):
+            parts = cut(free, here & both[id(free)] if by else here)
+            if any(len({p for p in (piece_at(free, n, piece_of) for n in q) if p is not None}) > 1 for q in parts):
+                out.add(k)
+                break
+    if out:
+        log("%d doors, gates or barriers of the old mode cut the map into pieces, they are taken out: %s" % (len(out), ", ".join(sorted({of[k].get("targetname") or k for k in out})[:24])))
+    return out
+
+
+PLAYED_MIN = .8      # of the places where players of the old mode had something to do
+RAMP, RAMP_MAX, RAMP_WAY = 17.0, 80.0, 90    # rise per cell of a new ramp, the most it may lie above the old floor, longest search
+RAMP_THIN = 150      # a part with fewer old places than one per this many cells is a hill behind the map, no ramp leads there
+LOW = 60.0           # a ramp may pass under this. The cell holds its highest step, so where the head is there is more room
+
+
+def cell_box(x0, y0, x1, y1, z0, z1):
+    """a box over these cells, 1 unit in: a face on the cell edge would fill the next cell too. It also stays inside the cells of map_import (OFF = 0)"""
+    return [x0 * C + OFF + 1, y0 * C + OFF + 1, z0], [(x1 + 1) * C - 1, (y1 + 1) * C - 1, z1]
+
+
+def ramps(g, spots, log=print):
+    """Steep stairs and ledges: Cryptids and players climbed them, zombies can not, so a map falls into decks no zombie leaves. Between the
+    part with the most old places and each other part that has some, the easiest climb gets a ramp: every cell on it is raised until no step is
+    higher than 17 (a player steps up 18). Only raised, never cut. It may also go over low clutter and under a beam at 60 (the head of a stair).
+    -> (boxes on stairs that are never seen, boxes that are drawn as wood because the old floor lies more than 24 under them, the places under a low beam)"""
+    ok, at, over, can = g.strict, g.at, {}, set(g.strict)
+
+    def head(n, h):
+        """the first thing above h, from 10 up"""
+        o = g.occ.get(at[n][:2], ())
+        i = bisect.bisect_right(o, h + 10)
+        return o[i] if i < len(o) else 1e9
+    for n in range(len(at)):
+        if n not in ok:
+            z = at[n][2]
+            top = max([v for v in g.occ.get(at[n][:2], ()) if z + 10 < v <= z + 40], default=z)
+            if head(n, top) - top >= LOW:
+                over[n] = top
+                can.add(n)
+
+    def crest(n):
+        """the highest surface of the old floor in this cell: a slope rises inside it"""
+        h = high_of(n)
+        return max([v for v in g.occ.get(at[n][:2], ()) if h <= v <= h + 10], default=h)
+    high_of = lambda n: over.get(n, at[n][2])                    # noqa: E731
+    marks = collections.Counter(n for n in (g.near(s[0], up=64, ok=ok) for s in spots) if n is not None)
+    parts = g.level_parts(ok)
+    of = {n: i for i, q in enumerate(parts) for n in q}
+    worth = [sum(marks[n] for n in q) for q in parts]
+    here = max(range(len(parts)), key=lambda i: (worth[i], len(parts[i])))
+    main, lift, dead, thin, wood, low, won, count = set(parts[here]), {}, set(), {}, {}, set(), 0, 0
+    goal = {i for i, q in enumerate(parts) if i != here and (worth[i] >= 3 or worth[i] and len(q) >= ZONE_SMALL) and worth[i] * RAMP_THIN >= len(q)}
+
+    def ways(a):
+        for b in g.walk[a] + g.climb[a] + g.fall[a]:
+            if b in can and abs(high_of(b) - high_of(a)) <= MANTLE:
+                yield b
+
+    def onward(a, d):
+        """the next place on the level in this direction, else to the side"""
+        q = [b for b in g.walk[a] if b in ok]
+        return next((b for e in (d, (d[1], d[0]), (-d[1], -d[0])) for b in q if (at[b][0] - at[a][0], at[b][1] - at[a][1]) == e), None)
+    while goal - dead:
+        cost, back, heap, end = {}, {}, [], None
+        for a in main:
+            for b in ways(a):
+                if b not in main:
+                    c = 1 + abs(high_of(b) - high_of(a)) / 8 + 4 * (b in over)
+                    if c < cost.get(b, 1e9):
+                        cost[b], back[b] = c, a
+                        heapq.heappush(heap, (c, b))
+        while heap:
+            c, a = heapq.heappop(heap)
+            if c > cost[a] or c > RAMP_WAY:
+                continue
+            if of.get(a) in goal and of[a] not in dead:
+                end = a
+                break
+            for b in ways(a):
+                q = c + 1 + abs(high_of(b) - high_of(a)) / 8 + 4 * (b in over)
+                if b not in main and q < cost.get(b, 1e9):
+                    cost[b], back[b] = q, a
+                    heapq.heappush(heap, (q, b))
+        if end is None:
+            break
+        path = [end]
+        while path[-1] not in main:
+            path.append(back[path[-1]])
+        def raised():
+            old = [max(high_of(n), lift.get(n, -1e9)) for n in path]
+            new = list(old)
+            rise = [max(RAMP, abs(old[i] - old[i + 1])) if path[i + 1] in g.foot[path[i]] and path[i] in g.foot[path[i + 1]] else RAMP for i in range(len(path) - 1)]    # a stair zombies walk already stays
+            for _k in range(3):
+                for i in range(len(path) - 1):
+                    new[i + 1] = max(new[i + 1], new[i] - rise[i])
+                for i in range(len(path) - 2, -1, -1):
+                    new[i] = max(new[i], new[i + 1] - rise[i])
+                new = [max(h, crest(n) + 12) if h > o + 1 else o for n, o, h in zip(path, old, new)]       # lower, and the grid takes the old floor for the floor
+            return old, new
+        for _side in (0, 1):                                      # room for the foot of the ramp on both ends
+            for _k in range(16):
+                old, new = raised()
+                if new[-1] <= old[-1]:
+                    break
+                a, b = path[-2], path[-1]
+                n = onward(b, (at[b][0] - at[a][0], at[b][1] - at[a][1]))
+                if n is None or n in path:
+                    break
+                path.append(n)
+            path.reverse()
+        old, new = raised()
+        room = lambda n, h: head(n, h) >= h + LOW          # noqa: E731
+        if max(h - at[n][2] for n, h in zip(path, new)) > RAMP_MAX or not all(room(n, h) for n, h in zip(path, new)) or new[0] > old[0] or new[-1] > old[-1]:
+            dead.add(of[end])
+            continue
+        high = max(h - at[n][2] for n, h in zip(path, new)) > 24
+        for i, n in enumerate(path):
+            if new[i] <= at[n][2]:
+                continue
+            m = path[i - 1] if i else path[1]
+            d = (at[n][0] - at[m][0], at[n][1] - at[m][1])
+            side = [b for b in g.walk[n] if b in ok and b not in path and (at[b][0] - at[n][0], at[b][1] - at[n][1]) in ((d[1], d[0]), (-d[1], -d[0])) and at[b][2] < new[i] and room(b, new[i])]
+            for b in [n] + side:                                  # three cells wide where there is room
+                lift[b] = max(new[i], lift.get(b, -1e9))
+                (wood if high else thin)[b] = lift[b]
+        low.update((*at[n][:2], h) for n, h in zip(path, new) if head(n, h) < h + HEAD)
+        main |= parts[of[end]] | set(path)
+        goal.discard(of[end])
+        won, count = won + worth[of[end]], count + 1
+    if not lift:
+        return [], [], low
+    log("%d ramps: zombies can not climb, %d old places more are joined on foot (%d places raised, %d of them drawn as wooden steps)" % (count, won, len(lift), len(wood)))
+    box = lambda q: [cell_box(*at[n][:2], *at[n][:2], at[n][2] - 16.0, h) for n, h in sorted(q.items())]          # noqa: E731
+    return box({n: h for n, h in thin.items() if n not in wood}), box(wood), low
+
+
+def fill_steps(g, boxes):
+    """A step 9 to 24 over the old floor: the converter's walker still sees that floor inside the box as free, so it goes down such a step but not
+    up again (30 of 36 test ramps, 12-23). A face 8 under the top hides the old floor. Only for the finished file: the grid here would take it
+    for the floor. g = the grid without the boxes"""
+    out = []
+    for lo, hi in boxes:
+        if any(hi[2] - 26 < z < hi[2] - 6 for z in g.occ.get(g.cell(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)), ())):
+            out.append(([lo[0], lo[1], hi[2] - 16.0], [hi[0], hi[1], hi[2] - 8.0]))
+    return out
+
+
+def stand_brushes(doc, ents, gone=(), matrix=None, file_form=False):
+    """moving parts (brushmodel_<n>) at the place of their entity. GrayWolf leaves them all at the zero point and the converter
+    (bo3_own_map.place_brushes) moves them; map_port/mp_source.py has them at their place already. A walk test that takes the file as it is
+    looks at the wrong map: the first real Ghosts map had its hive roots in one pile, PASS, and was cut in two after the converter.
+    file_form=True: write them the way the converter wants them (it adds the place itself). gone: shapes whose entity was taken out"""
+    import numpy as np
+    from handoff_standard import euler_matrix
+    by = {e["model"][1:]: e for e in ents if e.get("model", "").startswith("*")}
+    for nd in doc["nodes"]:
+        if "mesh" in nd and (nd.get("name") or "").split("/")[0] in gone:
+            del nd["mesh"]
+        m = re.match(r"brushmodel_(\d+)", nd.get("name") or "")
+        if not m or "mesh" not in nd:
+            continue
+        o = num3(by.get(m[1], {}).get("origin"))
+        if o is None:
+            continue
+        T, M = np.eye(4), matrix(nd)
+        T[:3, :3] = euler_matrix(num3(by[m[1]].get("angles")) or (0, 0, 0))
+        T[:3, 3] = o
+        there = np.allclose(M, T, atol=.05)
+        if there != file_form:
+            continue                                             # it is right as it is
+        M = np.linalg.inv(T) @ M if file_form else T @ M
+        nd["matrix"] = [float(q) for q in M.T.reshape(-1)]
+        for k in ("translation", "rotation", "scale"):
+            nd.pop(k, None)
+
+
 class Second:
     """the walker of the real-rooms converter (bo3_solid_map.grids + walk). That converter keeps only the floor this walker
     reaches, so nothing is planned where it disagrees with the grid above, and it judges the FINISHED .glb at the end"""
 
-    def __init__(self, glb, lo, hi, skip=()):
+    def __init__(self, glb, lo, hi, doors=(), ents=(), gone=()):
         import bo3_solid_map as S
         import bo3_map_room_to_ff as R
         self.S, self.p, self.done = S, None, False
-        self.lo = [math.floor(lo[0] / C) * C, math.floor(lo[1] / C) * C, math.floor(lo[2] / 8) * 8]
+        self.lo = [math.floor((lo[0] - OFF) / C) * C + OFF, math.floor((lo[1] - OFF) / C) * C + OFF, math.floor((lo[2] - OFF_Z) / 8) * 8 + OFF_Z]
         self.hi = list(hi)
-        self.fl, self.fu = S.grids(R.Map(glb), self.lo, self.hi, skip=S.SKIP + tuple(skip), log=lambda *a, **k: None)
+        mp = R.Map(glb)
+        if doors:                                                # the finished file: the converter's own code puts the moving parts up
+            import bo3_own_map as O
+            with contextlib.redirect_stdout(io.StringIO()):
+                O.place_brushes(mp, glb, {"doors": [{"brushes": ["*%d" % n for n in doors]}]}, R.matrix)
+        else:
+            stand_brushes(mp.j, ents, gone, R.matrix)
+        self.fl, self.fu = S.grids(mp, self.lo, self.hi, skip=S.SKIP, log=lambda *a, **k: None)
 
     def cell(self, q):
         return int((q[0] - self.lo[0]) // C), int((q[1] - self.lo[1]) // C)
@@ -1093,24 +1489,33 @@ class Second:
         top, low = np.minimum(np.arange(nz) + H + 1, nz), np.minimum(np.arange(nz) + 3, nz)
         free = self.fl & (c[:, :, top] - c[:, :, low] <= 0)
         free[:, :, :-1] &= ~free[:, :, 1:]
-        at = {}
-        for n in g.strict:
+        own = {}                                                 # floor of this walker -> the place of g that lies closest to it
+        for n in sorted(g.strict):
             q = g.xyz(n)
             i, j = self.cell(q)
             k = int((q[2] - self.lo[2]) // 8)
             if 0 <= i < free.shape[0] and 0 <= j < free.shape[1] and 0 <= k < nz:
                 ks = np.flatnonzero(free[i, j, max(0, k - 2):k + 4]) + max(0, k - 2)
                 if len(ks):
-                    at[n] = int(min(ks, key=lambda v: abs(int(v) - k)))
+                    v = min((abs(int(v) - k), int(v)) for v in ks)
+                    own[i, j, v[1]] = min(own.get((i, j, v[1]), (99, n)), (v[0], n))
+        at = {n: c for c, (_d, n) in own.items()}
         foot = [[] for _ in g.at]
-        for n, k in at.items():
-            by = collections.defaultdict(list)
-            for m in g.walk[n]:
-                if m in at and abs(at[m] - k) <= 3:
-                    by[g.at[m][:2]].append(m)
-            for ms in by.values():
-                foot[n].append(min(ms, key=lambda m: (abs(at[m] - k), m)))
-        g.foot = foot
+        N, K = list(at), np.array(list(at.values()), np.int64).reshape(-1, 3)
+        for dx, dy in N4:                                        # exactly the step of bo3_solid_map.walk: the nearest floor of the next cell, the lower one of two
+            x, y, to = K[:, 0] + dx, K[:, 1] + dy, np.full(len(K), -1, np.int64)
+            for d in (0, -1, 1, -2, 2, -3, 3):
+                z = K[:, 2] + d
+                w = np.flatnonzero((to < 0) & (x >= 0) & (x < free.shape[0]) & (y >= 0) & (y < free.shape[1]) & (z >= 0) & (z < nz))
+                w = w[free[x[w], y[w], z[w]]]
+                to[w] = z[w]
+            for n, i, j, k in zip(N, x.tolist(), y.tolist(), to.tolist()):
+                m = own.get((i, j, k))
+                if m and m[1] in g.walk[n]:
+                    foot[n].append(m[1])
+        # only steps that go both ways: down a high step the walker takes the upper floor, on the way back the lower one of that cell. One such
+        # step made 3,500 places of the first real map look joined that no zombie could come to
+        g.foot = [[b for b in q if a in foot[b]] for a, q in enumerate(foot)]
         return set(at)
 
     def _fill(self, fl, fu, nodes):
@@ -1178,6 +1583,63 @@ class Second:
                     len(r["items"]) - len(things), len(r["items"]), len(r["spawners"]) - len(dead), len(r["spawners"]))}]
 
 
+def grid_marks(key, ents):
+    """The converter starts its grid 700 units outside the outermost thing in use, wherever that is. Half a cell of shift closes a narrow way.
+    Three empty points move that start onto the grid the doors were planned on"""
+    import bo3_own_map as O
+    pts, s = O.W.used_points(ents), O.read(key, ents)["start"]
+    near = pts[((pts - s)[:, :2] ** 2).sum(1) ** .5 < 9000]
+    out = []
+    for i, (cell, pad, off) in enumerate(((C, 700, OFF), (C, 700, OFF), (8, 350, OFF_Z))):
+        at = list(s)
+        at[i] = math.floor((near[:, i].min() - pad - off) / cell) * cell + pad + off
+        out.append({"classname": "script_struct", "targetname": "bw_grid_player_volume_%s" % "xyz"[i], "origin": "%g %g %g" % tuple(at), "_new": True})
+    return out
+
+
+def converter_row(glb, key):
+    """the finished files through the converter's own code only (bo3_own_map: read, place_brushes, fence, walk): does the player come to every thing?
+    Nothing of this module's grid is used, so a mistake here can not hide itself"""
+    import numpy as np
+    import bo3_own_map as O
+    import bo3_map_room_to_ff as R
+    S, what = O.S, "converter's own walk reaches everything"
+    try:
+        ents = O.W.entities(os.path.splitext(glb)[0] + ".map_ents")
+        r = O.read(key, ents)
+        pts, s = O.W.used_points(ents), r["start"]
+        near = pts[((pts - s)[:, :2] ** 2).sum(1) ** .5 < 9000]
+        box = [round(float(v)) for v in (*(near.min(0) - (700, 700, 350)), *(near.max(0) + (700, 700, 700)))]
+        mp = R.Map(glb)
+        with contextlib.redirect_stdout(io.StringIO()):
+            O.place_brushes(mp, glb, r, R.matrix)
+        lo = np.array(box[:3], float)
+        fl, fu = S.grids(mp, lo, box[3:], skip=S.SKIP + O.UNSEEN[:1] + O.moving(r), log=lambda *a, **k: None)
+        O.fence(fl, fu, lo, r)
+        seen, _f = S.walk(fl, fu, lo, [s[0], s[1], s[2] + 2])
+    except (SystemExit, OSError, LookupError, ValueError) as e:
+        return {"check": what, "ok": False, "found": "it stopped: %s" % str(e)[:160]}
+    cols = collections.defaultdict(list)
+    for i, j, k in seen:
+        cols[i, j].append(lo[2] + k * 8)
+    far = []
+    things = r["props"] + ([dict(r["power"], kind="power")] if r["power"] else [])
+    for q in things:
+        i, j = (int((q["pos"][a] - lo[a]) // C) for a in (0, 1))
+        if not any(abs(z - q["pos"][2]) < 100 for a in range(-2, 3) for b in range(-2, 3) for z in cols.get((i + a, j + b), ())):
+            far.append("%s at %d %d %d" % (q["kind"], *q["pos"]))
+    return {"check": what, "ok": not far and bool(things), "found": "%d of %d things, %d places from the start%s" % (len(things) - len(far), len(things), len(seen), "; not: " + ", ".join(far[:8]) if far else "")}
+
+
+def used_row(p, spots):
+    """how much of the old play area is in the new one. A map that falls into parts passes every other row in its biggest part"""
+    rows = [s for s in spots if p.g.near(s[0], up=64) is not None]
+    used = sum(p.g.near(s[0], up=64, ok=p.zone) is not None for s in rows)
+    part = used / max(1, len(rows))
+    return {"check": "the whole map is used", "ok": part >= USED_MIN if len(rows) >= 8 else None, "found": "%d of %d places where the old mode put players, enemies or AI paths are in the play area (%.0f%%, at least %.0f%%)" % (
+        used, len(rows), 100 * part, 100 * USED_MIN)}
+
+
 def tour(p, r):
     """the walk test. Every row: (name, ok, what was measured). ok None = a note, not a fault"""
     g, zone, rows = p.g, p.zone, []
@@ -1187,9 +1649,13 @@ def tour(p, r):
     def row(name, ok, text):
         rows.append({"check": name, "ok": ok, "found": text})
     row("starts", len(r["starts"]) >= 4 and all(zone.get(n) == 0 and n not in shut for n in r["starts"]), "%d player starts on the floor of the start zone" % len(r["starts"]))
-    bad = p.leaks(shut)
+    bad = [q for q in p.leaks(shut) if q[1] >= 0]
     row("closed doors hold", not bad, "%d ways around a closed door (walking, climbing 64, dropping 256, standing on barricades)" % len(bad))
     seen, _t = p.around_boxes(r["starts"], openw)
+    gone = set()
+    p.around_boxes(list(seen), openw, gone)
+    row("nobody leaves the map", not gone, "%d places outside the play area can be reached (walking, climbing 64, dropping 256, standing on barricades), all doors open%s" % (
+        len(gone), "; the first at " + ", ".join("%d %d %d" % g.xyz(n) for n in sorted(gone)[:4]) if gone else ""))
     zones = {zone[n] for n in seen if n in zone}
     miss = [p.zname(z) for z in range(p.nz) if z not in zones]
     row("all doors open", not miss, "%d of %d zones reached%s" % (len(zones), p.nz, "; not: " + ", ".join(miss) if miss else ""))
@@ -1287,7 +1753,7 @@ def boxes_of(p, nodes):
     out = []
     for (z, h), cells in sorted(by.items()):
         for x0, y0, x1, y1 in MI.rects(cells):
-            out.append(([x0 * C + 1, y0 * C + 1, z - 16.0], [(x1 + 1) * C - 1, (y1 + 1) * C - 1, z + h]))     # 1 unit in: a face on the cell edge would fill the next cell too
+            out.append(cell_box(x0, y0, x1, y1, z - 16.0, z + h))
     return out
 
 
@@ -1321,7 +1787,7 @@ def scaffold(p, r):
     for z in range(p.nz):
         ns = [p.g.at[n] for n in p.zone if p.zone[n] == z]
         lo, hi = [min(q[i] for q in ns) for i in range(3)], [max(q[i] for q in ns) for i in range(3)]
-        lo, hi = [lo[0] * C, lo[1] * C, lo[2] - 16], [(hi[0] + 1) * C, (hi[1] + 1) * C, hi[2] + 128]
+        lo, hi = [lo[0] * C + OFF, lo[1] * C + OFF, lo[2] - 16], [(hi[0] + 1) * C + OFF, (hi[1] + 1) * C + OFF, hi[2] + 128]
         near = sorted(p.zname(q) for d in p.doors if z in d["zones"] for q in d["zones"] if q != z)
         out.append({"classname": "info_volume", "targetname": p.zname(z), "script_noteworthy": "player_volume", "origin": v([(a + b) / 2 for a, b in zip(lo, hi)]),
                     "mins": v(lo), "maxs": v(hi), "bw_adjacent": " ".join(sorted(set(near))), "bw_depth": str(p.depth.get(z, 0))})
@@ -1350,6 +1816,28 @@ def scaffold(p, r):
             e.update(classname="trigger_use", targetname="use_elec_switch", origin=v([*i["pos"][:2], i["pos"][2] + 48]))
         out.append(e)
     return out
+
+
+def doors_in_file_form(glb, ents, numbers):
+    """the closed doors (brushmodel_<n>/bw_barricade) as GrayWolf leaves a moving part: the map tool adds the place of the entity itself
+    (bo3_own_map_things.brush, since 12-22). Written at their place, every closed door was drawn at twice its place, far away. A second run changes nothing"""
+    import numpy as np
+    import bo3_map_room_to_ff as R
+    from handoff_standard import euler_matrix
+    by = {e["model"]: e for e in ents if e.get("model", "").startswith("*")}
+    doc, buf = read_glb(glb)
+    n = 0
+    for nd in doc["nodes"]:
+        m = re.match(r"brushmodel_(\d+)/bw_barricade$", nd.get("name") or "")
+        if not m or "mesh" not in nd or int(m[1]) not in numbers or "*" + m[1] not in by or not np.allclose(R.matrix(nd), np.eye(4)):
+            continue
+        T = np.eye(4)
+        T[:3, :3], T[:3, 3] = euler_matrix(num3(by["*" + m[1]].get("angles")) or (0, 0, 0)), num3(by["*" + m[1]]["origin"])
+        nd["matrix"] = [float(q) for q in np.linalg.inv(T).T.reshape(-1)]
+        n += 1
+    if n:
+        save_glb(glb, doc, buf)
+    return n
 
 
 def write_json(path, data, indent=1):
@@ -1538,7 +2026,80 @@ def add_mesh(doc, buf, name, v, f, mat, uv=None, nrm=None):
     return len(doc["nodes"]) - 1
 
 
-def real_rooms(out, key, brush, meshes, wall, main, log=print, hidden=None):
+def safe_names(doc, mats):
+    """Ghosts names its layered materials '*19n_54'. The room maker names picture files after the material and Windows takes no * in a file name.
+    '*...' -> 'mix_...', the other forbidden signs -> '_', the same in the .glb and the materials file; two names never become one"""
+    rows = (doc.get("materials") or []) + mats["materials"]
+    to, taken = {}, {str(m.get("name", "")).lower() for m in rows}
+    for s in sorted({m["name"] for m in rows if m.get("name")}):
+        n = re.sub(r'[<>:"/|?*\\\x00-\x1f]', "_", re.sub(r"^[*]", "mix_", s))
+        if n != s:
+            k, base = 2, n
+            while n.lower() in taken:
+                n, k = "%s_%d" % (base, k), k + 1
+            taken.add(n.lower())
+        to[s] = n
+    for m in rows:
+        if m.get("name"):
+            m["name"] = to[m["name"]]
+    return sum(a != b for a, b in to.items())
+
+
+def in_scratch(p):
+    """a temporary folder: Windows or a cleanup may empty it any day (12-23: three rooms of Exodus were built grey after one was cleared)"""
+    import tempfile
+    q = os.path.normcase(os.path.realpath(p))
+    return q.startswith(os.path.normcase(os.path.realpath(tempfile.gettempdir())) + os.sep) or "scratchpad" in q.split(os.sep)
+
+
+def lasting_pictures(doc, mats, folder, log=print):
+    """Pictures in the export's own folder stay there. Those in a temporary folder are copied into `folder` (the map's own images), and the built-in
+    $white / $black of Ghosts, which have no file, get a plain picture as colour (see-through for bloom cards). -> (copied, plain, colour pictures not found)"""
+    import hashlib
+    import shutil
+    from PIL import Image
+    done, plain, lost = {}, set(), set()
+
+    def flat(name, rgba):
+        if name not in plain:
+            Image.new("RGBA", (64, 64), rgba).save(os.path.join(folder, name))
+            plain.add(name)
+        return os.path.join(folder, name)
+
+    def home(p, colour, owner=""):
+        p = os.path.normpath(p)
+        if os.path.isfile(p):
+            if not in_scratch(p) or os.path.normcase(os.path.dirname(os.path.realpath(p))) == os.path.normcase(os.path.realpath(folder)):
+                return p
+            if p not in done:
+                a, e = os.path.splitext(os.path.basename(p))
+                done[p] = os.path.join(folder, "%s_%s%s" % (a, hashlib.sha256(os.path.normcase(p).encode()).hexdigest()[:8], e))
+                shutil.copyfile(p, done[p])
+            return done[p]
+        stem = os.path.splitext(os.path.basename(p))[0].lower()
+        if colour and stem in ("$white", "$black"):
+            if stem == "$white" and "bloom" in owner.lower():
+                return flat("bw_unseen.png", (255, 255, 255, 0))
+            return flat("bw_plain_white.png", (235, 235, 235, 255)) if stem == "$white" else flat("bw_plain_black.png", (10, 10, 10, 255))
+        if colour:
+            lost.add(p)
+        return p
+    for m in mats["materials"]:
+        for k, a in m.items():
+            if isinstance(a, dict) and isinstance(a.get("path"), str):
+                a["path"] = home(a["path"], k == "albedo", m.get("name") or "")
+    for im in doc.get("images", []):
+        u = im.get("uri", "")
+        if os.path.isabs(u):
+            im["uri"] = home(u, False).replace(os.sep, "/")
+    if done or plain:
+        log("pictures: %d copied out of a temporary folder, %d plain ones for the built-in colours" % (len(done), len(plain)))
+    if lost:
+        log("WARNING: %d colour pictures are not there, these surfaces will be grey: %s" % (len(lost), ", ".join(sorted(lost)[:3])))
+    return len(done), len(plain), len(lost)
+
+
+def real_rooms(out, key, brush, meshes, wall, main, log=print, hidden=None, ents=(), gone=()):
     """bo3_map_<key>\\bo3\\maps\\<key>.glb. A GrayWolf source keeps its own meshes and materials; anything else gets the plain meshes"""
     maps = os.path.join(out, "gw", "bo3_map_" + key, "bo3", "maps")
     os.makedirs(maps, exist_ok=True)
@@ -1551,7 +2112,7 @@ def real_rooms(out, key, brush, meshes, wall, main, log=print, hidden=None):
         with open(side, encoding="utf-8") as f:
             mats = json.load(f)
         src = os.path.dirname(os.path.abspath(main))
-        for im in doc.get("images", []):                 # the pictures stay where they are
+        for im in doc.get("images", []):                 # lasting_pictures() below decides which stay
             if im.get("uri", "").startswith(".."):
                 im["uri"] = os.path.normpath(os.path.join(src, im["uri"])).replace(os.sep, "/")
 
@@ -1560,8 +2121,11 @@ def real_rooms(out, key, brush, meshes, wall, main, log=print, hidden=None):
                 return {k: os.path.normpath(os.path.join(src, v)) if k == "path" and isinstance(v, str) else fix(v) for k, v in q.items()}
             return [fix(v) for v in q] if isinstance(q, list) else q
         mats = fix(mats)
+        lasting_pictures(doc, mats, os.path.join(os.path.dirname(maps), "images"), log)
         for k in ("materials", "meshes", "nodes", "accessors", "bufferViews"):
             doc.setdefault(k, [])
+        import bo3_map_room_to_ff as R
+        stand_brushes(doc, ents, gone, R.matrix, file_form=True)
     else:
         doc, buf = {"asset": {"version": "2.0", "generator": "mp_to_zm.py"}, "scene": 0, "scenes": [{"nodes": []}], **{k: [] for k in ("nodes", "meshes", "materials", "accessors", "bufferViews")}}, bytearray()
         mats = {"adapter": "mp_to_zm", "format": "materials", "game": "IW6", "version": 1, "materials": []}
@@ -1587,6 +2151,7 @@ def real_rooms(out, key, brush, meshes, wall, main, log=print, hidden=None):
         Image.new("RGB", (64, 64), rgb).save(os.path.join(im, n + ".png"))
         if n not in {m["name"] for m in mats["materials"]} and any(m["name"] == n for m in doc["materials"]):
             mats["materials"].append({"name": n, "albedo": {"path": "../images/%s.png" % n}, "alpha": "opaque", "metalness_value": 0.0, "roughness_value": 0.8, "sources": [], "techset": ""})
+    safe_names(doc, mats)
     glb = os.path.join(maps, key + ".glb")
     save_glb(glb, doc, buf)
     with open(os.path.join(maps, key + ".materials.json"), "w", encoding="utf-8") as f:
@@ -1607,7 +2172,7 @@ def report_md(key, rep, gone, profile, moved):
     return "\n".join(s) + "\n"
 
 
-def glb_meshes(path, solid=()):
+def glb_meshes(path, solid=(), ents=()):
     """the solid meshes of a GrayWolf-shaped GLB: inches, Z up, own node matrix only (as bo3_map_room_to_ff reads it).
     solid: materials that count although a word like light_ is in their name"""
     import numpy as np
@@ -1615,6 +2180,7 @@ def glb_meshes(path, solid=()):
     import import_sources as IS
     import bo3_solid_map as S
     mp, out = R.Map(path), []
+    stand_brushes(mp.j, ents, (), R.matrix)
     for nd in mp.j["nodes"]:
         name = nd.get("name") or ""
         if "mesh" not in nd or any(q in name.lower() for q in S.SKIP) and name.partition("/")[2] not in solid:
@@ -1651,7 +2217,7 @@ def scaffold_folder(maps, name, out, zones=0, mode="preserve", log=print):
             raise PlanError("%s: unknown schema %r" % (q(".mp_source.json"), hints.get("schema")))
         if hints.get("game") == "iw6":
             ents = [dict(e, _iw6=True) for e in ents]
-    return convert(glb_meshes(q(".glb")), ents, hints.get("map_from") or name, out, q(".glb"), zones=zones, hints=hints, extinction=mode, log=log)
+    return convert(glb_meshes(q(".glb"), ents=ents), ents, hints.get("map_from") or name, out, q(".glb"), zones=zones, hints=hints, extinction=mode, log=log)
 
 
 def preserved(ents):
@@ -1677,8 +2243,25 @@ def convert(meshes, ents, name, out, main=None, profile="auto", zones=0, hints=N
         raise PlanError("extinction must be preserve or zombies, not %r" % extinction)
     ents0 = ents
     old = preserved(ents) if profile == "iw6_alien" and extinction == "preserve" else []
-    keep, gone = strip(ents, profile)
+    keep, gone = strip(ents, profile, extinction)
     gone = dict(collections.Counter(gone) + collections.Counter(hints.get("stripped", {})))
+    left = {shape_of(e) for e in ents0} - {shape_of(e) for e in keep} - {None}      # moving parts whose entity went: their shape goes too
+    meshes = [m for m in meshes if (m.name or "").split("/")[0] not in left]
+    ready = str(main or "").lower().endswith(".glb") and os.path.isfile(os.path.splitext(main)[0] + ".materials.json")
+
+    def walker(g, base, ents, gone):
+        """the converter's walker over the whole map"""
+        pts = [s[0] for s in spots] if len(spots) >= 8 else [g.xyz(n) for n in range(len(g.at))]
+        lo, hi, pad = [min(q[i] for q in pts) for i in range(3)], [max(q[i] for q in pts) for i in range(3)], 2048 if len(spots) >= 8 else 64
+        return Second(base, [lo[0] - pad, lo[1] - pad, max(lo[2] - 512, min(q[2] for q in g.at) - 64)], [hi[0] + pad, hi[1] + pad, min(hi[2] + 1024, max(q[2] for q in g.at) + 256)], ents=ents, gone=gone)
+    shut = set()
+    if profile == "iw6_alien":
+        shut = barriers(meshes, [e for e in ents0 if shape_of(e) not in left], spots, log, hints.get("gates"), (lambda g, out: walker(g, main, keep, left | out).common(g)) if ready else None)
+    if shut:
+        left |= shut
+        keep = [e for e in keep if shape_of(e) not in shut]
+        meshes = [m for m in meshes if (m.name or "").split("/")[0] not in shut]
+        gone["doors and barriers that cut the map"] = len(shut)
     keep, moved = rename_refs(keep, name, key)
     log("MP to Zombies: %s -> %s, rules: %s; %d entities stay, %d go" % (name, key, PROFILES[profile], len(keep), sum(gone.values())))
     if not any(e.get("classname") == "worldspawn" for e in keep):
@@ -1687,14 +2270,55 @@ def convert(meshes, ents, name, out, main=None, profile="auto", zones=0, hints=N
     if spots and g.hit * 2 < len(spots):
         raise PlanError("only %d of %d spawn spots stand on a floor of this mesh: the entity file and the mesh do not fit together (units, up axis or another map)" % (g.hit, len(spots)))
     os.makedirs(out, exist_ok=True)
-    base = main if str(main or "").lower().endswith(".glb") and os.path.isfile(os.path.splitext(main)[0] + ".materials.json") else real_rooms(out, key, {}, meshes, None, main, lambda *a: None)
-    pts = [s[0] for s in spots] if len(spots) >= 8 else [g.xyz(n) for n in range(len(g.at))]
-    lo, hi = [min(q[i] for q in pts) for i in range(3)], [max(q[i] for q in pts) for i in range(3)]
-    pad = 2048 if len(spots) >= 8 else 64
-    second = Second(base, [lo[0] - pad, lo[1] - pad, max(lo[2] - 512, min(q[2] for q in g.at) - 64)], [hi[0] + pad, hi[1] + pad, min(hi[2] + 1024, max(q[2] for q in g.at) + 256)])
+    base = main if ready else real_rooms(out, key, {}, meshes, None, main, lambda *a: None)
+    second = walker(g, base, keep, left)
     n = len(g.strict)
     g.strict = second.common(g)
     log("both walkers accept %d of %d places" % (len(g.strict), n))
+    thin, wood, low = ramps(g, spots, log) if sum(s[2] == "ai" for s in spots) >= NET else ([], [], ())
+    inner = fill_steps(g, thin + wood)
+    if thin or wood or low:
+        steps = [box_mesh(IS, "bw_ramp_clip", thin), box_mesh(IS, "bw_ramp", wood)]
+        g2 = Grid(meshes + [m for m in steps if m.f], spots, log)
+        s2 = walker(g2, real_rooms(os.path.join(out, "_ramps"), key, {}, meshes, steps[1], main if ready else None, lambda *a: None, box_mesh(IS, "bw_ramp_clip", thin + inner)), keep, left)
+        g2.strict |= {g2.node[(i, j), z] for i, j, h in low for z in g2.levels.get((i, j), ()) if abs(z - h) <= 12}
+        g2.strict = s2.common(g2)
+
+        def held(g):
+            at = collections.Counter(n for n in (g.near(s[0], up=64, ok=g.strict) for s in spots) if n is not None)
+            return max(sum(at[n] for n in q) for q in g.level_parts(g.strict))
+        a, b = held(g), held(g2)                                  # measured, not believed
+        log("old places in the best part zombies can walk: %d without the ramps, %d with them" % (a, b))
+        if b > a:
+            g, second = g2, s2
+        else:
+            thin, wood, low, inner = [], [], (), []
+    players = mp_joins.player_spots(ents0, num3) if profile == "iw6_alien" else []
+    if sum(s[2] == "ai" for s in spots) >= NET and len(players) >= 8:      # decks with no way between them: new stairs through free air
+        def joined(g):
+            at = collections.Counter(n for n in (g.near(q, reach=2, up=100, ok=g.strict) for q in players) if n is not None)
+            old = collections.Counter(n for n in (g.near(s[0], up=64, ok=g.strict) for s in spots) if n is not None)
+            best = max(g.level_parts(g.strict), key=lambda q: sum(old[n] for n in q))
+            return sum(at[n] for n in best), sum(old[n] for n in best)
+        best, idle = (g, second, wood, joined(g)), 0
+        for _k in range(8):                                      # a rebuilt grid may show one more gap
+            air, _rep = mp_joins.joins(g, spots, players, log)
+            if not air:
+                break
+            steps = [box_mesh(IS, "bw_ramp_clip", thin), box_mesh(IS, "bw_ramp", wood + air)]
+            g2 = Grid(meshes + [m for m in steps if m.f], spots, log)
+            s2 = walker(g2, real_rooms(os.path.join(out, "_joins"), key, {}, meshes, steps[1], main if ready else None, lambda *a: None, box_mesh(IS, "bw_ramp_clip", thin + inner)), keep, left)
+            g2.strict |= {g2.node[(i, j), z] for i, j, h in low for z in g2.levels.get((i, j), ()) if abs(z - h) <= 12}
+            g2.strict = s2.common(g2)
+            a, b = best[3], joined(g2)
+            log("places of players / old places in the best part: %d / %d without the new stairs, %d / %d with them" % (*a, *b))
+            g, second, wood = g2, s2, wood + air
+            idle = 0 if b > best[3] else idle + 1
+            if not idle:
+                best = g, second, wood, b
+            elif idle > 1:                                       # one round without a gain is allowed: it may close the first half of a gap
+                break
+        g, second, wood, _b = best
     p = Plan(g, spots, log, zones, hints.get("out_of_bounds", ()))
     second.p = p
     for _k in range(8):
@@ -1710,11 +2334,12 @@ def convert(meshes, ents, name, out, main=None, profile="auto", zones=0, hints=N
         used += [int(m[1]) for m in (re.match(r"brushmodel_(\d+)", x.name or "") for x in meshes) if m]
     brush = door_brushes(p, max(used, default=0) + 1)
     shut = p.block - p.door_nodes()
-    rim = {n for n in shut if n in p.edge and n not in p.zone} if p.net else set()       # the edge of the map: invisible, no planks through a forest
-    wall, hidden = box_mesh(IS, "bw_barricade", boxes_of(p, shut - rim)), box_mesh(IS, "bw_clip_edge", boxes_of(p, rim))
-    glb = real_rooms(out, key, brush, meshes, wall, main, log, hidden)
+    rim = {n for n in shut if n in p.edge and n not in p.zone}   # the edge of the map: invisible, no planks through a forest or up a cliff
+    wall, hidden = box_mesh(IS, "bw_barricade", boxes_of(p, shut - rim) + wood), box_mesh(IS, "bw_clip_edge", boxes_of(p, rim) + thin)
+    glb = real_rooms(out, key, brush, meshes, wall, main, log, box_mesh(IS, "bw_clip_edge", boxes_of(p, rim) + thin + inner), keep, left)
+    write_ents(os.path.splitext(glb)[0] + ".map_ents", keep)      # the converter reads the places of the moving parts there; written again below with the new ones
     a = [g.xyz(n) for n in p.zone]
-    second = Second(glb, [min(q[i] for q in a) - (64, 64, 160)[i] for i in range(3)], [max(q[i] for q in a) + (64, 64, 320)[i] for i in range(3)], ["brushmodel_%d/" % n for n in brush])
+    second = Second(glb, [min(q[i] for q in a) - (64, 64, 160)[i] for i in range(3)], [max(q[i] for q in a) + (64, 64, 320)[i] for i in range(3)], list(brush))
     second.p, second.done = p, True
     p.agreed = second.reach([p.start], {d["id"] for d in p.doors}) & g.strict
     log("second walker agrees on %.0f%% of the level floor" % (100 * len(p.agreed & p.level) / len(p.level)))
@@ -1725,13 +2350,22 @@ def convert(meshes, ents, name, out, main=None, profile="auto", zones=0, hints=N
     for e in new:
         e["_new"] = True
     ents = keep + new
+    ents += grid_marks(key, ents)
     rep = tour(p, r)
-    rep["rows"] += second.rows(r, rep["buy_order"])
+    rep["rows"] += [used_row(p, spots)] + second.rows(r, rep["buy_order"])
+    if players:
+        on = [q for q in players if g.near(q, reach=2, up=100) is not None]
+        n = sum(g.near(q, reach=2, up=100, ok=p.zone) is not None for q in on)
+        rep["rows"].append({"check": "places players used", "ok": n >= PLAYED_MIN * len(on), "found": "%d of %d loot, locker, bomb, hive and trap places of the old mode are in the play area (%.0f%%, at least %.0f%%)" % (n, len(on), 100 * n / max(1, len(on)), 100 * PLAYED_MIN)})
     if any(q["ok"] is False for q in rep["rows"]):
         rep["result"] = "FAIL"
     folder, v = handoff(out, key, key, ents, brush, meshes + [w for w in (wall, hidden) if w.f], p, old, log)
     write_ents(os.path.splitext(glb)[0] + ".map_ents", ents)
+    doors_in_file_form(glb, ents, set(brush))
     write_ents(os.path.join(out, key + ".map_ents"), ents)
+    rep["rows"].append(converter_row(glb, key))
+    if not rep["rows"][-1]["ok"]:
+        rep["result"] = "FAIL"
     IS.write_obj([box_mesh(IS, d["id"], brush[d["brush"]]) for d in p.doors], os.path.join(out, key + "_doors.obj"), ["mp_to_zm.py doors of %s" % key, "z-up, units in (game units)"])
     write_json(os.path.join(out, "nav.json"), nav(p, r), None)
     if profile == "iw6_alien":

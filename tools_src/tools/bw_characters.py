@@ -33,7 +33,7 @@ def cast(everything=False):
             worn.setdefault(b.get("body"), []).append(b.get("class"))
     out = []
     for m, r in S.own_models(B.KRONOS).items():
-        if not everything and not r.get("on"):
+        if not (everything or r.get("on") or "bw_own_chars_13" <= str(r.get("pack")) < "bw_own_chars_a"):
             continue
         h = heroes.get(r.get("idx")) or {}
         img = (h.get("row") or {}).get("img") or ""
@@ -133,6 +133,28 @@ def written():
     return want == have and packed(have, bundle.replace("\r\n", "\n"))
 
 
+def my_operator():
+    """bw_my_operator.status() with one sentence more ("text"), None when it cannot be read"""
+    try:
+        import bw_my_operator as M
+        s = M.status(M.K.Game(os.path.dirname(os.path.dirname(B.KRONOS))))
+    except Exception:  # noqa: BLE001 - this is one line of a list
+        return None
+    if s["cut"]:
+        s["text"] = "A change is not finished (%s). Page My operator, one button repairs it." % s["cut"]
+    elif s["setup"]:
+        s["text"] = "The packs with all heroes are not in yet: page My operator, one button."
+    elif s["needs"]:
+        s["text"] = "%s is switched off. Switch it on in the Kronos Library." % " and ".join(s["needs"])
+    elif not s["hero"]:
+        s["text"] = "Nobody is picked yet: page My operator, or the OPERATORS page in the game."
+    elif not s["pack"]:
+        s["text"] = "The hero you picked has no own body yet and wears a BO7 look."
+    else:
+        s["text"] = "%s: %s" % (s["name"], "in the menus and on every map." if s["in"] else "pack %s is not in. Page My operator, one button." % s["pack"][-2:])
+    return s
+
+
 def checks():
     """[(key, "ok" | "warn" | "bad", head, text)] before a match"""
     out = []
@@ -143,7 +165,12 @@ def checks():
     sec = B.sw_section(B.load())
     good, text = S.own_status(B.KRONOS, sec)
     got, want = S.own_counts(B.KRONOS, sec)
-    out.append(("pack", "bad" if not good else "ok" if got * 10 >= want * 9 else "warn", "Your characters are loaded", text))
+    me = my_operator()
+    if me and me["in"] and me["pack"] != "bw_own_chars_01" and not me["packs"].get("bw_own_chars_01", {}).get("on"):
+        good, text = "place", "%s wear BO7 bodies for now: pack %s with your operator took the place of theirs (My operator)." % ("Most zombies" if got else "The zombies", me["pack"][-2:])
+    out.append(("pack", "bad" if not good else "warn" if good == "place" or got * 10 < want * 9 else "ok", "Your characters are loaded", text))
+    if me:
+        out.append(("operator", "ok" if me["in"] else "warn", "Your operator is loaded", me["text"]))
     if (S._json(os.path.join(B.KRONOS, "mods.json")).get("enabled") or {}).get("blackwing_menu", True) is False:
         out.append(("script", "bad", "The zombie script is in the game",
                     "The mod blackwing_menu carries it, and that mod is switched OFF. Switch it on in the Kronos Library."))
@@ -192,6 +219,13 @@ def last_match(log=None):
         L.append(("info", "Operator: the script ran, but no character was put on (none picked?)."))
     else:
         L.append(("bad" if fails else "info", "Operator: the script did not run in this match."))
+    try:
+        import bw_my_operator as M
+        home = M.last_seen(p)
+    except Exception:  # noqa: BLE001 - one line of a list
+        home = None
+    if home:
+        L.append((home[0], "Home screen: " + home[1]))
     # zombies
     z = [r.split("swz:", 1)[1].strip() for r in part if "k1 swz:" in r]
     own = [r for r in z if r.startswith("APPLIED own")]

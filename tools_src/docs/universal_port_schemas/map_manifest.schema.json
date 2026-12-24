@@ -1,0 +1,717 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "blackwing_map_manifest 1.0",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "type": "string"
+  },
+  "version": {
+   "type": "string"
+  },
+  "kind": {
+   "type": "string"
+  },
+  "name": {
+   "type": "string"
+  },
+  "display": {
+   "type": "string"
+  },
+  "source": {
+   "type": "object",
+   "properties": {
+    "adapter": {
+     "type": "string"
+    },
+    "game": {
+     "type": "string"
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "role": {
+        "type": "string"
+       },
+       "path": {
+        "type": "string"
+       },
+       "sha256": {
+        "type": "string"
+       },
+       "format": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "role",
+       "path",
+       "sha256",
+       "format"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "licence": {
+     "type": "string"
+    },
+    "turned": {
+     "type": "string"
+    },
+    "scale": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "adapter",
+    "game",
+    "files",
+    "licence",
+    "turned",
+    "scale"
+   ],
+   "additionalProperties": false
+  },
+  "units": {
+   "type": "object",
+   "properties": {
+    "length": {
+     "type": "string"
+    },
+    "up": {
+     "type": "string"
+    },
+    "forward": {
+     "type": "string"
+    },
+    "cast_length": {
+     "type": "string"
+    },
+    "clip_length": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "length",
+    "up",
+    "forward",
+    "cast_length",
+    "clip_length"
+   ],
+   "additionalProperties": false
+  },
+  "mode": {
+   "type": "string"
+  },
+  "extinction": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "geometry": {
+   "type": "object",
+   "properties": {
+    "gltf": {
+     "type": "string"
+    },
+    "obj": {
+     "type": "string"
+    },
+    "scene": {
+     "type": "string"
+    },
+    "converter": {
+     "type": "string"
+    },
+    "triangles": {
+     "type": "integer"
+    },
+    "vertices": {
+     "type": "integer"
+    },
+    "materials": {
+     "type": "integer"
+    },
+    "surfaces": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "material": {
+        "type": "string"
+       },
+       "triangles": {
+        "type": "integer"
+       },
+       "solid": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "material",
+       "triangles",
+       "solid"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "bounds": {
+     "type": "object",
+     "properties": {
+      "mins": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "maxs": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      }
+     },
+     "required": [
+      "mins",
+      "maxs"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "gltf",
+    "obj",
+    "scene",
+    "converter",
+    "triangles",
+    "vertices",
+    "materials",
+    "surfaces",
+    "bounds"
+   ],
+   "additionalProperties": false
+  },
+  "collision": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "boxes": {
+     "type": "integer"
+    },
+    "hulls": {
+     "type": "integer"
+    },
+    "movers": {
+     "type": "integer"
+    },
+    "origin": {
+     "type": "string"
+    },
+    "covered": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "blocked": {
+     "type": [
+      "number",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "path",
+    "boxes",
+    "hulls",
+    "movers",
+    "origin",
+    "covered",
+    "blocked"
+   ],
+   "additionalProperties": false
+  },
+  "entities": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer"
+    },
+    "roles": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "role": {
+        "type": "string"
+       },
+       "count": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "role",
+       "count"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "path",
+    "count",
+    "roles"
+   ],
+   "additionalProperties": false
+  },
+  "models": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "count": {
+     "type": "integer"
+    },
+    "placed": {
+     "type": "integer"
+    },
+    "triangles": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "path",
+    "count",
+    "placed",
+    "triangles"
+   ],
+   "additionalProperties": false
+  },
+  "zones": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "cells": {
+      "type": "integer"
+     },
+     "spawners": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "cells",
+     "spawners"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "doors": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "cost": {
+      "type": "integer"
+     },
+     "width": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "cost",
+     "width"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "scaffold": {
+   "type": "object",
+   "properties": {
+    "added": {
+     "type": "boolean"
+    },
+    "why": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "added",
+    "why"
+   ],
+   "additionalProperties": false
+  },
+  "nav": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "path"
+   ],
+   "additionalProperties": false
+  },
+  "tour": {
+   "type": "object",
+   "properties": {
+    "result": {
+     "type": "string"
+    },
+    "path": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "checks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "check": {
+        "type": "string"
+       },
+       "result": {
+        "type": "string"
+       },
+       "found": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "check",
+       "result",
+       "found"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "result",
+    "path",
+    "checks"
+   ],
+   "additionalProperties": false
+  },
+  "textures": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "surface": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "slots": {
+      "type": "object",
+      "properties": {
+       "albedo": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "format": {
+          "type": "string"
+         },
+         "mips": {
+          "type": "integer"
+         },
+         "width": {
+          "type": "integer"
+         },
+         "height": {
+          "type": "integer"
+         },
+         "sha256": {
+          "type": "string"
+         },
+         "origin": {
+          "type": "string"
+         },
+         "input": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "format",
+         "mips",
+         "width",
+         "height",
+         "sha256",
+         "origin",
+         "input"
+        ],
+        "additionalProperties": false
+       },
+       "normal": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "format": {
+          "type": "string"
+         },
+         "mips": {
+          "type": "integer"
+         },
+         "width": {
+          "type": "integer"
+         },
+         "height": {
+          "type": "integer"
+         },
+         "sha256": {
+          "type": "string"
+         },
+         "origin": {
+          "type": "string"
+         },
+         "input": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "format",
+         "mips",
+         "width",
+         "height",
+         "sha256",
+         "origin",
+         "input"
+        ],
+        "additionalProperties": false
+       },
+       "roughness": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "format": {
+          "type": "string"
+         },
+         "mips": {
+          "type": "integer"
+         },
+         "width": {
+          "type": "integer"
+         },
+         "height": {
+          "type": "integer"
+         },
+         "sha256": {
+          "type": "string"
+         },
+         "origin": {
+          "type": "string"
+         },
+         "input": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "format",
+         "mips",
+         "width",
+         "height",
+         "sha256",
+         "origin",
+         "input"
+        ],
+        "additionalProperties": false
+       },
+       "occlusion": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         },
+         "format": {
+          "type": "string"
+         },
+         "mips": {
+          "type": "integer"
+         },
+         "width": {
+          "type": "integer"
+         },
+         "height": {
+          "type": "integer"
+         },
+         "sha256": {
+          "type": "string"
+         },
+         "origin": {
+          "type": "string"
+         },
+         "input": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "path",
+         "format",
+         "mips",
+         "width",
+         "height",
+         "sha256",
+         "origin",
+         "input"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "albedo",
+       "normal",
+       "roughness",
+       "occlusion"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "name",
+     "source",
+     "surface",
+     "state",
+     "slots"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "budgets": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "item": {
+      "type": "string"
+     },
+     "value": {
+      "type": "number"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "ok": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "item",
+     "value",
+     "limit",
+     "ok"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "flags": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "where": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "level": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "where",
+     "text",
+     "level"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "handoff": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "offline_only": {
+   "type": "boolean"
+  },
+  "live_verified": {
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "schema",
+  "version",
+  "kind",
+  "name",
+  "display",
+  "source",
+  "units",
+  "mode",
+  "extinction",
+  "geometry",
+  "collision",
+  "entities",
+  "models",
+  "zones",
+  "doors",
+  "scaffold",
+  "nav",
+  "tour",
+  "textures",
+  "budgets",
+  "flags",
+  "handoff",
+  "offline_only",
+  "live_verified"
+ ],
+ "additionalProperties": false
+}

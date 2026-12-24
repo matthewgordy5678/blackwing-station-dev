@@ -22,8 +22,12 @@ all sources are merged at the top.
 "Loose" files: a *.gsc in mods\\blackwing_menu\\scripts that is not a bundle (a maker or a person wrote it there the
 old way). install moves it into gsc_src first (the newer of the two copies wins, the other is backed up), so
 nothing written the old way is lost; it just costs a slot until the next install.
-A source that does not compile on its own is left OUT of its bundle and kept as its own loose script (the same
+A new source that does not compile on its own is left OUT of its bundle and kept as its own loose script (the same
 thing that happened before bundling: only that file fails), so one broken maker never takes the others down.
+A source that IS in a bundle now and does not compile any more: nothing is installed and its name is printed, so the old
+version stays in the game (left out, its feature would be gone while the tool that packs says "installed").
+A script that had to stay loose like that and was then taken out of scripts\\ (BO7 refuses it, it only costs memory) stays
+out: install does not put it back. It is tried again when its source in gsc_src changes (state.json "taken_out").
 Checks per bundle: acts gscc -g bo7 -p pc, gscd -a with 0 GetZero, and the Kronos compile itself
 (acts gscc -g bo7 -p bo7 --name custom_scripts/<bundle>.gsc, the exact line Kronos runs) whose .gscc goes into
 scripts\\compiled\\ so the match load does not have to compile it.
@@ -238,6 +242,13 @@ def collect_sources():
     return out, notes
 
 
+def taken_out(sources):
+    """scripts that had to stay loose at an earlier install and are not in scripts\\ any more: somebody took them out, they stay out"""
+    st = load_json(STATE, {})
+    names = set(st.get("standalone", [])) | set(st.get("taken_out", []))
+    return {s for s in names if s in sources and not os.path.isfile(os.path.join(SCRIPTS, s + ".gsc"))}
+
+
 def plan(sources):
     cfg = config()
     groups, seen = {}, set()
@@ -341,7 +352,12 @@ def stage(verbose=True):
     sources, notes = collect_sources()
     if not sources:
         return {"ok": False, "notes": ["no sources in %s and no loose scripts in %s" % (src_dir(), SCRIPTS)]}
-    groups = plan(sources)
+    gone, state = taken_out(sources), load_json(STATE, {})
+    was, packed = state.get("sources", {}), {s for b in (state.get("bundles") or {}).values() for s in b.get("sources", [])}
+    asleep = {s for s in gone if sha_file(sources[s][1]) == was.get(s)}     # a changed source is tried again
+    if asleep:
+        notes.append("left out (taken out of the game earlier, the source stays in gsc_src): " + ", ".join(sorted(asleep)))
+    groups = plan({s: v for s, v in sources.items() if s not in asleep})
     if os.path.isdir(STAGE):
         shutil.rmtree(STAGE, ignore_errors=True)
     os.makedirs(os.path.join(STAGE, "scripts"), exist_ok=True)
@@ -385,13 +401,22 @@ def stage(verbose=True):
                     continue
             if not r["ok"]:
                 res["ok"] = False
-                notes.append("BUNDLE %s FAILS even though every source compiles alone: %s" % (b, r["detail"]))
+                res["why"] = "BUNDLE %s FAILS even though every source compiles alone: %s" % (b, r["detail"])
+                notes.append(res["why"])
         if b in groups:
             res["bundles"][b] = {"sources": groups[b], "check": r,
                                  "sha1": sha_text(read(os.path.join(STAGE, "scripts", b + ".gsc")))}
             if r.get("gscc"):
                 os.makedirs(os.path.join(STAGE, "scripts", "compiled"), exist_ok=True)
                 shutil.copy2(r["gscc"], os.path.join(STAGE, "scripts", "compiled", b + ".gscc"))
+    lost = sorted(packed & set(res["standalone"]))
+    if lost:
+        res["ok"] = False
+        res["why"] = "%s.gsc is in the game now, but its new version in gsc_src does not work. The old version stays. Repair that " \
+                     "script or take it out of gsc_src, then try again" % ".gsc, ".join(lost)
+        notes.append(res["why"])
+    res["taken_out"] = sorted(asleep | (gone & set(res["standalone"])))     # still refused: it is not put back
+    res["standalone"] = [s for s in res["standalone"] if s not in gone]
     for stem in res["standalone"]:
         write(os.path.join(STAGE, "scripts", stem + ".gsc"), sources[stem][0])
     res["sources"] = {s: {"origin": v[1], "kind": v[2], "sha1": sha_text(v[0])} for s, v in sources.items()}
@@ -490,7 +515,7 @@ def install(verbose=True):
 def _install(verbose=True):
     res = stage(verbose)
     if not res.get("ok"):
-        say("NOT installed: the stage has a red check (the mod is unchanged)")
+        say("NOT installed, the mod is unchanged: " + (res.get("why") or (res.get("notes") or ["the stage has a red check"])[-1]))
         return res
     import bw_backup
     sd = src_dir()
@@ -572,6 +597,7 @@ def _copy_in(res, sd, sources, staged_scripts, loose, old_bundles, bid):
     for stem in keep:
         shutil.copy2(os.path.join(sd, stem + ".gsc"), os.path.join(SCRIPTS, stem + ".gsc"))
     state = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "backup": bid, "standalone": sorted(keep),
+             "taken_out": res.get("taken_out", []),
              "bundles": {b: {"sources": v["sources"], "sha1": v["sha1"], "bytes": v["check"].get("bytes", 0)}
                          for b, v in res["bundles"].items()},
              "sources": {s: sha_file(os.path.join(sd, s + ".gsc")) for s in sources}}

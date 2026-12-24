@@ -1,0 +1,7 @@
+{
+    "name": "Blackwing zombie walk",
+    "author": "Blackwing",
+    "version": "3",
+    "type": "script",
+    "description": "Zombies on our own maps play the walk, run, sprint and crawl loops of their own animation set, held the way BO7 holds its own scenes; even mover on all own maps; BO7's outside-the-map damage off there. Console: bw_zwalk 0 = off, 2 = BO3 walkers."
+}

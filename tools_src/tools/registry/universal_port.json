@@ -1,0 +1,38 @@
+{
+  "id": "universal_port",
+  "name": "Blackwing Universal Port",
+  "script": "tools/bw_universal_port.pyw",
+  "category": "ports",
+  "exe_name": "Blackwing Universal Port",
+  "guide": "docs/UNIVERSAL_PORT.md",
+  "description": "A gun, a character or a map of any game becomes one checked folder with the same description file: Call of Duty exports (.cast, .semodel, .xmodel_export, GrayWolf .glb, Husky .obj, BO3 .map) and other games (.glb, .gltf, .fbx, .obj). Bones, sockets, DDS pictures, collision with doors apart, and for maps without Zombies the zones, doors, spawners, box, perks and power. Files only: it never writes into BO7 and starts no game. Command line: py -3.12 -m bw_port in tools.",
+  "needs": "Python 3.12 with numpy and Pillow; the Blackwing tools folder; Blender for .fbx",
+  "helpers": [
+    "bw_paths.py",
+    "bw_ui.py",
+    "bw_studio_host.py",
+    "bw_embed.py",
+    "bw_real_python.py",
+    "bw1_proclist.py",
+    "tools/map_port/__init__.py",
+    "tools/map_port/env.py",
+    "tools/map_port/packed.py",
+    "tools/bw_target.py",
+    "tools/asset_loading_backends.py"
+  ],
+  "limits": [
+    "Passing the file checks is not proof that something works in BO7; only a match shows that.",
+    "BO7 can not load new moves or sounds yet: it uses those of its own guns and operators."
+  ],
+  "tests": "tools/test_bw_port.py",
+  "cod_targets": [
+    "bo7"
+  ],
+  "launches_game": false,
+  "online_offline_status": {
+    "offline": "implemented_local",
+    "online_browser": "not_implemented",
+    "online_lan": "not_implemented",
+    "native_bo7_runtime_verified": false
+  }
+}

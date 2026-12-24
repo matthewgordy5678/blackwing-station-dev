@@ -24,6 +24,13 @@ DOOR_LINK_CROSS = {'zm_theater', 'zm_factory'}   # zm_factory: GIANT-008 wnuen_i
 DOOR_LINK_CROSS_ALL = True
 
 
+def strips(d):
+    """the openings of a door, or, for a door that was made as a box (converted maps), strips that fill the drawn box: [x, y, z, width, along]"""
+    if not d.get('strips'):
+        return d['openings']
+    return [{'along': q[4], 'pos': [q[0], q[1]], 'z': q[2], 'width': q[3], 'hold': q[3], 'quiet': i > 0} for i, q in enumerate(d['strips'])]
+
+
 def door_cross_for(r, P, links, x, y, z, width, al):
     """Which waypoints a door shuts: the emitter's own catch, else the per-map widening, else the link-cross rule.
 
@@ -261,16 +268,19 @@ def data(i, r, plan, looks, c):
         if q:
             L.append('    level.bw_m_mm = "%s";\n    level.bw_m_mp = (%s);\n    level.bw_m_ma = (%s);' % (q['model'], R(*at), vec([(a + 180) % 360 - 180 for a in an])))
     for di, d in enumerate(r['doors']):
-        for oi, o in enumerate(d['openings']):
+        for oi, o in enumerate(strips(d)):
             x, y = o['pos']
             z = o['z'] if o['z'] is not None else d['at'][0][2] - 30
-            w, al = o['width'] / 2 + 8, o['along'] == 'x'
-            ins = door_cross_for(r, P, plan['links'], x, y, z, o['width'], al)
+            wide = o.get('hold') or o['width']                                # step solid: the whole opening, not only what was measured
+            al = o['along'] == 'x'
+            ins = door_cross_for(r, P, plan['links'], x, y, z, wide, al)
             el = d['electric'] or d['cost'] >= 10000                          # BO3: these open with the power
             lock = el and r.get('power')                                      # no power switch found = it could never be opened: free, as before
             if oi == 0 and di in T['door']:
                 model(T['door'][di], T['door'][di]['at'], (0, 0, 0))
-            L.append('    bw_kib_door("%s", %s, %s, %s, %d, "%s");' % (d['id'], num(0 if el and not lock else d['cost']), num(1 if al else 0), R(x, y, z), o['width'], ' '.join(map(str, ins))))
+            if o.get('quiet'):
+                L.append('    level.bw_m_mm = "tag_origin";\n    level.bw_m_mp = (%s);\n    level.bw_m_ma = (level.bw_kia_z, level.bw_kia_z, level.bw_kia_z);' % R(x, y, z))
+            L.append('    bw_kib_door("%s", %s, %s, %s, %d, "%s");' % (d['id'], num(0 if el and not lock else d['cost']), num(1 if al else 0), R(x, y, z), wide, ' '.join(map(str, ins))))
             if el:
                 L.append('    level.bw_kib_e.bw_kib_el = 1;')
             if lock:

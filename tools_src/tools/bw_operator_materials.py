@@ -238,7 +238,8 @@ def compile_row(row, directory, source=None, colour=None):
 
 def iw6_material(name, pictures, out, colour=None):
     """One Call of Duty: Ghosts material -> four DDS files through compile_row, and what each came from.
-    pictures = {colormap / normalmap / specularmap: (picture name, file, "ok" | "placeholder" | "missing")}, see import_sources.ghosts_pictures.
+    pictures = {colormap / normalmap / specularmap: (picture name, file, "ok" | "placeholder" | "missing")}, see import_sources.ghosts_pictures;
+    occlusionmap (a grey picture) is for other games, bw_port brings their materials into this same shape.
     Ghosts keeps a normal in two channels and its gloss in the alpha of the specular picture. A material without its colour
     picture is NOT made: it is returned as (None, record) with the reason"""
     out=Path(out)
@@ -264,6 +265,8 @@ def iw6_material(name, pictures, out, colour=None):
             else:
                 source["roughness"]=prep/(name+"_roughness.png")
                 gloss.point(lambda v:255-v).save(source["roughness"])
+    if state.get("occlusionmap")=="ok":
+        source["occlusion"]=pictures["occlusionmap"][1]
     row,record=compile_row(row,out,source,colour)
     flags+=[f"{k}: estimated, no picture" for k,v in record["slots"].items() if v["source"]=="derived"]
     record.update(flags=flags,states=state)

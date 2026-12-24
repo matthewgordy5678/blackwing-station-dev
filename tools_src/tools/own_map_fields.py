@@ -31,6 +31,18 @@ def vec(p):
     return '(%s)' % ', '.join(num(x) for x in p)
 
 
+def _sells(model):
+    """which of the three a prop is. BO7 takes 63 letters for a name, so a long map name cuts the end off: then what is left of it has to do
+    (the Station and Mustafar had gum machines that sold nothing, 12-23)"""
+    for q in (GUM, FIZZ, FRAG):
+        q = q[:-1]
+        if model.endswith(q):
+            return q
+        k = model.rfind(q[:12])
+        if len(model) >= 60 and k >= 0 and q.startswith(re.sub(r'_\d$', '', model[k:])):
+            return q
+
+
 def _func(t, i, f):
     m = re.search(r'\n(bw_m%d_%s\(\)\n\{\n)(.*?)(\n\}\n)' % (i, f), '\n' + t, re.S)
     if not m:
@@ -70,15 +82,16 @@ def apply(t, i, f, price=None):
             out = []
             for line in a:
                 out.append(line)
-                m = re.match(r'    bw_m_prop\("[^"]*(_zod_bubblegum_machine_with_lion|_fxanim_zm_vending_wonder_body_mod|_grenade_frag_world)", \(([^)]*)\)', line)
-                if not m:
+                m = re.match(r'    bw_m_prop\("([^"]*)", \(([^)]*)\)', line)
+                what = m and _sells(m.group(1))
+                if not what:
                     continue
                 pos = m.group(2)
-                if m.group(1) == '_grenade_frag_world' and f.get('wallfrags_from_props'):
+                if what == '_grenade_frag_world' and f.get('wallfrags_from_props'):
                     out.append('    bw_kib_wallfrag(%s, 250);' % pos)
-                elif m.group(1) == '_zod_bubblegum_machine_with_lion' and f.get('machines_from_props'):
+                elif what == '_zod_bubblegum_machine_with_lion' and f.get('machines_from_props'):
                     out.append('    bw_kib_machine("gum", %s, "GobbleGum");' % pos)
-                elif m.group(1) == '_fxanim_zm_vending_wonder_body_mod' and f.get('machines_from_props'):
+                elif what == '_fxanim_zm_vending_wonder_body_mod' and f.get('machines_from_props'):
                     out.append('    bw_kib_machine("fizz", %s, "Der Wunderfizz");' % pos)
             a = out
         for spec, sw in sorted((f.get('perk_swaps') or {}).items()):

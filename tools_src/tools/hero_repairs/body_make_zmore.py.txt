@@ -1,0 +1,51 @@
+"""Prepares what body_fix_zmore.py uses: four Empire at War figures in long robes, worked out from their own original game models (READ ONLY).
+   py -3.12 -B -X utf8 body_make_zmore.py [490 491 496 497]   -> F:/bw_p0_run/all_ops_1222/bodies_src/zmore/<hero>.npz
+The game hangs robe, cloak and front cloth on small cloth bones of their own. The BO3 fit did not know these, took the nearest joint (upper arms, chest, shins)
+and moved the cloth with it: rows of the cloak lay 40 cm too low, on the wrong side, or behind the skirt, Obi-Wan's lowered hood stood round his head.
+Here all cloth and the trunk go by one soft rule of the height, so every layer lies where it lies in the game."""
+import sys
+import numpy as np
+import body_make_zlast as L
+L.OUT = 'F:/bw_p0_run/all_ops_1222/bodies_src/zmore/'
+CM = 17.62                                                                      # cm per unit of the game, the same for all parts of the fitted bodies
+FILE = {490: 'eaw/DATA/ART/MODELS/NI_PRINCEXIZOR.ALO', 491: 'foc/DATA/ART/MODELS/NI_DARKSIDEADEPTS.ALO', 496: 'eaw/DATA/ART/MODELS/EI_PALPATINE.ALO', 497: 'eaw/DATA/ART/MODELS/RI_OBIWAN.ALO'}
+smooth, T = L.smooth, L.T
+
+
+def make(i):
+    _p, o = L.alo(FILE[i]); b = L.Body(i, 0, o, 0); s, n = b.s, np.array([o[0][k][1] for k in np.unique(np.array(o[1]))], float); at = {k: np.array(v['pos']) for k, v in o[4]['bones'].items()}; X = b.move('B_Chest')
+    to = {j[0]: np.asarray(j[2], float) for j in b.bones}; has = lambda *x: np.array([q.startswith(x) for q in b.b]); g = T.pieces(b.m); f = np.asarray(b.m['f']); of = np.zeros(len(s), int)
+    for k in range(g.max() + 1):
+        of[f[g == k]] = k
+    foot, hip, top = at['B_Foot_L'], at['B_Thigh_L'], 6.77                      # heights the rule goes through: ankle, hip, lower edge of the chest; above it is the chest's own place
+    chest = lambda q: L.to(X, q); zs = [foot[2], hip[2], top]; zd = [to['j_ankle_le'][2], to['j_hip_le'][2], X[2, 2] * top + X[3, 2]]; slope = (zd[1] - zd[0]) / (zs[1] - zs[0])
+    dx = [to['j_ankle_le'][0] + CM * foot[1], to['j_hip_le'][0] + CM * hip[1], X[2, 0] * top + X[3, 0]]; print('   heights', np.round(zs, 2), np.round(zd, 1), 'forward', np.round(dx, 1))
+
+    def trunk(q):
+        z = q[:, 2]; low = np.column_stack([-CM * q[:, 1] + np.interp(z, zs, dx), CM * q[:, 0], np.where(z < zs[0], zd[0] + (z - zs[0]) * slope, np.interp(z, zs, zd))]); y = low[:, 1]
+        low[:, 1] += 3.5 * np.clip(y / 9, -1, 1) * smooth(-low[:, 2], -95, -20)                        # the player stands with his feet 3.5 cm further apart
+        a = smooth(z, 6.2, top)[:, None]; return low * (1 - a) + chest(q) * a
+    N = np.column_stack([-n[:, 1], n[:, 0], n[:, 2]]); vp, vn = b.vp.copy(), np.asarray(b.m['vn'], float).copy(); share = np.zeros((len(s), 3))      # what each corner hangs on: trunk and robe, left upper arm, right upper arm
+    if i == 490:
+        on = has('B_Chest', 'B_Pelvis', 'B_skirt', 'B_sash'); legs = has('B_Thigh'); on &= ~legs; p = trunk(s); vp[on], vn[on] = p[on], N[on]; share[on, 0] = 1
+        q = legs; vp[q] = p[q]; vp[q, 1] = CM * s[q, 0] + 3.5 * np.sign(s[q, 0])
+        hang = np.zeros(len(s))                                                # the sash over each fore arm hangs straight down from it, as in the game: 0 at the arm, 1 at its end
+        for S, bone in ((1, 'B_FArm_L'), (-1, 'B_FArm_R')):
+            A = b.move(bone); k = np.isin(of, (3, 4)) & (s[:, 0] * S > 0) & (s[:, 2] < 7); assert 6 < k.sum() < 40, k.sum(); a = np.array([[3.29 * S, -.03, 7.52]]); u = A[0, :2] * S; u = u / np.linalg.norm(u); d = s[k] - a
+            R = lambda d: np.column_stack([np.outer(d[:, 0] * S, u) + np.outer(-d[:, 1], [u[1] * S, -u[0] * S]), d[:, 2]]); vp[k], vn[k] = L.to(A, a) + CM * R(d), R(n[k]); hang[k] = -d[:, 2] / 4.31
+        print('   sash', vp[hang > 0].min(0).round(1), vp[hang > 0].max(0).round(1)); L.save(i, vp=vp, vn=vn, share=share, legs=legs, hang=hang, piece=of, count=len(s)); return
+    arm = has('B_Bicep'); on = has('B_Chest', 'B_Pelvis', 'BC_') | arm | (has('B_Foot') & (of < 2)); w = smooth(np.abs(s[:, 0]), .8, 1.7) * np.where(s[:, 2] > 6.7, 1, 0); p, m = trunk(s), N.copy()
+    for S, bone, j in ((1, 'B_Bicep_L', 1), (-1, 'B_Bicep_R', 2)):                # the shoulder seam: cloak, robe and sleeves go over softly from chest to upper arm, all by the same rule
+        A = b.move(bone); k = on & (s[:, 0] * S > 0); q = (w * k)[:, None]; p, m = p * (1 - q) + L.to(A, s) * q, m * (1 - q) + L.turned(A, n) * q; share[k, j] = w[k]
+    share[on, 0] = 1 - share[on, 1:].sum(1); vp[on] = p[on]; vn[on] = (m / (np.linalg.norm(m, axis=1)[:, None] + 1e-9))[on]; print('   moved up to', np.linalg.norm(vp - b.vp, axis=1).max().round(1), 'cm, lowest', vp[on, 2].min().round(1))
+    u = np.asarray(b.m['u0'], float); q = vp[f]; c = q.mean(1); e = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); e /= np.linalg.norm(e, axis=1)[:, None] + 1e-9; row, new = [], []; soft = (share[f].sum(2) > .99).all(1)
+    for S in (1, -1):                                                          # the cloak has arm holes; the lowered arms no longer fill them and the shirt showed there: it gets the cloth of the cloak just below the hole
+        side = (g == 0) & (np.abs(e[:, 1]) > .7) & (q[..., 1] * S > 8).all(1) & (c[:, 2] > 92) & (c[:, 2] < 124) & (q[..., 2].min(1) > 85); x = np.unique(f[side]); fit = lambda p: np.column_stack([p[:, 0], p[:, 2], np.ones(len(p))]); K, _r, rank, _s = np.linalg.lstsq(fit(vp[x]), u[x], rcond=None)
+        k = np.flatnonzero((g == 1) & soft & (np.abs(s[f][..., 0]) < 1.145).all(1) & (q[..., 1] * S > 12).all(1) & (np.abs(e[:, 1]) > .45) & (c[:, 2] > 121) & (c[:, 2] < 150)); p = vp[f[k]].reshape(-1, 3).copy(); p[:, 2] = np.where(p[:, 2] > 121, 242 - p[:, 2], p[:, 2]); row.append(k); new.append((fit(p) @ K).reshape(-1, 3, 2))
+        print('   arm hole', len(k), 'triangles; cloak picture fits within', np.abs(fit(vp[x]) @ K - u[x]).max().round(3), 'rank', rank, side.sum(), 'at', new[-1].reshape(-1, 2).min(0).round(2) if len(k) else '', new[-1].reshape(-1, 2).max(0).round(2) if len(k) else '')
+    L.save(i, vp=vp, vn=vn, share=share, piece=of, count=len(s), hole=np.concatenate(row), hole_uv=np.concatenate(new))
+
+
+if __name__ == '__main__':
+    for x in map(int, sys.argv[1:] or FILE):
+        print(x); make(x)

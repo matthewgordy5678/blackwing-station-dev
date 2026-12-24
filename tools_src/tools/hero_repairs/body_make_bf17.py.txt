@@ -1,0 +1,591 @@
+"""Battlefront II (2017) bodies again from the owner's Frosty export (bf2_2017/frosty_all, unskinned .glb parts, all humans in DICE's one stand).
+WHY: the BO3 project gave them guessed joints and weights by height alone: chests swelled, faces smeared, pouches and capes hung on legs and arms,
+hands of bodies without a glove part were missing. Here one measured rig is used for all humans, with fingers, and every loose piece (pouch, plate,
+helmet) hangs as a whole on one place.   py -3.12 -B -X utf8 body_make_bf17.py [key ...]   -> bodies_src/bf17/<key>.npz"""
+import json, os, re, struct, sys
+from pathlib import Path as P
+import numpy as np
+from scipy.sparse import coo_matrix, diags
+sys.path.insert(0, str(P(__file__).resolve().parent))
+import body_tools as T
+OUT = P('F:/bw_p0_run/all_ops_1222/bodies_src/bf17')
+FA = 'D:/zm_outbreak_downloads/bf2_2017/frosty_all/characters/'
+RECIPES = 'D:/zm_wt/bf2017_work/recipes/zm_outbreak_hero_bf17_%s.bf17.json'
+A = np.array
+F = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
+
+# DICE's stand, left side, cm, x forward, y left, z up (measured on hands_03, finn_01)
+DICE = {'root': (-1, 0, 94), 'S': (-1, 19.5, 144), 'E': (0, 36.5, 123), 'W': (21.5, 48.5, 112), 'H': (-1, 11, 94), 'K': (0, 15.8, 51), 'A': (-4.5, 18.3, 12.1), 'B': (8.5, 21.5, 3.3),
+        'z': (102, 113, 124, 150, 156), 'jaw': 9.,
+        'index': ((31.2, 49.6, 107.9), (33.2, 49, 104.3), (34.2, 48.5, 102), (35.2, 48.1, 99.8)), 'mid': ((29.9, 51.8, 107), (31.8, 52.2, 103.2), (32.5, 51.5, 100.5), (33.5, 51.3, 98.1)),
+        'ring': ((28.4, 53.6, 106.6), (29, 54.3, 102.9), (29.4, 54, 100.2), (29.9, 54, 97.6)), 'pinky': ((26.3, 54.6, 106), (25.8, 55.2, 103.2), (26, 55.3, 101), (26.6, 55.2, 98.7)),
+        'thumb': ((25, 46.6, 110.6), (27.7, 45.1, 108.3), (29.1, 43.5, 105.9), (31.2, 42.9, 104.4))}
+FINGERS = ('index', 'mid', 'ring', 'pinky', 'thumb')
+
+
+def glb(path, uv_set=0):
+    """glTF primitives -> [(material, points cm, normals, uv, faces)], x forward, y left, z up"""
+    raw = open(path, 'rb').read(); jl = struct.unpack_from('<I', raw, 12)[0]; d = json.loads(raw[20:20 + jl]); b = 20 + jl + 8; out = []
+
+    def acc(i):
+        a = d['accessors'][i]; v = d['bufferViews'][a['bufferView']]; n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]; t = np.dtype(F[a['componentType']])
+        st = v.get('byteStride', t.itemsize * n); o = b + v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        return np.lib.stride_tricks.as_strided(np.frombuffer(raw, t, offset=o, count=st * (a['count'] - 1) // t.itemsize + n), (a['count'], n), (st, t.itemsize)).copy()
+
+    def walk(i, M):
+        nd = d['nodes'][i]; x, y, z, w = nd.get('rotation', [0, 0, 0, 1]); L = np.eye(4); L[:3, 3] = nd.get('translation', [0, 0, 0])
+        L[:3, :3] = A([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                       [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]) * A(nd.get('scale', [1, 1, 1]))
+        W = M @ L
+        if 'mesh' in nd:
+            m = d['meshes'][nd['mesh']]
+            for pr in m['primitives']:
+                at = pr['attributes']; T = A([[0, 0, 1], [1, 0, 0], [0, 1, 0.]]) @ W[:3, :3]; p = acc(at['POSITION']) @ T.T * 100 + A([W[2, 3], W[0, 3], W[1, 3]]) * 100
+                n = acc(at['NORMAL']) @ T.T; n /= np.linalg.norm(n, axis=1)[:, None] + 1e-9
+                f = acc(pr['indices']).reshape(-1, 3).astype(np.int64); q = np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1)
+                out.append((m.get('name', ''), p, n, acc(at['TEXCOORD_%d' % uv_set]).astype('f4') if 'TEXCOORD_%d' % uv_set in at else np.zeros((len(p), 2), 'f4'), f[q > 1e-7]))
+        for c in nd.get('children', []):
+            walk(c, W)
+    for n in d['scenes'][d.get('scene', 0)]['nodes']:
+        walk(n, np.eye(4))
+    return out
+
+
+def st(x, a, b):
+    """0 at a, 1 at b, soft between"""
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def line(p, js):
+    """distance of the points to a chain of joints, number of the nearest link, way along it (0..1)"""
+    best, link, way = np.full(len(p), 1e9), np.zeros(len(p), int), np.zeros(len(p))
+    for i, (a, b) in enumerate(zip(js[:-1], js[1:])):
+        a, b = A(a, float), A(b, float); d = b - a; t = np.clip((p - a) @ d / (d @ d), 0, 1); r = np.linalg.norm(p - a - t[:, None] * d, axis=1); g = r < best
+        best[g], link[g], way[g] = r[g], i, t[g]
+    return best, link, way
+
+
+def joint(p, a, b, c, half):
+    """0 on the side of a, 1 on the side of c, soft over +-half cm around the plane that halves the joint b"""
+    a, b, c = A(a, float), A(b, float), A(c, float); n = (b - a) / np.linalg.norm(b - a) + (c - b) / np.linalg.norm(c - b)
+    return st((p - b) @ (n / np.linalg.norm(n)), -half, half)
+
+
+class Weights:
+    """bone weights from the place on the body. kind: 'body' | 'head' (a head with its throat) | 'cap' (all on the head) | 'cloth' (skirt, coat: hangs from the hips) | 'skirt' (closed or lying on the thigh: goes with the legs) | 'tunic' (the same, standing out in front) |
+    'cape' (back and hips only) | 'back' (all on the chest) | 'hand' """
+
+    def __init__(s, names, rig, scale=1., wide=1.):
+        s.at = {n: i for i, n in enumerate(names)}; s.r, s.k, s.wide = rig, scale, wide
+
+    def arm(s, p, W, side):
+        """fingers, hand, forearm, upper arm; -> how much of the point belongs to the arm"""
+        r, k = s.r, s.k; q = p * (1, side, 1); e = '_le' if side > 0 else '_ri'; tip = r['mid'][3]
+        d, _l, _t = line(q, (r['S'], r['E'], r['W'], tip)); z0, y0 = r['S'][2] - 8 * k, r['S'][1] + 1 * k
+        edge = np.where(q[:, 2] > z0, y0 - .19 * (q[:, 2] - z0), y0 + r.get('slope', .45) * (z0 - q[:, 2])) - r.get('front', 0) * st(q[:, 0], 13 * k, 21 * k)
+        d2 = line(q, (r['E'], r['W'], tip))[0]
+        arm = st(q[:, 1] - edge, -4 * k, 4 * k) * (1 - st(np.minimum(d, d2), 11 * k * s.wide, 16 * k * s.wide))
+        el, wr = joint(q, r['S'], r['E'], r['W'], 4 * k), joint(q, r['E'], r['W'], r['mid'][0], 2.5 * k)
+        near = (q - A(r['W'])) @ (A(r['mid'][0]) - A(r['W']))
+        X = np.zeros_like(W); X[:, s.at['j_shoulder' + e]] = 1 - el; X[:, s.at['j_elbow' + e]] = el * (1 - wr); hand = el * wr
+        have = [f for f in FINGERS if f in r]; fd = np.stack([line(q, r[f])[0] for f in have], 1); who = fd.argmin(1)
+        for i, f in enumerate(have):
+            g = (who == i) & (hand > .01) & (near > 0); j = r[f]; x = q[g]
+            if not g.any():
+                continue
+            pre = A(r['W'], float) if f != 'thumb' else A(j[0]) - (A(j[1]) - A(j[0]))
+            c1, c2, c3 = joint(x, pre, j[0], j[1], (1.3 if f != 'thumb' else 2.2) * k), joint(x, j[0], j[1], j[2], .8 * k), joint(x, j[1], j[2], j[3], .6 * k)
+            for n, v in ((1, c1 * (1 - c2)), (2, c1 * c2 * (1 - c3)), (3, c1 * c2 * c3)):
+                X[np.where(g)[0], s.at['j_%s%s_%d' % (f, e, n)]] = v * hand[g]
+        X[:, s.at['j_wrist' + e]] = hand - sum(X[:, s.at['j_%s%s_%d' % (f, e, n)]] for f in have for n in (1, 2, 3))
+        return arm, X
+
+    def __call__(s, p, kind='body'):
+        r, k = s.r, s.k; W = np.zeros((len(p), len(s.at))); x, y, z = p.T; b = lambda n: s.at[n]
+        if kind == 'cap' or kind == 'back':
+            W[:, b('j_head' if kind == 'cap' else 'j_spine4')] = 1
+            return W
+        c = r['z']; left = 1
+        cuts = [st(z, c[0] - 4 * k, c[0] + 4 * k), st(z, c[1] - 5 * k, c[1] + 5 * k), st(z, c[2] - 5 * k, c[2] + 5 * k)]
+        front = np.clip((x - r['jaw'] * 1.) / (4 * k), 0, 1)                          # under the chin the head reaches lower than at the nape
+        low = c[4] - front * (4 if kind != 'head' else 16) * k
+        neck = st(z, c[3] - 4 * k, c[3] + 2.5 * k) * (1 - st(np.abs(y), 8 * k, 13 * k) * (z < c[4])); head = st(z, low - 5 * k, low + 1 * k)
+        neck = np.maximum(neck, head); W[:, b('j_head')] = head; W[:, b('j_neck')] = neck - head; left = 1 - neck
+        sp = left * cuts[2]
+        for e, sg in (('_le', 1), ('_ri', -1)):
+            cl = .6 * st(sg * y, 5 * k, r['S'][1] - 3 * k) * st(z, r['S'][2] - 12 * k, r['S'][2])
+            W[:, b('j_clavicle' + e)] = sp * cl; sp = sp * (1 - cl)
+        W[:, b('j_spine4')] = sp; W[:, b('j_spineupper')] = left * cuts[1] * (1 - cuts[2]); W[:, b('j_spinelower')] = left * cuts[0] * (1 - cuts[1]) * (1 - cuts[2])
+        low = left * (1 - cuts[0]) * (1 - cuts[1]) * (1 - cuts[2]); hz = r['H'][2]
+        if kind in ('cloth', 'cape'):
+            much = (.12 if kind == 'cape' else .3 + .35 * st(x, -8 * k, 8 * k)) * (1 - st(z, hz - 26 * k, hz + 2 * k)); lat = st(y, -12 * k, 12 * k)
+        else:
+            much, lat = 1 - st(z, hz - 13 * k, hz + 2 * k), st(y, -3.5 * k, 3.5 * k)
+        if kind == 'tunic':                                                          # flaps that stand out in front: already lifted a part of the way, they only have to lie down on the lifted thigh
+            h = np.maximum(hz - z, 12 * k); much = much * (1 - np.clip((np.arctan2(x - r['H'][0], h) - np.arctan2(9 * k, h)) / np.radians(65), 0, .6) * st(hz - z, 6 * k, 20 * k))
+        if kind in ('skirt', 'tunic'):                                                          # as the trousers below it, or the leg comes through; only softer between the legs
+            much, lat = much, st(y / (8 - 4.5 * st(-x, 0, 6 * k)), -k, k)
+        W[:, b('j_mainroot')] = low * (1 - much)
+        for e, sg, part in (('_le', 1, lat), ('_ri', -1, 1 - lat)):
+            v = low * much * part
+            if kind in ('cloth', 'cape'):
+                W[:, b('j_hip' + e)] = v; continue
+            q = p * (1, sg, 1); kn, an = joint(q, r['H'], r['K'], r['A'], 5 * k), 1 - st(z, r['A'][2] - 5 * k, r['A'][2] + 4 * k); an = np.minimum(an, kn)
+            ba = joint(q, A(r['A']) * (1, 1, 0), A(r['B']) * (1, 1, 0), A(r['B']) * (2, 1, 0) + (20, 0, 0), 2.5 * k) * an
+            for n, w in (('j_hip', 1 - kn), ('j_knee', kn - an), ('j_ankle', an - ba), ('j_ball', ba)):
+                W[:, b(n + e)] = v * w
+        if kind != 'cape':
+            for sg in (1, -1):
+                arm, X = s.arm(p, W, sg); W = W * (1 - arm[:, None]) + X * arm[:, None]
+        return W
+
+
+def weld(v, f):
+    """corners at one place count as one -> (number of the place, loose piece of every corner)"""
+    from scipy.sparse.csgraph import connected_components
+    _u, w = np.unique(np.round(v / .02).astype(np.int64), axis=0, return_inverse=True); w = w.reshape(-1); t = w[f]; n = w.max() + 1
+    e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]]]); G = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n))
+    return w, connected_components(G, False)[1][w], G
+
+
+def smooth(W, w, G, rounds=4):
+    """weights flow a little along the surface: no hard step where a rule ends"""
+    n = G.shape[0]; G = G + G.T; G.data[:] = 1; G = diags(1 / np.maximum(np.asarray(G.sum(1)).reshape(-1), 1)) @ G.tocsr()
+    c = np.bincount(w, minlength=n); X = np.zeros((n, W.shape[1])); np.add.at(X, w, W); X /= c[:, None]
+    for _ in range(rounds):
+        X = .5 * X + .5 * (G @ X)
+    return X[w]
+
+
+def pieces(W, names, p, piece, rig, k=1.):
+    """a small loose piece (pouch, plate, buckle, helmet) moves as a whole: all its corners get one weight"""
+    at = {n: i for i, n in enumerate(names)}; hz = rig['H'][2]
+    for c in np.unique(piece):
+        g = np.where(piece == c)[0]; q = p[g]; size = np.ptp(q, axis=0); mean = W[g].mean(0); mid = q.mean(0); big = size.max()
+        hand = sum(mean[i] for n, i in at.items() if re.match('j_(wrist|index|mid|ring|pinky|thumb)', n))
+        foot = sum(mean[i] for n, i in at.items() if re.match('j_(ankle|ball)', n))
+        side = '_le' if mid[1] > 0 else '_ri'; to = None
+        if q[:, 2].min() > rig['z'][3] - 6 * k and mid[2] > rig['z'][4] + 3 * k and big < 45 * k:
+            to = 'j_head'
+        elif hand > .4 and big > 6 * k or foot > .3 and big > 14 * k:
+            continue
+        elif big > 15 * k and max(min(mean[at[a + side]], mean[at[b + side]]) for a, b in (('j_hip', 'j_knee'), ('j_shoulder', 'j_elbow'))) > .12:
+            continue                                                                # the suit under the armour round a knee or elbow must bend: stiff, it came out through the plates
+        elif big > 30 * k or (big > 23 * k and max(size[:2]) > 15 * k and abs(mid[1]) > 22 * k):
+            continue
+        elif abs(mid[1]) > 13 * k and hz - 22 * k < mid[2] < hz + 16 * k and big < 30 * k and abs(mid[1]) < 32 * k and mean[at['j_wrist' + side]] < .2:
+            to = 'j_mainroot' if mid[2] > hz - 8 * k else 'j_hip' + side
+        if to:
+            W[g] = 0; W[g, at[to]] = 1
+        else:
+            m = mean ** 2; W[g] = m / m.sum()
+    return W
+
+
+def bo3():
+    """names and places of BO3's 117 player bones"""
+    f = OUT / 'bo3_bones.json'
+    if not f.is_file():
+        sys.path.insert(0, 'C:/BO7 Kronos/blackwing_bo7_prototype/tools'); import own_character as O    # not bodies.py: that one loads bodies already repaired
+        b = O.load(O.pick('367'), O.Book())[0][0]
+        f.write_text(json.dumps([[x[0], [round(float(c), 4) for c in x[2]]] for x in b]))
+    j = json.loads(f.read_text()); return [x[0] for x in j], {x[0]: A(x[1]) for x in j}
+
+
+def turn(a, b):
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); v, c = np.cross(a, b), a @ b; K = A([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + K + K @ K / (1 + c)
+
+
+def moves(names, at, rig=None, go=(-2.3, 0, .7)):
+    """for every bone the turn, stretch and move from DICE's stand to BO3's; the trunk keeps its own shape and only moves (eyes on BO3's eyes)"""
+    M = {n: (np.eye(3), np.eye(3), A(go, float)) for n in names}; rig = rig or DICE; body = M['j_head'][2]
+
+    def seg(n, a, b, a3, b3, stretch=True):
+        a, b, a3, b3 = (A(x, float) for x in (a, b, a3, b3)); R = turn(b - a, b3 - a3); u = (b - a) / np.linalg.norm(b - a)
+        L = R @ (np.eye(3) + (np.linalg.norm(b3 - a3) / np.linalg.norm(b - a) - 1) * np.outer(u, u)) if stretch else R
+        M[n] = (R, L, a3 - L @ a)
+    for e, sg in (('_le', 1), ('_ri', -1)):
+        r = {n: ([A(x) * (1, sg, 1) for x in v] if n in FINGERS else A(v) * (1, sg, 1)) for n, v in rig.items() if n not in ('z', 'jaw', 'own_hand')}; t = lambda n: at[n + e]
+        S3, H3 = r['S'] + body + (.3, .2 * sg, -.5), r['H'] + body; A3 = t('j_ankle') * (1, 1, 0) + (0, 0, r['A'][2])
+        seg('j_shoulder' + e, r['S'], r['E'], S3, t('j_elbow')); seg('j_elbow' + e, r['E'], r['W'], t('j_elbow'), t('j_wrist'))
+        seg('j_hip' + e, r['H'], r['K'], H3, t('j_knee')); seg('j_knee' + e, r['K'], r['A'], t('j_knee'), A3)
+        flat = A([1, 1, 0]); seg('j_ankle' + e, r['A'] * flat, r['B'] * flat, A3 * flat, t('j_ball') * flat, False); M['j_ball' + e] = M['j_ankle' + e]
+        # the hand: turned so that all knuckles fit best
+        have = [f for f in FINGERS if f in r]; a = np.stack([r[f][0] - r['W'] for f in have]); b = np.stack([at['j_%s%s_1' % (f, e)] - t('j_wrist') for f in have])
+        a, b = a / np.linalg.norm(a, axis=1)[:, None], b / np.linalg.norm(b, axis=1)[:, None]; w = A([.5 if f == 'thumb' else 1 for f in have])[:, None]
+        U, _s, V = np.linalg.svd((b * w).T @ a); R = U @ np.diag([1, 1, np.sign(np.linalg.det(U @ V))]) @ V; M['j_wrist' + e] = (R, R, t('j_wrist') - R @ r['W'])
+        for f in FINGERS:
+            if rig.get('own_hand'):                                                 # thick claws keep their own shape, only their weights follow the fingers
+                M.update({'j_%s%s_%d' % (f, e, n): M['j_wrist' + e] for n in (1, 2, 3)}); continue
+            j = r[f]; j3 = [at['j_%s%s_%d' % (f, e, n)] for n in (1, 2, 3)]
+            j3 = [.5 * j3[0] + .5 * (R @ j[0] + M['j_wrist' + e][2])] + j3[1:]        # DICE's palm is a little longer: meet half way
+            seg('j_%s%s_1' % (f, e), j[0], j[1], j3[0], j3[1]); seg('j_%s%s_2' % (f, e), j[1], j[2], j3[1], j3[2])
+            R3, _l, _t = M['j_%s%s_2' % (f, e)]; d = R3 @ (j[3] - j[2]); seg('j_%s%s_3' % (f, e), j[2], j[3], j3[2], j3[2] + d)
+    return M
+
+
+def stand(p, n, W, names, M):
+    R, L, T = (np.stack([M[x][i] for x in names]) for i in range(3)); use = np.where(W.max(0) > 0)[0]
+    q, m = np.zeros_like(p), np.zeros_like(p)
+    for i in use:
+        g = W[:, i] > 0; q[g] += W[g, i, None] * (p[g] @ L[i].T + T[i]); m[g] += W[g, i, None] * (n[g] @ R[i].T)
+    return q, m / (np.linalg.norm(m, axis=1)[:, None] + 1e-9)
+
+
+KIND = [(r'skirt|flaps|coat|_vest|jacket|poncho|robe|hoody|sleeves|tie_cloth', 'cloth'), (r'cape|cloak', 'cape'), (r'helmet|hair|headgear|_hat_|headdress', 'cap'),
+        (r'backpack|_tubes_|jetpack', 'back'), (r'/heads/', 'head')]
+
+
+def kind_of(file, mat, own):
+    for k, v in own.items():                                                   # the hero's own rules first: 'file part|material' -> kind
+        a, _s, b = k.partition('|')
+        if re.search(a, file, re.I) and re.search(b, mat, re.I):
+            return v
+    if re.search(r'^(?!.*(cap_)).*(eye|teeth|haircap|beard|hair)', mat, re.I) and '/heads/' in file:
+        return 'cap'
+    if re.search('helmet', mat, re.I):
+        return 'body'
+    f = file.rsplit('/', 1)[1]
+    return next((v for k, v in KIND if re.search(k, f if k != '/heads/' else file, re.I)), 'body')
+
+
+MOST = 54000
+
+
+def thin(out):
+    """too many corners for one body: the BO3 project's edge collapse (only imported), it keeps corners, pictures and weights as they are"""
+    sys.dont_write_bytecode = True; sys.path.append('D:/Moved_From_C/Desktop/zm_battlefront_outbreak/zm_battlefront_outbreak/tools')
+    import mesh_decimate
+    V, F_, K, X = [], [], [], []
+    for i, L in enumerate(out.values()):
+        for q, m, uv, f, o, v in L:
+            t = f + len(V); F_ += [tuple(map(int, x)) for x in t]; K += [i] * len(t); V += list(zip(map(tuple, q.tolist()), map(tuple, m.tolist()), map(tuple, uv.tolist()))); X += list(zip(o.tolist(), v.tolist()))
+    V, F_, K, X = mesh_decimate.decimate(V, F_, K, MOST, X); K, F_ = A(K), A(F_); q, m, uv = (A([v[j] for v in V], float) for j in range(3)); o, v = A([x[0] for x in X]), A([x[1] for x in X])
+    return {pic: [(q, m, uv, F_[K == i], o, v)] for i, pic in enumerate(out)}
+
+
+def make(key, spec, names, at, M):
+    """one body -> npz: per material points, normals, uv, faces, bones, weights"""
+    parts = spec['parts'] if 'parts' in spec else json.load(open(RECIPES % spec.get('recipe', key)))['parts']; rig, k = spec.get('rig', DICE), spec.get('k', 1.)
+    parts = [p for p in parts if not any(re.search(x, p['file'], re.I) for x in spec.get('drop', ()))] + spec.get('add', [])
+    wt = Weights(names, rig, k, spec.get('wide', 1.)); out = {}; eye = EYE_BROWN if key in BROWN else EYE_DARK if key in DARK else EYE
+    for part in parts:
+        whole = glb(part['file']); skin = [x for x in whole if x[0] in part['materials'] and not re.search('eye|teeth|hair|cap|cards', x[0], re.I)]
+        for mat, p, n, uv, f in whole:
+            pic = spec.get('pic', {}).get(mat) or part['materials'].get(mat)
+            if not pic or not len(f):
+                continue
+            if key in ALIEN_EYE and mat == ALIEN_EYE[key][0]:
+                pic = FA + ALIEN_EYE[key][1]
+            elif 't_eye_mp_white' in pic:
+                pic = eye
+            elif 't_eyes_luke_c' in pic:
+                pic = EYE_LUKE
+            if 'size' in spec:
+                p = p * spec['size'](p)
+            if re.search('eye', mat, re.I) and skin and key not in NO_LOOK:
+                p = look(p, uv, f, skin)
+            if key in EYE_IN and pic in (EYE, EYE_BROWN, EYE_DARK):                   # the shared eyeball came out through the lid of these heads
+                for side, go in EYE_IN[key]:
+                    p = p + ((p[:, 1] * side > 0)[:, None] * A(go))
+            if os.path.isfile(re.sub(r'_c\.jpg$', '_rgba.png', pic)):                 # the same picture with its see-through layer: hair lines, not caps
+                pic = re.sub(r'_c\.jpg$', '_rgba.png', pic)
+            if key == 'imperial_officer' and '/heads/' in part['file']:                 # his neck is wider than the collar: what stands in it is drawn in
+                g = (1 - st(p[:, 2], 154, 158)) * st(p[:, 2], 143, 146) * (np.abs(p[:, 1]) < 14); c = A([-1, 0]); p = p.copy(); p[:, :2] = c + (p[:, :2] - c) * (1 - .15 * g[:, None])
+            if key in SHIRT and '/heads/' in part['file']:                             # the skin under the shirt came through the collar
+                g = (p[:, 2] > 150 + 1.2 * np.maximum(np.abs(p[:, 1]) - 7, 0)) | (np.abs(p[:, 1]) < 6 - .5 * np.maximum(150 - p[:, 2], 0)) & (p[:, 2] > 143) | (np.abs(p[:, 1]) > 30); f = f[g[f].all(1)]
+            if 'filter' in part:
+                g = part['filter'](p); f = f[g[f].all(1)]
+            kind = part.get('kind') or kind_of(part['file'], mat, spec.get('kind', {}))
+            if kind in ('skirt', 'tunic') and 'air' in spec:                                      # a little more air behind the thighs, or the leg that goes back shows through the coarse cloth
+                back, front = spec['air']; p = p + ((front * st(p[:, 0], 0, 7) - back * st(-p[:, 0], -2, 5)) * st(rig['H'][2] + 2 - p[:, 2], *((0, 14) if back else (-7, 0))))[:, None] * A([1, 0, 0])
+            if kind == 'cape' and 'lift' in spec:                                      # the cape lies on the shoulder plate, the plate came through its red band
+                p = p + (st(p[:, 1], 8, 14) * (1 - st(p[:, 1], 27, 34)) * st(p[:, 2], 137, 143))[:, None] * A(spec['lift'])
+            W = wt(p, kind); w, pc, G = weld(p, f)
+            if kind in ('body', 'cloth', 'skirt', 'tunic'):
+                W = smooth(W, w, G)
+            if kind in ('body', 'cloth', 'cape'):
+                W = pieces(W, names, p, pc, rig, k)
+            for fn in spec.get('after', ()):
+                W = fn(W, p, mat, pc, {x: i for i, x in enumerate(names)}, part['file'])
+            W[W < .02] = 0; W /= W.sum(1)[:, None]; q, m = stand(p, n, W, names, M); o = np.argsort(-W, axis=1)[:, :4]; v = np.take_along_axis(W, o, 1)
+            v = v / v.sum(1)[:, None]
+            if (pic.startswith(FA) and pic.endswith('.png')) or pic in (HAN_CAP, OBI_CAP, OBI_CARDS, FUR, FUR_WAVY):
+                from PIL import Image
+                a = np.asarray(Image.open(pic).convert('RGBA'))[..., 3]
+                if (a < 128).mean() > .02:
+                    x = T.mesh(mat, q, m, uv, f, o, v); T.cut(x, a, 1)
+                    if not len(x['f']):
+                        continue
+                    q, m, uv, f = x['vp'], x['vn'], x['u0'], x['f']; o, v = (y.reshape(len(q), -1) for y in (x['wb'], x['wv']))
+            out.setdefault(pic, []).append((q, m, uv, f, o, v))
+    if sum(len(x[0]) for L in out.values() for x in L) > MOST:
+        out = thin(out)
+    D = {'pics': A(list(out))}
+    for i, (pic, L) in enumerate(out.items()):
+        n0 = np.cumsum([0] + [len(x[0]) for x in L]); used, inv = np.unique(np.concatenate([x[3] + k for x, k in zip(L, n0)]), return_inverse=True)
+        for j, c in enumerate(('vp', 'vn', 'u0', None, 'wb', 'wv')):
+            if c:
+                D['%s%d' % (c, i)] = np.concatenate([x[j] for x in L])[used].astype('i2' if c == 'wb' else 'f4')
+        f = inv.reshape(-1, 3)
+        if key == 'chewbacca':                                                         # lock by lock: the converter cuts long lists into blocks, and mixed-up faces cost 25,000 double corners
+            f = f[np.argsort(weld(D['vp%d' % i], f)[1][f[:, 0]], kind='stable')]
+        D['f%d' % i] = f.astype('i4')
+    np.savez_compressed(OUT / (key + '.npz'), **D)
+    return sum(len(D['vp%d' % i]) for i in range(len(out)))
+
+
+def part(file, kind=None, side=0, /, **mats):
+    """an original part more: file under characters/, material=picture; side 1 or -1: only that hand"""
+    d = {'file': FA + file, 'materials': {k: (v if ':' in v else FA + v) for k, v in mats.items()}}
+    if kind:
+        d['kind'] = kind
+    if side:
+        d['filter'] = lambda p: p[:, 1] * side > 0
+    return d
+
+
+SKIN, EYE, EYE_BROWN, EYE_DARK, YELLOW, JABLOG, BLACK = 'bodyparts/hands_01/texture/t_hands_01_c.jpg', *(str(OUT / ('t_%s_c.png' % n)).replace(chr(92), '/') for n in ('eye_soft', 'eye_brown', 'eye_dark', 'jawa_eye', 'gleb_skin', 'eye_black'))
+HAND = lambda pic=SKIN, side=0: part('bodyparts/hands_01/hands_01_mesh.glb', 'hand', side, m_hands_01=pic)
+GLOVE = lambda pic='bodyparts/gloves_03/texture/t_glove_03_cs.jpg', side=0: part('bodyparts/gloves_03/gloves_03_mesh.glb', 'hand', side, m_gloves_03=pic)
+LONG_GLOVE = lambda side=0: part('bodyparts/gloves_05/gloves_05_mesh.glb', 'hand', side, M_Gloves_05='bodyparts/gloves_05/texture/t_gloves_05_black_cs.jpg')
+
+
+SILVER = lambda n: str(OUT / ('t_phasma_%s_c.png' % n)).replace(chr(92), '/')
+LAMP = lambda n: str(OUT / ('t_lamp_%s_c.png' % n)).replace(chr(92), '/')
+
+
+EYE_LUKE, HAN_CAP, OBI_CAP, PACK, OBI_CARDS, FUR, FUR_WAVY = (str(OUT / ('t_%s_c.png' % n)).replace(chr(92), '/') for n in ('eye_luke', 'han_haircap', 'obi_haircap', 'rocket_pack', 'obi_haircards', 'chewie_fur', 'chewie_fur_wavy'))
+
+
+def strands():
+    """hair cards with clear holes between the locks. Obi-Wan's hairs are too thin for holes in triangles: near hairs count as one lock. Chewbacca's fur came without
+    its see-through layer: between the locks his picture is only a blur, so where nothing fine is drawn there is no hair; its white rim gets the colour of the fur"""
+    from PIL import Image, ImageFilter
+    from scipy.ndimage import distance_transform_edt, gaussian_filter as blur
+    im = Image.open(FA + 'heads/heads_obiwan/heads_obiwan_rots_01/texture/t_obiwan_01_haircards_ca.png').convert('RGBA').resize((512, 256), Image.LANCZOS); px = np.asarray(im); a = px[..., 3] / 255.
+    c = np.dstack([np.hstack([(blur(p * q, 1.5) + .02 * (p * q).sum() / q.sum()) / (blur(q, 1.5) + .02) for p, q in zip(np.hsplit(px[..., i], 8), np.hsplit(a, 8))]) for i in range(3)])      # each lock in its own colour, the thin ones are his grey temples
+    Image.fromarray(np.dstack([np.where((a > .6)[..., None], .5 * px[..., :3] + .5 * c, c), (blur(a, 1.6) > .3) * 255]).astype('u1')).save(OBI_CARDS)
+    for f, to in (('haircards', FUR), ('haircards_squig', FUR_WAVY)):
+        px = np.asarray(Image.open(FA + 'hero/chewbacca/chewbacca_01/texture/t_chewbacca_01_%s_cs.jpg' % f).convert('RGB').resize((512, 256), Image.LANCZOS)); g = px.mean(2); white = blur((g > 185) * 1., 1) > .05
+        near = distance_transform_edt(white, return_indices=True)[1]; px = px[tuple(near)]; g = px.mean(2)
+        fine = np.hstack([blur(np.abs(t - blur(t, 2.5)), (5, 2.5)) / (blur(t, 6) + 20) for t in np.hsplit(g, 8)])          # eight locks side by side, each on a ground of its own
+        Image.fromarray(np.dstack([px, (~white & (fine > .03)) * 255]).astype('u1')).save(to)
+
+
+def pictures():
+    """the pictures the export has no file for: the shared eye with a white that is not glaring (three iris colours), the Jawa's lamp eyes, Gleb's skin (the
+    colour of her own hands)"""
+    from PIL import Image
+    im = np.asarray(Image.open(FA + 'heads/_shared/eyes/eyes_mp/texture/t_eye_mp_da.jpg').convert('RGB').resize((256, 256)), float); y, x = np.mgrid[:256, :256] / 255. - .5; r = np.hypot(x, y)
+    ball = A([176, 166, 158.]) * (1 - .55 * st(r, .27, .5))[..., None] + A([10, -4, -4.]) * st(r, .3, .45)[..., None]; a = st(r, .205, .225)[..., None]; grey = im.mean(2, keepdims=True)
+    for n, tone in (('eye_soft', None), ('eye_brown', (.72, .42, .22)), ('eye_dark', (.3, .2, .13))):
+        iris = im * .8 if tone is None else grey * A(tone) * 1.15
+        Image.fromarray(np.clip(iris * (1 - a) + ball * a, 0, 255).astype('u1')).save(OUT / ('t_%s_c.png' % n))
+    strands(); rng = np.random.default_rng(3); lamp = np.zeros((32, 32, 3)) + (255, 196, 60); lamp += rng.integers(-8, 9, (32, 32, 1)); Image.fromarray(np.clip(lamp, 0, 255).astype('u1')).save(YELLOW)
+    lu = np.asarray(Image.open(FA + 'heads/_shared/eyes/t_eyes_luke_c.jpg').convert('RGB').resize((256, 256)), float); a = st(r, .165, .185)[..., None]      # Luke's and Anakin's eye: the export's white is nearly black
+    Image.fromarray(np.clip(lu * 1.5 * (1 - a) + ball * a, 0, 255).astype('u1')).save(EYE_LUKE)
+    for f, to in (('heads/heads_hansolo/heads_hansolo_01/texture/t_hair_hansolo_01_haircap_c.jpg', HAN_CAP), ('heads/heads_obiwan/heads_obiwan_rots_01/texture/t_obiwan_01_haircap_cs.jpg', OBI_CAP)):
+        px = np.asarray(Image.open(FA + f).convert('RGB').resize((512, 512), Image.LANCZOS)); q = np.asarray(Image.fromarray(px).resize((128, 128), Image.BOX).resize((512, 512), Image.BICUBIC), float)
+        hair = (q[..., 0] - q[..., 1]) / np.maximum(q[..., 1] - q[..., 2] + 8, 1) < 1.4        # the cap's picture lost its see-through layer: round the hair it is painted skin red
+        Image.fromarray(np.dstack([px, hair * 255]).astype('u1')).save(to)
+    c = np.median(np.asarray(Image.open(FA + 'hero/rockettrooper/commanderava/texture/t_rockettroopercommanderava_body_cs.jpg').convert('RGB').resize((256, 256)), float).reshape(-1, 3), 0)
+    Image.fromarray(np.clip(c * .8 + 2 * (rng.random((64, 64, 1)) * 8 - 4), 0, 255).astype('u1')).save(PACK)
+    for n, c in (('red', (230, 40, 26)), ('green', (60, 210, 80)), ('white', (236, 240, 246))):
+        Image.fromarray(np.clip(rng.integers(-8, 9, (32, 32, 1)) + A(c), 0, 255).astype('u1')).save(LAMP(n))
+    for n, f in (('body', 'captainphasma_01/texture/t_captainphasma_body_cs.jpg'), ('helmet', 'captainphasma_ep8_01/texture/t_captainphasma_ep8_01_helmet_cs.jpg')):
+        px = np.asarray(Image.open(FA + 'hero/captainphasma/' + f).convert('RGB').resize((512, 512), Image.LANCZOS), float); g = px.mean(2, keepdims=True) / 255     # her armour is bare chrome: white only times the
+        m = st(g, .45, .7); Image.fromarray(np.clip(px * (1 - m) + 255 * m * (.62 * g ** 2.2) * A([.97, 1, 1.05]), 0, 255).astype('u1')).save(SILVER(n))   # mirror; without a mirror it needs the grey of steel
+    Image.fromarray((A([[[14, 12, 13]]]) + rng.integers(0, 10, (32, 32, 1))).astype('u1')).save(BLACK)
+    hand = Image.open(FA + 'hero/gleb/act1/gleb_act1_01/texture/t_gleb_01_body_mat_cs.jpg').convert('RGB'); u = [m for m in glb(FA + 'hero/gleb/act3/gleb_act3_01/gleb_act3_01_mesh.glb') if m[0] == 'Gleb_01_body_mat'][0]
+    g = np.abs(u[1][:, 1]) > 50; px = np.asarray(hand); H, W = px.shape[:2]; c = px[(np.mod(u[3][g, 1], 1) * (H - 1)).astype(int), (np.mod(u[3][g, 0], 1) * (W - 1)).astype(int)].astype(float); c = np.median(c, 0)
+    t = sum(np.asarray(Image.fromarray(rng.integers(0, 256, (k, k)).astype('u1')).resize((512, 512), Image.BICUBIC), float) / 127.5 - 1 for k in (6, 24, 90, 256)) / 4
+    Image.fromarray(np.clip(c * (1 + .28 * t[..., None]), 0, 255).astype('u1')).save(JABLOG)
+
+
+EYE_IN = {k: ((1, (-.55, 0, -.75)), (-1, (-.55, 0, -.75))) for k in ('weequay', 'gleb_gang')} | {'zabrak': ((1, (-.35, 0, -.2)),)}
+SHIRT = ('rodian', 'dressellian')
+NO_LOOK = ('kaminoan', 'jawa')
+ALIEN_EYE = {'nikto': ('eyes_mat', 'heads/heads_nikto/heads_nikto_01/texture/t_heads_nikto_01_cm.jpg'), 'sullustan': ('mat_eyes', 'heads/heads_sullustan/heads_sullustan_01/texture/t_heads_sullustan_cs.jpg'),
+             'quarren': ('mat_eye', 'heads/heads_quarren/heads_quarren_01/texture/t_heads_quarren_c.jpg')}
+BROWN = ('finn', 'lando', 'iden', 'zay', 'del', 'imperial_officer', 'navy_crewman', 'rebel_trooper')
+DARK = ('weequay', 'gleb_gang', 'chewbacca', 'wookiee', 'zabrak', 'abednedo', 'ishitib')
+# hero key -> own rules: recipe (another file name), drop (parts that go), add (parts more), pic {material: picture}, kind {'file part|material': kind}, after (functions)
+OB, CP, JA = 'hero/obiwan/obiwan_01/', FA + 'rebel/c3p0/texture/t_c3po_', 'npc/humans/civ_jakku/civ_jakku_02/'
+OBI = lambda f, **m: part(OB + 'obiwan_01_%s_mesh.glb' % f, **(m or {'M_body': OB + 'texture/t_obiwan_01_cs.jpg'}))
+HO, KE = 'heads/heads_obiwan/heads_obiwan_rots_01/', 'npc/creatures/kaminoan/kaminoan_01/'
+
+
+def tall(p):
+    """the Kaminoan (2.27 m) at the height of BO3's player; his narrow shoulders a little wider, or the arms would have to be twice as long"""
+    w = .806 * (1 + .32 * st(p[:, 2], 140, 160) * (1 - st(p[:, 2], 178, 192)) * (1 - st(np.abs(p[:, 1]), 24, 40)))
+    return np.stack([np.full(len(p), .806), w, np.full(len(p), .806)], 1)
+
+
+KAM = {'root': (1, 0, 106), 'S': (0, 15.5, 139), 'E': (1, 24.5, 119), 'W': (19, 34, 107), 'H': (3.5, 6.2, 101), 'K': (4, 10.5, 63), 'A': (-1.5, 15, 17.7), 'B': (6, 17, 3.3), 'z': (110, 121, 133, 150, 168), 'jaw': 9., 'slope': .16,
+       'index': ((25, 37.5, 99), (27, 37.8, 94), (28, 37.8, 90), (28.4, 37.6, 86)), 'mid': ((25, 38, 99), (27, 38.5, 94), (28, 38.5, 90), (28.4, 38, 86)), 'ring': ((24, 39.5, 99), (25, 40, 94), (25.5, 40, 90), (26, 39.5, 86)),
+       'pinky': ((23.5, 39.5, 99), (24.5, 40, 94), (25, 40, 90), (25.5, 39.5, 86)), 'thumb': ((21, 33, 104), (22.5, 32.5, 99), (23, 32, 95), (23.5, 32, 91))}
+
+
+def collar(W, p, mat, pc, at, file):
+    """the Kaminoan's high collar stands on the chest, only the thin neck and the head turn"""
+    g = (p[:, 2] > 140) & (p[:, 0] < 2 - .28 * (p[:, 2] - 140)) | (p[:, 2] > 140) & (p[:, 2] < 158) & (np.abs(p[:, 1]) > 3.2)
+    W[g] = 0; W[g, at['j_spine4']] = 1
+    return W
+
+
+# Bossk has three thick claws: they hang on the index, middle and ring finger, each claw nail whole on the last bone
+CLAWS = {k: v for k, v in DICE.items() if k not in FINGERS} | {'own_hand': True, 'index': ((31.5, 49.5, 107.5), (34.6, 48.6, 104.6), (36.3, 48.1, 102.2), (38, 48.2, 97.7)),
+         'mid': ((33.5, 53, 106.5), (37, 52.9, 103.9), (39.8, 52.8, 101.4), (43.7, 51.5, 90.7)), 'ring': ((31.5, 55.5, 107), (34.4, 57, 104.2), (35.8, 58.3, 101.3), (36.3, 58.5, 91.8))}
+SKIRT, TUNIC = ({'skirt': n, 'flaps': n} for n in ('skirt', 'tunic'))
+
+SPEC = {
+    'snowtrooper': {'kind': {'cape': 'skirt'}}, 'fo_snowtrooper': {'kind': {'cape': 'skirt'}}, 'palpatine': {'kind': {'robe': 'tunic'}}, 'rey': {'kind': TUNIC},
+    'chewbacca': {'pic': {'m_hairCards': FUR, 'm_hairCards_Squig': FUR_WAVY}}, 'bossk': {'rig': CLAWS}, 'kylo': {'kind': SKIRT}, 'maul': {'kind': SKIRT, 'air': (2.5, 0)}, 'anakin': {'kind': TUNIC, 'air': (0, 1.2)},
+    'obi': {'kind': TUNIC, 'parts': [OBI(f) for f in ('body', 'flaps_cloth', 'skirt_cloth', 'sleeves_cloth', 'vest')] + [OBI('hand', M_hands=OB + 'texture/t_obiwan_hands_01_cs.jpg'), part(HO + 'heads_obiwan_rots_01_mesh.glb',
+            M_Head=HO + 'texture/t_heads_obiwan_01_c.jpg', M_HairCap=OBI_CAP, M_HairCards=OBI_CARDS, M_BeardCap=HO + 'texture/t_obiwan_01_beardcap_ca.png', mat_eyes=EYE)]},
+    'kaminoan': {'rig': KAM, 'k': .8, 'size': tall, 'go': (-2.3, 0, .7), 'after': [collar], 'parts': [part(KE + 'kaminoan_01_mesh.glb', m_Body='npc/creatures/kaminoan/kaminoan_01/textures/t_kaminoan_01_c.jpg')]},
+    'han': {'pic': {'mat_hairCap': HAN_CAP}},
+    'c3po': {'pic': {'CP3O_1001_MAT': CP + 'head_c.jpg', 'CP3O_1002_MAT': CP + 'body_c.jpg'}},      # the BO3 project had the head's and the chest's picture the wrong way round
+    'civilian': {'parts': [part(JA + 'civ_jakku_02_mesh.glb', lambert1=JA + 'texture/t_civ_jakku_02_cs.jpg')]},      # number 01's clothes picture was never exported (only its straps and face): the other original villager of Jakku has his own
+    'rocket_trooper': {'add': [part('hero/rockettrooper/commanderava/rockettroopercommanderava_backpack_mesh.glb', 'back', m_backpack=PACK)]},      # the hoses ended in the air
+    'phasma': {'lift': (.9, .4, 1.4), 'pic': {'M_CaptainPhasma_01': SILVER('body'), 'Gear_M': SILVER('helmet')}},
+    'clone17': {'recipe': 'clone17_officer', 'drop': ['officer_']}, 'storm17': {'recipe': 'storm17_heavy', 'drop': ['backpack']}, 'scout17': {'recipe': 'scout17_specialist'},
+    'luke': {'add': [HAND(side=1), LONG_GLOVE(-1)]},                          # his black glove on the right hand, as in Return of the Jedi
+    'dooku': {'add': [HAND()]},
+    'honor_guard': {'add': [HAND(), part('heads/heads_eli/heads_eli_01/heads_eli_01_mesh.glb', 'head', mat_head='heads/heads_eli/heads_eli_01/texture/t_heads_eli_01_c.jpg', mat_eyes=EYE)]}, 'navy_crewman': {'add': [GLOVE()]},
+    'arc': {'kind': SKIRT, 'air': (0, 1.6), 'add': [GLOVE()]}, 'repcom': {'add': [GLOVE()]}, 'fo_stormtrooper': {'add': [GLOVE()]}, 'flametrooper': {'add': [GLOVE()]},
+    'gleb': {'kind': {'gleb_act3|Cloak': 'cape'}, 'add': [part('hero/gleb/act1/gleb_act1_01/gleb_act1_01_head_mesh.glb', 'head', blinn1=JABLOG, blinn3=BLACK)]},
+    'pilot': {'add': [part('heads/heads_eli/heads_eli_01/heads_eli_01_mesh.glb', 'head', mat_head='heads/heads_eli/heads_eli_01/texture/t_heads_eli_01_c.jpg', mat_eyes=EYE)]},
+}
+
+
+def look(p, uv, f, head):
+    """an eyeball turned so that its iris looks out of the middle of the lids: the export keeps all eyes straight, but every face has its lids elsewhere"""
+    q = p.copy(); hv = np.concatenate([x[1] for x in head]); hf = np.concatenate([x[4] + k for x, k in zip(head, np.cumsum([0] + [len(x[1]) for x in head]))]); g = np.random.default_rng(5).dirichlet([1, 1, 1], 60)
+    for sg in (1, -1):
+        e = np.where(p[:, 1] * sg > 0)[0]
+        if len(e) < 60:
+            continue
+        v = p[e]; M = np.column_stack([2 * v, np.ones(len(v))]); s = np.linalg.lstsq(M, (v * v).sum(1), rcond=None)[0]; c = s[:3]; R = np.sqrt(s[3] + c @ c)
+        iris = np.linalg.norm(uv[e] - .5, axis=1) < .06; near = hf[(np.abs(hv[hf].mean(1)[:, 1:] - c[1:]).max(1) < 4) & (hv[hf].mean(1)[:, 0] > c[0] - 1)]
+        if not iris.any() or not .8 < R < 3:
+            continue
+        s_ = np.einsum('sk,tkj->tsj', g, hv[near]).reshape(-1, 3); k = 20; D = np.full((160, 160), -1e9); ij = np.clip(((s_[:, 1:] - c[1:]) * k + 80).astype(int), 0, 159); np.maximum.at(D, (ij[:, 0], ij[:, 1]), s_[:, 0])
+        yy, zz = np.meshgrid((np.arange(160) + .5 - 80) / k, (np.arange(160) + .5 - 80) / k, indexing='ij'); rr = R * R - yy ** 2 - zz ** 2; X = c[0] + np.sqrt(np.maximum(rr, 0)); seen = (rr > .1 * R * R) & (X > D)
+        if seen.sum() < 60:
+            continue
+        a = v[iris].mean(0) - c; b = A([0, yy[seen].mean() * .6, zz[seen].mean()]); b[0] = np.sqrt(max(R * R - b @ b, .1)); q[e] = (v - c) @ turn(a, b).T + c
+    return q
+
+
+def mended(key):
+    """creatures and droids that stand well in BO3's place already: only what is wrong with them is made new (weights, eyes, picture places, open doors)"""
+    import os
+    sys.path.insert(0, 'C:/BO7 Kronos/blackwing_bo7_prototype/tools'); import own_character as O
+    names, at = bo3(); book = O.Book(); h = next(x for x in O.heroes() if x['idx'] == MENDED[key]); (bones, ms, _p), = O.load(h, book); assert [b[0] for b in bones] == names
+    ms = [dict(m, wb=m['wb'].reshape(len(m['vp']), -1), wv=m['wv'].reshape(len(m['vp']), -1), pic='=' + m['m']) for m in ms]; ms = globals()['mend_' + key](ms, names, at); D = {'pics': A([m['pic'] for m in ms])}
+    for i, m in enumerate(ms):
+        for c in ('vp', 'vn', 'u0', 'f', 'wb', 'wv'):
+            D['%s%d' % (c, i)] = np.asarray(m[c], 'i4' if c == 'f' else 'i2' if c == 'wb' else 'f4')
+    np.savez_compressed(OUT / (key + '.npz'), **D)
+    return sum(len(m['vp']) for m in ms)
+
+
+def mend_sentry(ms, names, at):
+    """its picture belongs to the second set of picture places in the original; the first set (used before) is another livery's"""
+    a, b = (glb(FA + 'npc/droids/firstordersentrydroid_01/firstordersentrydroid_01_mesh.glb', i)[0] for i in (0, 1)); m = ms[0]; d = m['vp'] - a[1]
+    assert len(a[1]) == len(m['vp']) and np.abs(m['u0'] - a[3]).max() < .01, 'other corner order'
+    m['u0'] = b[3]
+    return ms
+
+
+def mend_bb9e(ms, names, at):
+    """the export shows the two side doors of the ball half open: the closed disc of the front stands there too, turned a quarter"""
+    m = ms[0]; p = m['vp']; f = m['f'].reshape(-1, 3); w, pc, G = weld(p, f); mid = np.stack([np.bincount(pc, p[:, i]) / np.bincount(pc) for i in range(3)], 1)
+    disc = lambda x, y: (x > 17) & (np.hypot(y - 3.8, mid[:, 2] - 25) < 14); q = lambda t: (np.cos(t) * mid[:, 0] + np.sin(t) * mid[:, 1], -np.sin(t) * mid[:, 0] + np.cos(t) * mid[:, 1])
+    good = disc(*q(0.)); far = np.zeros(pc.max() + 1); np.maximum.at(far, pc, np.linalg.norm(p - (0, 0, 25), axis=1)); bad = disc(*q(np.pi / 2)) | disc(*q(-np.pi / 2)) | (far > 27) & (mid[:, 2] < 45); out = [dict(m, f=f[~bad[pc[f[:, 0]]]])]
+    for t in (np.pi / 2, -np.pi / 2):
+        R = A([[np.cos(t), -np.sin(t), 0], [np.sin(t), np.cos(t), 0], [0, 0, 1]]); out.append(dict(m, vp=p @ R.T, vn=m['vn'] @ R.T, f=f[good[pc[f[:, 0]]]]))
+    V, n = {c: [] for c in ('vp', 'vn', 'u0', 'wb', 'wv', 'f')}, 0
+    for x in out:
+        u, i = np.unique(x['f'], return_inverse=True); V['f'].append(i.reshape(-1, 3) + n); n += len(u); [V[c].append(x[c][u]) for c in V if c != 'f']
+    return [dict(m, **{c: np.concatenate(v) for c, v in V.items()})]
+
+
+def own_rig(at):
+    """BO3's own joints as a rig: for bodies that stand in BO3's place"""
+    t = lambda n: A(at[n + '_le'], float); R = {k: t(n) for k, n in (('S', 'j_shoulder'), ('E', 'j_elbow'), ('W', 'j_wrist'), ('H', 'j_hip'), ('K', 'j_knee'), ('A', 'j_ankle'), ('B', 'j_ball'))}
+    for f in FINGERS:
+        j = [A(at['j_%s_le_%d' % (f, n)], float) for n in (1, 2, 3)]; R[f] = (*j, j[2] + .9 * (j[2] - j[1]))
+    R.update({'z': (103, 114, 125, 152, 158), 'jaw': 7., 'front': 12})
+    return R
+
+
+def hang(m, names, at, kind, wide=1.3, head=None, back=None, legs=0, one=True):
+    """new weights for a body that stands well: rule of the kind, then the head where head(p) says so (these heads sit lower than a man's), back(p) = on the chest"""
+    p = m['vp'].astype(float); rig = own_rig(at); i = {n: j for j, n in enumerate(names)}; wt = Weights(names, rig, 1., wide); W = wt(p, kind); f = m['f'].reshape(-1, 3); w, pc, G = weld(p, f)
+    if legs:
+        g = st(p[:, 2], legs - 3, legs + 3)[:, None]; W = W * g + wt(p, 'body') * (1 - g)
+    up = W[:, i['j_head']] + W[:, i['j_neck']]; W[:, [i['j_head'], i['j_neck']]] = 0; W[:, i['j_spine4']] += up        # neck and head come only from head(p)
+    for fn, bone in ((back, 'j_spine4'), (head, 'j_head')):
+        if fn:
+            t = fn(*p.T); W *= (1 - t)[:, None]; W[:, i[bone]] += t if bone != 'j_head' else t * st(t, .3, .7); W[:, i['j_neck']] += 0 if bone != 'j_head' else t * (1 - st(t, .3, .7))
+    W = smooth(W, w, G, 3)
+    if one:
+        rig['z'] = (103, 114, 125, 400, 400); W = pieces(W, names, p, pc, rig)
+    W[W < .02] = 0; W /= W.sum(1)[:, None]; o = np.argsort(-W, axis=1)[:, :4]; v = np.take_along_axis(W, o, 1)
+    return dict(m, wb=o, wv=v / v.sum(1)[:, None])
+
+
+def mend_yoda(ms, names, at):
+    """his big head sat half on the spine, ears on the shoulders, robe on the legs"""
+    face = lambda x, y, z: st(z, 119, 131) * (1 - st(x, 12, 17) * st(np.abs(y), 30, 35) * (z < 126)); no = lambda x, y, z: st(-x, 2, 12) * st(z, 105, 118)
+    rule = {'body': dict(kind='body', head=face), 'mp_white': dict(kind='cap', head=lambda x, y, z: x * 0 + 1), 'torso': dict(kind='cloth', legs=21, wide=1.7), 'robe': dict(kind='cloth', wide=1.8, back=no)}
+    return [hang(m, names, at, **next(v for k, v in rule.items() if m['m'].endswith(k))) for m in ms]
+
+
+def mend_jawa(ms, names, at):
+    """hood on the head, coat on the hips; and the glowing eyes the BO3 project had left out"""
+    hood = lambda x, y, z: st(z, 145, 156) * (1 - st(np.abs(y), 24, 30)); low = lambda x, y, z: st(-x, 5, 12) * st(z, 112, 124)
+    src = {x[0]: x for x in glb(FA + 'npc/creatures/jawa/jawa_01/jawa_01_mesh.glb')}; e, b = src['m_emissive'], src['mat_Jawa']; m = ms[0]; assert len(b[1]) == len(m['vp'])
+    g = np.argsort(np.linalg.norm(b[1] - e[1].mean(0), axis=1))[:400]; X, *_ = np.linalg.lstsq(np.column_stack([b[1][g], np.ones(400)]), m['vp'][g], rcond=None); v = np.column_stack([e[1], np.ones(len(e[1]))]) @ X
+    i = names.index('j_head'); o = np.zeros((len(v), 4), int) + i; eyes = {'pic': YELLOW, 'm': 'eyes', 'vp': v, 'vn': e[2], 'u0': e[3], 'f': e[4], 'wb': o, 'wv': np.tile([1., 0, 0, 0], (len(v), 1))}
+    return [hang(m, names, at, 'cloth', 1.9, hood, low, 8), eyes]
+
+
+def mend_ewok(ms, names, at):
+    """the head begins at the chest and is as wide as the shoulders"""
+    face = lambda x, y, z: st(z - 6 * st(-x, 0, 15), 122, 136) * (1 - st(np.abs(y), 29, 37)); front = lambda x, y, z: st(z, 80, 90) * (1 - st(np.abs(y), 26, 34)) * .9
+    return [hang(m, names, at, 'body', 1.5, face, front if m['m'].endswith('hood') else None, one=False) for m in ms]
+
+
+def mend_gamorrean(ms, names, at):
+    """head low between the shoulders, fur skirt on the hips instead of the legs"""
+    face = lambda x, y, z: st(z - np.clip(-x - 5, 0, 20), 126, 142) * (1 - st(np.abs(y), 19, 27)); rule = {'haircards': dict(kind='cloth', one=False), 'lowerbody': dict(kind='body', wide=1.5), 'upperbody': dict(kind='body', head=face, wide=1.6)}
+    return [hang(m, names, at, **next(v for k, v in rule.items() if m['m'].endswith(k))) for m in ms]
+
+
+MENDED = {'sentry': 593, 'bb9e': 396, 'yoda': 372, 'jawa': 412, 'ewok': 414, 'gamorrean': 411}
+
+
+def job(k):
+    if k in MENDED:
+        return k, mended(k)
+    names, at = bo3(); s = SPEC.get(k, {})
+    return k, make(k, s, names, at, moves(names, at, s.get('rig'), s.get('go', (-2.3, 0, .7))))
+
+
+def main(keys):
+    from multiprocessing import Pool
+    from body_fix_bf17 import HERO
+    OUT.mkdir(parents=True, exist_ok=True); bo3(); pictures()
+    with Pool(4) as pool:
+        for r in pool.imap_unordered(job, keys or sorted(set(HERO.values())), 1):
+            print(*r, flush=True)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

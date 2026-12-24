@@ -113,14 +113,22 @@ def maps_in(t):
 
 # ---- one map as text -------------------------------------------------------------------------------------------------
 def tcut(cells):
-    """the box of BO7's collision tiles that are replaced, as the engine wants it: 'x0 y0 x1 y1'"""
+    """the box round BO7's collision tiles that are replaced, as the engine wants it: 'x0 y0 x1 y1'. The engine uses it for one thing: a
+    zombie of ours far under the lowest floor inside the box comes again. So a map that lies on its tiles in an L may name the whole box
+    (12-22, mp_alien_town: 497, 498, 529). Tiles that do not touch are not one map: stop"""
     cells = sorted(set(int(c) for c in cells))
     if not cells:
         raise Stop('The collision package names no tile.')
     xs, ys = [c % 32 for c in cells], [c // 32 for c in cells]
-    want = {y * 32 + x for x in range(min(xs), max(xs) + 1) for y in range(min(ys), max(ys) + 1)}
-    if want != set(cells):
-        raise Stop('The collision tiles %s are not one box; the engine can only switch off a box.' % cells)
+    seen, todo = set(), [cells[0]]
+    while todo:
+        c = todo.pop()
+        if c in seen or c not in cells:
+            continue
+        seen.add(c)
+        todo += [c - 32, c + 32] + ([c - 1] if c % 32 else []) + ([c + 1] if c % 32 < 31 else [])
+    if len(seen) != len(cells):
+        raise Stop('The collision tiles %s do not touch each other; one map must lie in one piece.' % cells)
     return '%d %d %d %d' % ((min(xs) - 16) * CELL, (min(ys) - 16) * CELL, (max(xs) - 15) * CELL, (max(ys) - 15) * CELL)
 
 
@@ -367,3 +375,33 @@ def compile_script(path, work, tools, timeout=3600):
 
 
 __all__ = [n for n in dir() if not n.startswith('_')] + ['read']
+
+
+SQUARE = '                    level.bw_kib_hq = distancesquared(level.bw_kib_he.origin, level.bw_kib_pl.origin);' + chr(10)
+WIDE = SQUARE + '''                    if (level.bw_kib_hq >= 8100 && level.bw_kib_hq < 1000000 && level.bw_kib_he.bw_kia_kind == "ndoor" && isdefined(level.bw_kib_he.bw_kib_wd) && level.bw_kib_he.bw_kib_wd > 128)
+                    {
+                        // 12-23 (claude_2): a wide door can be bought anywhere along it, as in BO3, not only within 90 of its middle
+                        level.bw_kib_hr = level.bw_kib_pl.origin - level.bw_kib_he.origin;
+                        level.bw_kib_ha = level.bw_kib_hr[level.bw_kia_z] * level.bw_kib_he.bw_kib_pl + level.bw_kib_hr[1] * (1 - level.bw_kib_he.bw_kib_pl);
+                        level.bw_kib_hb = level.bw_kib_hr[level.bw_kia_z] * (1 - level.bw_kib_he.bw_kib_pl) + level.bw_kib_hr[1] * level.bw_kib_he.bw_kib_pl;
+                        if (abs(level.bw_kib_ha) < level.bw_kib_he.bw_kib_wd / 2 && abs(level.bw_kib_hr[2]) < 60)
+                        {
+                            level.bw_kib_hq = level.bw_kib_hb * level.bw_kib_hb + 3000;   // a gun or machine right beside the player still wins
+                        }
+                    }
+'''
+
+
+def has_wide(t):
+    """does this script offer a door wider than 128 along its whole width?"""
+    return 'level.bw_kib_he.bw_kib_wd > 128' in t
+
+
+def wide_doors(t):
+    """puts that rule into a script that does not have it yet; a script with another engine stays as it is (then has_wide says no)"""
+    crlf = chr(13) + chr(10) in t
+    u = t.replace(chr(13) + chr(10), chr(10))
+    if has_wide(u) or u.count(SQUARE) != 1:
+        return t
+    u = u.replace(SQUARE, WIDE)
+    return u.replace(chr(10), chr(13) + chr(10)) if crlf else u

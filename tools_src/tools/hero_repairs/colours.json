@@ -1,0 +1,1172 @@
+[
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_material",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_vest",
+  "was": [
+   70,
+   34,
+   18
+  ],
+  "right": [
+   143,
+   102,
+   76
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_vest_2",
+  "was": [
+   99,
+   80,
+   60
+  ],
+  "right": [
+   167,
+   152,
+   133
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_clothing",
+  "was": [
+   4,
+   6,
+   6
+  ],
+  "right": [
+   33,
+   42,
+   44
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_gllove",
+  "was": [
+   3,
+   1,
+   1
+  ],
+  "right": [
+   30,
+   17,
+   14
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_belt",
+  "was": [
+   33,
+   27,
+   19
+  ],
+  "right": [
+   101,
+   92,
+   78
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_trousers",
+  "was": [
+   8,
+   10,
+   10
+  ],
+  "right": [
+   50,
+   57,
+   55
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_boots",
+  "was": [
+   4,
+   4,
+   3
+  ],
+  "right": [
+   35,
+   32,
+   28
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_belt_2",
+  "was": [
+   56,
+   47,
+   48
+  ],
+  "right": [
+   129,
+   119,
+   120
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_shoulder_harness",
+  "was": [
+   13,
+   8,
+   8
+  ],
+  "right": [
+   63,
+   49,
+   49
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_material_003",
+  "was": [
+   7,
+   2,
+   0
+  ],
+  "right": [
+   46,
+   18,
+   6
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_skin",
+  "was": [
+   152,
+   93,
+   65
+  ],
+  "right": [
+   203,
+   163,
+   138
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_hair",
+  "was": [
+   86,
+   17,
+   7
+  ],
+  "right": [
+   157,
+   73,
+   45
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_extra_detail",
+  "was": [
+   73,
+   45,
+   32
+  ],
+  "right": [
+   146,
+   117,
+   99
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_material_001",
+  "was": [
+   9,
+   43,
+   0
+  ],
+  "right": [
+   54,
+   115,
+   4
+  ]
+ },
+ {
+  "material": "bw_ch_cal_kestis_zm_outbreak_hero_cal_material_004",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_utility",
+  "was": [
+   3,
+   0,
+   0
+  ],
+  "right": [
+   26,
+   2,
+   2
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_material_001",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_skin",
+  "was": [
+   111,
+   47,
+   28
+  ],
+  "right": [
+   176,
+   118,
+   94
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_hair",
+  "was": [
+   6,
+   2,
+   2
+  ],
+  "right": [
+   42,
+   20,
+   20
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_eyes",
+  "was": [
+   14,
+   46,
+   146
+  ],
+  "right": [
+   67,
+   117,
+   199
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_material",
+  "was": [
+   58,
+   19,
+   15
+  ],
+  "right": [
+   131,
+   77,
+   70
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_clothing_001",
+  "was": [
+   40,
+   51,
+   3
+  ],
+  "right": [
+   110,
+   124,
+   28
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_clothing2",
+  "was": [
+   10,
+   12,
+   1
+  ],
+  "right": [
+   54,
+   61,
+   14
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_armour",
+  "was": [
+   5,
+   8,
+   1
+  ],
+  "right": [
+   40,
+   50,
+   17
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_clothing3",
+  "was": [
+   16,
+   21,
+   21
+  ],
+  "right": [
+   71,
+   81,
+   82
+  ]
+ },
+ {
+  "material": "bw_ch_kanan_jarrus_zm_outbreak_hero_kanan_boots",
+  "was": [
+   3,
+   0,
+   0
+  ],
+  "right": [
+   26,
+   2,
+   2
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_clothing_base",
+  "was": [
+   77,
+   16,
+   4
+  ],
+  "right": [
+   149,
+   70,
+   33
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_clothing_base_2",
+  "was": [
+   60,
+   41,
+   13
+  ],
+  "right": [
+   133,
+   111,
+   63
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_clothing_base_3",
+  "was": [
+   22,
+   13,
+   8
+  ],
+  "right": [
+   82,
+   63,
+   49
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_clothing_detail",
+  "was": [
+   114,
+   57,
+   3
+  ],
+  "right": [
+   179,
+   130,
+   29
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_skin",
+  "was": [
+   124,
+   62,
+   23
+  ],
+  "right": [
+   185,
+   135,
+   84
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_glove",
+  "was": [
+   12,
+   14,
+   10
+  ],
+  "right": [
+   61,
+   67,
+   56
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_leg_clothing",
+  "was": [
+   20,
+   11,
+   8
+  ],
+  "right": [
+   79,
+   59,
+   49
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_shin_armour",
+  "was": [
+   71,
+   63,
+   42
+  ],
+  "right": [
+   144,
+   136,
+   113
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_detail_shin_armour",
+  "was": [
+   61,
+   12,
+   7
+  ],
+  "right": [
+   134,
+   60,
+   47
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_boots",
+  "was": [
+   13,
+   9,
+   8
+  ],
+  "right": [
+   63,
+   54,
+   50
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_belt",
+  "was": [
+   13,
+   9,
+   7
+  ],
+  "right": [
+   63,
+   54,
+   50
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_clothing_base_4",
+  "was": [
+   58,
+   12,
+   3
+  ],
+  "right": [
+   131,
+   61,
+   29
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_comlink",
+  "was": [
+   25,
+   25,
+   25
+  ],
+  "right": [
+   88,
+   88,
+   88
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_hair",
+  "was": [
+   9,
+   10,
+   12
+  ],
+  "right": [
+   53,
+   54,
+   61
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_skin2",
+  "was": [
+   70,
+   27,
+   10
+  ],
+  "right": [
+   143,
+   91,
+   57
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_scar",
+  "was": [
+   25,
+   5,
+   5
+  ],
+  "right": [
+   88,
+   38,
+   39
+  ]
+ },
+ {
+  "material": "bw_ch_ezra_bridger_zm_outbreak_hero_ezra_eyes",
+  "was": [
+   23,
+   46,
+   161
+  ],
+  "right": [
+   84,
+   118,
+   208
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_armour",
+  "was": [
+   6,
+   5,
+   13
+  ],
+  "right": [
+   44,
+   39,
+   63
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_clothing",
+  "was": [
+   9,
+   9,
+   9
+  ],
+  "right": [
+   54,
+   54,
+   53
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_clothing2",
+  "was": [
+   16,
+   12,
+   8
+  ],
+  "right": [
+   71,
+   60,
+   51
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_clothing_3",
+  "was": [
+   36,
+   28,
+   22
+  ],
+  "right": [
+   105,
+   94,
+   84
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_skin",
+  "was": [
+   131,
+   72,
+   27
+  ],
+  "right": [
+   190,
+   145,
+   91
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_gloves",
+  "was": [
+   11,
+   10,
+   10
+  ],
+  "right": [
+   59,
+   56,
+   55
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_armourdetails_001",
+  "was": [
+   157,
+   99,
+   103
+  ],
+  "right": [
+   206,
+   167,
+   170
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_armourdetails2",
+  "was": [
+   84,
+   4,
+   4
+  ],
+  "right": [
+   155,
+   35,
+   31
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_armourdetails3",
+  "was": [
+   174,
+   62,
+   3
+  ],
+  "right": [
+   215,
+   135,
+   31
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_armourdetails4",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_armourdetails5",
+  "was": [
+   0,
+   0,
+   0
+  ],
+  "right": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_armourdetails6",
+  "was": [
+   1,
+   40,
+   0
+  ],
+  "right": [
+   10,
+   110,
+   0
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_material",
+  "was": [
+   18,
+   18,
+   18
+  ],
+  "right": [
+   75,
+   75,
+   75
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_material_001",
+  "was": [
+   7,
+   1,
+   1
+  ],
+  "right": [
+   48,
+   9,
+   13
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_buckle",
+  "was": [
+   157,
+   157,
+   157
+  ],
+  "right": [
+   206,
+   206,
+   206
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_belt",
+  "was": [
+   4,
+   1,
+   1
+  ],
+  "right": [
+   34,
+   16,
+   17
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_eyebrows",
+  "was": [
+   0,
+   0,
+   1
+  ],
+  "right": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_eyes",
+  "was": [
+   23,
+   4,
+   3
+  ],
+  "right": [
+   85,
+   31,
+   31
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_hair",
+  "was": [
+   204,
+   156,
+   131
+  ],
+  "right": [
+   231,
+   205,
+   190
+  ]
+ },
+ {
+  "material": "bw_ch_sabine_wren_zm_outbreak_hero_sabine_hair2",
+  "was": [
+   55,
+   2,
+   60
+  ],
+  "right": [
+   128,
+   19,
+   134
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_clothing",
+  "was": [
+   114,
+   51,
+   14
+  ],
+  "right": [
+   179,
+   123,
+   67
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_skin",
+  "was": [
+   74,
+   105,
+   23
+  ],
+  "right": [
+   147,
+   172,
+   84
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_headpeice",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_goggles_base",
+  "was": [
+   72,
+   46,
+   49
+  ],
+  "right": [
+   145,
+   117,
+   121
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_gogglesglass",
+  "was": [
+   65,
+   114,
+   120
+  ],
+  "right": [
+   138,
+   178,
+   183
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_eyes",
+  "was": [
+   70,
+   204,
+   72
+  ],
+  "right": [
+   143,
+   231,
+   145
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_details",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_material",
+  "was": [
+   21,
+   8,
+   7
+  ],
+  "right": [
+   80,
+   49,
+   44
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_material_001",
+  "was": [
+   6,
+   1,
+   1
+  ],
+  "right": [
+   42,
+   16,
+   7
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_vesr",
+  "was": [
+   7,
+   3,
+   2
+  ],
+  "right": [
+   45,
+   31,
+   18
+  ]
+ },
+ {
+  "material": "bw_ch_hera_syndulla_zm_outbreak_hero_hera_clothing_2",
+  "was": [
+   118,
+   103,
+   70
+  ],
+  "right": [
+   181,
+   170,
+   143
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_zm_outbreak_hero_orgus_m0",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_f200b349a243",
+  "was": [
+   23,
+   8,
+   5
+  ],
+  "right": [
+   84,
+   50,
+   37
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_cc21bfeb4a99",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_zm_outbreak_hero_orgus_mat_riau",
+  "was": [
+   23,
+   8,
+   5
+  ],
+  "right": [
+   84,
+   50,
+   37
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_ceff75a1b445",
+  "was": [
+   24,
+   24,
+   24
+  ],
+  "right": [
+   87,
+   87,
+   87
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_fb35a1eaea90",
+  "was": [
+   204,
+   108,
+   92
+  ],
+  "right": [
+   231,
+   174,
+   162
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_6915f358de26",
+  "was": [
+   37,
+   37,
+   37
+  ],
+  "right": [
+   106,
+   106,
+   106
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_ad29e4537817",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_09b593c5d38b",
+  "was": [
+   92,
+   2,
+   7
+  ],
+  "right": [
+   162,
+   19,
+   47
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_5db58d2acc4e",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_zm_outbreak_hero_orgus_m10",
+  "was": [
+   23,
+   8,
+   5
+  ],
+  "right": [
+   84,
+   50,
+   37
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_zm_outbreak_hero_orgus_m11",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_zm_outbreak_hero_orgus_m12",
+  "was": [
+   28,
+   14,
+   10
+  ],
+  "right": [
+   93,
+   67,
+   55
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_zm_outbreak_hero_orgus_m13",
+  "was": [
+   204,
+   204,
+   204
+  ],
+  "right": [
+   231,
+   231,
+   231
+  ]
+ },
+ {
+  "material": "bw_ch_orgus_din_jedi_master_a71d74e344d8",
+  "was": [
+   204,
+   108,
+   92
+  ],
+  "right": [
+   231,
+   174,
+   162
+  ]
+ }
+]

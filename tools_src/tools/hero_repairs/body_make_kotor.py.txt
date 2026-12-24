@@ -1,0 +1,324 @@
+"""Puts the ORIGINAL KotOR / KotOR II models on BO3's player skeleton again and stores them for body_fix_kotor.py:
+   py -3.12 -B -X utf8 body_make_kotor.py 119 121 ... | all        -> F:/bw_p0_run/all_ops_1222/bodies_src/kotor/<idx>.npz
+WHY: the BO3 project hung every part whose node name it did not know on the bone nearest to the node's PIVOT. Hoods, flaps, sleeves and droid plates have
+their pivot at the floor or in the middle, so they went with a foot or a hip. Here such a part goes with its own parent in the game's node tree.
+Reads the game files only (mdl, mdx, tpc through the project's own reader); writes only below bodies_src/kotor."""
+import json, os, re, struct, sys
+sys.dont_write_bytecode = True
+from pathlib import Path as P
+sys.path.insert(0, str(P(__file__).resolve().parent))
+import numpy as np
+from PIL import Image
+import body_tools as T, body_stand
+sys.path.insert(1, 'D:/Moved_From_C/Desktop/zm_battlefront_outbreak/zm_battlefront_outbreak/tools')
+import kotor_read as K, kotor_rigged as KR
+OUT = P('F:/bw_p0_run/all_ops_1222/bodies_src/kotor')
+DL = 'D:/zm_outbreak_downloads/'
+GAME = {1: DL + 'kotor1/game_keep/override/', 2: DL + 'kotor2_keep/override/'}
+# hero: (game, body model, head model or None, material parts left off)
+WHO = {
+    113: (1, 'n_darthrevan'), 114: (1, 'p_bastilabb', 'p_bastilah'), 115: (1, 'p_carthbb', 'p_carthh'), 116: (1, 'p_missionbb', 'p_missionh'),
+    117: (1, 'p_zaalbar'), 118: (1, 'p_candbb', 'p_candh'), 119: (1, 'p_joleebb', 'p_joleeh'), 120: (1, 'p_juhanibb', 'p_juhanih'),
+    121: (1, 'p_hk47'), 122: (1, 'n_darthmalak'), 123: (1, 'n_calonord'), 124: (1, 'n_darthband', 'darthband_h'), 125: (1, 'n_admrlsaulkar', 'ad_saul'),
+    126: (1, 'n_sithsoldier'), 127: (1, 'n_darkjedim'), 128: (1, 'n_mandalorian'), 129: (1, 'c_gammorean'), 130: (1, 'c_rakghoul'),
+    155: (2, 'n_darthsion'), 156: (2, 'n_darthnihilus'), 157: (2, 'p_kreiabb', 'p_kreiah'), 158: (2, 'p_hk47'), 159: (2, 'n_sithsoldier'),
+    160: (2, 'n_darthmalak'), 161: (2, 'n_darthrevan'), 162: (2, 'p_bastilabb', 'p_bastilah'), 163: (2, 'n_darkjedim', 'n_darkjh01'),
+    164: (2, 'p_attonbb', 'p_attonh'), 165: (2, 'p_baodurbb', 'p_baodurh'), 166: (2, 'p_visasbb', 'p_visash'), 167: (2, 'p_mirabb', 'p_mirah'),
+    168: (2, 'p_handmaidenbb', 'p_handmaidenh'), 169: (2, 'p_mandalorebb'), 170: (2, 'p_disciplebb', 'p_discipleh'), 171: (2, 'p_hanharr'),
+    172: (2, 'p_atrisbb'), 173: (2, 'n_darthtraya'), 223: (1, 'n_sithcomm', 'n_utharh'), 224: (1, 'n_sithcomf', 'n_uthurah'),
+    225: (1, 'n_sithcomm', 'n_jorakh'), 226: (1, 'n_commm', 'n_davikh'), 227: (1, 'n_commm', 'n_brejikh'), 228: (1, 'n_repsold', 'n_traskh', 'n_comamh01'),
+    229: (1, 'n_jedimemm', 'n_vrookh'), 230: (1, 'n_jedimemm', 'n_zharh'), 231: (1, 'n_jedimemm', 'n_dorakh'), 232: (1, 'n_dodonna', 'n_dodonnah'),
+    233: (1, 'n_yoda'), 234: (1, 'n_rakata'), 235: (2, 'pmbim', 'n_mastkavarh'), 236: (2, 'pmbim', 'n_vrookh'),
+    237: (2, 'pmbim', 'n_zezkaiellh'), 238: (2, 'n_sithassn', 'n_sithassnh'), 239: (2, 'n_sithcommando'), 240: (2, 'n_sithappren', 'sith_app'),
+    241: (2, 'c_drdassassin', None, 'w_rptnblstr_001'), 242: (2, 'n_forcezombie')}
+HANG = {'n_darthmalak': 'pause1'}
+WIDE = (129,)                             # shoulders far wider than the player's: the top of the arm stays where the trunk has it
+# long backs bend with the legs, else a raised boot comes through; the number tells how much they go with the shin
+COATS, CLOTH = {113: 1, 161: 1, 156: .5, 235: .5, 236: .5, 237: .5}, re.compile('cape|^[lrm]robe')
+# the picture n_jedirobem is painted for the game's robe body pmbim (all its islands fit), NOT for the model n_jedirobem: that one gave black and white patches
+NAMES = {('pmbim', 'pmbi01'): 'n_jedirobe01'}
+HOLES = ('p_hanharr', 'p_zaalbar02', 'p_attnh1', 'p_mirah', 'p_atrish01')     # pictures the game itself draws with holes
+OBJ_HEADS = {'darthband_h': 'kotor1/fit/n_darthband/', 'ad_saul': 'kotor1/fit/n_admrlsaulkar/', 'sith_app': 'kotor2_fit/n_sithappren/'}
+
+
+def mat4(pos, rot):
+    x, y, z, w = np.array(rot, float) / np.linalg.norm(rot); M = np.eye(4); M[:3, 3] = pos
+    M[:3, :3] = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                 [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+    return M
+
+
+def open_model(game, name):
+    """the project's reader looked the bones of a skin up by NAME number; the list is in the ORDER of the nodes (the bind places in the file prove it for
+    all 80 models). It differs for Bastila's body, Atton's and Mira's head: legs and hair hung on wrong bones"""
+    m = K.Mdl(open(GAME[game] + name + '.mdl', 'rb').read(), open(GAME[game] + name + '.mdx', 'rb').read())
+    for n in m.nodes:
+        if n['flags'] & 0x40 and n.get('mesh'):
+            o = n['off'] + 80; wo, io, bo, bn = struct.unpack_from('<iiII', m.d, o + (340 if m.k2 else 332) + 12); size, = struct.unpack_from('<I', m.d, o + 252)
+            at, = struct.unpack_from('<I', m.d, o + (322 if m.k2 else 314) + 10); local = {int(x): m.nodes[k]['name'] for k, x in enumerate(struct.unpack_from('<%df' % bn, m.d, bo)) if x >= 0}
+            rows = [struct.unpack_from('<4f', m.x, at + size * i + wo) + struct.unpack_from('<4f', m.x, at + size * i + io) for i in range(len(n['mesh']['verts']))]
+            n['mesh']['weights'] = [[(local[int(r[4 + k])], r[k]) for k in range(4) if r[k] > 0 and r[4 + k] >= 0] for r in rows]
+    return m
+
+
+def rest(m, change=None):
+    """place of every node (4x4); change = {node name: (pos or None, rot or None)} from an animation of the game"""
+    W = []
+    for n in m.nodes:
+        p, r = (change or {}).get(n['name'], (None, None))
+        L = mat4(n['pos'] if p is None else p, n['rot'] if r is None else r)
+        W.append(L if n['parent'] < 0 else W[n['parent']] @ L)
+    return W
+
+
+def animations(m):
+    """{name: {node: (pos keys [(t, xyz)], turn keys [(t, xyzw)])}} of a model file"""
+    d, out = m.d, {}
+    off, n, _ = struct.unpack_from('<III', d, 88)
+    for i in range(n):
+        a, = struct.unpack_from('<I', d, off + 4 * i); root, = struct.unpack_from('<I', d, a + 40); got = {}; todo = [root]
+        while todo:
+            o = todo.pop(); _f, _num, name = struct.unpack_from('<HHH', d, o); ch, chn, _ = struct.unpack_from('<III', d, o + 44)
+            todo += struct.unpack_from('<%dI' % chn, d, ch); ck, ckn, _ = struct.unpack_from('<III', d, o + 56); cd, = struct.unpack_from('<I', d, o + 68); pos, rot = [], []
+            for c in range(ckn):
+                kind, _u, rows, ti, di, cols = struct.unpack_from('<IHHHHB', d, ck + 16 * c)
+                for r in range(rows):
+                    t, = struct.unpack_from('<f', d, cd + 4 * (ti + r)); step = (cols & 15) * (3 if cols & 16 else 1)
+                    if kind == 8:
+                        pos.append((t, struct.unpack_from('<3f', d, cd + 4 * (di + r * step))))
+                    elif kind == 20:
+                        rot.append((t, K.unpack_quat(struct.unpack_from('<I', d, cd + 4 * (di + r))[0]) if cols == 2 else struct.unpack_from('<4f', d, cd + 4 * (di + r * step))))
+            got[m.names[name]] = (pos, rot)
+        out[K.cstr(d[a + 8:a + 40])] = got
+    return out
+
+
+def hang(m, W, pose):
+    """places of the nodes with only the cloth bones as in an animation: the capes stand out in the model file, the game's standing animation hangs them"""
+    a = animations(m)[pose]
+    return rest(m, {n: (None, r[0][1]) for n, (_p, r) in a.items() if r and n.lower().startswith('cloth')})
+
+
+def head_from_obj(d, name, nodes, meshes):
+    """three heads were not kept as game files, only as the project's lossless export (obj + bones + weights, already on the hook)"""
+    hook, sk = nodes['headhook'][0], json.load(open(d + name + '_skeleton.json')); wj = json.load(open(d + name + '_weights.json'))
+    for n in sk['nodes']:
+        nodes.setdefault(n['name'].lower(), (np.array(n['world_pos']) + hook, (n['parent'] or 'headhook').lower()))
+    for q in KR._read_obj(d + name + '.obj'):
+        if (q['mat'] or 'null').lower() in ('null', 'none'):
+            continue
+        w = wj.get(q['name']); w = [[(b.lower(), x) for b, x in r] for r in w['weights']] if w else [[(q['name'].lower(), 1.)]] * len(q['v'])
+        meshes.append((q['name'].lower(), q['mat'], np.array(q['v']), None, np.array(q['vt']), np.array(q['f'], np.int64), w))
+
+
+def read(game, body, head=None, drop=None):
+    """-> nodes {name: (place, parent)}, meshes [(node, material, corners, normals, uv, faces, [[(node, weight)]])] in the game's own stand"""
+    nodes, meshes = {}, []
+    for name in (body, head):
+        if not name:
+            continue
+        if name in OBJ_HEADS:
+            head_from_obj(DL + OBJ_HEADS[name], name, nodes, meshes); continue
+        m = open_model(game, name); W = rest(m); off = np.zeros(3); C = None
+        if name is head:
+            off = nodes['headhook'][0]
+        low = lambda i: m.nodes[i]['name'].lower()
+        for i, n in enumerate(m.nodes):
+            p = low(n['parent']) if n['parent'] >= 0 else None
+            if name is head:
+                nodes.setdefault(low(i), (W[i][:3, 3] + off, p if n['parent'] > 0 else 'headhook'))
+            else:
+                nodes.setdefault(low(i), (W[i][:3, 3], p))
+        for i, n in enumerate(m.nodes):
+            q = n.get('mesh')
+            if not q or not q['faces'] or not q['verts'] or not q['render'] or re.search(r'(?i)shadow|^w_|_lh$|waraxe|weapon', n['name']):
+                continue
+            if q['tex'].lower() in ('', 'null') and body != 'p_hk47' or q['tex'].lower() == drop:
+                continue
+            v = np.array(q['verts']) @ W[i][:3, :3].T + W[i][:3, 3]
+            if body in HANG and 'weights' in q:
+                C = C if C else dict(zip((x['name'] for x in m.nodes), (a @ np.linalg.inv(b) for a, b in zip(hang(m, W, HANG[body]), W))))
+                v = np.array([sum(x * (C[b][:3, :3] @ p + C[b][:3, 3]) for b, x in r) / sum(x for _b, x in r) for p, r in zip(v, q['weights'])])
+            v = v + off
+            nn = np.array(q['norms']) @ W[i][:3, :3].T if len(q['norms']) == len(v) else None
+            w = [[(b.lower(), x) for b, x in r] for r in q['weights']] if 'weights' in q else [[(low(i), 1.)]] * len(v)
+            meshes.append((low(i), 'p_hk47_01' if body == 'p_hk47' else NAMES.get((name, q['tex'].lower()), q['tex']), v, nn, np.array(q['uvs']) if len(q['uvs']) == len(v) else np.zeros((len(v), 2)), np.array(q['faces'], np.int64), w))
+    return nodes, meshes
+
+
+def part_of(nodes):
+    """node -> the bone of the player it moves with: its own, else that of the first parent that has one"""
+    out = {}
+    for n in nodes:
+        k = n
+        while k and k != 'headhook' and KR.profile(k)[0] is None:
+            k = nodes[k][1] if k in nodes else None
+        out[n] = 'head' if k == 'headhook' else KR.profile(k)[0] if k else 'pelvis'           # what hangs on the head's hook is a separate head
+    return out
+
+
+# ---------------------------------------------------------------- onto BO3's player
+SIDES = {'l': 'le', 'r': 'ri'}
+LINE = {'pelvis': ('j_mainroot', 'spine_01'), 'spine_01': ('j_spinelower', 'spine_02'), 'spine_02': ('j_spineupper', 'spine_03'), 'spine_03': ('j_spine4', 'neck_01'),
+        'neck_01': ('j_neck', 'head'), 'head': ('j_head', None)}
+for _s, _z in SIDES.items():
+    LINE.update({'clavicle_' + _s: ('j_clavicle_' + _z, 'upperarm_' + _s), 'upperarm_' + _s: ('j_shoulder_' + _z, 'lowerarm_' + _s), 'lowerarm_' + _s: ('j_elbow_' + _z, 'hand_' + _s),
+                 'hand_' + _s: ('j_wrist_' + _z, 'middle_01_' + _s), 'thigh_' + _s: ('j_hip_' + _z, 'calf_' + _s), 'calf_' + _s: ('j_knee_' + _z, 'foot_' + _s),
+                 'foot_' + _s: ('j_ankle_' + _z, 'ball_' + _s), 'ball_' + _s: ('j_ball_' + _z, None), 'middle_01_' + _s: ('j_mid_%s_1' % _z, None)})
+CHAIN = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head']
+
+
+def joints(nodes, at):
+    """places of the joints in the game's model, missing ones between their neighbours (as the project's fit_rigged does)"""
+    j = {}
+    for n, (p, _q) in nodes.items():
+        c, own = KR.profile(n)
+        if c and own:
+            j.setdefault(c, np.array(p, float))
+    if 'head' not in j:                                        # only a hook for the separate head
+        j['neck_01'], j['head'] = nodes['headhook'][0], nodes['headhook'][0] + [0, .021, .084]
+    hip, z = (j['thigh_l'] + j['thigh_r']) / 2, lambda n: at[n][2]
+    j.setdefault('neck_01', hip + (j['head'] - hip) * (z('j_neck') - z('j_hip_le')) / (z('j_head') - z('j_hip_le')))
+    for c in CHAIN[:4]:                                        # their pelvis lies above the hips, often on the torso node: the trunk goes as ONE piece
+        t = (z(LINE[c][0]) - z('j_hip_le')) / (z('j_neck') - z('j_hip_le')); j[c] = hip + t * (j['neck_01'] - hip)
+    for s in SIDES:
+        j.setdefault('clavicle_' + s, (j['spine_03'] + j['upperarm_' + s]) / 2)
+        j.setdefault('middle_01_' + s, j['hand_' + s] * 1.5 - j['lowerarm_' + s] / 2)
+    return j
+
+
+def frame(left, up):
+    z = up / np.linalg.norm(up); y = left - (left @ z) * z; y /= np.linalg.norm(y)
+    return np.stack([np.cross(y, z), y, z])
+
+
+def along(a, b, a2, b2):
+    """turn and stretch along the bone: a goes to a2, b to b2"""
+    return body_stand.along(a, b, a2, b2, T.O.X.turn)
+
+
+def fit(idx, bones):
+    """-> meshes for own_character on the 117 bones: every part turned and stretched along its bone, the thickness stays"""
+    nodes, ms = read(*WHO[idx]); part = part_of(nodes)
+    at, num = {b[0]: np.array(b[2], float) for b in bones}, {b[0]: i for i, b in enumerate(bones)}
+    j = joints(nodes, at)
+    G = frame(at['j_shoulder_le'] - at['j_shoulder_ri'], at['j_head'] - at['j_mainroot']).T @ frame(j['upperarm_l'] - j['upperarm_r'], j['head'] - j['pelvis'])
+    G = G * np.linalg.norm(at['j_head'] - (at['j_ankle_le'] + at['j_ankle_ri']) / 2) / np.linalg.norm(j['head'] - (j['foot_l'] + j['foot_r']) / 2)
+    mid = lambda n: (at[n + '_le'] + at[n + '_ri']) / 2; go = {c: G @ v for c, v in j.items()}
+    at['j_neck'] = at['j_neck'] + [0, 0, .6 * max(0, (at['j_head'] - at['j_neck'])[2] - (go['head'] - go['neck_01'])[2])]     # a short neck (droids, Mandalorians) stays rather short
+    trunk = along((go['thigh_l'] + go['thigh_r']) / 2, go['neck_01'], mid('j_hip'), at['j_neck'])
+    move = {c: trunk for c in CHAIN[:4]}
+    move['neck_01'] = along(go['neck_01'], go['head'], at['j_neck'], at['j_head']); move['head'] = (np.eye(3), at['j_head'] - go['head'])
+    for s, zs in SIDES.items():
+        to = {c: at[LINE[c + s][0]].copy() for c in ('clavicle_', 'upperarm_', 'lowerarm_', 'hand_', 'middle_01_', 'thigh_', 'calf_', 'foot_', 'ball_')}; g = {c: go[c + s] for c in to}
+        to['thigh_'] = trunk[0] @ g['thigh_'] + trunk[1]                                # the top of the leg stays joined to the trunk
+        if idx in WIDE:
+            to['clavicle_'], to['upperarm_'] = (trunk[0] @ g[n] + trunk[1] for n in ('clavicle_', 'upperarm_'))
+        d, e = (np.arctan2(*(x['ball_'] - x['foot_'])[1::-1]) for x in (g, to)); c, n = np.cos(e - d), np.sin(e - d); R = np.array([[c, -n, 0], [n, c, 0], [0, 0, 1]])
+        to['foot_'][2] = g['foot_'][2]                                       # the foot only turns on the floor (z = 0 in both), its sole stays flat
+        move['foot_' + s] = move['ball_' + s] = (R, to['foot_'] - R @ g['foot_'])
+        for a, b in (('clavicle_', 'upperarm_'), ('upperarm_', 'lowerarm_'), ('lowerarm_', 'hand_'), ('thigh_', 'calf_'), ('calf_', 'foot_')):
+            move[a + s] = along(g[a], g[b], to[a], to[b])
+        R = T.O.X.turn(g['middle_01_'] - g['hand_'], to['middle_01_'] - to['hand_']); move['hand_' + s] = (R, to['hand_'] - R @ g['hand_'])
+    move = {c: (M @ G, t, num[LINE[c][0]]) for c, (M, t) in move.items()}
+    h0, h1, trunks = (go['thigh_l'] + go['thigh_r']) / 2, mid('j_hip'), {num[LINE[c][0]] for c in CHAIN[:4]}
+    def skirt(p, by_trunk):
+        """cloth of the trunk below the hips hangs straight and ends as high over the floor as in the game (the longer trunk pushed hems into the floor)"""
+        g = G @ p; t = np.clip((h0[2] - g[2]) / 12, 0, 1); t = t * t * (3 - 2 * t)
+        return by_trunk + t * (h1 + [g[0] - h0[0], g[1] - h0[1], (g[2] - h0[2]) * h1[2] / h0[2]] - by_trunk)
+    ease = lambda x: (lambda t: t * t * (3 - 2 * t))(min(max(x, 0), 1)); zs = [at['j_spine4'][2], at['j_neck'][2], at['j_head'][2]]
+    low = np.array([G @ p - go['head'] for _n, _m, v, _q, _u, _f, w in ms for p, r in zip(v, w) if sum(x for b, x in r if part.get(b) == 'head') > .9 * sum(x for _b, x in r)])
+    low = low[(low[:, 0] > 4) & (abs(low[:, 1]) < 4)]; chin = low[low[:, 2].argmin()]; chin[2] = max(chin[2], 1.7 * (go['neck_01'] - go['head'])[2])
+    def neck(p, c):
+        """BO3's neck is longer and leans otherwise. Chest, collar, neck and head are moved by ONE soft rule of the PLACE, not of the bone, so no seam opens at
+        throat or nape. In front it begins
+        below the chin, so the face keeps its shape. The last line takes away that body_stand later moves chest, neck and head each a little differently"""
+        g = G @ p; h = g - go['head']; n = (go['neck_01'] - go['head'])[2]; up = chin[2] * ease((h[0] / chin[0] - .35) / .55); t = ease((h[2] - min(n, up - 4)) / (up - min(n, up - 4)))
+        if c in CHAIN[:4]:
+            t *= 1 - ease((abs(g[1] - go['neck_01'][1]) - 12) / 8)                       # shoulder pads stay with the shoulders
+        to = trunk[0] @ g + trunk[1]; to = to + t * (g + at['j_head'] - go['head'] - to); S = [body_stand.MOVE[n] for n in ('j_spine4', 'j_neck', 'j_head')]
+        return to + [np.interp(to[2], zs, [m[k] for m in S]) - body_stand.MOVE[LINE[c][0]][k] for k in range(3)] if c in CHAIN[3:] else to
+    def coat(p):
+        """bones for the back of a long coat below the hips: thigh and shin of the side, softly mixed in the middle"""
+        d, k = ease((at['j_hip_le'][2] - p[2]) / 38), COATS[idx] * ease((at['j_knee_le'][2] + 6 - p[2]) / 22); s = ease((p[1] + 14) / 28)
+        return [(n + z, x * y) for n, x in (('thigh_', d * (1 - k)), ('calf_', d * k)) for z, y in (('l', s), ('r', 1 - s))], 1 - d
+    out = {}
+    for _node, mat, v, nn, uv, f, w in ms:
+        k = 8; wb, wv, p, q = np.zeros((len(v), k), int), np.zeros((len(v), k)), np.zeros((len(v), 3)), np.zeros((len(v), 3))
+        if nn is None:
+            nn = np.zeros((len(v), 3)); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+            for x in range(3):
+                np.add.at(nn, f[:, x], fn)
+        for i, r in enumerate(w):
+            by = {}
+            for b, x in r:
+                c = part.get(b, 'pelvis'); c = 'hand_' + c[-1] if c.startswith('middle') else c; by[c] = by.get(c, 0) + x
+            tot = sum(by.values())
+            for n, (c, x) in enumerate(sorted(by.items(), key=lambda x: -x[1])[:k]):
+                M, t, b = move[c]; x /= tot; to = M @ v[i] + t; p[i] += x * (skirt(v[i], neck(v[i], c)) if b in trunks else neck(v[i], c) if c in CHAIN else to); q[i] += x * (M @ nn[i]); wb[i, n], wv[i, n] = b, x
+            if idx in COATS and sum(x for b, x in r if CLOTH.search(b)) > .5 * sum(x for _b, x in r):
+                new, stay = coat(p[i]); wv[i] *= stay; new = [x for x in new if x[1] > 0]
+                for c, x in new:
+                    n = np.argmin(wv[i]); wb[i, n], wv[i, n] = move[c][2], x
+        out.setdefault(mat.lower(), []).append(T.mesh(mat.lower(), p, q / (np.linalg.norm(q, axis=1)[:, None] + 1e-9), uv, f, wb, wv))
+    return [join(x) for x in out.values()]
+
+
+def join(ms):
+    """parts with the same picture as one mesh"""
+    n = np.cumsum([0] + [len(m['vp']) for m in ms]); k = max(m['mi'][0] for m in ms); w = [T.weights(m) for m in ms]
+    pad = lambda a: np.pad(a, ((0, 0), (0, k - a.shape[1])))
+    return T.mesh(ms[0]['m'], *(np.concatenate([m[x] for m in ms]) for x in ('vp', 'vn', 'u0')), np.concatenate([m['f'] + o for m, o in zip(ms, n)]),
+                  np.concatenate([pad(a) for a, _b in w]), np.concatenate([pad(b) for _a, b in w]))
+
+
+def make(idx, book, hs):
+    bones = T.O.load(hs[idx], book)[0][0]; T.O.bo7_names(bones); game, ms = WHO[idx][0], fit(idx, bones); d = {}
+    for i, m in enumerate(ms):
+        im = picture(game, m['m']); a = np.asarray(im)[..., 3] if im else None
+        if m['m'] in HOLES:
+            print(idx, m['m'], 'holes: triangles', T.cut(m, a))
+        for x in ('vp', 'vn', 'u0', 'f', 'wb', 'wv', 'mi'):
+            d['%d_%s' % (i, x)] = m[x].astype(np.int32 if x in ('f', 'wb', 'mi') else np.float32)
+    np.savez_compressed(OUT / ('%d.npz' % idx), names=np.array([m['m'] for m in ms]), **d)
+    print(idx, hs[idx]['name'], [(m['m'], len(m['vp']), len(m['f'])) for m in ms])
+
+
+# ---------------------------------------------------------------- pictures of the original
+def picture(game, mat):
+    for d in (GAME[game],):
+        p = d + {'n_jedirobe01': 'n_jedirobem'}.get(mat.lower(), mat.lower()) + '.tpc'
+        if os.path.isfile(p):
+            w, h, b, _t = K.tpc_to_rgba(open(p, 'rb').read())
+            return Image.frombytes('RGBA', (w, h), bytes(b))
+
+
+def original(idx, views=((0, False), (90, False), (180, False)), size=(270, 400), flat=None):
+    """the game's own model, not fitted, 72 inches high (to compare with)"""
+    who = WHO[idx]; _n, ms = read(*who); d = OUT / 'orig' / str(idx); (d / 'textures').mkdir(parents=True, exist_ok=True); out = []
+    v = np.concatenate([m[2] for m in ms]); lo, hi = v.min(0), v.max(0); k = 72 / (hi[2] - lo[2])
+    for m in ms:
+        p = d / 'textures' / (m[1].lower() + '_col.png')
+        im = picture(who[0], m[1])
+        if im:
+            im.save(p)
+        q = (m[2] - [0, 0, lo[2]]) * k
+        out.append({'m': m[1].lower(), 'vp': np.stack([q[:, 1], -q[:, 0], q[:, 2]], 1), 'u0': m[4], 'f': m[5]})
+    real = T.O.X.read; T.O.X.read = lambda _p: ([], out)
+    try:
+        return T.O.draw(str(d / 'x.cast'), size, views)
+    finally:
+        T.O.X.read = real
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a[0] == 'look':
+        ids = [int(x) for x in a[2:]]; W = Image.new('RGB', (810, 400 * len(ids)))
+        for k, i in enumerate(ids):
+            W.paste(original(i), (0, 400 * k))
+        W.save(a[1], quality=90)
+    else:
+        book, hs = T.O.Book(), {h['idx']: h for h in T.O.heroes()}
+        for i in WHO if a == ['all'] else map(int, a):
+            make(i, book, hs)

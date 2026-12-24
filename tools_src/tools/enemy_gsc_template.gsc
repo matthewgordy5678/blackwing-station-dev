@@ -40,7 +40,8 @@
 // first drops the old head + armour (detachall). OWN CHARACTERS (12-22): a look can also carry our own models (list
 // "own" = bw_ch_* of a character pack). They are used on every map where modelexists() says they are loaded, before the
 // BO7 bodies. "over": the zombie keeps its BO7 body (bullets hit that one) with its parts hidden and wears the character on
-// top; "replace": setmodel. At most 3 at a time until bullets have hit one, so a round can never get stuck: see bw_swz_dress_own.
+// top; "replace": setmodel. Every zombie may wear one from the start (12-23; before: 3 at a time until bullets had hit one); a zombie that
+// takes shots without being hurt gets its BO7 look back, so a round can never get stuck: see bw_swz_dress_own.
 // Settings "own" (1 / 0), "wear" (auto / over / replace), dvars bw_sw_zombies_own, bw_sw_zombies_wear. Never on the Harvest Feast layout. One log line per type and body (trying / APPLIED / REFUSED):
 // poi_reg.log through the bw_bots_msg ring "k1 swz: ...", dvar bw_swz_dbg, kronos\blackwing_sw_zombies_out\state.json.
 // MAX ZOMBIES (BO3 option): dvar bw_max_zombies (Default / 24 / 32 / 48 / 56 / 64), see bw_mz_main at the end.
@@ -2251,7 +2252,7 @@ bw_rm_points()
     {
         return;
     }
-    if (getdvarint("bw_relic_broke", level.bw_rm_z) >= 1)
+    if (istrue(level.bw_cursed) && getdvarint("bw_relic_broke", level.bw_rm_z) >= 1)
     {
         return;
     }
@@ -2481,6 +2482,7 @@ bw_swz_main()
     // one unproven right now, bad = how often it went wrong, hits = bullets that hurt one (hw = when), ok = proven
     level.bw_swz_tm = level.bw_swz_z;
     level.bw_swz_tn = level.bw_swz_z;
+    level.bw_swz_wn = level.bw_swz_z;
     level.bw_swz_bad = level.bw_swz_z;
     level.bw_swz_hits = level.bw_swz_z;
     level.bw_swz_hw = -1;
@@ -2529,6 +2531,7 @@ bw_swz_main()
             continue;
         }
         level.bw_swz_tc = level.bw_swz_z;
+        level.bw_swz_wc = level.bw_swz_z;
         for (level.bw_swz_zi = level.bw_swz_z; level.bw_swz_zi < level.bw_swz_all.size; level.bw_swz_zi++)
         {
             level.bw_swz_zz = level.bw_swz_all[level.bw_swz_zi];
@@ -2536,6 +2539,10 @@ bw_swz_main()
                 && !isdefined(level.bw_swz_zz.bw_swz_own) && !isdefined(level.bw_swz_zz.bw_swz_un)))
             {
                 continue;
+            }
+            if (isdefined(level.bw_swz_zz.bw_swz_own))
+            {
+                level.bw_swz_wc = level.bw_swz_wc + 1;
             }
             if (isdefined(level.bw_swz_zz.bw_swz_hb) && gettime() - level.bw_swz_zz.bw_swz_hb > 2000)
             {
@@ -2547,6 +2554,7 @@ bw_swz_main()
             }
         }
         level.bw_swz_tn = level.bw_swz_tc;
+        level.bw_swz_wn = level.bw_swz_wc;
         // switched off in the middle of a match: nobody new is dressed, but the watch over the dressed ones goes on
         if (getdvarint("bw_sw_zombies", level.bw_swz_z) < 1)
         {
@@ -2624,13 +2632,59 @@ bw_swz_dress()
     {
         return;
     }
-    if (level.bw_swz_ob[self.bw_swz_c].size >= 1 && level.bw_swz_tm >= 1 && getdvarint("bw_sw_zombies_own", 1) >= 1
-        && (level.bw_swz_ok >= 1 || level.bw_swz_tn < 3))
+    if (bw_swz_own_on())
     {
-        self thread bw_swz_dress_own();
+        // 12-23 owner: "the zombies are not star wars characters". The BO7 look-alikes are only for maps without our characters now
+        if (level.bw_swz_ob[self.bw_swz_c].size < 1)
+        {
+            self.bw_swz_c = bw_swz_any_look();
+        }
+        // the way back when the picture gets slow: dvar bw_sw_zombies_max = at most this many wear one at a time, the others a BO7 look-alike
+        if (level.bw_swz_wn >= getdvarint("bw_sw_zombies_max", 64))
+        {
+            self bw_swz_dress_stock();
+            return;
+        }
+        if (level.bw_swz_ok >= 1 || level.bw_swz_tn < getdvarint("bw_sw_zombies_try", 64))
+        {
+            level.bw_swz_wn = level.bw_swz_wn + 1;
+            self thread bw_swz_dress_own();
+            return;
+        }
+        // too many unproven ones at once: this zombie is asked again half a second later
+        self.bw_swz = undefined;
         return;
     }
     self bw_swz_dress_stock();
+}
+
+// 1 = this map has our characters loaded, the choice is on and a way to wear them is left
+bw_swz_own_on()
+{
+    if (level.bw_swz_osize >= 1 && level.bw_swz_tm >= 1 && getdvarint("bw_sw_zombies_own", 1) >= 1)
+    {
+        return 1;
+    }
+    return level.bw_swz_z;
+}
+
+// a look that has characters here, any of them (only asked when osize >= 1)
+bw_swz_any_look()
+{
+    self.bw_swz_al = randomint(level.bw_swz_cid.size);
+    for (self.bw_swz_an = level.bw_swz_z; self.bw_swz_an < level.bw_swz_cid.size; self.bw_swz_an++)
+    {
+        if (level.bw_swz_ob[self.bw_swz_al].size >= 1)
+        {
+            return self.bw_swz_al;
+        }
+        self.bw_swz_al = self.bw_swz_al + 1;
+        if (self.bw_swz_al >= level.bw_swz_cid.size)
+        {
+            self.bw_swz_al = level.bw_swz_z;
+        }
+    }
+    return self.bw_swz_al;
 }
 
 // one of the BO7 bodies of the picked look
@@ -2678,8 +2732,8 @@ bw_swz_dress_stock()
 // ---- OUR OWN CHARACTERS (12-22). self = a round zombie, look self.bw_swz_c already picked.
 // Our models have no hit shapes of their own, so way 1 takes nothing off: the BO7 body, head and armour stay on the zombie (hits,
 // head shots, walk and ragdoll stay its own), their parts are hidden one by one and the character is put on the same bones, the way
-// the game puts a head on a body. Way 2 swaps the body. Which way really takes bullets is only known in a match, so 3 zombies at a
-// time try first. Two real bullet hits prove the way; from then on every zombie may wear one. A zombie that gets 10 moments of real
+// the game puts a head on a body. Way 2 swaps the body. Which way really takes bullets is only known in a match. Two real bullet
+// hits prove the way (dvar bw_sw_zombies_try = how many may wear an unproven one at a time, 64 = all; it was 3 until 12-23). A zombie that gets 10 moments of real
 // shots aimed through its body without being hurt gets its BO7 look back at once (16 after the proof), so a round can never get stuck
 // on one. 4 such zombies (or refused models, or script errors) = the other way, then BO7 bodies for the rest of the match.
 bw_swz_dress_own()
@@ -2708,7 +2762,15 @@ bw_swz_dress_own()
     if (level.bw_swz_tm < 1 || self.bw_swz_way != level.bw_swz_tm || !(self bw_swz_pick_own()))
     {
         self.bw_swz_test = undefined;
-        self bw_swz_dress_stock();
+        if (!bw_swz_own_on())
+        {
+            self bw_swz_dress_stock();
+        }
+        else if (self.bw_swz_way != level.bw_swz_tm)
+        {
+            // the way was changed meanwhile: the main loop asks this zombie again
+            self.bw_swz = undefined;
+        }
         return;
     }
     bw_swz_log("try_own_" + self.bw_swz_way + "_" + self.bw_swz_body, "trying own character " + self.bw_swz_body + " (way " + self.bw_swz_way + ", "
@@ -2726,7 +2788,10 @@ bw_swz_dress_own()
             self.bw_swz_own = undefined;
             self.bw_swz_test = undefined;
             self bw_swz_fail("refused");
-            self bw_swz_dress_stock();
+            if (!bw_swz_own_on())
+            {
+                self bw_swz_dress_stock();
+            }
             return;
         }
         self bw_swz_parts_off();
@@ -2762,6 +2827,11 @@ bw_swz_dress_own()
         {
             // still in the test when the other way (or none) was chosen
             self bw_swz_undress();
+            if (bw_swz_own_on())
+            {
+                // dressed again in the new way by the main loop
+                self.bw_swz = undefined;
+            }
             return;
         }
         if (level.bw_swz_ok >= 1)
@@ -2794,11 +2864,17 @@ bw_swz_dress_own()
 }
 
 // a character of the picked look that is loaded and, worn over this zombie, stays well under the bone limit of one figure.
-// 6 tries; bones both have (same name) count once. A body nothing fits on = once a failure of the way
+// 9 tries, from the 4th on any look; bones both have (same name) count once. A body nothing fits on = once a failure of the way
 bw_swz_pick_own()
 {
-    for (self.bw_swz_pt = level.bw_swz_z; self.bw_swz_pt < 6; self.bw_swz_pt++)
+    for (self.bw_swz_pt = level.bw_swz_z; self.bw_swz_pt < 9; self.bw_swz_pt++)
     {
+        if (self.bw_swz_pt >= 3)
+        {
+            // nothing of the picked look fits: a character of another look
+            self.bw_swz_c = bw_swz_any_look();
+            self.bw_swz = level.bw_swz_cid[self.bw_swz_c];
+        }
         self.bw_swz_body = level.bw_swz_ob[self.bw_swz_c][randomint(level.bw_swz_ob[self.bw_swz_c].size)];
         if (!modelexists(self.bw_swz_body))
         {
@@ -2905,6 +2981,13 @@ bw_swz_fired()
     if (!isalive(self))
     {
         return;
+    }
+    if (self.bw_swz_pgo)
+    {
+        // also for a BO3 gun, where BO7 has no weapon in the hand
+        self.bw_swz_pshot = 1;
+        self.bw_swz_pe = self geteye();
+        self.bw_swz_pf = anglestoforward(self getplayerangles());
     }
     self.bw_swz_pw = self getcurrentweapon();
     if (!isdefined(self.bw_swz_pw))

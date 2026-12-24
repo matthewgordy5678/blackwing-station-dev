@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import custom_ff_core as C
 import bo3_character_to_ff as X
+import hero_bodies
 import bw_paths
 CM = 2.54
 DATA = os.path.join(os.path.dirname(HERE), 'data', 'characters')
@@ -386,6 +387,11 @@ def bo7_names(bones):
 
 
 def retarget(bones, skel):
+    """hero_bodies.retarget (12-22) over this one: chest, neck and head stay together, soles on the floor"""
+    return hero_bodies.retarget(bones, skel, _retarget, X.turn)
+
+
+def _retarget(bones, skel):
     """bo3_character_to_ff.retarget + the palm turned with all five fingers, not only with the middle one"""
     rt = X.retarget(bones, skel)
     at7, at3 = {b['name']: i for i, b in enumerate(skel)}, {b[0]: i for i, b in enumerate(bones)}
@@ -615,7 +621,7 @@ def convert(h, book=None, log=print, repair_seams=False, repair_legs=False):
     """the character with BO7's bones -> <out>\\made\\<slug>: cast, textures, character.json. Raises Missing / BadInput with one sentence"""
     book, skel = book or Book(), skeleton()
     src = source(h, book)
-    parts = load(h, book, src)
+    parts = hero_bodies.repair(load(h, book, src), h, book)
     d, name = home(h), model_name(h)
     shutil.rmtree(d, ignore_errors=True)
     tex = os.path.join(d, 'textures')
@@ -662,18 +668,22 @@ def convert(h, book=None, log=print, repair_seams=False, repair_legs=False):
             p, n, wb, wv = (m['vp'], m['vn']) + m['on_bo7'] if 'on_bo7' in m else X.bind(m, rt)
             p, n = (p / CM).astype('f4'), n.astype('f4')
             f, _t = C.orient_faces(p, n, m['f'])
+            n, uv, f = hero_bodies.sound(p, n, m['u0'], f)
+            if not len(f):
+                continue
             if repair_seams or repair_legs:
                 wb, wv, _rn = _apply_skin_repairs(wb, wv, f, skel, repair_seams=repair_seams, repair_legs=repair_legs)
                 repair_notes.extend(_rn)
             before.append((np.asarray(m['vp'], float) / CM, p.astype(float), f))
             for old, ff in C.split_surface(len(p), f):
-                surfs.append((p[old], n[old], np.asarray(m['u0'])[old].astype('f4'), ff, own, wb[old], wv[old], C.cast_extras(m, old, tangent=False)))   # uv/colour layers kept; skinned tangents need the retarget rotation, not carried (see batch5 report)
+                surfs.append((p[old], n[old], uv[old], ff, own, wb[old], wv[old], C.cast_extras(m, old, tangent=False)))   # uv/colour layers kept; skinned tangents need the retarget rotation, not carried (see batch5 report)
     if repair_seams or repair_legs:
         notes.append('skinning repair (non-original; offline evidence only): ' + ', '.join(repair_notes[:6]))
     if src.get('note'):
         notes.insert(0, src['note'])
     if not surfs:
         raise Missing('%s can not be made: nothing solid is in its model.' % h['name'])
+    hero_bodies.colours(rows)
     P = np.concatenate([s[0] for s in surfs])
     X.write_cast(os.path.join(d, name + '.cast'), name, surfs, refs, skel)
     info = {'idx': h['idx'], 'name': h['name'], 'slug': h['slug'], 'era': h['era'], 'model': name, 'source_kind': src['kind'], 'source': src['names'],

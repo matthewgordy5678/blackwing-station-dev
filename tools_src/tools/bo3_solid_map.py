@@ -798,6 +798,19 @@ def graph(seen, lo, every=3, big=False):
         pick.append(seed)
         q.append(seed)
         spread()
+    if os.environ.get('BW_STAIR_POINTS') == '1':                              # opt-in: a point wherever the floor lies more than 40 over or under its own
+        for _k in range(40):
+            worst = {}
+            for p, o in owner.items():
+                h = abs(p[2] - pick[o][2])
+                if h > 5 and (h, p) > worst.get(o, (0,)):
+                    worst[o] = (h, p)
+            if not worst:
+                break
+            pick.extend(sorted(p for _h, p in worst.values()))
+            owner = {p: k for k, p in enumerate(pick)}
+            q.extend(pick)
+            spread()
     links = [set() for _ in pick]
     for p in owner:
         for o in nb(p):

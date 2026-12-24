@@ -42,6 +42,29 @@ class OperatorChecks(unittest.TestCase):
         self.assertEqual(self.audit("zm_other")["eligible"], [])
         self.assertEqual(self.audit("zm_test")["eligible"], [self.row])
 
+    def test_four_maps_are_not_every_map(self):
+        self.meta.write_text('{"zone_load":"per_map","zone_maps":["zm_a","zm_b","zm_c","zm_d"]}')
+        self.assertEqual(self.audit()["eligible"], [self.row])
+        self.assertEqual(self.audit("zm_d")["eligible"], [self.row])
+        self.assertEqual(self.audit("zm_other")["packs"]["sample"]["reasons"], ["map restricted"])
+
+    def test_switched_off_pack_is_shown(self):
+        models = '{"zone":"%s","models":[{"name":"bw_ch_test"}]}'
+        (self.pack / "bw_models.json").write_text(models % "one")
+        self.cfg.write_text('{"enabled":{"sample":false}}')
+        self.assertEqual(menu.installed_models(self.mods), {})
+        self.assertEqual(menu.installed_models(self.mods, enabled_only=False), {"bw_ch_test": ("sample", "one")})
+        self.assertIn("disabled", self.audit()["packs"]["sample"]["reasons"])
+
+    def test_switched_on_pack_wins(self):
+        models = '{"zone":"%s","models":[{"name":"bw_ch_test"}]}'
+        (self.pack / "bw_models.json").write_text(models % "one")
+        old = self.mods / "z_old"
+        old.mkdir()
+        (old / "bw_models.json").write_text(models % "old")
+        self.cfg.write_text('{"enabled":{"sample":true,"z_old":false}}')
+        self.assertEqual(menu.installed_models(self.mods, enabled_only=False), {"bw_ch_test": ("sample", "one")})
+
     def test_invalid_config(self):
         self.cfg.write_text("invalid")
         self.assertEqual(self.audit()["eligible"], [])

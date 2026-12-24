@@ -1,8 +1,11 @@
 """Tests for mp_to_zm.py and the Ghosts parts of import_sources / bw_operator_materials / bw_operator_rig. Everything is made up
 here: no game file is used, no game is started. Run: py -3.12 -B tools/test_mp_to_zm.py   (about two minutes)"""
+import contextlib
+import gc
 import io
 import json
 import os
+import re
 import struct
 import sys
 import tempfile
@@ -274,10 +277,11 @@ class Walk(unittest.TestCase):
             m = IS.Mesh(k, [], [])
             for q in qs:
                 n = len(m.v)
-                m.v += [tuple(map(float, p)) for p in q]
+                m.v += [(p[0] + .25, p[1] + .25, float(p[2])) for p in q]             # nothing exactly on a cell edge: there rounding decides
                 m.f += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
             ms.append(m)
-        occ, up, _down = Z.samples(ms)
+        moved = [IS.Mesh(m.name, [(x + Z.OFF, y + Z.OFF, z) for x, y, z in m.v], m.f) for m in ms]      # the grid here starts OFF further
+        occ, up, _down = Z.samples(moved)
         fl, oc = MI.rasterize([{"tris": [[m.v[i] for i in f] for f in m.f]} for m in ms])
         ks = list(fl)
         theirs = MI.walk_levels(fl, oc, None, (min(k[0] for k in ks), min(k[1] for k in ks), max(k[0] for k in ks), max(k[1] for k in ks)))
@@ -446,25 +450,245 @@ class Ghosts(unittest.TestCase):
 
     def test_plants_are_soft(self):
         g = IS.Wolf.__new__(IS.Wolf)
-        names = ["mtl_fern_01", "mtl_bark_01", "mtl_tree_shadow_caster_01", "mtl_grass_ground"]
-        g.doc = {"materials": [{"name": n} for n in names], "meshes": [{"primitives": [{"material": i} for i in range(3)]}, {"primitives": [{"material": 3}]}],
-                 "nodes": [{"name": "smodel_1", "mesh": 0}, {"name": "world/mtl_grass_ground", "mesh": 1}]}
+        names = ["mtl_fern_01", "mtl_bark_01", "mtl_tree_shadow_caster_01", "mtl_grass_ground", "atmos_dust"]
+        g.air = {"atmos_dust", "mtl_bark_01"}                    # on the map itself only: a model with the same picture stays solid
+        g.doc = {"materials": [{"name": n} for n in names], "meshes": [{"primitives": [{"material": i} for i in range(3)]}, {"primitives": [{"material": 3}]}, {"primitives": [{"material": 1}]}, {"primitives": [{"material": 1}]}, {"primitives": [{"material": 4}]}],
+                 "nodes": [{"name": "smodel_1", "mesh": 0}, {"name": "world/mtl_grass_ground", "mesh": 1}, {"name": "brushmodel_7/mtl_bark_01", "mesh": 2}, {"name": "brushmodel_8/mtl_bark_01", "mesh": 3}, {"name": "world/atmos_dust", "mesh": 4}]}
         g.rows = {n: {"name": n, "alpha": "cutout"} for n in names}
-        g.soften()
+        g.soften({"7"})
         on = [[g.doc["materials"][q["material"]]["name"] for q in m["primitives"]] for m in g.doc["meshes"]]
-        self.assertEqual(on, [["mtl_fern_01" + IS.SOFT, "mtl_bark_01", "mtl_tree_shadow_caster_01" + IS.SOFT], ["mtl_grass_ground"]])     # the ground itself stays solid
+        self.assertEqual(on, [["mtl_fern_01" + IS.SOFT, "mtl_bark_01", "mtl_tree_shadow_caster_01" + IS.SOFT], ["mtl_grass_ground"], ["mtl_bark_01" + IS.SOFT], ["mtl_bark_01"], ["atmos_dust" + IS.SOFT]])     # the ground itself and other moving parts stay solid
         self.assertEqual([g.rows[n + IS.SOFT]["alpha"] for n in (names[0], names[2])], ["cutout", "blend"])
+
+    def test_moving_parts_stand_where_the_converter_puts_them(self):
+        """both ways a file can come (all parts at zero, or at their place) -> the same place as bo3_own_map.place_brushes"""
+        import bo3_map_room_to_ff as R
+        import bo3_own_map as O
+        from handoff_standard import euler_matrix
+        T = np.eye(4)
+        T[:3, :3], T[:3, 3] = euler_matrix([10, 90, 5]), (500, 200, 30)
+        ents = [{"classname": "script_brushmodel", "model": "*%d" % n, "origin": "500 200 30", "angles": "10 90 5"} for n in (1, 2)]
+        ents += [{"classname": "script_brushmodel", "model": "*3", "origin": "9 9 9"}, {"classname": "script_brushmodel", "model": "*4"}]
+
+        class M:
+            pass
+        with tempfile.TemporaryDirectory(dir=TMP) as d:
+            Z.write_ents(os.path.join(d, "m.map_ents"), ents)
+            for own in (np.eye(4), T):                                       # GrayWolf, map_port/mp_source.py
+                doc = {"nodes": [{"name": "brushmodel_1/x", "mesh": 0, "matrix": own.T.reshape(-1).tolist()}, {"name": "brushmodel_3/x", "mesh": 0}, {"name": "brushmodel_4/x", "mesh": 0}, {"name": "world/x", "mesh": 0}]}
+                a, b = json.loads(json.dumps(doc)), json.loads(json.dumps(doc))
+                Z.stand_brushes(a, ents, ("brushmodel_3",), R.matrix)
+                Z.stand_brushes(b, ents, ("brushmodel_3",), R.matrix, file_form=True)
+                m = M()
+                m.j = b
+                with contextlib.redirect_stdout(io.StringIO()):
+                    O.place_brushes(m, os.path.join(d, "m.glb"), {"doors": []}, R.matrix)
+                for q in (a, m.j):
+                    self.assertLess(np.abs(R.matrix(q["nodes"][0]) - T).max(), 1e-4)
+                    self.assertEqual(["mesh" in n for n in q["nodes"]], [True, False, True, True])
+                    self.assertEqual(q["nodes"][2:], doc["nodes"][2:])
+
+    def test_whole_map_row(self):
+        """a map of which only a corner is used must not pass"""
+        P = type("P", (), {"g": type("G", (), {"near": staticmethod(lambda at, up, ok=range(999): int(at[0]) if int(at[0]) in ok else None)}), "zone": dict.fromkeys(range(50), 0)})
+        for many, ok in ((60, True), (110, False), (5, None)):
+            self.assertEqual(Z.used_row(P, [((n, 0, 0), 0, "ai") for n in range(many)])["ok"], ok)
+
+    def test_drops_are_closed(self):
+        """a ledge over a floor nobody comes back from: the edge box starts down there and reaches over the ledge"""
+        q = self.rep["zombies"][self.names[0]]
+        rows = {r["check"]: r for r in json.loads(Path(q["report"]).with_suffix(".json").read_text(encoding="utf-8"))["rows"]}
+        self.assertTrue(rows["nobody leaves the map"]["ok"])
+        p = Z.Plan.__new__(Z.Plan)
+        at = {0: (0, 0, 200.0), 1: (1, 0, 200.0), 2: (2, 0, 0.0)}
+        p.g = type("G", (), {"at": at, "roof": {n: None for n in at}, "levels": {(0, 0): [200.0], (1, 0): [200.0], (2, 0): [0.0]}, "node": {(q[:2], q[2]): n for n, q in at.items()},
+                             "out": lambda s, n: {0: [1], 1: [0, 2], 2: []}[n]})()
+        p.play, p.zone, p.top = {0, 1}, {0: 0, 1: 0}, {2: 328.0}
+        gone = set()
+        p.around_boxes([0], set(), gone)
+        self.assertEqual(gone, {2})
+        gone = set()
+        p.around_boxes([0], {2}, gone)
+        self.assertEqual(gone, set())
+
+    def test_later_shapes_go(self):
+        e = lambda t: {"classname": "script_brushmodel", "model": "*5", "targetname": t}
+        for mode, dead in (("preserve", True), ("zombies", False)):                # the living tissue, or what is left of it, never both
+            self.assertEqual([bool(Z.reason_to_drop(e(t), "iw6_alien", mode)) for t in ("lodge_lung_3_dead", "crater_lung_dead", "escape_zone_ring", "lodge_lung_3", "mini_lung")], [dead, dead, True, not dead, not dead])
+        self.assertFalse(Z.reason_to_drop(e("lodge_lung_3_dead"), "iw6_mp"))
 
     def test_path_net_is_the_edge(self):
         """a long floor with AI path points on its first part only: the rest does not belong to the map"""
         class P:
-            log = QUIET
+            log, bridge = QUIET, Z.Plan.bridge
         p, way = P(), {n: [q for q in (n - 1, n + 1) if 0 <= q < 1000] for n in range(1000)}
-        p.g = type("G", (), {"walk": way, "climb": way, "near": staticmethod(lambda at, up: int(at[0]))})
+        p.g = Z.Grid.__new__(Z.Grid)
+        p.g.walk = p.g.climb = p.g.foot = way
+        p.g.strict, p.g.near = set(way), lambda at, up: int(at[0])
         for many, end in ((Z.NET, Z.NET + Z.NET_REACH), (Z.NET - 1, 1000)):      # too few points are no net
             p.inside = set(range(1000))
             self.assertEqual(Z.Plan.ai_net(p, [((n, 0, 0), 0, "ai") for n in range(many)]), many == Z.NET)
             self.assertEqual(p.inside, set(range(end)))
+        p.inside = set(range(1000))                              # a stretch without points between two places with points belongs to it
+        Z.Plan.ai_net(p, [((n, 0, 0), 0, "ai") for n in [*range(Z.NET), *range(700, 800)]])
+        self.assertEqual(p.inside, set(range(800 + Z.NET_REACH)))
+
+    def test_barriers_are_measured(self):
+        """a wall that cuts the floor in two goes when it is a moving part or a model called gate; a bridge people walk on stays"""
+        import numpy as np
+
+        def box(name, lo, hi):
+            c = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])], float)
+            f = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
+            return IS.Mesh(name, c, f, "world")
+        room = [box("world/f", (0, 0, -16), (1600, 480, 0)), box("world/f", (1920, 0, -16), (3200, 480, 0)), box("brushmodel_2/f", (1600, 0, -16), (1920, 480, 0))]
+        room += [box("world/w", a, b) for a, b in (((0, -16, 0), (3200, 0, 128)), ((0, 480, 0), (3200, 496, 128)), ((-16, 0, 0), (0, 480, 128)), ((3200, 0, 0), (3216, 480, 128)))]
+        spots = [((x, y, 0), 0, "ai") for x in range(100, 3150, 100) for y in (112, 240, 368)]
+        bridge, wall = {"classname": "script_brushmodel", "model": "*2"}, box("brushmodel_1/w", (800, 0, 0), (832, 480, 128))
+        door = {"classname": "script_brushmodel", "model": "*1", "targetname": "gate"}
+        self.assertEqual(Z.barriers(room + [wall], [bridge, door], spots, QUIET), {"brushmodel_1"})
+        self.assertEqual(Z.barriers(room, [bridge], spots, QUIET), set())
+        still = box("smodel_7", (800, 0, 0), (832, 480, 128))
+        self.assertEqual(Z.barriers(room + [still], [bridge], spots, QUIET, {"smodel_7": "big_gate"}), {"smodel_7"})
+        self.assertEqual(Z.barriers(room + [still], [bridge], spots, QUIET), set())
+        self.assertEqual([bool(IS.GATE_RX.search(k)) for k in ("dct_alien_gateway_bottom_door", "door_frame_01", "doorway_trim", "iron_gate", "gate_post", "corrugated_metal")], [True, False, False, True, False, False])
+
+    def test_ramps_join_decks(self):
+        """a 128 high deck behind a 45 degree stair: a player gets up, a zombie does not. With the boxes both do; a deck too high stays alone"""
+        import numpy as np
+
+        def box(lo, hi):
+            return Z.box_mesh(IS, "world/f", [(lo, hi)])
+        for rise, joined in ((32, True), (96, False)):
+            ms = [box((0, 0, -16), (640, 320, 0)), box((640 + 4 * 32, 0, 0), (1408, 320, 4 * rise))]
+            ms += [box((640 + 32 * i + 1, 97, 0), (672 + 32 * i - 1, 223, rise * (i + 1))) for i in range(4)]
+            spots = [((x, y, z), 0, "ai") for z, xs in ((0, range(48, 600, 64)), (4 * rise, range(820, 1400, 64))) for x in xs for y in (48, 176, 272)]
+            g = Z.Grid(ms, spots, QUIET)
+            self.assertEqual(len([q for q in g.level_parts(g.strict) if len(q) > 60]), 2)
+            thin, wood, _low = Z.ramps(g, spots, QUIET)
+            self.assertEqual(bool(thin or wood), joined)
+            if joined:
+                g = Z.Grid(ms + [m for m in (Z.box_mesh(IS, "a", thin), Z.box_mesh(IS, "b", wood)) if m.f], spots, QUIET)
+                self.assertEqual(len([q for q in g.level_parts(g.strict) if len(q) > 60]), 1)
+
+    def test_a_barricade_does_not_cut_its_own_zone(self):
+        """two rooms of zone 1 are joined only by a strip along the border to zone 0, and the barricade takes that strip"""
+        def cells(x0, y0, x1, y1):
+            return Z.box_mesh(IS, "world/f", [([x0 * 32 + 2, y0 * 32 + 2, -16], [x1 * 32 + 31, y1 * 32 + 31, 0])])
+        ms = [cells(0, 0, 40, 14), cells(0, 15, 40, 15), cells(0, 16, 18, 32), cells(22, 16, 40, 32)]
+        g = Z.Grid(ms, [], QUIET)
+        p = Z.Plan.__new__(Z.Plan)
+        p.g, p.log, p.warn, p.ban, p.nz = g, QUIET, [], set(), 2
+        p.play = set(range(len(g.at)))
+        p.level, p.clear = g.level_parts(g.strict)[0], p._clear(g.strict)
+        p.zone = {n: int(g.at[n][1] > 14) for n in p.play}
+        p.start = g.node[(5, 5), 0]
+        p.touch = {n: list(g.out(n)) for n in p.play}
+        old = dict(p.zone)
+        p._close()
+        self.assertEqual(len(p.cut_off()), 1)                  # the fault itself
+        p.zone, p.nz = old, 2
+        p.close_borders()
+        self.assertEqual((p.cut_off(), p.nz, len(p.doors) > 0, p.zone[p.start]), ({}, 2, True, 0))
+
+    def test_a_ledge_wall_leaves_the_walkway_open(self):
+        """zone 1 is a high deck: two rooms joined by a walkway two cells wide over the yard of zone 0. The wall of the ledge stood on the walkway"""
+        def cells(x0, y0, x1, y1, z):
+            return Z.box_mesh(IS, "world/f", [([x0 * 32 + 2, y0 * 32 + 2, z - 16], [x1 * 32 + 31, y1 * 32 + 31, z])])
+        ms = [cells(0, 0, 40, 14, 0), cells(12, 15, 28, 15, 50), cells(0, 15, 11, 32, 50), cells(29, 15, 40, 32, 50)]
+        ms += [cells(5, 14 - k, 6, 14 - k, 50 - 12 * (k + 1)) for k in range(4)]                                       # a stair up to the first room
+        g = Z.Grid(ms, [], QUIET)
+        p = Z.Plan.__new__(Z.Plan)
+        p.g, p.log, p.warn, p.ban, p.nz = g, QUIET, [], set(), 2
+        p.play = set(range(len(g.at)))
+        p.level, p.clear = g.level_parts(g.strict)[0], p._clear(g.strict)
+        p.zone = {n: int(g.at[n][1] > 14) for n in p.play}
+        p.start = g.node[(20, 3), 0]
+        p.touch = {n: list(g.out(n)) for n in p.play}
+        old = dict(p.zone)
+        p._close()
+        self.assertEqual(len(p.cut_off()), 1)                  # the fault itself
+        p.zone, p.nz = old, 2
+        p.close_borders()
+        self.assertEqual((p.cut_off(), p.nz, bool(p.flip), len(p.doors)), ({}, 2, True, 1))
+        self.assertEqual([q for q in p.leaks() if q[1] >= 0], [])          # and the ledge is still shut
+
+    def test_a_one_way_step_is_no_way(self):
+        """from a plate at 16 over a floor at 0 the walker steps down to -8; back it takes the floor under the plate, so nobody comes up again"""
+        def cells(x0, x1, z, d=16):
+            return Z.box_mesh(IS, "world/f", [([x0 * 32 + 2, 2, z - d], [x1 * 32 + 31, 10 * 32 + 31, z])])
+        ms = [cells(0, 9, -8), cells(10, 10, 0), cells(10, 20, 16, 2)]
+        with tempfile.TemporaryDirectory(dir=TMP) as d:
+            s = Z.Second(Z.real_rooms(d, "zm_step", {}, ms, None, None, QUIET), [-64, -64, -64], [800, 500, 300])
+            gc.collect()
+        g = Z.Grid(ms, [], QUIET)
+        g.strict = s.common(g)
+        low, high = g.node[(9, 5), -8], g.node[(10, 5), 16]
+        self.assertIn(low, g.walk[high])
+        self.assertNotIn(low, g.foot[high])
+        self.assertEqual(len(g.level_parts(g.strict)), 2)
+
+    def test_walls_on_the_cell_edge(self):
+        """map makers put walls on multiples of 8. Two walks with another corner see the same walls, and where the plan says a zombie walks,
+        the converter's own walk goes too"""
+        import random
+        import numpy as np
+        import bo3_solid_map as S
+        rnd, bx = random.Random(4), [([-640, -640, -16], [640, 640, 0])]
+        for _k in range(150):
+            x, y, z = (8 * rnd.randrange(-76, 76), 8 * rnd.randrange(-76, 76), 8 * rnd.randrange(0, 9))
+            w, d = rnd.choice(((32, 32), (64, 8), (8, 64), (96, 64)))
+            bx.append(([x, y, max(0, z - 16)], [x + w, y + d, z + 8]))
+        ms = [Z.box_mesh(IS, "world/f", [b]) for b in bx]
+        with tempfile.TemporaryDirectory(dir=TMP) as d:
+            glb = Z.real_rooms(d, "zm_edge", {}, ms, None, None, QUIET)
+            a, b = Z.Second(glb, [-700, -700, -64], [700, 700, 400]), Z.Second(glb, [-1213, -977, -131], [700, 700, 400])
+            gc.collect()
+        o = [int((p - q) // c) for p, q, c in zip(a.lo, b.lo, (32, 32, 8))]
+        n = [min(p, q - v) for p, q, v in zip(a.fl.shape, b.fl.shape, o)]
+        for u, v in ((a.fl, b.fl), (a.fu, b.fu)):
+            self.assertTrue(np.array_equal(u[:n[0], :n[1], :n[2]], v[o[0]:o[0] + n[0], o[1]:o[1] + n[1], o[2]:o[2] + n[2]]))
+        self.assertEqual((a.lo[0] % 32, a.lo[1] % 32, a.lo[2] % 8), (Z.OFF, Z.OFF, Z.OFF_Z))
+        g = Z.Grid(ms, [], QUIET)
+        g.strict = a.common(g)
+        part = g.level_parts(g.strict)[0]
+        self.assertGreater(len(part), 500)
+        self.assertTrue(all(n in g.foot[m] for n in g.strict for m in g.foot[n]))
+        q = g.xyz(min(part))
+        got = g.flood([min(part)], g.strict, walk=True)
+        seen = {(i, j, k) for i, j, k in S.walk(a.fl, a.fu, a.lo, [q[0], q[1], q[2] + 2])[0]}
+        for m in got:
+            x, y, z = g.xyz(m)
+            i, j = a.cell((x, y))
+            self.assertTrue(any((i, j, k) in seen for k in range(int((z - a.lo[2]) // 8) - 2, int((z - a.lo[2]) // 8) + 4)), (x, y, z))
+
+    def test_the_walker_of_the_converter_climbs_the_ramps(self):
+        """the grid here took ramps for good that the converter's walker only went down: the old floor inside a low step was free for it"""
+        def box(lo, hi):
+            return Z.box_mesh(IS, "world/f", [(lo, hi)])
+        for steps, base in (((28, 29, 31), 5), ((14, 27, 31, 34, 17), -3), ((32, 19, 16), 1), ((38, 31, 20), 1), ((21, 34, 36, 30, 28), 1)):
+            hs = [base]
+            for v in steps:
+                hs.append(hs[-1] + v)
+            n, top = len(steps), hs[-1]
+            ms = [box((0, 0, base - 16), (640, 320, base)), box((640 + n * 32, 0, top - 16), (1408, 320, top))]
+            ms += [box((642 + 32 * i, 97, base - 16), (671 + 32 * i, 223, hs[i + 1])) for i in range(n)]
+            spots = [((x, y, z), 0, "ai") for z, xs in ((base, range(48, 600, 64)), (top, range(820, 1400, 64))) for x in xs for y in (48, 176, 272)]
+
+            def decks(extra, inner):
+                with tempfile.TemporaryDirectory(dir=TMP) as d:
+                    s = Z.Second(Z.real_rooms(d, "zm_ramp", {}, ms + extra + inner, None, None, QUIET), [-64, -64, -200], [1500, 400, 500])
+                    gc.collect()
+                g = Z.Grid(ms + extra, spots, QUIET)
+                g.strict = s.common(g)
+                return g, sum(len(q) > 60 for q in g.level_parts(g.strict))
+            g, n = decks([], [])
+            self.assertEqual(n, 2)
+            thin, wood, _low = Z.ramps(g, spots, QUIET)
+            inner = Z.fill_steps(g, thin + wood)
+            self.assertTrue(inner)
+            extra = [m for m in (Z.box_mesh(IS, "a", thin), Z.box_mesh(IS, "b", wood)) if m.f]
+            self.assertEqual(decks(extra, [Z.box_mesh(IS, "c", inner)])[1], 1, steps)
 
     def test_wrong_list_is_refused(self):
         with tempfile.TemporaryDirectory(dir=TMP) as d:
@@ -475,6 +699,49 @@ class Ghosts(unittest.TestCase):
                 IS.ghosts_import(n, IS.ghosts_maps(d)[n], str(Path(d) / "o"), log=QUIET)
             p.unlink()
             self.assertEqual(IS.ghosts_maps(d), {})
+
+    def test_material_names_are_file_names(self):
+        """Ghosts names layered materials '*19n_54': no file can be called so"""
+        names = ["*19n_54", "MIX_19n_54", "a:b", "a_b", "mtl_ok", "c" + chr(92) + "d"]
+        doc, mats = {"materials": [{"name": n} for n in names]}, {"materials": [{"name": n, "alpha": "opaque"} for n in reversed(names)]}
+        self.assertEqual(Z.safe_names(doc, mats), 3)
+        new = [m["name"] for m in doc["materials"]]
+        self.assertEqual(new, ["mix_19n_54_2", "MIX_19n_54", "a_b_2", "a_b", "mtl_ok", "c_d"])
+        self.assertEqual([m["name"] for m in reversed(mats["materials"])], new)      # both files say the same
+        self.assertEqual(Z.safe_names(doc, mats), 0)
+
+    def test_closed_doors_stand_at_their_place(self):
+        """through the map tool's own reader: it adds the place of the entity to the closed door"""
+        import bo3_map_room_to_ff as R
+        import bo3_own_map_things as T
+        for q in self.rep["zombies"].values():
+            glb = next(Path(q["report"]).parent.glob("gw/*/bo3/maps/*.glb"))
+            mp, places = R.Map(str(glb)), T.brush_places(str(glb))
+            doors = {n for n in places if any((nd.get("name") or "") == "brushmodel_%s/bw_barricade" % n for nd in mp.j["nodes"])}
+            self.assertTrue(doors)
+            boxes = json.loads(Path(q["report"]).with_suffix(".json").read_text(encoding="utf-8"))["doors"]
+            at = np.array([d["pos"] for d in boxes], float)
+            for n in doors:
+                v = np.concatenate([w[0] for w in T.brush(mp, "*" + n, places)])
+                self.assertLess(np.abs(at[:, :2] - (v.min(0) + v.max(0))[:2] / 2).max(1).min(), 100, n)
+            before = glb.read_bytes()
+            Z.doors_in_file_form(str(glb), [{"model": "*" + n, "origin": "1 2 3"} for n in doors], {int(n) for n in doors})
+            self.assertEqual(glb.read_bytes(), before)                   # a second run changes nothing
+
+    def test_converter_row_can_fail(self):
+        """the row that uses only the converter's code: true for the finished map, false when one thing stands where nobody gets to"""
+        q = self.rep["zombies"][self.names[0]]
+        glb = next(Path(q["report"]).parent.glob("gw/*/bo3/maps/*.glb"))
+        self.assertTrue(Z.converter_row(str(glb), glb.stem)["ok"])
+        with tempfile.TemporaryDirectory(dir=TMP) as d:
+            for p in (glb, glb.with_suffix(".map_ents"), glb.with_suffix(".materials.json")):
+                (Path(d) / p.name).write_bytes(p.read_bytes())
+            e = Path(d) / (glb.stem + ".map_ents")
+            e.write_text(re.sub(r'("targetname" "use_elec_switch"[^}]*?"origin" ")[^"]+|("origin" ")[^"]+("[^}]*?"targetname" "use_elec_switch")', lambda m: (m[1] or m[2]) + "-400 -400 0" + (m[3] or ""), e.read_text()))
+            row = Z.converter_row(str(Path(d) / glb.name), glb.stem)
+            gc.collect()                                          # the reader keeps the file open until then
+            self.assertEqual((row["ok"], "power at -400 -400 0" in row["found"]), (False, True), row)
+        self.assertFalse(Z.converter_row(str(glb.with_name("not_there.glb")), "not_there")["ok"])
 
     def test_a_hole_in_a_barricade_is_found(self):
         """the walk test must be able to fail"""

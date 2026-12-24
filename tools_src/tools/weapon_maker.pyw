@@ -10,9 +10,11 @@ What it edits: data\\weapons_map.json (the source of truth): our name, PaP name,
 box weights (Star Wars / Harvest theme), wall cost, wonder effect + numbers, saber element + Awakened kills, the Gun
 Gauntlet ladder. Save & Build (tools\\weapon_build.py, run with py -3.12) writes zm_blackwing_weapons.gsc +
 blackwing_weapons_post.lua with the generator's own writers into a stage folder, runs every check (lupa on the Lua,
-acts gscc + 0 GetZero on the GSC), copies only when all pass after a backup to <backups>\\<MMDD_HHMM>_weaponmaker\\,
-then rebuilds the Drive zip. It never starts or touches the game.
-Kronos cannot load new 3D models: every gun here is an existing BO7 gun with OUR name and our effects.
+acts gscc + 0 GetZero on the GSC), copies only when all pass and BO7 is closed, after a backup to
+<backups>\\<MMDD_HHMM>_weaponmaker\\, and packs the scripts for BO7 (gsc_bundle.py). When a step fails every file is put back.
+It never starts the game and makes no Drive zip.
+Every gun on this page is an existing BO7 gun with OUR name and our effects. The real BO3 guns (new 3D models) are on the
+ARMORY and CONVERT pages.
 Tkinter only (Python standard library).
 """
 if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
@@ -103,6 +105,17 @@ def parse_arg(unit, s):
     return int(round(f * 10)) if unit == "s10" else int(round(f))
 
 
+def box_tab_rules():
+    """box lists saved on the Mystery Box tab decide the whole box: the weights of the Weapon page do nothing then"""
+    return os.path.isfile(GTT.C.LISTS_JSON)
+
+
+def box_note():
+    return "Set in the Mystery Box tab: your box lists decide what the box gives." if box_tab_rules() else (
+        "These two count only while 'Star Wars Guns' is ON in the game's settings (Settings > ARMORY). It starts OFF.")
+
+
+KEPT = ("\n\nWhat you changed here in the meantime is still in the window. It is NOT in the game yet: press 1. Check, then 2. Save & Build.")
 UNIT_WORD = {"s10": "seconds", "pct": "%", "r": "units (40 = about 1 m)", "n": ""}
 
 
@@ -114,12 +127,13 @@ class Runner:
         self.app = app
         self.q = queue.Queue()
         self.busy = False
+        self.job = None                                     # "Save & Build" / "Undo" while that writes into the game
 
-    def start(self, cmd, on_line, on_done, cwd=HERE):
+    def start(self, cmd, on_line, on_done, cwd=HERE, job=None):
         if self.busy:
             messagebox.showinfo(APP, "Please wait - something is still running.")
             return False
-        self.busy = True
+        self.busy, self.job = True, job
 
         def work():
             lines = []
@@ -144,7 +158,7 @@ class Runner:
             while True:
                 what, fn, arg = self.q.get_nowait()
                 if what == "done":
-                    self.busy = False
+                    self.busy, self.job = False, None
                 if fn:
                     try:
                         fn(*arg) if what == "done" else fn(arg)
@@ -317,6 +331,8 @@ class StemList(ttk.Frame):
         super().__init__(parent)
         self.on_change = on_change
         self.stems = []
+        bf = ttk.Frame(self)                        # first: the buttons keep their room in a small window
+        bf.pack(side="right", fill="y", padx=(6, 0))
         lf = ttk.Frame(self)
         lf.pack(side="left", fill="both", expand=True)
         self.lb = tk.Listbox(lf, height=4, bg=PANEL, fg=FG, selectbackground="#0e7490", relief="flat", font=("Segoe UI", 10),
@@ -330,12 +346,10 @@ class StemList(ttk.Frame):
         cc.pack(side="left")
         self.pick = tk.StringVar()
         self.pick_cb = ttk.Combobox(add, textvariable=self.pick, state="readonly", width=58)
+        ttk.Button(add, text="Add", command=self.add).pack(side="right")
         self.pick_cb.pack(side="left", padx=4, fill="x", expand=True)
-        ttk.Button(add, text="Add", command=self.add).pack(side="left")
         cc.bind("<<ComboboxSelected>>", lambda e: self.fill_pick())
         self.fill_pick()
-        bf = ttk.Frame(self)
-        bf.pack(side="left", fill="y", padx=(6, 0))
         ttk.Button(bf, text="Up", width=8, command=lambda: self.move(-1)).pack(pady=1)
         ttk.Button(bf, text="Down", width=8, command=lambda: self.move(1)).pack(pady=1)
         ttk.Button(bf, text="Remove", width=8, command=self.remove).pack(pady=1)
@@ -471,8 +485,8 @@ class NewWeaponWizard(tk.Toplevel):
 
     # step 0
     def s0(self):
-        ttk.Label(self.body, text="Which BO7 gun does it become? (Kronos cannot load new 3D models, so it looks and shoots like this "
-                                  "BO7 gun and carries OUR name and effects.)", wraplength=880).pack(anchor="w")
+        ttk.Label(self.body, text="Which BO7 gun does it become? It looks and shoots like this BO7 gun and carries OUR name and effects. "
+                                  "Real BO3 guns with their own model are on the Armory and Convert pages.", wraplength=880).pack(anchor="w")
         ttk.Label(self.body, text="Orange = only on one map. Then add an every-map gun under it, so other maps can still give it. "
                                   "The first gun in the list that the map can build is used.", style="Dim.TLabel", wraplength=880).pack(anchor="w", pady=(2, 8))
         sl = StemList(self.body, lambda st: self.g.__setitem__("stems", st))
@@ -566,7 +580,8 @@ class NewWeaponWizard(tk.Toplevel):
             row=0, column=0, columnspan=3, sticky="w", pady=(0, 8))
         ttk.Label(f, text="Mystery Box weight, Star Wars theme (0 = not in the box):").grid(row=1, column=0, sticky="w")
         sv = tk.StringVar(value=str(g["box_sw"]))
-        ttk.Spinbox(f, from_=0, to=50, textvariable=sv, width=6).grid(row=1, column=1, sticky="w", padx=6)
+        ss = ttk.Spinbox(f, from_=0, to=50, textvariable=sv, width=6)
+        ss.grid(row=1, column=1, sticky="w", padx=6)
         ttk.Label(f, text="Mystery Box weight, Harvest theme:").grid(row=2, column=0, sticky="w", pady=4)
         hv = tk.StringVar(value="0" if g["star_wars"] else str(g["box_hv"]))
         hs = ttk.Spinbox(f, from_=0, to=50, textvariable=hv, width=6)
@@ -576,15 +591,19 @@ class NewWeaponWizard(tk.Toplevel):
             g["box_hv"] = 0
             ttk.Label(f, text="Star Wars gun: never in the Harvest box (Harvest = no Star Wars).", style="Warn.TLabel").grid(
                 row=2, column=2, sticky="w")
-        ttk.Label(f, text="Wall cost (for the sheet; BO7 wall buys keep their BO7 price):").grid(row=3, column=0, sticky="w", pady=4)
+        if box_tab_rules():
+            ss.configure(state="disabled")
+            hs.configure(state="disabled")
+        ttk.Label(f, text=box_note(), style="Warn.TLabel", wraplength=880, justify="left").grid(row=3, column=0, columnspan=3, sticky="w")
+        ttk.Label(f, text="Wall cost (for the sheet; BO7 wall buys keep their BO7 price):").grid(row=4, column=0, sticky="w", pady=4)
         wv = tk.StringVar(value=str(g["wall"]))
-        ttk.Entry(f, textvariable=wv, width=8).grid(row=3, column=1, sticky="w", padx=6)
-        ttk.Label(f, text="Gun Gauntlet rung:").grid(row=4, column=0, sticky="w", pady=4)
+        ttk.Entry(f, textvariable=wv, width=8).grid(row=4, column=1, sticky="w", padx=6)
+        ttk.Label(f, text="Gun Gauntlet rung:").grid(row=5, column=0, sticky="w", pady=4)
         gg = WB.gauntlet_of(self.app.data)
         by = {x["key"]: x for x in self.app.data["guns"]}
         opts = ["Not on the ladder"] + ["Rung %d (replaces %s)" % (i + 1, by[k]["our_name"] if k in by else k) for i, k in enumerate(gg)]
         rv = tk.StringVar(value=opts[g["rung"]] if g["rung"] < len(opts) else opts[0])
-        ttk.Combobox(f, textvariable=rv, state="readonly", width=44, values=opts).grid(row=4, column=1, columnspan=2, sticky="w", padx=6)
+        ttk.Combobox(f, textvariable=rv, state="readonly", width=44, values=opts).grid(row=5, column=1, columnspan=2, sticky="w", padx=6)
 
         def upd(*a):
             g["box_sw"] = as_int(sv.get(), 0)
@@ -645,8 +664,8 @@ class NewWeaponWizard(tk.Toplevel):
 
 # ===================================================================================================== app
 class App:
-    def __init__(self, root, parent=None):
-        self.root = root
+    def __init__(self, root, parent=None, open_armory=None):
+        self.root, self.open_armory = root, open_armory         # open_armory: shows the Armory page (only the new window has one)
         self.parent = parent if parent is not None else root    # 12-22: a page of the new window, or the whole old window
         if parent is None:
             root.title(APP)
@@ -676,6 +695,7 @@ class App:
         self.data = WB.load_data()
         self.orig = copy.deepcopy(self.data)
         self.orig_by = {g["key"]: json.dumps(g, sort_keys=True) for g in self.orig["guns"]}
+        self.waiting = WB.not_in_game()         # saved before, but BO7 does not have it (an old save, or a save that broke off)
 
     def gun(self, key):
         for g in self.data["guns"]:
@@ -802,14 +822,20 @@ class App:
         tcb.bind("<<ComboboxSelected>>", lambda e: self.target_changed())
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         ttk.Button(bar, text="Test this gun in game", command=self.test_selected).pack(side="left")
-        ttk.Button(bar, text="Export for the sheet", command=self.export).pack(side="left", padx=(6, 0))
+        note = ttk.Frame(r)
+        note.pack(fill="x", padx=12, pady=(0, 2))
+        ttk.Label(note, text="These are BO7 guns with our names. " + (
+            "Your BO3 guns are in the Armory." if self.open_armory else "The real BO3 guns are not in this list.")).pack(side="left")
+        if self.open_armory:
+            ttk.Button(note, text="Open the Armory", command=self.open_armory).pack(side="left", padx=(10, 0))
+        ttk.Button(note, text="Export for the sheet", command=self.export).pack(side="right")
         self.status = ttk.Label(r, text="", style="Dim.TLabel")
         self.status.pack(fill="x", padx=12)
 
         main = ttk.Frame(r)
         main.pack(fill="both", expand=True, padx=10, pady=8)
         page = self.parent is not self.root
-        left = ttk.Frame(main, width=430 if page else 520)
+        left = self.left = ttk.Frame(main, width=430 if page else 520)
         left.pack(side="left", fill="y")
         left.pack_propagate(False)
         sr = ttk.Frame(left)
@@ -857,6 +883,9 @@ class App:
             self.nb.pack(side="top", fill="both", expand=True)
         else:
             self.nb.pack(side="left", fill="both", expand=True, padx=(10, 0))
+        self.book = right if page else self.nb
+        if page:
+            main.bind("<Configure>", lambda e: self.left.configure(width=max(330, min(430, int(e.width * .35)))))
         self.tab_gun = ttk.Frame(self.nb)
         self.tab_gg = ttk.Frame(self.nb)
         self.tab_chk = ttk.Frame(self.nb)
@@ -872,10 +901,24 @@ class App:
         self.build_log_tab()
         # 12-01 Gun Tool tabs: Mystery Box, Wall Guns, Pack-a-Punch, Rarity, Armory (own Check / Save & Build bar)
         self.gtt = GTT.GunToolTabs(self.nb, self.root)
-        self.nb.bind("<<NotebookTabChanged>>", lambda e: self.fill_chk() if self.nb.select() == str(self.tab_chk) else None)
+        self.gtt.other_job = lambda: self.runner.job
+        self.nb.bind("<<NotebookTabChanged>>", lambda e: self.on_tab(), add="+")     # add: the row of tabs listens too
         self.update_status()
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.bind_all("<Control-z>", lambda e: self.do_undo() if self.parent.winfo_ismapped() else None)
+
+    def on_tab(self):
+        now = self.nb.select()
+        if now in [str(t) for t in self.gtt.tabs.values()]:         # these five have their own lists and need the room
+            self.left.pack_forget()
+        elif not self.left.winfo_manager():
+            self.left.pack(side="left", fill="y", before=self.book)
+        if now == str(self.tab_chk):
+            self.fill_chk()
+        elif now == str(self.tab_log) and not self.runner.busy:
+            self.refresh_undo()
+        elif now == str(self.tab_gun) and self.cur and self.gun(self.cur) and self.gun(self.cur).get("status") == "mapped":
+            self.after_form(self.gun(self.cur))                     # the box weights follow what was saved on the Mystery Box tab
 
     # ---------------------------------------------------------------- list
     def renamed_keys(self):
@@ -1017,7 +1060,7 @@ class App:
         for i, wd in enumerate(WB.RARITY):
             tk.Radiobutton(rr, text=wd, value=i, variable=self.fv_rar, fg=WB.RARITY_RGB[i], bg=BG, selectcolor=PANEL,
                            activebackground=BG, activeforeground=WB.RARITY_RGB[i], font=("Segoe UI", 10, "bold"),
-                           command=self.form_changed).pack(side="left", padx=3)
+                           command=self.form_changed).grid(row=i // 3, column=i % 3, sticky="w", padx=3)     # two lines: all six stay on the page
         ttk.Label(frm, text="Kind (Settings > ARMORY row):").grid(row=3, column=0, sticky="w", pady=3)
         self.fv_grp = tk.StringVar(value=gname(g["group"]))
         ttk.Combobox(frm, textvariable=self.fv_grp, state="readonly", width=44,
@@ -1042,7 +1085,8 @@ class App:
         self.fv_bhv = tk.StringVar(value=str(g.get("box_hv", 0)))
         self.fv_wall = tk.StringVar(value=str(g.get("wall_cost") or 0))
         ttk.Label(wf, text="Mystery Box weight, Star Wars theme:").grid(row=0, column=0, sticky="w", padx=6, pady=3)
-        ttk.Spinbox(wf, from_=0, to=50, textvariable=self.fv_bsw, width=6).grid(row=0, column=1, sticky="w")
+        self.sw_spin = ttk.Spinbox(wf, from_=0, to=50, textvariable=self.fv_bsw, width=6)
+        self.sw_spin.grid(row=0, column=1, sticky="w")
         self.odds_sw = ttk.Label(wf, text="", style="Dim.TLabel")
         self.odds_sw.grid(row=0, column=2, sticky="w", padx=8)
         ttk.Label(wf, text="Mystery Box weight, Harvest theme:").grid(row=1, column=0, sticky="w", padx=6, pady=3)
@@ -1050,21 +1094,23 @@ class App:
         self.hv_spin.grid(row=1, column=1, sticky="w")
         self.odds_hv = ttk.Label(wf, text="", style="Dim.TLabel")
         self.odds_hv.grid(row=1, column=2, sticky="w", padx=8)
-        ttk.Label(wf, text="Wall cost:").grid(row=2, column=0, sticky="w", padx=6, pady=3)
-        ttk.Entry(wf, textvariable=self.fv_wall, width=8).grid(row=2, column=1, sticky="w")
+        self.box_l = ttk.Label(wf, text="", style="Warn.TLabel", wraplength=520, justify="left")
+        self.box_l.grid(row=2, column=0, columnspan=3, sticky="w", padx=6)
+        ttk.Label(wf, text="Wall cost:").grid(row=3, column=0, sticky="w", padx=6, pady=3)
+        ttk.Entry(wf, textvariable=self.fv_wall, width=8).grid(row=3, column=1, sticky="w")
         ttk.Label(wf, text="for the sheet / BO3 walls; BO7 wall buys keep their BO7 price (the game only renames them)",
-                  style="Dim.TLabel").grid(row=2, column=2, sticky="w", padx=8)
+                  style="Dim.TLabel").grid(row=3, column=2, sticky="w", padx=8)
         gg = WB.gauntlet_of(self.data)
         by = {x["key"]: x for x in self.data["guns"]}
         self.rung_opts = ["Not on the ladder"] + ["Rung %d%s" % (i + 1, "" if k == g["key"] else " (now %s)" % (by[k]["our_name"] if k in by else k or "empty"))
                                                   for i, k in enumerate(gg)]
         cur = gg.index(g["key"]) + 1 if g["key"] in gg else 0
         self.fv_rung = tk.StringVar(value=self.rung_opts[cur])
-        ttk.Label(wf, text="Gun Gauntlet rung:").grid(row=3, column=0, sticky="w", padx=6, pady=3)
-        ttk.Combobox(wf, textvariable=self.fv_rung, state="readonly", width=40, values=self.rung_opts).grid(row=3, column=1, columnspan=2, sticky="w")
+        ttk.Label(wf, text="Gun Gauntlet rung:").grid(row=4, column=0, sticky="w", padx=6, pady=3)
+        ttk.Combobox(wf, textvariable=self.fv_rung, state="readonly", width=40, values=self.rung_opts).grid(row=4, column=1, columnspan=2, sticky="w")
         if g.get("where"):
             ttk.Label(wf, text="From the BO3 work: " + "; ".join(str(x) for x in g["where"]), style="Dim.TLabel", wraplength=760).grid(
-                row=4, column=0, columnspan=3, sticky="w", padx=6, pady=(4, 4))
+                row=5, column=0, columnspan=3, sticky="w", padx=6, pady=(4, 4))
         # effect
         ef = ttk.LabelFrame(f, text="Wonder effect (what a hit does)" if g["group"] != "saber" else "Lightsaber element + Awakened")
         ef.pack(fill="x", padx=8, pady=6)
@@ -1085,7 +1131,10 @@ class App:
     def after_form(self, g):
         """labels that follow the data: odds, Harvest lock, effect words, problems"""
         sw = WB.is_star_wars(g)
-        self.hv_spin.configure(state="disabled" if sw else "normal")
+        lists = box_tab_rules()
+        self.sw_spin.configure(state="disabled" if lists else "normal")
+        self.hv_spin.configure(state="disabled" if sw or lists else "normal")
+        self.box_l.configure(text=box_note())
         give = [x for x in self.data["guns"] if WB.give_able(x)]
         tsw = sum(x.get("box_sw", 0) for x in give)
         thv = sum(x.get("box_hv", 0) for x in give)
@@ -1093,6 +1142,9 @@ class App:
         self.odds_hv.configure(text="Star Wars gun: never on Harvest (Harvest = no Star Wars)" if sw else
                                (("about 1 in %d of our Harvest box swaps" % round(thv / g["box_hv"])) if g.get("box_hv") and thv else "not in the Harvest box"),
                                style="Warn.TLabel" if sw else "Dim.TLabel")
+        if lists:
+            self.odds_sw.configure(text="set in the Mystery Box tab")
+            self.odds_hv.configure(text="set in the Mystery Box tab", style="Dim.TLabel")
         self.fx_words.configure(text="Now: " + WB.fx_words(g.get("fx")))
         self.head_lbl.configure(text=g["our_name"], fg=WB.RARITY_RGB[g["rarity"] if isinstance(g.get("rarity"), int) and 0 <= g["rarity"] <= 5 else 0])
         probs = [(lvl, m) for lvl, k, m in self.problems() if k == g["key"] or (k == "gauntlet" and g["key"] in WB.gauntlet_of(self.data))]
@@ -1236,8 +1288,8 @@ class App:
         if not g:
             return
         if g.get("made_by") != "weapon_maker":
-            messagebox.showinfo(APP, "Only guns made with the Weapon Maker can be removed.\n\nTo take a BO3 gun out of the box, set "
-                                     "both box weights to 0.")
+            messagebox.showinfo(APP, "Only guns made with the Weapon Maker can be removed.\n\nTo take this gun out of the box, " + (
+                "use the Mystery Box tab." if box_tab_rules() else "set both box weights to 0."))
             return
         if not messagebox.askyesno(APP, "Remove %s?" % g["our_name"]):
             return
@@ -1259,9 +1311,9 @@ class App:
         f = ttk.Frame(self.tab_gg)
         f.pack(fill="both", expand=True, padx=14, pady=10)
         ttk.Label(f, text="Star Wars Gun Gauntlet: 19 rungs", style="Big.TLabel").pack(anchor="w")
-        ttk.Label(f, text="Drag a rung with the mouse to move it (or use Up / Down). Players climb one rung every 10 kills "
+        GTT.wrapping(ttk.Label(f, text="Drag a rung with the mouse to move it (or use Up / Down). Players climb one rung every 10 kills "
                           "(Settings: bw_sw_gg_kills). Going down drops one rung when Gauntlet Step-Down is on.",
-                  style="Dim.TLabel", wraplength=860).pack(anchor="w", pady=(0, 6))
+                               style="Dim.TLabel", justify="left")).pack(fill="x", pady=(0, 6))
         row = ttk.Frame(f)
         row.pack(fill="both", expand=True)
         self.gg_lb = tk.Listbox(row, bg=PANEL, fg=FG, selectbackground="#0e7490", relief="flat", font=("Segoe UI", 11),
@@ -1398,17 +1450,19 @@ class App:
         f = ttk.Frame(self.tab_test)
         f.pack(fill="both", expand=True, padx=14, pady=10)
         ttk.Label(f, text="Give one gun in the game (the weapon test)", style="Big.TLabel").pack(anchor="w")
-        ttk.Label(f, text="1. Select a gun in the list and press 'Give it in the next match'. This only writes the weapon-test "
+        GTT.wrapping(ttk.Label(f, text="1. Select a gun in the list and press 'Give it in the next match'. This only writes the weapon-test "
                           "file; it does not start or touch the game.\n"
                           "2. Start (or restart) a Zombies match in BO7 yourself. When the match is up - and after the self-test "
                           "or the perk sweep, if one is running - every player gets that gun, with our name by the ammo.\n"
                           "3. Come back and press 'Show the last result'. The test repeats at every match until you turn it off.\n"
-                          "The gun must be built first (Save & Build).", wraplength=900, justify="left").pack(anchor="w", pady=6)
+                          "The gun must be built first (Save & Build).", justify="left")).pack(fill="x", pady=6)
         r = ttk.Frame(f)
         r.pack(anchor="w", pady=4)
         ttk.Button(r, text="Give it in the next match", style="Accent.TButton", command=self.test_selected).pack(side="left")
         ttk.Button(r, text="Show the last result", command=lambda: self.run_switch(["report"])).pack(side="left", padx=6)
-        ttk.Button(r, text="Weapon test status", command=lambda: self.run_switch(["status"])).pack(side="left", padx=6)
+        r = ttk.Frame(f)
+        r.pack(anchor="w")
+        ttk.Button(r, text="Weapon test status", command=lambda: self.run_switch(["status"])).pack(side="left")
         ttk.Button(r, text="Turn the weapon test off", command=lambda: self.run_switch(["off"])).pack(side="left", padx=6)
         self.t_out = tk.Text(f, bg=PANEL, fg=FG, relief="flat", wrap="word", font=("Consolas", 9))
         self.t_out.pack(fill="both", expand=True, pady=6)
@@ -1429,7 +1483,7 @@ class App:
         if not g or not WB.give_able(g):
             messagebox.showinfo(APP, "Select one of our guns with a give row first.")
             return
-        if g["key"] not in self.orig_by:
+        if g["key"] not in self.orig_by or g["key"] not in WB.guns_in_game():
             messagebox.showinfo(APP, "%s is not in the game yet. Press Save & Build first." % g["our_name"])
             return
         if g["key"] in self.changed_keys() and not messagebox.askyesno(
@@ -1444,8 +1498,10 @@ class App:
         f.pack(fill="both", expand=True, padx=10, pady=10)
         top = ttk.Frame(f)
         top.pack(fill="x")
-        ttk.Button(top, text="Undo the last Save & Build (restore its backup)", command=self.restore_backup).pack(side="left")
-        ttk.Label(top, text="puts the files back exactly as they were before that build", style="Dim.TLabel").pack(side="left", padx=8)
+        self.restore_b = ttk.Button(top, text="Undo the last Save & Build", command=self.restore_backup, state="disabled")
+        self.restore_b.pack(anchor="w")
+        self.restore_l = GTT.wrapping(ttk.Label(top, text="", style="Dim.TLabel", justify="left"))
+        self.restore_l.pack(fill="x", pady=(4, 0))
         self.log = tk.Text(f, bg=PANEL, fg=FG, relief="flat", wrap="word", font=("Consolas", 9))
         self.log.pack(fill="both", expand=True, pady=6)
         self.log.tag_configure("PASS", foreground=GOOD)
@@ -1455,7 +1511,7 @@ class App:
     def log_line(self, ln):
         if ln.startswith("RESULT "):
             return
-        tag = "PASS" if ln.startswith(("PASS", "ALL CHECKS")) else ("FAIL" if ln.startswith(("FAIL", "STOPPED", "CHECKS FAILED")) else None)
+        tag = "PASS" if ln.startswith(("PASS", "ALL CHECKS")) else ("FAIL" if ln.startswith(("FAIL", "STOPPED", "CHECKS FAILED", "NOT ")) else None)
         self.log.insert("end", ln + "\n", tag)
         self.log.see("end")
 
@@ -1475,12 +1531,14 @@ class App:
             parts.append("checks PASSED - Save & Build is ready")
         elif n:
             parts.append("press 1. Check before Save & Build")
+        elif self.waiting:
+            parts.append("BO7 does not have your last save yet - press 2. Save & Build")
         if self.py312 is None:
             parts.append("(looking for Python 3.12 with lupa for the checks...)")
         elif self.py312 is False:
             parts.append("Python 3.12 with lupa NOT found: the checks cannot run")
         self.status.configure(text="   |   ".join(parts))
-        self.build_b.configure(state="normal" if ((self.check_ok and n) or self.is_bo3()) else "disabled")
+        self.build_b.configure(state="normal" if ((self.check_ok and n) or (self.waiting and not n) or self.is_bo3()) else "disabled")
         self.undo_b.configure(state="normal" if self.undo else "disabled")
 
     # ---------------------------------------------------------------- Target BO3 (12-01)
@@ -1535,7 +1593,76 @@ class App:
     def sig(self):
         return json.dumps(self.pending(), sort_keys=True)
 
+    def bo7_closed(self, what):
+        run = WB.bo7_open()
+        if run:
+            messagebox.showwarning(APP, "BO7 is running. Close BO7 first, then press %s again.\n\nNothing was changed. (1. Check also works "
+                                        "while BO7 is open.)" % what)
+        return not run
+
+    def result_of(self, lines):
+        for ln in reversed(lines):
+            if ln.startswith("RESULT "):
+                try:
+                    return json.loads(ln[7:])
+                except ValueError:
+                    break
+        return {}
+
+    def why_not(self, what, res):
+        """plain words for a build or an undo that did not work"""
+        why = "\n\nWhy: " + "\n".join(str(x)[:300] for x in res["errors"][:3]) if res.get("errors") else ""
+        if not res:
+            return "%s broke off without an answer. It is not sure what is in the game now. See the Build log tab." % what
+        if res.get("back") is True and res.get("theirs"):
+            return ("%s did not work. Its own changes are taken back. Another tool changed these files meanwhile, so they were left alone:\n%s\n\n"
+                    "Press 1. Check and 2. Save & Build again when that tool is done.%s\n\nSee the Build log tab." % (what, "\n".join(res["theirs"][:8]), why))
+        if res.get("back") is True:
+            return "%s did not work. Nothing changed in the game: every file is as it was before.%s\n\nSee the Build log tab." % (what, why)
+        if res.get("back"):
+            return "%s did not work, and these files could NOT be put back:\n%s\n\nDo not start BO7 yet. The old files are in %s%s" % (
+                what, "\n".join(res["back"][:8]), res.get("backup"), why)
+        return "%s stopped - nothing was copied into the game.%s\n\nSee the Build log tab." % (what, why)
+
+    def must_wait(self, writes=True):
+        """something runs that must end first: told here, before a button is greyed out"""
+        if self.runner.busy:
+            messagebox.showinfo(APP, "Please wait - something is still running.")
+        elif writes and self.gtt.installing:
+            messagebox.showinfo(APP, "The save of the Box / Wall / PaP / Rarity / Armory tabs is still running. Please wait until it is done.")
+        else:
+            return False
+        return True
+
+    # ---- packing takes minutes and the window stays usable: what is changed meanwhile must not get lost when the data is read again
+    @staticmethod
+    def plain(g):
+        """a gun without the parts the tool works out itself"""
+        return json.dumps(dict(g, gsc_index=None, where=[w for w in g.get("where") or [] if not str(w).startswith("gauntlet #")]), sort_keys=True)
+
+    def on_screen(self):
+        return {g["key"]: self.plain(g) for g in self.data["guns"]}, WB.gauntlet_of(self.data)
+
+    def newer_than(self, was):
+        """what the owner changed since was = on_screen(): ({key: gun, None = removed}, ladder or None), or None = nothing"""
+        now = {g["key"]: g for g in self.data["guns"]}
+        guns = {k: copy.deepcopy(g) for k, g in now.items() if was[0].get(k) != self.plain(g)}
+        guns.update({k: None for k in was[0] if k not in now})
+        gg = WB.gauntlet_of(self.data)
+        return (guns, gg if gg != was[1] else None) if guns or gg != was[1] else None
+
+    def lay_over(self, newer):
+        guns, gg = newer
+        self.snapshot("your changes during the last save")
+        have = {g["key"] for g in self.data["guns"]}
+        rows = [guns.get(g["key"], g) for g in self.data["guns"]] + [g for k, g in guns.items() if k not in have]
+        self.data["guns"] = [g for g in rows if g]
+        WB.set_gauntlet_where(self.data, gg if gg is not None else WB.gauntlet_of(self.data))
+        WB.recompute(self.data)
+
     def run_build(self, apply, then=None):
+        if self.must_wait(writes=apply):
+            return
         if not self.py312:
             messagebox.showerror(APP, "The checks need Python 3.12 with lupa (py -3.12). It was not found on this PC.")
             return
@@ -1547,25 +1674,20 @@ class App:
             return
         os.makedirs(CACHE, exist_ok=True)
         pend = os.path.join(CACHE, "pending.json")
+        pending, was = self.pending(), self.on_screen()
         with open(pend, "w", encoding="utf-8") as fh:
-            json.dump(self.pending(), fh, indent=1)
+            json.dump(pending, fh, indent=1)
         sig = self.sig()
         self.nb.select(self.tab_log)
         self.log.delete("1.0", "end")
         self.log.insert("end", ("SAVE & BUILD" if apply else "CHECK (nothing in the game folders changes)") + "\n", "HEAD")
-        cmd = self.py312 + [os.path.join(HERE, "weapon_build.py"), "build", "--pending", pend, "--stage", STAGE] + (["--apply"] if apply else [])
+        cmd = self.py312 + [os.path.join(HERE, "weapon_build.py"), "build", "--pending", pend, "--stage", STAGE] + (["--apply", "--pack"] if apply else [])
         self.check_b.configure(state="disabled")
         self.build_b.configure(state="disabled")
 
         def done(code, lines):
             self.check_b.configure(state="normal")
-            res = {}
-            for ln in lines:
-                if ln.startswith("RESULT "):
-                    try:
-                        res = json.loads(ln[7:])
-                    except ValueError:
-                        pass
+            res = self.result_of(lines)
             if res.get("warnings"):
                 self.log.insert("end", "\nNotes (do not stop the build):\n")
                 for w in res["warnings"][:60]:
@@ -1587,18 +1709,22 @@ class App:
                     then()
                 return
             if res.get("ok") and res.get("applied"):
-                edited = [k for k in self.pending()["guns"] if self.gun(k)]
-                self.after_build()
-                messagebox.showinfo(APP, "Saved and built.\n\n%d file(s) changed.%s\n%s\n\nThe game picks it up the next time a match loads."
-                                    % (len(res.get("changed") or []), ("\nBackup: %s" % res["backup"]) if res.get("backup") else "",
-                                       ("Drive zip: " + res["drive_zip"]) if res.get("drive_zip") else ""))
+                kept = self.after_build(was)
+                edited = [k for k in pending["guns"] if self.gun(k)]
+                notes = len(res.get("warnings") or [])
+                messagebox.showinfo(APP, ("Saved and installed.\n\n%d file(s) changed.%s\n\nBO7 uses it the next time a match loads." % (
+                    len(res["changed"]), ("\nBackup: %s" % res["backup"]) if res.get("backup") else "")
+                    if res.get("changed") or res.get("packed") else "Nothing to change: the game has all of this already.")
+                    + ("\n\n%d note(s): see the Build log tab." % notes if notes else "") + (KEPT if kept else ""))
                 if len(edited) == 1 and messagebox.askyesno(APP, "Give %s in the next match to test it?" % self.gun(edited[0])["our_name"]):
                     self.test_selected(edited[0])
             else:
                 self.check_ok = False
                 self.update_status()
-                messagebox.showwarning(APP, "Save & Build stopped - nothing was copied into the game. See the Build log tab.")
-        self.runner.start(cmd, self.log_line, done)
+                messagebox.showwarning(APP, self.why_not("Save & Build", res) + "\n\nYour changes are still here in the window.")
+        if apply:
+            self.saving = sig
+        self.runner.start(cmd, self.log_line, done, job="Save & Build" if apply else None)
 
     def check(self):
         self.run_build(apply=False)
@@ -1606,62 +1732,80 @@ class App:
     def save_build(self):
         if self.is_bo3():
             return self.export_bo3()
-        if not self.n_changes():
+        if not self.n_changes() and not self.waiting:
             messagebox.showinfo(APP, "Nothing changed - nothing to build.")
+            return
+        if not self.bo7_closed("Save & Build"):
             return
         if not self.check_ok or self.sig() != self.check_sig:
             self.run_build(apply=False, then=lambda: self.run_build(apply=True) if self.check_ok else None)
             return
         self.run_build(apply=True)
 
-    def after_build(self):
+    def after_build(self, was=None):
+        """the saved data on the screen again. was = on_screen() at the start of the job. True = the owner changed something meanwhile: it is
+        kept, not saved"""
+        newer = self.newer_than(was) if was else None
         cur = self.cur
         self.undo = []
         self.check_ok = False
         self.load_all()
+        if newer:
+            self.lay_over(newer)
         if not self.gun(cur):
             cur = self.data["guns"][0]["key"]
         self.cur = cur
         self.refresh_list()
         self.select(cur)
         self.fill_gg()
+        self.gtt.reload_catalog()               # new and renamed guns also on the Mystery Box, Wall ... tabs
         self.update_status()
+        self.refresh_undo()
+        return bool(newer)
+
+    def refresh_undo(self):
+        """the Undo button only works when the last save can really be taken back"""
+        s = WB.last_save()
+        self.restore_b.configure(state="normal" if "dir" in s else "disabled")
+        self.restore_l.configure(text=("Takes back the save of %s." % s["when"]) if "dir" in s else "Nothing to undo: %s." % s["why"])
+        return s
 
     def restore_backup(self):
-        root = WB.BACKUP_ROOT
-        try:
-            dirs = sorted([d for d in os.listdir(root) if re.match(r"\d{4}_\d{4}_weaponmaker(_\d+)?$", d)],
-                          key=lambda d: os.path.getmtime(os.path.join(root, d)))
-        except OSError:
-            dirs = []
-        if not dirs:
-            messagebox.showinfo(APP, "No Weapon Maker backup found in %s." % root)
+        if self.must_wait():
             return
-        bdir = os.path.join(root, dirs[-1])
-        try:
-            with open(os.path.join(bdir, "RESTORE.txt"), encoding="utf-8") as fh:
-                txt = fh.read()
-            man = json.loads(txt[txt.index("["):])
-        except (OSError, ValueError) as e:
-            messagebox.showerror(APP, "Could not read %s: %s" % (bdir, e))
+        if not self.bo7_closed("Undo"):
+            return
+        s = self.refresh_undo()
+        if "dir" not in s:
+            messagebox.showinfo(APP, "Nothing to undo: %s." % s["why"])
             return
         if self.n_changes() and not messagebox.askyesno(APP, "You have unsaved changes here; they are thrown away. Go on?"):
             return
-        if not messagebox.askyesno(APP, "Put back the %d file(s) from the backup %s?\n\n%s" % (
-                len(man), dirs[-1], "\n".join(m["file"] for m in man))):
+        if not messagebox.askyesno(APP, "Undo the save of %s?\n\nThese %d file(s) go back to how they were before it, and the scripts are "
+                                        "packed for BO7 again (this can take a few minutes):\n\n%s" % (
+                                            s["when"], len(s["files"]), "\n".join(m["file"] for m in s["files"]))):
             return
-        done = []
-        for m in man:
-            if m.get("backup"):
-                shutil_copy(os.path.join(bdir, m["backup"]), m["file"])
-            elif os.path.isfile(m["file"]):
-                os.remove(m["file"])
-            done.append(m["file"])
-        os.rename(bdir, bdir + "_restored")
-        self.log.insert("end", "\nRESTORED from %s:\n  %s\n" % (bdir, "\n  ".join(done)), "HEAD")
-        self.after_build()
-        messagebox.showinfo(APP, "Restored %d file(s). The backup folder is now %s_restored.\nRebuild the Drive zip by building again "
-                                 "later (or ask an agent)." % (len(done), bdir))
+        was = self.on_screen()
+        self.log.delete("1.0", "end")
+        self.log.insert("end", "UNDO the save of %s\n" % s["when"], "HEAD")
+        self.check_b.configure(state="disabled")
+        self.build_b.configure(state="disabled")
+        self.restore_b.configure(state="disabled")
+
+        def done(code, lines):
+            res = self.result_of(lines)
+            self.check_b.configure(state="normal")
+            if res.get("ok"):
+                kept = self.after_build(was)
+                messagebox.showinfo(APP, "The save of %s is undone.\n\n%d file(s) are as they were before it. BO7 uses them the next time "
+                                         "a match loads.\nThe backup folder is now %s%s" % (s["when"], len(res.get("changed") or []), res.get("backup"),
+                                                                                             KEPT if kept else ""))
+            else:
+                self.update_status()
+                self.refresh_undo()
+                messagebox.showwarning(APP, self.why_not("Undo", res))
+        self.runner.start((self.py312 or [sys.executable.replace("pythonw.exe", "python.exe")]) + [
+            os.path.join(HERE, "weapon_build.py"), "undo", "--backup", s["dir"]], self.log_line, done, job="Undo")
 
     # ---------------------------------------------------------------- export
     def export(self):
@@ -1673,18 +1817,22 @@ class App:
             pass
 
     def on_close(self):
-        if getattr(self, "gtt", None) is not None and self.gtt.dirty and not messagebox.askyesno(
+        gtt, job = getattr(self, "gtt", None), self.runner.job
+        if gtt is not None and gtt.installing:                  # that save runs inside this window: closing would cut it off
+            messagebox.showinfo(APP, "The save of the Box / Wall / PaP / Rarity / Armory tabs is still running. Closing now would leave the game "
+                                     "files half done.\n\nPlease wait: the log on that tab says when it is finished.")
+            return
+        if job and not messagebox.askyesno(APP, "%s is still running. Please wait until this window says how it ended.\n\nIf you close now, it goes on "
+                                                "by itself: it still puts the old files back when something fails, but you do not see whether it "
+                                                "worked. Do not start BO7 in the next few minutes then.\n\nClose anyway?" % job):
+            return
+        if gtt is not None and gtt.dirty and not messagebox.askyesno(
                 APP, "The Box / Wall / PaP / Rarity / Armory tabs have changes that are not saved. Close anyway?"):
             return
-        if self.n_changes() and not messagebox.askyesno(APP, "You have changes that are not built yet. Close anyway and lose them?"):
+        if self.n_changes() and not (job == "Save & Build" and self.sig() == self.saving) and not messagebox.askyesno(
+                APP, "You have changes that are not built yet. Close anyway and lose them?"):
             return
         self.root.destroy()
-
-
-def shutil_copy(src, dst):
-    import shutil
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    shutil.copy2(src, dst)
 
 
 def main():
@@ -1708,7 +1856,7 @@ def main():
         root.geometry("%dx%d" % (min(1640, root.winfo_screenwidth() - 60), min(940, root.winfo_screenheight() - 100)))
         root.minsize(1180, 720)
         apps = []
-        tool = bw_armory_ui.WeaponTool(root, lambda parent: apps.append(App(root, parent)), start="workbench" if tab else "armory")
+        tool = bw_armory_ui.WeaponTool(root, lambda parent: apps.append(App(root, parent, lambda: tool.shell.show("armory"))), start="workbench" if tab else "armory")
         root.protocol("WM_DELETE_WINDOW", lambda: tool.close(apps[0].on_close if apps else root.destroy))
         tool.on_workbench = lambda: root.protocol("WM_DELETE_WINDOW", lambda: tool.close(apps[0].on_close))
         if apps:

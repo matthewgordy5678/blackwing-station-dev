@@ -197,6 +197,34 @@ class Windows(unittest.TestCase):
         w.destroy()
         self.r.update()
 
+    def test_cards_work_with_the_keyboard(self):
+        hits = []
+        top = tk.Toplevel(self.r)
+        top.geometry("760x420")
+        r = U.Rack(top, "Guns", "", lambda k, b: hits.append((k, b)))
+        r.pack(fill="both", expand=True)
+        r.set_sections([{"title": "A", "cards": [{"key": "g%d" % i, "name": "Gun", "buttons": [{"id": "view", "text": "View"}, {"id": "no", "text": "Off", "on": False},
+                                                                                                  {"id": "put", "text": "Install", "kind": "primary"}]} for i in range(12)]}])
+        self.r.update()
+        r._bw_draw()
+        self.assertEqual(str(r.cv.cget("takefocus")), "1")
+        r._next(0)
+        self.assertEqual(r.hot, "b:g0:view")
+        r._press(None)
+        r._next(1)                      # the button that is off is left out
+        r._press(None)
+        self.assertEqual(hits, [("g0", "view"), ("g0", "put")])
+        for _ in range(22):
+            r._next(1)
+        self.assertEqual(r.hot, "b:g11:put")
+        a, b = r.pos["g11"]
+        self.assertGreaterEqual(a + 1, r.cv.canvasy(0))
+        self.assertLessEqual(b - 1, r.cv.canvasy(0) + r.cv.winfo_height())
+        r._next(1)
+        self.assertEqual(r.hot, "b:g0:view")
+        top.destroy()
+
+
 
 if __name__ == "__main__":
     unittest.main()

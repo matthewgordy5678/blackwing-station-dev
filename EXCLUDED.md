@@ -42,3 +42,8 @@ The mods in `mods/` hold the full scripts and Lua, but some pictures are missing
 
 ## Test fixture zone (12-08)
 - `tools/tests/data/zone_301_bw_coll_probe1.ff` (used by `tools/tests/test_zone_gate_301.py`) is a built BO7 zone file, so it stays out. Without it the gate tests in that module error; build any small zone with the Custom FF Maker and save it under that name to run them.
+
+## Left out on December 23
+- `tools_src/data/bo7_human_skeleton_weapon.json` (bone places read from BO7), for characters in Universal Port. Same reason as `bo7_human_skeleton.json`.
+- `tools_src/data/bw_hero_skin_codes.json` (a list of BO7 operator skins). `tools/bw_hero_skin_codes.py` reads it.
+- `tools_src/tools/bo3_guns_rows.json` (a table of BO7 sound names). `bo3_weapon_pack.py` works without it and then uses its own values.

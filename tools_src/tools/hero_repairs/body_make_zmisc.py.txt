@@ -1,0 +1,148 @@
+"""What the original files say about the figures of body_fix_zmisc.py.   py -3.12 -B -X utf8 body_make_zmisc.py   -> bodies_src/zmisc/
+593 sentry droid: the game keeps its colours in the second set of picture places and its relief (panel lines, grooves, machinery) in the first set, in another
+    picture that was never used: here the relief is carried over to the places of the colours. Its two antennas are flat cards whose black is see-through.
+273 Leia: the lashes of the BO3 body are cards; hair by hair as thin triangles.   577 Nikto: how far eyes and teeth stand too far in front."""
+import sys
+from pathlib import Path as P
+import numpy as np
+from PIL import Image
+sys.path.insert(0, str(P(__file__).resolve().parent))
+import body_tools as T
+from body_make_bf17 import FA, glb, weld
+OUT = P('F:/bw_p0_run/all_ops_1222/bodies_src/zmisc')
+DROID = FA + 'npc/droids/firstordersentrydroid_01/'
+
+
+def smooth_sample(a, uv):
+    """bilinear, the picture repeats"""
+    H, W = a.shape[:2]; x, y = uv[:, 0] * W - .5, uv[:, 1] * H - .5; i, j = np.floor(x).astype(int), np.floor(y).astype(int); s, t = (x - i)[:, None], (y - j)[:, None]
+    return (a[j % H, i % W] * (1 - s) + a[j % H, (i + 1) % W] * s) * (1 - t) + (a[(j + 1) % H, i % W] * (1 - s) + a[(j + 1) % H, (i + 1) % W] * s) * t
+
+
+def axes(p, u):
+    """directions on the surface in which the picture runs to the right and down"""
+    a, b, c, d = p[1] - p[0], p[2] - p[0], u[1] - u[0], u[2] - u[0]; det = c[0] * d[1] - c[1] * d[0]
+    if abs(det) < 1e-12:
+        return None
+    t, s = (a * d[1] - b * c[1]) / det, (b * c[0] - a * d[0]) / det
+    return t / (np.linalg.norm(t) + 1e-12), s / (np.linalg.norm(s) + 1e-12)
+
+
+def sentry():
+    a, b = (glb(DROID + 'firstordersentrydroid_01_mesh.glb', i)[0] for i in (0, 1)); v, u0, u1, f = a[1], a[3].astype(float), b[3].astype(float), a[4]; pc = weld(v, f)[1]; N = 1024
+    col = np.asarray(Image.open(DROID + 't_firstordersentrydroid_01_cs.jpg').convert('RGB'), float); nam = np.asarray(Image.open(DROID + 't_firstordersentrydroid_01_nam.jpg').convert('RGB'), float)[..., :2] / 127.5 - 1
+    lum = col.sum(2); mid = np.einsum('sk,tkj->tsj', T._S, u1[f]); black = (lum[(mid[..., 1] * N).astype(int) % N, (mid[..., 0] * N).astype(int) % N] < 25).mean(1)
+    cards = np.array([c for c in np.unique(pc) if (pc[f[:, 0]] == c).sum() == 2 and black[pc[f[:, 0]] == c].mean() > .3]); print('cards', len(cards)); card = np.isin(pc[f[:, 0]], cards)
+    nxy, best = np.zeros((N, N, 2)), np.full((N, N), -1e9)
+    for t in f[~card]:
+        A0, A1 = axes(v[t], u0[t]), axes(v[t], u1[t])
+        if A0 is None or A1 is None:
+            continue
+        q = u1[t] * N; lo, hi = np.floor(q.min(0) - 3).astype(int), np.ceil(q.max(0) + 3).astype(int); x, y = (g.ravel() for g in np.meshgrid(np.arange(lo[0], hi[0]), np.arange(lo[1], hi[1])))
+        M = np.linalg.inv(np.column_stack([q, np.ones(3)]).T); w = np.stack([x + .5, y + .5, np.ones(len(x))], 1) @ M.T
+        low = w.min(1); e = min(np.linalg.norm(q[i] - q[(i + 1) % 3]) for i in range(3)) + 1e-6; g = low > -3 / e; k = np.minimum(low, 0); X, Y = x % N, y % N       # a rim of a few points round each island
+        g &= k > best[Y, X]; best[Y[g], X[g]] = k[g]; w = np.clip(w[g], 0, 1); w /= w.sum(1)[:, None]; n = smooth_sample(nam, w @ u0[t])
+        W = n[:, :1] * A0[0] + n[:, 1:] * A0[1]; nxy[Y[g], X[g]] = np.stack([W @ A1[0], W @ A1[1]], 1)
+    s = np.linalg.norm(nxy, axis=2, keepdims=True); nxy /= np.maximum(s, 1); s = np.minimum(s, 1)
+    shade = 1 - .62 * np.clip((s - .06) / .5, 0, 1); out = col * shade                                                       # the steep sides of the grooves are dark without BO7's light too
+    # round the antennas their own grey instead of black
+    from scipy.ndimage import distance_transform_edt
+    box = np.zeros((N, N), bool); solid = lum > 60
+    for t in f[card]:
+        q = (u1[t] * N).astype(int); box[q[:, 1].min():q[:, 1].max() + 1, q[:, 0].min():q[:, 0].max() + 1] = True
+    near = distance_transform_edt(~(solid & box), return_indices=True)[1]; out = np.where((box & ~solid)[..., None], out[tuple(near)], out)
+    Image.fromarray(np.clip(out, 0, 255).astype('u1')).save(OUT / 'sentry_c.png')
+    z = np.sqrt(np.clip(1 - (nxy ** 2).sum(2), 0, 1)); Image.fromarray(np.clip((np.dstack([nxy, z]) + 1) * 127.5 + .5, 0, 255).astype('u1')).save(OUT / 'sentry_n.png')
+    # antennas: the grey of the card in upright bars, exactly where the picture has it
+    V, U, F, BY = [], [], [], []
+    for c in cards:
+        t = f[pc[f[:, 0]] == c]; i = np.unique(t); M = np.linalg.lstsq(np.column_stack([u1[i], np.ones(len(i))]), v[i], rcond=None)[0]; lo, hi = np.floor(u1[i].min(0) * N).astype(int), np.ceil(u1[i].max(0) * N).astype(int)
+        S = solid[lo[1]:hi[1], lo[0]:hi[0]]; bars, run = [], {}
+        for r in range(S.shape[0] + 1):
+            e = np.flatnonzero(np.diff(np.concatenate([[0], S[r].astype(int), [0]]))).reshape(-1, 2).tolist() if r < S.shape[0] else []; now = {}
+            for x0, x1 in map(tuple, e):
+                now[(x0, x1)] = run.pop((x0, x1), r)
+            bars += [(x0, x1, y0, r) for (x0, x1), y0 in run.items()]; run = now
+        n = a[2][i].mean(0)
+        for x0, x1, y0, y1 in bars:
+            uv = np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) / N + lo / N; p = np.column_stack([uv, np.ones(4)]) @ M; k = len(V) * 4; V.append(p); U.append(uv); q = [[k, k + 1, k + 2], [k, k + 2, k + 3]]
+            F += q if np.cross(p[1] - p[0], p[2] - p[0]) @ n > 0 else [x[::-1] for x in q]; BY.append((n, i[0]))
+    print('bars', len(V))
+    np.savez(OUT / 'sentry.npz', keep=f[~card], n=len(v), vp=np.concatenate(V), vn=np.repeat([x[0] for x in BY], 4, 0), uv=np.concatenate(U), f=np.array(F), by=np.repeat([x[1] for x in BY], 4), old=v)
+
+
+def leia():
+    import own_character as O
+    book = O.Book(); h = next(x for x in O.heroes() if x['idx'] == 273); m = next(x for x in O.load(h, book)[0][1] if x['m'].endswith('leiac')); a = T.alpha(book, m['m']).astype(float) / 255; H, W = a.shape
+    f, u, v = np.asarray(m['f']), np.asarray(m['u0'], float), np.asarray(m['vp'], float); pc = T.pieces(m, .002); V, U, VN = [], [], []
+    for c in np.unique(pc):
+        t = f[pc == c]; i = np.unique(t)
+        if u[i, 1].min() < -.84:
+            continue                                                                  # the eyeballs
+        q = u[t] * (W, H); low = v[i][:, 2].mean() < 169.6; side = np.sign(v[i][:, 1].mean())
+
+        def at(p):
+            """place on the face of a place in the picture"""
+            for k in range(len(t)):
+                w = np.linalg.solve(np.column_stack([q[k], np.ones(3)]).T, [p[0], p[1], 1])
+                if w.min() > -.02:
+                    return w @ v[t[k]], w @ np.asarray(m['vn'], float)[t[k]]
+        lid = v[i]; rows = 10 if low else 16; g = np.stack(np.meshgrid(np.arange(np.floor(q[..., 0].min()), q[..., 0].max()) + .5, np.arange(np.floor(q[..., 1].min()), q[..., 1].max()) + .5), -1).reshape(-1, 2)
+        A = a[np.floor(g[:, 1]).astype(int) % H, np.floor(g[:, 0]).astype(int) % W]; got = [(p, at(p), x) for p, x in zip(g, A)]; got = [(p, z, x) for p, z, x in got if z is not None]
+        pt, z, nn, x = np.array([p for p, _z, _x in got]), np.array([y[0] for _p, y, _x in got]), np.array([y[1] for _p, y, _x in got]), np.array([x for _p, _z, x in got])
+        # along the lid = y; for each strip the hair runs from the lid to the farthest place where the picture still has hair
+        eye = v[np.unique(f[[k for k in range(len(f)) if u[f[k], 1].min() < -.84 and np.sign(v[f[k], 1].mean()) == side]])]; mid = (eye.min(0) + eye.max(0)) / 2; d = np.linalg.norm(z - mid, axis=1); ang = np.arctan2(z[:, 1] - mid[1], abs(z[:, 2] - mid[2]) + .8)
+        cut = np.linspace(ang[x > .4].min(), ang[x > .4].max(), rows + 1)
+        for a0, a1 in zip(cut[:-1], cut[1:]):
+            s = np.flatnonzero((ang >= a0) & (ang <= a1)); hair = s[x[s] > .4]
+            if len(s) < 3 or not len(hair):
+                continue
+            root, tip = s[np.argmin(d[s])], hair[np.argmax(d[hair])]; r, e = z[root], z[tip]; n = nn[root] + nn[tip]; n /= np.linalg.norm(n) + 1e-9; w = np.cross(n, e - r); w *= (.024 if low else .036) / (np.linalg.norm(w) + 1e-9)
+            for sg in (1 if n[0] > 0 else -1,):                                       # to be seen from the front
+                p = [r - w, r + w, e] if sg > 0 else [r + w, r - w, e]; V += p; U += [(pt[tip] / (W, H))] * 3; VN += [n * sg] * 3
+        print(int(side), 'low' if low else 'up', len(V) // 3, 'hairs so far')
+    V, VN = np.array(V), np.array(VN); F = np.arange(len(V)).reshape(-1, 3); k = np.einsum('ij,ij->i', np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), VN[F[:, 0]]) < 0; F[k] = F[k][:, ::-1]
+    np.savez(OUT / 'leia.npz', vp=V, vn=VN, uv=np.array(U), f=F)
+    p = Image.open(book.picture(book.j['material'][m['m'].lower()]['colorMap'])).convert('RGBA'); px = np.asarray(p).copy(); L = np.zeros(px.shape[:2], bool)
+    for c in np.unique(pc):                                                            # a lash of the original is a thin, half clear black on skin; the solid triangles get that tone
+        t = f[pc == c]
+        if u[t][:, :, 1].min() > -.84:
+            q = u[t].reshape(-1, 2) * (W, H); x0, y0 = np.floor(q.min(0)).astype(int); x1, y1 = np.ceil(q.max(0)).astype(int); yy, xx = np.mgrid[y0:y1 + 1, x0:x1 + 1] % H; r = px[yy, xx]; L[yy, xx] |= r[..., :3].max(-1) < 22
+    px[L] = (62, 46, 38, 255); Image.fromarray(px).save(OUT / 'leia_eyes_c.png'); print('lash points', L.sum())
+
+
+def nikto():
+    """the holes of the lids and the balls: where the ball has to stand so that it touches the lids from behind"""
+    import own_character as O, body_fix_bf17 as B
+    book = O.Book(); h = next(x for x in O.heroes() if x['idx'] == 577); m = next(x for x in B.remade(O.load(h, book), h, book)[0][1] if x['m'].endswith('heads_nikto_01')); v, u, f = m['vp'], m['u0'], np.asarray(m['f']); pc = T.pieces(m, .002); D = {'n': len(v)}
+    uv = u[f]; ball = np.isin(pc, [c for c in np.unique(pc) if (pc == c).sum() == 144 and .22 < uv[pc == c][..., 0].min() and uv[pc == c][..., 0].max() < .44 and uv[pc == c][..., 1].min() > .79])
+    teeth = np.isin(pc, [c for c in np.unique(pc) if (pc == c).sum() > 400 and uv[pc == c][..., 0].min() > .4 and uv[pc == c][..., 1].min() > .79]); q = uv.mean(1); bag = ((q[:, 0] < .1) | (q[:, 0] > .9)) & (q[:, 1] < .07); print('ball', ball.sum(), 'teeth', teeth.sum(), 'bag', bag.sum())
+    back = ((q[:, 0] < .045) | (q[:, 0] > .955)) & (q[:, 1] > .09) & (q[:, 1] < .18); w = np.unique(np.round(v, 2), axis=0, return_inverse=True)[1].reshape(-1)      # the dark back of the eye holes; its edge is the lid
+    _x, first = np.unique(w, return_index=True); lid = v[first[np.intersect1d(w[f[back]], w[f[~back & ~ball & ~teeth & ~bag]])]]; D['ball'], D['go'], hide = [], [], bag | back & (v[f].mean(1)[:, 0] > 5) & (v[f].mean(1)[:, 2] < 167)          # the lining of the mouth
+    deep = np.unique(f[back & ~hide]); D['deep'] = deep[~np.isin(w[deep], w[f[~back]])]; move = np.zeros_like(v)
+    for side in (1, -1):
+        i = np.unique(f[ball]); i = i[v[i, 1] * side > 0]; p = v[i]; s = np.linalg.lstsq(np.column_stack([2 * p, np.ones(len(p))]), (p * p).sum(1), rcond=None)[0]; c = s[:3]; R = np.sqrt(s[3] + c @ c)
+        rim = lid[np.abs(lid - c).max(1) < 2.6]; lo, hi = rim.min(0), rim.max(0); to = np.r_[c[0], (lo + hi)[1:] / 2]
+        for x in np.arange(c[0] + .5, c[0] - 4, -.02):                                 # back until no lid is inside the ball any more
+            to[0] = x
+            if (np.linalg.norm(rim - to, axis=1) < R).sum() < 2:
+                break
+        print('eye', side, 'R %.2f' % R, 'centre', c.round(2), '->', to.round(2), 'opening', (hi - lo).round(2), len(rim)); D['ball'].append(i); D['go'].append(to - c)
+        from scipy.spatial import ConvexHull                                            # the ball is as thick as the brow over it: only what lies behind the hole and its lids stays
+        E = ConvexHull(rim[:, 1:]).equations; b = v + to - c; out = (b[:, 1:] @ E[:, :2].T + E[:, 2]).max(1); hide |= np.isin(f, i).all(1) & ((b[f].mean(1)[:, 0] < to[0]) | (out[f].min(1) > 0))
+        for j in i[(out[i] > 0) & (b[i, 0] > to[0] - .6)]:                              # and its edge ends at the lid
+            for _ in range(60):
+                g = E[:, :2] @ b[j, 1:] + E[:, 2]; r = g.argmax()
+                if g[r] <= 0:
+                    break
+                b[j, 1:] -= E[r, :2] * g[r]
+            r = np.argsort(np.linalg.norm(rim[:, 1:] - b[j, 1:], axis=1))[:2]; b[j, 0] = min(rim[r, 0].min() - .03, to[0] + np.sqrt(max(R * R - ((b[j] - to)[1:] ** 2).sum(), 0)))
+        move[i] = (b - v)[i]
+    del D['ball'], D['go']; move[D.pop('deep'), 0] = -1.6; D['move'] = move; D['teeth'] = np.unique(f[teeth]); D['keep'] = f[~hide]
+    np.savez(OUT / 'nikto.npz', **D)
+
+
+if __name__ == '__main__':
+    OUT.mkdir(parents=True, exist_ok=True)
+    for n in sys.argv[1:] or ('sentry', 'leia', 'nikto'):
+        print(n); globals()[n]()

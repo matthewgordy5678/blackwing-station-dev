@@ -1,0 +1,495 @@
+"""port(): a map of any game -> one folder with the manifest, geometry, collision, entities, models, pictures, walk net and tour report.
+
+The two adapters only read. Both write the four files the project's map tools already pass on (map_port/mp_source.py): <zm>.glb, .materials.json,
+.map_ents, .mp_source.json. After that nothing knows the game any more: mp_to_zm.py makes a map without Zombies into one and walks through it,
+solid.py makes the collision, assets.py the DDS files, check.py the last tests.
+
+A list of places for a map of another game (<map>.entities.json beside it, or --entities):
+  {"space": "source" (axes and units of the model) | "game" (inches, Z up), "entities": [
+     {"type": "player_spawn" | "enemy_spawn" | "marker", "position": [x, y, z], "yaw": 0, "team": "allies", "name": ""}, {"kv": {"classname": ...}}]}"""
+import json
+import os
+import re
+import shutil
+
+import numpy as np
+
+import handoff_standard as HS
+import import_sources as IS
+import model_convert as MC
+
+from . import PortError
+from . import assets as A, check, model as M, navmesh, port as P, schema as S, solid
+
+CAP, JOBS = 1024, 4                                              # a map has hundreds of pictures: 1024 is what its walls and floors get
+INCH = {"m": 39.3701, "cm": 0.393701, "mm": 0.0393701, "in": 1.0}
+SIDE = (900, 60000)                                              # a map between 23 m and 1.5 km across is believed
+ZOMBIES = re.compile(r"^(zombie_door|zombie_debris|zombie_vending|zombie_spawner|player_volume|initial_spawn_points|treasure_chest_use|zombie_vending_upgrade)$")
+
+
+# --------------------------------------------------------------------------------------------- Call of Duty
+def is_cod(path):
+    if os.path.isdir(path):
+        return bool(IS.ghosts_maps(path))
+    stem, e = os.path.splitext(path)
+    return e.lower() == ".map" or IS.is_graywolf(path) or e.lower() == ".obj" and (IS.is_husky(path) or os.path.isfile(stem + ".map_ents"))
+
+
+def cod(path, key, to, raw, name=None, log=print, **k):
+    """GrayWolf .glb, Husky .obj (+ .mtl, .map and an entity list), or a BO3 .map of the Mod Tools -> the source files"""
+    from map_port import mp_source as SRC
+    import mp_to_zm as Z
+    if os.path.isdir(path):
+        maps = IS.ghosts_maps(path)
+        pick = [m for m in maps if name in (None, m, Z.zm_name(m))]
+        if len(pick) != 1:
+            raise PortError("name one of the maps in this folder: " + ", ".join(sorted(maps)))
+        name, path = pick[0], maps[pick[0]]
+    stem, ext = os.path.splitext(path)
+    old = os.path.basename(stem).lower()
+    raw.update(known=True, licence="game asset, for this PC only")
+    raw["files"].append(("map", path))
+    raw["files"] += [(r, stem + e) for r, e in (("entities", ".map_ents"), ("materials", ".materials.json"), ("collision", "_collision.json"), ("placements", ".map"), ("materials", ".mtl")) if os.path.isfile(stem + e) and stem + e != path]
+    if ext.lower() == ".map":
+        raw["game"] = "t7"
+        root = next((d for d in _above(path) if os.path.isdir(os.path.join(d, "map_source"))), None)
+        prj = SRC.Project(root, os.path.join(os.path.dirname(to), "_bo3_lists.json"), log) if root else None
+        if prj and any(os.path.normcase(p) == os.path.normcase(os.path.abspath(path)) for p in prj.maps().values()):
+            return SRC.from_source(prj, old, key, to, 4, log)
+        world, ents = IS.read_radiant_world(path, log)
+        n = [sum(e.get("classname") == c for e in ents) for c in ("misc_prefab", "misc_model")]
+        raw["flags"].append(M.flag("map_file_only", old, "only the %d straight bodies of the .map itself were read. Left out: %d prefabs, %d models and every curved patch; for the whole map use its GrayWolf export" % (len(world), *n), "review"))
+        rows = []
+        for m in world:                                          # flat faces, so that a wall keeps its edges
+            v = np.array(m.v, float)[np.array(m.f)].reshape(-1, 3)
+            rows.append({"name": m.name, "m": "bw_plain", "vp": v, "vn": np.repeat(M.normals_of(v, np.arange(len(v)).reshape(-1, 3))[::3], 3, 0), "u0": np.zeros((len(v), 2)), "f": np.arange(len(v)).reshape(-1, 3)})
+        return write_source(to, key, old, "bo3", rows, ents, [], path)
+    if ext.lower() == ".glb":
+        with open(stem + ".materials.json", encoding="utf-8") as f:
+            raw["game"] = str(json.load(f).get("game") or "Call of Duty").lower()
+        raw["game"] = "t7" if raw["game"] == "bo3" else raw["game"]
+        raw["export"] = _export(path)
+        if _has_zombies(stem + ".map_ents"):
+            return path                                          # already Zombies: read where it lies, never changed there
+        if raw["game"] == "t7":
+            return SRC.from_export(path, key, to, log)
+    elif raw["game"] == "auto":
+        from .adapters import _game
+        raw["game"] = _game(path)
+    glb = IS.ghosts_import(old, path, to, None, log)
+    if glb != os.path.join(to, key + ".glb"):                    # another name was asked for
+        for e in (".glb", ".materials.json", ".map_ents", ".mp_source.json"):
+            os.replace(glb[:-4] + e, os.path.join(to, key + e))
+        glb = os.path.join(to, key + ".glb")
+    return glb
+
+
+def _entities(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return IS.resolve_numbered_keys(IS.parse_entities(f.read()))
+
+
+def _has_zombies(path):
+    """the entity list says it, not the name of the map"""
+    return os.path.isfile(path) and any(ZOMBIES.match(e.get("targetname", "")) for e in _entities(path))
+
+
+def _export(path):
+    """the top folder of an export: pictures and models its lists name lie in there"""
+    up = list(_above(path))
+    return next((d for d in up[:6] if any(os.path.isdir(os.path.join(d, q)) for q in ("exported_maps", "exported_files", "entities", "models", "images"))), up[min(1, len(up) - 1)])
+
+
+def _above(p):
+    p = os.path.abspath(p)
+    while os.path.dirname(p) != p:
+        p = os.path.dirname(p)
+        yield p
+
+
+# --------------------------------------------------------------------------------------------- every other game
+def generic(path, key, to, raw, work, entities=None, units="auto", up="auto", log=print, **k):
+    """.glb / .gltf / .fbx / .obj of Unreal, Unity, Source, Blender -> the source files"""
+    if os.path.isdir(path):
+        fs = [os.path.join(d, f) for d, _s, x in os.walk(path) for f in x if f.lower().endswith((".glb", ".gltf", ".fbx", ".obj"))]
+        if not fs:
+            raise PortError("no .glb, .gltf, .fbx or .obj in this folder")
+        path = max(fs, key=os.path.getsize)
+    raw["files"].append(("map", path))
+    said = up if up != "auto" else IS.obj_up(path) if path.lower().endswith(".obj") else None
+    R = np.eye(3) if said == "z" else M.MAP
+    d = M.read(path, work, log, axes=R, up=said)               # shapes and places are turned the same way
+    raw["flags"] += d["flags"]
+    size = np.ptp(np.array([f(m["vp"].astype(float)) for m in d["meshes"] for f in (lambda v: v.min(0), lambda v: v.max(0))]), axis=0)[:2].max() / 100     # as the file counts
+    unit = units
+    if units == "auto":                                          # the file format says metres; many programs write something else
+        unit = next((u for u in ("m", "cm", "in", "mm") if SIDE[0] <= size * INCH[u] <= SIDE[1]), None)
+        if unit is None:
+            raise PortError("the map is %.4g long: say its unit with --units (m, cm, mm, in)" % size)
+        if unit != "m":
+            raw["flags"].append(M.flag("units_guessed", key, "read as %s, because as metres it would be %.0f m across" % (unit, size), "review"))
+    s = INCH[unit] / 100
+    raw["turned"], raw["scale"] = "as in the source" if R is not M.MAP else "Y up -> Z up", INCH[unit]
+    lst = entities or next((q for q in (os.path.splitext(path)[0] + e for e in (".entities.json", ".map_ents")) if os.path.isfile(q)), None)
+    ents, spots = [{"classname": "worldspawn"}], 0
+    if lst:
+        raw["files"].append(("entities", lst))
+        more, spots = _places(lst, R * INCH[unit], raw["flags"])
+        ents += more
+    if not spots:
+        raw["flags"].append(M.flag("no_places", key, "no list says where players and enemies stand: the biggest floor is used", "review"))
+    pics = os.path.join(os.path.dirname(to), "images")
+    rows = []
+    for n, m in d["materials"].items():
+        q = A.pbr_pictures(n, m, pics)
+        rows.append({"name": n, "alpha": {"mask": "cutout", "blend": "blend"}.get(m["alpha"], "opaque"), "metalness_value": 0.0, "roughness_value": float(m["roughness"] if m["roughness"] is not None else .6),
+                     "colour": [float(x) for x in m["colour"][:3]], "source_pictures": {w: {"name": v[0], "path": v[1], "state": v[2]} for w, v in q.items()}})
+        if "colormap" in q:
+            rows[-1]["albedo"] = {"path": q["colormap"][1]}
+    for m in d["meshes"]:
+        m["vp"] = m["vp"].astype(float) * s
+    return write_source(to, key, raw["name"], "other", d["meshes"], ents, rows, path)
+
+
+def _places(path, G, flags):
+    """the list of places -> entities as Call of Duty names them (so mp_to_zm finds them), number of spawns"""
+    if not path.lower().endswith(".json"):                       # an entity list of the game's own kind, already in inches
+        with open(path, encoding="utf-8", errors="replace") as f:
+            e = [q for q in IS.resolve_numbered_keys(IS.parse_entities(f.read())) if q.get("classname") != "worldspawn"]
+        import mp_to_zm as Z
+        return e, len(Z.spots_of(e))
+    d = S.read(path)
+    G = np.eye(3) if d.get("space", "source") == "game" else G
+    out, n, other = [], 0, {}
+    for e in d["entities"]:
+        if "kv" in e:
+            out.append({str(a): str(b) for a, b in e["kv"].items()})
+            continue
+        at = G @ np.array(e["position"], float)
+        kv = {"origin": "%.2f %.2f %.2f" % tuple(at), "angles": "0 %g 0" % float(e.get("yaw") or 0)}
+        t = e.get("type")
+        if t == "player_spawn":
+            kv["classname"] = "mp_tdm_spawn_%s_start" % ("axis" if str(e.get("team")).lower() in ("axis", "enemy", "red", "b") else "allies")
+        elif t == "enemy_spawn":
+            kv["classname"] = "mp_tdm_spawn"
+        elif t == "marker":
+            kv.update(classname="info_notnull", targetname=str(e.get("name") or "marker"), script_noteworthy="bw_marker")
+        else:
+            other[t] = other.get(t, 0) + 1
+            continue
+        n += t != "marker"
+        out.append(kv)
+    for t, c in other.items():
+        flags.append(M.flag("place_unknown", str(t), "%d places of this type are not used: the scaffold sets its own" % c, "review"))
+    return out, n
+
+
+def write_source(to, key, old, game, meshes, ents, rows, path):
+    """shapes and places of any reader -> the same four files map_port/mp_source.py writes"""
+    from map_port import mp_source as SRC
+    os.makedirs(to, exist_ok=True)
+    g, seen = SRC.Glb(), {}
+    for m in meshes:
+        n = re.sub(r"[^A-Za-z0-9_]+", "_", str(m["name"])) or "mesh"
+        seen[n] = seen.get(n, 0) + 1
+        n = "world/" + (n if seen[n] == 1 else "%s_%d" % (n, seen[n]))
+        g.node(n, g.mesh(n, [(m["m"], m["vp"], m["vn"], m["u0"], m["f"])]))
+    have = {r["name"] for r in rows}
+    rows = rows + [{"name": n, "alpha": "opaque", "metalness_value": 0.0, "roughness_value": 0.8} for n in g.mat if n not in have]
+    base = os.path.join(to, key)
+    g.write(base + ".glb")
+    SRC._json(base + ".materials.json", {"adapter": "bw_port", "format": "greyhound-materials", "game": game, "materials": rows})
+    SRC.write_ents(base + ".map_ents", ents)
+    SRC._json(base + ".mp_source.json", {"schema": SRC.SCHEMA, "game": game, "map_from": old, "map_to": key, "source": os.path.basename(path), "missing_models": {}, "counts": {"entities": len(ents), "triangles_in_file": g.tris},
+                                         "evidence": "offline files only; nothing was run in a game"})
+    return base + ".glb"
+
+
+# --------------------------------------------------------------------------------------------- shared
+def _thin(v, t, n, f, ratio):
+    """simplify() stops early to save the picture on every triangle; over the budget the number of triangles wins"""
+    want = max(16, int(len(f) * ratio))
+    r = MC.simplify(v, t, n, f, ratio)[:4]
+    if len(r[3]) <= want:
+        return r
+    lo, hi, island = np.ptp(v, axis=0).max() / 4096, np.ptp(v, axis=0).max(), MC.uv_islands(v, t, f)
+    for _ in range(16):
+        mid = float(np.sqrt(lo * hi))
+        q = MC.cluster(v, t, n, f, mid, island)
+        lo, hi, r = (mid, hi, r) if len(q[3]) > want or not len(q[3]) else (lo, mid, q)
+    return r if len(r[3]) else (v, t, n, f)
+
+
+def fit(glb, flags, log):
+    """shapes over the budget are thinned (model_convert.simplify): first every prop over the limit of one model, then, if the whole file is
+    too much, the heaviest shapes. Only ever done to a copy"""
+    import mp_to_zm as Z
+    doc, buf = Z.read_glb(glb)
+    prop = {n["mesh"] for n in doc["nodes"] if "mesh" in n and (n.get("name") or "").startswith(("smodel_", "dynent_"))}
+    count = lambda m: sum(doc["accessors"][q["indices"]]["count"] // 3 for q in m["primitives"] if "indices" in q)
+    tris = [count(m) for m in doc["meshes"]]
+    want = [min(t, check.LIMIT["lod0_tris"]) if i in prop else t for i, t in enumerate(tris)]
+    limit = check.MAP_TRIS * check.MAP_ZONES
+    for some, least in ((prop, .25), (set(range(len(want))) - prop, 0.0)):       # the props give first, walls and floors only what is still missing
+        over, base = sum(want) - .98 * limit, 500
+        big = sum(want[i] - base for i in some if want[i] > base)
+        if sum(want) > limit and big:
+            r = max(least, 1 - over / big)
+            for i in some:
+                if want[i] > base:
+                    want[i] = int(base + (want[i] - base) * r)
+    todo = [i for i, (a, b) in enumerate(zip(tris, want)) if b < a]
+    if not todo:
+        return 0
+    import bo3_map_room_to_ff as R
+    src, names = R.Map(glb), {i: m["name"] for i, m in enumerate(doc["materials"])}
+    for i in todo:
+        nodes = len(doc["nodes"])
+        for q in doc["meshes"][i]["primitives"]:
+            a = q["attributes"]
+            v, n = src.acc(a["POSITION"]).astype(float), src.acc(a["NORMAL"]).astype(float)
+            t = src.acc(a["TEXCOORD_0"]).astype(float) if "TEXCOORD_0" in a else np.zeros((len(v), 2))
+            v, t, n, f = _thin(v, t, n, src.acc(q["indices"]).astype(np.int64).reshape(-1, 3), want[i] / tris[i])
+            Z.add_mesh(doc, buf, "thin", v, f, names[q["material"]], t, n)
+            q.clear()
+            q.update(doc["meshes"].pop()["primitives"][0])
+        del doc["nodes"][nodes:]
+    del src
+    Z.save_glb(glb, doc, buf)
+    now = sum(map(count, doc["meshes"]))
+    flags.append(M.flag("thinned", os.path.basename(glb), "%d shapes (%d of them props) were thinned for the budget: %d triangles in the file, now %d" % (len(todo), len(set(todo) & prop), sum(tris), now), "review"))
+    log("budget: %d -> %d triangles" % (sum(tris), now))
+    return len(todo)
+
+
+def pictures(glb, roots, flags):
+    """<map>.materials.json -> ({material: slots}, {material: colour}, materials that are never drawn). roots = the only folders a list that
+    came with the map may name pictures in; None = the list was made here"""
+    base, out, col, hidden, shut = os.path.dirname(os.path.abspath(glb)), {}, {}, set(), set()
+    with open(glb[:-4] + ".materials.json", encoding="utf-8") as f:
+        rows = json.load(f)["materials"]
+    ok = roots and [os.path.normcase(os.path.join(os.path.realpath(r), "")) for r in roots]
+
+    def full(p):
+        q = os.path.normpath(os.path.join(base, p)) if p else ""
+        if q and ok and (q.startswith(("//", "\\\\")) or not os.path.normcase(os.path.realpath(q)).startswith(tuple(ok))):
+            shut.add(os.path.basename(q))
+            return ""
+        return q
+
+    def slot(p):
+        n = os.path.splitext(os.path.basename(p))[0]
+        return n, full(p), "placeholder" if IS.NOTHING_RX.search(n) else "ok" if os.path.isfile(full(p)) else "missing"
+    for r in rows:
+        if r.get("bw_collision"):
+            hidden.add(r["name"])
+        if r.get("source_pictures"):
+            q = {k: (v["name"], full(v["path"]), v["state"]) for k, v in r["source_pictures"].items()}
+            q = {k: v if v[1] or v[2] != "ok" else (v[0], None, "missing") for k, v in q.items()}
+        else:
+            q = {k: slot(r[w]["path"]) for k, w in (("colormap", "albedo"), ("normalmap", "normal")) if (r.get(w) or {}).get("path")}
+            spec = next((x["path"] for x in r.get("sources") or [] if re.search(r"_spc|_spec|_s\.", os.path.basename(x.get("path") or ""), re.I)), None)
+            if spec:
+                q["specularmap"] = slot(spec)
+        out[r["name"]] = q
+        if r.get("colour"):
+            col[r["name"]] = r["colour"]
+    for n in sorted(shut):
+        flags.append(M.flag("picture_outside", n, "the material list names a picture outside the export: not used", "review"))
+    return out, col, hidden
+
+
+def scene(glb, home, rows, key):
+    """the finished map as one file that can be moved, with the lists the map tools want beside it. All pictures are the DDS files of textures/"""
+    import mp_to_zm as Z
+    doc, buf = Z.read_glb(glb)
+    slot = {r["source"]: r["slots"] for r in rows}
+    at = {}
+    doc.update(images=[], textures=[])
+
+    def tex(p):
+        if p not in at:
+            at[p] = len(doc["images"])
+            doc["images"].append({"uri": "../" + p, "name": os.path.basename(p)})
+            doc["textures"].append({"source": at[p]})
+        return {"index": at[p]}
+    for i, m in enumerate(doc["materials"]):
+        p = m.get("pbrMetallicRoughness") or {}
+        new = {"name": m.get("name", ""), "pbrMetallicRoughness": {k: p[k] for k in ("baseColorFactor", "metallicFactor", "roughnessFactor") if k in p}}
+        new.update({k: m[k] for k in ("alphaMode", "alphaCutoff", "doubleSided") if k in m})
+        s = slot.get(new["name"])
+        if s:
+            new["pbrMetallicRoughness"]["baseColorTexture"] = tex(s["albedo"]["path"])
+            new["normalTexture"] = tex(s["normal"]["path"])
+        doc["materials"][i] = new
+    for k in ("images", "textures"):
+        if not doc[k]:
+            del doc[k]
+    to = os.path.join(home, "geometry", "scene")
+    Z.save_glb(to + ".glb", doc, buf)
+    lst, out = S.read(glb[:-4] + ".materials.json"), []
+    for r in lst["materials"]:
+        s = slot.get(r["name"])
+        q = {k: v for k, v in r.items() if k not in ("albedo", "normal", "sources", "source_pictures") and not (isinstance(v, dict) and "path" in v)}
+        if s:
+            q.update(albedo={"path": "../" + s["albedo"]["path"]}, normal={"path": "../" + s["normal"]["path"], "encoding": "xy"})
+        out.append(q)
+    S.write(to + ".materials.json", {"adapter": "bw_port", "format": "greyhound-materials", "game": str(lst.get("game") or "other"), "materials": out})
+    shutil.copyfile(os.path.join(home, key + ".map_ents"), to + ".map_ents")
+
+
+def drawn(glb, hidden):
+    """the finished file -> ({material: [(corners, normals, uv, triangles)]} of the building, the same of the moving parts, props)"""
+    import bo3_map_room_to_ff as R
+    src = R.Map(glb)
+    names = [m.get("name", "") for m in src.j["materials"]]
+    build, move, props, cache = {}, {}, {}, {}
+
+    def shape(i):
+        if i not in cache:
+            cache[i] = [(names[q["material"]] if "material" in q else "no_material", src.acc(q["attributes"]["POSITION"]).astype(float), src.acc(q["attributes"]["NORMAL"]).astype(float) if "NORMAL" in q["attributes"] else None,
+                         src.acc(q["attributes"]["TEXCOORD_0"]).astype(float) if "TEXCOORD_0" in q["attributes"] else None, src.acc(q["indices"]).astype(np.int64).reshape(-1, 3) if "indices" in q else None) for q in src.j["meshes"][i]["primitives"]]
+        return cache[i]
+    for nd in src.j["nodes"]:
+        n = nd.get("name") or ""
+        if "mesh" not in nd:
+            continue
+        if n.startswith(("smodel_", "dynent_")):
+            props.setdefault(nd["mesh"], []).append(R.matrix(nd))
+            continue
+        W, into = R.matrix(nd), move if n.startswith("brushmodel_") else build
+        for m, v, nn, uv, f in shape(nd["mesh"]):
+            if m in hidden or n.startswith("world_clip"):
+                continue
+            f = np.arange(len(v)).reshape(-1, 3) if f is None else f
+            nn = M.normals_of(v, f) if nn is None else nn
+            into.setdefault(m, []).append((v @ W[:3, :3].T + W[:3, 3], M.unit(nn @ np.linalg.inv(W[:3, :3])), np.zeros((len(v), 2)) if uv is None else uv, f))
+    rows, taken = [], {}
+    for i, at in props.items():
+        q = shape(i)
+        n = A.C.asset_name(src.j["meshes"][i].get("name") or "prop_%d" % i)
+        taken[n] = taken.get(n, 0) + 1
+        lo, hi = np.min([v.min(0) for _m, v, *_r in q], 0), np.max([v.max(0) for _m, v, *_r in q], 0)
+        rows.append({"name": n if taken[n] == 1 else "%s_%d" % (n, taken[n]), "count": len(at), "bounds": {"mins": lo.round(2).tolist(), "maxs": hi.round(2).tolist()}, "triangles": int(sum(len(v) // 3 if f is None else len(f) for _m, v, _n, _u, f in q)),
+                     "materials": sorted({m for m, *_r in q}), "mesh": i})
+    return build, move, sorted(rows, key=lambda r: r["name"])
+
+
+def _room(folder, name, prims, key):
+    st = HS.write_gltf_arrays(prims, os.path.join(folder, name + ".gltf"), name)
+    IS.write_obj([IS.Mesh(n, list(map(tuple, v.tolist())), f.tolist()) for n, v, _n, _u, f, _x in prims], os.path.join(folder, name + ".obj"), ["bw_port: " + key, "z-up, units in (game units)"])
+    with open(os.path.join(folder, name + ".mtl"), "w", encoding="utf-8") as f:
+        f.write("".join("newmtl %s\nKd 0.6 0.6 0.6\n" % p[0] for p in prims))
+    return {"room": name, "mesh": {k: "rooms/map/%s.%s" % (name, e) for k, e in (("file", "obj"), ("mtl", "mtl"), ("gltf", "gltf"), ("bin", "bin"))}, "triangles": st["triangles"], "bounds": st["bounds"]}
+
+
+def port(path, out, name=None, adapter="auto", game="auto", colour=None, entities=None, extinction="preserve", zones=0, units="auto", up="auto", agent=None, log=print):
+    import bo3_solid_map as SOLID
+    from map_port import mp_source as SRC
+    import mp_to_zm as Z
+    out, path = os.path.abspath(out), os.path.abspath(path)
+    if "cod25" in out.replace(os.sep, "/").lower().split("/"):
+        raise PortError("the result never goes into the game's folder: pick another one")
+    if not os.path.exists(path):
+        raise PortError("not there: %s" % path)
+    if adapter == "auto":
+        adapter = "cod" if is_cod(path) else "generic"
+    given = name if name and not os.path.isdir(path) else None
+    key = Z.zm_name(given or name or os.path.splitext(os.path.basename(path))[0])
+    raw = {"kind": "map", "adapter": adapter, "game": game, "name": key, "display": given or key, "known": False, "files": [], "licence": "unknown: ask the maker before you share it", "flags": [], "turned": "as in the source", "scale": 1.0}
+    flags, home, work = raw["flags"], os.path.join(out, key), os.path.join(out, "_work", key)
+    to = os.path.join(work, "source", "maps")
+    os.makedirs(home, exist_ok=True)
+    os.makedirs(to, exist_ok=True)
+    try:
+        src = {"cod": cod, "generic": generic}[adapter](path, key, to, raw, work=work, name=name, entities=entities, units=units, up=up, log=log)
+        raw["game"] = "other" if raw["game"] == "auto" else raw["game"]
+        ours = os.path.dirname(src) == to
+        if ours:
+            fit(src, flags, log)
+        info = S.read(src[:-4] + ".mp_source.json") if os.path.isfile(src[:-4] + ".mp_source.json") else {}
+        first = _entities(src[:-4] + ".map_ents")
+        done = sum(bool(ZOMBIES.match(e.get("targetname", ""))) for e in first)
+        made = os.path.join(work, "zombies")
+        if done:                                                 # it is a Zombies map: nothing is built into it
+            meshes = Z.glb_meshes(src, ents=first)
+            glb = Z.real_rooms(made, key, {}, meshes, None, src, log)
+            SRC.write_ents(glb[:-4] + ".map_ents", first)
+            if not ours:
+                fit(glb, flags, log)
+            hand, _v = Z.handoff(made, key, key, first, {}, meshes, None, (), log)
+            tour, nav, ents = {"result": "NOT RUN", "rows": [], "zones": [], "doors": []}, None, first
+            flags.append(M.flag("tour_not_run", key, "the map has its own Zombies parts: the walk test of the scaffold does not fit it, use the map tool's own check", "review"))
+        else:
+            meshes, ents, q = Z.scaffold_folder(to, key, made, zones, extinction, log)
+            tour, hand, glb = q["report"], q["handoff"], q["glb"]
+            nav = S.read(os.path.join(made, "nav.json"))
+    except (IS.SourceError, Z.PlanError, SRC.Stop) as e:
+        raise PortError(str(e)) from e
+    for w, c in (info.get("missing_models") or {}).items():
+        flags.append(M.flag("model_missing", w, "a model of the source has no file: its places stay empty", "review"))
+
+    log("pictures and geometry ...")
+    pics, colours, hidden = pictures(glb, raw.get("export") and [raw["export"], out], flags)
+    build, move, props = drawn(glb, hidden)
+    room = os.path.join(home, "geometry", "rooms", "map")
+    os.makedirs(room, exist_ok=True)
+    used = sorted({*build, *move, *(m for p in props for m in p["materials"])} - hidden)
+    refs, rows = A.textures(key, used, pics, colours, os.path.join(home, "textures"), flags, colour, log, cap=CAP, jobs=JOBS)
+    new = {r["source"]: r["name"] for r in rows}
+    parts = lambda group: [(new[m], *SRC.joined(group[m]), {}) for m in sorted(group)]
+    prims = parts(build)
+    rooms = [_room(room, "map", prims, key)]
+    if move:                                                     # doors, lifts and barricades: they stand where the closed map has them
+        rooms.append(_room(room, "movers", parts(move), key))
+    S.write(os.path.join(home, "geometry", "manifest.json"), {"format": "blackwing_visual_bundle", "version": 1, "rooms": rooms, "scene": "scene.glb"})
+
+    cols = os.path.splitext(path)[0] + "_collision.json"         # GrayWolf keeps the invisible walls as exact bodies
+    exact = []
+    if adapter == "cod" and os.path.isfile(cols):
+        exact = [np.array([q[:4] for q in b["sides"]], float) for b in S.read(cols).get("brushes", []) if b["contents"] & IS.PLAYER_CLIP]
+        meshes = [m for m in meshes if m.name != "world_clip/bw_clip_player"]
+    have = {m.name for m in meshes}                              # the doors the scaffold built stand only in the finished map
+    meshes = list(meshes) + [m for m in Z.glb_meshes(glb, ents=ents) if m.name.startswith("brushmodel_") and m.name not in have]
+    floor = np.array(nav["points"], float) if nav else None
+    shapes, res = solid.make(meshes, floor, exact, log)
+    origin = "made from the solid shapes" + (" and %d invisible walls of the source" % len(exact) if exact else "")
+    S.write(os.path.join(home, "collision.json"), solid.data(shapes, key, origin, res))
+
+    for f in ("nav.json", "tour_report.json", "tour_report.md", key + ".map_ents"):
+        if os.path.isfile(os.path.join(made, f)):
+            shutil.copyfile(os.path.join(made, f), os.path.join(home, f))
+    SRC.write_ents(os.path.join(home, key + ".map_ents"), [{k: v for k, v in e.items() if not k.startswith("_")} for e in ents])
+    scene(glb, home, rows, key)
+    shutil.copyfile(os.path.join(hand, "entities.json"), os.path.join(home, "entities.json"))
+    log("walkable net ...")
+    rep, mesh = navmesh.into(home, agent, log=log)
+    tour["rows"] = tour["rows"] + rep["rows"]
+    flags += [M.flag("navmesh", key, "%s: %s" % (q["check"], q["found"]), "review") for q in rep["rows"] if q["ok"] is False]
+    listed, md = S.read(os.path.join(home, "entities.json"))["entities"], S.read(os.path.join(hand, "models.json"))
+    tex = {s["path"]: {"name": os.path.basename(s["path"]), "file": s["path"], "semantic": k, "dds_target": s["format"], "sha256": s["sha256"]} for t in rows for k, s in t["slots"].items()}
+    by = {}
+    for m in md["models"]:                                       # named in the entity list
+        by[m["name"].lower()] = m
+    for p in props:
+        p["materials"] = [new.get(m, m) for m in p["materials"]]
+        by[p["name"].lower()] = dict(by.get(p["name"].lower(), {}), **p)
+    md.update(models=sorted(by.values(), key=lambda m: m["name"]), textures=[tex[k] for k in sorted(tex)])
+    S.write(os.path.join(home, "models.json"), md)
+    soft = lambda m: m not in hidden and not any(k in m.lower() for k in SOLID.SKIP)
+    back = {b: a for a, b in new.items()}
+    roles = {}
+    for e in listed:
+        roles[e["role"]] = roles.get(e["role"], 0) + 1
+    word = {True: "PASS", False: "FAIL", None: "note"}
+    man = dict(P._head(raw, raw["turned"], raw["scale"]), mode="zombies", extinction=tour.get("extinction"),
+               geometry={"gltf": "geometry/rooms/map/map.gltf", "obj": "geometry/rooms/map/map.obj", "scene": "geometry/scene.glb", "converter": "geometry/scene.glb", "triangles": int(sum(r["triangles"] for r in rooms)),
+                         "vertices": int(sum(len(p[1]) for p in prims)), "materials": len(used), "surfaces": [{"material": p[0], "triangles": len(p[4]), "solid": bool(soft(back[p[0]]))} for p in prims], "bounds": rooms[0]["bounds"]},
+               collision={"path": "collision.json", "boxes": len(shapes.boxes), "hulls": len(shapes.hulls), "movers": len(shapes.movers), "origin": origin, **res}, entities={"path": "entities.json", "count": len(listed), "roles": [{"role": r, "count": c} for r, c in sorted(roles.items())]},
+               models={"path": "models.json", "count": len(props), "placed": sum(p["count"] for p in props), "triangles": sum(p["triangles"] for p in props)},
+               zones=[{k: z[k] for k in ("name", "cells", "spawners")} for z in tour["zones"]], doors=[{"id": d["id"], "kind": d["kind"], "cost": int(d["cost"]), "width": float(d["width"])} for d in tour["doors"]],
+               scaffold={"added": not done, "why": "%d Zombies parts were in the source" % done if done else "the source is no Zombies map: zones, doors, windows, spawners, wall-buys, box, perks and power were added"},
+               nav={"path": "nav.json" if nav else None, "mesh": mesh}, tour={"result": tour["result"], "path": "tour_report.json" if nav else None, "checks": [{"check": q["check"], "result": word[q["ok"]], "found": q["found"]} for q in tour["rows"]]},
+               textures=rows, flags=flags)
+    man["counts"] = {"rooms": len(rooms), "entities": len(listed), "entities_by_role": roles, "models": len(props), "textures": len(tex)}
+    return P._finish(man, home, log)

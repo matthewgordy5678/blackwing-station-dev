@@ -171,10 +171,19 @@ def poses(short, src):
 
 
 def aim_of(short, base, src):
-    """how far the gun in the hands has to go so that its sight stands in the middle of the screen: [left, up] in inches. BO3's own aiming moves only have the change, not the place
-    (3 of 60 guns had one and it threw the gun to the floor), but every gun points straight forward in its hold: the highest point over its middle line is the sight"""
+    """how far the gun in the hands has to go so that its sight stands in the middle of the screen: [left, up] in inches. First BO3's own aiming move (12-23: its last picture is
+    the place itself, measured for 69 guns); a gun without one, or one that is turned while aiming: the highest point over its middle line is taken for the sight"""
     import bo3_fetch as F
     import bo3_view_pose as V
+    for n in ('ads_base_up', 'ads_up'):
+        try:
+            c = V.curves(src.move('vm_%s_%s' % (MOVE[short], n)))[0].get('tag_torso') or {}
+        except (KeyError, ValueError, F.NotFound, C.BadInput):
+            continue
+        if all(k in c and abs(c[k][1][0] - c[k][1][-1]) < .05 for k in ('tx', 'ty', 'tz')):            # it stays at the hip (bows, Reaper cannon)
+            return [0, 0]
+        if 'ty' in c and 'tz' in c and ('rq' not in c or abs(c['rq'][1][-1][3]) > .999) and abs(c['ty'][1][-1]) / 2.54 > .5:
+            return [round(float(c[k][1][-1]) / 2.54 * WIDE, 1) for k in ('ty', 'tz')]
     try:
         mv = V.curves(src.move('vm_%s_idle' % MOVE[short]))
         hs, gun = src.model(V.HANDS), src.model('wpn_%s_view' % base)
@@ -317,8 +326,8 @@ def build(pack, out, folder=None, cap=512, only=None, src=None, author='Blackwin
     def hands(short, base):
         """the gun in BO3's own hands, one still model for each pose -> {'poses': [...], 'muzzle': place in front of the eye}"""
         import bo3_view_pose as V
-        vn = 'wpn_%s_view' % base
-        if vn not in zones:
+        vn = next((n for n in ('wpn_%s_view' % base, 'wpn_%s_world' % base) if n in zones), None)      # the Apothicon Sword only has the _world model
+        if not vn:
             return {}
         mag = next((src.model(n) for n in ('wpn_%s_mag_view' % base, 'wpn_%s_mag_world' % base) if n in zones), None)
         done, out = [], {}
@@ -426,17 +435,30 @@ def sounds_of(out):
 def names_of(out):
     """'raygun_f' -> the BO7 sound name it borrows (BO7 plays no new names)"""
     import bo3_sound_names as N
-    return N.give('guns', sorted((k + '_' + p for k, v in sounds_of(out).items() for p in v), key=N.order))
+    kept = fixed()['aka']                                                       # what the script in the game uses already keeps its name
+    new = N.give('guns', list(kept) + sorted((k + '_' + p for k, v in sounds_of(out).items() for p in v if k + '_' + p not in kept), key=N.order))
+    return {**kept, **{k: n for k, n in new.items() if k not in kept}}
+
+
+def fixed():
+    """the rows that were measured or corrected after live tests (aiming, damage, sounds): they win over what this file works out"""
+    try:
+        with open(os.path.join(HERE, 'bo3_guns_rows.json'), encoding='utf-8') as f:
+            return json.load(f)
+    except OSError:
+        return {'aka': {}, 'guns': {}}
 
 
 def script(out, where=None):
     """the script for every gun that is built in out -> (path, guns). Names, ammo and Pack-a-Punch come out of BO3 (bo3_gun_stats.py); a gun that is not
     in there keeps the numbers of PACKS and gets no upgrade"""
     import bo3_gun_stats as S
-    facts, rows, snd, real = facts_of(out), [], sounds_of(out), S.read()
+    facts, rows, snd, real, hand = facts_of(out), [], sounds_of(out), S.read(), fixed()['guns']
     for pack in PACKS.values():
         for k, g in pack.items():
-            if k in facts:
+            if k in facts and k in hand:
+                rows += hand[k]
+            elif k in facts:
                 x, e = facts[k], real.get(k) or {'name': g[1], 'clip': g[4], 'reserve': g[5]}
                 rows.append('    bw_rg_add("%s", "%s", "%s", "%d %d %d %d %d %d %d %d %d %d %d", "%s", "%s");' % (
                     k, e['name'], g[2], e.get('rpm', g[3]), e['clip'], e['reserve'], round(e['reload_ms'] / 100) if 'reload_ms' in e else g[6], e.get('pellets', g[7]), g[8], e.get('damage', g[9]),
@@ -453,7 +475,7 @@ def script(out, where=None):
     assert '//GUNS' in t
     p = os.path.join(where or out, 'zm_blackwing_bo3guns.gsc')
     with open(p, 'w', encoding='utf-8', newline='\n') as f:
-        names = '\n'.join('    level.bw_rg_aka["%s"] = #"%s";' % x for x in sorted(names_of(out).items()))
+        names = '\n'.join('    level.bw_rg_aka["%s"] = #"%s";' % x for x in names_of(out).items())
         f.write(t.replace('//GUNS', '    bw_rg_names();\n' + '\n'.join(rows)).replace('//SOUNDS', names))
     return p, sum('bw_rg_add(' in r for r in rows)
 

@@ -35,13 +35,14 @@ def installed_models(mods=None, enabled_only=True):
     out = {}
     if not os.path.isdir(mods):
         return out
-    enabled = None
-    if enabled_only:
-        enabled = _read_object(Path(mods).parent / "mods.json").get("enabled")
-        if not isinstance(enabled, dict):
+    enabled = _read_object(Path(mods).parent / "mods.json").get("enabled")
+    if not isinstance(enabled, dict):
+        if enabled_only:
             return out
-    for d in sorted(os.listdir(mods)):
-        if enabled is not None and enabled.get(d) is not True:
+        enabled = {}
+    # switched-on packs come last: when two packs hold the same model, the one that is on counts
+    for d in sorted(os.listdir(mods), key=lambda d: (enabled.get(d) is True, d)):
+        if enabled_only and enabled.get(d) is not True:
             continue
         p = os.path.join(mods, d, "bw_models.json")
         if not os.path.isfile(p):
@@ -100,7 +101,8 @@ def audit(mods, rows, text, map_name=None):
                 reasons.append("invalid map scope")
                 maps = []
             if "zone_maps" in meta:
-                if not map_name or map_name not in maps:
+                # a named map must be in the list; without a name a pack for the usual four maps counts as open
+                if (map_name not in maps) if map_name else len(maps) < 4:
                     reasons.append("map restricted")
             packs[folder] = dict(count=0, maps=maps, reasons=reasons)
         info = packs[folder]
@@ -298,7 +300,13 @@ def main(argv=None):
 
     with open(path, encoding="utf-8") as f:
         txt = f.read()
+    own_lists = "O.ownModel = function" in txt                                 # since 12-22 every pack says itself what it holds
+    if own_lists and a.cmd != "status":
+        print("Nothing to write: the menu reads the lists inside the character packs. Switch packs with the Character Studio, page My operator.")
+        return 0
     info = audit(bw_paths.kronos_mods(), rows, txt, a.map_name)
+    if own_lists:
+        info["mapped"], info["stale"] = {r[0]: r[3] for r in info["eligible"]}, []
     print("Roster models on disk: %d | menu references: %d | configuration candidates: %d" %
           (len(rows), len(info["mapped"]), len(info["eligible"])))
     for folder, data in info["packs"].items():
