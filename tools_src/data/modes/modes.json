@@ -17,7 +17,8 @@
     "bw_bf_lockdown": "0",
     "bw_bf_teams": "0",
     "bw_bf_holocron": "0",
-    "bw_bf_hunt": "0"
+    "bw_bf_hunt": "0",
+    "bw_ext": "0"
   },
   "modes": [
     {
@@ -62,7 +63,7 @@
       "template": "sat_zm_category_classic",
       "plain": false,
       "index": 1000001101,
-      "row_base": 1000000420,
+      "row_base": 1000000424,
       "rules": {
         "bw_xp_mult": "3",
         "bw_speed": "1.15",
@@ -96,7 +97,7 @@
       "template": "sat_zm_category_classic",
       "plain": false,
       "index": 1000001102,
-      "row_base": 1000000440,
+      "row_base": 1000000448,
       "rules": {
         "bw_xp_mult": "4",
         "bw_speed": "1.4",
@@ -130,7 +131,7 @@
       "template": "sat_zm_category_classic",
       "plain": false,
       "index": 1000001103,
-      "row_base": 1000000460,
+      "row_base": 1000000472,
       "rules": {
         "bw_xp_mult": "5",
         "bw_speed": "1.5",
@@ -184,6 +185,7 @@
         "bw_bf_teams": "0",
         "bw_bf_holocron": "0",
         "bw_bf_hunt": "0",
+        "bw_ext": "0",
         "bw_game_mode": "classic"
       }
     },
@@ -195,7 +197,7 @@
       "template": "sat_zm_category_guided",
       "plain": true,
       "index": 1000001105,
-      "row_base": 1000000620,
+      "row_base": 1000000624,
       "rules": {
         "bw_game_mode": "directed"
       },
@@ -215,6 +217,7 @@
         "bw_bf_teams": "0",
         "bw_bf_holocron": "0",
         "bw_bf_hunt": "0",
+        "bw_ext": "0",
         "bw_game_mode": "directed"
       }
     },
@@ -226,7 +229,7 @@
       "template": "sat_zm_category_classic",
       "plain": true,
       "index": 1000001106,
-      "row_base": 1000000640,
+      "row_base": 1000000648,
       "rules": {
         "bw_game_mode": "lockdown",
         "bw_bf_lockdown": "1",
@@ -248,6 +251,7 @@
         "bw_bf_teams": "2",
         "bw_bf_holocron": "0",
         "bw_bf_hunt": "0",
+        "bw_ext": "0",
         "bw_game_mode": "lockdown"
       }
     },
@@ -259,7 +263,7 @@
       "template": "sat_zm_category_classic",
       "plain": true,
       "index": 1000001107,
-      "row_base": 1000000660,
+      "row_base": 1000000672,
       "rules": {
         "bw_game_mode": "holocron",
         "bw_bf_holocron": "1"
@@ -280,6 +284,7 @@
         "bw_bf_teams": "0",
         "bw_bf_holocron": "1",
         "bw_bf_hunt": "0",
+        "bw_ext": "0",
         "bw_game_mode": "holocron"
       }
     },
@@ -291,7 +296,7 @@
       "template": "sat_zm_category_classic",
       "plain": true,
       "index": 1000001108,
-      "row_base": 1000000680,
+      "row_base": 1000000696,
       "rules": {
         "bw_game_mode": "hunt",
         "bw_bf_hunt": "1"
@@ -312,7 +317,45 @@
         "bw_bf_teams": "0",
         "bw_bf_holocron": "0",
         "bw_bf_hunt": "1",
+        "bw_ext": "0",
         "bw_game_mode": "hunt"
+      }
+    },
+    {
+      "id": "extinction",
+      "name": "Extinction",
+      "description": "Carry the drill from hive to hive and keep it alive. Win challenges, earn skill points and Teeth, beat the Breeder and get out.",
+      "image": "",
+      "template": "sat_zm_category_classic",
+      "plain": true,
+      "index": 1000001109,
+      "row_base": 1000000720,
+      "rules": {
+        "bw_game_mode": "extinction",
+        "bw_rs_mode": "extinction",
+        "bw_ext": "1",
+        "bw_ext_load": "1-0-1-1-2-4-1"
+      },
+      "made_by": "extinction_contract_v1",
+      "sets_dvars": {
+        "bw_enabled": "1",
+        "bw_xp_mult": "2",
+        "bw_speed": "1.0",
+        "bw_force_jump": "0",
+        "bw_godmode": "0",
+        "bw_inf_ammo": "0",
+        "bw_gungame": "0",
+        "bw_sw_gauntlet": "0",
+        "bw_start_points": "0",
+        "bw_fast_regen": "0",
+        "bw_bf_lockdown": "0",
+        "bw_bf_teams": "0",
+        "bw_bf_holocron": "0",
+        "bw_bf_hunt": "0",
+        "bw_ext": "1",
+        "bw_game_mode": "extinction",
+        "bw_rs_mode": "extinction",
+        "bw_ext_load": "1-0-1-1-2-4-1"
       }
     }
   ],

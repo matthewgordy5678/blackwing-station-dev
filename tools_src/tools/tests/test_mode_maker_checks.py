@@ -6,6 +6,8 @@ Every mode in modes.json, every wizard template, the checks with field / why / f
 changes shown before a write, the Black Ops III export and the test switch guard for releases.
 """
 import copy, json, os, re, shutil, sys, tempfile, unittest, importlib
+from pathlib import Path
+from unittest.mock import patch
 TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, TOOLS)
 SB = tempfile.mkdtemp(prefix="bw_mm_checks_")
@@ -38,6 +40,38 @@ class Modes(unittest.TestCase):
         self.assertEqual(err(MB.validate(self.d)), [])
         self.assertEqual(err(K.validate_all(K.load_rulesets())), [])
 
+    def test_menu_ids_and_reserved_ranges(self):
+        expected = dict(zip(("outbreak", "gungame", "sith", "sandbox", "classic", "directed",
+                             "lockdown", "holocron", "hunt", "extinction"),
+                            (400, 424, 448, 472, 600, 624, 648, 672, 696, 720)))
+        rows, plain, _ = MB.lua_tables(MB.gen_block(self.d))
+        self.assertEqual(dict(plain)["bw_ext"], "0")
+        for row in rows:
+            mid = row["ref"].removeprefix("bw_zm_category_")
+            if mid in expected:
+                self.assertEqual(row["base"], 1000000000 + expected.pop(mid))
+        self.assertFalse(expected)
+        self.assertEqual(MB.free_block(self.d), 1000000744)
+        taken = set()
+        for base in MB.ROW_BLOCKS:
+            ids = set(range(base, base + 24))
+            self.assertTrue(ids.isdisjoint(taken))
+            self.assertTrue(ids <= set(range(1000000400, 1000000500)) or ids <= set(range(1000000600, 1000001000)))
+            taken.update(ids)
+        self.assertIsNone(MB.free_block({"modes": [{"row_base": b} for b in MB.ROW_BLOCKS]}))
+
+    def test_old_slots_migrate_without_rewriting_the_opened_file(self):
+        p = Path(SB, "legacy.json")
+        modes = [{"id": name, "row_base": 1000000000 + slot} for name, slot in
+                 (("hunt", 680), ("extinction", 720), ("extra", 480), ("classic", 600), ("sith", 440))]
+        original = json.dumps({"modes": modes})
+        p.write_text(original, encoding="utf-8")
+        loaded = MB.load_data(p)
+        self.assertEqual([m["row_base"] - 1000000000 for m in loaded["modes"]], [696, 720, 400, 600, 448])
+        self.assertEqual(p.read_text(encoding="utf-8"), original)
+        p.write_text(json.dumps(loaded), encoding="utf-8")
+        self.assertEqual(MB.load_data(p), loaded)
+
     def test_every_wizard_template_and_copy_passes(self):
         rows = MB.check_templates(self.d)
         self.assertEqual(len(rows), len(MB.WIZARD_TEMPLATES) + len(self.d["modes"]))
@@ -67,7 +101,7 @@ class Modes(unittest.TestCase):
             ps = [p for p in err(MB.validate(d)) if p.field == k]
             self.assertTrue(ps and ps[0].fix, k)
         p = os.path.join(SB, "broken.png")
-        open(p, "wb").write(b"not a picture")
+        Path(p).write_bytes(b"not a picture")
         self.assertTrue(err(MC.check_picture("m", "broken", {"broken": p})))
 
 
@@ -155,6 +189,19 @@ class Extinction(unittest.TestCase):
         self.assertEqual((r["bw_rs_mode"], r["bw_ext"], r["bw_ext_load"]), ("extinction", "1", "1-0-1-1-2-4-1"))
         self.assertEqual(err(MB.validate(d, rulesets={"extinction": True})), [])
 
+    def test_staged_settings_refresh_existing_card_only(self):
+        data = MB.load_data()
+        original = copy.deepcopy(data)
+        self.b.update(difficulty="hardcore", chaos_mode=True, relics=[X.RELICS[0]["id"]])
+        staged, _ = K.merged_modes(data, {"rulesets": [self.rs]})
+        cards = [m for m in staged["modes"] if m["id"] == "extinction"]
+        self.assertEqual(len(cards), 1)
+        self.assertEqual(cards[0]["row_base"], 1000000720)
+        rules = cards[0]["rules"]
+        self.assertEqual((rules["bw_ext_diff"], rules["bw_ext_chaos"], rules["bw_ext_relics"]), ("3", "1", "1"))
+        self.assertEqual(data, original)
+        self.assertEqual(K.merged_modes(data, {"rulesets": [self.rs]}, ship_only=True), (original, []))
+
     def test_maps(self):
         any_map = X.resolve_map("zm_theater", "generic_fallback")
         self.assertTrue(any_map)
@@ -174,7 +221,7 @@ class Diff(unittest.TestCase):
         self.assertEqual(len(MD.rulesets_lines(p, q)), 1)
 
     def test_a_folder_with_other_files_is_never_emptied(self):
-        d = os.path.join(SB, "mine"); os.makedirs(d); open(os.path.join(d, "photo.txt"), "w").write("keep")
+        d = os.path.join(SB, "mine"); os.makedirs(d); Path(d, "photo.txt").write_text("keep")
         with self.assertRaises(SystemExit):
             MB.stage(MB.load_data(), d)
         self.assertTrue(os.path.isfile(os.path.join(d, "photo.txt")))
@@ -193,11 +240,38 @@ class Switch(unittest.TestCase):
 
     def on(self, text='{"values": {"mode": "hunt", "name": "Hunt", "n": "3"}}'):
         os.makedirs(os.path.dirname(self.f), exist_ok=True)
-        open(self.f, "w").write(text)
+        Path(self.f).write_text(text)
 
     def test_off(self):
         self.assertEqual(MC.release_problems("release", self.k), [])
         self.assertEqual(SW.main(["release"]), 0)
+
+    def test_missing_runtime_preserves_draft_and_existing_switch(self):
+        self.on()
+        old = Path(self.f).read_bytes()
+        with tempfile.TemporaryDirectory(dir=SB) as root:
+            hook = Path(root, "maker.gsc")
+            hook.write_text("blackwing_modetest")
+            script = Path(SW.extinction_script(root))
+            script.parent.mkdir(parents=True)
+            project = MB.load_data()
+            with patch.object(MB, "KRONOS", root), patch.multiple(SW, KRONOS=root, GSC=str(hook), LAST=str(Path(root, "last"))):
+                self.assertEqual(SW.turn_on("extinction"), 1)
+                self.assertEqual(Path(self.f).read_bytes(), old)
+                script.write_bytes(b"")
+                menu = MB.menu_data(project)
+                self.assertNotIn("bw_zm_category_extinction", MB.gen_block(menu))
+                self.assertIn("bw_zm_category_hunt", MB.gen_block(menu))
+                self.assertIn("bw_zm_category_extinction", MB.gen_block(project))
+                lua = Path(root, "source.lua")
+                lua.write_text(MB.gen_block(project))
+                stage = Path(root, "stage")
+                with patch.object(MB, "LUA_PATH", str(lua)):
+                    MB.stage(menu, str(stage), project)
+                self.assertNotIn("bw_zm_category_extinction", (stage / "lua" / MB.LUA_NAME).read_text())
+                self.assertEqual(MB.load_data(stage / "data" / "modes.json")["modes"], project["modes"])
+                script.write_bytes(b"presence fixture")
+                self.assertIs(MB.menu_data(project), project)
 
     def test_on_blocks_a_release_but_not_your_own_game(self):
         for text in ('{"values": {"mode": "hunt", "name": "Hunt", "n": "3"}}', "broken"):
@@ -210,7 +284,7 @@ class Switch(unittest.TestCase):
         import mode_bo3_export as B
         out = os.path.join(SB, "bo3")
         rp = os.path.join(SB, "rs.json")
-        json.dump({"rulesets": [K.bullet_bank(), K.template_ruleset("extinction", "extinction", "Extinction"), K.template_ruleset("purge", "purge", "Purge")]}, open(rp, "w"))
+        Path(rp).write_text(json.dumps({"rulesets": [K.bullet_bank(), K.template_ruleset("extinction", "extinction", "Extinction"), K.template_ruleset("purge", "purge", "Purge")]}))
         lines = []
         self.on()
         self.assertEqual(B.export(None, rp, out, compile_check=False, log=lines.append), 1)

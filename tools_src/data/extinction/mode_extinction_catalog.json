@@ -1,0 +1,1150 @@
+{
+  "schema": "blackwing_mode_extinction_catalog",
+  "version": 2,
+  "contract_version": 1,
+  "map_profiles": [
+    {
+      "id": "auto",
+      "label": "Auto (Ghosts points file if checked_floor, else dynamic fallback)"
+    },
+    {
+      "id": "ghosts_native",
+      "label": "Ghosts Native (strict: requires checked_floor Ghosts points file)"
+    },
+    {
+      "id": "generic_fallback",
+      "label": "Generic Fallback (dynamic in-match anchors on any Zombies map)"
+    }
+  ],
+  "difficulties": [
+    {
+      "id": "casual",
+      "label": "Casual (starts with 1 SP, forgiving damage)"
+    },
+    {
+      "id": "regular",
+      "label": "Regular (standard Extinction balance)"
+    },
+    {
+      "id": "hardcore",
+      "label": "Hardcore (no crosshairs, SP only on odd hives 1, 3, 5...)"
+    }
+  ],
+  "classes": [
+    {
+      "id": "weapon_specialist",
+      "name": "Weapon Specialist",
+      "summary": "+20%..35% bullet damage, fast reload at level 1+",
+      "levels": [
+        {
+          "level": 0,
+          "desc": "+20% bullet damage",
+          "bonus": {
+            "damage_pct": 20,
+            "fast_reload": 0
+          }
+        },
+        {
+          "level": 1,
+          "desc": "+22% bullet damage, fast reload",
+          "bonus": {
+            "damage_pct": 22,
+            "fast_reload": 1
+          }
+        },
+        {
+          "level": 2,
+          "desc": "+26% bullet damage, fast reload",
+          "bonus": {
+            "damage_pct": 26,
+            "fast_reload": 1
+          }
+        },
+        {
+          "level": 3,
+          "desc": "+30% bullet damage, fast reload",
+          "bonus": {
+            "damage_pct": 30,
+            "fast_reload": 1
+          }
+        },
+        {
+          "level": 4,
+          "desc": "+35% bullet damage, fast reload",
+          "bonus": {
+            "damage_pct": 35,
+            "fast_reload": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "tank",
+      "name": "Tank",
+      "summary": "+25%..65% max health, melee damage, blast resist at level 3+",
+      "levels": [
+        {
+          "level": 0,
+          "desc": "+25% max health",
+          "bonus": {
+            "health_pct": 25,
+            "melee_pct": 0,
+            "blast_half": 0
+          }
+        },
+        {
+          "level": 1,
+          "desc": "+30% max health, +25% melee",
+          "bonus": {
+            "health_pct": 30,
+            "melee_pct": 25,
+            "blast_half": 0
+          }
+        },
+        {
+          "level": 2,
+          "desc": "+40% max health, +50% melee",
+          "bonus": {
+            "health_pct": 40,
+            "melee_pct": 50,
+            "blast_half": 0
+          }
+        },
+        {
+          "level": 3,
+          "desc": "+50% max health, +100% melee, half blast damage",
+          "bonus": {
+            "health_pct": 50,
+            "melee_pct": 100,
+            "blast_half": 1
+          }
+        },
+        {
+          "level": 4,
+          "desc": "+65% max health, +100% melee, half blast damage",
+          "bonus": {
+            "health_pct": 65,
+            "melee_pct": 100,
+            "blast_half": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "engineer",
+      "name": "Engineer",
+      "summary": "Drill armor, extra cash, stronger traps, faster repair",
+      "levels": [
+        {
+          "level": 0,
+          "desc": "+25% drill armor, +15% cash, +25% trap",
+          "bonus": {
+            "drill_armor_pct": 25,
+            "cash_pct": 15,
+            "trap_pct": 25,
+            "repair_pct": 0,
+            "wallet_pct": 0,
+            "trap_discount_pct": 0
+          }
+        },
+        {
+          "level": 1,
+          "desc": "+35% drill armor, +15% cash, +25% trap, +20% repair",
+          "bonus": {
+            "drill_armor_pct": 35,
+            "cash_pct": 15,
+            "trap_pct": 25,
+            "repair_pct": 20,
+            "wallet_pct": 0,
+            "trap_discount_pct": 0
+          }
+        },
+        {
+          "level": 2,
+          "desc": "+35% drill armor, +20% cash, +35% trap, +20% repair",
+          "bonus": {
+            "drill_armor_pct": 35,
+            "cash_pct": 20,
+            "trap_pct": 35,
+            "repair_pct": 20,
+            "wallet_pct": 0,
+            "trap_discount_pct": 0
+          }
+        },
+        {
+          "level": 3,
+          "desc": "+55% drill armor, +20% cash, +50% trap, +20% repair",
+          "bonus": {
+            "drill_armor_pct": 55,
+            "cash_pct": 20,
+            "trap_pct": 50,
+            "repair_pct": 20,
+            "wallet_pct": 0,
+            "trap_discount_pct": 0
+          }
+        },
+        {
+          "level": 4,
+          "desc": "+75% drill armor, +20% cash, +50% trap, +20% repair, +25% wallet, -20% trap cost",
+          "bonus": {
+            "drill_armor_pct": 75,
+            "cash_pct": 20,
+            "trap_pct": 50,
+            "repair_pct": 20,
+            "wallet_pct": 25,
+            "trap_discount_pct": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "medic",
+      "name": "Medic",
+      "summary": "Faster movement & revives, 3s revive safety at level 3+",
+      "levels": [
+        {
+          "level": 0,
+          "desc": "+12% speed, +40% revive speed",
+          "bonus": {
+            "speed_pct": 12,
+            "revive_pct": 40,
+            "revive_safe_s": 0
+          }
+        },
+        {
+          "level": 1,
+          "desc": "+14% speed, +50% revive speed",
+          "bonus": {
+            "speed_pct": 14,
+            "revive_pct": 50,
+            "revive_safe_s": 0
+          }
+        },
+        {
+          "level": 2,
+          "desc": "+16% speed, +50% revive speed",
+          "bonus": {
+            "speed_pct": 16,
+            "revive_pct": 50,
+            "revive_safe_s": 0
+          }
+        },
+        {
+          "level": 3,
+          "desc": "+16% speed, +50% revive speed, 3s revive safety",
+          "bonus": {
+            "speed_pct": 16,
+            "revive_pct": 50,
+            "revive_safe_s": 3
+          }
+        },
+        {
+          "level": 4,
+          "desc": "+20% speed, +100% revive speed, 3s revive safety",
+          "bonus": {
+            "speed_pct": 20,
+            "revive_pct": 100,
+            "revive_safe_s": 3
+          }
+        }
+      ]
+    }
+  ],
+  "slot_levels": {
+    "pistol": [
+      {
+        "level": 0,
+        "damage_pct": 0
+      },
+      {
+        "level": 1,
+        "damage_pct": 10
+      },
+      {
+        "level": 2,
+        "damage_pct": 20
+      },
+      {
+        "level": 3,
+        "damage_pct": 35
+      },
+      {
+        "level": 4,
+        "damage_pct": 50
+      }
+    ],
+    "ammo": [
+      {
+        "level": 0,
+        "uses": 4,
+        "refill_pct": 40,
+        "special_s": 45
+      },
+      {
+        "level": 1,
+        "uses": 4,
+        "refill_pct": 50,
+        "special_s": 55
+      },
+      {
+        "level": 2,
+        "uses": 5,
+        "refill_pct": 60,
+        "special_s": 65
+      },
+      {
+        "level": 3,
+        "uses": 6,
+        "refill_pct": 80,
+        "special_s": 80
+      },
+      {
+        "level": 4,
+        "uses": 8,
+        "refill_pct": 100,
+        "special_s": 100
+      }
+    ],
+    "team_support": [
+      {
+        "level": 0,
+        "uses": 4,
+        "armor_pct": 50,
+        "boost_s": 30
+      },
+      {
+        "level": 1,
+        "uses": 4,
+        "armor_pct": 60,
+        "boost_s": 40
+      },
+      {
+        "level": 2,
+        "uses": 5,
+        "armor_pct": 75,
+        "boost_s": 50
+      },
+      {
+        "level": 3,
+        "uses": 6,
+        "armor_pct": 100,
+        "boost_s": 65
+      },
+      {
+        "level": 4,
+        "uses": 8,
+        "armor_pct": 100,
+        "boost_s": 90
+      }
+    ],
+    "strike_package": [
+      {
+        "level": 0,
+        "ims_bombs": 4,
+        "mortar_shells": 4,
+        "rockets": 2,
+        "sentry_s": 40,
+        "vulture_s": 30
+      },
+      {
+        "level": 1,
+        "ims_bombs": 5,
+        "mortar_shells": 5,
+        "rockets": 2,
+        "sentry_s": 50,
+        "vulture_s": 40
+      },
+      {
+        "level": 2,
+        "ims_bombs": 6,
+        "mortar_shells": 6,
+        "rockets": 3,
+        "sentry_s": 60,
+        "vulture_s": 50
+      },
+      {
+        "level": 3,
+        "ims_bombs": 7,
+        "mortar_shells": 8,
+        "rockets": 4,
+        "sentry_s": 75,
+        "vulture_s": 60
+      },
+      {
+        "level": 4,
+        "ims_bombs": 8,
+        "mortar_shells": 10,
+        "rockets": 5,
+        "sentry_s": 90,
+        "vulture_s": 75
+      }
+    ],
+    "equalizer": [
+      {
+        "level": 0,
+        "duration_s": 40,
+        "ammo_pct": 50
+      },
+      {
+        "level": 1,
+        "duration_s": 50,
+        "ammo_pct": 60
+      },
+      {
+        "level": 2,
+        "duration_s": 60,
+        "ammo_pct": 75
+      },
+      {
+        "level": 3,
+        "duration_s": 75,
+        "ammo_pct": 90
+      },
+      {
+        "level": 4,
+        "duration_s": 90,
+        "ammo_pct": 100
+      }
+    ]
+  },
+  "prices": {
+    "ammo": 1000,
+    "team_support": 1000,
+    "strike_package": 2000,
+    "equalizer": 2500,
+    "trap_electric_fence": 750,
+    "trap_fire": 1000
+  },
+  "loadout_slots": {
+    "pistol": [
+      {
+        "id": "p226",
+        "name": "P226",
+        "bo3_weapon": "pistol_standard",
+        "bo7_weapon": "sat_pi_alcor"
+      },
+      {
+        "id": "magnum_44",
+        "name": ".44 Magnum",
+        "bo3_weapon": "pistol_revolver38",
+        "bo7_weapon": "sat_pi_handcannon"
+      },
+      {
+        "id": "m9a1",
+        "name": "M9A1",
+        "bo3_weapon": "pistol_burst",
+        "bo7_weapon": "sat_pi_orion"
+      },
+      {
+        "id": "mp443_grach",
+        "name": "MP-443 Grach",
+        "bo3_weapon": "pistol_fullauto",
+        "bo7_weapon": "sat_pi_atlas"
+      }
+    ],
+    "ammo": [
+      {
+        "id": "regular",
+        "name": "Regular Ammo",
+        "deployable_crate": true,
+        "charges": 4,
+        "damage_mult": 1.0
+      },
+      {
+        "id": "stun",
+        "name": "Stun Ammo",
+        "deployable_crate": true,
+        "charges": 4,
+        "stun_chance": 0.25
+      },
+      {
+        "id": "incendiary",
+        "name": "Incendiary Ammo",
+        "deployable_crate": true,
+        "charges": 4,
+        "burn_dps": 35
+      },
+      {
+        "id": "explosive",
+        "name": "Explosive Ammo",
+        "deployable_crate": true,
+        "charges": 4,
+        "splash_radius": 72
+      },
+      {
+        "id": "armor_piercing",
+        "name": "Armor-Piercing Ammo",
+        "deployable_crate": true,
+        "charges": 4,
+        "armor_mult": 1.45
+      },
+      {
+        "id": "cryptid_slayer",
+        "name": "Cryptid Slayer Ammo",
+        "deployable_crate": true,
+        "charges": 4,
+        "damage_mult": 1.5,
+        "requires_armory": "cryptid_slayer_ammo"
+      }
+    ],
+    "team_support": [
+      {
+        "id": "team_explosives",
+        "name": "Team Explosives",
+        "deployable_crate": true,
+        "charges": 4
+      },
+      {
+        "id": "body_armor",
+        "name": "Body Armor",
+        "deployable_crate": true,
+        "charges": 4
+      },
+      {
+        "id": "feral_instincts",
+        "name": "Feral Instincts",
+        "deployable_crate": true,
+        "charges": 4
+      },
+      {
+        "id": "team_booster",
+        "name": "Team Booster",
+        "deployable_crate": true,
+        "charges": 4
+      },
+      {
+        "id": "random_supplies",
+        "name": "Random Supplies",
+        "deployable_crate": true,
+        "charges": 4
+      }
+    ],
+    "strike_package": [
+      {
+        "id": "ims",
+        "name": "I.M.S.",
+        "deployable_crate": true,
+        "charges": 1
+      },
+      {
+        "id": "mortar_strike",
+        "name": "Mortar Strike",
+        "deployable_crate": true,
+        "charges": 1
+      },
+      {
+        "id": "trinity_rocket",
+        "name": "Trinity Rocket / MAAWS",
+        "deployable_crate": true,
+        "charges": 1,
+        "bo7_weapon": "sat_la_fang"
+      },
+      {
+        "id": "sentry_gun",
+        "name": "Sentry Gun",
+        "deployable_crate": true,
+        "charges": 1
+      },
+      {
+        "id": "vulture",
+        "name": "Vulture",
+        "deployable_crate": true,
+        "charges": 1
+      }
+    ],
+    "equalizer": [
+      {
+        "id": "portable_minigun",
+        "name": "Portable Minigun Turret",
+        "bo3_weapon": "minigun",
+        "bo7_weapon": "sat_lm_ztrondeathmachine_mp"
+      },
+      {
+        "id": "grenade_turret",
+        "name": "Grenade Turret",
+        "bo3_weapon": "launcher_standard",
+        "bo7_weapon": "sat_la_fang"
+      },
+      {
+        "id": "crowd_control",
+        "name": "Crowd Control (Push-Back Ring)",
+        "bo3_weapon": "riotshield",
+        "bo7_weapon": "",
+        "note": "BO7 has no known riot shield asset: runs as our own radial push-back ring"
+      },
+      {
+        "id": "death_machine",
+        "name": "Death Machine",
+        "bo3_weapon": "minigun",
+        "bo7_weapon": "sat_lm_ztrondeathmachine_mp"
+      },
+      {
+        "id": "mk32_launcher",
+        "name": "MK32 Launcher",
+        "bo3_weapon": "launcher_multi",
+        "bo7_weapon": "sat_la_fang"
+      }
+    ]
+  },
+  "cryptid_tiers": {
+    "early": [
+      {
+        "id": "scout",
+        "name": "Scout",
+        "role": "drill_attacker",
+        "bo3_ai": "zombie",
+        "bo7_enemy": "walker"
+      },
+      {
+        "id": "hunter",
+        "name": "Hunter",
+        "role": "player_rusher",
+        "bo3_ai": "zombie_dog",
+        "bo7_enemy": "ravager_hound"
+      },
+      {
+        "id": "seeker",
+        "name": "Seeker",
+        "role": "exploder",
+        "bo3_ai": "zombie_dog",
+        "bo7_enemy": "popper"
+      },
+      {
+        "id": "scorpion",
+        "name": "Scorpion",
+        "role": "ranged_acid",
+        "bo3_ai": "zombie",
+        "bo7_enemy": "lava_fiend"
+      },
+      {
+        "id": "leper",
+        "name": "Leper",
+        "role": "rare_fleeing_loot",
+        "bo3_ai": "zombie",
+        "bo7_enemy": "shade_stalker"
+      }
+    ],
+    "heavy": [
+      {
+        "id": "rhino",
+        "name": "Rhino",
+        "role": "player_heavy",
+        "bo3_ai": "mechz",
+        "bo7_enemy": "heavy_brute"
+      },
+      {
+        "id": "phantom",
+        "name": "Phantom",
+        "role": "teleporter",
+        "bo3_ai": "zombie",
+        "bo7_enemy": "shade_stalker"
+      },
+      {
+        "id": "seeder",
+        "name": "Seeder",
+        "role": "turret_spawner",
+        "bo3_ai": "zombie",
+        "bo7_enemy": "scarecrow"
+      },
+      {
+        "id": "bomber",
+        "name": "Bomber",
+        "role": "kamikaze",
+        "bo3_ai": "zombie_dog",
+        "bo7_enemy": "popper"
+      },
+      {
+        "id": "gargoyle",
+        "name": "Gargoyle",
+        "role": "aerial_ranged",
+        "bo3_ai": "zombie",
+        "bo7_enemy": "lava_fiend"
+      },
+      {
+        "id": "mammoth",
+        "name": "Mammoth",
+        "role": "armored_heavy",
+        "bo3_ai": "mechz",
+        "bo7_enemy": "armored_husk"
+      }
+    ],
+    "boss": [
+      {
+        "id": "breeder",
+        "name": "Breeder",
+        "role": "apex_boss",
+        "bo3_ai": "mechz",
+        "bo7_enemy": "abomination"
+      },
+      {
+        "id": "kraken",
+        "name": "Kraken",
+        "role": "apex_boss",
+        "bo3_ai": "mechz",
+        "bo7_enemy": "abomination"
+      },
+      {
+        "id": "ancestor",
+        "name": "Ancestor",
+        "role": "apex_boss",
+        "bo3_ai": "mechz",
+        "bo7_enemy": "mangler_elite"
+      }
+    ]
+  },
+  "hive_challenges": [
+    {
+      "id": "melee_first_hive",
+      "name": "Melee Only (First Hive)",
+      "teeth_bonus": 1,
+      "skill_point": 1
+    },
+    {
+      "id": "no_damage",
+      "name": "Take No Damage",
+      "teeth_bonus": 1,
+      "skill_point": 1
+    },
+    {
+      "id": "accuracy_50",
+      "name": "Maintain 50% Accuracy",
+      "teeth_bonus": 1,
+      "skill_point": 1
+    },
+    {
+      "id": "accuracy_75",
+      "name": "Maintain 75% Accuracy",
+      "teeth_bonus": 2,
+      "skill_point": 1
+    },
+    {
+      "id": "no_last_stand",
+      "name": "Do Not Go Into Last Stand",
+      "teeth_bonus": 1,
+      "skill_point": 1
+    },
+    {
+      "id": "trap_turret_kills",
+      "name": "Get 10 Trap / Turret Kills",
+      "teeth_bonus": 1,
+      "skill_point": 1
+    },
+    {
+      "id": "kill_leper_30s",
+      "name": "Kill the Leper Within 30 Seconds",
+      "teeth_bonus": 2,
+      "skill_point": 1
+    },
+    {
+      "id": "no_reload_90s",
+      "name": "No Reloading for 90 Seconds",
+      "teeth_bonus": 2,
+      "skill_point": 1
+    }
+  ],
+  "craftables": [
+    {
+      "id": "sticky_flare",
+      "name": "Sticky Flare",
+      "cost": 750
+    },
+    {
+      "id": "pipe_bomb",
+      "name": "Pipe Bomb",
+      "cost": 1000
+    },
+    {
+      "id": "hypno_trap",
+      "name": "Hypno Trap",
+      "cost": 1500
+    },
+    {
+      "id": "tesla_trap",
+      "name": "Tesla Trap",
+      "cost": 1500
+    },
+    {
+      "id": "venom_grenade",
+      "name": "Venom / NX-1 Grenade",
+      "cost": 1750
+    }
+  ],
+  "wonder_weapons": [
+    {
+      "id": "venom_x",
+      "name": "Venom-X (Acid / Fire / Shock / Freeze)",
+      "damage_mult": 2.5
+    },
+    {
+      "id": "nx1_disruptor",
+      "name": "NX-1 Disruptor",
+      "damage_mult": 2.8
+    },
+    {
+      "id": "ark_barrel",
+      "name": "Ark Barrel Attachment (+33% dmg & range)",
+      "damage_mult": 1.33,
+      "range_mult": 1.33
+    }
+  ],
+  "chaos_mode": {
+    "combo_tiers": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "combo_decay_s": 4.5,
+    "combo_freezer_s": 10.0,
+    "drop_in_perks": [
+      {
+        "id": "quick_draw",
+        "name": "Quick Draw",
+        "duration_s": 30
+      },
+      {
+        "id": "sleight_of_hand",
+        "name": "Sleight of Hand",
+        "duration_s": 30
+      },
+      {
+        "id": "speed_boost",
+        "name": "Speed Boost",
+        "duration_s": 25
+      },
+      {
+        "id": "stopping_power",
+        "name": "Stopping Power",
+        "duration_s": 25
+      },
+      {
+        "id": "armor_refill",
+        "name": "Armor Refill",
+        "duration_s": 0
+      },
+      {
+        "id": "combo_freezer",
+        "name": "Combo Freezer (10s pause)",
+        "duration_s": 10
+      }
+    ]
+  },
+  "relics": [
+    {
+      "id": "take_more_damage",
+      "bit": 1,
+      "name": "Take More Damage",
+      "pack": "base",
+      "score_pct": 20,
+      "teeth_pct": 20,
+      "desc": "+25% incoming damage",
+      "effect": {
+        "damage_taken_mult": 1.25
+      }
+    },
+    {
+      "id": "pistols_only",
+      "bit": 2,
+      "name": "Pistols Only",
+      "pack": "base",
+      "score_pct": 20,
+      "teeth_pct": 20,
+      "desc": "No wall buys, lockers, or wonder weapons",
+      "effect": {
+        "pistols_only": true
+      }
+    },
+    {
+      "id": "smaller_wallet",
+      "bit": 4,
+      "name": "Smaller Wallet",
+      "pack": "base",
+      "score_pct": 20,
+      "teeth_pct": 20,
+      "desc": "$3,000 cap, 75% cash gain",
+      "effect": {
+        "wallet_cap": 3000,
+        "cash_mult": 0.75
+      }
+    },
+    {
+      "id": "mortal",
+      "bit": 8,
+      "name": "Mortal",
+      "pack": "base",
+      "score_pct": 20,
+      "teeth_pct": 20,
+      "desc": "Disables player class",
+      "effect": {
+        "class_disabled": true
+      }
+    },
+    {
+      "id": "do_less_damage",
+      "bit": 16,
+      "name": "Do Less Damage",
+      "pack": "base",
+      "score_pct": 20,
+      "teeth_pct": 20,
+      "desc": "-33% outgoing damage",
+      "effect": {
+        "damage_out_mult": 0.67
+      }
+    },
+    {
+      "id": "fragile",
+      "bit": 32,
+      "name": "Fragile",
+      "pack": "invasion",
+      "score_pct": 20,
+      "teeth_pct": 20,
+      "desc": "Slow health regen, none while sprinting, fall damage on",
+      "effect": {
+        "slow_regen": true,
+        "no_sprint_regen": true,
+        "fall_damage": true
+      }
+    },
+    {
+      "id": "stand_your_ground",
+      "bit": 64,
+      "name": "Stand Your Ground",
+      "pack": "invasion",
+      "score_pct": 20,
+      "teeth_pct": 20,
+      "desc": "Slower speed, no sprint-reloading",
+      "effect": {
+        "speed_mult": 0.85,
+        "no_sprint_reload": true
+      }
+    },
+    {
+      "id": "no_machines",
+      "bit": 128,
+      "name": "No Machines",
+      "pack": "invasion",
+      "score_pct": 20,
+      "teeth_pct": 20,
+      "desc": "Blocks Strike Packages & Equalizers",
+      "effect": {
+        "no_strike_packages": true,
+        "no_equalizers": true
+      }
+    },
+    {
+      "id": "limited_ammo",
+      "bit": 256,
+      "name": "Limited Ammo",
+      "pack": "invasion",
+      "score_pct": 20,
+      "teeth_pct": 20,
+      "desc": "Ammo boxes restore 25%",
+      "effect": {
+        "ammo_box_pct": 25
+      }
+    },
+    {
+      "id": "earn_your_keep",
+      "bit": 512,
+      "name": "Earn Your Keep",
+      "pack": "invasion",
+      "score_pct": 20,
+      "teeth_pct": 20,
+      "desc": "Disables Ammo Types, Team Support, scavenging, crafting",
+      "effect": {
+        "no_ammo_types": true,
+        "no_team_support": true,
+        "no_scavenging": true,
+        "no_crafting": true
+      }
+    }
+  ],
+  "armory_upgrades": [
+    {
+      "id": "double_class",
+      "name": "Double Class",
+      "cost_teeth": 1000,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Equip a 2nd Class slot in Create-a-Loadout"
+    },
+    {
+      "id": "cryptid_slayer_ammo",
+      "name": "Cryptid Slayer Ammo",
+      "cost_teeth": 500,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Unlocks Cryptid Slayer Ammo (+50% Cryptid damage)"
+    },
+    {
+      "id": "master_scavenger",
+      "name": "Master Scavenger",
+      "cost_teeth": 200,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Better loot from search piles"
+    },
+    {
+      "id": "class_frequency_boost",
+      "name": "Class Frequency Boost",
+      "cost_teeth": 200,
+      "gsc": false,
+      "metadata_only": true,
+      "desc": "Boosts class ability frequency (metadata_only)"
+    },
+    {
+      "id": "pistol_ark",
+      "name": "Pistol Ark",
+      "cost_teeth": 125,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Starting pistol gains Ark barrel (+33% damage & range)"
+    },
+    {
+      "id": "hypno_knife_rhino",
+      "name": "Hypno-Knife Rhino",
+      "cost_teeth": 50,
+      "gsc": false,
+      "metadata_only": true,
+      "desc": "Hypno-Knife can convert Rhinos (metadata_only)"
+    },
+    {
+      "id": "vulture_duration",
+      "name": "Vulture Duration",
+      "cost_teeth": 50,
+      "gsc": false,
+      "metadata_only": true,
+      "desc": "Extends Vulture duration (metadata_only)"
+    },
+    {
+      "id": "arcing_stun",
+      "name": "Arcing Stun",
+      "cost_teeth": 50,
+      "gsc": false,
+      "metadata_only": true,
+      "desc": "Stun Ammo arcs between Cryptids (metadata_only)"
+    },
+    {
+      "id": "locker_key",
+      "name": "Locker Key",
+      "cost_teeth": 40,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Spawn with 1 Armory Locker Key"
+    },
+    {
+      "id": "sniper_deadeye",
+      "name": "Sniper Deadeye",
+      "cost_teeth": 40,
+      "gsc": false,
+      "metadata_only": true,
+      "desc": "Bonus critical hit chance on sniper rifles (metadata_only)"
+    },
+    {
+      "id": "electric_knife",
+      "name": "Electric Knife",
+      "cost_teeth": 30,
+      "gsc": false,
+      "metadata_only": true,
+      "desc": "Melee attacks discharge stun lightning (metadata_only)"
+    },
+    {
+      "id": "toughness",
+      "name": "Toughness",
+      "cost_teeth": 25,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Reduced flinch and +15 max health"
+    },
+    {
+      "id": "extra_cash",
+      "name": "Extra Cash",
+      "cost_teeth": 20,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "+$500 starting cash"
+    },
+    {
+      "id": "extra_skill_point",
+      "name": "Extra Skill Point",
+      "cost_teeth": 20,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "+1 starting Skill Point"
+    },
+    {
+      "id": "flaming_shield",
+      "name": "Flaming Shield",
+      "cost_teeth": 20,
+      "gsc": false,
+      "metadata_only": true,
+      "desc": "Crowd Control ignites attackers (metadata_only)"
+    },
+    {
+      "id": "class_upgrade_weapon_specialist",
+      "name": "Weapon Specialist Upgrade",
+      "cost_teeth": 15,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Permanent Armory tier for Weapon Specialist"
+    },
+    {
+      "id": "class_upgrade_tank",
+      "name": "Tank Upgrade",
+      "cost_teeth": 15,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Permanent Armory tier for Tank"
+    },
+    {
+      "id": "class_upgrade_engineer",
+      "name": "Engineer Upgrade",
+      "cost_teeth": 15,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Permanent Armory tier for Engineer"
+    },
+    {
+      "id": "class_upgrade_medic",
+      "name": "Medic Upgrade",
+      "cost_teeth": 15,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Permanent Armory tier for Medic"
+    },
+    {
+      "id": "faster_drill_setup",
+      "name": "Faster Drill Setup",
+      "cost_teeth": 10,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Plant & repair drill 15% faster"
+    },
+    {
+      "id": "longer_booster",
+      "name": "Longer Team Booster",
+      "cost_teeth": 8,
+      "gsc": false,
+      "metadata_only": true,
+      "desc": "Team Booster lasts 25% longer (metadata_only)"
+    },
+    {
+      "id": "extra_flare",
+      "name": "Extra Flare",
+      "cost_teeth": 5,
+      "gsc": false,
+      "metadata_only": true,
+      "desc": "Carry +1 Sticky Flare (metadata_only)"
+    },
+    {
+      "id": "quick_search",
+      "name": "Quick Search",
+      "cost_teeth": 2,
+      "gsc": true,
+      "metadata_only": false,
+      "desc": "Search piles open 25% faster"
+    }
+  ]
+}
