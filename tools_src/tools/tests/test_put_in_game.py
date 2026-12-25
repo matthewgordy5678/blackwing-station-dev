@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -150,6 +151,33 @@ class Put(unittest.TestCase):
         self.assertTrue(self.do(fn)[0])
         self.assertEqual(self.get(M + "lua/x.lua"), "line 1\n")
 
+    def test_answer_only_on_a_copy(self):
+        os.environ["BW_PIG_ANSWER"] = "yes"
+        k = os.environ.pop("BW_PIG_KRONOS")
+        try:
+            self.assertFalse(P.ask("?"))
+        finally:
+            os.environ["BW_PIG_KRONOS"] = k
+
+    def test_undo_brings_the_time_back(self):
+        f = os.path.join(self.k, M + "scripts/t.gsc")
+        c = os.path.join(self.k, M + "scripts/compiled/t.gscc")
+        for late in (False, True):                      # late = Kronos compiled the new script before the undo
+            self.put(M + "scripts/t.gsc", "old\n")
+            self.put(M + "scripts/compiled/t.gscc", "c")
+            os.utime(f, (1e9, 1e9))
+            os.utime(c, (1e9 + 5, 1e9 + 5))
+            self.assertTrue(self.do(lambda log: (self.put(M + "scripts/t.gsc", "new\n"), (True, ""))[1])[0])
+            if late:
+                os.utime(c)
+            P.undo(P.writes()[0]["id"])
+            self.assertEqual(self.get(M + "scripts/t.gsc"), "old\n")
+            self.assertEqual(os.path.getmtime(f) == 1e9, not late)
+
+    def test_notes_of_a_later_packing_stay(self):
+        m = P._merge({"bundles": {"a": 1}, "n": 1}, {"bundles": {"a": 2}, "n": 2}, {"bundles": {"a": 2, "b": 7}, "n": 3})
+        self.assertEqual(m, {"bundles": {"a": 1, "b": 7}, "n": 3})
+
     def test_undo_keeps_newer_work(self):
         for t in ("one\n", "two\n"):
             self.do(lambda log, t=t: (self.put(M + "lua/y.lua", t), (True, ""))[1])
@@ -257,6 +285,10 @@ class Put(unittest.TestCase):
             w = P.window(root)
             w.tree.selection_set(w.tree.get_children()[0])
             w.go()
+            end = time.time() + 30
+            while root._pig_busy and time.time() < end:  # the undo runs beside the window
+                root.update()
+                time.sleep(0.02)
             self.assertEqual(self.all(), self.first)
             self.assertIn("Undone", seen[-1])
             P.window(root, True)

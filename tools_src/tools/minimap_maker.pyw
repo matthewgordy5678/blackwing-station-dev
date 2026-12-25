@@ -4,15 +4,21 @@ Hosted inside Blackwing Map Studio (tools/bw_map_studio.pyw) or runnable standal
   py -3.12 tools/minimap_maker.pyw
 """
 import os
+import queue
 import subprocess
 import sys
+import threading
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 OWN_ROOT = r"E:\zm_bo7_custom_ff\_own"
-LIVE_MINI_LUA = r"H:\BO7 Kronos\cod25\kronos\mods\blackwing_own_maps\lua\blackwing_own_minimap_post.lua"
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import bw_paths  # noqa: E402
+
+LIVE_MINI_LUA = os.path.join(bw_paths.kronos_mods(), "blackwing_own_maps", "lua", "blackwing_own_minimap_post.lua")
 
 STAR_WARS_MAPS = {"zm_battlefront_outbreak", "zm_battlefront_mustafar"}
 
@@ -31,7 +37,7 @@ def list_own_maps():
 class App(ttk.Frame):
     def __init__(self, root):
         super().__init__(root, padding=12)
-        self.root = root
+        self.root, self.busy, self.q = root, False, queue.Queue()
         self.pack(fill="both", expand=True)
         ttk.Label(self, text="Minimap Maker — BO7 Tactical & Star Wars Holo", font=("Segoe UI", 13, "bold")).pack(anchor="w")
         ttk.Label(self, text="Rebuild own-map minimap PNGs (tools/own_map_mini.py) and configure BO7 Tactical / Star Wars Holo HUD theme.").pack(anchor="w", pady=(2, 10))
@@ -43,7 +49,7 @@ class App(ttk.Frame):
         self.map_var = tk.StringVar(value=self.maps[0])
         ttk.Combobox(row, textvariable=self.map_var, values=self.maps, state="readonly", width=32).pack(side="left", padx=8)
 
-        ttk.Label(row, text="Theme:").pack(side="left", padx=(12, 4))
+        ttk.Label(row, text="Picture colours:").pack(side="left", padx=(12, 4))
         self.theme_var = tk.StringVar(value="auto")
         ttk.Combobox(row, textvariable=self.theme_var, values=["auto", "bo7", "starwars"], state="readonly", width=12).pack(side="left")
 
@@ -62,50 +68,46 @@ class App(ttk.Frame):
         self.log.insert("end", msg)
         self.log.see("end")
 
-    def _run_mini(self, names):
-        script = os.path.join(HERE, "own_map_mini.py")
-        cmd = [sys.executable, script] + list(names)
+    def _run(self, script, *args):
+        """the drawing runs beside the window, its lines come in through a queue"""
+        if self.busy:
+            self.write("Still drawing. Wait until it is done.\n")
+            return
+        self.busy = True
+        exe = ["py", "-3.12"] if getattr(sys, "frozen", False) else [sys.executable]
+        cmd = exe + [os.path.join(HERE, script), *args]
         self.write(f"> {' '.join(cmd)}\n")
+
+        def work():
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", cwd=REPO, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                self.q.put((r.stdout or "") + (r.stderr or "") + f"Exit code: {r.returncode}\n\n")
+            except Exception as e:  # noqa: BLE001 - shown in the window
+                self.q.put(f"It could not start: {e}\n\n")
+        threading.Thread(target=work, daemon=True).start()
+        self.after(150, self._look)
+
+    def _look(self):
         try:
-            r = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
-            if r.stdout:
-                self.write(r.stdout)
-            if r.stderr:
-                self.write(r.stderr)
-            self.write(f"Exit code: {r.returncode}\n\n")
-        except Exception as e:
-            messagebox.showerror("Minimap Maker", str(e))
+            text = self.q.get_nowait()
+        except queue.Empty:
+            self.after(150, self._look)
+            return
+        self.busy = False
+        self.write(text)
 
     def rebuild_one(self):
-        self._run_mini([self.map_var.get()])
+        m, th = self.map_var.get(), self.theme_var.get()
+        if th == "auto":
+            self._run("own_map_mini.py", m)
+        else:
+            self._run("own_map_mini_topdown.py", m, "--theme", th)
 
     def rebuild_station_sw(self):
-        script = os.path.join(REPO, "staged", "blackwing_minimap_upgrade_1225", "build_station_mini.py")
-        cmd = [sys.executable, script]
-        self.write(f"> {' '.join(cmd)}\n")
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
-            if r.stdout:
-                self.write(r.stdout)
-            if r.stderr:
-                self.write(r.stderr)
-            self.write(f"Exit code: {r.returncode}\n\n")
-        except Exception as e:
-            messagebox.showerror("Minimap Maker", str(e))
+        self._run("own_map_mini_topdown.py", "zm_battlefront_outbreak", "--theme", "starwars")
 
     def rebuild_all(self):
-        script = os.path.join(HERE, "own_map_mini_topdown.py")
-        cmd = [sys.executable, script, "--all"]
-        self.write(f"> {' '.join(cmd)}\n")
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
-            if r.stdout:
-                self.write(r.stdout)
-            if r.stderr:
-                self.write(r.stderr)
-            self.write(f"Exit code: {r.returncode}\n\n")
-        except Exception as e:
-            messagebox.showerror("Minimap Maker", str(e))
+        self._run("own_map_mini_topdown.py", "--all", "--theme", self.theme_var.get())
 
     def check_lua(self):
         if not os.path.isfile(LIVE_MINI_LUA):

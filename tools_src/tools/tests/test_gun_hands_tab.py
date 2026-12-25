@@ -20,13 +20,15 @@ class Tab(unittest.TestCase):
         self.assertEqual(r['ak74u']['faults'], [])
         self.assertEqual(len(r['kard']['faults']), 2)
         self.assertEqual(T.rows(self.w + '/not_there'), [])
+        r = T.rows(self.w + '/not_there', {'kard': 'kard'})          # a new PC: the weapon is there before its first picture
+        self.assertEqual([x['key'] for x in r], ['kard'])
 
     def test_window(self):
         import tkinter as tk
         root = tk.Tk()
         root.geometry('1100x650')
         try:
-            t = T.HandsTab(root, self.w)
+            t = T.HandsTab(root, self.w, {})
             t.pack(fill='both', expand=True)
             root.update()
             self.assertEqual(len(t.tree.get_children()), 2)

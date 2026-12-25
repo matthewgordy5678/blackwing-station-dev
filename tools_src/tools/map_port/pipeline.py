@@ -179,7 +179,7 @@ def _run(R, confirm, rebuild):
         if b:
             raise Stop('Not now: %s is running. Close it first; nothing was changed.' % ' and '.join(b))
         I.ready(E)
-        hand = ownhost.by_hand(E, name)
+        hand = R.own_level and ownhost.by_hand(E, name)      # on a BO7 map nothing of that level is touched
         if hand:
             raise Stop('%s has a level of its own that was put in by hand, so this tool does not build over it. "Load this map" switches it on.' % F['title'])
         return '%s: %s' % (F['title'], 'its script is in Kronos already' if F['way'] == 'known' else 'a new map for the installed script')

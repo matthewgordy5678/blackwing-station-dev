@@ -171,6 +171,7 @@ do
   local function resolveTheme(mapKey)
     local ov = tostring(getDvar("bw_om_theme", "auto")):lower()
     if THEMES[ov] then return ov, THEMES[ov] end
+    if mapKey == "zm_battlefront_outbreak" or mapKey == "zm_battlefront_mustafar" then return "starwars", THEMES.starwars end
     return "bo7", THEMES.bo7
   end
 

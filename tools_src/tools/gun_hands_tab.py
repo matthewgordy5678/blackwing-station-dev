@@ -7,7 +7,18 @@ WORK = os.environ.get('BW_GUN_HANDS', 'D:/zm_bo7_work/hand_hold_1225')
 SHOW = ('All weapons', 'Something looks wrong', 'Looks good')
 
 
-def rows(work=WORK):
+def weapons():
+    """{key: name} of all custom weapons on this PC, also the ones without a picture"""
+    try:
+        if HERE not in sys.path:
+            sys.path.append(HERE)
+        import run
+        return {k: k.replace('_', ' ') for _kind, k in run.names()}
+    except Exception:  # noqa: BLE001 - no weapon folders on this PC: only what has a picture
+        return {}
+
+
+def rows(work=WORK, more=None):
     """-> [{key, name, faults: [plain words], eye: picture or None, out: picture or None}]"""
     def load(n):
         try:
@@ -23,6 +34,9 @@ def rows(work=WORK):
             f.append('has no exact place in the hand yet when seen from outside')
         p = [os.path.join(work, d, k + '.png') for d in ('pic', 'out')]
         r.append(dict(key=k, name=x.get('name') or k, faults=f, eye=p[0] if os.path.isfile(p[0]) else None, out=p[1] if os.path.isfile(p[1]) else None))
+    for k, n in (more or {}).items():
+        if k not in looks:
+            r.append(dict(key=k, name=n, faults=['has not been drawn yet'], eye=None, out=None))
     return sorted(r, key=lambda q: q['name'].lower())
 
 
@@ -35,8 +49,9 @@ def steps(key, work=WORK):
 
 
 class HandsTab(ttk.Frame):
-    def __init__(self, parent, work=WORK):
+    def __init__(self, parent, work=WORK, more=None):
         super().__init__(parent, padding=8)
+        self.more = weapons() if more is None else more
         self.work, self.data, self.cur, self.img, self.q, self.busy = work, {}, None, None, queue.Queue(), False
         top = ttk.Frame(self)
         top.pack(fill='x')
@@ -46,7 +61,7 @@ class HandsTab(ttk.Frame):
         ttk.Combobox(top, textvariable=self.show, values=SHOW, state='readonly', width=22).pack(side='left', padx=4)
         ttk.Radiobutton(top, text='Through your eyes', value='eye', variable=self.side, command=self.draw).pack(side='left', padx=(14, 4))
         ttk.Radiobutton(top, text='From outside', value='out', variable=self.side, command=self.draw).pack(side='left')
-        self.again = ttk.Button(top, text='Draw this weapon again', command=self.redraw)
+        self.again = ttk.Button(top, text='Draw this weapon', command=self.redraw)
         self.again.pack(side='right')
         body = ttk.Frame(self)
         body.pack(fill='both', expand=True, pady=(8, 0))
@@ -74,7 +89,7 @@ class HandsTab(ttk.Frame):
         self.load()
 
     def load(self):
-        self.data = {r['key']: r for r in rows(self.work)}
+        self.data = {r['key']: r for r in rows(self.work, self.more)}
         self.fill()
 
     def fill(self):
@@ -117,6 +132,7 @@ class HandsTab(ttk.Frame):
         if self.busy or not self.cur:
             return
         self.busy, k = True, self.cur
+        os.makedirs(self.work, exist_ok=True)
         self.again.state(['disabled'])
         self.words.configure(text='Drawing %s. This takes about a minute.' % self.data[k]['name'])
 

@@ -198,6 +198,8 @@ class Write:
                 keep = os.path.join(self.dir, "was", rel)
                 if not os.path.isfile(keep):                    # else the tool or its child saved it before
                     write(keep, data(f))
+                    t = os.stat(f)
+                    os.utime(keep, ns=(t.st_atime_ns, t.st_mtime_ns))
                 rec["was"], rec["kept"] = sha(keep), "was/" + rel
             self.files[k] = rec
 
@@ -286,12 +288,42 @@ class Write:
         return out
 
 
+def _merge(was, now, cur):
+    """what this one change did to the packer's notes goes back, what later packings wrote stays"""
+    if cur == now:
+        return was
+    if isinstance(was, dict) and isinstance(now, dict) and isinstance(cur, dict):
+        out = {}
+        for k in list(cur) + [k for k in was if k not in cur]:
+            w, n, c = was.get(k), now.get(k), cur.get(k)
+            v = _merge(w, n, c)
+            if v is not None:
+                out[k] = v
+        return out
+    return cur
+
+
+def _notes_back(folder, r):
+    """the packer's notes changed again after this change: only our part goes back; without a copy of our part they stay as they are"""
+    f, p = state_file(), os.path.join(folder, "state_after.json")
+    try:
+        d = _merge(json.loads(data(os.path.join(folder, r["kept"]))) if r["was"] else {}, json.loads(data(p)), json.loads(data(f)))
+    except (OSError, ValueError):
+        return
+    write(f, json.dumps(d, indent=1).encode("utf-8"))
+
+
 def _restore(root, folder, r):
     f = place(root, r["path"])
     if r["was"]:
         write(f, data(os.path.join(folder, r["kept"])))
         if sha(f) != r["was"]:
             raise OSError("not the same after writing")
+        # the old time comes back too, so Kronos does not compile an old script again. Not when its compiled file was made after this change
+        c = os.path.join(os.path.dirname(f), "compiled", os.path.splitext(os.path.basename(f))[0] + ".gscc")
+        if not (f.lower().endswith(".gsc") and os.path.isfile(c) and os.path.getmtime(c) >= os.path.getctime(folder)):
+            t = os.stat(os.path.join(folder, r["kept"]))
+            os.utime(f, ns=(t.st_atime_ns, t.st_mtime_ns))
     elif os.path.isfile(f):                                   # it was new: into the backup folder, never deleted
         d = os.path.join(folder, "new", r["path"])
         os.makedirs(os.path.dirname(d), exist_ok=True)
@@ -343,7 +375,7 @@ def said_yes(r):
 
 def ask(text):
     """yes/no from any thread of a window; without a window nobody can answer = no"""
-    if os.environ.get("BW_PIG_ANSWER"):
+    if os.environ.get("BW_PIG_ANSWER") and os.environ.get("BW_PIG_KRONOS"):      # only on a copy of the game (tests)
         return os.environ["BW_PIG_ANSWER"] == "yes"
     tk = sys.modules.get("tkinter")
     if (tk is not None and getattr(tk, "_default_root", None) is not None or os.environ.get("BW_WINDOW") == "1") and os.name == "nt":
@@ -501,6 +533,9 @@ def _run(tool, fn, a, kw, tell, no, good):
         with contextlib.suppress(OSError):
             os.rmdir(w.dir)                                   # nothing was kept: no empty folder
     if ch or w.zones:
+        if any(x["path"] == STATE and x["now"] for x in ch):
+            with quiet():
+                write(os.path.join(w.dir, "state_after.json"), data(state_file()))
         _note(w, "in the game", "", ch)
         tell("In the game: %d files. Undo: menu In the game > Undo (backup %s)." % (len(ch), w.dir))
     return r
@@ -556,8 +591,11 @@ def undo(ident, log=print):
                 raise Stop("Not undone, nothing was changed: the saved copy of %s is damaged." % r["path"])
         now = {r["path"]: data(place(root, r["path"])) for r in rec["files"] if r["now"] and os.path.isfile(place(root, r["path"]))}
         try:
-            for r in rec["files"]:
-                _restore(root, folder, r)
+            for r in sorted(rec["files"], key=lambda r: r["path"].lower().endswith(".gsc")):       # a script after its compiled file
+                if r["path"] == STATE and sha(state_file()) != r["now"]:
+                    _notes_back(folder, r)
+                else:
+                    _restore(root, folder, r)
         except OSError as e:
             for p, b in now.items():
                 write(place(root, p), b)
@@ -629,19 +667,38 @@ def window(root, last=False):
         messagebox.showinfo(title, "Nothing to undo: no tool has put something in the game this way yet.", parent=root)
         return None
 
-    def take(d, parent):
+    def take(d, parent, done=None):
         no = why_not(d)
         if no:
             messagebox.showwarning(title, "This can not be undone now:\n\n" + "\n".join(no[:8]), parent=parent)
             return False
         if not messagebox.askyesno(title, "Undo this change?\n\n%s, %s, %d files. The old files come back." % (d["tool"], d["time"], len(d["files"])), parent=parent):
             return False
-        try:
-            undo(d["id"], lambda s: None)
-        except Stop as e:
-            messagebox.showwarning(title, str(e), parent=parent)
+        if getattr(root, "_pig_busy", False):
             return False
-        messagebox.showinfo(title, "Undone. The game is as it was before that change.", parent=parent)
+        import queue
+        root._pig_busy, q = True, queue.Queue()
+
+        def run():
+            try:
+                undo(d["id"], lambda s: None)
+                q.put("")
+            except Exception as e:  # noqa: BLE001 - shown to the user
+                q.put(str(e) or type(e).__name__)
+
+        def look():
+            try:
+                bad = q.get_nowait()
+            except queue.Empty:
+                root.after(100, look)
+                return
+            root._pig_busy = False
+            over = parent if parent.winfo_exists() else root
+            (messagebox.showwarning if bad else messagebox.showinfo)(title, bad or "Undone. The game is as it was before that change.", parent=over)
+            if done and not bad and parent.winfo_exists():
+                done()
+        threading.Thread(target=run, daemon=True).start()
+        look()
         return True
     if last:
         take(on[0], root)
@@ -649,13 +706,18 @@ def window(root, last=False):
     w = tk.Toplevel(root)
     w.title("Blackwing: what the tools put in the game")
     w.geometry("760x380")
-    t = ttk.Treeview(w, columns=("time", "tool", "files", "state"), show="headings", selectmode="browse")
+    mid = ttk.Frame(w)
+    t = ttk.Treeview(mid, columns=("time", "tool", "files", "state"), show="headings", selectmode="browse")
     for c, n, wd in (("time", "When", 150), ("tool", "Tool", 250), ("files", "Files", 70), ("state", "Now", 160)):
         t.heading(c, text=n)
         t.column(c, width=wd, anchor="w")
     foot = ttk.Frame(w)
     foot.pack(side="bottom", fill="x", padx=10, pady=8)
-    t.pack(fill="both", expand=True, padx=10, pady=(10, 0))
+    mid.pack(fill="both", expand=True, padx=10, pady=(10, 0))
+    sb = ttk.Scrollbar(mid, command=t.yview)
+    t.configure(yscrollcommand=sb.set)
+    sb.pack(side="right", fill="y")
+    t.pack(side="left", fill="both", expand=True)
 
     def fill():
         t.delete(*t.get_children())
@@ -667,8 +729,8 @@ def window(root, last=False):
         d = next((x for x in writes() if s and x["id"] == s[0]), None)
         if d is None:
             messagebox.showinfo(title, "Pick a line first.", parent=w)
-        elif take(d, w):
-            fill()
+        else:
+            take(d, w, fill)
     ttk.Button(foot, text="Undo this change", command=go).pack(side="left")
     ttk.Button(foot, text="Close", command=w.destroy).pack(side="right")
     fill()
