@@ -15,7 +15,7 @@ def main(argv=None):
         p.add_argument("source")
         p.add_argument("--out", required=k != "map", help="maps: the folder of all maps; without it the place of host_map_registry.json")
         p.add_argument("--name")
-        p.add_argument("--adapter", choices=("auto", "cod", "generic"), default="auto")
+        p.add_argument("--adapter", choices=("auto", "cod", "generic") + (("ttcc", "halo") if k == "map" else ()), default="auto")
         p.add_argument("--game", default="auto")
         p.add_argument("--colour", choices=("BC7",), help="better and bigger colour pictures (default: BC1, BC3 where see-through)")
         if k == "map":
@@ -24,7 +24,8 @@ def main(argv=None):
             p.add_argument("--zones", type=int, default=0)
             p.add_argument("--registry", help="host_map_registry.json (default: BW_HOST_REGISTRY, then data/ of the project)")
             p.add_argument("--auto-resolve", action="store_true", help="a map whose name is taken gets a number behind it, instead of a stop")
-            p.add_argument("--units", choices=("auto", "m", "cm", "mm", "in"), default="auto")
+            p.add_argument("--units", choices=("auto", "m", "cm", "mm", "in", "ft", "wu", "jms"), default="auto")
+            p.add_argument("--areas", help="ttcc: ttc, ttc+streets, ttc+tt_2100, world; halo: the name of the level when the folder holds several")
             p.add_argument("--up", choices=("auto", "y", "z"), default="auto")
         else:
             p.add_argument("--preset")

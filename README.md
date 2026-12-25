@@ -12,6 +12,19 @@ Tested in game on BO7 + Kronos v1.42: the in-match **Our Maps** pick (F7 > PLAY 
 ## Map tool: what it does
 The Map Maker brings a map's layout and gameplay (walls, doors, perks, Mystery Box, Pack-a-Punch, spawns) from BO3, Battlefront and other games into BO7 Zombies, on top of a BO7 host map. Players pick the map in the match with **F7**.
 
+## New on December 24: maps on their own level
+
+| Tool | What is new |
+|---|---|
+| **Own level** (`tools/bw_own_level.py`, `tools/own_level/`) | Gives a map a level under its own name, made on your PC from BO7's empty studio, so no BO7 Zombies map is under it. `tools/bw_own_level_check.py` checks the result. One-Click Map uses it. Needs Stock Mod Zones 4.11 or newer |
+| **Walk net** (`tools/zombie_walk/`) | Writes the walk file BO7's own zombies use, from the floors of the map |
+| **Multiplayer to Zombies** (`tools/mp_to_zm.py`) | Strict floor check, more doors, longer maps |
+| **Universal Port** | Adapters for Halo (exported levels) and Toontown: Corporate Clash (your own install), melee weapons |
+| **Weapon Tool** | Guns without a sound borrow the one of the nearest gun, lightsaber parts (`tools/bw_sabers.py`), script half of own gun records (`tools/bw_real_gun.py`) |
+| **Pack check** (`tools/bw_pack_check.py`) | Looks inside a finished pack and says in words what does not fit |
+
+**What was seen in the game:** one map (Nacht der Untoten) loads on its own level and was played for two rounds. Its picture was too bright and flashed white, so the light values in `tools/own_level/` are not final yet. The six other levels, the walk net, the new adapters, melee weapons and own gun records passed file checks only and were not played.
+
 ## New on December 22: one look, three new tools
 
 All windows share one look now (`tools/bw_ui.py`; start a tool with `--classic` for the old one).
@@ -51,7 +64,7 @@ What you need, and what is **not** in this repository: GrayWolf, the BO7 Linker,
 ## Not possible yet
 Pasted maps have **no solid walls, no floor and no walking zombies of their own** (no collision and no navmesh). They need a BO7 map under them. A pasted gun has no hands and no reload animation of its own. Real player bots crash BO7 Zombies; only zombie-kind computers work.
 
-Our own maps are further: since December 24 their floor holds and their zombies walk (`mods/bw_zombie_walk`), played on The Giant. There is still no BO7 walk mesh; the map script finds the way.
+Our own maps are further: since December 24 their floor holds and their zombies walk (`mods/bw_zombie_walk`), played on The Giant. There the map script finds the way; the BO7 walk net from `tools/zombie_walk/` is new and not played yet.
 
 ## Folder map
 

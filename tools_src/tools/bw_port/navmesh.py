@@ -7,6 +7,7 @@ climbs Extinction brings along) are links. report() asks the net the questions o
 
 Written: navmesh.obj (Z up, inches), navmesh.bin (Detour tiles in the box of RecastDemo, Y up: x, z, -y), navmesh.json (pieces, links, report).
 None of them is the walk mesh file of BO7 itself: nobody has written that one yet (tools/bw_navmesh.py reads it)."""
+import collections
 import heapq
 import itertools
 import math
@@ -90,12 +91,16 @@ def columns(boxes, hulls, hb, g, slope):
     i0, i1, j0, j1, ok = _touched(np.where(keep[:, None], hb, 0), g)
     pick = np.flatnonzero(ok & keep)
     # sides along the axes are in the axis box already; only a flat top is remembered, because one stands on it
-    cap = np.array([(hulls[k][:, 2] > .99999).any() for k in pick.tolist()], bool)
-    rows = [hulls[k][np.abs(hulls[k][:, :3]).max(1) <= .99999] for k in pick.tolist()]
-    size = np.array([len(q) for q in rows], np.int64)
+    if isinstance(hulls, np.ndarray):                            # thin faces, all alike (n, rows, 4): the first row is the face itself and says whether one stands on it
+        cap, rows = np.abs(hulls[pick, 0, 2]) >= flat, hulls[pick]
+        size = np.full(len(pick), hulls.shape[1], np.int64)
+    else:
+        cap = np.array([(hulls[k][:, 2] > .99999).any() for k in pick.tolist()], bool)
+        rows = [hulls[k][np.abs(hulls[k][:, :3]).max(1) <= .99999] for k in pick.tolist()]
+        size = np.array([len(q) for q in rows], np.int64)
     for many in np.unique(size).tolist():
         who = np.flatnonzero(size == many)
-        P = np.array([rows[k] for k in who.tolist()], float).reshape(len(who), many, 4)
+        P = rows[who] if isinstance(rows, np.ndarray) else np.array([rows[k] for k in who.tolist()], float).reshape(len(who), many, 4)
         for s in _chunks((i1[pick[who]] - i0[pick[who]] + 1) * (j1[pick[who]] - j0[pick[who]] + 1), 2e6):
             k = pick[who[s]]
             own, i, j = _spread(i0[k], i1[k], j0[k], j1[k])
@@ -111,7 +116,7 @@ def columns(boxes, hulls, hb, g, slope):
                 high, stand = np.where(cut, t, high), np.where(cut, z >= flat, stand)
                 low = np.where(down & (t > low), t, low)
                 ok = np.where(up | down, high >= low, e >= 0)
-                if ok.mean() < .8:                               # who is outside already is not asked again
+                if len(ok) and ok.mean() < .8:                            # who is outside already is not asked again
                     own, i, j, low, high, stand = (q[ok] for q in (own, i, j, low, high, stand))
                 else:
                     low = np.where(ok, low, BIG)
@@ -619,6 +624,174 @@ def build(coll, nav=None, ents=None, agent=None, cell=None, log=print):
     return net
 
 
+def _cut(coll, P, Z, mid, half, ents, agent):
+    """the net round one place only, solid all round (past the edge of the cut-out there is floor, but not the walls on it)
+    -> (net or None, the points in it, their zones, the place of the net each of them stands on)"""
+    B, H, hb = coll["_b"], coll["hulls"], coll["_hb"]
+    lo, hi = mid - (half, half, 200), mid + (half, half, 200)
+    see = lambda q: ((q[:, 3:] > lo) & (q[:, :3] < hi)).all(1)
+    near = np.flatnonzero((np.abs(P - mid) < (half - 64, half - 64, 160)).all(1))
+    (x, y, z), (X, Y, T) = lo - (0, 0, 400), hi + (0, 0, 400)
+    ring = [[x - 900, y - 900, z, x, Y + 900, T], [X, y - 900, z, X + 900, Y + 900, T], [x, y - 900, z, X, y, T], [x, Y, z, X, Y + 900, T]]
+    cut = {"boxes": B[see(B)].tolist() + ring, "hulls": [H[i] for i in np.flatnonzero(see(hb))], "movers": coll.get("movers") or []}
+    try:
+        net = build(cut, {"points": P[near].tolist(), "zone": Z[near].tolist()}, ents, agent, log=lambda *a: None)
+    except PortError:
+        return None, P[near], Z[near], None
+    return net, P[near], Z[near], np.array([snap(net, q, 16, 40) for q in P[near]], np.int64)
+
+
+def _ready(coll, nav):
+    c = dict(coll, _b=np.asarray(coll["boxes"], float).reshape(-1, 6))
+    c["_hb"] = bounds_of([np.asarray(q, float) for q in c["hulls"]])
+    return c, np.array(nav.get("points") or [], float).reshape(-1, 3), np.array(nav.get("zone") or [])
+
+
+def dead_doors(coll, nav, ents, agent=None, wide=480.0):
+    """doors a zombie does not get through once they are open: a lamp or a barricade beside them leaves less than its width. The scaffold plans
+    on squares of 32 units and cannot see that. Asked on the real shapes, but only round each door, so it takes a second and no whole net
+    -> [(name, [x, y, z])]"""
+    out, (c, P, Z) = [], _ready(coll, nav)
+    for name, _models, clip in _doors(ents):
+        if len(clip) != 6 or not len(Z):
+            continue
+        mid = (np.array(clip[:3]) + clip[3:]) / 2
+        net, p, zone, at = _cut(c, P, Z, mid, wide, ents, agent)
+        sides = sorted(set(zone), key=lambda z: np.linalg.norm(p[zone == z] - mid, axis=1).min())[:2]
+        if len(sides) < 2:
+            continue
+        ok = False
+        if net is not None:
+            home = {}                                            # the zones a part of the floor lies in: what the plan says of the points on it
+            for n, z in zip(net.nodes[at[at >= 0]].tolist(), zone[at >= 0].tolist()):
+                home.setdefault(n, []).append(z)
+            way = set(np.flatnonzero(net.node_door == next((n for n, d in enumerate(net.doors) if d[0] == name), -1)).tolist())
+            steps = _steps(net)
+            touch = {n for d in way for n, w, _k in steps.get(d, ()) if w == "walk"}
+            ok = set(sides) <= {z for n in touch for z in home.get(n, ())} and (clearance(net, clip) or 0) >= 2 * net.agent["radius"] + 8
+        if not ok:
+            out.append((name, [round(float(v), 1) for v in mid]))
+    return out
+
+
+def ways_round(coll, nav, ents, agent=None, side=256.0):
+    """with every door shut, places where one still comes from one zone into another. Such a way crosses the border of two zones, so only the
+    floor along the borders is asked. -> gaps, hops
+    gaps [([x, y, z] of the narrowest place, width there)]: beside a tree, just wide enough for a zombie, too narrow for the squares of the scaffold
+    hops [([x, y, z], [x, y, z])]: down a bank too steep to stand on, over a railing: the scaffold only knows ledges between two squares"""
+    (c, P, Z), out, hops = _ready(coll, nav), [], {}
+    if not len(Z):
+        return out, []
+    todo, reach = set(), side / 2 + 96
+    tiles = collections.defaultdict(lambda: collections.defaultdict(list))
+    for q, z in zip(P, Z):
+        for i in {int((q[0] + d) // side) for d in (-96, 0, 96)}:
+            for j in {int((q[1] + d) // side) for d in (-96, 0, 96)}:
+                tiles[i, j][z].append(q[2])
+    for (i, j), v in tiles.items():
+        for a, b in itertools.combinations(sorted(v), 2):
+            A, B = np.unique(np.round(v[a])), np.unique(np.round(v[b]))
+            m = np.abs(A[:, None] - B[None])
+            todo |= {(i, j, int(round(h / 128))) for h in A[m.min(1) < 128].tolist()}
+    for i, j, k in sorted(todo):
+        mid = np.array([(i + .5) * side, (j + .5) * side, k * 128.0])
+        net, _p, zone, at = _cut(c, P, Z, mid, reach + 64, ents, agent)
+        if net is None:
+            continue
+        for q, w in _gaps(net, zone, at):
+            if all(math.dist(q, r[0]) > 48 for r in out):
+                out.append((q, w))
+        for q, t in _hops(net, zone, at):
+            hops.setdefault(hop_key(q, t), (q, t))
+    return out, list(hops.values())
+
+
+def hop_key(p, q):
+    return tuple(int(v // 32) for v in (*p, *q))
+
+
+def _hops(net, zone, at):
+    """jumps, climbs and drops from the floor of one zone to that of another, not through a door"""
+    name = np.zeros(len(net.node_door), np.int64)                # the points of the plan know the zone of a floor; the place nearest to a border may lie behind a wall
+    for n in range(len(name)):
+        q = [net.names.index(z) for z in zone[(at >= 0) & (net.nodes[at] == n)]]
+        name[n] = np.bincount(q if q else net.zone[net.nodes == n]).argmax()
+    a = net.agent
+    R = rays(net, 2 * a["radius"] + 64 + 4 * net.g.cell, a["jump"], a["drop"])
+    s, t, top = R[:, 0].astype(np.int64), R[:, 1].astype(np.int64), R[:, 2]
+    k = (name[net.nodes[s]] != name[net.nodes[t]]) & (net.door[s] < 0) & (net.door[t] < 0) & (top - net.f[t] <= a["drop"]) & (top - net.f[s] <= a["jump"])
+    A, B = xyz(net, s[k]), xyz(net, t[k])
+    w = A[:, None] + np.linspace(0, 1, 17)[None, :, None] * (B - A)[:, None]
+    ok = np.ones(len(A), bool)
+    for _name, _models, c in net.doors:
+        if len(c) == 6:
+            ok &= ~(((w[..., :2] > np.array(c[:2]) - a["radius"]) & (w[..., :2] < np.array(c[3:5]) + a["radius"])).all(-1).any(1) & (np.maximum(A[:, 2], B[:, 2]) + a["height"] > c[2]) & (np.minimum(A[:, 2], B[:, 2]) < c[5]))
+    out = {}
+    for p, q in zip(np.round(A[ok], 1).tolist(), np.round(B[ok], 1).tolist()):
+        out.setdefault(hop_key(p, q)[:3], (p, q))
+    return list(out.values())
+
+
+def _gaps(net, zone, at, few=3):
+    """the narrowest places between points of different zones that hang together although every door is shut"""
+    out, con = [], without(net.con, net.door < 0)
+    zs = sorted(set(zone))
+    for _k in range(8):
+        part = groups(con)
+        by = collections.defaultdict(lambda: collections.defaultdict(list))
+        for n, z in zip(at.tolist(), zone.tolist()):
+            if n >= 0:
+                by[int(part[n])][z].append(n)
+        pair = next(((v[a], v[b]) for v in by.values() for a, b in itertools.combinations(zs, 2) if len(v.get(a, ())) >= few and len(v.get(b, ())) >= few), None)
+        if pair is None:
+            break
+        bad = np.any([q < 0 for q in con], 0)
+        layer = np.where(bad, 1, 0)
+        for n in range(2, 200):
+            new = shrink(con, bad, n)
+            if (new == bad).all():
+                break
+            layer[new & ~bad] = n
+            bad = new
+        layer[layer == 0] = 200
+
+        def joined_at(n):
+            free = layer > n
+            g = groups(without(con, free))
+            a, b = ({int(g[x]): x for x in q if free[x]} for q in pair)
+            return next(((a[x], b[x]) for x in a if x in b), None)
+        n = next(n for n in range(int(layer.max()) - 1, -1, -1) if joined_at(n))
+        a, b = joined_at(n)
+        free, came, cost, line = without(con, layer > n), {a: -1}, {a: 0}, collections.deque([a])
+        while line:                                              # through as few tight places as there are: across the open floor, not along its walls
+            x = line.popleft()
+            if x == b:
+                break
+            for q in free:
+                y = int(q[x])
+                if y >= 0:
+                    w = cost[x] + int(layer[y] == n + 1)
+                    if w < cost.get(y, 1 << 30):
+                        came[y], cost[y] = x, w
+                        (line.append if w > cost[x] else line.appendleft)(y)
+        way = [b]
+        while came[way[-1]] >= 0:
+            way.append(came[way[-1]])
+        runs = [list(q) for tight, q in itertools.groupby(way, lambda x: layer[x] == n + 1) if tight]
+        tight = max([q for q in runs if a not in q and b not in q] or runs, key=len)            # not the edge of the floor where a point stands
+        x = tight[len(tight) // 2]
+        q = xyz(net, np.array([x]))[0]
+        out.append(([round(float(v), 1) for v in q], round(float((2 * n + 1) * net.g.cell + 2 * net.agent["radius"]), 1)))
+        X = xyz(net, np.arange(len(net.col)))                    # shut it here as well and ask again
+        con = without(con, ~((np.abs(X[:, :2] - q[:2]).max(1) <= plug(out[-1][1]) + net.agent["radius"]) & (np.abs(X[:, 2] - q[2]) < 72)))
+    return out
+
+
+def plug(width):
+    """half the side of the box that shuts a gap"""
+    return width / 2 + 4
+
+
 def snap(net, p, reach=48.0, up=48.0):
     """the place of the net nearest to a point, -1 if there is none"""
     g, r = net.g, int(math.ceil(reach / net.g.cell))
@@ -835,7 +1008,7 @@ def clearance(net, clip, cell=2.0, side=176.0, far=40.0):
         with np.errstate(invalid="ignore"):
             return (q[:, 0] < b[0]) & (q[:, 3] > a[0]) & (q[:, 1] < b[1]) & (q[:, 4] > a[1]) & (q[:, 5] > lo[2] - 128) & (q[:, 2] < hi[2] + 128)
     g, h = Grid(a, b, cell), np.flatnonzero(touch(net.hb))
-    c, f, t, ok = merge(columns(net.boxes[touch(net.boxes)], [net.hulls[i] for i in h], net.hb[h], g, net.agent["slope"]))
+    c, f, t, ok = merge(columns(net.boxes[touch(net.boxes)], net.hulls[h] if isinstance(net.hulls, np.ndarray) else [net.hulls[i] for i in h], net.hb[h], g, net.agent["slope"]))
     ok = kerbs(c, f, t, ok, g, net.agent["climb"], net.agent["height"])
     p = np.stack(g.xy(c), 1)
     k = np.flatnonzero(ok & (t - f >= net.agent["height"]) & (p > a[:2]).all(1) & (p < b[:2]).all(1) & (f > lo[2] - 128) & (f < hi[2]))
@@ -1126,14 +1299,58 @@ WORD = {True: "PASS", False: "FAIL", None: "note"}
 HEAD = "\n## Walkable net (navmesh)\n"
 
 
-def into(home, agent=None, cell=None, dry=False, log=print):
+def spare(net, nav, ents, rep, keep, log=print):
+    """a few spawners on a roof or a ledge no zombie gets off: they are taken out when every zone keeps enough others. More than one in ten is
+    no slip, then the finding stays -> (report, ids that went)"""
+    rows = [r for r in rep["spawners"]["rows"] if r["kind"] == "zombie"]
+    left = {}
+    for e in ents:
+        if e.get("role") == "zombie_spawn":
+            z = (e.get("gameplay") or {}).get("zone")
+            left[z] = left.get(z, 0) + (e["id"] not in {r["id"] for r in rows})
+    if not rows or not left or len(rows) > .1 * rep["spawners"]["zombies"] or min(left.values()) < keep:
+        return rep, set()
+    gone = {r["id"] for r in rows}
+    rep = report(net, nav, [e for e in ents if e["id"] not in gone], log)
+    for q in rep["rows"]:
+        if q["check"] == "navmesh spawners":
+            q["found"] += "; %d more stood where no zombie gets away and were taken out: %s" % (len(rows), ", ".join("%d %d %d" % tuple(r["at"]) for r in rows[:6]))
+    return rep, gone
+
+
+def take_out(home, ents, gone):
+    """these entities leave entities.json and every .map_ents of the folder"""
+    import import_sources as IS
+    from map_port import mp_source as SRC
+    d = S.read(os.path.join(home, "entities.json"))
+    at = {(e.get("targetname"), *(round(float(x)) for x in e["origin"])) for e in ents if e["id"] in gone}
+    d["entities"] = [e for e in d["entities"] if e["id"] not in gone]
+    S.write(os.path.join(home, "entities.json"), d)
+    for top, _dirs, files in os.walk(home):
+        for f in files:
+            if f.endswith(".map_ents"):
+                f = os.path.join(top, f)
+                with open(f, encoding="utf-8", errors="replace") as h:
+                    q = IS.parse_entities(h.read())
+                SRC.write_ents(f, [e for e in q if not e.get("origin") or (e.get("targetname"), *(round(float(x)) for x in e["origin"].split())) not in at])
+
+
+def into(home, agent=None, cell=None, dry=False, log=print, keep=0):
     """a finished map folder (collision.json, entities.json, nav.json) -> navmesh.obj / .bin / .json beside them and the answers in its tour report.
-    dry = only the answers. -> (report, the row for the map's manifest)"""
+    dry = only the answers. keep = take single dead spawners out, but leave this many in every zone (0 = change nothing).
+    -> (report, the row for the map's manifest)"""
     rd = lambda f: S.read(os.path.join(home, f))
     has = lambda f: os.path.isfile(os.path.join(home, f))
     name, nav = os.path.basename(os.path.abspath(home)), rd("nav.json") if has("nav.json") else None
     try:
         net, rep = make(rd("collision.json"), nav, rd("entities.json")["entities"], None if dry else home, name, agent, cell, log)
+        if keep and not dry:
+            ents = rd("entities.json")["entities"]
+            rep, rep_gone = spare(net, nav, ents, rep, keep, log)
+            if rep_gone:
+                take_out(home, ents, rep_gone)
+                rep["taken_out"] = sorted(rep_gone)
+                S.write(os.path.join(home, "navmesh.json"), data(net, rep, name))
     except PortError as e:                                       # a map without a floor is a finding, no reason to throw the map away
         rep = {"result": "NOT RUN", "rows": [{"check": "navmesh is closed", "ok": False, "found": str(e)}]}
         net = None

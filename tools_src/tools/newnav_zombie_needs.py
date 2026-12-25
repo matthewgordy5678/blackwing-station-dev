@@ -31,6 +31,9 @@ def _dedupe(items, fields):
         seen.add(key)
         result.append(item)
     return result
+
+
+def load_entities(json_path):
     """Load entities from JSON file."""
     with open(json_path, 'r') as fh:
         return json.load(fh)

@@ -11,7 +11,7 @@ import bw_operator_rig as RIG
 import custom_ff_core as C
 
 from . import PortError, VERSION
-from . import adapters, assets as A, bones as B, check, model as M, rigged, schema as S
+from . import adapters, assets as A, bones as B, check, melee, model as M, rigged, schema as S
 
 EMPTY = {"present": False, "source": None, "cast": None, "gltf": None, "sha256": None, "bones": 0, "meshes": 0, "vertices": 0, "triangles": 0, "materials": [], "bounds": {"mins": [0, 0, 0], "maxs": [0, 0, 0]}}
 
@@ -123,7 +123,7 @@ def weapon(path, out, colour=None, **k):
     table, sockets, models, pics = [], [], {}, rigged.pictures(rows, home)
     for which in ("viewmodel", "worldmodel"):
         p = parts[which]
-        t, s = B.weapon(p, which, flags, raw["clips"] if which == "viewmodel" else (), raw["known"])
+        t, s = B.weapon(p, which, flags, raw["clips"] if which == "viewmodel" else (), raw["known"], (raw["preset"].get("sockets") or {}).get(which))
         table, sockets = table + t, sockets + s
         skel = [dict(name=b[0], parent=b[1], wp=b[2].tolist(), lp=b[3].tolist(), lr=np.asarray(b[4]).tolist()) for b in p["bones"]]
         S.write(os.path.join(home, which + "_skeleton.json"), skel)
@@ -133,6 +133,8 @@ def weapon(path, out, colour=None, **k):
     man = dict(_head(raw, turned, scale), archetype=kind, models=models, bone_map=table, sockets=sockets,
                animations={s: A.clip_row("weapon", s, clips.get(s), kind, os.path.join(home, "anims"), home, flags, name) for s in S.SLOTS_WEAPON},
                audio=A.audio(raw["sounds"], raw["stats"], kind, flags, name, clips, home), stats=A.numbers(raw["stats"], kind, flags, name), textures=rows, flags=flags)
+    if raw["preset"].get("melee"):
+        melee.add(man, home, raw["preset"])
     return _finish(man, home, log)
 
 

@@ -20,9 +20,11 @@ K, Stop = M.K, M.Stop
 FORMAT, LIST, TABLE = 'blackwing_hero_voices/1', 'voice_store.json', 'voices.json'
 MOD, AUDIO = 'bw_hero_voices', 'Assets/Audio/'
 SCRIPT = 'mods/%s/scripts/zm_bw_hero_voices.gsc' % MOD
-MAY = re.compile(r'(mods/bw_hero_voices/(mod\.json|scripts/zm_bw_hero_voices\.gsc)|Assets/Audio/bw_vo_[a-z0-9_]+/hash_[0-9a-f]{16}\.ogg)\Z')
+MAY = re.compile(r'(mods/bw_hero_voices/(mod\.json|scripts/zm_bw_hero_voices\.gsc)|blackwing_hero_voices/table\.json|Assets/Audio/bw_vo_[a-z0-9_]+/hash_[0-9a-f]{16}\.ogg)\Z')
+LINES = 'blackwing_hero_voices/table.json'                                          # who says what: the script reads it, so it takes no script memory
 SPARE = 1 << 16                                                                    # bytes of script memory that stay free: the other scripts of the same click may grow a little
 MOMENTS = {'hello': 'at the start', 'round': 'when a round begins', 'kill': 'after kills', 'down': 'when down', 'up': 'back on the feet', 'buy': 'at the mystery box', 'power': 'with a power-up'}
+LONGEST = 283200                                                                   # samples at 48,000 a second. 5.9 s loads; a line of 9.6 s broke the loader's memory at every start (live 2026-12-24, 4 of 4)
 _SUM = {}
 
 
@@ -46,6 +48,18 @@ def _sum(p):
         return '?'
 
 
+def samples(p):
+    """how long an Opus recording is, in samples at 48,000 a second; 0 = not an Ogg file"""
+    with open(p, 'rb') as f:
+        b = f.read()
+    at, last = 0, 0
+    while b[at:at + 4] == b'OggS' and len(b) >= at + 27:
+        last = max(last, int.from_bytes(b[at + 6:at + 14], 'little', signed=True))
+        n = b[at + 26]
+        at += 27 + n + sum(b[at + 27:at + 27 + n])
+    return last
+
+
 def manifest(folder):
     """the list of the store, None without a store. Stop = it is there and cannot be used"""
     f = os.path.join(folder, LIST)
@@ -63,7 +77,7 @@ def _ours(game):
     out = {}
     for r in reversed(M.receipts(game)):
         if r['state'] == 'in':
-            out.update({n: f['after'] for n, f in r['files'].items() if n.startswith((AUDIO, 'mods/%s/' % MOD))})
+            out.update({n: f['after'] for n, f in r['files'].items() if n == LINES or n.startswith((AUDIO, 'mods/%s/' % MOD))})
     return out
 
 
@@ -133,6 +147,9 @@ def _state(game, folder, out):
                 out['say'] = out['note'] = 'The voices wait: their script in the game cannot be read now. Close the program that uses it, then try again.'
                 return out
             if have and have != ours.get(rel):
+                if rel == LINES:                                                   # the script and its table belong together
+                    out['say'] = out['note'] = 'The voices stay out: %s in the game was changed by something else.' % LINES
+                    return out
                 if rel == SCRIPT or rel.startswith('mods/') and not out['in']:
                     out['say'] = 'There is a mod %s in the game that this tool did not put in. It stays as it is, and nothing is added to it.' % MOD
                     return out
@@ -144,6 +161,10 @@ def _state(game, folder, out):
         bad = next((rel for rel, src, want in todo if _sum(src) != want), None)
         if bad:
             out['say'] = out['note'] = 'The voices stay out: %s is damaged or missing in %s.' % (os.path.basename(bad), folder)
+            return out
+        long = next((rel for rel, src, _w in todo if rel.startswith(AUDIO) and samples(src) > LONGEST), None)
+        if long:
+            out['say'] = out['note'] = 'The voices stay out: %s is longer than 5.9 seconds, and BO7 crashes at the start with a line that long.' % long
             return out
         if any(rel == SCRIPT for rel, _s, _h in todo) and (out['on'] or not there):                # one that is switched off takes no room
             size = m.get('script_bytes')

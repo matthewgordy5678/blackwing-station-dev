@@ -142,11 +142,24 @@ def try_acquire(task, path=LOCK, pid=None):
 
 
 def release(path=LOCK, pid=None):
+    """12-24 (claude_2): another program that reads the file at this moment makes Windows refuse (WinError 32) and a whole
+    build died at its end. Up to 10 s of tries; still refused = a warning, never an error: a dead holder's lock is taken over after 60 s."""
     pid = os.getpid() if pid is None else pid
-    info = read_lock(path)
-    if info and info.get("pid") == pid:
-        os.remove(path)
-        return True
+    for n in range(50):
+        try:
+            with open(path, encoding="utf-8") as f:
+                info = json.load(f)
+            if not isinstance(info, dict) or info.get("pid") != pid:
+                return False
+            os.remove(path)
+            return True
+        except FileNotFoundError:
+            return False
+        except ValueError:
+            return False
+        except OSError:
+            time.sleep(0.2)
+    print("[acts lock] %s could not be removed, somebody keeps it open" % path, file=sys.stderr)
     return False
 
 

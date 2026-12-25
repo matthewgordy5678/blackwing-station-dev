@@ -10,7 +10,7 @@ any game's file -> adapter (cod | generic) -> one raw shape in memory -> bones, 
 |---|---|---|
 | Gun | `py -3.12 -m bw_port weapon <file or folder> --out <folder>` | `bw_universal_port.pyw` |
 | Character | `py -3.12 -m bw_port operator <file or folder> --out <folder>` | the same |
-| Map | `py -3.12 -m bw_port map <file or folder> --out <folder> [--extinction preserve\|zombies] [--entities places.json] [--units m\|cm\|mm\|in]` | the same |
+| Map | `py -3.12 -m bw_port map <file or folder> --out <folder> [--extinction preserve\|zombies] [--entities places.json] [--units m\|cm\|mm\|in\|ft\|wu\|jms]` | the same |
 | Same schema? | `py -3.12 -m bw_port compare a_manifest.json b_manifest.json` | |
 | JSON Schema files | `py -3.12 -m bw_port schema --out <folder>` | |
 
@@ -22,6 +22,34 @@ any game's file -> adapter (cod | generic) -> one raw shape in memory -> bones, 
 |---|---|---|
 | `cod` | `.cast`, `.semodel`, `.seanim` of Greyhound, GrayWolf, acts; `.xmodel_export` (text) of the Mod Tools; the folder of one model | GrayWolf `.glb` (+ `.map_ents`, `.materials.json`, `_collision.json`), Husky `.obj` (+ `.mtl`, `.map`, entity list), BO3 `.map` |
 | `generic` | `.glb`, `.gltf`, `.fbx` (through Blender), `.obj` | the same four, with an optional list of places |
+
+## Maps of two more games: Toontown: Corporate Clash and Halo
+
+Both have an adapter of their own that only makes or finds a model file with a list of places. After that they are maps like any other.
+
+| Game | Command | Unit |
+|---|---|---|
+| Corporate Clash | `py -3.12 -m bw_port map <unpacked files or the game's folder> --adapter ttcc --areas ttc` | 1 unit = 1 foot |
+| Halo (MCC) | `py -3.12 -m bw_port map halo_exports/lockout --adapter halo` | 1 world unit = 10 feet; `--units jms` for a file of the editing kits |
+
+**Corporate Clash.** Panda3D reads the files in a Python of its own: `py -3.12 -m venv panda_venv`, `panda_venv/Scripts/python -m pip install panda3d numpy pillow`, then `BW_PANDA_PYTHON=<its python.exe>` and `BW_TTCC_EXPORTS=<empty folder, 3 GB>`.
+The installed game is only read; an archive with a password stops everything. `--areas`: `ttc dd ot dg mm br oz dl gz gs` are the playgrounds, `ttc+streets` one with its streets, `ttc+tt_2200` one street, `town` the biggest piece where every area is joined (17 of 40: Central, Docks, Melodyland, The Brrrgh and the streets between them), `world` everything that finds room.
+
+- The game's own unseen walls come along as `bw_clip_player` (solid, never drawn), so a map ends at its fence and not in the scenery behind it. Long low walls (hedges) get 8 feet more: nobody hops past a closed door.
+- Water is a floor. The game's people swim, zombies do not. Unseen shapes under it keep everyone away from the bottom.
+- People, robots, fishing, mini games and triggers stay behind. Of their places only the points are used, as proof where a floor is.
+- **Putting areas together.** The game loads one area at a time, and laid out flat its streets run through each other. So two areas stand mouth to mouth at the tunnels that name each other, the way between them is made as long as needed (60 to 900 feet), and the scenery of one area goes where another one stands. Every such tunnel is cut free and gets one straight way through. The town has loops that do not close on a flat floor: those tunnels stay shut and are listed as `shut_tunnels`, an area without room as `no_room` in `<map>.report.json`.
+- In December the game's own files hold snow where grass is: every grass picture is the same white one, and the big grounds are grey. The tool puts grass back (the game's one green grass picture, and a green of ours on the grounds) and counts it in the report. The Brrrgh keeps its snow.
+
+**Doors and scenery, for every map that is no Zombies map yet.**
+
+- A door is asked on the real shapes: when a lamp, a railing or a barricade beside it leaves a zombie less than 38 units, the parts are built again with the door in another place, up to eight times. Doors that stay too tight are a FAIL in the tour report.
+- Land one can only climb to, without a place where the old mode put people, is scenery and is closed off.
+- Where only the converter's walker sees a way past a closed door, a box closes it.
+- One or two spawners on a roof no zombie gets off are taken out (named in the report); more than one in ten stays a FAIL.
+- A map longer than 9000 units from its start says so in its own list (`bw_reach`). No map of that size was ever loaded in BO7.
+
+**Halo.** It reads `.gltf`, `.glb`, `.fbx`, `.obj` that you exported yourself; it does not open `.map` files. Kill zones, spawn boxes, sky and other helpers go by name. Glass, grates and railings are checked: a name that says see-through with a solid picture is flagged. Tried on made-up samples only, never on a real Lockout.
 
 ## What comes out
 

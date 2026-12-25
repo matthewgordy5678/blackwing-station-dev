@@ -154,7 +154,7 @@ class T(unittest.TestCase):
         self.a.refresh()
         p = self.a.plan('bb')
         self.assertEqual(p['steps'][0][2], A.GUN_MAPS[1:])
-        self.assertIn('No room on Ashes', p['say'][-1])
+        self.assertTrue(any('No room on Ashes' in x for x in p['say']), p['say'])
         self.do('install', 'cc')
         self.assertEqual(json.loads(K.read_bytes(self.mods + '/bw_own_theater_guns2/mod.json'))['zone_maps'], A.GUN_MAPS)
         self.do('undo')
@@ -314,14 +314,14 @@ class T(unittest.TestCase):
         self.assertEqual(p['steps'], [('add', 'bw_own_theater_guns3', ['zm_sat_firefly'])], 'has light, holds nothing twice, and keeps the map it was made for')
         self.assertIn('Works on Ashes of the Damned only', ' '.join(p['say']))
         self.do('install', 'bb')
-        self.assertEqual((self.a.where('bb'), self.a.notes('bb')), (['zm_sat_firefly'], ['only on Ashes']))
-        self.assertEqual(self.a.notes('aa'), ['4 of 6 maps'])
+        self.assertEqual((self.a.where('bb'), self.a.notes('bb')), (['zm_sat_firefly'], ['only on Ashes', 'hands OK', 'no sound yet', 'fx OK']))
+        self.assertEqual(self.a.notes('aa'), ['4 of 6 maps', 'hands OK', 'no sound yet', 'fx OK'])
         self.assertIn('already', self.a.plan('bb')['no'], 'a pack made for one map is not put on more by itself')
         self.do('undo')
         self.assertEqual(self.tree(), self.before)
         put(self.mods, pack('bw_own_theater_guns4', {'dd': 900}, ['zm_sat_firefly']))      # or it is in the game already
         self.a.refresh()
-        self.assertEqual((self.states()['dd'], self.a.notes('dd')), ('in', ['only on Ashes']))
+        self.assertEqual((self.states()['dd'], self.a.notes('dd')), ('in', ['only on Ashes', 'hands OK', 'no sound yet', 'fx OK']))
 
     def test_dark_packs_are_named(self):
         self.assertIn('darker', ' '.join(self.a.plan('bb')['say']))
@@ -347,7 +347,7 @@ class T(unittest.TestCase):
         put(self.mods, pack('heavy', {'zz': 8_099_000}, [A.GUN_MAPS[0]]))
         self.a.refresh()
         self.do('install', 'bb')
-        self.assertEqual(self.a.notes('bb'), ['not on Ashes'])
+        self.assertEqual(self.a.notes('bb'), ['not on Ashes', 'hands OK', 'no sound yet', 'fx OK'])
         self.assertIn('No room on Ashes', self.a.plan('bb')['no'])
         self.a.game.switch({'heavy': False})
         self.a.refresh()
@@ -367,6 +367,53 @@ class T(unittest.TestCase):
         put(self.mods, {'bw_guns_rifles/mod.json': json.dumps(dict(j, zone_maps=['zm_sat_ruby']))})
         self.a.refresh()
         self.assertIn('already', self.a.plan('bb')['no'], 'a list that somebody else chose stays')
+    def test_a_lightsaber_says_what_it_really_has(self):
+        """its own mod (script, recordings, effects, crystal) counts, not the gun script; without that mod the words are the old ones"""
+        import bw_sabers as SB
+        k, e = SB.PREFIX + 'frost', SB.data('elements')
+        p = self.mods + '/blackwing_bo3guns/scripts/zm_blackwing_bo3guns.gsc'
+        s = open(p, encoding='utf-8').read().replace('    bw_rg_names();', '    bw_rg_names();\n    bw_rg_add("%s", "Lightsaber", "m", "100 1 1 1 1 1 1 1 1 1 1", "f", "p");' % k)
+        put(self.mods, {'blackwing_bo3guns/scripts/zm_blackwing_bo3guns.gsc': s, **pack('bw_lightsabers', {k: 10, k + '_t': 10}, ['zm_sat_firefly'])})
+        j = json.load(open(self.root + '/cod25/kronos/mods.json', encoding='utf-8'))
+        j['enabled'].update({'bw_lightsabers': True, SB.MOD: True})
+        put(self.root + '/cod25/kronos', {'mods.json': json.dumps(j)})
+        r = self.a
+        r.refresh()
+        self.assertNotIn('crystal: Cryo', r.has(k))
+        put(self.mods, {SB.MOD + '/' + SB.SCRIPT: 'bwl_add(1, "frost", "x");\nbwl_path(1, "1");\nlevel.bwl_sn["a"] = "one";\n' + ''.join('bwl_load("x", "%s");\n' % n for n in [*e['light_fx'].values(), *e['base'].values()])})
+        put(self.root + '/cod25/kronos/Assets/Audio/bw_saber', {'one.ogg': 'x'})
+        r.refresh()
+        self.assertEqual(r.has(k), ['hands OK', 'sound OK', 'fx OK', 'moves OK', 'crystal: Cryo'])
+
+    def test_silent_guns_get_a_sound(self):
+        p = self.a.path(A.SCRIPT)
+        t = K.read_bytes(p).decode()
+        t = t.replace('bw_rg_names();\n', 'bw_rg_names();\n    level.bw_rg_aka["kn44_f"] = #"one";\n    level.bw_rg_aka["kn44_r"] = #"hash_1";\n    level.bw_rg_aka["icr1_r"] = #"two";\n    level.bw_rg_aka["bb_f"] = #"mine";\n', 1)
+        for k in ('aa', 'bb', 'dd'):
+            t = t.replace('bw_rg_add("%s", "Gun %s", "k", "600 30 240 25 1 3 70 12 60 4 20", "f"' % (k, k), 'bw_rg_add("%s", "Gun %s", "k", "600 30 240 25 1 3 70 12 60 4 20", "-"' % (k, k))
+        put(self.mods, {'blackwing_bo3guns/scripts/zm_blackwing_bo3guns.gsc': t})
+        self.a.refresh()
+        was = self.tree()
+        self.assertEqual(sorted(self.a.silent()), ['bb', 'dd'], 'aa is an smg and no smg has a sound here')
+        self.do('give_sounds')
+        n = self.a.text(A.SCRIPT)
+        s = A.script_rows(n)
+        self.assertEqual((s['aa']['snd'], s['bb']['snd'], s['dd']['snd']), ('-', 'f', 'fr'))
+        self.assertIn('bw_rg_upg("dd", "Up", "1 2 3 p");\n    level.bw_rg_aka["dd_f"] = level.bw_rg_aka["kn44_f"];\n    level.bw_rg_aka["dd_r"] = level.bw_rg_aka["icr1_r"];\n', n)
+        self.assertNotIn('"bb_f"] = level', n, 'its own recording stays')
+        self.assertTrue(self.a.guns['dd']['sound'])
+        self.assertEqual(self.a.silent(), {})
+        with self.assertRaises(A.Stop):
+            self.do('give_sounds')
+        self.do('install', 'my_gun')                                        # a new gun of your own brings its sound with it, behind the last lines
+        n = self.a.text(A.SCRIPT)
+        self.assertEqual(A.script_rows(n)['my_gun']['snd'], 'fr')
+        self.assertLess(n.index('"dd_r"] ='), n.index('bw_rg_add("my_gun"'))
+        b = A.row_block(n, 'my_gun')
+        self.assertIn('level.bw_rg_aka["my_gun_r"] = level.bw_rg_aka["icr1_r"];', n[b[0]:b[1]])
+        self.do('undo')
+        self.do('undo')
+        self.assertEqual(self.tree(), was)
 
     def test_tidy_the_class_page(self):
         self.assertEqual(self.a.untidy(), {'bb': False, 'cc': False, 'dd': False})
@@ -840,6 +887,40 @@ class Converter(unittest.TestCase):
             self.assertEqual(A._popen([sys.executable, '-c', 'pass']).wait(30), 0)
         finally:
             subprocess.Popen = base
+
+
+class Real(unittest.TestCase):
+    """12-24: the card says what is there, not what the tool once thought"""
+    def test_script_has(self):
+        t = '\n'.join(('    level.bw_rg_aka["aa_f"] = #"x";', '    level.bw_rg_aka["bb_r"] = #"y";', 'bw_mv_gun(key)', '{', '    if (key == "aa" || key == "cc")', '    {', '        return;', '    }', '}',
+                       'other(key)', '{', '    if (key == "dd")', '    {', '    }', '}', ''))
+        self.assertEqual(A.script_has(t), ({'aa'}, {'aa', 'cc'}))
+        self.assertEqual(A.script_has(t.replace('\n', '\r\n')), ({'aa'}, {'aa', 'cc'}))
+        self.assertEqual(A.script_has('nothing'), (set(), set()))
+
+    def test_moves_file(self):
+        """12-24: the moves went from the script into kronos/blackwing_gun_moves/moves.json"""
+        import tempfile
+        d = tempfile.mkdtemp(dir=os.environ.get('BW_TEST_TMP') or None); p = os.path.join(d, 'moves.json')
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump({'dvars': {}, 'values': {'g_aa': 'r 0 1 f 0 1', 'g_bb': '', 'g_cc': 'r 0', 'r_0_0': '0 0', 'g_dd': 7}}, f)
+        self.assertEqual(A.moves_file_has('x = bw_mv_get("g_" + key);', p), {'aa'})
+        self.assertEqual(A.moves_file_has('a script that does not read the file', p), set())
+        self.assertEqual(A.moves_file_has('bw_mv_get(', os.path.join(d, 'none.json')), set())
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write('{broken')
+        self.assertEqual(A.moves_file_has('bw_mv_get(', p), set())
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write('[1]')
+        self.assertEqual(A.moves_file_has('bw_mv_get(', p), set())
+
+    def test_has(self):
+        a = A.Armory.__new__(A.Armory)
+        g = {'state': 'in', 'on': [1], 'kind': 'a', 'hands': True, 'sound': True, 'fx': True, 'moves': True}
+        for change, want in (({}, ['hands OK', 'sound OK', 'fx OK', 'moves OK']), ({'hands': False, 'sound': False, 'fx': False, 'moves': False}, ['no hands yet', 'no sound yet', 'no fx yet']),
+                             ({'kind': 'm', 'moves': False}, ['hands OK', 'sound OK']), ({'state': 'none'}, []), ({'state': 'ready', 'on': [], 'sound': False, 'moves': False}, ['hands OK', 'no sound yet'])):
+            a.guns = {'x': {**g, **change}}
+            self.assertEqual(a.has('x'), want)
 
 
 if __name__ == '__main__':

@@ -77,6 +77,15 @@ def place_weapon(part, clips, flags, name, known, forward=None):
     return "turned %.0f degrees about Z (%s)" % (turn, how), s
 
 
+def _spot(p):
+    """a place of the preset (inches) as the matrix of a bone, not turned"""
+    M = np.eye(4)
+    M[:3, 3] = np.array(p, float) * CM
+    if M.shape != (4, 4) or not np.isfinite(M).all():
+        raise PortError("a socket of the preset is no place: %r" % (p,))
+    return M
+
+
 LOOSE = re.compile(r"(^|_)(mag|clip|magazine|bullet|shell|round|ammo|cartridge)\d*(_|$)")     # these move away in a reload, or wait as a spare beside the gun
 
 
@@ -146,10 +155,11 @@ def _measured(v, W, socket):
     return W @ M
 
 
-def weapon(part, which, flags, clips=(), known=True):
+def weapon(part, which, flags, clips=(), known=True, given=None):
     """lookup table + fallbacks + sockets that are missing. Bones and weights of the source stay, new sockets carry no weight.
-    known = the clips count the gun from the hand, as Call of Duty does. -> (rows for bone_map, rows for sockets)"""
-    bones = part["bones"]
+    known = the clips count the gun from the hand, as Call of Duty does. given = {socket: [x, y, z] in inches} of the preset; names of its own are
+    made too (tag_blade_tip). -> (rows for bone_map, rows for sockets)"""
+    bones, given = part["bones"], given or {}
     old, taken, table = [b[0] for b in bones], {b[0] for b in bones}, []
     for b in bones:                                              # names first
         n = b[0]
@@ -173,8 +183,9 @@ def weapon(part, which, flags, clips=(), known=True):
     if root is None or bones[root][0] != "tag_weapon":
         made = root is None
         if made:                                                 # where the right hand holds it
-            W, how = _measured(v, np.eye(4), "tag_ik_loc_ri"), "measured on the shape"
-            flags.append(flag("socket_made", which + "/tag_weapon", "the source has no weapon bone: put at the grip", "review"))
+            W, how = _spot(given["tag_weapon"]) if "tag_weapon" in given else _measured(v, np.eye(4), "tag_ik_loc_ri"), "preset" if "tag_weapon" in given else "measured on the shape"
+            if how != "preset":
+                flags.append(flag("socket_made", which + "/tag_weapon", "the source has no weapon bone: put at the grip", "review"))
         else:
             W = bones[root][5].copy()
         b = bone("tag_weapon", -1, W, [])                        # the attachment goes on top, everything hangs on it
@@ -194,17 +205,19 @@ def weapon(part, which, flags, clips=(), known=True):
             else:
                 m.update(wb=np.ones(len(m["vp"]), int), wv=np.ones(len(m["vp"])), mi=np.array([1]))
         found = {s: (i + 1 if i is not None else None, h) for s, (i, h) in found.items()}
-        rows.append(["tag_weapon", b, how, made])
+        rows.append(["tag_weapon", b, how, made and how != "preset"])
         root = 0
     else:
         rows.append(["tag_weapon", bones[root], how, False])
     W = bones[root][5]
-    for s in SOCKETS[1:]:
-        i, how = found[s]
+    for s in [*SOCKETS[1:], *(k for k in given if k not in SOCKETS)]:
+        i, how = found.get(s, (None, None))
         if i is not None and bones[i][0] == s:
             rows.append([s, bones[i], how, False])
             continue
-        if i is None:
+        if s in given:
+            i, M, how = None, _spot(given[s]), "preset"
+        elif i is None:
             M, how = _measured(v, W, s), "measured on the shape"
             flags.append(flag("socket_made", "%s/%s" % (which, s), "not in the source: placed on the shape", "review"))
         else:

@@ -83,6 +83,19 @@ def _mod_on(game: Path, name: str) -> bool:
     return (game / "cod25" / "kronos" / "mods" / name).is_dir() and _enabled_map(game).get(name, True) is not False
 
 
+def _loader_packs(game: Path) -> list:
+    """Zone packs that are switched on. Only Stock Mod Zones loads them: without it, and without its DLL, every own map is empty."""
+    mods = game / "cod25" / "kronos" / "mods"
+    try:
+        return sorted(p.parent.name for p in mods.glob("*/mod.ff") if _mod_on(game, p.parent.name))
+    except OSError:
+        return []
+
+
+def _needed(packs) -> str:
+    return " NEEDED NOW by %d map packs that are switched on (%s ...): without it these maps do not load, so there is no automatic repair." % (len(packs), packs[0])
+
+
 def default_package_dir(roots=None) -> Path:
     """Folder the Runtime Loader should open with: the legacy default if it exists, else the newest compiled
     package (a folder holding asset-package.json) under the known staging roots, else the legacy default."""
@@ -172,7 +185,7 @@ def check_unsigned_loader(game: Path) -> list:
     out = []
     if _enabled_map(game).get("stock_mod_zones") is True or (
             (game / "cod25/kronos/mods/stock_mod_zones").is_dir() and "stock_mod_zones" not in _enabled_map(game)):
-        win = _owner_window()
+        win, packs = _owner_window(), _loader_packs(game)
         if win["active"] and win["smz"]:
             out.append(Finding("cfg.smz", "Unsigned zone loader (Stock Mod Zones) is OFF", "INTERNAL", "YELLOW",
                                "stock_mod_zones is ON under the OWNER-APPROVED unsigned SMZ window until %s "
@@ -180,8 +193,9 @@ def check_unsigned_loader(game: Path) -> list:
                                "Turn it off when the window closes. Auto-repair withheld while approved."))
         else:
             out.append(Finding("cfg.smz", "Unsigned zone loader (Stock Mod Zones) is OFF", "INTERNAL", "RED",
-                               "stock_mod_zones is enabled in mods.json (accepts zones without a publisher signature)",
-                               "Turn it off. Supported launches must not load unsigned zones.", repair="smz_off"))
+                               "stock_mod_zones is enabled in mods.json (accepts zones without a publisher signature)" + (_needed(packs) if packs else ""),
+                               "Switch the map packs off first." if packs else "Turn it off. Supported launches must not load unsigned zones.",
+                               repair=None if packs else "smz_off"))
     else:
         out.append(Finding("cfg.smz", "Unsigned zone loader (Stock Mod Zones) is OFF", "OK", "GREEN"))
     dlls = [str(p) for d in (game, game / "cod25") for n in LOADER_DLLS for p in [d / n] if p.is_file()]
@@ -190,7 +204,7 @@ def check_unsigned_loader(game: Path) -> list:
         facts = "; ".join("%s sha256=%s.. size=%d cert_table=%s backup_match=%s" % (
             Path(q["path"]).name, q["sha256"][:12], q["size"], q["certificate_table_bytes"],
             bool(q["backup_matches"])) for q in prov)
-        win = _owner_window()
+        win, packs = _owner_window(), _loader_packs(game)
         if win["active"] and win["smz"] and all(q["backup_matches"] and q["smz_loader_strings"] for q in prov):
             out.append(Finding("cfg.proxy", "No proxy loader DLL beside the game", "INTERNAL", "YELLOW",
                                "OWNER-APPROVED Stock Mod Zones loader (byte-identical to the owner-approved backup) "
@@ -199,8 +213,9 @@ def check_unsigned_loader(game: Path) -> list:
                                evidence=prov))
         else:
             out.append(Finding("cfg.proxy", "No proxy loader DLL beside the game", "INTERNAL", "RED",
-                               "proxy DLL present: " + ", ".join(dlls) + " | " + facts,
-                               "Quarantine it (moved to backups, never deleted).", repair="proxy_quarantine",
+                               "proxy DLL present: " + ", ".join(dlls) + " | " + facts + (_needed(packs) if packs else ""),
+                               "Switch the map packs off first." if packs else "Quarantine it (moved to backups, never deleted).",
+                               repair=None if packs else "proxy_quarantine",
                                evidence=dlls))
     else:
         out.append(Finding("cfg.proxy", "No proxy loader DLL beside the game", "OK", "GREEN"))
@@ -736,6 +751,8 @@ def repair(game: Path, f: Finding, running=bo7_running) -> dict:
         return {"ok": False, "why": "external restrictions are never auto-repaired"}
     if running():
         return {"ok": False, "why": "BO7 is running; config repairs wait until it is closed"}
+    if f.repair in ("smz_off", "proxy_quarantine") and _loader_packs(game):          # a finding from before the packs were switched on
+        return {"ok": False, "why": "map packs that are switched on need the loader; nothing was changed"}
     if f.repair == "smz_off":
         bk = _backup([_mods_json(game)], "smz_off")
         _set_enabled(game, "stock_mod_zones", False)

@@ -5,5 +5,6 @@
   "pistol":  {"donor": "sat_pi_orion", "clips": {"reload": "xanim_ea327bacb5bc56e", "reload_empty": "xanim_23bf232176f5d9d0"}, "bank": "sat_pi_alcor", "stats": {"clip": 15, "reserve": 90, "rpm": 909.09, "reload_s": 2.267, "damage": 33, "pellets": 1}},
   "shotgun": {"donor": "sat_sh_husky", "clips": {"reload": "xanim_367071c2f67ed97d", "reload_empty": "xanim_2c352f0695afea0b"}, "bank": "sat_sh_husky", "stats": {"clip": 12, "reserve": 72, "rpm": 250, "reload_s": 3.567, "damage": 11, "pellets": 8}},
   "sniper":  {"donor": "sat_sn_aden", "clips": {"reload": "xanim_48407cd07859ea7f", "reload_empty": "xanim_5ad10d7fa71ee7d1"}, "bank": "sat_sn_aden", "stats": {"clip": 7, "reserve": 42, "rpm": 200, "reload_s": 3.6, "damage": 98, "pellets": 1}},
-  "lmg":     {"donor": "sat_lm_zeus", "clips": {"reload": "xanim_62dde30e247f0710", "reload_empty": "xanim_f8d90ac768ee216"}, "bank": "sat_lm_zeus", "stats": {"clip": 60, "reserve": 240, "rpm": 1000, "reload_s": 5.733, "damage": 23, "pellets": 1}}},
+  "lmg":     {"donor": "sat_lm_zeus", "clips": {"reload": "xanim_62dde30e247f0710", "reload_empty": "xanim_f8d90ac768ee216"}, "bank": "sat_lm_zeus", "stats": {"clip": 60, "reserve": 240, "rpm": 1000, "reload_s": 5.733, "damage": 23, "pellets": 1}},
+  "melee":   {"donor": "sat_me_knife", "clips": {}, "bank": "sat_me_knife", "stats": {"clip": 1, "reserve": 1, "rpm": 100, "reload_s": 1, "damage": 100, "pellets": 1}}},
  "operator": {"donor": "BO7 player", "clips": {"idle": "sdr_mp_stand_idle01", "walk": "sdr_cp_hostage_walk_hostage", "crouch": "sdr_mp_crouch_idle"}}}

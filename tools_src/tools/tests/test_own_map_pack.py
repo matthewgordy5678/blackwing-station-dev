@@ -64,7 +64,7 @@ class Install(unittest.TestCase):
 
     def test_refuses(self):
         smz = self.k / 'mods' / 'stock_mod_zones'; smz.rename(self.d / 'away')
-        r = self.run_(); self.assertEqual(r.returncode, 1); self.assertIn('Stock Mod Zones', r.stdout)
+        r = self.run_(); self.assertEqual(r.returncode, 1); self.assertIn('stock mod zones', r.stdout.lower())
         (self.d / 'away').rename(smz)
         (self.f / 'mods' / 'bw_own_t_00' / 'mod.ff').write_text('broken')
         r = self.run_(); self.assertEqual(r.returncode, 1); self.assertIn('damaged', r.stdout)

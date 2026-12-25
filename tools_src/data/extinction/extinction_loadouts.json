@@ -1,0 +1,355 @@
+{
+  "schema_version": "1.0",
+  "pipeline": "blackwing-station-bo7",
+  "mode": "extinction_preservation",
+  "source_game": "iw6",
+  "source_map": "mp_alien_town",
+  "offline_only": true,
+  "live_verified": false,
+  "values": "Blackwing starting values, not taken from Ghosts",
+  "schema": "blackwing_extinction_loadouts",
+  "classes": [
+    {
+      "class_id": "weapon_specialist",
+      "display_name": "Weapon Specialist",
+      "description": "Damage and ammo.",
+      "levels": [
+        {
+          "level": 1,
+          "passive_flags": {
+            "damage_mult": 1.05
+          }
+        },
+        {
+          "level": 2,
+          "passive_flags": {
+            "damage_mult": 1.05,
+            "reload_time_mult": 0.85
+          }
+        },
+        {
+          "level": 3,
+          "passive_flags": {
+            "damage_mult": 1.1,
+            "reload_time_mult": 0.75
+          }
+        },
+        {
+          "level": 4,
+          "passive_flags": {
+            "damage_mult": 1.15,
+            "reload_time_mult": 0.7,
+            "extra_magazine": true
+          }
+        }
+      ]
+    },
+    {
+      "class_id": "tank",
+      "display_name": "Tank",
+      "description": "More health, holds the line.",
+      "levels": [
+        {
+          "level": 1,
+          "passive_flags": {
+            "max_health_add": 25
+          }
+        },
+        {
+          "level": 2,
+          "passive_flags": {
+            "max_health_add": 50
+          }
+        },
+        {
+          "level": 3,
+          "passive_flags": {
+            "max_health_add": 75,
+            "melee_damage_mult": 1.5
+          }
+        },
+        {
+          "level": 4,
+          "passive_flags": {
+            "max_health_add": 100,
+            "melee_damage_mult": 2.0,
+            "explosive_resist": true
+          }
+        }
+      ]
+    },
+    {
+      "class_id": "engineer",
+      "display_name": "Engineer",
+      "description": "Drill, traps and money.",
+      "levels": [
+        {
+          "level": 1,
+          "passive_flags": {
+            "drill_repair_time_mult": 0.8
+          }
+        },
+        {
+          "level": 2,
+          "passive_flags": {
+            "drill_repair_time_mult": 0.7,
+            "trap_duration_mult": 1.25
+          }
+        },
+        {
+          "level": 3,
+          "passive_flags": {
+            "drill_repair_time_mult": 0.6,
+            "trap_duration_mult": 1.5,
+            "wallet_cap_mult": 1.25
+          }
+        },
+        {
+          "level": 4,
+          "passive_flags": {
+            "drill_repair_time_mult": 0.5,
+            "trap_duration_mult": 2.0,
+            "wallet_cap_mult": 1.5,
+            "trap_cost_mult": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "class_id": "medic",
+      "display_name": "Medic",
+      "description": "Quick revives, heals people close by.",
+      "levels": [
+        {
+          "level": 1,
+          "passive_flags": {
+            "revive_time_mult": 0.75
+          }
+        },
+        {
+          "level": 2,
+          "passive_flags": {
+            "revive_time_mult": 0.6,
+            "move_speed_mult": 1.05
+          }
+        },
+        {
+          "level": 3,
+          "passive_flags": {
+            "revive_time_mult": 0.5,
+            "move_speed_mult": 1.05,
+            "team_regen_radius": 200
+          }
+        },
+        {
+          "level": 4,
+          "passive_flags": {
+            "revive_time_mult": 0.4,
+            "move_speed_mult": 1.1,
+            "team_regen_radius": 300,
+            "gas_resist": true
+          }
+        }
+      ]
+    }
+  ],
+  "slots": {
+    "starting_pistol": [
+      {
+        "id": "p226",
+        "display_name": "P226",
+        "weapon_manifest_entry": null,
+        "stub": true,
+        "source_model": "weapon_p226",
+        "source_folder": "F:/Ghosts_IW6_Exports/graywolf/ghosts/models",
+        "status": "model exported, not ported"
+      },
+      {
+        "id": "m9a1",
+        "display_name": "M9A1",
+        "weapon_manifest_entry": null,
+        "stub": true,
+        "source_model": "weapon_m9a1_iw6",
+        "source_folder": "F:/Ghosts_IW6_Exports/graywolf/ghosts/models",
+        "status": "model exported, not ported"
+      },
+      {
+        "id": "mp443",
+        "display_name": "MP-443 Grach",
+        "weapon_manifest_entry": null,
+        "stub": true,
+        "source_model": "weapon_mp443",
+        "source_folder": "F:/Ghosts_IW6_Exports/graywolf/ghosts/models",
+        "status": "model exported, not ported"
+      },
+      {
+        "id": "magnum",
+        "display_name": ".44 Magnum",
+        "weapon_manifest_entry": null,
+        "stub": true,
+        "source_model": "weapon_magnum_iw6",
+        "source_folder": "F:/Ghosts_IW6_Exports/graywolf/ghosts/models",
+        "status": "model exported, not ported"
+      }
+    ],
+    "ammo_type": [
+      {
+        "id": "standard",
+        "display_name": "Standard",
+        "flags": {},
+        "stub": false
+      },
+      {
+        "id": "stun",
+        "display_name": "Stun",
+        "flags": {
+          "slow_seconds": 1.5
+        },
+        "stub": true
+      },
+      {
+        "id": "incendiary",
+        "display_name": "Incendiary",
+        "flags": {
+          "burn_damage_pct": 10,
+          "burn_seconds": 3
+        },
+        "stub": true
+      },
+      {
+        "id": "explosive",
+        "display_name": "Explosive",
+        "flags": {
+          "splash_radius": 60,
+          "splash_damage_pct": 15
+        },
+        "stub": true
+      },
+      {
+        "id": "armor_piercing",
+        "display_name": "Armor Piercing",
+        "flags": {
+          "armor_ignore_pct": 60
+        },
+        "stub": true
+      }
+    ],
+    "team_support": [
+      {
+        "id": "armor",
+        "display_name": "Armor",
+        "flags": {
+          "armor_points": 100
+        },
+        "stub": true
+      },
+      {
+        "id": "boosters",
+        "display_name": "Boosters",
+        "flags": {
+          "booster_seconds": 30
+        },
+        "stub": true
+      },
+      {
+        "id": "feral_instincts",
+        "display_name": "Feral Instincts",
+        "flags": {
+          "melee_damage_mult": 1.5,
+          "move_speed_mult": 1.1,
+          "seconds": 30
+        },
+        "stub": true
+      }
+    ],
+    "strike_package": [
+      {
+        "id": "ims",
+        "display_name": "I.M.S.",
+        "weapon_manifest_entry": null,
+        "stub": true,
+        "source_model": "ims_scorpion_body_iw6",
+        "source_folder": "F:/Ghosts_IW6_Exports/graywolf_common_alien/ghosts/models",
+        "status": "model exported, not ported"
+      },
+      {
+        "id": "sentry_gun",
+        "display_name": "Sentry Gun",
+        "weapon_manifest_entry": null,
+        "stub": true,
+        "source_model": "weapon_sentry_chaingun",
+        "source_folder": "F:/Ghosts_IW6_Exports/graywolf_common_alien/ghosts/models",
+        "status": "model exported, not ported"
+      },
+      {
+        "id": "vulture",
+        "display_name": "Vulture",
+        "weapon_manifest_entry": null,
+        "stub": true,
+        "source_model": null,
+        "source_folder": null,
+        "status": "no source model found",
+        "note": "vehicle_drone_backup_buddy is exported and may be it; not verified"
+      }
+    ],
+    "equalizer": [
+      {
+        "id": "death_machine",
+        "display_name": "Death Machine",
+        "weapon_manifest_entry": null,
+        "stub": true,
+        "source_model": "weapon_minigun_iw6",
+        "source_folder": "F:/Ghosts_IW6_Exports/graywolf_armory/ghosts/models",
+        "status": "model exported, not ported"
+      },
+      {
+        "id": "mk32",
+        "display_name": "MK32",
+        "weapon_manifest_entry": null,
+        "stub": true,
+        "source_model": null,
+        "source_folder": null,
+        "status": "no source model found",
+        "note": "only m320 and turret grenade launchers are exported"
+      }
+    ]
+  },
+  "presets": [
+    {
+      "preset_id": "weapon_specialist_default",
+      "class_id": "weapon_specialist",
+      "starting_pistol": "magnum",
+      "ammo_type": "armor_piercing",
+      "team_support": "feral_instincts",
+      "strike_package": "sentry_gun",
+      "equalizer": "death_machine"
+    },
+    {
+      "preset_id": "tank_default",
+      "class_id": "tank",
+      "starting_pistol": "m9a1",
+      "ammo_type": "incendiary",
+      "team_support": "armor",
+      "strike_package": "sentry_gun",
+      "equalizer": "mk32"
+    },
+    {
+      "preset_id": "engineer_default",
+      "class_id": "engineer",
+      "starting_pistol": "mp443",
+      "ammo_type": "stun",
+      "team_support": "boosters",
+      "strike_package": "ims",
+      "equalizer": "death_machine"
+    },
+    {
+      "preset_id": "medic_default",
+      "class_id": "medic",
+      "starting_pistol": "p226",
+      "ammo_type": "standard",
+      "team_support": "armor",
+      "strike_package": "vulture",
+      "equalizer": "mk32"
+    }
+  ]
+}

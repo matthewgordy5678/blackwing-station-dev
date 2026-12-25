@@ -21,7 +21,7 @@ try:
 except ImportError:
     lua51 = None
 
-SRC = TOOLS.parent / "lua" / "blackwing_native_modes_post.lua"
+SRC = Path(os.environ.get("BW_MENU_LUA") or TOOLS.parent / "lua" / "blackwing_native_modes_post.lua")
 GOLDEN = Path(__file__).parent / "fixtures" / "native_modes_v18_rows.json"  # rows of v1.8 on this same mock
 BASE = "frontEnd.playlists.category"
 CLASSIC = "sat_zm_category_classic"
@@ -310,9 +310,9 @@ class MenuTests(Base):
         for r in m.rows(CLASSIC):
             by.setdefault(r["subCategoryName"], []).append(r["name"])
         self.assertEqual(by["WORLD AT WAR"], ["Nacht der Untoten"] * 2 + ["Verruckt"] * 2)
-        self.assertEqual(by["BLACK OPS"], ["Kino der Toten"] * 2 + ["Moon"] * 2)
+        self.assertEqual(by["BLACK OPS"], ["Moon"] * 2)  # the kino_real row is hidden since 12-06 (owner)
         for ref in m.cats():
-            if ref != CLASSIC and "_maps_" not in ref:
+            if ref not in (CLASSIC, "sat_zm_category_r_mod", "sat_zm_category_r_mod_survival") and "_maps_" not in ref:
                 self.assertFalse(set(self.heads(m, ref)) & set(HEADS), ref)
 
     def test_own_tabs(self):
@@ -338,7 +338,7 @@ class MenuTests(Base):
         m = self.menu(*self.MAPS)
         got = {ref: [r["name"] for r in m.rows(ref)][::2] for ref in m.cats() if "_maps_" in ref}
         self.assertEqual(got, {"bw_zm_category_maps_waw": ["Nacht der Untoten", "Verruckt"],
-                               "bw_zm_category_maps_bo1": ["Kino der Toten", "Moon"],
+                               "bw_zm_category_maps_bo1": ["Moon"],
                                "bw_zm_category_maps_bo2": ["Origins"], "bw_zm_category_maps_bo6": ["Liberty Falls"],
                                **{"bw_zm_category_maps_" + x: ["Coming Soon"] for x in ("bo3", "bo4", "cw")}})
         c = m.cats()["bw_zm_category_maps_bo1"]
@@ -361,7 +361,7 @@ class MenuTests(Base):
         every = ["bw_zm_category_maps_" + x for x in ("waw", "bo1", "bo2", "bo3", "bo4", "cw", "bo6")]
         self.assertEqual([r for r in m.cats() if "_maps_" in r], every)
         self.assertEqual([[x["name"] for x in m.rows(r)] for r in every if not r.endswith("bo1")], [["Coming Soon"]] * 6)
-        self.assertEqual(self.heads(m), ["STOCK", "BLACKWING STATION", "BLACK OPS"])
+        self.assertEqual(self.heads(m), ["STOCK", "BLACKWING STATION"])
         self.assertEqual([r for r in m.tab("additional") if "_maps_" in r], every)
 
     def test_group_waits_for_its_host_row_and_headings_stay_whole(self):
@@ -373,7 +373,8 @@ class MenuTests(Base):
         self.assertEqual(len(m.rows("bw_zm_category_maps_waw")), 4)
         self.assertIn("bw_zm_category_maps_waw", m.tab("additional"))
         own = [h for h in self.heads(m) if h != "STOCK"]
-        self.assertEqual(own, ["BLACKWING STATION", "WORLD AT WAR", "BLACK OPS"])
+        # the host rows came after ours, so BO7's own heading may stand inside BLACKWING STATION; the new heading is whole and last
+        self.assertEqual((own[-1], own.count("WORLD AT WAR"), set(own)), ("WORLD AT WAR", 1, {"BLACKWING STATION", "WORLD AT WAR"}))
         # ... and the host rows gone again: the entry must not stay as a dead button
         m.L.execute("local by = LUMEN_ZM_LOCAL_START.catalogue.by_id for id, e in pairs(by) do if id < 1000000100 then "
                     "for _, r in pairs(CATS[1][4]) do if r[1] == id and r[2] == LATE then by[id] = nil; M[e.prefix .. '.ID.' .. e.playlist_index] = -id end end end end PUBLISH()")
@@ -391,9 +392,9 @@ class MenuTests(Base):
         m = self.menu(*maps)
         ids = [r["ID"] for ref in m.cats() for r in m.rows(ref)]
         self.assertEqual(len(ids), len(set(ids)))
-        new = [i for i in ids if i >= 1000002000]
-        self.assertEqual(len(new), 40 * 4 + 2)
-        self.assertEqual((min(new), max(new)), (1000002000, 1000002199))
+        new = [i for i in ids if 1000002000 <= i < 1000002300]
+        self.assertEqual(len(new), 40 * 4)
+        self.assertEqual((min(new), max(new)), (1000002000, 1000002179))
         idx = [m.M["%s.index.%d" % (BASE, c)] for c in range(m.M[BASE + ".count"])]
         self.assertEqual(len(idx), len(set(idx)))
         self.assertFalse(set(idx) & set(ids))
@@ -415,18 +416,18 @@ class MenuTests(Base):
             self.assertEqual((h["bwown"], h["bwkino"], h["bwsr"], h["bwmap"], h["bwhero"]), ("zm_prototype", "-", "-", "-", "3.1"))
             self.assertEqual(m.L.globals().LUMEN_ZM_LOCAL_START.request.bw_native_title, "Nacht der Untoten")
             self.assertEqual(m.L.globals().MP["0xa781132808ca573a"](0), "Nacht der Untoten")
-            self.assertEqual((m.DV["bw_kino_real"], m.DV["bw_blackwing"]), ("0", "0"))
+            self.assertEqual((m.DV["bw_kino"], m.DV["bw_blackwing"]), ("0", "0"))
             self.assertEqual(m.start(58), 58)  # BO7's own Ashes of the Damned
             self.assertEqual(m.handoff()["bwown"], "-")
         m.start(nacht[0])
         m.start(1000000400)  # a MODES row
         self.assertEqual(m.handoff()["bwown"], "-")
-        kino = [r["ID"] for ref in (CLASSIC, "bw_zm_category_maps_bo1") for r in m.rows(ref) if r["name"] == "Kino der Toten"]
-        self.assertEqual(kino, [1000000508, 1000000509, 1000002198, 1000002199])
+        kino = [r["ID"] for r in m.rows(CLASSIC) if r["name"] == "Kino der Toten (Hybrid)"]
+        self.assertEqual(kino, [1000000564, 1000000565])  # the row of 12-16
         for row in kino:
             m.start(nacht[0])
             m.start(row)
-            self.assertEqual((m.handoff()["bwown"], m.handoff()["bwkino"], m.DV["bw_kino_real"]), ("-", "2", "1"))
+            self.assertEqual((m.handoff()["bwown"], m.handoff()["bwkino"], m.DV["bw_kino"]), ("-", "1", "1"))
 
     def test_waiting_import_pick_is_not_used_by_an_own_map(self):
         m = self.menu(*self.MAPS)
@@ -449,23 +450,24 @@ class MenuTests(Base):
 
     def test_old_rows_are_as_in_v18(self):
         old = json.loads(GOLDEN.read_text(encoding="utf-8"))
-        # v19: kino_real replaced Blackwing Station at rows 1000000508/509
-        self.assertEqual(old["1000000508"]["sub"], "BLACK OPS")
-        self.assertEqual(old["1000000509"]["sub"], "BLACK OPS")
-        hybrid = {"1000000560": "The Giant (Hybrid)", "1000000561": "The Giant (Hybrid)",
-                  "1000000562": "Origins (Hybrid)", "1000000563": "Origins (Hybrid)"}  # 12-06 rows, after v1.8
-
-        def without_hybrid(snap):
-            for r, title in hybrid.items():
+        for r in range(1000000506, 1000000510):  # both Kino rows of v1.8 are gone (owner 12-06)
+            old.pop(str(r))
+        later = {"1000000560": "The Giant", "1000000561": "The Giant", "1000000562": "Origins", "1000000563": "Origins",  # 12-06
+                 "1000000564": "Kino der Toten (Hybrid)", "1000000565": "Kino der Toten (Hybrid)"}                         # 12-16
+        for snap in (snapshot(self.menu()), snapshot(self.menu(*self.MAPS))):
+            for r, title in later.items():
                 self.assertEqual(snap.pop(r)["title"], title)
-            for r in ("1000000508", "1000000509"):  # kino stands after the 4 hybrid rows
-                snap[r]["place"] -= 4
-            return snap
-        self.assertEqual(without_hybrid(snapshot(self.menu())), old)
-        now = without_hybrid(snapshot(self.menu(*self.MAPS)))
-        for r in ("1000000508", "1000000509"):
-            self.assertEqual(now[r].pop("place") - old[r].pop("place"), 4)
-        self.assertEqual(now, old)
+            self.assertEqual(snap, old)
+
+    def test_cursed_rows(self):
+        """12-20: our maps stand in Cursed and Cursed Survival too; no number is used twice as long as cursed_clash() finds none"""
+        m = self.menu(*self.MAPS)
+        for ref in ("sat_zm_category_r_mod", "sat_zm_category_r_mod_survival"):
+            rows = [r for r in m.rows(ref) if r["name"] == "Nacht der Untoten"]
+            self.assertEqual(len(rows), 2, ref)
+            for r in rows:
+                m.start(r["ID"])
+                self.assertEqual(m.handoff()["bwown"], "zm_prototype")
 
     def test_no_new_globals(self):
         m = self.menu(*self.MAPS)
@@ -494,7 +496,7 @@ class GroupedMenuTests(Base):
         self.assertEqual({r["mapName"] for r in m.rows(CLASSIC)},
                          {"zm_sat_ruby", "zm_sat_firefly", "zm_sat_mantis", "zm_sat_locust", "zm_sat_hornet", "zm_sat_scarab"})
         self.assertFalse({r["name"] for r in m.rows(CLASSIC)} & {"Nacht der Untoten", "Kino der Toten", "Moon",
-                                                                 "The Giant (Hybrid)", "Origins (Hybrid)"})
+                                                                 "Kino der Toten (Hybrid)", "The Giant"})
 
     def test_each_map_only_in_its_game(self):
         m = self.menu(*self.MAPS)
@@ -506,8 +508,8 @@ class GroupedMenuTests(Base):
                 if r["ID"] >= 1000000000 and "_maps_" in ref:
                     where.setdefault(r["name"], set()).add(ref)
         for name, ref in (("Nacht der Untoten", "bw_zm_category_maps_waw"), ("Moon", "bw_zm_category_maps_bo1"),
-                          ("Kino der Toten", "bw_zm_category_maps_bo1"), ("Liberty Falls", "bw_zm_category_maps_bo6"),
-                          ("The Giant (Hybrid)", "bw_zm_category_maps_bo3")):
+                          ("Kino der Toten (Hybrid)", "bw_zm_category_maps_bo1"), ("Liberty Falls", "bw_zm_category_maps_bo6"),
+                          ("The Giant", "bw_zm_category_maps_bo3")):
             self.assertEqual(where.get(name), {ref}, name)
         ids = [r["ID"] for ref in m.cats() for r in m.rows(ref)]
         self.assertEqual(len(ids), len(set(ids)))
@@ -523,12 +525,12 @@ class GroupedMenuTests(Base):
             self.assertEqual(m.L.globals().LUMEN_ZM_LOCAL_START.request.bw_native_title, "Nacht der Untoten")
             self.assertEqual(m.start(58), 58)  # BO7's own Ashes of the Damned clears it
             self.assertEqual(m.handoff()["bwown"], "-")
-        kino = [r["ID"] for r in m.rows("bw_zm_category_maps_bo1") if r["name"] == "Kino der Toten"]
+        kino = [r["ID"] for r in m.rows("bw_zm_category_maps_bo1") if r["name"] == "Kino der Toten (Hybrid)"]
         self.assertTrue(kino)
         for row in kino:
             m.start(nacht[0])
             m.start(row)
-            self.assertEqual((m.handoff()["bwown"], m.handoff()["bwkino"], m.DV["bw_kino_real"]), ("-", "2", "1"))
+            self.assertEqual((m.handoff()["bwown"], m.handoff()["bwkino"], m.DV["bw_kino"]), ("-", "1", "1"))
 
     def test_waiting_import_pick_is_not_used_by_an_own_map(self):
         m = self.menu(*self.MAPS)

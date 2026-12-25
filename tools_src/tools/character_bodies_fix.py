@@ -125,9 +125,11 @@ Exit codes: 0 ok, 1 problems found by check / bad input, 2 usage.
 ``fix`` writes a characters.json.bak next to the input file.
 """
 import json
+import logging
 import os
 import re
 import sys
+import time
 from collections import Counter
 
 LOW_THRESHOLD = 50          # "fair" band floor: a swap must score >= 50
@@ -813,6 +815,18 @@ def _load_inputs(characters_path, hero_bodies_path):
     return heroes, data, bodies
 
 
+log = logging.getLogger("character_bodies_fix")
+
+
+def load_config(path):
+    """the --config file: a JSON object, e.g. {"performance": {"profile": true, "timing_report": "t.json"}}"""
+    with open(path, encoding="utf-8-sig") as f:
+        d = json.load(f)
+    if not isinstance(d, dict):
+        raise SystemExit("%s is not a settings file (a JSON object is needed)" % path)
+    return d
+
+
 def _cli(argv):
     import argparse
     ap = argparse.ArgumentParser(description="Route B body re-match for Blackwing Character Maker")
@@ -837,6 +851,7 @@ def _cli(argv):
     rp.add_argument("--hero-bodies")
     rp.add_argument("--out")
     a = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     
     # Load config
     config = load_config(a.config) if a.config else None

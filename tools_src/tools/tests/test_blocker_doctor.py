@@ -424,6 +424,21 @@ class OwnerApprovedWindowTests(BlockerDoctorTests):
             f = self.by_id(BD.check_unsigned_loader(g), "cfg.smz")
         self.assertEqual((f.severity, f.repair), ("YELLOW", None))
 
+    def test_the_loader_is_never_repaired_away_under_maps_that_need_it(self):
+        g = make_game(self.root, enabled={"stock_mod_zones": True, "bw_own_map": True}, mods=["stock_mod_zones", "bw_own_map"], proxy=True)
+        with mock.patch.object(BD, "_owner_window", return_value=self._win(False)):
+            old = BD.check_unsigned_loader(g)                                 # made before the pack was there
+            (g / "cod25/kronos/mods/bw_own_map/mod.ff").write_bytes(b"x")
+            for fid in ("cfg.smz", "cfg.proxy"):
+                f = self.by_id(BD.check_unsigned_loader(g), fid)
+                self.assertEqual((f.severity, f.repair), ("RED", None))       # still said, nothing to press
+                self.assertIn("bw_own_map", f.detail)
+                self.assertFalse(BD.repair(g, self.by_id(old, fid), running=lambda: False)["ok"])
+            self.assertTrue(BD._enabled_map(g)["stock_mod_zones"])
+            self.assertTrue((g / "cod25" / "d3dcompiler_47.dll").is_file())
+            BD._set_enabled(g, "bw_own_map", False)                           # pack off: the repair is offered again
+            self.assertEqual(self.by_id(BD.check_unsigned_loader(g), "cfg.proxy").repair, "proxy_quarantine")
+
     def test_unapproved_smz_stays_red(self):
         g = make_game(self.root, enabled={"stock_mod_zones": True})
         with mock.patch.object(BD, "_owner_window", return_value=self._win(False)):

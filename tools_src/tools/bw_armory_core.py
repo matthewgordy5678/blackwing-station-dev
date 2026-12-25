@@ -4,6 +4,7 @@ r"""The Armory of the Blackwing Weapon Tool, without a window: which BO3 guns ar
     py -3.12 tools\bw_armory_core.py plan ak74u               what Install would do (writes nothing)
     py -3.12 tools\bw_armory_core.py install ak74u [mp400]    do it (BO7 closed)
     py -3.12 tools\bw_armory_core.py remove ak74u
+    py -3.12 tools\bw_armory_core.py sounds                   every silent gun on the gun list gets the sound of the nearest gun
     py -3.12 tools\bw_armory_core.py tidy                     BO7's class page shows only guns that are loaded
     py -3.12 tools\bw_armory_core.py undo
 
@@ -35,6 +36,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import kronos_merge_core as K  # noqa: E402
+import bw_gun_sound_share as SHARE  # noqa: E402
+import bw_sabers as SB  # noqa: E402
 
 Stop = K.Stop
 SCRIPT = ('blackwing_bo3guns', 'scripts/zm_blackwing_bo3guns.gsc')
@@ -53,7 +56,9 @@ KEY = re.compile(r'^[a-z0-9_]{1,40}$')
 VIEW = re.compile(r'^[a-] [f-] [r-]( -?\d+){3} [a-z]( -?\d+){2}$')            # what bw_rg_view takes after the key
 CODES = re.compile(r'local CODES = \{(.*?)(?=\n  \})', re.S)                 # one number per gun, so a friend's pick reaches the host (bw_class_pick_codes.py)
 PCODES = re.compile(r'// BW_PICK_CODES begin(.*?)(?=\n\}\n// BW_PICK_CODES end)', re.S)
-NO_HANDS, NO_SOUND = 'no hands yet', 'no sound yet'
+NO_HANDS, NO_SOUND, NO_FX, NO_MOVES = 'no hands yet', 'no sound yet', 'no fx yet', 'no moves yet'
+AKA = re.compile(r'level\.bw_rg_aka\["([a-z0-9_]+)_f"\]')                    # the game sound a gun's shot borrows
+MOVES = re.compile(r'^bw_mv_gun\(key\)\n\{(.*?)^\}', re.S | re.M)          # BO3's own moves, one line per gun
 
 
 # ------------------------------------------------------------------------------------------------ rows
@@ -63,8 +68,31 @@ def script_rows(text):
     for m in ADD.finditer(text):
         n = [int(x) for x in m.group(7).split() if x.lstrip('-').isdigit()]
         if m.group(4) not in out or not m.group(2):
-            out[m.group(4)] = {'name': m.group(5), 'kind': m.group(6), 'nums': n, 'on': not m.group(2)}
+            out[m.group(4)] = {'name': m.group(5), 'kind': m.group(6), 'nums': n, 'on': not m.group(2), 'snd': m.group(8)}
     return out
+
+
+def script_has(text):
+    """what the gun script really does for the guns -> ({keys whose shot has a sound}, {keys that move like in BO3})"""
+    m = MOVES.search(text.replace('\r\n', '\n'))
+    return set(AKA.findall(text)), set(re.findall(r'key == "([a-z0-9_]+)"', m.group(1))) if m else set()
+
+
+MOVES_FILE = ('blackwing_gun_moves', 'moves.json')                         # since 12-24 the moves stand in this file next to the mods folder, row "g_<gun>"
+
+
+def moves_file_has(text, path):
+    """guns that move like in BO3 by the moves file. Counts only when the gun script reads that file (bw_mv_get) and the gun's row names a move"""
+    if 'bw_mv_get(' not in text:
+        return set()
+    try:
+        with open(path, encoding='utf-8') as f:
+            v = json.load(f).get('values')
+    except (OSError, ValueError, AttributeError):
+        return set()
+    if not isinstance(v, dict):
+        return set()
+    return {k[2:] for k, x in v.items() if k.startswith('g_') and isinstance(x, str) and len(x.split()) >= 3}
 
 
 def page_rows(text):
@@ -83,7 +111,7 @@ def set_row(text, key, on, lua=False):
 def add_rows(text, rows, lua=False):
     """new rows behind the last one that is there"""
     last = None
-    for last in (ROW if lua else re.compile(r'^[ \t]*(?://BWOFF )?bw_rg_(?:add|view|upg)\("[^\n]*\);[ \t]*$', re.M)).finditer(text):
+    for last in (ROW if lua else re.compile(r'^[ \t]*(?://BWOFF )?(?:bw_rg_(?:add|view|upg)\("[^\n]*\)|level\.bw_rg_aka\["[a-z0-9_]+"\] = level\.bw_rg_aka\[[^\n]*\]);[ \t]*$', re.M)).finditer(text):
         pass
     if not last:
         raise Stop('The gun list in your game looks different than expected. Nothing was changed.')
@@ -96,7 +124,7 @@ def row_block(text, k):
     if not ms:
         return None
     m = next((m for m in ms if not m.group(2)), ms[0])
-    b = re.compile(r'(?:\n[ \t]*bw_rg_(?:view|upg)\("%s", [^\n]*)*' % re.escape(k)).match(text, m.end())
+    b = re.compile(r'(?:\n[ \t]*(?:bw_rg_(?:view|upg)\("%s", |level\.bw_rg_aka\["%s_[fir]"\] = level\.)[^\n]*)*' % (re.escape(k), re.escape(k))).match(text, m.end())
     return m.start(), b.end(), not m.group(2)
 
 
@@ -188,6 +216,55 @@ class Armory:
         with open(self.path(which), encoding='utf-8', newline='') as f:
             return f.read()
 
+    # -------------------------------------------------------------------------------------------- sounds
+    def own_lines(self, k):
+        """own_rows, with the sound the gun has in this game: its own recording, or the one of the nearest gun"""
+        s, page, icon = own_rows(k, self.own)
+        return SHARE.lines(s, self.tab_of(page), self.text(SCRIPT)), page, icon
+
+    @staticmethod
+    def tab_of(page):
+        return next((m.group(5) for m in ROW.finditer(page)), 'own')
+
+    def silent(self):
+        """{gun: [its lines now, its lines with a sound]} for every gun on the gun list that has none and can get one"""
+        try:
+            t, l = self.text(SCRIPT), self.text(PAGE)
+        except OSError:
+            return {}
+        tabs, out = {k: g['tab'] for k, g in page_rows(l).items()}, {}
+        for k, g in script_rows(t).items():
+            if g['snd'] == '-':
+                b = row_block(t, k)
+                old = t[b[0]:b[1]]
+                new = '\n'.join(SHARE.lines(old.split('\n'), tabs.get(k, 'own'), t))
+                if new != old:
+                    out[k] = [old, new]
+        return out
+
+    def give_sounds(self, log=print):
+        """every silent gun on the gun list gets a sound"""
+        self.refresh()
+        if self.problem:
+            raise Stop(self.problem)
+        want = self.silent()
+        if not want:
+            raise Stop('Every gun on the gun list has a sound already.')
+        box, rec = self._start('sounds', sorted(want))
+        rec['name'] = '%d guns' % len(want)
+
+        def work():
+            log('%d silent guns get the sound of the nearest gun' % len(want))
+            rec['did'] += [['lines', k, [old, ''], [new, '']] for k, (old, new) in want.items()]
+            self._save(box, rec)
+            t = self.text(SCRIPT)
+            for old, new in want.values():
+                if t.count(old) != 1:
+                    raise Stop('The gun list changed just now. Close other tools and try again.')
+                t = t.replace(old, new)
+            self._write(SCRIPT, t, box)
+        return self._guard(box, rec, work, log)
+
     # -------------------------------------------------------------------------------------------- the real state
     def refresh(self):
         """reads everything again. -> list of guns, in the class page's order"""
@@ -197,7 +274,10 @@ class Armory:
         sw = g.switches()
         try:
             sr = script_rows(self.text(SCRIPT))
+            heard, moved = script_has(self.text(SCRIPT))
+            moved = moved | moves_file_has(self.text(SCRIPT), os.path.join(self.game.kronos, *MOVES_FILE))
         except OSError:
+            heard, moved = set(), set()
             sr, problem = {}, 'The gun script is not in your game (mod %s).' % SCRIPT[0]
         try:
             pr = page_rows(self.text(PAGE))
@@ -232,6 +312,7 @@ class Armory:
                         mine[k] = {'name': str(f.get('name') or k), 'tab': str(f.get('tab') or 'own'), 'facts': f}
                 except (OSError, ValueError, KeyError, TypeError, AttributeError):
                     continue
+        fx = any(x['fx'] and x['on'] for x in list(packs.values()) + list(effects.values()))
         for k in list(pr) + [k for k in sr if k not in pr] + [k for k in mine if k not in pr and k not in sr]:
             s, p, o = sr.get(k), pr.get(k), mine.get(k)
             on = [x for (w, _d), x in packs.items() if w == 'in' and k in x['guns'] and x['on']]
@@ -244,7 +325,8 @@ class Armory:
                        'kind': s['kind'] if s else str(o['facts'].get('kind') or '') if o else '',
                        'about': p['about'] if p else '', 'state': state, 'row': row, 'rows': bool(s), 'page': p['on'] if p else None, 'on': on, 'off': off, 'made': made,
                        'mine': bool(o), 'image': self.picture(k), 'light': best[0]['light'] if best else True,
-                       'hands': 'bw_v_' + k in best[0]['names'] if best else bool(o and o['facts'].get('view'))}
+                       'hands': 'bw_v_' + k in best[0]['names'] if best else bool(o and o['facts'].get('view')),
+                       'sound': bool(s and k in heard and 'f' in s['snd']), 'moves': k in moved, 'fx': fx}
         self.guns, self.packs, self.effects, self.problem = guns, packs, effects, problem
         self._now, self._newer, self._short = None, {}, None
         return list(guns.values())
@@ -303,7 +385,22 @@ class Armory:
                 out.append('only on ' + words(MAP_NAMES.get(x, x).split()[0] for x in m))
             elif len(m) < len(MAP_NAMES):
                 out.append('not on ' + words(MAP_NAMES[x].split()[0] for x in few) if few and len(m) < MOST_MAPS else '%d of %d maps' % (len(m), len(MAP_NAMES)))
-        return out + ([] if g['hands'] or g['state'] == 'none' else [NO_HANDS]) + ([NO_SOUND] if g['mine'] else [])
+        return out + self.has(k)
+
+    def has(self, k):
+        """hands, sound and effects as they really are: hands from the pack's models, sound from the gun script, effects from the packs that are on"""
+        g = self.guns[k]
+        if g['state'] == 'none':
+            return []
+        if g['on'] and SB.is_saber(k):                                       # a lightsaber has its own script, sounds, effects and crystal
+            sw = self.game.switches()
+            w = SB.words(k, self.game.kronos, {n for x in g['on'] for n in x['names']}, lambda m: self.game.on(m, sw))
+            if w:
+                return w
+        out = ['hands OK' if g['hands'] else NO_HANDS, 'sound OK' if g['sound'] else NO_SOUND]
+        if g['on'] and g['kind'] != 'm':                                    # a knife has no light and no shells
+            out.append('fx OK' if g['fx'] else NO_FX)
+        return out + (['moves OK'] if g['moves'] else [])
 
     def room(self):
         """{map: (points used, packs on)} of the maps that carry guns"""
@@ -434,7 +531,7 @@ class Armory:
                 return p
         p['maps'] = maps
         self.lights(p, x, maps, got)
-        miss = ([] if ('bw_v_' + k in got[0][0]['names'] if got else x['hands']) else [NO_HANDS]) + ([NO_SOUND] if x['mine'] else [])
+        miss = ([] if ('bw_v_' + k in got[0][0]['names'] if got else x['hands']) else [NO_HANDS]) + ([] if x['sound'] else [NO_SOUND])
         if miss:
             p['say'].append('%s has %s.' % (x['name'], ' and '.join(miss)))
         if x['rows'] and (not x['row'] or x['page'] is False):
@@ -511,7 +608,7 @@ class Armory:
         or its files are not the ones the pack q was made from (converted again and not built since, or a newer pack is waiting)"""
         cast, twin = os.path.join(self.own, k, 'gun.cast'), self.packs.get(('built', q['folder']))
         try:
-            s, page, _icon = own_rows(k, self.own)
+            s, page, _icon = self.own_lines(k)
             if any('bw_rg_view(' in r for r in s) != ('bw_v_' + k in q['names']) or os.path.isfile(cast) and os.path.getmtime(cast) > os.path.getmtime(os.path.join(q['path'], 'mod.ff')) + 2 or \
                     twin and twin['path'] != q['path'] and self.differs(twin, q):
                 return None
@@ -844,7 +941,7 @@ class Armory:
 
     def new_row(self, k, box, did):
         """a gun of your own that the gun list does not know yet"""
-        s, page, icon = own_rows(k, self.own)
+        s, page, icon = self.own_lines(k)
         img = os.path.join(self.game.mods, PAGE[0], 'images', 'bw_gi_%s.png' % k)
         codes, who = code_rows(k, self.text(SCRIPT), self.text(PAGE))
         did('new row', k, bool(icon and not os.path.exists(img)), {'script': s, 'page': [page], 'codes': codes})
@@ -1116,7 +1213,7 @@ SAY = {'in': 'in your game', 'out': 'taken out', 'packoff': 'pack is off', 'read
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('cmd', choices=['list', 'plan', 'install', 'remove', 'tidy', 'undo', 'gunlist', 'convert', 'build'], help='gunlist, convert and build are what the window runs for your own guns')
+    ap.add_argument('cmd', choices=['list', 'plan', 'install', 'remove', 'tidy', 'sounds', 'undo', 'gunlist', 'convert', 'build'], help='gunlist, convert and build are what the window runs for your own guns')
     ap.add_argument('guns', nargs='*')
     ap.add_argument('--root', help='the folder that holds cod25')
     ap.add_argument('--built', help='the folder with the finished packs')
@@ -1141,12 +1238,17 @@ def main(argv=None):
             n = len(r.untidy())
             if n:
                 print("%d rows of BO7's class page do not fit what is loaded (tidy)" % n)
+            n = len(r.silent())
+            if n:
+                print('%d guns on the gun list are silent and can get a sound (sounds)' % n)
         elif a.cmd == 'tidy':
             r.tidy()
+        elif a.cmd == 'sounds':
+            r.give_sounds()
         elif a.cmd == 'undo':
             x = r.undo()
             print('Undone: %s %s' % (x['what'], ', '.join(x['guns'])))
-        for k in a.guns if a.cmd not in ('list', 'undo', 'tidy') else ():
+        for k in a.guns if a.cmd not in ('list', 'undo', 'tidy', 'sounds') else ():
             if a.cmd == 'plan':
                 p = r.plan(k)
                 print('%s: %s' % (p['name'], p['no'] or ' + '.join(' '.join(str(y) for y in s) for s in p['steps'])))

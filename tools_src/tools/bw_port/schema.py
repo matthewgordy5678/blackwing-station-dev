@@ -8,7 +8,11 @@ from . import VERSION
 SLOTS_WEAPON = ("idle", "fire", "reload", "reload_empty", "sprint", "raise", "drop", "ads_in", "ads_out")
 SLOTS_OPERATOR = ("idle", "walk", "sprint", "crouch", "prone", "ads", "reload", "death")
 EVENTS = ("fire", "fire_last", "reload", "reload_empty", "equip", "putaway", "dry_fire")
-ARCHETYPES = ("ar", "smg", "pistol", "shotgun", "sniper", "lmg")
+ARCHETYPES = ("ar", "smg", "pistol", "shotgun", "sniper", "lmg", "melee")
+SLOTS_MELEE = ("idle", "raise", "drop", "swing_light_rl", "swing_light_lr", "swing_light_diag", "swing_heavy", "stab", "block", "inspect")
+MELEE_SOUNDS = ("poweron", "hum", "poweroff", "swng_fast", "swng_slow", "clsh_zombie", "clsh_wall", "clsh_saber", "lock", "blst", "drag", "melt", "stab", "spin")
+MELEE_FX = ("blade", "ignite", "retract", "trail", "clash", "deflect", "scorch", "melt", "light")
+CRYSTALS = ("fire", "cryo", "shock", "toxic", "void", "vampiric", "kinetic", "unstable")
 SOCKETS = ("tag_weapon", "tag_flash", "tag_brass", "tag_ads", "tag_ik_loc_le", "tag_ik_loc_ri")
 FPS = 30
 
@@ -50,9 +54,17 @@ SPEC = {
                            "checks": [{"check": "str", "result": "str", "found": "str"}]},
             "tour": {"result": "str", "path": "str?", "checks": [{"check": "str", "result": "str", "found": "str"}]}, **TAIL},
 }
+_RGB = ["int"]
+# what only some weapons have. A manifest without it stays as it always was; with it, every field counts. {"*": x} = any names, each one x
+OPTIONAL = {"weapon": {
+    "melee": {"colour": "str", "game_model": "str", "hands": {"method": "str", "model": "str", "socket": "str", "fingers_move": "bool"}, "animations": {k: CLIP for k in SLOTS_MELEE},
+              "audio": {k: {"method": "str", "loop": "bool", "files": [{"path": "str", "sha256": "str", "bo7_name": "str", "ms": "int", "font": "str"}], "bank": "str"} for k in MELEE_SOUNDS},
+              "vfx": {k: {"method": "str", "kind": "str", "id": "str", "at": "str", "note": "str"} for k in MELEE_FX}},
+    "elemental_variant": {"active": "str", "presets": {k: {"label": "str", "core_rgb": _RGB, "aura_rgb": _RGB, "ribbon_rgb": _RGB, "ribbon_model": "str", "light_rgb": _RGB, "light_fx": "str", "impact_fx": "str", "decal_fx": "str",
+              "stay_fx": "str", "end_fx": "str", "flicker": "bool", "sound": {"method": "str", "files": [{"path": "str", "sha256": "str", "bo7_name": "str", "ms": "int", "font": "str"}]}, "flags": {"*": "scalar"}} for k in CRYSTALS}}}}
 ID = {k: "blackwing_%s_manifest" % k for k in SPEC}
 FILE = {k: "%s_manifest.json" % k for k in SPEC}
-_T = {"str": str, "bool": bool, "int": int, "num": (int, float)}
+_T = {"scalar": (bool, int, float, str), "str": str, "bool": bool, "int": int, "num": (int, float)}
 
 
 def problems(data, spec=None, at=""):
@@ -61,7 +73,12 @@ def problems(data, spec=None, at=""):
         kind = data.get("kind")
         if kind not in SPEC:
             return ["unknown kind %r" % (kind,)]
-        out = problems(data, SPEC[kind], kind)
+        more = {k: v for k, v in OPTIONAL.get(kind, {}).items() if k in data}
+        out = problems(data, {**SPEC[kind], **more}, kind)
+        for k, p in (data.get("elemental_variant") or {}).get("presets", {}).items() if more and not out else ():
+            out += ["%s.%s is no colour 0-255: %s" % (k, c, p[c]) for c in ("core_rgb", "aura_rgb", "ribbon_rgb", "light_rgb") if len(p[c]) != 3 or not all(0 <= x <= 255 for x in p[c])]
+        if "elemental_variant" in more and not out and data["elemental_variant"]["active"] not in CRYSTALS:
+            out.append("%s.elemental_variant.active is no crystal: %s" % (kind, data["elemental_variant"]["active"]))
         if data.get("schema") != ID[kind] or data.get("version") != VERSION:
             out.append("schema or version is not %s %s" % (ID[kind], VERSION))
         if data.get("offline_only") is not True or data.get("live_verified") is not False:
@@ -72,6 +89,8 @@ def problems(data, spec=None, at=""):
     if isinstance(spec, dict):
         if not isinstance(data, dict):
             return ["%s is no object" % at]
+        if "*" in spec:
+            return [p for k in data for p in problems(data[k], spec["*"], "%s.%s" % (at, k))]
         out = ["%s.%s is missing" % (at, k) for k in spec if k not in data] + ["%s.%s is not in the schema" % (at, k) for k in data if k not in spec]
         for k in spec:
             if k in data:
@@ -84,11 +103,18 @@ def problems(data, spec=None, at=""):
     if data is None:
         return [] if spec.endswith("?") else ["%s is empty" % at]
     t = spec.rstrip("?")
-    if not isinstance(data, _T[t]) or (t != "bool" and isinstance(data, bool)):
+    if not isinstance(data, _T[t]) or (t not in ("bool", "scalar") and isinstance(data, bool)):
         return ["%s is not %s" % (at, t)]
     if isinstance(data, float) and not math.isfinite(data):
         return ["%s is no finite number" % at]
     return []
+
+
+def all_clips(man):
+    """every clip row of a manifest: the slots all weapons have, and the moves of a melee weapon under their own names"""
+    out = dict(man["animations"])
+    out.update({k if k not in out else "melee_" + k: c for k, c in (man.get("melee") or {}).get("animations", {}).items() if c not in out.values()})
+    return out
 
 
 def shape(data, at=""):
@@ -105,7 +131,8 @@ def compare(a, b):
     no rows to compare: its row fields come from the spec, which problems() has checked already"""
     if a.get("kind") != b.get("kind"):
         return ["%s is not %s" % (a.get("kind"), b.get("kind"))]
-    sa, sb = shape(a), shape(b)
+    gone = OPTIONAL.get(a.get("kind"), {})
+    sa, sb = (shape({k: v for k, v in d.items() if k not in gone}) for d in (a, b))
     empty = {p for s, d in ((sa, a), (sb, b)) for p in s if (p + "[]") not in s}
     return sorted("only in one of them: " + p for p in sa ^ sb if not any(p.startswith(e + "[]") for e in empty))
 
@@ -114,12 +141,16 @@ def json_schema(kind):
     """the same spec for other programs, as JSON Schema"""
     def of(s):
         if isinstance(s, dict):
+            if "*" in s:
+                return {"type": "object", "additionalProperties": of(s["*"])}
             return {"type": "object", "properties": {k: of(v) for k, v in s.items()}, "required": list(s), "additionalProperties": False}
         if isinstance(s, list):
             return {"type": "array", "items": of(s[0])}
+        if s == "scalar":
+            return {"type": ["boolean", "number", "string"]}
         t = {"str": "string", "bool": "boolean", "int": "integer", "num": "number"}[s.rstrip("?")]
         return {"type": [t, "null"] if s.endswith("?") else t}
-    return {"$schema": "https://json-schema.org/draft/2020-12/schema", "title": ID[kind] + " " + VERSION, **of(SPEC[kind])}
+    return {"$schema": "https://json-schema.org/draft/2020-12/schema", "title": ID[kind] + " " + VERSION, **of(SPEC[kind]), "properties": {k: of(v) for k, v in {**SPEC[kind], **OPTIONAL.get(kind, {})}.items()}}
 
 
 def write(path, data):

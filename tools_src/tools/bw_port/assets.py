@@ -55,6 +55,10 @@ def pbr_pictures(name, m, work):
             a = np.asarray(im.convert("RGB"), np.float32)
         g = 255 - a[..., 1] * float(m["roughness"] if m["roughness"] is not None else 1)
         rgb = np.repeat(a[..., 2:3], 3, 2)
+    elif m.get("gloss"):                                         # the same, but bright = smooth
+        with Image.open(m["gloss"]) as im:
+            g = np.asarray(im.convert("L"), np.float32)
+        rgb = np.zeros((*g.shape, 3), np.float32)
     elif m.get("rough"):                                         # a grey picture of its own, as map_Pr of an .mtl
         with Image.open(m["rough"]) as im:
             g = 255 - np.asarray(im.convert("L"), np.float32)
@@ -69,6 +73,17 @@ def pbr_pictures(name, m, work):
             im.convert("RGB").getchannel("R").save(base + "_occ.png")
         out["occlusionmap"] = (name, base + "_occ.png", "ok")
     return out
+
+
+def holes(path):
+    """how see-through a picture is: solid, holes (a leaf, a grate), soft (glass) or missing"""
+    if not path or not os.path.isfile(path):
+        return "missing"
+    with Image.open(path) as im:
+        a = np.asarray(im.convert("RGBA").getchannel("A"), float) / 255
+    if (a > .98).mean() > .995:
+        return "solid"
+    return "soft" if ((a > .15) & (a < .85)).mean() > .4 else "holes"
 
 
 def _placeholder(path, colour):

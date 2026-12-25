@@ -16,6 +16,7 @@ from pathlib import Path
 
 UNIQUE_FIELDS = ("host_map_id", "zone_prefix", "worldspawn_id")
 KEY = ("source_game", "source_map", "mode")
+MODES = ("zombies", "extinction_preservation", "extinction_to_zombies", "bounty_hunter", "ewok_hunt")      # one map may stand in the list once for each of them
 SHAPE = {"host_map_id": r"zm_bw_[a-z0-9]+(?:_[a-z0-9]+)*", "zone_prefix": r"zone_bw_[a-z0-9]+(?:_[a-z0-9]+)*_", "worldspawn_id": r"ws_bw_[a-z0-9]+(?:_[a-z0-9]+)*"}      # no map of BO7 is called like this
 
 
@@ -48,6 +49,8 @@ def row_errors(entries: list) -> list[str]:
         if key in keys:
             errors.append("[Row %d] Duplicate build key (source_game, source_map, mode): %s" % (i, key))
         keys.add(key)
+        if e.get("mode") not in MODES:
+            errors.append("[Row %d] mode='%s' is not known (there are: %s)" % (i, e.get("mode"), ", ".join(MODES)))
         for f in seen:
             v = e.get(f)
             if not v or not isinstance(v, str):
@@ -61,6 +64,16 @@ def row_errors(entries: list) -> list[str]:
             else:
                 seen[f][w] = key
     return errors
+
+
+def mode_ids(entry: dict, mode: str) -> dict:
+    """the ids of the same map in another mode: naboo -> zm_bw_naboo_bounty. The line it comes from keeps its own"""
+    if mode not in MODES:
+        raise ValueError("mode %r is not known" % mode)
+    if mode == entry["mode"]:
+        return {f: entry[f] for f in UNIQUE_FIELDS}
+    tail = {"bounty_hunter": "bounty", "ewok_hunt": "ewok"}.get(mode, mode)
+    return {"host_map_id": "%s_%s" % (entry["host_map_id"], tail), "zone_prefix": "%s%s_" % (entry["zone_prefix"], tail), "worldspawn_id": "%s_%s" % (entry["worldspawn_id"], tail)}
 
 
 def validate_registry(path: str | Path) -> list[str]:
@@ -84,6 +97,8 @@ def _make_unique_id(base: str, used: set, field: str) -> str:
 def check_before_build(path: str | Path, source_game: str, source_map: str, mode: str, host_map_id: str, zone_prefix: str, worldspawn_id: str,
                        auto_resolve: bool = False) -> tuple[bool, str, dict]:
     ids = {"host_map_id": host_map_id, "zone_prefix": zone_prefix, "worldspawn_id": worldspawn_id}
+    if mode not in MODES:
+        return False, "mode %r is not known (there are: %s)" % (mode, ", ".join(MODES)), ids
     errors = validate_registry(path) if os.path.isfile(path) else []
     if errors:
         return False, "Registry validation failed:\n" + "\n".join(errors), ids

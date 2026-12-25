@@ -153,9 +153,15 @@ do
     p:SetAnchorsAndPosition(0, 1, 0, 1, mx, mx + S, my, my + S + HEAD)
     scr:addElement(p)
     M.panel, M.S = p, S
-    rect(p, 0x0a0e18, 0.85, 0, S, 0, HEAD)
-    rect(p, 0xe8611a, 1, 0, S, HEAD - 3, HEAD)
-    M.head = label(p, 16, 0xffd798, 8, S - 8, 4, HEAD - 4, title or "MINIMAP")
+    local c = sheet and sheet.frame or {}                         -- 12-24: a sheet may bring the colours of its frame (Toontown maps: wood, gold, paper)
+    if c.back then                                               -- and a rim all round, like a picture on the wall
+      rect(p, c.head, 1, -7, S + 7, -5, S + HEAD + 7)
+      rect(p, c.line, 1, -4, S + 4, -2, S + HEAD + 4)
+      rect(p, c.back, 1, -2, S + 2, 0, S + HEAD + 2)
+    end
+    rect(p, c.head or 0x0a0e18, c.head and 1 or 0.85, 0, S, 0, HEAD)
+    rect(p, c.line or 0xe8611a, 1, 0, S, HEAD - 3, HEAD)
+    M.head = label(p, 16, c.text or 0xffd798, 8, S - 8, 4, HEAD - 4, title or "MINIMAP")
     if sheet then
       local m = getMat(sheet.img)
       local e = LUI.UIImage.new()
@@ -168,7 +174,7 @@ do
       local a = LUI.UIImage.new()
       place(a, 0, 34, 0, 34)
       if am then a:setImage(am, 0) end
-      a:SetRGB(0xffe14d)
+      a:SetRGB(c.arrow or 0xffe14d)
       a:SetAlpha(am and 1 or 0, 0)
       p:addElement(a)
       M.arrow = a

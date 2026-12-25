@@ -100,14 +100,40 @@ def words_for(zone_name):
 
 
 def set_words(ents, zone_name):
-    out = []
+    """12-22 fix for DEV ERROR 0xD8E46539 on srv_<map>.ff. The game (exe+3a4e668, build 0x6abc9e42) compares the 16 bytes of TAFA
+    entry fd3d473d with its own table at exe+e5c5390, row = header byte 0x13 (0 for map zones). Row 0 is LINKER_WORDS for EVERY zone,
+    srv_ included; LINKER_SERVER_WORDS is in no row, so a srv_ zone that carries only those is always refused. Stock srv_ zones hold
+    the server words in the .ff, but their .fp patch replaces them with LINKER_WORDS before this check.
+    Stock Mod Zones 4.10 insists on the server words at the fixed place 0xF0. The game reads all TAFA entries in order and a later
+    entry with the same id overwrites the earlier one (exe+3a4ba70), so a srv_ zone gets both: server words first, LINKER_WORDS last."""
+    out, last = [], None
     for i, d in ents:
         if i == TAFA_WORDS:
+            if last is not None:
+                continue                                   # already fixed once: keep one pair
             if len(d) < 20 or d[0] != 1:
                 raise ValueError("TAFA entry fd3d473d is not the expected 24-byte record")
+            last = (i, d[:4] + LINKER_WORDS + d[20:])
             d = d[:4] + words_for(zone_name) + d[20:]
         out.append((i, d))
+    if last is not None and zone_name.startswith("srv_"):
+        out.append(last)
     return out
+
+
+def game_admission(nb):
+    """offline copy of the game's own header-word check (exe+3a4ba70 + exe+3a4e668) -> list of failures (empty = passes)"""
+    n, o, rec = struct.unpack_from("<I", nb, 0xE4)[0], 0xE8, None
+    for _ in range(n):
+        i, size = struct.unpack_from("<II", nb, o)
+        if i == TAFA_WORDS:
+            rec = nb[o + 8:o + 8 + size]                   # the last one counts
+        o += 8 + size
+    if nb[0x13] != 0:
+        return ["header byte 0x13 is %d: this check only knows row 0 (map zones)" % nb[0x13]]
+    if rec is not None and rec[0] and rec[4:20] != LINKER_WORDS:
+        return ["the game would stop with DEV ERROR 0xD8E46539 (header words)"]
+    return []
 
 
 def smz_admission(nb, zone_name):
@@ -187,8 +213,9 @@ def build(template, name, cod25, out, oodle=None, display=None, gametypes="zm_rb
         nb = W.write(raw2, zname, hdr, ents, sig, blob, fs)
         fs_at = nb.find(b"IWffs100")
         adm = smz_admission(nb, zname)
+        adm += game_admission(nb)
         if adm:
-            raise ValueError("%s would be refused by Stock Mod Zones: %s" % (zname, "; ".join(adm)))
+            raise ValueError("%s would be refused: %s" % (zname, "; ".join(adm)))
         dst = os.path.join(mapdir, zname + ".ff")
         with open(dst, "wb") as f:
             f.write(nb)

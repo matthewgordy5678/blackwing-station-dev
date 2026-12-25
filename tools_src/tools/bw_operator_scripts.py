@@ -336,16 +336,77 @@ APPLY_NEW = '''    // a body that is not in the game (its pack is off) would mak
     if (!self.bwh_is_custom)
     {
 '''
+CAM_OLD = '''    if (self.bwh_cam_mode == 1)
+    {
+        self.bwh_cam_want = 1;
+    }
+    else if (self.bwh_cam_mode < 1)
+    {
+        self.bwh_cam_want = level.bwh_z;
+    }
+'''
+CAM_MID = '''    // first person unless bw_hero_cam is 1: a body that is not drawn leaves only a gun floating in front of the camera (12-24, Point of Contact).
+    // Never behind the player while a BO3 gun is in the hand (bw_rg_off): that gun is placed at the eye. The F7 menu's Camera still works (bw_cam3).
+    self.bwh_cam_want = level.bwh_z;
+    if (self.bwh_cam_mode == 1 && !isdefined(self.bw_rg_off))
+    {
+        self.bwh_cam_want = 1;
+    }
+'''
+WATCH_OLD = '''        if (self.bwh_cam_now != self.bwh_cam_seen)
+        {
+'''
+WATCH_MID = '''        // with bw_hero_cam 1: a BO3 gun comes out = first person, it is put away = behind the player again
+        if (self.bwh_cam_now != self.bwh_cam_seen || (self.bwh_cam_now == 1 && isdefined(self.bw_rg_off) && self.bwh_cam3 >= 1) || (self.bwh_cam_now == 1 && !isdefined(self.bw_rg_off) && self.bwh_cam3 < 1))
+        {
+'''
+CAM_NEW = '''    // first person unless bw_hero_cam is 1. Only a CHANGE of that switch moves the camera, never a round, a respawn or a gun: the view belongs to
+    // the player (pause menu, F7). A BO3 gun works in both views (owner 12-24: "why does it keep switching me").
+    self.bwh_cam_want = level.bwh_z;
+    if (self.bwh_cam_mode == 1)
+    {
+        self.bwh_cam_want = 1;
+    }
+    if (!isdefined(self.bwh_cam_act))
+    {
+        self.bwh_cam_act = level.bwh_z;
+    }
+    if (self.bwh_cam_act == self.bwh_cam_want)
+    {
+        return;
+    }
+    self.bwh_cam_act = self.bwh_cam_want;
+'''
+WATCH_NEW = WATCH_OLD
+BACK_OLD = '''    if (self.bwh_cam3)
+    {
+        self setcamerathirdperson(level.bwh_z);
+        self.bwh_cam3 = level.bwh_z;
+    }
+    if (self == level.bwh_p)
+'''
+BACK_NEW = '''    // only a view this script made goes back with the hero
+    if (isdefined(self.bwh_cam_act) && self.bwh_cam_act >= 1)
+    {
+        self setcamerathirdperson(level.bwh_z);
+        self.bwh_cam3 = level.bwh_z;
+        self.bwh_cam_act = level.bwh_z;
+    }
+    if (self == level.bwh_p)
+'''
 
 
 def heroes(text):
-    """zm_blackwing_heroes.gsc -> no table, no list of maps, and a body only when the game has it"""
+    """zm_blackwing_heroes.gsc -> no table, no list of maps, a body only when the game has it, and first person unless bw_hero_cam is 1"""
     src = text.replace('\r\n', '\n')
     if TABLE_NEW not in src:
         if len(TABLE.findall(src)) != 1:
             raise Changed('the hero script: the table of own bodies is not where it was')
         src = TABLE.sub(lambda _m: TABLE_NEW, src)
-    for what, old, new in (('the pick of a friend', FRIEND_OLD, FRIEND_NEW), ('the look of a friend', LOOK_OLD, LOOK_NEW), ('putting the body on', APPLY_OLD, APPLY_NEW)):
+    src = src.replace(CAM_MID, CAM_OLD).replace(WATCH_MID, WATCH_OLD)               # the camera rule of 12-24 02:37
+    for what, old, new in (('the pick of a friend', FRIEND_OLD, FRIEND_NEW), ('the look of a friend', LOOK_OLD, LOOK_NEW), ('putting the body on', APPLY_OLD, APPLY_NEW),
+                           ('the camera', CAM_OLD, CAM_NEW), ('the camera watch', WATCH_OLD, WATCH_NEW),
+                           ('the camera without a hero', BACK_OLD, BACK_NEW)):
         if src.count(new) != 1:
             src = once(src, old, new, 'the hero script, ' + what)
     return src.replace('\n', '\r\n') if '\r\n' in text else src

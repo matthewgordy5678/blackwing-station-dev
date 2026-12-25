@@ -22,7 +22,8 @@ from . import PortError
 from . import assets as A, check, isolation as I, model as M, navmesh, port as P, registry as G, schema as S, solid
 
 CAP, JOBS = 1024, 4                                              # a map has hundreds of pictures: 1024 is what its walls and floors get
-INCH = {"m": 39.3701, "cm": 0.393701, "mm": 0.0393701, "in": 1.0}
+INCH = {"m": 39.3701, "cm": 0.393701, "mm": 0.0393701, "in": 1.0, "ft": 12.0, "wu": 120.0, "jms": 1.2}      # wu: one unit of Halo, ten feet; jms: a hundredth of it, as its kits write
+CLIP = "bw_clip_player"                                          # a wall that is solid but never drawn
 SIDE = (900, 60000)                                              # a map between 23 m and 1.5 km across is believed
 ZOMBIES = re.compile(r"^(zombie_door|zombie_debris|zombie_vending|zombie_spawner|player_volume|initial_spawn_points|treasure_chest_use|zombie_vending_upgrade)$")
 
@@ -115,8 +116,9 @@ def _above(p):
 
 
 # --------------------------------------------------------------------------------------------- every other game
-def generic(path, key, to, raw, work, entities=None, units="auto", up="auto", log=print, **k):
-    """.glb / .gltf / .fbx / .obj of Unreal, Unity, Source, Blender -> the source files"""
+def generic(path, key, to, raw, work, entities=None, units="auto", up="auto", special=None, log=print, **k):
+    """.glb / .gltf / .fbx / .obj of Unreal, Unity, Source, Blender -> the source files. special = what a game's own module (halo.py, ttcc.py) knows"""
+    special = special or {}
     if os.path.isdir(path):
         fs = [os.path.join(d, f) for d, _s, x in os.walk(path) for f in x if f.lower().endswith((".glb", ".gltf", ".fbx", ".obj"))]
         if not fs:
@@ -126,7 +128,7 @@ def generic(path, key, to, raw, work, entities=None, units="auto", up="auto", lo
     said = up if up != "auto" else IS.obj_up(path) if path.lower().endswith(".obj") else None
     R = np.eye(3) if said == "z" else M.MAP
     d = M.read(path, work, log, axes=R, up=said)               # shapes and places are turned the same way
-    raw["flags"] += d["flags"]
+    raw["flags"] += d["flags"] + _special(d, special, key)
     size = np.ptp(np.array([f(m["vp"].astype(float)) for m in d["meshes"] for f in (lambda v: v.min(0), lambda v: v.max(0))]), axis=0)[:2].max() / 100     # as the file counts
     unit = units
     if units == "auto":                                          # the file format says metres; many programs write something else
@@ -135,6 +137,8 @@ def generic(path, key, to, raw, work, entities=None, units="auto", up="auto", lo
             raise PortError("the map is %.4g long: say its unit with --units (m, cm, mm, in)" % size)
         if unit != "m":
             raw["flags"].append(M.flag("units_guessed", key, "read as %s, because as metres it would be %.0f m across" % (unit, size), "review"))
+    if special.get("assumed"):
+        raw["flags"].append(M.flag("units_assumed", key, "read as %s: the map is %.0f m across. Is that not its size, give --units" % (unit, size * INCH[unit] / 39.3701), "review"))
     s = INCH[unit] / 100
     raw["turned"], raw["scale"] = "as in the source" if R is not M.MAP else "Y up -> Z up", INCH[unit]
     lst = entities or next((q for q in (os.path.splitext(path)[0] + e for e in (".entities.json", ".map_ents")) if os.path.isfile(q)), None)
@@ -148,6 +152,9 @@ def generic(path, key, to, raw, work, entities=None, units="auto", up="auto", lo
     pics = os.path.join(os.path.dirname(to), "images")
     rows = []
     for n, m in d["materials"].items():
+        if n == CLIP:                                            # solid but never drawn, like the clips map_port/mp_source.py writes
+            rows.append({"name": n, "alpha": "blend", "bw_collision": True})
+            continue
         q = A.pbr_pictures(n, m, pics)
         rows.append({"name": n, "alpha": {"mask": "cutout", "blend": "blend"}.get(m["alpha"], "opaque"), "metalness_value": 0.0, "roughness_value": float(m["roughness"] if m["roughness"] is not None else .6),
                      "colour": [float(x) for x in m["colour"][:3]], "source_pictures": {w: {"name": v[0], "path": v[1], "state": v[2]} for w, v in q.items()}})
@@ -155,7 +162,26 @@ def generic(path, key, to, raw, work, entities=None, units="auto", up="auto", lo
             rows[-1]["albedo"] = {"path": q["colormap"][1]}
     for m in d["meshes"]:
         m["vp"] = m["vp"].astype(float) * s
-    return write_source(to, key, raw["name"], "other", d["meshes"], ents, rows, path)
+    return write_source(to, key, raw["name"], "other", d["meshes"], ents, rows, path, special.get("machines"), special.get("stops"))
+
+
+def _special(d, special, key):
+    """what is no part of the building goes (places and boxes of the other game's rules), what is see-through by its name is checked"""
+    flags, drop, see = [], special.get("drop"), special.get("see")
+    if drop:
+        gone = [m for m in d["meshes"] if drop.search(str(m["name"])) or drop.search(str(m["m"]))]
+        if len(gone) == len(d["meshes"]):
+            raise PortError("every shape of this file has the name of a helper: nothing is left")
+        d["meshes"] = [m for m in d["meshes"] if not any(m is g for g in gone)]
+        if gone:
+            flags.append(M.flag("helpers_left_out", key, "%d shapes of the other game's rules: %s" % (len(gone), ", ".join(sorted({str(m["name"]) for m in gone})[:12])), "info"))
+    used = {m["m"] for m in d["meshes"]}
+    for n, m in d["materials"].items() if see else ():
+        if n in used and m["alpha"] == "opaque" and see.search(n):
+            holes = A.holes(m.get("albedo"))
+            m["alpha"] = {"holes": "mask", "soft": "blend"}.get(holes, "opaque")
+            flags.append(M.flag("see_through", n, {"holes": "its picture has holes: drawn as cut out", "soft": "its picture is half see-through: drawn as glass"}.get(holes, "its name says see-through, but its picture has nothing of it (%s): it stays solid, look at it" % holes), "review"))
+    return flags
 
 
 def _places(path, G, flags):
@@ -191,7 +217,7 @@ def _places(path, G, flags):
     return out, n
 
 
-def write_source(to, key, old, game, meshes, ents, rows, path):
+def write_source(to, key, old, game, meshes, ents, rows, path, machines=None, stops=None):
     """shapes and places of any reader -> the same four files map_port/mp_source.py writes"""
     from map_port import mp_source as SRC
     os.makedirs(to, exist_ok=True)
@@ -199,15 +225,21 @@ def write_source(to, key, old, game, meshes, ents, rows, path):
     for m in meshes:
         n = re.sub(r"[^A-Za-z0-9_]+", "_", str(m["name"])) or "mesh"
         seen[n] = seen.get(n, 0) + 1
-        n = "world/" + (n if seen[n] == 1 else "%s_%d" % (n, seen[n]))
+        n = "world_clip/" + CLIP if m["m"] == CLIP else "world/" + (n if seen[n] == 1 else "%s_%d" % (n, seen[n]))
         g.node(n, g.mesh(n, [(m["m"], m["vp"], m["vn"], m["u0"], m["f"])]))
     have = {r["name"] for r in rows}
     rows = rows + [{"name": n, "alpha": "opaque", "metalness_value": 0.0, "roughness_value": 0.8} for n in g.mat if n not in have]
     base = os.path.join(to, key)
     g.write(base + ".glb")
     SRC._json(base + ".materials.json", {"adapter": "bw_port", "format": "greyhound-materials", "game": game, "materials": rows})
+    clear = [[float(c) for c in e["origin"].split()] + [float(e["targetname"].split("_")[2])] for e in ents if str(e.get("targetname", "")).startswith("keep_clear_")]      # keep_clear_<inches>
+    land = [[float(c) for c in e["origin"].split()] + [e["targetname"][9:].replace("_", " ")] for e in ents if str(e.get("targetname", "")).startswith("landmark_")]      # landmark_<name>
+    ents = [e for e in ents if not str(e.get("targetname", "")).startswith(("keep_clear_", "landmark_"))]
     SRC.write_ents(base + ".map_ents", ents)
     SRC._json(base + ".mp_source.json", {"schema": SRC.SCHEMA, "game": game, "map_from": old, "map_to": key, "source": os.path.basename(path), "missing_models": {}, "counts": {"entities": len(ents), "triangles_in_file": g.tris},
+                                         **({"machines": machines} if machines else {}), **({"keep_clear": clear} if clear else {}), **({"stops": stops, "landmarks": land} if stops else {}),
+                                         "fences": True,             # low fences between the areas instead of slabs that hide the map
+                                         "zombies_walk": True,       # no AI points in such a file: land behind a fence that one can only climb to is scenery
                                          "evidence": "offline files only; nothing was run in a game"})
     return base + ".glb"
 
@@ -453,6 +485,63 @@ def _room(folder, name, prims, key):
     return {"room": name, "mesh": {k: "rooms/map/%s.%s" % (name, e) for k, e in (("file", "obj"), ("mtl", "mtl"), ("gltf", "gltf"), ("bin", "bin"))}, "triangles": st["triangles"], "bounds": st["bounds"]}
 
 
+def scaffold(to, key, made, zones, mode, agent, log=print, tries=12):
+    """the Zombies parts, built again until every door is a way for a zombie (a lamp, a railing or a barricade beside it leaves too little) and
+    nobody walks round a shut one (a gap beside a tree). The 32-unit squares of the scaffold show neither, the real shapes do.
+    A door that fails gets another place (no_door), a gap gets a box (plugs), a way down a bank or over a railing goes into the plan (ways),
+    which then closes it like any other ledge"""
+    import mp_to_zm as Z
+    hints = os.path.join(to, key + ".mp_source.json")
+    given = {k: v for k, v in S.read(hints).items() if k not in ("no_door", "plugs", "ways")} if os.path.isfile(hints) else None
+    best, now = None, {"no_door": [], "plugs": [], "ways": []}
+    for k in range(tries):
+        if k:
+            S.write(hints, dict(given, **now))
+        try:
+            r = Z.scaffold_folder(to, key, made, zones, mode, log)
+        except Z.PlanError:
+            if best is None:
+                raise
+            break
+        q = r[2]
+        if given is None or mode == "preserve" and q["report"].get("extinction"):
+            return r
+        have = {m.name for m in r[0]}
+        shapes, res = solid.make(list(r[0]) + [m for m in Z.glb_meshes(q["glb"], ents=r[1]) if m.name.startswith("brushmodel_") and m.name not in have], None, [], lambda *a: None)
+        ask = solid.data(shapes, key, "", res), S.read(os.path.join(made, "nav.json")), S.read(os.path.join(q["handoff"], "entities.json"))["entities"], agent
+        dead = navmesh.dead_doors(*ask)
+        gaps, hops = ([], []) if dead else navmesh.ways_round(*ask)
+        score = (q["report"]["result"] != "PASS", len(dead), 99 * bool(dead) or len(gaps) + len(hops), -len(q["report"]["doors"]))
+        if best is None or score < best[0]:
+            best = score, now, dead, gaps + [(p, 0) for p, _q in hops]
+        if not dead and not gaps and not hops:
+            break
+        if dead:                                                 # the doors move, so the gaps are other ones afterwards
+            log("too narrow for a zombie: %s. Built again with doors in other places" % ", ".join(n for n, _p in dead))
+            now = dict(now, no_door=now["no_door"] + [p for _n, p in dead], plugs=[])
+        else:
+            log("past the shut doors: %d gaps wide enough to walk through, %d places to climb or drop. Built again with them closed" % (len(gaps), len(hops)))
+            known = {navmesh.hop_key(*q)[:3] for q in now["ways"]}
+            twice = [p for p, q in hops if navmesh.hop_key(p, q)[:3] in known]              # the plan has no place there: a box
+            now = dict(now, ways=now["ways"] + [[p, q] for p, q in hops if navmesh.hop_key(p, q)[:3] not in known],
+                       plugs=now["plugs"] + [[*p, navmesh.plug(w)] for p, w in gaps] + [[*p, 20.0] for p in twice])
+    if now is not best[1]:                                       # the last one was not the best one
+        S.write(hints, dict(given, **best[1]))
+        r = Z.scaffold_folder(to, key, made, zones, mode, log)
+    dead, gaps, n = best[2], best[3], len(r[2]["report"]["doors"])
+    rows = [("a zombie gets through every open door", not dead, "%d doors, asked on the real shapes%s" % (n, "; %d are too tight, and no better place was found" % len(dead) if dead else "")),
+            ("nobody walks round a shut door", None if dead else not gaps, "%d gaps and %d ledges beside the doors closed%s" % (len(best[1]["plugs"]), len(best[1]["ways"]), "; still open: " + ", ".join("%d %d %d" % tuple(p) for p, _w in gaps[:6]) if gaps else ""))]
+    text = os.path.join(made, "tour_report.md")
+    for name, ok, found in rows:
+        r[2]["report"]["rows"].append({"check": name, "ok": ok, "found": found})
+        if ok is False:
+            r[2]["report"]["result"] = "FAIL"
+        if os.path.isfile(text):
+            with open(text, "a", encoding="utf-8", newline="\n") as f:
+                f.write("\n%s: **%s**. %s\n" % (name[0].upper() + name[1:], navmesh.WORD[ok], found))
+    return r
+
+
 def walk_net(meshes, ents, log=print, every=3):
     """a map that is Zombies already: the places a player reaches from its own starts (all doors open), thinned. No BO7 navmesh"""
     import mp_to_zm as Z
@@ -502,13 +591,18 @@ def which(path, adapter, game, extinction, name=None):
     return game, old, ("extinction_preservation" if extinction == "preserve" else "extinction_to_zombies") if alien else "zombies"
 
 
-def port(path, out=None, name=None, adapter="auto", game="auto", colour=None, entities=None, extinction="preserve", zones=0, units="auto", up="auto", registry=None, auto_resolve=False, agent=None, log=print):
+def port(path, out=None, name=None, adapter="auto", game="auto", colour=None, entities=None, extinction="preserve", zones=0, units="auto", up="auto", registry=None, auto_resolve=False, agent=None, areas=None, log=print):
     """the map gets its own place first (host_map_registry.json), then it is built into an empty folder. out = the folder of all maps"""
     path = os.path.abspath(path)
     if out and "cod25" in os.path.abspath(out).replace(os.sep, "/").lower().split("/"):
         raise PortError("the result never goes into the game's folder: pick another one")
     if not os.path.exists(path):
         raise PortError("not there: %s" % path)
+    special = None
+    if adapter in ("ttcc", "halo"):                              # their module makes or finds the model file, then they are a map like any other
+        import importlib
+        path, special = importlib.import_module("." + adapter, __package__).ready(path, areas, units=units, log=log)
+        adapter, game, units = "generic", special["game"], special["units"]
     if adapter == "auto":
         adapter = "cod" if is_cod(path) else "generic"
     g, old, mode = which(path, adapter, game, extinction, name)
@@ -526,14 +620,14 @@ def port(path, out=None, name=None, adapter="auto", game="auto", colour=None, en
     log("%s: %s" % (slot["host_map_id"], slot["message"]))
     with G.Slot(reg, slot, log) as at:
         I.scaffold_host(at.home, slot)
-        r = _build(path, at, slot, reg, name, adapter, game, colour, entities, extinction, zones, units, up, agent, log)
+        r = _build(path, at, slot, reg, name, adapter, game, colour, entities, extinction, zones, units, up, agent, log, special)
         if r["result"] == "PASS":                                # only a clean build is stamped
             r["last_built"] = G.done(reg, slot)
             at.good = True
         return dict(r, slot={k: slot[k] for k in (*G.H.UNIQUE_FIELDS, "mode", "output_folder")}, registry=reg)
 
 
-def _build(path, at, slot, reg, name, adapter, game, colour, entities, extinction, zones, units, up, agent, log):
+def _build(path, at, slot, reg, name, adapter, game, colour, entities, extinction, zones, units, up, agent, log, special=None):
     import bo3_solid_map as SOLID
     from map_port import mp_source as SRC
     import mp_to_zm as Z
@@ -545,7 +639,7 @@ def _build(path, at, slot, reg, name, adapter, game, colour, entities, extinctio
     to = os.path.join(work, "source", "maps")
     os.makedirs(to, exist_ok=True)
     try:
-        src = {"cod": cod, "generic": generic}[adapter](path, key, to, raw, work=work, name=name, entities=entities, units=units, up=up, log=log)
+        src = {"cod": cod, "generic": generic}[adapter](path, key, to, raw, work=work, name=name, entities=entities, units=units, up=up, special=special, log=log)
         raw["game"] = "other" if raw["game"] == "auto" else raw["game"]
         ours = os.path.dirname(src) == to
         if ours:
@@ -564,7 +658,7 @@ def _build(path, at, slot, reg, name, adapter, game, colour, entities, extinctio
             tour, nav, ents = {"result": "NOT RUN", "rows": [], "zones": [], "doors": []}, walk_net(meshes, first, log), first
             flags.append(M.flag("tour_not_run", key, "the map has its own Zombies parts: the walk test of the scaffold does not fit it, use the map tool's own check", "review"))
         else:
-            meshes, ents, q = Z.scaffold_folder(to, key, made, zones, extinction, log)
+            meshes, ents, q = scaffold(to, key, made, zones, extinction, agent, log)
             tour, hand, glb = q["report"], q["handoff"], q["glb"]
             nav = S.read(os.path.join(made, "nav.json"))
     except (IS.SourceError, Z.PlanError, SRC.Stop) as e:
@@ -612,6 +706,9 @@ def _build(path, at, slot, reg, name, adapter, game, colour, entities, extinctio
     en.update(map=own, bo3_name=own)
     S.write(os.path.join(home, "entities.json"), en)
     env = I.environment(ents, own)
+    if special and special.get("mood") and not env["sky"]["values"]:       # the game paints its sky in the program: what fits this place
+        env["sky"] = {"origin": "chosen for this map, the source has none", "values": special["mood"]["sky"]}
+        env["sun"] = {"origin": "chosen for this map, the source has none", "values": special["mood"]["sun"]}
     S.write(os.path.join(home, "environment.json"), env)
     if nav:
         S.write(os.path.join(home, "nav.json"), I.rename_all(dict(nav, map=own), olds, own))
@@ -627,7 +724,8 @@ def _build(path, at, slot, reg, name, adapter, game, colour, entities, extinctio
         f.write(text)
     scene(glb, home, rows, own)
     log("walkable net ...")
-    rep, mesh = navmesh.into(home, agent, log=log)               # after the renaming: it writes the map's own name and its rows into the tour report
+    rep, mesh = navmesh.into(home, agent, log=log, keep=0 if done else Z.SPAWN_MIN)      # after the renaming: it writes the map's own name and its rows into the tour report
+    listed = [e for e in listed if e["id"] not in rep.get("taken_out", ())]
     tour["rows"] = tour["rows"] + rep["rows"]
     flags += [M.flag("navmesh", own, "%s: %s" % (q["check"], q["found"]), "review") for q in rep["rows"] if q["ok"] is False]
     md = S.read(os.path.join(hand, "models.json"))
