@@ -3,7 +3,7 @@ import os,sys,json,time
 W='I:/Blackwing_Work/specialists_1225/'
 sys.path.insert(0,'C:/BO7 Kronos/blackwing_bo7_prototype/tools')
 import bw_new_characters as N
-sys.path.insert(0,'C:/BO7 Kronos/blackwing_bo7_prototype/staged/toontown_1224'); import lock_retry, fast_models; fast_models.on()
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import lock_retry
 IDX={'outrider':739,'seraph':740,'nomad':741,'reaper':742,'spectre':743,'firebreak':744,'blackjack':745}
 P={'bw_own_chars_spec1':['seraph','reaper','spectre','firebreak'],'bw_own_chars_spec2':['outrider','nomad','blackjack']}
 for f in sys.argv[1:] or P:

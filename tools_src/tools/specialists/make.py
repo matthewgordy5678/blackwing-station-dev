@@ -25,7 +25,9 @@ def know2(mats,book):                                                           
     return mats
 O.know=know2
 for i in map(int,sys.argv[1:]):
-    h=who.get(i) or dict(who[744],idx=i,name='BLACKJACK',**({'slug':'blackjack'} if 'slug' in who[744] else {}))
+    if i==750: h=dict(who[744],idx=i,name='BLACKJACK',**({'slug':'blackjack'} if 'slug' in who[744] else {}))      # not in the list of heroes yet
+    elif i in who: h=who[i]
+    else: print('BAD',i,'there is no hero with this number'); continue
     try:
         r=O.convert(h,b,log=lambda *a:None); print('OK',i,h['name'],r['source'],'verts',r['verts'],'notes',r['notes'],O.picture(h),flush=True)
     except Exception as e: print('BAD',i,h['name'],type(e).__name__,str(e)[:400],flush=True)

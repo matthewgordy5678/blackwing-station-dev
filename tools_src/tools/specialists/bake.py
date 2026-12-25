@@ -2,12 +2,13 @@
 import json,os,re,numpy as np
 from PIL import Image
 W='I:/Blackwing_Work/specialists_1225/'; D=['E:/zm_bo7_propmatch/gw/%s/bo3/images/'%x for x in ('specialists_1225_masks2','specialists_1225_masks')]
-C=json.load(open(W+'colours.json')); C['mtl_c_t7_nomad_body1_pants_skin1']['mask']='i_c_t7_nomad_pants_m1'
+C=json.load(open(W+'colours.json'))
+if 'mtl_c_t7_nomad_body1_pants_skin1' in C: C['mtl_c_t7_nomad_body1_pants_skin1']['mask']='i_c_t7_nomad_pants_m1'
 os.makedirs(W+'baked',exist_ok=True)
 def bake(name,m,side,base):
     """-> True when painted. Table colour where the mask says so, the material's own tint elsewhere (tints are linear light)"""
     n=name.lower(); r=C.get(n) or (C.get(n+'_skin1') if '_nomad_' in n else None); rel=(m.get('albedo') or {}).get('path'); p=rel and side.img(rel)
-    if not r or not p: return False
+    if not r or not p or not r['on']&7: return False                    # no channel is on: nothing to paint
     a=np.asarray(Image.open(p).convert('RGBA'),np.float32).copy(); h,w=a.shape[:2]
     q=next((d+r['mask']+'.png' for d in D if r['mask'] and os.path.isfile(d+r['mask']+'.png')),None)
     if q: k=np.asarray(Image.open(q).convert('RGB').resize((w,h),Image.BILINEAR),np.float32)/255
