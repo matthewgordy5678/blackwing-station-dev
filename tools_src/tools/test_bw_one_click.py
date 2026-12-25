@@ -557,6 +557,41 @@ class Kronos(unittest.TestCase):
         self.assertEqual(k['script_bytes'], {'bw_look/scripts/walls.gsc': 9 << 20})
         self.assertEqual(self.put()['state'], 'installed')
 
+    def test_a_package_without_packs_is_counted_again(self):
+        """a package that brings no packs of its own: what is on in Kronos still has to fit, its switches can turn big packs on"""
+        on = os.path.join(self.E.mods, 'bw_guns_big')
+        env.write(os.path.join(on, 'mod.ff'), 'zone')
+        env.write(os.path.join(on, 'mod.json'), json.dumps({'zone_maps': [env.HOST]}))
+        env.write(os.path.join(on, 'bw_models.json'), json.dumps({'models': [{'name': 'x', 'verts': 9000000}]}))
+        h = {'files': [], 'packs': []}
+        with self.assertRaisesRegex(env.Stop, 'model points'):
+            I.limits(self.E, self.pack, h, {'bw_guns_big': True})
+        I.limits(self.E, self.pack, h, {'bw_guns_big': False})          # switched off it takes no room
+
+    def test_a_package_without_scripts_is_counted_again(self):
+        """and the script memory of what is on counts too, even when the package brings no compiled file of its own"""
+        import gsc_pool_check as Q
+        real, Q.simulate = Q.simulate, lambda rows, sizes: real(rows, sizes, 5)
+        try:
+            with self.assertRaisesRegex(env.Stop, 'no room'):
+                I.limits(self.E, self.pack, {'files': [], 'packs': []}, {})
+        finally:
+            Q.simulate = real
+
+    def test_a_compiled_file_alone_does_not_make_an_edited_script_look_current(self):
+        """script and compiled file written together: the compiled one counts as current. A package with only the compiled
+        file must not do that to a script a hand changed after its compile: Kronos has to compile it again"""
+        self.put()
+        self.assertGreater(os.path.getmtime(self.E.gscc), os.path.getmtime(self.E.script))
+        env.write(self.E.script, self.new + '\n// a hand change after the compile\n')
+        t = os.path.getmtime(self.E.gscc) + 60
+        os.utime(self.E.script, (t, t))                                   # the change is newer than the compiled file
+        env.write(os.path.join(self.d, 'newer.gscc'), 'compiled newer')
+        p2 = os.path.join(self.d, 'package_gscc_only')
+        I.make(self.E, 'zm_test', 'Test', p2, {}, {}, {}, {}, self.ok, os.path.join(self.d, 'newer.gscc'))
+        I.install(self.E, p2, lambda q: True, lambda *a: None)
+        self.assertLess(os.path.getmtime(self.E.gscc), os.path.getmtime(self.E.script))
+
     def test_switches_changed_while_asked(self):
         if not self.packs:
             self.skipTest('a look-alike package has no switches')
