@@ -32,7 +32,8 @@ def regrip(k,parts):
     for ax,span in ((0,1),(2,0)):                                              # None = the middle of the handle there
         if g[ax] is None: o=2 if ax==0 else 0; s=al[np.argsort(np.abs(al[:,o]-g[o]))[:40]]; g[ax]=float((s[:,ax].min()+s[:,ax].max())/2)
     if g[1] is None: g[1]=float((al[:,1].min()+al[:,1].max())/2)
-    out=[((np.asarray(p,float)-g)@R.T+at,np.asarray(n,float)@R.T,u,f,m,d) for p,n,u,f,m,d in parts]; S=toon.dots([(p,u,f,None) for p,n,u,f,m,d in out]); c=S[0].mean(0); N=S[1]*(1 if (((S[0]-c)*S[1]).sum(1)>0).mean()>.5 else -1)
+    unit=lambda n:np.clip(n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-6),-1,1)   # the linker refuses a direction longer than 1
+    out=[((np.asarray(p,float)-g)@R.T+at,unit(np.asarray(n,float)@R.T),u,f,m,d) for p,n,u,f,m,d in parts]; S=toon.dots([(p,u,f,None) for p,n,u,f,m,d in out]); c=S[0].mean(0); N=S[1]*(1 if (((S[0]-c)*S[1]).sum(1)>0).mean()>.5 else -1)
     if REGRIP[k][0] is PISTOL: a,t=[1,.1,.22],[0,.1,1]
     else: t=R@([1,0,0] if REGRIP[k][0] is KNIFE else [0,0,1]); a=np.array([.8,.55,.1])
     pose,_=A.grab('ri',a,t,at+np.array([0,-.5,0]),.95,(S[0],N)); return out,pose
