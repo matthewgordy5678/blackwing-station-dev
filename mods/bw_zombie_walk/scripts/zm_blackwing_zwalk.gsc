@@ -85,7 +85,7 @@ bwz_main()
         setdvar(@"bw_zwalk", "1");
     }
     setdvar(@"bw_zwalk_st", "waiting for carried zombies");
-    bwz_log("version", "version 3");
+    bwz_log("version", "version 3.1");
     level thread bwz_hurt();
     if (getdvar(@"bw_zwalk", "") == "2")
     {
@@ -552,7 +552,7 @@ bwz_one()
                 {
                     self.bwz_wh = level.bwz_z;
                 }
-                if (self.bwz_hd < 1 && gettime() - self.bwz_rt < 500)
+                if (self.bwz_nd < 64 || (self.bwz_hd < 1 && gettime() - self.bwz_rt < 500))     // 3.1: at the player it stays free to hit
                 {
                     self.bwz_wh = level.bwz_z;
                 }
@@ -587,7 +587,18 @@ bwz_one()
         self.bwz_sp = self.bwz_v;
         if (isdefined(self.bw_a_sp) && isdefined(self.bw_a_zm) && self.bw_a_zm)
         {
-            self.bwz_sp = self.bw_a_sp;
+            // 3.1: in a crowd the map script takes half steps; bwz_hv = how much of the last steps were half ones
+            self.bwz_hq = level.bwz_z;
+            if (isdefined(self.bw_a_hf))
+            {
+                self.bwz_hq = 1;
+            }
+            if (!isdefined(self.bwz_hv))
+            {
+                self.bwz_hv = self.bwz_hq;
+            }
+            self.bwz_hv = self.bwz_hv * 0.7 + self.bwz_hq * 0.3;
+            self.bwz_sp = self.bw_a_sp * (1 - self.bwz_hv * 0.5);
         }
         self.bwz_cr = level.bwz_z;
         if (isdefined(self._blackboard) && istrue(self._blackboard.var_6391b373c0f57a6d))
@@ -595,7 +606,7 @@ bwz_one()
             self.bwz_cr = 1;                             // it lost its legs
         }
         // another loop: it begins to walk, crawls now, or its speed is far from the one the loop was taken for (at most once a second)
-        if (self.bwz_ac < 1 || self.bwz_cr != self.bwz_pc2 || (gettime() - self.bwz_pt > 1000 && (self.bwz_sp > self.bwz_pv * 1.35 || self.bwz_sp < self.bwz_pv * 0.65)))
+        if (self.bwz_ac < 1 || self.bwz_cr != self.bwz_pc2 || (gettime() - self.bwz_pt > 1000 && (self.bwz_sp > self.bwz_pv * 1.25 || self.bwz_sp < self.bwz_pv * 0.75)))
         {
             self bwz_pick(self.bwz_sp, self.bwz_cr);
             if (!isdefined(self.bwz_ix))
@@ -614,6 +625,13 @@ bwz_one()
         else if (isdefined(self.bwz_ag) || gettime() > self.bwz_nx)
         {
             self.bwz_ag = undefined;
+            // 3.1: a new round of the same loop takes the speed of now; another loop where this one would be too slow or too fast
+            self.bwz_ra = self.bwz_sp / level.bwz_ls[self.bwz_set][self.bwz_ix];
+            if (self.bwz_ra < 0.7 || self.bwz_ra > 1.4)
+            {
+                self bwz_pick(self.bwz_sp, self.bwz_cr);
+            }
+            self.bwz_pv = self.bwz_sp;
             self bwz_go();                               // the loop is at its end, or something took it away
         }
         self bwz_feet();
