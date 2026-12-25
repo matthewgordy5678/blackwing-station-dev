@@ -1,7 +1,7 @@
 -- Our own maps: BO7 Tactical + Star Wars Holo MINIMAP (v2, 2026-12-25), over BO7's own minimap.
 -- Generated from tools/own_map_minimap_template.lua. Pictures bw_own_<map>_mini.png (tools/own_map_mini.py).
 -- F10 or Aim + D-pad Down: small -> big -> off. Reads dvar bw_om_pos = "<map> <x> <y> <z> <view yaw> <ms>".
--- Optional dvars: bw_om_size (300), bw_om_x (36), bw_om_y (24), bw_om_rotsign (1), bw_om_zoom, bw_om_zoom_big,
+-- Optional dvars: bw_om_size (308), bw_om_x (36), bw_om_y (24), bw_om_rotsign (1), bw_om_zoom, bw_om_zoom_big,
 --   bw_om_theme ("auto" | "bo7" | "starwars"). Star Wars maps (Blackwing Station, Mustafar) auto-use Star Wars Holo + BO7 tactical layout.
 do
   local G = _G
@@ -178,6 +178,7 @@ do
   local function resolveTheme(mapKey)
     local ov = tostring(getDvar("bw_om_theme", "auto")):lower()
     if THEMES[ov] then return ov, THEMES[ov] end
+    if mapKey == "zm_battlefront_outbreak" or mapKey == "zm_battlefront_mustafar" then return "starwars", THEMES.starwars end
     return "bo7", THEMES.bo7
   end
 
@@ -215,6 +216,13 @@ do
     pcall(function() p:setPriority(1200) end)
     p:SetAnchorsAndPosition(0, 1, 0, 1, mx, mx + S, my, my + totalH)
     scr:addElement(p)
+    local c = sheet and sheet.frame                               -- 12-24: a sheet may bring the colours of its frame (Toontown maps: wood, gold, paper)
+    if c then
+      local own = {}
+      for k, v in pairs(th) do own[k] = v end
+      for k, v in pairs({ bg = c.back, border = c.line, header = c.head, accent = c.line, title = c.text, sub = c.text, arrow = c.arrow, bracket = c.line }) do own[k] = v end
+      th = own
+    end
     M.panel, M.S, M.themeKey = p, S, themeKey
 
     -- Outer glass backdrop + BO7 tactical border
@@ -304,7 +312,8 @@ do
     end
 
     M.note = label(p, 15, 0xffffff, 8, S - 8, HEAD + 18, HEAD + 38, "", 0)
-    if bwCovered() then p:SetAlpha(0, 0) end
+    M.covered = bwCovered()
+    if M.covered then p:SetAlpha(0, 0) end
   end
 
   local function setNote(t)
@@ -362,6 +371,11 @@ do
       M.sheetKey = sk
       M.zu0, M.zv0, M.zw = nil, nil, nil
       log("showing " .. sheet.img .. " (" .. tKey .. ") for " .. key)
+    end
+    local cov = bwCovered()                                      -- a menu was opened or closed since the panel was made
+    if M.panel and cov ~= M.covered then
+      M.covered = cov
+      pcall(function() M.panel:SetAlpha(cov and 0 or 1, 0) end)
     end
     local S = M.S
     local z = M.big and num("bw_om_zoom_big", 1) or num("bw_om_zoom", sheet.zoom or 1)

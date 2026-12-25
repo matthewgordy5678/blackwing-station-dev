@@ -897,7 +897,8 @@ do
             for _, g in ipairs(GROUPS) do
               for _, gm in ipairs(g.soon and {} or g.maps) do
                 if gm.c and gm.c.own then
-                  want[#want + 1] = { c = gm.c, base = ext_base + extra_n * 2 }
+                  -- BO7's Multiplayer maps start from a Standard row only (bw_own_mp_maps_post.lua). The number stays used, so no other row moves
+                  if not gm.c.own:find("^zm_mp_") then want[#want + 1] = { c = gm.c, base = ext_base + extra_n * 2 } end
                   extra_n = extra_n + 1
                 end
               end
