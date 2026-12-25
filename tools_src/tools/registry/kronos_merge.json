@@ -9,6 +9,12 @@
   "helpers": [
     "bw_paths.py",
     "bw_zone_gate.py",
+    "bw_pack_check.py",
+    "bo7_map_inspect.py",
+    "bo7_zone_db.py",
+    "tools\\re\\bo7_ff_writer.py",
+    "tools\\re\\bo7_ff_reader.py",
+    "tools\\re\\bo7_layouts.py",
     "kronos_merge_core.py",
     "bw_in_game.py",
     "bw_tool_landing.py",

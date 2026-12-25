@@ -798,7 +798,7 @@
   }
  ],
  "star_wars_zombies": {
-  "note": "Owner 11-29: 'turn the zombies into the Star Wars zombies we have from BO3'. BO7 cannot load the BO3 models: each BO3 Star Wars zombie type wears the closest BO7 zombie body that the map loads (tools/sw_zombie_map.py). OFF by default: switch kronos/blackwing_sw_zombies/settings.json or dvar bw_sw_zombies 1. Never on Harvest Feast.",
+  "note": "Owner 11-29: 'turn the zombies into the Star Wars zombies we have from BO3', 12-22: 'make the zombies the star wars operators'. A zombie wears one of the owner's own characters (map 'own', bw_ch_* of a character pack) on every map that has them loaded, else the closest BO7 zombie body that the map loads (tools/sw_zombie_map.py, the Enemy Maker ZOMBIE LOOKS tab). OFF by default: switch kronos/blackwing_sw_zombies/settings.json or dvar bw_sw_zombies 1. Never on Harvest Feast.",
   "pct": 60,
   "min_map_bodies": 1,
   "classes": {
@@ -2235,6 +2235,569 @@
     "name": "Zombie B1 (2017)"
    }
   ],
-  "pct_note": "Each class: % of the round zombies that wear it (all classes together 100 at most). dvar bw_sw_zombies_pct N (or 'swz on --pct N') scales them so they add up to N."
+  "pct_note": "Each class: % of the round zombies that wear it (all classes together 100 at most). dvar bw_sw_zombies_pct N (or 'swz on --pct N') scales them so they add up to N.",
+  "own_characters": 1,
+  "own_bodies": [
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_aayla_secura_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_ahsoka_tano",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_anakin_skywalker",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_anakin_skywalker_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_arc_trooper_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "pilot",
+    "map": "own",
+    "body": "bw_ch_at_at_driver_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_yoda_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_yoda",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "creature",
+    "map": "own",
+    "body": "bw_ch_wookiee_warrior_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_sev_republic_commando",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "own",
+    "body": "bw_ch_shock_trooper_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_princess_leia",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_tusken_raider_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "creature",
+    "map": "own",
+    "body": "bw_ch_trandoshan_mercenary_republic_commando",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "pilot",
+    "map": "own",
+    "body": "bw_ch_tie_fighter_pilot_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_tavion_axmis_jedi_outcast",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "droid",
+    "map": "own",
+    "body": "bw_ch_super_battle_droid_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_princess_leia_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "pilot",
+    "map": "own",
+    "body": "bw_ch_rebel_pilot_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_rebel_vanguard_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_sabine_wren",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_scorch_republic_commando",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "own",
+    "body": "bw_ch_scout_trooper_2017",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "snow",
+    "map": "own",
+    "body": "bw_ch_snowtrooper_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_rebel_fleet_trooper_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "own",
+    "body": "bw_ch_stormtrooper_2017",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_luke_skywalker_jedi_outcast",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_mace_windu",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_jan_ors_jedi_outcast",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_jango_fett_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_jawa_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_kanan_jarrus",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_ki_adi_mundi_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_kyle_katarn_jedi_outcast",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_lando_calrissian_jedi_outcast",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_luke_skywalker",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_luke_skywalker_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_ezra_bridger",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_fixer_republic_commando",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "officer",
+    "map": "own",
+    "body": "bw_ch_galak_fyyar_jedi_outcast",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_dark_trooper_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_darth_maul_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_darth_vader_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_darth_vader_2017",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "own",
+    "body": "bw_ch_clone_commander_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_clone_heavy_trooper_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_clone_jet_trooper_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "own",
+    "body": "bw_ch_clone_sharpshooter_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "own",
+    "body": "bw_ch_clone_trooper_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "own",
+    "body": "bw_ch_clone_trooper_republic_commando",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "own",
+    "body": "bw_ch_clone_trooper_phase_ii_2017",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_white",
+    "map": "own",
+    "body": "bw_ch_clone_trooper_phase_i_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_count_dooku_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_darth_vader_lego",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_darth_vader_cloaked_lego",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "creature",
+    "map": "own",
+    "body": "bw_ch_desann_jedi_outcast",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_din_djarin",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "droid",
+    "map": "own",
+    "body": "bw_ch_b1_battle_droid_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "droid",
+    "map": "own",
+    "body": "bw_ch_b1_battle_droid_2017",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_bo_katan_kryze",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_boba_fett_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "trooper_heavy",
+    "map": "own",
+    "body": "bw_ch_boss_republic_commando",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_bothan_spy_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "droid",
+    "map": "own",
+    "body": "bw_ch_bx_commando_droid_2017",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_cal_kestis",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "creature",
+    "map": "own",
+    "body": "bw_ch_chewbacca",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_emperor_palpatine_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "droid",
+    "map": "own",
+    "body": "bw_ch_general_grievous_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_han_solo_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "snow",
+    "map": "own",
+    "body": "bw_ch_han_solo_hoth",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_hera_syndulla",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "snow",
+    "map": "own",
+    "body": "bw_ch_hoth_rebel_trooper_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "officer",
+    "map": "own",
+    "body": "bw_ch_imperial_officer_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_mace_windu_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "droid",
+    "map": "own",
+    "body": "bw_ch_magnaguard_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_obi_wan_kenobi",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_obi_wan_kenobi_2005",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_obi_wan_kenobi_2017",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "robed",
+    "map": "own",
+    "body": "bw_ch_orgus_din_jedi_master",
+    "full_body": 1,
+    "attach": ""
+   },
+   {
+    "class": "rebel",
+    "map": "own",
+    "body": "bw_ch_padme_amidala",
+    "full_body": 1,
+    "attach": ""
+   }
+  ]
  }
 }

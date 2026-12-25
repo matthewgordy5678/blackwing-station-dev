@@ -21,8 +21,27 @@ def font(n):
     return ImageFont.load_default()
 
 
+def own(to):
+    """a map can bring a picture of its own, with the same frame of places: <images>/../own_mini/<map>.mini.json + the picture (Toontown maps). -> row or None"""
+    d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(to))), 'own_mini')
+    j = [f for f in (os.listdir(d) if os.path.isdir(d) else ()) if f.endswith('.mini.json')]
+    if len(j) != 1:
+        return None
+    with open(os.path.join(d, j[0]), encoding='utf-8') as h:
+        q = json.load(h)
+    img = os.path.splitext(os.path.basename(to))[0]
+    with Image.open(os.path.join(d, q['img'] + '.png')) as im:
+        if im.size != (q['px'], q['px']) or not all(isinstance(q[k], (int, float)) for k in ('x0', 'y1', 's')) or len(q['b']) != 4:
+            raise ValueError('own_mini: the picture and its row do not fit')
+        im.convert('RGBA').save(to)
+    return {**{k: q[k] for k in ('px', 'x0', 'y1', 's', 'b')}, 'img': img, **{k: q[k] for k in ('zoom', 'frame') if q.get(k)}}
+
+
 def make(r, plan, to):
     """r = recipe, plan = solid.json -> data for the Lua; writes the picture"""
+    q = own(to)
+    if q:
+        return q
     c = []
     for q in plan['points']:
         c.append(q[:3])
@@ -116,8 +135,11 @@ def hull(p):
 def lua_pack(m, r):
     q = r['mini']
     t = str(r.get('title', m)).upper().replace('"', '').replace(chr(92), '').encode('ascii', 'ignore').decode()
-    return '["%s"] = { title = "%s", sheets = { { img = "%s", px = %d, x0 = %s, y1 = %s, s = %s, b = { %s }, lv = "0" } } },' % (
-        m, t, q['img'], q['px'], q['x0'], q['y1'], q['s'], ', '.join(map(str, q['b'])))
+    more = ', zoom = %g' % q['zoom'] if q.get('zoom') else ''
+    if q.get('frame'):
+        more += ', frame = { %s }' % ', '.join('%s = 0x%06x' % (k, int(v)) for k, v in q['frame'].items() if k.isalpha())
+    return '["%s"] = { title = "%s", sheets = { { img = "%s", px = %d, x0 = %s, y1 = %s, s = %s, b = { %s }, lv = "0"%s } } },' % (
+        m, t, q['img'], q['px'], q['x0'], q['y1'], q['s'], ', '.join(map(str, q['b'])), more)
 
 
 def main(m):

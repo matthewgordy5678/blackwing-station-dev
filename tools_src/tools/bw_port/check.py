@@ -137,7 +137,7 @@ def clips(home, man):
     bad = []
     bones, _m = RIG.read_model(os.path.join(home, man["models"]["operator" if man["kind"] == "operator" else "viewmodel"]["cast"]))
     long = {b[0]: float(np.linalg.norm(b[3])) for b in bones if b[1] >= 0}
-    for s, c in man["animations"].items():
+    for s, c in S.all_clips(man).items():
         if c["path"]:
             r = read_keys(os.path.join(home, c["path"]))
             if (r["frames"], r["fps"]) != (c["frames"], c["fps"]) or c["fps"] != S.FPS:
@@ -153,7 +153,8 @@ def clips(home, man):
 
 
 def sounds(home, man):
-    return ["sound %s: %s is not the file of the manifest" % (e, q["path"]) for e, a in man["audio"].items() for q in a["files"]
+    rows = [*man["audio"].items(), *(man.get("melee") or {}).get("audio", {}).items(), *((k, p["sound"]) for k, p in (man.get("elemental_variant") or {}).get("presets", {}).items())]
+    return ["sound %s: %s is not the file of the manifest" % (e, q["path"]) for e, a in rows for q in a["files"]
             if os.path.isabs(q["path"]) or not os.path.isfile(os.path.join(home, q["path"])) or A.sha(os.path.join(home, q["path"])) != q["sha256"]]
 
 
@@ -172,7 +173,7 @@ def gltfs(home, man):
             a, b = (np.concatenate([q["vp"] for q in x]) for x in (d["meshes"], meshes))
             if a.shape != b.shape or np.abs(a - b).max() > .01:
                 raise ValueError("other corners than the CAST")
-            here = {s for s, c in man["animations"].items() if c["path"]} if w in ("operator", "viewmodel") else set()
+            here = {s for s, c in S.all_clips(man).items() if c["path"]} if w in ("operator", "viewmodel") else set()
             if not {c["name"] for c in d["clips"]} <= here:
                 raise ValueError("other clips than the manifest")
         except (OSError, ValueError, KeyError, IndexError, PortError) as e:

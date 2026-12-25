@@ -12,7 +12,7 @@ The Map Maker reads what these tools write with `tools\import_sources.py`. In th
 - **[atian-cod-tools](https://github.com/ate47/atian-cod-tools) 3.4.0** (2026-11-21):
   - BO7 *dump* pools: scripts, operators, sound banks.
   - Linkers: BO3, BO4 and Cold War only. There is no BO7 linker and no model / material pools.
-- **[x64-zt](https://github.com/auroramod/x64-zt)** (develop-latest 2026-11-26) links Ghosts through Vanguard, with Cold War experimental. It does not link BO7.
+- **[x64-zt](https://github.com/auroramod/x64-zt)** (develop fd35d838, 2026-12-23, GPL-3) now reads and writes a newer BO7 build (changelist 29269900). Its ready program can not open the packs of our Kronos build, but 265 of its 271 record lists have the same size and pointer places as ours. Used from outside by `tools/re/bo7_layouts.py` (field names) and `tools/bw_pack_check.py`; no code of it is in our tools.
 
 So in BO7, an imported map is still collision walls on a host map plus BO7 look-alike props (see `map_import_howto.md`).
 

@@ -39,8 +39,8 @@ class NativeMapHostRoutingTests(unittest.TestCase):
                 "harvest_feast": "Harvest Feast",
                 "kino": "Kino der Toten (Hybrid)",
                 "kino_real": "Kino der Toten",
-                "giant": "The Giant (Hybrid)",       # 12-06 hybrid rows (arm route)
-                "origins": "Origins (Hybrid)",
+                "giant": "The Giant",       # 12-06 hybrid rows (arm route)
+                "origins": "Origins",
             },
         )
         self.assertEqual(
@@ -143,7 +143,9 @@ class NativeMapHostRoutingTests(unittest.TestCase):
                 only = re.search(r'only\s*=\s*\{([^}]*)', row["fields"])  # custom_maps cuts at the first '},'
                 if only and ref not in only.group(1):
                     continue
-                rb = re.search(r'row_base\s*=\s*(\d+)', row["fields"])
+                # 12-20: the two Cursed modes have numbers of their own (cursed_base / cursed_surv_base)
+                kind = {'sat_zm_category_r_mod': 'cursed_base', 'sat_zm_category_r_mod_survival': 'cursed_surv_base'}.get(ref, 'row_base')
+                rb = re.search(kind + r'\s*=\s*(\d+)', row["fields"]) or re.search(r'row_base\s*=\s*(\d+)', row["fields"])
                 first = int(rb.group(1)) if rb else base + s * 2
                 generated_rows.extend((first, first + 1))
         dupes = sorted({r for r in generated_rows if generated_rows.count(r) > 1})

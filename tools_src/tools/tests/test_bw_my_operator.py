@@ -13,7 +13,7 @@ import bw_operator_scripts as S
 KEEP = os.environ.get('BW_TEST_KEEP') or 'F:/Blackwing_Backups/holding/claude2_test_my_operator'                # test folders stay (nothing is deleted)
 SRC = os.environ.get('BW_KRONOS_SRC') or 'C:/BO7 Kronos/cod25/kronos/mods/blackwing_menu'
 OLD_MENU = os.environ.get('BW_OLD_MENU') or SRC + '/lua/blackwing_operators_post.lua'
-OLD_GSC = os.environ.get('BW_OLD_GSC') or SRC + '/gsc_src/zm_blackwing_heroes.gsc'
+OLD_GSC = os.environ.get('BW_OLD_GSC') or os.path.join(HERE, 'data', 'zm_blackwing_heroes_1222.gsc')          # the script of 12-22, before the tool wrote its parts: the one in the game has them already
 HEROES = json.load(open(os.environ.get('BW_TEST_HEROES') or 'C:/BO7 Kronos/blackwing_bo7_prototype/data/characters/characters.json', encoding='utf-8'))
 HEROES['heroes'] = HEROES['heroes'][:745]; HEROES = json.dumps(HEROES)
 quiet = lambda *_a: None
@@ -166,7 +166,7 @@ class T(unittest.TestCase):
         level.bwh_custom_models[811] = "bw_ch_darth_vader_cloaked_lego";
     }
 """
-        out = M.S.heroes(old + M.S.FRIEND_OLD + M.S.LOOK_OLD + M.S.APPLY_OLD)
+        out = M.S.heroes(old + M.S.FRIEND_OLD + M.S.LOOK_OLD + M.S.APPLY_OLD + M.S.CAM_OLD + M.S.WATCH_OLD + M.S.BACK_OLD)
         live = SRC + '/gsc_src/' + M.GSC
         for text in [out] + ([M.S.heroes(rd(live).decode('utf-8-sig'))] if os.path.isfile(live) else []):
             s.assertNotIn('bwh_map_code', text); s.assertNotIn('"zm_sat_', text)      # no map is asked for: zm_bw_nacht gets the same script
@@ -198,7 +198,16 @@ class T(unittest.TestCase):
 
     def test_every_failure_puts_everything_back(s):
         before, real, n = s.game(), M.write, [0]
-        for at in (1, 2, 9, 25, 40, 48, 50):
+
+        def count(to, src=None, data=None):
+            n[0] += 1
+            return real(to, src, data)
+        with mock.patch.object(M, 'write', count):
+            s.setup_()                                                             # how many writes are there now? The last ones have to be tried too
+        last = n[0]
+        M.undo(s.g, quiet)
+        s.assertEqual(s.game(), before)
+        for at in sorted({1, 2, 9, 25, 40, last - 1, last}):
             n[0] = 0
 
             def bad(to, src=None, data=None):
@@ -374,7 +383,7 @@ class T(unittest.TestCase):
                 s.setup_()
         s.dies = ''; wr(menu, 'newer menu'); wr(src, 'newer script'); said = []
         s.assertTrue(M.recover(s.g, said.append)); s.assertEqual((rd(menu), rd(src)), (b'newer menu', b'newer script'))
-        s.assertEqual(sum('stays as it is' in x for x in said), 2); s.assertTrue(M.in_bundle(s.g, 'newer script')); s.assertIsNone(M.cut_off(s.g))
+        s.assertEqual(sum('stays as it is' in x for x in said), 1 + (M.S.menu(rd(OLD_MENU).decode('utf-8')) != rd(OLD_MENU).decode('utf-8'))); s.assertTrue(M.in_bundle(s.g, 'newer script')); s.assertIsNone(M.cut_off(s.g))
 
     def test_our_own_torn_script_comes_back(s):
         before, src = s.game(), s.mods + '/blackwing_menu/gsc_src/' + M.GSC

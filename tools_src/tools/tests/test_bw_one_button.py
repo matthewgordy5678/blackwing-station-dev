@@ -255,7 +255,17 @@ class One(unittest.TestCase):
 
     def test_bo7_opens_in_the_middle_of_each_part(s):
         real_wait, real_write, real_closed = O.wait_closed, M.write, M.still_closed
-        for at, quick in ((3, False), (30, False), (50, False), (51, False), (52, False), (30, True)):              # quick: closed again before the button sees why its part stopped
+        n = [0]
+
+        def count(to, src=None, data=None):
+            n[0] += 1
+            return real_write(to, src, data)
+        with mock.patch.object(M, 'write', count):
+            s.click()                                                              # how many writes are there now?
+        last = n[0]
+        while O.last(s.g):
+            O.undo(s.g, quiet)
+        for at, quick in ((3, False), (30, False), (last - 2, False), (last - 1, False), (last, False), (30, True)):              # quick: closed again before the button sees why its part stopped
             n, before = [0], {k: v for k, v in s.game().items() if 'blackwing_sw_zombies' not in k}
 
             def opened(to, src=None, data=None):

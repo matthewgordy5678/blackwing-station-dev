@@ -128,10 +128,11 @@ def cod(kind, path, work, preset=None, game="auto", anims=None, sounds=None, sta
         raw["parts"].append((part, {k: d[k] for k in ("bones", "meshes")}))
         raw["files"].append((part, p))
         q = os.path.dirname(p)
+        own = _own_gun(q, d, work)
         if q not in index:
             index[q] = IS.ghosts_folder(q)
         for m in {m["m"] for m in d["meshes"] if m["m"]}:
-            raw["pictures"].setdefault(m, IS.ghosts_pictures(m, index[q]))
+            raw["pictures"].setdefault(m, own.get(m) or IS.ghosts_pictures(m, index[q]))
     given = lambda k, kinds=COD: _named(preset, k, folder, preset[k], kinds) if preset.get(k) else None
     if kind == "weapon":
         view = given("view") or (path if not re.match(r"(weapon|wm|worldmodel)_", stem) else beside(["viewmodel_" + base, "vm_" + base]))
@@ -164,6 +165,28 @@ def cod(kind, path, work, preset=None, game="auto", anims=None, sounds=None, sta
     _sounds(raw, folder)
     raw["licence"] = preset.get("licence") or "game asset, for this PC only"
     return raw
+
+
+def _own_gun(folder, d, work):
+    """a gun this project converted before (gun.json + materials.json beside the model): its lengths are inches already, and its pictures stand in the
+    list. -> {material: slots}"""
+    try:
+        with open(os.path.join(folder, "gun.json"), encoding="utf-8-sig") as f:
+            if json.load(f).get("format") != "blackwing_own_weapon/1":
+                return {}
+        with open(os.path.join(folder, "materials.json"), encoding="utf-8-sig") as f:
+            rows = json.load(f)["materials"]
+    except (OSError, ValueError, KeyError, AttributeError):
+        return {}
+    M.change(d, None, M.CM)
+    out = {}
+    for r in rows:
+        if r["name"] in {m["m"] for m in d["meshes"]}:
+            f = {k: M.inside(folder, folder, r[k]["path"]) for k in ("albedo", "normal", "roughness", "occlusion") if (r.get(k) or {}).get("path")}
+            f = {k: p for k, p in f.items() if p and os.path.isfile(p)}
+            out[r["name"]] = A.pbr_pictures(r["name"], {"albedo": f.get("albedo"), "colour": [1, 1, 1, 1], "normal": f.get("normal"), "roughness": None, "occlusion": f.get("occlusion"),
+                                                        ("gloss" if r["roughness"].get("invert") else "rough") if "roughness" in f else "_": f.get("roughness")}, os.path.join(work, "_slots"))
+    return out
 
 
 def _game(path):

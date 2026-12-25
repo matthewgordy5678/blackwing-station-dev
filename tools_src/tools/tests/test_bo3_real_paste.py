@@ -54,7 +54,10 @@ class Paste(unittest.TestCase):
         m = {'alpha': 'cutout', 'albedo': {'path': 'c.png'}}
         self.assertAlmostEqual(R.holes(FakeMap(self.d), m)[0], 0.75)
         mp = FakeMap(self.d); mp.mats = {'cloth': dict(m, name='cloth')}
-        R.material(mp, {'name': 'cloth'}, 'o', self.d, 64)
+        R.material(mp, {'name': 'cloth'}, 'keep', self.d, 64)                 # since batch6 the holes stay as they are ...
+        self.assertEqual(np.asarray(Image.open(os.path.join(self.d, 'keep_col.png')).convert('RGBA'))[30, 16, 3], 0)
+        with mock.patch.dict(os.environ, BW_MAP_HOLE_FILL='1'):                # ... and are filled only when asked for
+            R.material(mp, {'name': 'cloth'}, 'o', self.d, 64)
         a = np.asarray(Image.open(os.path.join(self.d, 'o_col.png')).convert('RGB'))
         self.assertGreater(a[30, 16, 0], 150)                    # the hole has the cloth's colour, not black
         self.assertEqual(R.holes(mp, {'alpha': 'auto', 'albedo': {'path': 'c.png'}, 'color_tint': {'mask': {'channel': 'a'}}}), (1.0, None))

@@ -117,6 +117,13 @@ class Space:
                 flat += [b for b in g.foot[a] if ok[b]]
             self.first[a + 1] = len(flat)
         self.flat = np.array(flat, np.int64)
+        self.no = np.zeros(N, bool)                              # old places no new step may touch: a rail or an edge lies there
+
+    def shut(self, n):
+        self.no[n] = True
+        c = (self.ci[n] * self.shape[1] + self.cj[n]) * self.shape[2]
+        q = self.near[c:c + self.shape[2]]
+        q[q == n] = -1
 
     def top(self, k):
         return self.z0 + k * Q
@@ -181,6 +188,7 @@ def find(sp, main, goals, far=FAR):
                 w = fromn[dst] == -2
                 fromn[dst[w]] = -10 - src[w]
                 nn.append(dst[w])
+            nodes = nodes[~sp.no[nodes]]
             k0 = sp.kz[nodes]
             for dx, dy in N4:
                 base = ((ci[nodes] + dx) * Y + cj[nodes] + dy) * Z
@@ -277,9 +285,22 @@ def widen(sp, st, t):
                 t.setdefault(c, []).append(h)
 
 
-def joins(g, spots, players, log=print, wide=2, far=FAR, need=2):
-    """-> (boxes [(lo, hi)], report). g is the grid after the ramps"""
+def boxed(g, t):
+    """the boxes of new floor {(i, j): [heights]}. An old floor closely under a step would be a crawl space: the box reaches down to it"""
     from mp_to_zm import cell_box                 # here, because mp_to_zm needs this file
+    out = []
+    for (i, j), hs in sorted(t.items()):
+        for h in hs:
+            under = [z for z in g.occ.get((i, j), ()) if h - 100 < z < h - THICK]
+            out.append(cell_box(i, j, i, j, float(max(under) if under else h - THICK), float(h)))
+            if any(h - 26 < z < h - 6 for z in g.occ.get((i, j), ())):      # old floor inside the step: the converter's walker would stand on it. A face 8 under the top hides it
+                out.append(cell_box(i, j, i, j, float(h - THICK), float(h - 8)))
+    return out
+
+
+def joins(g, spots, players, log=print, wide=2, far=FAR, need=2, leads=None):
+    """-> (boxes [(lo, hi)], report). g is the grid after the ramps. leads(steps, boxes) looks at a found way on the fine floor and names the
+    first step of it no zombie makes; that place is not used again and another way is looked for"""
     ok = g.strict
     marks = collections.Counter(n for n in (g.near(s[0], up=64, ok=ok) for s in spots) if n is not None)
     ply = collections.Counter(n for n in (g.near(p, reach=2, up=100, ok=ok) for p in players) if n is not None)
@@ -294,6 +315,7 @@ def joins(g, spots, players, log=print, wide=2, far=FAR, need=2):
     here_in = set(sp.ids.tolist())
     sp.prepare()
     main &= here_in
+    fails = 0
     while goal - dead:
         left = goal - dead
         kept, st = [], None
@@ -324,6 +346,19 @@ def joins(g, spots, players, log=print, wide=2, far=FAR, need=2):
         t = tops(st, wide)
         if wide == 2:
             widen(sp, st, t)
+        x = leads(st, boxed(g, t) + boxed(g, made)) if leads and fails < 400 else None
+        if x is not None:
+            fails += 1
+            for y in (x, x - 1):
+                if way[y][0] == "n":
+                    sp.shut(way[y][1])
+                else:
+                    sp.free[way[y][1], way[y][2], way[y][3]] = False
+                if st[x][3] != st[x - 1][3]:                     # between old and new floor: only the old place is at fault
+                    y = x if way[x][0] == "n" else x - 1
+                    sp.shut(way[y][1])
+                    break
+            continue
         new = sum(q[3] for q in st)
         rep.append({"old": old[end], "players": use[end], "cells": len(parts[end]), "steps": new, "from": [round(q) for q in g.xyz(way[0][1])],
                     "to": [round(q) for q in g.xyz(way[-1][1])], "way": [(q[0], q[1], round(q[2]), int(q[3])) for q in st]})
@@ -343,14 +378,9 @@ def joins(g, spots, players, log=print, wide=2, far=FAR, need=2):
                 main |= parts[of[q[1]]] & here_in
                 goal.discard(of[q[1]])
         goal.discard(end)
-    # an old floor closely under a step would be a crawl space: the box reaches down to it
-    out = []
-    for (i, j), hs in sorted(made.items()):
-        for h in hs:
-            under = [z for z in g.occ.get((i, j), ()) if h - 100 < z < h - THICK]
-            out.append(cell_box(i, j, i, j, float(max(under) if under else h - THICK), float(h)))
-            if any(h - 26 < z < h - 6 for z in g.occ.get((i, j), ())):      # old floor inside the step: the converter's walker would stand on it. A face 8 under the top hides it
-                out.append(cell_box(i, j, i, j, float(h - THICK), float(h - 8)))
+    out = boxed(g, made)
     left = [(old[i], use[i], len(parts[i])) for i in goal]
+    if fails:
+        log("%d ways looked good on the big cells and a zombie would not have made them" % fails)
     log("%d ways, %d boxes; still apart: %s" % (len(rep), len(out), sorted(left, reverse=True)[:10]))
     return out, rep

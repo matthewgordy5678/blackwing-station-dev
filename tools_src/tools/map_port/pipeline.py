@@ -10,11 +10,12 @@ import re
 
 from . import convert as C
 from . import env as V
-from . import gate, gsc, install as I, menu, zones as Z
+from . import gate, gsc, install as I, menu, ownlevel, walkway, zones as Z
 from .env import Stop
 
 STAGES = (('pc', 'Check the PC'), ('source', 'BO3 files'), ('convert', 'Rooms, collision, walk points'), ('tour', 'Walk test'),
-          ('zones', 'Zone files'), ('script', 'Script and menu'), ('compile', 'Compile'), ('checks', 'All checks'), ('package', 'Kronos package'),
+          ('zones', 'Zone files'), ('script', 'Script and menu'), ('compile', 'Compile'), ('checks', 'All checks'),
+          ('level', 'A level of its own'), ('walk', 'Zombies walk by themselves'), ('package', 'Kronos package'),
           ('install', 'Into Kronos'))
 
 
@@ -266,7 +267,7 @@ def _run(R, confirm, rebuild):
             new = live
         else:
             M = S['made']
-            old = gsc.wide_doors(gsc.remove(live, name) if S['ours'] else live)
+            old = walkway.script(E, gsc.wide_doors(gsc.remove(live, name) if S['ours'] else live), log)
             S['part'] = _new_part(E, name, M, old)
             new = gsc.insert(old, name, S['part'])
             S['base'] = old
@@ -367,6 +368,23 @@ def _run(R, confirm, rebuild):
             raise Stop('%d checks say no, so nothing goes into Kronos: %s' % (len(bad), ' | '.join(bad[:6])))
         return '%d checks passed, %d notes' % (sum(r['ok'] for r in R.rows), sum(not r['ok'] for r in R.rows))
     R.stage('checks', checks)
+
+    def level():
+        """never stops the map: without a level of its own it plays on its BO7 map"""
+        ff = os.path.join(S['dirs'].get(S['floor'], '') if known else S['made']['collision'], 'mod.ff')
+        g = 'bo3' if known else str(S['made']['recipe'].get('game') or 'bo3').lower()
+        F['own_level'] = r = ownlevel.add(E, name, F['title'], S['part'], ff, R.work, g)
+        R.add(ownlevel.rows(r))
+        return 'made: %s (%s). It is made, not in the game yet' % (r['own_name'], r['folder']) if r['ok'] else 'not for this map; it plays on its BO7 map'
+    R.stage('level', level)
+
+    def walk():
+        """never stops the map: without a net the script moves the zombies as before"""
+        ff = os.path.join(S['dirs'].get(S['floor'], '') if known else S['made']['collision'], 'mod.ff')
+        F['walk_net'] = r = walkway.add(E, name, S['new'], ff, F['own_level'].get('own_name') if F['own_level']['ok'] else None, R.work, log)
+        R.add(walkway.rows(r))
+        return 'made: %s. It is made, not in the game yet' % r['folder'] if r['ok'] else 'not for this map; the script moves the zombies as before'
+    R.stage('walk', walk)
 
     def package():
         dst = os.path.join(R.work, 'one_click', 'package_' + V.stamp())

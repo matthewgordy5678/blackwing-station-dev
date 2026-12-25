@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.0",
+  "pipeline": "blackwing-station-bo7",
+  "mode": "extinction_preservation",
+  "source_game": "iw6",
+  "source_map": "mp_alien_town",
+  "offline_only": true,
+  "live_verified": false,
+  "values": "Blackwing starting values, not taken from Ghosts",
+  "schema": "blackwing_extinction_profile",
+  "save": {
+    "teeth_balance": 0,
+    "unlocked_upgrades": [],
+    "matches_completed": 0
+  },
+  "teeth_per_match": {
+    "completed": 10,
+    "relic_bonus": "teeth_bonus_pct of all active relics on top, rounded down"
+  },
+  "armory": [
+    {
+      "upgrade_id": "faster_revive",
+      "display_name": "Faster Revive",
+      "description": "You revive friends in 60% of the time.",
+      "tier": 1,
+      "cost_teeth": 15,
+      "requires": [],
+      "stat_override": {
+        "revive_time_mult": 0.6
+      }
+    },
+    {
+      "upgrade_id": "longer_booster",
+      "display_name": "Longer Booster",
+      "description": "Team boosters last half as long again.",
+      "tier": 1,
+      "cost_teeth": 15,
+      "requires": [],
+      "stat_override": {
+        "booster_duration_mult": 1.5
+      }
+    },
+    {
+      "upgrade_id": "hypno_knife",
+      "display_name": "Hypno Knife",
+      "description": "Your knife turns an alien to your side for a while.",
+      "tier": 2,
+      "cost_teeth": 30,
+      "requires": [
+        "longer_booster"
+      ],
+      "stat_override": {
+        "hypno_knife": true,
+        "hypno_seconds": 30
+      }
+    },
+    {
+      "upgrade_id": "stronger_sentry",
+      "display_name": "Stronger Sentry",
+      "description": "Your sentry holds more and hits harder.",
+      "tier": 2,
+      "cost_teeth": 30,
+      "requires": [
+        "faster_revive"
+      ],
+      "stat_override": {
+        "sentry_health_mult": 1.5,
+        "sentry_damage_mult": 1.25
+      }
+    },
+    {
+      "upgrade_id": "cryptid_slayer",
+      "display_name": "Cryptid Slayer",
+      "description": "A tenth more damage against every alien.",
+      "tier": 3,
+      "cost_teeth": 50,
+      "requires": [
+        "hypno_knife"
+      ],
+      "stat_override": {
+        "alien_damage_mult": 1.1
+      }
+    },
+    {
+      "upgrade_id": "double_class",
+      "display_name": "Double Class",
+      "description": "A second class at level 1 on top of your own.",
+      "tier": 3,
+      "cost_teeth": 75,
+      "requires": [
+        "stronger_sentry",
+        "cryptid_slayer"
+      ],
+      "stat_override": {
+        "second_class_slots": 1,
+        "second_class_max_level": 1
+      }
+    }
+  ]
+}

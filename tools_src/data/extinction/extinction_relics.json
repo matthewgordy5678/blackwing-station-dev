@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.0",
+  "pipeline": "blackwing-station-bo7",
+  "mode": "extinction_preservation",
+  "source_game": "iw6",
+  "source_map": "mp_alien_town",
+  "offline_only": true,
+  "live_verified": false,
+  "values": "Blackwing starting values, not taken from Ghosts",
+  "schema": "blackwing_extinction_relics",
+  "stacking": {
+    "max_active": 8,
+    "same_relic_twice": false,
+    "teeth_bonus_pct": "sum",
+    "score_mult": "product",
+    "modifier_flags": "numbers multiply, yes/no joins with or, max_* takes the smallest"
+  },
+  "relics": [
+    {
+      "relic_id": "two_is_company",
+      "display_name": "Two is Company",
+      "description": "You carry two guns at most.",
+      "modifier_flags": {
+        "max_weapons": 2
+      },
+      "teeth_bonus_pct": 10,
+      "score_mult": 1.05,
+      "icon_dds": {
+        "path": "icons/relic_two_is_company.dds",
+        "format": "BC7_UNORM_SRGB",
+        "accepts": [
+          "BC3",
+          "BC7"
+        ],
+        "alpha": true,
+        "present": false
+      }
+    },
+    {
+      "relic_id": "take_more_damage",
+      "display_name": "Take More Damage",
+      "description": "Every hit on you does a third more.",
+      "modifier_flags": {
+        "damage_taken_mult": 1.33
+      },
+      "teeth_bonus_pct": 20,
+      "score_mult": 1.1,
+      "icon_dds": {
+        "path": "icons/relic_take_more_damage.dds",
+        "format": "BC7_UNORM_SRGB",
+        "accepts": [
+          "BC3",
+          "BC7"
+        ],
+        "alpha": true,
+        "present": false
+      }
+    },
+    {
+      "relic_id": "smaller_wallet",
+      "display_name": "Smaller Wallet",
+      "description": "You can hold only half the money.",
+      "modifier_flags": {
+        "wallet_cap_mult": 0.5
+      },
+      "teeth_bonus_pct": 15,
+      "score_mult": 1.05,
+      "icon_dds": {
+        "path": "icons/relic_smaller_wallet.dds",
+        "format": "BC7_UNORM_SRGB",
+        "accepts": [
+          "BC3",
+          "BC7"
+        ],
+        "alpha": true,
+        "present": false
+      }
+    },
+    {
+      "relic_id": "pistols_only",
+      "display_name": "Pistols Only",
+      "description": "Pistols are the only guns you can use. The Equalizer stays.",
+      "modifier_flags": {
+        "pistols_only": true
+      },
+      "teeth_bonus_pct": 30,
+      "score_mult": 1.2,
+      "icon_dds": {
+        "path": "icons/relic_pistols_only.dds",
+        "format": "BC7_UNORM_SRGB",
+        "accepts": [
+          "BC3",
+          "BC7"
+        ],
+        "alpha": true,
+        "present": false
+      }
+    },
+    {
+      "relic_id": "mortal",
+      "display_name": "Mortal",
+      "description": "No last stand: when you go down, you are out.",
+      "modifier_flags": {
+        "no_last_stand": true
+      },
+      "teeth_bonus_pct": 35,
+      "score_mult": 1.25,
+      "icon_dds": {
+        "path": "icons/relic_mortal.dds",
+        "format": "BC7_UNORM_SRGB",
+        "accepts": [
+          "BC3",
+          "BC7"
+        ],
+        "alpha": true,
+        "present": false
+      }
+    },
+    {
+      "relic_id": "no_class",
+      "display_name": "No Class",
+      "description": "You start without a class and without its buffs.",
+      "modifier_flags": {
+        "class_disabled": true
+      },
+      "teeth_bonus_pct": 20,
+      "score_mult": 1.1,
+      "icon_dds": {
+        "path": "icons/relic_no_class.dds",
+        "format": "BC7_UNORM_SRGB",
+        "accepts": [
+          "BC3",
+          "BC7"
+        ],
+        "alpha": true,
+        "present": false
+      }
+    },
+    {
+      "relic_id": "no_strike_packages",
+      "display_name": "No Strike Packages",
+      "description": "Strike Packages can not be bought.",
+      "modifier_flags": {
+        "strike_packages_disabled": true
+      },
+      "teeth_bonus_pct": 15,
+      "score_mult": 1.05,
+      "icon_dds": {
+        "path": "icons/relic_no_strike_packages.dds",
+        "format": "BC7_UNORM_SRGB",
+        "accepts": [
+          "BC3",
+          "BC7"
+        ],
+        "alpha": true,
+        "present": false
+      }
+    },
+    {
+      "relic_id": "earned_your_keep",
+      "display_name": "Earned Your Keep",
+      "description": "Kills pay half; objectives pay as always.",
+      "modifier_flags": {
+        "kill_cash_mult": 0.5
+      },
+      "teeth_bonus_pct": 25,
+      "score_mult": 1.15,
+      "icon_dds": {
+        "path": "icons/relic_earned_your_keep.dds",
+        "format": "BC7_UNORM_SRGB",
+        "accepts": [
+          "BC3",
+          "BC7"
+        ],
+        "alpha": true,
+        "present": false
+      }
+    }
+  ]
+}

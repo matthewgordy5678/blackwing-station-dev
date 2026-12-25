@@ -494,6 +494,15 @@ def rooms_map(R, r, grow=128):
     R.Map = Rooms
 
 
+def reach(ents):
+    """how far from the start the map goes: 9000 units, or what its own list says (worldspawn "bw_reach", written by mp_to_zm.py for a longer
+    map). Without a limit one forgotten point far outside would make the whole grid too big"""
+    try:
+        return max(9000, min(60000, float(next((e['bw_reach'] for e in ents if e.get('classname') == 'worldspawn' and e.get('bw_reach')), 9000))))
+    except ValueError:
+        return 9000
+
+
 def step_read(o):
     if os.path.isfile(folder(o, 'recipe.json')) and o.again != 'read' and o.step != 'read':
         r = load(o)                                                           # made before, or it came from a friend: the same choices as there
@@ -511,7 +520,7 @@ def step_read(o):
     r = read(o.map, ents)
     pts = W.used_points(ents)
     s = np.array(r['start'])
-    near = pts[np.linalg.norm((pts - s)[:, :2], axis=1) < 9000]
+    near = pts[np.linalg.norm((pts - s)[:, :2], axis=1) < reach(ents)]
     r['box'] = [round(float(v)) for v in (*(near.min(0) - (700, 700, 350)), *(near.max(0) + (700, 700, 700)))]
     if o.rooms:
         only_rooms(r, room_boxes(o))

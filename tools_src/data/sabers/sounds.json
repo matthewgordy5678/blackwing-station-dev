@@ -1,0 +1,223 @@
+{
+ "about": "slot -> the BO7 sound name that carries it",
+ "step_ms": 800,
+ "sounds": {
+  "hum_luke": {
+   "name": "hash_7cce91658051fb34",
+   "ms": 1000,
+   "source": "saberhum1.wav",
+   "heard_in_bo7": false,
+   "sha256": "df15816dee6e2070c6957f0a8235f76e521344935cf6f118b9a44a0fe6dbc981"
+  },
+  "hum_sith": {
+   "name": "hash_7cdf6c4025901beb",
+   "ms": 1000,
+   "source": "saberhum2.wav",
+   "heard_in_bo7": false,
+   "sha256": "42bfea7c28f301c853178d0c1b9fc61d0b0f5fe6c1cc472c72a99f0cacbddf48"
+  },
+  "hum_quigon": {
+   "name": "hash_0ac61ec23ac6783f",
+   "ms": 1000,
+   "source": "saberhum3.wav",
+   "heard_in_bo7": false,
+   "sha256": "823b5dbecd9285dbb3dd3e5684da120464aa5f0659aba28a2db346b16088db7c"
+  },
+  "hum_mace": {
+   "name": "hash_23fe51bbf47b09c5",
+   "ms": 1000,
+   "source": "saberhum4.wav",
+   "heard_in_bo7": false,
+   "sha256": "1d42756d5fe8c0e60536a8e225c86dd64fe05f14295e0b3e5a9c432a40da072b"
+  },
+  "hum_dark": {
+   "name": "hash_265bd9654f6768d3",
+   "ms": 1000,
+   "source": "saberhum5.wav",
+   "heard_in_bo7": false,
+   "sha256": "0be3f767c2873de701227718831c7a479d84b866361abe318b5bc35dfa0ad0c8"
+  },
+  "hum_unstable": {
+   "name": "hash_307f46e961881812",
+   "ms": 1000,
+   "source": "saberhum2.wav + energy_crackle.wav",
+   "heard_in_bo7": false,
+   "sha256": "b2f19a9d75617e292cc4d5c40f2f0fcceb97de3bcf3c33274312c5bf298ebcea"
+  },
+  "swng_1": {
+   "name": "fly_emote_shh_shh",
+   "ms": 758,
+   "source": "saberhup1.mp3 x 1.00",
+   "heard_in_bo7": true,
+   "sha256": "4e9ffafd79edd02c3b1724432c6c334e13ab87e9bde3b918921e1f2b0cee9d77"
+  },
+  "swng_2": {
+   "name": "fly_exec_103_puzzlebox_attacker_laststand_01",
+   "ms": 701,
+   "source": "saberhup3.mp3 x 1.08",
+   "heard_in_bo7": true,
+   "sha256": "1935e688f1a2bb33c28e4417f6b8c65d871ed9875dfc39b27d5a12810c6734be"
+  },
+  "swng_3": {
+   "name": "fly_emote_thai",
+   "ms": 940,
+   "source": "saberhup6.mp3 x 1.00",
+   "heard_in_bo7": true,
+   "sha256": "bdc3225cd7e4cf7820fe3465b86899fb360a888b46d8c6cad63cef75aa2e563e"
+  },
+  "swng_4": {
+   "name": "fly_emote_zm_repairman",
+   "ms": 1337,
+   "source": "saberhup9.mp3 x 0.84",
+   "heard_in_bo7": true,
+   "sha256": "5b8b39d1b6ac5ce1c7056624e82f6ce1a18505c3f3ab70f8bceaff7161c58937"
+  },
+  "poweron": {
+   "name": "hash_30bdfe07386e222d",
+   "ms": 1254,
+   "source": "saberonquick.mp3",
+   "heard_in_bo7": false,
+   "sha256": "07d14ca8204282988e6b77c48d2b1fb929047114d0fe7a60a2ab4aeb18823191"
+  },
+  "poweroff": {
+   "name": "hash_374e06dc3634a037",
+   "ms": 627,
+   "source": "saberoffquick.mp3",
+   "heard_in_bo7": false,
+   "sha256": "9736b2c93863622a777729ebf2a5ffa6e5919bfaa06df720b97b6f9d98ffb8f8"
+  },
+  "clsh_1": {
+   "name": "hash_3ac8d0c4d89be249",
+   "ms": 1437,
+   "source": "saberhit1.mp3",
+   "heard_in_bo7": false,
+   "sha256": "4bafd2f06fd68ea26a5722068126aecd459865864f10876dcad3abef63b83594"
+  },
+  "clsh_2": {
+   "name": "hash_3c2eeed81f078e04",
+   "ms": 1646,
+   "source": "saberhit2.mp3",
+   "heard_in_bo7": false,
+   "sha256": "c11c88d99c8e3affb758748bba7f6e9c6d43672d3b582fc01782044173864320"
+  },
+  "clsh_wall": {
+   "name": "hash_40ad386a49ba4ed3",
+   "ms": 993,
+   "source": "saberhitwall1.mp3",
+   "heard_in_bo7": false,
+   "sha256": "f8a8085235cd9d74d90a3f7a59a78d608edb5fe5f8cd60f8db8b99fb5eea0493"
+  },
+  "blst": {
+   "name": "hash_4856462d3c459920",
+   "ms": 1254,
+   "source": "saberblock2.mp3",
+   "heard_in_bo7": false,
+   "sha256": "9f32140e21850465aa69099e03aa35f32a01d21d86583e7cd849c00934a6a56a"
+  },
+  "drag": {
+   "name": "hash_4b1a889cf65c0d42",
+   "ms": 758,
+   "source": "rainfizz1.mp3",
+   "heard_in_bo7": false,
+   "sha256": "a358e210698dc576ee2d4d153206203cf19d8928a54dc6e549fe328f23238a2e"
+  },
+  "stab": {
+   "name": "hash_4dc024b5e7bad3af",
+   "ms": 1149,
+   "source": "saberhit.mp3",
+   "heard_in_bo7": false,
+   "sha256": "0d65e8d974486f0df27324d528f0e79f7268f2260daefd4d3885a94efae29eff"
+  },
+  "spin": {
+   "name": "hash_5065d76f2aac8dcd",
+   "ms": 624,
+   "source": "saberspin3.wav",
+   "heard_in_bo7": false,
+   "sha256": "43f7efcac144f215495c3273b9c3176f2d491d607f6d47bce1ed78154197d0f6"
+  },
+  "poweron_sith": {
+   "name": "hash_5469403cc50ba5cf",
+   "ms": 1593,
+   "source": "enemy_saber_on.mp3",
+   "heard_in_bo7": false,
+   "sha256": "dde41f5d12420787f1e9e72a2adfeef748b7a05ecae8d69c20371fb393b016de"
+  },
+  "poweroff_sith": {
+   "name": "hash_5779fb605c26d820",
+   "ms": 810,
+   "source": "enemy_saber_off.mp3",
+   "heard_in_bo7": false,
+   "sha256": "c566960b7ec717f568f209c46a96f6203629c00207e964b9a1c6931489e77917"
+  },
+  "melt": {
+   "name": "hash_5bc7177b7598638b",
+   "ms": 1300,
+   "source": "boiling.wav + rainfizz2.mp3",
+   "heard_in_bo7": false,
+   "sha256": "6dd1511b21750a8f6882d04df15108471e3da78ac3c90ac0b29c10fd0afc0c5c"
+  },
+  "lock": {
+   "name": "hash_628cbd856bb2d628",
+   "ms": 1000,
+   "source": "effects/electric_beam_lp.wav + saberhum2.wav",
+   "heard_in_bo7": false,
+   "sha256": "b129a3b6165b0923602e254c2d03cfc44f3c9df81924d4e6c7574c97f4a8a2e9"
+  },
+  "x_fire": {
+   "name": "hash_634d9f53ca5a74ce",
+   "ms": 1800,
+   "source": "effects/fireburst.mp3",
+   "heard_in_bo7": false,
+   "sha256": "80b9b8fa4453c99a3651ab3e9f8be9850a552e5c5ebedad3559c547f1fb2c888"
+  },
+  "x_cryo": {
+   "name": "hash_6597528f6bfe8c2f",
+   "ms": 1349,
+   "source": "effects/glassbreak1.wav",
+   "heard_in_bo7": false,
+   "sha256": "d09276495070e6a5e2417c4f2bf82a28965e710607428cce3224cd9b2b7b871a"
+  },
+  "x_shock": {
+   "name": "hash_66e511b9f4999256",
+   "ms": 1202,
+   "source": "weapons/force/lightninghit1.mp3",
+   "heard_in_bo7": false,
+   "sha256": "265f911a63fb9696268cfa387c318d5398480e1f4c5ec8cf7aa51527d1b2dbba"
+  },
+  "x_toxic": {
+   "name": "hash_6b949e819143bb30",
+   "ms": 650,
+   "source": "effects/lavasplat.wav",
+   "heard_in_bo7": false,
+   "sha256": "36567b17844effab158062554961c89ff70a0b50411ea5cff924a63ec75e9681"
+  },
+  "x_void": {
+   "name": "hash_6cc27c8d03dd437f",
+   "ms": 1800,
+   "source": "effects/vacuum.mp3",
+   "heard_in_bo7": false,
+   "sha256": "19e710e417f275b49f4f57f10f22a1c740d098551607333828b8d663214e2614"
+  },
+  "x_vampiric": {
+   "name": "hash_721c55050edc8285",
+   "ms": 1800,
+   "source": "weapons/force/drain.mp3",
+   "heard_in_bo7": false,
+   "sha256": "34d0b708976ccee3faed455c4ce32d805901f1326c3c43ef9711b7c276436e9c"
+  },
+  "x_kinetic": {
+   "name": "hash_73695de2e16653be",
+   "ms": 1541,
+   "source": "weapons/force/push.mp3",
+   "heard_in_bo7": false,
+   "sha256": "2f7724655d981ff0d2eb006b1d8feb4097c93d5cd4fb42930fedb0914a8bb7df"
+  },
+  "x_unstable": {
+   "name": "hash_7f6899121e205757",
+   "ms": 683,
+   "source": "effects/energy_crackle.wav",
+   "heard_in_bo7": false,
+   "sha256": "7d8dc318721d3f8e71651bdd8adeadb07accdf0f6943cca199558ff0d3d23ca9"
+  }
+ }
+}

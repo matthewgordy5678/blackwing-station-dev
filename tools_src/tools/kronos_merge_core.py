@@ -573,6 +573,14 @@ def judge(path, name, game, sw, live, own, seen):
             inner = z.get('internal') or ''
             m['no'].append('Its model file is made for another folder name (%s). Ask for one made as "%s".' % (inner[5:] if inner.startswith('kmod_') else inner, name)
                            if inner and inner != z['zone'] else 'Its model file is damaged or not a BO7 file.')
+        else:
+            try:                                                            # read it to its end the way BO7 does
+                import bw_pack_check
+                w = bw_pack_check.words(os.path.join(path, 'mod.ff'))
+            except ImportError:
+                w = ''
+            if w:
+                m['ask'].append(w)
     for q in m['requires']:
         f = live.get(q.lower())
         if q.lower() == name.lower():

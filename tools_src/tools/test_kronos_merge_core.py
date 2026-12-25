@@ -239,6 +239,15 @@ class Refusing(Base):
         with self.assertRaises(K.Stop):
             self.check(q)
 
+    def test_pack_that_does_not_read_right_asks_first(self):
+        files = {'pack_a/mod.json': js(zone_maps=['zm_sat_firefly']), 'pack_a/mod.ff': 'kmod_pack_a|x', 'pack_a/bw_models.json': json.dumps({'models': [{'verts': 5}]})}
+        import bw_pack_check
+        with mock.patch.object(bw_pack_check, 'words', lambda p: 'It stops in the middle.'):
+            m = self.one(files)
+        self.assertEqual((m['verdict'], m['no']), ('ask', []))
+        self.assertIn('It stops in the middle.', m['ask'])
+        self.assertNotIn('It stops in the middle.', self.one(files, 'b.zip')['ask'])
+
     def test_zone_made_for_another_name(self):
         m = self.one({'guns2/mod.json': js(), 'guns2/mod.ff': 'kmod_guns|x'})
         self.assertEqual(m['verdict'], 'no')

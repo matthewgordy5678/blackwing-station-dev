@@ -127,6 +127,7 @@ class ArmoryPage:
         self.box = U.Search(f, 'Search guns', self.search, width=22)
         self.box.pack(side='left')
         U.Button(f, text='Tidy class page', kind='neutral', command=self.tidy).pack(side='left', padx=(10, 0))
+        U.Button(f, text='Add missing sounds', kind='neutral', command=self.sounds).pack(side='left', padx=(10, 0))
         return f
 
     def show_all(self):
@@ -148,7 +149,7 @@ class ArmoryPage:
         def work(_log):
             a = self.t.armory
             a.refresh()
-            return {'room': a.room(), 'plan': {k: a.plan(k) for k in a.guns}, 'untidy': len(a.untidy())}
+            return {'room': a.room(), 'plan': {k: a.plan(k) for k in a.guns}, 'untidy': len(a.untidy()), 'silent': len(a.silent())}
 
         def done(r):
             self.info = r
@@ -200,6 +201,8 @@ class ArmoryPage:
         head = '%d of %d guns are in your game%s. Full colour = in your game. Blue hologram = not yet.' % (n, len(gs), ', on ' + A.words(A.MAP_NAMES[m].split()[0] for m in maps) if maps else '')
         if self.info['untidy']:
             head += " %d rows of BO7's class page do not fit that: press Tidy class page." % self.info['untidy']
+        if self.info['silent']:
+            head += ' %d guns are silent: press Add missing sounds.' % self.info['silent']
         self.rack.head.set(sub=a.problem or head)
         stuck = {k for k, p in self.info['plan'].items() if p['no']}
         group = {g['key']: 'in' if g['state'] == 'in' else 'rest' if g['state'] in ('converted', 'none') or g['key'] in stuck else 'can' for g in gs}
@@ -265,6 +268,17 @@ class ArmoryPage:
         if self.t.ask('Tidy class page?', text.strip(), 'Tidy it'):
             self.t.work.do('Tidying the class page', a.tidy, lambda _r: self.t.changed(), lambda e: (self.t.changed(), self.t.tell('That did not work', str(e), 'error')))
 
+    def sounds(self):
+        a = self.t.armory
+        want = a.silent()
+        if not self.info or a.problem or not want:
+            return self.t.tell('Add missing sounds', a.problem or 'Every gun on the gun list has a sound already.', 'info')
+        if U.bo7_running():
+            return self.t.tell('Close BO7 first', 'BO7 is running. The gun sounds can only change while it is closed.', 'warning')
+        if self.t.ask('Add missing sounds?', '%d guns make no sound when they shoot. Each one gets shot and reload of the nearest gun that has them, for example the AN-94 of the KVK 99m.\n\n'
+                      'Undo takes it back.' % len(want), 'Add them'):
+            self.t.work.do('Adding the missing sounds', a.give_sounds, lambda _r: self.t.changed(), lambda e: (self.t.changed(), self.t.tell('That did not work', str(e), 'error')))
+
     def go(self, k, label, work, short, then=None):
         self.busy[k] = short
         self.fill()
@@ -292,7 +306,7 @@ class ArmoryPage:
             if not g['light']:
                 lines.append('Its pack has no light of its own: in Station and the other maps of ours it is darker than your other guns.')
         if g['state'] != 'none':
-            miss = ([] if g['hands'] else [A.NO_HANDS]) + ([A.NO_SOUND] if g['mine'] else [])
+            miss = ([] if g['hands'] else [A.NO_HANDS]) + ([] if g['sound'] else [A.NO_SOUND])
             if miss:
                 lines.append('This gun has %s.' % ' and '.join(miss))
         b = [('close', 'Close', 'neutral')]
@@ -412,7 +426,7 @@ class ConvertPage:
 
 # ------------------------------------------------------------------------------------------------ History
 class HistoryPage:
-    WORD = {'install': 'put in your game', 'remove': 'taken out', 'update': 'updated', 'tidy': 'tidied', 'pack off': 'switched off'}
+    WORD = {'install': 'put in your game', 'remove': 'taken out', 'update': 'updated', 'tidy': 'tidied', 'sounds': 'got a sound', 'pack off': 'switched off'}
     STATE = {'in': ('Done', 'good'), 'undone': ('Undone', 'dim'), 'put back': ('Failed, put back', 'warn'), 'broken': ('Needs a look', 'bad'), 'started': ('Not finished', 'warn')}
 
     def __init__(self, parent, tool):
@@ -543,8 +557,9 @@ class WeaponTool:
                     'Nothing had to be built: the pack was finished already.' if there else 'No pack was built.']
             if r['no_hands']:
                 text.append('%s: no hands yet, their files have no hold for the hands.' % A.words(name(k) for k in r['no_hands']))
-            if r['built'] or there:
-                text.append('Your own guns have no sound yet.')
+            dumb = [k for k in ([key] if key else []) if k in self.armory.guns and not self.armory.guns[k]['sound']]
+            if (r['built'] or there) and dumb:
+                text.append('%s: no sound yet.' % A.words(name(k) for k in dumb))
             text += ['%s was left out: %s' % (name(k), why) for k, why in r['left_out'].items()]
             if r['waiting']:
                 text.append('Still without a pack: %s. Press Build on the card in the Armory to try again; it says what is wrong then.' % A.words(name(k) for k in r['waiting']))

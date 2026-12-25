@@ -72,6 +72,21 @@ class Voices(Room):
         s.click(); mid = s.game(); files = s.voices(); n = O.look(s.g); s.assertEqual((n['todo'], n['voices']), (['ready', 'hero'], 'only'))
         s.assertEqual(s.click()['done'], ['ready']); s.assertEqual(s.inside(files), list(files)); O.undo(s.g, quiet); s.assertEqual(s.without(s.game()), s.without(mid))
 
+    def test_a_line_that_is_too_long_never_goes_in(s):
+        page = lambda n: b'OggS' + bytes(2) + n.to_bytes(8, 'little') + bytes(12) + bytes([1, 3]) + b'abc'
+        for n, ok in ((V.LONGEST, True), (V.LONGEST + 1, False), (462147, False)):
+            wr(s.root + '/x.ogg', page(0) + page(n)); s.assertEqual(V.samples(s.root + '/x.ogg'), n)
+            s.voices(); b = page(0) + page(n); wr(s.v + '/' + TWO, b); m = json.loads(rd(s.v + '/voice_store.json')); m['files'][TWO] = sha(b); wr(s.v + '/voice_store.json', json.dumps(m))
+            st = V.state(s.g); s.assertEqual(bool(st['files']), ok); s.assertEqual('5.9 seconds' in st['note'], not ok)
+
+    def test_the_table_goes_in_before_the_script_and_out_again(s):
+        def with_table(text, script):
+            files = s.voices(script=script); files[V.LINES] = text; wr(s.v + '/' + V.LINES, text); m = json.loads(rd(s.v + '/voice_store.json')); m['files'][V.LINES] = sha(text); wr(s.v + '/voice_store.json', json.dumps(m)); return files
+        before, files = s.game(), with_table(b'{"values": {"h_51": "luke"}}', '// voices 1'); at = [r for r, _f, _h in V.state(s.g)['files']]; s.assertLess(at.index(V.LINES), at.index(V.SCRIPT))
+        s.click(); s.assertEqual(sorted(s.inside(files)), sorted(files)); O.undo(s.g, quiet); s.assertEqual(s.without(s.game()), s.without(before)); s.click()
+        files = with_table(b'{"values": {"h_51": "rex"}}', '// voices 2'); s.click(); s.assertEqual(sorted(s.inside(files)), sorted(files))             # a newer one replaces ours
+        wr(s.k + '/' + V.LINES, b'mine'); with_table(b'{"values": {}}', '// voices 3'); n = V.state(s.g); s.assertEqual(n['files'], []); s.assertIn('changed by something else', n['say']); s.assertEqual(rd(s.k + '/' + V.LINES), b'mine')
+
     def test_somebody_elses_recording_stays(s):
         wr(s.k + '/' + ONE, 'another recording'); wr(s.k + '/' + THREE, OGG('3')); before = s.game(); s.voices(); d = s.click(); s.assertEqual(d['notes'], [])
         s.assertEqual(rd(s.k + '/' + ONE), b'another recording'); st = V.state(s.g); s.assertEqual((st['files'], st['kept']), ([], [ONE])); s.assertIn('Recordings with the same name that were there already stay: 1.', st['say'])

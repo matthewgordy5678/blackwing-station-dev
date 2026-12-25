@@ -1,0 +1,425 @@
+{
+ "about": "ONE table for the lightsabers: the script (make_script.py), the manifests (bw_port/sabers.py), the Armory badge and the dry run all read it. fx = BO7's own particle names from the list 'Every Zombies map' (tools/fx_stock_check.py). light = colour for the preview and the manifest; BO7 has no script call here that makes a light of a free colour, so the light in the game is the coloured glow of light_fx.",
+ "colours": {
+  "frost": {
+   "n": 0,
+   "name": "Blue",
+   "rgb": [
+    70,
+    140,
+    255
+   ],
+   "font": "luke",
+   "light_fx": "blue",
+   "flash": "b",
+   "crystal": "cryo"
+  },
+  "ember": {
+   "n": 1,
+   "name": "Red",
+   "rgb": [
+    255,
+    45,
+    35
+   ],
+   "font": "sith",
+   "light_fx": "red",
+   "flash": "r",
+   "crystal": "fire"
+  },
+  "storm": {
+   "n": 2,
+   "name": "Purple",
+   "rgb": [
+    170,
+    80,
+    255
+   ],
+   "font": "mace",
+   "light_fx": "purple",
+   "flash": "b",
+   "crystal": "shock"
+  },
+  "gale": {
+   "n": 3,
+   "name": "Green",
+   "rgb": [
+    70,
+    255,
+    90
+   ],
+   "font": "quigon",
+   "light_fx": "green",
+   "flash": "g",
+   "crystal": "toxic"
+  },
+  "gold": {
+   "n": 4,
+   "name": "Gold",
+   "rgb": [
+    255,
+    200,
+    60
+   ],
+   "font": "luke",
+   "light_fx": "orange",
+   "flash": "y",
+   "crystal": "kinetic",
+   "base": "frost",
+   "blade_rgb": [
+    255,
+    205,
+    40
+   ]
+  },
+  "orange": {
+   "n": 5,
+   "name": "Orange",
+   "rgb": [
+    255,
+    130,
+    40
+   ],
+   "font": "quigon",
+   "light_fx": "orange",
+   "flash": "y",
+   "crystal": "unstable",
+   "base": "ember",
+   "blade_rgb": [
+    255,
+    130,
+    20
+   ]
+  },
+  "white": {
+   "n": 6,
+   "name": "White",
+   "rgb": [
+    240,
+    245,
+    255
+   ],
+   "font": "luke",
+   "light_fx": "white",
+   "flash": "w",
+   "crystal": "kinetic",
+   "base": "storm",
+   "blade_rgb": [
+    250,
+    250,
+    255
+   ]
+  },
+  "cyan": {
+   "n": 7,
+   "name": "Cyan",
+   "rgb": [
+    60,
+    235,
+    255
+   ],
+   "font": "quigon",
+   "light_fx": "blue",
+   "flash": "b",
+   "crystal": "cryo",
+   "base": "gale",
+   "blade_rgb": [
+    40,
+    240,
+    255
+   ]
+  },
+  "pink": {
+   "n": 8,
+   "name": "Pink",
+   "rgb": [
+    255,
+    110,
+    200
+   ],
+   "font": "mace",
+   "light_fx": "purple",
+   "flash": "r",
+   "crystal": "vampiric",
+   "base": "storm",
+   "blade_rgb": [
+    255,
+    90,
+    190
+   ]
+  },
+  "dark": {
+   "n": 9,
+   "name": "Dark",
+   "rgb": [
+    225,
+    230,
+    240
+   ],
+   "font": "dark",
+   "light_fx": "white",
+   "flash": "w",
+   "crystal": "void",
+   "base": "ember",
+   "blade_rgb": [
+    14,
+    14,
+    20
+   ]
+  }
+ },
+ "light_fx": {
+  "blue": "vfx_t10_gameplay_zm_bgb_machine_gumball_glow_mouth_blue",
+  "red": "vfx_t10_gameplay_zm_bgb_machine_gumball_glow_mouth_red",
+  "purple": "vfx_t10_gameplay_zm_bgb_machine_gumball_glow_mouth_purple",
+  "green": "vfx_sat_zm_origins_mystery_box_light_green",
+  "orange": "vfx_t10_gameplay_zm_bgb_machine_gumball_glow_mouth_orange",
+  "white": "vfx_t10_gameplay_zm_bgb_machine_gumball_glow_mouth_white"
+ },
+ "base": {
+  "clash_fx": "vfx_sat_gameplay_zm_ai_karkinos_spark_sm",
+  "melt_fx": "vfx_sat_gameplay_zm_weapons_fld_wf_wild_fire_zmb_imp",
+  "scorch_fx": "vfx_sat_gameplay_zm_weapons_fld_wf_wild_fire_ball_despawn"
+ },
+ "crystals": {
+  "fire": {
+   "n": 1,
+   "label": "Fire",
+   "colour": "ember",
+   "rgb": [
+    255,
+    95,
+    25
+   ],
+   "light_fx": "orange",
+   "hit_fx": "vfx_sat_gameplay_zm_weapons_fld_wf_wild_fire_ball_explo",
+   "stay_fx": "vfx_jup_ob_gameplay_zm_obelisk_zombie_trail_fire",
+   "sound": "fire",
+   "pitch": 1.0,
+   "flicker": false,
+   "flags": {
+    "burn_dot": true,
+    "burn_seconds": 5,
+    "burn_pct_per_s": 12,
+    "burn_range": 120
+   },
+   "ribbon": "orange",
+   "core_rgb": [
+    255,
+    240,
+    210
+   ]
+  },
+  "cryo": {
+   "n": 2,
+   "label": "Cryo",
+   "colour": "cyan",
+   "rgb": [
+    130,
+    215,
+    255
+   ],
+   "light_fx": "blue",
+   "hit_fx": "vfx_t10_gameplay_zm_weapons_frost_blast_explo",
+   "stay_fx": "vfx_jup_ob_gameplay_zm_obelisk_zombie_trail_cryo",
+   "sound": "cryo",
+   "pitch": 1.06,
+   "flicker": false,
+   "flags": {
+    "slow_or_freeze": true,
+    "freeze_seconds": 4,
+    "slow_to": 0.35,
+    "shatter_on_kill": true,
+    "freeze_range": 150
+   },
+   "shatter_fx": "vfx_jup_ob_gameplay_zm_weapons_fld_frost_blast_frozen_zmb_torso_end",
+   "ribbon": "cyan",
+   "core_rgb": [
+    245,
+    252,
+    255
+   ]
+  },
+  "shock": {
+   "n": 3,
+   "label": "Shock",
+   "colour": "storm",
+   "rgb": [
+    205,
+    165,
+    255
+   ],
+   "light_fx": "purple",
+   "hit_fx": "vfx_iw9_gameplay_mp_lightning_zaps_impact",
+   "stay_fx": "vfx_jup_ob_gameplay_zm_obelisk_zombie_trail_elec",
+   "sound": "shock",
+   "pitch": 1.03,
+   "flicker": false,
+   "flags": {
+    "chain_lightning": true,
+    "chain_count": 4,
+    "chain_range": 260,
+    "chain_pct": 60,
+    "stun_seconds": 2
+   },
+   "ribbon": "storm",
+   "core_rgb": [
+    250,
+    245,
+    255
+   ]
+  },
+  "toxic": {
+   "n": 4,
+   "label": "Toxic",
+   "colour": "gale",
+   "rgb": [
+    125,
+    255,
+    45
+   ],
+   "light_fx": "green",
+   "hit_fx": "vfx_sat_zm_gp_toxic_growth_aoe_exp",
+   "stay_fx": "vfx_jup_ob_gameplay_zm_obelisk_zombie_trail_toxic",
+   "sound": "toxic",
+   "pitch": 0.97,
+   "flicker": false,
+   "flags": {
+    "corrosive_dot": true,
+    "dot_seconds": 6,
+    "dot_pct_per_s": 10,
+    "splash_range": 140,
+    "armor_shred_pct": 25
+   },
+   "ribbon": "gale",
+   "core_rgb": [
+    245,
+    255,
+    235
+   ]
+  },
+  "void": {
+   "n": 5,
+   "label": "Void",
+   "colour": "dark",
+   "rgb": [
+    225,
+    230,
+    240
+   ],
+   "light_fx": "white",
+   "hit_fx": "vfx_t10_gameplay_zm_weapons_fld_dark_flare_shadow_ball_explo_sm",
+   "stay_fx": "vfx_jup_ob_gameplay_zm_rampage_inducer_despawn",
+   "sound": "void",
+   "pitch": 0.88,
+   "flicker": true,
+   "flags": {
+    "execute": true,
+    "execute_below_pct": 30,
+    "boss_bonus_pct": 50,
+    "stagger_seconds": 1,
+    "stagger_range": 200
+   },
+   "ribbon": "dark",
+   "core_rgb": [
+    12,
+    12,
+    16
+   ]
+  },
+  "vampiric": {
+   "n": 6,
+   "label": "Vampiric",
+   "colour": "ember",
+   "rgb": [
+    205,
+    20,
+    30
+   ],
+   "light_fx": "red",
+   "hit_fx": "vfx_jup_ob_gameplay_zm_ai_zai_blood_annihilate_explo",
+   "stay_fx": "vfx_jup_ob_gameplay_zm_onslaught_orb_soul",
+   "sound": "vampiric",
+   "pitch": 0.94,
+   "flicker": false,
+   "flags": {
+    "heal_on_hit": 10,
+    "heal_on_kill": 25
+   },
+   "ribbon": "ember",
+   "core_rgb": [
+    255,
+    235,
+    235
+   ]
+  },
+  "kinetic": {
+   "n": 7,
+   "label": "Kinetic",
+   "colour": "white",
+   "rgb": [
+    240,
+    245,
+    255
+   ],
+   "light_fx": "white",
+   "hit_fx": "vfx_t10_gameplay_zm_ai_zai_raz_mc_shockwave_projectile_impact",
+   "stay_fx": "",
+   "sound": "kinetic",
+   "pitch": 1.0,
+   "flicker": false,
+   "flags": {
+    "knockback": true,
+    "push_range": 180,
+    "heavy_push_range": 300,
+    "hold_seconds": 2,
+    "push_pct": 60
+   },
+   "ribbon": "white",
+   "core_rgb": [
+    255,
+    255,
+    255
+   ]
+  },
+  "unstable": {
+   "n": 8,
+   "label": "Unstable",
+   "colour": "ember",
+   "rgb": [
+    255,
+    60,
+    30
+   ],
+   "light_fx": "red",
+   "hit_fx": "vfx_sat_levels_wc_cradle_ai_mtov_flame_burst_red",
+   "stay_fx": "",
+   "sound": "unstable",
+   "pitch": 1.0,
+   "flicker": true,
+   "flags": {
+    "random_blast": true,
+    "blast_chance_pct": 35,
+    "blast_range": 170,
+    "blast_pct": 80,
+    "cracked_hum": true,
+    "random_element": true
+   },
+   "ribbon": "ember",
+   "core_rgb": [
+    255,
+    235,
+    225
+   ]
+  }
+ },
+ "melt": {
+  "about": "the owner 13:09: 'when i hit the zombies with it melts them': every saber, every crystal",
+  "steps": 8,
+  "seconds": 0.8,
+  "to_scale": 0.2,
+  "zombies_per_swing": 4,
+  "big_damage": 2500
+ },
+ "colours_about": "crystal = the one a saber has while nothing is picked in the lobby; a pick in the lobby (also \"no crystal\") always wins"
+}

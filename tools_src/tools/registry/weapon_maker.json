@@ -37,7 +37,9 @@
     "bw_armory_core.py",
     "bw_armory_ui.py",
     "kronos_merge_core.py",
-    "bw_zone_gate.py"
+    "bw_zone_gate.py",
+    "bw_gun_sound_share.py",
+    "bw_sabers.py"
   ],
   "data_files": [
     "data\\box_lists.json",
@@ -45,7 +47,11 @@
     "data\\gun_tool.json",
     "tools\\bo3_weapons_to_bo7_template.gsc",
     "tools\\bo3_weapons_to_bo7_template.lua",
-    "data\\game_targets.json"
+    "data\\game_targets.json",
+    "data\\sabers\\clips.json",
+    "data\\sabers\\elements.json",
+    "data\\sabers\\models.json",
+    "data\\sabers\\sounds.json"
   ],
   "tests": "tools\\tests\\test_weapon_maker.py + tools\\tests\\test_box_maker.py + tools\\test_bw_armory_core.py + tools\\test_bw_ui.py",
   "needs": "Python 3.12 + lupa (the exe carries them); acts.exe for the GSC compile check",

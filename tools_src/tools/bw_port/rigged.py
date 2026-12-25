@@ -10,6 +10,8 @@ import bw_operator_materials as MAT
 import bw_operator_rig as RIG
 import handoff_standard as HS
 
+from . import schema as S
+
 SIDE = 1024                                                      # glTF programs read PNG, not DDS; for looking at it this is enough
 FOLDER = os.path.join("geometry", "textures")                    # where write_gltf_arrays looks for them
 
@@ -116,7 +118,7 @@ def clips(home, man):
     """the written SEAnim files into the glTF they belong to. -> [(slot, bones of the clip this model does not have)]"""
     from seanim_reader import read_keys
     m = man["models"]["operator" if man["kind"] == "operator" else "viewmodel"]
-    have = [(s, c["path"]) for s, c in man["animations"].items() if c["path"]]
+    have = [(s, c["path"]) for s, c in S.all_clips(man).items() if c["path"]]
     if not have:
         return []
     d, out = Doc(os.path.join(home, m["gltf"])), []
