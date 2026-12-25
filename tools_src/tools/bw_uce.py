@@ -1003,8 +1003,8 @@ STAGE_INPUTS = {
     'materials': ('glb', 'materials_sidecar', 'texture_subs'),
     'solid': ('glb', 'recipe'),
     'nav': ('solid',),
-    'place': ('solid', 'recipe', 'placement_input', 'ground'),
-    'collision': ('solid', 'recipe', 'collision_recipe'),
+    'place': ('solid', 'recipe', 'placement_input', 'ground', 'host_ff', 'oodle'),
+    'collision': ('solid', 'recipe', 'collision_recipe', 'host_ff', 'oodle'),
     'script': ('solid', 'recipe'),
     'native': ('recipe', 'solid'),
     'repairs': ('recipe', 'script'),
@@ -1031,6 +1031,7 @@ def _artifact_paths(map_name, work, kinds):
         'sub_decisions': os.path.join(PROJECT, 'data', 'own_map_substitution_decisions.json'),
         'model_index': os.path.join(PROJECT, 'data', 'asset_hub_bo7_index.json'),
         'live_recipe': os.path.join(LIVE_OWN, map_name, 'recipe.json'),
+        'host_ff': HOST_FF, 'oodle': OODLE,
         'placement_input': os.path.join(PROJECT, 'data', 'recipes', map_name + '.json'),
         'ground': os.path.join(PROJECT, 'data', 'own_map_ground.json'),
         'collision_recipe': os.path.join(work, 'recipes', map_name + '.json'),
@@ -1055,6 +1056,8 @@ def _stage_key(map_name, work, stage, cp):
         paths.extend(os.path.join(os.path.dirname(HOST_FF), prefix + template + '.ff')
                      for prefix in ('', 'srv_', 'techsets_', 'ww_', 'eng_', 'ens_'))
     for p in paths:
+        if p in (HOST_FF, OODLE):
+            parts.append(os.path.normcase(os.path.abspath(p)))
         parts.append('%s:%s' % (os.path.basename(p), _sha(p)) if (p and os.path.isfile(p)) else
                      '%s:-' % (os.path.basename(p) if p else '-'))
     inputs = hashlib.sha256('|'.join(parts).encode('utf-8')).hexdigest()

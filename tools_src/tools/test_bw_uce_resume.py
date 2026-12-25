@@ -9,7 +9,7 @@ def test_resume():
     name = 'zm_demo'
     work = root / name
     g = dict(os=os, time=time, json=json, hashlib=hashlib, PROJECT=str(root), LIVE_OWN=str(root/'live'), HERE=str(root/'tools'),
-             HOST_FF=str(root/'fake'/'host.ff'), ROOT=str(root), LIVE_TIER=(), say=lambda *a:None,
+             HOST_FF=str(root/'fake'/'host.ff'), OODLE=str(root/'fake'/'codec.fixture'), ROOT=str(root), LIVE_TIER=(), say=lambda *a:None,
              DEPS=types.SimpleNamespace(source_paths=lambda m:{}), guard=lambda m:[])
     def load(path, names, scope):
         src = path.read_text(encoding='utf-8-sig')
@@ -95,6 +95,24 @@ def test_resume():
     path.write_bytes(b'x'*path.stat().st_size)
     assert not g['_native_complete'](native)
     key=lambda s:g['_stage_key'](name,str(work),s,read(cp))
+    for field in ('HOST_FF','OODLE'):
+        original=g[field]
+        def keys():
+            return key('place'),key('collision'),key('materials')
+        absent=keys()
+        put(Path(original),{'fixture':1})
+        first=keys()
+        assert first==keys()
+        put(Path(original),{'fixture':2})
+        changed=keys()
+        g[field]=str(root/'second'/Path(original).name)
+        put(Path(g[field]),{'fixture':2})
+        moved=keys()
+        assert all(len(set(values))==4 for values in zip(absent[:2],first[:2],changed[:2],moved[:2]))
+        assert absent[2]==first[2]==changed[2]==moved[2]
+        g[field]=original
+        assert keys()==changed
+    print('Passed host and codec presence, same-size edits, path changes and unrelated stage stability')
     k=key('native')
     put(root/'data'/'native_names.json',{name:{'template':'zm_test'}})
     assert key('native')!=k
