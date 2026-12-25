@@ -994,11 +994,13 @@ STAGE_FN = {'preflight': stage_preflight, 'source': stage_source, 'deps': stage_
 
 
 # ---------------------------------------------------------------------- run
+_RESOLUTION_INPUTS = ('glb', 'materials_sidecar', 'ents', 'recipe', 'texture_subs',
+                      'model_subs', 'sub_decisions', 'model_index', 'live_recipe')
 STAGE_INPUTS = {
     'source': ('glb', 'ents'),
-    'deps': ('recipe',),
-    'resolve': ('glb', 'materials_sidecar', 'ents'),
-    'materials': ('glb', 'materials_sidecar'),
+    'deps': _RESOLUTION_INPUTS + ('resolution',),
+    'resolve': _RESOLUTION_INPUTS,
+    'materials': ('glb', 'materials_sidecar', 'texture_subs'),
     'solid': ('glb', 'recipe'),
     'nav': ('solid',),
     'place': ('solid', 'recipe', 'placement_input', 'ground'),
@@ -1006,10 +1008,10 @@ STAGE_INPUTS = {
     'script': ('solid', 'recipe'),
     'native': ('recipe', 'solid'),
     'repairs': ('recipe', 'script'),
-    'verify': ('collision_recipe', 'recipe', 'solid', 'script', 'collision', 'deps', 'resolution', 'materials'),
+    'verify': _RESOLUTION_INPUTS + ('collision_recipe', 'solid', 'script', 'collision', 'deps', 'resolution', 'materials'),
 }
 STAGE_OUTPUTS = {
-    'source': ('recipe',), 'deps': ('deps',), 'resolve': ('resolution',), 'materials': ('materials',),
+    'source': ('recipe',), 'deps': ('deps',), 'resolve': ('resolution', 'deps'), 'materials': ('materials',),
     'solid': ('solid',), 'nav': ('solid',), 'place': ('collision_recipe',), 'collision': ('collision',),
     'script': ('script',), 'native': ('native',), 'repairs': ('recipe',), 'verify': ('validation',),
 }
@@ -1024,6 +1026,11 @@ def _artifact_paths(map_name, work, kinds):
         'script': os.path.join(own, 'data.gsc'), 'deps': os.path.join(work, 'dependencies.json'),
         'resolution': os.path.join(work, 'dependency_resolution.json'),
         'materials': os.path.join(work, 'materials.json'),
+        'texture_subs': os.path.join(PROJECT, 'data', 'own_map_texture_subs.json'),
+        'model_subs': os.path.join(PROJECT, 'data', 'own_map_model_subs.json'),
+        'sub_decisions': os.path.join(PROJECT, 'data', 'own_map_substitution_decisions.json'),
+        'model_index': os.path.join(PROJECT, 'data', 'asset_hub_bo7_index.json'),
+        'live_recipe': os.path.join(LIVE_OWN, map_name, 'recipe.json'),
         'placement_input': os.path.join(PROJECT, 'data', 'recipes', map_name + '.json'),
         'ground': os.path.join(PROJECT, 'data', 'own_map_ground.json'),
         'collision_recipe': os.path.join(work, 'recipes', map_name + '.json'),

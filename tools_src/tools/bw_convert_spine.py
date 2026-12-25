@@ -91,7 +91,7 @@ def write_json(path, obj):
 # ------------------------------------------------------------------ identity
 TOOLS_USED = ('bw_uce', 'bw_uce_deps', 'bw_uce_resolve', 'bw_uce_verify', 'bw_conversion_checks',
               'bo3_own_map', 'bo3_own_map_script', 'own_map_fields', 'bw_conversion_job',
-              'bw_convert_spine', 'bw_collision_auto', 'bw_native_collision_contract',
+              'bw_convert_spine', 'bw_coll_build', 'bw_collision_auto', 'bw_native_collision_contract',
               'bw_converter_modules', 'own_map_collision_tiles', 're/bw_map_recipe',
               're/bw_geometry_builder', 're/bw_kino_coll3_build', 're/bo7_collision_boxes',
               're/bo7_native_map', 're/bo7_map_inspect')
@@ -282,16 +282,21 @@ def build_report(job, stages, counts=None, verdict=None, blockers=None, artifact
         if p and os.path.isfile(p):
             key = os.path.relpath(p, job.dir) if os.path.abspath(p).startswith(job.dir) else p
             artefacts[key] = {'bytes': os.path.getsize(p), 'sha256': sha256_file(p)}
-    bad = [s for s in stages if s['status'] in ('failed', 'blocked')]
+    bad = [s for s in stages if s.get('status') not in _OK]
     if verdict is None:
-        verdict = 'FAIL' if any(s['status'] == 'failed' for s in stages) else \
-            ('GATED' if any(s['status'] == 'blocked' for s in stages) else 'PASS')
+        statuses = {s.get('status') for s in bad}
+        if 'failed' in statuses:
+            verdict = 'FAIL'
+        elif 'blocked' in statuses:
+            verdict = 'GATED'
+        else:
+            verdict = 'PASS' if stages and not bad else 'INCOMPLETE'
     dil = (ledger or {}).get('dilution') or {}
     doc = {'schema': SCHEMA_REPORT, 'architecture': J.SCHEMA_JOB, 'job_id': job.job_id,
            'asset_type': job.asset_type, 'name': job.name, 'source': job.source,
            'identity': job.identity, 'generated': now(), 'lane': lane, 'verdict': verdict,
            'stages': stages, 'counts': counts or {},
-           'blockers': blockers or [{'stage': s['stage'], 'status': s['status'], 'detail': s['detail']} for s in bad],
+           'blockers': blockers or [{'stage': s.get('stage'), 'status': s.get('status'), 'detail': s.get('detail')} for s in bad],
            'artifacts': artefacts, 'ledger': ledger or {},
            'dilution': dil,
            'fidelity': fidelity or {'state': 'not_measured',

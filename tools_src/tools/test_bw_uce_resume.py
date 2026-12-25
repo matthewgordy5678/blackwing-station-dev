@@ -8,7 +8,7 @@ def test_resume():
     root = Path(tempfile.mkdtemp(prefix='uce_test_'))
     name = 'zm_demo'
     work = root / name
-    g = dict(os=os, time=time, json=json, hashlib=hashlib, PROJECT=str(root), HERE=str(root/'tools'),
+    g = dict(os=os, time=time, json=json, hashlib=hashlib, PROJECT=str(root), LIVE_OWN=str(root/'live'), HERE=str(root/'tools'),
              HOST_FF=str(root/'fake'/'host.ff'), ROOT=str(root), LIVE_TIER=(), say=lambda *a:None,
              DEPS=types.SimpleNamespace(source_paths=lambda m:{}), guard=lambda m:[])
     def load(path, names, scope):
@@ -18,7 +18,7 @@ def test_resume():
                  (isinstance(n, ast.FunctionDef) and n.name in names) or
                  (isinstance(n, ast.Assign) and getattr(n.targets[0],'id','') in names)]
         exec(compile(ast.Module(nodes,[]),str(path),'exec'),scope)
-    load(D/'bw_uce.py',set('main _refresh_identity _sha jload jput checkpoint save_checkpoint work_of own_of _artifact_paths _stage_key _native_complete _outputs_present run_map write_report STAGE_INPUTS STAGE_OUTPUTS'.split()),g)
+    load(D/'bw_uce.py',set('main _refresh_identity _sha jload jput checkpoint save_checkpoint work_of own_of _artifact_paths _stage_key _native_complete _outputs_present run_map write_report _RESOLUTION_INPUTS STAGE_INPUTS STAGE_OUTPUTS'.split()),g)
     job=types.ModuleType('bw_conversion_job')
     load(project/'tools/bw_conversion_job.py',{'checkpoint_can_resume','CACHEABLE'},vars(job))
     put=lambda p,v:g['jput'](str(p),v)
@@ -195,14 +195,39 @@ def test_resume():
     vars(job).update(os=os,hashlib=hashlib)
     load(D/'bw_conversion_job.py',{'tool_hashes','sha256_file'},vars(job))
     load(D/'bw_convert_spine.py',{'TOOLS_USED','tool_hashes'},scope)
-    for tool in ('bw_collision_auto','re/bw_geometry_builder','re/bw_kino_coll3_build'):
+    for tool in ('bw_coll_build','re/bw_map_recipe','bw_native_collision_contract','bw_converter_modules','bw_collision_auto','re/bw_geometry_builder','re/bw_kino_coll3_build'):
         path=root/(tool+'.py')
         path.parent.mkdir(exist_ok=True)
         path.write_text('first')
         first=scope['tool_hashes'](root)
         path.write_text('second')
         assert first[tool]!=scope['tool_hashes'](root)[tool]
-    print('Passed custom stair elevations, stale plan regeneration, cache hits and three builder changes')
+    print('Passed custom stair elevations, stale plan regeneration, cache hits and builder changes')
+
+
+    for file in ('own_map_texture_subs','own_map_model_subs','own_map_substitution_decisions','asset_hub_bo7_index'):
+        for version in (1,2):
+            prior={stage:key(stage) for stage in ('deps','resolve','materials','verify')}
+            put(root/'data'/(file+'.json'),{'version':version})
+            for stage,old in prior.items():
+                assert (key(stage)!=old)==(stage!='materials' or file=='own_map_texture_subs')
+    scope.update(now=lambda:'fixture')
+    job.SCHEMA_JOB='fixture'
+    load(D/'bw_convert_spine.py',{'SCHEMA_REPORT','_OK','build_report'},scope)
+    fixture=types.SimpleNamespace(job_id='demo',asset_type='map',name=name,source={},identity={})
+    def verdict(*statuses):
+        return scope['build_report'](fixture,[dict(status=status) for status in statuses])['verdict']
+    assert verdict()=='INCOMPLETE'
+    for status in ('unavailable','planned','skipped','gapped','unknown'):
+        assert verdict(status)==verdict('executed',status)=='INCOMPLETE'
+    assert verdict('executed','delegated','cached')=='PASS'
+    assert verdict('blocked','planned')=='GATED' and verdict('blocked','failed')=='FAIL'
+    scope.update(_tokens=lambda n:['door'],OBJECT_NOUNS={'door'},_score=lambda a,b:3 if b.startswith('door') else 0)
+    load(D/'bw_uce_resolve.py',{'best_model'},scope)
+    best=scope['best_model']
+    assert best('door',['door1','door2'])==best('door',['door2','door1'])==(None,3)
+    assert best('door',['door1','door1','other'])==('door1',3)
+    print('Passed substitution and index invalidation, helper hashes, verdicts and model ties')
 
 
 if __name__ == '__main__':

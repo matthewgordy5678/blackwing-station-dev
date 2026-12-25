@@ -122,9 +122,11 @@ def best_model(bo3_name, names):
     toks = _tokens(bo3_name)
     if not toks or toks[0] not in OBJECT_NOUNS:
         return None, 0.0                       # head is not a thing that can be substituted honestly
-    scored = sorted(((_score(bo3_name, n), n) for n in names), reverse=True)
+    scored = sorted(((_score(bo3_name, n), n) for n in set(names)), reverse=True)
     if not scored or scored[0][0] < 2.0:
         return None, 0.0
+    if len(scored) > 1 and scored[0][0] == scored[1][0]:
+        return None, scored[0][0]
     return scored[0][1], scored[0][0]
 
 
@@ -396,7 +398,8 @@ def resolve(map_name, dry=False):
             continue
         cand, score = best_model(u['item'], names)
         models.append({'bo3_model': u['item'], 'refs': u.get('refs'), 'candidate': cand, 'candidate_score': score,
-                       'basis': 'head-noun match in asset_hub_bo7_index.json' if cand else 'no BO7 name carries its head noun',
+                       'basis': 'head-noun match in asset_hub_bo7_index.json' if cand else
+                                ('ambiguous top score' if score else 'no BO7 name carries its head noun'),
                        'state': 'substitute_found' if cand else 'no_candidate'})
     sp = DEPS.source_paths(map_name)
     maps_dir = os.path.join(sp['export_dir'], 'maps') if sp.get('export_dir') else None
