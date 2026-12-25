@@ -3,12 +3,25 @@ The body stands in OUR pose (BO7's own moves are not on this PC): the place of t
 import sys,os,json,functools; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H]
 import numpy as np, grip as G, arms as A, scene as S, draw, third
 from PIL import Image,ImageDraw,ImageFont
+HEAD='E:/zm_bo7_propmatch/gw/bo3_models/bo3/models/c_hro_playermale_head3'
+def head():
+    """BO7 keeps the head as its own model and none is on this PC: a stand-in from BO3, only for the picture (both games have the eyes at the same height)"""
+    if not os.path.isdir(HEAD): return []
+    f=HEAD+'/'+HEAD.split('/')[-1]+'_LOD0'; pic={j['name']:HEAD+'/'+j['albedo']['path'] for j in json.load(open(f+'.materials.json'))['materials'] if j.get('albedo')}; o=[]; n=[x[0] for x in A.V.lighter(A.AM,1)[0]].index('j_head')
+    for m in G.C.read_cast(f+'.cast')['meshes']:
+        if any(x in m['m'] for x in ('lashes','fibers','eyebrow')): continue               # hair cards need see-through pictures
+        p=np.reshape(m['vp'],(-1,3))/2.54; o.append((p,np.reshape(m['u0'],(-1,2)),np.reshape(m['f'],(-1,3)).astype(int),np.full((len(p),1),n),np.ones((len(p),1)),pic.get(m['m'])))
+    return o
+LIVE='H:/BO7 Kronos/cod25/kronos/blackwing_gun_moves/moves.json'
+def live(k):
+    """the place the game uses now, as (at, turn), or None"""
+    v=json.load(open(LIVE,encoding='utf-8'))['values'].get('h_'+k) if os.path.isfile(LIVE) else None; v=v and [float(x) for x in v.split()]; return v and ([x/100 for x in v[:3]],[x/10 for x in v[3:6]])
 @functools.lru_cache(None)
 def whole():
     b,m=A.V.lighter(A.AM,1); W=A.ns(b,A.V.posed(b,{},0)); names=[x[0] for x in b]; par={x[0]:(b[x[1]][0] if x[1] is not None and 0<=x[1]<len(b) else None) for x in b}; J=json.load(open(A.AM+'/'+A.AM.split('/')[-1]+'_LOD0.materials.json')); J=J.get('materials',J); pic={j['name']:A.AM+'/'+j['albedo']['path'] for j in J if j.get('albedo')}; o=[]
     for x in m:
         p=np.reshape(x['vp'],(-1,3))/2.54; n=len(p); k=len(np.ravel(x['wb']))//n; o.append((p,np.reshape(x['u0'],(-1,2)),np.reshape(x['f'],(-1,3)).astype(int),np.reshape(x['wb'],(n,k)).astype(int),np.reshape(x['wv'],(n,k)).astype(float),pic.get(x['m'])))
-    return names,W,par,o
+    return names,W,par,o+head()
 def body(P,at):
     """BO7's body with the arms of the hold. P = arm bones in front of the eye, moved by at"""
     names,R,par,ms=whole(); T=np.eye(4); T[:3,3]=at; Q={}
@@ -41,7 +54,8 @@ def sheet(kind,k,r,png):
     else:
         import bo3_gun_to_ff as F,kino; f_=F.Side(third.GW+'wpn_%s_world'%kino.GUNS[k][0]); tx=lambda m:(lambda a:a if a and os.path.isabs(a) else os.path.join(third.GW+'wpn_%s_world'%kino.GUNS[k][0],a) if a else None)(((f_.mats.get(m) or {}).get('albedo') or {}).get('path'))
     out=[('arm',p,u,f,normals(p,f),draw.pic(t)) for p,u,f,t in bod]; H7=Q['j_wrist_ri']; g=np.eye(4)
-    aim=S.rot(0,0,0); hand=H7[:3,3]; now=(aim,hand+0*aim[0]); L=np.eye(4); L[:3,:3]=S.rot(*r['turn']); L[:3,3]=r['at']; N=H7@L; new=(N[:3,:3],N[:3,3])
+    aim=S.rot(0,0,0); hand=H7[:3,3]; now=(aim,hand+0*aim[0]); lv=live(k); L=np.eye(4); L[:3,:3]=S.rot(*r['turn']); L[:3,3]=r['at']; N=H7@L; new=(N[:3,:3],N[:3,3])
+    if lv: Z=np.eye(4); Z[:3,:3]=S.rot(*lv[1]); Z[:3,3]=lv[0]; Z=H7@Z; now=(Z[:3,:3],Z[:3,3])
     I=Image.new('RGB',(1280,580),(18,12,34)); d_=ImageDraw.Draw(I); F_=lambda n:ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf',n); d_.text((12,6),b['name']+', seen from outside',(255,255,255),F_(20)); im={}
     c=hand+(6,3,0)
     for i,(nm,(R,t)) in enumerate((('In the game now',now),('New: held by the hand',new))):
