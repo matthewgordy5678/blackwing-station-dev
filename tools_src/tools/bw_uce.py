@@ -1088,13 +1088,17 @@ def _outputs_present(map_name, work, stage):
     return all(p and os.path.isfile(p) for p in _artifact_paths(map_name, work, STAGE_OUTPUTS.get(stage, ())))
 
 
+def _refresh_identity(cp, map_name):
+    import bw_convert_spine as SP
+    cp['identity'] = SP.identity_for('map', map_name, 'map:%s' % map_name, {})
+
+
 def run_map(map_name, only=None, through=None, force=False, dry=False):
     work = work_of(map_name)
     os.makedirs(work, exist_ok=True)
     cp = checkpoint(map_name)
     cp['map'] = map_name
-    import bw_convert_spine as SP
-    cp['identity'] = SP.identity_for('map', map_name, 'map:%s' % map_name, {})
+    _refresh_identity(cp, map_name)
     import bw_conversion_job as J
     plan = list(STAGES)
     if only:
@@ -1263,6 +1267,7 @@ def main(argv=None):
         return rc
     if a.cmd == 'verify':
         cp = checkpoint(a.map)
+        _refresh_identity(cp, a.map)
         work = work_of(a.map)
         cp['validation_current'] = False
         save_checkpoint(a.map, cp)

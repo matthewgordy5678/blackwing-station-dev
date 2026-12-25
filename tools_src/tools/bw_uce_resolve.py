@@ -202,8 +202,11 @@ def apply_picture_subs(rows, dry=False, why='', source_maps_dir=None):
                                                           'BO3 picture of the same map standing in' % r['material'])}
         added.append(key)
     if added and not dry:
-        os.makedirs(BACKUP, exist_ok=True)
-        shutil.copy2(SUBS, os.path.join(BACKUP, 'own_map_texture_subs.%s.json' % time.strftime('%Y%m%d_%H%M%S')))
+        os.makedirs(os.path.dirname(os.path.abspath(SUBS)), exist_ok=True)
+        if os.path.isfile(SUBS):
+            os.makedirs(BACKUP, exist_ok=True)
+            shutil.copy2(SUBS, os.path.join(BACKUP, 'own_map_texture_subs.%s.%d.json' %
+                                           (time.strftime('%Y%m%d_%H%M%S'), time.time_ns())))
         tmp = SUBS + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(doc, f, indent=1)

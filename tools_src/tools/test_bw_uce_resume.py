@@ -18,7 +18,7 @@ def test_resume():
                  (isinstance(n, ast.FunctionDef) and n.name in names) or
                  (isinstance(n, ast.Assign) and getattr(n.targets[0],'id','') in names)]
         exec(compile(ast.Module(nodes,[]),str(path),'exec'),scope)
-    load(D/'bw_uce.py',set('_sha jload jput checkpoint save_checkpoint work_of own_of _artifact_paths _stage_key _native_complete _outputs_present run_map write_report STAGE_INPUTS STAGE_OUTPUTS'.split()),g)
+    load(D/'bw_uce.py',set('main _refresh_identity _sha jload jput checkpoint save_checkpoint work_of own_of _artifact_paths _stage_key _native_complete _outputs_present run_map write_report STAGE_INPUTS STAGE_OUTPUTS'.split()),g)
     job=types.ModuleType('bw_conversion_job')
     load(project/'tools/bw_conversion_job.py',{'checkpoint_can_resume','CACHEABLE'},vars(job))
     put=lambda p,v:g['jput'](str(p),v)
@@ -110,6 +110,55 @@ def test_resume():
     run([],1,only='native')
     assert read(cp)['stages']['native']['guard'] and read(report)['verdict'] is None
     print('Passed tool upgrade, unchanged second run, simulated native safety hold')
+
+
+    import argparse, shutil, struct
+    g.update(argparse=argparse, __doc__='test', stage_verify=verify)
+    sp.identity_for=lambda *a:{'fixture':'standalone'}
+    with patch.dict(sys.modules, bw_convert_spine=sp):
+        assert g['main'](['verify',name])==0
+    saved=read(cp)
+    assert saved['identity']=={'fixture':'standalone'}
+    assert saved['stages']['verify']['key']==g['_stage_key'](name,str(work),'verify',saved)
+    table=root/'data2'/'pictures.json'
+    backup=root/'backup'
+    g.update(SUBS=str(table), BACKUP=str(backup), shutil=shutil)
+    load(D/'bw_uce_resolve.py',{'apply_picture_subs'},g)
+    row=dict(state='substitute_found',missing_picture='one',candidate='source',material='wall')
+    apply=g['apply_picture_subs']
+    apply([row],dry=True)
+    assert not table.exists()
+    apply([row])
+    assert read(table)['one']['use']=='source' and not backup.exists()
+    before=table.read_bytes()
+    apply([dict(row,missing_picture='two')])
+    assert next(backup.iterdir()).read_bytes()==before and len(read(table))==2
+
+    core=types.SimpleNamespace(EXIT_OUT=None,DOOR_GAP=None)
+    g.update(CORE=core)
+    load(D/'re'/'bw_geometry_builder.py',{'_survey','check_flags','apply_recipe'},g)
+    recipe=dict(host_zone='other.ff',solid='test',at=[0,0,0],slots={'529':16})
+    flags=g['check_flags']
+    assert flags(recipe,False,True)[0] and not flags(recipe,False,False)[0]
+    assert flags(dict(recipe,nav_survey='../bad'),False,True)[0]
+    assert not flags(dict(recipe,host_zone='zm_sat_firefly.ff'),False,True)[0]
+    g['apply_recipe'](dict(recipe,nav_survey='other'))
+    assert core.NAV_SURVEY=='other'
+    g['apply_recipe'](recipe)
+    assert core.NAV_SURVEY is None
+    load(D/'re'/'bw_map_recipe.py',{'_cell_list_at','find_cell_list','build'},g)
+    scan=g['find_cell_list']
+    cells=list(range(501,526))
+    data=struct.pack('<25I',*cells)
+    assert scan(data,0,len(data),[525])==[(0,cells)]
+    assert scan(bytes([255])*4+data,0,104,[])==[(4,cells)]
+    assert not scan(data,0,99,[])
+    assert not scan(struct.pack('<25I',*(cells[:-1]+[524])),0,100,[])
+    g.update(solid_bounds=lambda _:([0]*3,[1]*3,[0]*3),cells_covered=lambda *_:[516],
+             host_cell_list=lambda *a,**kw:(list(enumerate(cells,1)),cells))
+    built=g['build'](str(own/'solid.json'),'other.ff',[0]*3,name,None)
+    assert built['slots']=={'516':16} and built['_derived']['host_cells_available']==25
+    print('Passed standalone identity, first write, backup, survey isolation, unique cells and slot numbering')
 
 
 if __name__ == '__main__':

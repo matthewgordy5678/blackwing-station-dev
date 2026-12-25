@@ -43,14 +43,23 @@ def load_recipe(path):
     return r
 
 
+def _survey(r):
+    survey = r.get("nav_survey")
+    if isinstance(survey, str) and survey.strip() and survey.replace("_", "").isalnum():
+        return survey
+    host = os.path.basename(str(r.get("host_zone", "")).replace("\\", "/")).lower()
+    if "nav_survey" not in r and host == "zm_sat_firefly.ff":
+        return "zm_sat_firefly"
+    return None
+
+
 def apply_recipe(r):
     """Push the recipe into the builder's module globals and report what was set."""
     CORE.HOST = r["host_zone"]
     CORE.SOLID = r["solid"]
     CORE.AT = tuple(float(v) for v in r["at"])
     CORE.SLOTS = {int(k): int(v) for k, v in r["slots"].items()}
-    if "nav_survey" in r:
-        CORE.NAV_SURVEY = r["nav_survey"]
+    CORE.NAV_SURVEY = _survey(r)
     if "exit_out" in r:
         CORE.EXIT_OUT = tuple(float(v) for v in r["exit_out"])
     if "door_gap" in r:
@@ -70,7 +79,7 @@ def apply_recipe(r):
     }
 
 
-def check_flags(r, want_door):
+def check_flags(r, want_door, want_apron=False):
     """Refuse rather than guess when a requested feature has no data in the recipe.
 
     This used to WARN for a missing door_gap/stair and then let the build continue, which meant
@@ -84,8 +93,8 @@ def check_flags(r, want_door):
             if k not in r:
                 fatal.append("--door needs recipe key %r (refusing rather than reusing another map's values)" % k)
     warnings = []
-    if "nav_survey" not in r:
-        warnings.append("nav_survey absent: the apron will use the host default frame")
+    if want_apron and not _survey(r):
+        fatal.append("--apron requires a valid nav_survey for this host")
     return fatal, warnings
 
 
@@ -101,7 +110,7 @@ def main():
     a = ap.parse_args()
 
     r = load_recipe(a.recipe)
-    fatal, warnings = check_flags(r, a.door)
+    fatal, warnings = check_flags(r, a.door, a.apron)
     for w in warnings:
         print("WARNING: %s" % w)
     if fatal:

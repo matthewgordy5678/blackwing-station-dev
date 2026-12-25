@@ -77,7 +77,7 @@ def find_cell_list(data, base, size, required):
     that merely look structural (used only for reporting).
     """
     hits = []
-    for off in range(0, size - 4 * 25, 4):
+    for off in range(0, size - 4 * 25 + 1, 4):
         vals = _cell_list_at(data, base, off)
         if vals is None:
             continue
@@ -151,21 +151,16 @@ def build(solid_path, host_ff, anchor, name, oodle, centre=None):
     # the detected cell list -- this is the structural check, not a plausibility heuristic.
     covered = cells_covered(solid, at)
 
-    pairs, cells = host_cell_list(host_ff, oodle, required=covered)
-    # A duplicate cell is a genuine ambiguity. The proven builder resolves it with
-    # list.index() (first occurrence), so mirror that rather than refuse -- but say so.
-    dups = sorted({c for c in cells if cells.count(c) > 1})
-    if dups:
-        print("WARNING: host col_map lists %d cell(s) more than once: %s" % (len(dups), dups[:6]))
-        print("         resolving to the FIRST occurrence, as bw_kino_coll3_build does")
+    pairs, _ = host_cell_list(host_ff, oodle, required=covered)
+    by_cell = {cell: slot for slot, cell in pairs}
 
     slots = {}
     unsupported = []
     for cid in sorted(covered):
-        if cid not in cells:
+        if cid not in by_cell:
             unsupported.append(cid)
             continue
-        slots[str(cid)] = cells.index(cid) + 1      # slot k = col_map entry k-1
+        slots[str(cid)] = by_cell[cid]
 
     if unsupported:
         raise SystemExit("REFUSED: %d cell(s) the host has no col_map slot for: %s"
@@ -186,7 +181,7 @@ def build(solid_path, host_ff, anchor, name, oodle, centre=None):
                              "centre_source": centre_source},
             "anchor": list(anchor),
             "cells_covered": len(covered),
-            "host_cells_available": len(cells),
+            "host_cells_available": len(by_cell),
         },
     }
 
