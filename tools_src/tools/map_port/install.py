@@ -231,10 +231,8 @@ def limits(E, folder, h, sw):
         mod, _s, file = rel.partition('/scripts/')
         if after.get(mod, True):
             ours.setdefault((mod, file), n)
-    if h.get('packs'):
-        rows += gate.room([p for p in packs.values() if p])[0]
-    if ours:
-        rows += gate.memory(E, sw, ours)[0]
+    rows += gate.room([p for p in packs.values() if p])[0]      # always both: the switches of this package can turn other packs on, even when it brings none of its own
+    rows += gate.memory(E, sw, ours)[0]
     bad = [r['text'] for r in rows if r['must'] and not r['ok']]
     if bad:
         raise Stop('With the mods that are on now this package does not fit any more: %s It was not put in.' % ' | '.join(bad))
@@ -287,7 +285,7 @@ def install(E, folder, confirm, log=print):
             done.append(f)
             _put(_at(os.path.join(folder, 'mods'), f['path']), _at(E.mods, f['path']))
         s, g = _at(E.mods, SCRIPT), _at(E.mods, GSCC)
-        ours = any(f['path'] == GSCC for f in h['files'])         # only then does the compiled file belong to the script that stands there
+        ours = {SCRIPT, GSCC} <= {f['path'] for f in todo}        # only when this install wrote the script and its compiled file together does the compiled file belong to the script that stands there
         if ours and os.path.isfile(g) and os.path.isfile(s):      # Kronos compiles again when the script is newer than its compiled file
             t = max(os.path.getmtime(s), os.path.getmtime(g)) + 2
             os.utime(g, (t, t))
