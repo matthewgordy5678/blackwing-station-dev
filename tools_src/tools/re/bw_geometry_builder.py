@@ -16,12 +16,14 @@ Recipe keys (all required unless marked):
     nav_survey     host frame name, e.g. "zm_sat_firefly"          (optional)
     exit_out       [x, y, z] exit point of the imported map        (optional, door-stairs only)
     door_gap       [x0, y0, x1, y1] in imported-map units          (optional, --door only)
-    stair          {x:[x0,x1], y0, landing, rise, tread, bottom}   (optional, --door only)
+    stair          {x:[x0,x1], y0, landing, rise, tread, bottom, top_z, end_z}
+                   top_z and end_z are the upper and lower landing heights in world units (--door)
 
 Anything missing that the requested flags need is reported and the build is refused -- the
 builder does not silently guess a coordinate.
 """
 import argparse
+import math
 import json
 import os
 import sys
@@ -72,6 +74,8 @@ def apply_recipe(r):
         CORE.STAIR_RISE = float(s["rise"])
         CORE.STAIR_TREAD = float(s["tread"])
         CORE.STAIR_BOTTOM = float(s["bottom"])
+        CORE.STAIR_TOP_Z = float(s["top_z"]) if "top_z" in s else None
+        CORE.STAIR_END_Z = float(s["end_z"]) if "end_z" in s else None
     return {
         "HOST": CORE.HOST, "SOLID": CORE.SOLID, "AT": CORE.AT, "SLOTS": CORE.SLOTS,
         "NAV_SURVEY": CORE.NAV_SURVEY, "EXIT_OUT": CORE.EXIT_OUT,
@@ -92,6 +96,19 @@ def check_flags(r, want_door, want_apron=False):
         for k in ("door_gap", "stair", "exit_out"):
             if k not in r:
                 fatal.append("--door needs recipe key %r (refusing rather than reusing another map's values)" % k)
+        if "stair" in r:
+            stair = r["stair"]
+            try:
+                top, end, bottom, rise, tread, landing = (
+                    float(stair[k]) for k in ("top_z", "end_z", "bottom", "rise", "tread", "landing"))
+                if not all(map(math.isfinite, (top, end, bottom, rise, tread, landing))):
+                    raise ValueError
+                if not (top > end > bottom and rise > 0 and tread > 0 and landing > 0):
+                    raise ValueError
+                if top - rise >= top or (top - end) / rise > 10000:
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, OverflowError):
+                fatal.append("--door needs finite stair.top_z > end_z > bottom and positive rise, tread and landing (max 10000 steps)")
     warnings = []
     if want_apron and not _survey(r):
         fatal.append("--apron requires a valid nav_survey for this host")

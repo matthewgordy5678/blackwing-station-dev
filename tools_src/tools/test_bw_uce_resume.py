@@ -161,5 +161,49 @@ def test_resume():
     print('Passed standalone identity, first write, backup, survey isolation, unique cells and slot numbering')
 
 
+    import math
+    g['math']=math
+    stair=dict(x=[1,21],y0=0,landing=30,rise=10,tread=20,bottom=200,top_z=300,end_z=250)
+    door=dict(recipe,stair=stair,door_gap=[0,-10,20,0],exit_out=[11,-150,251])
+    assert not flags(door,True)[0]
+    for bad in (dict(stair,top_z=None),dict(stair,end_z=320),dict(stair,rise=0),dict(stair,top_z='inf')):
+        assert flags(dict(door,stair=bad),True)[0]
+    g['apply_recipe'](door)
+    scope=vars(core).copy()
+    load(D/'re'/'bw_kino_coll3_build.py',{'stairs'},scope)
+    steps=scope['stairs'](core.STAIR_TOP_Z,core.STAIR_END_Z)
+    assert [r['middle'][2]+r['size'][2]/2 for r in steps]==[300,290,280,270,260,250]
+
+    load(D/'bw_uce.py',{'stage_source','stage_solid'},g)
+    g.update(LIVE_OWN=str(root/'live'),guard=lambda m:[])
+    g['STAGE_FN']=dict(source=g['stage_source'],solid=g['stage_solid'])
+    g['STAGES']=('source','solid')
+    def simulate(m,action,folder):
+        calls.append(action)
+        put(own/('recipe.json' if action=='read' else 'solid.json'),{'version':version})
+        return {'exit':0}
+    g['_run_own_map']=simulate
+    version=1
+    sp.identity_for=lambda *a:{'version':version}
+    run(['read','solid'])
+    run([])
+    version=2
+    run(['read','solid'])
+    assert all(read(own/f)['version']==2 for f in ('recipe.json','solid.json'))
+    run([])
+    scope={'J':job,'os':os,'__file__':str(D/'bw_convert_spine.py')}
+    vars(job).update(os=os,hashlib=hashlib)
+    load(D/'bw_conversion_job.py',{'tool_hashes','sha256_file'},vars(job))
+    load(D/'bw_convert_spine.py',{'TOOLS_USED','tool_hashes'},scope)
+    for tool in ('bw_collision_auto','re/bw_geometry_builder','re/bw_kino_coll3_build'):
+        path=root/(tool+'.py')
+        path.parent.mkdir(exist_ok=True)
+        path.write_text('first')
+        first=scope['tool_hashes'](root)
+        path.write_text('second')
+        assert first[tool]!=scope['tool_hashes'](root)[tool]
+    print('Passed custom stair elevations, stale plan regeneration, cache hits and three builder changes')
+
+
 if __name__ == '__main__':
     test_resume()

@@ -1152,7 +1152,8 @@ def run_map(map_name, only=None, through=None, force=False, dry=False):
         cp['stages'][s] = {'status': 'running', 'key': key, 'started': started}
         save_checkpoint(map_name, cp)
         try:
-            ev, ok = STAGE_FN[s](map_name, work, cp, force=force) if s in ('source', 'solid') else STAGE_FN[s](map_name, work, cp)
+            # A valid cache hit already continued above. Never relabel an old file on a miss.
+            ev, ok = STAGE_FN[s](map_name, work, cp, force=True) if s in ('source', 'solid') else STAGE_FN[s](map_name, work, cp)
             if s == 'collision' and ok:
                 output_sha = _sha(os.path.join(work, 'collision', 'mod.ff'))
         except Exception as exc:

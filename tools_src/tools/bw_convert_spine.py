@@ -90,7 +90,11 @@ def write_json(path, obj):
 
 # ------------------------------------------------------------------ identity
 TOOLS_USED = ('bw_uce', 'bw_uce_deps', 'bw_uce_resolve', 'bw_uce_verify', 'bw_conversion_checks',
-              'bo3_own_map', 'bo3_own_map_script', 'own_map_fields', 'bw_conversion_job')
+              'bo3_own_map', 'bo3_own_map_script', 'own_map_fields', 'bw_conversion_job',
+              'bw_convert_spine', 'bw_collision_auto', 'bw_native_collision_contract',
+              'bw_converter_modules', 'own_map_collision_tiles', 're/bw_map_recipe',
+              're/bw_geometry_builder', 're/bw_kino_coll3_build', 're/bo7_collision_boxes',
+              're/bo7_native_map', 're/bo7_map_inspect')
 
 
 def tool_hashes(tools_dir=None, names=TOOLS_USED):
