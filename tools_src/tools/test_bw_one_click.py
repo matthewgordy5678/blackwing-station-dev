@@ -580,16 +580,20 @@ class Kronos(unittest.TestCase):
 
     def test_a_compiled_file_alone_does_not_make_an_edited_script_look_current(self):
         """script and compiled file written together: the compiled one counts as current. A package with only the compiled
-        file must not do that to a script a hand changed after its compile: Kronos has to compile it again"""
+        file must not do that to a script a hand changed after its compile: Kronos has to compile it again. The copied
+        compiled file keeps the time of the file it was made from, so when that file was made after the hand change,
+        its time alone would make the change look compiled already — the install has to put it behind the script"""
         self.put()
         self.assertGreater(os.path.getmtime(self.E.gscc), os.path.getmtime(self.E.script))
-        env.write(self.E.script, self.new + '\n// a hand change after the compile\n')
-        t = os.path.getmtime(self.E.gscc) + 60
-        os.utime(self.E.script, (t, t))                                   # the change is newer than the compiled file
-        env.write(os.path.join(self.d, 'newer.gscc'), 'compiled newer')
+        env.write(self.E.script, self.new + '\n// a hand change after the compile\n')   # an ordinary change, at its own time
+        made = os.path.join(self.d, 'newer.gscc')
+        env.write(made, 'compiled newer')
+        t = os.path.getmtime(self.E.script) + 3600
+        os.utime(made, (t, t))                                   # the compiled file of the package was made after the change
         p2 = os.path.join(self.d, 'package_gscc_only')
-        I.make(self.E, 'zm_test', 'Test', p2, {}, {}, {}, {}, self.ok, os.path.join(self.d, 'newer.gscc'))
+        I.make(self.E, 'zm_test', 'Test', p2, {}, {}, {}, {}, self.ok, made)
         I.install(self.E, p2, lambda q: True, lambda *a: None)
+        self.assertEqual(env.read(self.E.gscc), 'compiled newer')
         self.assertLess(os.path.getmtime(self.E.gscc), os.path.getmtime(self.E.script))
 
     def test_switches_changed_while_asked(self):
