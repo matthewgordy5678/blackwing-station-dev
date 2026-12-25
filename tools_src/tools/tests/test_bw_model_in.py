@@ -219,6 +219,25 @@ class Names(unittest.TestCase):
                     s.assertEqual({back[real[got['j_%s_%s_1' % (f, d)]][0]] for f in FING for d in SIDES}, {(f + '1', d) for f in FING for d in SIDES}, arms)
 
 
+class LoosePictures(unittest.TestCase):
+    def surface(s, name, **pic):
+        return {name: {'name': name, 'pic': pic}}
+
+    def near(s, *names):
+        return {n.lower(): 'x/' + n + '.png' for n in names}
+
+    def test_another_name_for_the_same_thing(s):
+        S = s.surface('NewBody'); notes = M.by_word(S, s.near('Body_Material_baseColor', 'Body_Material_normal', 'Body_Material_roughness', 'HeadMaterial_baseColor'))
+        s.assertEqual(S['NewBody']['pic'], {'a': 'x/Body_Material_baseColor.png', 'n': 'x/Body_Material_normal.png', 'g': 'x/Body_Material_roughness.png'}); s.assertEqual(len(notes), 1)
+
+    def test_no_guess(s):
+        for name, files in (('NewBody', ('Body_col', 'new_body_baseColor')), ('Default OBJ.001', ('Body_col',)), ('Material.005', ('Material_col',)), ('Body', ('Body_normal',))):
+            S = s.surface(name); s.assertEqual(M.by_word(S, s.near(*files)), []); s.assertEqual(S[name]['pic'], {})
+
+    def test_its_own_picture_stays(s):
+        S = s.surface('Body', a='own.png'); M.by_word(S, s.near('Body_col')); s.assertEqual(S['Body']['pic'], {'a': 'own.png'})
+
+
 class Bodies(Case):
     def test_every_program_stands_like_the_others(s):
         turns = [np.eye(3), rot((0, 0, 1), 90), rot((0, 0, 1), 200), rot((1, 0, 0), -90), rot((1, 0, 0), -90) @ rot((0, 0, 1), -90), rot((0, 0, 1), -90)]
