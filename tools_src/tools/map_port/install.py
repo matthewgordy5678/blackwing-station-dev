@@ -289,6 +289,8 @@ def install(E, folder, confirm, log=print):
         if ours and os.path.isfile(g) and os.path.isfile(s):      # Kronos compiles again when the script is newer than its compiled file
             t = max(os.path.getmtime(s), os.path.getmtime(g)) + 2
             os.utime(g, (t, t))
+        elif GSCC in {f['path'] for f in todo} and os.path.isfile(g) and os.path.isfile(s):
+            os.utime(g, (os.path.getmtime(s) - 1,) * 2)           # a compiled file alone keeps the time of the file it was copied from, which can be younger than a change of the script that stands there: put it just behind that script, so Kronos compiles the script again instead of trusting a pair nobody proved belongs together
         for f in todo:
             if V.sha(_at(E.mods, f['path'])) != f['sha256']:
                 raise Stop('%s did not arrive right.' % f['path'])
