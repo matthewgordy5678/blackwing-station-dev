@@ -135,15 +135,22 @@ def pick_code(k):
 
 
 def code_rows(k, script, page):
-    """((script line, class page line) | None, the gun that has this number already | None). None, None = there is no list of numbers, or this gun is on it"""
+    """((script line, class page line) | None, the gun that has this gun's number already | None). None, None = there is no list of numbers, or this gun is on it.
+    The number is the one pick_code makes from the gun's name; when another gun has it already, the next free number of 500-999 is taken instead,
+    so a gun is never left without a number and two guns never share one. (None, a gun) comes back only when every number is taken."""
     s, p = PCODES.search(script), CODES.search(page)
     if not s or not p:
         return None, None
     who = {int(n): g for g, n in re.findall(r'^\s*([a-z0-9_]+) = (\d+),', p.group(1), re.M)}
     who.update((int(n), g) for n, g in re.findall(r'level\.bw_rg_pc\[(\d+)\] = "([a-z0-9_]+)";', s.group(1)))
+    if k in who.values():
+        return None, None
     n = pick_code(k)
-    if k in who.values() or who.get(n):
-        return None, None if k in who.values() else who[n]
+    if who.get(n):
+        free = next((c for c in list(range(n + 1, 1000)) + list(range(500, n)) if c not in who), None)
+        if free is None:
+            return None, who[n]
+        n = free
     return ('    level.bw_rg_pc[%d] = "%s";' % (n, k), '    %s = %d,' % (k, n)), None
 
 
@@ -543,7 +550,7 @@ class Armory:
             except OSError:
                 who = None
             if who:
-                p['say'].append('A friend who picks it in the class page does not get it: its number belongs to %s already.' % self.guns.get(who, {'name': who})['name'])
+                p['say'].append('It cannot go in: its number belongs to %s already, and every other number is taken too.' % self.guns.get(who, {'name': who})['name'])
         return p
 
     def names(self, maps):
@@ -944,6 +951,9 @@ class Armory:
         s, page, icon = self.own_lines(k)
         img = os.path.join(self.game.mods, PAGE[0], 'images', 'bw_gi_%s.png' % k)
         codes, who = code_rows(k, self.text(SCRIPT), self.text(PAGE))
+        if who:
+            raise Stop('%s cannot get a number of its own: its number belongs to %s already, and every other number from 500 to 999 is taken too. '
+                       'Take a gun off the list first. Nothing was changed.' % (k, who))
         did('new row', k, bool(icon and not os.path.exists(img)), {'script': s, 'page': [page], 'codes': codes})
         if icon and not os.path.exists(img):
             os.makedirs(os.path.dirname(img), exist_ok=True)
