@@ -304,13 +304,20 @@ def _merge(was, now, cur):
 
 
 def _notes_back(folder, r):
-    """the packer's notes changed again after this change: only our part goes back; without a copy of our part they stay as they are"""
-    f, p = state_file(), os.path.join(folder, "state_after.json")
+    """Prepare the merge before undo touches any files. Keep later packings."""
     try:
-        d = _merge(json.loads(data(os.path.join(folder, r["kept"]))) if r["was"] else {}, json.loads(data(p)), json.loads(data(f)))
-    except (OSError, ValueError):
-        return
-    write(f, json.dumps(d, indent=1).encode("utf-8"))
+        if sha(state_file()) == r["now"]:
+            return None  # No later packing. Restore the original file byte for byte.
+        after = data(os.path.join(folder, "state_after.json"))
+        if hashlib.sha256(after).hexdigest() != r["now"]:
+            raise ValueError("state_after.json does not match the saved change")
+        was = json.loads(data(os.path.join(folder, r["kept"]))) if r["was"] else {}
+        now, cur = json.loads(after), json.loads(data(state_file()))
+        if not all(isinstance(notes, dict) for notes in (was, now, cur)):
+            raise ValueError("expected JSON objects in the saved and current notes")
+        return json.dumps(_merge(was, now, cur), indent=1).encode("utf-8")
+    except (OSError, ValueError) as e:
+        raise Stop("Not undone, nothing was changed. Cannot restore packer notes: %s" % e) from e
 
 
 def _restore(root, folder, r):
@@ -586,14 +593,17 @@ def undo(ident, log=print):
         if no:
             raise Stop("Not undone, nothing was changed:\n" + "\n".join(no[:8]))
         folder, root = os.path.join(store(), ident), kronos()
+        notes = None
         for r in rec["files"]:                                # all of the saved files must be whole before the first one goes back
             if r["was"] and sha(os.path.join(folder, r["kept"])) != r["was"]:
                 raise Stop("Not undone, nothing was changed: the saved copy of %s is damaged." % r["path"])
+            if r["path"] == STATE:
+                notes = _notes_back(folder, r)
         now = {r["path"]: data(place(root, r["path"])) for r in rec["files"] if r["now"] and os.path.isfile(place(root, r["path"]))}
         try:
             for r in sorted(rec["files"], key=lambda r: r["path"].lower().endswith(".gsc")):       # a script after its compiled file
-                if r["path"] == STATE and sha(state_file()) != r["now"]:
-                    _notes_back(folder, r)
+                if r["path"] == STATE and notes is not None:
+                    write(state_file(), notes)
                 else:
                     _restore(root, folder, r)
         except OSError as e:

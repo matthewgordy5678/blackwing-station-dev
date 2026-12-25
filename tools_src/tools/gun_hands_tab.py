@@ -131,8 +131,12 @@ class HandsTab(ttk.Frame):
     def redraw(self):
         if self.busy or not self.cur:
             return
+        try:
+            os.makedirs(self.work, exist_ok=True)
+        except OSError as e:
+            self.words.configure(text='Cannot create the drawing folder: %s' % e)
+            return
         self.busy, k = True, self.cur
-        os.makedirs(self.work, exist_ok=True)
         self.again.state(['disabled'])
         self.words.configure(text='Drawing %s. This takes about a minute.' % self.data[k]['name'])
 

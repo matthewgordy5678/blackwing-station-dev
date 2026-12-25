@@ -45,7 +45,7 @@ def change(s, maps, table):
     if re.search(r'(?<![\w.])(0(?![\w.])|-\s*[\d.])', re.sub(r'//.*|"[^"]*"|- \d', '', f)): raise SystemExit('a plain 0 or a minus number stands in the new text')      # BO7's compiler
     one('\nbw_m_host()\n{\n', f + '\nbw_m_host()\n{\n    if (bw_lvl_on())\n    {\n        return level.bw_x_mn;\n    }\n')
     a = s.index('\nbw_m_set()\n{\n'); b = s.index('\n}\n', a); s = s[:b] + '\n    bw_lvl_set();' + s[b:]
-    one('    bw_x_say("a_start", "script runs");\n', '    bw_x_say("a_start", "script runs");\n    level thread bw_lvl_start();\n')
+    one('    bw_x_say("a_start", "script runs");\n', '    bw_x_say("a_start", "script runs");\n    level.bw_kia_z = int("0");   // before the start places: they are made with it\n    level thread bw_lvl_start();\n')
     return s.replace('\n', nl)
 
 

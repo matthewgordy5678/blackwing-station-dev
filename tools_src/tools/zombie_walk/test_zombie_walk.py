@@ -75,7 +75,7 @@ class Script(unittest.TestCase):
         self.assertIsNone(why)
         self.assertTrue(SW.has(new))
         self.assertEqual(SW.change(new), (new, None))
-        for q in ("bw_en_init();", "bw_en_door();", "self thread bw_en_run();", "bw_en_free()"):
+        for q in ("bw_nw_init();", "bw_nw_door();", "self thread bw_nw_run();", "bw_nw_free()"):
             self.assertIn(q, new)
 
     def test_line_ends_stay(self):
@@ -84,7 +84,7 @@ class Script(unittest.TestCase):
         self.assertEqual(new.count("\n"), new.count("\r\n"))
 
     def test_another_script_stays_as_it_is(self):
-        for t in (SCRIPT.replace("bw_m_walk();", "bw_m_walks();"), SCRIPT + SW.HOOKS[0][0], SCRIPT + "level.bw_en_x = 1;"):
+        for t in (SCRIPT.replace("bw_m_walk();", "bw_m_walks();"), SCRIPT + SW.HOOKS[0][0], SCRIPT + "level.bw_nw_x = 1;"):
             new, why = SW.change(t)
             self.assertEqual(new, t)
             self.assertTrue(why)

@@ -7,6 +7,8 @@ import sys
 import tempfile
 import time
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.append(os.environ.get("BW_TOOLS", os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -193,6 +195,43 @@ class Put(unittest.TestCase):
         self.put(M + "lua/y.lua", "two\n")
         P.undo(two["id"], self.said.append)
         P.undo(one["id"], self.said.append)
+        self.assertEqual(self.all(), self.first)
+
+    def test_notes_checked_before_any_restore_and_retry(self):
+        state = Path(P.state_file())
+        state.write_bytes(b'{"a":1}')
+        with patch.object(P, '_test_pack', [lambda log: (state.write_bytes(b'{"a":2}') > 0, '')]):
+            self.do(lambda log: (self.put(M + "gsc_src/a.gsc", "changed"), (True, ""))[1])
+        record = P.writes()[0]
+        after = Path(P.store(), record["id"], "state_after.json")
+        valid, later = after.read_bytes(), b'{"a":2,"later":7}'
+        original_sha = P.sha
+
+        def deny_state(path):
+            if Path(path) == state:
+                raise PermissionError("access denied")
+            return original_sha(path)
+
+        with patch.object(P, 'sha', deny_state), self.assertRaisesRegex(P.Stop, 'access denied'):
+            P.undo(record["id"], self.said.append)
+        self.assertEqual(P.writes()[0], record)
+        for file, bad in [(after, None), (after, b'{'), (after, b'{}'),
+                          (state, None), (state, b'{'), (state, b'[]')]:
+            with self.subTest(file=file, bad=bad):
+                after.write_bytes(valid)
+                state.write_bytes(later)
+                if bad is None:
+                    file.replace(file.with_suffix('.missing'))
+                else:
+                    file.write_bytes(bad)
+                with patch.object(P, '_restore') as restore, self.assertRaisesRegex(P.Stop, 'packer'):
+                    P.undo(record["id"], self.said.append)
+                restore.assert_not_called()
+                self.assertEqual(P.writes()[0], record)
+                self.assertFalse(any(s.startswith("Undone:") for s in self.said))
+        state.write_bytes(later)
+        P.undo(record["id"], self.said.append)
+        self.assertEqual(json.loads(state.read_bytes()), {"a": 1, "later": 7})
         self.assertEqual(self.all(), self.first)
 
     def test_damaged_backup(self):
