@@ -40,7 +40,7 @@ class App(ttk.Frame):
         self.root, self.busy, self.q = root, False, queue.Queue()
         self.pack(fill="both", expand=True)
         ttk.Label(self, text="Minimap Maker — BO7 Tactical & Star Wars Holo", font=("Segoe UI", 13, "bold")).pack(anchor="w")
-        ttk.Label(self, text="Rebuild own-map minimap PNGs (tools/own_map_mini.py) and configure BO7 Tactical / Star Wars Holo HUD theme.").pack(anchor="w", pady=(2, 10))
+        ttk.Label(self, text="Rebuild own-map minimap PNGs and put them in the game (BO7 and launcher closed) and configure BO7 Tactical / Star Wars Holo HUD theme.").pack(anchor="w", pady=(2, 10))
 
         row = ttk.Frame(self)
         row.pack(fill="x", pady=4)
@@ -96,18 +96,18 @@ class App(ttk.Frame):
         self.busy = False
         self.write(text)
 
+    def _draw(self, *args):
+        """draws and puts the pictures into the game; the script leaves the game alone while BO7 or the launcher is open, and keeps the old picture"""
+        self._run("own_map_mini_topdown.py", *args, "--install")
+
     def rebuild_one(self):
-        m, th = self.map_var.get(), self.theme_var.get()
-        if th == "auto":
-            self._run("own_map_mini.py", m)
-        else:
-            self._run("own_map_mini_topdown.py", m, "--theme", th)
+        self._draw(self.map_var.get(), "--theme", self.theme_var.get())
 
     def rebuild_station_sw(self):
-        self._run("own_map_mini_topdown.py", "zm_battlefront_outbreak", "--theme", "starwars")
+        self._draw("zm_battlefront_outbreak", "--theme", "starwars")
 
     def rebuild_all(self):
-        self._run("own_map_mini_topdown.py", "--all", "--theme", self.theme_var.get())
+        self._draw("--all", "--theme", self.theme_var.get())
 
     def check_lua(self):
         if not os.path.isfile(LIVE_MINI_LUA):
