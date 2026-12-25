@@ -678,7 +678,7 @@ def stage_place(map_name, work, cp):
         if not os.path.isdir(d):
             continue
         for fn in os.listdir(d):
-            if not fn.endswith('.json') or fn.startswith('_'):
+            if not fn.endswith('.json') or fn.startswith('_') or fn.casefold() == (map_name + '.json').casefold():
                 continue
             r = jload(os.path.join(d, fn), {}) or {}
             claimed |= {int(k) for k in (r.get('slots') or {}) if str(k).isdigit()}
@@ -994,22 +994,24 @@ STAGE_FN = {'preflight': stage_preflight, 'source': stage_source, 'deps': stage_
 
 
 # ---------------------------------------------------------------------- run
+_RESOLUTION_INPUTS = ('glb', 'materials_sidecar', 'ents', 'recipe', 'texture_subs',
+                      'model_subs', 'sub_decisions', 'model_index', 'live_recipe')
 STAGE_INPUTS = {
     'source': ('glb', 'ents'),
-    'deps': ('recipe',),
-    'resolve': ('glb', 'materials_sidecar', 'ents'),
-    'materials': ('glb', 'materials_sidecar'),
+    'deps': _RESOLUTION_INPUTS + ('resolution',),
+    'resolve': _RESOLUTION_INPUTS,
+    'materials': ('glb', 'materials_sidecar', 'texture_subs'),
     'solid': ('glb', 'recipe'),
     'nav': ('solid',),
-    'place': ('solid', 'recipe'),
-    'collision': ('solid', 'recipe'),
+    'place': ('solid', 'recipe', 'placement_input', 'ground', 'host_ff', 'oodle'),
+    'collision': ('solid', 'recipe', 'collision_recipe', 'host_ff', 'oodle'),
     'script': ('solid', 'recipe'),
     'native': ('recipe', 'solid'),
     'repairs': ('recipe', 'script'),
-    'verify': ('recipe', 'solid', 'script', 'collision', 'deps', 'resolution', 'materials'),
+    'verify': _RESOLUTION_INPUTS + ('collision_recipe', 'solid', 'script', 'collision', 'deps', 'resolution', 'materials'),
 }
 STAGE_OUTPUTS = {
-    'source': ('recipe',), 'deps': ('deps',), 'resolve': ('resolution',), 'materials': ('materials',),
+    'source': ('recipe',), 'deps': ('deps',), 'resolve': ('resolution', 'deps'), 'materials': ('materials',),
     'solid': ('solid',), 'nav': ('solid',), 'place': ('collision_recipe',), 'collision': ('collision',),
     'script': ('script',), 'native': ('native',), 'repairs': ('recipe',), 'verify': ('validation',),
 }
@@ -1024,6 +1026,14 @@ def _artifact_paths(map_name, work, kinds):
         'script': os.path.join(own, 'data.gsc'), 'deps': os.path.join(work, 'dependencies.json'),
         'resolution': os.path.join(work, 'dependency_resolution.json'),
         'materials': os.path.join(work, 'materials.json'),
+        'texture_subs': os.path.join(PROJECT, 'data', 'own_map_texture_subs.json'),
+        'model_subs': os.path.join(PROJECT, 'data', 'own_map_model_subs.json'),
+        'sub_decisions': os.path.join(PROJECT, 'data', 'own_map_substitution_decisions.json'),
+        'model_index': os.path.join(PROJECT, 'data', 'asset_hub_bo7_index.json'),
+        'live_recipe': os.path.join(LIVE_OWN, map_name, 'recipe.json'),
+        'host_ff': HOST_FF, 'oodle': OODLE,
+        'placement_input': os.path.join(PROJECT, 'data', 'recipes', map_name + '.json'),
+        'ground': os.path.join(PROJECT, 'data', 'own_map_ground.json'),
         'collision_recipe': os.path.join(work, 'recipes', map_name + '.json'),
         'native': os.path.join(work, 'native'),
         'collision': os.path.join(work, 'collision', 'mod.ff'),
@@ -1035,7 +1045,19 @@ def _artifact_paths(map_name, work, kinds):
 def _stage_key(map_name, work, stage, cp):
     """The shared cache key: (stage, input hashes, identity-with-tool-hashes)."""
     parts = []
-    for p in _artifact_paths(map_name, work, STAGE_INPUTS.get(stage, ())):
+    paths = _artifact_paths(map_name, work, STAGE_INPUTS.get(stage, ()))
+    if stage == 'native':
+        config = os.path.join(PROJECT, 'data', 'native_names.json')
+        template = ((jload(config, {}) or {}).get(map_name) or {}).get('template') or 'zm_sat_ruby'
+        paths.extend([config, os.path.join(HERE, 're', 'bo7_native_map.py'),
+                      os.path.join(HERE, 're', 'native_map_lua', 'bw_native_test_post.lua')])
+        if os.path.basename(template) != template or ':' in template:
+            raise ValueError('Invalid native template name')
+        paths.extend(os.path.join(os.path.dirname(HOST_FF), prefix + template + '.ff')
+                     for prefix in ('', 'srv_', 'techsets_', 'ww_', 'eng_', 'ens_'))
+    for p in paths:
+        if p in (HOST_FF, OODLE):
+            parts.append(os.path.normcase(os.path.abspath(p)))
         parts.append('%s:%s' % (os.path.basename(p), _sha(p)) if (p and os.path.isfile(p)) else
                      '%s:-' % (os.path.basename(p) if p else '-'))
     inputs = hashlib.sha256('|'.join(parts).encode('utf-8')).hexdigest()
@@ -1043,8 +1065,42 @@ def _stage_key(map_name, work, stage, cp):
                                      sort_keys=True).encode('utf-8')).hexdigest()
 
 
+def _native_complete(root):
+    report = jload(os.path.join(root, 'build_report.json'))
+    mod = jload(os.path.join(root, 'mod.json'))
+    if not isinstance(report, dict) or not isinstance(mod, dict) or report.get('mod_json') != mod:
+        return False
+    try:
+        name = mod['own_map']['name']
+        rows = report['zones']
+        names = [r['zone'] for r in rows]
+        if names != mod['own_map']['zones'] or len(set(names)) != len(names):
+            return False
+        if not {name, 'srv_' + name} <= set(names):
+            return False
+        for row in rows:
+            zone = row['zone']
+            if not zone or not zone.replace('_', '').isalnum() or row['checks_ok'] is not True:
+                return False
+            path = os.path.join(root, 'map', zone + '.ff')
+            if row['bytes'] <= 0 or os.path.getsize(path) != row['bytes'] or _sha(path) != row['sha256']:
+                return False
+        return True
+    except (KeyError, TypeError, AttributeError, OSError, ValueError):
+        return False
+
+
 def _outputs_present(map_name, work, stage):
+    if stage in ('preflight', 'verify'):
+        return False  # Check the current environment and validate the current artifacts on each run.
+    if stage == 'native':
+        return _native_complete(os.path.join(work, 'native'))
     return all(p and os.path.isfile(p) for p in _artifact_paths(map_name, work, STAGE_OUTPUTS.get(stage, ())))
+
+
+def _refresh_identity(cp, map_name):
+    import bw_convert_spine as SP
+    cp['identity'] = SP.identity_for('map', map_name, 'map:%s' % map_name, {})
 
 
 def run_map(map_name, only=None, through=None, force=False, dry=False):
@@ -1052,9 +1108,7 @@ def run_map(map_name, only=None, through=None, force=False, dry=False):
     os.makedirs(work, exist_ok=True)
     cp = checkpoint(map_name)
     cp['map'] = map_name
-    if not cp.get('identity'):
-        import bw_convert_spine as SP
-        cp['identity'] = SP.identity_for('map', map_name, 'map:%s' % map_name, {})
+    _refresh_identity(cp, map_name)
     import bw_conversion_job as J
     plan = list(STAGES)
     if only:
@@ -1070,21 +1124,30 @@ def run_map(map_name, only=None, through=None, force=False, dry=False):
         return 0
 
     failed = None
+    cp['validation_current'] = False
+    save_checkpoint(map_name, cp)
+    write_report(map_name, cp)
     for s in plan:
+        if failed:
+            cp['stages'][s] = {'state': 'blocked', 'why': 'stage %s failed' % failed}
+            save_checkpoint(map_name, cp)
+            continue
+        if s == 'native' and g:
+            cp['stages'][s] = {'state': 'blocked', 'why': g, 'guard': True}
+            save_checkpoint(map_name, cp)
+            failed = s
+            continue
         prev = cp['stages'].get(s) or {}
         if prev.get('status') == 'running':          # the process died mid-stage: a recovery act, not a retry
             J.record_recovery(cp, s, 'interrupted before it recorded a result', 'rerun from the start of the stage')
             say('%-10s was interrupted last time; rerunning' % s)
             prev = {}
         key = _stage_key(map_name, work, s, cp)
-        if (not force and key and J.checkpoint_can_resume(cp, s, key) and _outputs_present(map_name, work, s)):
+        if (not force and prev.get('state') == 'done' and prev.get('status') == 'executed'
+                and J.checkpoint_can_resume(cp, s, key) and _outputs_present(map_name, work, s)
+                and (s != 'collision' or prev.get('output_sha256') == _sha(os.path.join(work, 'collision', 'mod.ff')))):
             say('%-10s cached (inputs and tools unchanged)' % s)
-            cp['stages'][s] = {'stage': s, 'status': 'cached', 'key': key, 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
-            save_checkpoint(map_name, cp)
-            continue
-        # every stage after preflight needs its inputs, so a failed stage stops the run
-        if failed:
-            cp['stages'][s] = {'state': 'blocked', 'why': 'stage %s failed' % failed}
+            prev['cached_at'] = time.strftime('%Y-%m-%dT%H:%M:%S')
             save_checkpoint(map_name, cp)
             continue
         if s in ('solid', 'collision', 'script') and g:
@@ -1099,13 +1162,20 @@ def run_map(map_name, only=None, through=None, force=False, dry=False):
         cp['stages'][s] = {'status': 'running', 'key': key, 'started': started}
         save_checkpoint(map_name, cp)
         try:
-            ev, ok = STAGE_FN[s](map_name, work, cp, force=force) if s in ('source', 'solid') else STAGE_FN[s](map_name, work, cp)
+            # A valid cache hit already continued above. Never relabel an old file on a miss.
+            ev, ok = STAGE_FN[s](map_name, work, cp, force=True) if s in ('source', 'solid') else STAGE_FN[s](map_name, work, cp)
+            if s == 'collision' and ok:
+                output_sha = _sha(os.path.join(work, 'collision', 'mod.ff'))
         except Exception as exc:
             import traceback
             ev, ok = {'error': str(exc), 'traceback': traceback.format_exc()}, False
         cp['stages'][s] = {'state': 'done' if ok else 'failed', 'status': 'executed' if ok else 'failed',
                            'started': started, 'finished': time.strftime('%Y-%m-%dT%H:%M:%S'),
                            'seconds': round(time.time() - t, 1), 'key': key, 'evidence': ev}
+        if s == 'collision' and ok:
+            cp['stages'][s]['output_sha256'] = output_sha
+        if s == 'verify':
+            cp['validation_current'] = isinstance(ev, dict) and 'verdict' in ev
         save_checkpoint(map_name, cp)
         say('=====', s, cp['stages'][s]['state'], 'in %ss' % cp['stages'][s]['seconds'])
         if not ok:
@@ -1117,11 +1187,16 @@ def run_map(map_name, only=None, through=None, force=False, dry=False):
 def write_report(map_name, cp=None):
     cp = cp or checkpoint(map_name)
     work = work_of(map_name)
-    val = jload(os.path.join(work, 'validation.json'))
+    val = None
+    verify = cp['stages'].get('verify') or {}
+    if cp.get('validation_current') and verify.get('key') == _stage_key(map_name, work, 'verify', cp):
+        candidate = jload(os.path.join(work, 'validation.json'))
+        if isinstance(candidate, dict) and candidate == verify.get('evidence'):
+            val = candidate
     rep = {'schema': 'blackwing.uce.report/1', 'map': map_name, 'work': work,
            'generated': time.strftime('%Y-%m-%dT%H:%M:%S'),
            'stages': {k: {'state': v.get('state'), 'seconds': v.get('seconds'),
-                          'why': (v.get('evidence') or {}).get('why'),
+                          'why': v.get('why') or (v.get('evidence') or {}).get('why'),
                           'guard': v.get('guard', False)} for k, v in (cp.get('stages') or {}).items()},
            'verdict': (val or {}).get('verdict'),
            'failed_checks': (val or {}).get('failed'),
@@ -1141,7 +1216,7 @@ def status(map_name=None):
         st = cp.get('stages') or {}
         rep = jload(os.path.join(work_of(m), 'conversion_report.json'), {})
         print('%-14s %s' % (m, ', '.join('%s=%s' % (s, (st.get(s) or {}).get('state', '-')) for s in STAGES if s in st) or 'not started'))
-        if rep.get('verdict'):
+        if cp.get('validation_current') and rep.get('verdict'):
             print('%-14s verification: %s' % ('', rep['verdict']))
     return 0
 
@@ -1202,7 +1277,19 @@ def main(argv=None):
             print(json.dumps(jload(os.path.join(work_of(a.map), 'conversion_report.json'), {'ok': False}), indent=1))
         return rc
     if a.cmd == 'verify':
-        ev, ok = stage_verify(a.map, work_of(a.map), checkpoint(a.map))
+        cp = checkpoint(a.map)
+        _refresh_identity(cp, a.map)
+        work = work_of(a.map)
+        cp['validation_current'] = False
+        save_checkpoint(a.map, cp)
+        write_report(a.map, cp)
+        key = _stage_key(a.map, work, 'verify', cp)
+        ev, ok = stage_verify(a.map, work, cp)
+        cp['stages']['verify'] = {'state': 'done' if ok else 'failed', 'key': key,
+                                  'status': 'executed' if ok else 'failed', 'evidence': ev}
+        cp['validation_current'] = True
+        save_checkpoint(a.map, cp)
+        write_report(a.map, cp)
         for c in ev['checks']:
             print('  %-4s %-11s %-46s %s' % ('ok' if c['ok'] else 'FAIL', c['severity'], c['check'], c['detail']))
         print('%s: %s' % (a.map, ev['verdict']))

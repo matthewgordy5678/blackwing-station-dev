@@ -36,6 +36,10 @@
     "tools\\bw_target.py",
     "tools\\cod_targets.py",
     "re/bw_geometry_builder.py",
+    "re/bw_map_recipe.py",
+    "re/bw_kino_coll3_build.py",
+    "bw_native_collision_contract.py",
+    "bw_converter_modules.py",
     "tools\\asset_loading_backends.py"
   ],
   "tests": "tools\\tests\\test_uce_1213.py",

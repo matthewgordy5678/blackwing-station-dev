@@ -24,6 +24,7 @@ SOLID = r"E:/zm_bo7_custom_ff/_own/zm_theater/solid.json"
 AT = (46412.0, -758.0, 60.0)
 SLOTS = {501: 11, 533: 20}
 COLMAP_CELLS_AT = 9292                      # firefly col_map: u32 cell list in slot order (decoded 12-06 22:36)
+NAV_SURVEY = "zm_sat_firefly"               # host map's nav survey name; overridden by bw_geometry_builder from a recipe
 EXIT_OUT = (46412.0, -2658.0, -110.0)       # data/own_map_ground.json zm_theater exit_out
 # 12-07 COLL-DOORGAP-010: Kino's door to Ashes (own_map_ground.json zm_theater door, BO3 units of our map): gap = the wall pieces the
 # script build already leaves out; the tile build must leave them out too, or the bought door opens onto real wall.
@@ -32,6 +33,7 @@ STAIR_X = (-90.0, 90.0)                       # BO3 x span (the door ramp's half
 STAIR_Y0 = -1420.0                            # BO3 y where Kino's floor at the door ends (measured on coll2b: floor top 148 world to y -1415)
 STAIR_LANDING = 80.0                          # flat top landing at the door floor height before the first step
 STAIR_RISE, STAIR_TREAD = 16.0, 28.0          # under the player step height (18)
+STAIR_TOP_Z, STAIR_END_Z = 148.0, -126.0  # standalone Kino defaults only
 STAIR_BOTTOM = -170.0                         # world z the step boxes reach down to (below the lowest navmesh there, -154)
 
 
@@ -62,7 +64,7 @@ def stairs(top_z, end_z):
 
 
 def apron(kino):
-    nav = json.load(open(os.path.join(ROOT, "data", "nav_survey", "zm_sat_firefly.json"), encoding="utf-8-sig"))
+    nav = json.load(open(os.path.join(ROOT, "data", "nav_survey", NAV_SURVEY + ".json"), encoding="utf-8-sig"))
     floors = [b["middle"] for b in kino if b["part"] == "floors"]
     out = []
     for x, y, hits in nav["points"]:
@@ -88,15 +90,17 @@ def ground_under(tiles, x, y, z, drop=256.0):
 
 def door_checks(tiles):
     """rays through the door gap (20/60/100 over the door floor) and the floor heights down the stairs (max rise between samples)"""
-    door_z = 88.0 + AT[2]
+    door_z = STAIR_TOP_Z
+    x = sum(STAIR_X) / 2 + AT[0]
+    start_y = STAIR_Y0 + AT[1] + 40.0
     rays = {}
     for dz in (20, 60, 100):
-        a, b = (AT[0], -1380.0 + AT[1], door_z + dz), (AT[0], -1600.0 + AT[1], door_z + dz)
+        a, b = (x, start_y, door_z + dz), (x, DOOR_GAP[1] + AT[1] - 65.0, door_z + dz)
         rays[str(dz)] = "blocked" if any(B.hit(v, a, b) is not None for v in tiles) else "open"
     prof = []
-    y = -1380.0 + AT[1]
+    y = start_y
     while y > EXIT_OUT[1] - 120:
-        prof.append((round(y), ground_under(tiles, AT[0], y, 200.0, drop=400.0)))
+        prof.append((round(y), ground_under(tiles, x, y, door_z + 52.0, drop=door_z + 82.0 - STAIR_BOTTOM)))
         y -= 8.0
     zs = [z for _y, z in prof if z is not None]
     rises = [abs(p - q) for p, q in zip(zs, zs[1:])]     # either way: a drop walking out is a rise walking back in
@@ -122,7 +126,7 @@ def main():
     gap_dropped, steps = 0, []
     if a.door:
         kino, gap_dropped = door_out(kino)
-        steps = stairs(148.0, -126.0)        # door floor top 148 (coll2b, measured); Ashes navmesh at the exit -122..-130
+        steps = stairs(STAIR_TOP_Z, STAIR_END_Z)
     extra = apron(kino) if a.apron else []
     if steps:                                 # no apron box inside the stair footprint (it would poke through a low step)
         sx0, sx1 = STAIR_X[0] + AT[0] - 68, STAIR_X[1] + AT[0] + 68
