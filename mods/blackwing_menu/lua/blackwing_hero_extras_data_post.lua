@@ -747,6 +747,13 @@ do
     [736] = { "light", "Rogue One", "ammo_kill", 1, "every kill puts 1 round back in your magazine" },
     [737] = { "light", "Best Pilot", "speed", 1.12, "you move 12 percent faster" },
     [738] = { "light", "Scavenger's Spirit", "ammo_kill", 1, "every kill puts 1 round back in your magazine" },
+    [739] = { "neutral", "Vision Pulse", "headshot", 1.35, "headshots hit 35 percent harder" },
+    [740] = { "neutral", "Combat Focus", "pts_kill", 20, "every kill pays 20 more" },
+    [741] = { "neutral", "Rejack", "heal_kill", 9, "every kill heals you 9" },
+    [742] = { "neutral", "Scythe", "dmg", 1.15, "you hit 15 percent harder" },
+    [743] = { "neutral", "Ripper", "melee_mult", 2.5, "your knife hits 2.5 times as hard" },
+    [744] = { "neutral", "Heat Wave", "blast_resist", 0.55, "explosions and fire do 45 percent less damage to you" },
+    [745] = { "neutral", "Rogue", "ammo_kill", 1, "every kill puts 1 round back in your magazine" },
     -- CHARACTER MAKER END sig
   }
   local OUTFITS = {

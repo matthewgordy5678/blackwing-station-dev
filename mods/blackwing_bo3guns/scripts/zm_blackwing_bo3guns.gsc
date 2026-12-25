@@ -982,6 +982,24 @@ bw_rg_list()
     bw_rg_add("axe", "Slash N' Burn", "m", "80 1 1 10 1 1 1500 8 256 5 20", "fir", "p");
     bw_rg_view("axe", "- - - 28 13 -1 y 0 0");
     bw_rg_upg("axe", "Slash N' Burn", "1 1 10 -");
+    bw_rg_add("hero_lightninggun", "Tempest", "w", "90 8 48 25 1 1 1 26 62 12 20", "fr", "p");
+    bw_rg_view("hero_lightninggun", "- - - 36 4 4 y 36 6");
+    bw_rg_upg("hero_lightninggun", "Tempest", "8 48 10 -");
+    level.bw_rg_aka["hero_lightninggun_f"] = level.bw_rg_aka["dg2_f"];
+    level.bw_rg_aka["hero_lightninggun_r"] = level.bw_rg_aka["raygun2_r"];
+    bw_rg_add("hero_chemicalgelgun", "H.I.V.E.", "r", "150 5 30 20 1 42 500 16 93 12 20", "fr", "p");
+    bw_rg_view("hero_chemicalgelgun", "- - - 26 4 2 y 37 -28");
+    bw_rg_upg("hero_chemicalgelgun", "H.I.V.E.", "5 30 10 -");
+    level.bw_rg_aka["hero_chemicalgelgun_f"] = level.bw_rg_aka["shrinkray_f"];
+    level.bw_rg_aka["hero_chemicalgelgun_r"] = level.bw_rg_aka["shrinkray_r"];
+    bw_rg_add("hero_armblade", "Ripper", "m", "120 1 1 8 1 18 1500 8 12 3 20", "f", "p");
+    bw_rg_view("hero_armblade", "- - - 24 4 5 y 0 0");
+    bw_rg_upg("hero_armblade", "Ripper", "1 1 10 -");
+    level.bw_rg_aka["hero_armblade_f"] = level.bw_rg_aka["katana_f"];
+    bw_rg_add("hero_gravityspikes_melee", "Gravity Spikes", "t", "50 1 12 20 1 1 1 0 41 3 20", "f", "p");
+    bw_rg_view("hero_gravityspikes_melee", "- - - 28 12 21 y 0 0");
+    bw_rg_upg("hero_gravityspikes_melee", "Gravity Spikes", "1 12 10 -");
+    level.bw_rg_aka["hero_gravityspikes_melee_f"] = level.bw_rg_aka["thundergun_f"];
 }
 
 bw_rg_dvar()
@@ -2414,5 +2432,9 @@ bw_rg_pcodes()
     level.bw_rg_pc[85] = "katana";
     level.bw_rg_pc[86] = "sword";
     level.bw_rg_pc[87] = "axe";
+    level.bw_rg_pc[764] = "hero_lightninggun";
+    level.bw_rg_pc[687] = "hero_chemicalgelgun";
+    level.bw_rg_pc[881] = "hero_armblade";
+    level.bw_rg_pc[929] = "hero_gravityspikes_melee";
 }
 // BW_PICK_CODES end

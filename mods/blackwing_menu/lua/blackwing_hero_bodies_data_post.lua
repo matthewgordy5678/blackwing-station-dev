@@ -744,6 +744,13 @@ do
     [736] = "c_sat_zmb_scarab_zombie_fem_dress", -- JYN ERSO (69)
     [737] = "c_sat_zmb_zombie_male_saloon_blacksmith_2", -- POE DAMERON (69)
     [738] = "c_sat_zmb_zombie_fem_robed_hood", -- REY (69)
+    [739] = "body_c_sat_usa_pl_jill_base", -- OUTRIDER (owner pick)
+    [740] = "body_c_sat_usa_pl_jill_base", -- SERAPH (owner pick)
+    [741] = "body_c_sat_usa_pl_jack_base", -- NOMAD (owner pick)
+    [742] = "body_c_sat_scorestreak_pl_juggerbot_base", -- REAPER (owner pick)
+    [743] = "body_c_sat_usa_pl_jack_base", -- SPECTRE (owner pick)
+    [744] = "body_opforce_juggernaut_neutral", -- FIREBREAK (owner pick)
+    [745] = "body_opforce_juggernaut_neutral", -- BLACKJACK (owner pick)
     -- CHARACTER MAKER END bodies
   }
   rawset(G, "BLACKWING_HERO_BODIES", BODIES)

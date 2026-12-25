@@ -98,6 +98,10 @@ do
     { "katana", "melee", "Katana", "Close combat. Original Black Ops 3 model." },
     { "sword", "melee", "Fury's Song", "Close combat. Original Black Ops 3 model." },
     { "axe", "melee", "Skull Splitter", "Close combat. Original Black Ops 3 model." },
+    { "hero_lightninggun", "wonder", "Tempest", "Lightning that jumps from zombie to zombie. Magazine 8, spare shots 48. Original Black Ops 3 model." },
+    { "hero_chemicalgelgun", "launcher", "H.I.V.E.", "Pods that burst where they hit. Magazine 5, spare shots 30. Original Black Ops 3 model." },
+    { "hero_armblade", "melee", "Ripper", "Two arm blades. Original Black Ops 3 model." },
+    { "hero_gravityspikes_melee", "wonder", "Gravity Spikes", "A shock wave that throws back everything in front of you. 13 slams. Original Black Ops 3 model." },
   }
   local TITLE = { 
     own = "BLACKWING WEAPONS",
@@ -201,6 +205,10 @@ do
     katana = 85,
     sword = 86,
     axe = 87,
+    hero_lightninggun = 764,
+    hero_chemicalgelgun = 687,
+    hero_armblade = 881,
+    hero_gravityspikes_melee = 929,
   }
   local CL = rawget(G, "CLUA")
   local hashName = rawget(G, "xhash") or rawget(G, "PushXHash") or (type(CL) == "table" and CL.PushXHash)
