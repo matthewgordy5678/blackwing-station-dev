@@ -217,7 +217,37 @@ def apply_picture_subs(rows, dry=False, why='', source_maps_dir=None):
 
 
 # -------------------------------------------------------------------- models
-def apply_model_subs(map_name, rows, dry=False):
+def revalidate_models(doc, map_name, names):
+    """Keep prior automatic decisions only while they remain unique. Preserve the original in review."""
+    if not names:
+        return {}
+    entry = doc.get('maps', {}).get(map_name, {})
+    automatic = {key: value for key, value in entry.items()
+                 if isinstance(value, dict) and set(value) == {'bo7_model', 'score', 'evidence'}
+                 and value['evidence'] == 'asset_hub_bo7_index.json'}
+    if not automatic:
+        return {}
+    # _score requires the head token. Index only these heads to avoid rescoring every model.
+    heads = {key: (_tokens(key) or [None])[0] for key in automatic}
+    choices = {head: set() for head in heads.values()}
+    for name in names:
+        for token in _tokens(name):
+            if token in choices:
+                choices[token].add(name)
+    quarantined = {}
+    for key, value in automatic.items():
+        match, score = best_model(key, choices[heads[key]])
+        if match and match == value['bo7_model']:
+            continue
+        reason = 'changed winner' if match else ('tied' if score else 'no qualifying match')
+        history = doc.setdefault('review', {}).setdefault(map_name, {}).setdefault(key, [])
+        history.append({'previous': value, 'reason': reason})
+        quarantined[key] = reason
+        del entry[key]
+    return quarantined
+
+
+def apply_model_subs(map_name, rows, dry=False, names=None):
     doc = {}
     if os.path.isfile(MODEL_SUBS):
         with open(MODEL_SUBS, encoding='utf-8') as f:
@@ -227,6 +257,8 @@ def apply_model_subs(map_name, rows, dry=False):
                               '"state": substitute_found means the BO7 name was found in asset_hub_bo7_index.json.'))
     maps = doc.setdefault('maps', {})
     entry = maps.setdefault(map_name, {})
+    names = load_index() if names is None else names
+    quarantined = revalidate_models(doc, map_name, names)
     added = []
     for r in rows:
         if r['state'] != 'substitute_found':
@@ -235,12 +267,16 @@ def apply_model_subs(map_name, rows, dry=False):
             entry[r['bo3_model']] = {'bo7_model': r['candidate'], 'score': r['candidate_score'],
                                      'evidence': 'asset_hub_bo7_index.json'}
             added.append(r['bo3_model'])
-    if added and not dry:
+    if (added or quarantined) and not dry:
+        os.makedirs(os.path.dirname(os.path.abspath(MODEL_SUBS)), exist_ok=True)
+        if os.path.isfile(MODEL_SUBS):
+            os.makedirs(BACKUP, exist_ok=True)
+            shutil.copy2(MODEL_SUBS, os.path.join(BACKUP, 'own_map_model_subs.%d.json' % time.time_ns()))
         tmp = MODEL_SUBS + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
             json.dump(doc, f, indent=1)
         os.replace(tmp, MODEL_SUBS)
-    return {'added': added, 'file': MODEL_SUBS, 'dry': dry}
+    return {'added': added, 'quarantined': quarantined, 'index_available': bool(names), 'file': MODEL_SUBS, 'dry': dry}
 
 
 CHANNELS = ('albedo', 'normal', 'roughness', 'occlusion', 'emissive', 'metallic', 'gloss')
@@ -404,7 +440,7 @@ def resolve(map_name, dry=False):
     sp = DEPS.source_paths(map_name)
     maps_dir = os.path.join(sp['export_dir'], 'maps') if sp.get('export_dir') else None
     p_applied = apply_picture_subs(pics, dry=dry, why='UCE-1213 %s' % map_name, source_maps_dir=maps_dir)
-    m_applied = apply_model_subs(map_name, models, dry=dry)
+    m_applied = apply_model_subs(map_name, models, dry=dry, names=names)
     report = {'schema': 'blackwing.uce.dependency_resolution/1', 'map': map_name,
               'generated': time.strftime('%Y-%m-%dT%H:%M:%S'),
               'pictures': pics, 'models': models,

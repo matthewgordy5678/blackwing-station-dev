@@ -230,5 +230,26 @@ def test_resume():
     print('Passed substitution and index invalidation, helper hashes, verdicts and model ties')
 
 
+    scope.update(json=json, time=time, shutil=shutil, BACKUP=str(backup), MODEL_SUBS=str(root/'models.json'))
+    load(D/'bw_uce_resolve.py',{'revalidate_models','apply_model_subs'},scope)
+    table=Path(scope['MODEL_SUBS'])
+    auto=dict(bo7_model='door1',score=3,evidence='asset_hub_bo7_index.json')
+    manual=dict(auto,manual=True)
+    put(table,{'maps':{name:{'old':auto,'manual':manual},'other':{'old':auto}}})
+    original=table.read_bytes()
+    apply=scope['apply_model_subs']
+    assert not apply(name,[],names=[])['quarantined']
+    assert not apply(name,[],names=['door1'])['quarantined']
+    assert apply(name,[],dry=True,names=['door1','door2'])['quarantined']=={'old':'tied'}
+    assert table.read_bytes()==original
+    apply(name,[],names=['door1','door2'])
+    result=read(table)
+    assert result['maps'][name]=={'manual':manual} and result['maps']['other']['old']==auto
+    assert result['review'][name]['old']==[dict(previous=auto,reason='tied')]
+    assert not apply(name,[],names=['door1','door2'])['quarantined']
+    assert next(backup.glob('own_map_model_subs.*')).read_bytes()==original
+    print('Passed persisted tie, manual preservation, missing index, dry run, backup and repeat checks')
+
+
 if __name__ == '__main__':
     test_resume()
