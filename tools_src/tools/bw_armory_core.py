@@ -130,14 +130,15 @@ def row_block(text, k):
 
 def pick_code(k):
     """the number of a gun of your own in the class page's message to the host: made from its short name, so it is the same on every PC (1-499: the fixed
-    list of bw_class_pick_codes.py, 999 is the most the script takes)"""
+    list of bw_class_pick_codes.py, 999 is the most the script takes). Never swapped for another number: when two names make the same one, the second
+    gun cannot go in at all (code_rows), so no two guns ever share a number"""
     return 500 + zlib.crc32(('bw_' + k).encode()) % 500
 
 
 def code_rows(k, script, page):
     """((script line, class page line) | None, the gun that has this gun's number already | None). None, None = there is no list of numbers, or this gun is on it.
-    The number is the one pick_code makes from the gun's name; when another gun has it already, the next free number of 500-999 is taken instead,
-    so a gun is never left without a number and two guns never share one. (None, a gun) comes back only when every number is taken."""
+    The number is the one pick_code makes from the gun's name, the same on every PC — a friend sends only the number, and the host looks it up in its
+    own list — so when another gun has it, no rows come back and that gun is named: this gun is never given a number only this PC would give it."""
     s, p = PCODES.search(script), CODES.search(page)
     if not s or not p:
         return None, None
@@ -147,10 +148,7 @@ def code_rows(k, script, page):
         return None, None
     n = pick_code(k)
     if who.get(n):
-        free = next((c for c in list(range(n + 1, 1000)) + list(range(500, n)) if c not in who), None)
-        if free is None:
-            return None, who[n]
-        n = free
+        return None, who[n]
     return ('    level.bw_rg_pc[%d] = "%s";' % (n, k), '    %s = %d,' % (k, n)), None
 
 
@@ -550,7 +548,7 @@ class Armory:
             except OSError:
                 who = None
             if who:
-                p['say'].append('It cannot go in: its number belongs to %s already, and every other number is taken too.' % self.guns.get(who, {'name': who})['name'])
+                p['say'].append('It cannot go in: its number belongs to %s already, and a gun\'s number is made from its name, the same on every PC, so it cannot be given another one.' % self.guns.get(who, {'name': who})['name'])
         return p
 
     def names(self, maps):
@@ -952,8 +950,8 @@ class Armory:
         img = os.path.join(self.game.mods, PAGE[0], 'images', 'bw_gi_%s.png' % k)
         codes, who = code_rows(k, self.text(SCRIPT), self.text(PAGE))
         if who:
-            raise Stop('%s cannot get a number of its own: its number belongs to %s already, and every other number from 500 to 999 is taken too. '
-                       'Take a gun off the list first. Nothing was changed.' % (k, who))
+            raise Stop('%s cannot go in: its number belongs to %s already. That number is made from its name, the same on every PC, so it cannot be '
+                       'given another one here. Take %s off the list first. Nothing was changed.' % (k, who, who))
         did('new row', k, bool(icon and not os.path.exists(img)), {'script': s, 'page': [page], 'codes': codes})
         if icon and not os.path.exists(img):
             os.makedirs(os.path.dirname(img), exist_ok=True)
