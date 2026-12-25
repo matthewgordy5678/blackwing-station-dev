@@ -3179,6 +3179,10 @@ def compile_gsc(path, outdir):
     return True, "%d bytes, GetZero = 0" % os.path.getsize(base + ".gscc")
 
 
+import bw_put_in_game  # noqa: E402
+
+
+@bw_put_in_game.guard("Relic Maker", shape=lambda t: {"ok": False, "steps": [(False, "put in the game", t)], "backup": None, "changed": [], "warnings": [t]}, when=lambda D, apply=False, say=print: apply, log="say")
 def build(D, apply=False, say=print):
     """validate, stage GSC + Lua, lupa + acts checks; apply=True (all passed): back up + write the GSC into the mod and
     the Lua into data\\relics\\build (and into the mod lua folder too while the switch is ON)."""
@@ -3263,12 +3267,13 @@ def switch_state():
             "lua_built": os.path.isfile(LUA_BUILD)}
 
 
+@bw_put_in_game.guard("Relic Maker (on/off)", "tuple")
 def switch(on):
     """ON: store file run=1 + the picker Lua into mods\\...\\lua. OFF: both removed (Lua backed up first)."""
     msgs = []
     if on:
         if not os.path.isfile(GSC) or not os.path.isfile(LUA_BUILD):
-            return False, "Write to mod first (the GSC or the built Lua is missing)."
+            return False, "Press Put it in the game first (the GSC or the built Lua is missing)."
         os.makedirs(STORE_DIR, exist_ok=True)
         with open(STORE, "w", encoding="utf-8", newline="\n") as fh:
             json.dump({"dvars": {}, "values": {"run": 1}, "version": 1}, fh, indent=4)
@@ -3296,7 +3301,7 @@ def status_text():
     s = switch_state()
     lines = ["switch      : %s" % ("ON" if s["store"] else "OFF") + "  (store file %s)" % STORE,
              "picker Lua  : %s" % ("in the mod" if s["lua_live"] else "not in the mod (data\\relics\\build only)"),
-             "GSC         : %s" % ("in the mod" if s["gsc"] else "MISSING - press Write to mod"),
+             "GSC         : %s" % ("in the mod" if s["gsc"] else "MISSING - press Put it in the game"),
              "dvar        : bw_relics 1 / 0 in the game wins over the file (BO7 Settings, RELIC MAKER row)"]
     try:
         with open(LOG, encoding="utf-8", errors="replace") as fh:

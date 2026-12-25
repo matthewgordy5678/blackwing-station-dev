@@ -2,10 +2,10 @@
 Double-click (or: py -3 gum_maker.pyw). main pc helper GUM MAKER, 11-29.
 
 What it edits:   data\\gums\\gums.json  (name, description, rarity, colour, activation, duration, effect, value)
-Write to mod:    tools\\gum_core.py - every check, the GSC compile proof (acts gscc, 0 GetZero), a backup to
+Put it in the game:    tools\\gum_core.py - every check, the GSC compile proof (acts gscc, 0 GetZero), a backup to
                  <backups>\\<MMDD_HHMM>_gummaker\\, then zm_blackwing_gums.gsc (generated block) + the gum icons
                  mods\\blackwing_menu\\images\\bw_gum_<id>.png. It never starts or touches the game.
-Target BO3:      (top bar) Write to mod makes a Black Ops III pack instead: tools\\gum_bo3_export.py ->
+Target BO3:      (top bar) Put it in the game makes a Black Ops III pack instead: tools\\gum_bo3_export.py ->
                  D:\\zm_bo7_staging\\bo3_export\\gums\\ (T7 GSC, GDT + icons, zone lines, README). BO7 unchanged.
 Test in BO7:     writes kronos\\blackwing_gums\\settings.json (gums on, chew key, a gum for the host at spawn).
 Tkinter only (Python standard library); the icons need Pillow (found in py -3.12 by itself).
@@ -138,10 +138,10 @@ class App:
         top = ttk.Frame(self.root, padding=(12, 10, 12, 4))
         top.pack(fill="x")
         ttk.Label(top, text="GobbleGum Maker", style="Head.TLabel").pack(side="left")
-        ttk.Label(top, text="   our own gums for BO7 - pick a gum on the left, change it on the right, then Write to mod",
+        ttk.Label(top, text="   our own gums for BO7 - pick a gum on the left, change it on the right, then Put it in the game",
                   foreground=DIM).pack(side="left")
-        ttk.Button(top, text="Write to mod", style="Go.TButton", command=self.write_mod).pack(side="right")
-        # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\gum_bo3_export.py)
+        ttk.Button(top, text="Put it in the game", style="Go.TButton", command=self.write_mod).pack(side="right")
+        # 12-01 Target: BO7 (as always) / BO3 = Put it in the game makes the BO3 pack in staging (tools\gum_bo3_export.py)
         self.target = tk.StringVar(value="BO7")
         ttk.Combobox(top, textvariable=self.target, values=("BO7", "BO3"), state="readonly", width=5).pack(side="right", padx=(2, 8))
         ttk.Label(top, text="Target:", foreground=DIM).pack(side="right")
@@ -465,7 +465,7 @@ class App:
                 self.img = im.subsample(2, 2)
             except tk.TclError:
                 self.img = None
-        self.icon_lab.configure(image=self.img if self.img else "", text="" if self.img else "(icon after Write to mod)",
+        self.icon_lab.configure(image=self.img if self.img else "", text="" if self.img else "(icon after Put it in the game)",
                                 fg=DIM, font=("Segoe UI", 8))
         if self.tree.exists(g.get("id", "")):
             res = msgs
@@ -628,7 +628,7 @@ class App:
             self.write_bo3(copy.deepcopy(self.data))
             return
         self.busy = True
-        self.say("Write to mod: checks, compile proof, backup, GSC + icons...")
+        self.say("Put it in the game: checks, compile proof, backup, GSC + icons...")
         data = copy.deepcopy(self.data)
 
         def work():

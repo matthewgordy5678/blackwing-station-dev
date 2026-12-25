@@ -29,12 +29,12 @@ class Corner(unittest.TestCase):
         with open(H + '/own_map_minimap_template.lua', encoding='utf-8') as f: t = f.read().replace('--PACKS', M.lua_pack('zm_a', {'title': 'Toontown', 'mini': row}))
         L = lupa.LuaRuntime(); L.execute(WORLD); L.execute(t); L.execute('step()'); g = L.globals(); s.assertEqual([x for x in g.said.values() if 'error' in x], []); return L, g
 
-    def test_as_before_without_a_frame(s):
-        _L, g = s.show(ROW); p = g.pic('x'); s.assertEqual((g.rgb(0x0a0e18), g.rgb(0xe8611a), g.rgb(0xffe14d)), (1, 1, 1)); s.assertIsNone(p.u0); s.assertEqual((p.l, p.r), (0, 300))
+    def test_the_usual_colours_without_a_frame(s):
+        _L, g = s.show(ROW); p = g.pic('x'); s.assertEqual((g.rgb(0x070a10), g.rgb(0xff6a1a), g.rgb(0xffe14d)), (1, 3, 1)); s.assertIsNone(p.u0); s.assertEqual((p.l, p.r), (0, 308))
 
     def test_frame_and_zoom_in_the_corner(s):
         L, g = s.show({**ROW, 'zoom': 2, 'frame': FRAME}); p = g.pic('x')
-        s.assertEqual((g.rgb(0x6b3f1d), g.rgb(0xffd34d), g.rgb(0xe9d3a0), g.rgb(0xe8231a), g.rgb(0x0a0e18)), (2, 2, 1, 1, 0))
+        s.assertEqual((g.rgb(0x6b3f1d), g.rgb(0xffd34d), g.rgb(0xe9d3a0), g.rgb(0xe8231a), g.rgb(0x070a10)), (1, 14, 1, 1, 0))
         s.assertAlmostEqual(p.u1 - p.u0, .5); s.assertAlmostEqual(p.u0, .25); s.assertEqual((p.dad.l, p.dad.t), (36, 24))
         L.execute('BLACKWING_OWN_MINIMAP.toggle("t")'); s.assertEqual(g.pic('x').r, 760)          # F10: the big one
 

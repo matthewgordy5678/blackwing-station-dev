@@ -221,7 +221,8 @@ class WriteToModSandbox(unittest.TestCase):
             bb = MBK.bullet_bank()
             bb["ship"] = ship
             with open(os.path.join(wb, "data", "modes", "rulesets.json"), "w", encoding="utf-8") as fh:
-                json.dump({"version": 1, "rulesets": [bb]}, fh)
+                # the Extinction card in modes.json needs its rule set beside it
+                json.dump({"version": 1, "rulesets": [bb] + [r for r in MBK.load_rulesets()["rulesets"] if r["id"] == "extinction"]}, fh)
             env = dict(os.environ, BW_MODEMAKER_WORKBENCH=wb, BW_MODEMAKER_KRONOS=kr,
                        BW_MODEMAKER_BACKUP=os.path.join(sb, "backups"), BW_MODEMAKER_NO_ZIP="1",
                        BW_MODEBLOCKS_ENEMIES=MBK.ENEMIES_JSON)

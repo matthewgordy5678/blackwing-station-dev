@@ -138,7 +138,7 @@ class App:
         self.button(bar, "New season", self.new_season, "#6b4fa8").pack(side="left", padx=(14, 4))
         self.button(bar, "Check", self.check).pack(side="left", padx=4)
         self.button(bar, "Preview page", self.preview, BLUE).pack(side="left", padx=4)
-        self.b_write = self.button(bar, "WRITE TO MOD", self.write_mod, "#c0392b", 12)
+        self.b_write = self.button(bar, "PUT IT IN THE GAME", self.write_mod, "#c0392b", 12)
         self.b_write.pack(side="left", padx=(14, 4))
         self.button(bar, "Reload from mod", self.reload_from_mod).pack(side="left", padx=4)
         self.button(bar, "Restore last backup", self.restore).pack(side="left", padx=4)
@@ -805,7 +805,7 @@ class App:
             return
         if self.target.get() == "BO3":
             return self.write_bo3()
-        if not messagebox.askokcancel("Write to mod", "Check everything and write the pass into the mod?\n\n"
+        if not messagebox.askokcancel("Put it in the game", "Check everything and write the pass into the mod?\n\n"
                                       "Backup first: %s\\<time>_passmaker\nThe game picks it up at its next start "
                                       "(this never starts or stops BO7)." % C.BACKUP_ROOT):
             return
@@ -838,7 +838,7 @@ class App:
 
         def done(rc, res):
             self.busy = False
-            self.b_write.configure(state="normal", text="WRITE TO MOD")
+            self.b_write.configure(state="normal", text="PUT IT IN THE GAME")
             ok, msg = K3.done_text("battlepass", rc, res)
             self.log(msg, "good" if ok else "bad")
             messagebox.showinfo("Battle Pass Maker", msg) if ok else messagebox.showwarning("Battle Pass Maker", msg)
@@ -847,7 +847,7 @@ class App:
 
     def write_done(self, R):
         self.busy = False
-        self.b_write.configure(state="normal", text="WRITE TO MOD")
+        self.b_write.configure(state="normal", text="PUT IT IN THE GAME")
         for w in R.get("warnings") or []:
             self.log("WARN " + w, "warn")
         if R.get("ok"):

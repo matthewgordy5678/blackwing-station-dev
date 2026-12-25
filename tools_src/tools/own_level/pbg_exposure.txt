@@ -1,12 +1,9 @@
-# Brightness of a Blackwing map on its own level, for Stock Mod Zones (read again every 0.5 s while the map runs).
-# exposure EV = clamp(scene EV, evmin, evmax) - evcmp ; higher = darker. Without this file the loader takes Black Ops 3's
-# fixed 3.00..3.50 and the picture is white (Nacht 12-24 17:50).
-# Belongs together with the sun of the level (own_level/sun.py): the studio's floodlight of 30 is turned down to about 0.2,
-# and the eye stays nearly still, as in the released own map (8.05).
-evmin=7.4
-evmax=8.6
-evcmp=0
+# Brightness of a Blackwing map on its own level, for Stock Mod Zones (read again every 0.5 s while the map runs). Without this file the picture is all white.
+# exposure EV = clamp(scene EV, evmin, evmax) - evcmp ; higher = darker. The eye stays nearly still.
+# Belongs together with level_light.py (sun 0.72, light points and reflection about 3): the owner's look on Nacht, 12-25.
+evmin=14.245
+evmax=14.745
+evcmp=1
 lerp_darker=1
 lerp_lighter=0.5
-# live tuning: +1 = one stop brighter, -1 = one stop darker
 brightness=0

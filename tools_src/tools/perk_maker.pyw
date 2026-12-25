@@ -35,6 +35,7 @@ from tkinter import colorchooser, messagebox, ttk
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE) if HERE not in sys.path else None
 import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the shared config
+import bw_put_in_game  # noqa: E402,F401  the menu "In the game" with undo
 sys.path.insert(0, HERE)
 import perks_gen as G  # noqa: E402
 import items_gen as IG  # noqa: E402
@@ -44,7 +45,7 @@ import game_targets as GT  # noqa: E402
 APP = "Blackwing Perk / Augment Maker"
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or HERE, "BlackwingPerkMaker")
 STAGE = os.path.join(CACHE, "stage")
-# 12-01 TARGET BO3 (claude-bo3-perks): "BO3" sends 1. Check / 2. Save & Build to perk_bo3_gen.py (a Black Ops III perk
+# 12-01 TARGET BO3 (claude-bo3-perks): "BO3" sends 1. Check / 2. Put it in the game to perk_bo3_gen.py (a Black Ops III perk
 # pack in BO3_OUT, never into a BO3 mod); "BO7" is the build as it always was
 BO3_OUT = os.environ.get("BW_BO3_PERKS_OUT") or r"D:\zm_bo7_staging\bo3_perks"
 BO3_TOOLS = os.environ.get("BW_BO3_TOOLS") or r"D:\SteamLibrary\steamapps\common\Call of Duty Black Ops III 455130"
@@ -957,7 +958,7 @@ class App(items_ui.ItemsMixin):
         ttk.Combobox(bar, textvariable=self.target, values=GT.labels_for("perk_maker"), state="readonly", width=7).pack(side="left", padx=(4, 8))
         self.check_b = ttk.Button(bar, text="1. Check", command=self.check)
         self.check_b.pack(side="left")
-        self.build_b = ttk.Button(bar, text="2. Save & Build", style="Accent.TButton", command=self.save_build, state="disabled")
+        self.build_b = ttk.Button(bar, text="2. Put it in the game", style="Accent.TButton", command=self.save_build, state="disabled")
         self.build_b.pack(side="left", padx=(6, 0))
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         ttk.Button(bar, text="Test in game", command=self.test_selected).pack(side="left")
@@ -1591,9 +1592,9 @@ class App(items_ui.ItemsMixin):
                                                                len(self.items["field"]["items"]))]
         parts.append("%d unsaved change%s" % (n, "" if n == 1 else "s") if n else "everything saved")
         if self.check_ok:
-            parts.append("checks PASSED - Save & Build is ready")
+            parts.append("checks PASSED - you can put it in the game")
         else:
-            parts.append("press 1. Check before Save & Build" if n else "")
+            parts.append("press 1. Check before you put it in the game" if n else "")
         if not self.py312:
             parts.append("(looking for Python 3.12 with lupa + Pillow for the checks and icons...)" if self.py312 is None else "")
         if self.sync_notes:
@@ -1652,7 +1653,7 @@ class App(items_ui.ItemsMixin):
         self.changed()
         self.refresh_list()
         self.select(("ours", p["idx"]))
-        self.say("Added %s as perk #%d. Press 1. Check, then 2. Save & Build." % (p["name"], p["idx"]))
+        self.say("Added %s as perk #%d. Press 1. Check, then 2. Put it in the game." % (p["name"], p["idx"]))
 
     def remove_perk(self):
         p = self.cur_perk()
@@ -1986,7 +1987,7 @@ class App(items_ui.ItemsMixin):
             return
         new_unbuilt = [it["name"] for k, it in items if it["id"] not in self.item_saved_ids(k)]
         if new_unbuilt:
-            messagebox.showinfo(APP, "%s is not in the game yet. Press Save & Build first." % ", ".join(new_unbuilt))
+            messagebox.showinfo(APP, "%s is not in the game yet. Press 2. Put it in the game first." % ", ".join(new_unbuilt))
             return
         unsaved = [it["name"] for k, it in items if it["n"] in self.idirty[k] or it["id"] in self.irdirty[k]]
         if unsaved and not messagebox.askyesno(APP, "%s has changes that are not built yet - the game would test the OLD version.\n"
@@ -2032,7 +2033,7 @@ class App(items_ui.ItemsMixin):
         saved = self.saved_ids()
         new_unbuilt = [p for p in perks if p["id"] not in saved]
         if new_unbuilt:
-            messagebox.showinfo(APP, "%s is not in the game yet. Press Save & Build first." % ", ".join(p["name"] for p in new_unbuilt))
+            messagebox.showinfo(APP, "%s is not in the game yet. Press 2. Put it in the game first." % ", ".join(p["name"] for p in new_unbuilt))
             return
         queued = self.queued_sweep()
         if queued and not messagebox.askyesno(APP, "A %s perk sweep is already queued for the next match (someone set it up "
@@ -2190,7 +2191,7 @@ class App(items_ui.ItemsMixin):
                 self.check_sig = sig
                 self.update_status()
                 if res.get("ok"):
-                    self.say("Checks PASSED. Press 2. Save & Build to put it in the game.")
+                    self.say("Checks PASSED. Press 2. Put it in the game to put it in the game.")
                 else:
                     messagebox.showwarning(APP, "The checks found problems - see the Build log tab.")
                 return

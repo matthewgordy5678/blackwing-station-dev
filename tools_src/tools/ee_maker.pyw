@@ -3,11 +3,11 @@ Double-click (or: py -3 ee_maker.pyw). main pc helper EE MAKER, 11-29. Tkinter o
 
   data\\ee\\<map>.json   one Easter egg per BO7 map (steps + boss fight), see tools\\ee_core.py
   1. Check            every step reachable from step 1, numbers, AI types, positions on the BO7 navmesh (geo probe grid)
-  2. Write to mod     checks + acts compile + 0 GetZero, backup to <backups>\\<MMDD_HHMM>_eemaker\\, then writes
+  2. Put it in the game     checks + acts compile + 0 GetZero, backup to <backups>\\<MMDD_HHMM>_eemaker\\, then writes
                       mods\\blackwing_menu\\scripts\\zm_blackwing_ee_data.gsc and kronos\\blackwing_ee\\<map>.json
-  Test in BO7         Write to mod + the test switch ON (kronos\\blackwing_ee_cfg\\settings.json): the next match on that
+  Test in BO7         Put it in the game + the test switch ON (kronos\\blackwing_ee_cfg\\settings.json): the next match on that
                       map starts the Easter egg at the chosen step with debug markers. It never starts the game.
-  Target: BO3         (next to Write to mod) Write to mod exports the open Easter egg as a Black Ops III script instead:
+  Target: BO3         (next to Put it in the game) Put it in the game exports the open Easter egg as a Black Ops III script instead:
                       tools\\ee_bo3_export.py -> D:\\zm_bo7_staging\\bo3_export\\ee\\<map>\\ (BO7 output unchanged)
   12-01 ANY MAP       any map key (BO7 zm_sat_*, BO3 stock zm_giant / zm_zod ..., custom + our maps): our steps run
                       BESIDE the map's own Easter egg (Easter egg tab: start now / at a round / after the stock EE);
@@ -144,8 +144,8 @@ class App:
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         ttk.Button(bar, text="Save", command=self.save).pack(side="left")
         ttk.Button(bar, text="1. Check", command=self.check).pack(side="left", padx=(6, 0))
-        ttk.Button(bar, text="2. Write to mod", style="Accent.TButton", command=self.write).pack(side="left", padx=(6, 0))
-        # 12-01 Target: BO7 (as always) / BO3 = Write to mod exports the open Easter egg as a BO3 script to staging
+        ttk.Button(bar, text="2. Put it in the game", style="Accent.TButton", command=self.write).pack(side="left", padx=(6, 0))
+        # 12-01 Target: BO7 (as always) / BO3 = Put it in the game exports the open Easter egg as a BO3 script to staging
         ttk.Label(bar, text="Target:").pack(side="left", padx=(8, 2))
         self.target = tk.StringVar(value=GT.initial_target("ee_maker"))
         ttk.Combobox(bar, textvariable=self.target, values=GT.labels_for("ee_maker"), state="readonly", width=7).pack(side="left")
@@ -769,7 +769,11 @@ class App:
         if target in E.list_maps() and not messagebox.askyesno(APP, "Remake data\\ee\\%s.json from the BO3 files?\n"
                                                                    "Your edits to it are replaced." % target):
             return
-        d = E.port_harvest() if which == "harvest" else E.port_director()
+        try:
+            d = E.port_harvest() if which == "harvest" else E.port_director()
+        except (OSError, ValueError) as e:
+            messagebox.showerror(APP, "Cannot port %s: source files not found on this PC.\n%s" % (which, e))
+            return
         self.dirty = False
         self.map_cb.config(values=E.list_maps())
         self.map_v.set(d["map"])
@@ -1297,7 +1301,7 @@ class App:
             if isinstance(res, Exception):
                 self.say("FAIL  " + repr(res))
                 res = False
-            self.status("Write to mod: " + ("done" if res else "NOT written (see Checks / log)"))
+            self.status("Put it in the game: " + ("done" if res else "NOT written (see Checks / log)"))
             if res and then:
                 then()
         self.bg(work, done)

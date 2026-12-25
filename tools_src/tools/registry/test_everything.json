@@ -20,6 +20,7 @@
     "tools\\perkfx_switch.py",
     "tools\\perktest_report.py",
     "tools\\testmode_switch.py",
+    "tools\\bw_put_in_game.py",
     "tools\\bot_brain_core.py",
     "data\\test_everything\\config.json",
     "data\\autotest\\testall_startroom.json",

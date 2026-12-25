@@ -143,7 +143,9 @@ def clips(home, man):
             if (r["frames"], r["fps"]) != (c["frames"], c["fps"]) or c["fps"] != S.FPS:
                 bad.append("clip %s: %s frames at %s" % (s, r["frames"], r["fps"]))
             how = {n.lower(): v for n, v in (r.get("modifiers") or {}).items()}
-            q = [float(np.linalg.norm(t["loc"][0][1])) / long[n.lower()] for n, t in r["tracks"].items() if t.get("loc") and long.get(n.lower(), 0) > .5 and how.get(n.lower(), r.get("anim_type") or 0) == 0]
+            q = [float(np.linalg.norm(t["loc"][0][1])) / long[n.lower()] for n, t in r["tracks"].items()
+                 if t.get("loc") and long.get(n.lower(), 0) > .5 and how.get(n.lower(), r.get("anim_type") or 0) == 0
+                 and not n.lower().startswith(("tag_", "bullet", "wingflap"))]
             q = [x for x in q if x > .05]                        # a bone that moves from its place starts at nothing
             if len(q) > 2 and not .6 < float(np.median(q)) < 1.6:
                 bad.append("clip %s: its bones are %.2f times as long as the model's (another unit?)" % (s, np.median(q)))

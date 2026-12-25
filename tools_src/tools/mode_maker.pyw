@@ -3,13 +3,13 @@ Double-click (or: pyw -3.12 mode_maker.pyw). main pc helper MODE MAKER, 11-29.
 
 What it edits: data\\modes\\modes.json (the source of truth): each mode on BO7's Zombies "Select Match" page = id,
 name, description, picture, the BO7 mode it is cloned from, and its RULES (round, weapons, points, win / lose, enemies,
-timers ... = the dvars the mode sets when it starts). Write to mod (tools\\mode_build.py, run with a Python that has
+timers ... = the dvars the mode sets when it starts). Put it in the game (tools\\mode_build.py, run with a Python that has
 lupa) writes the MODE MAKER block of lua\\blackwing_native_modes_post.lua + scripts\\zm_blackwing_modemaker.gsc into a
 stage folder, runs every check (lupa on the Lua, no new globals, acts gscc + 0 GetZero on the GSC), copies only when
 all pass, after a backup to <backups>\\<MMDD_HHMM>_modemaker\\, then rebuilds the Drive zip.
 Test in BO7 (tools\\modetest_switch.py): the next match (any Zombies match) plays with the selected mode's rules.
 It never starts or touches the game. Tkinter only (Python standard library).
-Target BO3 (12-01, bottom bar): Write to mod makes a Black Ops III pack instead: tools\\mode_bo3_export.py ->
+Target BO3 (12-01, bottom bar): Put it in the game makes a Black Ops III pack instead: tools\\mode_bo3_export.py ->
 D:\\zm_bo7_staging\\bo3_export\\modes\\ (modes + rule sets as T7 GSC, zone lines, README). BO7 unchanged.
 """
 if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
@@ -168,7 +168,7 @@ class NewModeWizard(tk.Toplevel):
         for key, name, desc, spec in MB.WIZARD_TEMPLATES:
             ttk.Radiobutton(f, text=name, value=key, variable=self.tpl, command=self.tpl_changed).grid(
                 row=r, column=0, sticky="w")
-            extra = "  (uses PURGE rules no GSC has yet: it will be flagged)" if key == "purge" else ""
+            extra = "  (becomes a rule set)" if spec.get("ruleset") else ""
             ttk.Label(f, text=desc + extra, style="Dim.TLabel", wraplength=460).grid(row=r, column=1, sticky="w")
             r += 1
         ttk.Radiobutton(f, text="Copy of a mode", value="copy", variable=self.tpl, command=self.tpl_changed).grid(
@@ -225,22 +225,28 @@ class NewModeWizard(tk.Toplevel):
         if len(name) < 2:
             self.msg.config(text="Give the mode a name.")
             return
-        if any(m["id"] == mid for m in self.app.data["modes"]):
-            self.msg.config(text="Id '%s' is taken - pick another." % mid)
+        bad = MB.MC.check_id("new mode", mid) + MB.MC.check_texts("new mode", name, self.desc.get().strip())
+        bad = [p for p in bad if p[0] == "ERROR"]
+        if bad:
+            self.msg.config(text="\n".join("%s: %s -> %s" % (p.field, p.why, p.fix) for p in bad))
+            return
+        if any(m["id"] == mid for m in self.app.data["modes"]) or mid in self.app.rs_tab.ids():
+            self.msg.config(text="Id '%s' is taken - try '%s'." % (mid, self.app.rs_tab.free_id(mid)))
             return
         if MB.free_index(self.app.data) is None or MB.free_block(self.app.data) is None:
             self.msg.config(text="No free mode slot left (100 modes / 25 row blocks).")
             return
         k = self.tpl.get()
+        rs = MB.new_ruleset_for({"id": mid, "name": name, "description": self.desc.get().strip()}, k) if k != "copy" else None
+        if rs:                                          # its card makes the mode: only the rule set is added
+            self.app.rs_tab.add_ruleset(rs)
+            self.app.say("new rule set '%s' made - check it on the Rule sets page, then Save rule sets" % name)
+            self.destroy()
+            return
         if k == "copy":
-            src = self.app.data["modes"][self.copy_of.current()]
-            m = copy.deepcopy(src)
-            m.update(id=mid, name=name, index=MB.free_index(self.app.data), row_base=MB.free_block(self.app.data),
-                     made_by="mode_maker", from_template="copy of " + src["id"])
-            if self.desc.get().strip() and self.desc.get() not in [x[2] for x in MB.WIZARD_TEMPLATES]:
-                m["description"] = self.desc.get().strip()
-            if m.get("rules", {}).get("bw_game_mode") == src["id"]:
-                m["rules"]["bw_game_mode"] = mid
+            desc = self.desc.get().strip()
+            m = MB.copy_mode(self.app.data, self.app.data["modes"][self.copy_of.current()]["id"], name, mid,
+                             desc if desc not in [x[2] for x in MB.WIZARD_TEMPLATES] else None)
         else:
             m = MB.new_mode(self.app.data, k, name, mid, self.desc.get().strip() or None)
         m.pop("sets_dvars", None)
@@ -248,7 +254,46 @@ class NewModeWizard(tk.Toplevel):
         self.app.data["modes"].append(m)
         self.app.refresh_list()
         self.app.select(m["id"])
-        self.app.say("new mode '%s' made from %s - check the Rules tab, then Write to mod" % (name, m["from_template"]))
+        self.app.say("new mode '%s' made from %s - check the Rules tab, then Put it in the game" % (name, m["from_template"]))
+        self.destroy()
+
+
+# ===================================================================================================== what changes
+class DiffDialog(tk.Toplevel):
+    """shows what a write changes, file by file; .ok is True only after 'Write these changes'"""
+
+    def __init__(self, root, entries, warnings, backup):
+        super().__init__(root)
+        self.ok = False
+        self.title("What changes in the game")
+        self.configure(bg=BG)
+        self.geometry("980x640")
+        self.transient(root)
+        ttk.Label(self, text="These files change. Nothing is written yet.", style="H.TLabel", padding=10).pack(anchor="w")
+        bar = ttk.Frame(self, padding=10)
+        bar.pack(side="bottom", fill="x")
+        ttk.Label(bar, text="The old files are kept in %s" % backup, style="Dim.TLabel").pack(side="left")
+        ttk.Button(bar, text="Write these changes", style="Accent.TButton", command=self.yes).pack(side="right")
+        ttk.Button(bar, text="Cancel", command=self.destroy).pack(side="right", padx=6)
+        t = tk.Text(self, bg="#0d0f14", fg=FG, font=("Consolas", 10), wrap="none", bd=0)
+        t.pack(fill="both", expand=True, padx=10)
+        for tag, c in (("+", GOOD), ("-", BAD), ("h", ACCENT), ("w", WARN)):
+            t.tag_configure(tag, foreground=c)
+        for w in warnings:
+            t.insert("end", "NOTE  %s\n" % w, "w")
+        for e in entries:
+            if e["state"] == "same":
+                t.insert("end", "\n%s: no change\n" % e["name"])
+                continue
+            t.insert("end", "\n%s  (%s%s)\n" % (e["name"], "new file" if e["state"] == "new" else "changed", "" if e["words"] else ", +%d -%d lines" % (e["plus"], e["minus"])), "h")
+            for ln in e["words"] or e["lines"]:
+                t.insert("end", "  %s\n" % ln, ln[:1] if ln[:1] in "+-" and not e["words"] else None)
+        t.config(state="disabled")
+        self.grab_set()
+        root.wait_window(self)
+
+    def yes(self):
+        self.ok = True
         self.destroy()
 
 
@@ -353,6 +398,14 @@ class App:
         ttk.Label(top, text="BLACKWING MODE MAKER", style="Big.TLabel").pack(side="left")
         ttk.Label(top, text="   Modes on BO7's Zombies Select Match page. Nothing here touches a running game.",
                   style="Dim.TLabel").pack(side="left")
+        # 12-25: the test switch can not be missed: red over the whole window while it is on
+        self.sw_bar = tk.Frame(self.root, bg=PANEL)
+        self.sw_bar.pack(fill="x")
+        self.sw_txt = tk.Label(self.sw_bar, text="", bg=PANEL, fg=DIM, font=("Segoe UI", 10, "bold"), anchor="w", padx=12, pady=5)
+        self.sw_txt.pack(side="left", fill="x", expand=True)
+        self.sw_btn = ttk.Button(self.sw_bar, text="Switch the test OFF", command=lambda: self.run_switch(["off"]))
+        self.sw_state = None
+        self.watch_switch()
         body = ttk.Frame(self.root, padding=(12, 0))
         body.pack(fill="both", expand=True)
         left = ttk.Frame(body)
@@ -394,10 +447,47 @@ class App:
             side="right")
         ttk.Button(bar, text="Check (no write)", command=lambda: self.run_build(False)).pack(side="right", padx=6)
         ttk.Button(bar, text="Undo edit", command=self.do_undo).pack(side="right")
-        # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\mode_bo3_export.py)
+        # 12-01 Target: BO7 (as always) / BO3 = Put it in the game makes the BO3 pack in staging (tools\mode_bo3_export.py)
         self.target = K3.target_combo(bar, side="right", padx=(8, 2), tool="mode_maker")
         self.root.bind("<Control-z>", lambda e: self.do_undo())
         self.root.bind("<Control-s>", lambda e: self.run_build(True))
+
+    def watch_switch(self):
+        sw = MB.MC.test_switch(MB.KRONOS)
+        now = (sw["on"], MB.MC.switch_words(sw))
+        if now != self.sw_state:
+            self.sw_state = now
+            bg = "#a11d1d" if sw["on"] else PANEL
+            self.sw_bar.config(bg=bg)
+            self.sw_txt.config(text=now[1], bg=bg, fg="white" if sw["on"] else DIM)
+            self.sw_btn.pack(side="right", padx=8, pady=3) if sw["on"] else self.sw_btn.pack_forget()
+        self.root.after(1500, self.watch_switch)
+
+    def release_ok(self):
+        """may this leave the PC? A pack for another game or person never while the test switch is on"""
+        held = MB.MC.release_problems("release", MB.KRONOS)
+        if held:
+            messagebox.showerror(APP, held[0].why + ".\n\n" + held[0].fix)
+        return not held
+
+    def problems(self):
+        """every problem of the modes; a rule set on the Rule sets page counts, saved or not"""
+        tab = getattr(self, "rs_tab", None)
+        known = {r.get("id"): bool(r.get("ship")) for r in tab.data["rulesets"]} if tab else None
+        return MB.validate(self.data, self.support, known)
+
+    def fix_one(self):
+        """do the first fix that needs no thinking"""
+        p = next((x for x in self.problems() if x[1] == self.cur and x.repair), None)
+        if not p:
+            return
+        self.snapshot()
+        if MB.repair(self.data, p):
+            if not self.mode():
+                self.cur = next((x["id"] for x in self.data["modes"] if x["id"] == p.repair.get("id")), self.data["modes"][0]["id"])
+            self.refresh_list()
+            self.fill()
+            self.say("fixed: %s  (%s)" % (p.field, p.fix))
 
     def build_mode_tab(self):
         f = ttk.Frame(self.nb, padding=14)
@@ -438,6 +528,9 @@ class App:
         r += 1
         self.mode_probs = ttk.Label(f, text="", style="Warn.TLabel", wraplength=820, justify="left")
         self.mode_probs.grid(row=r, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        r += 1
+        self.fix_btn = ttk.Button(f, text="Fix it", command=self.fix_one)
+        self.fix_btn.grid(row=r, column=0, sticky="w", pady=6)
         for k in self.v:
             self.v[k].trace_add("write", lambda *a: self.form_changed())
 
@@ -496,7 +589,7 @@ class App:
     def build_preview_tab(self):
         f = ttk.Frame(self.nb, padding=10)
         self.nb.add(f, text="Lua / GSC preview")
-        ttk.Label(f, text="What Write to mod puts in lua\\blackwing_native_modes_post.lua (between the MODE MAKER "
+        ttk.Label(f, text="What Put it in the game puts in lua\\blackwing_native_modes_post.lua (between the MODE MAKER "
                           "markers) and the dvars scripts\\zm_blackwing_modemaker.gsc creates.",
                   style="Dim.TLabel").pack(anchor="w")
         self.prev = tk.Text(f, bg="#0d0f14", fg=FG, font=("Consolas", 9), wrap="none", bd=0)
@@ -509,7 +602,7 @@ class App:
         ttk.Label(f, text="TEST IN BO7", style="H.TLabel").pack(anchor="w")
         ttk.Label(f, text="Makes the selected mode the default for the next match: start ANY Zombies match (Standard "
                           "is fine) and its rules are on. It stays on for every match until you turn it off. Your "
-                          "edits are used even before Write to mod, but the mod needs one Write to mod first "
+                          "edits are used even before Put it in the game, but the mod needs one Put it in the game first "
                           "(it installs zm_blackwing_modemaker.gsc). The game is never started or closed here.",
                   style="Dim.TLabel", wraplength=820, justify="left").pack(anchor="w", pady=6)
         bar = ttk.Frame(f)
@@ -526,7 +619,7 @@ class App:
         self.nb.add(f, text="Log")
         top = ttk.Frame(f)
         top.pack(fill="x")
-        ttk.Button(top, text="Undo the last Write to mod (restore its backup)", command=self.restore_backup).pack(
+        ttk.Button(top, text="Undo the last Put it in the game (restore its backup)", command=self.restore_backup).pack(
             side="left")
         self.log = tk.Text(f, bg="#0d0f14", fg=FG, font=("Consolas", 9), wrap="word", bd=0)
         self.log.pack(fill="both", expand=True, pady=6)
@@ -536,8 +629,8 @@ class App:
     # ------------------------------------------------------------------ list
     def probs_by_mode(self):
         out = {}
-        for lvl, mid, msg in MB.validate(self.data, self.support):
-            out.setdefault(mid, []).append((lvl, msg))
+        for p in self.problems():
+            out.setdefault(p[1], []).append((p[0], "%s: %s%s" % (p.field or "-", p.why, "\n        fix: " + p.fix if p.fix else ""), p))
         return out
 
     def refresh_list(self):
@@ -587,7 +680,7 @@ class App:
             messagebox.showinfo(APP, "'%s' came with the mod. Only modes made with the Mode Maker can be removed "
                                      "(edit this one instead)." % m["name"])
             return
-        if not messagebox.askyesno(APP, "Remove the mode '%s'? (It leaves the game at the next Write to mod.)"
+        if not messagebox.askyesno(APP, "Remove the mode '%s'? (It leaves the game at the next Put it in the game.)"
                                         % m["name"]):
             return
         self.snapshot()
@@ -653,9 +746,20 @@ class App:
             e = MB.check_value(rule, word_value(val.get()))
             if e:
                 txt, sty = "BAD VALUE: " + e, "Bad.TLabel"
+            elif m:                                      # a good value that can not work in this mode
+                p = next((x for x in self.mode_problem_cache(m) if x.field == d), None)
+                if p:
+                    txt, sty = p.why + ("  ->  " + p.fix if p.fix else ""), "Bad.TLabel" if p[0] == "ERROR" else "Warn.TLabel"
         elif m and m.get("plain") and d in (self.data.get("plain_rules") or {}):
             txt += "   (plain base: %s)" % self.data["plain_rules"][d]
         st.config(text=txt, style=sty)
+
+    def mode_problem_cache(self, m):
+        """the rule problems of one mode, worked out once per change"""
+        key = json.dumps([m.get("id"), m.get("rules"), m.get("template"), m.get("plain")], sort_keys=True)
+        if getattr(self, "_mpc", (None, None))[0] != key:
+            self._mpc = (key, [p for p in self.problems() if p[1] == m.get("id")])
+        return self._mpc[1]
 
     def rule_changed(self, d, toggled=False):
         if self.filling:
@@ -671,7 +775,8 @@ class App:
         m["rules"] = rules
         words = rule_words(rule)
         w.configure(state=("readonly" if words else "normal") if use.get() else "disabled")
-        self.rule_status(d)
+        for k in self.rule_w:                            # one rule can make another one wrong
+            self.rule_status(k)
         self.after_edit()
 
     def desc_changed(self, e=None):
@@ -722,7 +827,9 @@ class App:
             return
         p = self.probs_by_mode().get(m["id"], [])
         self.desc_n.config(text="%d / 220 letters" % len(m.get("description", "").strip()))
-        self.mode_probs.config(text="\n".join("%s: %s" % x for x in p) or "No problems.",
+        fix = next((x[2] for x in p if x[2].repair), None)
+        self.fix_btn.config(text="Fix it: %s" % (fix.fix or fix.field)[:70] if fix else "Nothing to fix by itself", state="normal" if fix else "disabled")
+        self.mode_probs.config(text="\n".join("%s  %s" % x[:2] for x in p) or "No problems.",
                                style="Bad.TLabel" if any(x[0] == "ERROR" for x in p) else
                                ("Warn.TLabel" if p else "Good.TLabel"))
 
@@ -742,11 +849,11 @@ class App:
 
     def fill_checks(self):
         self.chk.delete("1.0", "end")
-        probs = MB.validate(self.data, self.support)
+        probs = self.problems()
         if not probs:
             self.chk.insert("end", "All %d modes pass every check.\n" % len(self.data["modes"]), "OK")
-        for lvl, mid, msg in probs:
-            self.chk.insert("end", "%-5s %s: %s\n" % (lvl, mid, msg), lvl)
+        for p in probs:
+            self.chk.insert("end", "%-5s %s\n      field  %s\n      why    %s\n%s\n" % (p[0], p[1], p.field or "-", p.why, "      fix    %s\n" % p.fix if p.fix else ""), p[0])
         self.chk.insert("end", "\nGSC support: %d bw_ dvars are read by the scripts in %s.\n"
                         % (len(self.support), MB.SCRIPTS))
 
@@ -766,7 +873,7 @@ class App:
 
     def update_status(self):
         parts = ["%d modes" % len(self.data["modes"])]
-        parts.append("UNSAVED CHANGES (Write to mod)" if self.changed() else "saved")
+        parts.append("UNSAVED CHANGES (Put it in the game)" if self.changed() else "saved")
         if self.py is None:
             parts.append("(looking for Python with lupa for the checks...)")
         elif not self.py:
@@ -809,6 +916,8 @@ class App:
         except ValueError as exc:
             messagebox.showerror(APP, str(exc))
             return
+        if apply and target != "bo7" and not self.release_ok():
+            return
         if self.target.get() != "BO7" and GT.is_other(self.target.get()):
             # Cross-game exporters are staging-only and consume this in-memory draft.
             return GT.gui_export(self.root, "mode_maker", target, log=lambda line: self.say(line), app=APP,
@@ -819,22 +928,20 @@ class App:
             messagebox.showerror(APP, "The checks need a Python with lupa (py -3.12). It was not found on this PC."
                                  if self.py is not None else "Still looking for Python - try again in a moment.")
             return
-        errs = [p for p in MB.validate(self.data, self.support) if p[0] == "ERROR"]
+        errs = [p for p in self.problems() if p[0] == "ERROR"]
         if errs:
             self.nb.select(2)
             self.fill_checks()
-            messagebox.showerror(APP, "Fix these first:\n\n" + "\n".join("%s: %s" % (p[1], p[2]) for p in errs[:10]))
+            messagebox.showerror(APP, "Fix these first:\n\n" + "\n".join("%s, %s: %s\n    fix: %s" % (p[1], p.field, p.why, p.fix or "see Checks") for p in errs[:8]))
             return
-        if apply and not messagebox.askyesno(APP, "Write the %d modes to the mod?\n\nEverything is checked first; "
-                                                  "the old files are backed up to %s." % (
-                                                      len(self.data["modes"]), MB.BACKUP_ROOT)):
+        if self.rs_tab.changed() and not messagebox.askyesno(APP, "The Rule sets page has changes you did not save. They would not go along.\n\nGo on without them?"):
             return
         self.nb.select(5)
         self.log.delete("1.0", "end")
         cmd = self.py + [os.path.join(HERE, "mode_build.py"), "build", "--stage", STAGE, "--data", self.write_work()]
-        if apply:
+        if apply == "write":                             # step 2: the changes were shown and agreed to
             cmd.append("--apply")
-        self.say("checking..." if not apply else "checking + writing...")
+        self.say("checking..." if apply != "write" else "checking + writing...")
 
         def done(code, lines):
             res = {}
@@ -844,7 +951,14 @@ class App:
                         res = json.loads(ln[7:])
                     except ValueError:
                         pass
-            if res.get("ok") and apply:
+            self.show_diff(res)
+            if res.get("ok") and apply is True:          # step 1 of a write: show exactly what changes, then ask
+                n = len(res.get("would_change") or [])
+                if not n:
+                    messagebox.showinfo(APP, "Nothing to write: the game has exactly these modes already.")
+                elif DiffDialog(self.root, res.get("diff") or [], res.get("warnings") or [], MB.BACKUP_ROOT).ok:
+                    self.root.after(50, lambda: self.run_build("write"))
+            elif res.get("ok") and apply:
                 self.data = MB.load_data()
                 self.saved = self.sig()
                 self.support = MB.gsc_support()
@@ -863,6 +977,11 @@ class App:
 
         self.runner.start(cmd, self.log_line, done)
 
+    def show_diff(self, res):
+        for ln in MB.MD.report(res.get("diff") or []):
+            self.log.insert("end", ln + "\n")
+        self.log.see("end")
+
     def run_switch(self, args):
         py = self.py or find_py(False) or [sys.executable]
         cmd = py + [os.path.join(HERE, "modetest_switch.py")] + args
@@ -870,6 +989,7 @@ class App:
 
         def done(code, lines):
             self.test_out.insert("end", "\n".join(lines) + "\n")
+            self.sw_state = None                         # the red bar follows at once
 
         self.runner.start(cmd, None, done)
 
@@ -877,7 +997,7 @@ class App:
         m = self.mode()
         if not m:
             return
-        errs = [p for p in MB.validate(self.data, self.support) if p[0] == "ERROR" and p[1] == m["id"]]
+        errs = [p for p in self.problems() if p[0] == "ERROR" and p[1] == m["id"]]
         if errs:
             messagebox.showerror(APP, "Fix this mode first:\n\n" + "\n".join(p[2] for p in errs))
             return

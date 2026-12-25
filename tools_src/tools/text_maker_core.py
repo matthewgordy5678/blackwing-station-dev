@@ -43,6 +43,7 @@ import re
 import shutil
 import subprocess
 import sys
+import bw_put_in_game  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -1456,6 +1457,7 @@ class Applier:
         return not bad
 
     # ---------------- all of it
+    @bw_put_in_game.guard("Text Maker", shape=lambda t: {"ok": False, "changed": [], "backup": None, "steps": [], "errors": [t]}, tell=lambda a, k: a[0].log)
     def apply(self, plan):
         if plan.empty():
             self.log("nothing to change")

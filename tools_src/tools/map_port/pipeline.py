@@ -10,12 +10,12 @@ import re
 
 from . import convert as C
 from . import env as V
-from . import gate, gsc, install as I, menu, ownlevel, walkway, zones as Z
+from . import blockers, gate, gsc, install as I, menu, ownhost, ownlevel, walkway, zones as Z
 from .env import Stop
 
 STAGES = (('pc', 'Check the PC'), ('source', 'BO3 files'), ('convert', 'Rooms, collision, walk points'), ('tour', 'Walk test'),
-          ('zones', 'Zone files'), ('script', 'Script and menu'), ('compile', 'Compile'), ('checks', 'All checks'),
-          ('level', 'A level of its own'), ('walk', 'Zombies walk by themselves'), ('package', 'Kronos package'),
+          ('zones', 'Zone files'), ('script', 'Script and menu'), ('level', 'A level of its own'),
+          ('walk', 'Zombies walk by themselves'), ('place', 'Its place in BO7'), ('compile', 'Compile'), ('checks', 'All checks'), ('package', 'Kronos package'),
           ('install', 'Into Kronos'))
 
 
@@ -25,6 +25,8 @@ class Run:
         self.step_cb = step or (lambda key, state, text='': None)
         self.rows, self.facts, self.stages = [], {}, {}
         self.stop_after = False
+        self.own_level = True                 # a level of its own, when that can be made; False = on a BO7 map as before
+        self.pick = None                      # pick(text, [(key, name)]) -> key: which of two maps goes off for this one
         self.self_tour = True                 # look-alike maps: test walls, doors and rooms by themselves in the next match
         self.work = C.work_of(E, name)
 
@@ -177,6 +179,9 @@ def _run(R, confirm, rebuild):
         if b:
             raise Stop('Not now: %s is running. Close it first; nothing was changed.' % ' and '.join(b))
         I.ready(E)
+        hand = ownhost.by_hand(E, name)
+        if hand:
+            raise Stop('%s has a level of its own that was put in by hand, so this tool does not build over it. "Load this map" switches it on.' % F['title'])
         return '%s: %s' % (F['title'], 'its script is in Kronos already' if F['way'] == 'known' else 'a new map for the installed script')
     R.stage('pc', pc)
     known = F['way'] == 'known'
@@ -267,7 +272,7 @@ def _run(R, confirm, rebuild):
             new = live
         else:
             M = S['made']
-            old = walkway.script(E, gsc.wide_doors(gsc.remove(live, name) if S['ours'] else live), log)
+            old = walkway.script(E, gsc.wide_doors(ownhost.script_out(gsc.remove(live, name), name) if S['ours'] else live), log)
             S['part'] = _new_part(E, name, M, old)
             new = gsc.insert(old, name, S['part'])
             S['base'] = old
@@ -295,6 +300,46 @@ def _run(R, confirm, rebuild):
                          ', %d lines with a written 0 repaired (Kronos reads those as "undefined")' % len(zeros) if zeros else '')
     R.stage('script', script)
 
+    def level():
+        """never stops the map: without a level of its own it plays on its BO7 map"""
+        if not R.own_level or not ownhost.loader(E):
+            F['own_level'] = {'ok': False, 'map': name, 'reason': 'you switched it off' if not R.own_level else 'the mod loader in Kronos is too old for it', 'warnings': []}
+            return 'not wanted; it plays on a BO7 map' if not R.own_level else 'the mod loader is too old; it plays on a BO7 map'
+        ff = os.path.join(S['dirs'].get(S['floor'], '') if known else S['made']['collision'], 'mod.ff')
+        g = 'bo3' if known else str(S['made']['recipe'].get('game') or 'bo3').lower()
+        F['own_level'] = r = ownlevel.add(E, name, F['title'], S['part'], ff, R.work, g)
+        R.add(ownlevel.rows(r))
+        return 'made: ' + r['own_name'] if r['ok'] else 'not for this map; it plays on its BO7 map'
+    R.stage('level', level)
+
+    def walk():
+        """never stops the map: without a net the script moves the zombies as before"""
+        ff = os.path.join(S['dirs'].get(S['floor'], '') if known else S['made']['collision'], 'mod.ff')
+        F['walk_net'] = r = walkway.add(E, name, S['new'], ff, F['own_level'].get('own_name') if F['own_level']['ok'] else None, R.work, log)
+        R.add(walkway.rows(r))
+        return 'made: ' + r['switch'] if r['ok'] else 'not for this map; the script moves the zombies as before'
+    R.stage('walk', walk)
+
+    def place():
+        """the map stands on its level: what else has to change in Kronos for that"""
+        r = F['own_level']
+        if not r['ok']:
+            return 'it stands on a BO7 map'
+        S['plain'] = S['new']
+        S['own'] = p = ownhost.plan(E, name, F['title'], r, F['walk_net'], S['dirs'], S['floor'] if known else S['made']['coll_folder'], S['texts'], S['images'], S['new'], R.pick if confirm else None)
+        S['new'] = p['script']
+        S['texts'].update(p['texts'])
+        S['images'].update(p['images'])
+        if p['script'] != S['live']:
+            S['texts'][I.SCRIPT] = p['script']
+        else:
+            S['texts'].pop(I.SCRIPT, None)
+        F['own_place'] = {k: p[k] for k in ('level', 'mod', 'off', 'switches', 'no_pictures')}
+        if p['no_pictures']:
+            R.add([{'group': 'menu', 'ok': False, 'must': False, 'text': 'pictures of the level that are missing: ' + ', '.join(p['no_pictures'])}])
+        return '%s, box and guns know it%s' % (p['level'], '; %s goes off for it' % ' and '.join(p['off']) if p['off'] else '')
+    R.stage('place', place)
+
     def comp():
         if I.SCRIPT not in S['texts']:
             return 'the compiled script in Kronos stays'
@@ -311,7 +356,7 @@ def _run(R, confirm, rebuild):
 
     def checks():
         en = menu.switches(V.read(E.mods_json))['enabled']
-        ok = True
+        ok, host = True, ownhost.host_of(S['live'], name) if known else V.HOST
         if known:
             packs = [Z.pack(p) for p in S['dirs'].values()]
             rows = []
@@ -320,7 +365,7 @@ def _run(R, confirm, rebuild):
                 want = rec.get('mod_ff_sha256') or rec.get('sha256')
                 same = want and V.sha(os.path.join(p, 'mod.ff')) == want
                 gate.row(rows, 'zones', same, '%s: %s' % (f, 'the file the maker wrote' if same else 'no record to compare with' if not want else 'CHANGED since it was made'), must=bool(want))
-                gate.row(rows, 'zones', V.HOST in Z.pack(p)['maps'], '%s is loaded with %s' % (f, V.HOST))
+                gate.row(rows, 'zones', host in Z.pack(p)['maps'], '%s is loaded with %s' % (f, host))
             rows += gate.names(E, S['dirs'])
             has_floor = S['floor'] in S['dirs']
             gate.row(rows, 'collision', has_floor, 'its floor %s is there' % S['floor'] if has_floor else 'its floor %s is not in Kronos' % S['floor'])
@@ -352,16 +397,24 @@ def _run(R, confirm, rebuild):
             ok &= R.add(rows)
             ok &= R.add(gate.places(name, R.work))
             ok &= R.add(gate.converted(E, name, R.work))
-            ok &= R.add(gate.script(S['new'], S['base'], S['part'], packs))
-        S['switches'] = dict(Z.switch_plan(E.mods, en, name, list(S['dirs'])), **{f: True for f in S['dirs'] if en.get(f) is not True})
+            ok &= R.add(gate.script(S.get('plain') or S['new'], S['base'], S['part'], packs))
+        more, F['blockers'] = blockers.rows(E, S['part'], os.path.join(S['dirs'][S['floor']] if known and S['floor'] in S['dirs'] else S['made']['collision'], 'mod.ff')) if not known or S['floor'] in S['dirs'] else ([], {})
+        R.add(more)
+        own = S.get('own')
+        S['switches'] = dict(own['switches']) if own else dict(Z.switch_plan(E.mods, en, name, list(S['dirs']), host), **{f: True for f in S['dirs'] if en.get(f) is not True})
         for f in ('blackwing_own_maps', 'blackwing_menu', 'stock_mod_zones'):
             if en.get(f) is not True:
                 S['switches'][f] = True
         after = dict(en, **S['switches'])
-        on = {p['folder']: p for p in Z.on_host(E.mods, after)}
-        on.update({p['folder']: p for p in packs if p})
-        rows, F['room'] = gate.room(list(on.values()))
-        more, F['memory'] = gate.memory(E, S['switches'], {tuple(I.SCRIPT.split('/scripts/')): os.path.getsize(S['gscc'])} if S.get('gscc') else {})
+        if own:
+            rows, F['room'] = gate.room(ownhost.packs(E, own, S['dirs']))
+            rows += ownhost.room(E, own['level'], own['switches'], own['dirs'])
+        else:
+            on = {p['folder']: p for p in Z.on_host(E.mods, after, host)}
+            on.update({p['folder']: p for p in packs if p})
+            rows, F['room'] = gate.room(list(on.values()))
+        more, F['memory'], rest = gate.make_room(E, S['switches'], {tuple(I.SCRIPT.split('/scripts/')): os.path.getsize(S['gscc'])} if S.get('gscc') else {})
+        S['switches'].update(rest)
         ok &= R.add(rows + more)
         bad = [r['text'] for r in R.rows if r['must'] and not r['ok']]
         if bad or not ok:
@@ -369,27 +422,12 @@ def _run(R, confirm, rebuild):
         return '%d checks passed, %d notes' % (sum(r['ok'] for r in R.rows), sum(not r['ok'] for r in R.rows))
     R.stage('checks', checks)
 
-    def level():
-        """never stops the map: without a level of its own it plays on its BO7 map"""
-        ff = os.path.join(S['dirs'].get(S['floor'], '') if known else S['made']['collision'], 'mod.ff')
-        g = 'bo3' if known else str(S['made']['recipe'].get('game') or 'bo3').lower()
-        F['own_level'] = r = ownlevel.add(E, name, F['title'], S['part'], ff, R.work, g)
-        R.add(ownlevel.rows(r))
-        return 'made: %s (%s). It is made, not in the game yet' % (r['own_name'], r['folder']) if r['ok'] else 'not for this map; it plays on its BO7 map'
-    R.stage('level', level)
-
-    def walk():
-        """never stops the map: without a net the script moves the zombies as before"""
-        ff = os.path.join(S['dirs'].get(S['floor'], '') if known else S['made']['collision'], 'mod.ff')
-        F['walk_net'] = r = walkway.add(E, name, S['new'], ff, F['own_level'].get('own_name') if F['own_level']['ok'] else None, R.work, log)
-        R.add(walkway.rows(r))
-        return 'made: %s. It is made, not in the game yet' % r['folder'] if r['ok'] else 'not for this map; the script moves the zombies as before'
-    R.stage('walk', walk)
-
     def package():
         dst = os.path.join(R.work, 'one_click', 'package_' + V.stamp())
-        dirs = {f: p for f, p in S['dirs'].items() if not V.within(p, E.mods)}
-        h = I.make(E, name, F['title'], dst, S['texts'], dirs, S['images'], S['switches'], R.rows, S.get('gscc'), packs=sorted(S['dirs']))
+        own = S.get('own')
+        dirs = own['dirs'] if own else {f: p for f, p in S['dirs'].items() if not V.within(p, E.mods)}
+        more = dict(host=own['level'], own=own['level'], kept=own['kept']) if own else dict(packs=sorted(S['dirs']), host=ownhost.host_of(S['live'], name) if known else V.HOST)
+        h = I.make(E, name, F['title'], dst, S['texts'], dirs, S['images'], S['switches'], R.rows, S.get('gscc'), **more)
         I.verify(dst)
         F['package'] = dst
         return '%d files, checksums right: %s' % (len(h['files']), dst)

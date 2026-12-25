@@ -3,10 +3,10 @@ main pc helper BOT BRAIN, 11-29. Tkinter only; the work is in tools\\bot_brain_c
 
   data\\bots\\brain.json      profiles (Rookie / Veteran / Elite / Custom), who uses which (computers 1-250), perks, chat
   Check                      every number in range, names, perk orders + compile checks of the two GSCs
-  Write to mod               checks, backup (tools\\bw_backup.py), then the Kronos store kronos\\blackwing_botbrain\\brain.json
+  Put it in the game               checks, backup (tools\\bw_backup.py), then the Kronos store kronos\\blackwing_botbrain\\brain.json
   Test in BO7 switch         kronos\\blackwing_botbrain_cfg\\settings.json (brain / hero looks / move probe). Never starts the game.
   Results                    what the brain wrote in the last match (kronos\\blackwing_botbrain_out\\results.json)
-  Target BO3 (12-01)         Write to mod makes a Black Ops III pack instead: tools\\bot_bo3_export.py ->
+  Target BO3 (12-01)         Put it in the game makes a Black Ops III pack instead: tools\\bot_bo3_export.py ->
                              D:\\zm_bo7_staging\\bo3_export\\bots\\ (test-client computers / AI companions). BO7 unchanged.
 """
 if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
@@ -126,8 +126,8 @@ class App:
         bar.pack(fill="x")
         ttk.Button(bar, text="Save", command=self.save).pack(side="left", padx=(0, 6))
         ttk.Button(bar, text="Check", command=self.check).pack(side="left", padx=6)
-        ttk.Button(bar, text="Write to mod", style="Accent.TButton", command=self.write_clicked).pack(side="left", padx=6)
-        # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\bot_bo3_export.py)
+        ttk.Button(bar, text="Put it in the game", style="Accent.TButton", command=self.write_clicked).pack(side="left", padx=6)
+        # 12-01 Target: BO7 (as always) / BO3 = Put it in the game makes the BO3 pack in staging (tools\bot_bo3_export.py)
         self.target = K3.target_combo(bar, tool="bot_brain_maker")
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         self.v_looks = tk.IntVar(value=0)
@@ -919,7 +919,7 @@ class App:
 
     def save(self):
         # bot_brain_validate (merged 12-01): save() used to write brain.json with
-        # NO validation -- invalid data only failed later at "Write to mod". Now
+        # NO validation -- invalid data only failed later at "Put it in the game". Now
         # error-level problems refuse the save (named in the log); warns are shown
         # but still save. Needs the patched bot_brain_core.problems() (same merge).
         d = copy.deepcopy(self.collect())
@@ -1002,7 +1002,7 @@ class App:
 
         def after(ok):
             if not ok:
-                messagebox.showerror(APP, "Write to mod failed - the test switch stays OFF. See the Log tab.")
+                messagebox.showerror(APP, "Put it in the game failed - the test switch stays OFF. See the Log tab.")
                 return
             if self.v_move.get():
                 for good, t in B.compile_check(B.MOVE_GSC, B.MOVE_UNPROVEN):

@@ -527,6 +527,10 @@ def check_perks(data, files):
 
 
 # ------------------------------------------------------------------ 4. apply
+import bw_put_in_game  # noqa: E402
+
+
+@bw_put_in_game.guard("Perk / Augment Maker", shape=lambda t: step("put in the game", False, t), good=lambda _r: all(x["ok"] for x in RESULT["steps"]))
 def apply(out, icon_files, seen, st):
     moved = [p for p, t in seen.items() if mtime(p) != t]
     if moved:

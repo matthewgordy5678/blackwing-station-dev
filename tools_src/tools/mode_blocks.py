@@ -43,6 +43,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import mode_build as MB  # noqa: E402
+import mode_checks as MC  # noqa: E402  12-25: what the scripts really do with a value
+import mode_extinction as EXT  # noqa: E402  12-25: the Extinction block (catalogue + its own checks)
+import mode_sim as SIM  # noqa: E402  12-25: the round-by-round match, same math as GSC_RUNTIME
 
 RULESETS_JSON = os.environ.get("BW_MODEBLOCKS_RULESETS") or os.path.join(MB.WORKBENCH, "data", "modes", "rulesets.json")
 ENEMIES_JSON = os.environ.get("BW_MODEBLOCKS_ENEMIES") or os.path.join(MB.WORKBENCH, "data", "enemies", "enemies.json")
@@ -52,6 +55,11 @@ MODE_DVAR = "bw_rs_mode"
 BLOCKS = ["economy", "shop", "waves", "pick3", "meta"]
 BLOCK_TITLES = {"economy": "Economy", "shop": "Shop", "waves": "Boss waves", "pick3": "Pick 1 of 3",
                 "meta": "Meta progression"}
+# 12-25 EXTINCTION is a block of its own kind: one whole mode, not a part to combine with the five blocks above.
+EXT_BLOCK = "extinction"
+EXT_READY = False      # True only when the Extinction game script really plays (drill, hives, enemies, escape): until then no rule
+                       # set with it can go into the game. The timer-only script of 12-25 does not count.
+EXT_WHY = "the Extinction game script is not finished: the match would have no hives and no enemies of its own"
 ID_RE = re.compile(r"^[a-z][a-z0-9_]{1,23}$")
 WEAPON_RE = re.compile(r"^[A-Za-z0-9_]{2,64}$")
 
@@ -175,6 +183,38 @@ def new_ruleset(rid, name):
     return rs
 
 
+def ext_on(rs):
+    return bool(((rs.get("blocks") or {}).get(EXT_BLOCK) or {}).get("on"))
+
+
+def ext_config(rs):
+    """the Extinction settings of a rule set with every default filled in, the way mode_extinction wants them"""
+    out = EXT.wizard_template()
+    mine = copy.deepcopy((rs.get("blocks") or {}).get(EXT_BLOCK) or {})
+    for k in ("loadout", "skill_levels"):
+        if isinstance(mine.get(k), dict):
+            mine[k] = dict(out[k], **mine[k])
+    out.update(mine)
+    out.pop("on", None)
+    return out
+
+
+def template_ruleset(kind, rid, name, desc=None):
+    """the rule set behind a wizard template of mode_build ('purge', 'extinction')"""
+    rs = new_ruleset(rid, name)
+    if desc:
+        rs["card"]["description"] = desc
+    if kind == "purge":
+        rs["blocks"]["waves"].update(on=True, every=5, first=5, bosses=["tactical_droid"], boss_count=1, boss_grow=0, no_pickups=True,
+                                     hold_round=True, text="PURGE - find the Tactical Droid")
+    elif kind == "extinction":
+        rs["blocks"][EXT_BLOCK] = {k: v for k, v in EXT.wizard_template().items() if k not in ("id", "name", "mode_kind")}
+        rs["blocks"][EXT_BLOCK]["on"] = True
+    else:
+        raise KeyError(kind)
+    return rs
+
+
 def block(rs, name):
     """the block with every default filled in (the stored data is never changed)"""
     out = copy.deepcopy(DEFAULTS[name])
@@ -261,17 +301,25 @@ def validate_ruleset(rs, enemies=None, all_ids=None):
     rid = rs.get("id") or "?"
     en = load_enemies() if enemies is None else enemies
 
-    def err(where, msg, lvl="ERROR"):
-        P.append((lvl, "%s/%s" % (rid, where), msg))
+    def err(where, msg, lvl="ERROR", field="", why="", fix="", repair=None):
+        P.append(MC.Problem(lvl, "%s/%s" % (rid, where), msg, field or where, why, fix, repair))
 
     if not ID_RE.match(rid):
-        err("id", "id must be 2-24 small letters / digits / _ (starting with a letter)")
+        err("id", "id must be 2-24 small letters / digits / _ (starting with a letter)", fix="for example '%s'" % MC.safe_id(rid))
     if all_ids and all_ids.count(rid) > 1:
         err("id", "id is used by another rule set")
-    if not 2 <= len((rs.get("name") or "").strip()) <= 32:
-        err("name", "name must be 2-32 characters")
     on = {b: bool(block(rs, b).get("on")) for b in BLOCKS}
-    if not any(on.values()):
+    ext = ext_on(rs)
+    if ext:
+        for p in EXT.validate(ext_config(rs)):
+            err(EXT_BLOCK, "%s: %s" % (p["field"], p["why"]), "ERROR" if p["level"] == "error" else "WARN", p["field"], p["why"], p["fix"])
+        both = [BLOCK_TITLES[b] for b in BLOCKS if on[b]]
+        if both:
+            err(EXT_BLOCK, "Extinction has its own money, waves and upgrades: %s would run beside it" % ", ".join(both), field="on",
+                fix="switch those blocks off, or Extinction")
+        if not EXT_READY:
+            err(EXT_BLOCK, EXT_WHY, "ERROR" if rs.get("ship") else "WARN", "ship", fix="leave 'goes into the game' off until the script is ready")
+    if not any(on.values()) and not ext:
         err("blocks", "no block is on: this rule set changes nothing", "WARN")
     for b in BLOCKS:
         bl = block(rs, b)
@@ -280,7 +328,8 @@ def validate_ruleset(rs, enemies=None, all_ids=None):
         for key, label, kind, extra in FIELDS[b]:
             e = check_field(kind, extra, bl.get(key))
             if e:
-                err(b, "%s: %s" % (label, e))
+                err(b, "%s: %s" % (label, e), field=key, why="'%s' %s" % (bl.get(key), e),
+                    fix="for example %s" % (DEFAULTS[b][key],), repair={"block": b, "set": {key: DEFAULTS[b][key]}})
         if b in LISTS:
             lk, cols = LISTS[b]
             rows = bl.get(lk) or []
@@ -289,7 +338,7 @@ def validate_ruleset(rs, enemies=None, all_ids=None):
                 for key, label, kind, extra in cols:
                     e = check_field(kind, extra, row.get(key))
                     if e:
-                        err(b, "row %d (%s) %s: %s" % (i, row.get("id", "?"), label, e))
+                        err(b, "row %d (%s) %s: %s" % (i, row.get("id", "?"), label, e), field="row %d %s" % (i, key))
                 if row.get("id") in seen:
                     err(b, "row %d: id '%s' used twice" % (i, row.get("id")))
                 seen.add(row.get("id"))
@@ -351,14 +400,15 @@ def validate_ruleset(rs, enemies=None, all_ids=None):
         if (_int(mt.get("every_rounds")) or 0) >= 1 and not (_int(mt.get("per_rounds")) or 0):
             err("meta", "every N rounds is set but gives 0 tokens", "WARN")
     card = rs.get("card") or {}
-    desc = (card.get("description") or "").strip()
-    if not 10 <= len(desc) <= 220:
-        err("card", "description must be 10-220 characters (now %d)" % len(desc))
+    P += MC.check_texts("%s/card" % rid, rs.get("name"), card.get("description"))
+    P += MC.check_picture("%s/card" % rid, card.get("image") or "", MC.picture_files(MB.IMAGES))
     if card.get("template", "sat_zm_category_classic") not in MB.TEMPLATES:
         err("card", "template must be one of " + ", ".join(MB.TEMPLATES))
     for k in (card.get("rules") or {}):
         if k == MODE_DVAR:
             err("card", "%s is set by the rule set itself" % MODE_DVAR)
+    if not any(p[0] == "ERROR" for p in P):   # numbers are numbers from here on
+        P += MC.check_blocks(rs, {b: block(rs, b) for b in BLOCKS}, STATS, price)
     return P
 
 
@@ -382,121 +432,51 @@ def price(base, curve, grow, lv):
     return base + grow * lv
 
 
-def zombies_in_round(rn, players=1):
-    """BO-style solo horde size (the preview only needs a fair estimate)"""
-    early = {1: 6, 2: 8, 3: 13, 4: 18}
-    if rn in early:
-        n = early[rn]
-    else:
-        n = int(24 * (rn / 5.0 if rn < 10 else rn * 0.15))
-    return int(n * (1 + 0.5 * (players - 1)))
+zombies_in_round, zombie_hp = SIM.zombies_in_round, SIM.zombie_hp
 
 
-def zombie_hp(rn):
-    hp = 150
-    for r in range(2, rn + 1):
-        hp = hp + 100 if r < 10 else int(hp * 1.1)
-    return hp
+def card_rules(rs, data=None):
+    """every rule the card of this rule set really sets (plain base first)"""
+    card = rs.get("card") or {}
+    base = {}
+    if card.get("plain", True):
+        try:
+            base = dict((MB.load_data() if data is None else data).get("plain_rules") or {})
+        except (OSError, ValueError):
+            base = {}
+    base.update(card.get("rules") or {})
+    return base
 
 
-def preview(rs, rounds=30, gun_damage=100, headshot_share=30, headshot_mult=2.0, players=1, enemies=None):
-    """round-by-round estimate: kills, earned, spent on ammo / upgrades, balance, events. Spending = greedy: after
-    each round the cheapest affordable shop item is bought while 40% of the balance stays as a reserve."""
-    en = load_enemies() if enemies is None else enemies
-    eco = block(rs, "economy")
-    shop = block(rs, "shop")
-    wv = block(rs, "waves")
-    pk = block(rs, "pick3")
-    mt = block(rs, "meta")
-    cur = eco["currency"] if eco.get("on") else "points"
-    items = shop.get("items") if shop.get("on") else []
-    lv = {it["id"]: 0 for it in items}
-    tot = {k: 0 for k in STATS}
+def preview(rs, rounds=30, gun_damage=100, headshot_share=30, headshot_mult=2.0, players=1, enemies=None, accuracy=100,
+            meta_levels=None, data=None):
+    """the match round by round (mode_sim.simulate), or hive by hive for Extinction"""
+    if ext_on(rs):
+        return ext_rows(ext_config(rs))
+    return SIM.simulate({b: block(rs, b) for b in BLOCKS}, STATS, price, rounds, gun_damage, headshot_share, headshot_mult, players,
+                        load_enemies() if enemies is None else enemies, card_rules(rs, data), accuracy, meta_levels)
 
-    def recalc():
-        for k in tot:
-            tot[k] = 0
-        for it in items:
-            tot[it["stat"]] = tot.get(it["stat"], 0) + int(it["step"]) * lv[it["id"]]
-        tot.update({k: tot[k] + v for k, v in picks.items()})
 
-    picks = {}
-    bal = int(eco.get("start") or 0) if eco.get("on") else 500
-    cap = int(eco.get("cap") or 0) if eco.get("on") else 0
-    rows = []
-    tokens = 0
-    wave_no = 0
-    for rn in range(1, rounds + 1):
-        recalc()
-        ev = []
-        earned = spent_ammo = spent_shop = 0
-        if eco.get("on") and rn >= 2:
-            earned += int(eco.get("per_round") or 0) + int(eco.get("round_grow") or 0) * rn
-        is_wave = bool(wv.get("on") and rn >= int(wv["first"]) and (rn - int(wv["first"])) % int(wv["every"]) == 0)
-        kills = zombies_in_round(rn, players)
-        hp = zombie_hp(rn)
-        dmg = gun_damage * (100 + tot.get("damage_pct", 0)) / 100.0
-        hs_dmg = dmg * headshot_mult * (100 + tot.get("headshot_pct", 0)) / 100.0
-        share = headshot_share / 100.0
-        per_shot = (1 - share) * dmg + share * hs_dmg
-        shots = kills * max(1, -(-hp // max(1, int(per_shot))))
-        if is_wave:
-            wave_no += 1
-            n_boss = int(wv["boss_count"]) + int(wv["boss_grow"]) * (wave_no - 1)
-            names = wv.get("bosses") or ["?"]
-            bid = names[(wave_no - 1) % len(names)]
-            e = en.get(bid, {})
-            h = e.get("health") or {}
-            bhp = (int(h.get("base", 3000)) + int(h.get("per_round", 250)) * (rn - 1)) if h.get("mode") == "linear" \
-                else max(3000, hp * 20)
-            bhp = int(bhp * int(wv.get("hp_pct", 100)) / 100)
-            bdmg = dmg * (100 + tot.get("boss_damage_pct", 0)) / 100.0
-            shots += n_boss * max(1, -(-bhp // max(1, int(bdmg))))
-            earned += int(eco.get("per_boss") or 0) * n_boss + int(wv.get("reward") or 0)
-            earned += tot.get("wave_refund", 0)
-            ev.append("BOSS WAVE %d: %d x %s (%s HP)" % (wave_no, n_boss, e.get("name", bid), bhp))
-            if mt.get("on"):
-                tokens += int(mt.get("per_boss") or 0) * n_boss + int(mt.get("per_wave") or 0)
-        if eco.get("on"):
-            earned += kills * (int(eco.get("per_kill") or 0) + int(eco.get("per_kill_round") or 0) * rn
-                               + tot.get("kill_bonus", 0))
-            earned += int(kills * share) * int(eco.get("per_headshot") or 0)
-        else:
-            earned += kills * 60 + int(kills * share) * 40
-        if cur == "ammo":
-            spent_ammo = shots
-        bal_before = bal
-        bal = bal + earned - spent_ammo
-        if cap + tot.get("currency_cap", 0) >= 1 and cur in ("ammo", "counter"):
-            bal = min(bal, cap + tot.get("currency_cap", 0))
-        broke = bal < 0
-        if broke:
-            ev.append("OUT OF %s%s" % ((eco.get("label") or cur).upper(),
-                                       " -> DOWN" if is_wave and wv.get("lose") == "down_if_broke" else ""))
-            bal = 0
-        bought = []
-        while items:
-            reserve = int(bal * 0.4)
-            opts = [(price(it["price"], it["curve"], it["grow"], lv[it["id"]]), it) for it in items
-                    if lv[it["id"]] < int(it["max"])]
-            opts = [o for o in opts if o[0] <= bal - reserve]
-            if not opts:
-                break
-            p, it = min(opts, key=lambda o: o[0])
-            bal -= p
-            spent_shop += p
-            lv[it["id"]] += 1
-            bought.append("%s Lv%d" % (it["name"], lv[it["id"]]))
-        if pk.get("on") and rn >= int(pk["first"]) and (rn - int(pk["first"])) % int(pk["every"]) == 0 and pk.get("pool"):
-            best = max(pk["pool"], key=lambda r: int(r.get("weight", 1)))
-            picks[best["stat"]] = picks.get(best["stat"], 0) + int(best["value"])
-            ev.append("PICK 1 OF 3 (e.g. %s)" % best["name"])
-        if mt.get("on") and int(mt.get("every_rounds") or 0) >= 1 and rn % int(mt["every_rounds"]) == 0:
-            tokens += int(mt.get("per_rounds") or 0)
-        rows.append({"round": rn, "kills": kills, "zombie_hp": hp, "earned": earned, "ammo_used": spent_ammo,
-                     "shop": spent_shop, "start": bal_before, "balance": bal, "bought": ", ".join(bought),
-                     "events": "; ".join(ev), "tokens": tokens, "wave": is_wave, "broke": broke})
-    return rows
+def ext_rows(cfg):
+    """Extinction, one row per hive, in the same keys as the round table"""
+    out = []
+    for r in EXT.preview(cfg):
+        won = "teeth_payout" in r
+        out.append({"round": r["hive"], "kills": 12 + r["hive"] * 4, "zombie_hp": 0, "earned": 0, "ammo_used": 0, "shop": 0, "start": 0,
+                    "balance": r["cash"], "bought": "", "tokens": r.get("teeth_payout", 0), "wave": won, "broke": False, "down": False,
+                    "won": won, "mult": r["score_mult"], "score": r["total_score"], "points": r["skill_points"], "cap": r["wallet_cap"],
+                    "events": r["events"] + (" -> ESCAPED, %d Teeth" % r["teeth_payout"] if won else "")})
+    return out
+
+
+def preview_summary(rs, rows, label=None):
+    """plain lines under the table"""
+    if ext_on(rs):
+        last = rows[-1]
+        return ["Every relic: +20%% score and Teeth. Now x%.1f." % last["mult"],
+                "If all %d hives fall and you escape: %d Teeth, score %d." % (len(rows), last["tokens"], last["score"]),
+                "LOSE: everybody down, the drill lost, or the escape time runs out."]
+    return SIM.summary(rows, label or block(rs, "economy").get("label") or "currency")
 
 
 def preview_text(rows, label="currency"):
@@ -509,6 +489,21 @@ def preview_text(rows, label="currency"):
 
 
 # ----------------------------------------------------------------------------------------------------- modes merge
+def ext_rules(rs):
+    """the dvars the card sets for Extinction (staged/extinction_mode_1225/CONTRACT.md, section 3)"""
+    c = ext_config(rs)
+    lo = c["loadout"]
+
+    def no(ids, v):
+        return ids.index(v) + 1 if v in ids else 0
+    ids = {k: [i["id"] for i in v] for k, v in EXT.LOADOUT_SLOTS.items()}
+    load = [no(EXT.CLASS_ORDER, lo["class"]), no(EXT.CLASS_ORDER, lo.get("class2")), no(ids["pistol"], lo["pistol"]), no(ids["ammo"], lo["ammo"]),
+            no(ids["team_support"], lo["team_support"]), no(ids["strike_package"], lo["strike_package"]), no(ids["equalizer"], lo["equalizer"])]
+    return {"bw_ext": "1", "bw_ext_diff": str(no([k for k, _ in EXT.DIFFICULTIES], c["difficulty"])), "bw_ext_chaos": b01(c["chaos_mode"]),
+            "bw_ext_prof": str([k for k, _ in EXT.MAP_PROFILES].index(c["map_profile"])), "bw_ext_relics": str(EXT.relic_mask(c["relics"])),
+            "bw_ext_load": "-".join(str(n) for n in load)}
+
+
 def card_mode(data, rs, used_idx, used_base):
     """the Select Match mode a rule set adds (index / row block = the first free ones)"""
     card = rs.get("card") or {}
@@ -517,6 +512,8 @@ def card_mode(data, rs, used_idx, used_base):
     rules = {"bw_game_mode": rs["id"]} if card.get("plain", True) else {}
     rules.update(card.get("rules") or {})
     rules[MODE_DVAR] = rs["id"]
+    if ext_on(rs):
+        rules.update(ext_rules(rs))
     return {"id": rs["id"], "name": rs["name"], "description": (card.get("description") or "").strip(),
             "image": card.get("image") or "", "template": card.get("template") or "sat_zm_category_classic",
             "plain": bool(card.get("plain", True)), "index": card.get("index") or idx,

@@ -706,6 +706,18 @@ def stage_build(lists, st=None, log=None, pool=True, gt_parts=None, extra_checks
     return RESULT
 
 
+import bw_put_in_game  # noqa: E402
+
+
+def _not_in(text):
+    for k in ("steps", "errors", "warnings", "changed"):
+        RESULT.setdefault(k, [])
+    step("put in the game", False, text)
+    RESULT["ok"] = False
+    return RESULT
+
+
+@bw_put_in_game.guard("Box, economy and workbench", shape=lambda t: _not_in(t))
 def install(lists, log=None, bundle=True, files=None):
     """after a green stage_build: BO7 closed -> backup, save data\\box_lists.json, copy the GSC into gsc_src + the
     workbench stage, Kronos stock mode, then gsc_bundle install. Returns RESULT."""

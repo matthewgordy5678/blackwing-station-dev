@@ -7,7 +7,7 @@ INSTALL converts it to what Kronos wants (Ogg Opus 48 kHz) and puts it in Kronos
 refused while BO7 runs). UNINSTALL takes it out again and puts back what was there before.
 
 REPLACE slots swap a sound BO7 already plays (menu music). HOOK slots are played by our script
-zm_blackwing_sounds.gsc ("Write hooks to the mod"), which stays OFF until the HOOKS switch is ON.
+zm_blackwing_sounds.gsc ("Put the hooks in the game"), which stays OFF until the HOOKS switch is ON.
 
 The data side is sound_maker_core.py (hashes / install helpers shared with the Voice Maker). Tkinter only.
 It never starts or touches a game, never downloads anything.
@@ -147,7 +147,7 @@ class App:
             text=("Export all picked for " + self.v_target.get()) if self.v_target.get() != "BO7" else "Install all picked")
         tcb.bind("<<ComboboxSelected>>", lambda e: _lab())
         self.root.after(80, _lab)
-        self.button(bar, "Write hooks to the mod", self.write_gsc).pack(side="left", padx=(14, 4))
+        self.button(bar, "Put the hooks in the game", self.write_gsc).pack(side="left", padx=(14, 4))
         self.b_hooks = self.button(bar, "HOOKS: off", self.toggle_hooks)
         self.b_hooks.pack(side="left", padx=4)
         self.button(bar, "Reload", self.reload).pack(side="left", padx=(14, 4))
@@ -609,7 +609,7 @@ class App:
     def toggle_hooks(self):
         on = not self.m.hooks_on()
         if on and not os.path.isfile(self.paths.gsc):
-            messagebox.showinfo(APP, "Press 'Write hooks to the mod' first.")
+            messagebox.showinfo(APP, "Press 'Put the hooks in the game' first.")
             return
         if on and not messagebox.askyesno(APP, "Switch the sound HOOKS ON?\n\nFrom the next match load our script plays the "
                                                "hook slots in BO7. Not tested in game yet."):

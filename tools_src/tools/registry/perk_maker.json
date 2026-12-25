@@ -20,6 +20,7 @@
     "tools\\augment_symbols.py",
     "tools\\bo3_target.py",
     "tools\\bo3_weapons_to_bo7.py",
+    "tools\\bw_put_in_game.py",
     "tools\\box_maker_core.py",
     "tools\\bw_backup.py",
     "tools\\economy_core.py",

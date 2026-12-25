@@ -269,40 +269,69 @@ do
   end
 
   -- ===== the loadout page: our gun on the card of the slot, and its picture on the right while the card is under the mouse =====
-  local LOADOUT_WIDGET, CARD = { "d8b3e6ff32574935" }, { [0] = "dffe6b31b90089d5" }
+  local LOADOUT_WIDGET = { "d8b3e6ff32574935" }
+  local CARD = { { "dffe6b31b90089d5", 216 }, { "81da8a893167522d", 172 } }           -- the weapon card and the melee card with their heights (688 wide), read from BO7's own page (luafile_253e7cd820075b2f)
   local byRef = {}
   for _, g in ipairs(GUNS) do byRef[g[1]] = g end
+  -- 12-25: a pick can also be a row of another mod (Toontown weapons); before, only our own guns were known here and the card kept BO7's gun
+  local function rowsOf(part) local P = rawget(G, "BLACKWING_CLASS_PARTS"); P = type(P) == "table" and P[part]; return type(P) == "table" and type(P.sections) == "table" and P.sections or {} end
+  local function findGun(ref)
+    if byRef[ref] then return byRef[ref] end
+    local X = rawget(G, "BLACKWING_CLASS_EXTRA")
+    for _, s in ipairs(type(X) == "table" and type(X.sections) == "table" and X.sections or {}) do
+      for _, g in ipairs(s[2]) do if g[1] == ref then return g end end
+    end
+  end
+  -- what stands on card n now: key, { kind, name, text, picture, foot }
+  local function onCard(n)
+    if n == 1 then
+      local ref = pick()
+      local g = ref and findGun(ref)
+      if g then return ref, { TITLE[g[2]] or (g.x and g[2]) or "BLACK OPS 3", g[3], g[4], g[1], "YOU START WITH THIS GUN" } end
+      return
+    end
+    local s = rowsOf("saber")
+    local function on(i) for _, g in ipairs(s[i] and s[i][2] or {}) do if chosen(g) then return g end end end
+    local c, k = on(1), on(2)
+    if not c or c[1] == "bw_saber_off" then return end
+    local plain = not k or tostring(k[3]):lower():find("no crystal", 1, true)
+    return c[1] .. (k and k[1] or ""), { plain and "LIGHTSABER" or "LIGHTSABER + " .. k[3], c[3], plain and c[4] or k[4], c[1], "THE MELEE BUTTON USES IT" }
+  end
+  S.onCard = onCard
   S.loadouts = setmetatable({}, { __mode = "k" })
-  local function dropCard(w) local o = S.loadouts[w]; if type(o) == "table" then pcall(function() o.el:closeTree() end) end S.loadouts[w] = false end
+  local function dropCard(w, n) local o = S.loadouts[w]; local x = type(o) == "table" and o[n]; if x then pcall(function() x.el:closeTree() end); o[n] = nil end end
   local function dropSide() if S.side then pcall(function() S.side:closeTree() end) end S.side, S.sideGun, S.sideOf = nil, nil, nil end
   local function box(p, l, r, t, b, rgb, a) local e = G.LUI.UIImage.new(); e:SetAnchorsAndPosition(0, 1, 0, 1, l, r, t, b); e:SetRGB(rgb); e:SetAlpha(a, 0); p:addElement(e); return e end
-  local function picture(p, g, l, r, t, b)
-    local m = mat("bw_gi_" .. g[1])
+  local function picture(p, id, l, r, t, b)
+    local m = mat("bw_gi_" .. id)
     if not m then return end
     local i = G.LUI.UIImage.new(); i:SetAnchorsAndPosition(0, 1, 0, 1, l, r, t, b); i:setImage(m, 0); p:addElement(i)
   end
-  local function loadoutCard(w)
-    local ref, slot = pick()
-    local g, card = ref and byRef[ref], hget(w, CARD[0])
-    if not g or slot ~= 0 or not card or not zombies() then if S.loadouts[w] then dropCard(w) end return end
-    local o = S.loadouts[w]
-    if type(o) == "table" and o.gun == ref then
+  local function loadoutCard(w, n)
+    local card, h = hget(w, CARD[n][1]), CARD[n][2]
+    local ref, d
+    if card and zombies() then ref, d = onCard(n) end
+    if not ref then dropCard(w, n) return end
+    if type(S.loadouts[w]) ~= "table" then S.loadouts[w] = {} end
+    local o = S.loadouts[w][n]
+    if o and o.gun == ref then
       local ok, par = call(o.el, "getParent")
-      if ok and par then return card, g end
+      if ok and par then return card, ref, d end
     end
-    dropCard(w)
+    dropCard(w, n)
     local ok, e = pcall(function()
       local p = G.LUI.UIElement.new()
-      p:SetAnchorsAndPosition(0, 1, 0, 1, 0, 688, 0, 216)
+      p:SetAnchorsAndPosition(0, 1, 0, 1, 0, 688, 0, h)
       pcall(function() p:SetHandleMouse(false) end)
-      box(p, 3, 685, 3, 213, 0x1b1230, 1); box(p, 3, 685, 3, 6, 0xffb347, 1)
-      picture(p, g, 190, 498, 34, 188)
-      text(p, 14, 670, 10, 20, 0xffb347, TITLE[g[2]] or "BLACK OPS 3")
-      text(p, 14, 670, 176, 26, 0xffffff, g[3]:upper())
+      box(p, 3, 685, 3, h - 3, 0x1b1230, 1); box(p, 3, 685, 3, 6, 0xffb347, 1)
+      local high = h - 62                                       -- 308 x 154 on the weapon card, the same shape on the lower one
+      picture(p, d[4], 344 - high, 344 + high, 34, 34 + high)
+      text(p, 14, 670, 10, 20, 0xffb347, d[1]:upper())
+      text(p, 14, 670, h - 40, 26, 0xffffff, d[2]:upper())
       card:addElement(p); pcall(function() p:setPriority(50) end)
       return p
     end)
-    if ok then S.loadouts[w] = { el = e, gun = ref }; once("card" .. ref, "loadout card shows " .. ref); return card, g end
+    if ok then S.loadouts[w][n] = { el = e, gun = ref }; once("card" .. ref, "loadout card " .. n .. " shows " .. ref); return card, ref, d end
     once("carde", "loadout card: " .. tostring(e))
   end
   local function loadoutTick()
@@ -310,28 +339,30 @@ do
     for w in pairs(S.loadouts) do
       local ok, par = call(w, "getParent")
       if ok and par then
-        local card, g = loadoutCard(w)
-        local okf, foc = call(card, "isInFocus")
-        if g and okf and foc then
-          seen = true
-          if S.sideGun ~= g[1] or S.sideOf ~= w then
-            dropSide()
-            local okm, menu = call(w, "GetCurrentMenu")
-            if okm and menu then
-              local oks, e = pcall(function()
-                local p = G.LUI.UIElement.new()
-                p:SetAnchorsAndPosition(0, 0, 0, 0, 0, 0, 0, 0)
-                pcall(function() p:SetHandleMouse(false) end)
-                box(p, 930, 1900, 112, 1010, 0x0b0f18, 0.97)
-                text(p, 980, 1860, 140, 24, 0xffb347, TITLE[g[2]] or "BLACK OPS 3")
-                text(p, 980, 1860, 172, 56, 0xffffff, g[3]:upper())
-                text(p, 980, 1860, 246, 22, 0xb8c4d6, g[4])
-                picture(p, g, 985, 1845, 350, 780)
-                text(p, 980, 1860, 900, 30, 0x7dff9a, "YOU START WITH THIS GUN")
-                menu:addElement(p); pcall(function() p:setPriority(50) end)
-                return p
-              end)
-              if oks then S.side, S.sideGun, S.sideOf = e, g[1], w else once("side", "side: " .. tostring(e)) end
+        for n = 1, #CARD do
+          local card, ref, d = loadoutCard(w, n)
+          local okf, foc = call(card, "isInFocus")
+          if ref and okf and foc then
+            seen = true
+            if S.sideGun ~= ref or S.sideOf ~= w then
+              dropSide()
+              local okm, menu = call(w, "GetCurrentMenu")
+              if okm and menu then
+                local oks, e = pcall(function()
+                  local p = G.LUI.UIElement.new()
+                  p:SetAnchorsAndPosition(0, 0, 0, 0, 0, 0, 0, 0)
+                  pcall(function() p:SetHandleMouse(false) end)
+                  box(p, 930, 1900, 112, 1010, 0x0b0f18, 0.97)
+                  text(p, 980, 1860, 140, 24, 0xffb347, d[1]:upper())
+                  text(p, 980, 1860, 172, 56, 0xffffff, d[2]:upper())
+                  text(p, 980, 1860, 246, 22, 0xb8c4d6, d[3] or "")
+                  picture(p, d[4], 985, 1845, 350, 780)
+                  text(p, 980, 1860, 900, 30, 0x7dff9a, d[5])
+                  menu:addElement(p); pcall(function() p:setPriority(50) end)
+                  return p
+                end)
+                if oks then S.side, S.sideGun, S.sideOf = e, ref, w else once("side", "side: " .. tostring(e)) end
+              end
             end
           end
         end
@@ -348,7 +379,7 @@ do
         for _, h in ipairs(LOADOUT_WIDGET) do local v = H(h); if v ~= nil then ids[v] = true end end
         local function wrap(id, ...)
           local w = cur(id, ...)
-          if S.alive and w ~= nil and id ~= nil and ids[id] then S.loadouts[w] = false; once("lw", "loadout page found") end
+          if S.alive and w ~= nil and id ~= nil and ids[id] then S.loadouts[w] = {}; once("lw", "loadout page found") end
           return w
         end
         pcall(function() B.BuildRegisteredType = wrap end)
@@ -459,7 +490,7 @@ do
       local function loop()
         if not S.alive or S.timer ~= t then return end
         pcall(tick)
-        local okw, a = pcall(function() return t:Wait((S.open or S.loadoutOpen) and 50 or 300) end)
+        local okw, a = pcall(function() return t:Wait(S.open and 16 or S.loadoutOpen and 50 or 300) end)
         if okw and a then a.onComplete = loop else S.timer = nil end
       end
       loop()

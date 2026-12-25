@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 BUNDLER = os.path.join(HERE, "gsc_bundle.py")
 LONG = 3600
+NAMES = {"classmaker": "Class Maker", "roundmaker": "Round Maker", "enemymaker": "Enemy Maker", "scripts": "Kronos Merge"}
 
 
 def game_open():
@@ -105,6 +106,15 @@ class Turn:
             self.fh.close()
 
 
+import bw_put_in_game  # noqa: E402
+
+
+def _in_the_game(staged, name, tag, log=print, kronos=None, backups=None):
+    """My operator has an undo of its own; another folder is a test copy"""
+    return tag != "my_operator" and (not kronos or os.path.normcase(os.path.realpath(kronos)) == bw_put_in_game.kronos())
+
+
+@bw_put_in_game.guard(lambda a, k: NAMES.get(a[2] if len(a) > 2 else k.get("tag"), "Script"), "tuple", when=lambda *a, **k: _in_the_game(*a, **k))
 def put(staged, name, tag, log=print, kronos=None, backups=None):
     import bw_paths
     with Turn(backups or bw_paths.backups(), log):

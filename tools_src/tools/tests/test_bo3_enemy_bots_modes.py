@@ -239,7 +239,9 @@ class Modes(Base, unittest.TestCase):
         import mode_blocks as MBL
         data = MB.load_data()
         rs = MBL.load_rulesets()["rulesets"]
-        self.assertEqual(re.findall(r'^    mode\("([^"]+)"', self.gsc, re.M), [m["id"] for m in data["modes"]])
+        out = {r["id"] for r in rs if MBL.ext_on(r)}  # Extinction has no Black Ops III script yet: the export leaves it out and says so
+        rs = [r for r in rs if r["id"] not in out]
+        self.assertEqual(re.findall(r'^    mode\("([^"]+)"', self.gsc, re.M), [m["id"] for m in data["modes"] if m["id"] not in out])
         self.assertEqual(re.findall(r'^    r = rs\("([^"]+)"', self.gsc, re.M), [r["id"] for r in rs])
         for c in data["rules_catalogue"]:
             self.assertIn(c["dvar"], MX.RULE_MAP)

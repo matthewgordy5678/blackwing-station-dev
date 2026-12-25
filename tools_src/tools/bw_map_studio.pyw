@@ -32,6 +32,7 @@ GROUPS = [
         ("door_debris_maker", "Doors & Debris", "Every door and pile: price, rooms, order", 0xE785, "price"),
         ("trap_maker", "Traps", "Electric, fire and spinning traps", 0xE945, "electric fire"),
         ("fx_lighting_maker", "FX & Lighting", "Mood, lamps, effects and room sound", 0xE706, "light mood fog sound"),
+        ("minimap_maker", "Minimap Maker", "BO7 tactical & Star Wars holo minimaps for every map", 0xE707, "minimap radar hud starwars bo7"),
         ("ee_maker", "Easter Eggs", "Quest steps and boss fights without code", 0xE8D7, "quest boss"),
         ("texture_tool", "Textures", "Turn pictures into game textures", 0xE8B9, "picture image"),
         ("model_viewer", "Model Viewer", "Look at a converted model from all sides", 0xE7B3, "3d mesh"),

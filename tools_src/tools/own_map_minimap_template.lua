@@ -1,8 +1,8 @@
--- Our own maps: the MINIMAP, over BO7's own one (that shows the BO7 map far below us). Made by tools/bo3_own_map.py out of
--- tools/own_map_minimap_template.lua. Pictures bw_own_<map>_mini.png (tools/own_map_mini.py). It opens by itself on our maps.
--- F10 or Aim + D-pad Down: small, big, off. The script writes dvar bw_om_pos = "<map> <x> <y> <z> <view yaw> <ms>" (the map's own places).
--- Optional dvars: bw_om_size (300), bw_om_x / bw_om_y (gap from the top-left corner, 36 / 24), bw_om_rotsign,
--- bw_om_zoom / bw_om_zoom_big (KINO-MINIMAP-384: 1 = whole sheet; a pack sheet may carry zoom = <n> as its small-panel default).
+-- Our own maps: BO7 Tactical + Star Wars Holo MINIMAP (v2, 2026-12-25), over BO7's own minimap.
+-- Generated from tools/own_map_minimap_template.lua. Pictures bw_own_<map>_mini.png (tools/own_map_mini.py).
+-- F10 or Aim + D-pad Down: small -> big -> off. Reads dvar bw_om_pos = "<map> <x> <y> <z> <view yaw> <ms>".
+-- Optional dvars: bw_om_size (300), bw_om_x (36), bw_om_y (24), bw_om_rotsign (1), bw_om_zoom, bw_om_zoom_big,
+--   bw_om_theme ("auto" | "bo7" | "starwars"). Star Wars maps (Blackwing Station, Mustafar) auto-use Star Wars Holo + BO7 tactical layout.
 do
   local G = _G
   local old = rawget(G, "BLACKWING_OWN_MINIMAP")
@@ -13,13 +13,47 @@ do
   local PACKS = {
     --PACKS
   }
-  local M = { alive = true, open = true, big = false, ms = 0, openedMs = 0, everyMs = 200, lastRaw = nil, lastRawMs = 0, sheetKey = nil }
+  local THEMES = {
+    bo7 = {
+      tag = "BO7 TAC",
+      bg = 0x070a10,
+      header = 0x0b1019,
+      border = 0x263244,
+      accent = 0xff6a1a,
+      bracket = 0xff8a3d,
+      title = 0xf2f5fa,
+      sub = 0x9aa9be,
+      arrow = 0xffe14d,
+      dot = 0x38d9ff,
+      ring = 0xff6a1a,
+      cardinal = 0xb8c7da,
+      tint = 0x000000,
+      tintA = 0,
+    },
+    starwars = {
+      tag = "SW HOLO",
+      bg = 0x040b14,
+      header = 0x071524,
+      border = 0x154d6e,
+      accent = 0x18d8ff,
+      bracket = 0xffb830,
+      title = 0xdff8ff,
+      sub = 0x6fd8f5,
+      arrow = 0x18d8ff,
+      dot = 0xffb830,
+      ring = 0x18d8ff,
+      cardinal = 0xffc857,
+      tint = 0x0c3c5c,
+      tintA = 0.10,
+    },
+  }
+  local M = { alive = true, open = true, big = false, ms = 0, openedMs = 0, everyMs = 80, lastRaw = nil, lastRawMs = 0, sheetKey = nil, themeKey = nil }
   rawset(G, "BLACKWING_OWN_MINIMAP", M)
 
   local CL = rawget(G, "CLUA")
   local hashName = rawget(G, "xhash") or rawget(G, "PushXHash") or (type(CL) == "table" and CL.PushXHash)
   local hashDvar = rawget(G, "xhashdvar") or rawget(G, "PushXHashDvar") or (type(CL) == "table" and CL.PushXHashDvar)
-  local hashAsset = rawget(G, "xhashasset") or (type(CL) == "table" and CL.PushXHashAsset)
+  local hashAsset = rawget(G, "xhashasset") or rawget(G, "PushXHashAsset") or (type(CL) == "table" and CL.PushXHashAsset)
 
   local function log(s)
     local K = rawget(G, "KRONOS")
@@ -115,13 +149,13 @@ do
     return e
   end
 
-  local function label(parent, size, rgb, l, r, t, b, text)
+  local function label(parent, size, rgb, l, r, t, b, text, align)
     local e = LUI.UIStyledText.new()
     place(e, l, r, t, b)
     local font = makeFont()
     if font then pcall(function() e:SetFont(font) end) end
     pcall(function() e:SetFontSize(size) end)
-    pcall(function() e:SetAlignment(0) end)
+    pcall(function() e:SetAlignment(align or 0) end)
     e:SetRGB(rgb)
     pcall(function() e:setText(text or "") end)
     parent:addElement(e)
@@ -134,67 +168,149 @@ do
     return v
   end
 
+  local function resolveTheme(mapKey)
+    local ov = tostring(getDvar("bw_om_theme", "auto")):lower()
+    if THEMES[ov] then return ov, THEMES[ov] end
+    return "bo7", THEMES.bo7
+  end
+
+  local DIRS = { "E", "NE", "N", "NW", "W", "SW", "S", "SE" }
+  local function compassText(yaw)
+    local a = (yaw % 360 + 360) % 360
+    local idx = math.floor(((a + 22.5) % 360) / 45) + 1
+    return string.format("%s %03d", DIRS[idx] or "N", math.floor(a + 0.5) % 360)
+  end
+
   -- ---------------- panel ----------------
   local function dropPanel()
     if M.panel then pcall(function() M.panel:closeTree() end) end
-    M.panel, M.pic, M.dot, M.arrow, M.head, M.note, M.sheetKey = nil, nil, nil, nil, nil, nil, nil
+    M.panel, M.pic, M.dot, M.arrow, M.ring, M.head, M.meta, M.foot, M.note, M.sheetKey, M.themeKey = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
   end
 
-  local HEAD = 26
-  local function buildPanel(title, sheet)
+  local function bwCovered()
+    local m = rawget(_G, "BLACKWING_MENU")
+    if type(m) ~= "table" or type(m.uiCovered) ~= "function" then return false end
+    local ok, v = pcall(m.uiCovered)
+    return ok and v == true
+  end
+
+  local HEAD = 22
+  local FOOT = 0
+  local function buildPanel(title, sheet, themeKey, th)
     dropPanel()
     local scr = getScreen()
     if not scr then return end
-    local S = M.big and 760 or num("bw_om_size", 300)
+    local S = M.big and 760 or num("bw_om_size", 308)
     local mx, my = num("bw_om_x", 36), num("bw_om_y", 24)
+    local totalH = HEAD + S + FOOT
     local p = LUI.UIElement.new()
     pcall(function() p:SetHandleMouse(false) end)
     pcall(function() p:setPriority(1200) end)
-    p:SetAnchorsAndPosition(0, 1, 0, 1, mx, mx + S, my, my + S + HEAD)
+    p:SetAnchorsAndPosition(0, 1, 0, 1, mx, mx + S, my, my + totalH)
     scr:addElement(p)
-    M.panel, M.S = p, S
-    local c = sheet and sheet.frame or {}                         -- 12-24: a sheet may bring the colours of its frame (Toontown maps: wood, gold, paper)
-    if c.back then                                               -- and a rim all round, like a picture on the wall
-      rect(p, c.head, 1, -7, S + 7, -5, S + HEAD + 7)
-      rect(p, c.line, 1, -4, S + 4, -2, S + HEAD + 4)
-      rect(p, c.back, 1, -2, S + 2, 0, S + HEAD + 2)
+    local c = sheet and sheet.frame                               -- 12-24: a sheet may bring the colours of its frame (Toontown maps: wood, gold, paper)
+    if c then
+      local own = {}
+      for k, v in pairs(th) do own[k] = v end
+      for k, v in pairs({ bg = c.back, border = c.line, header = c.head, accent = c.line, title = c.text, sub = c.text, arrow = c.arrow, bracket = c.line }) do own[k] = v end
+      th = own
     end
-    rect(p, c.head or 0x0a0e18, c.head and 1 or 0.85, 0, S, 0, HEAD)
-    rect(p, c.line or 0xe8611a, 1, 0, S, HEAD - 3, HEAD)
-    M.head = label(p, 16, c.text or 0xffd798, 8, S - 8, 4, HEAD - 4, title or "MINIMAP")
+    M.panel, M.S, M.themeKey = p, S, themeKey
+
+    -- Outer glass backdrop + BO7 tactical border
+    rect(p, th.bg, 0.90, -2, S + 2, -2, totalH + 2)
+    rect(p, th.border, 0.90, -2, S + 2, -2, 0)
+    rect(p, th.border, 0.90, -2, S + 2, totalH, totalH + 2)
+    rect(p, th.border, 0.90, -2, 0, 0, totalH)
+    rect(p, th.border, 0.90, S, S + 2, 0, totalH)
+
+    -- Header bar: accent tick + map title + live compass/zoom readout
+    rect(p, th.header, 0.94, 0, S, 0, HEAD)
+    rect(p, th.accent, 1, 0, 4, 3, HEAD - 3)
+    rect(p, th.accent, 0.95, 0, S, HEAD - 2, HEAD)
+    M.head = label(p, 15, th.title, 10, S - 92, 5, HEAD - 5, title or "MINIMAP", 0)
+    M.meta = label(p, 13, th.sub, S - 92, S - 6, 6, HEAD - 5, "N 000", 2)
+
+    -- Map image + subtle holo tint (Star Wars) + cardinal rim markers + player chevron/ring
     if sheet then
       local m = getMat(sheet.img)
       local e = LUI.UIImage.new()
       place(e, 0, S, HEAD, HEAD + S)
-      if m then e:setImage(m, 0) else e:SetRGB(0x0a0e18) end
-      e:SetAlpha(m and 1 or 0.9, 0)
+      if m then e:setImage(m, 0) else e:SetRGB(th.bg) end
+      e:SetAlpha(m and 0.96 or 0.90, 0)
       p:addElement(e)
       M.pic = e
+
+      if th.tintA and th.tintA > 0 then
+        rect(p, th.tint, th.tintA, 0, S, HEAD, HEAD + S)
+        -- subtle horizontal holo scan bars for Star Wars tactical feel
+        for sy = HEAD + 24, HEAD + S - 12, 32 do
+          rect(p, th.accent, 0.06, 0, S, sy, sy + 1)
+        end
+      end
+
+      -- Cardinal N/E/S/W rim markers
+      label(p, 12, th.cardinal, S / 2 - 10, S / 2 + 10, HEAD + 2, HEAD + 16, "N", 1)
+      label(p, 11, th.sub, S / 2 - 10, S / 2 + 10, HEAD + S - 15, HEAD + S - 1, "S", 1)
+      label(p, 11, th.sub, 3, 17, HEAD + S / 2 - 7, HEAD + S / 2 + 7, "W", 0)
+      label(p, 11, th.sub, S - 17, S - 3, HEAD + S / 2 - 7, HEAD + S / 2 + 7, "E", 2)
+
+      -- Subtle tactical range ring around player
+      local dm = getMat("bw_mm_dot")
+      local rg = LUI.UIImage.new()
+      place(rg, 0, 26, 0, 26)
+      if dm then rg:setImage(dm, 0) end
+      rg:SetRGB(th.ring)
+      rg:SetAlpha(0.24, 0)
+      p:addElement(rg)
+      M.ring = rg
+
+      -- Rotating directional chevron
       local am = getMat("bw_mm_arrow")
       local a = LUI.UIImage.new()
       place(a, 0, 34, 0, 34)
       if am then a:setImage(am, 0) end
-      a:SetRGB(c.arrow or 0xffe14d)
+      a:SetRGB(th.arrow)
       a:SetAlpha(am and 1 or 0, 0)
       p:addElement(a)
       M.arrow = a
-      local dm = getMat("bw_mm_dot")
+
+      -- Crisp center player pip
       local d = LUI.UIImage.new()
-      place(d, 0, 14, 0, 14)
+      place(d, 0, 10, 0, 10)
       if dm then d:setImage(dm, 0) end
-      d:SetRGB(0xff3b30)
+      d:SetRGB(th.dot)
       d:SetAlpha(1, 0)
       p:addElement(d)
       M.dot = d
     end
-    M.note = label(p, 16, 0xffffff, 8, S - 8, HEAD + 6, HEAD + 26, "")
+
+    -- 4 BO7 / Star Wars tactical corner brackets
+    local B = 14
+    rect(p, th.bracket, 0.95, -2, B, -2, 0)
+    rect(p, th.bracket, 0.95, -2, 0, -2, B)
+    rect(p, th.bracket, 0.95, S - B, S + 2, -2, 0)
+    rect(p, th.bracket, 0.95, S, S + 2, -2, B)
+    rect(p, th.bracket, 0.95, -2, B, totalH, totalH + 2)
+    rect(p, th.bracket, 0.95, -2, 0, totalH - B, totalH + 2)
+    rect(p, th.bracket, 0.95, S - B, S + 2, totalH, totalH + 2)
+    rect(p, th.bracket, 0.95, S, S + 2, totalH - B, totalH + 2)
+
+    -- Footer micro-bar (only when FOOT > 0)
+    if FOOT > 0 then
+      rect(p, th.header, 0.92, 0, S, HEAD + S, totalH)
+      rect(p, th.border, 0.70, 0, S, HEAD + S, HEAD + S + 1)
+      M.foot = label(p, 11, th.sub, 6, S - 6, HEAD + S + 2, totalH - 1, "F10: SIZE  |  " .. th.tag, 0)
+    end
+
+    M.note = label(p, 15, 0xffffff, 8, S - 8, HEAD + 18, HEAD + 38, "", 0)
+    if bwCovered() then p:SetAlpha(0, 0) end
   end
 
   local function setNote(t)
     if M.note then pcall(function() M.note:setText(t or "") end) end
   end
 
-  -- sheet under the player (padded 400), smallest first; else the nearest one ("off the map")
   local function pickSheet(pack, dx, dy)
     local best, bestArea, near, nearD = nil, nil, nil, nil
     for i, s in ipairs(pack.sheets or {}) do
@@ -223,16 +339,14 @@ do
     if raw ~= M.lastRaw then M.lastRaw = raw; M.lastRawMs = M.ms end
     local key, sx, sy, _sz, syaw = string.match(raw, "^(%S+) (%-?%d+) (%-?%d+) (%-?%d+) (%-?%d+)")
     local pack = key and PACKS[key] or nil
-    if not pack then M.mine = false; if M.panel then dropPanel() end return end        -- not one of our maps: BO7's own minimap stays
+    if not pack then M.mine = false; if M.panel then dropPanel() end return end
     if not M.mine then
       M.mine = true
-      local o = rawget(G, "BLACKWING_MINIMAP")                                           -- the older minimap (imported maps) has nothing to show here
+      local o = rawget(G, "BLACKWING_MINIMAP")
       if type(o) == "table" then if o.drop then pcall(o.drop) end o.alive = false end
     end
     local dx, dy, yaw = tonumber(sx), tonumber(sy), tonumber(syaw) or 0
     local si, off = pickSheet(pack, dx, dy)
-    -- 12-22: the ELIMINATED screen still showed it. The script sends the place 4 times a second while the match runs and stops at the end;
-    -- somebody who is out and looks on is nowhere on the sheet
     M.offMs = off and (M.offMs or M.ms) or nil
     if M.ms - (M.lastRawMs or M.ms) > 3000 or (M.offMs and M.ms - M.offMs > 1500) then
       if M.panel then dropPanel() end
@@ -240,25 +354,23 @@ do
     end
     local sheet = pack.sheets[si]
     local sk = key .. "#" .. si
-    if M.sheetKey ~= sk or not M.panel or not M.pic then
+    local tKey, th = resolveTheme(key)
+    if M.sheetKey ~= sk or M.themeKey ~= tKey or not M.panel or not M.pic then
       local t = (pack.title or key)
-      if #pack.sheets > 1 then t = t .. "  [" .. si .. "/" .. #pack.sheets .. "  L" .. (sheet.lv or "") .. "]" end
-      buildPanel(t, sheet)
+      if #pack.sheets > 1 then t = t .. " [" .. si .. "/" .. #pack.sheets .. "]" end
+      buildPanel(t, sheet, tKey, th)
       M.sheetKey = sk
       M.zu0, M.zv0, M.zw = nil, nil, nil
-      log("showing " .. sheet.img .. " for " .. key .. " (player " .. sx .. " " .. sy .. ")")
+      log("showing " .. sheet.img .. " (" .. tKey .. ") for " .. key)
     end
     local S = M.S
-    -- KINO-MINIMAP-384: zoom. Small panel = a window of 1/zoom of the sheet around the player (UV crop, SetUMin/SetUMax/SetVMin/SetVMax
-    -- as rex_arena / blackwater_lake use them), big panel = the whole sheet. Dvars bw_om_zoom (small, default sheet.zoom or 1) and
-    -- bw_om_zoom_big (default 1). The window stops at the sheet edges, then the arrow moves off-centre.
     local z = M.big and num("bw_om_zoom_big", 1) or num("bw_om_zoom", sheet.zoom or 1)
     if z < 1 then z = 1 end
-    local pu, pv = (dx - sheet.x0) * sheet.s / sheet.px, (sheet.y1 - dy) * sheet.s / sheet.px   -- 0..1 on the sheet
+    local pu, pv = (dx - sheet.x0) * sheet.s / sheet.px, (sheet.y1 - dy) * sheet.s / sheet.px
     local w = 1 / z
     local u0 = math.max(0, math.min(1 - w, pu - w / 2))
     local v0 = math.max(0, math.min(1 - w, pv - w / 2))
-    if M.pic and z > 1 and (M.zu0 ~= u0 or M.zv0 ~= v0 or M.zw ~= w) then   -- z 1: no UV call (a fresh panel shows the whole sheet)
+    if M.pic and z > 1 and (M.zu0 ~= u0 or M.zv0 ~= v0 or M.zw ~= w) then
       M.zu0, M.zv0, M.zw = u0, v0, w
       pcall(function() M.pic:SetUMin(u0, 0) end)
       pcall(function() M.pic:SetUMax(u0 + w, 0) end)
@@ -267,16 +379,23 @@ do
     end
     local u = (pu - u0) / w * S
     local v = (pv - v0) / w * S
-    u = math.max(4, math.min(S - 4, u))
-    v = math.max(4, math.min(S - 4, v))
+    u = math.max(6, math.min(S - 6, u))
+    v = math.max(6, math.min(S - 6, v))
     local top = HEAD
-    if M.dot then place(M.dot, u - 7, u + 7, top + v - 7, top + v + 7) end
+    if M.ring then
+      local rsz = 12 + math.floor(2 * math.sin((M.ms or 0) / 260))
+      place(M.ring, u - rsz, u + rsz, top + v - rsz, top + v + rsz)
+    end
+    if M.dot then place(M.dot, u - 5, u + 5, top + v - 5, top + v + 5) end
     if M.arrow then
       place(M.arrow, u - 17, u + 17, top + v - 17, top + v + 17)
       pcall(function() M.arrow:SetZRotation(yaw * num("bw_om_rotsign", 1), 0) end)
     end
-    if off then setNote("outside the map")
-        else setNote("") end
+    if M.meta then
+      local ztag = z > 1.05 and string.format("%.1fx", z) or "FULL"
+      pcall(function() M.meta:setText(compassText(yaw) .. " " .. ztag) end)
+    end
+    if off then setNote("OUTSIDE MAP") else setNote("") end
   end
 
   local function toggle(why)
@@ -287,7 +406,6 @@ do
   end
   M.toggle = toggle
 
-  -- ---------------- timer ----------------
   local function startTimer()
     if not M.alive then return end
     if M.timer then
@@ -314,7 +432,6 @@ do
     end)
   end
 
-  -- ---------------- input: F10 / Aim + D-pad Down ----------------
   local installed = setmetatable({}, { __mode = "k" })
   local function hookInput()
     local api = field(rawget(G, "LUI"), "UIRoot")
@@ -335,7 +452,7 @@ do
           eat = true
           if down == true and inMatch() then toggle("F10") end
         elseif M.ads == true and (bn == "down" or bn == "dpad_down") and down == true and inMatch() then
-          toggle("Aim + D-pad Down")   -- not eaten: BO7 still gets the D-pad press
+          toggle("Aim + D-pad Down")
         end
       end)
       if eat then return true end
@@ -361,5 +478,5 @@ do
   end
   pcall(startTimer)
   pcall(hookInput)
-  log("loaded (F10 / Aim + D-pad Down in a match; position from dvar bw_om_pos)")
+  log("loaded v2 (BO7 Tactical + Star Wars Holo; F10 / Aim + D-pad Down)")
 end

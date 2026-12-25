@@ -9,7 +9,7 @@ blackwing_native_modes_post.lua, every GSC script and the banner picture, then, 
   3 the written Lua file passes lupa (loadstring) + runs with no new globals; it holds the new text / number;
     a backup folder with RESTORE.txt was made
   4 a bad value (bw_xp_mult 99) is refused (nothing written)
-  5 a new mode from the Purge template: checks flag "GSC CAN'T DO IT YET", Write to mod still passes
+  5 a new mode from the Purge template with its rule set passes the strict check, Write to mod passes
   6 Test in BO7 switch: on --mode hunt writes the store file (mode / n / k / v), off removes it
   7 Undo (restore_last) puts the step-5 files back
   8 the window opens and closes (BW_MODEMAKER_AUTOCLOSE)
@@ -46,6 +46,7 @@ def main():
     os.makedirs(os.path.join(mod, "lua"))
     os.makedirs(os.path.join(mod, "images"))
     shutil.copy2(os.path.join(WB_LIVE, "data", "modes", "modes.json"), os.path.join(wb, "data", "modes"))
+    shutil.copy2(os.path.join(WB_LIVE, "data", "modes", "rulesets.json"), os.path.join(wb, "data", "modes"))
     shutil.copy2(os.path.join(MOD_LIVE, "lua", "blackwing_native_modes_post.lua"), os.path.join(mod, "lua"))
     shutil.copytree(os.path.join(MOD_LIVE, "scripts"), os.path.join(mod, "scripts"),
                     ignore=shutil.ignore_patterns("compiled"))
@@ -112,7 +113,7 @@ def main():
     new = set(L.eval(MB.GLOBALS_FN).values()) - before
     check("3 written Lua runs, no new globals", err is None and not new, str(err or sorted(new)))
     modes, plain, tpl = MB.lua_tables(lua2[lua2.find(MB.BEGIN):lua2.find("\n", lua2.find(MB.END)) + 1])
-    check("3 Lua block gives 9 modes back", len(modes) == 9 and modes[8]["desc"] == new_desc)
+    check("3 Lua block gives 10 modes back", len(modes) == 10 and modes[8]["desc"] == new_desc)
 
     # 4 bad value refused
     gg["rules"]["bw_xp_mult"] = "99"
@@ -122,18 +123,22 @@ def main():
           (res.get("errors") or ["?"])[0][:120])
     gg["rules"]["bw_xp_mult"] = "4"
 
-    # 5 Purge template
+    # 5 Purge template (12-25: every template must pass the strict check as it is)
+    import mode_blocks as K
     pm = MB.new_mode(d, "purge", "Purge Protocol")
+    rs = K.load_rulesets()  # the wizard makes the rule set too (sandbox copy)
+    rs["rulesets"].append(K.template_ruleset("purge", pm["id"], pm["name"], pm["description"]))
+    rs["rulesets"][-1]["ship"] = True
+    K.save_rulesets(rs)
     d["modes"].append(pm)
-    probs = MB.validate(d)
-    flagged = [p for p in probs if p[1] == pm["id"] and "GSC CAN'T DO IT YET" in p[2]]
-    check("5 Purge rules flagged (no GSC yet)", len(flagged) == 3, "; ".join(p[2][:50] for p in flagged))
+    probs = [p for p in MB.validate(d) if p[1] == pm["id"] and p[0] == "ERROR"]
+    check("5 Purge template passes the strict check", not probs, "; ".join(p[2][:80] for p in probs))
     json.dump(d, open(edit_p, "w", encoding="utf-8"), indent=2)
     res, out = build(data=edit_p)
     lua5 = open(lua_p, encoding="utf-8").read()
     gsc5 = open(MB.GSC_PATH, encoding="utf-8").read()  # 12-01: gsc_src since the GSC 64 LIMIT change (11-30)
     check("5 Write to mod with a 10th mode", res.get("ok") and "bw_zm_category_purge_protocol" in lua5
-          and "bw_bf_purge|0" in gsc5, out[-500:] if not res.get("ok") else "index %s rows %s" % (pm["index"], pm["row_base"]))
+          and all(k + "|" in gsc5 for k in pm["rules"]), out[-500:] if not res.get("ok") else "index %s rows %s" % (pm["index"], pm["row_base"]))
 
     # 6 test switch
     sw = [PY, "-I", os.path.join(TOOLS, "modetest_switch.py")]

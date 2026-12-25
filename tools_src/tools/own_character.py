@@ -88,7 +88,8 @@ ENTRY = re.compile(r'\t"([^"]+)" \( "(xmodel|material|image)\.gdf" \)\s*\{(.*?)\
 CHILD = re.compile(r'\t"([^"]+)" \[ "([^"]+)" \]\s*\{(.*?)\n\t\}', re.S)
 PROP = re.compile(r'"([^"]+)" "([^"]*)"')
 KEEP = {'xmodel': ('filename', 'scale', 'skinOverride'), 'image': ('baseImage',),
-        'material': ('colorMap', 'normalMap', 'glossMap', 'occMap', 'specColorMap', 'materialType')}
+        'material': ('colorMap', 'normalMap', 'glossMap', 'occMap', 'specColorMap', 'materialType', 'colorTint')}
+BOOK = 2                        # goes up when KEEP changes: an older saved list is read again
 
 
 def read_gdt(text, into):
@@ -116,7 +117,7 @@ class Book:
             files = sorted(glob.glob(os.path.join(self.tools, 'model_export', 't7_characters*.gdt'))) + [
                 p for p in sorted(glob.glob(os.path.join(self.tools, 'source_data', '*.gdt'))) if re.search(r't7_char|zm_outbreak|battlefront|ultimis', os.path.basename(p), re.I)]
         files += sorted(glob.glob(os.path.join(self.project, 'source_data', '*.gdt')))
-        key = [[p, os.path.getsize(p), int(os.path.getmtime(p))] for p in files]
+        key = [['list', BOOK, 0]] + [[p, os.path.getsize(p), int(os.path.getmtime(p))] for p in files]
         cache = cache or os.path.join(OUT, '_book.json')
         try:
             with open(cache, encoding='utf-8') as f:
@@ -164,7 +165,25 @@ AGAIN = {
     'c_zom_dlc3_takeo_mpc_fb': ('c_zom_dlc3_takeo_cin_fb', (), 'the body of the BO3 story scenes (same man, same clothes)')}
 
 
+# the owner's BO3 map put Star Wars heroes under the names of the game's own people, or its file of them has no colour / a twisted neck: these come
+# straight from the BO3 game (12-25, pictures looked at): number in characters.json -> the game's own model
+GAME = {33: 'c_zom_der_dempsey_mpc_fb', 34: 'c_zom_der_nikolai_mpc_fb', 36: 'c_zom_der_takeo_mpc_fb', 38: 'c_t7_zm_dlchd_waw_dempsey_mpc_fb',
+        39: 'c_t7_zm_dlchd_nikolai_waw_mpc_fb', 40: 'c_t7_zm_dlchd_richtofen_waw_mpc_fb', 41: 'c_t7_zm_dlchd_waw_takeo_mpc_fb',
+        42: 'c_t7_mp_warrior_mpc_fb1_skin1', 43: 'c_t7_mp_battery_mpc_fb1_skin1', 44: 'c_t7_mp_technomancer_mpc_fb1_skin1'}
+GAME_NOTE = "the BO3 game's own model"
+
+
 def source(h, book):
+    """where this character's model comes from; a name of the game that the BO3 map took over goes to the game's own model"""
+    if h['idx'] in GAME:
+        return {'kind': 'game', 'names': [GAME[h['idx']]], 'parts': [GAME[h['idx']]], 'why': '', 'drop': (), 'note': GAME_NOTE}
+    s = _source(h, book)
+    if s['kind'] == 'bo3' and any(str(n).startswith('c_') for n in s['names']) and any('zm_outbreak_' in os.path.basename(p).lower() for p in s['parts']):
+        s = dict(s, kind='game', parts=s['names'], note=GAME_NOTE + ' (the BO3 map uses its name for somebody else)')
+    return s
+
+
+def _source(h, book):
     """-> {'kind': 'bo3' | 'game' | 'download' | 'none', 'names': [...], 'parts': [...], 'why': sentence}"""
     r = book.sheet.get(h['bo3_id']) or {}
     body = r.get('body') or (STOCK.get(h['name']) if not r else None)
@@ -516,6 +535,87 @@ def flat(tex, k, size=(16, 16)):
     return p
 
 
+def tint_of(m):
+    """the colour BO3 paints a grey picture with (12-25: Ruin, Battery and Prophet came out white) -> (linear r g b, only where the picture's alpha
+    says so) or None. Checked against the game's own export: 0.333928 0.368627 0.368627 there reads 0.091 0.112 0.112, mask = alpha"""
+    try:
+        t = np.array([float(x) for x in (m or {}).get('colorTint', '').split()[:3]])
+    except ValueError:
+        return None
+    if len(t) != 3 or t.min() > 0.98:
+        return None
+    return np.where(t <= 0.04045, t / 12.92, ((np.clip(t, 0, 1) + 0.055) / 1.055) ** 2.4), str(m.get('materialType') or '').endswith('_cc')
+
+
+EYE = re.compile(r'(^|_)eyes?(ball)?s?(_|$)')
+NOT_EYE = re.compile(r'lash|brow(?!n)|shadow|wet|tear|occlusion|_ao(_|$)')
+HOLED = re.compile(r'alphatest|transparent|decal|hair|blend|add|2d|glass|transition')
+
+
+HAIR = re.compile(r'hair|beard|moustache|brow|lash|feather|frill')
+STRANDS = 14000                 # hair of one character gets at most this many triangles
+
+
+def strands(m, picture, most=STRANDS):
+    """BO7 gets solid materials only, so a hair card would be a solid plate or be left out (bald heads). The card is cut along its picture instead:
+    split into small triangles, and only the ones that lie on hair stay"""
+    a = np.asarray(Image.open(picture).convert('RGBA'), np.float32)[..., 3] / 255
+    f, idx = m['f'], np.arange(len(m['f']))
+    corner = np.eye(3, dtype=np.float64)[None].repeat(len(f), 0)                 # every small triangle as weights of its big one
+    def on(c, idx):
+        uv = np.einsum('nij,njk->nik', c, m['u0'][f[idx]].astype(float))
+        k = np.array([[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4]], float); k /= k.sum(1, keepdims=True)
+        q = np.einsum('kj,njc->nkc', k, uv)
+        return a[(np.mod(q[..., 1], 1) * a.shape[0]).astype(int) % a.shape[0], (np.mod(q[..., 0], 1) * a.shape[1]).astype(int) % a.shape[1]]
+    for _ in range(5):
+        v = on(corner, idx)
+        some = v.max(1) > 0.3
+        corner, idx, v = corner[some], idx[some], v[some]
+        mixed = v.min(1) < 0.5
+        if not mixed.any() or len(idx) + 3 * mixed.sum() > most * 1.6:
+            break
+        c = corner[mixed]
+        A, B, D = c[:, 0], c[:, 1], c[:, 2]
+        ab, bd, da = (A + B) / 2, (B + D) / 2, (D + A) / 2
+        corner = np.concatenate([corner[~mixed]] + [np.stack(t, 1) for t in ((A, ab, da), (ab, B, bd), (da, bd, D), (ab, bd, da))])
+        idx = np.concatenate([idx[~mixed]] + [idx[mixed]] * 4)
+    keep = on(corner, idx).mean(1) > 0.42
+    corner, idx = corner[keep], idx[keep]
+    if not len(idx):
+        return None
+    key = np.round(np.concatenate([np.repeat(f[idx], 3, 0).astype(float), corner.reshape(-1, 3) * 4096], 1)).astype(np.int64)
+    u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    src, w = np.repeat(f[idx], 3, 0)[first], corner.reshape(-1, 3)[first]
+    out = dict(m, f=np.asarray(inv).reshape(-1, 3).astype(f.dtype))
+    top = src[np.arange(len(src)), w.argmax(1)]
+    for k, x in m.items():
+        if k in ('wb', 'wv'):                                                  # one long list: so many bones for every corner
+            out[k] = x.reshape(len(m['vp']), -1)[top].reshape((-1,) + x.shape[1:])
+        elif k != 'f' and isinstance(x, np.ndarray) and len(x) == len(m['vp']):
+            out[k] = np.einsum('ij,ij...->i...', w, x[src].astype(np.float64)).astype(x.dtype) if k in ('vp', 'vn', 'u0') else x[top]
+    n = np.linalg.norm(out['vn'], axis=1, keepdims=True)
+    out['vn'] = (out['vn'] / np.maximum(n, 1e-6)).astype(m['vn'].dtype)
+    return out
+
+
+def know(mats, book):
+    """what the game's export leaves out (tint, kind of material) comes from the BO3 lists. The eye picture's fourth channel is no hole: without this the eyeballs were left out"""
+    for n, m in mats.items():
+        g = book.j['material'].get(n.lower()) or {}
+        kind, tech = g.get('materialType') or '', str(m.get('techset') or '').split('#')[0]
+        if (kind == 'eye' or tech.endswith('/eye') or EYE.search(n.lower())) and not NOT_EYE.search(n.lower()):
+            m['alpha'] = 'opaque'
+            continue
+        if m.get('alpha') == 'cutout' and HAIR.search(n.lower()) and (m.get('albedo') or {}).get('path'):
+            m['alpha'], m['strands'] = 'opaque', (m.get('alpha_map') or m['albedo'])['path']
+        t = tint_of(g)
+        if t and not m.get('color_tint') and not m.get('layers') and (m.get('albedo') or {}).get('path'):
+            m['color_tint'] = {'color': [float(x) for x in t[0]], **({'mask': {'channel': 'a', 'path': m['albedo']['path']}} if t[1] else {})}
+        if m.get('alpha') == 'auto' and kind.startswith(('lit', 'skin', 'cloth')) and not HOLED.search(kind):
+            m['alpha'] = 'opaque'
+    return mats
+
+
 def material(book, name, own, tex, cap=PIC):
     """-> (linker row, refs, note)"""
     m, note = book.j['material'].get(name.lower()), None
@@ -529,6 +629,12 @@ def material(book, name, own, tex, cap=PIC):
     size = tuple(C._pow2_floor(max(4, round(x * k)), cap) for x in col.size)
     col = col if col.size == size else col.resize(size, Image.LANCZOS)   # RGBA: source alpha kept (batch5)
     q = {x: book.picture((m or {}).get(y)) for x, y in (('n', 'normalMap'), ('g', 'glossMap'), ('o', 'occMap'), ('s', 'specColorMap'))}
+    t = tint_of(m)
+    if t:
+        a = np.asarray(col, float).copy()
+        k = a[..., 3:] / 255 if t[1] else 1.0
+        a[..., :3] *= ((1 - k) + k * t[0]) ** (1 / 2.2)                        # the tint is linear light, the picture is not
+        col = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
     if q['s']:                                                                 # BO3 keeps the colour of metal in its own picture; RGB only, alpha untouched
         a = np.asarray(col, float).copy()
         a[..., :3] = np.clip(a[..., :3] + 0.6 * np.asarray(C._rgba(q['s'], size).convert('RGB'), float), 0, 255)
@@ -587,7 +693,11 @@ def load(h, book, src=None):
             except (bo3_fetch.NotFound, RuntimeError) as e:
                 raise Missing('%s can not be made: the BO3 game gave no model "%s" (%s).' % (h['name'], n, str(e).split('. ')[0][:120]))
             side = G.Side(d)
-            out.append(X.read(G.read(d)[0]) + (lambda name, own, tex, side=side: G.best_material(side, name, own, tex, PIC),))
+            know(side.mats, book)
+            bones, meshes = X.read(G.read(d)[0])
+            cut = {k: side.img(v['strands']) for k, v in side.mats.items() if v.get('strands')}
+            meshes = [q for q in (strands(m, cut[m['m']]) if cut.get(m['m']) else m for m in meshes) if q]
+            out.append((bones, meshes) + (lambda name, own, tex, side=side: G.best_material(side, name, own, tex, PIC),))
     finally:
         s.close()
     return out

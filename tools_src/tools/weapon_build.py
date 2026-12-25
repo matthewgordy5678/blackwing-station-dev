@@ -1016,6 +1016,11 @@ def build(argv):
         with open(argv[argv.index("--pending") + 1], encoding="utf-8") as fh:
             pending = json.load(fh)
     do_apply, do_pack = "--apply" in argv, "--pack" in argv
+    if do_apply and not bo7_open():                          # a menu mod without sources: first its own scripts, so Undo can bring the old one back
+        import gsc_bundle
+        n = gsc_bundle.fill_sources()
+        if n:
+            say("%d scripts of the menu mod were unpacked into gsc_src" % n)
     try:
         seen = {d: mtime(d) for d, _r in targets()}
         say("1/5 merging your changes with weapons_map.json as it is now")

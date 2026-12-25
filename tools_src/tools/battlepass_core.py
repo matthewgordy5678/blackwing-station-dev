@@ -704,6 +704,10 @@ def run(cmd, cwd=None, timeout=300):
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
+import bw_put_in_game  # noqa: E402
+
+
+@bw_put_in_game.guard("Battle Pass Maker", shape=lambda t: {"ok": False, "steps": [(False, "put in the game", t)], "backup": None, "changed": [], "stage": None, "warnings": [t]}, when=lambda S, apply=False, say=print: apply, log="say")
 def build(S, apply=False, say=print):
     """stage Lua + GSC, run every check, and (apply=True, all checks passed) back up + write into the mod.
     Returns {ok, steps:[(ok, name, detail)], backup, changed, stage}"""

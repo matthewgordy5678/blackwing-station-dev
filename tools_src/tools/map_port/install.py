@@ -46,9 +46,10 @@ def _link(src, dst):
 
 
 # ---- the package -----------------------------------------------------------------------------------------------------
-def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gscc=None, host=V.HOST, stores=None, packs=None, sizes=None):
+def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gscc=None, host=V.HOST, stores=None, packs=None, sizes=None, own=None, kept=None):
     """texts = {rel: new text}, zone_dirs = {folder in mods: source folder}, images = {rel: source},
     stores = {switch file in kronos: {name: value}} (look-alike maps), packs = every zone folder of the map, also the ones that are in Kronos already,
+    own = the name of the map's own level (ownhost.py), kept = {map: menu row} of maps that go off with this package,
     sizes = {(mod, script file): bytes compiled} of scripts that go in as source only (Kronos compiles them); limits() counts with them"""
     if os.path.exists(folder):
         raise Stop('The package folder is there already: %s' % folder)
@@ -69,11 +70,11 @@ def make(E, name, title, folder, texts, zone_dirs, images, switches, checks, gsc
         add(rel, base(rel))
     for f, src in zone_dirs.items():
         for n in ZONE_FILES:
-            if os.path.isfile(os.path.join(src, n)):
-                rel = '%s/%s' % (f, n)
+            rel = '%s/%s' % (f, n)
+            if os.path.isfile(os.path.join(src, n)) and rel not in texts:
                 _link(os.path.join(src, n), _at(mods, rel))
                 add(rel, base(rel))
-    hand = {'format': FORMAT, 'map': name, 'title': title, 'made': V.now(), 'host': host, 'files': files, 'switches': switches, 'stores': stores or {}, 'packs': packs or [], 'script_bytes': {'%s/scripts/%s' % k: n for k, n in (sizes or {}).items()},
+    hand = {'format': FORMAT, 'map': name, 'title': title, 'own': own, 'kept': kept or {}, 'made': V.now(), 'host': host, 'files': files, 'switches': switches, 'stores': stores or {}, 'packs': packs or [], 'script_bytes': {'%s/scripts/%s' % k: n for k, n in (sizes or {}).items()},
             'checks': checks, 'played': 'not by this tool: only a match in BO7 shows that the map works',
             'how': 'Install with the one-click map tool. By hand: BO7 and the launcher closed, copy the folders in mods to '
                    'cod25/kronos/mods, set the switches in cod25/kronos/mods.json and the values of stores in the files named there '
@@ -167,7 +168,7 @@ def _switches(h, E, on):
     """the package's switches against what is on NOW: when another map came in after this package was made, it goes off as well"""
     want = dict(h['switches'])
     if h.get('packs'):
-        want = dict(Z.switch_plan(E.mods, on, h['map'], h['packs']), **want)
+        want = dict(Z.switch_plan(E.mods, on, h['map'], h['packs'], h.get('host')), **want)
     return {k: v for k, v in want.items() if on.get(k) is not v}
 
 
@@ -233,6 +234,9 @@ def limits(E, folder, h, sw):
             ours.setdefault((mod, file), n)
     rows += gate.room([p for p in packs.values() if p])[0]      # always both: the switches of this package can turn other packs on, even when it brings none of its own
     rows += gate.memory(E, sw, ours)[0]
+    if h.get('own'):
+        from . import ownhost
+        rows += ownhost.room(E, h['own'], sw, {f['path'].split('/')[0] for f in h['files'] if f['path'].endswith('/mod.ff')})
     bad = [r['text'] for r in rows if r['must'] and not r['ok']]
     if bad:
         raise Stop('With the mods that are on now this package does not fit any more: %s It was not put in.' % ' | '.join(bad))
@@ -275,7 +279,7 @@ def install(E, folder, confirm, log=print):
         if not f['new']:
             V.copy_checked(_at(E.mods, f['path']), _at(os.path.join(keep, 'before'), f['path']))
     rec = {'format': 'blackwing_one_click_receipt/1', 'id': rid, 'map': h['map'], 'title': h['title'], 'at': V.now(), 'package': os.path.abspath(folder),
-           'files': todo, 'switches_before': {k: menu.switches(before)['enabled'].get(k) for k in sw}, 'switches': sw, 'packs': h.get('packs') or [], 'stores': st, 'state': 'started'}
+           'files': todo, 'switches_before': {k: menu.switches(before)['enabled'].get(k) for k in sw}, 'switches': sw, 'packs': h.get('packs') or [], 'stores': st, 'own': h.get('own'), 'kept': h.get('kept') or {}, 'state': 'started'}
     V.jwrite(os.path.join(keep, 'receipt.json'), rec)
     done, set_ = [], []
     try:
@@ -316,6 +320,9 @@ def install(E, folder, confirm, log=print):
         raise
     rec['state'] = 'installed'
     V.jwrite(os.path.join(keep, 'receipt.json'), rec)
+    if rec['kept']:                           # the menu rows of maps that went off, for "Load this map"
+        p = os.path.join(E.receipts, 'rows_off.json')
+        V.jwrite(p, dict(V.jread(p, {}) or {}, **rec['kept']))
     log('%s is in Kronos. Receipt: %s' % (h['title'], keep))
     return rec
 
@@ -412,7 +419,25 @@ def last(E, name):
     return next((r for r in receipts(E) if r['map'] == name and r['state'] == 'installed'), None)
 
 
-def _take_out(rel, text, rec, tools):
+def _take_out(E, rel, text, rec, tools):
+    if rec.get('own'):                                                         # a level of its own: only what this map brought comes out
+        from . import ownhost
+        placed = rec['map'] in gsc.placed_by_us(V.read(_at(E.mods, SCRIPT)))
+        first = any(f['path'] == '%s/mod.ff' % p and f['new'] for f in rec['files'] for p in rec['switches'])
+        if rel == SCRIPT:
+            t = ownhost.script_out(text, rec['map'])
+            return gsc.remove(t, rec['map']) if placed and first else t
+        if rel.endswith('/mod.json') and rel != MODTXT:
+            j = json.loads(text)
+            z = j.get('zone_maps')
+            return json.dumps(dict(j, zone_maps=[m for m in z if m != rec['own']]), indent=4) if z and rec['own'] in z and len(z) > 1 else None
+        if rel == MENU:
+            text = menu.drop_row(text, rec['map'], tools) if placed and first else text
+            for row in (rec.get('kept') or {}).values():
+                text = ownhost.row_in(E, text, row)
+            return text
+        if not (placed and first):
+            return None
     if rel == SCRIPT:
         if rec['map'] not in gsc.placed_by_us(text):                           # a map that was in Kronos before: only shared lines were repaired, they stay
             return None
@@ -457,7 +482,7 @@ def undo(E, name, confirm, log=print):
         elif rel == GSCC:
             aside.append(rel)                 # it belongs to a script that no longer exists: Kronos makes a new one from the .gsc
         else:
-            t = _take_out(rel, V.read(_at(E.mods, rel)), rec, E.tools)
+            t = _take_out(E, rel, V.read(_at(E.mods, rel)), rec, E.tools)
             if t is None:
                 log('  left alone (somebody changed it): ' + rel)
             else:
@@ -472,7 +497,17 @@ def undo(E, name, confirm, log=print):
     now_on = menu.switches(before)['enabled']
     want = {k: v for k, v in want.items() if now_on.get(k) is rec['switches'].get(k)}      # a switch somebody moved since stays
     ours = set(rec.get('packs') or ()) | {k for k, v in rec['switches'].items() if v is True}
-    others = [f for f in Z.all_map_packs(E.mods) if f not in ours and now_on.get(f, True) is not False]
+    hosts = lambda f: set((V.jread(os.path.join(E.mods, f, 'mod.json')) or {}).get('zone_maps') or ['any'])
+    comes = {m for k, v in want.items() if v is True for m in hosts(k)}
+    others = [f for f in Z.all_map_packs(E.mods) if f not in ours and now_on.get(f, True) is not False and (hosts(f) | {'any'}) & comes]
+    if rec.get('own'):                        # the map that went off for this one comes back, when there is still a place for it
+        from . import ownhost
+        others = []
+        back = [v for v in ownhost.levels(E, dict(now_on, **want)) if v['on']]
+        if len(back) > ownhost.HOLDS:
+            stay = {f for v in back if want.get(v['folder']) is True for f in [v['folder'], *ownhost.only_for(E, v['level'])]}
+            want = {k: v for k, v in want.items() if k not in stay}
+            log('  two other maps of our own are on now, so the one from before stays off')
     if others:                                # another map is on by now: the one from before must not come on beside it (two maps at once crashed)
         rooms = set(Z.all_map_packs(E.mods)) | set(Z.WALKERS.values()) | {f for fs in Z.EXTRA.values() for f in fs}
         stay = sorted(k for k, v in want.items() if v is True and k in rooms)

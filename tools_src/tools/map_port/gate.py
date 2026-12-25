@@ -408,14 +408,24 @@ def no_room(E, have, sizes, ours, out):
     text = 'There is no room in the game for this map yet. Nothing is broken and nothing was changed. '
     if fits() and names:
         text += 'What you can do: pick %s in the list, press "Take it out", then press the button for this map again.' % ' and then '.join(names)
-    elif need > free:
+    elif len(have) + len(ours) <= Q.SLOT_CAP:                                   # also when only the gaps between the scripts are missing
         text += 'It is about %d KB too big%s. You can not fix this yourself: it needs an update of this tool.' % (
-            max(1, -(-(need - free) // 1024)), ', also with %s taken out' % ' and '.join(names) if names else '')
+            max(1, -(-(need - free + 16 * len(have)) // 1024)), ', also with %s taken out' % ' and '.join(names) if names else '')
     else:
         text += 'The game takes %d scripts and there are more%s. You can not fix this yourself: it needs an update of this tool.' % (
             Q.SLOT_CAP, ', also with %s taken out' % ' and '.join(names) if names else '')
     return text + ' (For the makers: %s left out, %s bytes needed, %s free)' % (
         ', '.join(out), f'{need:,}', f'{max(0, Q.POOL - sum(s[0] for s in sizes[:len(have)])):,}')
+
+
+def measure(E, paths):
+    """compile scripts that have no compiled copy to know their size; the compiler runs one at a time on this PC"""
+    import subprocess
+    import sys
+    job = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'size_job.py')
+    subprocess.run([sys.executable, '-B', os.path.join(E.tools, 'bw_acts_lock.py'), 'run', '--task', 'one-click map: script sizes', '--',
+                    sys.executable, '-B', job, E.tools] + paths, capture_output=True, text=True, errors='replace', timeout=3600,
+                   creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 
 
 def memory(E, switches, ours):
@@ -432,6 +442,12 @@ def memory(E, switches, ours):
     have = [q for q in Q.load_order(E.kronos, on, [f for f, v in switches.items() if not v]) if (q[0], stem(q[1])) not in mine]
     sizes = [Q.compiled_size(q[2]) for q in have] + [(n, 'new') for n in ours.values()]
     res, used = Q.simulate(have + [(m, f, f) for m, f in ours], sizes)
+    soft = [q[2] for q, s in zip(have, sizes) if s[1] == 'estimate']
+    best = Q.simulate(have + [(m, f, f) for m, f in ours], [(0 if h == 'estimate' else n, h) for n, h in sizes])[0]
+    if soft and any(q['result'] != 'placed' for q in res) and all(q['result'] == 'placed' for q in best):                     # never say no because of a guess (12-25: "15 KB too big" was 44 KB free)
+        measure(E, soft)
+        sizes = [Q.compiled_size(q[2]) for q in have] + [(n, 'new') for n in ours.values()]
+        res, used = Q.simulate(have + [(m, f, f) for m, f in ours], sizes)
     out = [q['file'] for q in res if q['result'] != 'placed']
     row(rows, 'room', not out, '%d of %d script places and %s of %s bytes script memory used' % (len(res), Q.SLOT_CAP, f'{used:,}', f'{Q.POOL:,}') if not out else
         no_room(E, have, sizes, ours, out))
@@ -439,6 +455,27 @@ def memory(E, switches, ours):
     if guess:
         row(rows, 'room', False, 'the size of %d installed scripts is only estimated' % guess, must=False)
     return rows, {'bytes': used, 'free': Q.POOL - used, 'scripts': len(res)}
+
+
+PROBES = ('bw_perf_probe', 'bw_zlog')          # they only measure for the makers: a map goes before them
+
+
+def make_room(E, switches, ours):
+    """memory(), and when it says no: the same with our measuring scripts off, one after the other. -> rows, facts, switches to add"""
+    rows, m = memory(E, switches, ours)
+    import gsc_pool_check as Q
+    en, off = Q._mods_enabled(E.kronos), {}
+    for f in PROBES:
+        if passed(rows):
+            break
+        if not os.path.isdir(os.path.join(E.mods, f)) or en.get(f, True) is False or switches.get(f) is False:
+            continue
+        off[f] = False
+        rows, m = memory(E, dict(switches, **off), ours)
+    if off and passed(rows):
+        row(rows, 'room', False, 'to make room the measuring scripts %s are switched off; you do not notice them, undo brings them back' % ', '.join(off), must=False)
+        return rows, m, off
+    return (rows, m, {}) if not off else memory(E, switches, ours) + ({},)
 
 
 # ---- the script ------------------------------------------------------------------------------------------------------
