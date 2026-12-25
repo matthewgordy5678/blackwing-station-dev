@@ -24,6 +24,7 @@ SOLID = r"E:/zm_bo7_custom_ff/_own/zm_theater/solid.json"
 AT = (46412.0, -758.0, 60.0)
 SLOTS = {501: 11, 533: 20}
 COLMAP_CELLS_AT = 9292                      # firefly col_map: u32 cell list in slot order (decoded 12-06 22:36)
+NAV_SURVEY = "zm_sat_firefly"               # host map's nav survey name; overridden by bw_geometry_builder from a recipe
 EXIT_OUT = (46412.0, -2658.0, -110.0)       # data/own_map_ground.json zm_theater exit_out
 # 12-07 COLL-DOORGAP-010: Kino's door to Ashes (own_map_ground.json zm_theater door, BO3 units of our map): gap = the wall pieces the
 # script build already leaves out; the tile build must leave them out too, or the bought door opens onto real wall.
@@ -62,7 +63,7 @@ def stairs(top_z, end_z):
 
 
 def apron(kino):
-    nav = json.load(open(os.path.join(ROOT, "data", "nav_survey", "zm_sat_firefly.json"), encoding="utf-8-sig"))
+    nav = json.load(open(os.path.join(ROOT, "data", "nav_survey", NAV_SURVEY + ".json"), encoding="utf-8-sig"))
     floors = [b["middle"] for b in kino if b["part"] == "floors"]
     out = []
     for x, y, hits in nav["points"]:
