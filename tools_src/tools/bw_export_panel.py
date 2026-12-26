@@ -26,6 +26,14 @@ def python():
     return [re.sub(r"pythonw(\.exe)?$", r"python\1", sys.executable)]
 
 
+def preview(base, target):
+    tool = V.base_dir() / "tools/bw_converted_preview.py"
+    if not tool.is_file() or not target.is_file():
+        raise ValueError("Preview requires the viewer tool and a completed conversion.")
+    subprocess.Popen(python() + ["-B", str(tool), str(base.resolve()), str(target.absolute())],
+                     stdin=subprocess.DEVNULL, creationflags=NOWIN)
+
+
 def installed(base):
     """every game on this PC: the rows of tools/bw_any_game.py (looks only, under a second)"""
     try:
@@ -58,6 +66,8 @@ class ExportPanel(ttk.Frame):
         self.boxes = ttk.Frame(self); self.boxes.pack(fill="x", padx=6, pady=2); self.on = {k: tk.BooleanVar(self, True) for k, _t in MAP_BOXES + THING_BOXES}
         self.size.set(next(iter(SIZES))); self.size_box = ttk.Combobox(self, textvariable=self.size, values=list(SIZES), state="readonly", width=30); self.size_box.pack(anchor="w", padx=8, pady=2)
         go = ttk.Frame(self); go.pack(fill="x", padx=4, pady=2); self.go = ttk.Button(go, text="Export", command=self.export); self.go.pack(side="left", padx=2); self.stop_button = ttk.Button(go, text="Stop", command=self.stop); self.stop_button.pack(side="left", padx=2)
+        self.preview_button = ttk.Button(go, text="Preview", command=self.preview_batch)
+        self.preview_button.pack(side="left", padx=2)
         self.open_button = ttk.Button(go, text="Open Export Folder", command=self.open_folder); self.open_button.pack(side="right", padx=2)
         self.batch = self.pending = None
         self.sending = False
@@ -106,6 +116,7 @@ class ExportPanel(ttk.Frame):
         busy = self.proc is not None or self.sending; f = lambda b, on: b.state(["!disabled" if on else "disabled"])
         keys = [k for k, _t in MAP_BOXES] if self.kind.get() == "Maps" and not self.own() else ["textures"]; on = any(self.on[k].get() for k in keys) or self.kind.get() != "Maps"
         f(self.pack_button, not busy and self.picked() and on and (self.kind.get() != "Maps" or self.own() or self.on["geometry"].get()))
+        f(self.preview_button, not busy and self.batch and (self.batch / "_converted/conversion.json").is_file())
         f(self.load_button, not busy)
         f(self.send_button, not busy and self.batch is not None)
         f(self.find_button, not busy and self.games); f(self.go, not busy and self.picked() and on); f(self.stop_button, busy); f(self.open_button, bool(self.folder and os.path.isdir(self.folder)))
@@ -136,6 +147,12 @@ class ExportPanel(ttk.Frame):
         cmd = [str(self.base / "tools" / "bw_full_map_export.py"), "list", "--game", game] if kind == "maps" else [str(self.base / "tools" / "bw_asset_export.py"), "find", "--game", game, "--what", kind, "--text", self.text.get().strip()]
         if self.own(): cmd = [str(self.base / "tools" / "bw_any_game.py"), "find", "--game", game, "--what", kind, "--text", self.text.get().strip()]
         self._start(python() + ["-B"] + cmd, "find")
+
+    def preview_batch(self):
+        try:
+            preview(self.batch, self.batch / "_converted/conversion.json")
+        except (OSError, ValueError) as exc:
+            self.say(V.redact(str(exc)))
 
     def load_bundle(self):
         from tkinter import filedialog

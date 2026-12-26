@@ -1,4 +1,4 @@
-﻿"""Searchable local index of Take Everything results; never executes indexed paths."""
+"""Searchable local index of Take Everything results; never executes indexed paths."""
 import json
 from pathlib import Path
 
@@ -66,7 +66,7 @@ def window(parent, base, title):
     tree.pack(fill="both", expand=True)
     bottom = ttk.Frame(win, padding=10)
     bottom.pack(fill="x")
-    ttk.Label(bottom, textvariable=detail, wraplength=520).pack(side="left", fill="x", expand=True)
+    ttk.Label(bottom, textvariable=detail, wraplength=390).pack(side="left", fill="x", expand=True)
     shown = []
     page = [0]
 
@@ -104,7 +104,20 @@ def window(parent, base, title):
             except (OSError, ValueError) as exc:
                 detail.set(str(exc))
 
+    def preview():
+        import bw_export_panel as panel
+        row = selected()
+        if not row or not row.get("output"):
+            detail.set("Choose a converted asset first.")
+            return
+        try:
+            folder(base, row)
+            panel.preview(base, base / row["output"])
+        except (OSError, ValueError) as exc:
+            detail.set(str(exc))
+
     ttk.Button(bottom, text="Open folder", command=open_selected).pack(side="right")
+    ttk.Button(bottom, text="Preview", command=preview).pack(side="right", padx=4)
     nxt = ttk.Button(bottom, text="Next", command=lambda: refresh(300))
     prev = ttk.Button(bottom, text="Previous", command=lambda: refresh(-300))
     for button in (nxt, prev):
