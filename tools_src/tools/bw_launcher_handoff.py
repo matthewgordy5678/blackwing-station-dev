@@ -395,7 +395,13 @@ def send_to_kronos(
             f"ID conflict: {d.get('key')}={d.get('value')} ({', '.join(d.get('where') or ())})" for d in dups
         ])
 
-    files, collect_errs = collect_handoff_files(src)
+    if (src / "asset_bundle.json").is_file():
+        import bw_asset_bundle
+        files, collect_errs = bw_asset_bundle.collect(src)
+        if src.name != slot_id or src.parent != (Path(base).resolve() / "exports/asset_bundles"):
+            collect_errs.append("Bundle slot or location mismatch.")
+    else:
+        files, collect_errs = collect_handoff_files(src)
     val_errs.extend(collect_errs)
     if not files and not collect_errs:
         val_errs.append("No handoff files found (expected glTF/GLB/OBJ/MTL, entities.json, models.json, tour_summary.json, or .dds).")
