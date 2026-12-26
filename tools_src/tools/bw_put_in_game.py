@@ -288,6 +288,9 @@ class Write:
         return out
 
 
+_NO_KEY = object()          # a key that is not there at all, which is not the same as a key whose value is null
+
+
 def _merge(was, now, cur):
     """what this one change did to the packer's notes goes back, what later packings wrote stays"""
     if cur == now:
@@ -295,9 +298,9 @@ def _merge(was, now, cur):
     if isinstance(was, dict) and isinstance(now, dict) and isinstance(cur, dict):
         out = {}
         for k in list(cur) + [k for k in was if k not in cur]:
-            w, n, c = was.get(k), now.get(k), cur.get(k)
+            w, n, c = was.get(k, _NO_KEY), now.get(k, _NO_KEY), cur.get(k, _NO_KEY)
             v = _merge(w, n, c)
-            if v is not None:
+            if v is not _NO_KEY:
                 out[k] = v
         return out
     return cur
