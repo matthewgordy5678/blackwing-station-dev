@@ -10,6 +10,7 @@ The way is the one proven on 715 heroes: the body is put limb by limb on BO3's p
 own_character.convert does the rest. Which bone is which is read from the bone names (Mixamo, Unreal, CoD, Blender, Unity, 3ds Max Biped, Daz, Character
 Creator, MMD), else worked out from the bone tree; a file whose skeleton was left out is measured: from its weight groups, else from its shape.
 Blender reads the files (never with scripts). Never starts the game, never installs. A picture is not a live test."""
+import filecmp
 import contextlib, errno, hashlib, json, lzma, os, re, shutil, struct, subprocess, sys, tempfile, time, traceback, zipfile, zlib
 from urllib.parse import unquote
 import numpy as np
@@ -202,7 +203,7 @@ _KIND = (('a', {'basecolor', 'albedo', 'diffuse', 'color', 'colour', 'col'}), ('
 
 
 def _words(name):
-    return [w for w in re.findall(r'[a-z]+', re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', re.sub(r'(?i)base[ _]?color', 'Basecolor', name)).lower())]
+    return [w for w in re.findall(r'[a-z]+|[0-9]+', re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', re.sub(r'(?i)base[ _]?color', 'Basecolor', name)).lower())]
 
 
 def by_word(S, near):
@@ -216,6 +217,7 @@ def by_word(S, near):
         got = sets.get(tuple(w for w in _words(r['name']) if w not in _FILL))
         if got and not r['pic'] and len(got.get('a', ())) == 1:
             r['pic'] = {k: next(iter(v)) for k, v in got.items() if len(v) == 1}
+            r['guess'] = True                   # given by name: checked for standing on its head, like every guessed picture
             notes.append('%s: pictures found by name (%s)' % (r['name'], os.path.basename(r['pic']['a'])))
     return notes
 
@@ -225,7 +227,10 @@ def loose(path):
     top = os.path.dirname(os.path.abspath(path)); got = beside(path); t = os.path.join(os.path.dirname(top), 'textures')
     if os.path.basename(top).lower() == 'source' and os.path.isdir(t):
         for k, v in beside(os.path.join(t, 'x')).items():
-            got.setdefault(k, v)
+            if k not in got:
+                got[k] = v
+            elif not filecmp.cmp(got[k], v, shallow=False):   # two different pictures of one name: both stay, so by_word sees two and guesses neither
+                got[k + '|textures'] = v
     return got
 
 
