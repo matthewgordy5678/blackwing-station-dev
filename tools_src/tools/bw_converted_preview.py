@@ -1,5 +1,9 @@
 """Read-only desktop inspector for converted Blackwing files. No game or server needed."""
 import json
+import copy
+import threading
+from queue import Queue, Empty
+import bw_preview_materials as materials
 import os
 import sys
 import wave
@@ -58,9 +62,30 @@ def mesh(path, base):
                 except (OSError, ValueError):
                     notes.add(name + ": missing " + key)
     else:
-        parts, _, _ = core.glb_surfaces(path, model.errors)
+        parts, doc, binary = core.glb_surfaces(path, model.errors)
+        materials.materials(model, path, base, doc, binary, local, notes)
         notes.update(model.errors)
-        surfaces = [core.Surface(str(mat), pos, uv, idx, False) for mat, pos, uv, idx in parts]
+        # mp_source scenes are already Z-up inches. Undo the generic glTF axis/unit conversion.
+        native_axes = doc.get("asset", {}).get("generator") == "Blackwing mp_source"
+        for mat, pos, uv, idx in parts:
+            if native_axes:
+                pos = pos[:, [0, 2, 1]] * [1, 1, -1] / core.GLB_TO_INCH
+            surfaces.append(core.Surface(str(mat), pos, uv, idx, False))
+        if native_axes:
+            points = {}
+            entities = path.parent.parent / "entities.json"
+            if entities.is_file():
+                try:
+                    data = json.loads(local(base, entities).read_text(encoding="utf8"))
+                    for ent in data["entities"]:
+                        role = ent.get("role")
+                        if role in materials.PINS:
+                            point = np.asarray(ent["origin"], dtype=float)
+                            if point.shape == (3,) and np.isfinite(point).all():
+                                points.setdefault(role, []).append(point.tolist())
+                except (OSError, KeyError, ValueError, TypeError, AttributeError):
+                    notes.add("Could not read all map markers")
+            model.meta["points"] = points
     if not surfaces or not any(len(s.idx) for s in surfaces):
         raise ValueError("No triangles in this file.")
     total = sum(len(s.idx) for s in surfaces)
@@ -79,9 +104,10 @@ def mesh(path, base):
     if stride > 1:
         notes.add("Large mesh: preview sampled")
     for name, mat in model.materials.items():
-        if core._texture(mat) is None:
+        if mat.get("png") and core._texture(mat) is None:
             notes.add(name + ": unreadable albedo")
-    style = "material colors" if not model.materials else "sampled textures"
+    used = sum("image" in mat or bool(mat.get("png")) for mat in model.materials.values())
+    style = f"{used} sampled textures" if used else "material colors"
     return model, f"{total:,} triangles | {len(surfaces)} surfaces | {style}", sorted(notes)
 
 
@@ -129,6 +155,13 @@ def window(root, base, target):
     pick.pack(side="left", fill="x", expand=True, padx=6)
     pick.current(0)
     wire = tk.BooleanVar(root)
+    textured = tk.BooleanVar(root, True)
+    clips = tk.BooleanVar(root)
+    markers = tk.BooleanVar(root)
+    model = None
+    generation = 0
+    timer = None
+    results = Queue()
     label = tk.StringVar(root)
     ttk.Label(root, textvariable=label, padding=8, wraplength=880).pack(side="bottom", fill="x")
     canvas = tk.Canvas(root, bg="#202228", highlightthickness=0)
@@ -148,29 +181,91 @@ def window(root, base, target):
             image.thumbnail((w, h))
         else:
             return
+        display(image)
+
+    def display(image):
+        if model is not None and markers.get():
+            materials.overlay(image, model, camera)
         canvas.photo = ImageTk.PhotoImage(image)
         canvas.delete("all")
-        canvas.create_image(w//2, h//2, image=canvas.photo)
+        canvas.create_image(canvas.winfo_width()//2, canvas.winfo_height()//2, image=canvas.photo)
+
+    def refine():
+        nonlocal timer
+        timer = None
+        if model is None or wire.get() or not textured.get():
+            return
+        w, h = max(4, canvas.winfo_width()), max(4, canvas.winfo_height())
+        scale = min(1, 1280/w, 900/h)
+        current, view, obj = generation, copy.deepcopy(camera), model
+        hidden = () if clips.get() else obj.meta.get("collision", ())
+
+        def worker():
+            try:
+                image = materials.raster(obj, view, int(w*scale), int(h*scale), hidden,
+                                         lambda: generation != current)
+                if image is not None and current == generation:
+                    results.put((current, image.resize((w,h)) if scale < 1 else image))
+            except Exception as exc:
+                results.put((current, str(exc)))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def poll():
+        try:
+            while True:
+                index, result = results.get_nowait()
+                if index == generation:
+                    if isinstance(result, str):
+                        label.set("Fast preview only: " + result)
+                    else:
+                        display(result)
+        except Empty:
+            pass
+        root.after(60, poll)
 
     def redraw(*_):
-        nonlocal pending
+        nonlocal pending, generation, timer
+        generation += 1
+        if timer is not None:
+            root.after_cancel(timer)
+        timer = root.after(240, refine)
         if pending is None:
             pending = root.after(24, draw)
+
+    def rebuild():
+        nonlocal scene
+        if model is not None:
+            hidden = () if clips.get() else model.meta.get("collision", ())
+            scene = core.Scene(model, hidden=hidden, textured=textured.get())
+        redraw()
 
     def reset():
         camera.yaw, camera.pitch = -55, 28
         camera.frame(bounds)
         redraw()
 
+    def overhead():
+        camera.frame(bounds)
+        if bounds:
+            span = np.subtract(bounds[1], bounds[0])
+            width, height = max(1, canvas.winfo_width()), max(1, canvas.winfo_height())
+            focal = min(width, height) / (2 * np.tan(np.radians(camera.fov / 2)))
+            camera.dist = max(1, span[2]/2 + 1.22*focal*max(span[0]/width, span[1]/height))
+        camera.yaw, camera.pitch = -90, 89.99
+        redraw()
+
     def load(*_):
-        nonlocal scene, picture, bounds
-        scene = picture = bounds = None
+        nonlocal scene, picture, bounds, model
+        scene = picture = bounds = model = None
+        redraw()
+        core._TEX_CACHE.clear()
         canvas.delete("all")
         path = paths[pick.current()]
         try:
             if path.suffix in (".cast", ".glb"):
                 model, info, notes = mesh(path, base)
-                scene, bounds = core.Scene(model), model.bounds()
+                bounds = model.bounds()
+                rebuild()
                 label.set(info + " | Drag to orbit, right drag to pan, scroll to zoom" +
                           ("\nReview: " + " | ".join(notes[:4]) if notes else ""))
             else:
@@ -197,7 +292,11 @@ def window(root, base, target):
         camera.dist = max(1, min(1e8, camera.dist*factor))
         redraw()
 
+    ttk.Checkbutton(toolbar, text="Textures", variable=textured, command=rebuild).pack(side="left")
+    ttk.Checkbutton(toolbar, text="Player clips", variable=clips, command=rebuild).pack(side="left")
     ttk.Checkbutton(toolbar, text="Wireframe", variable=wire, command=redraw).pack(side="left")
+    ttk.Checkbutton(toolbar, text="Markers", variable=markers, command=redraw).pack(side="left")
+    ttk.Button(toolbar, text="Top view", command=overhead).pack(side="left")
     ttk.Button(toolbar, text="Reset view", command=reset).pack(side="left", padx=8)
     pick.bind("<<ComboboxSelected>>", load)
     canvas.bind("<Configure>", redraw)
@@ -208,6 +307,7 @@ def window(root, base, target):
     canvas.bind("<Button-4>", lambda e: zoom(.85))
     canvas.bind("<Button-5>", lambda e: zoom(1/.85))
     root.bind("<Escape>", lambda _: root.destroy())
+    poll()
     load()
 
 
