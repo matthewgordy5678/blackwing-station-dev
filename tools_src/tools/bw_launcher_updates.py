@@ -110,6 +110,12 @@ def summary(base, conversion=None, class_result=None):
     enc = blackwing_validate.detect_dds_encoder(base, cfg)
     lines += ["", "DDS Encoder: " + ("READY" if enc["ready"] else "MISSING") + " | " + _clean(enc["path"]),
               "Kronos client: " + _clean(cfg.get("kronos_client_dir"))]
+    try:
+        import bw_game_mounts as mounts
+        mounts.merge_defaults(cfg)
+        lines += [mounts.mounts_line(cfg), mounts.presets_line(base, cfg)]
+    except Exception as exc:                                         # the summary is still written without these two lines
+        lines.append("Game Mounts: not read (%s)" % type(exc).__name__)
     if conversion:
         lines.append(blackwing_validate.test_line(conversion))
     lines += ["", "Manifest Health"]
@@ -142,7 +148,7 @@ def build_summary_clipboard_text(raw_text, include_paths=False, wrap_fence=True)
             elif " | MOUNTED | " in line or " | NOT FOUND | " in line:
                 fields = line.split(" | ")
                 line = " | ".join(fields[:3] + ["none" if p == "none" else "<REDACTED_PATH>" for p in fields[3:]])
-            rows.append(re.sub(r"(?i)(?:[a-z]:[\\/]|\\\\|[\\/](?:home|Users)[\\/])[^|\r\n]*", "<REDACTED_PATH>", line))
+            rows.append(re.sub(r"(?i)(?:(?<![a-z0-9])[a-z]:[\\/]|\\\\|(?<![a-z0-9])[\\/](?:home|Users)[\\/])[^|\r\n]*", "<REDACTED_PATH>", line))
         text = "\n".join(rows) + ("\n" if text.endswith("\n") else "")
     if wrap_fence:
         tick = chr(96)

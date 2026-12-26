@@ -19,6 +19,7 @@ if not getattr(sys, "frozen", False):
 import bw_launcher_updates as updates
 import blackwing_validate as validate
 import bw_launcher_handoff as handoff
+import bw_game_mounts as mounts
 if getattr(sys, "frozen", False):
     from build_info import BUILD_VERSION, BUILD_DATE, GIT_COMMIT
 else:
@@ -95,6 +96,7 @@ class Data:
             self.config = {}
         self.config.setdefault("mounted_games", {}); self.config.setdefault("hud_theme", "default")
         self.config.setdefault("bo7_client_exe", ""); self.config.setdefault("paths", {})
+        mounts.merge_defaults(self.config)
         self.problems = []
         self.registry = self.read("registry", {"entries": []})
         self.entries = [e for e in self.registry.get("entries", []) if isinstance(e, dict)]
@@ -284,7 +286,7 @@ class Launcher:
         c = self.data.config
         self.hud = tk.StringVar(root, c["hud_theme"]); self.crystal = tk.StringVar(root, c.get("elemental_variant", CRYSTALS[0]))
         self.mode, self.gun_show, self.op_show = tk.StringVar(root, "All modes"), tk.StringVar(root, "All guns"), tk.StringVar(root, "In the game")
-        self.shell = U.Shell(root, "Launcher", [("games", "Games", self.games_page), ("maps", "Maps & Modes", self.maps_page), ("armory", "Armory", self.armory_page),
+        self.shell = U.Shell(root, "Launcher", [("games", "Games", self.games_page), ("mounts", "Game Mounts", self.mounts_page), ("cac", "Create-a-Class", self.cac_page), ("maps", "Maps & Modes", self.maps_page), ("armory", "Armory", self.armory_page),
                                                 ("operators", "Operators", self.ops_page), ("settings", "Settings", self.settings_page),
                                                 ("log", "Check log", self.log_page)])
         banner = tk.Frame(self.shell.body, bg=U.SIDE)
@@ -327,6 +329,7 @@ class Launcher:
 
     def keep(self):
         try:
+            mounts.check_output(BASE_DIR, CONFIG, self.data.config)
             validate.save_config(CONFIG, self.data.config)
         except (ValueError, OSError) as e:
             self.say("Not saved: %s" % e, "bad")
@@ -357,6 +360,186 @@ class Launcher:
         if folder:
             self.data.config["mounted_games"][key] = folder; self.keep(); self.fill_games(); good, why = mounted(key, folder)
             self.say("%s: %s" % (GAMES[key][0], why), "good" if good else "warn")
+
+    # ---- game mounts (read-only: only exists checks inside the game folders)
+    def mounts_page(self, parent):
+        frame = tk.Frame(parent, bg=U.BG)
+        U.PageHead(frame, "Game Mounts", "Your own installed games, read-only. Nothing inside a game folder is ever changed.").pack(fill="x")
+        top = tk.Frame(frame, bg=U.BG); top.pack(fill="x", padx=16, pady=(4, 8))
+        self.mount_scan = updates._action(top, "Scan Installs", self.scan_mounts)
+        self.mount_export = updates._action(top, "Export mount_manifest.json", self.export_mounts)
+        self.mount_readout = tk.Label(frame, bg=U.BG, fg=U.DIM, anchor="w", justify="left", wraplength=730)
+        self.mount_readout.pack(fill="x", padx=20)
+        self.mount_rows = {}
+        for gid, (label, _n, _m, _b) in mounts.GAMES.items():
+            g = self.data.config["game_mounts"][gid]
+            row = tk.Frame(frame, bg=U.CARD); row.pack(fill="x", padx=20, pady=4)
+            line1 = tk.Frame(row, bg=U.CARD); line1.pack(fill="x", padx=10, pady=(8, 2))
+            on = tk.BooleanVar(frame, value=bool(g["enabled"]))
+            ttk.Checkbutton(line1, text="Mount", variable=on, command=lambda k=gid: self.mount_toggle(k)).pack(side="left")
+            tk.Label(line1, text=label, bg=U.CARD, fg=U.FG, font=("Segoe UI", 10, "bold"), width=28, anchor="w").pack(side="left", padx=8)
+            badge = tk.Label(line1, bg=U.CARD, width=11); badge.pack(side="left")
+            path = tk.Label(line1, bg=U.CARD, fg=U.DIM, anchor="w"); path.pack(side="left", padx=8, fill="x", expand=True)
+            opener = updates._action(line1, "Open Folder", lambda k=gid: self.mount_open(k))
+            updates._action(line1, "Locate…", lambda k=gid: self.mount_locate(k))
+            line2 = tk.Frame(row, bg=U.CARD); line2.pack(fill="x", padx=36, pady=(0, 3))
+            boxes, vars_ = [], {}
+            for a in mounts.ASSETS:
+                v = tk.BooleanVar(frame, value=bool(g["asset_toggles"][a])); vars_[a] = v
+                b = ttk.Checkbutton(line2, text=a.title() if a != "hud" else "HUD", variable=v, command=lambda k=gid: self.mount_assets(k)); b.pack(side="left", padx=(0, 14)); boxes.append(b)
+            self.mount_rows[gid] = {"on": on, "badge": badge, "path": path, "open": opener, "boxes": boxes, "assets": vars_}
+        self.fill_mounts()
+        return frame
+
+    def fill_mounts(self):
+        st = mounts.status(self.data.config)
+        for gid, r in self.mount_rows.items():
+            s = st[gid]; found = s["mounted"]
+            r["badge"].configure(text="MOUNTED" if found else "NOT FOUND", fg=U.GOOD if found else U.DIM)
+            short = validate.redact(s["path"]) if s["path"] else "no folder"
+            r["path"].configure(text=(short if len(short) < 70 else "…" + short[-68:]) + ("   (" + ", ".join(s["markers"]) + ")" if s["markers"] else ""))
+            r["open"].state(["!disabled" if s["path"] and os.path.isdir(s["path"]) else "disabled"])
+            for b in r["boxes"]:
+                b.state(["!disabled" if found and s["enabled"] else "disabled"])
+        last = (mounts.read_json(BASE_DIR / "mount_manifest.json", {}) or {}).get("generated_at", "never")
+        n = sum(1 for s in st.values() if s["enabled"] and s["mounted"])
+        self.mount_readout.configure(text="%d of %d mounted   ·   last manifest: %s   ·   %s" % (n, len(st), last, mounts.mounts_line(self.data.config)))
+
+    def scan_mounts(self):
+        found = mounts.scan()
+        changed = mounts.apply_scan(self.data.config, found)
+        if changed or not CONFIG.exists():
+            self.keep()
+        self.fill_mounts()
+        self.say("Scan Installs: found %s%s" % (", ".join(found) or "none", ("; new paths for " + ", ".join(changed)) if changed else ""), "good" if found else "warn")
+
+    def mount_toggle(self, gid):
+        self.data.config["game_mounts"][gid]["enabled"] = self.mount_rows[gid]["on"].get(); self.keep(); self.fill_mounts()
+
+    def mount_assets(self, gid):
+        self.data.config["game_mounts"][gid]["asset_toggles"] = {a: v.get() for a, v in self.mount_rows[gid]["assets"].items()}
+        self.keep(); self.fill_mounts()
+
+    def mount_locate(self, gid):
+        folder = filedialog.askdirectory(parent=self.root, title="Install folder of " + mounts.GAMES[gid][0])
+        if folder:
+            self.data.config["game_mounts"][gid].update(path=folder, install_path=folder)
+            self.keep(); self.fill_mounts()
+            ok = mounts.is_mounted(gid, folder)
+            self.say("%s: %s" % (mounts.GAMES[gid][0], "MOUNTED" if ok else "NOT FOUND, none of its files are in that folder"), "good" if ok else "warn")
+
+    def mount_open(self, gid):
+        ok, why = validate.open_path(self.data.config["game_mounts"][gid]["path"])
+        if not ok:
+            self.say(why, "warn")
+
+    def export_mounts(self):
+        try:
+            path, m = mounts.write_manifest(BASE_DIR, self.data.config)
+        except (OSError, ValueError) as exc:
+            self.say("mount_manifest.json not written: %s" % exc, "bad"); return
+        self.fill_mounts()
+        self.say("Wrote %s (%d mounted). %s" % (path.name, len(m["mounts"]), mounts.mounts_line(self.data.config)), "good")
+
+    # ---- Create-a-Class presets (files only, exports/class_presets)
+    CAC_SLOTS = (("primary_weapon", "Primary"), ("secondary_weapon", "Secondary"), ("operator", "Operator"), ("hud_theme", "HUD Theme"))
+
+    def cac_page(self, parent):
+        frame = tk.Frame(parent, bg=U.BG)
+        U.PageHead(frame, "Create-a-Class", "Mix-and-match presets from your mounted games. Saved as JSON in exports/class_presets.").pack(fill="x")
+        grid = tk.Frame(frame, bg=U.BG); grid.pack(fill="x", padx=24, pady=6)
+        def label(r, text):
+            tk.Label(grid, text=text, bg=U.BG, fg=U.DIM, anchor="w", width=12).grid(row=r, column=0, sticky="w", pady=3)
+        self.cac_name = tk.StringVar(frame); self.cac_saved = tk.StringVar(frame)
+        label(0, "Preset Name"); ttk.Entry(grid, textvariable=self.cac_name, width=28).grid(row=0, column=1, sticky="w")
+        tk.Label(grid, text="Saved Presets", bg=U.BG, fg=U.DIM).grid(row=0, column=2, padx=(16, 6))
+        self.cac_list = ttk.Combobox(grid, textvariable=self.cac_saved, state="readonly", width=26); self.cac_list.grid(row=0, column=3, sticky="w")
+        self.cac_list.bind("<<ComboboxSelected>>", lambda _e: self.cac_load())
+        self.cac_vars, self.cac_games = {}, {}
+        for r, (slot, text) in enumerate(self.CAC_SLOTS, start=1):
+            label(r, text); gv, iv = tk.StringVar(frame), tk.StringVar(frame)
+            gc = ttk.Combobox(grid, textvariable=gv, state="readonly", width=12); gc.grid(row=r, column=1, sticky="w")
+            gc.bind("<<ComboboxSelected>>", lambda _e, s=slot: self.cac_ids(s))
+            ic = ttk.Combobox(grid, textvariable=iv, width=26); ic.grid(row=r, column=2, columnspan=2, sticky="w", padx=(16, 0))
+            self.cac_vars[slot] = (gv, iv); self.cac_games[slot] = (gc, ic)
+        self.cac_items = {}
+        for r, (key, text) in enumerate((("lethal", "Lethal"), ("tactical", "Tactical"), ("perk1", "Perk 1"), ("perk2", "Perk 2"), ("perk3", "Perk 3")), start=5):
+            label(r, text); v = tk.StringVar(frame); ttk.Entry(grid, textvariable=v, width=28).grid(row=r, column=1, columnspan=2, sticky="w"); self.cac_items[key] = v
+        bar = tk.Frame(frame, bg=U.BG); bar.pack(fill="x", padx=20, pady=8)
+        self.cac_export = updates._action(bar, "Export Preset", self.cac_save)
+        updates._action(bar, "Open Presets Folder", self.cac_open)
+        self.cac_warn = tk.Label(frame, bg=U.BG, fg=U.WARN, anchor="w", justify="left", wraplength=900); self.cac_warn.pack(fill="x", padx=24)
+        self.cac_status = tk.Label(frame, bg=U.BG, fg=U.DIM, anchor="w"); self.cac_status.pack(fill="x", padx=24)
+        self.cac_refresh()
+        return frame
+
+    def cac_refresh(self):
+        """only mounted, switched-on games with that slot's asset toggle on are offered"""
+        for slot, (gc, _ic) in self.cac_games.items():
+            allowed = mounts.games_for(self.data.config, mounts.SLOT_ASSET[slot])
+            gc.configure(values=[""] + allowed)                          # a switched-off game is never offered
+            self.cac_ids(slot)
+        self.cac_list.configure(values=mounts.list_presets(BASE_DIR))
+        self.cac_status.configure(text=mounts.presets_line(BASE_DIR, self.data.config))
+
+    def cac_ids(self, slot):
+        """ids already bound in mount_manifest.json for that game; anything else can be typed in"""
+        game = self.cac_vars[slot][0].get(); kind = mounts.SLOT_ASSET[slot].rstrip("s")
+        binds = (mounts.read_json(BASE_DIR / "mount_manifest.json", {}) or {}).get("asset_bindings") or []
+        self.cac_games[slot][1].configure(values=sorted({str(b.get("asset_id") or b.get("id")) for b in binds if isinstance(b, dict) and b.get("source_game") == game and b.get("kind", b.get("asset_type")) == kind and (b.get("asset_id") or b.get("id"))}))
+
+    def cac_current(self):
+        lo = mounts.empty_loadout()
+        for slot, (gv, iv) in self.cac_vars.items():
+            lo[slot] = {"source_game": gv.get().strip(), "id": iv.get().strip()}
+        lo["lethal"], lo["tactical"] = self.cac_items["lethal"].get().strip(), self.cac_items["tactical"].get().strip()
+        lo["perks"] = [self.cac_items[k].get().strip() for k in ("perk1", "perk2", "perk3")]
+        return mounts.make_preset(self.cac_name.get().strip(), lo)
+
+    def cac_save(self):
+        preset = self.cac_current()
+        try:
+            path = mounts.save_preset(BASE_DIR, preset, self.data.config)
+        except (OSError, ValueError) as exc:
+            self.cac_warn.configure(text="Not exported: %s" % exc); self.say("Preset not exported: %s" % exc, "bad"); return
+        self.data.config["last_class_preset"] = preset["preset_name"]; self.keep()
+        self.cac_warn.configure(text=""); self.cac_saved.set(preset["preset_name"]); self.cac_refresh()
+        self.say("Exported preset %s" % path.name, "good")
+
+    def cac_load(self):
+        p = mounts.load_preset(BASE_DIR, self.cac_saved.get())
+        if not p:
+            self.say("That preset can not be read.", "bad"); return
+        lo = dict(mounts.empty_loadout(), **(p.get("loadout") or {}))
+        self.cac_name.set(p.get("preset_name", ""))
+        for slot, (gv, iv) in self.cac_vars.items():
+            pick = lo.get(slot) or {}; gv.set(pick.get("source_game", "")); iv.set(pick.get("id", ""))
+        self.cac_items["lethal"].set(lo.get("lethal", "")); self.cac_items["tactical"].set(lo.get("tactical", ""))
+        perks = (lo.get("perks") or []) + ["", "", ""]
+        for i, k in enumerate(("perk1", "perk2", "perk3")):
+            self.cac_items[k].set(perks[i])
+        bad = mounts.check_preset(p, self.data.config)
+        self.cac_warn.configure(text=("Warning: " + "; ".join(bad)) if bad else "")
+        self.cac_refresh()
+
+    def cac_open(self):
+        folder = mounts.presets_dir(BASE_DIR)
+        try:
+            mounts.check_output(BASE_DIR, folder / "preset.json", self.data.config)
+            folder.mkdir(parents=True, exist_ok=True)
+        except (OSError, ValueError) as exc:
+            self.say(str(exc), "bad"); return
+        ok, why = validate.open_path(folder)
+        if not ok:
+            self.say(why, "bad")
+
+    def page_shown_mounts(self, key):
+        if key == "mounts" and hasattr(self, "mount_rows"):
+            self.fill_mounts()
+        if key == "cac" and hasattr(self, "cac_games"):
+            self.cac_refresh()
+            bad = mounts.check_preset(self.cac_current(), self.data.config) if self.cac_name.get() else []
+            self.cac_warn.configure(text=("Warning: " + "; ".join(bad)) if bad else "")
 
     # ---- maps
     def maps_page(self, parent):
@@ -390,6 +573,7 @@ class Launcher:
         return folder if folder and folder.is_dir() else None
 
     def page_changed(self, key):
+        self.page_shown_mounts(key)
         if key == "maps":
             self.send_button.pack(side="right", padx=6, before=self.picked)
         else:
@@ -832,6 +1016,69 @@ if __name__ == "__main__":
             sys.exit(int(root.clipboard_get() != expected or dialog.winfo_exists()))
         finally:
             root.destroy()
+    if "--smoke-mounts" in sys.argv:                                  # clicks through Game Mounts and Create-a-Class; result in exports/logs/smoke_mounts.json
+        import hashlib
+        root, app = main(); r = {"steps": []}
+        def snap():
+            out = {}
+            for gid, g in app.data.config["game_mounts"].items():
+                for m in mounts.markers(gid, g["path"]):
+                    p = Path(g["path"]) / m; st = p.stat(); out[str(p)] = (st.st_mtime_ns, st.st_size)
+                if g["path"] and os.path.isdir(g["path"]):
+                    st = os.stat(g["path"]); out[g["path"]] = (st.st_mtime_ns, len(os.listdir(g["path"])))
+            return out
+        try:
+            app.shell.show("mounts"); root.update()
+            mounts.apply_scan(app.data.config, mounts.scan())
+            before = snap()
+            app.mount_scan.invoke(); root.update()
+            st = mounts.status(app.data.config); found = [g for g, s in st.items() if s["mounted"]]
+            r["found"] = found
+            off = [g for g in mounts.GAMES if g not in found]
+            r["not_found_boxes_disabled"] = all(all(b.instate(["disabled"]) for b in app.mount_rows[g]["boxes"]) for g in off)
+            if found:
+                g = found[0]; row = app.mount_rows[g]
+                row["on"].set(False); app.mount_toggle(g); root.update()
+                r["off_boxes_disabled"] = all(b.instate(["disabled"]) for b in row["boxes"])
+                row["on"].set(True); app.mount_toggle(g); root.update()
+                r["enabled_boxes_live"] = all(b.instate(["!disabled"]) for b in row["boxes"])
+                for asset, want in dict(maps=False, weapons=True, operators=True, hud=True).items():
+                    if row["assets"][asset].get() != want:
+                        row["boxes"][mounts.ASSETS.index(asset)].invoke()
+                saved = mounts.read_json(CONFIG)["game_mounts"][g]
+                r["config_saved"] = saved["install_path"] == st[g]["path"] and saved["asset_toggles"] == dict(maps=False, weapons=True, operators=True, hud=True)
+                r["config_backup"] = CONFIG.with_name(CONFIG.name + ".bak").is_file()
+                app.mount_export.invoke(); app.mount_export.invoke(); root.update()
+                m = json.loads((BASE_DIR / "mount_manifest.json").read_text(encoding="utf-8"))
+                mine = [x for x in m["mounts"] if x["game_id"] == g]
+                r["manifest_toggles_exact"] = bool(mine) and mine[0]["asset_toggles"] == {"maps": False, "weapons": True, "operators": True, "hud": True}
+                r["manifest_bak"] = (BASE_DIR / "mount_manifest.json.bak").is_file()
+                app.shell.show("cac"); root.update()
+                offered = list(app.cac_games["primary_weapon"][0].cget("values"))
+                r["dropdown_only_enabled"] = set(offered) - {""} == set(mounts.games_for(app.data.config, "weapons"))
+                app.cac_name.set("Smoke Test"); app.cac_vars["primary_weapon"][0].set(g); app.cac_vars["primary_weapon"][1].set("smoke_weapon")
+                app.cac_items["perk1"].set("smoke_perk")
+                app.cac_export.invoke(); app.cac_export.invoke(); root.update()
+                pp = mounts.presets_dir(BASE_DIR) / "Smoke Test.json"
+                r["preset_written"] = pp.is_file() and json.loads(pp.read_text(encoding="utf-8"))["loadout"]["primary_weapon"] == {"source_game": g, "id": "smoke_weapon"}
+                r["preset_bak"] = pp.with_name(pp.name + ".bak").is_file()
+                app.shell.show("mounts")
+                row["boxes"][1].invoke()
+                app.shell.show("cac"); app.cac_load(); root.update()
+                r["disabled_weapon_excluded"] = g not in app.cac_games["primary_weapon"][0].cget("values")
+                r["saved_warning"] = "switched off" in app.cac_warn.cget("text")
+                row["boxes"][1].invoke()
+            r["game_folders_unchanged"] = before == snap()
+            r["summary_lines"] = [l for l in updates.summary(BASE_DIR).splitlines() if l.startswith(("Game Mounts:", "Create-a-Class"))]
+        except Exception as exc:
+            r["error"] = repr(exc)
+        finally:
+            root.destroy()
+        checks = [k for k, v in r.items() if isinstance(v, bool)]
+        r["ok"] = "error" not in r and bool(r.get("found")) and all(r[k] for k in checks)
+        validate.logs_dir(BASE_DIR).mkdir(parents=True, exist_ok=True)
+        (validate.logs_dir(BASE_DIR) / "smoke_mounts.json").write_text(json.dumps(r, indent=2), encoding="utf-8")
+        sys.exit(0 if r["ok"] else 1)
     if "--check" in sys.argv:
         sys.exit(bool(dry_run(Data(), lambda k, t: print("%-5s %s" % (k, t)), record=True)))
     main()[0].mainloop()
