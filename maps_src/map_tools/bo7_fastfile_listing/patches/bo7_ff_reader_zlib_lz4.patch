@@ -1,0 +1,181 @@
+--- a/tools_src/tools/re/bo7_ff_reader.py
++++ b/tools_src/tools/re/bo7_ff_reader.py
+@@ -9,7 +9,8 @@
+ there, reads the 8-byte compression header and then the blocks: {u32 compressed, u32 uncompressed,
+ u32 ctr} + data aligned to 4, an RSA chunk (0x4000) before every 0x200th block on signed files.
+ Blocks are decompressed with Oodle (the game's own oo2core DLL, loaded read-only through ctypes:
+-OodleLZ_Decompress) or zstd (Python 3.14+ compression.zstd).
++OodleLZ_Decompress), zstd (Python 3.14+ compression.zstd), zlib (stdlib, types 2/3) or a pure-Python
++LZ4 block decoder (types 4/5). Anything else raises UnsupportedCompressionError naming the type.
+ 
+ It does NOT apply the .fp patch (bdiff); the output is the base zone only. Nothing is written except
+ <out.dec>.
+@@ -22,6 +23,7 @@
+ import ctypes
+ import struct
+ import sys
++import zlib
+ 
+ IW_FF_MAGIC = 0x3030310066665749          # "IWff?100", byte 5 = platform letter
+ IW_FF_MASK = 0xFFFFFF00FFFFFFFF
+@@ -34,6 +36,109 @@
+ OODLE = {6, 7, 0xC, 0xD, 0xE, 0xF, 0x10, 0x11}
+ 
+ 
++class UnsupportedCompressionError(ValueError):
++    """A block uses a compression this tool cannot decode. Never a silent skip."""
++
++    def __init__(self, comp, reason):
++        self.comp = comp
++        self.name = COMP_NAMES.get(comp, "unknown")
++        super().__init__("compression %d (%s) not handled: %s" % (comp, self.name, reason))
++
++
++class LZ4Error(ValueError):
++    """A raw LZ4 block is malformed, truncated, or decodes to the wrong size."""
++
++
++def _lz4_read_length(src, pos, first):
++    """Read an LZ4 extended length: `first` is the nibble; extra 255-bytes add on."""
++    length = first
++    if first == 15:
++        while True:
++            if pos >= len(src):
++                raise LZ4Error("truncated LZ4 block in extended length")
++            b = src[pos]
++            pos += 1
++            length += b
++            if b != 255:
++                break
++    return length, pos
++
++
++def lz4_block_decompress(src, expected_len):
++    """Decompress one raw LZ4 block (as LZ4_decompress_safe consumes it) to exactly
++    `expected_len` bytes. Pure Python -- no stdlib LZ4 exists, but the block format is small:
++    token byte (high nibble literal length, low nibble match length - 4), 15 means "15 +
++    extra bytes", literals, then a 2-byte little-endian match offset and a match copied from
++    `offset` bytes back (overlapping copies repeat the pattern). Raises LZ4Error on any
++    malformed, truncated, or wrong-sized input. Shared with bo7_ff_listing.py; keep in sync.
++    """
++    src = bytes(src)
++    if expected_len == 0:
++        if src:
++            raise LZ4Error("LZ4 block: expected 0 bytes, got %d input bytes" % len(src))
++        return b""
++    out = bytearray()
++    pos = 0
++    while pos < len(src):
++        token = src[pos]
++        pos += 1
++        lit_len, pos = _lz4_read_length(src, pos, token >> 4)
++        if pos + lit_len > len(src):
++            raise LZ4Error("truncated LZ4 block in literals (need %d, have %d)"
++                           % (lit_len, len(src) - pos))
++        out += src[pos:pos + lit_len]
++        pos += lit_len
++        if len(out) > expected_len:
++            raise LZ4Error("LZ4 block overruns expected size (%d > %d)" % (len(out), expected_len))
++        if pos >= len(src):
++            break  # last sequence: literals only
++        if pos + 2 > len(src):
++            raise LZ4Error("truncated LZ4 block in match offset")
++        offset = struct.unpack_from("<H", src, pos)[0]
++        pos += 2
++        if offset == 0:
++            raise LZ4Error("LZ4 block has a zero match offset")
++        if offset > len(out):
++            raise LZ4Error("LZ4 match offset %d reaches before the start of the output (%d bytes)"
++                           % (offset, len(out)))
++        match_len, pos = _lz4_read_length(src, pos, token & 0x0F)
++        match_len += 4
++        if len(out) + match_len > expected_len:
++            raise LZ4Error("LZ4 block overruns expected size (%d + %d > %d)"
++                           % (len(out), match_len, expected_len))
++        if offset >= match_len:
++            start = len(out) - offset
++            out += out[start:start + match_len]
++        else:
++            for _ in range(match_len):
++                out.append(out[-offset])
++    if len(out) != expected_len:
++        raise LZ4Error("LZ4 block decoded to %d bytes, header says %d" % (len(out), expected_len))
++    return bytes(out)
++
++
++def _zlib_block_decompress(src, expected_len, comp):
++    """zlib blocks (types 2/3): atian-cod-tools maps both to COMP_ZLIB with no window-bits
++    flag, i.e. inflate window 15 -- the zlib wrapper, not raw deflate. A raw deflate stream
++    (window -15) is tried as a fallback, because the BO1-remaster variant of this container
++    is raw deflate; the fallback is silent here only in that the caller gets the right bytes
++    either way -- a failure of both raises, naming the compression type.
++    """
++    try:
++        data = zlib.decompress(src)
++    except zlib.error:
++        try:
++            data = zlib.decompress(src, -15)
++        except zlib.error as e:
++            raise ValueError("zlib block (compression %d, %s) failed to inflate as zlib or "
++                             "raw deflate: %s" % (comp, COMP_NAMES.get(comp, "?"), e))
++    if len(data) != expected_len:
++        raise ValueError("zlib block (compression %d, %s) inflated to %d bytes, header says %d"
++                         % (comp, COMP_NAMES.get(comp, "?"), len(data), expected_len))
++    return data
++
++
++
+ def parse_header(b):
+     magic = struct.unpack_from("<Q", b, 0)[0]
+     if magic & IW_FF_MASK != IW_FF_MAGIC:
+@@ -100,14 +205,23 @@
+ def decoder(comp, oodle):
+     if comp in OODLE:
+         if not oodle:
+-            sys.exit("--oodle <oo2core dll> needed for this compression")
++            raise UnsupportedCompressionError(comp, "--oodle <oo2core dll> needed for this compression")
+         return Oodle(oodle)
+     if comp in (0x12, 0x13):
+-        from compression import zstd
++        try:
++            from compression import zstd
++        except ImportError:
++            raise UnsupportedCompressionError(
++                comp, "zstd needs Python 3.14+ (compression.zstd); this Python is %s"
++                % sys.version.split()[0])
+         return lambda src, n: zstd.decompress(src)
+     if comp == 1:
+         return lambda src, n: bytes(src)
+-    sys.exit("compression %d not handled" % comp)
++    if comp in (2, 3):
++        return lambda src, n: _zlib_block_decompress(src, n, comp)
++    if comp in (4, 5):
++        return lambda src, n: lz4_block_decompress(src, n)
++    raise UnsupportedCompressionError(comp, "no decoder in this tool")
+ 
+ 
+ # ---- .fp patch: IWffd100 header, the previous and new ff headers, TAFA, IWC, blocks -> a VCDIFF
+@@ -265,7 +379,10 @@
+         len(blocks), sum(x[3] for x in blocks), h["size"]))
+     if a.cmd == "probe":
+         return 0
+-    dec = decoder(comp, a.oodle)
++    try:
++        dec = decoder(comp, a.oodle)
++    except UnsupportedCompressionError as e:
++        sys.exit(str(e))
+     limit = 0 if a.patch else a.limit_mb << 20
+     parts, written = [], 0
+     for n, at, cs, us in blocks:
+@@ -278,7 +395,10 @@
+     if a.patch:
+         with open(a.patch, "rb") as fh:
+             fpb = fh.read()
+-        vc, nh, hsize, pcomp, psecure = read_fp(fpb, a.oodle)
++        try:
++            vc, nh, hsize, pcomp, psecure = read_fp(fpb, a.oodle)
++        except UnsupportedCompressionError as e:
++            sys.exit("patch: %s" % e)
+         print("patch: header pair 0x%x bytes each, compression %d, signed %s, vcdiff 0x%x bytes, new zone size 0x%x" % (
+             hsize, pcomp, psecure, len(vc), nh["size"]))
+         data, windows = vcdiff_apply(data, vc)

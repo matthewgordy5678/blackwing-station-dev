@@ -1,0 +1,22 @@
+--- a/tools_src/tools/re/bo7_xsub_reader.py
++++ b/tools_src/tools/re/bo7_xsub_reader.py
+@@ -21,7 +21,7 @@
+ import sys
+ 
+ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+-from bo7_ff_reader import Oodle  # noqa: E402  (our own, same folder)
++from bo7_ff_reader import Oodle, lz4_block_decompress  # noqa: E402  (our own, same folder)
+ 
+ 
+ def index_packages(folder, keys):
+@@ -74,6 +74,10 @@
+             src = stored[frame + off:frame + off + cs]
+             if comp == 0:
+                 data = src[:us]
++            elif comp == 3:
++                # LZ4 block (same codec as fastfile types 4/5); pure-Python
++                # decoder from bo7_ff_reader.py -- no Oodle DLL needed.
++                data = lz4_block_decompress(src, us)
+             elif comp == 6:
+                 data = oodle(src, us)
+             else:
