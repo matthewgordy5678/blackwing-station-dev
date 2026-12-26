@@ -20,6 +20,8 @@ import bw_launcher_updates as updates
 import blackwing_validate as validate
 import bw_launcher_handoff as handoff
 import bw_game_mounts as mounts
+import bw_map_intake as intake
+import bw_launcher_scan as scanner
 if getattr(sys, "frozen", False):
     from build_info import BUILD_VERSION, BUILD_DATE, GIT_COMMIT
 else:
@@ -38,6 +40,7 @@ PATHS = {
     "portraits": "H:/BO7 Kronos/cod25/kronos/mods/blackwing_menu/images",
 }
 CLASS_BASELINE = 738
+RENUMBERED = {"LEGO GENERAL GRIEVOUS (FOUR ARMS)": (754, "LEGO GRIEVOUS (FOUR ARMS)")}      # his manifest still says 739, the game gave that to OUTRIDER
 CRYSTALS = ("fire", "cryo", "shock", "toxic", "void", "vampiric", "kinetic", "unstable")
 MODES = ("zombies", "extinction_preservation", "extinction_to_zombies", "ewok_hunt", "bounty_hunter")
 # key: (label, files that prove an install, file endings that prove an export folder)
@@ -66,6 +69,19 @@ def save(path, data):
     new = path.with_name(path.name + ".new")
     new.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     os.replace(new, path)
+
+
+def map_state(folder):
+    """the badge of a map: its tour summary has to be there and not older than the staged registry or, without one, than the map's own files"""
+    if not folder:
+        return "NOT EXPORTED", "dim"
+    try:
+        tour = (folder / "tour_summary.json").stat().st_mtime
+        registry = BASE / "staged_registry.json"
+        newest = registry.stat().st_mtime if registry.is_file() else max((p.stat().st_mtime for p in folder.iterdir() if p.is_file() and p.name != "tour_summary.json"), default=0)
+    except OSError:
+        return "OUT OF DATE", "warn"
+    return ("STAGED", "good") if tour >= newest else ("OUT OF DATE", "warn")
 
 
 def mounted(key, folder):
@@ -100,6 +116,7 @@ class Data:
         self.problems = []
         self.registry = self.read("registry", {"entries": []})
         self.entries = [e for e in self.registry.get("entries", []) if isinstance(e, dict)]
+        self.entries.extend(intake.saved(BASE))
         self.operators, have = [], set()
         for name in ("operators", "extra_operators"):                 # each manifest names its pictures from its own folder
             for o in self.read(name, {"operators": []}).get("operators", []):
@@ -154,9 +171,22 @@ class Data:
 
     def newer(self, selection=None):
         """operators of the game's menu that the manifest does not know yet"""
-        have = {(o.get("id"), o.get("name")) for o in self.operators}
         result = selection if selection is not None else self.selection()
+        self.renumber(result.get("names", {}))
+        have = {(o.get("id"), o.get("name")) for o in self.operators}
         return [{"id": int(i), "name": n, "active": True, "home": BASE, "newer": True} for i, n in sorted(result.get("names", {}).items(), key=lambda x: int(x[0])) if (int(i), n) not in have]
+
+    def renumber(self, names):
+        """a waiting operator that is in the game's menu now, under its new number"""
+        for o in self.operators:
+            number, name = RENUMBERED.get(o.get("name"), (0, ""))
+            if number and names.get(str(number)) == name:
+                if o.get("id") in self.rigs: self.rigs[number] = self.rigs[o["id"]]
+                o.update(id=number, name=name, active=True)
+
+    def playable(self, op):
+        """in the game's own menu: its body pack is on, or it is one of the first 738, which play with a stock BO7 body then"""
+        return bool(op.get("active")) or (op.get("home") == self.path("operators").parent and 0 < (op.get("id") or 0) <= CLASS_BASELINE)
 
     def clashes(self, names):
         """[(number, who has it in the game, who wants it)]: a waiting operator whose number the game gave to somebody else"""
@@ -263,6 +293,7 @@ def dry_run(data, say, *, record=False):
                         record_selection(BASE_DIR, d)
                     except OSError as exc:
                         say("WARN", "Class result could not be saved: %s" % exc)
+                data.renumber(d.get("names", {}))
                 for i, who, wants in data.clashes(d.get("names", {})):
                     line(False, "number %d is %s in the game, but the manifest gives it to %s: that one needs a new number before it goes in" % (i, who, wants), soft=True)
         except (OSError, subprocess.TimeoutExpired) as e:
@@ -285,7 +316,7 @@ class Launcher:
         self.gun_word, self.op_word = "", ""
         c = self.data.config
         self.hud = tk.StringVar(root, c["hud_theme"]); self.crystal = tk.StringVar(root, c.get("elemental_variant", CRYSTALS[0]))
-        self.mode, self.gun_show, self.op_show = tk.StringVar(root, "All modes"), tk.StringVar(root, "All guns"), tk.StringVar(root, "In the game")
+        self.mode, self.gun_show, self.op_show = tk.StringVar(root, "All modes"), tk.StringVar(root, "All guns"), tk.StringVar(root, "Own body")
         self.shell = U.Shell(root, "Launcher", [("games", "Games", self.games_page), ("mounts", "Game Mounts", self.mounts_page), ("cac", "Create-a-Class", self.cac_page), ("maps", "Maps & Modes", self.maps_page), ("armory", "Armory", self.armory_page),
                                                 ("operators", "Operators", self.ops_page), ("settings", "Settings", self.settings_page),
                                                 ("log", "Check log", self.log_page)])
@@ -303,13 +334,26 @@ class Launcher:
         tk.Label(banner, text=stamp, bg=U.SIDE, fg=U.DIM, anchor="w").pack(side="left", padx=16, fill="x", expand=True)
         if c.get("check_updates_on_startup", False) is True and "--smoke-settings" not in sys.argv:
             root.after_idle(self.updates.check)
-        bar = tk.Frame(self.shell.body, bg=U.SIDE); bar.pack(side="bottom", fill="x", before=self.shell.body.pack_slaves()[0])
+        self.bar = bar = tk.Frame(self.shell.body, bg=U.SIDE); bar.pack(side="bottom", fill="x", before=self.shell.body.pack_slaves()[0])
         self.check = U.Button(bar, text="Dry-Run / Validate", kind="primary", command=self.run_check); self.check.pack(side="right", padx=(8, 22), pady=10)
         U.Button(bar, text="Stage config", kind="soft", command=self.stage).pack(side="right", pady=10)
-        self.picked = tk.Label(bar, bg=U.SIDE, fg=U.DIM, anchor="w"); self.picked.pack(side="left", fill="x", expand=True, padx=26)
-        self.send_button = U.Button(bar, text="Send to Kronos", kind="soft", command=self.send_map)
+        self.game_send_button = U.Button(bar, text="Send to BO7", kind="soft", command=self.game_send); self.game_send_button.pack(side="right", padx=8, pady=10)
+        U.Button(bar, text="Undo Send", kind="ghost", command=self.game_undo).pack(side="right", pady=10)
+        self.picked = tk.Label(bar, bg=U.SIDE, fg=U.DIM, anchor="w", justify="left"); self.picked.pack(side="left", fill="x", expand=True, padx=26)
+        self.kronos_bar = tk.Frame(self.shell.body, bg=U.SIDE)
+        self.send_button = U.Button(self.kronos_bar, text="Send to Kronos", kind="soft", command=self.send_map)
+        self.send_button.pack(side="left", padx=(26, 8), pady=6)
+        self.kronos_dry_run = tk.BooleanVar(root, False)
+        self.kronos_dry_check = ttk.Checkbutton(self.kronos_bar, text="Dry-Run (check only)", variable=self.kronos_dry_run)
+        self.kronos_dry_check.pack(side="left", padx=(0, 14), pady=6)
+        self.restore_button = U.Button(self.kronos_bar, text="Restore Backup (.bak)", kind="soft", command=self.restore_map_backup)
+        self.restore_button.pack(side="left", padx=(0, 8), pady=6)
+        self.backup_label = tk.Label(self.kronos_bar, text="No backup", bg=U.SIDE, fg=U.DIM, anchor="w")
+        self.backup_label.pack(side="left", padx=(4, 16), pady=6, fill="x", expand=True)
+        self.dry_run_window = None
+        self.refresh_backup_badge()
         self.shell.on_show = self.page_changed
-        self.summary(); self.say("Files only. BO7 is not started from here yet.")
+        self.recall("map"); self.summary(); self.say("Pick an operator and a gun, then press Send to BO7. Start BO7 the way you always do.")
         threading.Thread(target=self.load_live, daemon=True).start()
         root.after(100, self.pump)
 
@@ -325,7 +369,7 @@ class Launcher:
 
     def summary(self):
         names = [(self.entry or {}).get("display_name") or "no map", next((g["name"] for g in self.guns if g["key"] == self.gun), "no gun"), (self.op or {}).get("name") or "no operator"]
-        self.picked.configure(text="Picked:  " + "   |   ".join(names))
+        self.picked.configure(text="Picked:  " + "   |   ".join(names) + "\n" + self.in_bo7())
 
     def keep(self):
         try:
@@ -353,13 +397,65 @@ class Launcher:
             folder = self.data.config["mounted_games"].get(key, ""); good, why = mounted(key, folder)
             cards.append({"key": key, "name": label, "sub": "%s   (%s)" % (folder, why) if folder else "No folder chosen yet.", "lit": good, "pill": ("MOUNTED", "good") if good else ("NOT FOUND", "dim"),
                           "buttons": [{"id": "pick", "text": "Browse", "kind": "neutral"}]})
-        self.games.set_sections([{"title": "", "cards": cards}])
+        look = {"ready": ("READY", "good"), "part": ("PARTLY", "good"), "not yet": ("NOT YET", "dim"), "no": ("LEFT ALONE", "dim")}; rest = []
+        for r in getattr(self, "installed", []):
+            use = bool(r["what"]) and r["reader"] in ("own", "graywolf")
+            rest.append({"key": "pc:" + r["id"], "name": r["name"], "sub": ("Take out: " + ", ".join(r["what"]) + ("   " if r["why"] else "") if r["what"] else "") + r["why"], "lit": use, "pill": look.get(r["state"], (r["state"], "dim")),
+                         "buttons": [{"id": "export", "text": "Export", "kind": "neutral", "on": use}]})
+        self.games.set_sections([{"title": "", "cards": cards}] + ([{"title": "EVERY GAME ON THIS PC", "cards": rest}] if rest else []))
 
     def pick_game(self, key, button):
+        if key.startswith("pc:"):
+            r = next((r for r in getattr(self, "installed", []) if r["id"] == key[3:]), None)
+            if button and r and r["what"]: self.export_from_game(r)
+            return
         folder = filedialog.askdirectory(parent=self.root, title="Folder of " + GAMES[key][0]) if button else ""
         if folder:
             self.data.config["mounted_games"][key] = folder; self.keep(); self.fill_games(); good, why = mounted(key, folder)
             self.say("%s: %s" % (GAMES[key][0], why), "good" if good else "warn")
+
+    def find_games(self):
+        """-> {key: folder} of the games whose place is not known yet; looks only, runs beside the window"""
+        have = self.data.config["mounted_games"]; lost = [k for k in GAMES if not mounted(k, have.get(k, ""))[0]]
+        if not lost: return {}
+        found = scanner.scan_games(scanner.load_adapters(BASE / "adapters.json")[0], {}).games
+        return {k: found[k].path for k in lost if k in found and found[k].mounted and mounted(k, found[k].path)[0]}
+
+    def list_games(self):
+        """every game on this PC and what can be taken out of it (tools/bw_any_game.py); runs beside the window"""
+        import bw_export_panel as panel
+        return panel.installed(BASE_DIR)
+
+    def games_listed(self, rows):
+        self.installed = rows
+        if rows and hasattr(self, "games"): self.fill_games()
+
+    def games_found(self, found):
+        have = self.data.config["mounted_games"]; new = {k: f for k, f in found.items() if not mounted(k, have.get(k, ""))[0]}      # a folder chosen in the meantime stays
+        if new:
+            have.update(new); self.keep()
+            if hasattr(self, "games"): self.fill_games()
+
+    # ---- the picks of last time, and what BO7 has now
+    def remember(self):
+        o = self.op or {}
+        self.data.config["last_picks"] = {"gun": self.gun or "", "operator": [o["id"], o.get("name")] if o else [], "map": (self.entry or {}).get("host_map_id", "")}; self.keep()
+
+    def recall(self, what):
+        """puts a pick of last time back when it is still there and nothing else was picked since"""
+        last = self.data.config.get("last_picks"); last = last if isinstance(last, dict) else {}
+        if what == "gun" and not self.gun: self.gun = next((g["key"] for g in self.guns if g["key"] == last.get("gun")), None)
+        if what == "operator" and not self.op: self.op = next((o for o in self.data.operators if [o.get("id"), o.get("name")] == last.get("operator") and self.data.playable(o)), None)
+        if what == "map" and not self.entry: self.entry = next((e for e in self.data.entries if last.get("map") and e.get("host_map_id") == last["map"]), None)
+
+    def in_bo7(self):
+        try:
+            import bw_class_to_game as game
+            hero, gun = game.current()
+        except (OSError, ValueError, KeyError, TypeError, ImportError):
+            return ""
+        return "In BO7 now:  %s   |   %s" % (next((o.get("name") for o in self.data.operators if o.get("id") == hero and self.data.playable(o)), "operator %s" % hero) if hero else "BO7's own operator",
+                                             next((g["name"] for g in self.guns if g["key"] == gun), gun) if gun else "no custom gun")
 
     # ---- game mounts (read-only: only exists checks inside the game folders)
     def mounts_page(self, parent):
@@ -368,42 +464,61 @@ class Launcher:
         top = tk.Frame(frame, bg=U.BG); top.pack(fill="x", padx=16, pady=(4, 8))
         self.mount_scan = updates._action(top, "Scan Installs", self.scan_mounts)
         self.mount_export = updates._action(top, "Export mount_manifest.json", self.export_mounts)
+        self.mount_catalogs = updates._action(top, "Scan Asset Catalogs", self.scan_catalogs)
+        self.mount_lists = updates._action(top, "Refresh Lists", self.refresh_lists)
+        self.mount_out = updates._action(top, "Export From a Game…", self.export_from_game)
         self.mount_readout = tk.Label(frame, bg=U.BG, fg=U.DIM, anchor="w", justify="left", wraplength=730)
         self.mount_readout.pack(fill="x", padx=20)
         self.mount_rows = {}
+        hold = tk.Frame(frame, bg=U.BG); hold.pack(fill="both", expand=True); view = tk.Canvas(hold, bg=U.BG, highlightthickness=0, bd=0); bar = ttk.Scrollbar(hold, orient="vertical", command=view.yview)
+        rows = tk.Frame(view, bg=U.BG); inner = view.create_window(0, 0, window=rows, anchor="nw"); view.configure(yscrollcommand=bar.set); view.pack(side="left", fill="both", expand=True)
+        def fit(_e=None):                                             # the bar only shows when the rows do not fit
+            view.itemconfigure(inner, width=view.winfo_width()); view.configure(scrollregion=(0, 0, 0, rows.winfo_reqheight())); more = rows.winfo_reqheight() > view.winfo_height()
+            if more and not bar.winfo_manager(): bar.pack(side="right", fill="y", before=view)
+            elif not more and bar.winfo_manager(): bar.pack_forget(); view.yview_moveto(0)
+        def wheel(e):
+            if bar.winfo_manager(): view.yview_scroll(-1 if e.delta > 0 else 1, "units")
+        view.configure(yscrollincrement=40); view.bind("<Configure>", fit); rows.bind("<Configure>", fit); self.mount_view = view
         for gid, (label, _n, _m, _b) in mounts.GAMES.items():
             g = self.data.config["game_mounts"][gid]
-            row = tk.Frame(frame, bg=U.CARD); row.pack(fill="x", padx=20, pady=4)
-            line1 = tk.Frame(row, bg=U.CARD); line1.pack(fill="x", padx=10, pady=(8, 2))
+            row = tk.Frame(rows, bg=U.CARD); row.pack(fill="x", padx=20, pady=2)
+            line1 = tk.Frame(row, bg=U.CARD); line1.pack(fill="x", padx=10, pady=(3, 0))
             on = tk.BooleanVar(frame, value=bool(g["enabled"]))
             ttk.Checkbutton(line1, text="Mount", variable=on, command=lambda k=gid: self.mount_toggle(k)).pack(side="left")
             tk.Label(line1, text=label, bg=U.CARD, fg=U.FG, font=("Segoe UI", 10, "bold"), width=28, anchor="w").pack(side="left", padx=8)
             badge = tk.Label(line1, bg=U.CARD, width=11); badge.pack(side="left")
-            path = tk.Label(line1, bg=U.CARD, fg=U.DIM, anchor="w"); path.pack(side="left", padx=8, fill="x", expand=True)
+            path = tk.Label(line1, bg=U.CARD, fg=U.DIM, anchor="w")
             opener = updates._action(line1, "Open Folder", lambda k=gid: self.mount_open(k))
             updates._action(line1, "Locate…", lambda k=gid: self.mount_locate(k))
+            path.pack(side="left", padx=8, fill="x", expand=True)        # last, so a long path is cut and not the buttons
             line2 = tk.Frame(row, bg=U.CARD); line2.pack(fill="x", padx=36, pady=(0, 3))
             boxes, vars_ = [], {}
             for a in mounts.ASSETS:
                 v = tk.BooleanVar(frame, value=bool(g["asset_toggles"][a])); vars_[a] = v
                 b = ttk.Checkbutton(line2, text=a.title() if a != "hud" else "HUD", variable=v, command=lambda k=gid: self.mount_assets(k)); b.pack(side="left", padx=(0, 14)); boxes.append(b)
-            self.mount_rows[gid] = {"on": on, "badge": badge, "path": path, "open": opener, "boxes": boxes, "assets": vars_}
+            count = tk.Label(line2, bg=U.CARD, fg=U.DIM, anchor="e"); count.pack(side="right", padx=8)
+            self.mount_rows[gid] = {"count": count, "on": on, "badge": badge, "path": path, "open": opener, "boxes": boxes, "assets": vars_}
         self.fill_mounts()
+        todo = [view]
+        while todo: w = todo.pop(); w.bind("<MouseWheel>", wheel, add="+"); todo += w.winfo_children()
         return frame
 
     def fill_mounts(self):
         st = mounts.status(self.data.config)
+        manifest = mounts.read_json(BASE_DIR / "mount_manifest.json", {}) or {}
         for gid, r in self.mount_rows.items():
             s = st[gid]; found = s["mounted"]
+            n = mounts.catalog(manifest, gid).get("counts") or {}
+            r["count"].configure(text="Weapons: %s · Operators: %s · HUDs: %s" % tuple(n.get(k, 0) for k in ("weapons", "operators", "huds")) if n else "not scanned" if found and s["enabled"] else "")
             r["badge"].configure(text="MOUNTED" if found else "NOT FOUND", fg=U.GOOD if found else U.DIM)
             short = validate.redact(s["path"]) if s["path"] else "no folder"
             r["path"].configure(text=(short if len(short) < 70 else "…" + short[-68:]) + ("   (" + ", ".join(s["markers"]) + ")" if s["markers"] else ""))
             r["open"].state(["!disabled" if s["path"] and os.path.isdir(s["path"]) else "disabled"])
             for b in r["boxes"]:
                 b.state(["!disabled" if found and s["enabled"] else "disabled"])
-        last = (mounts.read_json(BASE_DIR / "mount_manifest.json", {}) or {}).get("generated_at", "never")
+        last = manifest.get("generated_at", "never"); kinds = [b.get("kind") for b in manifest.get("asset_bindings") or [] if isinstance(b, dict)]
         n = sum(1 for s in st.values() if s["enabled"] and s["mounted"])
-        self.mount_readout.configure(text="%d of %d mounted   ·   last manifest: %s   ·   %s" % (n, len(st), last, mounts.mounts_line(self.data.config)))
+        self.mount_readout.configure(text="%d of %d mounted   ·   last manifest: %s   ·   %s\nLists: %d weapons, %d operators, %d map slots" % (n, len(st), last, mounts.mounts_line(self.data.config), kinds.count("weapon"), kinds.count("operator"), kinds.count("map")))
 
     def scan_mounts(self):
         found = mounts.scan()
@@ -412,6 +527,41 @@ class Launcher:
             self.keep()
         self.fill_mounts()
         self.say("Scan Installs: found %s%s" % (", ".join(found) or "none", ("; new paths for " + ", ".join(changed)) if changed else ""), "good" if found else "warn")
+
+    def export_from_game(self, row=None):
+        """maps, weapons, characters, sounds and pictures of the mounted games: the same panel as in Map Maker (tools/bw_export_panel.py)"""
+        import bw_export_panel as panel
+        if row and row["reader"] == "graywolf" and not mounts.status(self.data.config).get(row["id"], {}).get("enabled"): self.say("Tick Mount for %s on the Game Mounts page first." % row["name"], "warn"); return
+        self.export_window = panel.window(self.root, BASE_DIR, more=getattr(self, "installed", None) or None)
+        if row and self.export_window.panel.proc is None:
+            p = self.export_window.panel; name = next((n for n, g in p.games.items() if g == row["id"]), None)
+            if name: p.game.set(name); p.changed()
+
+    def scan_catalogs(self):
+        """names of weapons, operators and HUDs out of the mounted games (tools/asset_catalog_scanner.py, read only), beside the window"""
+        import asset_catalog_scanner as scanner
+        if not any(g in scanner.READERS for g in mounts.active(self.data.config)):
+            self.say("Tick Mount for your games first, then scan.", "warn"); return
+        self.mount_catalogs.state(["disabled"]); self.mount_export.state(["disabled"]); self.shell.console.progress(-1); self.say("Reading names from your games ...")
+        config = json.loads(json.dumps(self.data.config)); self.catalog_run = run = object()
+        def work():
+            try: found, why = scanner.scan(config), ""
+            except Exception as exc: found, why = {}, str(exc)
+            self.q.put(("catalogs", run, found, why))
+        threading.Thread(target=work, daemon=True).start()
+        self.root.after((scanner.TIMEOUT + 10) * 1000, lambda: self.q.put(("catalogs", run, {}, "stopped, a drive did not answer in time")))      # a drive that hangs never holds the window
+
+    def catalogs_done(self, run, found, why):
+        if run is not self.catalog_run: return
+        import asset_catalog_scanner as scanner
+        self.catalog_run = None; self.mount_catalogs.state(["!disabled"]); self.mount_export.state(["!disabled"]); self.shell.console.progress(None)
+        if found:
+            try: scanner.save(BASE_DIR, self.data.config, found)
+            except (OSError, ValueError) as exc: found, why = {}, str(exc)
+        self.fill_mounts()
+        if not found: self.say("Names not read: %s" % (validate.redact(why) or "nothing found"), "bad"); return
+        cut = [g for g, c in found.items() if not c["complete"]]
+        self.say("Names read: " + ", ".join("%s %d" % (g, sum(c["counts"].values())) for g, c in found.items()) + ("  (time ran out in %s, scan again)" % ", ".join(cut) if cut else ""), "warn" if cut else "good")
 
     def mount_toggle(self, gid):
         self.data.config["game_mounts"][gid]["enabled"] = self.mount_rows[gid]["on"].get(); self.keep(); self.fill_mounts()
@@ -441,6 +591,27 @@ class Launcher:
         self.fill_mounts()
         self.say("Wrote %s (%d mounted). %s" % (path.name, len(m["mounts"]), mounts.mounts_line(self.data.config)), "good")
 
+    def refresh_lists(self):
+        """the converted guns, operators and map slots into mount_manifest.json; runs beside the window like the QA button, the EXE does not hold the lists"""
+        tool, python = BASE_DIR / "tools" / "bw_mount_catalog.py", qa_python()
+        if not tool.is_file() or python is None:
+            self.say("Refresh Lists needs %s." % ("Python 3.12" if tool.is_file() else "tools/bw_mount_catalog.py next to the launcher"), "bad"); return
+        self.mount_lists.state(["disabled"]); self.mount_export.state(["disabled"]); self.say("Refresh Lists: reading\u2026")
+        def work():
+            try:
+                p = subprocess.run(python + ["-B", str(tool), "--write"], cwd=BASE_DIR, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   text=True, encoding="utf-8", errors="replace", timeout=180, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                self.q.put(("lists", p.returncode == 0, (p.stderr.strip().splitlines() or ["exit code %d" % p.returncode])[-1]))
+            except subprocess.TimeoutExpired:
+                self.q.put(("lists", False, "stopped after 3 minutes"))
+            except Exception as exc:
+                self.q.put(("lists", False, str(exc)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def lists_done(self, ok, why):
+        self.mount_lists.state(["!disabled"]); self.mount_export.state(["!disabled"]); self.fill_mounts()
+        self.say("Lists refreshed." if ok else "Lists not refreshed: %s" % validate.redact(why), "good" if ok else "bad")
+
     # ---- Create-a-Class presets (files only, exports/class_presets)
     CAC_SLOTS = (("primary_weapon", "Primary"), ("secondary_weapon", "Secondary"), ("operator", "Operator"), ("hud_theme", "HUD Theme"))
 
@@ -460,7 +631,7 @@ class Launcher:
             label(r, text); gv, iv = tk.StringVar(frame), tk.StringVar(frame)
             gc = ttk.Combobox(grid, textvariable=gv, state="readonly", width=12); gc.grid(row=r, column=1, sticky="w")
             gc.bind("<<ComboboxSelected>>", lambda _e, s=slot: self.cac_ids(s))
-            ic = ttk.Combobox(grid, textvariable=iv, width=26); ic.grid(row=r, column=2, columnspan=2, sticky="w", padx=(16, 0))
+            ic = ttk.Combobox(grid, textvariable=iv, width=40); ic.grid(row=r, column=2, columnspan=2, sticky="w", padx=(16, 0))
             self.cac_vars[slot] = (gv, iv); self.cac_games[slot] = (gc, ic)
         self.cac_items = {}
         for r, (key, text) in enumerate((("lethal", "Lethal"), ("tactical", "Tactical"), ("perk1", "Perk 1"), ("perk2", "Perk 2"), ("perk3", "Perk 3")), start=5):
@@ -480,18 +651,22 @@ class Launcher:
             gc.configure(values=[""] + allowed)                          # a switched-off game is never offered
             self.cac_ids(slot)
         self.cac_list.configure(values=mounts.list_presets(BASE_DIR))
-        self.cac_status.configure(text=mounts.presets_line(BASE_DIR, self.data.config))
+        none = not any(mounts.games_for(self.data.config, a) for a in set(mounts.SLOT_ASSET.values()))
+        self.cac_status.configure(text=("No game is switched on, so the lists are empty: tick your games on Game Mounts.   |   " if none else "") + mounts.presets_line(BASE_DIR, self.data.config))
 
     def cac_ids(self, slot):
         """ids already bound in mount_manifest.json for that game; anything else can be typed in"""
         game = self.cac_vars[slot][0].get(); kind = mounts.SLOT_ASSET[slot].rstrip("s")
-        binds = (mounts.read_json(BASE_DIR / "mount_manifest.json", {}) or {}).get("asset_bindings") or []
-        self.cac_games[slot][1].configure(values=sorted({str(b.get("asset_id") or b.get("id")) for b in binds if isinstance(b, dict) and b.get("source_game") == game and b.get("kind", b.get("asset_type")) == kind and (b.get("asset_id") or b.get("id"))}))
+        self.cac_games[slot][1].configure(values=mounts.choices(mounts.read_json(BASE_DIR / "mount_manifest.json", {}), game, kind))
+
+    def cac_label(self, slot, pick):
+        names = mounts.choices(mounts.read_json(BASE_DIR / "mount_manifest.json", {}), pick.get("source_game", ""), mounts.SLOT_ASSET[slot].rstrip("s"))
+        return next((n for n in names if mounts.pick_id(n) == pick.get("id")), pick.get("id", ""))
 
     def cac_current(self):
         lo = mounts.empty_loadout()
         for slot, (gv, iv) in self.cac_vars.items():
-            lo[slot] = {"source_game": gv.get().strip(), "id": iv.get().strip()}
+            lo[slot] = {"source_game": gv.get().strip(), "id": mounts.pick_id(iv.get())}
         lo["lethal"], lo["tactical"] = self.cac_items["lethal"].get().strip(), self.cac_items["tactical"].get().strip()
         lo["perks"] = [self.cac_items[k].get().strip() for k in ("perk1", "perk2", "perk3")]
         return mounts.make_preset(self.cac_name.get().strip(), lo)
@@ -505,6 +680,7 @@ class Launcher:
         self.data.config["last_class_preset"] = preset["preset_name"]; self.keep()
         self.cac_warn.configure(text=""); self.cac_saved.set(preset["preset_name"]); self.cac_refresh()
         self.say("Exported preset %s" % path.name, "good")
+        return True
 
     def cac_load(self):
         p = mounts.load_preset(BASE_DIR, self.cac_saved.get())
@@ -513,7 +689,7 @@ class Launcher:
         lo = dict(mounts.empty_loadout(), **(p.get("loadout") or {}))
         self.cac_name.set(p.get("preset_name", ""))
         for slot, (gv, iv) in self.cac_vars.items():
-            pick = lo.get(slot) or {}; gv.set(pick.get("source_game", "")); iv.set(pick.get("id", ""))
+            pick = lo.get(slot) or {}; gv.set(pick.get("source_game", "")); iv.set(self.cac_label(slot, pick))
         self.cac_items["lethal"].set(lo.get("lethal", "")); self.cac_items["tactical"].set(lo.get("tactical", ""))
         perks = (lo.get("perks") or []) + ["", "", ""]
         for i, k in enumerate(("perk1", "perk2", "perk3")):
@@ -544,9 +720,59 @@ class Launcher:
     # ---- maps
     def maps_page(self, parent):
         def right(p):
-            f = tk.Frame(p, bg=U.BG); self.choice(f, self.mode, ["All modes"] + [MODE_NAMES[m] for m in MODES], self.fill_maps, 20)
+            f = tk.Frame(p, bg=U.BG); updates._action(f, "Any Game", self.import_map); self.port_button = updates._action(f, "Port a BO3 Map", self.port_map); self.choice(f, self.mode, ["All modes"] + [MODE_NAMES[m] for m in MODES], self.fill_maps, 20)
             self.words(f, "HUD"); self.choice(f, self.hud, ("default", "lego"), self.pick_hud, 9); return f
-        self.maps = U.CardList(parent, "Maps & Modes", "Every map slot of its own. The small line is host map, zone prefix and worldspawn.", self.pick_map, right=right); self.fill_maps(); return self.maps
+        self.maps = U.CardList(parent, "Maps & Modes", "Send to BO7 puts a map into the game; it asks before it changes anything. Below those: every map slot of its own.", self.pick_map, right=right); self.fill_maps(); self.load_game_maps(); return self.maps
+
+    def import_map(self):
+        intake.window(self)
+
+    def load_game_maps(self):
+        """the maps One-Click knows, asked in the background with Python 3.12 (read only); fill_maps shows them"""
+        tool, python = BASE_DIR / "tools" / "bw_one_click.py", qa_python()
+        if getattr(self, "game_maps_busy", False) or not tool.is_file() or python is None:
+            return
+        self.game_maps_busy, out = True, []
+
+        def look():
+            try:
+                r = subprocess.run(python + ["-X", "utf8", str(tool), "list", "--json"], cwd=BASE_DIR, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                   encoding="utf-8", timeout=180, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                out.append(json.loads(r.stdout.strip().splitlines()[-1]))
+            except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+                out.append(None)
+
+        def wait():
+            if not out:
+                self.root.after(200, wait); return
+            self.game_maps_busy = False
+            if out[0] is None:
+                self.say("The list of maps for BO7 could not be read. Press Port a BO3 Map.", "warn")
+            else:
+                self.game_maps = out[0]; self.fill_maps()
+        threading.Thread(target=look, daemon=True).start(); self.root.after(200, wait)
+
+    def game_map_sections(self):
+        inside, ready, later = [], [], []
+        for m in getattr(self, "game_maps", []):
+            state = str(m.get("state", ""))
+            here, out = state.startswith("in Kronos"), state == "not out of BO3"
+            card = {"key": "g:" + m["map"], "name": m.get("title", m["map"]), "sub": state.replace("Kronos", "BO7"), "lit": here,
+                    "pill": ("IN BO7", "good") if here else ("NOT EXPORTED", "dim") if out else ("CAN BE SENT", "warn"),
+                    "buttons": [{"id": "open", "text": "Open", "kind": "soft"} if here else {"id": "send", "text": "Send to BO7", "kind": "primary", "on": not out}]}
+            (inside if here else later if out else ready).append(card)
+        return [{"title": t, "note": "%d maps" % len(c), "cards": c} for t, c in (("In your BO7", inside), ("Can be sent to BO7", ready), ("Not exported yet", later)) if c]
+
+    def port_map(self, name="", go=False):
+        """opens One-Click Map as its own program: pick a BO3 map, one button; it asks before anything goes into the game"""
+        tool, python = BASE_DIR / "tools" / "bw_one_click.pyw", qa_python()
+        if not tool.is_file() or python is None:
+            self.say("Port a BO3 Map needs %s." % ("Python 3.12" if tool.is_file() else "tools/bw_one_click.pyw next to the launcher"), "bad"); return
+        try:
+            subprocess.Popen(python + [str(tool)] + ([name] if name else []) + (["--go"] if go else []), cwd=BASE_DIR, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except OSError as exc:
+            self.say("One-Click Map did not open: %s" % exc, "bad"); return
+        self.say("One-Click Map is opening. It makes the map, then asks before it goes into BO7." if go else "Opening One-Click Map\u2026 pick a map there and press its button.", "good")
 
     def fill_maps(self):
         groups = {}
@@ -555,17 +781,12 @@ class Launcher:
             if self.mode.get() in ("All modes", mode):
                 on = e is self.entry
                 folder = self.map_folder(e)
-                tour = folder / "tour_summary.json" if folder else None
-                registry = BASE / "staged_registry.json"
-                try:
-                    fresh = tour and tour.is_file() and registry.is_file() and tour.stat().st_mtime >= registry.stat().st_mtime
-                except OSError:
-                    fresh = False
+                state = map_state(folder)
                 groups.setdefault((SOURCES.get(e.get("source_game"), str(e.get("source_game"))), mode), []).append(
                     {"key": "m%d" % i, "name": e.get("display_name", "?"), "sub": "   |   ".join(str(e.get(k, "?")) for k in ("host_map_id", "zone_prefix", "worldspawn_id")), "lit": on,
-                     "pill": ("STAGED", "good") if fresh else ("OUT OF DATE", "warn"),
+                     "pill": state,
                      "buttons": [{"id":"folder", "text":"Open Map Folder", "kind":"neutral", "on":bool(folder)}] + self.pick_button(on)})
-        self.maps.set_sections([{"title": g, "note": "%s, %d" % (m, len(c)), "cards": c} for (g, m), c in sorted(groups.items())], "No map slot has this mode yet.")
+        self.maps.set_sections(self.game_map_sections() + [{"title": g, "note": "%s, %d" % (m, len(c)), "cards": c} for (g, m), c in sorted(groups.items())], "No map slot has this mode yet.")
 
     def map_folder(self, entry):
         value = entry.get("output_folder")
@@ -575,9 +796,42 @@ class Launcher:
     def page_changed(self, key):
         self.page_shown_mounts(key)
         if key == "maps":
-            self.send_button.pack(side="right", padx=6, before=self.picked)
+            self.refresh_backup_badge()
+            self.kronos_bar.pack(side="bottom", fill="x", after=self.bar)
         else:
-            self.send_button.pack_forget()
+            self.kronos_bar.pack_forget()
+
+    def refresh_client_status(self):
+        if not hasattr(self, "client_label"):
+            return
+        client = self.data.config.get("kronos_client_dir") or ""
+        if not client:
+            self.client_status.configure(text="NOT SET", fg=U.WARN)
+            self.client_label.configure(text="Kronos handoff folder not set", fg=U.DIM)
+            self.client_open.state(["disabled"])
+            return
+        blocked, reason = handoff.is_retail_bo7_path(client)
+        if blocked:
+            self.client_status.configure(text="BLOCKED", fg=U.BAD)
+            self.client_label.configure(text=reason, fg=U.BAD)
+            self.client_open.state(["disabled"])
+        elif Path(client).is_dir():
+            self.client_status.configure(text="READY", fg=U.GOOD)
+            self.client_label.configure(text=client, fg=U.DIM)
+            self.client_open.state(["!disabled"])
+        else:
+            self.client_status.configure(text="MISSING", fg=U.WARN)
+            self.client_label.configure(text=client + "  (folder not found)", fg=U.WARN)
+            self.client_open.state(["disabled"])
+
+    def open_client_folder(self):
+        client = self.data.config.get("kronos_client_dir") or ""
+        if not client or not Path(client).is_dir():
+            self.refresh_client_status()
+            return
+        ok, reason = validate.open_path(client)
+        if not ok:
+            self.say(reason, "bad")
 
     def client_folder(self):
         path = filedialog.askdirectory(parent=self.root, title="Select a non-retail Kronos handoff folder")
@@ -587,35 +841,124 @@ class Launcher:
         if blocked:
             self.say(reason, "bad")
         elif self.updates._save("kronos_client_dir", path):
-            self.client_label.configure(text=path)
+            self.data.config["kronos_client_dir"] = path
+            self.refresh_client_status()
+            self.refresh_backup_badge()
+
+    def refresh_backup_badge(self):
+        if not hasattr(self, "backup_label"):
+            return
+        client = self.data.config.get("kronos_client_dir") or ""
+        slot = (self.entry or {}).get("host_map_id") or ""
+        status = handoff.backup_status(client, slot)
+        if status["exists"]:
+            self.backup_label.configure(text=status["label"], fg=U.GOOD)
+            self.restore_button.state(["disabled" if self.busy else "!disabled"])
+        else:
+            self.backup_label.configure(text="No backup", fg=U.DIM)
+            self.restore_button.state(["disabled"])
+
+    def show_dry_run_report(self, result):
+        report_text = handoff.format_dry_run_report(result)
+        win = updates._window(self.root, f"Dry-Run Report — {result.slot_id}", "680x460")
+        win.minsize(540, 320)
+        head = tk.Frame(win, bg=U.BG)
+        head.pack(fill="x", padx=16, pady=(12, 6))
+        status_text = "PASS — Ready to copy" if result.ok else "FAIL — Blocked"
+        tk.Label(head, text=status_text, bg=U.BG, fg=U.GOOD if result.ok else U.WARN,
+                 font=("Segoe UI", 11, "bold")).pack(side="left")
+        tk.Label(head, text=f"{len(result.files_copied)} file(s) · {handoff.format_bytes(result.total_bytes)}",
+                 bg=U.BG, fg=U.DIM, font=("Segoe UI", 9)).pack(side="right")
+        body = tk.Frame(win, bg=U.BG)
+        body.pack(fill="both", expand=True, padx=16, pady=(0, 8))
+        box = tk.Text(body, bg=U.CARD, fg=U.FG, relief="flat", bd=0, highlightthickness=0,
+                      font=("Consolas", 10), wrap="word", padx=10, pady=8)
+        scroll = ttk.Scrollbar(body, command=box.yview)
+        scroll.pack(side="right", fill="y")
+        box.configure(yscrollcommand=scroll.set)
+        box.pack(side="left", fill="both", expand=True)
+        box.tag_configure("PASS", foreground=U.GOOD)
+        box.tag_configure("FAIL", foreground=U.BAD)
+        for line in report_text.splitlines():
+            tag = "PASS" if line.startswith("  PASS") else "FAIL" if line.startswith("  FAIL") else ()
+            box.insert("end", line + "\n", tag)
+        box.configure(state="disabled")
+        win.copy_btn = updates._action(win.footer, "Copy Report", lambda: updates.copy(win, win.copy_btn, report_text))
+        updates._action(win.footer, "Close", win.destroy)
+        self.dry_run_window = win
+        return win
 
     def send_map(self):
         if self.busy:
             return
         entry = self.entry or {}
+        slot = entry.get("host_map_id") or ""
+        if not slot:
+            self.say("Select a map slot first.", "warn")
+            return
         folder = self.map_folder(entry)
         client = self.data.config.get("kronos_client_dir", "")
+        dry = bool(self.kronos_dry_run.get())
+        if dry:
+            if not folder:
+                self.say("Select a staged map folder first.", "warn")
+                return
+        else:
+            blocked, reason = handoff.is_retail_bo7_path(client)
+            if blocked or not Path(client).is_dir():
+                self.say(reason or "Choose a Kronos client folder in Settings.", "warn")
+                return
+            if not folder or not (folder / "tour_summary.json").is_file():
+                self.say("Select a staged map with a tour summary first.", "warn")
+                return
+            if not messagebox.askyesno("Send to Kronos", f"Copy {slot} to {client}/blackwing_handoff? An existing slot will be backed up.", parent=self.root):
+                return
+        self.busy = True
+        self.send_button.state(["disabled"])
+        self.restore_button.state(["disabled"])
+        def work():
+            try:
+                result = handoff.send_to_kronos(slot, folder, client, base=BASE, dry_run=dry)
+            except Exception as exc:
+                result = handoff.HandoffResult(False, slot, message=str(exc), errors=[str(exc)], dry_run=dry)
+            self.q.put(("handoff", result))
+        threading.Thread(target=work, daemon=True).start()
+
+    def restore_map_backup(self):
+        if self.busy:
+            return
+        entry = self.entry or {}
+        slot = entry.get("host_map_id") or ""
+        client = self.data.config.get("kronos_client_dir") or ""
+        if not slot or not client:
+            self.refresh_backup_badge()
+            return
         blocked, reason = handoff.is_retail_bo7_path(client)
-        if blocked or not Path(client).is_dir():
-            self.say(reason or "Choose a Kronos client folder in Settings.", "warn")
+        if blocked:
+            self.say(reason, "bad")
             return
-        if not folder or not (folder / "tour_summary.json").is_file():
-            self.say("Select a staged map with a tour summary first.", "warn")
+        status = handoff.backup_status(client, slot)
+        if not status["exists"]:
+            self.refresh_backup_badge()
+            self.say("No backup found for %s." % slot, "warn")
             return
-        slot = entry["host_map_id"]
-        if not messagebox.askyesno("Send to Kronos", f"Copy {slot} to {client}/blackwing_handoff? An existing slot will be backed up.", parent=self.root):
+        if not messagebox.askyesno("Restore Backup (.bak)", status["confirm_message"], parent=self.root):
             return
         self.busy = True
         self.send_button.state(["disabled"])
+        self.restore_button.state(["disabled"])
         def work():
             try:
-                result = handoff.send_to_kronos(slot, folder, client, base=BASE)
-                self.q.put(("handoff", result.ok, result.message))
+                result = handoff.restore_kronos_backup(slot, client, base=BASE)
             except Exception as exc:
-                self.q.put(("handoff", False, str(exc)))
+                result = handoff.HandoffResult(False, slot, message=str(exc), errors=[str(exc)])
+            self.q.put(("restore", result))
         threading.Thread(target=work, daemon=True).start()
 
     def pick_map(self, key, _button):
+        if key.startswith("g:"):
+            self.port_map(key[2:], _button == "send")
+            return
         if _button == "folder":
             folder = self.map_folder(self.data.entries[int(key[1:])])
             if folder:
@@ -623,7 +966,7 @@ class Launcher:
                 if not ok:
                     self.say(reason, "warn")
             return
-        self.entry = self.data.entries[int(key[1:])]; self.fill_maps(); self.summary(); self.say("Picked %s." % self.entry.get("display_name"))
+        self.entry = self.data.entries[int(key[1:])]; self.fill_maps(); self.summary(); self.remember(); self.refresh_backup_badge(); self.say("Picked %s." % self.entry.get("display_name"))
 
     def pick_hud(self):
         self.data.config["hud_theme"] = self.hud.get(); self.keep()
@@ -663,7 +1006,7 @@ class Launcher:
         self.rack.set_sections([{"title": t, "note": "%d" % len(c), "cards": c} for t, c in groups.items()], "No gun fits that." if self.guns else getattr(self, "gun_problem", "Reading the guns in your game ..."))
 
     def pick_gun(self, key, _button):
-        self.gun = key; self.fill_guns(); self.summary(); self.say("Picked %s." % next((g["name"] for g in self.guns if g["key"] == key), key))
+        self.gun = key; self.fill_guns(); self.summary(); self.remember(); self.say("Picked %s." % next((g["name"] for g in self.guns if g["key"] == key), key))
 
     def pick_crystal(self):
         self.data.config["elemental_variant"] = self.crystal.get(); self.keep()
@@ -671,8 +1014,8 @@ class Launcher:
     # ---- operators
     def ops_page(self, parent):
         def right(p):
-            f = tk.Frame(p, bg=U.BG); self.choice(f, self.op_show, ("In the game", "All"), self.fill_ops, 12); U.Search(f, "Search operators", self.search_ops, width=22).pack(side="left"); return f
-        self.ops = U.CardList(parent, "Operators", "Who you play as, with the result of the rig check.", self.pick_op, right=right, card_h=84, pic_w=72); self.fill_ops(); return self.ops
+            f = tk.Frame(p, bg=U.BG); self.choice(f, self.op_show, ("Own body", "All"), self.fill_ops, 12); U.Search(f, "Search operators", self.search_ops, width=22).pack(side="left"); return f
+        self.ops = U.CardList(parent, "Operators", "Who you play as. All shows every operator of the menu; one with a stock body has the name, picture and perk, but a normal BO7 body.", self.pick_op, right=right, card_h=84, pic_w=72); self.fill_ops(); return self.ops
 
     def search_ops(self, t):
         self.op_word = t; self.fill_ops()
@@ -686,7 +1029,7 @@ class Launcher:
                 r = {} if o.get("newer") else self.data.rigs.get(o.get("id")) or {}
                 body = (o.get("match") or {}).get("body") or ("not in the manifest yet" if o.get("newer") else "BO7 look")
                 more = "   |   %s bones, %s missing weights" % (r.get("bones"), r.get("missing_weights")) if r else ""
-                text, free = self.data.rig(o), bool(o.get("active"))
+                text, free = self.data.rig(o) if o.get("active") else "stock body", self.data.playable(o)
                 cards.append({"key": "o%d" % i, "name": o.get("name", "?"), "sub": "No. %s   |   %s%s" % (o.get("id"), body, more), "image": self.pics.get(("o", i)), "lit": o is self.op,
                               "pill": (text, "good" if text in ("rig OK", "rig checked") else "warn" if "issue" in text else "dim"), "buttons": self.pick_button(o is self.op, free) if free else [{"id": "pick", "text": "Not in the game", "kind": "ghost", "on": False}]})
                 if ("o", i) not in self.pics:
@@ -716,12 +1059,53 @@ class Launcher:
 
     def pick_op(self, key, button):
         o = self.data.operators[int(key[1:])]
-        if o.get("active"):
-            self.op = o; self.fill_ops(); self.summary(); self.say("Picked %s." % o.get("name"))
+        if self.data.playable(o):
+            self.op = o; self.fill_ops(); self.summary(); self.remember(); self.say("Picked %s." % o.get("name"))
         else:
             self.say("%s is not active in the game yet." % o.get("name"), "warn")
 
     # ---- check and stage
+    def game_class(self):
+        """-> what Send to BO7 sends: the open class on Create-a-Class, else the gun and operator picked in the bar. None = it could not be saved"""
+        if self.shell.key == "cac":
+            p = self.cac_current()
+            if any((p["loadout"].get(s) or {}).get("id") for s in ("primary_weapon", "secondary_weapon", "operator")):
+                return p if not p["preset_name"] or self.cac_save() else None
+        lo = mounts.empty_loadout()
+        if self.gun: lo["primary_weapon"] = {"source_game": "", "id": self.gun}
+        if self.op: lo["operator"] = {"source_game": "", "id": "%s %s" % (self.op.get("id"), self.op.get("name"))}
+        return mounts.make_preset("", lo)
+
+    def game_send(self):
+        """shows what BO7 will get, then puts it into BO7's saved picks (tools/bw_class_to_game.py). BO7 must be closed"""
+        import bw_class_to_game as game
+        p = self.game_class()
+        if p is None: return
+        if not any((p["loadout"].get(s) or {}).get("id") for s in ("primary_weapon", "secondary_weapon", "operator")):
+            self.say("Pick a gun in the Armory or an operator first.", "warn"); return
+        r = game.check(BASE_DIR, p)
+        if r["ok"]:
+            text = "BO7 will get:\n" + "\n".join(r["says"]) + ("\n\nNot sent:\n" + "\n".join(r["left_out"]) if r["left_out"] else "")
+            if not messagebox.askokcancel("Send to BO7", text + "\n\nBO7 must be closed.", parent=self.root): return
+            r = game.send(BASE_DIR, p)
+        self.game_told(r)
+
+    def game_undo(self):
+        import bw_class_to_game as game
+        self.game_told(game.undo(BASE_DIR))
+
+    def game_told(self, r):
+        self.summary()
+        if r["ok"]: self.say(r["says"][-1], "good"); return
+        self.say(r["problems"][0], "bad"); messagebox.showwarning("Send to BO7", "Nothing was changed.\n\n" + "\n".join(r["problems"]), parent=self.root)
+
+    def leave_note(self):
+        """a program of its own (GPL): started, never imported"""
+        tool, python = BASE_DIR / "tools" / "leave_a_note" / "note.pyw", qa_python()
+        if not tool.is_file() or python is None: self.say("Leave a Note needs Python 3.12 and tools/leave_a_note.", "bad"); return
+        try: subprocess.Popen(python + [str(tool)], cwd=str(tool.parent), stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except OSError as exc: self.say("Leave a Note did not start: %s" % exc, "bad")
+
     def shell_pages(self):
         return {k for k, w in (("armory", "rack"), ("operators", "ops")) if hasattr(self, w)}
 
@@ -747,16 +1131,23 @@ class Launcher:
         actions = tk.Frame(frame, bg=U.BG)
         actions.pack(fill="x", padx=16)
         updates._action(actions, "Open Exports", self.open_exports)
-        updates._action(actions, "Kronos Client Folder…", self.client_folder)
         updates._action(actions, "Clear Old Logs", lambda: self.settings_log("Removed %d older logs, keeping the latest 25." % len(validate.rotate_logs(BASE))))
-        self.client_label = tk.Label(frame, text=self.data.config.get("kronos_client_dir") or "Kronos handoff folder not set",
-                                     bg=U.BG, fg=U.DIM, anchor="w")
-        self.client_label.pack(fill="x", padx=20)
+        tk.Label(frame, text="Kronos Client (Handoff Target)", bg=U.BG, fg=U.FG, font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=20, pady=(18, 4))
+        krow = tk.Frame(frame, bg=U.BG)
+        krow.pack(fill="x", padx=16, pady=2)
+        self.client_status = tk.Label(krow, bg=U.BG, font=("Segoe UI", 9, "bold"), width=9, anchor="w")
+        self.client_status.pack(side="left", padx=6)
+        updates._action(krow, "Locate…", self.client_folder)
+        self.client_open = updates._action(krow, "Open Folder", self.open_client_folder)
+        self.client_label = tk.Label(krow, bg=U.BG, fg=U.DIM, anchor="w")
+        self.client_label.pack(side="left", padx=8, fill="x", expand=True)
+        self.refresh_client_status()
         tk.Label(frame, text="Health Check", bg=U.BG, fg=U.FG, font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=20, pady=(18, 4))
         qa = tk.Frame(frame, bg=U.BG)
         qa.pack(fill="x", padx=16)
         self.qa_button = updates._action(qa, "Run Unattended QA", self.run_qa)
         self.qa_latest = updates._action(qa, "Open Latest QA Report", self.open_latest_qa)
+        updates._action(qa, "Leave a Note", self.leave_note)
         self.qa_gui = tk.BooleanVar(frame, value=False)
         ttk.Checkbutton(qa, text="Include GUI screenshots (--gui)", variable=self.qa_gui).pack(side="left", padx=8)
         self.qa_status = tk.Label(frame, text="", bg=U.BG, fg=U.DIM, anchor="w")
@@ -906,6 +1297,11 @@ class Launcher:
 
     def load_live(self):
         try:
+            self.q.put(("games", self.find_games()))
+            self.q.put(("installed", self.list_games()))
+        except Exception:                                            # not found is no fault: Browse is still there
+            pass
+        try:
             self.q.put(("guns",) + self.data.guns())
         except Exception as e:                                       # the Armory tool needs the game folder; the rest of the window works without it
             self.q.put(("guns", [], "The guns can not be read: %s" % e))
@@ -934,11 +1330,40 @@ class Launcher:
             except queue.Empty:
                 break
             if m[0] == "handoff":
+                result = m[1]
                 self.busy = False
                 self.send_button.state(["!disabled"])
-                self.say(m[2], "good" if m[1] else "bad")
+                self.refresh_backup_badge()
+                if result.dry_run:
+                    self.say(result.message, "good" if result.ok else "warn")
+                    self.show_dry_run_report(result)
+                else:
+                    self.say(result.message, "good" if result.ok else "bad")
+                    if result.ok:
+                        messagebox.showinfo(
+                            "Send to Kronos",
+                            f"Slot: {result.slot_id}\n"
+                            f"Copied: {len(result.files_copied)} file(s) ({handoff.format_bytes(result.total_bytes)})\n"
+                            f"Target: {result.target_dir}\n"
+                            f"Log: {result.log_path or '(none)'}",
+                            parent=self.root,
+                        )
+                    else:
+                        messagebox.showerror("Send to Kronos — Blocked", result.message, parent=self.root)
+            elif m[0] == "restore":
+                result = m[1]
+                self.busy = False
+                self.send_button.state(["!disabled"])
+                self.refresh_backup_badge()
+                self.say(result.message, "good" if result.ok else "bad")
+                if result.ok:
+                    messagebox.showinfo("Restore Backup (.bak)", f"{result.message}\nLog: {result.log_path or '(none)'}", parent=self.root)
+                else:
+                    messagebox.showerror("Restore Backup (.bak) — Blocked", result.message, parent=self.root)
             elif m[0] == "qa":
                 self.qa_done(m[1], m[2])
+            elif m[0] == "lists":
+                self.lists_done(m[1], m[2])
             elif m[0] == "encoder":
                 self.encoder_result(m[1])
             elif m[0] == "line":
@@ -946,12 +1371,18 @@ class Launcher:
             elif m[0] == "done":
                 self.busy = False; self.check.configure(state="normal"); self.shell.console.progress(None)
                 self.say("FAIL: %d check(s), see the log" % m[1] if m[1] else "PASS: all checks", "bad" if m[1] else "good")
+            elif m[0] == "catalogs":
+                self.catalogs_done(*m[1:])
             elif m[0] == "ops":
                 if "baseline" in m[2] and "wanted" in m[2]:
                     self.updates.class_result = (m[2]["baseline"], m[2]["wanted"])
-                self.data.operators += m[1]; self.fill_ops()
+                self.data.operators += m[1]; self.recall("operator"); self.fill_ops(); self.summary()
+            elif m[0] == "installed":
+                self.games_listed(m[1])
+            elif m[0] == "games":
+                self.games_found(m[1])
             else:
-                self.guns, self.gun_problem = m[1], m[2] or "No gun fits that."; self.fill_guns()
+                self.guns, self.gun_problem = m[1], m[2] or "No gun fits that."; self.recall("gun"); self.fill_guns(); self.summary()
         self.root.after(100, self.pump)
 
     def stage(self):
@@ -977,6 +1408,24 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--smoke-map-intake" in sys.argv:
+        import time
+        if [(g, m) for _, g, m in intake.available(BASE)] != [("sample", "plaza")]:
+            sys.exit(2)
+        root, app = main()
+        try:
+            app.shell.show("maps")
+            root.update()
+            panel = intake.window(app)
+            root.update()
+            next(w for w in panel.winfo_children() if isinstance(w, ttk.Button) and w.cget("text") == "Stage Map").invoke()
+            deadline = time.monotonic() + 15
+            while panel.winfo_exists() and time.monotonic() < deadline:
+                root.update()
+                time.sleep(.02)
+            sys.exit(0 if app.entry and app.entry.get("imported_map") and app.entry in list(intake.saved(BASE)) else 1)
+        finally:
+            root.destroy()
     if "--smoke-updates" in sys.argv:
         sys.exit(updates.smoke(BASE_DIR))
     if "--smoke-qa" in sys.argv:                                     # clicks Run Unattended QA once; exit 0 = it worked
@@ -993,6 +1442,48 @@ if __name__ == "__main__":
             sys.exit(0 if busy and ticks > 5 and new and app.qa_latest.instate(["!disabled"]) else 1)
         finally:
             root.destroy()
+    if "--smoke-catalogs" in sys.argv:                                # clicks Scan Asset Catalogs; the mounted games keep their files, result in exports/logs/smoke_catalogs.json
+        import time
+        root, app = main()
+        try:
+            def snap():
+                return {str(p): (p.stat().st_mtime_ns, p.stat().st_size) for g in mounts.status(app.data.config).values() if g["enabled"] and g["mounted"]
+                        for p in Path(g["path"]).rglob("*") if p.is_file() or p.is_dir()}
+            app.shell.show("mounts"); root.update(); before = snap(); start = time.monotonic(); app.mount_catalogs.invoke(); ticks = 0
+            while getattr(app, "catalog_run", None) and time.monotonic() < start + 70:
+                root.update(); ticks += 1; time.sleep(.01)
+            took = round(time.monotonic() - start, 1); m = mounts.read_json(BASE_DIR / "mount_manifest.json", {}); app.shell.show("cac"); root.update(); offered = {}
+            for gid in mounts.active(app.data.config):
+                for slot in ("primary_weapon", "operator", "hud_theme"):
+                    app.cac_vars[slot][0].set(gid); app.cac_ids(slot); offered[gid + " " + slot] = len(app.cac_games[slot][1].cget("values"))
+            r = {"counts": {g: mounts.catalog(m, g).get("counts") for g in mounts.active(app.data.config)}, "offered": offered, "seconds": took, "window_ticks": ticks,
+                 "bak": (BASE_DIR / "mount_manifest.json.bak").is_file(), "game_files_checked": len(before), "game_files_unchanged": before == snap(), "said": app.said}
+            r["ok"] = bool(r["counts"]) and any(r["counts"].values()) and r["bak"] and r["game_files_unchanged"]
+            (validate.logs_dir(BASE_DIR) / "smoke_catalogs.json").write_text(json.dumps(r, indent=2), encoding="utf-8")
+            sys.exit(0 if r["ok"] else 1)
+        finally:
+            root.destroy()
+    if "--smoke-export" in sys.argv:                                  # exports one BO1 gun through the panel into a temp folder; result in exports/logs/smoke_export.json
+        import time
+        root, app = main()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                app.shell.show("mounts"); root.update(); app.mount_out.invoke(); root.update(); p = app.export_window.panel; p.out = d; end = time.monotonic() + 150
+                def wait():
+                    while p.proc and time.monotonic() < end: root.update(); time.sleep(.02)
+                    return p.say_label.cget("text")
+                p.game.set(mounts.GAMES["bo1"][0]); p.kind.set("Weapons"); p.changed(); p.text.set("galil"); p.find_button.invoke(); found = wait(); p.list.selection_set(0); p.state(); p.go.invoke(); said = wait(); folder = p.folder
+                rows = validate.full_map_report(folder) if folder else []; r = {"found": found, "said": said, "summary": p.sum_label.cget("text"), "checks": rows}
+                r["ok"] = bool(rows) and not any(x[1] == "FAIL" for x in rows) and p.open_button.instate(["!disabled"])
+            (validate.logs_dir(BASE_DIR) / "smoke_export.json").write_text(json.dumps(r, indent=2), encoding="utf-8")
+            sys.exit(0 if r["ok"] else 1)
+        finally:
+            root.destroy()
+    if "--smoke-send" in sys.argv:                                    # works out a class for BO7 and writes nothing in the game; exit 0 = it can be sent
+        import bw_class_to_game as game
+        r = game.check(BASE_DIR, mounts.make_preset("", {"operator": {"id": "1 Luke Skywalker"}, "primary_weapon": {"id": "raygun"}}))
+        (validate.logs_dir(BASE_DIR) / "smoke_send.json").write_text(json.dumps(r, indent=2), encoding="utf-8")
+        sys.exit(0 if r["ok"] and len(r["says"]) == 2 else 1)
     if "--smoke-settings" in sys.argv:
         import time
         root, app = main()
