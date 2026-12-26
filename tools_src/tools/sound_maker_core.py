@@ -42,6 +42,7 @@ if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 from asset_codecs import decoded_audio
 import voice_maker_core as V  # noqa: E402  (fnv64, kronos_name, bo7_running, ffmpeg_exe, Player, load_json, write_text)
+import bw_put_in_game  # noqa: E402
 
 TOOL_ID = "sound_maker"
 AUDIO_EXT = (".wav", ".ogg", ".mp3", ".flac", ".opus", ".wem")
@@ -378,6 +379,7 @@ class Model:
     def gsc_check(self, text=None, log=print):
         return gsc_check(self.p, text if text is not None else self.gsc_text(), log)
 
+    @bw_put_in_game.guard("Sound Maker (hooks)", "dict")
     def write_gsc(self, log=print):
         text = self.gsc_text()
         r = self.gsc_check(text, log)

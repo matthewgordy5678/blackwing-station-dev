@@ -563,6 +563,10 @@ def game_open():
     return '"cod25' in out.lower()
 
 
+import bw_put_in_game  # noqa: E402
+
+
+@bw_put_in_game.guard("Enemy Maker", shape=lambda t: step("put in the game", False, t), good=lambda _r: all(x["ok"] for x in RESULT["steps"]))
 def _apply(src):
     """one writer at a time with the Round Maker and the others (bw_put_script.Turn), from the backup to the end of the packing"""
     import bw_put_script

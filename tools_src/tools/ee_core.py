@@ -48,6 +48,10 @@ KRONOS = _kr()
 EE_DIR = os.path.join(WORKBENCH, "data", "ee")
 MOD_SCRIPTS = os.path.join(KRONOS, "mods", "blackwing_menu", "gsc_src")  # GSC 64 LIMIT: sources, gsc_bundle.py bundles them
 RUNNER = os.path.join(MOD_SCRIPTS, "zm_blackwing_ee_runner.gsc")
+# 12-25 (antigravity, Job 1): the published menu mod (Workshop PR 71, 3.4) has no gsc_src; the runner is bundled in
+# scripts\\zm_bwb_core.gsc. It reads kronos\\blackwing_ee\\<map>.json first, so on such a PC only the JSON is written.
+RUNNER_BUNDLE = os.path.join(KRONOS, "mods", "blackwing_menu", "scripts", "zm_bwb_core.gsc")
+RUNNER_NS_RE = re.compile(r"^[ \t]*#namespace[ \t]+zm_blackwing_ee_runner[ \t]*;", re.M)
 DATA_GSC_NAME = "zm_blackwing_ee_data.gsc"
 DATA_GSC = os.path.join(MOD_SCRIPTS, DATA_GSC_NAME)
 STORE_DIR = os.path.join(KRONOS, "blackwing_ee")
@@ -342,7 +346,7 @@ def ai_types():
                 names.add(n)
     except Exception:  # noqa: BLE001
         pass
-    for p in ([p for p in glob.glob(os.path.join(KRONOS, "mods", "*", "scripts", "*.gsc")) if not os.path.basename(p).lower().startswith("zm_bwb_")] + glob.glob(os.path.join(KRONOS, "mods", "*", "gsc_src", "*.gsc"))):
+    for p in _ai_scan_files():
         try:
             with open(p, encoding="utf-8", errors="replace") as fh:
                 t = fh.read()
@@ -351,6 +355,20 @@ def ai_types():
         names.update(re.findall(r'"((?:sat|t10)_spawner_zombie_[a-z0-9_]+)"', t))
     _ai_cache = sorted(names)
     return _ai_cache
+
+
+def _ai_scan_files():
+    """mod scripts to read spawner names from. zm_bwb_* bundles are skipped when their mod has gsc_src (same code
+    twice); a mod WITHOUT gsc_src (published menu mod on a friend's PC) has its spawner names only in the bundle."""
+    files = []
+    for mod in glob.glob(os.path.join(KRONOS, "mods", "*")):
+        src = glob.glob(os.path.join(mod, "gsc_src", "*.gsc"))
+        for p in glob.glob(os.path.join(mod, "scripts", "*.gsc")):
+            if src and os.path.basename(p).lower().startswith("zm_bwb_"):
+                continue
+            files.append(p)
+        files += src
+    return files
 
 
 def is_boss_type(t):
@@ -1292,7 +1310,7 @@ def builtin_audit(text, own=()):
     if _corpus is None:
         parts = []
         own_l = {os.path.basename(o).lower() for o in own} | {"zm_blackwing_ee_runner.gsc", DATA_GSC_NAME}
-        for p in ([p for p in glob.glob(os.path.join(KRONOS, "mods", "*", "scripts", "*.gsc")) if not os.path.basename(p).lower().startswith("zm_bwb_")] + glob.glob(os.path.join(KRONOS, "mods", "*", "gsc_src", "*.gsc"))):
+        for p in _ai_scan_files():
             if os.path.basename(p).lower() in own_l:
                 continue
             try:
@@ -1370,13 +1388,46 @@ def stage_files(ees):
     return p, stores
 
 
+def _from_bundles():
+    """True when gsc_bundle.fill_sources() unpacked gsc_src from a published Workshop menu mod."""
+    try:
+        with open(os.path.join(WORKBENCH, "data", "gsc_bundles", "state.json"), encoding="utf-8") as fh:
+            return bool(json.load(fh).get("from_bundles"))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def runner_mode():
+    """where the Easter egg runner lives on this PC:
+    'source'  mods\\blackwing_menu\\gsc_src\\zm_blackwing_ee_runner.gsc (main PC): compile check + table + JSON
+    'bundle'  published menu mod (scripts\\zm_bwb_core.gsc has the runner, either no gsc_src or unpacked by
+              gsc_bundle.fill_sources()): JSON only, no compile
+    'missing' neither: the Blackwing menu mod is not installed, write nothing"""
+    has_src = os.path.isfile(RUNNER)
+    if has_src and not _from_bundles():
+        return "source"
+    try:
+        with open(RUNNER_BUNDLE, encoding="utf-8", errors="replace") as fh:
+            if RUNNER_NS_RE.search(fh.read()):
+                return "bundle"
+    except OSError:
+        pass
+    return "source" if has_src else "missing"
+
+
+MISSING_MENU_NOTE = ("the Blackwing menu mod is missing: no %s and no runner in %s. Install the Blackwing menu mod "
+                     "into Kronos first (or set the right Kronos folder in the tool settings).")
+
+
 def run_checks(ees, log=print):
     """returns (ok, staged gsc, staged stores, lines). When the checks find an
     error nothing is staged: stage_files() would crash on the same malformed
     data instead of showing the error list, and nothing staged is ever written
     when ok is False (write_to_mod refuses, and the compile command only uses
-    ok)."""
+    ok). Without gsc_src (runner_mode() 'bundle') the data checks still run,
+    the compile check is skipped with a plain line; 'missing' fails."""
     lines, ok = [], True
+    mode = runner_mode()
     for d in ees:
         for lv, t in problems(d):
             if lv == "error":
@@ -1387,11 +1438,21 @@ def run_checks(ees, log=print):
             log(ln)
         log("NOT STAGED: fix the errors above first (nothing was staged)")
         return False, None, {}, lines
+    if mode == "missing":
+        lines.append("FAIL  " + MISSING_MENU_NOTE % (RUNNER, RUNNER_BUNDLE))
+        for ln in lines:
+            log(ln)
+        return False, None, {}, lines
     gsc, stores = stage_files(ees)
-    for path in (gsc, RUNNER):
-        for good, t in compile_check(path):
-            ok = ok and good
-            lines.append(("OK    " if good else "FAIL  ") + t)
+    if mode == "bundle":
+        lines.append("SKIP  compile check: this Blackwing menu mod has no gsc_src (published version). Its runner in "
+                     "scripts\\zm_bwb_core.gsc reads kronos\\blackwing_ee\\<map>.json first, so only those JSON "
+                     "files are written; no game script is compiled or changed.")
+    else:
+        for path in (gsc, RUNNER):
+            for good, t in compile_check(path):
+                ok = ok and good
+                lines.append(("OK    " if good else "FAIL  ") + t)
     for ln in lines:
         log(ln)
     return ok, gsc, stores, lines
@@ -1402,10 +1463,18 @@ def backup_dir():
     return os.path.join(base, datetime.datetime.now().strftime("%m%d_%H%M") + "_eemaker")
 
 
+import bw_put_in_game  # noqa: E402
+
+
+@bw_put_in_game.guard("Easter Egg Maker", "bool")
 def write_to_mod(log=print):
     ees = all_ee()
     if not ees:
         log("nothing to write: data\\ee has no Easter eggs")
+        return False
+    mode = runner_mode()
+    if mode == "missing":
+        log("NOT WRITTEN: " + MISSING_MENU_NOTE % (RUNNER, RUNNER_BUNDLE))
         return False
     ok, gsc, stores, _lines = run_checks(ees, log)
     if not ok:
@@ -1413,7 +1482,9 @@ def write_to_mod(log=print):
         return False
     bk = backup_dir()
     os.makedirs(bk, exist_ok=True)
-    targets = [(gsc, DATA_GSC)] + [(sp, os.path.join(STORE_DIR, m + ".json")) for m, sp in stores.items()]
+    # 'bundle': never create gsc_src on a PC that has none (the game would not read it anyway)
+    targets = ([(gsc, DATA_GSC)] if mode == "source" else []) + \
+        [(sp, os.path.join(STORE_DIR, m + ".json")) for m, sp in stores.items()]
     for _src, dst in targets:
         if os.path.isfile(dst):
             rel = os.path.relpath(dst, KRONOS).replace(os.sep, "__")
@@ -1423,6 +1494,8 @@ def write_to_mod(log=print):
         shutil.copy2(src, dst)
         log("written  " + dst)
     log("backup   " + bk)
+    if mode == "bundle":
+        log("note     JSON only (published menu mod without gsc_src): the runner in scripts\\zm_bwb_core.gsc reads it")
     log("DONE: the Easter egg data reaches the game at the next match load (the runner stays OFF until "
         "Test in BO7 / ee_switch.py on)")
     return True

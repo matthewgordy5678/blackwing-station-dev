@@ -207,6 +207,69 @@ def slot_report(kronos=None):
 
 # ------------------------------------------------------------------------------------------------ build
 
+SECTION_RE = re.compile(r"^// ======== source: (\w+)\.gsc ========\n#namespace \1;\n\n", re.M)
+MOVED_RE = re.compile(r"^// \(#using ([^;\n]+); moved to the top\)$", re.M)
+
+
+def split_bundle(text):
+    """{stem: source text} of one generated bundle, the reverse of bundle_text(); {} for a script that is no such bundle"""
+    text = text.replace("\r\n", "\n")
+    marks = list(SECTION_RE.finditer(text))
+    out = {}
+    for i, m in enumerate(marks):
+        end = marks[i + 1].start() - 2 if i + 1 < len(marks) else len(text) - 1
+        out[m.group(1)] = MOVED_RE.sub(lambda q: "#using %s;" % q.group(1), text[m.end():end])
+    return out
+
+
+def from_bundles(have):
+    """({stem: (text, bundle path)}, [bundles that are no generated ones]). A menu mod from the Workshop or from a friend has only the
+    finished bundles, no gsc_src. Packing without this would build bundles with nothing in them but the one new script.
+    Only on a PC where gsc_bundle never installed from its own sources: there the sources are the truth, and a source that was taken
+    out stays out. After a menu update (a bundle differs from what was installed) its scripts are read again; one that was changed on
+    this PC since the last install is kept."""
+    st = load_json(STATE, {})
+    if st and not st.get("from_bundles"):
+        return {}, []
+    out, other = {}, []
+    done, was = st.get("bundles", {}), st.get("sources", {})
+    for f in sorted(os.listdir(SCRIPTS)) if os.path.isdir(SCRIPTS) else []:
+        if not f.lower().endswith(".gsc") or not is_bundle(f):
+            continue
+        p = os.path.join(SCRIPTS, f)
+        text = read(p)
+        parts = split_bundle(text)
+        if not parts:
+            other.append(p)
+            continue
+        if done.get(os.path.splitext(f)[0], {}).get("sha1") == sha_text(text):
+            continue                                            # as we installed it: gsc_src has everything
+        for stem, t in parts.items():
+            if stem not in have or (stem in was and sha_text(have[stem][0]) != sha_text(t) and sha_file(have[stem][1]) == was[stem]):
+                out[stem] = (t, p)
+    return out, other
+
+
+def fill_sources():
+    """a menu mod with only finished bundles gets its gsc_src, so a tool that changes one script can put the old one back. -> how many were written"""
+    if game_open():
+        return 0
+    sd = src_dir()
+    have = {f[:-4]: (read(os.path.join(sd, f)), os.path.join(sd, f)) for f in os.listdir(sd) if f.lower().endswith(".gsc")} if os.path.isdir(sd) else {}
+    found, _other = from_bundles(have)
+    if not found:
+        return 0
+    for stem, (text, _p) in found.items():
+        write(os.path.join(sd, stem + ".gsc"), text)
+    st = load_json(STATE, {})
+    st["from_bundles"] = True
+    st.setdefault("sources", {}).update({s: sha_file(os.path.join(sd, s + ".gsc")) for s in found})
+    os.makedirs(DATA, exist_ok=True)
+    with open(STATE, "w", encoding="utf-8") as fh:
+        json.dump(st, fh, indent=1)
+    return len(found)
+
+
 def collect_sources():
     """{stem: (text, origin path, kind)} from gsc_src plus loose files in the mod (loose newer -> loose wins)"""
     out, notes = {}, []
@@ -239,6 +302,10 @@ def collect_sources():
             else:
                 notes.append("loose %s is new: moved into gsc_src on install" % f)
                 out[stem] = (t, p, "loose")
+    found, _other = from_bundles(out)
+    if found:
+        notes.append("%d scripts read from the finished bundles of the menu mod (it has no sources of its own)" % len(found))
+        out.update({s: (t, p, "bundle") for s, (t, p) in found.items()})
     return out, notes
 
 
@@ -247,6 +314,18 @@ def taken_out(sources):
     st = load_json(STATE, {})
     names = set(st.get("standalone", [])) | set(st.get("taken_out", []))
     return {s for s in names if s in sources and not os.path.isfile(os.path.join(SCRIPTS, s + ".gsc"))}
+
+
+def bundles_out(groups, sources):
+    """whole bundles somebody took out of the game while the others stayed (12-25: zm_bwb_test, 219 KB of script space). They stay out until one of
+    their sources changes."""
+    st = load_json(STATE, {})
+    known, was = st.get("bundles") or {}, st.get("sources") or {}
+    if not any(os.path.isfile(os.path.join(SCRIPTS, b + ".gsc")) for b in known):       # nothing is in: a new install, not a choice
+        return set()
+    names = set(st.get("bundles_out", [])) | set(known)
+    return {b for b in names if b in groups and not os.path.isfile(os.path.join(SCRIPTS, b + ".gsc"))
+            and all(s in was and s in sources and sources[s][2] == "src" and sha_file(sources[s][1]) == was[s] for s in groups[b])}
 
 
 def plan(sources):
@@ -285,8 +364,12 @@ def bundle_text(name, stems, sources):
 
 def run(args, timeout=900):
     try:
-        r = subprocess.run(args, capture_output=True, text=True, cwd=os.path.dirname(ACTS), timeout=timeout,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        for last in (False, True):                             # stopped without a word (seen once, 12-25, the same file was good a minute later): one more try
+            r = subprocess.run(args, capture_output=True, text=True, cwd=os.path.dirname(ACTS), timeout=timeout,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if last or r.returncode == 0 or (r.stdout or "").strip() or (r.stderr or "").strip():
+                break
+            time.sleep(2)
         return r.returncode, (r.stdout or "") + (r.stderr or "")
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, str(e)
@@ -354,10 +437,15 @@ def stage(verbose=True):
         return {"ok": False, "notes": ["no sources in %s and no loose scripts in %s" % (src_dir(), SCRIPTS)]}
     gone, state = taken_out(sources), load_json(STATE, {})
     was, packed = state.get("sources", {}), {s for b in (state.get("bundles") or {}).values() for s in b.get("sources", [])}
+    packed |= {s for s, v in sources.items() if v[2] == "bundle"}           # in the game now, so it may not be lost either
     asleep = {s for s in gone if sha_file(sources[s][1]) == was.get(s)}     # a changed source is tried again
     if asleep:
         notes.append("left out (taken out of the game earlier, the source stays in gsc_src): " + ", ".join(sorted(asleep)))
     groups = plan({s: v for s, v in sources.items() if s not in asleep})
+    out = bundles_out(groups, sources)
+    for b in out:
+        notes.append("left out (somebody took this bundle out of the game, the sources stay in gsc_src): " + b)
+        del groups[b]
     if os.path.isdir(STAGE):
         shutil.rmtree(STAGE, ignore_errors=True)
     os.makedirs(os.path.join(STAGE, "scripts"), exist_ok=True)
@@ -415,11 +503,13 @@ def stage(verbose=True):
         res["why"] = "%s.gsc is in the game now, but its new version in gsc_src does not work. The old version stays. Repair that " \
                      "script or take it out of gsc_src, then try again" % ".gsc, ".join(lost)
         notes.append(res["why"])
+    res["bundles_out"] = sorted(out)
     res["taken_out"] = sorted(asleep | (gone & set(res["standalone"])))     # still refused: it is not put back
     res["standalone"] = [s for s in res["standalone"] if s not in gone]
     for stem in res["standalone"]:
         write(os.path.join(STAGE, "scripts", stem + ".gsc"), sources[stem][0])
-    res["sources"] = {s: {"origin": v[1], "kind": v[2], "sha1": sha_text(v[0])} for s, v in sources.items()}
+    res["sources"] = {s: {"origin": v[1], "kind": v[2], "sha1": sha_text(v[0]), **({"text": v[0]} if v[2] == "bundle" else {})}
+                      for s, v in sources.items()}
     total = sum(v["check"].get("bytes", 0) for v in res["bundles"].values())
     res["bytes"] = total
     if verbose:
@@ -566,6 +656,8 @@ def _copy_in(res, sd, sources, staged_scripts, loose, old_bundles, bid):
         dst = os.path.join(sd, stem + ".gsc")
         if v["kind"] == "loose":
             shutil.copy2(v["origin"], dst)
+        elif v["kind"] == "bundle":
+            write(dst, v["text"])
     # 2 bundles + their Kronos .gscc (written after the .gsc so the cache is newer)
     os.makedirs(COMPILED, exist_ok=True)
     fresh = [b for b, v in res["bundles"].items() if not v["check"].get("cached")]
@@ -597,7 +689,8 @@ def _copy_in(res, sd, sources, staged_scripts, loose, old_bundles, bid):
     for stem in keep:
         shutil.copy2(os.path.join(sd, stem + ".gsc"), os.path.join(SCRIPTS, stem + ".gsc"))
     state = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "backup": bid, "standalone": sorted(keep),
-             "taken_out": res.get("taken_out", []),
+             "taken_out": res.get("taken_out", []), "bundles_out": res.get("bundles_out", []),
+             "from_bundles": bool(load_json(STATE, {}).get("from_bundles")) or any(v["kind"] == "bundle" for v in sources.values()),
              "bundles": {b: {"sources": v["sources"], "sha1": v["sha1"], "bytes": v["check"].get("bytes", 0)}
                          for b, v in res["bundles"].items()},
              "sources": {s: sha_file(os.path.join(sd, s + ".gsc")) for s in sources}}
@@ -620,7 +713,10 @@ def stale():
         if cur.get(s) != old.get(s):
             why.append("%s.gsc %s since the last install" % (s, "changed" if s in cur and s in old else
                                                             ("is new" if s in cur else "was removed")))
+    out = bundles_out(st.get("bundles") and {b: v["sources"] for b, v in st["bundles"].items()} or {}, collect_sources()[0])
     for b, v in st.get("bundles", {}).items():
+        if b in out:
+            continue
         p = os.path.join(SCRIPTS, b + ".gsc")
         if not os.path.isfile(p):
             why.append("bundle %s.gsc is missing from the mod" % b)

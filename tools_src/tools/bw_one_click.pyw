@@ -36,7 +36,7 @@ import tkinter as tk  # noqa: E402
 from tkinter import messagebox  # noqa: E402
 
 import bw_ui as U  # noqa: E402
-from map_port import env, install, lookalike, pipeline  # noqa: E402
+from map_port import env, install, lookalike, ownhost, pipeline  # noqa: E402
 
 HINT = 'Every BO3 map this PC knows. Gold = in your game already. The little plans are only decoration, not the real layout.'
 FAULT = 'No real BO3 map can start in BO7 now: the compiled map script in Kronos is broken. The gold button of a map tells more.'
@@ -80,6 +80,7 @@ class App:
         root.geometry('1180x800')
         root.minsize(940, 720)
         self.only, self.tour = tk.BooleanVar(root, False), tk.BooleanVar(root, True)
+        self.alone = tk.BooleanVar(root, True)                # a level of its own under the map, no BO7 map
         self.plain = tk.BooleanVar(root, False)               # Ghosts Extinction maps: False = keep hives, drill and Cryptid places (the owner's default)
         self.shell = U.Shell(root, 'One-Click Map', [('maps', 'Maps', self.maps_page), ('mission', 'Mission', self.mission_page)])
         self.shell.bar.add_action('Guide', lambda: self.open(guide()))
@@ -139,6 +140,8 @@ class App:
         o = self.p_opt.inside
         kw = dict(bg=U.CARD, fg=U.FG, selectcolor=U.FIELD, activebackground=U.CARD, activeforeground=U.FG, anchor='w')
         tk.Checkbutton(o, text='Only make the package, do not install', variable=self.only, **kw).pack(fill='x')
+        self.c_alone = tk.Checkbutton(o, text='On a map of its own, no BO7 map under it', variable=self.alone, **kw)
+        self.c_alone.pack(fill='x', pady=(2, 0))
         self.c_tour = tk.Checkbutton(o, text='The map tests itself in the next match (prop maps)', variable=self.tour, state='disabled', **kw)
         self.c_tour.pack(fill='x', pady=(2, 0))
         self.c_plain = tk.Checkbutton(o, text='Extinction map: normal Zombies rules, no hives and drill', variable=self.plain, state='disabled', **kw)
@@ -246,6 +249,10 @@ class App:
                 elif kind == 'ask':
                     a[1].append(U.dialog(self.root, APP, a[0], (('yes', 'Yes', 'primary'), ('no', 'No', 'neutral')), icon='question', cancel='no') == 'yes')
                     a[2].set()
+                elif kind == 'pick':
+                    k = U.dialog(self.root, APP, a[0], tuple((q, t, 'neutral') for q, t in a[1]) + (('', 'Stop', 'danger'),), icon='question', cancel='')
+                    a[2].append(k or None)
+                    a[3].set()
                 elif kind == 'end':
                     self.finished(*a)
         except queue.Empty:
@@ -260,6 +267,13 @@ class App:
         self.q.put(('ask', text, out, ev))
         ev.wait()
         return bool(out and out[0])
+
+    def pick_one(self, text, options):
+        """like ask(), with more than yes and no; None = stop"""
+        out, ev = [], threading.Event()
+        self.q.put(('pick', text, options, out, ev))
+        ev.wait()
+        return out[0] if out else None
 
     def work(self, fn, words='', listing=False):
         if self.busy:
@@ -343,6 +357,7 @@ class App:
             self.hero.set('Make the package', '%s: every step up to the checked package, nothing is installed' % m['title'], on=not self.busy)
         else:
             self.hero.set('Put this map into BO7', '%s: convert, check, package, then it asks before it goes into Kronos' % m['title'], on=not self.busy)
+        self.c_alone.configure(state=on(real))
         self.c_tour.configure(state=on(m and not real))
         self.c_plain.configure(state=on(m and m['map'].startswith('mp_alien_')))
         self.b_sel.configure(state=on(real and m['state'].startswith('in Kronos')))
@@ -361,6 +376,7 @@ class App:
         self.track.reset()
         self.runner = r = pipeline.Run(self.E, m['map'], log, lambda k, s, t='': self.q.put(('step', k, s, t)))
         r.self_tour = self.tour.get()
+        r.own_level, r.pick = self.alone.get(), self.pick_one
         more = {'mode': 'zombies' if self.plain.get() else 'preserve'} if m['map'].startswith('mp_alien_') else {}
 
         def go():
@@ -382,6 +398,8 @@ class App:
         m, log = self.chosen(), lambda s: self.q.put(('log', s))
         if what == 'undo':
             self.work(lambda: install.undo(self.E, m['map'], self.ask, log) and 'It is out of Kronos.')
+        elif ownhost.of_map(self.E, m['map']):
+            self.work(lambda: '%s is loaded now.' % m['title'] if ownhost.swap_in(self.E, m['map'], self.ask, self.pick_one, log) is not None else '')
         else:
             self.work(lambda: '%s is the map that loads now.' % m['title'] if install.choose(
                 self.E, m['map'], pipeline.packs_in_kronos(self.E, m['map']), self.ask, log) is not None else '')

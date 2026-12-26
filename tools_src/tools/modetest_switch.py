@@ -4,6 +4,7 @@
     py -3 modetest_switch.py on --last                              the mode tested last time
     py -3 modetest_switch.py off
     py -3 modetest_switch.py status
+    py -3 modetest_switch.py release     exit 1 while the switch is on (for release scripts)
 
 'on' writes the Kronos store file kronos\\blackwing_modetest\\settings.json: values.mode = id, values.n = N,
 values.k1..kN = dvar names, values.v1..vN = values (the mode's rules: bw_enabled 1, the plain base when the mode has
@@ -92,8 +93,12 @@ def turn_on(mode_id, data_path=None):
 
 def status():
     d = read_json(STORE)
-    v = (d or {}).get("values", {})
-    if v.get("mode"):
+    v = (d or {}).get("values", {}) if isinstance(d, dict) else {}
+    if os.path.isfile(STORE):
+        print("*** TEST SWITCH IS ON *** every match plays the test mode. Turn it off before a release:  modetest_switch.py off")
+    if os.path.isfile(STORE) and not v.get("mode"):
+        print("mode test   : ON but its file is broken: turn it off  [%s]" % STORE)
+    elif v.get("mode"):
         print("mode test   : ON  %s (%s), %s dvars, asked %s  [%s]" % (v.get("mode"), v.get("name", "?"), v.get("n", "?"),
                                                                     v.get("asked", "?"), STORE))
     else:
@@ -102,10 +107,14 @@ def status():
 
 
 def main(argv):
-    if not argv or argv[0] not in ("on", "off", "status"):
+    if not argv or argv[0] not in ("on", "off", "status", "release"):
         print(__doc__)
         return 2
     cmd = argv[0]
+    if cmd == "release":
+        on = os.path.isfile(STORE)
+        print("RELEASE BLOCKED: the mode test switch is ON" if on else "release: the mode test switch is off")
+        return 1 if on else 0
     if cmd == "on":
         data_path = argv[argv.index("--data") + 1] if "--data" in argv and argv.index("--data") + 1 < len(argv) else None
         if "--mode" in argv and argv.index("--mode") + 1 < len(argv):

@@ -20,7 +20,11 @@
     "oldcod_content_gen.py",
     "oldcod_target.py",
     "t6_content_gen.py",
-    "t6iw_target.py"
+    "t6iw_target.py",
+    "mode_checks.py",
+    "mode_diff.py",
+    "mode_sim.py",
+    "mode_extinction.py"
   ],
   "tests": "tools\\tests\\mode_maker_smoke.py",
   "needs": "Python 3.12 with lupa (the checks); tkinter",
@@ -43,7 +47,7 @@
     "must_be_off_for_release": true
   },
   "data": "data\\modes\\modes.json, data\\modes\\rulesets.json",
-  "tests_more": "tools\\tests\\test_mode_blocks.py",
+  "tests_more": "tools\\tests\\test_mode_blocks.py; tools\\tests\\test_mode_maker_checks.py",
   "cli": "py -3.12 tools\\mode_blocks.py check | preview <id> [--rounds N] | example | stage [--out <dir>]",
   "cod_targets": [
     "bo7",
@@ -57,7 +61,8 @@
   "supports_clipboard": true,
   "kronos_optional": true,
   "data_files": [
-    "data\\game_targets.json"
+    "data\\game_targets.json",
+    "data\\extinction\\mode_extinction_catalog.json"
   ],
   "online_offline_status": {
     "offline": "implemented_local_cli_gui_only",

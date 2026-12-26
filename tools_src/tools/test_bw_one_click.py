@@ -790,6 +790,23 @@ class LookAlike(Kronos):
         self.assertFalse(gate.passed(gate.memory(self.E, {}, {('blackwing_import_test', 'a.gsc'): 4 * 2 ** 20})[0]))
         self.assertFalse(gate.passed(gate.memory(self.E, {}, {('m%d' % i, 'a.gsc'): 8 for i in range(64)})[0]))
 
+    def test_a_guess_never_says_no(self):
+        """12-25: "about 15 KB too big" for The Giant, and 44 KB were free: a script without a compiled copy was only guessed"""
+        import gsc_pool_check as Q
+        env.write(os.path.join(self.E.mods, 'blackwing_menu', 'scripts', 'guess.gsc'), 'x' * 3000000)
+        size, asked, old = Q.compiled_size, [], gate.measure
+        gate.measure = lambda E, paths: asked.extend(paths)
+        Q.compiled_size = lambda p, c=False: (1000, 'db') if asked and p in asked else size(p, c)
+        ours = {('blackwing_import_test', 'a.gsc'): 2 * 2 ** 20}
+        try:
+            self.assertTrue(gate.passed(gate.memory(self.E, {}, ours)[0]))
+            self.assertIn('guess.gsc', [os.path.basename(p) for p in asked])
+            del asked[:]
+            self.assertFalse(gate.passed(gate.memory(self.E, {}, {('blackwing_import_test', 'a.gsc'): 5 * 2 ** 20})[0]))      # hopeless: nothing is compiled for it
+            self.assertEqual(asked, [])
+        finally:
+            gate.measure, Q.compiled_size = old, size
+
     def test_a_big_map_rests_the_real_maps(self):
         """Tantive 12-22: 712,769 bytes of script, 317,576 free. The real maps come back with undo."""
         own = I.OWN_MOD

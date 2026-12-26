@@ -19,27 +19,27 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if os.path.join(HERE, 'own_level') not in sys.path: sys.path.insert(0, os.path.join(HERE, 'own_level'))
 
 
-SUN = {'zm_prototype': (.15, (.6, .76, 1)), 'zm_factory': (.15, (.6, .76, 1)), 'zm_theater': (.15, (.6, .76, 1))}   # night maps; every other map: a soft day
-DAY = (.24, (1, .96, .9))
+NIGHT = ('zm_prototype', 'zm_factory', 'zm_theater', 'zm_yule_market')   # night maps; every other map: the same light without the blue
 
 
-def by_recipe(folder, own_name, script=None, sun=None):
+def by_recipe(folder, own_name, script=None, look='plain'):
     """folder/level gets the make-up of a released own map; the first form stays beside it as level_first. -> the check's report"""
     import _place, one_script, recipe, bw_own_level_check as C
     os.rename(folder + '/level', folder + '/level_first')
     recipe.build(folder + '/level_first', folder + '/level', own_name, script or one_script.compiled(own_name, folder + '/script', _place.TOOLS))
-    light(folder + '/level', own_name, sun or DAY)
+    light(folder + '/level', own_name, look)
     return C.check(folder + '/level', C.reader())
 
 
-def light(level, own_name, sun):
-    """the studio's floodlight down to a sun; and the file for the eye: without this file the loader takes BO3's fixed brightness and the map is a white screen (Nacht, first match on an own level, 12-24 17:50)"""
-    import shutil, _place, sun as S
+def light(level, own_name, look='plain'):
+    """the studio's floodlight, its 40 light points, its reflection and the green sky down to the light that was good on Nacht (level_light.py; b21, played 12-25, 21 rounds without a white flash),
+    and the file for the eye that belongs to it: without that file the map is a white screen (12-24 17:50)"""
+    import shutil, _place, level_light as LL, sun as S
     p = '%s/map/%s.ff' % (level, own_name)
     if S.read(*S.R.opened(p)[2:])['strength'] > 5:
         k = '%s_studio_sun/%s.ff' % (level, own_name)            # the file before stays there
-        os.makedirs(os.path.dirname(k)); os.replace(p, k); S.change(k, p, *sun)
-    shutil.copyfile(os.path.join(_place.TOOLS, 'own_level', 'pbg_exposure.txt'), level + '/pbg_exposure.txt')
+        os.makedirs(os.path.dirname(k)); os.replace(p, k); LL.change(k, p, look)
+    shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(LL.__file__)), 'pbg_exposure.txt'), level + '/pbg_exposure.txt')
 
 
 def make(map_id, own_name, title, floor_pack, start_places, folder, empty=None, script=None):
@@ -58,12 +58,12 @@ def make(map_id, own_name, title, floor_pack, start_places, folder, empty=None, 
         with contextlib.redirect_stdout(said): bad = floor_list.main('%s/level/map/%s.ff' % (folder, own_name), [])
         if bad: r.update(ok=False, reason='the list of floors does not fit: ' + said.getvalue()[-300:])
         if r['ok']:
-            k = by_recipe(folder, own_name, script, SUN.get(map_id)); r['recipe'] = k
+            k = by_recipe(folder, own_name, script, 'night' if map_id in NIGHT else 'plain'); r['recipe'] = k
             if k['verdict'] != 'PASS': r.update(ok=False, reason='the level is not built like a released one: ' + '; '.join(x for v in k['faults'].values() for x in v)[:400])
             import hashlib
             r['files'] = {'level/' + q: hashlib.sha256(open(folder + '/level/' + q, 'rb').read()).hexdigest() for q in ['mod.json', 'pbg_exposure.txt', *('map/' + m for m in sorted(os.listdir(folder + '/level/map')))]}
         if len(d['squares']) > 1: r['warnings'].append('%d floor squares: the level got more floor files than the empty one had. Never tried in BO7.' % len(d['squares']))
-        r['warnings'].append('The mod loader can hold two maps of our own at one time.')
+        r['warnings'].append('Light as on Nacht (played 12-25). What shines by its own glow, like a sky picture or lava, can look dark in it.')
     except (SystemExit, Exception) as e:                      # noqa: a map we can not do is an answer, not a crash
         r['reason'] = str(e) or type(e).__name__; r['ok'] = False
         if not isinstance(e, SystemExit): r['trace'] = traceback.format_exc()[-1500:]

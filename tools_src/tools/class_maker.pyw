@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import class_core as C  # noqa: E402
+import bw_put_in_game  # noqa: E402
 
 TITLE = "Blackwing Class Maker"
 
@@ -83,6 +84,7 @@ class App:
         ttk.Button(top, text="Build target", command=lambda: self.build(self.target.get())).pack(side="left", padx=2)
         ttk.Button(top, text="Build ALL games", command=lambda: self.build("all")).pack(side="left", padx=2)
         ttk.Button(top, text="Add rows to F7 menu", command=self.menu).pack(side="left", padx=2)
+        ttk.Button(top, text="Put it in the game", command=self.put_in_game).pack(side="left", padx=2)
         ttk.Button(top, text="Open output", command=lambda: os.startfile(C.out_root()) if os.path.isdir(C.out_root())
                    else None).pack(side="left", padx=2)
 
@@ -344,6 +346,12 @@ class App:
     def menu(self):
         ok, msg = C.apply_menu(self._collect())
         self.say(("MENU: " if ok else "MENU FAILED: ") + msg)
+
+    def put_in_game(self):
+        data = self._collect()
+        C.save(data)
+        self.saved = self._now()
+        bw_put_in_game.press(self.root, "these classes", lambda log: C.install_bo7(data, log=log), self.say)
 
     def build(self, game):
         data = self._collect()

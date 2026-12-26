@@ -9,7 +9,7 @@ Pieces (all in cod25\\kronos\\mods\\blackwing_menu):
   - perk row                              lua\\blackwing_menu_post.lua (step / size / cols, top y 948)
   - TEST MODE tag                         lua\\blackwing_testmode_post.lua (W, H, y, text size, colours)
 What it writes: ONLY the numbers / colours / dvar defaults that data\\hud\\hud.json names with a pattern; never logic.
-Write to mod: re-reads the files, refuses on a pattern that no longer matches exactly or a value someone else changed
+Put it in the game: re-reads the files, refuses on a pattern that no longer matches exactly or a value someone else changed
 meanwhile, stages the new text, runs the checks (lupa: the Lua loads with the same globals as before + a mock-LUI run
 of the counter / tag that must draw where the tool says; acts gscc + 0 GetZero for the GSC; the existing
 hud_themes_smoke.py mock), backs up to <backups>\\<MMDD_HHMM>_hudmaker\\ (RESTORE.txt) and only then copies.
@@ -755,8 +755,12 @@ def restore(d, say=print):
     return safety
 
 
+import bw_put_in_game  # noqa: E402
+
+
+@bw_put_in_game.guard("HUD Maker", "dict", when=lambda *a, **k: not k.get("dry"), log="say")
 def write_values(new_vals, base_vals=None, smoke=True, dry=False, say=print):
-    """the whole Write to mod. Returns a RESULT dict."""
+    """the whole Put it in the game. Returns a RESULT dict."""
     spec = load_spec()
     old = read_files(spec)
     new, changes, probs = apply_values(spec, old, new_vals, base_vals)
@@ -988,17 +992,17 @@ def gui():
             ttk.Checkbutton(bar, text="TURNED row", variable=self.v_turned, command=self.redraw).pack(side="left", padx=3)
             bar2 = ttk.Frame(r)
             bar2.pack(fill="x", padx=10, pady=(0, 4))
-            # 12-01 claude-bo3-hud-snd-wpn: output game. BO7 = Write to mod (unchanged); BO3 = the button writes a BO3
+            # 12-01 claude-bo3-hud-snd-wpn: output game. BO7 = Put it in the game (unchanged); BO3 = the button writes a BO3
             # LUI widget + image GDT + zone lines (tools\hud_bo3_export.py) to D:\zm_bo7_staging\bo3_export\hud
             ttk.Label(bar2, text="Target:", foreground=DIM).pack(side="left", padx=(0, 2))
             self.v_target = tk.StringVar(value=GT.initial_target("hud_maker"))
             cb = ttk.Combobox(bar2, textvariable=self.v_target, values=GT.labels_for("hud_maker"),
                               state="readonly", width=5)
             cb.pack(side="left", padx=(0, 6))
-            self.b_write = ttk.Button(bar2, text="Write to mod", style="Accent.TButton", command=self.write)
+            self.b_write = ttk.Button(bar2, text="Put it in the game", style="Accent.TButton", command=self.write)
             self.b_write.pack(side="left")
             cb.bind("<<ComboboxSelected>>", lambda e: self.b_write.config(
-                text=("Write %s files" % self.v_target.get()) if self.v_target.get() != "BO7" else "Write to mod"))
+                text=("Write %s files" % self.v_target.get()) if self.v_target.get() != "BO7" else "Put it in the game"))
             ttk.Button(bar2, text="Check only", command=lambda: self.write(dry=True)).pack(side="left", padx=6)
             ttk.Button(bar2, text="Check game folders", command=lambda: __import__("kronos_folder_check").open_check(self.root, "images")).pack(side="left", padx=(0, 6))
             ttk.Button(bar2, text="Undo", command=self.do_undo).pack(side="left")
@@ -1032,7 +1036,7 @@ def gui():
             self.side.pack(side="left", fill="y", padx=(10, 0), pady=(0, 8))
             self.side.pack_propagate(False)
             ttk.Label(left, text="Click a piece to pick it, drag to move (arrow keys = 1 px, Shift = 10 px), mouse wheel = text size. "
-                                 "Red hatched boxes = BO7's own HUD (keep out). Nothing changes in the mod until 'Write to mod'.",
+                                 "Red hatched boxes = BO7's own HUD (keep out). Nothing changes in the mod until 'Put it in the game'.",
                       foreground=DIM).pack(anchor="w")
 
         # ------------------------------------------------------------ data
@@ -1501,7 +1505,7 @@ def gui():
             cmd = self.py + [os.path.abspath(__file__), "--cli", "write", "--values", pend] + (["--dry"] if dry else [])
             self.busy = True
             self.b_write.state(["disabled"])
-            self.say("\n> %s ..." % ("Check only" if dry else "Write to mod"))
+            self.say("\n> %s ..." % ("Check only" if dry else "Put it in the game"))
 
             def work():
                 lines, code = [], -1

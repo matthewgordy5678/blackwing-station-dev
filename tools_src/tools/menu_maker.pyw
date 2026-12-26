@@ -47,6 +47,7 @@ from tkinter import colorchooser, messagebox, simpledialog, ttk  # noqa: E402
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import menu_maker_core as C  # noqa: E402
+import bw_put_in_game  # noqa: E402
 
 APP = "Blackwing Menu Maker"
 BG = "#1b1f27"
@@ -127,6 +128,7 @@ class App:
         ttk.Button(bar, text="World Selector", command=lambda: __import__("world_selector").open_selector(self.root)).pack(side="left", padx=2)
         ttk.Button(bar, text="1. Check", command=self.on_check).pack(side="left", padx=2)
         ttk.Button(bar, text="2. Save & Build", style="Go.TButton", command=self.on_build).pack(side="left", padx=2)
+        ttk.Button(bar, text="3. Put it in the game", command=self.put_in_game).pack(side="left", padx=2)
         ttk.Button(bar, text="Save layout", command=self.on_save).pack(side="left", padx=(12, 2))
         ttk.Button(bar, text="Check game folders", command=lambda: __import__("kronos_folder_check").open_check(self.root, "images")).pack(side="left", padx=2)
         ttk.Button(bar, text="Reset to built-in menu", command=self.on_reset).pack(side="left", padx=2)
@@ -708,6 +710,24 @@ class App:
         self.mark()
         self.log("Layout reset to the built-in F7 menu (not saved yet).")
 
+    def put_in_game(self):
+        """build the menu out of this layout and copy it into the mod"""
+        if self.busy:
+            return
+        if not self.on_check():
+            messagebox.showerror(APP, "Fix the errors in the log first.")
+            return
+        layout = copy.deepcopy(self.layout)
+
+        def work(log):
+            C.save_layout(layout)
+            r = C.build(layout, "BO7", log=log)
+            if not r["ok"]:
+                return False, "The menu could not be built: " + "; ".join(r["problems"][:4])
+            r = C.install_bo7(log=log)
+            return r["ok"], r.get("problem") or "The menu is in the game."
+        bw_put_in_game.press(self.root, "this menu", work, self.log, lambda ok: ok and self.mark(False))
+
     def on_build(self):
         if self.busy:
             return
@@ -732,8 +752,8 @@ class App:
                 for f in res["files"]:
                     self.q.put(("log", "  wrote " + f, None))
                 if res["ok"]:
-                    msg = {"BO7": "BO7 staged (nothing in the game changed). Install with BO7 CLOSED: "
-                                  "py -3.12 tools\\menu_maker_core.py install"}.get(tgt, "%s files written (offline export)." % tgt)
+                    msg = {"BO7": "BO7 staged (nothing in the game changed). Close BO7 and press "
+                                  "3. Put it in the game."}.get(tgt, "%s files written (offline export)." % tgt)
                     self.q.put(("log", msg, "OK"))
                 else:
                     self.q.put(("log", "BUILD FAILED - nothing staged", "ERR"))

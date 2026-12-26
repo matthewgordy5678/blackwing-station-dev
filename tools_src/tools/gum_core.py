@@ -533,6 +533,10 @@ def stamp():
     return datetime.datetime.now().strftime("%m%d_%H%M")
 
 
+import bw_put_in_game  # noqa: E402
+
+
+@bw_put_in_game.guard("Gum Maker", "tuple")
 def write_to_mod(data, log=print):
     """checks -> staged GSC compile proof -> backup -> write GSC + icons. -> (ok, summary)"""
     res = check_all(data)

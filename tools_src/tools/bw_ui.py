@@ -1333,6 +1333,7 @@ def install(app=None):
     try:
         _patch()
         _done[0] = True
+        os.environ["BW_WINDOW"] = "1"      # a program this window starts may ask the user something
         tk.Tk._bw_ui = True          # a tool with colour schemes of its own can ask for this
         return True
     except Exception as e:  # noqa: BLE001 - an unknown tkinter: keep the old look
@@ -1856,6 +1857,21 @@ def _biggest_book(root):
     return best
 
 
+def _in_the_game(root):
+    """a tool that puts things in the game gets the menu for it (undo)"""
+    put = sys.modules.get("bw_put_in_game")
+    if put is None:
+        return
+    try:
+        m = getattr(root, "_bw_menu", None)
+        if m is not None:
+            put.menu(root, m)
+        else:
+            root.configure(menu=put.menu(root))
+    except Exception as e:  # noqa: BLE001 - the tool also works without it
+        _complain(e)
+
+
 def frame(root):
     """give a finished old window its side bar (or header). Called once, right before the tool's main loop starts."""
     name = tool_name(root)
@@ -1864,6 +1880,7 @@ def frame(root):
     kids = [w for w in root.winfo_children() if not isinstance(w, (tk.Toplevel, tk.Menu)) and w.winfo_manager() in ("pack", "grid")]
     if not kids:
         return
+    _in_the_game(root)
     menu = getattr(root, "_bw_menu", None)
     book = _biggest_book(root)
     grid = any(w.winfo_manager() == "grid" for w in kids)

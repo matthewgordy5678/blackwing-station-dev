@@ -13,7 +13,7 @@ class Recipe(unittest.TestCase):
         cls.d = tempfile.mkdtemp(dir=os.environ.get('BW_TEST_DIR')).replace(os.sep, '/'); cls.r = R.build(SRC, cls.d + '/new', NAME, GSCC)
 
     def test_passes_and_the_old_one_does_not(self):
-        lib = C.reader(); self.assertTrue(C.check(self.d + '/new', lib)['faults']['light']); T.light(self.d + '/new', NAME, T.DAY)   # no light file = a white screen (12-24 17:50)
+        lib = C.reader(); self.assertTrue(C.check(self.d + '/new', lib)['faults']['light']); T.light(self.d + '/new', NAME)   # no light file = a white screen (12-24 17:50)
         self.assertEqual(C.check(self.d + '/new', lib)['verdict'], 'PASS')
         f = C.check(SRC, lib)['faults']
         for k in ('files', 'record', 'script', 'names'): self.assertTrue(f[k], k)

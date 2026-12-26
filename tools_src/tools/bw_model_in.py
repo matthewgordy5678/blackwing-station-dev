@@ -10,6 +10,7 @@ The way is the one proven on 715 heroes: the body is put limb by limb on BO3's p
 own_character.convert does the rest. Which bone is which is read from the bone names (Mixamo, Unreal, CoD, Blender, Unity, 3ds Max Biped, Daz, Character
 Creator, MMD), else worked out from the bone tree; a file whose skeleton was left out is measured: from its weight groups, else from its shape.
 Blender reads the files (never with scripts). Never starts the game, never installs. A picture is not a live test."""
+import filecmp
 import contextlib, errno, hashlib, json, lzma, os, re, shutil, struct, subprocess, sys, tempfile, time, traceback, zipfile, zlib
 from urllib.parse import unquote
 import numpy as np
@@ -197,6 +198,42 @@ def beside(path):
     return got
 
 
+_FILL = {'new', 'old', 'material', 'mat', 'mtl', 'lp', 'hp', 'low', 'high', 'tga', 'tex', 'texture', 'sg', 'shader'}
+_KIND = (('a', {'basecolor', 'albedo', 'diffuse', 'color', 'colour', 'col'}), ('n', {'normal', 'nrm', 'nor'}), ('g', {'roughness', 'rough'}), ('G', {'gloss', 'glossiness'}), ('o', {'ao', 'occlusion'}))
+
+
+def _words(name):
+    return [w for w in re.findall(r'[a-z]+|[0-9]+', re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', re.sub(r'(?i)base[ _]?color', 'Basecolor', name)).lower())]
+
+
+def by_word(S, near):
+    """a surface without any picture whose name says the same as one set of loose pictures ('NewBody', 'Body_Material_baseColor.jpg') gets that set; two sets that fit = none -> notes"""
+    sets, notes = {}, []
+    for path in near.values():
+        ws = _words(os.path.splitext(os.path.basename(path))[0]); k = next((k for k, v in _KIND if ws and ws[-1] in v), None); key = tuple(w for w in ws[:-1] if w not in _FILL)
+        if k and key:
+            sets.setdefault(key, {}).setdefault(k, set()).add(path)
+    for r in S.values():
+        got = sets.get(tuple(w for w in _words(r['name']) if w not in _FILL))
+        if got and not r['pic'] and len(got.get('a', ())) == 1:
+            r['pic'] = {k: next(iter(v)) for k, v in got.items() if len(v) == 1}
+            r['guess'] = True                   # given by name: checked for standing on its head, like every guessed picture
+            notes.append('%s: pictures found by name (%s)' % (r['name'], os.path.basename(r['pic']['a'])))
+    return notes
+
+
+def loose(path):
+    """the pictures beside a model file, and those of a download laid out as source/ + textures/"""
+    top = os.path.dirname(os.path.abspath(path)); got = beside(path); t = os.path.join(os.path.dirname(top), 'textures')
+    if os.path.basename(top).lower() == 'source' and os.path.isdir(t):
+        for k, v in beside(os.path.join(t, 'x')).items():
+            if k not in got:
+                got[k] = v
+            elif not filecmp.cmp(got[k], v, shallow=False):   # two different pictures of one name: both stay, so by_word sees two and guesses neither
+                got[k + '|textures'] = v
+    return got
+
+
 def cast_names(path):
     """the bone names of a cast file as they are written there"""
     out = []
@@ -335,7 +372,7 @@ def _read_raw(path, work, h, most, posed):
     S = {r['name']: r for r in J['mats']}
     for r in S.values():
         r['pic'] = {k: os.path.join(work, v) for k, v in r['pic'].items() if v}
-    return ms, B, S, J['notes']
+    return ms, B, S, J['notes'] + (by_word(S, loose(path)) if any(not r['pic'] for r in S.values()) else [])
 
 
 # ------------------------------------------------------------------------------------------------ which bone is which: by name

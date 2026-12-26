@@ -43,6 +43,7 @@ import bw_paths  # noqa: E402  PORTABLE TOOLS 11-30: folders come from the share
 sys.path.insert(0, HERE)
 import weapon_build as WB  # noqa: E402
 import gun_tool_tabs as GTT  # noqa: E402
+import gun_hands_tab as GHT  # noqa: E402
 import game_targets as GT  # noqa: E402  (12-01 claude-cod-coverage: one target list, data\game_targets.json)
 
 W = WB.W
@@ -902,6 +903,9 @@ class App:
         # 12-01 Gun Tool tabs: Mystery Box, Wall Guns, Pack-a-Punch, Rarity, Armory (own Check / Save & Build bar)
         self.gtt = GTT.GunToolTabs(self.nb, self.root)
         self.gtt.other_job = lambda: self.runner.job
+        # 12-25 every custom weapon in a BO7 operator's hands (tools/gun_hands_tab.py)
+        self.tab_hands = GHT.HandsTab(self.nb)
+        self.nb.add(self.tab_hands, text="In the hands")
         self.nb.bind("<<NotebookTabChanged>>", lambda e: self.on_tab(), add="+")     # add: the row of tabs listens too
         self.update_status()
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -909,7 +913,7 @@ class App:
 
     def on_tab(self):
         now = self.nb.select()
-        if now in [str(t) for t in self.gtt.tabs.values()]:         # these five have their own lists and need the room
+        if now in [str(t) for t in self.gtt.tabs.values()] + [str(self.tab_hands)]:         # these five have their own lists and need the room
             self.left.pack_forget()
         elif not self.left.winfo_manager():
             self.left.pack(side="left", fill="y", before=self.book)

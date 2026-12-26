@@ -972,6 +972,10 @@ def run_checks(d, log=print, with_move=None):
     return ok, lines
 
 
+import bw_put_in_game  # noqa: E402
+
+
+@bw_put_in_game.guard("Bot Brain Maker", "bool")
 def write_to_mod(d, log=print):
     changed = write_vo_table(log)
     ok, _ = run_checks(d, log)

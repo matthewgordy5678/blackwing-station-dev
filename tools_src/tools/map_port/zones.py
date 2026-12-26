@@ -67,10 +67,12 @@ def all_map_packs(mods):
                   if f.startswith('bw_own_') and not f.startswith(keep) and os.path.isfile(os.path.join(mods, f, 'mod.ff')))
 
 
-def switch_plan(mods, enabled, name, folders):
-    """{folder: on/off}: this map's packs on, those of every other map off (they all sit over the same host map; two maps at once
-    crashed). Characters, guns and menus stay as they are."""
-    want = {f: False for f in all_map_packs(mods)}
+def switch_plan(mods, enabled, name, folders, host=None):
+    """{folder: on/off}: this map's packs on, those of every other map on the same BO7 map off (two maps at once on one BO7 map
+    crashed). A map on another BO7 map or on a level of its own is not in the way (12-25). Characters, guns and menus stay as they are."""
+    maps = lambda f: (jread(os.path.join(mods, f, 'mod.json')) or {}).get('zone_maps') or []
+    hosts = {host} if host else {m for f in folders for m in maps(f)} or {HOST}
+    want = {f: False for f in all_map_packs(mods) if not maps(f) or hosts & set(maps(f))}
     want.update({f: True for f in folders})
     walk = WALKERS.get(name)
     for f in {w for w in WALKERS.values() if os.path.isdir(os.path.join(mods, w))}:

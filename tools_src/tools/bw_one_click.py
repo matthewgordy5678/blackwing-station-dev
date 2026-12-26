@@ -18,7 +18,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
-from map_port import convert, env, install, lookalike, pipeline  # noqa: E402
+from map_port import convert, env, install, lookalike, ownhost, pipeline  # noqa: E402
 
 
 def ask(text):
@@ -28,6 +28,20 @@ def ask(text):
         return input('\n%s  Type yes: ' % text).strip().lower() == 'yes'
     except EOFError:                          # Windows calls an empty input a keyboard too
         raise env.Stop('Nobody answered. Nothing was changed.') from None
+
+
+def pick(text, options):
+    """which of these; None = none, nothing is changed"""
+    if not (sys.stdin and sys.stdin.isatty()):
+        return None
+    print('\n' + text)
+    for i, (_key, title) in enumerate(options, 1):
+        print('  %d  %s' % (i, title))
+    try:
+        n = input('Number (or Enter to stop): ').strip()
+    except EOFError:
+        return None
+    return options[int(n) - 1][0] if n.isdigit() and 1 <= int(n) <= len(options) else None
 
 
 def packs_of(E, name):
@@ -54,6 +68,7 @@ def main(argv=None):
     r = sub.add_parser('run')
     r.add_argument('map')
     r.add_argument('--stage', action='store_true', help='stop at the package')
+    r.add_argument('--on-bo7-map', action='store_true', help='on a BO7 map as before, not on a level of its own')
     r.add_argument('--rebuild', action='store_true', help='convert again, also when it was done')
     r.add_argument('--extinction', choices=convert.MODES, default='preserve', help='Ghosts Extinction maps: keep hives, drill and Cryptid places (preserve), or a normal Zombies setup (zombies)')
     for n in ('choose', 'undo'):
@@ -71,14 +86,19 @@ def main(argv=None):
                 print('%-26s %-20s %-34s %s' % (m['map'], m['title'], m['state'], '%d packs in Kronos' % len(m['packs']) if m['packs'] else ''))
         elif a.do == 'run':
             here = not a.stage and sys.stdin and sys.stdin.isatty()
-            d = pipeline.run(E, a.map, confirm=ask if here else None, rebuild=a.rebuild, mode=a.extinction)
+            R = pipeline.Run(E, a.map)
+            R.own_level, R.pick = not a.on_bo7_map, pick
+            d = pipeline.run(E, a.map, confirm=ask if here else None, runner=R, rebuild=a.rebuild, mode=a.extinction)
             print('\n%s: %s' % (d['title'], d['state']))
             print('Package: %s' % d['facts']['package'])
             print('Not played yet: only a match in BO7 shows that the map works.')
         elif a.do == 'install':
             install.install(E, a.package, ask)
         elif a.do == 'choose':
-            install.choose(E, a.map, packs_of(E, a.map), ask)
+            if ownhost.of_map(E, a.map):
+                ownhost.swap_in(E, a.map, ask, pick)
+            else:
+                install.choose(E, a.map, packs_of(E, a.map), ask)
         elif a.do == 'undo':
             install.undo(E, a.map, ask)
         elif a.do == 'lookalike':

@@ -31,6 +31,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import round_build as R  # noqa: E402
 import game_targets as GT  # noqa: E402
+import bw_put_in_game  # noqa: E402
 
 APP = "Blackwing Round Maker"
 BG = "#1b1f27"
@@ -130,7 +131,7 @@ class App:
         tk.Label(bar, text="  Difficulty:", bg=BG, fg=DIM).pack(side="left")
         for name in R.PRESET_ORDER:
             ttk.Button(bar, text=R.PRESETS[name]["label"], command=lambda n=name: self.preset(n)).pack(side="left", padx=2)
-        for txt, cmd, sty in (("Export BO2", self.export_bo2, "TButton"),
+        for txt, cmd, sty in (("Put it in the game", self.put_in_game, "Accent.TButton"), ("Export BO2", self.export_bo2, "TButton"),
                               ("Export BO3", self.export_bo3, "TButton"), ("Save & Build", self.save_build, "Accent.TButton"),
                               ("Save", self.save, "TButton"), ("Check", self.check, "TButton")):
             ttk.Button(bar, text=txt, command=cmd, style=sty).pack(side="right", padx=3)
@@ -813,6 +814,15 @@ class App:
                 self.q.put(("log", "FAIL build crashed: %r" % e))
                 self.q.put(("done", {"ok": False, "stage": R.STAGE_ROOT}))
         threading.Thread(target=work, daemon=True).start()
+
+    def put_in_game(self):
+        if self.busy:
+            return
+        if not self.check():
+            messagebox.showwarning(APP, "Fix the errors first (see the log).")
+            return
+        if self.save():
+            bw_put_in_game.press(self.root, "these rounds", lambda log: R.install_bo7(log=log), self.log)
 
     def export_selected_target(self):
         """Stage a package for the selected supported game; never installs or launches it."""

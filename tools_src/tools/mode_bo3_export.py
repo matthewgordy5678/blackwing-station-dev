@@ -1401,13 +1401,32 @@ def export(data_json=None, rulesets_json=None, out=None, inp=4, compile_check=Tr
     data = MB.load_data(data_json)
     rsd = MBL.load_rulesets(rulesets_json)
     enemies = MBL.load_enemies(enemies_json)
+    import mode_checks as MC
+    held = MC.release_problems("release", MB.KRONOS)   # 12-25: nothing is given out while the BO7 test switch is on
+    if held:
+        rep.check("the BO7 test switch is off", False, held[0].why + ". " + held[0].fix)
+        log("RESULT " + json.dumps(rep.result()))
+        return 1
     rulesets = list(rsd.get("rulesets") or [])
+    # 12-25: Extinction has no Black Ops III script yet: it stays out and the report says so
+    left_out = [r for r in rulesets if MBL.ext_on(r)]
+    rulesets = [r for r in rulesets if not MBL.ext_on(r)]
+    gone = {r["id"] for r in left_out}
+    data = dict(data, modes=[m for m in data.get("modes", []) if (m.get("rules") or {}).get("bw_rs_mode") not in gone])
+    for r in left_out:
+        log("LEFT OUT: '%s' - Extinction has no Black Ops III script yet" % r.get("name"))
+    m_errs = [p for p in MB.validate(data, rulesets={r["id"]: True for r in rulesets}) if p[0] == "ERROR"]
+    if m_errs:
+        rep.check("modes have no errors (Mode Maker checks)", False, "; ".join("%s: %s" % (p[1], p[2]) for p in m_errs[:6]))
+        log("RESULT " + json.dumps(rep.result()))
+        return 1
     errs = [x for x in MBL.validate_all(rsd, enemies) if x[0] == "ERROR"]
     if errs:
         rep.check("rule sets have no errors (Mode Maker checks)", False, "; ".join("%s: %s" % (w, m) for _l, w, m in errs[:6]))
         log("RESULT " + json.dumps(rep.result()))
         return 1
-    clash = {m["id"] for m in data.get("modes", [])} & {r["id"] for r in rulesets}
+    # a mode with the id of a rule set is fine when it is that rule set's own card
+    clash = {m["id"] for m in data.get("modes", []) if (m.get("rules") or {}).get("bw_rs_mode") != m["id"]} & {r["id"] for r in rulesets}
     rep.check("mode ids and rule-set ids do not clash", not clash, ", ".join(sorted(clash)))
     K.prepare(out)
     gsc = make_gsc(data, rulesets, enemies, inp)

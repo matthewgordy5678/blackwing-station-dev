@@ -972,6 +972,10 @@ Custom rows: a dvar row cycles its values with Enter / Left / Right; a command r
 """
 
 
+import bw_put_in_game  # noqa: E402
+
+
+@bw_put_in_game.guard("Menu Maker", "dict", when=lambda *a, **k: k.get("dest_dir") is None and len(a) < 4)
 def install_bo7(staged_dir=None, log=None, backup_root=None, dest_dir=None):
     """copy the staged BO7 files into kronos\\mods\\blackwing_menu\\lua (BO7 closed, backup first)"""
     sd = os.path.join(staged_dir or STAGING, "blackwing_menu", "lua")

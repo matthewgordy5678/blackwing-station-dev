@@ -2,7 +2,7 @@
 difficulty modifiers) for BO7 (Kronos) without commands or code. Double-click (or: py -3 relic_maker.pyw).
 main pc helper RELIC MAKER, 11-29.
 
-Edits data\\relics\\relics.json. "Write to mod" (tools\\relic_maker_core.py, run with a Python that has lupa) checks
+Edits data\\relics\\relics.json. "Put it in the game" (tools\\relic_maker_core.py, run with a Python that has lupa) checks
 everything (Lua in lupa, GSC compile with acts, no literal zero), backs up to <backups>\\<MMDD_HHMM>_relicmaker\\
 and writes scripts\\zm_blackwing_relics.gsc (OFF until switched) + the picker Lua (data\\relics\\build).
 "Test in BO7: ON" puts the picker rows into the mod and the switch file; "OFF" takes both out. It never starts the game.
@@ -11,7 +11,7 @@ Tkinter only (Python standard library).
 BO7's 0 Blessing / 1 Grim / 2 Sinister / 3 Wicked (name, colour, icon from the images already in the mod, points, what
 it makes harder, what it pays). A Relic Maker relic can be put in one (Tier box); the GSC runs the tier's effects while
 a relic of that tier is equipped, BO7's Relic screen shows the tiers as extra rows, the BO3 export carries them.
-Target BO3 (12-01, top bar): Write to mod makes a Black Ops III pack instead: tools\\relic_bo3_export.py ->
+Target BO3 (12-01, top bar): Put it in the game makes a Black Ops III pack instead: tools\\relic_bo3_export.py ->
 D:\\zm_bo7_staging\\bo3_export\\relics\\ (the Relic Maker's relics as T7 GSC; the 39 Cursed Holocrons are the owner's own
 BO3 relics - listed with their outbreak_relic_<id> dvar, not generated again). BO7 unchanged.
 """
@@ -178,7 +178,7 @@ class App:
                               ("Delete", self.del_relic, "TButton"), ("Tiers...", self.open_tiers, "TButton"),
                               ("Save", self.save, "TButton"),
                               ("Check (change nothing)", lambda: self.run_core("--check"), "TButton"),
-                              ("Write to mod", lambda: self.run_core("--write"), "Accent.TButton"),
+                              ("Put it in the game", lambda: self.run_core("--write"), "Accent.TButton"),
                               ("Test in BO7: ON", lambda: self.run_core("on"), "TButton"),
                               ("Test in BO7: OFF", lambda: self.run_core("off"), "TButton")):
             ttk.Button(bar, text=txt, command=cmd, style=sty).pack(side="left", padx=3)
@@ -189,7 +189,7 @@ class App:
             ttk.Button(bar2, text=txt, command=cmd, style="Accent.TButton").pack(side="left", padx=3)
         self.count_lbl = tk.Label(bar2, bg=BG, fg=DIM)
         self.count_lbl.pack(side="left", padx=10)
-        # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\relic_bo3_export.py)
+        # 12-01 Target: BO7 (as always) / BO3 = Put it in the game makes the BO3 pack in staging (tools\relic_bo3_export.py)
         self.target = K3.target_combo(bar)
 
         body = tk.PanedWindow(self.root, orient="horizontal", bg=BG, sashwidth=6)
@@ -304,7 +304,7 @@ class App:
         for t, c in (("PASS", GOOD), ("FAIL", BAD), ("note", WARN)):
             self.log.tag_configure(t, foreground=c)
         self.say("Data: " + C.RELICS_JSON)
-        self.say("%d relics. Pick one on the left to edit it; Save, then Write to mod." % len(self.D["relics"]))
+        self.say("%d relics. Pick one on the left to edit it; Save, then Put it in the game." % len(self.D["relics"]))
         self.set_form_state(False)
 
     # ------------------------------------------------------------------ list
@@ -664,7 +664,7 @@ class App:
         if cmd == "--write" and self.target.get() == "BO3":
             # Target BO3: tools\relic_bo3_export.py -> D:\zm_bo7_staging\bo3_export\relics (the saved relics.json)
             self.busy = True
-            self.say("---- Write to mod (Target: BO3)")
+            self.say("---- Put it in the game (Target: BO3)")
 
             def done(rc, res):
                 self.busy = False
@@ -681,7 +681,7 @@ class App:
             return
         self.busy = True
         py = self.py or ["inproc"]
-        self.say("---- " + {"--check": "Check", "--write": "Write to mod", "on": "Test in BO7: ON",
+        self.say("---- " + {"--check": "Check", "--write": "Put it in the game", "on": "Test in BO7: ON",
                             "off": "Test in BO7: OFF"}[cmd])
 
         def work_inproc():

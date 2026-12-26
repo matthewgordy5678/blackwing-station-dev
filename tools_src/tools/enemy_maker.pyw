@@ -4,12 +4,12 @@
 What it edits: data\\enemies\\enemies.json (the source of truth). Every enemy is a BO7 AI type (BO7's own AI and
 body: Kronos loads no new models) with OUR name, health formula, speed mix by round, damage, ability, spawn rules,
 points / drop and a glow FX.
-Write to mod (tools\\enemy_build.py): generates mods\\blackwing_menu\\scripts\\zm_blackwing_enemies.gsc into a stage
+Put it in the game (tools\\enemy_build.py): generates mods\\blackwing_menu\\scripts\\zm_blackwing_enemies.gsc into a stage
 folder, runs every check (data, builtin audit, acts gscc -g bo7_19, gscd 0 GetZero), copies only when all pass, after
 a backup to <backups>\\<MMDD_HHMM>_enemymaker\\.
 Test in BO7: the switch file kronos\\blackwing_enemies\\settings.json turns the enemies ON for the next match (the GSC
 is OFF without it). It never starts or touches the game. Tkinter only (Python standard library).
-Target BO3 (12-01, top bar): Write to mod makes a Black Ops III pack instead: tools\\enemy_bo3_export.py ->
+Target BO3 (12-01, top bar): Put it in the game makes a Black Ops III pack instead: tools\\enemy_bo3_export.py ->
 D:\\zm_bo7_staging\\bo3_export\\enemies\\ (T7 GSC in the owner's BO3 style, zone lines, README). BO7 unchanged.
 """
 if __name__ == "__main__":  # the shared Blackwing look (tools/bw_ui.py); off with --classic or BW_UI=0
@@ -207,11 +207,11 @@ class App:
         ttk.Button(bar, text="Delete", style="Red.TButton", command=self.delete).pack(side="left", padx=(6, 0))
         ttk.Separator(bar, orient="vertical").pack(side="left", fill="y", padx=10)
         ttk.Button(bar, text="1. Check", command=self.check).pack(side="left")
-        self.write_b = ttk.Button(bar, text="2. Write to mod", style="Accent.TButton", command=self.write_mod)
+        self.write_b = ttk.Button(bar, text="2. Put it in the game", style="Accent.TButton", command=self.write_mod)
         self.write_b.pack(side="left", padx=(6, 0))
         ttk.Button(bar, text="Save data only", command=self.save_data).pack(side="left", padx=(6, 0))
         ttk.Button(bar, text="Undo last write", command=self.undo_write).pack(side="left", padx=(6, 0))
-        # 12-01 Target: BO7 (as always) / BO3 = Write to mod makes the BO3 pack in staging (tools\enemy_bo3_export.py)
+        # 12-01 Target: BO7 (as always) / BO3 = Put it in the game makes the BO3 pack in staging (tools\enemy_bo3_export.py)
         self.target = K3.target_combo(bar, tool="enemy_maker", only=("bo7", "bo3", "waw", "bo1"))
         self.status = ttk.Label(r, text="", style="Dim.TLabel")
         self.status.pack(fill="x", padx=12)
@@ -240,7 +240,7 @@ class App:
     def mark_dirty(self):
         if not self.loading:
             self.dirty = True
-            self.say("changed - not saved yet (Write to mod saves the data and builds)", "Warn.TLabel")
+            self.say("changed - not saved yet (Put it in the game saves the data and builds)", "Warn.TLabel")
 
     # ------------------------------------------------------------------ enemies tab
     def tab_enemies(self):
@@ -914,7 +914,7 @@ class App:
         self.own_lbl.pack(fill="x")
         ttk.Label(f, text="Each look = a share of the round zombies. Map 'own' = my characters: used on every map that has them loaded. The other maps "
                           "list BO7 bodies, used where my characters are not loaded (only bodies THAT map loads: another one crashes the game). "
-                          "Never on Harvest Feast. Write to mod (top) saves + installs.",
+                          "Never on Harvest Feast. Put it in the game (top) saves + installs.",
                   style="Dim.TLabel", wraplength=1280, justify="left").pack(fill="x")
         self.lk_prob = ttk.Label(f, text="", style="Bad.TLabel", wraplength=1280, justify="left")
         self.lk_prob.pack(side="bottom", fill="x")
@@ -1208,7 +1208,7 @@ class App:
 
     def do_swz(self, on):
         if on and not os.path.isfile(B.MOD_GSC):
-            messagebox.showinfo(APP, "Press Write to mod first so the game has the script.")
+            messagebox.showinfo(APP, "Press Put it in the game first so the game has the script.")
         self.logline(B.sw_switch(on, *self.own_choice()))
         self.refresh_swz()
 
@@ -1286,7 +1286,7 @@ class App:
         f = ttk.Frame(self.nb)
         self.nb.add(f, text="Test in BO7")
         ttk.Label(f, text="Test in BO7", style="Head.TLabel").pack(anchor="w", pady=(6, 4))
-        ttk.Label(f, text="1. Write to mod (so the game has the newest enemies).   2. Turn the switch ON.   3. Start any Zombies match "
+        ttk.Label(f, text="1. Put it in the game (so the game has the newest enemies).   2. Turn the switch ON.   3. Start any Zombies match "
                           "(Kronos Play).   4. Come back here and press Refresh: the numbers show what the script did.   5. Turn it OFF "
                           "before a release (the switch file is outside the mod, it never ships).", style="Dim.TLabel",
                   wraplength=1250, justify="left").pack(anchor="w")
@@ -1303,7 +1303,7 @@ class App:
     def do_switch(self, on):
         if on and not os.path.isfile(B.MOD_GSC):
             if not messagebox.askyesno(APP, "The enemies script is not in the mod yet. Turn the switch on anyway?\n"
-                                            "(press Write to mod first so the game has it)"):
+                                            "(press Put it in the game first so the game has it)"):
                 return
         self.logline(B.switch(on))
         self.refresh_test()

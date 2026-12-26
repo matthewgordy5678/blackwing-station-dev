@@ -22,6 +22,10 @@ Checks: unique ids / indices / row blocks, value ranges from the rule catalogue,
 one BO7 has, text length + characters, GSC support of every rule (a rule no GSC reads = WARNING "GSC can't do it
 yet"), lupa runs the whole Lua file (stubs) + makes no new global, the block alone gives back exactly the JSON
 modes, acts gscc -g bo7 compiles the GSC + 0 GetZero.
+12-25: what a value REALLY does comes from mode_checks.py (field, why, fix; also as RESULT["problems"]), what a write
+changes from mode_diff.py (RESULT["diff"]), and a write that has no room left in the game's script memory, whose GSC
+could not be compiled, or whose stage folder is not ours is refused.
+    py -3.12 mode_build.py templates                  every wizard template through the checks
 The last line printed is "RESULT <json>".
 """
 import copy
@@ -40,6 +44,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import mode_checks as MC  # noqa: E402  12-25: what the scripts really do with a value
+import mode_diff as MD  # noqa: E402  12-25: what a write changes, in plain lines
 try:  # bw_paths (TOOLS EXE 11-29): the folders come from the shared settings
     import bw_paths
     WORKBENCH = bw_paths.workbench()
@@ -70,6 +76,8 @@ SCRIPTS = os.path.join(MOD, "gsc_src")
 IMAGES = os.path.join(MOD, "images")
 DATA_JSON = os.path.join(WORKBENCH, "data", "modes", "modes.json")
 STORE_NAME = "blackwing_modetest"
+TEST_MAX = 80                    # the test switch sets at most so many dvars (a mode has about 20)
+STAGE_MARK = "MODE_MAKER_STAGE.txt"  # only a folder with this file in it is ever emptied
 BEGIN = "  -- MODE MAKER BEGIN"
 END = "  -- MODE MAKER END"
 
@@ -172,23 +180,36 @@ DEFAULT_CATALOGUE = [
                                                  ["3", "Black Ops II"], ["4", "Black Ops III"], ["9", "random"]]),
 ]
 
+# 12-25: what an Extinction card sets (CONTRACT.md section 3). Written by mode_blocks.ext_rules from the Extinction page, never by hand
+EXT_CATALOGUE = [
+    B("bw_ext", "EXTINCTION", "Mode switch"),
+    I("bw_ext_diff", "Extinction difficulty (1 casual, 2 regular, 3 hardcore)", "Mode switch", 1, 3, "2"),
+    B("bw_ext_chaos", "Extinction: Chaos mode", "Mode switch"),
+    I("bw_ext_prof", "Extinction map (0 auto, 1 Ghosts places only, 2 any map)", "Mode switch", 0, 2),
+    I("bw_ext_relics", "Extinction relics (sum of their numbers)", "Mode switch", 0, 1023),
+    {"dvar": "bw_ext_load", "label": "Extinction loadout (seven numbers)", "group": "Mode switch", "kind": "text", "default": "0", "note": ""},
+]
+
 # "New mode" wizard starting points
 WIZARD_TEMPLATES = [
     ("gun_gauntlet", "Gun Gauntlet", "Kills move you up the Star Wars gun ladder.",
      {"plain": False, "rules": {"bw_xp_mult": "3", "bw_speed": "1.15", "bw_force_jump": "0", "bw_godmode": "0",
                                 "bw_inf_ammo": "0", "bw_gungame": "0", "bw_sw_gauntlet": "1", "bw_start_points": "0",
                                 "bw_fast_regen": "1"}}),
-    ("purge", "Purge", "Every 5th round is a PURGE: droid waves, and the tactical droid must be found and killed.",
-     {"plain": True, "rules": {"bw_game_mode": "purge", "bw_bf_purge": "1", "bw_bf_purge_every": "5",
-                               "bw_bf_purge_droid": "1"}}),
+    # 12-25: the bw_bf_purge rules are read by no script, so the template is a RULE SET now (boss waves do the same today)
+    ("purge", "Purge", "Every 5th round is a PURGE: the round only ends when the Tactical Droid is found and killed.",
+     {"plain": True, "rules": {}, "ruleset": "purge"}),
     ("hero_assault", "Hero Assault", "Every player is their hero with a kit of 3 powers; villains from round 2.",
      {"plain": True, "rules": {"bw_game_mode": "hero_assault", "bw_hero_assault": "1", "bw_ha_villain_from": "2",
                                "bw_ha_villain_hp": "4000", "bw_ha_villain_pts": "1000"}}),
+    ("extinction", "Extinction", "Call of Duty: Ghosts Extinction: plant the drill, clear the hives, beat the boss, escape in time.",
+     {"plain": True, "rules": {}, "ruleset": "extinction"}),
     ("custom", "Custom (blank)", "Plain rules; add your own settings on the Rules tab.",
      {"plain": True, "rules": {}}),
 ]
 
-RESULT = {"ok": False, "steps": [], "errors": [], "warnings": [], "changed": [], "backup": None, "would_change": []}
+RESULT = {"ok": False, "steps": [], "errors": [], "warnings": [], "changed": [], "backup": None, "would_change": [],
+          "problems": [], "diff": [], "compiled": None}
 
 
 def say(msg):
@@ -238,6 +259,9 @@ def catalogue(data):
     out = {r["dvar"]: r for r in data.get("rules_catalogue") or DEFAULT_CATALOGUE}
     for r in DEFAULT_CATALOGUE:  # 12-01: rules added after the data was extracted (bw_rs_mode)
         out.setdefault(r["dvar"], r)
+    if any("bw_ext" in (m.get("rules") or {}) for m in data.get("modes") or []):  # 12-25: only with an Extinction card
+        for r in EXT_CATALOGUE:
+            out.setdefault(r["dvar"], r)
     return out
 
 
@@ -301,23 +325,48 @@ def free_block(data):
 
 
 def slug(s):
-    return re.sub(r"[^a-z0-9]+", "_", (s or "").lower()).strip("_")[:24] or "mode"
+    return MC.safe_id(s)  # 12-25: always an id the checks take (a letter first, at most 24)
 
 
 def new_mode(data, tpl_key, name, mode_id=None, desc=None):
+    """a new mode from a wizard template. Its id and its name are always free ones, so it passes the checks as it is"""
     tpl = {t[0]: t for t in WIZARD_TEMPLATES}[tpl_key]
-    mid = mode_id or slug(name)
-    base = mid
-    n = 2
-    while any(m["id"] == mid for m in data["modes"]):
-        mid = "%s_%d" % (base, n)
-        n += 1
+    used = {m["id"] for m in data["modes"]}
+    mid = MC.safe_id(mode_id or name, used)
     rules = dict(tpl[3]["rules"])
     if tpl[3]["plain"] and "bw_game_mode" not in rules:
         rules = dict([("bw_game_mode", mid)] + list(rules.items()))
-    return {"id": mid, "name": name, "description": desc or tpl[2], "image": "", "template": "sat_zm_category_classic",
+    if tpl[3].get("ruleset"):
+        import mode_blocks
+        rules = mode_blocks.card_mode(data, mode_blocks.template_ruleset(tpl[3]["ruleset"], mid, name, desc or tpl[2]), set(), set())["rules"]
+    return {"id": mid, "name": MC.safe_name(name, [m.get("name") for m in data["modes"]]), "description": desc or tpl[2],
+            "image": "", "template": "sat_zm_category_classic",
             "plain": tpl[3]["plain"], "index": free_index(data), "row_base": free_block(data), "rules": rules,
             "made_by": "mode_maker", "from_template": tpl_key}
+
+
+def new_ruleset_for(mode, tpl_key):
+    """the rule set a template needs beside its mode (same id), or None"""
+    kind = {t[0]: t for t in WIZARD_TEMPLATES}[tpl_key][3].get("ruleset")
+    if not kind:
+        return None
+    import mode_blocks
+    return mode_blocks.template_ruleset(kind, mode["id"], mode["name"], mode["description"])
+
+
+def copy_mode(data, src_id, name, mode_id=None, desc=None):
+    """a copy of a mode with a free id, name, index and row block"""
+    src = next(m for m in data["modes"] if m["id"] == src_id)
+    m = copy.deepcopy(src)
+    m.pop("sets_dvars", None)
+    m.update(id=MC.safe_id(mode_id or name, {x["id"] for x in data["modes"]}),
+             name=MC.safe_name(name, [x.get("name") for x in data["modes"]]), index=free_index(data), row_base=free_block(data),
+             made_by="mode_maker", from_template="copy of " + src_id)
+    if desc:
+        m["description"] = desc
+    if (m.get("rules") or {}).get("bw_game_mode") == src_id:
+        m["rules"]["bw_game_mode"] = m["id"]
+    return m
 
 
 # ===================================================================================================== extract
@@ -406,6 +455,8 @@ def gsc_support(scripts_dir=None):
             t = read_text(os.path.join(d, fn))
         except (OSError, UnicodeDecodeError):
             continue
+        # a rule that only stands in a comment is not read (12-25)
+        t = re.sub(r"/\*.*?\*/", "", "\n".join(ln for ln in t.split("\n") if not ln.lstrip().startswith("//")), flags=re.S)
         for name in set(rx.findall(t)):
             out.setdefault(name, []).append(fn)
     return out
@@ -433,10 +484,9 @@ def check_value(rule, v):
         if not rule["min"] <= int(v) <= rule["max"]:
             return "must be %s..%s" % (rule["min"], rule["max"])
     if k == "float":
-        try:
-            f = float(v)
-        except ValueError:
-            return "must be a number"
+        if not MC.NUMBER_RE.match(v):  # 12-25: 1e0, inf and nan are numbers for Python, not for the game
+            return "must be a number like 1.15"
+        f = float(v)
         if not rule["min"] <= f <= rule["max"]:
             return "must be %s..%s" % (rule["min"], rule["max"])
     if k == "choice" and v not in [c[0] for c in rule["choices"]]:
@@ -444,77 +494,128 @@ def check_value(rule, v):
     return None
 
 
-def validate(data, support=None):
-    """[(level, mode id, message)] level ERROR (blocks a write) or WARN"""
+def ruleset_info():
+    """{id: ship} of the saved rule sets (a mode that names one needs it)"""
+    try:
+        import mode_blocks
+        return {r.get("id"): bool(r.get("ship")) for r in mode_blocks.load_rulesets().get("rulesets") or []}
+    except (ImportError, OSError, ValueError):
+        return {}
+
+
+def validate(data, support=None, rulesets=None):
+    """[(level, mode id, message)] level ERROR (blocks a write) or WARN. Every entry also has .field .why .fix .repair
+    (mode_checks.Problem). rulesets = {id: goes into the game}, None = read the saved ones."""
     probs = []
     cat = catalogue(data)
     sup = gsc_support() if support is None else support
-    imgs = set(images())
+    pictures = MC.picture_files(IMAGES)
+    known = None
     seen_id, seen_idx, seen_base, seen_name = {}, {}, {}, {}
+
+    def add(level, where, field, message, why="", fix="", repair=None):
+        probs.append(MC.Problem(level, where, message, field, why or message, fix, repair))
+
     if not data.get("modes"):
-        probs.append(("ERROR", "-", "no modes"))
+        add("ERROR", "-", "modes", "no modes", fix="add a mode with New mode")
     for k, v in (data.get("plain_rules") or {}).items():
         if k not in cat:
-            probs.append(("ERROR", "plain rules", "%s is not in the rule catalogue" % k))
+            add("ERROR", "plain rules", k, "%s is not in the rule catalogue" % k)
         else:
             e = check_value(cat[k], v)
             if e:
-                probs.append(("ERROR", "plain rules", "%s: %s" % (k, e)))
+                add("ERROR", "plain rules", k, "%s: %s" % (k, e), e)
+    all_names = [m.get("name") for m in data.get("modes") or []]
     for m in data.get("modes") or []:
         mid = m.get("id") or "?"
-        if not re.fullmatch(r"[a-z][a-z0-9_]{1,23}", mid):
-            probs.append(("ERROR", mid, "id must be 2-24 small letters / digits / _ (starting with a letter)"))
-        for store, key, what in ((seen_id, mid, "id"), (seen_idx, m.get("index"), "mode index"),
-                                 (seen_base, m.get("row_base"), "row block"),
-                                 (seen_name, (m.get("name") or "").strip().lower(), "name")):
+        probs += MC.check_id(mid, mid)
+        for store, key, what, field in ((seen_id, mid, "id", "id"), (seen_idx, m.get("index"), "mode index", "index"),
+                                        (seen_base, m.get("row_base"), "row block", "row_base"),
+                                        (seen_name, (m.get("name") or "").strip().lower(), "name", "name")):
             if key in store:
-                probs.append(("ERROR", mid, "%s %s is also used by %s" % (what, key, store[key])))
+                fix, repair = "", None
+                if field == "name":
+                    free = MC.safe_name(m.get("name"), all_names)
+                    fix, repair = "for example '%s'" % free, {"name": free}
+                elif field == "index":
+                    fix, repair = "take a free one", {"index": free_index(data)}
+                elif field == "row_base":
+                    fix, repair = "take a free one", {"row_base": free_block(data)}
+                add("ERROR", mid, field, "%s %s is also used by %s" % (what, key, store[key]), fix=fix, repair=repair)
             store[key] = mid
         idx = m.get("index")
         if not isinstance(idx, int) or not INDEX_LO <= idx <= INDEX_HI:
-            probs.append(("ERROR", mid, "mode index must be %d..%d" % (INDEX_LO, INDEX_HI)))
+            add("ERROR", mid, "index", "mode index must be %d..%d" % (INDEX_LO, INDEX_HI), fix="take a free one",
+                repair={"index": free_index(data)})
         if m.get("row_base") not in ROW_BLOCKS:
-            probs.append(("ERROR", mid, "row block must be one of 1000000400..480 / 600..980 (step 20)"))
-        name = (m.get("name") or "").strip()
-        if not 2 <= len(name) <= 32:
-            probs.append(("ERROR", mid, "name must be 2-32 characters"))
-        desc = (m.get("description") or "").strip()
-        if not 10 <= len(desc) <= 220:
-            probs.append(("ERROR", mid, "description must be 10-220 characters (now %d)" % len(desc)))
-        for s in (name, desc):
-            if any(ord(c) < 32 for c in s):
-                probs.append(("ERROR", mid, "no line breaks / control characters in the name or description"))
-            elif any(ord(c) > 126 for c in s):
-                probs.append(("WARN", mid, "non-English characters may show as boxes in BO7"))
+            add("ERROR", mid, "row_base", "row block must be one of 1000000400..480 / 600..980 (step 20)", fix="take a free one",
+                repair={"row_base": free_block(data)})
+        probs += MC.check_texts(mid, m.get("name"), m.get("description"))
         tpl = m.get("template")
         if tpl not in TEMPLATES:
-            probs.append(("ERROR", mid, "template mode must be one of " + ", ".join(TEMPLATES)))
+            add("ERROR", mid, "template", "template mode must be one of " + ", ".join(TEMPLATES), fix="Standard",
+                repair={"template": "sat_zm_category_classic"})
         elif not TEMPLATES[tpl][1]:
-            probs.append(("WARN", mid, "template %s (%s) is not tried in Select Match yet" % (tpl, TEMPLATES[tpl][0])))
-        img = m.get("image") or ""
-        if img and img not in imgs:
-            probs.append(("ERROR", mid, "picture '%s' is not in mods\\blackwing_menu\\images" % img))
+            add("WARN", mid, "template", "template %s (%s) is not tried in Select Match yet" % (tpl, TEMPLATES[tpl][0]))
+        probs += MC.check_picture(mid, m.get("image") or "", pictures)
         rules = m.get("rules") or {}
         if not rules and not m.get("plain"):
-            probs.append(("WARN", mid, "sets no rules (it plays like Standard)"))
+            add("WARN", mid, "rules", "sets no rules (it plays like Standard)", fix="tick a rule on the Rules page")
+        bad_value = False
         for k, v in rules.items():
             if k == "bw_enabled":
-                probs.append(("ERROR", mid, "bw_enabled is set by every mode already"))
+                add("ERROR", mid, k, "bw_enabled is set by every mode already", fix="take it out", repair={"drop": [k]})
                 continue
             r = cat.get(k)
             if r is None:
-                probs.append(("ERROR", mid, "%s is not in the rule catalogue (add it there first)" % k))
+                add("ERROR", mid, k, "%s is not in the rule catalogue (add it there first)" % k, fix="take it out", repair={"drop": [k]})
                 continue
             e = check_value(r, v)
             if e:
-                probs.append(("ERROR", mid, "%s (%s): %s" % (r["label"], k, e)))
+                bad_value = True
+                add("ERROR", mid, k, "%s (%s): %s" % (r["label"], k, e), "'%s' is refused: %s" % (v, e),
+                    "the value for off is %s" % r.get("default", "0"), {"rules": {k: str(r.get("default", "0"))}})
             if not r.get("label_only") and not r.get("runtime") and k not in sup:
-                probs.append(("WARN", mid, "GSC CAN'T DO IT YET: %s (%s) - no script reads it, so it does nothing in "
-                                           "the game" % (r["label"], k)))
+                add("WARN", mid, k, "GSC CAN'T DO IT YET: %s (%s) - no script reads it, so it does nothing in "
+                                    "the game" % (r["label"], k), "no script reads it, so it does nothing in the game",
+                    "take it out", {"drop": [k]})
+        rid = str(rules.get("bw_rs_mode") or "0")
+        if rid != "0" and m.get("made_by") != "ruleset":
+            if known is None:
+                known = ruleset_info() if rulesets is None else dict(rulesets)
+            if rid not in known:
+                add("ERROR", mid, "bw_rs_mode", "there is no rule set '%s' (Rule sets page): the mode would play like Standard" % rid,
+                    fix="pick one of: %s" % (", ".join(sorted(k for k in known if k)) or "none yet, make one first"))
+            elif not known[rid]:
+                add("WARN", mid, "bw_rs_mode", "rule set '%s' is not marked to go into the game: this mode would play like Standard" % rid,
+                    fix="Rule sets > Card > 'Goes into the game with Put it in the game'")
+        if not bad_value:
+            probs += MC.check_rules(effective(data, m), rules, mid, cat, tpl, m.get("plain"))
     for i in CORE_INDICES:
         if i not in seen_idx:
-            probs.append(("WARN", "-", "mode index %d is gone: the self-test checks modes 1000001100..1103" % i))
+            add("WARN", "-", "index", "mode index %d is gone: the self-test checks modes 1000001100..1103" % i)
     return probs
+
+
+def repair(data, prob):
+    """do what a problem's fix says (one click); True when something changed"""
+    r = getattr(prob, "repair", None)
+    m = next((x for x in data.get("modes") or [] if x.get("id") == prob[1]), None)
+    if not r or not m:
+        return False
+    for k, v in (r.get("rules") or {}).items():
+        m.setdefault("rules", {})[k] = v
+    for k in r.get("drop") or []:
+        (m.get("rules") or {}).pop(k, None)
+    for k in ("name", "image", "template", "index", "row_base"):
+        if k in r:
+            m[k] = r[k]
+    if "id" in r:
+        new = MC.safe_id(r["id"], {x["id"] for x in data["modes"] if x is not m})
+        if (m.get("rules") or {}).get("bw_game_mode") == m["id"]:
+            m["rules"]["bw_game_mode"] = new
+        m["id"] = new
+    return any(k in r for k in ("rules", "drop", "name", "image", "template", "index", "row_base", "id"))
 
 
 # ===================================================================================================== generate
@@ -651,45 +752,36 @@ def gen_gsc(data):
           "            setdvar(level.bw_mm_p[level.bw_mm_z], level.bw_mm_p[1]);",
           "            level.bw_mm_made = level.bw_mm_made + 1;", "        }", "    }",
           "    setdvar(\"bw_mm_gsc\", \"loaded\");",
-          "    level.bw_mm_pv = getdvar(\"bw_mm_prev\");",
-          "    if (!isdefined(level.bw_mm_pv))", "    {", "        level.bw_mm_pv = \"\";", "    }",
           "    level.bw_mm_fs = nengine_store_load(\"%s\", \"settings\");" % STORE_NAME,
           "    level.bw_mm_id = undefined;",
           "    level.bw_mm_n = undefined;",
           "    if (isdefined(level.bw_mm_fs) && level.bw_mm_fs)", "    {",
           "        level.bw_mm_id = nengine_store_get(\"%s\", \"mode\");" % STORE_NAME,
           "        level.bw_mm_n = nengine_store_get(\"%s\", \"n\");" % STORE_NAME, "    }",
+          "    // an earlier test match changed dvars this game session: they go back first, also from test A to test B",
+          "    level.bw_mm_items = strtok(getdvar(\"bw_mm_prev\", \"\"), \";\");",
+          "    for (level.bw_mm_i = level.bw_mm_z; level.bw_mm_i < level.bw_mm_items.size; level.bw_mm_i++)", "    {",
+          "        level.bw_mm_p = strtok(level.bw_mm_items[level.bw_mm_i] + \"|\", \"|\");",
+          "        level.bw_mm_old = \"\";",
+          "        if (level.bw_mm_p.size > 1)", "        {", "            level.bw_mm_old = level.bw_mm_p[1];", "        }",
+          "        setdvar(level.bw_mm_p[level.bw_mm_z], level.bw_mm_old);", "    }",
+          "    level.bw_mm_save = \"\";",
+          "    level.bw_mm_act = \"\";",
           "    if (isdefined(level.bw_mm_id) && isdefined(level.bw_mm_n))", "    {",
+          "        level.bw_mm_act = \"\" + level.bw_mm_id;",
           "        level.bw_mm_n = int(\"\" + level.bw_mm_n);",
-          "        level.bw_mm_save = \"\";",
-          "        for (level.bw_mm_i = 1; level.bw_mm_i <= level.bw_mm_n; level.bw_mm_i++)", "        {",
+          "        for (level.bw_mm_i = 1; level.bw_mm_i <= level.bw_mm_n && level.bw_mm_i <= %d; level.bw_mm_i++)" % TEST_MAX, "        {",
           "            level.bw_mm_k = nengine_store_get(\"%s\", \"k\" + level.bw_mm_i);" % STORE_NAME,
           "            level.bw_mm_v = nengine_store_get(\"%s\", \"v\" + level.bw_mm_i);" % STORE_NAME,
-          "            if (isdefined(level.bw_mm_k) && isdefined(level.bw_mm_v))", "            {",
-          "                level.bw_mm_k = \"\" + level.bw_mm_k;",
-          "                level.bw_mm_old = getdvar(level.bw_mm_k);",
-          "                if (!isdefined(level.bw_mm_old) || level.bw_mm_old == \"\")", "                {",
-          "                    level.bw_mm_old = \"0\";", "                }",
-          "                level.bw_mm_save = level.bw_mm_save + level.bw_mm_k + \"|\" + level.bw_mm_old + \";\";",
+          "            // only our own dvars, whatever stands in the file",
+          "            if (isdefined(level.bw_mm_v) && issubstr(\"|\" + level.bw_mm_k, \"|bw_\"))", "            {",
+          "                level.bw_mm_save = level.bw_mm_save + level.bw_mm_k + \"|\" + getdvar(level.bw_mm_k, \"\") + \";\";",
           "                setdvar(level.bw_mm_k, \"\" + level.bw_mm_v);",
-          "                level.bw_mm_set = level.bw_mm_set + 1;", "            }", "        }",
-          "        // keep the values from before the FIRST test match (a later one would save the test values)",
-          "        if (level.bw_mm_pv == \"\")", "        {", "            setdvar(\"bw_mm_prev\", level.bw_mm_save);", "        }",
-          "        setdvar(\"bw_mm_active\", \"\" + level.bw_mm_id);",
-          "        setdvar(\"bw_mm_dbg\", \"TEST mode \" + level.bw_mm_id + \": set \" + level.bw_mm_set + \" dvars, made \" + level.bw_mm_made);",
-          "        return;", "    }",
-          "    // switch off: an earlier test match changed dvars this game session -> put them back",
-          "    if (level.bw_mm_pv != \"\")", "    {",
-          "        level.bw_mm_items = strtok(level.bw_mm_pv, \";\");",
-          "        for (level.bw_mm_i = level.bw_mm_z; level.bw_mm_i < level.bw_mm_items.size; level.bw_mm_i++)", "        {",
-          "            level.bw_mm_p = strtok(level.bw_mm_items[level.bw_mm_i], \"|\");",
-          "            if (level.bw_mm_p.size >= 2)", "            {",
-          "                setdvar(level.bw_mm_p[level.bw_mm_z], level.bw_mm_p[1]);", "            }", "        }",
-          "        setdvar(\"bw_mm_prev\", \"\");",
-          "        setdvar(\"bw_mm_active\", \"\");",
-          "        setdvar(\"bw_mm_dbg\", \"test off: put back \" + level.bw_mm_items.size + \" dvars, made \" + level.bw_mm_made);",
-          "        return;", "    }",
-          "    setdvar(\"bw_mm_dbg\", \"made \" + level.bw_mm_made + \" mode dvars, no test\");", "}", ""]
+          "                level.bw_mm_set = level.bw_mm_set + 1;", "            }", "        }", "    }",
+          "    setdvar(\"bw_mm_prev\", level.bw_mm_save);",
+          "    setdvar(\"bw_mm_active\", level.bw_mm_act);",
+          "    setdvar(\"bw_mm_dbg\", \"made \" + level.bw_mm_made + \", put back \" + level.bw_mm_items.size + \", TEST mode '\" + level.bw_mm_act + \"': set \" + level.bw_mm_set + \" dvars\");",
+          "}", ""]
     return "\n".join(L)
 
 
@@ -709,10 +801,22 @@ def modes_only(data):
     return d
 
 
+def stage_is_ours(st):
+    """may this folder be emptied? only when we made it: our mark is in it, or it holds nothing but the old stage's own folders"""
+    if not os.path.isdir(st):
+        return True
+    names = set(os.listdir(st))
+    return not names or STAGE_MARK in names or names <= {"lua", "scripts", "data", "compiled"}
+
+
 def stage(data, st):
+    if not stage_is_ours(st):
+        raise SystemExit("the stage folder %s holds other files (%s ...). Nothing was deleted: give an empty folder"
+                         % (st, ", ".join(sorted(os.listdir(st))[:3])))
     if os.path.isdir(st):
         shutil.rmtree(st)
     os.makedirs(st)
+    write_text(os.path.join(st, STAGE_MARK), "Mode Maker stage folder: emptied at every check. Keep nothing here.\n")
     lua = patch_lua(read_text(LUA_PATH), gen_block(data))
     write_text(os.path.join(st, "lua", LUA_NAME), lua)
     if SHIPPED:
@@ -726,7 +830,9 @@ def stage(data, st):
 
 def check_data(data):
     n_err = n_warn = 0
-    for lvl, k, msg in validate(data):
+    probs = validate(data) + MC.release_problems("mod", KRONOS)
+    RESULT["problems"] = [p.row() for p in probs]
+    for lvl, k, msg in probs:
         line = "%s: %s" % (k, msg)
         if lvl == "ERROR":
             n_err += 1
@@ -814,6 +920,7 @@ def check_gsc(data, st):
         say("SKIP GSC compile - " + msg)
         RESULT["steps"].append({"step": "GSC compile", "ok": True, "detail": msg})
         RESULT["warnings"].append(msg + " - the GSC was not compiled on this PC")
+        RESULT["compiled"] = False
         return
     base = os.path.join(st, "compiled", "zm_blackwing_modemaker")
     os.makedirs(os.path.dirname(base), exist_ok=True)
@@ -823,6 +930,7 @@ def check_gsc(data, st):
         step("GSC compiles: " + GSC_NAME, False, txt.strip()[-800:])
         return
     step("GSC compiles: " + GSC_NAME + " (acts gscc -g bo7 -p pc)", True, "%d bytes" % os.path.getsize(gscc))
+    RESULT["compiled"] = os.path.getsize(gscc)
     asm = base + "_asm"
     if os.path.isdir(asm):
         shutil.rmtree(asm)
@@ -837,10 +945,41 @@ def check_gsc(data, st):
          "GetZero = %d" % zero if files else "gscd wrote nothing to read")
 
 
+def script_room():
+    """(free bytes in the game's script memory, bytes the script in the mod takes now) or None when it can not be told"""
+    try:
+        import gsc_pool_check as GP
+        if not os.path.isdir(os.path.join(KRONOS, "mods")) or not os.path.isfile(GSC_PATH):
+            return None
+        free = GP.predict(kronos=KRONOS).get("free")
+        now, how = GP.compiled_size(GSC_PATH, compile_missing=bool(ACTS and os.path.isfile(ACTS)))
+        return (int(free), int(now), how) if free is not None else None
+    except Exception:  # noqa: BLE001 - a missing helper must not stop the checks
+        return None
+
+
+def check_room():
+    """a script that does not fit is left out by the game: then every Blackwing mode is dead"""
+    if not RESULT["compiled"]:
+        return
+    room = script_room()
+    if not room:
+        say("script memory: could not be measured here")
+        return
+    free, now, how = room
+    more = int(RESULT["compiled"]) - now
+    step("room in the game's script memory", more <= free, "%d bytes more than now (%s), %d free%s" % (
+        more, how, free, "" if more <= free else ". Take another script out of the game first, or switch 'goes into the game' off at a rule set"))
+
+
 def mtime(p):
     return os.path.getmtime(p) if os.path.exists(p) else None
 
 
+import bw_put_in_game  # noqa: E402
+
+
+@bw_put_in_game.guard("Mode Maker", shape=lambda t: step("put in the game", False, t), good=lambda _r: all(x["ok"] for x in RESULT["steps"]))
 def apply(st, seen):
     moved = [p for p, t in seen.items() if mtime(p) != t]
     if moved:
@@ -883,8 +1022,17 @@ def apply(st, seen):
 
 
 def restore_last(root=None):
-    """undo the newest Mode Maker write; returns (backup dir, files restored)"""
-    root = root or BACKUP_ROOT
+    """undo the newest Mode Maker write; returns (backup dir, files restored). 12-25: through the same guard as a write, so
+    it never runs while BO7 is open and the game's script bundle is packed again (before, only the source went back)"""
+    RESULT["refused"] = ""
+    out = _restore_last(root or BACKUP_ROOT)
+    if RESULT["refused"]:
+        raise RuntimeError(RESULT["refused"])
+    return out or (None, 0)
+
+
+@bw_put_in_game.guard("Mode Maker undo", shape=lambda t: RESULT.update(refused=t), good=lambda _r: True)
+def _restore_last(root):
     dirs = sorted([d for d in os.listdir(root) if re.fullmatch(r"\d{4}_\d{4}_modemaker(_\d+)?", d)],
                   key=lambda d: os.path.getmtime(os.path.join(root, d))) if os.path.isdir(root) else []
     if not dirs:
@@ -904,6 +1052,11 @@ def restore_last(root=None):
 def drive_zip():
     if NO_ZIP:
         say("Drive zip: skipped (test run)")
+        return
+    held = MC.release_problems("release", KRONOS)
+    if held:  # 12-25: nothing goes out while every match plays a test mode
+        RESULT["warnings"].append("Drive zip NOT made: " + held[0].why)
+        say("Drive zip NOT made: " + held[0].why)
         return
     if not DRIVE_ZIP or not os.path.isfile(DRIVE_ZIP):
         RESULT["warnings"].append("Drive zip not rebuilt: no %s" % DRIVE_ZIP)
@@ -942,10 +1095,14 @@ def build(argv):
         say("4/4 Lua + GSC checks")
         check_lua(data, st)
         check_gsc(data, st)
+        check_room()
         RESULT["would_change"] = [d for d, r in targets() if not os.path.isfile(d) or sha(d) != sha(os.path.join(st, r))]
+        RESULT["diff"] = MD.plan([(d, os.path.join(st, r)) for d, r in targets()])
         say("files that change: %d" % len(RESULT["would_change"]))
-        for c in RESULT["would_change"]:
-            say("  " + c)
+        for ln in MD.report(RESULT["diff"]):
+            say("  " + ln)
+        if do_apply and RESULT["compiled"] is False:
+            step("the game script was compiled", False, "no compiler (acts.exe) on this PC: a script nobody compiled is not put in the game")
         ok = not RESULT["errors"]
         if do_apply and ok:
             say("backup + copy")
@@ -962,13 +1119,46 @@ def build(argv):
         import traceback
         RESULT["errors"].append("%s: %s" % (type(e).__name__, e))
         say(traceback.format_exc())
-    say(("ALL CHECKS PASSED" if RESULT["ok"] else "CHECKS FAILED - nothing was copied")
+    good = "ALL CHECKS PASSED" if RESULT["compiled"] is not False else "CHECKS PASSED, BUT THE GAME SCRIPT WAS NOT COMPILED (no acts.exe)"
+    say((good if RESULT["ok"] else "CHECKS FAILED - nothing was copied")
         if not RESULT.get("applied") or not RESULT["ok"] else "ALL CHECKS PASSED - written to the mod")
     print("RESULT " + json.dumps(RESULT), flush=True)
     return 0 if RESULT["ok"] else 1
 
 
+def check_templates(data=None):
+    """[(template, mode, rule set or None, problems)]: every wizard template made for real (in memory) and checked"""
+    import mode_blocks
+    base = load_data() if data is None else data
+    out = []
+    jobs = [(t[0], None) for t in WIZARD_TEMPLATES] + [("copy", m["id"]) for m in base["modes"]]
+    for key, src in jobs:
+        d = copy.deepcopy(base)
+        if key == "copy":
+            m = copy_mode(d, src, next(x["name"] for x in d["modes"] if x["id"] == src))
+            rs = None
+        else:
+            m = new_mode(d, key, {t[0]: t[1] for t in WIZARD_TEMPLATES}[key])
+            rs = new_ruleset_for(m, key)
+        d["modes"].append(m)
+        probs = [p for p in validate(d, rulesets={rs["id"]: True} if rs else None) if p[1] == m["id"]]
+        if rs:
+            probs += mode_blocks.validate_ruleset(rs)
+        out.append((key if key != "copy" else "copy of " + src, m, rs, probs))
+    return out
+
+
 def main(argv):
+    if argv and argv[0] == "templates":
+        bad = 0
+        for key, m, rs, probs in check_templates():
+            e = MC.errors(probs)
+            bad += len(e)
+            print("%-22s %-24s %s%s" % (key, m["id"], "ok" if not probs else "%d errors, %d notes" % (len(e), len(probs) - len(e)),
+                                        "  + rule set" if rs else ""))
+            for p in probs:
+                print("    " + p.line())
+        return 1 if bad else 0
     if not argv or argv[0] not in ("extract", "check", "build"):
         print(__doc__)
         return 2
@@ -979,8 +1169,8 @@ def main(argv):
     if argv[0] == "check":
         data = load_data(argv[argv.index("--data") + 1] if "--data" in argv else None)
         probs = validate(data)
-        for lvl, k, m in probs:
-            print("%-5s %s: %s" % (lvl, k, m))
+        for p in probs:
+            print("%-5s %s: %s%s" % (p[0], p[1], p[2], "  ->  " + p.fix if p.fix else ""))
         e = len([p for p in probs if p[0] == "ERROR"])
         print("%d modes, %d errors, %d notes" % (len(data["modes"]), e, len(probs) - e))
         return 1 if e else 0
@@ -989,3 +1179,4 @@ def main(argv):
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
+# card_mode(data, new_ruleset_for ...): see new_mode
